@@ -19,6 +19,7 @@ import { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type Deflect
 import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, type Step, type StepGroup } from './types';
 import { nameText, withCriterion } from './criteria';
 import { ktOf } from './is456/basis';
+import { nbrMat } from './nbr6118/basis';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -611,6 +612,67 @@ export function is456Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
     ];
     return {
       line: check('rcSheets.v.deflection', ok, { clause: '23.2, Annex C', demand: `δ = ${mm(f, afterGoverns ? after : final)}`, capacity: afterGoverns ? `≤ min(ℓ/350; 20 mm) = ${mm(f, limAfter)}` : `≤ ℓ/250 = ${mm(f, limFinal)}`, ratio }),
+      group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
+    };
+  });
+}
+
+/** ξ(t) of NBR 6118 17.3.2.1.2 (2014), t in months: 0.68·0.996^t·t^0.32 up to 70, 2 past it. */
+const xiNbr = (t: number): number => (t > 70 ? 2 : 0.68 * 0.996 ** t * t ** 0.32);
+
+/**
+ * NBR 6118: the limits of Tabela 13.3 (2023) on the quasi-permanent combination, ℓ/250 for the total
+ * and ℓ/350 for the live load, ℓ/500 and 10 mm after masonry walls, ℓ/250 and 25 mm after light
+ * partitions; the deflection by 17.3.2.1 as the 2014 edition gives it (Branson's Ie with Mr = α·fct,m·Ic/yt,
+ * α = 1.5 rectangular and 1.2 flanged, Ecs; long term (1 + αf), αf = Δξ/(1 + 50·ρ′)), each line to be
+ * confirmed against the 2023 text.
+ */
+export function nbr6118Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'>): DeflectionCode {
+  return serviceChecks((x, f) => {
+    const s = resolved(x.settings, x.service);
+    const sec = x.section;
+    const depthStep: Step = { label: 'rcSheets.nbr6118.u.deflNoTable', value: '' };
+    if (!x.service) return noService('rcSheets.v.deflectionNoService', '17.3.2', [depthStep], x.refusal);
+    const st = combinedStates(x.service, s.sustained);
+    const fck = x.fc;
+    const nm = nbrMat({ fc: fck, fy: x.fy }), ecs = nm.ecs * 1000, fctm = nm.fctm * 1000;
+    const alpha = sec.flange && sec.flange.bf > sec.b ? 1.2 : 1.5;
+    const n = ES / (ecs / 1000);
+    const branson = (moment: number) => {
+      const p = sectionStiffness(sec, n, moment, alpha * fctm, mech);
+      const r = Math.abs(moment) > p.Mcr ? (p.Mcr / Math.abs(moment)) ** 3 : 1;
+      return { I: Math.min(p.Ig, r * p.Ig + (1 - r) * p.Icr), p };
+    };
+    const qp = branson(st.sustained.m), tot = branson(st.total.m), dead = branson(st.dead.m);
+    const dQp = st.sustained.k / (ecs * qp.I), dT = st.total.k / (ecs * tot.I), dD = st.dead.k / (ecs * dead.I);
+    const rhoPrime = qp.p.Ac / (sec.b * qp.p.d);
+    const t0 = 1;
+    const af = (xiNbr(71) - xiNbr(t0)) / (1 + 50 * rhoPrime);
+    const total = Math.abs((1 + af) * dQp);
+    const live = Math.abs(dT - dD);
+    const after = Math.abs((1 + af) * dQp - dD);
+    const limTotal = x.L / 250, limLive = x.L / 350;
+    const walls = s.supports === 'fragile' ? Math.min(x.L / 500, 0.01) : s.supports === 'nonFragile' ? Math.min(x.L / 250, 0.025) : Infinity;
+    const okTotal = total <= limTotal + 1e-9, okLive = live <= limLive + 1e-9, okAfter = after <= walls + 1e-9;
+    const ok = okTotal && okLive && okAfter;
+    const ratios = [total / limTotal, live / limLive, Number.isFinite(walls) ? after / walls : 0];
+    const worst = ratios.indexOf(Math.max(...ratios));
+    const unit = x.member === 'slab' ? '/m' : '';
+    const steps: Step[] = [
+      depthStep, methodStep(x), loadsStep(x, s, f),
+      { label: 'rcSheets.s.defl.ec', formula: 'Ecs = αi·5600·√fck (8.2.8); n = Es/Ecs', value: `${f(ecs / 1000, 0)} MPa; n = ${f(n, 2)}` },
+      { label: 'rcSheets.s.defl.mcr', formula: `Mr = α·fct,m·Ic/yt, α = ${f(alpha, 1)}`, value: `${f(qp.p.Mcr, 1)} kN·m${unit}` },
+      { label: 'rcSheets.s.defl.ieBranson', formula: 'Ie = (Mr/Ma)³·Ic + [1 − (Mr/Ma)³]·III ≤ Ic', value: `${f(qp.I * 1e8, 0)} · ${f(tot.I * 1e8, 0)} cm⁴` },
+      { label: 'rcSheets.s.defl.immediate', formula: 'δi = K/(Ecs·Ie)', value: `δ(CQP) = ${mm(f, dQp)}; δ(D + L) = ${mm(f, dT)}; δ(D) = ${mm(f, dD)}` },
+      { label: 'rcSheets.nbr6118.u.deflLong', formula: `αf = Δξ/(1 + 50·ρ′), ξ(t) = 0.68·0.996^t·t^0.32, t0 = ${t0} (17.3.2.1.2)`, value: `αf = ${f(af, 3)}` },
+      { label: 'rcSheets.nbr6118.s.deflTotal', formula: '(1 + αf)·δ(CQP) ≤ ℓ/250 (13.3)', value: `${mm(f, total)} ≤ ${mm(f, limTotal)}`, ok: okTotal },
+      { label: 'rcSheets.nbr6118.s.deflLive', formula: 'δ(L) ≤ ℓ/350 (13.3)', value: `${mm(f, live)} ≤ ${mm(f, limLive)}`, ok: okLive },
+      ...(Number.isFinite(walls) ? [{ label: 'rcSheets.nbr6118.s.deflWalls', formula: s.supports === 'fragile' ? '(1 + αf)·δ(CQP) − δ(D) ≤ min(ℓ/500; 10 mm) (13.3)' : '(1 + αf)·δ(CQP) − δ(D) ≤ min(ℓ/250; 25 mm) (13.3)', value: `${mm(f, after)} ≤ ${mm(f, walls)}`, ok: okAfter }] : []),
+      ...courseSteps(dD, dQp, f),
+    ];
+    const demand = [total, live, after][worst]!, limit = [limTotal, limLive, walls][worst]!;
+    return {
+      line: check('rcSheets.nbr6118.u.deflection', ok, { clause: '13.3, 17.3.2', demand: `δ = ${mm(f, demand)}`, capacity: `≤ ${mm(f, limit)}`, ratio: Math.max(...ratios) }),
       group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
     };
   });

@@ -5,6 +5,9 @@ import { rhoMinBeam, ts500Mat, vcrOf, vmaxOf } from './ts500/basis';
 import { balancedArea, stripCapacity } from './ts500/section';
 import { is456Mat, rhoMinBeam as is456RhoMin, tauC, tauCMax } from './is456/basis';
 import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is456/section';
+import { fywdOf, nbrMat, swMinOf, vc0Of, vrd2Of } from './nbr6118/basis';
+import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
+import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
 import { withCriterion } from './criteria';
 import type { RibEnds } from './rib-demands';
 import type { SheetCode } from './types';
@@ -223,7 +226,41 @@ const IS456: RibCodeRules = {
   clause: { flexure: '38.1', min: '26.5.1.1', shear: '40.2', stirrups: '40.4' },
 };
 
-const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456 };
+/**
+ * NBR 6118: ribs of 13.2.4.2 (2014, to be confirmed), at least 5 cm wide and, past 110 cm apart, to be
+ * designed as beams; the topping at least max(ℓ0/15; 4 cm). The rib by 17.2.2 with x/d ≤ 0.45, the
+ * least steel of 17.3.5.2.1, Vc0 and stirrups of model I (17.4.2.2), the topping's 0.15 %.
+ */
+const NBR6118: RibCodeRules = {
+  flexure: (as, s, d, sagging, m) => {
+    if (!(as > 0)) return { phiMn: 0, ductile: true };
+    const t = nbrMat(m), strip = { b: s.bw, h: s.h, ...(sagging ? { flange: { bf: s.bf, hf: s.hf } } : {}), layers: [{ depth: d, area: as }] };
+    const st = nbrAtAxial(strip, t, 0);
+    return { phiMn: nbrStrip(strip, t), ductile: !!st && st.c <= t.xdMax * d + 1e-9 };
+  },
+  asMin: (bw, d, m) => nbrMinArea(nbrMat(m), bw, d / 0.9, d) * 1e-4,
+  vc: (bw, d, _as, m) => vc0Of(nbrMat(m), bw, d),
+  stirrups: (vu, bw, d, _as, m) => {
+    const t = nbrMat(m), vc = vc0Of(t, bw, d);
+    if (vu <= vc) return 0;
+    if (vu > vrd2Of(t, bw, d)) return null;
+    return Math.max(swMinOf(t, bw) * 1e-4, (vu - vc) / (0.9 * d * fywdOf(t) * KN));
+  },
+  stirrupSpacing: (d) => Math.min(0.6 * d, 0.3),
+  limits: ({ bw, hf, spacing, clear }) => {
+    const top = Math.max(clear / 15, 0.04);
+    return [
+      { label: 'rcSheets.v.ribWidth', ok: bw >= 0.05 - 1e-9, clause: '13.2.4.2', demand: `bw = ${cm(bw)}`, capacity: '≥ 5 cm' },
+      { label: 'rcSheets.v.ribSpacing', ok: spacing <= 1.1 + 1e-9, clause: '13.2.4.2', demand: cm(spacing), capacity: '≤ 110 cm' },
+      { label: 'rcSheets.v.ribTopping', ok: hf >= top - 1e-9, clause: '13.2.4.2', demand: `hf = ${cm(hf)}`, capacity: `≥ máx(ℓ0/15; 4 cm) = ${cm(top)}` },
+    ];
+  },
+  depth: () => null,
+  topping: (hf) => ({ asMin: 0.0015 * hf, sMax: 0.33, clause: withCriterion('19.3.3.2') }),
+  clause: { flexure: '17.2.2', min: '17.3.5.2.1', shear: '17.4.2.2', stirrups: '17.4.1.1.1' },
+};
+
+const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118 };
 
 export const ribRules = (code: SheetCode): RibCodeRules => RULES[code];
 

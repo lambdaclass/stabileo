@@ -92,7 +92,7 @@ describe('a continuous beam line', () => {
   });
 });
 
-it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000'] as const)('known wrong result: #2670 %s beam lines withhold verification for unseen span stations and unproved hangers', async code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const)('known wrong result: #2670 %s beam lines withhold verification for unseen span stations and unproved hangers', async code => {
   const { rulesFor } = await import('../codes');
   const line = rulesFor(code).beamLine;
   const full = rows({ spans: 2 });
@@ -136,7 +136,7 @@ it('known wrong result: #2670 the final hoop determines both the longitudinal el
   }
 });
 
-it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000'] as const)('known wrong result: #2670 %s withholds fabrication of a straight cage that crosses a soffit step or opposing layers', async code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const)('known wrong result: #2670 %s withholds fabrication of a straight cage that crosses a soffit step or opposing layers', async code => {
   const { rulesFor } = await import('../codes');
   const { bendingSchedule } = await import('../schedule/schedule');
   const { fabricationReady } = await import('../schedule/exports');

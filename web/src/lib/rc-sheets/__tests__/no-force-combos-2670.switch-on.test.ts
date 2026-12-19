@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { rulesFor } from '../codes';
 import { withMissingForces, type SheetCode } from '../types';
 
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'];
 const wall = (combos: Array<{ combo: string; pu: number; mu: number; vu: number; muV: number; muH: number }>) =>
   ({ key: 'wall:1', name: 'W', length: 3, height: 3, thickness: 0.2, combos });
 const context = { mat: { fc: 25, fy: 420 }, cover: 0.03, barDia: 10, diameters: [8, 10, 12] };
@@ -19,7 +19,7 @@ it.each(CODES)('a %s wall with one light combination read is not withheld for mi
   const d = wall([{ combo: 'U', pu: 50, mu: 1, vu: 1, muV: 0.5, muH: 0.5 }]);
   const row = withMissingForces(rulesFor(code).wallRow(d as never, context as never, adopted as never, String), undefined, d.combos.length);
   expect(row.verifications.some((v) => v.label === 'rcSheets.v.noForceCombos' || v.label === 'rcSheets.v.forcesMissing')).toBe(false);
-  expect(row.status).toBe('ok');
+  expect(row.status, 'verified; NBR 6118 reads the 10 mm mesh as generous against its lower minimums').toBe(code === 'nbr6118-2023' ? 'warn' : 'ok');
 });
 
 it('a row whose combinations were read but some are named missing still fails with them named', () => {
