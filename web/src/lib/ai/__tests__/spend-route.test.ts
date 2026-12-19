@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildModel, interpretResults } from '../browser-provider';
+
+const control = vi.hoisted(() => ({ state: 'off' as 'off' | 'on' | 'unknown', asked: 0 }));
+vi.mock('../spend-control.svelte', () => ({ spendControlState: async () => { control.asked++; return control.state; } }));
+import { buildModel, editPlanReading, explainDiagnostic, interpretResults, readPlan, reviewModel } from '../browser-provider';
 import { buildModel as clientBuildModel } from '../client';
-import { ReservationMismatch, SandboxRouteUnavailable, SpendStepRefused, spendRun } from '../reservation';
+import { ReservationMismatch, SandboxRouteUnavailable, SpendNotCovered, SpendStepRefused, spendRun } from '../reservation';
 import { setAuthHooks } from '../../api/client';
 
 const TOKEN = 'access-token-0123456789abcdef';
@@ -39,6 +42,8 @@ const build = (spend?: ReturnType<typeof held>) =>
 
 beforeEach(() => {
   vi.stubGlobal('location', { origin: 'https://stabileo.test' });
+  control.state = 'off';
+  control.asked = 0;
 });
 
 afterEach(() => {
@@ -47,7 +52,8 @@ afterEach(() => {
 });
 
 describe('a held run goes to the sandbox route or nowhere', () => {
-  it('every call of a held run carries its own hold and step, under its own operation, while an unheld call at the same time goes as it always did', async () => {
+  it('every call of a held run carries its own hold and step, under its own operation, while an unheld managed call at the same time is stopped before it leaves', async () => {
+    control.state = 'on';
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     const calls = stubFetch(async (call) => {
@@ -58,7 +64,7 @@ describe('a held run goes to the sandbox route or nowhere', () => {
     const run = held('build_model', ['edit_model', 'build_shed', 'build_footbridge', 'build_building']);
     const building = build(run);
     await vi.waitFor(() => expect(calls).toHaveLength(1));
-    await interpretResults(SERVICE, { maxMoment: 12 }, '¿Es razonable?', 'es');
+    await expect(interpretResults(SERVICE, { maxMoment: 12 }, '¿Es razonable?', 'es')).rejects.toBeInstanceOf(SpendNotCovered);
     release();
     await building;
 
@@ -71,9 +77,25 @@ describe('a held run goes to the sandbox route or nowhere', () => {
       expect(c.headers.get('x-stabileo-ai-operation')).toBe('edit_model');
       expect(c.body.model).toBe(MODEL);
     });
-    expect(usual).toHaveLength(1);
-    expect(usual[0].headers.get('x-stabileo-ai-reservation')).toBeNull();
-    expect(usual[0].body.model).toBe(SERVICE.model);
+    expect(usual).toHaveLength(0);
+  });
+
+  it('NEGATIVE: with the control on or unknown, no managed call without a hold leaves the browser; off, or with a key of the person\'s own, calls go as before', async () => {
+    const calls = stubFetch((call) => (call.url.includes('/billing/sandbox/ai') ? answer('x') : answer(JSON.stringify({ answer: 'Sí', assessment: 'ok', codeReferences: [], warnings: [] }))));
+    for (const state of ['on', 'unknown'] as const) {
+      control.state = state;
+      await expect(interpretResults(SERVICE, { maxMoment: 12 }, '¿Es razonable?', 'es')).rejects.toBeInstanceOf(SpendNotCovered);
+      await expect(ask(undefined)).rejects.toBeInstanceOf(SpendNotCovered);
+    }
+    expect(calls).toHaveLength(0);
+
+    control.state = 'on';
+    await interpretResults({ provider: 'openrouter', apiKey: 'sk-or-own-key-0123456789', service: false, model: MODEL } as never, { maxMoment: 12 }, '¿Es razonable?', 'es').catch(() => undefined);
+    expect(calls.map((c) => new URL(c.url).hostname)).toEqual(['openrouter.ai']);
+
+    control.state = 'off';
+    await interpretResults(SERVICE, { maxMoment: 12 }, '¿Es razonable?', 'es');
+    expect(calls.filter((c) => new URL(c.url).pathname === '/api/v1/ai/chat/completions')).toHaveLength(1);
   });
 
   it('NEGATIVE: a held run with a key of its own, or with no AI at all, never reaches a provider', async () => {
@@ -87,6 +109,41 @@ describe('a held run goes to the sandbox route or nowhere', () => {
     const calls = stubFetch(() => answer('x'));
     await expect(build(held('chat', ['chat']))).rejects.toBeInstanceOf(ReservationMismatch);
     expect(calls).toHaveLength(0);
+  });
+
+  it('every AI entry point, followed to the transport with the control on: the panel\'s quoted ones go to the sandbox under their own operation, every other managed one is stopped', async () => {
+    control.state = 'on';
+    const calls = stubFetch(() => answer('Respuesta simulada.'));
+    const snapshot = { analysisMode: '2d', nodes: [], elements: [] };
+    const diagnostics = [{ code: 'MECHANISM', severity: 'error' as const, message: 'mechanism' }];
+    const image = { mediaType: 'image/png' as const, data: 'AAAA' };
+    const cases: [string, ReturnType<typeof held> | undefined, () => Promise<unknown>, string | null][] = [
+      ['build (panel, build_model)', held('build_model', ['edit_model', 'build_shed', 'build_footbridge', 'build_building']), () => build(held('build_model', ['edit_model', 'build_shed', 'build_footbridge', 'build_building'])), 'edit_model'],
+      ['edit (panel, edit_model)', undefined, () => buildModel(SERVICE, 'más alto', 'es', '2d', undefined, snapshot, undefined, undefined, undefined, { spend: held('edit_model', ['edit_model']) }), 'edit_model'],
+      ['fix of solver issues (panel, edit_model)', undefined, () => buildModel(SERVICE, 'Fix the solver issues in this model', 'es', '2d', undefined, snapshot, undefined, diagnostics, undefined, { spend: held('edit_model', ['edit_model']) }), 'edit_model'],
+      ['ask (panel, chat)', undefined, () => ask(held('chat', ['chat'])), 'chat'],
+      ['images in the panel (read_plan)', undefined, () => buildModel(SERVICE, 'leé este plano', 'es', '2d', undefined, undefined, undefined, undefined, undefined, { images: [image], spend: held('read_plan', ['read_dxf', 'read_pdf', 'read_image', 'edit_model']) }), 'read_image'],
+      ['AI review of results', undefined, () => reviewModel(SERVICE, { maxMoment: 1 } as never, 'es'), null],
+      ['diagnostic explanation', undefined, () => explainDiagnostic(SERVICE, 'MECHANISM', 'error', 'mechanism', 'es'), null],
+      ['results interpretation', undefined, () => interpretResults(SERVICE, { maxMoment: 12 }, '¿Es razonable?', 'es'), null],
+      ['plan reading workspace (PDF, DXF, image)', undefined, () => readPlan(SERVICE, image, '', 'es', ''), null],
+      ['plan reading edit', undefined, () => editPlanReading(SERVICE, 'digest', 'mové el eje', 'es'), null],
+      ['build without a hold', undefined, () => build(), null],
+    ];
+    for (const [name, , call, operation] of cases) {
+      const before = calls.length;
+      if (operation === null) {
+        await expect(call(), name).rejects.toBeInstanceOf(SpendNotCovered);
+        expect(calls.length, name).toBe(before);
+      } else {
+        await call().catch(() => undefined);
+        const sent = calls.slice(before);
+        expect(sent.length, name).toBeGreaterThan(0);
+        expect(sent.every((c) => new URL(c.url).pathname === '/api/v1/billing/sandbox/ai/chat/completions'), name).toBe(true);
+        expect(sent[0].headers.get('x-stabileo-ai-operation'), name).toBe(operation);
+      }
+    }
+    expect(calls.filter((c) => new URL(c.url).pathname === '/api/v1/ai/chat/completions')).toHaveLength(0);
   });
 
   it('a refused step (409, 404) is said at once and never asked again as if the service were busy', async () => {

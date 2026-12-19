@@ -3,35 +3,37 @@ import './spend-panel-i18n';
 import { billing } from '../features';
 import { billingStore } from '../billing/store.svelte';
 import { billingApi } from '../api/billing';
-import { ApiError } from '../api/client';
 import { aiService } from './service.svelte';
 import { abandon, type GuardOutcome, type SpendControl, type SpendEstimate } from './spend-guard';
-import { ReservationMismatch, SandboxRouteUnavailable, SpendStepRefused } from './reservation';
+import { ReservationMismatch, SandboxRouteUnavailable, SpendNotCovered, SpendStepRefused } from './reservation';
 import type { LlmImage } from './providers/types';
 
-/** What a billing configuration says about spending control; anything it does not say clearly is `unknown`. */
+/**
+ * What a billing configuration says about spending control. Only `enabled: false` turns it off;
+ * enabled in the sandbox it is on; enabled live, or anything it does not say clearly, is
+ * `unknown`, since this line never spends live.
+ */
 export function controlFrom(config: unknown): SpendControl {
   if (!config || typeof config !== 'object') return 'unknown';
   const c = config as { enabled?: unknown; mode?: unknown; sandbox?: unknown };
   if (typeof c.enabled !== 'boolean' || (c.mode !== 'test' && c.mode !== 'live') || c.sandbox !== (c.mode === 'test')) return 'unknown';
-  return c.enabled && c.mode === 'test' ? 'on' : 'off';
+  if (!c.enabled) return 'off';
+  return c.mode === 'test' ? 'on' : 'unknown';
 }
 
 /**
- * Whether the AI panel's work goes through spending control: on with billing built, the AI from
- * the Stabileo service and a valid sandbox configuration; off without billing, without the service,
- * with a valid configuration that says so, or against a backend with no billing at all (404);
- * unknown while the configuration cannot be read.
+ * Whether managed AI goes through spending control, read afresh from the server for every
+ * decision. Off without billing in the build, without the Stabileo service, or when the
+ * configuration says `enabled: false`; unknown when it cannot be read or answers anything else,
+ * a 404 included, since a missing route does not show the service is off.
  */
 export async function spendControlState(): Promise<SpendControl> {
   if (!billing() || !aiService.active) return 'off';
-  if (!billingStore.config) {
-    try {
-      billingStore.config = await billingApi.config();
-    } catch (e) {
-      billingStore.config = null;
-      return e instanceof ApiError && e.status === 404 ? 'off' : 'unknown';
-    }
+  try {
+    billingStore.config = await billingApi.config();
+  } catch {
+    billingStore.config = null;
+    return 'unknown';
   }
   const control = controlFrom(billingStore.config);
   if (control === 'unknown') billingStore.config = null;
@@ -41,6 +43,8 @@ export async function spendControlState(): Promise<SpendControl> {
 /** A panel request whose spending is not settled yet: retried with the same key, never twice under two. */
 export interface KeptIntent {
   key: string;
+  /** What the retry runs again: the request the person sent, or the fix of the solver's issues. */
+  kind: 'send' | 'fix';
   tabId: string;
   accountId: string | null;
   text: string;
@@ -135,5 +139,6 @@ export function notRunMessage(outcome: GuardOutcome<unknown>): { key: string; to
 export function spendErrorKey(e: unknown): string | null {
   if (e instanceof ReservationMismatch || e instanceof SpendStepRefused) return 'spend.stepRefused';
   if (e instanceof SandboxRouteUnavailable) return 'spend.sandboxOnly';
+  if (e instanceof SpendNotCovered) return 'spend.notCovered';
   return null;
 }

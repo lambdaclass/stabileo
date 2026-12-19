@@ -537,7 +537,7 @@
       if (spend.status !== 'ran' && spend.status !== 'disabled') {
         const stopped = notRunMessage(spend);
         const keep = KEEP_INTENT.has(spend.status);
-        if (keep) panelIntents.keep({ key, tabId: tabManager.activeTabId, accountId: authStore.account?.id ?? null, text, images, mayHold: !!retry?.mayHold || mayHold(spend), ...(opts.intent ? { intent: opts.intent } : {}) });
+        if (keep) panelIntents.keep({ key, kind: 'send', tabId: tabManager.activeTabId, accountId: authStore.account?.id ?? null, text, images, mayHold: !!retry?.mayHold || mayHold(spend), ...(opts.intent ? { intent: opts.intent } : {}) });
         else panelIntents.settled(key);
         clearLivePreview();
         chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -1051,8 +1051,11 @@
     scrollChatToBottom();
   }
 
-  async function handleFixIssues() {
+  async function handleFixIssues(opts: { retry?: KeptIntent } = {}) {
     if (chat.lastSolverDiagnostics.length === 0 || chat.buildLoading) return;
+    const retry = opts.retry && panelIntents.kept?.key === opts.retry.key ? opts.retry : undefined;
+    if (opts.retry && !retry) return;
+    if (!retry) panelIntents.drop();
     chat.buildLoading = true;
     startStream();
     chat.buildError = null;
@@ -1062,23 +1065,38 @@
     chat.messages.push({ role: 'user', text: t('ai.fixRequest') });
     chat.messages.push({ role: 'ai', text: t('ai.fixing'), isBuilding: true });
     scrollChatToBottom();
+    const ac = new AbortController();
+    chat.abortController = ac;
 
     try {
       const mode = aiAnalysisMode;
       const digest = hasModelOnCanvas && hasResults ? modelDigest(null) : '';
       const ctx = hasModelOnCanvas ? { ...buildModelContext(modelStore), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
-      const resp = await buildModel(
-        'Fix the solver issues in this model',
-        i18n.locale,
-        mode,
-        ctx,
-        currentSnap,
-        historyToSend(chat.history),
-        chat.lastSolverDiagnostics,
-        undefined,
-        { pro: inPro, onProgress: onStreamProgress },
-      );
+      const history = historyToSend(chat.history);
+      const key = retry?.key ?? panelIntents.newKey();
+      const spend = await guarded({
+        control: await spendControlState(),
+        operation: 'edit_model',
+        key,
+        resume: !!retry?.mayHold,
+        signal: ac.signal,
+        confirm: (estimate) => spendPrompt.ask(estimate),
+        run: (run) => buildModel('Fix the solver issues in this model', i18n.locale, mode, ctx, currentSnap, history, chat.lastSolverDiagnostics, ac.signal, { pro: inPro, onProgress: onStreamProgress, ...(run ? { spend: run } : {}) }),
+      });
+      if (spend.status !== 'ran' && spend.status !== 'disabled') {
+        const stopped = notRunMessage(spend);
+        const keep = KEEP_INTENT.has(spend.status);
+        if (keep) panelIntents.keep({ key, kind: 'fix', tabId: tabManager.activeTabId, accountId: authStore.account?.id ?? null, text: '', images: [], mayHold: !!retry?.mayHold || mayHold(spend) });
+        else panelIntents.settled(key);
+        clearLivePreview();
+        chat.messages = chat.messages.filter(m => !m.isBuilding);
+        chat.messages.push({ role: 'system', tone: stopped?.tone ?? 'info', text: t(stopped?.key ?? 'spend.failed'), ...(keep ? { spendRetry: key } : {}) });
+        scrollChatToBottom();
+        return;
+      }
+      panelIntents.settled(key);
+      const resp = spend.value;
 
       clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -1141,11 +1159,15 @@
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       recordFailure(e);
       if (e instanceof AiToolCallError) rememberFailure('Fix the solver issues', [], e);
-      chat.messages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
+      const spendKey = spendErrorKey(e);
+      if (spendKey) chat.messages.push({ role: 'system', tone: 'warning', text: t(spendKey) });
+      else if (e?.name === 'AbortError') chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
+      else chat.messages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
       scrollChatToBottom();
     } finally {
       clearLivePreview();
       chat.buildLoading = false;
+      chat.abortController = null;
     }
   }
 
@@ -1432,7 +1454,7 @@
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
                   {#if msg.spendRetry && panelIntents.kept?.key === msg.spendRetry}
-                    <button type="button" class="next-chip release-btn" disabled={chat.buildLoading} onclick={() => void handleBuildSend({ retry: panelIntents.kept! })} data-testid="ai-spend-retry">{t('spend.retry')}</button>
+                    <button type="button" class="next-chip release-btn" disabled={chat.buildLoading} onclick={() => void (panelIntents.kept!.kind === 'fix' ? handleFixIssues({ retry: panelIntents.kept! }) : handleBuildSend({ retry: panelIntents.kept! }))} data-testid="ai-spend-retry">{t('spend.retry')}</button>
                   {/if}
                   {#if msg.release && msg.release !== 'done'}
                     <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
@@ -1523,7 +1545,7 @@
         {#if !chat.pendingDraft && !chat.buildLoading && !chat.reviewing && chat.messages.length > 0 && (hasModelOnCanvas || (chat.justApplied && chat.lastSolverDiagnostics.length > 0))}
           <div class="next-actions" data-testid="ai-next-actions">
             {#if chat.justApplied && chat.lastSolverDiagnostics.length > 0}
-              <button type="button" class="next-chip fix-issues-btn" onclick={handleFixIssues} disabled={!aiEnabled}>
+              <button type="button" class="next-chip fix-issues-btn" onclick={() => void handleFixIssues()} disabled={!aiEnabled} data-testid="ai-fix-issues">
                 {chat.lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: chat.lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
               </button>
             {/if}
