@@ -23,7 +23,7 @@ export interface WallJoint {
 }
 
 export const wallMinClear = (code: SheetCode, dia: number): number =>
-  wallCodeFamily(code) === 'ec2' ? ec2MinClear(dia) : minClearSpacingFor('2025', 'wall', { barDiameterMm: dia, maxAggregateSizeMm: 0 }).minClear;
+  wallCodeFamily(code) === 'ec2' ? ec2MinClear(dia) : wallCodeFamily(code) === 'is456' ? Math.max(dia / 1000, 0.025) : minClearSpacingFor('2025', 'wall', { barDiameterMm: dia, maxAggregateSizeMm: 0 }).minClear;
 
 function upperInLower(r: WallRow, up: WallRow): (v: { x: number; y: number }) => Pt {
   const p = r.demand.plan, q = up.demand.plan;
@@ -92,7 +92,7 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
 export function wallJointCheck(j: WallJoint, code: SheetCode, fmt: (v: number, d: number) => string): CheckLine {
   const demand = j.unlapped > 0 ? `${j.unlapped} Ø ✗` : j.tightest ? `${fmt(j.tightest.clear * 1000, 1)} mm` : '—';
   if (wallCodeFamily(code) === 'ts500') return check('rcSheets.ts500.u.wallJoint', false, { demand, capacity: '—' });
-  const clause = wallCodeFamily(code) === 'ec2' ? '8.2(2), 8.7.2' : '§25.2.1, §25.5.1';
+  const clause = wallCodeFamily(code) === 'ec2' ? '8.2(2), 8.7.2' : wallCodeFamily(code) === 'is456' ? '26.3.2, 26.2.5.1' : '§25.2.1, §25.5.1';
   const clearOk = !j.tightest || j.tightest.clear >= j.tightest.least - 1e-6;
   const ok = j.unlapped === 0 && !j.overlap && clearOk && j.crank <= CRANK_LIMIT + 1e-9;
   return check('rcSheets.v.wallJoint', ok, {

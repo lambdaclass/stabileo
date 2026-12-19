@@ -140,6 +140,7 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'ntc23-hail': { code: 'ntc-criterios', edition: '2023' },
   'ntc23-seismic': { code: 'ntc-sismo', edition: '2023' },
   'is456-basis': { code: 'is-456', edition: '2000' },
+  'is456-2000': { code: 'is-456', edition: '2000' },
   'is875-loads': { code: 'is-875-2', edition: '1987' },
   'is875-3-wind': { code: 'is-875-3', edition: '2015' },
   'is1893-seismic': { code: 'is-1893-1', edition: '2016' },

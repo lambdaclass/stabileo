@@ -5,6 +5,8 @@ import { withCriterion } from './criteria';
 import { designAnchorage, matOf, minSteel, momentCapacity, shearCapacity, xuLimit, EC2_SET, UK_SET, type Ec2Set } from './ec2/basis';
 import { lbOf, ts500Mat, vcrOf } from './ts500/basis';
 import { balancedArea, stripCapacity as ts500Strip } from './ts500/section';
+import { is456Mat, ldOf as is456Ld, tauC } from './is456/basis';
+import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is456/section';
 import type { SheetCode } from './types';
 
 type Ends = 'simple' | 'monolithic';
@@ -126,8 +128,41 @@ const TS500: StairCodeRules = {
   clause: { thickness: '§11.2.1', flexure: '§7.1', min: '§11.2.3', spacing: '§11.2.4', top: withCriterion('ACI 318-19 §6.5.2'), distribution: '§11.2.3', shear: '§8.1.3', load: '§6.2.6' },
 };
 
+
+/**
+ * IS 456: 1.5·(DL + LL) (Table 18); the strip by 38.1 with xu ≤ xu,max (38.1(f)); 0.12 % of the gross
+ * section each way, 0.15 % with mild steel (26.5.2.1); bars at most 3·d and 300 mm apart, the
+ * distribution 5·d and 450 mm (26.3.3(b)), d read as h − 30 mm; k·τc on the main steel, k taken as 1
+ * (40.2.1.1 only raises it); the basic span to depth of 23.2.1(a), 20 simply supported and 26
+ * continuous, with Fig. 4's factor taken as 1; Ld of 26.2.1. IS 456 gives no top steel at a support
+ * it does not analyse; the sheets keep ACI's wu·ℓn²/24 as a criterion.
+ */
+const IS456: StairCodeRules = {
+  wu: (d, l) => 1.5 * (d + l),
+  wuFormula: '1,5·(DL + LL)',
+  strip: (as, h, d, m) => {
+    if (!(as > 0)) return { phiMn: 0, ductile: false };
+    const t = is456Mat(m), s = { b: 1, h, layers: [{ depth: d, area: as }] };
+    const st = is456AtAxial(s, t, 0);
+    return { phiMn: is456Strip(s, t), ductile: !!st && st.epsT >= t.epsLimit - 1e-9 };
+  },
+  asMin: (h, _d, m) => (m.fy <= 250 ? 0.0015 : 0.0012) * h,
+  distMin: (h, _as, m) => (m.fy <= 250 ? 0.0015 : 0.0012) * h,
+  sMax: (h) => Math.min(3 * (h - 0.03), 0.3),
+  sDistMax: (h) => Math.min(5 * (h - 0.03), 0.45),
+  shear: (d, as, m) => tauC(m.fc, 100 * as / d) * d * 1000,
+  depth: ({ developed, ends, d }) => {
+    const ratio = ends === 'simple' ? 20 : 26, dMin = developed / ratio;
+    return { demand: dMin, capacity: d, text: (cm) => [`d ${cm(dMin)}`, `d ${cm(d)}`] };
+  },
+  topMoment: (w, span) => (w / span) * span * span / 24,
+  topFormula: 'wu·ℓn²/24',
+  ld: (dia, _top, _h, m) => is456Ld(is456Mat(m), dia),
+  clause: { thickness: '23.2.1', flexure: '38.1', min: '26.5.2.1', spacing: '26.3.3(b)', top: withCriterion('ACI 318-19 §6.5.2'), distribution: '26.5.2.1', shear: '40.2.1.1', load: 'Table 18' },
+};
+
 const RULES: Record<SheetCode, StairCodeRules> = {
-  'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500,
+  'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456,
 };
 
 export const stairRules = (code: SheetCode): StairCodeRules => RULES[code];

@@ -31,6 +31,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
+  'regulations.name.is456Concrete',
   'regulations.name.aisc360',
   "admin.ads.acq.hours",
   "admin.ads.channel.google",
