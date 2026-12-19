@@ -82,7 +82,7 @@ export function setCutSettings(patch: { waste?: number; stock?: number; round?: 
 const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** The Calculate button's solve; true when it solved and the design can read every combination. */
-async function solveAsCalculate(): Promise<boolean> {
+export async function solveAsCalculate(): Promise<boolean> {
   const o = await runGlobalSolve();
   return o.ok && !!resultsStore.results3D && !stationDemandBasis().withheld;
 }

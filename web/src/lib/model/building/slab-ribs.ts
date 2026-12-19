@@ -8,7 +8,7 @@
  * ribs to what they bear on. The slab's real weight is made up by an area load (`slab-systems.ts`).
  */
 import { modelStore } from '../../store/model.svelte';
-import { rectSection } from '../../store/design-resize';
+import { rectSection } from '../../store/rect-section';
 import { slabOutlines, type SlabOutline } from './slab-outlines';
 import { linesAcross } from './slab-lines';
 import { nodeFinder, type P2 } from './draw-on-plan';

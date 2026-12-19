@@ -33,6 +33,8 @@ export interface DigestInput {
   reactions?: readonly ReactionRow[];
   /** The worst code check: its ratio, the section group and its members. */
   utilization?: { ratio: number; name: string; elementIds: readonly number[] } | null;
+  /** The steel sheet the ratio was read by: its code and how many steel members it checked. */
+  steelSheet?: { code: string; checked: number; total: number } | null;
   /** The worst service deflection as L/n against its limit. */
   deflection?: { n: number | null; limit: number; elementId: number; failing: number } | null;
   /** Items of the review and of the building's incidences that call for a change. */
@@ -61,7 +63,8 @@ export function resultsDigest(d: DigestInput, maxBytes = DIGEST_BYTES): string {
     lines.push(`Reactions: ${d.reactions.length} supports, total vertical ${r1(sum.fz)} kN, horizontal (${r1(sum.fx)}, ${r1(sum.fy)}) kN; largest vertical ${r1(top.fz)} kN at node ${top.nodeId}${up.length ? `; uplift at nodes ${up.slice(0, IDS_PER_FINDING).join(', ')}` : ''}.`);
   }
   if (d.utilization) {
-    lines.push(`Highest code-check ratio: ${d.utilization.ratio.toFixed(2)} in ${findingLine({ text: d.utilization.name, elementIds: d.utilization.elementIds })}.`);
+    const by = d.steelSheet ? ` on the steel sheet (${d.steelSheet.code}, ${d.steelSheet.checked} of ${d.steelSheet.total} steel members checked)` : '';
+    lines.push(`Highest code-check ratio${by}: ${d.utilization.ratio.toFixed(2)} in ${findingLine({ text: d.utilization.name, elementIds: d.utilization.elementIds })}.`);
   }
   if (d.deflection) {
     const n = d.deflection.n === null ? 'L/∞' : `L/${d.deflection.n}`;

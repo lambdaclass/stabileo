@@ -2,6 +2,7 @@ import { t, tp } from '../../i18n';
 import { generatedSummary, parseShed, parseTruss, type GeneratedSpec } from '../capabilities/parametric';
 import type { CompareSpec } from '../capabilities/compare';
 import type { OptionResult } from '../../review/compare-run';
+import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
 import type { ModelSnapshot } from '../../store/history.svelte';
 import { APP_WEB, queryAtlas, type AtlasAnswer, type AtlasRow } from './atlas';
 import { DEFAULT_BASIS, frameSpacing, roofProfiles, trussDepth, type DesignBasis } from './predimension';
@@ -197,27 +198,35 @@ function distinctProfiles(s: ModelSnapshot): number {
 
 export interface Ranked { index: number; kg: number; profiles: number; joints: number; deflectionN: number | null; sound: boolean }
 
-/** The sized options ordered by the objective; an option that does not pass goes last whatever it weighs. */
+/** The options ordered by the objective; one the steel sheet did not verify whole goes last whatever it weighs. */
 export function rankResults(results: readonly OptionResult[], objective: Objective): Ranked[] {
   const rows = results.map((r, index) => ({
     index, kg: r.kg, profiles: distinctProfiles(r.snapshot), joints: r.snapshot.nodes.length,
-    deflectionN: r.deflection?.n ?? null, sound: r.converged && !r.unresolved.length,
+    deflectionN: r.deflection?.n ?? null, sound: r.converged && !r.unresolved.length && !r.unsized && !r.pending,
   }));
   const key = (r: Ranked) => objective === 'profiles' ? r.profiles : objective === 'joints' ? r.joints : objective === 'deflection' ? -(r.deflectionN ?? 0) : r.kg;
   return rows.sort((a, b) => Number(b.sound) - Number(a.sound) || key(a) - key(b) || a.kg - b.kg);
 }
 
-/** Seconds a comparison takes on this device, roughly: each option is solved and sized pass by pass. */
+/** Seconds a comparison takes on this device, roughly: each option is solved and sized by the steel sheet round by round. */
 export function estimateSeconds(alts: readonly Alternative[]): number {
   return Math.max(5, Math.round(alts.reduce((s, a) => s + 4 + a.members / 40, 0)));
+}
+
+function verdictText(res: OptionResult, sound: boolean): string {
+  if (sound) return '';
+  if (res.unsized) return `, not sized by the steel sheet (${res.unsized}): not verified`;
+  const parts = [res.unresolved.length ? 'does not pass the steel sheet' : !res.converged ? 'not verified by the steel sheet' : '', res.pending ? `${res.pending} steel members the sheet could not verify` : ''].filter(Boolean);
+  return parts.length ? `, ${parts.join(', ')}` : ', not verified by the steel sheet';
 }
 
 /** The comparison in numbers, for the AI to explain and nothing to recompute. */
 export function rankedDigest(alts: readonly Alternative[], results: readonly OptionResult[], ranked: readonly Ranked[], objective: Objective, areaM2: number | null = null): string {
   const lines = ranked.map((r, k) => {
     const a = alts[r.index]!, res = results[r.index]!;
-    return `${k + 1}. ${a.label}: ${(r.kg / 1000).toFixed(2)} t${res.perM2 ?? (areaM2 ? r.kg / areaM2 : null) ? `, ${(res.perM2 ?? r.kg / areaM2!).toFixed(1)} kg/m²` : ''}, ${r.profiles} profiles, ${r.joints} joints, deflection ${r.deflectionN ? `L/${r.deflectionN}` : 'n/a'}${res.worst !== null ? `, worst ratio ${res.worst.toFixed(2)}` : ''}${r.sound ? '' : ', does not pass'} (${a.source}${a.rules.length ? `: ${a.rules.join(', ')}` : ''})`;
+    return `${k + 1}. ${a.label}: ${(r.kg / 1000).toFixed(2)} t${res.perM2 ?? (areaM2 ? r.kg / areaM2 : null) ? `, ${(res.perM2 ?? r.kg / areaM2!).toFixed(1)} kg/m²` : ''}, ${r.profiles} profiles, ${r.joints} joints, deflection ${r.deflectionN ? `L/${r.deflectionN}` : 'n/a'}${res.worst !== null ? `, worst ratio ${res.worst.toFixed(2)}` : ''}${verdictText(res, r.sound)} (${a.source}${a.rules.length ? `: ${a.rules.join(', ')}` : ''})`;
   });
   const hypothesis = alts.some((a) => a.spec.tubeJoints) ? `\nHypothesis: ${TUBE_JOINTS}.` : '';
-  return `Options built, sized by CIRSOC 301 and ranked by ${objective}:\n${lines.join('\n')}${hypothesis}`;
+  const code = results.map((x) => x.code).find((c) => c);
+  return `Options built, ${code ? `sized and checked with the steel sheet (${STEEL_SHEET_CODES[code].name})` : 'not sized: the steel sheet could not run on them, their profiles are the generator\'s and unverified'}, and ranked by ${objective}:\n${lines.join('\n')}${hypothesis}`;
 }

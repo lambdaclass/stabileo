@@ -32,6 +32,7 @@ export function modelDigest(review?: SeniorReview | null, withFailing = true): s
   const failing: Pointed[] = [];
   if (review) {
     input.utilization = review.utilization ?? null;
+    input.steelSheet = review.steelSheet ?? null;
     input.deflection = review.deflection ?? null;
     input.steelKg = review.steelKg;
     input.planAreaM2 = review.planAreaM2;

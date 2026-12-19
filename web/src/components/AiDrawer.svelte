@@ -900,7 +900,7 @@
     try {
       const results = await runComparison(spec, (p) => {
         at.comparisonNow = p.sizing
-          ? tp('compare.progressSizing', { option: p.option, total: p.total, label: p.label, pass: p.sizing.pass, done: p.sizing.done, groups: p.sizing.total })
+          ? tp('compare.progressSizing', { option: p.option, total: p.total, label: p.label, round: p.sizing.round, done: p.sizing.done, groups: p.sizing.total })
           : tp('compare.progress', { option: p.option, total: p.total, label: p.label });
       }, (r) => {
         const { snapshot: _, ...row } = r;
@@ -934,7 +934,7 @@
     }
   }
 
-  const EXPLORE_PROMPT = 'Build it now with create_shed or create_roof_truss as you judge best, outside the configurations studied before; do not call knowledge_brief again. The app still checks and sizes what you build.';
+  const EXPLORE_PROMPT = 'Build it now with create_shed or create_roof_truss as you judge best, outside the configurations studied before; do not call knowledge_brief again. What you build is checked and sized with the steel sheet, on the person\'s request.';
 
   /** What an option costs beyond its draft: seconds of sizing on this device, or the tokens of another AI call. */
   function knowledgeCost(index: number, c: KnowledgeChoice): { seconds?: number; options?: number; tokens?: number } | null {

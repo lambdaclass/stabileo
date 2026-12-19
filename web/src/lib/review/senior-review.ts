@@ -1,14 +1,14 @@
 /**
  * What a senior engineer checks before trusting an analysis, gathered in one list: the engine's
- * sanity review (equilibrium, gravity, self-weight, weight per area, period, load path…), the
- * members' code checks, service deflections, lateral loads, uplift at the supports and the steel
- * it weighs. Each item says what was found, why it matters and which members it is about.
- *
- * It reads the model and the results on hand and computes nothing new but the per-section steel
- * check, which is the verification's own (`verdictFor`); it never changes the model.
+ * sanity review (equilibrium, gravity, self-weight, weight per area, period, load path…), service
+ * deflections, lateral loads, uplift at the supports, the steel it weighs and, once the steel sheet
+ * has read them, the profiles' code checks. Each item says what was found, why it matters and which
+ * members it is about. It reads the model and the results on hand and never changes the model.
  */
 import { hasExperimentalCrane } from '../engine/analysis-cost';
-import { steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
+import { buildSheet, steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
+import { steelSheetCode } from '../store/steel-sheets.svelte';
+import { stationDemandBasis } from '../store/active-results';
 import { pendingKind } from '../steel-sheets/missing';
 import { STEEL_SHEET_CODES } from '../steel-sheets/codes';
 import { modelStore } from '../store/model.svelte';
@@ -16,8 +16,6 @@ import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { modelSanityReview } from '../pro/diagnostics-list';
 import { findingMessage } from '../engine/model-sanity';
-import { catalogueProfileOf, type SectionGroup } from '../store/steel-optimise.svelte';
-import { verdictGroups } from './group-jobs';
 import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ } from '../engine/generators/footbridge';
 import { deflectionChecks } from '../store/serviceability';
 import { regulationsStore } from '../store/regulations.svelte';
@@ -50,6 +48,8 @@ export interface SeniorReview {
   deflection?: { n: number | null; limit: number; elementId: number; failing: number } | null;
   /** Whether the profiles have been checked to the code (on request, through the steel sheet). */
   steelChecked?: boolean;
+  /** The steel sheet's read: its code and how many of the steel members it checked. */
+  steelSheet?: { code: string; checked: number; total: number };
   /** Read on a draft's starting profiles: the failing ones are one notice to size them. */
   startingProfiles?: boolean;
 }
@@ -103,60 +103,6 @@ function lateralLoads(out: SeniorItem[]): void {
     quake.length && typeof zone === 'number' && typeof v0 === 'number' ? tp('senior.lateralSeismic', { zone, v0: fmt(v0, 1) }) : null,
   ].filter(Boolean);
   out.push({ key: 'lateral', status: 'ok', title: t('senior.lateralOk'), ...(parts.length ? { detail: parts.join(' · ') } : {}) });
-}
-
-/** Over this a screened ratio is a failure without confirming it: the certified check moves it by far less. */
-const SCREEN_FAIL = 1.05;
-
-async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promise<SeniorReview['utilization']> {
-  const bySection = new Map<number, number[]>();
-  for (const e of modelStore.elements.values()) (bySection.get(e.sectionId) ?? bySection.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
-  const fails: SeniorItem[] = [], unsized: string[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
-  let checked = 0, worst = 0;
-  let worstGroup: SeniorReview['utilization'] = null;
-  const groups: SectionGroup[] = [];
-  for (const [sid, ids] of bySection) {
-    const profile = catalogueProfileOf(modelStore.sections.get(sid));
-    if (!profile) continue;
-    const materialId = modelStore.elements.get(ids[0]!)!.materialId;
-    const material = modelStore.materials.get(materialId);
-    if (!material || !(material.fy && material.fy > 100)) continue;
-    groups.push({ sectionId: sid, materialId, profile, elementIds: ids });
-  }
-  // Screened first, without the engine's certified twin, every section side by side in the solver
-  // pool: a group clearly over is reported on that, and only what may pass is confirmed by the full
-  // check, as the optimiser confirms its picks.
-  const screened = await verdictGroups(groups, {}, { screen: true }).catch(() => groups.map(() => null));
-  const confirm = groups.map((_, k) => { const v = screened[k]; return !!v && !v.memberRefusal && v.ratio <= SCREEN_FAIL; });
-  const toConfirm = groups.filter((_, k) => confirm[k]);
-  const full = await verdictGroups(toConfirm, {}, { screen: false }).catch(() => toConfirm.map(() => null));
-  let next = 0;
-  groups.forEach((g, k) => {
-    const v = confirm[k] ? full[next++] : screened[k];
-    const sid = g.sectionId, ids = g.elementIds;
-    const name = `${modelStore.sections.get(sid)!.name} (${tpn('senior.members', ids.length)})`;
-    if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); return; }
-    checked++;
-    if (v.ratio > worst) worstGroup = { ratio: v.ratio, name: modelStore.sections.get(sid)!.name, elementIds: ids };
-    worst = Math.max(worst, v.ratio);
-    if (v.ratio > 1) {
-      unsized.push(`${name}: ${fmt(v.ratio)}`);
-      fails.push({ key: `steel-${sid}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(v.ratio), code: STEEL_SHEET_CODES['cirsoc301-2018'].name }), why: t('senior.steelFailsWhy'), elementIds: ids });
-    } else if (!v.passes) {
-      held.push(name); heldIds.push(...ids);
-    } else if (v.ratio < UNDERUSED) {
-      light.push(`${name}: ${fmt(v.ratio)}`); lightIds.push(...ids);
-    }
-  });
-  if (!checked && !held.length) return worstGroup;
-  if (startingProfiles && fails.length) {
-    const over = fails.map((f) => f.elementIds ?? []).flat();
-    out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', fails.length, { ratio: fmt(worst) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code: STEEL_SHEET_CODES['cirsoc301-2018'].name }), elementIds: over });
-  } else out.push(...fails);
-  if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst), code: STEEL_SHEET_CODES['cirsoc301-2018'].name }) });
-  if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
-  if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
-  return worstGroup;
 }
 
 function deflections(out: SeniorItem[]): SeniorReview['deflection'] {
@@ -310,26 +256,30 @@ function footbridge(out: SeniorItem[]): void {
   }
 }
 
-/** The review of the model on the canvas and its results; empty when nothing is solved. `startingProfiles`: the draft's profiles as the generator chose them, before any sizing. */
 /**
- * The review of the solved model. The steel's code checks run only when asked (`steel`): they read
- * every member against every combination and take minutes on a large model, so the panel runs them
- * on request through the steel sheet (`steelSheetItems`).
+ * The review of the solved model; empty when nothing is solved. It checks no steel: the profiles are
+ * checked to the code only by the steel sheet, on request (`withSteelSheet`, `seniorReviewWithSheet`).
+ * `startingProfiles`: the draft's profiles as the generator chose them, before any sizing.
  */
-export async function seniorReview(opts: { startingProfiles?: boolean; steel?: boolean } = {}): Promise<SeniorReview> {
+export async function seniorReview(opts: { startingProfiles?: boolean } = {}): Promise<SeniorReview> {
   if (!resultsStore.results3D && resultsStore.perCase3D.size === 0) return { items: [], steelKg: null, planAreaM2: null };
   const out: SeniorItem[] = [];
   engineReview(out);
   lateralLoads(out);
-  // Steel design is PRO's: Basic has no CIRSOC 301 to check against.
-  const utilization = uiStore.analysisMode === 'pro' && opts.steel ? await steelChecks(out, opts.startingProfiles ?? false) : null;
   const deflection = deflections(out);
   footbridge(out);
   craneEstimate(out);
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
-  return { items: out, steelKg: w.kg, planAreaM2: w.area, utilization, deflection, ...(opts.startingProfiles ? { startingProfiles: true } : {}), ...(uiStore.analysisMode === 'pro' && opts.steel ? { steelChecked: true } : {}) };
+  return { items: out, steelKg: w.kg, planAreaM2: w.area, utilization: null, deflection, ...(opts.startingProfiles ? { startingProfiles: true } : {}) };
+}
+
+/** The review with its steel read by the steel sheet in the project's code, as the panel's «Check profiles with the steel sheet» reads it; PRO only, on results the sheet can read. */
+export async function seniorReviewWithSheet(opts: { startingProfiles?: boolean } = {}): Promise<SeniorReview> {
+  const r = await seniorReview(opts);
+  if (uiStore.analysisMode !== 'pro' || !resultsStore.results3D || stationDemandBasis().withheld) return r;
+  return withSteelSheet(r, buildSheet(steelSheetCode()), opts.startingProfiles ?? false);
 }
 
 export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' || i.status === 'warn';
@@ -402,7 +352,8 @@ export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, lef
 export function withSteelSheet(r: SeniorReview, sheet: SteelSheet, startingProfiles = r.startingProfiles ?? false): SeniorReview {
   const steel = steelSheetItems(sheet, startingProfiles);
   const items = [...r.items.filter((i) => !isSteelItem(i)), ...steel.items].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
-  return { ...r, items, utilization: steel.utilization, steelChecked: true };
+  const c = steelCoverage(sheet);
+  return { ...r, items, utilization: steel.utilization, steelChecked: true, steelSheet: { code: STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code, checked: c.ok + c.fail, total: c.total } };
 }
 
 /** The items that call for a change, as lines for the AI to fix, each with the members and nodes it is about. */
