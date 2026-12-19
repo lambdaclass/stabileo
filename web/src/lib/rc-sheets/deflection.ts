@@ -17,7 +17,7 @@ import type { Fmt } from './format';
 import { faceLayout, groupsArea, meshArea, proposeBeamFace, proposeMesh } from './bars';
 import { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths } from './design-options';
 import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, type Step, type StepGroup } from './types';
-import { nameText } from './criteria';
+import { nameText, withCriterion } from './criteria';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -533,8 +533,8 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
 }
 
 /**
- * IS 456 23.2 by Annex C: the span-to-depth ratios of 23.2.1 lean on the chart of Fig. 4, not read
- * here, so the deflection is always calculated. Ieff = Ir/(1.2 − (Mr/M)·(z/d)·(1 − x/d)·(bw/b)) within
+ * IS 456 23.2: the span-to-depth ratios of 23.2.1, kt of Fig. 4 by its usual closed form (a criterion,
+ * the figure being a chart) and kc of Fig. 5 taken as 1; otherwise the deflection by Annex C. Ieff = Ir/(1.2 − (Mr/M)·(z/d)·(1 − x/d)·(bw/b)) within
  * Ir … Igr with Mr from fcr = 0.7·√fck (C-2.1, 6.2.2) and Ec = 5000·√fck (6.2.3.1); creep of the
  * permanent load on Ece = Ec/(1 + θ), θ = 1.6 at 28 days unless the design data state another (C-4,
  * 6.2.5.1); shrinkage k3·ψcs·ℓ², ψcs = k4·εcs/D, εcs = 0.0003 (C-3, 6.2.4.1). Against span/250 for
@@ -544,7 +544,24 @@ export function is456Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
   return serviceChecks((x, f) => {
     const s = resolved(x.settings, x.service);
     const sec = x.section;
-    const depthStep: Step = { label: 'rcSheets.is456.s.deflNoTable', value: '' };
+    const basic = x.ends === 'cantilever' ? 7 : x.ends === 'both' ? 26 : 20;
+    const long = x.L > 10 && x.ends !== 'cantilever' ? 10 / x.L : 1;
+    const ptReq = 100 * Math.max(sec.AsReq, 1e-9) / (sec.b * sec.d);
+    const fs = 0.58 * x.fy * Math.min(1, sec.AsReq / Math.max(sec.As, 1e-12));
+    const den = 0.225 + 0.00322 * fs - 0.625 * Math.log10(1 / ptReq);
+    const kt = den > 0.5 ? Math.min(2, 1 / den) : 2;
+    const bwbf = x.flangeRatio && x.flangeRatio > 1 ? 1 / x.flangeRatio : 1;
+    const kf = bwbf <= 0.3 ? 0.8 : 0.8 + 0.2 * (bwbf - 0.3) / 0.7;
+    const cantileverLong = x.ends === 'cantilever' && x.L > 10;
+    const limitLd = basic * long * kt * kf;
+    const ld = x.L / sec.d;
+    const tableOk = !x.twoWay?.unknownSupports && !cantileverLong && ld <= limitLd + 1e-9;
+    const depthStep: Step = {
+      label: 'rcSheets.s.defl.ld',
+      formula: `ℓ/d ≤ ${basic}${long < 1 ? `·10/ℓ` : ''}·kt${kf < 1 ? `·${f(kf, 2)}` : ''} (23.2.1); kt = 1/(0.225 + 0.00322·fs − 0.625·log(1/pt)) ≤ 2 = ${f(kt, 2)}, ${withCriterion('Fig. 4')}; kc = 1 (Fig. 5); pt = ${f(ptReq, 2)} %, fs = ${f(fs, 0)} MPa`,
+      value: `${f(ld, 1)} ≤ ${f(limitLd, 1)}`, ok: tableOk,
+    };
+    if (tableOk && !s.always) return spared(check('rcSheets.v.deflectionDepth', true, { clause: '23.2.1', demand: `ℓ/d = ${f(ld, 1)}`, capacity: `≤ ${f(limitLd, 1)}`, ratio: ld / limitLd }), depthStep);
     if (!x.service) return noService('rcSheets.v.deflectionNoService', '23.2, Annex C', [depthStep], x.refusal);
     const st = combinedStates(x.service, s.sustained);
     const Ec = 5000 * Math.sqrt(x.fc) * 1000, fcr = 0.7 * Math.sqrt(x.fc) * 1000;
@@ -582,7 +599,7 @@ export function is456Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
     const ratio = Math.max(final / limFinal, partitions ? after / limAfter : 0);
     const unit = x.member === 'slab' ? '/m' : '';
     const steps: Step[] = [
-      depthStep, methodStep(x), loadsStep(x, s, f),
+      depthStep, ...((w) => (w ? [w] : []))(whyStep(tableOk, s)), methodStep(x), loadsStep(x, s, f),
       { label: 'rcSheets.s.defl.ec', formula: 'Ec = 5000·√fck (6.2.3.1); fcr = 0.7·√fck (6.2.2)', value: `${f(Ec / 1000, 0)} · ${f(fcr / 1000, 2)} MPa` },
       { label: 'rcSheets.s.defl.mcr', formula: 'Mr = fcr·Igr/yt', value: `${f(total.props.Mcr, 1)} kN·m${unit}` },
       { label: 'rcSheets.is456.s.deflIeff', formula: 'Ieff = Ir/(1.2 − (Mr/M)·(z/d)·(1 − x/d)·(bw/b)), Ir ≤ Ieff ≤ Igr (C-2.1)', value: `${f(total.I * 1e8, 0)} · ${f(dead.I * 1e8, 0)} cm⁴` },

@@ -20,6 +20,7 @@ function cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups: 
   return { legality: 'illegal', extraStirrups: null };
 }
 
+/** The line lays bars out against the envelope, whose axial force at a station may be another combination's: it takes no benefit from compression, so each combination's own check holds. */
 export const IS456_LINE: LineCode = {
   development: (c, dia) => ldOf(is456Mat(c.mat), dia),
   hooked: (c, dia) => ldOf(is456Mat(c.mat), dia),
@@ -27,7 +28,7 @@ export const IS456_LINE: LineCode = {
   spanRow: is456BeamRow,
   lap: (c, dia, top) => lapOf(is456Mat(c.mat), dia, true, { top, cover: c.cover }),
   minBottom: (c, b, d) => rhoMinBeam(is456Mat(c.mat)) * b * d * 1e4,
-  moments: (c, qs) => { const t = is456Mat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, q.nc ?? 0)); },
+  moments: (c, qs) => { const t = is456Mat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))); },
   shear: (c, q, st) => {
     const t = is456Mat(c.mat);
     const d = q.demand.h - faceLayout(q.tension, q.demand.b, c.cover, q.sd).centroidFromFace;
