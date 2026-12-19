@@ -378,3 +378,26 @@ export function ensurePhysicalModelEffect(): void {
   if (meshProgress.now) return;
   untrack(ensurePhysicalModel);
 }
+
+/** A plate's size below its cells' sides reads them as coarse, and an analysis would remesh them and lose their loads. */
+export function platesForPlacedShells(quads: readonly number[], plates: readonly number[]): number[] {
+  if (!unifiedPlates() || uiStore.analysisMode !== 'pro') return [];
+  const keys = [...quads.map((q) => `q${q}`), ...plates.map((p) => `p${p}`)];
+  if (!keys.length) return [];
+  let longest = 0;
+  for (const k of keys) {
+    const s = k[0] === 'q' ? modelStore.quads.get(Number(k.slice(1))) : modelStore.plates.get(Number(k.slice(1)));
+    if (!s) continue;
+    s.nodes.forEach((a, i) => { longest = Math.max(longest, len(sub(pos(s.nodes[(i + 1) % s.nodes.length]!), pos(a)))); });
+  }
+  const on = new Set(keys);
+  modelStore.withoutUndo(() => modelStore.batch(() => {
+    for (const p of physicalPlates()) {
+      const held = [...(p.group.members.quads ?? []).map((q) => `q${q}`), ...(p.group.members.plates ?? []).map((q) => `p${q}`)];
+      if (p.physical.provenance === 'inferred' && held.some((k) => on.has(k))) modelStore.removeGroup(p.id);
+    }
+  }));
+  let out: number[] = [];
+  modelStore.withoutUndo(() => { out = platesFromShells(keys, { size: Math.ceil(longest * 100) / 100 }); });
+  return out;
+}
