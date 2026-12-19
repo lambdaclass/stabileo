@@ -27,6 +27,7 @@ backend/
 | `/api/v1/ai` | `StabileoAi.Router` | `stabileo_ai` |
 | `/api/v1/admin/ai` | `StabileoAi.AdminRouter` | `stabileo_ai` |
 | `/api/v1/billing` | `StabileoBilling.Router` | `stabileo_billing` |
+| `/api/v1/admin/billing` | `StabileoBilling.AdminRouter` | `stabileo_billing` |
 | `/api/v1/admin/projects` | `StabileoProjects.AdminRouter` | `stabileo_projects` |
 | `/api/v1/admin/insights` | `StabileoInsights.AdminRouter` | `stabileo_insights` |
 | `/api/v1/admin` | `StabileoAuth.AdminRouter` | `stabileo_auth` |

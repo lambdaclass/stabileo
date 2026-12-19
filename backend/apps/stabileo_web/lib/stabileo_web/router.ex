@@ -28,5 +28,6 @@ defmodule StabileoWeb.Router do
   forward("/api/v1/admin/insights", StabileoInsights.AdminRouter)
   forward("/api/v1/admin/marketing", StabileoMarketing.AdminRouter)
   forward("/api/v1/admin/ai", StabileoAi.AdminRouter)
+  forward("/api/v1/admin/billing", StabileoBilling.AdminRouter)
   forward("/api/v1/admin", StabileoAuth.AdminRouter)
 end
