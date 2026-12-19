@@ -1,0 +1,138 @@
+/** Models in and out: the link that opens a model in the app, Stabileo project files and model code, and the server's folder. */
+import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
+import { codeShareUrl } from '../model/code/share';
+import { modelToCode } from '../model/code/format';
+import { applyCode } from '../model/code/apply';
+import { serializeProject, deserializeProjectOrThrow } from '../store/file';
+import { ToolRefusal } from './workspace';
+import { built } from './answers';
+import { listRoot, readInRoot, writeInRoot } from './files';
+import { modelView } from './view';
+import { MODEL_ARG, type McpTool } from './tool';
+
+export const appUrl = () => (typeof process !== 'undefined' && process.env?.STABILEO_APP_URL) || 'https://stabileo.com/app/pro';
+
+/** The link that opens the loaded model in the app: the whole model rides in the link's fragment. */
+export function linkFor(): { url: string; length: number } {
+  return codeShareUrl(modelStore.snapshot(), appUrl());
+}
+
+const openInStabileo: McpTool = {
+  name: 'open_in_stabileo',
+  title: 'Open the model in Stabileo',
+  description: 'A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model.',
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG } },
+  ui: true,
+  annotations: { readOnlyHint: true },
+  run: async (args, ws) => {
+    const m = ws.use(args.model);
+    const { url, length } = linkFor();
+    return {
+      data: {
+        model: m.id, revision: m.revision, url, length,
+        privacy: 'The model is inside the link (after #). Opening it loads the model in the browser; whoever has the link can read the model.',
+        ...(length > 8000 ? { note: 'The link is long and some chat apps cut it: export_model with format "ded" writes a file the engineer can open from the app instead.' } : {}),
+      },
+      view: { ...modelView(m.id, m.name), link: url },
+    };
+  },
+};
+
+const FORMATS = ['ded', 'stabileo_code'] as const;
+
+const exportModel: McpTool = {
+  name: 'export_model',
+  title: 'Export a model',
+  description: 'A model as a file in the server\'s folder: "ded" (a Stabileo project file, opened from the app with Open) or "stabileo_code" (Stabileo\'s plain-text model code, .txt). With format stabileo_code and no file, the code comes back in the answer. An existing file is not replaced unless overwrite is true.',
+  inputSchema: {
+    type: 'object',
+    properties: { model: MODEL_ARG, format: { type: 'string', enum: [...FORMATS] }, file: { type: 'string', description: 'File name in the server\'s folder' }, overwrite: { type: 'boolean' } },
+    required: ['format'],
+  },
+  run: async (args, ws) => {
+    const m = ws.use(args.model);
+    switch (args.format) {
+      case 'ded': {
+        if (!args.file) throw new ToolRefusal('A .ded file needs a file name.');
+        const out = await writeInRoot(args.file, ['.ded'], serializeProject(), args.overwrite);
+        return { data: { model: m.id, revision: m.revision, saved: out.saved, bytes: out.bytes, open: 'In Stabileo: File → Open, and pick this file.' } };
+      }
+      case 'stabileo_code': {
+        const code = modelToCode(modelStore.snapshot());
+        if (!args.file) {
+          if (code.length > 100_000) throw new ToolRefusal('The model code is long: give a file name to write it to.');
+          return { data: { model: m.id, revision: m.revision, code } };
+        }
+        const out = await writeInRoot(args.file, ['.txt'], code, args.overwrite);
+        return { data: { model: m.id, revision: m.revision, saved: out.saved, bytes: out.bytes } };
+      }
+      default: throw new ToolRefusal(`Unknown format "${String(args.format)}".`, `Use one of ${FORMATS.join(', ')}.`);
+    }
+  },
+};
+
+const MAX_TEXT = 2_000_000;
+
+const importModel: McpTool = {
+  name: 'import_model',
+  title: 'Import a model',
+  description: 'A model from a Stabileo project file (.ded) or Stabileo model code (.txt, or given as text), as a new model of the session. Files are read from the server\'s folder only (list_files shows it). Members are what this version analyses: shells in a project are reported and not analysed.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      file: { type: 'string', description: 'File name in the server\'s folder, ending in .ded or .txt' },
+      text: { type: 'string', description: 'Stabileo model code, instead of a file' },
+      name: { type: 'string' },
+      accept_simplifications: { type: 'boolean', description: 'Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first.' },
+    },
+  },
+  ui: true,
+  run: async (args, ws) => {
+    const text = typeof args.text === 'string' ? args.text : undefined;
+    if (!args.file && !text) throw new ToolRefusal('Give a file name or the model code as text.');
+    if (text && text.length > MAX_TEXT) throw new ToolRefusal('The text is too long for a model this server takes.');
+    const read = !text ? await readInRoot(args.file, ['.ded', '.txt']) : null;
+    const content = text ?? new TextDecoder().decode(read!.bytes);
+    const isDed = !text && read!.shown.toLowerCase().endsWith('.ded');
+    const fallback = read?.shown.split(/[\\/]/).at(-1)?.replace(/\.[^.]+$/, '') ?? 'Imported model';
+    const name = typeof args.name === 'string' && args.name ? args.name : fallback;
+    const origin = { tool: 'import_model', args: { file: read?.shown ?? null, format: isDed ? 'ded' : 'stabileo_code' } };
+    const m = ws.create(name, origin, () => {
+      const refusePlane = () => {
+        if (!uiStore.is3DWorkspace) throw new ToolRefusal('That is a plane (2D) project: this server works with 3D models.', 'Open it in the Stabileo app, or rebuild it in 3D with create_model.');
+      };
+      if (isDed) {
+        let ok = false;
+        try { ok = !!deserializeProjectOrThrow(content); } catch (e) { throw new ToolRefusal(`The file does not open as a Stabileo project: ${e instanceof Error ? e.message : String(e)}`); }
+        if (!ok) throw new ToolRefusal('The file does not open as a Stabileo project.');
+        refusePlane();
+      } else {
+        const r = applyCode(content);
+        if (!r.applied) throw new ToolRefusal(`The model code could not be read: ${r.errors.slice(0, 8).map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
+        refusePlane();
+      }
+    });
+    m.acceptedSimplifications = args.accept_simplifications === true;
+    const d = m.differences ?? [];
+    const refused = d.filter((x) => x.kind === 'refused');
+    const simplified = d.filter((x) => x.kind === 'simplified');
+    const analysable = refused.length ? 'no: it cannot be analysed here (see differences)'
+      : simplified.length && !m.acceptedSimplifications ? 'not yet: its assumptions would change; import it again with accept_simplifications: true to analyse it with the simplifications listed'
+        : simplified.length ? 'yes, with the simplifications listed, which every answer repeats' : 'yes, as the project';
+    return built(m, { analysable });
+  },
+};
+
+const listFiles: McpTool = {
+  name: 'list_files',
+  title: 'Files in the server\'s folder',
+  description: 'The folder this server reads and writes (set by STABILEO_MCP_DIR; by default "Stabileo MCP" in Documents), and the files in it. Every file tool works inside this folder only.',
+  inputSchema: { type: 'object', properties: {} },
+  annotations: { readOnlyHint: true },
+  run: async () => ({ data: await listRoot() }),
+};
+
+export function interopToolset(): McpTool[] {
+  return [openInStabileo, exportModel, importModel, listFiles];
+}

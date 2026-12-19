@@ -25,7 +25,8 @@ grep -rn 'dtolnay/rust-toolchain@\(stable\|nightly\|beta\)' .github/workflows/*.
 grep -rno 'cargo +[a-z0-9.-]*' .github/workflows/*.yml | grep -v "cargo +$NIGHTLY" && bad "cargo +<toolchain> other than $NIGHTLY"
 
 node=$(tr -d ' \n' < .nvmrc)
-grep -rn 'node-version:' .github/workflows/*.yml && bad "a node-version: in a workflow (use node-version-file: .nvmrc)"
+compatibility_matrix='^\.github/workflows/mcp-install\.yml:[0-9]+: +node-version: \$\{\{ matrix\.node \}\}$'
+grep -rn 'node-version:' .github/workflows/*.yml | grep -Ev "$compatibility_matrix" && bad "a node-version: in a workflow (use node-version-file: .nvmrc)"
 grep -q "pkgs.nodejs_${node}\b" flake.nix || bad "flake.nix does not use nodejs_${node} (.nvmrc says ${node})"
 
 wasm=$(grep -rho 'wasm-pack@[0-9.]*' .github/workflows/*.yml | sort -u)
