@@ -12,13 +12,13 @@ Durante la beta no tiene costo, tampoco para uso comercial. Las condiciones de l
 
 - Una computadora con macOS, Windows o Linux.
 - Claude Desktop instalado y con tu cuenta iniciada (claude.ai/download). La extensión trae lo que necesita para funcionar; no hay que instalar nada más.
-- El archivo de la extensión que te mandamos: `stabileo-mcp-0.3.0-beta.4.mcpb`.
+- El archivo de la extensión que te mandamos: `stabileo-mcp-0.3.0-beta.5.mcpb`.
 
 Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 está en el mensaje que lo acompaña. En macOS: abrí Terminal y escribí `shasum -a 256 ` seguido del archivo arrastrado a la ventana. En Windows: PowerShell, `Get-FileHash` y el archivo. Los dos números tienen que coincidir.
 
 ## Instalar
 
-1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.4.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
+1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.5.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
 2. Claude Desktop (Settings › Extensions, Configuración › Extensiones si lo tenés en español) muestra lo que pide la extensión:
    - la carpeta donde guarda modelos, informes y archivos de reproducibilidad (por defecto, `Stabileo MCP` dentro de Documentos);
    - el idioma de los mensajes de la app (`es` para español).
@@ -34,7 +34,7 @@ Si responde con el momento (54 kN·m por la carga, algo más si suma el peso pro
 - Para seguir en la app: "dame el enlace para abrirlo en Stabileo".
 - Para guardar: "guardá el modelo como galpón.ded" o "hacé un informe en PDF". Los archivos quedan en la carpeta que elegiste.
 
-Los modelos de una conversación viven en la memoria de la extensión mientras Claude Desktop está abierto. Si querés conservarlos, pedí que los guarde en un archivo; para retomarlos otro día, "abrí galpón.ded".
+Los modelos de una conversación viven en la memoria de la extensión mientras Claude Desktop está abierto. Al cerrar Claude Desktop, o al reiniciar, actualizar o desinstalar la extensión, se pierden: no vuelven en la sesión siguiente. Antes, pedí que guarde cada modelo que quieras conservar ("guardá el modelo como galpón.ded"); para retomarlo otro día, "abrí galpón.ded". Un archivo que se llegó a escribir queda escrito aunque canceles la operación que lo escribía; si reemplazaba otro, el contenido anterior no vuelve.
 
 ## Actualizar
 
@@ -83,7 +83,7 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 ## Verificar el paquete
 
 1. Compará la huella SHA-256 del archivo con la de `SHA256SUMS`, que te mandamos con el paquete (cómo hacerlo, arriba en "Antes de empezar").
-2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.3.0-beta.4.
+2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.3.0-beta.5.
 
 ## Limitaciones que conviene saber
 
@@ -92,15 +92,17 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 - Cada número dice si el motor demostró una cota de su error; un número sin certificado está calculado, pero no demostrado.
 - Detalle completo: `docs/LIMITATIONS.md` y `docs/TRUST.md`.
 
-## Qué cambia respecto de la beta.3
+## Qué cambia respecto de las betas anteriores
 
-La beta.4 es la misma herramienta con un supervisor: un cálculo largo se puede cancelar sin perder la sesión, si el proceso de cálculo se cae la sesión vuelve sola, y cada operación interrumpida dice qué hizo realmente. Para eso, mientras dura la sesión, los modelos se guardan en una carpeta temporal (ver "Qué datos van a cada lado"). La beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) queda solo como referencia para diagnóstico: no la instales junto con la beta.4.
+La beta.5 corrige la beta.4: al arrancar, la beta.4 podía borrar carpetas de otros programas en la carpeta temporal del sistema si su nombre empezaba igual. La beta.5 no borra nada al arrancar y, al cerrar, solo borra su propia carpeta de estado después de comprobar que es la que creó. No instales ni uses la beta.4.
+
+Desde la beta.4 la herramienta tiene un supervisor: un cálculo largo se puede cancelar sin perder la sesión, si el proceso de cálculo se cae la sesión vuelve sola, y cada operación interrumpida dice qué hizo realmente. Para eso, mientras dura la sesión, los modelos se guardan en una carpeta temporal (ver "Qué datos van a cada lado"). La beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) queda solo como referencia para diagnóstico: no la instales junto con la beta.5.
 
 ## Qué datos van a cada lado
 
 - **Stabileo**: no recibe nada. La extensión no se conecta a internet; el enlace para abrir el modelo lleva el modelo dentro del propio enlace y solo se usa si lo abrís.
 - **El proveedor de tu asistente** (Anthropic, si usás Claude): recibe la conversación, como en cualquier chat, incluidos los datos del modelo y los resultados que la extensión le devuelve al asistente.
-- **Tu computadora**: los modelos de la sesión, en memoria y en una carpeta temporal propia (`stabileo-mcp-state-…`, dentro de la carpeta temporal del sistema) que se borra al cerrar la sesión y permite recuperar los modelos si el cálculo se detiene; y los archivos que pidas guardar en tu carpeta. El detalle está en la política de privacidad (`docs/PRIVACY.md`).
+- **Tu computadora**: los modelos de la sesión, en memoria y en una carpeta temporal propia (`stabileo-mcp-state-…`, dentro de la carpeta temporal del sistema) que permite recuperar los modelos si el cálculo se detiene mientras la sesión sigue abierta. Al cerrar la sesión normalmente se borra; si el asistente o la extensión se cierran de golpe, queda con los modelos de esa sesión hasta que la borres o el sistema limpie su carpeta temporal, y la sesión siguiente no la usa; y los archivos que pidas guardar en tu carpeta. El detalle está en la política de privacidad (`docs/PRIVACY.md`).
 
 ## Cómo mandarnos lo que encuentres
 

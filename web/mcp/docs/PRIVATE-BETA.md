@@ -12,13 +12,13 @@ During the beta it has no cost, commercial use included; the terms of the publis
 
 - A computer with macOS, Windows or Linux.
 - Claude Desktop installed and signed in (claude.ai/download). The extension brings what it needs; nothing else to install.
-- The extension file we sent you: `stabileo-mcp-0.3.0-beta.4.mcpb`.
+- The extension file we sent you: `stabileo-mcp-0.3.0-beta.5.mcpb`.
 
 To check the file is the one we released, its SHA-256 fingerprint is in the message that came with it. On macOS: open Terminal, type `shasum -a 256 ` and drag the file into the window. On Windows: PowerShell, `Get-FileHash` and the file. The two must match.
 
 ## Install
 
-1. Double-click `stabileo-mcp-0.3.0-beta.4.mcpb`. If it does not open in Claude Desktop, open Claude Desktop, go to Settings › Extensions and drag the file into that window.
+1. Double-click `stabileo-mcp-0.3.0-beta.5.mcpb`. If it does not open in Claude Desktop, open Claude Desktop, go to Settings › Extensions and drag the file into that window.
 2. Claude Desktop shows what the extension asks for:
    - the folder where it keeps models, reports and reproducibility files (by default `Stabileo MCP` in Documents);
    - the language of the app's messages (`en`, `es` or `pt`).
@@ -34,7 +34,7 @@ If it answers with the moment (54 kN·m from the load, a little more with the be
 - To go on in the app: "give me the link to open it in Stabileo".
 - To keep it: "save the model as shed.ded" or "make a PDF report". Files go to the folder you chose.
 
-A conversation's models live in the extension's memory while Claude Desktop is open. To keep them, ask for them to be saved to a file; to pick one up another day, "open shed.ded".
+A conversation's models live in the extension's memory while Claude Desktop is open. Closing Claude Desktop, or restarting, updating or uninstalling the extension, loses them: they do not come back in the next session. Before that, ask for each model you want to keep to be saved ("save the model as shed.ded"); to pick one up another day, "open shed.ded". A file that was already written stays written even if you cancel the operation that was writing it; if it replaced another, the previous content does not come back.
 
 ## Update
 
@@ -81,7 +81,7 @@ Paste them in a new chat. The expected values come from walking each request wit
 ## Checking the package
 
 1. Compare the file's SHA-256 with the one in `SHA256SUMS`, sent with the package (how, above in "Before you start").
-2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.3.0-beta.4.
+2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.3.0-beta.5.
 
 ## Limitations worth knowing
 
@@ -90,15 +90,17 @@ Paste them in a new chat. The expected values come from walking each request wit
 - Each number says whether the engine proved a bound on its error; a number without a certificate is computed, not proved.
 - In full: `docs/LIMITATIONS.md` and `docs/TRUST.md`.
 
-## What changes from beta.3
+## What changes from earlier betas
 
-Beta.4 is the same tool with a supervisor: a long calculation can be cancelled without losing the session, the session comes back on its own if the calculation process fails, and every interrupted operation says what it really did. For that, the models are kept in a temporary folder while the session lasts (see "What data goes where"). Beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) is kept only as a reference for diagnosis: do not install it next to beta.4.
+Beta.5 corrects beta.4: when it started, beta.4 could delete folders of other programs in the system's temporary folder whose name began the same way. Beta.5 deletes nothing when it starts, and when it ends it deletes only its own state folder, after checking it is the one it made. Do not install or use beta.4.
+
+Since beta.4 the tool has a supervisor: a long calculation can be cancelled without losing the session, the session comes back on its own if the calculation process fails, and every interrupted operation says what it really did. For that, the models are kept in a temporary folder while the session lasts (see "What data goes where"). Beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) is kept only as a reference for diagnosis: do not install it next to beta.5.
 
 ## What data goes where
 
 - **Stabileo** receives nothing. The extension does not connect to the internet; the link to open the model carries the model inside the link itself and is used only if you open it.
 - **Your assistant's provider** (Anthropic, with Claude) receives the conversation, as in any chat, including the model's data and the results the extension gives the assistant.
-- **Your computer** keeps the session's models in memory and in a state folder of its own (`stabileo-mcp-state-…`, in the system's temporary folder), deleted when the session ends, which lets the models come back if a calculation is stopped; and the files you ask to save in your folder. Details in the privacy policy (`docs/PRIVACY.md`).
+- **Your computer** keeps the session's models in memory and in a state folder of its own (`stabileo-mcp-state-…`, in the system's temporary folder), deleted when the session ends normally (after a crash it stays, with that session's models, until you delete it or the system clears its temporary folder; the next session does not use it), which lets the models come back if a calculation is stopped; and the files you ask to save in your folder. Details in the privacy policy (`docs/PRIVACY.md`).
 
 ## Telling us what you found
 

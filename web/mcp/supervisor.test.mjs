@@ -5,7 +5,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, utimesSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, utimesSync, mkdirSync, writeFileSync, statSync, cpSync, symlinkSync, lstatSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,11 +17,18 @@ const WORKER = process.env.STABILEO_MCP_WORKER ?? (existsSync(join(dirname(SUPER
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
+// Every folder these tests make, the supervisors' state folders included, is inside TEMP, made for this run
+// alone; the only folder the run removes is TEMP itself.
+const TEMP = mkdtempSync(join(tmpdir(), 'stabileo-sup-temp-'));
+const TEMP_ENV = { TMPDIR: TEMP, TMP: TEMP, TEMP };
+process.on('exit', () => rmSync(TEMP, { recursive: true, force: true }));
+const scratch = (name) => mkdtempSync(join(TEMP, `${name}-`));
+
 const open = [];
 afterEach(() => { for (const c of open.splice(0)) { try { c.kill('SIGKILL'); } catch { /* gone */ } } });
 
-function session(env = {}, folder = mkdtempSync(join(tmpdir(), 'stabileo-sup-files-'))) {
-  const child = spawn(process.execPath, [SUPERVISOR], { env: { ...process.env, STABILEO_MCP_DIR: folder, STABILEO_MCP_WORKER: WORKER, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+function session(env = {}, folder = scratch('files')) {
+  const child = spawn(process.execPath, [SUPERVISOR], { env: { ...process.env, ...TEMP_ENV, STABILEO_MCP_DIR: folder, STABILEO_MCP_WORKER: WORKER, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   open.push(child);
   const answers = new Map();
   const waiters = new Map();
@@ -132,6 +139,9 @@ test('modifications queued behind a running calculation and cancelled never run,
   await s.close();
 });
 
+const CONFIRMED = /finished and was confirmed before it was stopped .*: its changes to the session's models are kept/;
+const NOT_CONFIRMED = /was stopped before it was confirmed: .* its changes to the models were not kept/;
+
 test('a response that crosses a cancellation, a time limit or a crash leaves the models as the answer says', { timeout: 240_000 }, async () => {
   const outcome = async (s, id) => {
     let listed = null;
@@ -146,11 +156,16 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     return { a, names, notice };
   };
   const tally = { answered: 0, silent: 0, stopped: 0, keptLost: 0 };
+  // The interruptions are spread from at once to half again the time the same call takes untouched on this
+  // machine: fixed delays let every interruption win on a slow runner, and then nothing crossed.
+  const lasts = async (s, n) => { let most = 0; for (let k = 0; k < 2; k++) { const t0 = Date.now(); await s.ok('create_model', chain(n, `timing ${n} ${k}`)); most = Math.max(most, Date.now() - t0); } return most; };
+  const spread = (i, ms) => Math.round((i * 1.5 * ms) / 7);
   const c = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
   await c.ready;
+  const cancelMs = await lasts(c, 60);
   for (let i = 0; i < 8; i++) {
     const r = c.request('tools/call', { name: 'create_model', arguments: chain(60, `cancel ${i}`) });
-    await sleep(i * 45);
+    await sleep(spread(i, cancelMs));
     c.cancel(r.id);
     const { a, names, notice } = await outcome(c, r.id);
     if (a) { tally.answered++; assert.equal(names.includes(`cancel ${i}`), !a.result.isError); }
@@ -168,26 +183,27 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     const { a, names } = await outcome(t, r.id);
     const text = a.result.content[0].text;
     if (!a.result.isError) { tally.answered++; assert.ok(names.includes(`timed ${i}`)); }
-    else if (/finished and its changes .* were kept/.test(text)) { tally.keptLost++; assert.ok(names.includes(`timed ${i}`)); }
-    else { tally.stopped++; assert.match(text, /was stopped/); assert.equal(names.includes(`timed ${i}`), false); }
+    else if (CONFIRMED.test(text)) { tally.keptLost++; assert.ok(names.includes(`timed ${i}`), text); }
+    else { tally.stopped++; assert.match(text, NOT_CONFIRMED); assert.equal(names.includes(`timed ${i}`), false, text); }
   }
   await t.close();
   const k = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
   await k.ready;
+  const crashMs = await lasts(k, 100);
   for (let i = 0; i < 8; i++) {
     const r = k.request('tools/call', { name: 'create_model', arguments: chain(100, `crash ${i}`) });
-    await sleep(i * 60);
+    await sleep(spread(i, crashMs));
     const before = k.workers.length;
     process.kill(k.workers.at(-1), 'SIGKILL');
     while (k.workers.length === before) await sleep(20);
     const { a, names } = await outcome(k, r.id);
     const text = a.result.content[0].text;
     if (!a.result.isError) { tally.answered++; assert.ok(names.includes(`crash ${i}`)); }
-    else if (/finished and its changes .* were kept/.test(text)) { tally.keptLost++; assert.ok(names.includes(`crash ${i}`)); }
-    else { tally.stopped++; assert.equal(names.includes(`crash ${i}`), false); }
+    else if (CONFIRMED.test(text)) { tally.keptLost++; assert.ok(names.includes(`crash ${i}`), text); }
+    else { tally.stopped++; assert.match(text, NOT_CONFIRMED); assert.equal(names.includes(`crash ${i}`), false, text); }
   }
   await k.close();
-  console.log(`crossings: ${JSON.stringify(tally)}`);
+  console.log(`crossings: ${JSON.stringify(tally)} (an untouched call took ${cancelMs} ms and ${crashMs} ms)`);
   assert.ok(tally.silent + tally.stopped > 0, 'some interruptions won');
   assert.ok(tally.answered + tally.keptLost > 0, 'some answers won');
 });
@@ -269,7 +285,7 @@ test('a worker killed while writing a file leaves either the whole file or none,
   writeFileSync(join(s.folder, unproven), 'not written down by the worker: nothing proves this session made it');
   const other = `.other.json.${process.pid}.abcdef.tmp`;
   writeFileSync(join(s.folder, other), 'another live process is writing this');
-  const outside = join(tmpdir(), `.outside.json.${dead}.abcdef.tmp`);
+  const outside = join(scratch('outside'), `.outside.json.${dead}.abcdef.tmp`);
   writeFileSync(outside, 'outside the folder');
   const os2 = statSync(outside, { bigint: true });
   writeFileSync(join(temps, `${dead}-fedcba.json`), JSON.stringify({ pid: dead, path: outside, ino: String(os2.ino), dev: String(os2.dev), birth: String(os2.birthtimeNs) }));
@@ -285,7 +301,7 @@ test('a worker killed while writing a file leaves either the whole file or none,
 });
 
 test('two sessions at once: each keeps its own models, a cancellation in one leaves the other alone, and one file name is taken once', { timeout: 180_000 }, async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'stabileo-sup-shared-'));
+  const folder = scratch('shared');
   const a = session({}, folder);
   const b = session({}, folder);
   await Promise.all([a.ready, b.ready]);
@@ -305,21 +321,140 @@ test('two sessions at once: each keeps its own models, a cancellation in one lea
   rmSync(folder, { recursive: true, force: true });
 });
 
-test('the supervisor leaves nothing behind: its worker ends with it, and a state folder of a dead supervisor is removed by the next', { timeout: 60_000 }, async () => {
+const stateIn = (s) => s.stderr().match(/state folder (\S+)/)[1];
+const tree = (p) => { const out = {}; const walk = (d, rel) => { for (const f of readdirSync(d).sort()) { const full = join(d, f); const r = rel ? `${rel}/${f}` : f; const st = lstatSync(full); if (st.isSymbolicLink()) out[r] = 'link'; else if (st.isDirectory()) walk(full, r); else out[r] = readFileSync(full, 'utf8'); } }; walk(p, ''); return out; };
+
+test('the tests work in a temporary folder of their own: every supervisor they start keeps its state inside it', { timeout: 30_000 }, async () => {
+  const s = session();
+  await s.ready;
+  assert.ok(stateIn(s).startsWith(join(TEMP, 'stabileo-mcp-state-')), stateIn(s));
+  assert.ok(s.folder.startsWith(TEMP));
+  await s.close();
+});
+
+test('a supervisor that is killed leaves its state folder as it is, and its worker ends with it', { timeout: 60_000 }, async () => {
   const s = session();
   await s.ready;
   await s.ok('create_model', beam);
   const worker = s.workers[0];
+  const state = stateIn(s);
   s.child.kill('SIGKILL');
   await sleep(2000);
   assert.equal(alive(worker), false, 'the worker ends when the supervisor is gone');
-  const stale = mkdtempSync(join(tmpdir(), 'stabileo-mcp-state-'));
-  writeFileSync(join(stale, 'owner'), '999999');
-  utimesSync(stale, new Date(Date.now() - 3_600_000), new Date(Date.now() - 3_600_000));
-  const next = session();
-  await next.ready;
-  assert.equal(existsSync(stale), false);
-  await next.close();
+  assert.ok(existsSync(join(state, 'session.json')), 'what the session confirmed stays on disk, for no one: nothing adopts it');
+});
+
+test('a session that starts removes nothing that was there before it, and one that ends removes only its own state folder', { timeout: 120_000 }, async () => {
+  const dead = session();
+  await dead.ready;
+  await dead.ok('create_model', beam);
+  const orphan = stateIn(dead);
+  dead.child.kill('SIGKILL');
+  await sleep(1500);
+  const user = scratch('user');
+  writeFileSync(join(user, 'owner'), '999999');
+  writeFileSync(join(user, 'project.ded'), 'kept');
+  const before = {
+    orphan,
+    beta4: join(TEMP, 'stabileo-mcp-state-Beta04'),
+    copy: join(TEMP, 'stabileo-mcp-state-Copy01'),
+    text: join(TEMP, 'stabileo-mcp-state-Text01'),
+    pid: join(TEMP, 'stabileo-mcp-state-Pid001'),
+    none: join(TEMP, 'stabileo-mcp-state-notes'),
+    user,
+  };
+  cpSync(orphan, before.copy, { recursive: true });
+  mkdirSync(before.beta4); writeFileSync(join(before.beta4, 'owner'), '999999'); writeFileSync(join(before.beta4, 'session.json'), '{}');
+  mkdirSync(before.text); writeFileSync(join(before.text, 'owner'), 'someone'); writeFileSync(join(before.text, 'notes.txt'), 'kept');
+  mkdirSync(before.pid); writeFileSync(join(before.pid, 'owner'), JSON.stringify({ format: 'stabileo-mcp-supervisor/1', pid: 999999, ino: '1', dev: '1' })); writeFileSync(join(before.pid, 'sheet.csv'), 'kept');
+  mkdirSync(before.none); writeFileSync(join(before.none, 'notes.txt'), 'kept');
+  const link = join(TEMP, 'stabileo-mcp-state-Link01');
+  if (process.platform !== 'win32') symlinkSync(user, link);
+  const old = new Date(Date.now() - 3_600_000);
+  for (const p of Object.values(before)) utimesSync(p, old, old);
+  const snapshot = Object.fromEntries(Object.entries(before).map(([k, p]) => [k, tree(p)]));
+
+  const a = session();
+  const b = session();
+  await Promise.all([a.ready, b.ready]);
+  await a.ok('create_model', chain(4, 'in a'));
+  await b.ok('create_model', chain(5, 'in b'));
+  const [stateA, stateB] = [stateIn(a), stateIn(b)];
+  for (const [what, p] of Object.entries(before)) assert.deepEqual(tree(p), snapshot[what], `${what}: untouched by the sessions that started`);
+  if (process.platform !== 'win32') assert.equal(lstatSync(link).isSymbolicLink(), true);
+
+  const exported = await a.ok('export_model', { format: 'ded', file: 'kept.ded' });
+  const exportedText = readFileSync(exported.path ?? join(a.folder, 'kept.ded'), 'utf8');
+  await a.close();
+  assert.equal(existsSync(stateA), false, 'the session that ended removed its own state folder');
+  assert.equal(readFileSync(join(a.folder, 'kept.ded'), 'utf8'), exportedText, 'a file it exported stays');
+  assert.ok(existsSync(join(stateB, 'session.json')), 'the other session\'s state folder is kept');
+  assert.deepEqual((await b.ok('list_models')).models.map((m) => m.name), ['in b'], 'and the other session goes on');
+  for (const [what, p] of Object.entries(before)) assert.deepEqual(tree(p), snapshot[what], `${what}: untouched by the session that ended`);
+  await b.close();
+  assert.equal(existsSync(stateB), false);
+  for (const [what, p] of Object.entries(before)) assert.deepEqual(tree(p), snapshot[what], `${what}: untouched after both ended`);
+  assert.equal(readFileSync(join(user, 'project.ded'), 'utf8'), 'kept');
+});
+
+test('at its end a session leaves its state folder as it is when the folder at that path cannot be proved to be the one it made', { timeout: 120_000 }, async () => {
+  const cases = {
+    moved: (state) => { renameSync(state, `${state}-moved`); mkdirSync(state); writeFileSync(join(state, 'notes.txt'), 'another folder now at this path'); },
+    'owner record incomplete': (state) => writeFileSync(join(state, 'owner'), JSON.stringify({ format: 'stabileo-mcp-supervisor/1' })),
+    'owner record gone': (state) => rmSync(join(state, 'owner')),
+    'owner record of another folder': (state) => { const o = JSON.parse(readFileSync(join(state, 'owner'), 'utf8')); writeFileSync(join(state, 'owner'), JSON.stringify({ ...o, ino: '1' })); },
+  };
+  for (const [what, change] of Object.entries(cases)) {
+    const s = session();
+    await s.ready;
+    await s.ok('create_model', beam);
+    const state = stateIn(s);
+    change(state);
+    const left = tree(state);
+    await s.close();
+    assert.equal(existsSync(state), true, `${what}: left in place`);
+    assert.deepEqual(tree(state), left, `${what}: nothing in it removed`);
+    assert.match(s.stderr(), new RegExp(`the state folder .* is left as it is: `), what);
+    if (what === 'moved') assert.ok(existsSync(join(`${state}-moved`, 'session.json')), 'the moved folder is not looked for');
+  }
+});
+
+test('at its end a session removes its own state folder without following a link inside it, nor removing a file a record names unless it is the temporary it made', { timeout: 60_000 }, async () => {
+  const s = session();
+  await s.ready;
+  await s.ok('create_model', beam);
+  const exported = await s.ok('export_model', { format: 'ded', file: 'mine.ded' });
+  const mine = exported.path ?? join(s.folder, 'mine.ded');
+  const mineText = readFileSync(mine, 'utf8');
+  const state = stateIn(s);
+  const worker = s.workers.at(-1);
+  const user = scratch('user');
+  writeFileSync(join(user, 'project.ded'), 'kept');
+  if (process.platform !== 'win32') symlinkSync(user, join(state, 'linked'));
+  mkdirSync(join(state, 'temporaries'), { recursive: true });
+  const ms = statSync(mine, { bigint: true });
+  writeFileSync(join(state, 'temporaries', `${worker}-export.json`), JSON.stringify({ pid: worker, path: mine, ino: String(ms.ino), dev: String(ms.dev), birth: String(ms.birthtimeNs) }));
+  const look = join(s.folder, `.mine.ded.${worker}.abcdef.tmp`);
+  writeFileSync(look, 'named like a temporary of the worker, but not the file it made');
+  writeFileSync(join(state, 'temporaries', `${worker}-look.json`), JSON.stringify({ pid: worker, path: look, ino: '1', dev: String(ms.dev), birth: String(ms.birthtimeNs) }));
+  await s.close();
+  assert.equal(existsSync(state), false);
+  assert.equal(readFileSync(mine, 'utf8'), mineText, 'an exported file a record names is not a temporary');
+  assert.equal(existsSync(look), true, 'a file with a temporary\'s name but another identity is kept');
+  assert.equal(readFileSync(join(user, 'project.ded'), 'utf8'), 'kept', 'a link in the state folder is removed, not followed');
+});
+
+test('a supervisor asked to stop (SIGTERM) ends like a closed session: its worker first, then its own state folder', { timeout: 60_000, skip: process.platform === 'win32' ? 'on Windows a signal ends a process without running its handler' : false }, async () => {
+  const s = session();
+  await s.ready;
+  await s.ok('create_model', beam);
+  const state = stateIn(s);
+  const worker = s.workers.at(-1);
+  s.child.kill('SIGTERM');
+  await new Promise((r) => (s.child.exitCode !== null ? r() : s.child.on('exit', r)));
+  assert.equal(alive(worker), false);
+  assert.equal(existsSync(state), false);
+  assert.equal(existsSync(s.folder), true);
 });
 
 test('a worker that keeps dying is started again after a growing pause, and the calls made meanwhile are answered', { timeout: 120_000 }, async () => {
@@ -428,7 +563,7 @@ test('what a stopped or cancelled call did is told, never undone and never denie
   assert.equal(readFileSync(join(s.folder, 'confirmed.txt'), 'utf8'), 'written and confirmed', 'a confirmed file is not removed');
 
   const published = await s.call('publish_then_hang', { file: 'published.txt' });
-  assert.match(texts(published), /was stopped before it was confirmed: the call ran for more than 1 s.*It had already written files, which stay: files it created: .*published\.txt/s);
+  assert.match(texts(published), /was stopped before it was confirmed: the call ran for more than 1 s.*It had already written files, which stay as it left them: files it created: .*published\.txt/s);
   assert.ok(existsSync(join(s.folder, 'published.txt')));
 
   const replaced = s.request('tools/call', { name: 'publish_then_hang', arguments: { file: 'other.txt' } });
@@ -439,6 +574,23 @@ test('what a stopped or cancelled call did is told, never undone and never denie
   const n2 = noticesOf(await s.call('ping'));
   assert.equal(n2[0].outcome, 'cancelled_without_effects', 'a file that is no longer the one the call wrote is not counted as its effect');
   assert.equal(readFileSync(join(s.folder, 'other.txt'), 'utf8'), 'written by someone else meanwhile');
+
+  writeFileSync(join(s.folder, 'previous.txt'), 'the previous content');
+  const overwritten = await s.call('publish_then_hang', { file: 'previous.txt', replace: true });
+  assert.match(texts(overwritten), /It had already written files, which stay as it left them: files it replaced \(their previous content is not restored\): .*previous\.txt/s);
+  assert.equal(readFileSync(join(s.folder, 'previous.txt'), 'utf8'), 'written by the call');
+
+  const replacing = s.request('tools/call', { name: 'publish_then_hang', arguments: { file: 'previous.txt', replace: true } });
+  await sleep(300);
+  s.cancel(replacing.id);
+  const n4 = noticesOf(await s.call('ping'));
+  assert.equal(n4[0].outcome, 'cancelled_incomplete');
+  assert.match(n4[0].detail, /a file it replaced keeps the new content; the previous one is not restored/);
+  assert.deepEqual(n4[0].files_replaced, [join(s.folder, 'previous.txt')]);
+
+  const unprovable = await s.call('publish_then_hang', { file: 'unprovable.txt', birth: '0' });
+  assert.match(texts(unprovable), /files it was writing, which may now hold what it wrote .*unprovable\.txt/s);
+  assert.doesNotMatch(texts(unprovable), /It wrote no file/);
 
   const running = s.request('tools/call', { name: 'hang', arguments: {} });
   const queued = s.request('tools/call', { name: 'ping', arguments: {} });
