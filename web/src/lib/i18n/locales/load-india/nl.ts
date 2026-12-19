@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 vergroot ook de statische excentriciteit met 1,5: de berekening levert die, toets ze apart.",
   "loads.is.seismic.note.modalIgnored": "De gevraagde modale analyse wordt niet gebruikt: dit plan past de equivalente statische methode toe (7.6).",
   "loads.is.seismic.note.notCovered": "Onregelmatigheden (tabellen 5 en 6), de verticale component (6.3.3), de 30 % in de andere richting bij niet-orthogonale systemen (6.3.2.2) en de controle van de verdiepingsverplaatsing (7.11.1) worden niet gegenereerd: toets ze apart.",
+  "regulations.name.is800": "IS 800 ({edition}), grenstoestanden",
+  "steelSheet.country.IN": "India",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007 volgt hier EN 1993-1-1; de uitwerking is geschreven met de uitdrukkingen en nummering daarvan ({ec3}), met γm0 = 1,10 en γm1 = 1,25 van IS 800 (tabel 5).",
+  "steelSheet.is800.scope": "De toetsing van EN 1993-1-1 met de partiële factoren van IS 800 (γm0 = 1,10, γm1 = 1,25, tabel 5) en αLT van 8.2.2: trek (6), druk met de krommen van tabel 10 (7.1.2), buiging en kip (8.2), dwarskracht (8.4), gecombineerde krachten (9.2, 9.3). De doorsnedeklassen en de grens voor afschuifplooien van het lijf van EN 1993-1-1, strenger dan tabel 2 en 8.4.2, blijven.",
 };
 
 export default messages;
