@@ -38,8 +38,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('EC')).toMatchObject({ basis: 'nec15-basis', loads: 'nec15-loads', wind: 'nec15-wind', snow: 'nec15-hail', seismic: 'nec15-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
-  it('Brazil: ABNT NBR for the loads, no snow code in its family, NBR 6118 for concrete and AISC 360 for steel', () => {
-    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null, concrete: 'nbr6118-2023', steel: 'aisc360-22' });
+  it('Brazil: ABNT NBR for the loads, no snow code in its family, NBR 6118 for concrete and NBR 8800 for steel', () => {
+    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null, concrete: 'nbr6118-2023', steel: 'nbr8800-2008' });
   });
 
   it('Mexico: the NTC of Mexico City for the loads, ACI 318 and AISC 360 for design', () => {
