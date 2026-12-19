@@ -34,16 +34,17 @@ function concrete(s: Strip, t: Is456Mat, c: number): { force: number; moment: nu
   }
   const top = topStrain(c, s.h);
   const strain = (y: number) => top * (c - y) / c;
-  const cuts = [...new Set([0, s.h, ...(s.flange && s.flange.bf > s.b ? [Math.min(s.flange.hf, s.h)] : [])])].sort((p, q) => p - q);
+  const hf = s.flange && s.flange.bf > s.b ? Math.min(s.flange.hf, s.h) : 0;
   let force = 0, moment = 0;
-  for (let k = 0; k + 1 < cuts.length; k++) {
-    const y0 = cuts[k]!, y1 = cuts[k + 1]!, dy = (y1 - y0) / SLICES;
+  const run = (y0: number, y1: number) => {
+    const dy = (y1 - y0) / SLICES;
     for (let i = 0; i < SLICES; i++) {
       const y = y0 + (i + 0.5) * dy;
       const f = concreteStress(t, strain(y)) * widthAt(s, y) * dy * KN;
       force += f; moment += f * (s.h / 2 - y);
     }
-  }
+  };
+  if (hf > 0 && hf < s.h) { run(0, hf); run(hf, s.h); } else run(0, s.h);
   return { force, moment, stressAt: (y) => concreteStress(t, strain(y)), a: s.h };
 }
 
@@ -70,6 +71,7 @@ export function stripAtAxial(s: Strip, t: Is456Mat, n: number): StripState | nul
   if (stripState(s, t, hi).n < n || stripState(s, t, lo).n > n) return null;
   for (let i = 0; i < 80; i++) {
     const mid = (lo + hi) / 2;
+    if (mid === lo || mid === hi) break;
     if (stripState(s, t, mid).n > n) hi = mid; else lo = mid;
   }
   return stripState(s, t, (lo + hi) / 2);
