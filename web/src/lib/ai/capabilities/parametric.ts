@@ -607,7 +607,7 @@ const LOADS = {
 };
 const profilesSchema = (roles: readonly MemberRole[]) => ({
   type: 'object',
-  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties: CIRSOC 301 D.1 waives their slenderness limit only where a pretension is declared, which the person does on each member). Leave a role out for the app\'s starting profile by span; members are sized later by the design checks',
+  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties: CIRSOC 301 D.1 waives their slenderness limit only where a pretension is declared, which the person does on each member). Leave a role out for the app\'s starting profile by span; the steel sheet checks and sizes members later, on the person\'s request',
   properties: Object.fromEntries(roles.map((r) => [r, { type: 'string' }])),
 });
 const STEEL_GRADE = { type: 'string', description: 'Steel grade by designation: F-24 (default), F-26, F-36, A36, A572 Gr 50, S235, S275, S355…' };

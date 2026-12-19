@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
   import type { OptionRow } from '../../lib/review/compare-run';
+  import { STEEL_SHEET_CODES } from '../../lib/steel-sheets/codes';
 
   let {
     rows,
@@ -25,6 +26,8 @@
   } = $props();
 
   const num = (v: number, d: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d, minimumFractionDigits: d });
+  const code = $derived(rows === 'running' ? null : rows.map((r) => r.code).find((c) => c) ?? null);
+  const legacy = $derived(rows !== 'running' && rows.some((r) => !('code' in r)));
 </script>
 
 <div class="compare" data-testid="ai-compare">
@@ -38,12 +41,14 @@
       </thead>
       <tbody>
         {#each rows as r, k (k)}
-          <tr class:best={k === recommended} data-testid="ai-compare-row-{k}">
+          <tr class:best={k === recommended && !legacy} data-testid="ai-compare-row-{k}">
             <td>
               <span class="label">{r.label}</span>
-              {#if k === recommended}<span class="badge">{t('compare.best')}</span>{/if}
-              {#if !r.converged}<span class="note">{t('compare.notConverged')}</span>{/if}
+              {#if k === recommended && !legacy}<span class="badge">{t('compare.best')}</span>{/if}
+              {#if r.unsized}<span class="note" data-testid="ai-compare-unsized-{k}">{t(`compare.unsized.${r.unsized}`)}</span>
+              {:else if !r.converged}<span class="note">{t('compare.notConverged')}</span>{/if}
               {#if r.unresolved.length}<span class="note">{tp('compare.unresolved', { list: r.unresolved.join(', ') })}</span>{/if}
+              {#if r.pending}<span class="note" data-testid="ai-compare-pending-{k}">{tp('compare.pending', { n: r.pending })}</span>{/if}
             </td>
             <td class="n">{num(r.kg / 1000, 1)} t</td>
             <td class="n">{r.perM2 !== null ? num(r.perM2, 1) : '—'}</td>
@@ -64,7 +69,7 @@
     {#if !done}
       <p class="running"><span class="spinner"></span>{progress}</p>
     {:else}
-      <p class="hint">{t('compare.hint')}</p>
+      <p class="hint">{legacy ? t('compare.legacy') : code ? tp('compare.hint', { code: STEEL_SHEET_CODES[code].name }) : t('compare.hintUnsized')}</p>
     {/if}
   {/if}
 </div>

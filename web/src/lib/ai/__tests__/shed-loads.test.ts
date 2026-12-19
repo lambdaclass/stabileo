@@ -17,7 +17,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { analysisCost } from '../../engine/analysis-cost';
 import { deflectionChecks } from '../../store/serviceability';
-import { seniorReview, upliftTrace } from '../../review/senior-review';
+import { seniorReview, seniorReviewWithSheet, upliftTrace } from '../../review/senior-review';
 import { resultsStore } from '../../store/results.svelte';
 import { aiProvenance } from '../ai-provenance';
 import { toolDefinitions } from '../capabilities/registry';
@@ -155,7 +155,7 @@ describe('a shed loaded where it stands', () => {
   it('solves under all of it, and the review says which wind and earthquake, with the wind\'s uplift as the anchors\' to take', { timeout: 120_000 }, async () => {
     place({ ...SHED, site: NEUQUEN });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    const r = await seniorReview({ steel: true });
+    const r = await seniorReview();
     const lateral = r.items.find((i) => i.key === 'lateral')!;
     expect(lateral.status).toBe('ok');
     expect(lateral.detail).toMatch(/48/);
@@ -312,7 +312,7 @@ describe('a shed drafted in Basic 3D', () => {
       expect(modelStore.analysis?.selfWeight ?? []).toEqual([]);
       expect(uiStore.includeSelfWeight).toBe(true);
       expect(await runGlobalSolve()).toMatchObject({ ok: true });
-      const r = await seniorReview({ steel: true });
+      const r = await seniorReviewWithSheet();
       expect(r.items.some((i) => i.key.startsWith('sanity-equilibrium'))).toBe(false);
       expect(r.items.some((i) => i.key.startsWith('steel-'))).toBe(false);
       expect(r.items.find((i) => i.key === 'lateral')?.status).toBe('info');
@@ -483,7 +483,7 @@ describe('an overhead crane\'s loads', () => {
     expect(placed.assumptionKeys).not.toContain('generator.assume.craneLoadsMissing');
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
     expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
-    const r = await seniorReview({ steel: true });
+    const r = await seniorReview();
     expect(r.items.find((i) => i.key === 'crane-estimated')).toMatchObject({ status: 'warn' });
     expect(r.items.find((i) => i.title.includes('93 kN'))).toBeTruthy();
     expect(r.items.some((i) => i.key.startsWith('sanity-weight_per_area'))).toBe(false);
@@ -495,7 +495,7 @@ describe('an overhead crane\'s loads', () => {
     modelStore.model.provenance = aiProvenance({ assistant: 'Stabileo AI', request: 'a shed with a crane', assumptions: [], params: spec as unknown as Record<string, unknown>, atIso: '2026-12-08T10:00:00Z' });
     modelStore.batch(() => { for (const c of casesOf('L')) modelStore.removeLoadCase(c.id); });
     expect(await runGlobalSolve({ acceptExperimental: true })).toMatchObject({ ok: true });
-    const old = await seniorReview({ steel: true });
+    const old = await seniorReview();
     expect(old.items.find((i) => i.key === 'crane-unloaded')).toMatchObject({ status: 'warn' });
     expect(old.items.some((i) => i.key === 'crane-estimated')).toBe(false);
   }, 60_000);

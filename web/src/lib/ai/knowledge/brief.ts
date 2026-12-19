@@ -65,7 +65,7 @@ export function parseBrief(input: unknown): KnowledgeBrief {
 export function briefToolDefinition(interpretation: Record<string, unknown>, pro: boolean) {
   return {
     name: KNOWLEDGE_BRIEF_TOOL,
-    description: 'For a steel shed, warehouse or roof truss, write the brief instead of the structure: the app looks up the solutions computed ahead for similar trusses, builds two or three options with its generators, sizes them by CIRSOC 301 and ranks them by the objective, with no rule of thumb. The person chooses how to go on. Use create_shed or create_roof_truss only when they ask to skip it',
+    description: 'For a steel shed, warehouse or roof truss, write the brief instead of the structure: the app looks up the solutions computed ahead for similar trusses, builds two or three options with its generators, sizes and checks them with the steel sheet in the project\'s code and ranks them by the objective, with no rule of thumb. The person chooses how to go on. Use create_shed or create_roof_truss only when they ask to skip it',
     input_schema: {
       type: 'object',
       properties: {

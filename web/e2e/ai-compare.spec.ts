@@ -31,7 +31,7 @@ const COMPARE = {
 };
 
 test.describe('@slow Stabileo AI compares shed options', () => {
-  test('each option is built, sized and weighed, the lightest that passes is marked, and the chosen one lands on the canvas', async ({ pro: page }) => {
+  test('each option is built, sized by the steel sheet and weighed; none is marked while the sheet holds members, and the chosen one lands on the canvas', async ({ pro: page }) => {
     test.setTimeout(300_000);
     await page.route(/^https:\/\/api\.anthropic\.com\/|^http:\/\/(127\.0\.0\.1|localhost):4040\//, async (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
@@ -48,7 +48,10 @@ test.describe('@slow Stabileo AI compares shed options', () => {
     await expect(page.getByTestId('ai-compare-take-1')).toBeVisible({ timeout: 240_000 });
     await expect(page.getByTestId('ai-compare-row-0')).toContainText('Pratt');
     await expect(page.getByTestId('ai-compare-row-1')).toContainText('Warren');
-    await expect(card).toContainText('The lightest that passes');
+    await expect(card).toContainText('sized and checked with the steel sheet (CIRSOC 301-2018)');
+    await expect(card).not.toContainText('CIRSOC 301 as a preliminary');
+    for (const k of [0, 1]) await expect(page.getByTestId(`ai-compare-pending-${k}`)).toContainText('steel members the sheet could not verify');
+    await expect(card.locator('tr.best')).toHaveCount(0);
     const before = await page.evaluate(() => window.__stabileo.elementIds().length);
     expect(before).toBe(0);
     await page.getByTestId('ai-compare-take-0').click();
