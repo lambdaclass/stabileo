@@ -62,6 +62,38 @@ describe('NBR 8800:2008 read through AISC 360-22', () => {
   });
 });
 
+describe('NBR 8800:2008, what the reviews asked of the reading', () => {
+  const r = (titleKey: string, clause: string, ratio = 0.5, title = ''): CheckRow => ({ code: 'aisc-360', edition: '2022', clause, title, titleKey: `steelSheet.check.${titleKey}`, inputs: [], demand: 1, capacity: 2, ratio, status: 'ok' });
+  const TUBE = { Fy: 250, Fu: 400, E: 200000, A: 30e-4, Iz: 2000e-8, Iy: 700e-8, h: 0.3, b: 0.1, tw: 0.0045, tf: 0.008, Lb: 2, shape: 'RHS' } as never;
+
+  it('a tube\'s walls swap roles about the weak axis: its deep sides, compact as webs, are slender flanges there', () => {
+    const [strong, weak] = nbr8800Rows([r('flexureStrong', 'F7'), r('flexureWeak', 'F7')], { inputs: [TUBE] });
+    expect(strong!.ratio).toBeCloseTo(0.5 * 0.9 * GAMMA_A1, 9);
+    expect(weak!.status).toBe('unsupported');
+  });
+
+  it('weak-axis shear by its clause, G6, whatever its title says', () => {
+    const [g6] = nbr8800Rows([r('shear', 'G6', 0.5, 'Cortante, eje débil')], { inputs: [P] });
+    expect(g6!.ratio).toBeCloseTo(0.5 * 0.9 * GAMMA_A1, 9);
+  });
+
+  it('holds what it cannot read: a tube without the moduli for the 1.50·W cap, no weak-axis moduli, a row of a kind it does not know; an I takes its moduli from its plates', () => {
+    const { Zx: _zx, ...noZ } = P as unknown as Record<string, unknown>;
+    expect(nbr8800Rows([r('flexureStrong', 'F2')], { inputs: [noZ as never] })[0]!.ratio).toBeCloseTo(0.5 * 0.9 * GAMMA_A1, 9);
+    expect(nbr8800Rows([r('flexureStrong', 'F2')], { inputs: [{ ...TUBE as object, Iz: undefined } as never] })[0]!.status).toBe('unsupported');
+    const bare = { ...(P as unknown as Record<string, unknown>), Zy: undefined, Sy: undefined, Iy: undefined };
+    expect(weakAxisRd(bare as never)).toBeNull();
+    const [odd] = nbr8800Rows([r('webCrippling', 'J10.3')], { inputs: [P] });
+    expect(odd).toMatchObject({ status: 'unsupported', clause: 'J10.3' });
+  });
+
+  it('reads every input the verdict rests on and keeps the least capacity', () => {
+    const thin = { ...(P as unknown as Record<string, unknown>), tw: 0.004 } as never;
+    const [one] = nbr8800Rows([r('shear', 'G2.1(b)')], { inputs: [P, thin] });
+    expect(one!.capacity).toBeCloseTo(Math.min(webShearRd(P), webShearRd(thin)), 9);
+  });
+});
+
 describe('the steel sheets under NBR 8800:2008', () => {
   beforeAll(async () => { await initSolver(); });
   beforeEach(() => { uiStore.analysisMode = 'pro'; });

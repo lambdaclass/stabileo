@@ -43,39 +43,40 @@ export function webShearRd(p: SteelDesignParams): number {
   return k * vpl / GAMMA_A1;
 }
 
-/** Tabela G.1 for the weak axis of an I or a channel with compact flanges: min(Z; 1.50·W)·fy/γa1, kN·m; null with a non-compact flange. An I without its moduli takes them from its plates, the root fillets left out. */
+/** Tabela G.1 for the weak axis of an I or a channel with compact flanges: min(Z; 1.50·W)·fy/γa1, kN·m; null with a non-compact flange or moduli it cannot read. An I without its moduli takes them from its plates, the root fillets left out. */
 export function weakAxisRd(p: SteelDesignParams): number | null {
   const plates = isI(p) ? { zy: 2 * p.tf * p.b * p.b / 4 + (p.h - 2 * p.tf) * p.tw * p.tw / 4, sy: p.Iy / (p.b / 2) } : null;
   const zy = p.Zy ?? plates?.zy, sy = p.Sy ?? plates?.sy;
-  if (zy === undefined || sy === undefined) return null;
+  if (!(zy !== undefined && sy !== undefined && Number.isFinite(zy) && Number.isFinite(sy) && zy > 0 && sy > 0)) return null;
   const bt = isChannel(p) ? p.b / p.tf : p.b / (2 * p.tf);
   if (bt > 0.38 * root(p) + 1e-9) return null;
   return Math.min(zy, 1.5 * sy) * p.Fy * 1000 / GAMMA_A1;
 }
 
-function flexureStrong(clause: string, p: SteelDesignParams | undefined): Reading {
-  if (clause === 'F2' && p) {
-    const cap = p.Zx !== undefined && p.Sx !== undefined ? Math.max(1, p.Zx / (1.5 * p.Sx)) : 1;
-    return { factor: YIELD * cap, clause: CLAUSE.flexure };
-  }
-  if (clause === 'F8') return { factor: YIELD, clause: CLAUSE.flexure };
-  if (clause === 'F7' && p && isBox(p)) {
-    const flange = (p.b - 3 * p.tf) / p.tf, web = (p.h - 3 * p.tw) / p.tw;
-    if (flange <= 1.12 * root(p) + 1e-9 && web <= 2.42 * root(p) + 1e-9) return { factor: YIELD, clause: CLAUSE.flexure };
-  }
-  return { held: clause, clause: CLAUSE.flexure };
+/** Tabela G.1 for a rectangular tube bent about `axis`: the walls across the bending axis are its flanges, those along it its webs. */
+function boxCompact(p: SteelDesignParams, axis: 'strong' | 'weak'): boolean {
+  const across = (p.b - 3 * p.tf) / p.tf, along = (p.h - 3 * p.tw) / p.tw;
+  const [flange, web] = axis === 'strong' ? [across, along] : [along, across];
+  return flange <= 1.12 * root(p) + 1e-9 && web <= 2.42 * root(p) + 1e-9;
 }
 
-function flexureWeak(clause: string, p: SteelDesignParams | undefined, aiscCapacity: number): Reading {
-  if (clause === 'F6' && p && (isI(p) || isChannel(p)) && aiscCapacity > 0) {
+function flexure(clause: string, p: SteelDesignParams | undefined, axis: 'strong' | 'weak', aiscCapacity: number): Reading {
+  if (axis === 'weak' && clause === 'F6' && p && (isI(p) || isChannel(p)) && aiscCapacity > 0) {
     const rd = weakAxisRd(p);
     return rd ? { factor: aiscCapacity / rd, capacity: rd, clause: CLAUSE.flexure } : { held: clause, clause: CLAUSE.flexure };
   }
-  return flexureStrong(clause, p);
+  if (axis === 'strong' && clause === 'F2' && p) {
+    const plates = isI(p) || isChannel(p) ? { zx: p.b * p.tf * (p.h - p.tf) + p.tw * (p.h - 2 * p.tf) ** 2 / 4, sx: p.Iz / (p.h / 2) } : null;
+    const zx = p.Zx ?? plates?.zx, sx = p.Sx ?? plates?.sx;
+    if (zx !== undefined && sx !== undefined && Number.isFinite(zx) && Number.isFinite(sx) && zx > 0 && sx > 0) return { factor: YIELD * Math.max(1, zx / (1.5 * sx)), clause: CLAUSE.flexure };
+  }
+  if (clause === 'F8') return { factor: YIELD, clause: CLAUSE.flexure };
+  if (clause === 'F7' && p && isBox(p) && boxCompact(p, axis)) return { factor: YIELD, clause: CLAUSE.flexure };
+  return { held: clause, clause: CLAUSE.flexure };
 }
 
-function shear(clause: string, p: SteelDesignParams | undefined, aiscCapacity: number, weak: boolean): Reading {
-  if (weak) return clause === 'G6' ? { factor: YIELD, clause: CLAUSE.shear } : { held: clause, clause: CLAUSE.shear };
+function shear(clause: string, p: SteelDesignParams | undefined, aiscCapacity: number): Reading {
+  if (clause === 'G6') return { factor: YIELD, clause: CLAUSE.shear };
   if (p && (isI(p) || isChannel(p)) && clause.startsWith('G2') && aiscCapacity > 0) {
     const rd = webShearRd(p);
     return { factor: aiscCapacity / rd, capacity: rd, clause: CLAUSE.shear };
@@ -83,23 +84,34 @@ function shear(clause: string, p: SteelDesignParams | undefined, aiscCapacity: n
   return { held: clause, clause: CLAUSE.shear };
 }
 
-function reading(r: CheckRow, p: SteelDesignParams | undefined): Reading {
+function readingAt(r: CheckRow, p: SteelDesignParams | undefined): Reading {
   const clause = r.clause ?? '';
   switch (r.titleKey) {
     case 'steelSheet.check.tension': return { factor: TENSION, clause: CLAUSE.tension };
     case 'steelSheet.check.compression': return clause === 'E3' || clause === 'E4' ? { factor: YIELD, clause: CLAUSE.compression } : { held: clause, clause: CLAUSE.compression };
-    case 'steelSheet.check.flexureStrong': return flexureStrong(clause, p);
-    case 'steelSheet.check.flexureWeak': return flexureWeak(clause, p, r.capacity ?? 0);
-    case 'steelSheet.check.shear': return shear(clause, p, r.capacity ?? 0, r.title === 'Shear, weak axis');
+    case 'steelSheet.check.flexureStrong': return flexure(clause, p, 'strong', r.capacity ?? 0);
+    case 'steelSheet.check.flexureWeak': return flexure(clause, p, 'weak', r.capacity ?? 0);
+    case 'steelSheet.check.shear': return shear(clause, p, r.capacity ?? 0);
     case 'steelSheet.check.slenderness': return { factor: 1, clause: clause === 'D.1' ? CLAUSE.slenderTension : CLAUSE.slenderCompression };
-    default: return { held: clause, clause: CLAUSE.interaction };
+    default: return { held: clause, clause };
   }
+}
+
+/** A row read under each of the verification's inputs, the readings of an undeclared datum: held under any, else the largest factor and the least capacity. */
+function reading(r: CheckRow, ps: readonly SteelDesignParams[]): Reading {
+  const all = ps.length ? ps.map((p) => readingAt(r, p)) : [readingAt(r, undefined)];
+  const held = all.find((x) => 'held' in x);
+  if (held) return held;
+  const read = all as Array<{ factor: number; capacity?: number; clause: string }>;
+  const worst = read.reduce((a, x) => (x.factor > a.factor ? x : a));
+  const caps = read.map((x) => x.capacity).filter((x): x is number => x !== undefined);
+  return { ...worst, ...(caps.length ? { capacity: Math.min(...caps) } : {}) };
 }
 
 /** The AISC 360-22 rows of a member as NBR 8800:2008's; the interaction takes the largest factor of the checks it combines, and is held with any of them. A row the engine left without a ratio keeps its own reason; a slenderness row its own status, since 5.2.8's limit is a recommendation. */
 export function nbr8800Rows(rows: readonly CheckRow[], v: Pick<SteelVerification, 'inputs'>): CheckRow[] {
-  const p = v.inputs?.[0];
-  const read = rows.map((r) => (r.titleKey === 'steelSheet.check.interaction' ? null : reading(r, p)));
+  const ps = v.inputs ?? [];
+  const read = rows.map((r) => (r.titleKey === 'steelSheet.check.interaction' ? null : reading(r, ps)));
   const combined = rows.map((r, i) => ({ r, x: read[i] })).filter(({ r }) => r.titleKey === 'steelSheet.check.tension' || r.titleKey === 'steelSheet.check.compression' || r.titleKey === 'steelSheet.check.flexureStrong' || r.titleKey === 'steelSheet.check.flexureWeak');
   const anyHeld = combined.some(({ x }) => x && 'held' in x);
   const worst = Math.max(1, ...combined.map(({ x }) => (x && 'factor' in x ? x.factor : 1)));
