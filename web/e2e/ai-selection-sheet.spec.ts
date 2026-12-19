@@ -36,7 +36,7 @@ test.describe('@slow Stabileo AI on a selection', () => {
       sent.push([flat(body.system), ...body.messages.map((m) => flat(m.content))].join('\n'));
       await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: textStream('They are not verified yet.') });
     });
-    const ids = await loadModel(page, 'pro-simple-shed');
+    const ids = await loadModel(page, '3d-nave-industrial');
     await solveModel(page);
     await page.evaluate((sel) => window.__stabileoActions.selectElements(sel), ids.slice(0, 4));
     await page.getByTestId('ai-open').click();
