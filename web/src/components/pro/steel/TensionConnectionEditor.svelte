@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * End connection (tension) of the selected steel members — what CIRSOC 301 D.3 needs for
    * rupture on Ae = An·U, and nothing it does not.
@@ -42,7 +42,7 @@
   let endSel = $state<EndSel>('both');
 
   // ── The draft, as plain fields (number inputs give number | null) ──
-  let kind = $state<'bolted' | 'welded'>('bolted');
+  let kind = $state<'bolted' | 'welded' | 'threaded'>('bolted');
   let connected = $state<ConnectedElements>('all');
   let diameterMm = $state<number | null>(null);
   let holeKind = $state<HoleKind>('standard');
@@ -60,6 +60,7 @@
   const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
   function draft(): EndConnection {
+    if (kind === 'threaded') return { kind };
     if (kind === 'welded') {
       return { kind, connected, weld, ...(num(lengthMm) !== undefined ? { lengthMm: num(lengthMm) } : {}) };
     }
@@ -82,7 +83,9 @@
       pitchMm = null; staggered = false; sMm = null; gMm = null; weld = 'longitudinal'; lengthMm = null;
       return;
     }
-    kind = c.kind; connected = c.connected;
+    kind = c.kind;
+    if (c.kind === 'threaded') return;
+    connected = c.connected;
     if (c.kind === 'welded') { weld = c.weld; lengthMm = c.lengthMm ?? null; return; }
     diameterMm = c.diameterMm ?? null; holeKind = c.holeKind; boltsPerLine = c.boltsPerLine ?? null;
     lines = c.lines ?? null; webLines = c.webLines ?? null; pitchMm = c.pitchMm ?? null;
@@ -122,6 +125,7 @@
       : ['all', 'flanges', 'web', 'flange', 'legH', 'legB'],
   );
   const isPlate = $derived(!!geometryOfFirst && !('refused' in geometryOfFirst) && geometryOfFirst.kind === 'plate');
+  const isRod = $derived(!!geometryOfFirst && !('refused' in geometryOfFirst) && geometryOfFirst.kind === 'rod');
 
   function applyPreset(p: TensionPreset) {
     load(presetConnection(p, sectionOf(steelIds[0] ?? -1)?.shape));
@@ -198,8 +202,7 @@
 </script>
 
 <div class={bare ? 'tc-bare' : 'pk-card tc'} data-testid="tc-editor">
-  {#if !bare}<h4 class="pk-heading">{t('steel.tc.title')}</h4>{/if}
-  <Hint text={t('steel.tc.hint')} />
+  {#if !bare}<h4 class="pk-heading">{t('steel.tc.title')}<InfoTip text={t('steel.tc.hint')} /></h4>{:else}<InfoTip text={t('steel.tc.hint')} />{/if}
   {#if steelIds.length === 0}
     <p class="pk-hint" data-testid="tc-none">{t('steel.tc.none')}</p>
   {:else}
@@ -220,22 +223,27 @@
         <option value="">{t('steel.tc.preset')}</option>
         {#each TENSION_PRESETS as p (p)}<option value={p}>{t(`steel.tc.preset.${p}`)}</option>{/each}
       </select>
+      <InfoTip text={t('steel.tc.presetHint')} />
     </div>
-    <Hint text={t('steel.tc.presetHint')} />
 
     <div class="tc-seg">
       <button class="pk-btn" class:pk-btn-primary={kind === 'bolted'} onclick={() => { kind = 'bolted'; }} data-testid="tc-kind-bolted">{t('steel.tc.kind.bolted')}</button>
       <button class="pk-btn" class:pk-btn-primary={kind === 'welded'} onclick={() => { kind = 'welded'; }} data-testid="tc-kind-welded">{t('steel.tc.kind.welded')}</button>
+      {#if isRod}<button class="pk-btn" class:pk-btn-primary={kind === 'threaded'} onclick={() => { kind = 'threaded'; }} data-testid="tc-kind-threaded">{t('steel.tc.kind.threaded')}</button>{/if}
     </div>
 
+    {#if kind !== 'threaded'}
     <label class="tc-field">{t('steel.tc.connected')}
       <select bind:value={connected} data-testid="tc-connected">
         {#each options as o (o)}<option value={o}>{t(`steel.tc.connected.${o}`)}</option>{/each}
         {#if !options.includes(connected)}<option value={connected}>{t(`steel.tc.connected.${connected}`)}</option>{/if}
       </select>
     </label>
+    {/if}
 
-    {#if kind === 'bolted'}
+    {#if kind === 'threaded'}
+      <InfoTip text={t('steel.tc.threadedHint')} />
+    {:else if kind === 'bolted'}
       <div class="tc-grid">
         <label class="tc-field">{t('steel.tc.diameter')}
           <input type="number" min="6" step="1" list="tc-diameters" bind:value={diameterMm} data-testid="tc-diameter" />
@@ -276,7 +284,7 @@
       {/if}
     {:else}
       <div class="tc-grid">
-        <label class="tc-field">{t('steel.tc.weld')}
+        <label class="tc-field">{t('steel.tc.weld')}<InfoTip text={t('steel.tc.weldNoHoles')} />
           <select bind:value={weld} data-testid="tc-weld">
             <option value="longitudinal">{t('steel.tc.weld.longitudinal')}</option>
             <option value="transverse">{t('steel.tc.weld.transverse')}</option>
@@ -289,7 +297,6 @@
           </label>
         {/if}
       </div>
-      <Hint text={t('steel.tc.weldNoHoles')} />
     {/if}
 
     <div class="pk-row">
@@ -297,7 +304,7 @@
       <button class="pk-btn" onclick={clear} disabled={!anyStored} data-testid="tc-clear">{t('steel.tc.clear')}</button>
     </div>
 
-    <p class="tc-sub">{t('steel.tc.preview')}</p>
+    <p class="tc-sub">{t('steel.tc.preview')}<InfoTip text={t('steel.tc.chainNote')} /></p>
     {#if previewGuard.error}<p class="tc-refused" data-testid="tc-preview-engine">{previewGuard.error}</p>{/if}
     <table class="tc-table" data-testid="tc-preview">
       <thead><tr><th>{t('steel.tc.col.member')}</th><th>{t('steel.tc.col.section')}</th><th>An</th><th>U</th><th>Ae</th></tr></thead>
@@ -319,7 +326,6 @@
         {/each}
       </tbody>
     </table>
-    <Hint text={t('steel.tc.chainNote')} />
   {/if}
 </div>
 

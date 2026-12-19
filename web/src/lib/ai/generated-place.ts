@@ -1,4 +1,5 @@
-import { estimatedWheelLoadKn, type CraneInput } from './crane-loads';
+import { estimatedWheelLoadKn, impactProblem, type CraneInput } from './crane-loads';
+import { isSolidCircle } from '../section/solid-circle';
 import { modelStore } from '../store/model.svelte';
 import { applyGeneratedModel } from '../store/generator-apply';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
@@ -13,10 +14,12 @@ import { footbridgeLoadPlan } from './footbridge-loads';
 import type { Site } from './site';
 import { applyLoadPlan } from '../store/apply-load-plan';
 import { regulationsStore } from '../store/regulations.svelte';
+import { patchOwnDesignData } from '../store/design-data';
 import { loadCodeFor } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import { DEFAULT_WIND_DYNAMICS } from '../engine/loads/wind-dynamics';
-import { tp } from '../i18n';
+import { t, tp } from '../i18n';
+import { AiActionError } from './capabilities/limits';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { uiStore } from '../store/ui.svelte';
 
@@ -26,10 +29,19 @@ import { uiStore } from '../store/ui.svelte';
  * longitudinal welds twice the leg long (D.3(2)(b)), and loaded through that leg as a web member of
  * a planar truss (E.5(a)). Stated on the draft as assumptions, and each member's to change.
  */
-export function declareWeldedConnections(tubeJoints?: 'perimeter'): void {
+export function declareWeldedConnections(tubeJoints?: 'perimeter'): { threadedRods: number } {
+  let threadedRods = 0;
   modelStore.bulkMutate(() => {
     for (const e of [...modelStore.elements.values()]) {
       const sec = modelStore.sections.get(e.sectionId);
+      // A tie («tensor») is a round bar threaded at its ends and held by a nut or a turnbuckle. Its
+      // pretension is not declared: whether erection gives it one is the engineer's to say (D.1).
+      if (sec && isSolidCircle(sec as never)) {
+        const end: EndConnection = { kind: 'threaded' };
+        modelStore.updateElement(e.id, { tensionConnection: { i: end, j: end } });
+        threadedRods++;
+        continue;
+      }
       if (tubeJoints && (sec?.shape === 'RHS' || sec?.shape === 'CHS')) {
         const end: EndConnection = { kind: 'welded', connected: 'all', weld: 'perimeter' };
         modelStore.updateElement(e.id, { tensionConnection: { i: end, j: end } });
@@ -46,6 +58,7 @@ export function declareWeldedConnections(tubeJoints?: 'perimeter'): void {
       }
     }
   });
+  return { threadedRods };
 }
 
 /**
@@ -91,10 +104,46 @@ function purlinDeflectionRule(roles: readonly string[]): void {
   modelStore.setDeflectionLimits({ rules: [...rules, { id, scope: { kind: 'members', ids: purlins }, n: PURLIN_DEFLECTION_N, direction: 'localZ' }] });
 }
 
-/** The project's basis code, the one its combinations are written by; CIRSOC 101-2025 when none is bound. */
-function basisCode(): CombinationCode {
-  const bound = loadCodeFor(regulationsStore.roles.basis.adapterId);
-  return (bound?.role === 'basis' ? bound : loadCodeFor('cirsoc101-2025-basis')) as CombinationCode;
+const CRANE_BASES = new Set(['cirsoc', 'aci-aisc']);
+
+/**
+ * The codes a generated structure's loads are written by: the project's basis when it is usable, and
+ * for a site the wind and earthquake roles the shed's loads are computed under (CIRSOC 102-2025 and
+ * INPRES-CIRSOC 103-2018, which an unbound seismic role takes). Any other binding is refused with what
+ * is bound, before the model is touched: nothing stands in for a code the project chose.
+ */
+export function generatedLoadCodes(spec: Pick<GeneratedSpec, 'generator' | 'site' | 'params' | 'deadLoad'>): CombinationCode | null {
+  if (spec.deadLoad === null || (spec.generator !== 'shed' && spec.generator !== 'footbridge')) return null;
+  const roles = regulationsStore.roles;
+  const bound = loadCodeFor(roles.basis.adapterId);
+  if (bound?.role !== 'basis' || !regulationsStore.usable('basis')) throw new AiActionError(tp('ai.codes.basisUnusable', { adapter: roles.basis.adapterId ?? '—' }));
+  const basis = bound as CombinationCode;
+  if (spec.generator === 'shed' && spec.site) {
+    const wind = roles.wind.adapterId, seismic = roles.seismic.adapterId;
+    // The site's own values configure the wind role afterwards (`recordSite`): only the code bound matters here.
+    if (wind !== 'cirsoc102-2025' || (seismic !== null && seismic !== 'inpres103-2018')) {
+      throw new AiActionError(tp('ai.codes.siteCodes', { wind: wind ?? '—', seismic: seismic ?? '—' }));
+    }
+  }
+  const crane = spec.generator === 'shed' ? (spec.params as ShedParams).crane : null;
+  if (crane?.capacityT && !CRANE_BASES.has(basis.family)) throw new AiActionError(tp('ai.codes.craneBasis', { adapter: basis.adapterId }));
+  if (crane?.capacityT) {
+    const problem = impactProblem({ ...crane, code: craneCode(basis) });
+    if (problem === 'serviceClass') throw new AiActionError(t('ai.codes.craneServiceClass'));
+    if (problem === 'handCirsoc') throw new AiActionError(t('ai.codes.craneHandCirsoc'));
+  }
+  return basis;
+}
+
+/** What a project designs to, which replacing its model keeps: the steel sheet's code and settings, the foreign codes, the editions. */
+function projectChoices(): () => void {
+  const d = modelStore.model.designData;
+  const steelSheets = d?.steelSheets, foreignCodes = d?.foreignCodes;
+  const codeSettings = modelStore.model.codeSettings;
+  return () => {
+    if (steelSheets || foreignCodes) patchOwnDesignData({ ...(steelSheets ? { steelSheets } : {}), ...(foreignCodes ? { foreignCodes } : {}) });
+    if (codeSettings) modelStore.model.codeSettings = codeSettings;
+  };
 }
 
 /**
@@ -125,13 +174,33 @@ function recordSite(site: Site, roofSlopeDeg: number): void {
  * A shed's loads as the load generator writes them: roof dead and live loads on the purlins, and with
  * a site the wind and the earthquake, with the basis code's combinations (`shed-loads.ts`).
  */
-function craneLoadsOf(p: ShedParams): CraneInput | null {
+/**
+ * The crane's loads with the estimated values filled in, checked once filled: the least wheel load
+ * the manufacturer gives cannot exceed the largest, given or estimated.
+ */
+export function craneLoadsOf(p: ShedParams): CraneInput | null {
   const c = p.crane;
   if (!c?.capacityT) return null;
-  return { capacityT: c.capacityT, wheelLoadKn: c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT), ...(c.trolleyT ? { trolleyT: c.trolleyT } : {}), ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}) };
+  const wheelLoadKn = c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT);
+  if (c.leastWheelLoadKn !== undefined && c.leastWheelLoadKn > wheelLoadKn) throw new AiActionError(tp('ai.crane.leastAboveLargest', { least: c.leastWheelLoadKn, largest: wheelLoadKn }));
+  return {
+    capacityT: c.capacityT, wheelLoadKn, ...(c.wheelLoadKn ? {} : { wheelLoadEstimated: true }),
+    ...(c.leastWheelLoadKn !== undefined ? { leastWheelLoadKn: c.leastWheelLoadKn } : {}), ...(c.trolleyT !== undefined ? { trolleyT: c.trolleyT } : {}),
+    ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}), ...(c.serviceClass ? { serviceClass: c.serviceClass } : {}),
+  };
 }
 
-function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
+/** Which code's crane provisions the basis writes the loads by: ASCE 7 for its family, CIRSOC 101 otherwise. */
+const craneCode = (basis: CombinationCode): 'cirsoc' | 'asce7' => (basis.family === 'aci-aisc' ? 'asce7' : 'cirsoc');
+
+function craneOf(p: ShedParams, basis: CombinationCode): Pick<Parameters<typeof shedLoadPlan>[0], 'crane' | 'craneSpans' | 'craneLayout'> {
+  const loads = craneLoadsOf(p);
+  if (!loads || !p.crane) return {};
+  const crane = { ...loads, code: craneCode(basis) };
+  return { crane, ...(p.crane.inSpans ? { craneSpans: p.crane.inSpans } : {}), craneLayout: { spanM: p.spanM, railHeightM: p.crane.railHeightM } };
+}
+
+function placeShedLoads(spec: GeneratedSpec, topology: Topology, basis: CombinationCode): void {
   const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
   // The braces `designedAsBuilt` adds come after the generator's members.
   const roles = new Map(ids.map((id, k) => [id, topology.members[k]?.role ?? 'bracing']));
@@ -140,8 +209,8 @@ function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
   const clearHeight = (spec.params as ShedParams).clearHeightM;
   const plan = shedLoadPlan({
     model: model as never, roleOf, clearHeight,
-    dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), basis: basisCode(),
-    ...(craneLoadsOf(spec.params as ShedParams) ? { crane: craneLoadsOf(spec.params as ShedParams)! } : {}),
+    dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), basis,
+    ...craneOf(spec.params as ShedParams, basis),
   });
   const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
   if (refused) throw new Error(`shed loads refused: ${refused.key}`);
@@ -149,10 +218,10 @@ function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
 }
 
 /** A footbridge's deck and pedestrian loads on its floor beams, combined by the basis code. */
-function placeFootbridgeLoads(spec: GeneratedSpec, topology: Topology): void {
+function placeFootbridgeLoads(spec: GeneratedSpec, topology: Topology, basis: CombinationCode): void {
   const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
   const beams = ids.filter((_, k) => topology.members[k]?.role === 'beam').map((id) => modelStore.elements.get(id)!);
-  const plan = footbridgeLoadPlan({ nodes: modelStore.nodes, beams, dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, basis: basisCode() });
+  const plan = footbridgeLoadPlan({ nodes: modelStore.nodes, beams, dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, basis });
   const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
   if (refused) throw new Error(`footbridge loads refused: ${refused.key}`);
 }
@@ -161,6 +230,14 @@ function placeFootbridgeLoads(spec: GeneratedSpec, topology: Topology): void {
  * Replace the model with the generated structure and its roof loads, self-weight in the dead case,
  * in one undo step. Answers the material it was given and the generator's assumptions (i18n keys).
  */
+/** The case the drafted roof loads were written to, typed and named as the roof live load it is. */
+function roofLiveCase(): void {
+  const live = modelStore.model.loadCases.find((c) => c.type === 'L' && modelStore.model.loads.some((l) => (l.data as { caseId?: number }).caseId === c.id));
+  if (!live) return;
+  modelStore.updateLoadCaseType(live.id, 'Lr');
+  modelStore.updateLoadCase(live.id, t('autoLoad.roofLiveCase'));
+}
+
 export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: string; assumptionKeys: string[] } {
   const topology = topologyOf(spec);
   const built = buildGenerated(spec, topology, generatedName(spec));
@@ -170,13 +247,19 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   const shedLoads = pro && spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
   const footbridgeLoads = pro && spec.generator === 'footbridge' && spec.deadLoad !== null;
   const g = shedLoads || footbridgeLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
+  const basis = shedLoads || footbridgeLoads ? generatedLoadCodes(spec) : null;
+  const keep = projectChoices();
+  let rods = 0;
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
-    declareWeldedConnections(spec.tubeJoints);
+    keep();
+    rods = declareWeldedConnections(spec.tubeJoints).threadedRods;
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
-    if (shedLoads) placeShedLoads(spec, topology);
-    if (footbridgeLoads) placeFootbridgeLoads(spec, topology);
+    if (shedLoads) placeShedLoads(spec, topology, basis!);
+    if (footbridgeLoads) placeFootbridgeLoads(spec, topology, basis!);
+    // A roof's live load drafted straight onto the default live case is the roof's: typed Lr, as the shed's is.
+    if (!shedLoads && !footbridgeLoads && spec.liveLoad !== null && (spec.generator === 'truss' || spec.generator === 'shed')) roofLiveCase();
     showGravityCases();
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
     if (spec.deadLoad !== null && pro && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
@@ -186,5 +269,5 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
       uiStore.selfWeightCaseId = null;
     }
   });
-  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])] };
+  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])] };
 }

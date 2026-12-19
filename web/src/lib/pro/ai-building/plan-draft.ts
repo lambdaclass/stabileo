@@ -14,6 +14,8 @@ import { circulationCarried } from '../../model/building/review';
 import { editCirculation } from '../../model/building/element-edits';
 import { addSlabLoads, concreteId, fixBase, type BuildingPlaced } from './draft';
 import type { PlanBuildingSpec, XY } from './plan-spec';
+import { planHandoff } from '../../plan-reading/handoff.svelte';
+import { onReadStair } from '../../plan-reading/stair-snap';
 import { slabOutlines } from '../../model/building/slab-outlines';
 import polygonClipping, { type Ring } from 'polygon-clipping';
 
@@ -87,8 +89,13 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
     if (sl.type !== 'solid') seatSlabSystem(r.groupId, sl.type, { ...DEFAULT_RIBS, h: Math.max(sl.thickness, 0.15) }, sl.direction ?? 0);
     out.slabs++;
   });
-  s.stairs.forEach((st, i) => {
-    const spec = { path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08 };
+  s.stairs.forEach((drawn, i) => {
+    const st = onReadStair(drawn, planHandoff.stairs);
+    const risers = st.risers ? Object.fromEntries(st.risers.flatMap((r, k) => (r === null ? [] : [[k, r] as const]))) : undefined;
+    const spec = {
+      path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08,
+      ...(risers && Object.keys(risers).length ? { risers } : {}), ...(st.landingRun !== undefined ? { landingRun: st.landingRun } : {}),
+    };
     const layout = layoutCirculation(spec);
     const live = Math.max(s.liveLoad, STAIR_LIVE);
     const plates = st.plates ? placeCirculation(spec, layout, { materialId, waist: 0.15, live, landing: st.landing }) : null;

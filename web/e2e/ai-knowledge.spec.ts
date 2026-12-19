@@ -79,7 +79,7 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     expect(chords.length).toBeGreaterThan(0);
   });
 
-  test('comparing typologies asks first, then builds, sizes and ranks them, and the AI gets the numbers to explain', async ({ pro: page }) => {
+  test('comparing typologies asks first, then builds, sizes with the steel sheet and ranks them, and the AI gets the numbers to explain, none as verified while the sheet holds members', async ({ pro: page }) => {
     const bodies = await openWithAnswers(page, [() => toolUseStream('knowledge_brief', BRIEF), () => textStream('The first option is the lightest.')]);
     await page.getByTestId('ai-knowledge-compare').click({ timeout: 20_000 });
     await expect(page.getByTestId('ai-knowledge-confirm')).toContainText('Builds, sizes and weighs');
@@ -87,12 +87,15 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     await expect(page.getByTestId('ai-compare-row-2')).toBeVisible({ timeout: 180_000 });
     await expect(page.getByTestId('ai-compare-take-0')).toBeEnabled({ timeout: 180_000 });
     await expect(page.getByTestId('ai-compare-hypothesis')).toContainText('U = 1');
-    await expect(page.getByTestId('ai-compare').locator('tr.best')).toHaveCount(1);
+    await expect(page.getByTestId('ai-compare').locator('tr.best')).toHaveCount(0);
+    await expect(page.getByTestId('ai-compare-pending-0')).toBeVisible();
     await page.locator('.chat-input').fill('Which one would you take?');
     await page.getByTestId('ai-send').click();
     await expect.poll(() => bodies.length, { timeout: 20_000 }).toBe(2);
     const sent = bodies[1]!.messages.map((m) => m.text).join('\n');
-    expect(sent).toContain('Options built, sized by CIRSOC 301 and ranked by weight:');
+    expect(sent).toContain('Options built, sized and checked with the steel sheet (CIRSOC 301-2018), and ranked by weight:');
+    expect(sent).not.toMatch(/worst ratio/);
+    expect(sent).toMatch(/steel members the sheet could not verify/);
     expect(sent).toMatch(/1\. .*: [\d.]+ t, .*\d+ profiles, \d+ joints/);
     expect(sent.match(/^\d\. /gm)).toHaveLength(3);
     expect(sent).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');

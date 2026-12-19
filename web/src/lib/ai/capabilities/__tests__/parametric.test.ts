@@ -138,7 +138,7 @@ describe('a generated draft on the canvas', () => {
   });
 
   it('is steel of a catalogued grade, with the strength the checks need, and declares the connections it assumes', () => {
-    const { spec } = parseShed({ ...SHED, frames: 3, steel_grade: 'F-36' });
+    const { spec } = parseShed({ ...SHED, frames: 3, steel_grade: 'F-36', profiles: { bracing: 'RD 16' } });
     expect(spec.gradeId).toBe('iram-f36');
     expect(parseShed({ ...SHED, frames: 3, steel_grade: 'X-99' }).spec).toMatchObject({ gradeId: 'iram-f24', gradeAsked: 'X-99' });
     placeGenerated(spec, 'x');
@@ -147,8 +147,13 @@ describe('a generated draft on the canvas', () => {
     const angles = [...modelStore.elements.values()].filter((e) => modelStore.sections.get(e.sectionId)!.name.startsWith('L '));
     expect(angles.length).toBeGreaterThan(0);
     expect(angles.every((e) => e.tensionConnection?.i?.kind === 'welded' && e.tensionConnection.i.connected === 'legH' && e.angleCompression?.endCondition === 'e5aLong')).toBe(true);
-    const others = [...modelStore.elements.values()].filter((e) => !angles.includes(e));
-    expect(others.every((e) => e.tensionConnection?.j?.connected === 'all')).toBe(true);
+    // Round-bar ties are threaded at their ends; every other member is joined by all its elements.
+    const rods = [...modelStore.elements.values()].filter((e) => modelStore.sections.get(e.sectionId)!.name.startsWith('RD '));
+    expect(rods.length).toBeGreaterThan(0);
+    expect(rods.every((e) => e.tensionConnection?.i?.kind === 'threaded' && e.tensionConnection.j?.kind === 'threaded')).toBe(true);
+    expect(rods.some((e) => (e as { steelSlenderness?: { pretensioned?: boolean } }).steelSlenderness?.pretensioned)).toBe(false);
+    const others = [...modelStore.elements.values()].filter((e) => !angles.includes(e) && !rods.includes(e));
+    expect(others.every((e) => { const j = e.tensionConnection?.j; return !!j && j.kind !== 'threaded' && j.connected === 'all'; })).toBe(true);
   });
 
   it('can be sized by the optimiser: a generator\'s one-profile section is that catalogue profile, renamed in its composition', () => {

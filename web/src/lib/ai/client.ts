@@ -331,8 +331,15 @@ export async function reviewModel(
   context?: string,
 ): Promise<ReviewModelResponse> {
   const creds = aiKeys.active;
-  if (creds) return (await browserProvider()).reviewModel(creds, artifact, locale, context);
-  return post('/api/ai/review-model', { artifact, locale, context });
+  const r: ReviewModelResponse = creds
+    ? await (await browserProvider()).reviewModel(creds, artifact, locale, context)
+    : await post('/api/ai/review-model', { artifact, locale, context });
+  return { ...r, findings: withContent(r.findings) };
+}
+
+/** The findings that say something: a model sometimes returns one with every field empty. */
+export function withContent(findings: readonly ReviewFinding[]): ReviewFinding[] {
+  return findings.filter((f) => [f.title, f.explanation, f.recommendation].some((x) => typeof x === 'string' && x.trim() !== ''));
 }
 
 export async function explainDiagnostic(

@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Pt from './c301-pt';
+import c303Pt from './c303-pt';
 /**
  * Contrapartida em português de `steel/es.ts`. As mesmas chaves, na mesma ordem — um teste
  * verifica isso.
@@ -172,6 +173,7 @@ const steelPt: Record<string, string> = {
   'generator.assume.craneLegStepped': "A perna da ponte rolante é o banzo interno do pilar: termina no apoio da viga de rolamento, e acima dele segue só o banzo externo, como fuste.",
   'generator.assume.craneOnInnerChord': "Cada viga de rolamento apoia na perna do pilar treliçado, simplesmente apoiada de pórtico a pórtico.",
   'generator.assume.craneOnBracket': "Cada viga de rolamento apoia num consolo do pilar, simplesmente apoiada de pórtico a pórtico.",
+  'generator.assume.tieRodsThreaded': "As cruzes de contraventamento são barras redondas Ø16 com pontas rosqueadas (rompem na rosca, J.3.6). Não se declara protensão: a D.1 limita sua esbeltez a 300 até que seja declarada em cada barra que a terá.",
   'generator.assume.craneLoadsMissing': "Falta a carga por roda da ponte rolante: ela foi montada sem cargas. Peça-a ao fabricante.",
   "generator.assume.craneWheelEstimated": "Sem a carga por roda do fabricante, ela foi estimada pela capacidade (0,95 vez o peso içado por roda, como no exemplo do Guia de Projeto 7 do AISC). Confirme-a com a folha do fabricante.",
   'generator.assume.multiSpanSharedColumns': "Os vãos contíguos compartilham os pilares internos; as treliças de dois vãos apoiam no eixo desses pilares.",
@@ -394,6 +396,7 @@ const steelPt: Record<string, string> = {
   'steel.grades.noAuthority': 'Sem autoridade de cálculo metálico: a seleção define o modelo e não produz nenhuma verificação.',
   // ─── Contraventamento (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Contraventamento de fachada: cruzes rotuladas no plano do banzo externo de cada coluna, nos vãos contraventados. É o elemento que dá restrição longitudinal à linha de colunas; não dimensiona nenhuma ligação.',
+  'generator.assume.craneLineBracing': 'Experimental: cruzes rotuladas sob cada linha de vigas de rolamento, do pé da coluna ao apoio da ponte rolante, nos vãos contraventados. As vigas de rolamento não são tomadas como escoras: sua ligação axial ainda deve ser verificada.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Contraventamento de cobertura: diagonais rotuladas no plano da cobertura entre nós consecutivos do banzo superior de pórticos adjacentes. Triangula o plano e leva a carga longitudinal às fachadas contraventadas; NÃO substitui as terças.',
   'generator.ui.wallBracing': 'Contraventamento de fachada',
   'generator.ui.roofBracing': 'Contraventamento de cobertura',
@@ -1216,6 +1219,9 @@ const steelPt: Record<string, string> = {
   'steel.tc.presetHint': 'Um modelo preenche a disposição. O número de parafusos, o passo e o comprimento de solda ficam para você informar: nunca são supostos.',
   'steel.tc.kind.bolted': 'Parafusada',
   'steel.tc.kind.welded': 'Soldada',
+  'steel.tc.kind.threaded': "Rosqueada",
+  'steel.tc.threadedHint': "Barra redonda maciça rosqueada na ponta, presa com porca ou esticador: rompe na rosca (J.3.6, Ae = 0,75·Ag).",
+  'steel.tc.calc.threadedEnd': "ponta rosqueada com porca ou esticador",
   'steel.tc.connected': 'Elementos ligados',
   'steel.tc.connected.all': 'Todos os elementos',
   'steel.tc.connected.flanges': 'Ambas as mesas',
@@ -1317,6 +1323,7 @@ const steelPt: Record<string, string> = {
   'steel.tc.calc.governs': 'Governa: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; razão = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-pt.ts).
   ...c301Pt,
+  ...c303Pt,
   'steel.b41.c1': 'Mesas de perfis laminados I, canais e tês; abas de pares de cantoneiras em contato contínuo; cantoneiras e chapas salientes de perfis laminados',
   'steel.b41.c2': 'Mesas de perfis I soldados; cantoneiras e elementos salientes de seções compostas soldadas',
   'steel.b41.c3': 'Abas de cantoneiras simples, de cantoneiras duplas com espaçadores e demais elementos não enrijecidos',

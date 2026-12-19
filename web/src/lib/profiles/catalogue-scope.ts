@@ -19,7 +19,7 @@ export type CatalogueRegion = 'AR' | 'EU' | 'GB' | 'US' | 'BR' | 'AU' | 'IN' | '
  * here arrives in.
  */
 export const CATALOGUE_REGIONS: readonly { id: CatalogueRegion; bodies: readonly StandardsBody[]; gradeRegion: string }[] = [
-  { id: 'AR', bodies: ['IRAM-IAS'], gradeRegion: 'AR' },
+  { id: 'AR', bodies: ['IRAM-IAS', 'Pentaka'], gradeRegion: 'AR' },
   { id: 'EU', bodies: ['CEN', 'DIN'], gradeRegion: 'EU' },
   { id: 'GB', bodies: ['BSI'], gradeRegion: 'EU' },
   { id: 'US', bodies: ['ASTM/AISC'], gradeRegion: 'US' },
@@ -78,7 +78,7 @@ export function familyRegions(source: ProfileSource, family: ProfileFamily): Cat
   if (!bySource) REGIONS_OF.set(source, (bySource = new Map()));
   let regions = bySource.get(family);
   if (!regions) {
-    const bodies = new Set(source.list({ families: [family] }).map((e) => e.standardsBody));
+    const bodies = new Set(source.list({ families: [family] }).flatMap((e) => [e.standardsBody, ...e.editions.map((x) => x.standardsBody)]));
     regions = CATALOGUE_REGIONS.filter((r) => r.bodies.some((b) => bodies.has(b))).map((r) => r.id);
     bySource.set(family, regions);
   }

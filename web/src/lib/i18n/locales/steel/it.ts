@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303It from './c303-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -130,6 +131,7 @@ const steelIt: Translations = {
   "generator.assume.craneLegStepped": "La gamba del carroponte è il corrente interno della colonna: termina all’appoggio della trave di scorrimento, e sopra prosegue solo il corrente esterno, come fusto.",
   "generator.assume.craneOnInnerChord": "Ogni trave di scorrimento appoggia sulla gamba della colonna reticolare, semplicemente appoggiata da telaio a telaio.",
   "generator.assume.craneOnBracket": "Ogni trave di scorrimento appoggia su una mensola della colonna, semplicemente appoggiata da telaio a telaio.",
+  "generator.assume.tieRodsThreaded": "Le croci di controvento sono tondi Ø16 con estremità filettate (si rompono nella filettatura, J.3.6). Nessuna pretensione è dichiarata: D.1 ne limita la snellezza a 300 finché non la si dichiara su ogni asta che l’avrà.",
   "generator.assume.craneLoadsMissing": "Manca il carico per ruota del carroponte: è posizionato ma senza carichi. Chiedetelo al costruttore.",
   "generator.assume.craneWheelEstimated": "Senza il carico per ruota del costruttore, è stato stimato dalla portata (0,95 volte il peso sollevato per ruota, come nell’esempio della Design Guide 7 dell’AISC). Confermalo con la scheda del costruttore.",
   "generator.assume.multiSpanSharedColumns": "Le campate adiacenti condividono le colonne interne; le capriate di due campate appoggiano sull’asse di quelle colonne.",
@@ -340,6 +342,7 @@ const steelIt: Translations = {
   "steel.grades.region.ZA": "Sudafrica",
   "steel.grades.noAuthority": "Nessuna norma di progetto per i metalli: la selezione definisce il modello e non produce alcuna verifica.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Controventi di parete: croci incernierate agli estremi nel piano del corrente esterno di ciascun pilastro, nelle campate controventate. È l’elemento che dà alla fila di pilastri il vincolo longitudinale; non è dimensionato alcun collegamento.",
+  "generator.assume.craneLineBracing": "Sperimentale: croci incernierate sotto ogni linea di vie di corsa, dal piede della colonna all’appoggio del carroponte, nelle campate controventate. Le travi via di corsa non sono considerate puntoni: il loro collegamento assiale resta da verificare.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Controventi di copertura: diagonali incernierate agli estremi nel piano di falda tra nodi consecutivi del corrente superiore di telai adiacenti. Triangolano il piano e portano il carico longitudinale alle pareti controventate; NON sostituiscono gli arcarecci.",
   "generator.ui.wallBracing": "Controventi di parete",
   "generator.ui.roofBracing": "Controventi di copertura",
@@ -1141,6 +1144,9 @@ const steelIt: Translations = {
   "steel.tc.presetHint": "Una preimpostazione compila la disposizione. Il numero di bulloni, il passo e la lunghezza della saldatura restano da inserire: non vengono mai ipotizzati.",
   "steel.tc.kind.bolted": "Bullonato",
   "steel.tc.kind.welded": "Saldato",
+  "steel.tc.kind.threaded": "Filettata",
+  "steel.tc.threadedHint": "Tondo pieno filettato all’estremità, trattenuto da dado o tenditore: si rompe nella filettatura (J.3.6, Ae = 0,75·Ag).",
+  "steel.tc.calc.threadedEnd": "estremità filettata con dado o tenditore",
   "steel.tc.connected": "Elementi collegati",
   "steel.tc.connected.all": "Tutti gli elementi",
   "steel.tc.connected.flanges": "Entrambe le ali",
@@ -1246,6 +1252,9 @@ const steelIt: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, compressione)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, trazione)",
   "c301.slenderness.noDynamic": "  Nessuna azione dinamica diversa dal vento: limiti 200 e 300. Dichiarandole sull'asta i limiti scendono a 150 e 250.",
+  "c301.slenderness.rodPretension": "  Un tondo pieno sfugge a questo limite solo con una pretensione che lo tenga teso sotto i carichi di esercizio (D.1). Lavorare solo a trazione non lo è: dichiara la pretensione sull’asta se l’avrà.",
+  "c301.f.roundBar": "  Tondo (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  Tondo: nessun articolo del Capitolo G lo copre; è un’approssimazione, non una verifica normativa: metà area, Aw = {Aw} mm² (d = {d} mm), senza instabilità (Cv = 1)",
   "c301.d.yieldTitle": "§D.2(a) — Snervamento sulla sezione lorda:",
   "c301.d.yield": `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
   "c301.d.ruptureTitle": "§D.2(b) — Rottura sulla sezione netta efficace:",
@@ -1798,6 +1807,7 @@ const steelIt: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} aste da confermare con il secondo ordine",
   "steelSheet.proposal.noneSlender": "Nessun profilo della famiglia rispetta la snellezza: KL/r = {klr} contro un limite di {limit} ({clause}). Lo cambia una lunghezza di libera inflessione più corta (vincolare un punto intermedio, collegare le croci dove si incrociano), un'asta che lavori solo a trazione, una famiglia con raggio d'inerzia maggiore (tubi) o coppie di angolari con le imbottiture dichiarate.",
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
+  ...c303It,
 };
 
 export default withA360(steelIt, 'it');

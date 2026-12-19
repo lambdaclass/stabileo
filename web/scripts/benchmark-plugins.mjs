@@ -15,7 +15,7 @@ function localeExport(locale, path) {
 // Benchmarks have no public landing page: load dictionaries directly
 // instead of the application's public-page-only translation split.
 export function benchmarkPlugins() {
-  const ids = [PUBLIC, APP, ...LAZY_LOCALES.map(locale => `${APP}/${locale}`)];
+  const ids = [PUBLIC, APP, ...['en', 'es', 'pt', ...LAZY_LOCALES].map(locale => `${APP}/${locale}`)];
   return [resultChangeMetadataPlugin(), {
     name: 'benchmark-i18n',
     config(_config, { mode }) { return { define: featureDefines(featuresForMode(mode)) }; },

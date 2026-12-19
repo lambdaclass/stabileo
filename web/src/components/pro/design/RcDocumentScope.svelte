@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * What this project is about to document, and what it may not add to it.
    *
@@ -89,7 +90,7 @@
   -->
   <p class="base" data-testid="doc-scope-base">
     {tp('detailing.doc.select.base', { families: familyWords(scope.designFamilies) })}
-    <span class="hint">{t('detailing.doc.select.baseHint')}</span>
+    <InfoTip text={t('detailing.doc.select.baseHint')} />
   </p>
 
   <!-- What the next export covers, in the same words the file will carry. -->

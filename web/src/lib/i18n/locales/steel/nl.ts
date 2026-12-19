@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, compressionForce, ruptureForce, shearForce, yieldForce, torsionalLengthTrace } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Nl from './c303-nl';
 import type { Translations } from '../../types';
 
 const steelNl: Translations = {
@@ -130,6 +131,7 @@ const steelNl: Translations = {
   "generator.assume.craneLegStepped": "De kraanpoot is de binnenste regel van de kolom: hij eindigt bij de oplegging van de kraanbaan, en daarboven loopt alleen de buitenste regel door als schacht.",
   "generator.assume.craneOnInnerChord": "Elke kraanbaan ligt op de kraanpoot van de vakwerkkolom, vrij opgelegd van spant tot spant.",
   "generator.assume.craneOnBracket": "Elke kraanbaan ligt op een console van de kolom, vrij opgelegd van spant tot spant.",
+  "generator.assume.tieRodsThreaded": "De windverbandkruisen zijn ronde staven Ø16 met draadeinden (ze breken in de draad, J.3.6). Er is geen voorspanning opgegeven: D.1 beperkt hun slankheid tot 300 tot ze is opgegeven bij elke staaf die ze krijgt.",
   "generator.assume.craneLoadsMissing": "De wiellast van de rolbrug ontbreekt: de kraan staat erin maar draagt niets. Vraag hem op bij de fabrikant.",
   "generator.assume.craneWheelEstimated": "Zonder de wiellast van de fabrikant is die geschat uit het hijsvermogen (0,95 keer de hijslast per wiel, zoals in het voorbeeld van AISC Design Guide 7). Bevestig hem met het gegevensblad van de fabrikant.",
   "generator.assume.multiSpanSharedColumns": "Aangrenzende beuken delen hun binnenkolommen; de spanten van twee beuken rusten op de as van die kolommen.",
@@ -338,6 +340,7 @@ const steelNl: Translations = {
   "steel.grades.region.ZA": "Zuid-Afrika",
   "steel.grades.noAuthority": "Geen metaalnorm: de keuze definieert het model en levert geen toetsing.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Wandverband: scharnierende kruisen in het vlak van de buitengordel van elke kolom, in de verbonden vakken. Dit is het element dat de kolomlijn langsstabiliteit geeft; er wordt geen verbinding gedimensioneerd.",
+  "generator.assume.craneLineBracing": "Experimenteel: scharnierende kruisen onder elke kraanbaanlijn, van de kolomvoet tot de kraanoplegging, in de geschoorde traveeën. De kraanbaanliggers gelden niet als drukstaven: hun axiale verbinding moet nog worden getoetst.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Dakverband: scharnierende diagonalen in het dakvlak tussen opeenvolgende knopen van de bovengordel van naastliggende spanten. Het driehoekt het vlak en voert langsbelasting af naar de verbonden wanden; het vervangt de gordingen NIET.",
   "generator.ui.wallBracing": "Wandverband",
   "generator.ui.roofBracing": "Dakverband",
@@ -1137,6 +1140,9 @@ const steelNl: Translations = {
   "steel.tc.presetHint": "Een voorinstelling vult de opstelling in. Het aantal bouten, de steek en de lengte van de las blijven aan jou om in te voeren: ze worden nooit geraden.",
   "steel.tc.kind.bolted": "Gebout",
   "steel.tc.kind.welded": "Gelast",
+  "steel.tc.kind.threaded": "Draad",
+  "steel.tc.threadedHint": "Massieve ronde staaf met draad aan het eind, gehouden door een moer of spanschroef: hij breekt in de draad (J.3.6, Ae = 0,75·Ag).",
+  "steel.tc.calc.threadedEnd": "draadeind met moer of spanschroef",
   "steel.tc.connected": "Verbonden delen",
   "steel.tc.connected.all": "Alle delen",
   "steel.tc.connected.flanges": "Beide flenzen",
@@ -1241,6 +1247,9 @@ const steelNl: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, druk)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, trek)",
   "c301.slenderness.noDynamic": "  Geen dynamische belastingen behalve wind: grenzen 200 en 300. Geef ze op bij de staaf om de grenzen te verlagen tot 150 en 250.",
+  "c301.slenderness.rodPretension": "  Een massieve ronde staaf ontsnapt alleen aan deze grens met een voorspanning die hem onder gebruiksbelasting op trek houdt (D.1). Alleen op trek werken is dat niet: geef de voorspanning op bij de staaf als hij die krijgt.",
+  "c301.f.roundBar": "  Ronde staaf (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  Ronde staaf: geen artikel van hoofdstuk G dekt hem; een benadering, geen normtoetsing: halve oppervlakte, Aw = {Aw} mm² (d = {d} mm), zonder plooien (Cv = 1)",
   "c301.notEvaluated": "  NIET BEOORDEELD — {reason}",
   "c301.d.yieldTitle": "§D.2(a) — Vloeien op de brutodoorsnede:",
   "c301.d.yield": `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1798,6 +1807,7 @@ const steelNl: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} staven te bevestigen met tweede-orde momenten",
   "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
+  ...c303Nl,
 };
 
 export default withA360(steelNl, 'nl');

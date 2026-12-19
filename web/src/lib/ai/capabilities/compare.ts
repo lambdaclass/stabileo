@@ -45,7 +45,7 @@ export function parseCompare(input: unknown): CompareSpec {
 export function compareToolDefinition(shedSchema: Record<string, unknown>, interpretation: Record<string, unknown>) {
   return {
     name: COMPARE_TOOL,
-    description: 'Compare 2 to 4 variants of a shed when the person asks which option is better, lighter or cheaper (truss type or web, solid or lattice columns, frame spacing, roof slope, steel grade…). The app builds each variant with create_shed\'s generator, loads it with the same site, sizes its steel by CIRSOC 301 and shows a table of steel weight, kg/m², worst utilization and deflection for the person to choose one. Use it instead of answering from rules of thumb',
+    description: 'Compare 2 to 4 variants of a shed when the person asks which option is better, lighter or cheaper (truss type or web, solid or lattice columns, frame spacing, roof slope, steel grade…). The app builds each variant with create_shed\'s generator, loads it with the same site, sizes and checks its steel with the steel sheet in the project\'s code and shows a table of steel weight, kg/m², the worst ratio where the sheet verified the option whole, and deflection for the person to choose one. Use it instead of answering from rules of thumb',
     input_schema: {
       type: 'object',
       properties: {

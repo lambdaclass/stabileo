@@ -12,6 +12,7 @@
  * Pure: no store. The tool's answer is parsed into a `GeneratedSpec`, and `buildGenerated` makes
  * the model the store then takes in one step.
  */
+import { craneCaseCount, estimatedWheelLoadKn, stationPositions, DEFAULT_WHEEL_BASE_M, WHEEL_PATCH } from '../crane-loads';
 import { AiActionError } from './limits';
 import { parseSite, SITE_SCHEMA, type Site } from '../site';
 import { footbridgeSections } from './footbridge-sections';
@@ -141,6 +142,13 @@ function problems(list: Array<{ key: string; params?: Record<string, unknown> }>
   if (list.length) fail(list.map((p) => `${p.key}${p.params ? ` ${JSON.stringify(p.params)}` : ''}`).join('; '));
 }
 
+/** A shape the validators let through can still have a point at infinity (a rise or depth vanishing against the span). */
+function finite<T extends { nodes: ReadonlyArray<{ x: number; y: number }> }>(topology: T): T {
+  const off = topology.nodes.find((n) => ![n.x, n.y, (n as { z?: number }).z ?? 0].every(Number.isFinite));
+  if (off) fail('the geometry these values give has a point at infinity: give a larger span, rise or depth');
+  return topology;
+}
+
 /** A first profile per role, by span and spacing, for the AI to start from and the design to change. */
 export function startingProfiles(generator: GeneratorId, p: { spanM?: number; bayM?: number; heightM?: number }): Record<MemberRole, string> {
   const span = p.spanM ?? 12, bay = p.bayM ?? 6, h = p.heightM ?? 6;
@@ -155,8 +163,8 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
       : generator === 'footbridge' ? pick(bay, [[2, 'IPE 140'], [3, 'IPE 180'], [4, 'IPE 220'], [Infinity, 'IPE 270']])
       : pick(span, [[5, 'IPE 220'], [7, 'IPE 300'], [Infinity, 'IPE 360']]),
     purlin: pick(bay, [[5, 'UPN 100'], [6, 'UPN 120'], [7.5, 'UPN 140'], [Infinity, 'UPN 160']]),
-    // A shed's braces are crosses in tension only (`designedAsBuilt`): ties, round bars.
-    bracing: generator === 'shed' ? 'RD 16' : 'L 50x50x5',
+    // Crosses in tension only (`designedAsBuilt`), of angles: a round-bar tie escapes D.1's slenderness limit only with a declared pretension.
+    bracing: 'L 50x50x5',
     // A rolled runway beam about span/12 deep (L/10 to L/15), a bracket as heavy as a column head.
     craneBeam: pick(bay, [[5, 'IPE 400'], [6, 'IPE 450'], [7.5, 'IPE 550'], [Infinity, 'IPE 600']]),
     bracket: pick(bay, [[6, 'HEB 200'], [Infinity, 'HEB 260']]),
@@ -164,7 +172,9 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
 }
 
 /** Starting profiles that replace the generator's own, by role: the predimensioning's, when a caller has them. */
-export interface ParseOptions { starting?: Partial<Record<MemberRole, string>> }
+export interface ParseOptions {
+  starting?: Partial<Record<MemberRole, string>>;
+}
 
 function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes: { spanM?: number; bayM?: number; heightM?: number }, starting: ParseOptions['starting'] = {}) {
   const start = { ...startingProfiles(generator, sizes), ...starting };
@@ -186,18 +196,84 @@ function gradeOf(o: Record<string, unknown>): { gradeId: string; gradeAsked?: st
   return id ? { gradeId: id } : { gradeId: DEFAULT_STEEL_GRADE, ...(typeof o.steel_grade === 'string' && o.steel_grade.trim() ? { gradeAsked: o.steel_grade } : {}) };
 }
 
-function craneOf(raw: unknown): ShedParams['crane'] {
+/** The manufacturer's least wheel load, which cannot exceed the largest one given with it. */
+function leastOf(c: Record<string, unknown>): number {
+  const least = num(c.least_wheel_load_kn, 'crane.least_wheel_load_kn');
+  if (least < 0) fail('crane.least_wheel_load_kn must not be negative');
+  if (c.wheel_load_kn !== undefined && least > num(c.wheel_load_kn, 'crane.wheel_load_kn')) fail('crane.least_wheel_load_kn must not exceed crane.wheel_load_kn');
+  // With no largest wheel load given, the app estimates it from the capacity: the least cannot exceed that either.
+  if (c.wheel_load_kn === undefined && c.capacity_t !== undefined && least > estimatedWheelLoadKn(num(c.capacity_t, 'crane.capacity_t'))) {
+    fail(`crane.least_wheel_load_kn must not exceed the largest wheel load estimated from the capacity, ${estimatedWheelLoadKn(num(c.capacity_t, 'crane.capacity_t'))} kN; give wheel_load_kn`);
+  }
+  return least;
+}
+
+/** A crane figure that must be a positive number when given (zero or negative is refused, not ignored). */
+function positive(c: Record<string, unknown>, key: string): number | undefined {
+  if (c[key] === undefined || c[key] === null) return undefined;
+  const v = num(c[key], `crane.${key}`);
+  if (!(v > 0)) fail(`crane.${key} must be greater than zero`);
+  return v;
+}
+
+/** Most cranes the loads enumerate in every combination of their states: with three, the cases run into the thousands. */
+export const MAX_ENUMERATED_CRANES = 2;
+
+/** Refuses, with its count, an enumeration of crane positions past what the browser solves, before anything is drawn. */
+function craneCost(cranes: number, frames: number): void {
+  if (cranes <= MAX_ENUMERATED_CRANES) return;
+  const positions = stationPositions(frames);
+  const { column, runway } = craneCaseCount(cranes, positions);
+  fail(`${cranes} cranes give ${column + runway} crane cases (every group of cranes in every state at ${positions} wheel positions over the frames), each in every combination with wind: too many to solve here. Tell the person this count, and ask which spans have a crane that may stand at the same frame as another (crane.in_spans, at most ${MAX_ENUMERATED_CRANES}), or to design the crane frames apart`);
+}
+
+/** Refuses a wheel base the runway cannot carry, before the runway is drawn (no loads would follow). */
+function craneFits(c: NonNullable<ShedParams['crane']>, runwayM: number): void {
+  const base = c.wheelBaseM ?? DEFAULT_WHEEL_BASE_M;
+  if (!(base > WHEEL_PATCH)) fail(`crane.wheel_base_m must be more than ${WHEEL_PATCH} m`);
+  if (base > runwayM + 1e-9) fail(`crane.wheel_base_m of ${base} m does not fit on the ${runwayM} m runway (frames − 1 bays of bay_m): ask for the end-truck wheel base, or more frames`);
+}
+
+/**
+ * Refuses a crane's figures that no crane can have together: the four static wheel loads with the
+ * trolley at one rail carry the bridge, the trolley and the lifted load (§4.9.1), so the bridge they
+ * leave must weigh something, and the wheels' difference across the bridge cannot exceed half the
+ * moving load (the trolley at a rail).
+ */
+function craneConsistent(c: NonNullable<ShedParams['crane']>): void {
+  const G = 9.81, cap = c.capacityT!, trolley = c.trolleyT ?? 0;
+  const largest = c.wheelLoadKn ?? estimatedWheelLoadKn(cap);
+  const moving = ((cap + trolley) * G) / 2;
+  const least = c.leastWheelLoadKn ?? largest - moving;
+  if (!(least > 0)) fail(`crane: a largest wheel load of ${largest} kN cannot carry ${cap} t lifted${c.trolleyT !== undefined ? ` and a ${trolley} t trolley` : ''} on two wheels (it leaves the far rail's wheels ${least.toFixed(1)} kN): check the data sheet's wheel load and capacity`);
+  if (largest - least > moving + 1e-6) fail(`crane: the wheel loads differ by ${(largest - least).toFixed(1)} kN, more than half the lifted load and trolley (${moving.toFixed(1)} kN) can make them differ: check the data sheet's least wheel load${c.trolleyT === undefined ? ' and give the trolley weight' : ''}`);
+  const bridge = (2 * (largest + least)) / G - cap - trolley;
+  if (!(bridge > 0)) fail(`crane: the wheel loads (${largest} and ${least} kN) carry less than the ${cap} t lifted and the ${trolley} t trolley, leaving no bridge weight: check the data sheet`);
+}
+
+function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
   if (raw === undefined || raw === null || raw === false) return null;
   const c = obj(raw);
-  const operation = c.operation === undefined ? undefined : oneOf(c.operation, ['cab', 'pendant'] as const, 'crane.operation', 'cab');
+  const operation = c.operation === undefined ? undefined : oneOf(c.operation, ['cab', 'pendant', 'hand'] as const, 'crane.operation', 'cab');
+  const serviceClass = c.service_class === undefined || c.service_class === null ? undefined : oneOf(c.service_class, ['A', 'B', 'C', 'D', 'E', 'F'] as const, 'crane.service_class', 'C');
+  for (const key of ['capacity_t', 'wheel_load_kn', 'wheel_base_m', 'bracket_m'] as const) positive(c, key);
+  if (c.trolley_t !== undefined && c.trolley_t !== null && !(num(c.trolley_t, 'crane.trolley_t') >= 0)) fail('crane.trolley_t must not be negative');
+  let inSpans: number[] | undefined;
+  if (c.in_spans !== undefined && c.in_spans !== null) {
+    if (!Array.isArray(c.in_spans) || !c.in_spans.length || !c.in_spans.every((n) => Number.isInteger(n) && n >= 1 && n <= spans)) fail(`crane.in_spans must list spans from 1 to ${spans}`);
+    inSpans = [...new Set(c.in_spans as number[])].sort((a, b) => a - b);
+  }
   return {
+    ...(inSpans ? { inSpans } : {}),
     railHeightM: num(c.rail_height_m, 'crane.rail_height_m'),
     ...(c.bracket_m !== undefined ? { bracketM: num(c.bracket_m, 'crane.bracket_m') } : {}),
     ...(c.capacity_t !== undefined ? { capacityT: num(c.capacity_t, 'crane.capacity_t') } : {}),
     ...(c.wheel_load_kn !== undefined ? { wheelLoadKn: num(c.wheel_load_kn, 'crane.wheel_load_kn') } : {}),
+    ...(c.least_wheel_load_kn !== undefined ? { leastWheelLoadKn: leastOf(c) } : {}),
     ...(c.trolley_t !== undefined ? { trolleyT: num(c.trolley_t, 'crane.trolley_t') } : {}),
     ...(c.wheel_base_m !== undefined ? { wheelBaseM: num(c.wheel_base_m, 'crane.wheel_base_m') } : {}),
     ...(operation ? { operation } : {}),
+    ...(serviceClass ? { serviceClass } : {}),
   };
 }
 
@@ -229,11 +305,17 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     trussBracing: bool(bracing.between_trusses, true),
     bracingBays: oneOf(bracing.bays, ['end', 'all'] as const, 'bracing.bays', 'end'),
     fixedBase: bool(o.fixed_base, true),
-    crane: craneOf(o.crane),
+    crane: craneOf(o.crane, int(o.spans, 'spans', 1)),
   };
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
+  // Without a capacity no crane case is made (the draft asks for it), so there is nothing to count.
+  const loaded = !!params.crane?.capacityT && o.dead_load !== null;
+  const cranes = params.crane ? params.crane.inSpans ?? Array.from({ length: params.spans ?? 1 }, (_, k) => k + 1) : [];
+  if (loaded) craneCost(cranes.length, params.frames);
+  if (loaded) craneFits(params.crane!, params.bayM * (params.frames - 1));
+  if (loaded) craneConsistent(params.crane!);
   problems(validateShedParams(params) as never);
-  const topology = generateShed(params);
+  const topology = finite(generateShed(params));
   const site = parseSite(o.site);
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
@@ -252,7 +334,7 @@ export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: Gen
   const spanM = num(o.span_m, 'span_m');
   const params = { ...trussOf(o, spanM), kind: oneOf(o.kind, TRUSS_KINDS, 'kind', 'trapezoidal') };
   problems(validateTrussParams(params) as never);
-  const topology = generateTruss(params);
+  const topology = finite(generateTruss(params));
   const spacingM = num(o.spacing_m, 'spacing_m', 5);
   return {
     topology,
@@ -279,7 +361,7 @@ export function parseFootbridge(input: unknown): { spec: GeneratedSpec; topology
     deck: oneOf(o.deck, ['bottom', 'top'] as const, 'deck', depthM >= THROUGH_MIN_DEPTH_M ? 'bottom' : 'top'),
   };
   problems(validateFootbridge(params) as never);
-  const topology = generateFootbridge(params)!;
+  const topology = finite(generateFootbridge(params)!);
   return {
     topology,
     spec: {
@@ -304,8 +386,9 @@ export function parseStructure(input: unknown): { spec: GeneratedSpec; topology:
     else params[f.key] = num(v, `params.${f.key}`);
   }
   problems(validateStructureParams(kind, params) as never);
-  const topology = generateStructure(kind, params);
-  if (!topology) fail(`the ${kind} parameters make no structure`);
+  const generated = generateStructure(kind, params);
+  if (!generated) fail(`the ${kind} parameters make no structure`);
+  const topology = finite(generated!);
   return {
     topology: topology!,
     spec: { kind: 'generated', generator: kind, params, ...profilesFor(topology!, kind, o.profiles, {}), ...gradeOf(o), deadLoad: null, liveLoad: null },
@@ -469,7 +552,7 @@ export function generatedName(spec: GeneratedSpec): string {
   if (spec.generator === 'footbridge') return tp('ai.gen.footbridgeName', { span: (spec.params as FootbridgeParams).spanM });
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
-    return `${t('generator.ui.kindShed')} ${p.spanM} × ${+(p.bayM * (p.frames - 1)).toFixed(2)} m`;
+    return `${t('generator.ui.kindShed')} ${+((p.spans ?? 1) * p.spanM).toFixed(2)} × ${+(p.bayM * (p.frames - 1)).toFixed(2)} m`;
   }
   if (spec.generator === 'truss') return `${t('generator.ui.kindTruss')} ${(spec.params as TrussParams).spanM} m`;
   return t(`generator.structure.${spec.generator}`);
@@ -524,7 +607,7 @@ const LOADS = {
 };
 const profilesSchema = (roles: readonly MemberRole[]) => ({
   type: 'object',
-  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties). Leave a role out for the app\'s starting profile by span; members are sized later by the design checks',
+  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties: CIRSOC 301 D.1 waives their slenderness limit only where a pretension is declared, which the person does on each member). Leave a role out for the app\'s starting profile by span; the steel sheet checks and sizes members later, on the person\'s request',
   properties: Object.fromEntries(roles.map((r) => [r, { type: 'string' }])),
 });
 const STEEL_GRADE = { type: 'string', description: 'Steel grade by designation: F-24 (default), F-26, F-36, A36, A572 Gr 50, S235, S275, S355…' };
@@ -567,9 +650,12 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
             bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
             capacity_t: { type: 'number', description: 'Rated capacity, t' },
             wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Ask for it with the capacity; when the person does not have it, leave it out and do not make one up: the app estimates it from the capacity and asks to confirm it' },
-            trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet' },
-            wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Default 3' },
-            operation: { type: 'string', enum: ['cab', 'pendant'], description: 'Run from a cab or by radio (25 % impact) or from a pendant (10 %). Default cab' },
+            in_spans: { type: 'array', items: { type: 'integer' }, description: 'Which spans (1-based, from the lower x) have a crane each, when not every span has one: only those spans get runway beams. Default: one crane in every span, each moving on its own. At most 2 cranes: their positions are enumerated in every combination of trolley side, lateral and braking senses' },
+            least_wheel_load_kn: { type: 'number', description: 'Least static wheel load, kN, on the rail away from the trolley, from the manufacturer\'s data sheet. Leave it out when not given: the app estimates it and says so' },
+            trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet. Ask for it: without it the lateral force misses 20 % of it, and the draft says so' },
+            wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Without it 3 m is assumed, and the draft says so' },
+            operation: { type: 'string', enum: ['cab', 'pendant', 'hand'], description: 'Run from a cab or by radio, from a pendant, or by hand (hand-geared). Under CIRSOC 101-2025 the impact comes from this: 25 % cab or radio, 10 % pendant; hand is not in CIRSOC. Default cab' },
+            service_class: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F'], description: 'CMAA service class from the data sheet. Under ASCE 7-22 the impact comes from it (10 % for A–C, 25 % for D–F) and it is required: ask for it, never infer it from how the crane is run' },
           },
           required: ['rail_height_m'],
         },

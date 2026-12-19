@@ -56,18 +56,8 @@ const WIDER: Partial<Record<ProfileFamily, ProfileFamily[]>> = {
 export const widerFamilies = (family: string): ProfileFamily[] => WIDER[family as ProfileFamily] ?? [];
 
 
-/** Steel weight of the model's members, kg. */
-export function steelWeightKg(): number {
-  let kg = 0;
-  for (const e of modelStore.elements.values()) {
-    const sec = modelStore.sections.get(e.sectionId), mat = modelStore.materials.get(e.materialId);
-    if (!sec?.a || !mat?.fy || mat.fy <= 80) continue;
-    const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
-    if (!a || !b) continue;
-    kg += (sec.a * (mat.rho ?? 77) * 1000) / 9.80665 * Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0));
-  }
-  return kg;
-}
+export { steelWeightKg } from './compare-run';
+import { steelWeightKg } from './compare-run';
 
 export interface SizingHistory { had: Map<number, Set<string>>; settled: Set<number> }
 

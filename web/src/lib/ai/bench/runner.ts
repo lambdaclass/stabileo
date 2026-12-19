@@ -5,7 +5,7 @@ import { uiStore } from '../../store/ui.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { kinematicReportOfModel } from '../../engine/kinematic-model';
-import { seniorReview } from '../../review/senior-review';
+import { seniorReviewWithSheet } from '../../review/senior-review';
 import { outcomeFromToolCall, type ToolOutcome } from '../capabilities/build-model';
 import { compactSnapshotForAi, normalizeSnapshotReleases } from '../build-model';
 import { placeGenerated } from '../generated-place';
@@ -94,7 +94,7 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     evidence.mechanismModes = kin ? kin.mechanismModes : null;
     const solved = await runGlobalSolve().catch(() => ({ ok: false as const, error: '' }));
     evidence.solved = solved.ok;
-    evidence.review = solved.ok ? await seniorReview({ startingProfiles: true }).catch(() => null) : null;
+    evidence.review = solved.ok ? await seniorReviewWithSheet({ startingProfiles: true }).catch(() => null) : null;
   }
   result.score = scoreModel(benchModelFromStore(), evidence, run.expect);
   return result;

@@ -7,6 +7,7 @@ const IMAGE = new URL('./fixtures/ai/house-plans.png', import.meta.url);
 const DXF = new URL('./fixtures/ai/two-bay-plan.dxf', import.meta.url);
 const PDF = new URL('./fixtures/plan-reading/two-rooms.pdf', import.meta.url);
 const FLOORS = new URL('./fixtures/plan-reading/two-floors.dxf', import.meta.url);
+const U_STAIR = new URL('./fixtures/plan-reading/u-stair.dxf', import.meta.url);
 
 function cors(route: Route): Record<string, string> {
   return {
@@ -249,5 +250,97 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     expect(moved.dx).toBeGreaterThan(31.5);
     await page.getByTestId('plan-align-again').click();
     await expect.poll(async () => (await saved(page)).planReading!.sheets[1]!.align).toMatchObject({ dx: 31.5, dy: -4, sure: true });
+  });
+  test('a stair drawn as two flights side by side: read as a U with its landing against the closed wall, its steps checked against the storey, and built as drawn whatever the AI writes', async ({ pro: page }) => {
+    const asked: string[] = [];
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
+      const body = route.request().postDataJSON() as Req;
+      if (body.tools?.[0]?.name === 'read_plan') {
+        return route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('read_plan', { sheet_role: 'plan', walls: [], rooms: [], regions: [], openings: [], uncertainties: [] }) });
+      }
+      const user = body.messages.filter((m) => m.role === 'user').at(-1)!.content;
+      const text = typeof user === 'string' ? user : user.map((b) => b.text ?? '').join('\n');
+      asked.push(text);
+      const storey = /^ {2}(.+?): 0\.00, 3\.00, plan A/m.exec(text)![1]!;
+      const [x0, y0, x1, y1] = /Stair within (\S+),(\S+) \S+ (\S+),(\S+) /.exec(text)!.slice(1).map(Number) as [number, number, number, number];
+      const corners = [[x0 - 0.2, y0 - 1.5], [x1 + 0.2, y0 - 1.5], [x1 + 0.2, y1 + 1.5], [x0 - 0.2, y1 + 1.5]];
+      const building = {
+        levels: [{ name: storey, elevation: 0 }, { name: 'Techo', elevation: 3 }],
+        columns: corners.map((at) => ({ at, b: 0.25, h: 0.25, from: storey, to: 'Techo' })),
+        beams: corners.map((from, i) => ({ level: 'Techo', from, to: corners[(i + 1) % 4], b: 0.2, h: 0.4 })),
+        stairs: [{ path: [[x0 + 0.6, y0], [x0 + 0.6, (y0 + y1) / 2], [x1 - 0.6, (y0 + y1) / 2], [x1 - 0.6, y0]], width: 1, bottom: storey, top: 'Techo' }],
+        interpretation: 'Una escalera con el descanso a mitad de los tramos.',
+      };
+      await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('create_building_on_plan', building) });
+    });
+    await page.getByTestId('ai-open').click();
+    await page.getByTestId('ai-key-input').fill(KEY);
+    await page.getByTestId('ai-key-save').click();
+    await page.getByTestId('ai-plan-open').click();
+    await page.getByTestId('plan-load-input').setInputFiles(U_STAIR.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+
+    const marks = page.getByTestId('plan-stair-marks');
+    await expect(marks).toHaveAttribute('data-shape', 'U');
+    await expect(marks).toHaveAttribute('data-by', 'drawing');
+    await expect(page.getByTestId('plan-stair-flight')).toHaveCount(2);
+    await expect(page.getByTestId('plan-stair-landing')).toHaveCount(1);
+    await expect(page.getByTestId('plan-stair-start')).toHaveCount(1);
+    const stair = (await page.locator('[data-testid="plan-canvas"] polygon[data-kind="stair"]').boundingBox())!;
+    await page.mouse.click(stair.x + stair.width * 0.2, stair.y + stair.height * 0.5);
+    const card = page.getByTestId('plan-stair-card');
+    await expect(card.getByTestId('plan-stair-lead')).toHaveText('U-shaped, up and back · read from the steps drawn');
+    await expect(card.getByTestId('plan-stair-flight-row')).toHaveText(['9 risers · going 27 cm · 1.14 m', '9 risers · going 27 cm · 1.14 m']);
+    await expect(card.getByTestId('plan-stair-landing-row')).toHaveText('2.46 × 1.32 m');
+    await expect(card.getByTestId('plan-stair-rise')).toContainText('18 risers of 16.7 cm');
+    await expect(card.getByTestId('plan-stair-rise')).toHaveClass(/ok/);
+
+    await card.getByTestId('plan-stair-reverse').click();
+    await expect.poll(async () => JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).toContain('"stairEdit":{"reverse":true}');
+    await card.getByTestId('plan-stair-reverse').click();
+
+    await page.getByTestId('plan-confirm').click();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    expect(asked).toHaveLength(1);
+    const walk = /walking line (\S+) (\S+) (\S+) (\S+), width 1\.14; risers 9, 0, 9 \(18 of 0\.17 m for 3\.00 m\); landing_run 1\.32/.exec(asked[0]!);
+    expect(walk, 'the request gives the stair as read').not.toBeNull();
+    await page.getByTestId('ai-apply').click();
+    const turn = walk!.slice(2, 4).map((p) => p.split(',').map(Number));
+    await expect.poll(async () => {
+      const groups = JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject())).snapshot.groups as Array<[number, { data?: { circulation?: { path: Array<{ x: number; y: number }>; landingRun?: number; risers?: Record<string, number> } } }]>;
+      const c = groups.map(([, g]) => g.data?.circulation).find(Boolean);
+      return c ? { turn: c.path.slice(1, 3).map((p) => [+p.x.toFixed(2), +p.y.toFixed(2)]), landingRun: c.landingRun === undefined ? undefined : +c.landingRun.toFixed(2), risers: c.risers } : null;
+    }, { message: 'the stair the AI wrote is laid on the one read: its landing beyond the flights, not halfway up' }).toEqual({ turn, landingRun: 1.32, risers: { 0: 9, 2: 9 } });
+  });
+  test('the layer checkboxes hide and show what they name over the drawing', async ({ pro: page }) => {
+    await page.route('https://api.anthropic.com/**', (route) => route.abort());
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-more-moreTools').click();
+    await page.getByTestId('pr-cmd-planReading').click();
+    await page.getByTestId('plan-load-input').setInputFiles(FLOORS.pathname);
+    await page.getByTestId('plan-load-read').click();
+    const canvas = page.getByTestId('plan-canvas');
+    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    const walls = canvas.locator('line[data-kind="wall"]');
+    const rooms = canvas.locator('polygon[data-kind="room"]');
+    const shown = await walls.count();
+    expect(shown).toBeGreaterThan(3);
+    await expect(rooms.first()).toBeVisible();
+    await page.getByLabel('Walls').uncheck();
+    await expect(walls).toHaveCount(0);
+    await page.getByLabel('Rooms').uncheck();
+    await expect(rooms).toHaveCount(0);
+    await page.getByLabel('Walls').check();
+    await expect(walls).toHaveCount(shown);
+
+    await expect(page.getByTestId('plan-model-dims')).toHaveCount(0);
+    await page.getByLabel('Dimensions').check();
+    await expect(page.getByTestId('plan-model-dims')).toContainText('11.85 m');
+
+    await page.getByTestId('plan-canvas').click({ position: { x: 5, y: 5 } });
+    await page.getByTestId('plan-sheet-unit').selectOption('cm');
+    await expect(page.getByTestId('plan-model-dims')).toContainText('0.12 m');
   });
 });

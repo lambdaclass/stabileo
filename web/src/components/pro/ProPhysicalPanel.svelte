@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import PhysicalRecognitionPending from './PhysicalRecognitionPending.svelte';
-  import Hint from './Hint.svelte';
   /**
    * The model's physical elements: what each set of bars and shells IS to the engineer.
    *
@@ -62,9 +62,8 @@
 
 <div class="pk ph" data-testid="physical-panel">
   <section class="pk-card">
-    <h4 class="pk-heading">{t('physical.title')}</h4>
+    <h4 class="pk-heading">{t('physical.title')}<InfoTip text={t(__PUBLIC_FEATURES__.proPlatesUnified ? 'physical.automaticExplain' : 'physical.explain')} /></h4>
     {#if __PUBLIC_FEATURES__.proPlatesUnified}
-      <Hint text={t('physical.automaticExplain')} />
       {#if list.length > 0}<p class="pk-hint">{tp('physical.summary', { n: list.length, inferred })}</p>{/if}
       {#if !review}
         {@const pending = pendingCount()}
@@ -73,7 +72,6 @@
         {/if}
       {/if}
     {:else}
-      <Hint text={t('physical.explain')} />
       <div class="pk-row">
         <button class="pk-btn pk-btn-primary" onclick={recognise} disabled={review !== null} data-testid="physical-recognize">{t('physical.recognize')}</button>
         {#if list.length > 0}<span class="pk-hint">{tp('physical.summary', { n: list.length, inferred })}</span>{/if}
@@ -123,7 +121,7 @@
                   {#each (TYPOLOGIES[g.physical.kind] ?? []).filter((ty) => !isSlopeType(ty) || ty === g.physical.typology) as ty}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
                 </select>
               </td>
-              <td class="mono">{levelName(g.physical.levelFrom)}{g.physical.levelTo && g.physical.levelTo !== g.physical.levelFrom ? ` → ${levelName(g.physical.levelTo)}` : ''}</td>
+              <td class="mono ph-levels">{levelName(g.physical.levelFrom)}{g.physical.levelTo && g.physical.levelTo !== g.physical.levelFrom ? ` → ${levelName(g.physical.levelTo)}` : ''}</td>
               <td>
                 {#if isBar(g)}
                   <select value={physicalSection(g) ?? ''} onchange={(e) => setPhysicalSection(g.id, Number(e.currentTarget.value))} aria-label={t('physical.sectionCol')} data-testid="physical-section-{g.id}">
@@ -151,7 +149,8 @@
   .ph-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
   .ph-table th { text-align: left; font-weight: 500; color: var(--st-text-2); padding: 3px 4px; border-bottom: 1px solid var(--st-hair); }
   .ph-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
-  .ph-table select { font-size: 0.7rem; max-width: 9rem; }
+  .ph-table select { font-size: 0.7rem; max-width: 6.2rem; text-overflow: ellipsis; }
+  .ph-levels { white-space: nowrap; font-size: 0.66rem; }
   .ph-name { background: none; border: none; color: var(--st-accent); cursor: pointer; padding: 0; font: inherit; }
   .ph-th { width: 4rem; font-size: 0.7rem; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }

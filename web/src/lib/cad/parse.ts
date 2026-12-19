@@ -422,7 +422,7 @@ function readEntity(
         kind: 'text', layer,
         // A mirrored TEXT's point is in the mirrored frame, like a circle's centre.
         at: { x: type === 'TEXT' && mirrored(e.extrusionDirectionZ) ? -pos.x : pos.x, y: pos.y },
-        value: String(e.text ?? ''),
+        value: unicodeEscapes(String(e.text ?? '')),
       };
     }
   }
@@ -645,6 +645,11 @@ const SHEET_MAX_M = 2000;
 // larger one for small plans (a real 7.3 m plan → cm reads 73 m). When a smaller
 // plausible unit exists at or under this size, prefer it (don't inflate).
 const INFLATION_GUARD_M = 50;
+
+/** DXF writes a character it cannot store as \U+XXXX (AutoCAD's escape); these are read back as the character. */
+export function unicodeEscapes(s: string): string {
+  return s.replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)));
+}
 
 /**
  * The drawing's extent without what lies far from the rest: the 2nd to 98th percentile of its

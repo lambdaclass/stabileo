@@ -120,7 +120,8 @@
   import { syncUseZoneMap } from '../lib/three/use-zone-map-3d';
   import { currentLoadDrawView, isLoadDrawn } from '../lib/viewport3d/load-drawn';
   import { evaluateDiagramAt, formatDiagramValue3D, type Diagram3DKind } from '../lib/engine/diagrams-3d';
-  import { certificateStore, formatBound } from '../lib/store/certificate.svelte';
+  import { certificateStore } from '../lib/store/certificate.svelte';
+  import { boundBeside } from '../lib/utils/certificate-format';
   import { diagramBound3D } from '../lib/engine/certificate-read';
   import { toDisplay } from '../lib/utils/units';
   import type { StationBound3D } from '../lib/engine/wasm-solver';
@@ -4177,7 +4178,7 @@
             const cert = ef.pieces?.length || ef.combined ? null
               : diagramBound3D(certificateStore.stationBound<StationBound3D>(true, elemId), kind);
             const qty = kind === 'momentY' || kind === 'momentZ' || kind === 'torsion' ? 'moment' : 'force';
-            const pm = cert ? ` ± ${formatBound(toDisplay(cert.atPoint, qty, uiStore.unitSystem))}` : '';
+            const pm = boundBeside(formatted, cert ? toDisplay(cert.atPoint, qty, uiStore.unitSystem) : null);
             diagramTooltip = `Elem ${elemId} (${posLabel}): ${formatted}${pm}`;
             break;
           }

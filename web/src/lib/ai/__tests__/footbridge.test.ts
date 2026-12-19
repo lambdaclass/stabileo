@@ -11,8 +11,9 @@ import { uiStore } from '../../store';
 import '../../store/index';
 import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve } from '../../engine/live-calc';
-import { seniorReview } from '../../review/senior-review';
-import { autoSizeSteel } from '../../review/auto-size';
+import { seniorReview, seniorReviewWithSheet } from '../../review/senior-review';
+import { proposalCriteria, solveAsCalculate, steelSheetCode, steelSheets } from '../../store/steel-sheets.svelte';
+import { adoptEvery } from '../../steel-sheets/fix';
 import { toolDefinitions } from '../capabilities/registry';
 import { generateFootbridge, validateFootbridge, defaultFootbridge } from '../../engine/generators/footbridge';
 
@@ -69,14 +70,16 @@ describe('a footbridge', () => {
     expect(again.items.find((i) => i.key === 'footbridge-sag')?.title).toBe(sag.title);
   });
 
-  it('sizes to sections that all pass by CIRSOC 301', { timeout: 600_000 }, async () => {
+  it('the steel sheet sizes it to sections that all pass', { timeout: 600_000 }, async () => {
+    steelSheets.clear();
     const { spec } = parseFootbridge({ span_m: 18, width_m: 2.5 });
     placeGenerated(spec, '2026-12-08T10:00:00Z');
-    expect(await runGlobalSolve()).toMatchObject({ ok: true });
-    const run = await autoSizeSteel(() => {});
-    expect(run.converged).toBe(true);
-    expect(run.worst!).toBeLessThanOrEqual(1);
-    const r = await seniorReview();
+    expect(await solveAsCalculate()).toBe(true);
+    const run = await adoptEvery(steelSheetCode(), solveAsCalculate, undefined, proposalCriteria());
+    expect(run.stopped).toBe('verified');
+    expect(run.sheet.counts.fail).toBe(0);
+    const r = await seniorReviewWithSheet();
+    expect(r.steelChecked).toBe(true);
     expect(r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
   });
 

@@ -107,31 +107,39 @@ function readingOrder(boxes: Box[]): Box[] {
   return rows.flatMap((r) => r.sort((a, b) => a.min[0] - b.min[0]));
 }
 
+/** Whole words, accents included: `\b` takes "é" for a word boundary, so "étage" would never match. */
+const words = (list: string) => new RegExp(`(?<![\\p{L}\\d])(?:${list})(?![\\p{L}\\d])`, 'iu');
+
 const ORDINALS: Array<[RegExp, number]> = [
-  [/\b(primer|primero|first|1st|premier|erste[ns]?|primo|primeiro)\b/i, 1],
-  [/\b(segund[oa]|second|2nd|deuxi[eè]me|zweite[ns]?|secondo)\b/i, 2],
-  [/\b(tercer|tercero|third|3rd|troisi[eè]me|dritte[ns]?|terzo|terceiro)\b/i, 3],
-  [/\b(cuarto|fourth|4th|quatri[eè]me|vierte[ns]?|quarto)\b/i, 4],
-  [/\b(quinto|fifth|5th)\b/i, 5],
+  [words('primer|primero|first|1st|premier|erste[ns]?|primo|primeiro'), 1],
+  [words('segund[oa]|second|2nd|deuxi[eè]me|zweite[ns]?|secondo'), 2],
+  [words('tercer|tercero|third|3rd|troisi[eè]me|dritte[ns]?|terzo|terceiro'), 3],
+  [words('cuarto|fourth|4th|quatri[eè]me|vierte[ns]?|quarto'), 4],
+  [words('quinto|fifth|5th'), 5],
 ];
-const FLOOR_WORD = /\b(planta|piso|nivel|subsuelo|s[oó]tano|entrepiso|azotea|terraza|floor|level|basement|ground|roof|mezzanine|t[eé]rreo|pavimento|andar|cobertura|[eé]tage|rez|geschoss|erdgeschoss|obergeschoss|keller|dach|pb)\b/i;
-const NOT_PLAN = /\b(corte|secci[oó]n|fachada|vista|elevaci[oó]n|alzado|section|elevation|fa[cç]ade|view|detalle|detail|schnitt|ansicht|coupe)\b/i;
+const FLOOR_WORD = words('planta|piso|nivel|subsuelo|s[oó]tano|entrepiso|azotea|terraza|floor|level|basement|ground|roof|mezzanine|t[eé]rreo|pavimento|andar|cobertura|[eé]tage|rez|geschoss|erdgeschoss|obergeschoss|keller|dach|pb|piano');
+const NOT_PLAN = words('corte|secci[oó]n|fachada|vista|elevaci[oó]n|alzado|section|elevation|fa[cç]ade|view|detalle|detail|schnitt|ansicht|coupe');
+const UNDER = words('subsuelo|s[oó]tano|basement|keller');
+const ROOF = words('azotea|roof|cobertura|dach|terraza');
+const GROUND = words('planta baja|pb|ground|t[eé]rreo|rez|erdgeschoss|parterre|piano terra');
+const MEZZANINE = words('entrepiso|mezzanine');
+const UPPER = words('planta alta|alta|upper|tipo|typical');
+const NUMBER_FIRST = /(\d+)\s*(?:°|º|er|ro|do|to|st|nd|rd|th|\.)?\s*(?:piso|floor|nivel|level|subsuelo|s[oó]tano|basement|andar|pavimento|obergeschoss|[eé]tage|piano)/iu;
+const NUMBER_AFTER = /(?:piso|floor|nivel|level|subsuelo|s[oó]tano|basement|andar|piano)\s*(\d+)/iu;
 
 /** The place of a floor's title in the building, bottom up; null for text that names no floor or names a section or elevation. */
 export function floorOrder(raw: string): number | null {
   const s = raw.replace(/\\[A-Za-z][^;]*;|[{}]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!FLOOR_WORD.test(s) || NOT_PLAN.test(s)) return null;
-  const under = /\b(subsuelo|s[oó]tano|basement|keller)\b/i.test(s);
-  const n = Number(/(\d+)\s*(?:°|º|er|ro|do|to|st|nd|rd|th|\.)?\s*(?:piso|floor|nivel|level|subsuelo|s[oó]tano|basement|andar|pavimento|obergeschoss|[eé]tage)/i.exec(s)?.[1]
-    ?? /(?:piso|floor|nivel|level|subsuelo|s[oó]tano|basement|andar)\s*(\d+)/i.exec(s)?.[1] ?? NaN);
+  const n = Number(NUMBER_FIRST.exec(s)?.[1] ?? NUMBER_AFTER.exec(s)?.[1] ?? NaN);
   const ordinal = ORDINALS.find(([re]) => re.test(s))?.[1];
-  if (under) return -(Number.isFinite(n) ? n : ordinal ?? 1);
-  if (/\b(azotea|roof|cobertura|dach|terraza)\b/i.test(s)) return 1000;
-  if (/\b(planta baja|pb|ground|t[eé]rreo|rez|erdgeschoss|parterre)\b/i.test(s)) return 0;
-  if (/\b(entrepiso|mezzanine)\b/i.test(s)) return 0.5;
+  if (UNDER.test(s)) return -(Number.isFinite(n) ? n : ordinal ?? 1);
+  if (ROOF.test(s)) return 1000;
+  if (GROUND.test(s)) return 0;
+  if (MEZZANINE.test(s)) return 0.5;
   if (Number.isFinite(n)) return n;
   if (ordinal !== undefined) return ordinal;
-  if (/\b(planta alta|alta|upper|tipo|typical)\b/i.test(s)) return 1;
+  if (UPPER.test(s)) return 1;
   return null;
 }
 

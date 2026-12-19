@@ -9,6 +9,7 @@ import { computeElementDiagram, envelopeExtrema } from '../engine/diagrams';
 import { computeGlobalMax3D, transverseResultantMax3D } from '../engine/diagrams-3d';
 import { get2DDisplayDisplacementVertical } from '../geometry/coordinate-system';
 import type { Quantity } from '../utils/units';
+import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 
 export type ResponseKey = 'delta' | 'moment' | 'shear' | 'axial' | 'reaction';
 export type Response = Record<ResponseKey, number> & { componentEnvelopeBound?: boolean; nodalEnvelopeBound?: boolean };
@@ -61,6 +62,14 @@ function envelopePeak(diagram: Parameters<typeof envelopeExtrema>[0], expected: 
   return peak([...ranges.values()].map(range => Math.max(range.maxValue, -range.minValue)));
 }
 
+/** A resultant whose extrema the diagrams cannot determine reads as not a number, which the panel says in words. */
+function undeterminedAsNaN(read: () => { maximum: number; bounded: boolean }): { maximum: number; bounded: boolean } {
+  try { return read(); } catch (e) {
+    if (e instanceof Error && e.message === DIAGRAM_EXTREMA_UNAVAILABLE) return { maximum: NaN, bounded: false };
+    throw e;
+  }
+}
+
 export function response3D(result: AnalysisResults3D, rows?: ResponseRows, envelope?: FullEnvelope3D | null): Response {
   const r = envelope?.maxAbsResults3D ?? result;
   const expected = rows?.members ?? [];
@@ -69,7 +78,7 @@ export function response3D(result: AnalysisResults3D, rows?: ResponseRows, envel
   const resultant = (kind: 'moment' | 'shear') => envelope ? {
     maximum: Math.hypot(envelopePeak(kind === 'moment' ? envelope.momentY : envelope.shearY, expected),
       envelopePeak(kind === 'moment' ? envelope.momentZ : envelope.shearZ, expected)), bounded: true,
-  } : transverseResultantMax3D(ef, kind);
+  } : undeterminedAsNaN(() => transverseResultantMax3D(ef, kind));
   const moment = resultant('moment');
   const shear = resultant('shear');
   return {

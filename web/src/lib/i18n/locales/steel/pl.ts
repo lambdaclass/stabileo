@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Pl from './c303-pl';
 import type { Translations } from '../../types';
 
 const steelPl: Translations = {
@@ -128,6 +129,7 @@ const steelPl: Translations = {
   "generator.assume.craneLegStepped": "Gałąź podsuwnicowa to wewnętrzny pas słupa: kończy się na oparciu belki podsuwnicowej, a powyżej biegnie tylko pas zewnętrzny jako trzon.",
   "generator.assume.craneOnInnerChord": "Każda belka podsuwnicowa leży na gałęzi podsuwnicowej słupa kratowego, swobodnie podparta od ramy do ramy.",
   "generator.assume.craneOnBracket": "Każda belka podsuwnicowa leży na wsporniku słupa, swobodnie podparta od ramy do ramy.",
+  "generator.assume.tieRodsThreaded": "Krzyże stężeń to pręty okrągłe Ø16 z gwintowanymi końcami (zrywają się w gwincie, J.3.6). Nie zadeklarowano naciągu: D.1 ogranicza ich smukłość do 300, dopóki nie zostanie zadeklarowany na każdym pręcie, który go otrzyma.",
   "generator.assume.craneLoadsMissing": "Brak nacisku koła suwnicy: suwnica jest w modelu, ale bez obciążeń. Poproś producenta o dane.",
   "generator.assume.craneWheelEstimated": "Bez nacisku koła od producenta oszacowano go z udźwigu (0,95 ciężaru podnoszonego na koło, jak w przykładzie AISC Design Guide 7). Potwierdź go w karcie producenta.",
   "generator.assume.multiSpanSharedColumns": "Sąsiednie nawy dzielą słupy wewnętrzne; kratownice dwóch naw opierają się w osi tych słupów.",
@@ -338,6 +340,7 @@ const steelPl: Translations = {
   "steel.grades.region.ZA": "Republika Południowej Afryki",
   "steel.grades.noAuthority": "Brak normy projektowania konstrukcji metalowych: wybór definiuje model i nie daje żadnej weryfikacji.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Stężenia ścian: krzyże o końcach przegubowych w płaszczyźnie zewnętrznego pasa każdego słupa, w polach stężonych. To element, który zapewnia ciągowi słupów zabezpieczenie podłużne; żadne połączenie nie jest wymiarowane.",
+  "generator.assume.craneLineBracing": "Eksperymentalnie: krzyże przegubowe pod każdą linią belek podsuwnicowych, od stopy słupa do oparcia suwnicy, w polach stężonych. Belek podsuwnicowych nie traktuje się jako rozpór: ich połączenie osiowe pozostaje do sprawdzenia.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Stężenia dachu: krzyżulce o końcach przegubowych w płaszczyźnie dachu, między kolejnymi węzłami pasa górnego sąsiednich ram. Trianguluje to płaszczyznę i przenosi obciążenie podłużne na stężone ściany; NIE zastępuje płatwi.",
   "generator.ui.wallBracing": "Stężenia ścian",
   "generator.ui.roofBracing": "Stężenia dachu",
@@ -1139,6 +1142,9 @@ const steelPl: Translations = {
   "steel.tc.presetHint": "Ustawienie wstępne wypełnia układ. Liczbę śrub, rozstaw i długość spoiny musisz wpisać sam: nigdy nie są zgadywane.",
   "steel.tc.kind.bolted": "Śrubowe",
   "steel.tc.kind.welded": "Spawane",
+  "steel.tc.kind.threaded": "Gwint",
+  "steel.tc.threadedHint": "Pełny pręt okrągły z gwintem na końcu, trzymany nakrętką lub śrubą rzymską: zrywa się w gwincie (J.3.6, Ae = 0,75·Ag).",
+  "steel.tc.calc.threadedEnd": "koniec gwintowany z nakrętką lub śrubą rzymską",
   "steel.tc.connected": "Połączone elementy",
   "steel.tc.connected.all": "Wszystkie elementy",
   "steel.tc.connected.flanges": "Obie półki",
@@ -1795,7 +1801,11 @@ const steelPl: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, ściskanie)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, rozciąganie)",
   "c301.slenderness.noDynamic": "  Brak oddziaływań dynamicznych innych niż wiatr: granice 200 i 300. Podaj je na pręcie, aby obniżyć granice do 150 i 250.",
+  "c301.slenderness.rodPretension": "  Pełny pręt okrągły unika tej granicy tylko przy naciągu wstępnym, który utrzymuje go w rozciąganiu pod obciążeniami użytkowymi (D.1). Praca tylko na rozciąganie to nie to samo: zadeklaruj naciąg na pręcie, jeśli go będzie miał.",
+  "c301.f.roundBar": "  Pręt okrągły (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  Pręt okrągły: żaden punkt rozdziału G go nie obejmuje; to przybliżenie, nie sprawdzenie normowe: połowa pola, Aw = {Aw} mm² (d = {d} mm), bez utraty stateczności (Cv = 1)",
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
+  ...c303Pl,
 };
 
 export default withA360(steelPl, 'pl');

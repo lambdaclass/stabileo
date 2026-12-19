@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Vi from './c303-vi';
 import type { Translations } from '../../types';
 
 const steelVi: Translations = {
@@ -128,6 +129,7 @@ const steelVi: Translations = {
   "generator.assume.craneLegStepped": "Nhánh cầu trục là thanh cánh trong của cột: kết thúc tại gối dầm cầu trục, phía trên chỉ còn thanh cánh ngoài tiếp tục làm thân cột.",
   "generator.assume.craneOnInnerChord": "Mỗi dầm cầu trục tựa trên nhánh cầu trục của cột rỗng, gối đơn giản từ khung này sang khung kia.",
   "generator.assume.craneOnBracket": "Mỗi dầm cầu trục tựa trên vai cột, gối đơn giản từ khung này sang khung kia.",
+  "generator.assume.tieRodsThreaded": "Các thanh giằng chéo là thanh tròn Ø16 có đầu ren (đứt tại ren, J.3.6). Chưa khai báo ứng suất trước: D.1 giới hạn độ mảnh của chúng ở 300 cho đến khi khai báo trên từng thanh sẽ có.",
   "generator.assume.craneLoadsMissing": "Thiếu tải bánh xe của cầu trục: cầu trục đã đặt nhưng không có tải. Hãy hỏi nhà sản xuất.",
   "generator.assume.craneWheelEstimated": "Không có tải trọng bánh xe của nhà sản xuất nên đã ước tính từ sức nâng (0,95 lần tải nâng mỗi bánh, như ví dụ trong AISC Design Guide 7). Hãy xác nhận bằng tài liệu của nhà sản xuất.",
   "generator.assume.multiSpanSharedColumns": "Các nhịp liền kề dùng chung cột giữa; giàn của hai nhịp tựa lên trục của các cột đó.",
@@ -338,6 +340,7 @@ const steelVi: Translations = {
   "steel.grades.region.ZA": "Nam Phi",
   "steel.grades.noAuthority": "Không có tiêu chuẩn thiết kế kim loại: lựa chọn này định nghĩa mô hình và không tạo ra kiểm tra nào.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Giằng tường: các thanh chéo chữ thập có đầu khớp trong mặt phẳng của thanh cánh ngoài của mỗi cột, trong các khoang có giằng. Đây là phần tử giúp hàng cột có liên kết theo phương dọc; không thiết kế liên kết nào.",
+  "generator.assume.craneLineBracing": "Thử nghiệm: giằng chéo chữ thập đầu khớp dưới mỗi tuyến dầm cầu trục, từ chân cột đến vai đỡ cầu trục, trong các nhịp có giằng. Dầm cầu trục không được coi là thanh chống: liên kết dọc trục của chúng còn phải kiểm tra.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Giằng mái: các thanh chéo hai đầu khớp nằm trong mặt phẳng mái, giữa các nút thanh cánh trên liên tiếp của các khung kề nhau. Hệ này tam giác hóa mặt phẳng mái và truyền tải trọng dọc nhà về các tường có giằng; nó KHÔNG thay thế xà gồ.",
   "generator.ui.wallBracing": "Giằng tường",
   "generator.ui.roofBracing": "Giằng mái",
@@ -1139,6 +1142,9 @@ const steelVi: Translations = {
   "steel.tc.presetHint": "Cấu hình có sẵn sẽ điền bố trí. Số bu lông, bước và chiều dài đường hàn vẫn do bạn nhập: chúng không bao giờ được đoán.",
   "steel.tc.kind.bolted": "Bu lông",
   "steel.tc.kind.welded": "Hàn",
+  "steel.tc.kind.threaded": "Ren",
+  "steel.tc.threadedHint": "Thanh tròn đặc tiện ren ở đầu, giữ bằng đai ốc hoặc tăng đơ: đứt tại ren (J.3.6, Ae = 0,75·Ag).",
+  "steel.tc.calc.threadedEnd": "đầu ren có đai ốc hoặc tăng đơ",
   "steel.tc.connected": "Các phần tử được nối",
   "steel.tc.connected.all": "Tất cả các phần tử",
   "steel.tc.connected.flanges": "Cả hai cánh",
@@ -1795,7 +1801,11 @@ const steelVi: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, nén)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, kéo)",
   "c301.slenderness.noDynamic": "  Không có tác động động lực khác gió: giới hạn 200 và 300. Khai báo trên thanh để hạ giới hạn xuống 150 và 250.",
+  "c301.slenderness.rodPretension": "  Thanh tròn đặc chỉ thoát khỏi giới hạn này khi có ứng suất trước giữ nó chịu kéo dưới tải trọng sử dụng (D.1). Chỉ làm việc chịu kéo không phải là như vậy: hãy khai báo ứng suất trước trên thanh nếu thanh sẽ có.",
+  "c301.f.roundBar": "  Thanh tròn (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  Thanh tròn: không điều nào của Chương G áp dụng; đây là gần đúng, không phải kiểm tra theo tiêu chuẩn: một nửa diện tích, Aw = {Aw} mm² (d = {d} mm), không mất ổn định (Cv = 1)",
   "steel.results.check.slenderness": "Độ mảnh (D.1, E.2)",
+  ...c303Vi,
 };
 
 export default withA360(steelVi, 'vi');

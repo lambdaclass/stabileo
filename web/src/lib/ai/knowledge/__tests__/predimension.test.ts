@@ -16,9 +16,9 @@ describe('predimensioning rules', () => {
     expect(applies(RULES.rcBeamDepth, { spanM: 14 })).toBe(false);
   });
 
-  it('a flat truss is about span/12 deep with panels about as long as it is deep', () => {
+  it('a flat truss is span/15 deep, the one depth inside every book\'s range, with panels about as long as it is deep', () => {
     const t = trussDepth(24);
-    expect(t.value).toEqual({ depthM: 2, panels: 12 });
+    expect(t.value).toEqual({ depthM: 1.6, panels: 16 });
     expect(t.rules).toEqual(['steel.truss.flat.depth', 'steel.truss.panel']);
     expect(trussDepth(80).outside).toContain('steel.truss.flat.depth');
   });
@@ -47,8 +47,8 @@ describe('predimensioning rules', () => {
     expect(rcBeam({ spanM: 3, continuous: true }).value.h).toBe(0.3);
   });
 
-  it('a slab is at least 12 cm two-way and span/28 one-way; a column carries 10 kN/m² per floor', () => {
-    expect(rcSlab(5, 6).value).toBe(0.13);
+  it('a slab two-way takes the code\'s formula with stiff beams, at least 12 cm, and span/28 one-way; a column carries 10 kN/m² per floor', () => {
+    expect(rcSlab(5, 6).value).toBe(0.15);
     expect(rcSlab(4, 4).value).toBe(0.12);
     expect(rcSlab(3.5, 9).value).toBe(0.13);
     expect(rcColumn(25, 4).value).toBe(0.3);
@@ -67,7 +67,7 @@ describe('a building on a grid, sized from its geometry', () => {
     const { predimensionBuilding } = await import('../building-sizes');
     const s = predimensionBuilding({ axesX: [0, 6, 12, 18], axesY: [0, 5, 10], levels: [{ z: 0 }, { z: 3 }, { z: 6 }, { z: 9 }, { z: 12 }] as never });
     expect(s.beam).toEqual({ b: 0.2, h: 0.5 });
-    expect(s.slabThickness).toBe(0.13);
+    expect(s.slabThickness).toBe(0.15);
     expect(s.column.b).toBe(s.column.h);
     expect(s.column.b).toBe(0.35);
     expect(s.rules).toEqual(expect.arrayContaining(['rc.beam.depth', 'rc.slab.thickness', 'rc.column.area']));
@@ -76,7 +76,7 @@ describe('a building on a grid, sized from its geometry', () => {
 
 describe('findings of the extended sweep, as experimental rules', () => {
   it('caps a flat truss at the transportable depth', () => {
-    const t = trussDepth(42, 3);
+    const t = trussDepth(48, 3);
     expect(t.value.depthM).toBe(3);
     expect(t.rules).toContain('steel.truss.transport.depth');
   });

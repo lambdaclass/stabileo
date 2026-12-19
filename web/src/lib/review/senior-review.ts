@@ -1,19 +1,21 @@
 /**
  * What a senior engineer checks before trusting an analysis, gathered in one list: the engine's
- * sanity review (equilibrium, gravity, self-weight, weight per area, period, load path…), the
- * members' code checks, service deflections, lateral loads, uplift at the supports and the steel
- * it weighs. Each item says what was found, why it matters and which members it is about.
- *
- * It reads the model and the results on hand and computes nothing new but the per-section steel
- * check, which is the verification's own (`verdictFor`); it never changes the model.
+ * sanity review (equilibrium, gravity, self-weight, weight per area, period, load path…), service
+ * deflections, lateral loads, uplift at the supports, the steel it weighs and, once the steel sheet
+ * has read them, the profiles' code checks. Each item says what was found, why it matters and which
+ * members it is about. It reads the model and the results on hand and never changes the model.
  */
+import { hasExperimentalCrane } from '../engine/analysis-cost';
+import { buildSheet, steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
+import { steelSheetCode } from '../store/steel-sheets.svelte';
+import { stationDemandBasis } from '../store/active-results';
+import { pendingKind } from '../steel-sheets/missing';
+import { STEEL_SHEET_CODES } from '../steel-sheets/codes';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { modelSanityReview } from '../pro/diagnostics-list';
 import { findingMessage } from '../engine/model-sanity';
-import { catalogueProfileOf, type SectionGroup } from '../store/steel-optimise.svelte';
-import { verdictGroups } from './group-jobs';
 import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ } from '../engine/generators/footbridge';
 import { deflectionChecks } from '../store/serviceability';
 import { regulationsStore } from '../store/regulations.svelte';
@@ -44,6 +46,12 @@ export interface SeniorReview {
   utilization?: { ratio: number; name: string; elementIds: number[] } | null;
   /** The worst service deflection, as L/n against its limit. */
   deflection?: { n: number | null; limit: number; elementId: number; failing: number } | null;
+  /** Whether the profiles have been checked to the code (on request, through the steel sheet). */
+  steelChecked?: boolean;
+  /** The steel sheet's read: its code and how many of the steel members it checked. */
+  steelSheet?: { code: string; checked: number; total: number };
+  /** Read on a draft's starting profiles: the failing ones are one notice to size them. */
+  startingProfiles?: boolean;
 }
 
 const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
@@ -55,7 +63,8 @@ function engineReview(out: SeniorItem[]): void {
   const reviewed = modelSanityReview();
   if (!reviewed) return;
   const { report } = reviewed;
-  const notBuilding = NOT_BUILDINGS.has(generatedSpec()?.generator ?? '');
+  // A model with no floor plates is no building, whatever its provenance kept after an edit: a shed's crane rail is no floor.
+  const notBuilding = NOT_BUILDINGS.has(generatedSpec()?.generator ?? '') || modelStore.quads.size === 0;
   const findings = report.findings.filter((f) => !(notBuilding && f.code.startsWith('weight_per_area')));
   const found = new Set(findings.map((f) => f.check));
   for (const f of findings) {
@@ -96,60 +105,6 @@ function lateralLoads(out: SeniorItem[]): void {
   out.push({ key: 'lateral', status: 'ok', title: t('senior.lateralOk'), ...(parts.length ? { detail: parts.join(' · ') } : {}) });
 }
 
-/** Over this a screened ratio is a failure without confirming it: the certified check moves it by far less. */
-const SCREEN_FAIL = 1.05;
-
-async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promise<SeniorReview['utilization']> {
-  const bySection = new Map<number, number[]>();
-  for (const e of modelStore.elements.values()) (bySection.get(e.sectionId) ?? bySection.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
-  const fails: SeniorItem[] = [], unsized: string[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
-  let checked = 0, worst = 0;
-  let worstGroup: SeniorReview['utilization'] = null;
-  const groups: SectionGroup[] = [];
-  for (const [sid, ids] of bySection) {
-    const profile = catalogueProfileOf(modelStore.sections.get(sid));
-    if (!profile) continue;
-    const materialId = modelStore.elements.get(ids[0]!)!.materialId;
-    const material = modelStore.materials.get(materialId);
-    if (!material || !(material.fy && material.fy > 100)) continue;
-    groups.push({ sectionId: sid, materialId, profile, elementIds: ids });
-  }
-  // Screened first, without the engine's certified twin, every section side by side in the solver
-  // pool: a group clearly over is reported on that, and only what may pass is confirmed by the full
-  // check, as the optimiser confirms its picks.
-  const screened = await verdictGroups(groups, {}, { screen: true }).catch(() => groups.map(() => null));
-  const confirm = groups.map((_, k) => { const v = screened[k]; return !!v && !v.memberRefusal && v.ratio <= SCREEN_FAIL; });
-  const toConfirm = groups.filter((_, k) => confirm[k]);
-  const full = await verdictGroups(toConfirm, {}, { screen: false }).catch(() => toConfirm.map(() => null));
-  let next = 0;
-  groups.forEach((g, k) => {
-    const v = confirm[k] ? full[next++] : screened[k];
-    const sid = g.sectionId, ids = g.elementIds;
-    const name = `${modelStore.sections.get(sid)!.name} (${tpn('senior.members', ids.length)})`;
-    if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); return; }
-    checked++;
-    if (v.ratio > worst) worstGroup = { ratio: v.ratio, name: modelStore.sections.get(sid)!.name, elementIds: ids };
-    worst = Math.max(worst, v.ratio);
-    if (v.ratio > 1) {
-      unsized.push(`${name}: ${fmt(v.ratio)}`);
-      fails.push({ key: `steel-${sid}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(v.ratio) }), why: t('senior.steelFailsWhy'), elementIds: ids });
-    } else if (!v.passes) {
-      held.push(name); heldIds.push(...ids);
-    } else if (v.ratio < UNDERUSED) {
-      light.push(`${name}: ${fmt(v.ratio)}`); lightIds.push(...ids);
-    }
-  });
-  if (!checked && !held.length) return worstGroup;
-  if (startingProfiles && fails.length) {
-    const over = fails.map((f) => f.elementIds ?? []).flat();
-    out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', fails.length, { ratio: fmt(worst) }), detail: unsized.join(' · '), why: t('senior.steelUnsizedWhy'), elementIds: over });
-  } else out.push(...fails);
-  if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst) }) });
-  if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
-  if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
-  return worstGroup;
-}
-
 function deflections(out: SeniorItem[]): SeniorReview['deflection'] {
   let run;
   try { run = deflectionChecks(); } catch { return null; }
@@ -168,29 +123,48 @@ function deflections(out: SeniorItem[]): SeniorReview['deflection'] {
   return { n: ratio, limit: worst.check.limitDivisor, elementId: worst.elementId, failing: over.length };
 }
 
+/** Where the worst uplift is and what lifts it: the support, the combination or case, and its factors. */
+export interface UpliftTrace { nodeId: number; kn: number; key: number; byCombo: boolean; name: string; factors: Array<{ caseId: number; name: string; type: string; factor: number }>; lateral: boolean }
+
 function uplift(out: SeniorItem[]): void {
   const byCombo = resultsStore.perCombo3D.size > 0;
   const sets = byCombo ? resultsStore.perCombo3D : resultsStore.perCase3D;
-  const typeOf = new Map(modelStore.model.loadCases.map((c) => [c.id, String(c.type).toUpperCase()]));
-  const lateralCase = (id: number) => ['W', 'E'].includes(typeOf.get(id) ?? '');
-  // Whether a result is one with wind or earthquake in it: a support they lift is what anchors are for.
-  const lateral = (key: number) => (byCombo
-    ? (modelStore.combinations.find((c) => c.id === key)?.factors ?? []).some((f) => f.factor !== 0 && lateralCase(f.caseId))
-    : lateralCase(key));
+  const cases = new Map(modelStore.model.loadCases.map((c) => [c.id, c]));
+  // Wind, earthquake and an overhead crane's patterns (which carry its lateral and longitudinal forces) push sideways: a support they lift is what anchors are for.
+  const lateralCase = (id: number) => { const c = cases.get(id) as { type?: string; alternatives?: string } | undefined; return ['W', 'E'].includes(String(c?.type ?? '').toUpperCase()) || c?.alternatives === 'crane'; };
+  const factorsOf = (key: number) => (byCombo ? (modelStore.combinations.find((c) => c.id === key)?.factors ?? []) : [{ caseId: key, factor: 1 }]).filter((f) => f.factor !== 0);
+  const lateral = (key: number) => factorsOf(key).some((f) => lateralCase(f.caseId));
   const least = new Map<number, number>();
+  let worst: { nodeId: number; fz: number; key: number } | null = null;
   let byGravity = false;
   for (const [key, r] of sets) {
     for (const re of r.reactions) {
       least.set(re.nodeId, Math.min(least.get(re.nodeId) ?? Infinity, re.fz));
+      if (!worst || re.fz < worst.fz) worst = { nodeId: re.nodeId, fz: re.fz, key };
       if (re.fz < -0.5 && !lateral(key)) byGravity = true;
     }
   }
   const up = [...least].filter(([, fz]) => fz < -0.5);
-  if (!up.length) return;
-  const max = Math.max(...up.map(([, fz]) => -fz));
+  if (!up.length || !worst) return;
+  const trace = upliftTrace(worst, byCombo, lateral(worst.key));
+  // The envelope's count (supports in tension in some combination) and the governing combination's own.
+  const inWorst = (sets.get(worst.key)?.reactions ?? []).filter((re) => re.fz < -0.5).length;
+  const detail = tp('senior.upliftWorst', { node: trace.nodeId, kn: fmt(trace.kn, 1), where: trace.name, factors: trace.factors.map((f) => `${fmt(f.factor, 2)}·${f.name}`).join(' + '), k: inWorst });
   out.push(byGravity
-    ? { key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) }
-    : { key: 'uplift', status: 'info', title: tpn('senior.upliftAnchors', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });
+    ? { key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(trace.kn, 1) }), detail, why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) }
+    : { key: 'uplift', status: 'info', title: tpn('senior.upliftAnchors', up.length, { max: fmt(trace.kn, 1) }), detail, why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });
+}
+
+/** The worst uplift traced to its support and its combination or case, with the factors of what lifts it. */
+export function upliftTrace(worst: { nodeId: number; fz: number; key: number }, byCombo: boolean, lateral: boolean): UpliftTrace {
+  const cases = new Map(modelStore.model.loadCases.map((c) => [c.id, c]));
+  const combo = byCombo ? modelStore.combinations.find((c) => c.id === worst.key) : undefined;
+  const raw = combo ? combo.factors : [{ caseId: worst.key, factor: 1 }];
+  return {
+    nodeId: worst.nodeId, kn: -worst.fz, key: worst.key, byCombo, lateral,
+    name: combo?.name ?? cases.get(worst.key)?.name ?? String(worst.key),
+    factors: raw.filter((f) => f.factor !== 0).map((f) => ({ caseId: f.caseId, factor: f.factor, name: cases.get(f.caseId)?.name ?? String(f.caseId), type: String(cases.get(f.caseId)?.type ?? '') })),
+  };
 }
 
 function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
@@ -216,7 +190,7 @@ function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
  * span over 360, and its first vertical frequency, estimated from the sag under the permanent load
  * (f ≈ 17.75 / √δ[mm], a simply supported span of even mass), against the 3 Hz footfall can excite.
  */
-type Given = { generator?: string; spanM?: number; params?: { spanM?: number; crane?: { capacityT?: number; wheelLoadKn?: number } | null }; answer?: Given };
+type Given = { generator?: string; spanM?: number; params?: { spanM?: number; crane?: { capacityT?: number; wheelLoadKn?: number; leastWheelLoadKn?: number; trolleyT?: number; wheelBaseM?: number } | null }; answer?: Given };
 
 /** The generator's spec, from the generator itself or from an applied AI draft, which keeps it as its answer. */
 function generatedSpec(): Given | undefined {
@@ -229,14 +203,29 @@ const NOT_BUILDINGS = new Set(['shed', 'truss', 'footbridge']);
 
 /** A crane whose wheel load the app estimated from its capacity: the design rests on it until the maker's figure is in. */
 function craneEstimate(out: SeniorItem[]): void {
+  // The crane's cases make its combination experimental, whoever drew them: said even when the generator's record is gone.
+  if (hasExperimentalCrane(modelStore.model)) {
+    out.push({ key: 'crane-combination', status: 'pending', title: t('senior.craneCombination'), why: t('senior.craneCombinationWhy') });
+    out.push({ key: 'crane-coverage', status: 'pending', title: t('senior.craneCoverage'), why: t('senior.craneCoverageWhy') });
+  }
   const spec = generatedSpec();
-  const crane = spec?.generator === 'shed' ? spec.params?.crane : null;
-  if (!crane?.capacityT || crane.wheelLoadKn) return;
-  if (!modelStore.model.loadCases.some((c) => (c as { alternatives?: string }).alternatives === 'crane')) {
+  // An AI draft keeps the spec (params inside); the generator alone keeps its params flat.
+  const crane = spec?.generator === 'shed' ? spec.params?.crane ?? (spec as { crane?: NonNullable<Given['params']>['crane'] }).crane : null;
+  if (!crane?.capacityT) return;
+  if (!hasExperimentalCrane(modelStore.model)) {
     out.push({ key: 'crane-unloaded', status: 'warn', title: tp('senior.craneUnloaded', { t: fmt(crane.capacityT, 1) }), why: t('senior.craneUnloadedWhy') });
     return;
   }
-  out.push({ key: 'crane-estimated', status: 'warn', title: tp('senior.craneEstimated', { kn: estimatedWheelLoadKn(crane.capacityT), t: fmt(crane.capacityT, 1) }), why: t('senior.craneEstimatedWhy') });
+  if (!crane.wheelLoadKn) out.push({ key: 'crane-estimated', status: 'warn', title: tp('senior.craneEstimated', { kn: estimatedWheelLoadKn(crane.capacityT), t: fmt(crane.capacityT, 1) }), why: t('senior.craneEstimatedWhy') });
+  // The maker's figures still missing, given wheel load or not: what rests on them is not checked yet.
+  const missing = [
+    ...(crane.trolleyT === undefined ? [t('senior.craneData.trolley')] : []),
+    ...(crane.leastWheelLoadKn === undefined ? [t('senior.craneData.least')] : []),
+    ...(crane.wheelBaseM === undefined ? [t('senior.craneData.wheelBase')] : []),
+  ];
+  if (missing.length) out.push({ key: 'crane-data', status: 'pending', title: tp('senior.craneData', { list: missing.join(', ') }), why: t('senior.craneDataWhy') });
+  // Effects of a crane the loads do not model: the code's check is not complete without them, whatever the steel says.
+  out.push({ key: 'crane-scope', status: 'pending', title: t('senior.craneScope'), why: t('senior.craneScopeWhy') });
 }
 
 function footbridge(out: SeniorItem[]): void {
@@ -267,26 +256,107 @@ function footbridge(out: SeniorItem[]): void {
   }
 }
 
-/** The review of the model on the canvas and its results; empty when nothing is solved. `startingProfiles`: the draft's profiles as the generator chose them, before any sizing. */
+/**
+ * The review of the solved model; empty when nothing is solved. It checks no steel: the profiles are
+ * checked to the code only by the steel sheet, on request (`withSteelSheet`, `seniorReviewWithSheet`).
+ * `startingProfiles`: the draft's profiles as the generator chose them, before any sizing.
+ */
 export async function seniorReview(opts: { startingProfiles?: boolean } = {}): Promise<SeniorReview> {
   if (!resultsStore.results3D && resultsStore.perCase3D.size === 0) return { items: [], steelKg: null, planAreaM2: null };
   const out: SeniorItem[] = [];
   engineReview(out);
   lateralLoads(out);
-  // Steel design is PRO's: Basic has no CIRSOC 301 to check against.
-  const utilization = uiStore.analysisMode === 'pro' ? await steelChecks(out, opts.startingProfiles ?? false) : null;
   const deflection = deflections(out);
   footbridge(out);
   craneEstimate(out);
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
-  return { items: out, steelKg: w.kg, planAreaM2: w.area, utilization, deflection };
+  return { items: out, steelKg: w.kg, planAreaM2: w.area, utilization: null, deflection, ...(opts.startingProfiles ? { startingProfiles: true } : {}) };
+}
+
+/** The review with its steel read by the steel sheet in the project's code, as the panel's «Check profiles with the steel sheet» reads it; PRO only, on results the sheet can read. */
+export async function seniorReviewWithSheet(opts: { startingProfiles?: boolean } = {}): Promise<SeniorReview> {
+  const r = await seniorReview(opts);
+  if (uiStore.analysisMode !== 'pro' || !resultsStore.results3D || stationDemandBasis().withheld) return r;
+  return withSteelSheet(r, buildSheet(steelSheetCode()), opts.startingProfiles ?? false);
 }
 
 export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' || i.status === 'warn';
 
+/** A steel item: its profiles are checked and corrected by the steel sheet, not by the AI. */
+export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-');
+
+/**
+ * What a steel sheet read says of the profiles, as review items, in the sheet's own code: each
+ * failing group, the held ones, the ones far under their capacity, the steel members the sheet left
+ * out, and how many of the steel members it checked, so a partial check never reads as the model's.
+ */
+/** What a steel sheet covers, member by member: passing, failing, and each reason a member is not read. The one count every reading uses. */
+export interface SteelCoverage { ok: number; fail: number; secondOrder: number; data: number; scope: number; excluded: number; other: number; total: number; pending: number }
+
+export function steelCoverage(sheet: SteelSheet, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): SteelCoverage {
+  const out: SteelCoverage = { ok: 0, fail: 0, secondOrder: 0, data: 0, scope: 0, excluded: leftOut.length, other: 0, total: 0, pending: 0 };
+  for (const g of sheet.groups) {
+    for (const m of g.members) {
+      if (m.verdict === 'ok' && m.ratio !== null) out.ok++;
+      else if (m.verdict === 'fail') out.fail++;
+      else { const k = pendingKind(m); out[k === 'secondOrder' ? 'secondOrder' : k === 'scope' ? 'scope' : k === 'data' ? 'data' : 'other']++; }
+    }
+  }
+  out.pending = out.secondOrder + out.data + out.scope + out.excluded + out.other;
+  out.total = out.ok + out.fail + out.pending;
+  return out;
+}
+
+export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
+  const code = STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code;
+  const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], light: string[] = [], lightIds: number[] = [];
+  const pending = { secondOrder: { names: [] as string[], ids: [] as number[] }, data: { names: [] as string[], ids: [] as number[] }, scope: { names: [] as string[], ids: [] as number[] } };
+  let worst: SeniorReview['utilization'] = null, checkedGroups = 0;
+  for (const g of sheet.groups) {
+    const name = `${g.sectionName} (${tpn('senior.members', g.elementIds.length)})`;
+    if (g.ratio === null || g.verdict === 'skipped' || g.verdict === 'incomplete') {
+      // The group's reason, by the most demanding of its members': data to declare or a member out of scope outranks second order.
+      const kinds = new Set(g.members.filter((m) => m.verdict === 'skipped' || m.verdict === 'incomplete' || m.ratio === null).map((m) => pendingKind(m)));
+      const kind = kinds.has('scope') ? 'scope' : kinds.has('data') || kinds.has('other') || !kinds.size ? 'data' : 'secondOrder';
+      pending[kind].names.push(name); pending[kind].ids.push(...g.elementIds);
+      continue;
+    }
+    checkedGroups++;
+    if (!worst || g.ratio > worst.ratio) worst = { ratio: g.ratio, name: g.sectionName, elementIds: g.elementIds };
+    if (g.verdict === 'fail' || g.ratio > 1) {
+      unsized.push(`${name}: ${fmt(g.ratio)}`); over.push(...g.elementIds);
+      if (!startingProfiles) out.push({ key: `steel-${g.key}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(g.ratio), code }), why: t('senior.steelFailsWhy'), elementIds: g.elementIds });
+    } else if (g.ratio < UNDERUSED) { light.push(`${name}: ${fmt(g.ratio)}`); lightIds.push(...g.elementIds); }
+  }
+  const checked = sheet.counts.ok + sheet.counts.fail;
+  const total = checked + sheet.counts.incomplete + sheet.counts.skipped + leftOut.length;
+  const coverage = tp('senior.steelCoverage', { checked, total });
+  if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code }), elementIds: over });
+  if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: coverage });
+  else if (checkedGroups) out.push({ key: 'steel-coverage', status: 'info', title: coverage });
+  if (pending.secondOrder.names.length) out.push({ key: 'steel-second-order', status: 'pending', title: t('senior.steelSecondOrder'), detail: pending.secondOrder.names.join(' · '), why: t('senior.steelSecondOrderWhy'), elementIds: pending.secondOrder.ids });
+  if (pending.data.names.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: pending.data.names.join(' · '), why: t('senior.steelHeldWhy'), elementIds: pending.data.ids });
+  if (pending.scope.names.length) out.push({ key: 'steel-scope', status: 'pending', title: t('senior.steelScope'), detail: pending.scope.names.join(' · '), why: t('senior.steelScopeWhy'), elementIds: pending.scope.ids });
+  if (leftOut.length) {
+    const byReason = new Map<string, number[]>();
+    for (const m of leftOut) byReason.set(m.reason, [...(byReason.get(m.reason) ?? []), m.elementId]);
+    out.push({ key: 'steel-left-out', status: 'pending', title: tpn('senior.steelLeftOut', leftOut.length), detail: [...byReason].map(([r, ids]) => tp(`steelSheet.leftOut.${r}`, { ids: ids.map((id) => `#${id}`).join(', ') })).join(' · '), why: t('steelSheet.leftOut.note'), elementIds: leftOut.map((m) => m.elementId) });
+  }
+  if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
+  return { items: out, utilization: worst };
+}
+
+/** The review with its steel items replaced by a steel sheet's read. */
+export function withSteelSheet(r: SeniorReview, sheet: SteelSheet, startingProfiles = r.startingProfiles ?? false): SeniorReview {
+  const steel = steelSheetItems(sheet, startingProfiles);
+  const items = [...r.items.filter((i) => !isSteelItem(i)), ...steel.items].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const c = steelCoverage(sheet);
+  return { ...r, items, utilization: steel.utilization, steelChecked: true, steelSheet: { code: STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code, checked: c.ok + c.fail, total: c.total } };
+}
+
 /** The items that call for a change, as lines for the AI to fix, each with the members and nodes it is about. */
 export function reviewFindings(r: SeniorReview): string[] {
-  return r.items.filter(callsForChange).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds }));
+  return r.items.filter((i) => callsForChange(i) && !isSteelItem(i)).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds }));
 }

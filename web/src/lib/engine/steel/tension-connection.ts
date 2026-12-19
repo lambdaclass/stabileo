@@ -119,7 +119,12 @@ export interface WeldedEnd {
   lengthMm?: number;
 }
 
-export type EndConnection = BoltedEnd | WeldedEnd;
+/** A solid round bar threaded at its end, held by a nut or a turnbuckle: it breaks at its thread (J.3.6). */
+export interface ThreadedEnd {
+  kind: 'threaded';
+}
+
+export type EndConnection = BoltedEnd | WeldedEnd | ThreadedEnd;
 
 /** What a member stores. Absent end: not described, and rupture there is not evaluated. */
 export interface MemberTensionConnection {
@@ -152,7 +157,7 @@ export type RefusalCode =
   | 'noShape' | 'tube' | 'coldFormed' | 'drawn' | 'builtUp' | 'builtUpPart' | 'shape'
   | 'dimensions' | 'area' | 'connectedForShape' | 'diameter' | 'holeNotTabulated'
   | 'boltsPerLine' | 'lines' | 'webLines' | 'pitch' | 'stagger' | 'staggerPitch' | 'staggerWithWebLines'
-  | 'holesDoNotFit' | 'netArea' | 'weldLength' | 'plateWeldShort' | 'missing';
+  | 'holesDoNotFit' | 'netArea' | 'weldLength' | 'plateWeldShort' | 'missing' | 'threadedNotRod' | 'rodBolted';
 
 export interface Refusal {
   code: RefusalCode;
@@ -227,7 +232,7 @@ function sectionPayload(s: TensionSectionInput) {
 }
 
 function endPayload(e: EndConnection) {
-  if (e.kind === 'welded') return e;
+  if (e.kind === 'welded' || e.kind === 'threaded') return e;
   const hole = e.diameterMm !== undefined && Number.isFinite(e.diameterMm) && e.diameterMm > 0 ? nominalHoleMm(e.diameterMm, e.holeKind) : null;
   return hole === null ? e : { ...e, holeMm: hole };
 }
@@ -235,6 +240,8 @@ function endPayload(e: EndConnection) {
 function refusalMessage(why: EngineRefusal, s: TensionSectionInput, end?: EndConnection): string {
   const comp = s.composition;
   switch (why.code) {
+    case 'threadedNotRod': return 'solo una barra redonda maciza se rosca: este extremo no puede ser roscado';
+    case 'rodBolted': return 'una barra redonda maciza no se abulona de lado a lado: su extremo es roscado o soldado';
     case 'drawn': return 'seccion dibujada o poligonal: sus elementos (alas, alma, alas de angulo) no se pueden identificar para D.3';
     case 'builtUp': return why.variant === 'pair' ? 'par espalda con espalda: solo angulos o canales' : `barra armada «${comp?.arrangement}»: solo se describen pares espalda con espalda`;
     case 'builtUpPart': return `perfil componente «${comp?.profileName}» no encontrado en el catalogo`;
@@ -255,7 +262,7 @@ function refusalMessage(why: EngineRefusal, s: TensionSectionInput, end?: EndCon
       return `forma «${p ? profileToSectionFull(p).shape : s.shape}» sin elementos definidos para D.3`;
     }
     case 'area': return 'la seccion no tiene area bruta';
-    case 'connectedForShape': return `«${end ? CONNECTED_ES[end.connected] : '?'}» no es un elemento de esta seccion`;
+    case 'connectedForShape': return `«${end && end.kind !== 'threaded' ? CONNECTED_ES[end.connected] : '?'}» no es un elemento de esta seccion`;
     case 'diameter': return 'falta el diametro del bulon';
     case 'holeNotTabulated': return `bulon de ${end?.kind === 'bolted' ? end.diameterMm : '?'} mm: la Tabla J.3.3 no da su agujero`;
     case 'boltsPerLine': return 'falta el numero de bulones por fila (entero ≥ 1)';
@@ -365,6 +372,7 @@ const CONNECTED_ES: Record<ConnectedElements, string> = {
 
 /** One line describing an end connection, for the report. Spanish, like the steps. */
 export function describeEnd(e: EndConnection): string {
+  if (e.kind === 'threaded') return 'roscada, con tuerca o tensor: rompe en la rosca (J.3.6)';
   if (e.kind === 'welded') {
     const w = e.weld === 'longitudinal' ? 'cordones longitudinales' : e.weld === 'transverse' ? 'cordones transversales' : e.weld === 'perimeter' ? 'en todo el perimetro del tubo' : 'cordones longitudinales y transversales';
     return `soldada, ${w}${e.lengthMm ? ` L = ${e.lengthMm} mm` : ''}, unida por ${CONNECTED_ES[e.connected]}`;
@@ -377,6 +385,7 @@ export function describeEnd(e: EndConnection): string {
 
 /** The connection as an engine message, for the calculation shown in the user's language. */
 export function describeEndMessage(e: EndConnection): EngineMessage {
+  if (e.kind === 'threaded') return msg('steel.tc.calc.threadedEnd');
   const connected = msg(`steel.tc.connected.${e.connected}`);
   if (e.kind === 'welded') {
     return msg('steel.tc.calc.welded', { weld: msg(`steel.tc.weld.${e.weld}`), L: e.lengthMm ?? '—', connected });

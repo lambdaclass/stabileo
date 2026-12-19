@@ -45,7 +45,7 @@ describe('create_building with predimension', () => {
 
   it('sizes columns, beams and slabs from the spans and storeys when asked, and keeps the fixed sizes otherwise', () => {
     const sized = outcomeFromToolCall('create_building', input({ predimension: true }), undefined, true);
-    expect(sized?.kind === 'building' && 'axesX' in sized.spec && { column: sized.spec.column, beam: sized.spec.beam, slab: sized.spec.slabThickness }).toEqual({ column: { b: 0.35, h: 0.35 }, beam: { b: 0.2, h: 0.5 }, slab: 0.13 });
+    expect(sized?.kind === 'building' && 'axesX' in sized.spec && { column: sized.spec.column, beam: sized.spec.beam, slab: sized.spec.slabThickness }).toEqual({ column: { b: 0.35, h: 0.35 }, beam: { b: 0.2, h: 0.5 }, slab: 0.15 });
     const plain = outcomeFromToolCall('create_building', input(), undefined, true);
     expect(plain?.kind === 'building' && 'axesX' in plain.spec && plain.spec.beam).toEqual({ b: 0.2, h: 0.4 });
     expect((toolDefinitions('3d', false, true).find((t) => t.name === 'create_building')!.input_schema.properties as Record<string, unknown>).predimension).toBeTruthy();
@@ -65,7 +65,7 @@ describe('the design review of a building draft, behind aiKnowledge', () => {
     expect(f.map((x) => x.text)).toEqual([
       '6 columns of 0.2 m are below the side that spares a slenderness check (clear height/10 inside, /9 on an edge, /8 at a corner): 0.35 m is advisable (experimental).',
       'Beams 0.4 m deep for spans of 6 m: under partitions they need at least 0.5 m (experimental).',
-      'A 0.12 m slab for a 5 × 6 m panel: it needs about 0.13 m (experimental).',
+      'A 0.12 m slab for a 5 × 6 m panel: it needs about 0.15 m (experimental).',
     ]);
     const plan = designDraftFindings({ kind: 'plan', levels: [{ name: 'PB', z: 0 }, { name: 'P1', z: 3 }], columns: [[0, 0], [6, 0]].map((at) => ({ at, b: 0.35, h: 0.35, angle: 0, from: 'PB', to: 'P1' })), walls: [], beams: [{ level: 'P1', from: [0, 0], to: [6, 0], b: 0.2, h: 0.4, flat: false }], slabs: [], stairs: [], deadLoad: 2, liveLoad: 2 } as never);
     expect(plan.map((x) => x.text)).toEqual(['Beams 0.4 m deep for spans of 6 m: under partitions they need at least 0.55 m (experimental).']);

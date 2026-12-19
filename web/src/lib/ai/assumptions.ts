@@ -192,7 +192,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'columns', label: t('ai.as.columns'), value: p.columnKind === 'solid' ? t('generator.ui.columnSolid') : tp('ai.as.latticeValue', { width: fmt(p.column.widthM) }), source: 'assistant' },
       { key: 'bracing', label: t('ai.as.bracing'), value: [p.purlins && t('generator.ui.purlins'), p.wallBracing && t('ai.as.bracingWalls'), p.roofBracing && t('ai.as.bracingRoof'), p.trussBracing && t('ai.as.bracingTrusses')].filter(Boolean).join(' · ') || t('generator.sum.none'), source: 'app' },
       { key: 'base', label: t('ai.as.base'), value: p.fixedBase ? t('ai.as.baseFixed') : t('ai.as.basePinned'), source: 'app' },
-      { key: 'asBuilt', label: t('ai.as.asBuilt'), value: tp('ai.as.asBuiltValue', { tie: TIE_PROFILE, spacing: TIE_SPACING_M }), source: 'app' },
+      { key: 'asBuilt', label: t('ai.as.asBuilt'), value: tp('ai.as.asBuiltValue', { tie: TIE_PROFILE, spacing: TIE_SPACING_M, brace: g.profiles.bracing ?? '—' }), source: 'app' },
     );
   } else if (g.generator === 'truss') {
     const p = g.params as TrussParams;

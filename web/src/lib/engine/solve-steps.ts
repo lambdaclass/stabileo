@@ -4,7 +4,7 @@
  * hidden tab, where timers are throttled to a second. Nobody listening, nothing is said and nothing
  * waits: live calc and the tests solve at full speed.
  */
-export type SolveStep = 'shells' | 'combine' | 'envelope' | 'checks' | 'publish';
+export type SolveStep = 'shells' | 'combine' | 'combineEach' | 'envelope' | 'checks' | 'publish';
 export type SolveStepReporter = (step: SolveStep, done?: number, total?: number) => Promise<void>;
 type Listener = (step: SolveStep, done: number, total: number) => void;
 

@@ -208,6 +208,8 @@
       <dt>{t('admin.detail.id')}</dt><dd class="mono">{user.id}</dd>
     </dl>
 
+    <UserAiBalance accountId={user.id} />
+
     <h3 class="adm-sub">{t('admin.detail.activity')}</h3>
     <dl class="adm-fields">
       <dt>{t('admin.col.lastActive')}</dt>
@@ -265,7 +267,6 @@
 
     <p class="adm-actions-help">{t('admin.detail.actionsHelp')}</p>
 
-    <UserAiBalance accountId={user.id} />
 
     {#if done}
       <p class="adm-done" role="status" data-testid="admin-drawer-done">{done}</p>

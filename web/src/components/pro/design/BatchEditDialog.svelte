@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Batch reinforcement editor: preview → validate → apply, or cancel with no effect.
    *
@@ -263,7 +263,7 @@
           <option value="">—</option>{#each [...modelStore.sections.values()] as sec (sec.id)}<option value={sec.id}>{sec.name}</option>{/each}
         </select></label>
       <button class="piece-apply" disabled={coverCm === undefined && sectionId === undefined} onclick={applyPieces} data-testid="batch-pieces-apply">{tp('design.batch.piecesApply', { n: selection.length })}</button>
-      <Hint text={t('design.batch.piecesHint')} />
+      <InfoTip text={t('design.batch.piecesHint')} />
       {#if pieceNote}<p class="piece-hint" role="status" data-testid="batch-pieces-note">{pieceNote}</p>{/if}
     </fieldset>
 

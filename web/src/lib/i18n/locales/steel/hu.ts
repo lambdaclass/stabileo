@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Hu from './c303-hu';
 import type { Translations } from '../../types';
 
 const steelHu: Translations = {
@@ -130,6 +131,7 @@ const steelHu: Translations = {
   "generator.assume.craneLegStepped": "A darulábat az oszlop belső öve adja: a darupálya-tartó felfekvésénél végződik, fölötte csak a külső öv folytatódik oszloptörzsként.",
   "generator.assume.craneOnInnerChord": "Minden darupálya-tartó a rácsos oszlop darulábára fekszik fel, keretről keretre kéttámaszúként.",
   "generator.assume.craneOnBracket": "Minden darupálya-tartó az oszlop konzoljára fekszik fel, keretről keretre kéttámaszúként.",
+  "generator.assume.tieRodsThreaded": "A merevítő keresztek Ø16-os, menetes végű köracélok (a menetnél szakadnak, J.3.6). Előfeszítés nincs megadva: a D.1 karcsúságukat 300-ra korlátozza, amíg minden olyan rúdon meg nem adják, amely kapni fog.",
   "generator.assume.craneLoadsMissing": "Hiányzik a daru kerékterhe: a daru a modellben van, de nem kap terhet. Kérje el a gyártótól.",
   "generator.assume.craneWheelEstimated": "A gyártói kerékteher hiányában a teherbírásból becsültük (kerekenként az emelt teher 0,95-szöröse, mint az AISC Design Guide 7 példájában). Erősítsd meg a gyártó adatlapjával.",
   "generator.assume.multiSpanSharedColumns": "A szomszédos hajók közösek a belső oszlopokon; két hajó rácsos tartói ezen oszlopok tengelyére támaszkodnak.",
@@ -340,6 +342,7 @@ const steelHu: Translations = {
   "steel.grades.region.ZA": "Dél-afrikai Köztársaság",
   "steel.grades.noAuthority": "Nincs fémszerkezeti méretezési szabvány: a kiválasztás a modellt határozza meg, és nem ad ellenőrzést.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Falmerevítés: csuklós végű keresztek az egyes oszlopok külső övének síkjában, a merevített mezőkben. Ez az elem ad hosszirányú megfogást az oszlopsornak; kapcsolatot nem méretezünk.",
+  "generator.assume.craneLineBracing": "Kísérleti: csuklós keresztek minden darupálya-vonal alatt, az oszloptalptól a daru felfekvéséig, a merevített mezőkben. A darupálya-tartókat nem tekintjük nyomott rúdnak: tengelyirányú kapcsolatuk még ellenőrizendő.",
   "generator.assume.roofBracingPinnedInRoofPlane": "Tetőmerevítés: csuklós végű átlós rudak a tetősíkban, a szomszédos keretek egymást követő felső övi csomópontjai között. Háromszögelésbe fogja a síkot, és a hosszirányú terhet a merevített falakra vezeti; NEM helyettesíti a szelemeneket.",
   "generator.ui.wallBracing": "Falmerevítés",
   "generator.ui.roofBracing": "Tetőmerevítés",
@@ -1141,6 +1144,9 @@ const steelHu: Translations = {
   "steel.tc.presetHint": "Az előbeállítás kitölti az elrendezést. A csavarok számát, az osztást és a varrathosszt Ön adja meg: ezeket soha nem találgatjuk.",
   "steel.tc.kind.bolted": "Csavarozott",
   "steel.tc.kind.welded": "Hegesztett",
+  "steel.tc.kind.threaded": "Menetes",
+  "steel.tc.threadedHint": "Végén menetes, anyával vagy feszítőzárral rögzített tömör köracél: a menetnél szakad (J.3.6, Ae = 0,75·Ag).",
+  "steel.tc.calc.threadedEnd": "menetes vég anyával vagy feszítőzárral",
   "steel.tc.connected": "Kapcsolt elemek",
   "steel.tc.connected.all": "Minden elem",
   "steel.tc.connected.flanges": "Mindkét öv",
@@ -1312,6 +1318,9 @@ const steelHu: Translations = {
   "c301.slenderness.compression": "  kL/r = {KLr} ≤ {limit} (E.2, nyomás)",
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, húzás)",
   "c301.slenderness.noDynamic": "  A szélen kívül nincs dinamikus hatás: a határok 200 és 300. A rúdon megadva 150-re és 250-re csökkennek.",
+  "c301.slenderness.rodPretension": "  A tömör köracél csak olyan előfeszítéssel mentesül e határ alól, amely használati terhek alatt húzásban tartja (D.1). A csak húzott működés nem ez: adja meg a rúdon az előfeszítést, ha lesz.",
+  "c301.f.roundBar": "  Köracél (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  "c301.g.roundBarApprox": "  Köracél: a G fejezet egyik pontja sem vonatkozik rá; közelítés, nem szabványos ellenőrzés: fél terület, Aw = {Aw} mm² (d = {d} mm), horpadás nélkül (Cv = 1)",
   "c301.notEvaluated": "  NINCS KIÉRTÉKELVE — {reason}",
   "c301.d.yieldTitle": "§D.2(a) — Folyás a bruttó keresztmetszeten:",
   "c301.d.yield": `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
@@ -1798,6 +1807,7 @@ const steelHu: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} rúd másodrendű nyomatékkal megerősítendő",
   "steelSheet.proposal.noneSlender": "A család egyetlen szelvénye sem felel meg a karcsúságnak: KL/r = {klr}, a határ {limit} ({clause}). Rövidebb kihajlási hossz változtat rajta (egy közbenső pont megtámasztása, a kereszteződő rudak összekötése), ahogy a csak húzott rúd, nagyobb inerciasugarú család (csövek) vagy megadott hézaglemezekkel ellátott szögacélpárok is.",
   "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
+  ...c303Hu,
 };
 
 export default withA360(steelHu, 'hu');

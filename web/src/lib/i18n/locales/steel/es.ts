@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Es from './c301-es';
+import c303Es from './c303-es';
 /**
  * Claves de la superficie metálica y de los generadores, en un diccionario aparte.
  *
@@ -168,6 +169,7 @@ const steelEs: Record<string, string> = {
   'generator.assume.craneLegStepped': "La pata de grúa es el cordón interior de la columna: termina en el asiento de la viga portagrúa, y por encima sigue sólo el cordón exterior como fuste.",
   'generator.assume.craneOnInnerChord': "Cada viga portagrúa apoya sobre la pata de grúa de la columna reticulada, simplemente apoyada de pórtico a pórtico.",
   'generator.assume.craneOnBracket': "Cada viga portagrúa apoya sobre una ménsula de la columna, simplemente apoyada de pórtico a pórtico.",
+  'generator.assume.tieRodsThreaded': "Las cruces de arriostramiento son barras redondas Ø16 con extremos roscados (rompen en la rosca, J.3.6). No se declara pretensión: D.1 limita su esbeltez a 300 hasta que se declare en cada barra que la vaya a tener.",
   'generator.assume.craneLoadsMissing': "Falta la carga por rueda del puente grúa: la grúa quedó armada pero sin cargas. Pedila al fabricante.",
   "generator.assume.craneWheelEstimated": "Sin la carga por rueda del fabricante, se estimó con la capacidad (0,95 veces el peso izado por rueda, como el ejemplo de la Guía de Diseño 7 de AISC). Confirmala con la hoja del fabricante.",
   'generator.assume.multiSpanSharedColumns': "Las naves contiguas comparten sus columnas interiores; las cabriadas de dos naves apoyan en el eje de esas columnas.",
@@ -390,6 +392,7 @@ const steelEs: Record<string, string> = {
   'steel.grades.noAuthority': 'Sin autoridad de cálculo metálico: la selección define el modelo y no produce ninguna verificación.',
   // ─── Arriostramiento (M1) ───
   'generator.assume.wallBracingPinnedOuterChordPlane': 'Arriostramiento de fachada: cruces articuladas en el plano del cordón exterior de cada columna, en los vanos arriostrados. Es el elemento que da restricción longitudinal a la línea de columnas; no dimensiona ninguna unión.',
+  'generator.assume.craneLineBracing': 'Experimental: cruces articuladas bajo cada línea de vigas portagrúa, del pie de la columna al asiento de la grúa, en los vanos arriostrados. Las vigas portagrúa no se toman como puntales: su conexión axial queda por verificar.',
   'generator.assume.roofBracingPinnedInRoofPlane': 'Arriostramiento de cubierta: diagonales articuladas en el plano de cubierta entre nudos consecutivos del cordón superior de pórticos contiguos. Triangula el plano y lleva la carga longitudinal a las fachadas arriostradas; NO reemplaza a las correas.',
   'generator.ui.wallBracing': 'Arriostramiento de fachada',
   'generator.ui.roofBracing': 'Arriostramiento de cubierta',
@@ -1218,6 +1221,9 @@ const steelEs: Record<string, string> = {
   'steel.tc.presetHint': 'Una plantilla completa la disposición. La cantidad de bulones, el paso y la longitud de soldadura quedan para que los ingreses: nunca se suponen.',
   'steel.tc.kind.bolted': 'Abulonada',
   'steel.tc.kind.welded': 'Soldada',
+  'steel.tc.kind.threaded': "Roscada",
+  'steel.tc.threadedHint': "Barra redonda maciza roscada en su extremo, tomada con tuerca o tensor: rompe en la rosca (J.3.6, Ae = 0,75·Ag).",
+  'steel.tc.calc.threadedEnd': "extremo roscado con tuerca o tensor",
   'steel.tc.connected': 'Elementos unidos',
   'steel.tc.connected.all': 'Todos los elementos',
   'steel.tc.connected.flanges': 'Ambas alas',
@@ -1319,6 +1325,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.governs': 'Gobierna: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; relación = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-es.ts).
   ...c301Es,
+  ...c303Es,
   'steel.b41.c1': 'Alas de perfiles laminados doble Te, canales y Tes; alas de pares de ángulos en unión continua; ángulos y placas salientes de perfiles laminados',
   'steel.b41.c2': 'Alas de perfiles soldados; ángulos y elementos salientes de secciones armadas soldadas',
   'steel.b41.c3': 'Alas de ángulos simples, de ángulos dobles con separadores y demás elementos no rigidizados',
