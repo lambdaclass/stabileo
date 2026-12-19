@@ -118,7 +118,19 @@ The admin site (`localhost:4071`) and the frontend are never behind the tunnel. 
 
 ### Connection checklist, in the order it has to happen
 
-Where things stand (2026-12-18): the sandbox account exists; the API key and the client-side token are in the Keychain; the key was given `notification_setting.read`, which only the online check (step 8) proves. The destination and its two values (id and secret) do not exist yet. Steps 2 onwards need an explicit go-ahead, and none of them is run by this repository on its own.
+Where things stand (2026-12-18), outside this repository:
+
+| Item | State | Who and when |
+|---|---|---|
+| Sandbox account | created (reported) | — |
+| API key and client-side token, in the Keychain | created (reported); `make billing.sandbox.check` must show them `present` | — |
+| `notification_setting.read` on the key | added (reported); not yet proven: only the online doctor (step 8) shows the key can read the destination | in the authorized session |
+| Default payment link (§2) | not set; Paddle refuses checkouts until it is. It points at the test frontend's `/app`; if the panel does not accept a local address, the frontend needs an https address of its own (never the gate's tunnel) | before the first checkout |
+| Notification destination | not created; it is created by hand (step 4) before the four values are asked for the full start | in the authorized session, after the tunnel |
+| Destination id and secret, in the Keychain | missing until the destination exists | step 5 |
+| A real sandbox test (simulation or checkout with a test card) | not run | step 10 |
+
+The local work does not wait for any of these: the rehearsal (`make billing.sandbox.rehearsal`) runs the whole procedure with fictitious values. Steps 2 onwards need an explicit go-ahead, and none of them is run by this repository on its own. No key is ever asked for in a chat.
 
 1. **Partial check** (no go-ahead needed). `make billing.sandbox.check` must say `present` for `PADDLE_API_KEY` and `PADDLE_CLIENT_TOKEN`, `missing` for `PADDLE_WEBHOOK_SECRET` and `PADDLE_NOTIFICATION_SETTING_ID`, and print no value.
 2. **Bootstrap the door.** `make billing.sandbox.bootstrap` in its own terminal. The gate on 127.0.0.1:4190 answers 503 to everything, reads no secret and has no upstream. Then `make billing.sandbox.port-owner MODE=bootstrap` must PASS: only that gate holds the port, on 127.0.0.1. If an instance claimed as 9 exists, its backend would use 4190: the doctor fails on it.
