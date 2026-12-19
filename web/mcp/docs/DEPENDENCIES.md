@@ -2,7 +2,7 @@
 
 The npm package has no runtime dependencies: these packages are bundled into it at build time. The list is written by the build (`mcp/dist/bundled-packages.json`) and the packaging refuses a licence outside MIT, ISC, BSD, Apache-2.0, MPL-2.0 and public-domain equivalents. Full licence texts are in `THIRD_PARTY_NOTICES.md` inside the package.
 
-The supervisor (`supervisor.mjs`, 0.3.0-beta.4) uses Node's built-in modules only and adds no package.
+The supervisor (`supervisor.mjs`, since 0.3.0-beta.4) uses Node's built-in modules only and adds no package.
 
 Stabileo itself, including the engine, is AGPL-3.0; the engine's Rust dependencies are listed in the repository's `THIRD_PARTY_NOTICES.md`, which the package includes.
 

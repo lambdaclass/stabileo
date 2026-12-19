@@ -1,4 +1,4 @@
-# What a number from Stabileo MCP Local means (0.3.0-beta.4)
+# What a number from Stabileo MCP Local means (0.3.0-beta.5)
 
 Four separate questions, answered separately:
 
