@@ -7,6 +7,9 @@ import { lbOf, ts500Mat, vcrOf } from './ts500/basis';
 import { balancedArea, stripCapacity as ts500Strip } from './ts500/section';
 import { is456Mat, ldOf as is456Ld, tauC } from './is456/basis';
 import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is456/section';
+import { goodBond, lbOf as nbrLb, nbrMat } from './nbr6118/basis';
+import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
+import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
 import type { SheetCode } from './types';
 
 type Ends = 'simple' | 'monolithic';
@@ -161,8 +164,39 @@ const IS456: StairCodeRules = {
   clause: { thickness: '23.2.1', flexure: '38.1', min: '26.5.2.1', spacing: '26.3.3(b)', top: withCriterion('ACI 318-19 §6.5.2'), distribution: '26.5.2.1', shear: '40.2.1.1', load: 'Table 18' },
 };
 
+/**
+ * NBR 6118: 1.4·(G + Q) (Tabela 11.1); the strip by 17.2.2 with x/d ≤ 0.45; the least steel of
+ * 17.3.5.2.1 and for the distribution max(0.2·As; 0.9 cm²/m; 0.5·ρmín) (19.3.3.2); bars at most
+ * min(2·h; 200 mm) and 330 mm apart (20.1); VRd1 of 19.4.1 with k = |1.6 − d| ≥ 1; slabs of 8 cm at
+ * least (13.2.4.1); ℓb of 9.4.2.4. NBR 6118 gives no top steel at a support it does not analyse; the
+ * sheets keep ACI's wu·ℓn²/24 as a criterion.
+ */
+const NBR6118: StairCodeRules = {
+  wu: (d, l) => 1.4 * (d + l),
+  wuFormula: '1,4·(G + Q)',
+  strip: (as, h, d, m) => {
+    if (!(as > 0)) return { phiMn: 0, ductile: false };
+    const t = nbrMat(m), s = { b: 1, h, layers: [{ depth: d, area: as }] };
+    const st = nbrAtAxial(s, t, 0);
+    return { phiMn: nbrStrip(s, t), ductile: !!st && st.c <= t.xdMax * d + 1e-9 };
+  },
+  asMin: (h, d, m) => nbrMinArea(nbrMat(m), 1, h, d) * 1e-4,
+  distMin: (h, asMain, m) => Math.max(0.2 * asMain, 0.9e-4, 0.5 * nbrMinArea(nbrMat(m), 1, h, 0.8 * h) * 1e-4),
+  sMax: (h) => Math.min(2 * h, 0.2),
+  sDistMax: () => 0.33,
+  shear: (d, as, m) => {
+    const t = nbrMat(m), rho = Math.min(0.02, as / Math.max(d, 1e-3));
+    return 0.25 * t.fctd * Math.max(1, Math.abs(1.6 - d)) * (1.2 + 40 * rho) * d * 1000;
+  },
+  depth: ({ h }) => ({ demand: 0.08, capacity: h, text: (cm) => [cm(0.08), cm(h)] }),
+  topMoment: (w, span) => (w / span) * span * span / 24,
+  topFormula: 'wu·ℓn²/24',
+  ld: (dia, top, h, m) => nbrLb(nbrMat(m), dia, !top || goodBond(h, 0.03)),
+  clause: { thickness: '13.2.4.1', flexure: '17.2.2', min: '19.3.3.2', spacing: '20.1', top: withCriterion('ACI 318-19 §6.5.2'), distribution: '19.3.3.2', shear: '19.4.1', load: 'Tabela 11.1' },
+};
+
 const RULES: Record<SheetCode, StairCodeRules> = {
-  'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456,
+  'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118,
 };
 
 export const stairRules = (code: SheetCode): StairCodeRules => RULES[code];
