@@ -863,7 +863,7 @@ const pt: Translations = {
   'contact.waGreeting': 'Olá! Escrevo de stabileo.com.',
   'contact.linksLabel': 'Contato e redes',
   'landing.pricePaid': "Pago",
-  'landing.pricingFreeNowNote': "Alguns módulos especializados são pagos; as universidades recebem esses módulos gratuitamente.",
+  'landing.pricingFreeNowNote': "Os módulos de dimensionamento normativo continuarão gratuitos para os usuários e as empresas que nos ajudarem a testá-los.",
   'landing.pricingAiNote': "O Stabileo IA e a computação intensiva na nuvem são pagos por todos, inclusive pelas universidades, a um preço que cobre seu custo.",
   'landing.priceAtCost': "Pago a preço de custo",
   'landing.colUnis': 'Universidades',
@@ -873,7 +873,7 @@ const pt: Translations = {
   'landing.shotEduTitle': 'Um exercício de Estática',
   'landing.ebPricing': 'PREÇOS',
   'landing.pricingH': 'Como pensamos sustentar um projeto aberto',
-  'landing.pricingP': "O programa principal, para análise estrutural no navegador, é de código aberto e gratuito para todos. Alguns módulos especializados são pagos; as universidades recebem esses módulos gratuitamente. O Stabileo IA e a computação intensiva na nuvem são pagos por todos, inclusive pelas universidades, a um preço que cobre seu custo.",
+  'landing.pricingP': "O programa principal, para análise estrutural no navegador, é de código aberto e gratuito para todos. Os módulos de dimensionamento normativo são gratuitos para as universidades e para quem nos ajudar a testá-los. O Stabileo IA e a computação intensiva na nuvem são pagos por todos, inclusive pelas universidades, a um preço que cobre seu custo.",
   'landing.pricingCommunity': 'O repositório está aberto. Contribuições, relatos de problemas e discussões de projeto são bem-vindos.',
   'landing.figTitle': 'Uma carga unitária descendente percorrendo uma treliça Pratt de seis painéis',
   'landing.figDesc': 'Treliça Pratt de seis painéis, apoio fixo à esquerda e móvel à direita. Uma carga unitária percorre o tabuleiro; cor pela força axial: vermelho tração, azul compressão, cinza quase zero; deformada normalizada.',
@@ -1138,6 +1138,14 @@ const pt: Translations = {
   'landing.showJacketP': "Jaqueta de quatro pernas inclinadas com contraventamento em X, condutores, convés de equipamentos e braço de flare.",
   'landing.showStadiumH': "Estádio completo",
   'landing.showStadiumP': "Estádio completo, com as arquibancadas como cascas, anel de cobertura perimetral e pórticos radiais.",
+  'landing.showGalAiBadge': "Montado pela IA",
+  'landing.priceFreeTesters': "Grátis para testers",
+  'landing.mapCoverageH': "O Stabileo fala o seu idioma e usa as suas normas?",
+  'landing.mapCoverageP': "Cada país traz seu idioma, seus perfis de aço e suas normas. Veja o que já está disponível para o seu, o que está a caminho e o que está planejado.",
+  'landing.mapCoverageCta': "Ver a cobertura por país",
+  'landing.mapCovLanguages': "Idiomas",
+  'landing.mapCovCodes': "Normas de cargas e dimensionamento",
+  'landing.mapCovPlaces': "Países e regiões",
 
   /*
    * One flat, alphabetically sorted map, and the union of two branches

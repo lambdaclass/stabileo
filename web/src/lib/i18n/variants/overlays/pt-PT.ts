@@ -312,6 +312,7 @@ const overlay: Record<string, string> = {
   "landing.mapLead": "{accounts} utilizadores cadastrados em {countries} países.",
   "landing.mapLeadUsers": "{accounts} utilizadores cadastrados.",
   "landing.mapMetaTitle": "Utilizadores do Stabileo no mundo",
+  "landing.pricingFreeNowNote": "Os módulos de dimensionamento normativo continuarão gratuitos para os utilizadores e as empresas que nos ajudarem a testá-los.",
   "landing.proDesignP": "Verifique e dimensione elementos: betão pela CIRSOC 201, aço pela CIRSOC 301 (experimental), cargas e combinações pelas CIRSOC 101–104. As verificações experimentais por AISC 360, EN 1993-1-1, AISI S100, ACI 318 e EN 1992-1-1 cobrem poucas seções.",
   "landing.shotRebarAlt": "Visor 3D do detalhamento de armaduras de uma viga de betão.",
   "landing.shotRebarBeamAlt": "Elevação de uma viga de betão de três vãos com as barras inferiores e superiores, os reforços sobre os apoios, as emendas e as zonas de estribos.",

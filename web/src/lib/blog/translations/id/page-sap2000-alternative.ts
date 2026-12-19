@@ -48,7 +48,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Apakah Stabileo benar-benar gratis?",
-      "a": "Program inti, untuk analisis struktur di browser, bersifat sumber terbuka dan gratis untuk semua orang. Beberapa modul khusus berbayar; universitas mendapatkan modul tersebut secara gratis. Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya."
+      "a": "Program inti, untuk analisis struktur di browser, bersifat sumber terbuka dan gratis untuk semua orang. Modul desain sesuai standar gratis untuk universitas dan untuk siapa pun yang membantu kami mengujinya. Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya."
     },
     {
       "q": "Apakah berjalan di Mac atau Linux?",

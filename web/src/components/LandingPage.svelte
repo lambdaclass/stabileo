@@ -3,6 +3,7 @@
   import { tPublic as t, publicI18n } from '../lib/i18n/store.svelte';
   import { applyPageMeta, restorePageMeta, stabileoSoftware } from '../lib/page-meta';
   import LandingHero from './landing/LandingHero.svelte';
+  import LandingGallery from './landing/LandingGallery.svelte';
   import LandingPipeline from './landing/LandingPipeline.svelte';
   import LandingFit from './landing/LandingFit.svelte';
   import LandingBasic from './landing/LandingBasic.svelte';
@@ -21,7 +22,6 @@
   let scrollPct = $state(0);
   let prefersReducedMotion = $state(false);
   let LandingAi = $state<Component | null>(null);
-  let LandingGallery = $state<Component | null>(null);
 
   /**
    * Reactive metadata. The landing is client-rendered, so index.html holds the
@@ -48,10 +48,6 @@
     holdPrerender(import('./landing/LandingAi.svelte')).then(
       (m) => { LandingAi = m.default; },
       (err) => console.warn('landing: the AI section did not load', err),
-    );
-    holdPrerender(import('./landing/LandingGallery.svelte')).then(
-      (m) => { LandingGallery = m.default; },
-      (err) => console.warn('landing: the gallery did not load', err),
     );
 
     const onScroll = () => {
@@ -135,13 +131,13 @@
     is renumbered so the sequence has no gap where it was.
   -->
   <LandingHero {prefersReducedMotion} />
+  <LandingGallery />
   <LandingPipeline />
   <LandingFit />
   <LandingBasic />
   <LandingProCalc />
   <LandingProDesign />
   {#if LandingAi}<LandingAi />{/if}
-  {#if LandingGallery}<LandingGallery />{/if}
   <LandingVerification />
   <LandingEducation />
   <LandingBlog />

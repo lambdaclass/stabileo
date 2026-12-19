@@ -67,13 +67,13 @@ const ogAlternates = (locale: Locale) => BUILD_PUBLIC_LOCALES.filter((l) => l !=
  */
 const SECTIONS = [
   'hero',
+  'gallery',
   'pipeline',
   'fit',
   'basic',
   'pro-calc',
   'pro-design',
   'ai',
-  'gallery',
   'verification',
   'education',
   'blog',
