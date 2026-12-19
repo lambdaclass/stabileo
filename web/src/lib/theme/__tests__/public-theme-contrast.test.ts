@@ -64,6 +64,14 @@ describe.each(Object.entries(THEMES))('the public pages in the %s theme read on 
   });
 });
 
+describe('the small uppercase labels of the hero', () => {
+  it.each(['.landing .hf-row .hf-tag', '.landing .hero-community-map'])('%s takes the accent that reads as text on its ground', (selector) => {
+    const rule = new RegExp(`\\n${selector.replace(/\./g, '\\.')} \\{([^}]*)\\}`).exec(read('../../../components/landing/landing.css'));
+    expect(rule?.[1]).toMatch(/text-transform: uppercase;/);
+    expect(/\n\s*color: ([^;]+);/.exec(rule![1])?.[1]).toBe('var(--accent-text)');
+  });
+});
+
 describe('the light theme of the public pages', () => {
   it('the research prose is body text on the light ground', () => {
     expect(contrast(light['--rs-text-prose'], resolve(THEMES.light, '--lp-ground'))).toBeGreaterThanOrEqual(7);
