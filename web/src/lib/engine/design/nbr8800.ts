@@ -84,17 +84,20 @@ function shear(clause: string, p: SteelDesignParams | undefined, aiscCapacity: n
   return { held: clause, clause: CLAUSE.shear };
 }
 
+const READERS: Readonly<Record<string, (r: CheckRow, clause: string, p: SteelDesignParams | undefined) => Reading>> = {
+  'steelSheet.check.tension': () => ({ factor: TENSION, clause: CLAUSE.tension }),
+  'steelSheet.check.compression': (_r, clause) => (clause === 'E3' || clause === 'E4' ? { factor: YIELD, clause: CLAUSE.compression } : { held: clause, clause: CLAUSE.compression }),
+  'steelSheet.check.flexureStrong': (r, clause, p) => flexure(clause, p, 'strong', r.capacity ?? 0),
+  'steelSheet.check.flexureWeak': (r, clause, p) => flexure(clause, p, 'weak', r.capacity ?? 0),
+  'steelSheet.check.shear': (r, clause, p) => shear(clause, p, r.capacity ?? 0),
+  'steelSheet.check.slenderness': (_r, clause) => ({ factor: 1, clause: clause === 'D.1' ? CLAUSE.slenderTension : CLAUSE.slenderCompression }),
+};
+
+/** A row of a kind with no reader is held under its own clause. */
 function readingAt(r: CheckRow, p: SteelDesignParams | undefined): Reading {
   const clause = r.clause ?? '';
-  switch (r.titleKey) {
-    case 'steelSheet.check.tension': return { factor: TENSION, clause: CLAUSE.tension };
-    case 'steelSheet.check.compression': return clause === 'E3' || clause === 'E4' ? { factor: YIELD, clause: CLAUSE.compression } : { held: clause, clause: CLAUSE.compression };
-    case 'steelSheet.check.flexureStrong': return flexure(clause, p, 'strong', r.capacity ?? 0);
-    case 'steelSheet.check.flexureWeak': return flexure(clause, p, 'weak', r.capacity ?? 0);
-    case 'steelSheet.check.shear': return shear(clause, p, r.capacity ?? 0);
-    case 'steelSheet.check.slenderness': return { factor: 1, clause: clause === 'D.1' ? CLAUSE.slenderTension : CLAUSE.slenderCompression };
-    default: return { held: clause, clause };
-  }
+  const read = r.titleKey ? READERS[r.titleKey] : undefined;
+  return read ? read(r, clause, p) : { held: clause, clause };
 }
 
 /** A row read under each of the verification's inputs, the readings of an undeclared datum: held under any, else the largest factor and the least capacity. */
