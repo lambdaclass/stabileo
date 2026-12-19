@@ -18,6 +18,40 @@ defmodule StabileoUtils.FallbackController do
     attempt_submitted: "This attempt was already submitted"
   }
 
+  @billing_errors %{
+    billing_disabled: {:forbidden, "Plans and purchases are currently disabled"},
+    billing_provider_unavailable: {:service_unavailable, "No payment provider is configured"},
+    billing_provider_error: {:bad_gateway, "The payment provider could not be reached"},
+    billing_already_subscribed: {:conflict, "This account already has a subscription"},
+    billing_plan_required: {:conflict, "Credit packs need a plan first"},
+    billing_no_subscription: {:not_found, "This account has no subscription"},
+    billing_no_customer: {:not_found, "This account has not bought anything yet"},
+    billing_no_receipt: {:not_found, "This payment has no receipt yet"},
+    billing_rate_limited: {:too_many_requests, "Too many requests. Try again later."},
+    billing_simulator_unavailable: {:not_found, "The payment simulator is not running here"},
+    finance_forbidden: {:forbidden, "This needs the billing role"},
+    billing_live_locked:
+      {:forbidden, "Real money is disabled in this build: only test data can change"},
+    spend_controls_sandbox_only:
+      {:forbidden, "Spending controls can only be changed in the sandbox for now"},
+    insufficient_credits:
+      {:unprocessable_entity, "Not enough credits available for this operation"},
+    hold_closed: {:conflict, "These credits are no longer set aside"},
+    over_reservation:
+      {:unprocessable_entity, "That is more than was set aside for this operation"},
+    quote_not_found: {:not_found, "That estimate does not exist for this account"},
+    quote_expired: {:conflict, "That estimate expired: ask for a new one"},
+    quote_used: {:conflict, "That estimate was already used for another reservation"},
+    step_key_reused: {:conflict, "That step was already run with a different request"}
+  }
+
+  @spend_conflicts %{
+    confirmation_required: "This operation needs a confirmation",
+    quote_stale: "The price changed since the estimate: ask for a new one",
+    idempotency_key_reused: "That key already reserved a different operation",
+    reservation_mismatch: "The request is not the operation these credits were set aside for"
+  }
+
   def call(conn, {:error, :not_found}) do
     error(conn, :not_found, "not_found", "Resource not found")
   end
@@ -52,6 +86,35 @@ defmodule StabileoUtils.FallbackController do
 
   def call(conn, {:error, reason}) when is_map_key(@assignment_conflicts, reason) do
     error(conn, :conflict, to_string(reason), Map.fetch!(@assignment_conflicts, reason))
+  end
+
+  def call(conn, {:error, reason}) when is_map_key(@billing_errors, reason) do
+    {status, message} = Map.fetch!(@billing_errors, reason)
+    error(conn, status, to_string(reason), message)
+  end
+
+  def call(conn, {:error, {reason, details}}) when is_map_key(@spend_conflicts, reason) do
+    conn
+    |> Plug.Conn.put_status(:conflict)
+    |> Phoenix.Controller.json(%{
+      error: to_string(reason),
+      message: Map.fetch!(@spend_conflicts, reason),
+      details: details
+    })
+  end
+
+  def call(conn, {:error, {:spend_refused, details}}) do
+    conn
+    |> Plug.Conn.put_status(:unprocessable_entity)
+    |> Phoenix.Controller.json(%{
+      error: "spend_refused",
+      message: "This operation is over a limit or over what is available",
+      details: details
+    })
+  end
+
+  def call(conn, {:error, {:billing_provider_refused, detail}}) when is_binary(detail) do
+    error(conn, :unprocessable_entity, "billing_provider_refused", detail)
   end
 
   def call(conn, {:error, :autoresearch_disabled}) do
