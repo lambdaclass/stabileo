@@ -86,6 +86,7 @@ const REF_KZT = clause('cirsoc-102', '2025', '1.8', 'efectos topográficos');
 const REF_G = clause('cirsoc-102', '2025', '1.9.1', 'factor de efecto de ráfaga');
 const REF_GCPI = clause('cirsoc-102', '2025', 'Tabla 1.11-1', 'coeficientes de presión interna');
 const REF_CP = clause('cirsoc-102', '2025', 'Figura 2.4-1', 'coeficientes de presión externa');
+const REF_CP_ARCH = clause('cirsoc-102', '2025', 'Figura 2.4-3', 'cubiertas abovedadas');
 const REF_P = clause('cirsoc-102', '2025', '2.4-1', 'presión de viento de diseño');
 const REF_MIN = clause('cirsoc-102', '2025', '2.1.5', 'cargas de viento de diseño mínimas');
 
@@ -320,6 +321,19 @@ export function flatRoofCp(hOverL: number, x: number, h: number): { cp: [number,
   const high = x <= h / 2 ? -1.3 : -0.7;
   const t = hOverL <= 0.5 ? 0 : hOverL >= 1 ? 1 : (hOverL - 0.5) / 0.5;
   return { cp: [+(low + (high - low) * t).toFixed(4), -0.18], refs: [REF_CP] };
+}
+
+/**
+ * Figura 2.4-3, wind normal to the ridge of an arched roof on an enclosed or partially enclosed
+ * building: `x` is measured on plan from the windward eave. `positive` is null wherever the figure
+ * allows only suction, which is everywhere but the windward half of zone I.
+ */
+export function archedRoofCp(rise: number, span: number, x: number): { negative: number; positive: number | null; refs: ClauseRef[] } {
+  const r = rise / span;
+  const zone = x < span / 3 ? 1 : x <= (2 * span) / 3 ? 2 : 3;
+  const negative = zone === 2 ? -0.75 : zone === 3 ? -0.5 : r < 0.1 ? -1.2 : r <= 0.3 ? +(-1.65 + 4.5 * r).toFixed(4) : -0.3;
+  const positive = x < span / 6 ? +(0.105 + 1.39 * r).toFixed(4) : null;
+  return { negative, positive, refs: [REF_CP_ARCH] };
 }
 
 /**

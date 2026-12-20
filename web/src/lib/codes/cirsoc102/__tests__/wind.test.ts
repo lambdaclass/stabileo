@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { teAllAt, teAt } from '../../../i18n/engine-text';
-import { flatRoofCp,
+import { archedRoofCp, flatRoofCp,
   CP_SIDE_WALL, CP_WINDWARD_WALL, EXPOSURE_CONSTANTS, G_RIGID, KD,
   applyMinimumWindLoad, classifyEnclosure, computeWindPressures, cpLeewardWall,
   groundElevationFactor, internalPressureCoefficient, roofCp, velocityPressure,
@@ -326,5 +326,19 @@ describe('§2.1.5 — minimum design wind load', () => {
 
   it('compares on magnitude, so a suction total is not mistaken for a small one', () => {
     expect(applyMinimumWindLoad(-200_000, 100, 50).governedByMinimum).toBe(false);
+  });
+});
+
+describe('arched roofs, Figura 2.4-3', () => {
+  it('reads the three zones of wind normal to the ridge, and the pressure only on the windward half of zone I', () => {
+    expect(archedRoofCp(2, 30, 1)).toMatchObject({ negative: -1.2, positive: 0.1977 });
+    expect(archedRoofCp(6, 30, 6)).toMatchObject({ negative: -0.75, positive: null });
+    expect(archedRoofCp(6, 30, 15)).toMatchObject({ negative: -0.75, positive: null });
+    expect(archedRoofCp(6, 30, 25)).toMatchObject({ negative: -0.5, positive: null });
+    expect(archedRoofCp(3, 30, 9).negative).toBe(-1.2);
+    expect(archedRoofCp(6, 30, 9).negative).toBe(-0.75);
+    expect(archedRoofCp(6, 30, 2).negative).toBe(-0.75);
+    expect(archedRoofCp(9, 30, 2).negative).toBe(-0.3);
+    expect(archedRoofCp(12, 30, 2).negative).toBe(-0.3);
   });
 });

@@ -41,6 +41,8 @@ export const BUILT: Readonly<Record<string, string>> = {
   'estructura-de-caldera-colgada': 'pro-boiler-frame',
   'galeria-de-cinta-transportadora': 'pro-conveyor-gallery',
   'portico-grua-exterior-goliat': 'pro-gantry-crane',
+  'galpon-de-arco-reticulado': 'pro-shed-arch',
+  'tinglado-de-cancha-de-basquet': 'pro-court-roof',
   'malla-espacial-cuadrada-sobre-cuadrada': 'space-frame',
   'paraboloide-hiperbolico-en-paraguas': 'pro-hypar-umbrellas',
   'torre-arriostrada-con-tensores': 'pro-guyed-tower',

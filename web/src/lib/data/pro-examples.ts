@@ -374,6 +374,8 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-scordelis-lo', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 289, members: 0, shells: 256 }, selfWeight: 'none', combinations: 'own' }),
 
   // ── Sheds ──
+  entry({ id: 'pro-shed-arch', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 308, members: 767 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-court-roof', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 252, members: 623 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-shed-portal', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 35, members: 58 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-shed-pratt-lattice', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 360, members: 799 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-shed-lean-to', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 120, members: 291 }, selfWeight: 'all', combinations: 'regulation' }),
