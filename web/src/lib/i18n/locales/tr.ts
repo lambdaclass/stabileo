@@ -20031,6 +20031,12 @@ const tr: Translations = {
   "ex.pro-solar-tables.purpose": "Çakma kazıklar üzerinde panel masası",
   "ex.pro-solar-tables.desc": "25° eğimli iki sıra panelli 24 × 4 m masa; her 3 m’de dokuz çerçeve, iki çakma HEB 120 direk, eğik kirişler ve soğuk şekillendirilmiş aşıklar. Panelleri (0,15 kN/m²) ve V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârını taşır; altı engelsiz tek eğimli serbest çatının net katsayılarıyla, iki yönde ve şekildeki iki yükleme durumuyla. Panel masası üzerinde yürünen bir çatı olmadığından bakım yükü taşımaz.",
   "ex.pro-solar-tables.look": "rüzgâr arkadan eserken ön direğin çekilmesi ve çerçeveler arasında aşıkların eğilmesi",
+  "library.case.compare": "Karşılaştırma yükü",
+  "library.card.cerchas": "12 makas tipinin karşılaştırması",
+  "ex.pro-truss-comparator": "On iki makasın karşılaştırması",
+  "ex.pro-truss-comparator.purpose": "Aynı açıklık, on iki biçim",
+  "ex.pro-truss-comparator.desc": "Her 4 m’de yan yana on iki adet 24 m’lik makas; aynı kesitler (L 102 × 102 × 9,5 başlıklar, L 64 dikmeler, L 76 diyagonaller) ve üst başlıkta aynı 10 kN/m yük: paralel başlıklı Pratt, Howe, Warren, X ve K; üçgen Pratt ve Howe; yamuk Pratt ve Warren; alt başlığı düz kemer, paralel başlıklı kemer ve yarım makas. Her biri basit mesnetli, çatal mesnetlerde ve düzlemi dışında tutulu.",
+  "ex.pro-truss-comparator.look": "her biçimin sehimi ve en büyük başlık kuvveti; aynı kesitlerle hangisinin en iyi çalıştığını gösterir",
 };
 
 export default tr;

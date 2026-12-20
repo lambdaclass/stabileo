@@ -20137,7 +20137,7 @@ const en: Record<string, string> = {
   "ex.pro-pipe-rack-modules": "Pipe rack in modules with cable trays",
   "ex.pro-pipe-rack-modules.purpose": "Braced modules",
   "ex.pro-pipe-rack-modules.desc": "A 48 m rack made of four 12 m modules, bents 6 m wide every 4 m, pipes at 4.5 m and cable trays at 6.5 m. Each module has its own cross in the middle bay. The pipes weigh 2.5 kN/m², the trays 1 kN/m², and friction adds 10 % along the rack.",
-  "ex.pro-pipe-rack-modules.look": "how each module takes its share of the friction with its own cross, without passing it to its neighbours",
+  "ex.pro-pipe-rack-modules.look": "how each module takes its share of the friction with its own cross, without passing it to its neighbors",
   "ex.pro-pipe-bridge": "Pipe bridge over a road",
   "ex.pro-pipe-bridge.purpose": "A 30 m space truss",
   "ex.pro-pipe-bridge.desc": "A pipe bridge spanning 30 m over a road, with two Pratt trusses 3 m deep and 4 m apart, 8 m above ground on braced HEB 300 towers. The pipes, 2.5 kN/m², rest on the cross beams of the bottom chord.",
@@ -20193,5 +20193,11 @@ const en: Record<string, string> = {
   "ex.pro-solar-tables.purpose": "A panel table on driven posts",
   "ex.pro-solar-tables.desc": "A 24 × 4 m table with two rows of panels tilted 25°, nine frames every 3 m on two driven HEB 120 posts, sloping rafters and cold-formed purlins. It carries the panels (0.15 kN/m²) and CIRSOC 102 wind at V = 45 m/s and exposure C, with the net coefficients of an open monoslope roof with clear flow below, in both directions and both load cases of the figure. A panel table is not a roof anyone walks on, so it carries no maintenance live load.",
   "ex.pro-solar-tables.look": "the uplift on the front post with the wind from behind, and the bending of the purlins between frames",
+  "library.case.compare": "Comparison load",
+  "library.card.cerchas": "Comparator of 12 truss types",
+  "ex.pro-truss-comparator": "Twelve trusses compared",
+  "ex.pro-truss-comparator.purpose": "The same span, twelve shapes",
+  "ex.pro-truss-comparator.desc": "Twelve 24 m trusses side by side every 4 m, with the same sections (L 102 × 102 × 9.5 chords, L 64 posts and L 76 diagonals) and the same 10 kN/m on the top chord: parallel-chord Pratt, Howe, Warren, X and K; triangular Pratt and Howe; trapezoidal Pratt and Warren; a bowstring arch with a straight bottom chord, a parallel-chord arch and a half truss. Each is simply supported on fork bearings and held out of its plane.",
+  "ex.pro-truss-comparator.look": "the deflection and the largest chord force of each shape, which with the same sections show which one works best",
 };
 export default en;

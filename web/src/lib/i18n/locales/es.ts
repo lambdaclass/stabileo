@@ -20182,5 +20182,11 @@ const es: Record<string, string> = {
   "ex.pro-solar-tables.purpose": "Mesa de paneles sobre hincas",
   "ex.pro-solar-tables.desc": "Mesa de 24 × 4 m con dos filas de paneles inclinados 25°, nueve pórticos cada 3 m sobre dos postes HEB 120 hincados, vigas inclinadas y correas de chapa plegada. Lleva los paneles (0,15 kN/m²) y viento CIRSOC 102 con V = 45 m/s y exposición C, con los coeficientes netos de cubiertas aisladas de una pendiente sin bloqueo debajo, en las dos direcciones y los dos casos de la figura. Una mesa de paneles no es una cubierta transitable, así que no lleva sobrecarga de mantenimiento.",
   "ex.pro-solar-tables.look": "el arrancamiento del poste delantero con el viento desde atrás y la flexión de las correas entre pórticos",
+  "library.case.compare": "Carga de comparación",
+  "library.card.cerchas": "Comparador de 12 tipologías de cercha",
+  "ex.pro-truss-comparator": "Comparador de 12 cerchas",
+  "ex.pro-truss-comparator.purpose": "La misma luz, doce formas",
+  "ex.pro-truss-comparator.desc": "Doce cerchas de 24 m, una al lado de la otra cada 4 m, con los mismos perfiles (cordones L 102 × 102 × 9,5, montantes L 64 y diagonales L 76) y la misma carga de 10 kN/m sobre el cordón superior: cordones paralelos Pratt, Howe, Warren, en X y en K; triangulares Pratt y Howe; trapezoidales Pratt y Warren; arco con cordón inferior recto, arco de cordones paralelos y media cercha. Cada una apoya simplemente, con apoyos de horquilla y restringida fuera de su plano.",
+  "ex.pro-truss-comparator.look": "la flecha y el esfuerzo máximo en los cordones de cada forma, que con los mismos perfiles muestran cuál trabaja mejor",
 };
 export default es;

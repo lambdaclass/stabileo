@@ -1,4 +1,5 @@
 import { FrameBuilder } from './frame-builder';
+import { generateTruss, type TrussParams } from '../../engine/generators/truss-topology';
 import { translation } from '../../model/edit/affine';
 import { roofLiveLoad } from '../../codes/cirsoc101/roof-live';
 import { G_RIGID, monoslopeFreeRoofCn, velocityPressure } from '../../codes/cirsoc102/wind';
@@ -219,12 +220,15 @@ function sawtooth(o: RecipeOptions): RecipeModel {
       b.run(Array.from({ length: panels + 1 }, (_, i): P => [x(i), y, top(i)]), 'chord');
       for (let i = 0; i <= panels; i++) {
         if (i === panels) b.run([[x(i), y, eave], [x(i), y, eave + low], [x(i), y, top(i)]], 'post');
-        else b.member([x(i), y, eave], [x(i), y, top(i)], 'post', i > 0);
+        else if (i > 0 || k === 0) b.member([x(i), y, eave], [x(i), y, top(i)], 'post', i > 0);
         if (i) b.member([x(i - 1), y, eave], [x(i), y, top(i)], 'diagonal', true);
       }
     }
   }
-  for (let k = 0; k <= teeth; k++) for (let f = 1; f < frames; f++) b.member([k * tooth, ys[f - 1]!, eave], [k * tooth, ys[f]!, eave], 'beam');
+  for (let k = 0; k <= teeth; k++) for (let f = 1; f < frames; f++) {
+    const m = b.member([k * tooth, ys[f - 1]!, eave], [k * tooth, ys[f]!, eave], 'beam');
+    if (k === teeth) b.line(m, D, { z: -glazing * rise / 2 });
+  }
   for (let k = 0; k < teeth; k++) for (let i = 0; i <= panels; i++) {
     const x = k * tooth + i * dx, z = top(i);
     const horizontal = i === 0 || i === panels ? dx / 2 : dx;
@@ -236,10 +240,7 @@ function sawtooth(o: RecipeOptions): RecipeModel {
       b.line(m, Lr, { z: -lr * horizontal });
     }
   }
-  for (let f = 1; f < frames; f++) {
-    const m = b.member([width, ys[f - 1]!, eave], [width, ys[f]!, eave], 'beam');
-    b.line(m, D, { z: -glazing * rise / 2 });
-  }
+
   for (const f of [1, frames - 1]) {
     const [y0, y1] = [ys[f - 1]!, ys[f]!];
     for (let k = 0; k < teeth; k++) for (let i = 0; i + 2 <= panels; i += 2) {
@@ -295,6 +296,39 @@ function openMonoslope(r: OpenRoof) {
   };
 }
 
+const TRUSS_TYPES: Array<Partial<TrussParams>> = [
+  { kind: 'parallelChord', depthM: 2.4, webPattern: 'pratt' },
+  { kind: 'parallelChord', depthM: 2.4, webPattern: 'howe' },
+  { kind: 'parallelChord', depthM: 2.4, webPattern: 'warren' },
+  { kind: 'parallelChord', depthM: 2.4, webPattern: 'x' },
+  { kind: 'parallelChord', depthM: 2.4, webPattern: 'k' },
+  { kind: 'trapezoidal', endDepthM: 0, riseM: 2.4, webPattern: 'pratt' },
+  { kind: 'trapezoidal', endDepthM: 0, riseM: 2.4, webPattern: 'howe' },
+  { kind: 'trapezoidal', endDepthM: 0.8, riseM: 1.6, webPattern: 'pratt' },
+  { kind: 'trapezoidal', endDepthM: 0.8, riseM: 1.6, webPattern: 'warren' },
+  { kind: 'arch', archCurve: 'semiArch', riseM: 2.4, webPattern: 'pratt' },
+  { kind: 'arch', archCurve: 'parallelChord', riseM: 3, endDepthM: 1.2, webPattern: 'warren' },
+  { kind: 'trapezoidal', endDepthM: 0.6, riseM: 1.8, webPattern: 'pratt', halfTruss: true },
+];
+
+function trussComparator(o: RecipeOptions): RecipeModel {
+  const b = new FrameBuilder();
+  const C = b.loadCase('L', o.names.compare ?? 'L');
+  const span = 24, q = 10, gap = 4;
+  TRUSS_TYPES.forEach((t, k) => {
+    const topo = generateTruss({ ...t, spanM: span, panelsPerHalf: 6, chordContinuity: 'frame', webContinuity: 'truss' });
+    const y = k * gap;
+    const at = (i: number): P => { const n = topo.nodes[i]!; return [n.x, y, n.z]; };
+    for (const m of topo.members) b.member(at(m.a), at(m.b), m.role, m.type === 'truss');
+    for (const sup of topo.supports) b.support(at(sup.node), sup.type);
+    const tops = new Map<number, number>();
+    for (const n of topo.nodes) { const x = +n.x.toFixed(6); if (!tops.has(x) || topo.nodes[tops.get(x)!]!.z < n.z) tops.set(x, n.i); }
+    const xs = [...tops.keys()].sort((a, c) => a - c);
+    xs.forEach((x, i) => b.nodal(at(tops.get(x)!), C, { z: -q * ((xs[i + 1] ?? x) - (xs[i - 1] ?? x)) / 2 }));
+  });
+  return [{ fragment: b.fragment({ chord: 'L 102x102x9.5', post: 'L 64x64x6.4', diagonal: 'L 76x76x6.4' }), at: HERE }];
+}
+
 export const INDUSTRY_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> = {
   'pro-pallet-rack': palletRack,
   'pro-cantilever-rack': cantileverRack,
@@ -306,6 +340,7 @@ export const INDUSTRY_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel 
   'pro-conveyor-gallery': conveyorGallery,
   'pro-gantry-crane': gantryCrane,
   'pro-sawtooth-shed': sawtooth,
+  'pro-truss-comparator': trussComparator,
   'pro-solar-carport': openMonoslope({
     depth: 5.5, slopeDeg: 7.5, low: 2.6, bay: 5, frames: 7, posts: [2.75], purlins: 6, panels: 0.15, roofLive: true, blocked: false,
     profiles: { column: 'HEB 220', rafter: 'IPE 240', purlin: 'Pentaka C 180x70x25x1.6', bracing: 'L 50x50x5' },

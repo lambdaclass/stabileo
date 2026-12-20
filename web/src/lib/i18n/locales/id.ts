@@ -19745,6 +19745,12 @@ const id: Translations = {
   "ex.pro-solar-tables.purpose": "Meja panel di atas tiang pancang",
   "ex.pro-solar-tables.desc": "Meja 24 × 4 m dengan dua baris panel miring 25°, sembilan portal setiap 3 m di atas dua tiang HEB 120 yang dipancang, balok miring, dan gording canai dingin. Memikul panel (0,15 kN/m²) dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C, dengan koefisien neto atap terbuka satu kemiringan tanpa halangan di bawahnya, dalam dua arah dan dua kasus beban pada gambar. Meja panel bukan atap yang diinjak, jadi tidak memikul beban pemeliharaan.",
   "ex.pro-solar-tables.look": "cabutnya tiang depan saat angin dari belakang, dan lentur gording di antara portal",
+  "library.case.compare": "Beban pembanding",
+  "library.card.cerchas": "Pembanding 12 tipe rangka",
+  "ex.pro-truss-comparator": "Dua belas rangka dibandingkan",
+  "ex.pro-truss-comparator.purpose": "Bentang sama, dua belas bentuk",
+  "ex.pro-truss-comparator.desc": "Dua belas rangka 24 m berdampingan setiap 4 m, dengan profil yang sama (batang tepi L 102 × 102 × 9,5, batang tegak L 64, diagonal L 76) dan beban sama 10 kN/m pada batang atas: batang tepi sejajar Pratt, Howe, Warren, X, dan K; segitiga Pratt dan Howe; trapesium Pratt dan Warren; busur dengan batang bawah lurus, busur batang tepi sejajar, dan setengah rangka. Masing-masing bertumpu sederhana, pada tumpuan garpu dan ditahan keluar bidangnya.",
+  "ex.pro-truss-comparator.look": "lendutan dan gaya batang tepi terbesar tiap bentuk, yang dengan profil sama menunjukkan mana yang bekerja paling baik",
 };
 
 export default id;

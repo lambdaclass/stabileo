@@ -19748,6 +19748,12 @@ const nl: Translations = {
   "ex.pro-solar-tables.purpose": "Paneeltafel op heipalen",
   "ex.pro-solar-tables.desc": "Tafel van 24 × 4 m met twee rijen panelen onder 25°, negen portalen om de 3 m op twee geheide palen HEB 120, hellende liggers en koudgevormde gordingen. Hij draagt de panelen (0,15 kN/m²) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C, met de nettocoëfficiënten van vrijstaande lessenaarsdaken zonder blokkering eronder, in beide richtingen en beide belastinggevallen van de figuur. Een paneeltafel is geen beloopbaar dak, dus er is geen onderhoudsbelasting.",
   "ex.pro-solar-tables.look": "het uittrekken van de voorste paal bij wind van achteren, en de buiging van de gordingen tussen de portalen",
+  "library.case.compare": "Vergelijkingsbelasting",
+  "library.card.cerchas": "Vergelijking van 12 vakwerkvormen",
+  "ex.pro-truss-comparator": "Twaalf vakwerken vergeleken",
+  "ex.pro-truss-comparator.purpose": "Dezelfde overspanning, twaalf vormen",
+  "ex.pro-truss-comparator.desc": "Twaalf vakwerken van 24 m naast elkaar om de 4 m, met dezelfde profielen (randen L 102 × 102 × 9,5, stijlen L 64 en diagonalen L 76) en dezelfde 10 kN/m op de bovenrand: evenwijdige randen Pratt, Howe, Warren, X en K; driehoekig Pratt en Howe; trapeziumvormig Pratt en Warren; een boog met rechte onderrand, een boog met evenwijdige randen en een halve spant. Elk is vrij opgelegd, op vorkopleggingen en uit zijn vlak gesteund.",
+  "ex.pro-truss-comparator.look": "de doorbuiging en de grootste randkracht van elke vorm, die bij gelijke profielen laten zien welke het best werkt",
 };
 
 export default nl;

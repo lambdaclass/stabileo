@@ -33,6 +33,7 @@ export const BUILT: Readonly<Record<string, string>> = {
   'nave-de-dientes-de-sierra': 'pro-sawtooth-shed',
   'carport-solar': 'pro-solar-carport',
   'mesas-de-parque-solar': 'pro-solar-tables',
+  'comparador-de-12-tipologias-de-cercha': 'pro-truss-comparator',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

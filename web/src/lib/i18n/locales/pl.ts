@@ -19745,6 +19745,12 @@ const pl: Translations = {
   "ex.pro-solar-tables.purpose": "Stół paneli na wbijanych słupkach",
   "ex.pro-solar-tables.desc": "Stół 24 × 4 m z dwoma rzędami paneli pochylonych pod 25°, dziewięć ram co 3 m na dwóch wbijanych słupkach HEB 120, pochyłe belki i płatwie gięte na zimno. Przenosi panele (0,15 kN/m²) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C, ze współczynnikami netto wolnostojących dachów jednospadowych bez blokady pod spodem, w obu kierunkach i obu przypadkach z rysunku. Stół paneli nie jest dachem, po którym się chodzi, więc nie ma obciążenia konserwacyjnego.",
   "ex.pro-solar-tables.look": "wyrywanie przedniego słupka przy wietrze od tyłu i zginanie płatwi między ramami",
+  "library.case.compare": "Obciążenie porównawcze",
+  "library.card.cerchas": "Porównanie 12 typów kratownic",
+  "ex.pro-truss-comparator": "Dwanaście kratownic w porównaniu",
+  "ex.pro-truss-comparator.purpose": "Ta sama rozpiętość, dwanaście kształtów",
+  "ex.pro-truss-comparator.desc": "Dwanaście kratownic 24 m obok siebie co 4 m, z tymi samymi kształtownikami (pasy L 102 × 102 × 9,5, słupki L 64, krzyżulce L 76) i tym samym obciążeniem 10 kN/m na pasie górnym: o pasach równoległych Pratta, Howe’a, Warrena, X i K; trójkątne Pratta i Howe’a; trapezowe Pratta i Warrena; łuk z prostym pasem dolnym, łuk o pasach równoległych i półkratownica. Każda swobodnie podparta, na podporach widełkowych i zabezpieczona z płaszczyzny.",
+  "ex.pro-truss-comparator.look": "ugięcie i największa siła w pasach każdego kształtu, które przy tych samych kształtownikach pokazują, który pracuje najlepiej",
 };
 
 export default pl;

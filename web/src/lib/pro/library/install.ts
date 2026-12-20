@@ -7,7 +7,7 @@ import { platesForPlacedShells } from '../../store/plates-from-shells';
 
 export function stageRecipe(id: string, contents: boolean): () => void {
   const build = RECIPES[id];
-  const pieces = build?.({ contents, names: { contents: t('surface.contentsCase'), columnSection: t('surface.columnSection'), dead: t('selfWeight.caseName'), roofLive: t('library.case.roofLive'), windX: t('library.case.windX'), windXSuction: t('library.case.windXSuction'), windY: t('library.case.windY'), live: t('library.case.live'), pallets: t('library.case.pallets'), stored: t('library.case.stored'), pipes: t('library.case.pipes'), friction: t('library.case.friction'), crane: t('library.case.crane'), wind: t('library.case.wind') } });
+  const pieces = build?.({ contents, names: { contents: t('surface.contentsCase'), columnSection: t('surface.columnSection'), dead: t('selfWeight.caseName'), roofLive: t('library.case.roofLive'), windX: t('library.case.windX'), windXSuction: t('library.case.windXSuction'), windY: t('library.case.windY'), live: t('library.case.live'), pallets: t('library.case.pallets'), stored: t('library.case.stored'), pipes: t('library.case.pipes'), friction: t('library.case.friction'), crane: t('library.case.crane'), wind: t('library.case.wind'), compare: t('library.case.compare') } });
   if (!pieces) throw new Error(`recipe ${id} did not build`);
   return () => {
     modelStore.clear();

@@ -57,10 +57,16 @@ const summary = (r: SanityReport | null) => (r?.findings ?? []).map((f) => `${f.
 /*
  * Warnings the examples raise, each one examined and kept because it is true of the model:
  * the review is right to say it, and the example is right to be as it is. A new warning on an
- * example fails here until it is examined and justified the same way. None today: every warning
- * the review raised on an example was a modelling error in it, and was fixed.
+ * example fails here until it is examined and justified the same way.
+ *
+ * The two multi-span sheds read as buildings to the review: their braced bottom-chord plane (and
+ * the runway beams on their brackets) sit as floors over columns. A steel shed's roof weighs well
+ * under a building's 4 kN/m², so the weight band does not hold for them and the low weight is right.
  */
-const JUSTIFIED_WARNINGS: Record<string, string[]> = {};
+const JUSTIFIED_WARNINGS: Record<string, string[]> = {
+  'pro-two-crane-shed': ['weight_per_area_low'],
+  'pro-four-span-shed': ['weight_per_area_low'],
+};
 
 /*
  * Examples whose linear results are absurd, and which the review therefore reports as errors.

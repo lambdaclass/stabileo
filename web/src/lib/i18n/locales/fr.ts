@@ -20030,6 +20030,12 @@ const fr: Translations = {
   "ex.pro-solar-tables.purpose": "Table de panneaux sur pieux battus",
   "ex.pro-solar-tables.desc": "Table de 24 × 4 m à deux rangées de panneaux inclinés à 25°, neuf portiques tous les 3 m sur deux poteaux HEB 120 battus, chevrons inclinés et pannes formées à froid. Elle porte les panneaux (0,15 kN/m²) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, avec les coefficients nets des toitures isolées à un versant sans obstruction dessous, dans les deux directions et les deux cas de la figure. Une table de panneaux n’est pas une toiture accessible, elle ne porte donc pas de charge d’entretien.",
   "ex.pro-solar-tables.look": "l’arrachement du poteau avant sous le vent arrière, et la flexion des pannes entre portiques",
+  "library.case.compare": "Charge de comparaison",
+  "library.card.cerchas": "Comparateur de 12 types de fermes",
+  "ex.pro-truss-comparator": "Douze fermes comparées",
+  "ex.pro-truss-comparator.purpose": "La même portée, douze formes",
+  "ex.pro-truss-comparator.desc": "Douze fermes de 24 m côte à côte tous les 4 m, avec les mêmes profils (membrures L 102 × 102 × 9,5, montants L 64 et diagonales L 76) et la même charge de 10 kN/m sur la membrure supérieure : à membrures parallèles Pratt, Howe, Warren, en X et en K ; triangulaires Pratt et Howe ; trapézoïdales Pratt et Warren ; arc à membrure inférieure droite, arc à membrures parallèles et demi-ferme. Chacune est simplement appuyée, sur appuis à fourche et tenue hors de son plan.",
+  "ex.pro-truss-comparator.look": "la flèche et l’effort maximal dans les membrures de chaque forme, qui à profils égaux montrent laquelle travaille le mieux",
 };
 
 export default fr;

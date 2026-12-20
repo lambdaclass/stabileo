@@ -19735,6 +19735,12 @@ const hu: Translations = {
   "ex.pro-solar-tables.purpose": "Panelasztal vert cölöpökön",
   "ex.pro-solar-tables.desc": "24 × 4 m-es asztal két sor 25°-ban döntött panellel, kilenc keret 3 m-enként két vert HEB 120 oszlopon, ferde gerendák és hidegen alakított szelemenek. Hordja a paneleket (0,15 kN/m²) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel, alul akadálytalan szabadon álló félnyeregtető nettó tényezőivel, mindkét irányban és az ábra mindkét teheresetével. A panelasztal nem járható tető, ezért karbantartási terhet nem hord.",
   "ex.pro-solar-tables.look": "az első oszlop kihúzódása hátszélben, és a szelemenek hajlítása a keretek között",
+  "library.case.compare": "Összehasonlító teher",
+  "library.card.cerchas": "12 rácsostartó-típus összehasonlítása",
+  "ex.pro-truss-comparator": "Tizenkét rácsos tartó összevetve",
+  "ex.pro-truss-comparator.purpose": "Ugyanaz a fesztáv, tizenkét forma",
+  "ex.pro-truss-comparator.desc": "Tizenkét 24 m-es rácsos tartó egymás mellett 4 m-enként, azonos szelvényekkel (L 102 × 102 × 9,5 övek, L 64 oszlopok, L 76 rácsrudak) és azonos 10 kN/m teherrel a felső övön: párhuzamos övű Pratt, Howe, Warren, X és K; háromszög Pratt és Howe; trapéz Pratt és Warren; egyenes alsó övű ív, párhuzamos övű ív és féltartó. Mindegyik kéttámaszú, villás támaszokon, síkjából kitámasztva.",
+  "ex.pro-truss-comparator.look": "az egyes formák lehajlása és legnagyobb övrúderője, amelyek azonos szelvényekkel megmutatják, melyik dolgozik a legjobban",
 };
 
 export default hu;

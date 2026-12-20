@@ -19745,6 +19745,12 @@ const ja: Translations = {
   "ex.pro-solar-tables.purpose": "打込み杭の上のパネル架台",
   "ex.pro-solar-tables.desc": "24 × 4 m の架台。パネル2段を25°傾斜で並べ、3 m ごとに9構面、打込み HEB 120 柱2本、傾斜梁、冷間成形の母屋。パネル（0.15 kN/m²）と CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を、下部が閉塞されていない独立上屋片流れ屋根の正味係数で、2方向・図の2ケースについて載せます。パネル架台は人が歩く屋根ではないため、保守用の積載荷重は載せていません。",
   "ex.pro-solar-tables.look": "背面からの風での前柱の引抜きと、ラーメン間の母屋の曲げ",
+  "library.case.compare": "比較荷重",
+  "library.card.cerchas": "12種類のトラス形式の比較",
+  "ex.pro-truss-comparator": "12のトラスの比較",
+  "ex.pro-truss-comparator.purpose": "同じスパン、12の形",
+  "ex.pro-truss-comparator.desc": "スパン24 m のトラス12構面を4 m 間隔で並べ、同じ部材（弦材 L 102 × 102 × 9.5、束材 L 64、斜材 L 76）と上弦に同じ10 kN/m を載せます。平行弦のプラット、ハウ、ワーレン、X 形、K 形、三角形のプラットとハウ、台形のプラットとワーレン、下弦が直線のアーチ、平行弦アーチ、片流れトラス。いずれも単純支持で、フォーク支承で面外を拘束しています。",
+  "ex.pro-truss-comparator.look": "各形式のたわみと弦材の最大軸力。同じ部材なので、どれが最も効率よく働くかがわかります",
 };
 
 export default ja;

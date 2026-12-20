@@ -19745,6 +19745,12 @@ const vi: Translations = {
   "ex.pro-solar-tables.purpose": "Giàn pin trên cọc đóng",
   "ex.pro-solar-tables.desc": "Giàn 24 × 4 m với hai hàng tấm pin nghiêng 25°, chín khung cách nhau 3 m trên hai cột HEB 120 đóng xuống đất, dầm nghiêng và xà gồ thép tạo hình nguội. Chịu tấm pin (0,15 kN/m²) và gió CIRSOC 102 với V = 45 m/s, địa hình C, theo hệ số áp lực tổng của mái hở một dốc không bị cản bên dưới, theo hai hướng và hai trường hợp tải của hình. Giàn pin không phải mái có người đi lại nên không có hoạt tải bảo trì.",
   "ex.pro-solar-tables.look": "lực nhổ ở cột trước khi gió thổi từ phía sau, và uốn của xà gồ giữa các khung",
+  "library.case.compare": "Tải so sánh",
+  "library.card.cerchas": "So sánh 12 dạng dàn",
+  "ex.pro-truss-comparator": "Mười hai dàn so sánh",
+  "ex.pro-truss-comparator.purpose": "Cùng nhịp, mười hai hình dạng",
+  "ex.pro-truss-comparator.desc": "Mười hai dàn nhịp 24 m đặt cạnh nhau cách 4 m, cùng tiết diện (biên L 102 × 102 × 9,5, thanh đứng L 64, thanh xiên L 76) và cùng tải 10 kN/m trên biên trên: biên song song Pratt, Howe, Warren, chữ X và chữ K; tam giác Pratt và Howe; hình thang Pratt và Warren; vòm biên dưới thẳng, vòm biên song song và nửa dàn. Mỗi dàn tựa đơn trên gối chạc và được giữ ngoài mặt phẳng.",
+  "ex.pro-truss-comparator.look": "độ võng và lực lớn nhất trong biên của từng dạng, với cùng tiết diện cho thấy dạng nào làm việc tốt nhất",
 };
 
 export default vi;

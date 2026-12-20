@@ -1505,66 +1505,174 @@ member 992 frame 135 195 materialId=1 sectionId=6 bracing={"top":"continuous","b
 member 993 frame 195 255 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
 member 994 frame 255 315 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
 member 995 frame 315 375 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
-member 996 truss 4 79 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 997 truss 19 64 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 998 truss 19 83 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 999 truss 23 79 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1000 truss 23 87 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1001 truss 27 83 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1002 truss 27 91 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1003 truss 31 87 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1004 truss 31 95 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1005 truss 35 91 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1006 truss 35 69 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1007 truss 9 95 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1008 truss 9 101 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1009 truss 41 69 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1010 truss 41 105 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1011 truss 45 101 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1012 truss 45 109 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1013 truss 49 105 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1014 truss 49 113 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1015 truss 53 109 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1016 truss 53 117 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1017 truss 57 113 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1018 truss 57 75 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1019 truss 15 117 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1020 truss 1 62 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1021 truss 61 2 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1022 truss 6 67 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1023 truss 66 7 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1024 truss 12 73 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1025 truss 72 13 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1026 truss 304 379 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1027 truss 319 364 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1028 truss 319 383 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1029 truss 323 379 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1030 truss 323 387 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1031 truss 327 383 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1032 truss 327 391 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1033 truss 331 387 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1034 truss 331 395 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1035 truss 335 391 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1036 truss 335 369 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1037 truss 309 395 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1038 truss 309 401 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1039 truss 341 369 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1040 truss 341 405 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1041 truss 345 401 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1042 truss 345 409 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1043 truss 349 405 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1044 truss 349 413 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1045 truss 353 409 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1046 truss 353 417 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1047 truss 357 413 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1048 truss 357 375 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1049 truss 315 417 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1050 truss 301 362 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1051 truss 361 302 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1052 truss 306 367 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1053 truss 366 307 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1054 truss 312 373 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
-member 1055 truss 372 313 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 996 truss 20 80 materialId=1 sectionId=6
+member 997 truss 80 140 materialId=1 sectionId=6
+member 998 truss 140 200 materialId=1 sectionId=6
+member 999 truss 200 260 materialId=1 sectionId=6
+member 1000 truss 260 320 materialId=1 sectionId=6
+member 1001 truss 320 380 materialId=1 sectionId=6
+member 1002 truss 24 84 materialId=1 sectionId=6
+member 1003 truss 84 144 materialId=1 sectionId=6
+member 1004 truss 144 204 materialId=1 sectionId=6
+member 1005 truss 204 264 materialId=1 sectionId=6
+member 1006 truss 264 324 materialId=1 sectionId=6
+member 1007 truss 324 384 materialId=1 sectionId=6
+member 1008 truss 28 88 materialId=1 sectionId=6
+member 1009 truss 88 148 materialId=1 sectionId=6
+member 1010 truss 148 208 materialId=1 sectionId=6
+member 1011 truss 208 268 materialId=1 sectionId=6
+member 1012 truss 268 328 materialId=1 sectionId=6
+member 1013 truss 328 388 materialId=1 sectionId=6
+member 1014 truss 32 92 materialId=1 sectionId=6
+member 1015 truss 92 152 materialId=1 sectionId=6
+member 1016 truss 152 212 materialId=1 sectionId=6
+member 1017 truss 212 272 materialId=1 sectionId=6
+member 1018 truss 272 332 materialId=1 sectionId=6
+member 1019 truss 332 392 materialId=1 sectionId=6
+member 1020 truss 36 96 materialId=1 sectionId=6
+member 1021 truss 96 156 materialId=1 sectionId=6
+member 1022 truss 156 216 materialId=1 sectionId=6
+member 1023 truss 216 276 materialId=1 sectionId=6
+member 1024 truss 276 336 materialId=1 sectionId=6
+member 1025 truss 336 396 materialId=1 sectionId=6
+member 1026 truss 42 102 materialId=1 sectionId=6
+member 1027 truss 102 162 materialId=1 sectionId=6
+member 1028 truss 162 222 materialId=1 sectionId=6
+member 1029 truss 222 282 materialId=1 sectionId=6
+member 1030 truss 282 342 materialId=1 sectionId=6
+member 1031 truss 342 402 materialId=1 sectionId=6
+member 1032 truss 46 106 materialId=1 sectionId=6
+member 1033 truss 106 166 materialId=1 sectionId=6
+member 1034 truss 166 226 materialId=1 sectionId=6
+member 1035 truss 226 286 materialId=1 sectionId=6
+member 1036 truss 286 346 materialId=1 sectionId=6
+member 1037 truss 346 406 materialId=1 sectionId=6
+member 1038 truss 50 110 materialId=1 sectionId=6
+member 1039 truss 110 170 materialId=1 sectionId=6
+member 1040 truss 170 230 materialId=1 sectionId=6
+member 1041 truss 230 290 materialId=1 sectionId=6
+member 1042 truss 290 350 materialId=1 sectionId=6
+member 1043 truss 350 410 materialId=1 sectionId=6
+member 1044 truss 54 114 materialId=1 sectionId=6
+member 1045 truss 114 174 materialId=1 sectionId=6
+member 1046 truss 174 234 materialId=1 sectionId=6
+member 1047 truss 234 294 materialId=1 sectionId=6
+member 1048 truss 294 354 materialId=1 sectionId=6
+member 1049 truss 354 414 materialId=1 sectionId=6
+member 1050 truss 58 118 materialId=1 sectionId=6
+member 1051 truss 118 178 materialId=1 sectionId=6
+member 1052 truss 178 238 materialId=1 sectionId=6
+member 1053 truss 238 298 materialId=1 sectionId=6
+member 1054 truss 298 358 materialId=1 sectionId=6
+member 1055 truss 358 418 materialId=1 sectionId=6
+member 1056 truss 4 79 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1057 truss 19 64 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1058 truss 3 80 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1059 truss 20 63 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1060 truss 19 83 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1061 truss 23 79 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1062 truss 20 84 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1063 truss 24 80 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1064 truss 23 87 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1065 truss 27 83 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1066 truss 24 88 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1067 truss 28 84 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1068 truss 27 91 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1069 truss 31 87 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1070 truss 28 92 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1071 truss 32 88 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1072 truss 31 95 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1073 truss 35 91 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1074 truss 32 96 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1075 truss 36 92 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1076 truss 35 69 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1077 truss 9 95 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1078 truss 36 68 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1079 truss 8 96 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1080 truss 9 101 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1081 truss 41 69 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1082 truss 8 102 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1083 truss 42 68 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1084 truss 41 105 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1085 truss 45 101 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1086 truss 42 106 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1087 truss 46 102 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1088 truss 45 109 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1089 truss 49 105 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1090 truss 46 110 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1091 truss 50 106 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1092 truss 49 113 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1093 truss 53 109 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1094 truss 50 114 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1095 truss 54 110 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1096 truss 53 117 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1097 truss 57 113 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1098 truss 54 118 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1099 truss 58 114 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1100 truss 57 75 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1101 truss 15 117 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1102 truss 58 74 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1103 truss 14 118 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1104 truss 1 62 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1105 truss 61 2 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1106 truss 6 67 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1107 truss 66 7 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1108 truss 12 73 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1109 truss 72 13 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1110 truss 304 379 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1111 truss 319 364 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1112 truss 303 380 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1113 truss 320 363 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1114 truss 319 383 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1115 truss 323 379 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1116 truss 320 384 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1117 truss 324 380 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1118 truss 323 387 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1119 truss 327 383 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1120 truss 324 388 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1121 truss 328 384 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1122 truss 327 391 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1123 truss 331 387 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1124 truss 328 392 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1125 truss 332 388 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1126 truss 331 395 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1127 truss 335 391 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1128 truss 332 396 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1129 truss 336 392 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1130 truss 335 369 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1131 truss 309 395 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1132 truss 336 368 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1133 truss 308 396 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1134 truss 309 401 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1135 truss 341 369 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1136 truss 308 402 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1137 truss 342 368 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1138 truss 341 405 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1139 truss 345 401 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1140 truss 342 406 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1141 truss 346 402 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1142 truss 345 409 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1143 truss 349 405 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1144 truss 346 410 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1145 truss 350 406 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1146 truss 349 413 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1147 truss 353 409 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1148 truss 350 414 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1149 truss 354 410 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1150 truss 353 417 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1151 truss 357 413 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1152 truss 354 418 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1153 truss 358 414 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1154 truss 357 375 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1155 truss 315 417 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1156 truss 358 374 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1157 truss 314 418 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1158 truss 301 362 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1159 truss 361 302 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1160 truss 306 367 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1161 truss 366 307 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1162 truss 312 373 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 1163 truss 372 313 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
 
 case 1 D "Cargas permanentes"
 case 2 Lr "Sobrecarga de cubierta"

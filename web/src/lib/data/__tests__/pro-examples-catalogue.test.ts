@@ -48,7 +48,7 @@ describe('the catalogue', () => {
   });
 
   it('warns on the heavy models only', () => {
-    expect(PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['cad-arch-structure-dxf', 'la-bombonera', 'xl-diagrid-tower']);
+    expect(PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['cad-arch-structure-dxf', 'la-bombonera', 'pro-silo-battery', 'xl-diagrid-tower']);
   });
 });
 

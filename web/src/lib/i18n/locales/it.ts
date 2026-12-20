@@ -19746,6 +19746,12 @@ const it: Translations = {
   "ex.pro-solar-tables.purpose": "Tavolo di pannelli su pali infissi",
   "ex.pro-solar-tables.desc": "Tavolo di 24 × 4 m con due file di pannelli inclinati di 25°, nove portali ogni 3 m su due montanti HEB 120 infissi, travi inclinate e arcarecci formati a freddo. Porta i pannelli (0,15 kN/m²) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, con i coefficienti netti delle coperture isolate a una falda senza ostruzione sotto, nelle due direzioni e nei due casi della figura. Un tavolo di pannelli non è una copertura praticabile, quindi non porta il sovraccarico di manutenzione.",
   "ex.pro-solar-tables.look": "lo strappo del montante anteriore col vento da dietro, e la flessione degli arcarecci tra i portali",
+  "library.case.compare": "Carico di confronto",
+  "library.card.cerchas": "Confronto di 12 tipologie di travatura",
+  "ex.pro-truss-comparator": "Dodici travature a confronto",
+  "ex.pro-truss-comparator.purpose": "La stessa luce, dodici forme",
+  "ex.pro-truss-comparator.desc": "Dodici travature reticolari di 24 m affiancate ogni 4 m, con gli stessi profili (correnti L 102 × 102 × 9,5, montanti L 64 e diagonali L 76) e lo stesso carico di 10 kN/m sul corrente superiore: a correnti paralleli Pratt, Howe, Warren, a X e a K; triangolari Pratt e Howe; trapezoidali Pratt e Warren; arco con corrente inferiore rettilineo, arco a correnti paralleli e mezza capriata. Ognuna è semplicemente appoggiata, su appoggi a forcella e trattenuta fuori dal suo piano.",
+  "ex.pro-truss-comparator.look": "la freccia e lo sforzo massimo nei correnti di ogni forma, che a parità di profili mostrano quale lavora meglio",
 };
 
 export default it;

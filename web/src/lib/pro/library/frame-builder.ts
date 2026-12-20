@@ -37,7 +37,7 @@ export class FrameBuilder {
     return points.slice(1).map((p, k) => this.member(points[k]!, p, role, pinned));
   }
 
-  support(p: [number, number, number], type: 'fixed' | 'pinned'): void {
+  support(p: [number, number, number], type: GenSupport['type']): void {
     const node = this.node(...p);
     if (!this.supports.some((s) => s.node === node)) this.supports.push({ node, type });
   }

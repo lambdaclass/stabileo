@@ -550,12 +550,15 @@ function spanShed(o: SpanShed, roofLive: number): Model {
     m.global(el, WxS, { z: -roof(across, x, -1, width) * trib });
     m.global(el, Wy, { z: -roof(along, (f + 0.5) * spacing, 1, length) * trib });
   }
+  for (const [i, x] of xs.entries()) if (i % 2 === 0 && !spans.includes(x)) for (let f = 0; f + 1 < frames; f++) m.member(m.node(x, f * spacing, eave), m.node(x, (f + 1) * spacing, eave), strut, steel, {}, 'truss');
   for (const f of [0, frames - 2]) {
     const y0 = f * spacing, y1 = y0 + spacing;
     for (let k = 0; k + 2 < xs.length; k += 2) {
       const a = xs[k]!, b = xs[k + 2]!;
-      m.member(m.node(a, y0, roofZ), m.node(b, y1, roofZ), brace, steel, CROSSED, 'truss');
-      m.member(m.node(b, y0, roofZ), m.node(a, y1, roofZ), brace, steel, CROSSED, 'truss');
+      for (const z of [roofZ, eave]) {
+        m.member(m.node(a, y0, z), m.node(b, y1, z), brace, steel, CROSSED, 'truss');
+        m.member(m.node(b, y0, z), m.node(a, y1, z), brace, steel, CROSSED, 'truss');
+      }
     }
     for (const x of spans) {
       const top = o.cranes ? rail : eave;

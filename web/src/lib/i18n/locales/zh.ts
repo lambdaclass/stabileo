@@ -19759,6 +19759,12 @@ const zh: Translations = {
   "ex.pro-solar-tables.purpose": "打桩立柱上的光伏支架",
   "ex.pro-solar-tables.desc": "24 × 4 m 支架，两排光伏板倾角 25°，九榀刚架每 3 m 一榀，支承于两根打入地基的 HEB 120 立柱，斜梁和冷弯檩条。承受光伏板（0.15 kN/m²）以及按 CIRSOC 102、V = 45 m/s、C 类地貌的风荷载，采用下方无遮挡的开敞单坡屋盖净压系数，两个风向、图中两种工况。光伏支架不是可上人的屋面，因此不施加检修活荷载。",
   "ex.pro-solar-tables.look": "背风向吹来时前立柱的拔力，以及刚架之间檩条的弯曲",
+  "library.case.compare": "对比荷载",
+  "library.card.cerchas": "12 种桁架形式对比",
+  "ex.pro-truss-comparator": "十二榀桁架对比",
+  "ex.pro-truss-comparator.purpose": "同一跨度，十二种形式",
+  "ex.pro-truss-comparator.desc": "十二榀 24 m 桁架每 4 m 并排布置，截面相同（弦杆 L 102 × 102 × 9.5、竖杆 L 64、斜杆 L 76），上弦均布 10 kN/m：平行弦 Pratt、Howe、Warren、X 形与 K 形；三角形 Pratt 与 Howe；梯形 Pratt 与 Warren；下弦平直的拱、平行弦拱和半榀桁架。每榀简支于叉形支座，平面外有约束。",
+  "ex.pro-truss-comparator.look": "各形式的挠度与弦杆最大内力，在相同截面下可以看出哪种受力最好",
 };
 
 export default zh;

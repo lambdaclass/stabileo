@@ -19835,5 +19835,11 @@ const pt: Translations = {
   "ex.pro-solar-tables.purpose": "Mesa de painéis sobre estacas cravadas",
   "ex.pro-solar-tables.desc": "Mesa de 24 × 4 m com duas fileiras de painéis inclinados 25°, nove pórticos a cada 3 m sobre dois postes HEB 120 cravados, vigas inclinadas e terças de chapa dobrada. Leva os painéis (0,15 kN/m²) e vento CIRSOC 102 com V = 45 m/s e exposição C, com os coeficientes líquidos de coberturas isoladas de uma água sem bloqueio embaixo, nas duas direções e nos dois casos da figura. Uma mesa de painéis não é uma cobertura transitável, por isso não leva sobrecarga de manutenção.",
   "ex.pro-solar-tables.look": "o arrancamento do poste dianteiro com o vento por trás e a flexão das terças entre pórticos",
+  "library.case.compare": "Carga de comparação",
+  "library.card.cerchas": "Comparador de 12 tipologias de treliça",
+  "ex.pro-truss-comparator": "Doze treliças comparadas",
+  "ex.pro-truss-comparator.purpose": "O mesmo vão, doze formas",
+  "ex.pro-truss-comparator.desc": "Doze treliças de 24 m lado a lado a cada 4 m, com os mesmos perfis (banzos L 102 × 102 × 9,5, montantes L 64 e diagonais L 76) e a mesma carga de 10 kN/m no banzo superior: banzos paralelos Pratt, Howe, Warren, em X e em K; triangulares Pratt e Howe; trapezoidais Pratt e Warren; arco com banzo inferior reto, arco de banzos paralelos e meia treliça. Cada uma é simplesmente apoiada, com apoios de garfo e travada fora do seu plano.",
+  "ex.pro-truss-comparator.look": "a flecha e o maior esforço nos banzos de cada forma, que com os mesmos perfis mostram qual trabalha melhor",
 };
 export default pt;

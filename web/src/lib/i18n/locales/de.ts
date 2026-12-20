@@ -20030,6 +20030,12 @@ const de: Translations = {
   "ex.pro-solar-tables.purpose": "Modultisch auf Rammpfosten",
   "ex.pro-solar-tables.desc": "Tisch von 24 × 4 m mit zwei Modulreihen unter 25°, neun Rahmen alle 3 m auf zwei gerammten Pfosten HEB 120, geneigten Trägern und kaltgeformten Pfetten. Er trägt die Module (0,15 kN/m²) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C, mit den Nettobeiwerten freistehender Pultdächer ohne Versperrung darunter, in beiden Richtungen und beiden Lastfällen der Abbildung. Ein Modultisch ist kein begehbares Dach und trägt daher keine Wartungslast.",
   "ex.pro-solar-tables.look": "den Zug im vorderen Pfosten bei Wind von hinten und die Biegung der Pfetten zwischen den Rahmen",
+  "library.case.compare": "Vergleichslast",
+  "library.card.cerchas": "Vergleich von 12 Fachwerkformen",
+  "ex.pro-truss-comparator": "Zwölf Fachwerke im Vergleich",
+  "ex.pro-truss-comparator.purpose": "Gleiche Spannweite, zwölf Formen",
+  "ex.pro-truss-comparator.desc": "Zwölf Fachwerke von 24 m nebeneinander im Abstand von 4 m, mit denselben Profilen (Gurte L 102 × 102 × 9,5, Pfosten L 64, Diagonalen L 76) und derselben Last von 10 kN/m auf dem Obergurt: Parallelgurt nach Pratt, Howe, Warren, als X- und als K-Fachwerk; Dreiecksbinder Pratt und Howe; Trapezbinder Pratt und Warren; Bogen mit geradem Untergurt, Bogen mit parallelen Gurten und ein Pultbinder. Jedes ist einfach gelagert, auf Gabellagern und aus seiner Ebene gehalten.",
+  "ex.pro-truss-comparator.look": "die Durchbiegung und die größte Gurtkraft jeder Form, die bei gleichen Profilen zeigen, welche am besten trägt",
 };
 
 export default de;

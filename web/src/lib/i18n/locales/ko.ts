@@ -19745,6 +19745,12 @@ const ko: Translations = {
   "ex.pro-solar-tables.purpose": "항타 기둥 위 패널 가대",
   "ex.pro-solar-tables.desc": "24 × 4 m 가대, 패널 두 줄 25° 경사, 3 m마다 골조 9개, 항타한 HEB 120 기둥 2개, 경사 보, 냉간성형 중도리. 패널(0.15 kN/m²)과 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 아래가 막히지 않은 독립 외쪽지붕의 순압력계수로 두 방향, 그림의 두 하중 경우에 재하합니다. 패널 가대는 사람이 다니는 지붕이 아니므로 유지관리 활하중은 없습니다.",
   "ex.pro-solar-tables.look": "뒤에서 부는 바람에 앞 기둥이 뽑히는 힘과 골조 사이 중도리의 휨",
+  "library.case.compare": "비교 하중",
+  "library.card.cerchas": "12가지 트러스 형식 비교",
+  "ex.pro-truss-comparator": "트러스 12개 비교",
+  "ex.pro-truss-comparator.purpose": "같은 경간, 열두 가지 형태",
+  "ex.pro-truss-comparator.desc": "경간 24 m 트러스 12개를 4 m 간격으로 나란히 두고, 같은 부재(현재 L 102 × 102 × 9.5, 수직재 L 64, 사재 L 76)와 상현에 같은 10 kN/m를 재하합니다. 평행현 프랫, 하우, 워렌, X형, K형; 삼각형 프랫과 하우; 사다리꼴 프랫과 워렌; 하현이 곧은 아치, 평행현 아치, 반 트러스. 모두 단순 지지이며 포크 지점으로 면외를 구속했습니다.",
+  "ex.pro-truss-comparator.look": "각 형식의 처짐과 현재 최대 축력. 부재가 같으므로 어느 형식이 가장 잘 일하는지 보입니다",
 };
 
 export default ko;
