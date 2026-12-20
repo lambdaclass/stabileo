@@ -430,8 +430,9 @@ function slabService(
 }
 
 /**
- * Within one pass the same dead and sustained results recur across roof totals.
- * All pairs for one total are adjacent, so only the current total's readings need to stay in memory.
+ * Readings are shared within one attachService call. Treat them and the slab moment fields
+ * returned by slabFaces as read-only. All pairs for one total are adjacent, so a single
+ * roof entry suffices. Revisiting an earlier total would just recompute its readings.
  */
 function serviceReader<T>(read: (set: DemandSet) => T) {
   const byGroup: Record<Group, Map<AnalysisResults3D, T>> = { dead: new Map(), live: new Map(), roof: new Map() };
