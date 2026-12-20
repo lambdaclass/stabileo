@@ -20,6 +20,7 @@
   import ProDataExportDialog from './export/ProDataExportDialog.svelte';
   import ProDxfExportDialog from './export/ProDxfExportDialog.svelte';
   import ProViewExportDialog from './export/ProViewExportDialog.svelte';
+  import InteropDialog from '../interop/InteropDialog.svelte';
   import type { DrawingFormat } from './export/DrawingFormatRow.svelte';
   import type { ViewFormat } from '../../lib/export/view-export';
   import { MAX_URL_SAFE } from '../../lib/utils/url-sharing';
@@ -80,6 +81,8 @@
   }
 
   let fileInput: HTMLInputElement | undefined = $state();
+  let interopImport = $state(false);
+  let interopExport = $state(false);
 
   /**
    * What the user is holding: the document, its size, and where the autosave is keeping it.
@@ -351,6 +354,14 @@
         </HelpTip>
       </div>
     </div>
+    <div class="pp-group">
+      <span class="pp-group-label">{t('interop.group')}</span>
+      <div class="pp-grid pp-io">
+        <HelpTip text={t('interop.importTip')}>
+          <button class="pp-btn" onclick={() => (interopImport = true)} data-testid="pp-interop-import">{t('interop.importButton')}</button>
+        </HelpTip>
+      </div>
+    </div>
 
     <span class="pp-sub">{t('project.export')}</span>
     <div class="pp-group">
@@ -368,6 +379,9 @@
         </HelpTip>
         <HelpTip text={t('proExport.ifcTip')}>
           <button class="pp-btn" data-testid="pp-export-ifc" onclick={exportIfc}>{t('proExport.ifcBtn')}</button>
+        </HelpTip>
+        <HelpTip text={t('interop.exportTip')}>
+          <button class="pp-btn" data-testid="pp-interop-export" onclick={() => (interopExport = true)}>{t('interop.exportButton')}</button>
         </HelpTip>
       </div>
       <button class="pp-link" title={t('provenance.reproduce.intro')} onclick={() => window.dispatchEvent(new Event('stabileo-reproduce'))}
@@ -453,6 +467,8 @@
   <ProDataExportDialog bind:open={dataOpen} bind:format={dataFormat} />
   <ProDxfExportDialog bind:open={dxfOpen} onformat={pickDrawing} />
   <ProViewExportDialog bind:open={imageOpen} bind:format={imageFormat} onformat={pickDrawing} />
+  <InteropDialog bind:open={interopImport} mode="import" />
+  <InteropDialog bind:open={interopExport} mode="export" />
 </div>
 </div>
 

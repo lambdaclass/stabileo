@@ -39,8 +39,8 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     releases: new Map(), offsets: new Map(), supports: new Map(), cases: [], references: new Map(), combinations: [],
     userTables: new Map(), pdelta: false, sub: '', current: null,
   };
-  let block: Block = 'none';
-  let table: CatalogueTable = 'any';
+  let block = 'none' as Block;
+  let table = 'any' as CatalogueTable;
   let material: XMaterial | null = null;
   let userTable: { n: string; type: string | null; name: string | null; values: number[] } | null = null;
   let designNoted = false;
@@ -301,7 +301,7 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     for (const p of all ? [...s.pmembers.keys()] : ids) {
       const chain = s.pmembers.get(p);
       if (chain) out.push(...chain);
-      else s.f.skipped('staad.unknownPmember', {}, String(p));
+      else s.f.on('skipped', 'staad.unknownPmember', 'member', String(p));
     }
     return out;
   }

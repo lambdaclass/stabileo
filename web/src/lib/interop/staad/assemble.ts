@@ -46,9 +46,9 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
   const sections = new Map<string, XSection>();
   let noMaterial = 0;
   for (const m of s.members.values()) {
-    if (!s.joints.has(m.i) || !s.joints.has(m.j)) { f.skipped('staad.memberWithoutJoint', {}, `member ${m.id}`); continue; }
+    if (!s.joints.has(m.i) || !s.joints.has(m.j)) { f.on('skipped', 'staad.memberWithoutJoint', 'member', String(m.id)); continue; }
     const section = s.memberSection.get(m.id);
-    if (!section) { f.blocking('staad.noProperty', {}, String(m.id)); continue; }
+    if (!section) { f.on('blocking', 'staad.noProperty', 'member', String(m.id)); continue; }
     sections.set(section.id, section);
     const base = s.memberMaterial.get(m.id);
     if (!base) noMaterial++;
@@ -69,9 +69,9 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
   if (noMaterial) f.approximated('staad.defaultMaterial', { count: noMaterial });
 
   for (const e of s.shells.values()) {
-    if (e.nodes.some((n) => !s.joints.has(n))) { f.skipped('staad.memberWithoutJoint', {}, `element ${e.id}`); continue; }
+    if (e.nodes.some((n) => !s.joints.has(n))) { f.on('skipped', 'staad.memberWithoutJoint', 'shell', String(e.id)); continue; }
     const t = s.shellThickness.get(e.id);
-    if (!t) { f.blocking('staad.noThickness', {}, String(e.id)); continue; }
+    if (!t) { f.on('blocking', 'staad.noThickness', 'shell', String(e.id)); continue; }
     x.shells.push({ id: String(e.id), nodes: e.nodes.map(String), material: materialFor(s.shellMaterial.get(e.id) ?? 'CONCRETE'), thickness: t });
   }
 
@@ -88,7 +88,7 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
     const out = [...c.loads];
     for (const [r, k] of c.reference ?? []) {
       const ref = s.references.get(r);
-      if (!ref) { f.skipped('staad.unknownReference', { name: r, load: c.title }); continue; }
+      if (!ref) { f.on('skipped', 'staad.unknownReference', 'load', r); continue; }
       if (ref.selfWeight) f.skipped('staad.referenceSelfWeight', { name: r });
       out.push(...ref.loads.map((l) => scaleLoad(l, k)));
     }
@@ -99,7 +99,7 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
   /** A STAAD load number as factors on the cases Stabileo keeps: a REPEAT LOAD case is its own repeated cases. */
   const expand = (n: number, k: number, seen: Set<number>): Array<{ case: string; factor: number }> => {
     const c = byNumber.get(n);
-    if (!c || seen.has(n)) { f.skipped('staad.unknownLoad', {}, String(n)); return []; }
+    if (!c || seen.has(n)) { f.on('skipped', 'staad.unknownLoad', 'load', String(n)); return []; }
     const out: Array<{ case: string; factor: number }> = [];
     if (ownsLoads(c)) out.push({ case: c.id, factor: k });
     for (const [m, km] of c.repeat ?? []) out.push(...expand(m, k * km, new Set([...seen, n])));
@@ -123,12 +123,12 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
         const out = toExchangeLoad(l, c.id);
         const target = 'member' in out ? members.has(out.member) : 'shell' in out ? shells.has(out.shell) : nodes.has(out.node);
         if (target) x.loads.push(out);
-        else f.skipped('staad.loadTargetMissing', { load: c.title });
+        else f.on('skipped', 'staad.loadTargetMissing', 'load', c.title);
       }
     }
     if (c.repeat?.length) {
       x.combinations.push({ id: `${c.id}R`, name: c.title, factors: merge(expand(c.number, 1, new Set())) });
-      f.approximated(s.pdelta ? 'staad.repeatLoadPdelta' : 'staad.repeatLoad', { load: c.title }, `${c.line}`);
+      f.on('approximated', s.pdelta ? 'staad.repeatLoadPdelta' : 'staad.repeatLoad', 'load', c.title);
     }
   }
   for (const cb of s.combinations) {

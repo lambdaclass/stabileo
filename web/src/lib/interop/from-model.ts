@@ -1,4 +1,4 @@
-import type { StructureModel, Section, Support } from '../store/model.svelte';
+import type { StructureModel, Section, Support, Load } from '../store/model.svelte';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { supportDofs3D } from '../engine/support-dofs-3d';
 import { selfWeightFor } from '../engine/self-weight';
@@ -8,7 +8,7 @@ import { rollFor } from './axes';
 import { Findings, countsOf, type ExchangeReport } from './report';
 import { emptyExchange, type Dof, type ExchangeModel, type XCaseType, type XSection, type Vec3 } from './exchange';
 
-type ModelLike = Pick<StructureModel, 'name' | 'nodes' | 'materials' | 'sections' | 'elements' | 'supports' | 'loads' | 'loadCases' | 'combinations' | 'plates' | 'quads' | 'analysis'>;
+type ModelLike = Pick<StructureModel, 'name' | 'nodes' | 'materials' | 'sections' | 'elements' | 'supports' | 'loadCases' | 'combinations' | 'plates' | 'quads' | 'analysis'> & { loads: readonly Load[] };
 
 const CASE_TYPES: readonly XCaseType[] = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R'];
 
@@ -44,16 +44,16 @@ export function exchangeFromModel(m: ModelLike, opts: { includeSelfWeight: boole
   for (const e of m.elements.values()) {
     const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
     if (!a || !b) continue;
-    if (e.variableSection) f.approximated('out.variableSection', {}, String(e.id));
+    if (e.variableSection) f.on('approximated', 'out.variableSection', 'member', String(e.id));
     usedSections.add(e.sectionId);
     const localY = e.localYx !== undefined ? { x: e.localYx, y: e.localYy ?? 0, z: e.localYz ?? 0 } : undefined;
     const axes = computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: a.z ?? 0 }, { id: b.id, x: b.x, y: b.y, z: b.z ?? 0 }, localY, memberRoll(e, m.sections));
     const roll = rollFor(axes.ex, axes.ey);
     const rel = (r: typeof e.releaseI) => (r && (r.my || r.mz || r.t) ? { ...(r.t ? { t: true } : {}), ...(r.my ? { my: true } : {}), ...(r.mz ? { mz: true } : {}) } : undefined);
     const ri = rel(e.releaseI), rj = rel(e.releaseJ);
-    if (e.jointI || e.jointJ || e.semiRigid) f.approximated('out.joints', {}, String(e.id));
+    if (e.jointI || e.jointJ || e.semiRigid) f.on('approximated', 'out.joints', 'member', String(e.id));
     const behaviour = e.behaviour === 'tensionOnly' || e.behaviour === 'cable' ? 'tension' : e.behaviour === 'compressionOnly' ? 'compression' : undefined;
-    if (e.behaviour === 'inactive') { f.skipped('out.inactive', {}, String(e.id)); continue; }
+    if (e.behaviour === 'inactive') { f.on('skipped', 'out.inactive', 'member', String(e.id)); continue; }
     const v = (p?: { x: number; y: number; z: number }): Vec3 | undefined => (p ? [p.x, p.y, p.z] : undefined);
     x.members.push({
       id: String(e.id), ...(e.name ? { name: e.name } : {}), i: String(e.nodeI), j: String(e.nodeJ),
@@ -65,7 +65,7 @@ export function exchangeFromModel(m: ModelLike, opts: { includeSelfWeight: boole
   }
   for (const s of m.sections.values()) if (usedSections.has(s.id)) x.sections.push(section(s));
   for (const p of [...m.plates.values(), ...m.quads.values()]) {
-    if (p.offset) f.approximated('out.shellOffset', {}, String(p.id));
+    if (p.offset) f.on('approximated', 'out.shellOffset', 'shell', String(p.id));
     x.shells.push({ id: `${p.nodes.length === 3 ? 'P' : 'Q'}${p.id}`, nodes: p.nodes.map(String), material: String(p.materialId), thickness: p.thickness });
   }
   for (const s of m.supports.values()) {
@@ -74,10 +74,10 @@ export function exchangeFromModel(m: ModelLike, opts: { includeSelfWeight: boole
       const fixed = Object.fromEntries(DOF_KEYS.map(([d, k]) => [d, !!r[k]])) as Record<Dof, boolean>;
       const springs: Partial<Record<Dof, number>> = {};
       for (const [d, k] of SPRING_KEYS) { const v = s[k] as number | undefined; if (v) { springs[d] = v; fixed[d] = false; } }
-      if (s.dofFrame === 'local' || s.isInclined) f.approximated('out.localSupport', {}, String(s.nodeId));
+      if (s.dofFrame === 'local' || s.isInclined) f.on('approximated', 'out.localSupport', 'node', String(s.nodeId));
       x.supports.push({ node: String(s.nodeId), fixed, ...(Object.keys(springs).length ? { springs } : {}) });
     } catch {
-      f.skipped('out.support', {}, String(s.nodeId));
+      f.on('skipped', 'out.support', 'node', String(s.nodeId));
     }
   }
 
@@ -117,7 +117,7 @@ export function exchangeFromModel(m: ModelLike, opts: { includeSelfWeight: boole
         break;
       case 'surface3d': {
         const shell = `${d.on === 'plate' ? 'P' : 'Q'}${d.quadId}`;
-        if (d.qNodes || d.vary || d.region) f.approximated('out.surfaceShape', {}, shell);
+        if (d.qNodes || d.vary || d.region) f.on('approximated', 'out.surfaceShape', 'shell', shell);
         if (!d.frame) x.loads.push({ kind: 'shellPressure', case: caseId, shell, frame: d.perPlanArea ? 'projected' : 'global', q: d.q, dir: [0, 0, -1] });
         else x.loads.push({ kind: 'shellPressure', case: caseId, shell, frame: d.frame, q: d.q, ...(d.dir ? { dir: d.dir } : {}) });
         break;

@@ -1,0 +1,70 @@
+/**
+ * A STAAD.Pro file opens as a model, and the model goes back out as one.
+ *
+ * The reading rules and the axes are covered in `lib/interop/__tests__`. This checks what only the
+ * browser has: the file input, the report the engineer reads before anything is replaced, the
+ * model that lands, and the file that downloads.
+ */
+
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test, expect } from './fixtures';
+
+const STD = `STAAD SPACE
+UNIT METER KN
+JOINT COORDINATES
+1 0 0 0; 2 0 4 0; 3 6 4 0; 4 6 0 0
+MEMBER INCIDENCES
+1 1 2; 2 2 3; 3 4 3
+MEMBER PROPERTY EUROPEAN
+1 3 TABLE ST HE200B
+2 TABLE ST IPE300
+CONSTANTS
+MATERIAL STEEL ALL
+SUPPORTS
+1 4 FIXED
+LOAD 1 LOADTYPE Dead TITLE DEAD
+SELFWEIGHT Y -1
+MEMBER LOAD
+2 UNI GY -10
+LOAD 2 LOADTYPE Live TITLE LIVE
+MEMBER LOAD
+2 UNI GY -5
+LOAD COMB 3 ULS
+1 1.2 2 1.6
+FLOOR LOAD
+PERFORM ANALYSIS
+FINISH
+`;
+
+test.describe('@smoke STAAD.Pro in and out', () => {
+  test('a .std file is read, reported, opened and written back', async ({ pro: page }) => {
+    test.setTimeout(120_000);
+    const path = join(mkdtempSync(join(tmpdir(), 'stabileo-std-')), 'portal.std');
+    writeFileSync(path, STD);
+
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('pp-interop-import').click();
+    await expect(page.getByTestId('interop-dialog')).toBeVisible();
+    await page.getByTestId('interop-file').setInputFiles(path);
+    await expect(page.getByTestId('interop-counts')).toContainText('4');
+    await expect(page.getByTestId('interop-open')).toBeEnabled();
+    await page.getByTestId('interop-open').click();
+
+    await expect
+      .poll(() => page.evaluate(() => window.__stabileo.modelCensus()), { timeout: 30_000 })
+      .toMatchObject({ nodes: 4, elements: 3, supports: 2, loadCases: 2, combinations: 1 });
+    expect(await page.evaluate(() => window.__stabileo.sectionNames().sort())).toEqual(['HEB 200', 'IPE 300']);
+
+    await page.getByTestId('pp-interop-export').click();
+    const download = page.waitForEvent('download');
+    await page.getByTestId('interop-export-staad').click();
+    const file = await download;
+    const text = readFileSync((await file.path())!, 'utf8');
+    expect(file.suggestedFilename()).toMatch(/\.std$/);
+    expect(text).toContain('MEMBER INCIDENCES');
+    expect(text).toContain('TABLE ST IPE300');
+    expect(text).toContain('LOAD COMB');
+  });
+});

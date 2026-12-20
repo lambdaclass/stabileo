@@ -64,7 +64,6 @@ function numbering(ids: readonly string[], from = 1, taken = new Set<number>()):
   return out;
 }
 
-const STAAD_AXIS = (v: Vec3, k: number) => ['X', 'Y', 'Z'][k]!;
 
 export function writeStaad(x: ExchangeModel): { text: string; report: ExchangeReport } {
   const f = new Findings();
@@ -222,7 +221,7 @@ export function writeStaad(x: ExchangeModel): { text: string; report: ExchangeRe
       L('JOINT LOAD');
       for (const l of joint) {
         const F = fromStabileo(l.f, false), M = fromStabileo(l.m, false);
-        const parts = [...F.map((v, k) => (v ? `F${STAAD_AXIS(F, k)} ${fmt(v)}` : '')), ...M.map((v, k) => (v ? `M${STAAD_AXIS(M, k)} ${fmt(v)}` : ''))].filter(Boolean);
+        const parts = [...F.map((v, k) => (v ? `F${'XYZ'[k]} ${fmt(v)}` : '')), ...M.map((v, k) => (v ? `M${'XYZ'[k]} ${fmt(v)}` : ''))].filter(Boolean);
         if (parts.length) L(`${nodes.get(l.node)} ${parts.join(' ')}`);
       }
     }

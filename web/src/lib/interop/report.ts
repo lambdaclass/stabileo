@@ -1,12 +1,14 @@
 export type FindingLevel = 'approximated' | 'skipped' | 'blocking';
+export type PlaceKind = 'line' | 'member' | 'shell' | 'node' | 'load' | 'row';
 
 export interface Finding {
   level: FindingLevel;
   /** A stable code (`staad.unknownCommand`), translated by the dialog with `params`. */
   code: string;
   params?: Record<string, string | number>;
-  /** Where in the source: a line of a text file, or a sheet and row of a workbook. */
+  /** Where in the source: a line of a text file by default, or the item `atKind` names. */
   at?: string;
+  atKind?: PlaceKind;
   /** The source text the finding is about, verbatim. */
   source?: string;
 }
@@ -20,8 +22,13 @@ export interface ExchangeReport {
 export class Findings {
   readonly list: Finding[] = [];
 
-  add(level: FindingLevel, code: string, params?: Finding['params'], at?: string, source?: string): void {
-    this.list.push({ level, code, ...(params ? { params } : {}), ...(at ? { at } : {}), ...(source ? { source } : {}) });
+  add(level: FindingLevel, code: string, params?: Finding['params'], at?: string, source?: string, atKind?: PlaceKind): void {
+    this.list.push({ level, code, ...(params ? { params } : {}), ...(at ? { at } : {}), ...(atKind && at ? { atKind } : {}), ...(source ? { source } : {}) });
+  }
+
+  /** A finding about named items (members, plates, loads) rather than lines of the source. */
+  on(level: FindingLevel, code: string, kind: PlaceKind, at: string, params?: Finding['params']): void {
+    this.add(level, code, params, at, undefined, kind);
   }
 
   approximated(code: string, params?: Finding['params'], at?: string, source?: string): void { this.add('approximated', code, params, at, source); }
@@ -42,7 +49,7 @@ export function countsOf(m: { nodes: unknown[]; members: unknown[]; shells: unkn
 export function groupFindings(findings: readonly Finding[]): Array<Finding & { count: number; places: string[] }> {
   const groups = new Map<string, Finding & { count: number; places: string[] }>();
   for (const f of findings) {
-    const key = `${f.level}|${f.code}|${JSON.stringify(f.params ?? {})}`;
+    const key = `${f.level}|${f.code}|${f.atKind ?? 'line'}|${JSON.stringify(f.params ?? {})}`;
     const g = groups.get(key);
     if (g) { g.count++; if (f.at) g.places.push(f.at); }
     else groups.set(key, { ...f, count: 1, places: f.at ? [f.at] : [] });

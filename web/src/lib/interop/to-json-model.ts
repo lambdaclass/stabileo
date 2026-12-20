@@ -26,6 +26,24 @@ function supportRow(id: number, node: number, s: XSupport): JSONModel['supports'
   };
 }
 
+/**
+ * The source's combinations, plus one at 1.0 for each loaded case none of them takes. The app
+ * keeps every loaded case inside a combination and would otherwise write CIRSOC's, which are
+ * not the source program's.
+ */
+export function combinationsWithEveryCase(x: ExchangeModel, cases: ReadonlyMap<string, number>): JSONModel['combinations'] {
+  const out = x.combinations.map((c, k) => ({
+    id: k + 1, name: c.name,
+    factors: c.factors.filter((f) => cases.has(f.case)).map((f) => ({ caseId: cases.get(f.case)!, factor: f.factor })),
+  })).filter((c) => c.factors.length);
+  const taken = new Set(out.flatMap((c) => c.factors.map((f) => f.caseId)));
+  for (const c of x.loadCases) {
+    const id = cases.get(c.id)!;
+    if (!taken.has(id)) out.push({ id: out.length + 1, name: c.name, factors: [{ caseId: id, factor: 1 }] });
+  }
+  return out;
+}
+
 /** The exchange model as the JSON `loadFixture` installs, with the maps back to the source's ids. */
 export function toJSONModel(x: ExchangeModel): { json: JSONModel; ids: { nodes: Map<string, number>; members: Map<string, number>; shells: Map<string, number> } } {
   const nodes = numbering(x.nodes.map((n) => n.id));
@@ -115,10 +133,7 @@ export function toJSONModel(x: ExchangeModel): { json: JSONModel; ids: { nodes: 
     loads,
     plates, quads, constraints: [],
     loadCases: x.loadCases.map((c) => ({ id: cases.get(c.id)!, type: c.type === 'other' ? '' : c.type, name: c.name })),
-    combinations: x.combinations.map((c, k) => ({
-      id: k + 1, name: c.name,
-      factors: c.factors.filter((f) => cases.has(f.case)).map((f) => ({ caseId: cases.get(f.case)!, factor: f.factor })),
-    })).filter((c) => c.factors.length),
+    combinations: combinationsWithEveryCase(x, cases),
     ...(selfWeight.length || x.analysis ? { analysis: {
       ...(selfWeight.length ? { selfWeight } : {}),
       ...(x.analysis?.pdelta ? { perCombination: 'pdelta' as const } : {}),
