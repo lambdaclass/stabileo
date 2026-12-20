@@ -19719,6 +19719,19 @@ const de: Translations = {
   'interop.f.outLongCombination': "Eine Kombination mit mehr als 99 Lastfällen wurde weggelassen.",
   'interop.f.outMoments': "Einzelmomente wurden weggelassen: dieses Format schreibt sie noch nicht.",
   'interop.f.outTemperature': "Temperaturlasten wurden weggelassen: dieses Format schreibt sie noch nicht.",
+  'interop.f.noAnalysisModel': "Die Datei hat kein statisches Berechnungsmodell (IfcStructuralAnalysisModel). Für die physischen Bauteile eines Gebäudes verwenden Sie IFC öffnen.",
+  'interop.f.severalModels': "Die Datei hat {count} Berechnungsmodelle: alle wurden zusammen gelesen.",
+  'interop.f.noGeometry': "Elemente ohne Geometrie wurden weggelassen.",
+  'interop.f.supportAxes': "Ein in eigenen Achsen angegebenes Auflager wurde mit globalen Achsen übernommen.",
+  'interop.f.surfaceCorners': "Flächen mit mehr als vier Ecken werden noch nicht gelesen.",
+  'interop.f.releaseAxes': "In eigenen Achsen angegebene Gelenke wurden in den Stabachsen übernommen.",
+  'interop.f.selfWeightDirection': "Eigengewicht in mehr als einer Richtung wurde in der ersten übernommen.",
+  'interop.f.localNodalLoad': "Eine Knotenlast in lokalen Achsen wurde in globalen Achsen übernommen.",
+  'interop.f.loadNotRead': "Eine Last einer Art, die dieser Leser nicht übernimmt, wurde weggelassen.",
+  'interop.f.lineMoment': "Verteilte Momente wurden weggelassen.",
+  'interop.f.inPlaneLoad': "Lasten in der Ebene einer Platte wurden weggelassen.",
+  'interop.f.outFrameBehaviour': "IFC kennzeichnet einseitige Wirkung nur bei Normalkraftstäben: die eines Rahmenstabs wurde beidseitig ausgegeben.",
+  'interop.f.outOffset': "Stabexzentrizitäten werden in IFC noch nicht geschrieben: die Stäbe wurden auf ihren Knoten ausgegeben.",
 };
 
 export default de;

@@ -19448,6 +19448,19 @@ const zh: Translations = {
   'interop.f.outLongCombination': "已省略一个超过 99 个荷载工况的组合。",
   'interop.f.outMoments': "已省略集中弯矩：此格式暂不写出它们。",
   'interop.f.outTemperature': "已省略温度荷载：此格式暂不写出它们。",
+  'interop.f.noAnalysisModel': "文件中没有结构分析模型（IfcStructuralAnalysisModel）。建筑的实体构件请使用“打开 IFC”。",
+  'interop.f.severalModels': "文件中有 {count} 个分析模型：已全部一起读取。",
+  'interop.f.noGeometry': "已省略没有几何的元素。",
+  'interop.f.supportAxes': "按自身坐标轴给出的支座按将其视为整体坐标带入。",
+  'interop.f.surfaceCorners': "暂不读取超过四个顶点的面。",
+  'interop.f.releaseAxes': "按自身坐标轴给出的释放按杆件坐标轴带入。",
+  'interop.f.selfWeightDirection': "多个方向的自重按第一个方向带入。",
+  'interop.f.localNodalLoad': "局部坐标的节点荷载按整体坐标带入。",
+  'interop.f.loadNotRead': "已省略本读取器不接受类型的荷载。",
+  'interop.f.lineMoment': "已省略分布弯矩。",
+  'interop.f.inPlaneLoad': "已省略板平面内的荷载。",
+  'interop.f.outFrameBehaviour': "IFC 只能对轴力杆件标记单向受力：框架杆件的单向受力按双向写出。",
+  'interop.f.outOffset': "杆件偏心暂不写入 IFC：杆件按其节点写出。",
 };
 
 export default zh;

@@ -19719,6 +19719,19 @@ const fr: Translations = {
   'interop.f.outLongCombination': "Une combinaison de plus de 99 cas de charge a été laissée de côté.",
   'interop.f.outMoments': "Les moments ponctuels ont été laissés de côté : ce format ne les écrit pas encore.",
   'interop.f.outTemperature': "Les charges de température ont été laissées de côté : ce format ne les écrit pas encore.",
+  'interop.f.noAnalysisModel': "Le fichier n'a pas de modèle d'analyse structurelle (IfcStructuralAnalysisModel). Pour les éléments physiques d'un bâtiment, utilisez Ouvrir IFC.",
+  'interop.f.severalModels': "Le fichier a {count} modèles d'analyse : tous ont été lus ensemble.",
+  'interop.f.noGeometry': "Les éléments sans géométrie ont été laissés de côté.",
+  'interop.f.supportAxes': "Un appui indiqué dans ses propres axes a été repris en les prenant comme globaux.",
+  'interop.f.surfaceCorners': "Les surfaces de plus de quatre sommets ne sont pas encore lues.",
+  'interop.f.releaseAxes': "Les relâchements indiqués dans leurs propres axes ont été repris dans les axes de la barre.",
+  'interop.f.selfWeightDirection': "Un poids propre dans plus d'une direction a été repris dans la première.",
+  'interop.f.localNodalLoad': "Une charge nodale en axes locaux a été reprise en axes globaux.",
+  'interop.f.loadNotRead': "Une charge d'un type que ce lecteur ne prend pas a été laissée de côté.",
+  'interop.f.lineMoment': "Les moments répartis ont été laissés de côté.",
+  'interop.f.inPlaneLoad': "Les charges dans le plan d'une plaque ont été laissées de côté.",
+  'interop.f.outFrameBehaviour': "IFC ne marque le travail unilatéral que sur les barres axiales : celui d'une barre de portique est sorti bilatéral.",
+  'interop.f.outOffset': "Les excentrements de barre ne sont pas encore écrits en IFC : les barres sont sorties sur leurs nœuds.",
 };
 
 export default fr;

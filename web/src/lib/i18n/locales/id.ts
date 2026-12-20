@@ -19434,6 +19434,19 @@ const id: Translations = {
   'interop.f.outLongCombination': "Kombinasi dengan lebih dari 99 kasus beban ditinggalkan.",
   'interop.f.outMoments': "Momen terpusat ditinggalkan: format ini belum menuliskannya.",
   'interop.f.outTemperature': "Beban suhu ditinggalkan: format ini belum menuliskannya.",
+  'interop.f.noAnalysisModel': "Berkas tidak memiliki model analisis struktur (IfcStructuralAnalysisModel). Untuk elemen fisik bangunan, gunakan Buka IFC.",
+  'interop.f.severalModels': "Berkas memiliki {count} model analisis: semuanya dibaca bersama.",
+  'interop.f.noGeometry': "Elemen tanpa geometri ditinggalkan.",
+  'interop.f.supportAxes': "Tumpuan yang dinyatakan pada sumbunya sendiri dibawa dengan sumbu itu dianggap global.",
+  'interop.f.surfaceCorners': "Permukaan dengan lebih dari empat sudut belum dibaca.",
+  'interop.f.releaseAxes': "Pelepasan yang dinyatakan pada sumbunya sendiri dibawa pada sumbu batang.",
+  'interop.f.selfWeightDirection': "Berat sendiri ke lebih dari satu arah dibawa ke arah pertama.",
+  'interop.f.localNodalLoad': "Beban nodal pada sumbu lokal dibawa pada sumbu global.",
+  'interop.f.loadNotRead': "Beban jenis yang tidak diterima pembaca ini ditinggalkan.",
+  'interop.f.lineMoment': "Momen terbagi rata ditinggalkan.",
+  'interop.f.inPlaneLoad': "Beban pada bidang pelat ditinggalkan.",
+  'interop.f.outFrameBehaviour': "IFC menandai kerja satu arah hanya pada batang aksial: milik batang portal ditulis dua arah.",
+  'interop.f.outOffset': "Eksentrisitas batang belum ditulis ke IFC: batang ditulis pada nodalnya.",
 };
 
 export default id;

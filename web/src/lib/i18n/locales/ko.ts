@@ -19434,6 +19434,19 @@ const ko: Translations = {
   'interop.f.outLongCombination': "하중 케이스가 99개를 넘는 조합을 제외했습니다.",
   'interop.f.outMoments': "집중 모멘트는 제외했습니다. 이 형식은 아직 쓰지 않습니다.",
   'interop.f.outTemperature': "온도 하중은 제외했습니다. 이 형식은 아직 쓰지 않습니다.",
+  'interop.f.noAnalysisModel': "파일에 구조 해석 모델(IfcStructuralAnalysisModel)이 없습니다. 건물의 물리 부재는 IFC 열기를 사용하세요.",
+  'interop.f.severalModels': "파일에 해석 모델이 {count}개 있습니다. 모두 함께 읽었습니다.",
+  'interop.f.noGeometry': "형상이 없는 요소를 제외했습니다.",
+  'interop.f.supportAxes': "자체 축으로 지정된 지점은 그 축을 전체 축으로 보고 가져왔습니다.",
+  'interop.f.surfaceCorners': "꼭짓점이 네 개를 넘는 면은 아직 읽지 않습니다.",
+  'interop.f.releaseAxes': "자체 축으로 지정된 해제는 부재 축으로 가져왔습니다.",
+  'interop.f.selfWeightDirection': "여러 방향의 자중은 첫 번째 방향으로 가져왔습니다.",
+  'interop.f.localNodalLoad': "국부 축의 절점 하중은 전체 축으로 가져왔습니다.",
+  'interop.f.loadNotRead': "이 읽기 기능이 받지 않는 종류의 하중을 제외했습니다.",
+  'interop.f.lineMoment': "분포 모멘트를 제외했습니다.",
+  'interop.f.inPlaneLoad': "판 면내 하중을 제외했습니다.",
+  'interop.f.outFrameBehaviour': "IFC는 한 방향 거동을 축력 부재에만 표시합니다. 골조 부재의 것은 양방향으로 썼습니다.",
+  'interop.f.outOffset': "부재 편심은 아직 IFC에 쓰지 않습니다. 부재는 절점 위에 썼습니다.",
 };
 
 export default ko;

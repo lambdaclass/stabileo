@@ -12,14 +12,14 @@ function sources(dir: string): string[] {
 }
 
 describe('every finding an interop reader or writer reports has words', () => {
-  const codes = new Set(sources(ROOT).flatMap((s) => [...s.matchAll(/'((?:staad|staadOut|out|saf|safOut|iom|interop)\.[a-zA-Z]+)'/g)].map((m) => m[1]!)));
+  const codes = new Set(sources(ROOT).flatMap((s) => [...s.matchAll(/'((?:staad|staadOut|out|saf|safOut|ifc|ifcOut|interop)\.[a-zA-Z]+)'/g)].map((m) => m[1]!)));
 
   it('finds the codes in the sources', () => {
     expect(codes.size).toBeGreaterThan(30);
   });
 
   for (const code of codes) {
-    if (code.startsWith('interop.f.') || code === 'interop.singleCaseCombinations' || !/^(staad|staadOut|out|saf|safOut|iom|interop)\./.test(code)) continue;
+    if (code.startsWith('interop.f.') || code === 'interop.singleCaseCombinations' || !/^(staad|staadOut|out|saf|safOut|ifc|ifcOut|interop)\./.test(code)) continue;
     it(code, () => {
       expect(FINDING_CODES).toContain(code);
       expect(en[findingKey(code)]).toBeTypeOf('string');

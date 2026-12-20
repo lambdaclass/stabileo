@@ -19524,5 +19524,18 @@ const pt: Translations = {
   'interop.f.outLongCombination': "Uma combinação de mais de 99 casos de carga ficou de fora.",
   'interop.f.outMoments': "Os momentos concentrados ficaram de fora: este formato ainda não os escreve.",
   'interop.f.outTemperature': "As cargas de temperatura ficaram de fora: este formato ainda não as escreve.",
+  'interop.f.noAnalysisModel': "O arquivo não tem modelo de análise estrutural (IfcStructuralAnalysisModel). Para as peças físicas de um edifício, use Abrir IFC.",
+  'interop.f.severalModels': "O arquivo tem {count} modelos de análise: todos foram lidos juntos.",
+  'interop.f.noGeometry': "Elementos sem geometria ficaram de fora.",
+  'interop.f.supportAxes': "Um apoio indicado nos próprios eixos entrou tomando-os como globais.",
+  'interop.f.surfaceCorners': "As superfícies com mais de quatro vértices ainda não são lidas.",
+  'interop.f.releaseAxes': "As liberações indicadas nos próprios eixos entraram tomadas nos eixos da barra.",
+  'interop.f.selfWeightDirection': "O peso próprio em mais de uma direção entrou na primeira.",
+  'interop.f.localNodalLoad': "Uma carga nodal em eixos locais entrou tomada em eixos globais.",
+  'interop.f.loadNotRead': "Uma carga de um tipo que este leitor não aceita ficou de fora.",
+  'interop.f.lineMoment': "Os momentos distribuídos ficaram de fora.",
+  'interop.f.inPlaneLoad': "As cargas no plano de uma placa ficaram de fora.",
+  'interop.f.outFrameBehaviour': "O IFC marca o trabalho num só sentido apenas em barras axiais: o de uma barra de pórtico saiu nos dois sentidos.",
+  'interop.f.outOffset': "As excentricidades de barra ainda não são escritas em IFC: as barras saíram sobre seus nós.",
 };
 export default pt;

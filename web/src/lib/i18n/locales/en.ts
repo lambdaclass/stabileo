@@ -19882,5 +19882,18 @@ const en: Record<string, string> = {
   'interop.f.outLongCombination': "A combination of more than 99 load cases was left out.",
   'interop.f.outMoments': "Concentrated moments were left out: this writer does not write them yet.",
   'interop.f.outTemperature': "Temperature loads were left out: this writer does not write them yet.",
+  'interop.f.noAnalysisModel': "The file has no structural analysis model (IfcStructuralAnalysisModel). For a building's physical members, use Open IFC.",
+  'interop.f.severalModels': "The file has {count} analysis models: all were read together.",
+  'interop.f.noGeometry': "Items without geometry were left out.",
+  'interop.f.supportAxes': "A support stated in its own axes came in with them taken as global.",
+  'interop.f.surfaceCorners': "Surfaces with more than four corners are not read yet.",
+  'interop.f.releaseAxes': "Releases stated in their own axes came in taken in the member's axes.",
+  'interop.f.selfWeightDirection': "Self-weight acting in more than one direction came in along the first.",
+  'interop.f.localNodalLoad': "A nodal load in local axes came in taken in global axes.",
+  'interop.f.loadNotRead': "A load of a kind this reader does not take was left out.",
+  'interop.f.lineMoment': "Distributed moments were left out.",
+  'interop.f.inPlaneLoad': "Loads in the plane of a plate were left out.",
+  'interop.f.outFrameBehaviour': "IFC marks one-way behaviour only on axial members: a frame member's went out as two-way.",
+  'interop.f.outOffset': "IFC member offsets are not written yet: members went out on their nodes.",
 };
 export default en;

@@ -19434,6 +19434,19 @@ const pl: Translations = {
   'interop.f.outLongCombination': "Pominięto kombinację z ponad 99 przypadkami obciążeń.",
   'interop.f.outMoments': "Pominięto momenty skupione: ten format jeszcze ich nie zapisuje.",
   'interop.f.outTemperature': "Pominięto obciążenia temperaturą: ten format jeszcze ich nie zapisuje.",
+  'interop.f.noAnalysisModel': "Plik nie ma modelu analizy konstrukcji (IfcStructuralAnalysisModel). Dla fizycznych elementów budynku użyj Otwórz IFC.",
+  'interop.f.severalModels': "Plik ma {count} modeli analizy: odczytano je wszystkie razem.",
+  'interop.f.noGeometry': "Pominięto elementy bez geometrii.",
+  'interop.f.supportAxes': "Podporę podaną w jej własnych osiach przeniesiono, przyjmując je jako globalne.",
+  'interop.f.surfaceCorners': "Powierzchnie o więcej niż czterech wierzchołkach nie są jeszcze odczytywane.",
+  'interop.f.releaseAxes': "Zwolnienia podane we własnych osiach przeniesiono w osiach pręta.",
+  'interop.f.selfWeightDirection': "Ciężar własny w więcej niż jednym kierunku przeniesiono w pierwszym.",
+  'interop.f.localNodalLoad': "Obciążenie węzła w osiach lokalnych przeniesiono w osiach globalnych.",
+  'interop.f.loadNotRead': "Pominięto obciążenie rodzaju, którego ten czytnik nie przyjmuje.",
+  'interop.f.lineMoment': "Pominięto momenty rozłożone.",
+  'interop.f.inPlaneLoad': "Pominięto obciążenia w płaszczyźnie płyty.",
+  'interop.f.outFrameBehaviour': "IFC oznacza pracę jednostronną tylko w prętach osiowych: pręt ramy zapisano jako dwustronny.",
+  'interop.f.outOffset': "Mimośrody prętów nie są jeszcze zapisywane w IFC: pręty zapisano na ich węzłach.",
 };
 
 export default pl;

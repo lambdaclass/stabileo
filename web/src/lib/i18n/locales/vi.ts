@@ -19434,6 +19434,19 @@ const vi: Translations = {
   'interop.f.outLongCombination': "Đã bỏ một tổ hợp có hơn 99 trường hợp tải.",
   'interop.f.outMoments': "Đã bỏ các mô men tập trung: định dạng này chưa ghi chúng.",
   'interop.f.outTemperature': "Đã bỏ các tải nhiệt độ: định dạng này chưa ghi chúng.",
+  'interop.f.noAnalysisModel': "Tệp không có mô hình phân tích kết cấu (IfcStructuralAnalysisModel). Với các cấu kiện vật lý của công trình, hãy dùng Mở IFC.",
+  'interop.f.severalModels': "Tệp có {count} mô hình phân tích: tất cả được đọc cùng nhau.",
+  'interop.f.noGeometry': "Đã bỏ các phần tử không có hình học.",
+  'interop.f.supportAxes': "Một gối khai báo theo trục riêng được mang sang với trục đó coi như tổng thể.",
+  'interop.f.surfaceCorners': "Các mặt có hơn bốn đỉnh chưa được đọc.",
+  'interop.f.releaseAxes': "Các liên kết giải phóng khai báo theo trục riêng được mang sang theo trục của thanh.",
+  'interop.f.selfWeightDirection': "Trọng lượng bản thân theo nhiều hướng được mang sang theo hướng đầu tiên.",
+  'interop.f.localNodalLoad': "Một tải nút theo trục cục bộ được mang sang theo trục tổng thể.",
+  'interop.f.loadNotRead': "Đã bỏ một tải thuộc loại mà bộ đọc này không nhận.",
+  'interop.f.lineMoment': "Đã bỏ các mô men phân bố.",
+  'interop.f.inPlaneLoad': "Đã bỏ các tải trong mặt phẳng của tấm.",
+  'interop.f.outFrameBehaviour': "IFC chỉ đánh dấu làm việc một chiều cho thanh chịu lực dọc: của thanh khung được ghi là hai chiều.",
+  'interop.f.outOffset': "Độ lệch tâm của thanh chưa được ghi vào IFC: các thanh được ghi trên nút của chúng.",
 };
 
 export default vi;

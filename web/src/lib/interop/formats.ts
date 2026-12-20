@@ -1,7 +1,7 @@
 import type { ExchangeModel } from './exchange';
 import type { ExchangeReport } from './report';
 
-export type FormatId = 'staad' | 'saf';
+export type FormatId = 'staad' | 'saf' | 'ifc';
 
 export interface InteropFormat {
   id: FormatId;
@@ -41,6 +41,14 @@ export const FORMATS: InteropFormat[] = [
       for (const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
       const data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
       return { data, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', extension: '.xlsx', report };
+    },
+  },
+  {
+    id: 'ifc', label: 'IFC 4', extensions: ['.ifc'], programs: 'Structural Analysis View',
+    read: async ({ name, bytes }) => (await import('./ifc/read')).readIfcAnalysis(decode(bytes), name),
+    write: async (model) => {
+      const { text, report } = (await import('./ifc/write')).writeIfcAnalysis(model);
+      return { data: text, mime: 'application/x-step', extension: '.ifc', report };
     },
   },
 ];

@@ -19435,6 +19435,19 @@ const it: Translations = {
   'interop.f.outLongCombination': "È stata esclusa una combinazione di oltre 99 casi di carico.",
   'interop.f.outMoments': "I momenti concentrati sono stati esclusi: questo formato non li scrive ancora.",
   'interop.f.outTemperature': "I carichi termici sono stati esclusi: questo formato non li scrive ancora.",
+  'interop.f.noAnalysisModel': "Il file non ha un modello di analisi strutturale (IfcStructuralAnalysisModel). Per gli elementi fisici di un edificio, usa Apri IFC.",
+  'interop.f.severalModels': "Il file ha {count} modelli di analisi: sono stati letti tutti insieme.",
+  'interop.f.noGeometry': "Gli elementi senza geometria sono stati esclusi.",
+  'interop.f.supportAxes': "Un vincolo indicato nei propri assi è stato importato prendendoli come globali.",
+  'interop.f.surfaceCorners': "Le superfici con più di quattro vertici non vengono ancora lette.",
+  'interop.f.releaseAxes': "I rilasci indicati nei propri assi sono stati importati negli assi dell'asta.",
+  'interop.f.selfWeightDirection': "Il peso proprio in più di una direzione è stato importato nella prima.",
+  'interop.f.localNodalLoad': "Un carico nodale in assi locali è stato importato in assi globali.",
+  'interop.f.loadNotRead': "È stato escluso un carico di un tipo che questo lettore non accetta.",
+  'interop.f.lineMoment': "I momenti distribuiti sono stati esclusi.",
+  'interop.f.inPlaneLoad': "I carichi nel piano di una piastra sono stati esclusi.",
+  'interop.f.outFrameBehaviour': "IFC indica il comportamento monolatero solo sulle aste assiali: quello di un'asta di telaio è uscito bilatero.",
+  'interop.f.outOffset': "Le eccentricità delle aste non vengono ancora scritte in IFC: le aste sono uscite sui loro nodi.",
 };
 
 export default it;

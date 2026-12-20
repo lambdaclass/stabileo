@@ -19437,6 +19437,19 @@ const nl: Translations = {
   'interop.f.outLongCombination': "Een combinatie met meer dan 99 belastinggevallen is weggelaten.",
   'interop.f.outMoments': "Puntmomenten zijn weggelaten: dit formaat schrijft ze nog niet.",
   'interop.f.outTemperature': "Temperatuurbelastingen zijn weggelaten: dit formaat schrijft ze nog niet.",
+  'interop.f.noAnalysisModel': "Het bestand heeft geen constructief rekenmodel (IfcStructuralAnalysisModel). Gebruik IFC openen voor de fysieke elementen van een gebouw.",
+  'interop.f.severalModels': "Het bestand heeft {count} rekenmodellen: ze zijn samen gelezen.",
+  'interop.f.noGeometry': "Elementen zonder geometrie zijn weggelaten.",
+  'interop.f.supportAxes': "Een oplegging in eigen assen is overgenomen met die assen als globaal.",
+  'interop.f.surfaceCorners': "Vlakken met meer dan vier hoekpunten worden nog niet gelezen.",
+  'interop.f.releaseAxes': "Scharnieren in eigen assen zijn overgenomen in de assen van de staaf.",
+  'interop.f.selfWeightDirection': "Eigen gewicht in meer dan één richting is overgenomen in de eerste.",
+  'interop.f.localNodalLoad': "Een knooppuntbelasting in lokale assen is overgenomen in globale assen.",
+  'interop.f.loadNotRead': "Een belasting van een soort die deze lezer niet overneemt, is weggelaten.",
+  'interop.f.lineMoment': "Verdeelde momenten zijn weggelaten.",
+  'interop.f.inPlaneLoad': "Belastingen in het vlak van een plaat zijn weggelaten.",
+  'interop.f.outFrameBehaviour': "IFC markeert werking in één richting alleen bij staven met alleen normaalkracht: die van een raamwerkstaaf is in beide richtingen geschreven.",
+  'interop.f.outOffset': "Staafexcentriciteiten worden nog niet in IFC geschreven: de staven zijn op hun knopen geschreven.",
 };
 
 export default nl;

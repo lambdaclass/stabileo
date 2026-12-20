@@ -19720,6 +19720,19 @@ const tr: Translations = {
   'interop.f.outLongCombination': "99'dan fazla yükleme durumu içeren bir kombinasyon dışarıda bırakıldı.",
   'interop.f.outMoments': "Tekil momentler dışarıda bırakıldı: bu biçim onları henüz yazmıyor.",
   'interop.f.outTemperature': "Sıcaklık yükleri dışarıda bırakıldı: bu biçim onları henüz yazmıyor.",
+  'interop.f.noAnalysisModel': "Dosyada yapısal analiz modeli (IfcStructuralAnalysisModel) yok. Bir binanın fiziksel elemanları için IFC aç'ı kullanın.",
+  'interop.f.severalModels': "Dosyada {count} analiz modeli var: hepsi birlikte okundu.",
+  'interop.f.noGeometry': "Geometrisi olmayan elemanlar dışarıda bırakıldı.",
+  'interop.f.supportAxes': "Kendi eksenlerinde verilen bir mesnet, bu eksenler global alınarak aktarıldı.",
+  'interop.f.surfaceCorners': "Dörtten fazla köşesi olan yüzeyler henüz okunmuyor.",
+  'interop.f.releaseAxes': "Kendi eksenlerinde verilen serbestlikler çubuğun eksenlerinde aktarıldı.",
+  'interop.f.selfWeightDirection': "Birden fazla yönde öz ağırlık ilk yönde aktarıldı.",
+  'interop.f.localNodalLoad': "Yerel eksenlerdeki bir düğüm yükü global eksenlerde aktarıldı.",
+  'interop.f.loadNotRead': "Bu okuyucunun almadığı türde bir yük dışarıda bırakıldı.",
+  'interop.f.lineMoment': "Yayılı momentler dışarıda bırakıldı.",
+  'interop.f.inPlaneLoad': "Bir plağın düzlemindeki yükler dışarıda bırakıldı.",
+  'interop.f.outFrameBehaviour': "IFC tek yönlü çalışmayı yalnızca eksenel çubuklarda işaretler: bir çerçeve çubuğununki çift yönlü yazıldı.",
+  'interop.f.outOffset': "Çubuk dışmerkezlikleri henüz IFC'ye yazılmıyor: çubuklar düğümleri üzerinde yazıldı.",
 };
 
 export default tr;

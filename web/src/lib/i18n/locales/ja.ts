@@ -19434,6 +19434,19 @@ const ja: Translations = {
   'interop.f.outLongCombination': "荷重ケースが 99 を超える組合せを除外しました。",
   'interop.f.outMoments': "集中モーメントは除外しました。この形式ではまだ書き出せません。",
   'interop.f.outTemperature': "温度荷重は除外しました。この形式ではまだ書き出せません。",
+  'interop.f.noAnalysisModel': "ファイルに構造解析モデル (IfcStructuralAnalysisModel) がありません。建物の物理部材には「IFC を開く」を使ってください。",
+  'interop.f.severalModels': "ファイルに解析モデルが {count} 個あります。すべてまとめて読み込みました。",
+  'interop.f.noGeometry': "形状のない要素を除外しました。",
+  'interop.f.supportAxes': "独自の軸で指定された支点は、その軸を全体座標とみなして取り込みました。",
+  'interop.f.surfaceCorners': "4 頂点を超える面はまだ読み込めません。",
+  'interop.f.releaseAxes': "独自の軸で指定された解放は部材の軸で取り込みました。",
+  'interop.f.selfWeightDirection': "複数方向の自重は最初の方向で取り込みました。",
+  'interop.f.localNodalLoad': "要素座標の節点荷重は全体座標で取り込みました。",
+  'interop.f.loadNotRead': "この読み込みで扱えない種類の荷重を除外しました。",
+  'interop.f.lineMoment': "分布モーメントを除外しました。",
+  'interop.f.inPlaneLoad': "板要素の面内荷重を除外しました。",
+  'interop.f.outFrameBehaviour': "IFC では片側のみの挙動を軸力部材にしか指定できません。ラーメン部材のものは両側として書き出しました。",
+  'interop.f.outOffset': "部材の偏心はまだ IFC に書き出せません。部材は節点上で書き出しました。",
 };
 
 export default ja;

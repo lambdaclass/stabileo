@@ -19871,5 +19871,18 @@ const es: Record<string, string> = {
   'interop.f.outLongCombination': "Se dejó afuera una combinación de más de 99 casos de carga.",
   'interop.f.outMoments': "Los momentos concentrados quedaron afuera: este formato todavía no los escribe.",
   'interop.f.outTemperature': "Las cargas de temperatura quedaron afuera: este formato todavía no las escribe.",
+  'interop.f.noAnalysisModel': "El archivo no tiene modelo de análisis estructural (IfcStructuralAnalysisModel). Para las piezas físicas de un edificio, usá Abrir IFC.",
+  'interop.f.severalModels': "El archivo tiene {count} modelos de análisis: se leyeron todos juntos.",
+  'interop.f.noGeometry': "Se dejaron afuera elementos sin geometría.",
+  'interop.f.supportAxes': "Un apoyo indicado en sus propios ejes entró tomándolos como globales.",
+  'interop.f.surfaceCorners': "Las superficies de más de cuatro vértices todavía no se leen.",
+  'interop.f.releaseAxes': "Las liberaciones indicadas en sus propios ejes entraron tomadas en los ejes de la barra.",
+  'interop.f.selfWeightDirection': "El peso propio en más de una dirección entró en la primera.",
+  'interop.f.localNodalLoad': "Una carga en un nodo en ejes locales entró tomada en ejes globales.",
+  'interop.f.loadNotRead': "Se dejó afuera una carga de un tipo que este lector no toma.",
+  'interop.f.lineMoment': "Los momentos distribuidos quedaron afuera.",
+  'interop.f.inPlaneLoad': "Las cargas en el plano de una placa quedaron afuera.",
+  'interop.f.outFrameBehaviour': "IFC marca el trabajo en un solo sentido solo en barras axiales: el de una barra de pórtico salió en los dos sentidos.",
+  'interop.f.outOffset': "Las excentricidades de barra todavía no se escriben en IFC: las barras salieron sobre sus nodos.",
 };
 export default es;

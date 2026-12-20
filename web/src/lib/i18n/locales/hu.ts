@@ -19424,6 +19424,19 @@ const hu: Translations = {
   'interop.f.outLongCombination': "Egy 99-nél több teheresetből álló kombináció kimaradt.",
   'interop.f.outMoments': "A koncentrált nyomatékok kimaradtak: ez a formátum még nem írja ki őket.",
   'interop.f.outTemperature': "A hőmérsékleti terhek kimaradtak: ez a formátum még nem írja ki őket.",
+  'interop.f.noAnalysisModel': "A fájlban nincs statikai számítási modell (IfcStructuralAnalysisModel). Egy épület fizikai elemeihez használja az IFC megnyitása parancsot.",
+  'interop.f.severalModels': "A fájlban {count} számítási modell van: mindet együtt olvasta be.",
+  'interop.f.noGeometry': "A geometria nélküli elemek kimaradtak.",
+  'interop.f.supportAxes': "A saját tengelyeiben megadott támasz globálisnak tekintett tengelyekkel került át.",
+  'interop.f.surfaceCorners': "A négynél több csúcsú felületeket még nem olvassa be.",
+  'interop.f.releaseAxes': "A saját tengelyeikben megadott csuklók a rúd tengelyeiben kerültek át.",
+  'interop.f.selfWeightDirection': "A több irányú önsúly az első irányban került át.",
+  'interop.f.localNodalLoad': "A helyi tengelyű csomóponti teher globális tengelyekben került át.",
+  'interop.f.loadNotRead': "Egy olyan teher, amelyet ez az olvasó nem fogad, kimaradt.",
+  'interop.f.lineMoment': "A megoszló nyomatékok kimaradtak.",
+  'interop.f.inPlaneLoad': "A lemez síkjában ható terhek kimaradtak.",
+  'interop.f.outFrameBehaviour': "Az IFC az egyirányú működést csak normálerős rudaknál jelöli: egy keretrúdé kétirányúként került ki.",
+  'interop.f.outOffset': "A rúdkülpontosságokat még nem írja ki IFC-be: a rudak a csomópontjaikon kerültek ki.",
 };
 
 export default hu;

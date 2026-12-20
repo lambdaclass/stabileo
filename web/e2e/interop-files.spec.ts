@@ -38,7 +38,7 @@ PERFORM ANALYSIS
 FINISH
 `;
 
-test.describe('@smoke STAAD.Pro and SAF in and out', () => {
+test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
   test('a .std file is read, reported, opened and written back', async ({ pro: page }) => {
     test.setTimeout(120_000);
     const path = join(mkdtempSync(join(tmpdir(), 'stabileo-std-')), 'portal.std');
@@ -86,5 +86,23 @@ test.describe('@smoke STAAD.Pro and SAF in and out', () => {
       .poll(() => page.evaluate(() => window.__stabileo.modelCensus()), { timeout: 30_000 })
       .toMatchObject({ nodes: 4, elements: 3, supports: 2, combinations: 1 });
     expect(await page.evaluate(() => window.__stabileo.sectionNames().sort())).toEqual(['HEB 200', 'IPE 300']);
+
+    await page.getByTestId('pp-interop-export').click();
+    const ifcDownload = page.waitForEvent('download');
+    await page.getByTestId('interop-export-ifc').click();
+    const ifc = await ifcDownload;
+    const ifcPath = join(mkdtempSync(join(tmpdir(), 'stabileo-ifc-')), 'portal.ifc');
+    await ifc.saveAs(ifcPath);
+    expect(readFileSync(ifcPath, 'utf8')).toContain('IFCSTRUCTURALANALYSISMODEL');
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('pp-interop-import').click();
+    await page.getByTestId('interop-format-ifc').click();
+    await page.getByTestId('interop-file').setInputFiles(ifcPath);
+    await expect(page.getByTestId('interop-open')).toBeEnabled();
+    await page.getByTestId('interop-open').click();
+    await expect
+      .poll(() => page.evaluate(() => window.__stabileo.modelCensus()), { timeout: 30_000 })
+      .toMatchObject({ nodes: 4, elements: 3, supports: 2, combinations: 1 });
   });
 });
