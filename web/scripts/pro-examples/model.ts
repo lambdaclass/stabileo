@@ -120,12 +120,19 @@ export class Model {
     this.tail.push(`support ${++this.n.support} ${node} ${type}`);
   }
 
-  /** A bridge bearing: always held vertically, held along x and y only where asked, free to rotate. */
-  bearing(node: number, held: { tx: boolean; ty: boolean }): void {
+  /** A bridge bearing: always held vertically, held along x and y, and against twist about x, only where asked. */
+  bearing(node: number, held: { tx: boolean; ty: boolean; rx?: boolean }): void {
     if (this.supported.has(node)) return;
     this.supported.add(node);
-    const dofRestraints = { tx: held.tx, ty: held.ty, tz: true, rx: false, ry: false, rz: false };
+    const dofRestraints = { tx: held.tx, ty: held.ty, tz: true, rx: held.rx ?? false, ry: false, rz: false };
     this.tail.push(`support ${++this.n.support} ${node} custom3d ${fmt({ dofRestraints, dofFrame: 'global' })}`);
+  }
+
+  /** Springs on a node, kN/m: the soil along a pile. */
+  spring(node: number, k: { kx?: number; ky?: number; kz?: number }): void {
+    if (this.supported.has(node)) return;
+    this.supported.add(node);
+    this.tail.push(`support ${++this.n.support} ${node} spring3d ${fmt(k)}`);
   }
 
   case(type: string, name: string): number {
@@ -152,9 +159,19 @@ export class Model {
     this.loads.push(`load distributed3d ${++this.n.load} ${fmt({ elementId: el, ...l, caseId })}`);
   }
 
+  /** A uniform change of temperature in member `el`, °C. */
+  temperature(el: number, caseId: number, dt: number): void {
+    this.loads.push(`load thermal ${++this.n.load} ${fmt({ elementId: el, dtUniform: dt, dtGradient: 0, caseId })}`);
+  }
+
   /** An initial axial strain on a member, elongation positive: a lack of fit, as a guy's pretension. */
   strain(el: number, caseId: number, strain: number): void {
     this.loads.push(`load thermal ${++this.n.load} ${fmt({ elementId: el, dtUniform: 0, dtGradient: 0, strain, caseId })}`);
+  }
+
+  /** A tendon in member `el`: its force after losses, kN, and its eccentricity below the member's axis at the ends and the middle, m. */
+  prestress(el: number, caseId: number, force: number, eI: number, eM: number, eJ: number): void {
+    this.loads.push(`load prestress3d ${++this.n.load} ${fmt({ elementId: el, force, eI, eM, eJ, caseId })}`);
   }
 
   /** An area load on a shell, kN/m²: downward, or along `dir` per true area. */

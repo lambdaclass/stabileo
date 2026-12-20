@@ -43,6 +43,8 @@ const CASE = first(
     'HL-93 junto al apoyo': 'exData.case.hl93Bearing', 'HL-93 en media luz': 'exData.case.hl93Half', 'HL-93 sobre el apoyo interior': 'exData.case.hl93Pier',
     'Cargas permanentes (G)': 'exData.case.railG', 'Balasto y vía': 'exData.case.ballast',
     'LM71 en el vano central': 'exData.case.lm71Middle', 'LM71 en los vanos extremos': 'exData.case.lm71Ends', 'LM71 en dos vanos contiguos': 'exData.case.lm71Adjacent',
+    'Temperatura +25 °C': 'exData.case.temperatureUp', 'Temperatura −25 °C': 'exData.case.temperatureDown',
+    'Pretensado (PS)': 'exData.case.pretension', 'Postesado (PS)': 'exData.case.postTension',
     'Peatones': 'exData.case.pedestrians', 'Peatones en media luz': 'exData.case.pedestriansHalf', 'Vehículo de mantenimiento H5': 'exData.case.h5', 'Vehículo de mantenimiento H10': 'exData.case.h10',
   }),
   pattern(/^Grúa en el pórtico (\d+)$/, 'exData.case.craneAtFrame', 'n'),
@@ -65,6 +67,7 @@ const SECTION = first(
   pattern(/^(?:Viga|Beam|VR?) (\d+×\d+)$/, 'exData.sec.beam', 'd'),
   pattern(/^(?:Col|C) (\d+×\d+)$/, 'exData.sec.column', 'd'),
   pattern(/^RC Rib (\d+×\d+)$/, 'exData.sec.rib', 'd'),
+  pattern(/^Cajón (\d+×\d+)$/, 'exData.sec.box', 'd'),
   (name) => { const m = /^(.+?) — (.+)$/.exec(name); return m && ROLES[m[1]!] ? `${t(ROLES[m[1]!]!)} — ${m[2]}` : null; },
 );
 

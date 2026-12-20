@@ -40,6 +40,13 @@ export const PUBLISHED_CODE_FILES = {
   'pro-arch-basket-handle': () => import('./pro-arch-basket-handle.stabileo.txt?raw'),
   'pro-arch-one-side': () => import('./pro-arch-one-side.stabileo.txt?raw'),
   'pro-arch-inclined-footbridge': () => import('./pro-arch-inclined-footbridge.stabileo.txt?raw'),
+  'pro-girder-pretensioned': () => import('./pro-girder-pretensioned.stabileo.txt?raw'),
+  'pro-girder-continuous': () => import('./pro-girder-continuous.stabileo.txt?raw'),
+  'pro-box-post-tensioned': () => import('./pro-box-post-tensioned.stabileo.txt?raw'),
+  'pro-box-curved': () => import('./pro-box-curved.stabileo.txt?raw'),
+  'pro-balanced-cantilever': () => import('./pro-balanced-cantilever.stabileo.txt?raw'),
+  'pro-slab-on-piles': () => import('./pro-slab-on-piles.stabileo.txt?raw'),
+  'pro-integral-bridge': () => import('./pro-integral-bridge.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

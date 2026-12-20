@@ -1,5 +1,7 @@
 import { Model, concrete } from './model';
 import { archBridge, sectionByName, type ArchSpec } from './arches';
+import { girderBridge, iSection, slabOnPiles } from './girders';
+import { spineBridge, type Box } from './spine';
 import { pratt, kTruss, baltimore, warrenDeck, continuousPratt, raised, STEEL36, trussBridge, roadLoads, bridgeSettings, onPlate, wheelLoad, TWO_LANES, type Plane, type TrussSections } from './bridges';
 
 const BARRIER = 5;
@@ -176,6 +178,31 @@ function inclinedArch(): Model {
   return m;
 }
 
+const GIRDER_LOADS = LOADS.map((l, k) => (k === 2 ? l.replace('by the bearing.', 'by the bearing, and over an interior support when continuous.') : l));
+const girders = (name: string, header: string[], spec: Parameters<typeof girderBridge>[1]) => () => { const m = new Model(name, [...header, ...GIRDER_LOADS]); girderBridge(m, spec); return m.text(); };
+
+/**
+ * A continuous tendon: in each span a parabola from its ends, at the centroid over an abutment and
+ * 0.3 m under the top over a pier, down to 0.3 m over the bottom at the middle.
+ */
+const tendonPath = (spans: number[]) => {
+  const ends = spans.reduce<number[]>((xs, sp) => [...xs, xs[xs.length - 1]! + sp], [0]);
+  return (s: number, depth: number, below: number) => {
+    const next = ends.findIndex((x) => x > s + 1e-9), k = next < 0 ? spans.length - 1 : Math.max(0, next - 1);
+    const [a, b] = [ends[k]!, ends[k + 1]!], u = (s - a) / (b - a);
+    const atPier = -(below - 0.3), low = depth - below - 0.3;
+    const eL = k === 0 ? 0 : atPier, eR = k === spans.length - 1 ? 0 : atPier;
+    return (1 - u) * eL + u * eR + 4 * u * (1 - u) * (low - (eL + eR) / 2);
+  };
+};
+const spine = (name: string, header: string[], spec: Parameters<typeof spineBridge>[1]) => () => { const m = new Model(name, [...header, ...GIRDER_LOADS]); spineBridge(m, spec); return m.text(); };
+const BOX: Box = { top: 8, bottom: 4.5, depth: 2.5, tTop: 0.25, tBottom: 0.22, tWeb: 0.45 };
+/** The balanced cantilever's depth: 6 m at the piers down to 2.5 m 50 m out, on a parabola. */
+const haunched = (piers: number[]) => (s: number): Box => {
+  const d = Math.min(...piers.map((x) => Math.abs(s - x))), f = Math.max(0, 1 - d / 50) ** 2;
+  return { top: 8, bottom: 5, depth: 2.5 + 3.5 * f, tTop: 0.25, tBottom: 0.25 + 0.45 * f, tWeb: 0.5 };
+};
+
 const ARCH_LOADS = LOADS.map((l, k) => (k === 2 ? `${l} HL-93 also on half the span, which bends an arch most.` : l));
 const arch = (name: string, header: string, spec: ArchSpec) => () => { const m = new Model(name, [header, ...ARCH_LOADS]); archBridge(m, spec); return m.text(); };
 const TIED = { rib: '□ 1200×900×30', post: 'CHS 127x6.35', girder: '□ 1600×700×30', floorBeam: 'HEB 600', stringer: 'IPE 500', strut: 'CHS 323.8x11.1', brace: 'CHS 219.1x7.95' };
@@ -194,6 +221,22 @@ export const BRIDGES: Record<string, () => string> = {
   'pro-bridge-rail-continuous': () => railTruss().text(),
   'pro-pedestrian-truss-bridge': () => pedestrianBridge().text(),
   'pro-arch-inclined-footbridge': () => inclinedArch().text(),
+  'pro-box-post-tensioned': spine('Viga cajón postesada', ['A post-tensioned concrete box girder 2.5 m deep, continuous over 40, 50 and 40 m on bearings, as a spine offset to its centroid.', 'One continuous tendon of 24 000 kN after losses, draped in each span; the box is held against twist at every support.'],
+    { spans: [40, 50, 40], dx: 2.5, box: () => BOX, tendon: { force: 24000, e: tendonPath([40, 50, 40]) } }),
+  'pro-box-curved': spine('Puente curvo en planta', ['A post-tensioned concrete box girder curved in plan on a 100 m radius, continuous over 35, 45 and 35 m, as a spine.', 'The lanes stand off its axis, so every live load twists it; one tendon of 20 000 kN after losses.'],
+    { spans: [35, 45, 35], dx: 2.5, radius: 100, box: () => ({ ...BOX, depth: 2.2 }), tendon: { force: 20000, e: tendonPath([35, 45, 35]) } }),
+  'pro-balanced-cantilever': spine('Viaducto por voladizos sucesivos', ['A concrete box viaduct over 60, 100 and 60 m, built by balanced cantilevers from two 25 m piers it is cast into:', 'its depth falls from 6 m at the piers to 2.5 m. The completed bridge only, with one tendon of 55 000 kN after losses.'],
+    { spans: [60, 100, 60], dx: 2.5, box: haunched([60, 160]), piers: { height: 25, b: 6, h: 3 }, tendon: { force: 55000, e: tendonPath([60, 100, 60]) } }),
+  'pro-slab-on-piles': () => { const m = new Model('Puente losa sobre pilotes', ['A 60 cm solid slab continuous over four 12 m spans, on bents of three 70 cm piles it is cast into, fixed 8 m', 'below the slab: the depth of fixity a pile in the ground is taken to have.', ...GIRDER_LOADS]); slabOnPiles(m, { spans: [12, 12, 12, 12], dx: 1.5, slab: 0.6, piles: [-3, 0, 3], fixity: 8, pile: 'C 70×70' }); return m.text(); },
+  'pro-integral-bridge': spine('Puente integral sin juntas', ['A 36 m span of four AASHTO Type IV girders and a 20 cm slab, as one composite spine, cast into both abutments', 'with no joints or bearings: each abutment a cap on six HEB 300 piles 10 m long, hinged at their heads, in soil springs of 8000 kN/m per metre.', 'The girders\' pretension, 4 × 4500 kN after losses, as one draped tendon in the spine.', 'A uniform temperature of ±25 °C (AASHTO TU, 0.50 in Strength I, 1.20 in Service I) moves the abutments.'],
+    { spans: [36], dx: 1.5, box: () => BOX, section: { name: '4 × AASHTO IV + 200', a: 3.636, iy: 1.094, iz: 19.2, j: 0.044, below: 0.477, depth: 1.572 },
+      tendon: { force: 18000, e: (x) => 0.4 + 0.44 * 4 * (x / 36) * (1 - x / 36), pretensioned: true },
+      integral: { piles: [-3.75, -2.25, -0.75, 0.75, 2.25, 3.75], pile: 'HEB 300', length: 10, k: 8000, cap: 'V 120×150', temperature: 25 } }),
+  'pro-girder-pretensioned': girders('Puente de vigas pretensadas simplemente apoyadas', ['A 30 m span on four precast pretensioned AASHTO Type IV girders under a 20 cm composite slab, with diaphragms', 'at the ends and quarters. Each girder carries a draped tendon of 4500 kN after losses, applied to the composite section.'],
+    { spans: [30], girders: [-3, -1.2, 1.2, 3], dx: 1.5, below: 0.852, steel: false, diaphragm: 'V 30×120', tendon: { force: 4500, end: 0.25, mid: 0.52 },
+      section: (m) => m.declared('AASHTO IV', { a: 0.509, iy: 0.1095, iz: 0.0101, j: 0.0057 }) }),
+  'pro-girder-continuous': girders('Puente continuo de tres vanos', ['A steel girder bridge continuous over 30, 40 and 30 m: four welded I girders 1.8 m deep under a 20 cm composite slab,', 'with diaphragms at the supports and quarters.'],
+    { spans: [30, 40, 30], girders: [-3, -1.2, 1.2, 3], dx: 2.5, below: 1.05, steel: true, diaphragm: 'HEB 300', section: (m) => iSection(m, 'I 1800×500×16×40', 1800, 500, 16, 40) }),
   'pro-arch-rc-deck': arch('Arco de tablero superior de H.A.', 'An 80 m reinforced concrete arch, 16 m rise, fixed at its springings, the deck on columns every 5 m.',
     { span: 80, rise: 16, n: 16, deck: 'top', zDeck: 18, ribY: 3, concrete: true, springing: 'fixed', secs: { rib: 'V 100×140', post: 'C 60×60', girder: 'V 50×120', floorBeam: 'V 40×100', stringer: 'V 40×100', strut: 'V 40×80', brace: 'CHS 168.3x7.1' } }),
   'pro-arch-bowstring': arch('Arco atirantado de tablero inferior (bowstring)', 'An 80 m steel tied arch, 16 m rise, the deck hung from vertical hangers every 5 m and its edge girders the ties.',

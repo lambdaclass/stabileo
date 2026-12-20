@@ -448,6 +448,13 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-arch-basket-handle', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 538, members: 650, plates: 160 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-arch-one-side', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 360, members: 419, plates: 120 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-arch-inclined-footbridge', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 84, members: 141 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-girder-pretensioned', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 119, members: 110, plates: 40 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-girder-continuous', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 255, members: 238, plates: 120 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-box-post-tensioned', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 53, members: 52 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-box-curved', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 47, members: 46 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-balanced-cantilever', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 91, members: 90 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-slab-on-piles', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 372, members: 9, plates: 320 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-integral-bridge', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 97, members: 96 }, selfWeight: 'all', combinations: 'own' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

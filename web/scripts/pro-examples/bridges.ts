@@ -100,7 +100,7 @@ export interface Lanes { bands: Array<[number, number]>; wheels: number[][] }
 export const TWO_LANES: Lanes = { bands: [[-3.6, -0.6], [0.6, 3.6]], wheels: [[-3.0, -1.2], [1.2, 3.0]] };
 export const ROAD_Y = [-4, -3.6, -3.0, -1.2, -0.6, 0, 0.6, 1.2, 3.0, 3.6, 4];
 
-export interface DeckSpec { length: number; dx: number; ys: number[]; z: number; slab: number; floorBeams: number[]; floorSpan: [number, number]; stringers: number[] }
+export interface DeckSpec { length: number; dx: number; ys: number[]; z: number; slab: number; floorBeams: number[]; floorSpan: [number, number]; stringers: number[]; stringerOffset?: number; plateOnly?: boolean }
 export interface Panel { id: number; key: string; x: number; y: number; w: number }
 
 /**
@@ -119,8 +119,10 @@ export function deck(m: Model, s: DeckSpec, mats: { concrete: number; steel: num
     const id = m.group('physicalMember', `Losa ${key}`, { nodes }, { kind: 'slab', typology: 'solid', provenance: 'declared', surface });
     panels.push({ id, key, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: y1 - y0 });
   }
+  if (s.plateOnly) return panels;
   const at = (x: number, y: number): Vec => ({ x, y, z: s.z });
-  for (const y of s.stringers) m.line(at(0, y), at(s.length, y), secs.stringer, mats.steel, Math.round(s.length / s.dx));
+  const below = s.stringerOffset ? { offset: { frame: 'global', i: { x: 0, y: 0, z: -s.stringerOffset }, j: { x: 0, y: 0, z: -s.stringerOffset } } } : {};
+  for (const y of s.stringers) m.line(at(0, y), at(s.length, y), secs.stringer, mats.steel, Math.round(s.length / s.dx), below);
   for (const x of s.floorBeams) m.line(at(x, s.floorSpan[0]), at(x, s.floorSpan[1]), secs.floorBeam, mats.steel, 1);
   return panels;
 }
@@ -129,7 +131,7 @@ export const onPlate = (m: Model, panel: Panel, caseId: number, q: number, label
   m.group('floorLoad', `${label} · ${panel.key}`, {}, { caseId, q: Number(q.toPrecision(10)), target: { by: 'group', groupId: panel.id }, distribution: 'slab' });
 
 /** Load cases and combinations for a road deck: DC with self-weight and barriers, DW, and HL-93 placed for moment and for shear. */
-export function roadLoads(m: Model, panels: Panel[], o: { z: number; dx: number; length: number; lanes: Lanes; barrier: number; spans?: Array<[number, number]>; halfSpan?: boolean }) {
+export function roadLoads(m: Model, panels: Panel[], o: { z: number; dx: number; length: number; lanes: Lanes; barrier: number; spans?: Array<[number, number]>; halfSpan?: boolean; ps?: number }) {
   const DC = m.case('D', 'Cargas permanentes (DC)');
   const DW = m.case('D', 'Carpeta de rodamiento (DW)');
   const road = Math.max(...o.lanes.bands.map(([, b]) => b));
@@ -171,20 +173,25 @@ export function roadLoads(m: Model, panels: Panel[], o: { z: number; dx: number;
     lane(half, both, [[s0, mid]], 1, `LL${live.length + 1}`);
     live.push(half);
   }
-  combinations(m, DC, DW, live);
+  combinations(m, DC, DW, live, 1.75, o.ps);
   return { DC };
 }
 
-/** A wheel load at (x, y) on a stringer line, shared by the two stations either side of it. */
+/** A wheel load at (x, y) on a stringer line, shared by the two stations either side of it; none off the deck. */
 export function wheelLoad(m: Model, o: { z: number; dx: number; length: number }, c: number, x: number, y: number, kN: number) {
+  if (x < 0 || x > o.length) return;
   const k = Math.min(Math.floor(x / o.dx), Math.round(o.length / o.dx) - 1), t = x / o.dx - k;
   m.nodal(m.node(k * o.dx, y, o.z), c, { fz: -kN * (1 - t) });
   m.nodal(m.node((k + 1) * o.dx, y, o.z), c, { fz: -kN * t });
 }
 
-export function combinations(m: Model, DC: number, DW: number, live: number[], factor = 1.75) {
-  live.forEach((L, k) => m.combination(`1.25 DC + 1.50 DW + ${factor.toFixed(2)} LL${k + 1}`, [[DC, 1.25], [DW, 1.5], [L, factor]]));
-  live.forEach((L, k) => m.combination(`DC + DW + LL${k + 1}`, [[DC, 1], [DW, 1], [L, 1]]));
+/** Strength I and Service I over each live case; a prestress case `ps` enters both at 1.0 (Table 3.4.1-2), with Service III (0.8 LL) for its tension check. */
+export function combinations(m: Model, DC: number, DW: number, live: number[], factor = 1.75, ps?: number) {
+  const PS: Array<[number, number]> = ps ? [[ps, 1]] : [];
+  const tag = ps ? ' + PS' : '';
+  live.forEach((L, k) => m.combination(`1.25 DC + 1.50 DW + ${factor.toFixed(2)} LL${k + 1}${tag}`, [[DC, 1.25], [DW, 1.5], [L, factor], ...PS]));
+  live.forEach((L, k) => m.combination(`DC + DW + LL${k + 1}${tag}`, [[DC, 1], [DW, 1], [L, 1], ...PS]));
+  if (ps) live.forEach((L, k) => m.combination(`DC + DW + 0.80 LL${k + 1} + PS`, [[DC, 1], [DW, 1], [L, 0.8], ...PS]));
 }
 
 export interface TrussSections { post: string; top: string; bottom: string; vertical: string; diagonal: string; floorBeam: string; stringer: string; strut: string; brace: string }
