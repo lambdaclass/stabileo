@@ -525,7 +525,7 @@ function weightLabel(model: ModelData, source: SelfWeightSource): string {
 
 function memberWeight(out: Wrench, source: SelfWeightSource, a: Vector, b: Vector, dir: Vector) {
   const chord = sub(b, a), length = norm(chord);
-  const q = LoadVector.from(dir).scale(source.intensity);
+  const q = LoadVector.from(dir, [1, 1, 1]).scale(source.intensity);
   out.line(a, unit(chord), 0, length, q, q, source.id);
 }
 

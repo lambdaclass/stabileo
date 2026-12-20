@@ -180,6 +180,8 @@ const overlay: Record<string, string> = {
   "ex.pro-composite-beams.desc": "Three storeys of steel offices in Buenos Aires: girders on the grid and secondary beams every 3 m under a 12 cm slab, their axis below the slab’s mid-plane so beam and slab bend together. Weight, live load and wind from the generator.",
   "ex.pro-edificio-7p": "Seven-storey RC building",
   "ex.pro-flat-slab-drops.desc": "Three storeys of flat slab on columns 7 m apart in Buenos Aires: a 22 cm slab with no beams, thickened to 35 cm in a 2.4 m drop panel round each column. Weight, live load and wind from the generator.",
+  "ex.pro-gridshell-courtyard.desc": "A 24 × 24 m glass roof over a courtyard, resting at 12 m along its whole edge and rising 3 m at the centre: one layer of CHS 127 tubes in triangles, every diagonal the same way so that each glass pane is flat. It carries 0.6 kN/m² of roofing and the CIRSOC 101 light-roof live load, reduced node by node for the local slope. CIRSOC 102 gives no pressure coefficients for this shape, so wind is not loaded.",
+  "ex.pro-gridshell-courtyard.look": "the compression at the centre and the ring tension at the edges, which is how a shallow dome works",
   "ex.pro-plane-frame-seismic.desc": "A three-bay, four-storey steel frame under the equivalent lateral forces of an earthquake, distributed over the height.",
   "ex.pro-plane-frame-seismic.look": "Solve case E and look at each storey's drift and the shear in the columns.",
   "ex.pro-precast-joists.desc": "Two storeys of a house in Buenos Aires floored with precast prestressed joists every 50 cm, simply supported on the beams, under a 5 cm topping. Weight, live load and wind from the generator.",

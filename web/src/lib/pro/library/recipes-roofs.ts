@@ -37,4 +37,24 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
     nu: 12, nv: 12, at: (i, j) => { const x = i * 1.5, y = j * 1.5, R = 9.75, zc = 0.25; return [x, y, Math.max(zc + Math.sqrt(R * R - (y - 9) ** 2), zc + Math.sqrt(R * R - (x - 9) ** 2))]; },
     held: (i, j) => (i === 0 || i === 12) && (j === 0 || j === 12), dead: 0.3, profiles: { chord: 'CHS 219.1x7.95', purlin: 'CHS 219.1x7.95', bracing: 'CHS 88.9x4' },
   }),
+  'pro-hyperboloid-pavilion': latticeSurface({
+    nu: 24, nv: 7, closed: true, surfaceLoads: false, ringLoad: { j: 7, area: Math.PI * 6.1 ** 2, dead: 0.3 }, dead: 0,
+    at: (i, j) => { const z = (14 * j) / 7, r = 5 * Math.sqrt(1 + ((z - 9) / 7.2) ** 2), t = (2 * Math.PI * i) / 24 + (j * Math.PI) / 24; return [r * Math.cos(t), r * Math.sin(t), z]; },
+    held: (_, j) => j === 0, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 88.9x4' },
+  }),
+  'pro-gridshell-ties': latticeSurface({
+    nu: 15, nv: 10, diagonals: 'crossed', dead: 0.3,
+    at: (i, j) => { const x = i * 2, y = j * 2; return [x, y, 5 + 5 * (1 - (x / 15 - 1) ** 2) * (1 - (y / 10 - 1) ** 2)]; },
+    held: (i, j) => i === 0 || j === 0 || i === 15 || j === 10, profiles: { chord: 'CHS 127x6.35', purlin: 'CHS 127x6.35', bracing: 'CHS 63.5x2.5' },
+  }),
+  'pro-gridshell-courtyard': latticeSurface({
+    nu: 12, nv: 12, diagonals: 'same', dead: 0.6,
+    at: (i, j) => { const x = i * 2, y = j * 2; return [x, y, 12 + 3 * (1 - (x / 12 - 1) ** 2) * (1 - (y / 12 - 1) ** 2)]; },
+    held: (i, j) => i === 0 || j === 0 || i === 12 || j === 12, profiles: { chord: 'CHS 127x4.75', purlin: 'CHS 127x4.75', bracing: 'CHS 88.9x4' },
+  }),
+  'pro-gridshell-wave': latticeSurface({
+    nu: 15, nv: 10, dead: 0.3,
+    at: (i, j) => { const x = i * 2, y = j * 2; return [x, y, 4 + 6 * Math.sin((Math.PI * x) / 60) * (1 - 0.3 * Math.cos((2 * Math.PI * y) / 20))]; },
+    held: (i, j) => i === 0 || j === 0 || j === 10, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 76.2x3.2' },
+  }),
 };

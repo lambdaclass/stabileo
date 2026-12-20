@@ -33,7 +33,7 @@ describe('the PRO example library', () => {
     const chosen = DESIGN_CARDS.flatMap((c) => c[2].filter((v) => v[2] && BUILT[v[0]]).map((v) => BUILT[v[0]]!));
     expect(featured).toEqual(chosen);
     expect(featured).toContain('la-bombonera');
-    expect(shownCards().filter((c) => c.collections.length > 1).map((c) => c.id)).toEqual(['nave-arco', 'hangar', 'silos', 'cerchas', 'paraguas', 'guyed', 'tanque-elev', 'cascaras']);
+    expect(shownCards().filter((c) => c.collections.length > 1).map((c) => c.id)).toEqual(['nave-arco', 'hangar', 'silos', 'cerchas', 'gridshell', 'paraguas', 'guyed', 'tanque-elev', 'cascaras']);
   });
 
   it('leaves out a card none of whose variants is offered', () => {

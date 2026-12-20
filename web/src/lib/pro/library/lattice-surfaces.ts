@@ -16,6 +16,12 @@ export interface LatticeSurface {
   closed?: boolean;
   /** Extra members, such as edge arches or ties, given as node pairs. */
   extra?: Array<{ a: [number, number]; b: [number, number]; role: 'post' | 'bracing'; pinned: boolean }>;
+  /** One diagonal per cell, alternating or all the same way (triangles), or both, crossed. */
+  diagonals?: 'alternate' | 'same' | 'crossed';
+  /** False for an open lattice that is not itself a roof: no roof loads on its cells. */
+  surfaceLoads?: boolean;
+  /** A roof carried on the nodes of grid line `j`, its plan `area` shared among them. */
+  ringLoad?: { j: number; area: number; dead: number };
   dead: number;
   profiles: { chord: string; purlin: string; bracing: string; post?: string };
 }
@@ -37,8 +43,10 @@ export function latticeSurface(s: LatticeSurface) {
     for (let j = 0; j <= s.nv; j++) for (let i = 0; i < s.nu; i++) b.member(at(i, j), at(i + 1, j), 'chord');
     for (let i = 0; i <= lastU; i++) for (let j = 0; j < s.nv; j++) b.member(at(i, j), at(i, j + 1), 'purlin');
     for (let i = 0; i < s.nu; i++) for (let j = 0; j < s.nv; j++) {
-      const flip = (i + j) % 2 === 0;
+      const mode = s.diagonals ?? 'alternate';
+      const flip = mode !== 'alternate' || (i + j) % 2 === 0;
       b.member(at(i + (flip ? 0 : 1), j), at(i + (flip ? 1 : 0), j + 1), 'bracing', true);
+      if (mode === 'crossed') b.member(at(i + 1, j), at(i, j + 1), 'bracing', true);
     }
     for (const e of s.extra ?? []) b.member(at(...e.a), at(...e.b), e.role, e.pinned);
     for (let i = 0; i <= lastU; i++) for (let j = 0; j <= s.nv; j++) if (s.held(iu(i), j)) b.support(at(i, j), 'pinned');
@@ -58,7 +66,12 @@ export function latticeSurface(s: LatticeSurface) {
       }
     }
     const cell = [...true_.values()].reduce((a, c) => Math.max(a, c), 0) * 4;
-    for (let i = 0; i <= lastU; i++) for (let j = 0; j <= s.nv; j++) {
+    if (s.ringLoad) {
+      const n = lastU + 1, share = s.ringLoad.area / n;
+      const lr = roofLiveLoad({ weight: 'light', atM2: s.ringLoad.area, slopePercent: 0 }).lr;
+      for (let i = 0; i <= lastU; i++) { b.nodal(at(i, s.ringLoad.j), D, { z: -s.ringLoad.dead * share }); b.nodal(at(i, s.ringLoad.j), Lr, { z: -lr * share }); }
+    }
+    if (s.surfaceLoads !== false) for (let i = 0; i <= lastU; i++) for (let j = 0; j <= s.nv; j++) {
       const k = key(i, j), p = at(i, j);
       b.nodal(p, D, { z: -s.dead * (true_.get(k) ?? 0) });
       const lr = roofLiveLoad({ weight: 'light', atM2: cell, slopePercent: 100 * (slope.get(k) ?? 0) }).lr;
