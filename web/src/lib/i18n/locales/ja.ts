@@ -19721,8 +19721,13 @@ const ja: Translations = {
   "library.variant.pro-two-crane-shed": "並列の天井クレーン2基",
   "ex.pro-two-crane-shed": "天井クレーン2基が並ぶ工場",
   "ex.pro-two-crane-shed.purpose": "クレーン2基 / 共有柱 / 2次の効果",
-  "ex.pro-two-crane-shed.desc": "24 m の2スパンを並べた長さ45 m の工場。7.5 m ごとに7構面、外柱 HEB 400、両スパンが共有する中柱 HEB 500、せい2 m のトラス、高さ7.5 m のブラケット上に IPE 450 のクレーンガーダー4本。各スパンにクレーン1基、載荷側で車輪あたり110 kN、反対側45 kN、横行制動8 kN。2基は中柱の上で並ぶことがあります。軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）と、正負の内圧を考えた CIRSOC 102 の梁間方向の風。桁行方向の風は載せていません。各組合せを P-Delta で解きます。",
+  "ex.pro-two-crane-shed.desc": "24 m の2スパンを並べた長さ45 m の工場。7.5 m ごとに7構面、外柱 HEB 400、両スパンが共有する中柱 HEB 500、せい2 m のトラス、高さ7.5 m のブラケット上に IPE 450 のクレーンガーダー4本。各スパンにクレーン1基、載荷側で車輪あたり110 kN、反対側45 kN、横行制動8 kN。2基は中柱の上で並ぶことがあります。軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）と、正負の内圧を考えた CIRSOC 102 の梁間方向の風と、桁行方向の風。各組合せを P-Delta で解きます。",
   "ex.pro-two-crane-shed.look": "2基が3構面目に並んだときの中柱を、両側に1基ずつのときと比べる",
+  "library.card.multivano": "4 × 25 m の多スパン工場",
+  "ex.pro-four-span-shed": "4 × 25 m の多スパン工場",
+  "ex.pro-four-span-shed.purpose": "4スパン / 共有柱 / 風",
+  "ex.pro-four-span-shed.desc": "25 m のスパン4つを並べた100 × 60 m、トラス下8 m の工場。7.5 m ごとに9構面、外周は柱脚固定の HEB 300、スパンが共有する内部3列は HEB 340、せい2 m の平行弦トラス、冷間成形の母屋、端部スパンにX形ブレース。軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）と、CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を梁間方向（正負の内圧）と桁行方向に載せます。各組合せを P-Delta で解きます。",
+  "ex.pro-four-span-shed.look": "梁間方向の風が5列の柱にどう分かれるかと、最初のスパンで最大になる屋根の負圧",
 };
 
 export default ja;

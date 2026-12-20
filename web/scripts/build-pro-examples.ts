@@ -465,54 +465,54 @@ function craneHangar(): Model {
   return m;
 }
 
-function twoCraneShed(roofLive: number): Model {
-  const m = new Model('Nave con dos puentes grúa', [
-    'Two 24 m spans side by side on seven frames at 7.5 m, the middle column line shared, with roof',
-    'trusses, purlins, bracing and four runway beams on column brackets. Each span has its crane; the',
-    'two can stand side by side at the middle column. Wind to CIRSOC 102-2025 across the building with',
-    'both internal pressures; every combination is solved with P-Delta.',
-  ]);
-  const spans = [0, 24, 48], eave = 10, rail = 7.5, depth = 2, frames = 7, spacing = 7.5, panels = 12, bracket = 0.6;
+interface SpanShed {
+  name: string; header: string[]; spans: number[]; frames: number; spacing: number; eave: number;
+  columns: { outer: string; inner: string }; cranes: boolean;
+}
+
+function spanShed(o: SpanShed, roofLive: number): Model {
+  const m = new Model(o.name, o.header);
+  const { spans, eave, frames, spacing } = o;
+  const rail = eave - 2.5, depth = 2, panels = 12, bracket = 0.6;
   const width = spans[spans.length - 1]!, length = spacing * (frames - 1), roofZ = eave + depth;
   const steel = m.material('Acero F-24', STEEL);
-  const outer = m.profile('HEB 400'), middle = m.profile('HEB 500'), chord = m.profile('HEB 160'), web = m.profile(HANGAR.web);
-  const runway = m.profile('IPE 450'), purlin = m.profile(HANGAR.purlin), strut = m.profile(HANGAR.strut), brace = m.profile(HANGAR.brace);
-  const bracketSec = m.profile('HEB 300');
+  const outer = m.profile(o.columns.outer), inner = m.profile(o.columns.inner), chord = m.profile('HEB 160'), web = m.profile(HANGAR.web);
+  const purlin = m.profile(HANGAR.purlin), strut = m.profile(HANGAR.strut), brace = m.profile(HANGAR.brace);
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
   const Wx = m.case('W', 'Viento X');
   const WxS = m.case('W', 'Viento X (succión interior)');
-  const craneA3 = m.case('L', 'Grúa A en el pórtico 3');
-  const craneB3 = m.case('L', 'Grúa B en el pórtico 3');
-  const craneB5 = m.case('L', 'Grúa B en el pórtico 5');
+  const Wy = m.case('W', 'Viento Y');
 
   const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', enclosure: 'enclosed', meanRoofHeight: roofZ, rigid: true } as const;
   const across = computeWindPressures({ ...site, L: width, B: length, roofSlopeDeg: 0 });
-  const kPa = (surface: string, sign: 1 | -1, z = roofZ) => {
-    const rows = across.pressures.filter((x) => x.surface === surface && x.gcpiSign === sign);
+  const along = computeWindPressures({ ...site, L: length, B: width, roofSlopeDeg: 0 });
+  const kPa = (r: typeof across, surface: string, sign: 1 | -1, z = roofZ) => {
+    const rows = r.pressures.filter((x) => x.surface === surface && x.gcpiSign === sign);
     const at = rows.find((x) => x.zM >= z - 1e-9) ?? rows[rows.length - 1]!;
     return Math.min(...rows.filter((x) => x.zM === at.zM).map((x) => x.pNm2)) / 1000;
   };
-  const gcpi = (across.factors.gcpi.value * across.qhNm2) / 1000;
-  const roof = (x: number, sign: 1 | -1) => (across.qhNm2 / 1000) * across.factors.G.value * flatRoofCp(roofZ / width, x, roofZ).cp[0] - sign * gcpi;
+  const roof = (r: typeof across, along: number, sign: 1 | -1, plan: number) =>
+    (r.qhNm2 / 1000) * r.factors.G.value * flatRoofCp(roofZ / plan, along, roofZ).cp[0] - sign * (r.factors.gcpi.value * r.qhNm2) / 1000;
 
   const xs = [...new Set(spans.slice(1).flatMap((end, s) => range(panels + 1).map((k) => spans[s]! + ((end - spans[s]!) * k) / panels)))];
   for (let f = 0; f < frames; f++) {
     const y = f * spacing, trib = f === 0 || f === frames - 1 ? spacing / 2 : spacing;
     for (const x of spans) {
-      const col = x === 0 || x === width ? outer : middle;
+      const edge = x === 0 || x === width;
       m.support(m.node(x, y, 0), 'fixed3d');
-      const lower = m.member(m.node(x, y, 0), m.node(x, y, rail), col, steel);
-      const upper = m.member(m.node(x, y, rail), m.node(x, y, eave), col, steel);
-      m.member(m.node(x, y, eave), m.node(x, y, roofZ), col, steel);
-      for (const dir of [-1, 1]) {
+      const levels = o.cranes ? [0, rail, eave] : [0, eave];
+      const pieces = levels.slice(1).map((z, k) => [m.member(m.node(x, y, levels[k]!), m.node(x, y, z), edge ? outer : inner, steel), levels[k]!, z] as const);
+      m.member(m.node(x, y, eave), m.node(x, y, roofZ), edge ? outer : inner, steel);
+      if (o.cranes) for (const dir of [-1, 1]) {
         const tip = x + dir * bracket;
-        if (tip > 0 && tip < width) m.member(m.node(x, y, rail), m.node(tip, y, rail), bracketSec, steel);
+        if (tip > 0 && tip < width) m.member(m.node(x, y, rail), m.node(tip, y, rail), m.profile('HEB 300'), steel);
       }
-      if (x === 0 || x === width) for (const [c, z0, z1] of [[lower, 0, rail], [upper, rail, eave]] as const) {
+      if (edge) for (const [c, z0, z1] of pieces) {
         const z = (z0 + z1) / 2;
-        m.global(c, Wx, { x: (x === 0 ? kPa('windwardWall', 1, z) : -kPa('leewardWall', 1)) * trib });
-        m.global(c, WxS, { x: (x === 0 ? kPa('windwardWall', -1, z) : -kPa('leewardWall', -1)) * trib });
+        m.global(c, Wx, { x: (x === 0 ? kPa(across, 'windwardWall', 1, z) : -kPa(across, 'leewardWall', 1)) * trib });
+        m.global(c, WxS, { x: (x === 0 ? kPa(across, 'windwardWall', -1, z) : -kPa(across, 'leewardWall', -1)) * trib });
+        m.global(c, Wy, { x: (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1) * trib });
       }
     }
     for (let s = 0; s + 1 < spans.length; s++) {
@@ -527,9 +527,15 @@ function twoCraneShed(roofLive: number): Model {
         m.member(m.node(toward[0]!, y, eave), m.node(toward[1]!, y, roofZ), web, steel, {}, 'truss');
       }
     }
+    if (f === 0 || f === frames - 1) {
+      const gable = f === 0 ? kPa(along, 'windwardWall', 1, eave) : -kPa(along, 'leewardWall', 1);
+      for (const [i, x] of xs.entries()) m.nodal(m.node(x, y, roofZ), Wy, { fy: (gable * ((xs[i + 1] ?? x) - (xs[i - 1] ?? x)) / 2 * roofZ) / 2 });
+    }
   }
-  const runways = spans.flatMap((x) => [x - bracket, x + bracket]).filter((x) => x > 0 && x < width);
-  for (const x of runways) m.line({ x, y: 0, z: rail }, { x, y: length, z: rail }, runway, steel, (frames - 1) * 4);
+  if (o.cranes) {
+    const runway = m.profile('IPE 450');
+    for (const x of spans.flatMap((c) => [c - bracket, c + bracket]).filter((x) => x > 0 && x < width)) m.line({ x, y: 0, z: rail }, { x, y: length, z: rail }, runway, steel, (frames - 1) * 4);
+  }
 
   const purlins: number[] = [], struts: number[] = [];
   for (const [i, x] of xs.entries()) for (let f = 0; f + 1 < frames; f++) {
@@ -540,8 +546,9 @@ function twoCraneShed(roofLive: number): Model {
     const trib = ((xs[i + 1] ?? x) - (xs[i - 1] ?? x)) / 2;
     m.global(el, D, { z: -0.25 * trib });
     m.global(el, Lr, { z: -roofLive * trib });
-    m.global(el, Wx, { z: -roof(x, 1) * trib });
-    m.global(el, WxS, { z: -roof(x, -1) * trib });
+    m.global(el, Wx, { z: -roof(across, x, 1, width) * trib });
+    m.global(el, WxS, { z: -roof(across, x, -1, width) * trib });
+    m.global(el, Wy, { z: -roof(along, (f + 0.5) * spacing, 1, length) * trib });
   }
   for (const f of [0, frames - 2]) {
     const y0 = f * spacing, y1 = y0 + spacing;
@@ -551,36 +558,60 @@ function twoCraneShed(roofLive: number): Model {
       m.member(m.node(b, y0, roofZ), m.node(a, y1, roofZ), brace, steel, CROSSED, 'truss');
     }
     for (const x of spans) {
-      m.member(m.node(x, y0, 0), m.node(x, y1, rail), brace, steel, CROSSED, 'truss');
-      m.member(m.node(x, y1, 0), m.node(x, y0, rail), brace, steel, CROSSED, 'truss');
+      const top = o.cranes ? rail : eave;
+      m.member(m.node(x, y0, 0), m.node(x, y1, top), brace, steel, CROSSED, 'truss');
+      m.member(m.node(x, y1, 0), m.node(x, y0, top), brace, steel, CROSSED, 'truss');
     }
   }
-  const crane = (c: number, near: number, far: number, frame: number) => {
-    const yc = frame * spacing, toward = Math.sign(far - near);
-    for (const y of [yc - spacing / 4, yc + spacing / 4]) {
-      m.nodal(m.node(near, y, rail), c, { fz: -110, fx: 8 * toward });
-      m.nodal(m.node(far, y, rail), c, { fz: -45 });
-    }
-  };
-  crane(craneA3, 24 - bracket, bracket, 2);
-  crane(craneB3, 24 + bracket, width - bracket, 2);
-  crane(craneB5, 24 + bracket, width - bracket, 4);
   m.group('selection', 'Correas', { elements: purlins }, undefined, 'user');
   m.group('selection', 'Correas de alero', { elements: struts }, undefined, 'user');
   m.setting('deflectionLimits', { rules: [1, 2].map((g) => ({ id: g, scope: { kind: 'group', groupId: g }, n: 200, direction: 'resultant' })) });
   m.setting('designData', STEEL_SHEET_DATA);
   m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
+  const winds = [['W', Wx], ['W (succión interior)', WxS], ['W Y', Wy]] as const;
   m.combination('1,4 D', [[D, 1.4]]);
   m.combination('1,2 D + 1,6 Lr', [[D, 1.2], [Lr, 1.6]]);
-  m.combination('1,2 D + 1,6 Grúas A3 y B3 + 0,5 Lr', [[D, 1.2], [craneA3, 1.6], [craneB3, 1.6], [Lr, 0.5]]);
-  m.combination('1,2 D + 1,6 Grúas A3 y B5 + 0,5 Lr', [[D, 1.2], [craneA3, 1.6], [craneB5, 1.6], [Lr, 0.5]]);
+  if (o.cranes) {
+    const crane = (name: string, near: number, far: number, frame: number) => {
+      const c = m.case('L', name), yc = frame * spacing, toward = Math.sign(far - near);
+      for (const y of [yc - spacing / 4, yc + spacing / 4]) {
+        m.nodal(m.node(near, y, rail), c, { fz: -110, fx: 8 * toward });
+        m.nodal(m.node(far, y, rail), c, { fz: -45 });
+      }
+      return c;
+    };
+    const middle = spans[1]!;
+    const A3 = crane('Grúa A en el pórtico 3', middle - bracket, bracket, 2);
+    const B3 = crane('Grúa B en el pórtico 3', middle + bracket, width - bracket, 2);
+    const B5 = crane('Grúa B en el pórtico 5', middle + bracket, width - bracket, 4);
+    m.combination('1,2 D + 1,6 Grúas A3 y B3 + 0,5 Lr', [[D, 1.2], [A3, 1.6], [B3, 1.6], [Lr, 0.5]]);
+    m.combination('1,2 D + 1,6 Grúas A3 y B5 + 0,5 Lr', [[D, 1.2], [A3, 1.6], [B5, 1.6], [Lr, 0.5]]);
+    for (const [n, w] of winds) m.combination(`1,2 D + 1,0 ${n} + Grúas A3 y B3 + 0,5 Lr`, [[D, 1.2], [w, 1], [A3, 1], [B3, 1], [Lr, 0.5]]);
+  } else {
+    for (const [n, w] of winds) m.combination(`1,2 D + 1,0 ${n} + 0,5 Lr`, [[D, 1.2], [w, 1], [Lr, 0.5]]);
+  }
   m.combination('1,2 D + 1,6 Lr + 0,5 W', [[D, 1.2], [Lr, 1.6], [Wx, 0.5]]);
-  m.combination('1,2 D + 1,0 W + Grúas A3 y B3 + 0,5 Lr', [[D, 1.2], [Wx, 1], [craneA3, 1], [craneB3, 1], [Lr, 0.5]]);
-  m.combination('1,2 D + 1,0 W (succión interior) + Grúas A3 y B3 + 0,5 Lr', [[D, 1.2], [WxS, 1], [craneA3, 1], [craneB3, 1], [Lr, 0.5]]);
-  m.combination('0,9 D + 1,0 W', [[D, 0.9], [Wx, 1]]);
-  m.combination('0,9 D + 1,0 W (succión interior)', [[D, 0.9], [WxS, 1]]);
+  for (const [n, w] of winds) m.combination(`0,9 D + 1,0 ${n}`, [[D, 0.9], [w, 1]]);
   return m;
 }
+
+const TWO_CRANES: SpanShed = {
+  name: 'Nave con dos puentes grúa', spans: [0, 24, 48], frames: 7, spacing: 7.5, eave: 10, cranes: true, columns: { outer: 'HEB 400', inner: 'HEB 500' },
+  header: [
+    'Two 24 m spans side by side on seven frames at 7.5 m, the middle column line shared, with roof',
+    'trusses, purlins, bracing and four runway beams on column brackets. Each span has its crane; the',
+    'two can stand side by side at the middle column. Wind to CIRSOC 102-2025 across the building with',
+    'both internal pressures and along it; every combination is solved with P-Delta.',
+  ],
+};
+const FOUR_SPANS: SpanShed = {
+  name: 'Nave multi-vano de 4 × 25 m', spans: [0, 25, 50, 75, 100], frames: 9, spacing: 7.5, eave: 8, cranes: false, columns: { outer: 'HEB 300', inner: 'HEB 340' },
+  header: [
+    'Four 25 m spans side by side on nine frames at 7.5 m, the inner column lines shared, with flat',
+    'roof trusses, purlins and bracing in the end bays. Wind to CIRSOC 102-2025 across the building',
+    'with both internal pressures and along it; every combination is solved with P-Delta.',
+  ],
+};
 
 /** The hangar's sections: what the steel sheet verifies for these loads. */
 const HANGAR = { web: 'L 127x127x9.5', purlin: 'Pentaka C 300x80x30x2', strut: 'Pentaka C 200x80x30x2', brace: 'L 152x152x9.5' };
@@ -653,7 +684,8 @@ const MODELS: Record<string, () => Model> = {
   'pro-simple-shed': () => withRoofLive(simpleShed, { above: 5, plan: 16 * 18, cladding: 0.1, atM2: 6 * 2, slopePercent: (100 * 1.6) / 8 }),
   'pro-concrete-wall-storehouse': () => withRoofLive(concreteWallStorehouse, { above: 4.5, plan: 14 * 24, cladding: 0.3, atM2: 6 * 1, slopePercent: (100 * 1.8) / 7 }),
   'pro-crane-hangar': craneHangar,
-  'pro-two-crane-shed': () => withRoofLive(twoCraneShed, { above: 10, plan: 48 * 45, cladding: 0.1, atM2: 7.5 * 2, slopePercent: 0 }),
+  'pro-two-crane-shed': () => withRoofLive((lr) => spanShed(TWO_CRANES, lr), { above: 10, plan: 48 * 45, cladding: 0.1, atM2: 7.5 * 2, slopePercent: 0 }),
+  'pro-four-span-shed': () => withRoofLive((lr) => spanShed(FOUR_SPANS, lr), { above: 8, plan: 100 * 60, cladding: 0.1, atM2: 7.5 * 25 / 12, slopePercent: 0 }),
   'pro-guyed-tower': guyedTower,
 };
 

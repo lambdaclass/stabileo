@@ -19721,8 +19721,13 @@ const ko: Translations = {
   "library.variant.pro-two-crane-shed": "나란한 천장크레인 2대",
   "ex.pro-two-crane-shed": "천장크레인 2대가 나란한 공장",
   "ex.pro-two-crane-shed.purpose": "크레인 2대 / 공유 기둥 / 2차 효과",
-  "ex.pro-two-crane-shed.desc": "24 m 경간 둘을 나란히 둔 길이 45 m 공장. 7.5 m마다 골조 7개, 외부 기둥 HEB 400, 두 경간이 공유하는 중앙 기둥 HEB 500, 춤 2 m 트러스, 높이 7.5 m 브래킷 위 IPE 450 크레인 거더 4개. 경간마다 크레인 1대, 재하 측 바퀴당 110 kN, 반대 측 45 kN, 횡방향 제동 8 kN이며 두 대가 중앙 기둥 위에 함께 설 수 있습니다. 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 양·음 내압의 CIRSOC 102 횡방향 바람; 길이방향 바람은 재하하지 않았습니다. 모든 조합을 P-Delta로 풉니다.",
+  "ex.pro-two-crane-shed.desc": "24 m 경간 둘을 나란히 둔 길이 45 m 공장. 7.5 m마다 골조 7개, 외부 기둥 HEB 400, 두 경간이 공유하는 중앙 기둥 HEB 500, 춤 2 m 트러스, 높이 7.5 m 브래킷 위 IPE 450 크레인 거더 4개. 경간마다 크레인 1대, 재하 측 바퀴당 110 kN, 반대 측 45 kN, 횡방향 제동 8 kN이며 두 대가 중앙 기둥 위에 함께 설 수 있습니다. 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 양·음 내압의 CIRSOC 102 횡방향 바람과 길이방향 바람. 모든 조합을 P-Delta로 풉니다.",
   "ex.pro-two-crane-shed.look": "두 크레인이 3번 골조에 함께 있을 때의 중앙 기둥을 양쪽에 한 대씩일 때와 비교",
+  "library.card.multivano": "4 × 25 m 다경간 공장",
+  "ex.pro-four-span-shed": "4 × 25 m 다경간 공장",
+  "ex.pro-four-span-shed.purpose": "4경간 / 공유 기둥 / 바람",
+  "ex.pro-four-span-shed.desc": "25 m 경간 네 개를 나란히 둔 100 × 60 m, 트러스 하단 8 m 공장. 7.5 m마다 골조 9개, 외곽은 고정 기초 HEB 300, 경간이 공유하는 내부 3열은 HEB 340, 춤 2 m 평행현 트러스, 냉간성형 중도리, 단부 경간에 X 가새. 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101)와 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 횡방향(양·음 내압)과 길이방향으로 재하합니다. 모든 조합을 P-Delta로 풉니다.",
+  "ex.pro-four-span-shed.look": "횡방향 바람이 다섯 기둥열에 나뉘는 방식과 첫 경간에서 가장 큰 지붕 흡인",
 };
 
 export default ko;

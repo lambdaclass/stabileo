@@ -20169,7 +20169,12 @@ const en: Record<string, string> = {
   "library.variant.pro-two-crane-shed": "Two cranes side by side",
   "ex.pro-two-crane-shed": "Shed with two overhead cranes side by side",
   "ex.pro-two-crane-shed.purpose": "Two cranes / shared column / second order",
-  "ex.pro-two-crane-shed.desc": "Two 24 m spans side by side, 45 m long, on seven frames at 7.5 m: HEB 400 columns at the edges and HEB 500 on the middle line the two spans share, 2 m deep trusses and four IPE 450 runway beams on brackets at 7.5 m. Each span has its crane, with 110 kN a wheel on the loaded side, 45 kN on the other and 8 kN of lateral surge; the two can stand together over the middle column. A light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind across the building with positive and negative internal pressure; wind along it is not loaded. Every combination is solved with P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Two 24 m spans side by side, 45 m long, on seven frames at 7.5 m: HEB 400 columns at the edges and HEB 500 on the middle line the two spans share, 2 m deep trusses and four IPE 450 runway beams on brackets at 7.5 m. Each span has its crane, with 110 kN a wheel on the loaded side, 45 kN on the other and 8 kN of lateral surge; the two can stand together over the middle column. A light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind across the building, with positive and negative internal pressure, and along it. Every combination is solved with P-Delta.",
   "ex.pro-two-crane-shed.look": "the middle column with both cranes together at frame 3, against one crane on each side",
+  "library.card.multivano": "Four-span shed, 4 × 25 m",
+  "ex.pro-four-span-shed": "Four-span shed, 4 × 25 m",
+  "ex.pro-four-span-shed.purpose": "Four spans / shared columns / wind",
+  "ex.pro-four-span-shed.desc": "Four 25 m spans side by side, 100 × 60 m and 8 m to the underside of the trusses, on nine frames at 7.5 m: fixed HEB 300 columns at the edges and HEB 340 on the three inner lines the spans share, flat trusses 2 m deep, cold-formed purlins and crosses in the end bays. A light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C, across with positive and negative internal pressure, and along. Every combination is solved with P-Delta.",
+  "ex.pro-four-span-shed.look": "how the wind across is shared among the five column lines, and the roof suction, which is highest over the first span",
 };
 export default en;

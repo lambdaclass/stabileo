@@ -19721,8 +19721,13 @@ const id: Translations = {
   "library.variant.pro-two-crane-shed": "Dua derek jembatan berdampingan",
   "ex.pro-two-crane-shed": "Gudang dengan dua derek jembatan berdampingan",
   "ex.pro-two-crane-shed.purpose": "Dua derek / kolom bersama / orde kedua",
-  "ex.pro-two-crane-shed.desc": "Dua bentang 24 m berdampingan, panjang 45 m, pada tujuh portal setiap 7,5 m: kolom HEB 400 di tepi dan HEB 500 di as tengah yang dipakai bersama kedua bentang, rangka atap setinggi 2 m, dan empat balok rel IPE 450 di atas konsol pada 7,5 m. Tiap bentang punya dereknya, 110 kN per roda di sisi terbebani, 45 kN di sisi lain, dan 8 kN gaya lateral; keduanya bisa berdiri bersama di atas kolom tengah. Beban hidup atap ringan 0,765 kN/m² (CIRSOC 101) dan angin CIRSOC 102 melintang dengan tekanan dalam positif dan negatif; angin memanjang tidak dibebankan. Setiap kombinasi diselesaikan dengan P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Dua bentang 24 m berdampingan, panjang 45 m, pada tujuh portal setiap 7,5 m: kolom HEB 400 di tepi dan HEB 500 di as tengah yang dipakai bersama kedua bentang, rangka atap setinggi 2 m, dan empat balok rel IPE 450 di atas konsol pada 7,5 m. Tiap bentang punya dereknya, 110 kN per roda di sisi terbebani, 45 kN di sisi lain, dan 8 kN gaya lateral; keduanya bisa berdiri bersama di atas kolom tengah. Beban hidup atap ringan 0,765 kN/m² (CIRSOC 101) dan angin CIRSOC 102 melintang, dengan tekanan dalam positif dan negatif, serta memanjang. Setiap kombinasi diselesaikan dengan P-Delta.",
   "ex.pro-two-crane-shed.look": "kolom tengah saat kedua derek bersama di portal 3, dibandingkan satu derek di tiap sisi",
+  "library.card.multivano": "Gudang empat bentang 4 × 25 m",
+  "ex.pro-four-span-shed": "Gudang empat bentang 4 × 25 m",
+  "ex.pro-four-span-shed.purpose": "Empat bentang / kolom bersama / angin",
+  "ex.pro-four-span-shed.desc": "Empat bentang 25 m berdampingan, 100 × 60 m dan 8 m sampai bawah rangka, pada sembilan portal setiap 7,5 m: kolom terjepit HEB 300 di tepi dan HEB 340 pada tiga as dalam yang dipakai bersama, rangka atap datar setinggi 2 m, gording canai dingin, dan silang di bentang ujung. Beban hidup atap ringan 0,765 kN/m² (CIRSOC 101) dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C, melintang dengan tekanan dalam positif dan negatif, serta memanjang. Setiap kombinasi diselesaikan dengan P-Delta.",
+  "ex.pro-four-span-shed.look": "bagaimana angin melintang terbagi ke lima as kolom, dan isapan atap, yang terbesar di atas bentang pertama",
 };
 
 export default id;

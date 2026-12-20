@@ -20006,8 +20006,13 @@ const de: Translations = {
   "library.variant.pro-two-crane-shed": "Zwei Brückenkrane nebeneinander",
   "ex.pro-two-crane-shed": "Halle mit zwei Brückenkranen nebeneinander",
   "ex.pro-two-crane-shed.purpose": "Zwei Krane / gemeinsame Stütze / Theorie II. Ordnung",
-  "ex.pro-two-crane-shed.desc": "Zwei Schiffe von 24 m nebeneinander, 45 m lang, auf sieben Rahmen alle 7,5 m: Stützen HEB 400 an den Rändern und HEB 500 in der Mittelachse, die beide Schiffe teilen, 2 m hohe Fachwerkbinder und vier Kranbahnträger IPE 450 auf Konsolen in 7,5 m Höhe. Jedes Schiff hat seinen Kran, mit 110 kN je Rad auf der belasteten Seite, 45 kN auf der anderen und 8 kN Seitenkraft; beide können gemeinsam über der Mittelstütze stehen. Dachnutzlast für leichte Dächer 0,765 kN/m² (CIRSOC 101) und Wind nach CIRSOC 102 quer zur Halle mit positivem und negativem Innendruck; Wind in Längsrichtung ist nicht angesetzt. Jede Kombination wird nach Theorie II. Ordnung (P-Delta) gerechnet.",
+  "ex.pro-two-crane-shed.desc": "Zwei Schiffe von 24 m nebeneinander, 45 m lang, auf sieben Rahmen alle 7,5 m: Stützen HEB 400 an den Rändern und HEB 500 in der Mittelachse, die beide Schiffe teilen, 2 m hohe Fachwerkbinder und vier Kranbahnträger IPE 450 auf Konsolen in 7,5 m Höhe. Jedes Schiff hat seinen Kran, mit 110 kN je Rad auf der belasteten Seite, 45 kN auf der anderen und 8 kN Seitenkraft; beide können gemeinsam über der Mittelstütze stehen. Dachnutzlast für leichte Dächer 0,765 kN/m² (CIRSOC 101) und Wind nach CIRSOC 102 quer zur Halle, mit positivem und negativem Innendruck, und in Längsrichtung. Jede Kombination wird nach Theorie II. Ordnung (P-Delta) gerechnet.",
   "ex.pro-two-crane-shed.look": "die Mittelstütze mit beiden Kranen zusammen am Rahmen 3, verglichen mit je einem Kran auf jeder Seite",
+  "library.card.multivano": "Halle mit vier Schiffen zu 25 m",
+  "ex.pro-four-span-shed": "Halle mit vier Schiffen zu 25 m",
+  "ex.pro-four-span-shed.purpose": "Vier Schiffe / gemeinsame Stützen / Wind",
+  "ex.pro-four-span-shed.desc": "Vier Schiffe zu 25 m nebeneinander, 100 × 60 m und 8 m bis Unterkante Binder, auf neun Rahmen alle 7,5 m: eingespannte Stützen HEB 300 an den Rändern und HEB 340 in den drei inneren Achsen, die sich die Schiffe teilen, flache Fachwerkbinder von 2 m Höhe, kaltgeformte Pfetten und Kreuze in den Endfeldern. Dachnutzlast für leichte Dächer 0,765 kN/m² (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C, quer mit positivem und negativem Innendruck, und längs. Jede Kombination wird mit P-Delta gerechnet.",
+  "ex.pro-four-span-shed.look": "wie sich der Querwind auf die fünf Stützenachsen verteilt, und den Dachsog, der über dem ersten Schiff am größten ist",
 };
 
 export default de;

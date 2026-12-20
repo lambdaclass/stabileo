@@ -19721,8 +19721,13 @@ const vi: Translations = {
   "library.variant.pro-two-crane-shed": "Hai cầu trục song song",
   "ex.pro-two-crane-shed": "Nhà xưởng có hai cầu trục song song",
   "ex.pro-two-crane-shed.purpose": "Hai cầu trục / cột chung / bậc hai",
-  "ex.pro-two-crane-shed.desc": "Hai nhịp 24 m cạnh nhau, dài 45 m, trên bảy khung cách nhau 7,5 m: cột HEB 400 ở biên và HEB 500 ở trục giữa dùng chung cho hai nhịp, dàn mái cao 2 m và bốn dầm cầu trục IPE 450 trên vai cột ở cao độ 7,5 m. Mỗi nhịp có cầu trục riêng, 110 kN mỗi bánh phía có tải, 45 kN phía kia và 8 kN lực hãm ngang; hai cầu trục có thể đứng cùng nhau tại cột giữa. Hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 theo phương ngang với áp lực trong dương và âm; gió dọc nhà không được đặt tải. Mỗi tổ hợp được giải bằng P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Hai nhịp 24 m cạnh nhau, dài 45 m, trên bảy khung cách nhau 7,5 m: cột HEB 400 ở biên và HEB 500 ở trục giữa dùng chung cho hai nhịp, dàn mái cao 2 m và bốn dầm cầu trục IPE 450 trên vai cột ở cao độ 7,5 m. Mỗi nhịp có cầu trục riêng, 110 kN mỗi bánh phía có tải, 45 kN phía kia và 8 kN lực hãm ngang; hai cầu trục có thể đứng cùng nhau tại cột giữa. Hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 theo phương ngang, với áp lực trong dương và âm, và theo phương dọc. Mỗi tổ hợp được giải bằng P-Delta.",
   "ex.pro-two-crane-shed.look": "cột giữa khi hai cầu trục cùng ở khung 3, so với mỗi bên một cầu trục",
+  "library.card.multivano": "Nhà xưởng bốn nhịp 4 × 25 m",
+  "ex.pro-four-span-shed": "Nhà xưởng bốn nhịp 4 × 25 m",
+  "ex.pro-four-span-shed.purpose": "Bốn nhịp / cột chung / gió",
+  "ex.pro-four-span-shed.desc": "Bốn nhịp 25 m cạnh nhau, 100 × 60 m, cao 8 m đến đáy dàn, trên chín khung cách nhau 7,5 m: cột ngàm HEB 300 ở biên và HEB 340 ở ba trục trong dùng chung, dàn mái phẳng cao 2 m, xà gồ thép tạo hình nguội và giằng chéo ở các nhịp đầu hồi. Hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C, theo phương ngang với áp lực trong dương và âm, và theo phương dọc. Mỗi tổ hợp được giải bằng P-Delta.",
+  "ex.pro-four-span-shed.look": "cách gió ngang phân cho năm trục cột, và lực hút trên mái, lớn nhất ở nhịp đầu tiên",
 };
 
 export default vi;

@@ -20006,8 +20006,13 @@ const fr: Translations = {
   "library.variant.pro-two-crane-shed": "Deux ponts roulants côte à côte",
   "ex.pro-two-crane-shed": "Halle avec deux ponts roulants côte à côte",
   "ex.pro-two-crane-shed.purpose": "Deux ponts / poteau partagé / second ordre",
-  "ex.pro-two-crane-shed.desc": "Deux nefs de 24 m côte à côte, 45 m de long, sur sept portiques tous les 7,5 m : poteaux HEB 400 en rive et HEB 500 sur la file centrale que partagent les deux nefs, fermes de 2 m de haut et quatre poutres de roulement IPE 450 sur consoles à 7,5 m. Chaque nef a son pont roulant, avec 110 kN par galet du côté chargé, 45 kN de l’autre et 8 kN d’effort transversal ; les deux peuvent se trouver ensemble au droit du poteau central. Charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et vent CIRSOC 102 transversal avec pression intérieure positive et négative ; le vent longitudinal n’est pas chargé. Chaque combinaison est résolue en P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Deux nefs de 24 m côte à côte, 45 m de long, sur sept portiques tous les 7,5 m : poteaux HEB 400 en rive et HEB 500 sur la file centrale que partagent les deux nefs, fermes de 2 m de haut et quatre poutres de roulement IPE 450 sur consoles à 7,5 m. Chaque nef a son pont roulant, avec 110 kN par galet du côté chargé, 45 kN de l’autre et 8 kN d’effort transversal ; les deux peuvent se trouver ensemble au droit du poteau central. Charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et vent CIRSOC 102 transversal, avec pression intérieure positive et négative, et longitudinal. Chaque combinaison est résolue en P-Delta.",
   "ex.pro-two-crane-shed.look": "le poteau central avec les deux ponts ensemble au portique 3, comparé à un pont de chaque côté",
+  "library.card.multivano": "Halle à quatre nefs de 25 m",
+  "ex.pro-four-span-shed": "Halle à quatre nefs de 25 m",
+  "ex.pro-four-span-shed.purpose": "Quatre nefs / poteaux partagés / vent",
+  "ex.pro-four-span-shed.desc": "Quatre nefs de 25 m côte à côte, 100 × 60 m et 8 m sous ferme, sur neuf portiques tous les 7,5 m : poteaux encastrés HEB 300 en rive et HEB 340 sur les trois files intérieures partagées, fermes plates de 2 m de haut, pannes formées à froid et croix dans les travées d’extrémité. Charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et vent CIRSOC 102 avec V = 45 m/s et exposition C, transversal avec pression intérieure positive et négative, et longitudinal. Chaque combinaison est résolue en P-Delta.",
+  "ex.pro-four-span-shed.look": "comment le vent transversal se répartit entre les cinq files de poteaux, et la succion de toiture, maximale sur la première nef",
 };
 
 export default fr;

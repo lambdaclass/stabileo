@@ -20158,7 +20158,12 @@ const es: Record<string, string> = {
   "library.variant.pro-two-crane-shed": "Dos puentes grúa en paralelo",
   "ex.pro-two-crane-shed": "Nave con dos puentes grúa en paralelo",
   "ex.pro-two-crane-shed.purpose": "Dos grúas / columna compartida / segundo orden",
-  "ex.pro-two-crane-shed.desc": "Dos naves de 24 m lado a lado, 45 m de largo, con siete pórticos cada 7,5 m: columnas HEB 400 en los bordes y HEB 500 en la línea central, que comparten las dos naves, cerchas de 2 m de alto y cuatro carrileras IPE 450 sobre ménsulas a 7,5 m. Cada nave tiene su grúa, con 110 kN por rueda del lado cargado, 45 kN del otro y 8 kN de frenado lateral; las dos pueden quedar juntas sobre la columna central. Sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 transversal con presión interior positiva y negativa; el viento longitudinal no está cargado. Cada combinación se resuelve con P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Dos naves de 24 m lado a lado, 45 m de largo, con siete pórticos cada 7,5 m: columnas HEB 400 en los bordes y HEB 500 en la línea central, que comparten las dos naves, cerchas de 2 m de alto y cuatro carrileras IPE 450 sobre ménsulas a 7,5 m. Cada nave tiene su grúa, con 110 kN por rueda del lado cargado, 45 kN del otro y 8 kN de frenado lateral; las dos pueden quedar juntas sobre la columna central. Sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 transversal, con presión interior positiva y negativa, y longitudinal. Cada combinación se resuelve con P-Delta.",
   "ex.pro-two-crane-shed.look": "la columna central con las dos grúas juntas en el pórtico 3, comparada con una sola grúa a cada lado",
+  "library.card.multivano": "Nave multi-vano de 4 × 25 m",
+  "ex.pro-four-span-shed": "Nave multi-vano de 4 × 25 m",
+  "ex.pro-four-span-shed.purpose": "Cuatro naves / columnas compartidas / viento",
+  "ex.pro-four-span-shed.desc": "Cuatro naves de 25 m lado a lado, 100 × 60 m y 8 m de altura bajo cercha, con nueve pórticos cada 7,5 m: columnas empotradas HEB 300 en los bordes y HEB 340 en las tres líneas interiores que comparten las naves, cerchas planas de 2 m de alto, correas de chapa plegada y cruces en los vanos extremos. Sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C, transversal con presión interior positiva y negativa, y longitudinal. Cada combinación se resuelve con P-Delta.",
+  "ex.pro-four-span-shed.look": "cómo se reparte el viento transversal entre las cinco líneas de columnas y la succión del techo, que es mayor en la primera nave",
 };
 export default es;

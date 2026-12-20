@@ -19722,8 +19722,13 @@ const it: Translations = {
   "library.variant.pro-two-crane-shed": "Due carriponte affiancati",
   "ex.pro-two-crane-shed": "Capannone con due carriponte affiancati",
   "ex.pro-two-crane-shed.purpose": "Due carriponte / colonna comune / secondo ordine",
-  "ex.pro-two-crane-shed.desc": "Due campate di 24 m affiancate, lunghe 45 m, su sette portali ogni 7,5 m: colonne HEB 400 ai bordi e HEB 500 sulla fila centrale comune alle due campate, capriate alte 2 m e quattro vie di corsa IPE 450 su mensole a 7,5 m. Ogni campata ha il suo carroponte, con 110 kN per ruota dal lato carico, 45 kN dall’altro e 8 kN di forza trasversale; i due possono trovarsi insieme sopra la colonna centrale. Sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 trasversale con pressione interna positiva e negativa; il vento longitudinale non è caricato. Ogni combinazione è risolta con P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Due campate di 24 m affiancate, lunghe 45 m, su sette portali ogni 7,5 m: colonne HEB 400 ai bordi e HEB 500 sulla fila centrale comune alle due campate, capriate alte 2 m e quattro vie di corsa IPE 450 su mensole a 7,5 m. Ogni campata ha il suo carroponte, con 110 kN per ruota dal lato carico, 45 kN dall’altro e 8 kN di forza trasversale; i due possono trovarsi insieme sopra la colonna centrale. Sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 trasversale, con pressione interna positiva e negativa, e longitudinale. Ogni combinazione è risolta con P-Delta.",
   "ex.pro-two-crane-shed.look": "la colonna centrale con i due carriponte insieme al portale 3, confrontata con un carroponte per lato",
+  "library.card.multivano": "Capannone a quattro campate da 25 m",
+  "ex.pro-four-span-shed": "Capannone a quattro campate da 25 m",
+  "ex.pro-four-span-shed.purpose": "Quattro campate / colonne comuni / vento",
+  "ex.pro-four-span-shed.desc": "Quattro campate da 25 m affiancate, 100 × 60 m e 8 m sotto capriata, su nove portali ogni 7,5 m: colonne incastrate HEB 300 ai bordi e HEB 340 sulle tre file interne comuni, capriate piane alte 2 m, arcarecci formati a freddo e croci nelle campate di testata. Sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 con V = 45 m/s ed esposizione C, trasversale con pressione interna positiva e negativa, e longitudinale. Ogni combinazione è risolta con P-Delta.",
+  "ex.pro-four-span-shed.look": "come il vento trasversale si ripartisce tra le cinque file di colonne, e la depressione in copertura, massima sulla prima campata",
 };
 
 export default it;

@@ -19724,8 +19724,13 @@ const nl: Translations = {
   "library.variant.pro-two-crane-shed": "Twee bovenloopkranen naast elkaar",
   "ex.pro-two-crane-shed": "Hal met twee bovenloopkranen naast elkaar",
   "ex.pro-two-crane-shed.purpose": "Twee kranen / gedeelde kolom / tweede orde",
-  "ex.pro-two-crane-shed.desc": "Twee beuken van 24 m naast elkaar, 45 m lang, op zeven portalen om de 7,5 m: kolommen HEB 400 aan de randen en HEB 500 op de middenas die beide beuken delen, vakwerkspanten van 2 m hoog en vier kraanbanen IPE 450 op consoles op 7,5 m. Elke beuk heeft zijn kraan, met 110 kN per wiel aan de belaste kant, 45 kN aan de andere en 8 kN zijdelingse kracht; beide kunnen samen boven de middenkolom staan. Veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 dwars op de hal met positieve en negatieve inwendige druk; wind in de lengte is niet aangebracht. Elke combinatie wordt met P-Delta opgelost.",
+  "ex.pro-two-crane-shed.desc": "Twee beuken van 24 m naast elkaar, 45 m lang, op zeven portalen om de 7,5 m: kolommen HEB 400 aan de randen en HEB 500 op de middenas die beide beuken delen, vakwerkspanten van 2 m hoog en vier kraanbanen IPE 450 op consoles op 7,5 m. Elke beuk heeft zijn kraan, met 110 kN per wiel aan de belaste kant, 45 kN aan de andere en 8 kN zijdelingse kracht; beide kunnen samen boven de middenkolom staan. Veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 dwars op de hal, met positieve en negatieve inwendige druk, en in de lengte. Elke combinatie wordt met P-Delta opgelost.",
   "ex.pro-two-crane-shed.look": "de middenkolom met beide kranen samen bij portaal 3, vergeleken met één kraan aan elke kant",
+  "library.card.multivano": "Hal met vier beuken van 25 m",
+  "ex.pro-four-span-shed": "Hal met vier beuken van 25 m",
+  "ex.pro-four-span-shed.purpose": "Vier beuken / gedeelde kolommen / wind",
+  "ex.pro-four-span-shed.desc": "Vier beuken van 25 m naast elkaar, 100 × 60 m en 8 m tot onderkant spant, op negen portalen om de 7,5 m: ingeklemde kolommen HEB 300 aan de randen en HEB 340 op de drie gedeelde binnenassen, vlakke vakwerkspanten van 2 m hoog, koudgevormde gordingen en kruizen in de eindvakken. Veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C, dwars met positieve en negatieve inwendige druk, en in de lengte. Elke combinatie wordt met P-Delta opgelost.",
+  "ex.pro-four-span-shed.look": "hoe de dwarswind zich over de vijf kolomassen verdeelt, en de dakzuiging, die boven de eerste beuk het grootst is",
 };
 
 export default nl;

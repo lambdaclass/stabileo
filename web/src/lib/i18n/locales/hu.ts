@@ -19711,8 +19711,13 @@ const hu: Translations = {
   "library.variant.pro-two-crane-shed": "Két híddaru egymás mellett",
   "ex.pro-two-crane-shed": "Csarnok két egymás melletti híddaruval",
   "ex.pro-two-crane-shed.purpose": "Két daru / közös oszlop / másodrendű hatás",
-  "ex.pro-two-crane-shed.desc": "Két 24 m-es hajó egymás mellett, 45 m hosszan, hét keretre 7,5 m-enként: a széleken HEB 400, a két hajó közös középső oszlopsorában HEB 500 oszlopok, 2 m magas rácsos tartók és négy IPE 450 darupályatartó konzolokon 7,5 m-en. Mindkét hajónak saját daruja van, a terhelt oldalon kerekenként 110 kN, a másikon 45 kN és 8 kN oldalerő; a kettő együtt állhat a középső oszlop fölött. Könnyű tetőre 0,765 kN/m² tetőteher (CIRSOC 101) és keresztirányú CIRSOC 102 szél pozitív és negatív belső nyomással; hosszirányú szél nincs felvéve. Minden kombináció P-Delta számítással készül.",
+  "ex.pro-two-crane-shed.desc": "Két 24 m-es hajó egymás mellett, 45 m hosszan, hét keretre 7,5 m-enként: a széleken HEB 400, a két hajó közös középső oszlopsorában HEB 500 oszlopok, 2 m magas rácsos tartók és négy IPE 450 darupályatartó konzolokon 7,5 m-en. Mindkét hajónak saját daruja van, a terhelt oldalon kerekenként 110 kN, a másikon 45 kN és 8 kN oldalerő; a kettő együtt állhat a középső oszlop fölött. Könnyű tetőre 0,765 kN/m² tetőteher (CIRSOC 101) és keresztirányú CIRSOC 102 szél pozitív és negatív belső nyomással, valamint hosszirányú szél. Minden kombináció P-Delta számítással készül.",
   "ex.pro-two-crane-shed.look": "a középső oszlop, amikor mindkét daru együtt áll a 3. keretnél, összevetve oldalanként egy daruval",
+  "library.card.multivano": "Négyhajós csarnok, 4 × 25 m",
+  "ex.pro-four-span-shed": "Négyhajós csarnok, 4 × 25 m",
+  "ex.pro-four-span-shed.purpose": "Négy hajó / közös oszlopok / szél",
+  "ex.pro-four-span-shed.desc": "Négy 25 m-es hajó egymás mellett, 100 × 60 m, 8 m a rácsos tartó aljáig, kilenc keretre 7,5 m-enként: befogott HEB 300 oszlopok a széleken és HEB 340 a hajók közös három belső oszlopsorában, 2 m magas lapos rácsos tartók, hidegen alakított szelemenek és keresztek a végmezőkben. Könnyű tetőre 0,765 kN/m² tetőteher (CIRSOC 101) és CIRSOC 102 szél V = 45 m/s-mal és C beépítettséggel: keresztirányban pozitív és negatív belső nyomással, valamint hosszirányban. Minden kombináció P-Delta számítással készül.",
+  "ex.pro-four-span-shed.look": "hogyan oszlik meg a keresztirányú szél az öt oszlopsor között, és a tetőszívás, amely az első hajó fölött a legnagyobb",
 };
 
 export default hu;

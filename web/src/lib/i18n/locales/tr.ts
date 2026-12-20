@@ -20007,8 +20007,13 @@ const tr: Translations = {
   "library.variant.pro-two-crane-shed": "Yan yana iki tavan vinci",
   "ex.pro-two-crane-shed": "Yan yana iki tavan vinçli hangar",
   "ex.pro-two-crane-shed.purpose": "İki vinç / ortak kolon / ikinci mertebe",
-  "ex.pro-two-crane-shed.desc": "Yan yana iki adet 24 m açıklık, 45 m uzunluk, her 7,5 m’de yedi çerçeve: kenarlarda HEB 400, iki açıklığın paylaştığı orta aksta HEB 500 kolonlar, 2 m yüksekliğinde makaslar ve 7,5 m’de konsollar üzerinde dört IPE 450 vinç yolu kirişi. Her açıklığın kendi vinci var: yüklü tarafta tekerlek başına 110 kN, diğer tarafta 45 kN ve 8 kN yanal fren kuvveti; ikisi orta kolonun üzerinde yan yana durabilir. Hafif çatı için 0,765 kN/m² çatı hareketli yükü (CIRSOC 101) ve pozitif ve negatif iç basınçla enine CIRSOC 102 rüzgârı; boyuna rüzgâr yüklenmemiştir. Her kombinasyon P-Delta ile çözülür.",
+  "ex.pro-two-crane-shed.desc": "Yan yana iki adet 24 m açıklık, 45 m uzunluk, her 7,5 m’de yedi çerçeve: kenarlarda HEB 400, iki açıklığın paylaştığı orta aksta HEB 500 kolonlar, 2 m yüksekliğinde makaslar ve 7,5 m’de konsollar üzerinde dört IPE 450 vinç yolu kirişi. Her açıklığın kendi vinci var: yüklü tarafta tekerlek başına 110 kN, diğer tarafta 45 kN ve 8 kN yanal fren kuvveti; ikisi orta kolonun üzerinde yan yana durabilir. Hafif çatı için 0,765 kN/m² çatı hareketli yükü (CIRSOC 101) ve pozitif ve negatif iç basınçla enine ve ayrıca boyuna CIRSOC 102 rüzgârı. Her kombinasyon P-Delta ile çözülür.",
   "ex.pro-two-crane-shed.look": "iki vinç 3. çerçevede yan yanayken orta kolon, her tarafta bir vinçle karşılaştırıldığında",
+  "library.card.multivano": "4 × 25 m çok açıklıklı hangar",
+  "ex.pro-four-span-shed": "4 × 25 m çok açıklıklı hangar",
+  "ex.pro-four-span-shed.purpose": "Dört açıklık / ortak kolonlar / rüzgâr",
+  "ex.pro-four-span-shed.desc": "Yan yana dört adet 25 m açıklık, 100 × 60 m, makas altı 8 m, her 7,5 m’de dokuz çerçeve: kenarlarda ankastre HEB 300, açıklıkların paylaştığı üç iç aksta HEB 340 kolonlar, 2 m yüksekliğinde düz makaslar, soğuk şekillendirilmiş aşıklar ve uç açıklıklarda çaprazlar. Hafif çatı için 0,765 kN/m² çatı hareketli yükü (CIRSOC 101) ve V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârı: pozitif ve negatif iç basınçla enine ve ayrıca boyuna. Her kombinasyon P-Delta ile çözülür.",
+  "ex.pro-four-span-shed.look": "enine rüzgârın beş kolon aksı arasında nasıl paylaşıldığı ve ilk açıklıkta en büyük olan çatı emmesi",
 };
 
 export default tr;

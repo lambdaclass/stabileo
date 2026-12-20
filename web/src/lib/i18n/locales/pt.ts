@@ -19811,7 +19811,12 @@ const pt: Translations = {
   "library.variant.pro-two-crane-shed": "Duas pontes rolantes em paralelo",
   "ex.pro-two-crane-shed": "Galpão com duas pontes rolantes em paralelo",
   "ex.pro-two-crane-shed.purpose": "Duas pontes / pilar compartilhado / segunda ordem",
-  "ex.pro-two-crane-shed.desc": "Dois vãos de 24 m lado a lado, 45 m de comprimento, com sete pórticos a cada 7,5 m: pilares HEB 400 nas bordas e HEB 500 na linha central que os dois vãos compartilham, treliças de 2 m de altura e quatro vigas de rolamento IPE 450 sobre consolos a 7,5 m. Cada vão tem sua ponte rolante, com 110 kN por roda do lado carregado, 45 kN do outro e 8 kN de frenagem lateral; as duas podem ficar juntas sobre o pilar central. Sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 transversal com pressão interna positiva e negativa; o vento longitudinal não está carregado. Cada combinação é resolvida com P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Dois vãos de 24 m lado a lado, 45 m de comprimento, com sete pórticos a cada 7,5 m: pilares HEB 400 nas bordas e HEB 500 na linha central que os dois vãos compartilham, treliças de 2 m de altura e quatro vigas de rolamento IPE 450 sobre consolos a 7,5 m. Cada vão tem sua ponte rolante, com 110 kN por roda do lado carregado, 45 kN do outro e 8 kN de frenagem lateral; as duas podem ficar juntas sobre o pilar central. Sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 transversal, com pressão interna positiva e negativa, e longitudinal. Cada combinação é resolvida com P-Delta.",
   "ex.pro-two-crane-shed.look": "o pilar central com as duas pontes juntas no pórtico 3, comparado com uma ponte de cada lado",
+  "library.card.multivano": "Galpão de quatro vãos de 25 m",
+  "ex.pro-four-span-shed": "Galpão de quatro vãos de 25 m",
+  "ex.pro-four-span-shed.purpose": "Quatro vãos / pilares compartilhados / vento",
+  "ex.pro-four-span-shed.desc": "Quatro vãos de 25 m lado a lado, 100 × 60 m e 8 m até a treliça, com nove pórticos a cada 7,5 m: pilares engastados HEB 300 nas bordas e HEB 340 nas três linhas internas que os vãos compartilham, treliças planas de 2 m de altura, terças de chapa dobrada e X nos vãos extremos. Sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C, transversal com pressão interna positiva e negativa, e longitudinal. Cada combinação é resolvida com P-Delta.",
+  "ex.pro-four-span-shed.look": "como o vento transversal se reparte entre as cinco linhas de pilares e a sucção da cobertura, maior no primeiro vão",
 };
 export default pt;

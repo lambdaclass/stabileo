@@ -19735,8 +19735,13 @@ const zh: Translations = {
   "library.variant.pro-two-crane-shed": "两台并列桥式起重机",
   "ex.pro-two-crane-shed": "两台并列桥式起重机的厂房",
   "ex.pro-two-crane-shed.purpose": "两台吊车 / 共用柱 / 二阶效应",
-  "ex.pro-two-crane-shed.desc": "两个 24 m 跨并列，长 45 m，七榀刚架每 7.5 m 一榀：边柱 HEB 400，两跨共用的中柱 HEB 500，桁架高 2 m，7.5 m 标高牛腿上设四根 IPE 450 吊车梁。每跨一台吊车，受载侧每轮 110 kN，另一侧 45 kN，横向刹车力 8 kN；两台可同时停在中柱处。轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），按 CIRSOC 102 施加横向风，内压分正负两种；纵向风未施加。每个组合均按 P-Delta 求解。",
+  "ex.pro-two-crane-shed.desc": "两个 24 m 跨并列，长 45 m，七榀刚架每 7.5 m 一榀：边柱 HEB 400，两跨共用的中柱 HEB 500，桁架高 2 m，7.5 m 标高牛腿上设四根 IPE 450 吊车梁。每跨一台吊车，受载侧每轮 110 kN，另一侧 45 kN，横向刹车力 8 kN；两台可同时停在中柱处。轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），按 CIRSOC 102 施加横向风（内压分正负两种）和纵向风。每个组合均按 P-Delta 求解。",
   "ex.pro-two-crane-shed.look": "两台吊车同在第 3 榀时的中柱，与两侧各一台吊车时比较",
+  "library.card.multivano": "4 × 25 m 多跨厂房",
+  "ex.pro-four-span-shed": "4 × 25 m 多跨厂房",
+  "ex.pro-four-span-shed.purpose": "四跨 / 共用柱 / 风",
+  "ex.pro-four-span-shed.desc": "四个 25 m 跨并列，100 × 60 m，桁架下 8 m，九榀刚架每 7.5 m 一榀：边柱为固结的 HEB 300，三条共用内柱列为 HEB 340，平行弦平屋面桁架高 2 m，冷弯檩条，端跨设交叉支撑。轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），按 CIRSOC 102、V = 45 m/s、C 类地貌施加横向风（内压分正负两种）和纵向风。每个组合均按 P-Delta 求解。",
+  "ex.pro-four-span-shed.look": "横向风如何分配到五条柱列，以及在第一跨最大的屋面风吸力",
 };
 
 export default zh;

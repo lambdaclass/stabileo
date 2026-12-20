@@ -19721,8 +19721,13 @@ const pl: Translations = {
   "library.variant.pro-two-crane-shed": "Dwie suwnice obok siebie",
   "ex.pro-two-crane-shed": "Hala z dwiema suwnicami obok siebie",
   "ex.pro-two-crane-shed.purpose": "Dwie suwnice / wspólny słup / drugi rząd",
-  "ex.pro-two-crane-shed.desc": "Dwie nawy po 24 m obok siebie, długości 45 m, na siedmiu ramach co 7,5 m: słupy HEB 400 na brzegach i HEB 500 w środkowym rzędzie wspólnym dla obu naw, kratownice wysokości 2 m i cztery belki podsuwnicowe IPE 450 na wspornikach na 7,5 m. Każda nawa ma swoją suwnicę: 110 kN na koło po stronie obciążonej, 45 kN po drugiej i 8 kN siły bocznej; obie mogą stanąć razem nad środkowym słupem. Obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr poprzeczny wg CIRSOC 102 z dodatnim i ujemnym ciśnieniem wewnętrznym; wiatr podłużny nie jest przyłożony. Każda kombinacja jest liczona metodą P-Delta.",
+  "ex.pro-two-crane-shed.desc": "Dwie nawy po 24 m obok siebie, długości 45 m, na siedmiu ramach co 7,5 m: słupy HEB 400 na brzegach i HEB 500 w środkowym rzędzie wspólnym dla obu naw, kratownice wysokości 2 m i cztery belki podsuwnicowe IPE 450 na wspornikach na 7,5 m. Każda nawa ma swoją suwnicę: 110 kN na koło po stronie obciążonej, 45 kN po drugiej i 8 kN siły bocznej; obie mogą stanąć razem nad środkowym słupem. Obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 poprzeczny, z dodatnim i ujemnym ciśnieniem wewnętrznym, oraz podłużny. Każda kombinacja jest liczona metodą P-Delta.",
   "ex.pro-two-crane-shed.look": "środkowy słup z obiema suwnicami razem przy ramie 3, w porównaniu z jedną suwnicą po każdej stronie",
+  "library.card.multivano": "Hala czteronawowa 4 × 25 m",
+  "ex.pro-four-span-shed": "Hala czteronawowa 4 × 25 m",
+  "ex.pro-four-span-shed.purpose": "Cztery nawy / wspólne słupy / wiatr",
+  "ex.pro-four-span-shed.desc": "Cztery nawy po 25 m obok siebie, 100 × 60 m i 8 m do spodu kratownic, na dziewięciu ramach co 7,5 m: utwierdzone słupy HEB 300 na brzegach i HEB 340 w trzech wspólnych rzędach wewnętrznych, płaskie kratownice wysokości 2 m, płatwie gięte na zimno i krzyże w polach skrajnych. Obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C, poprzeczny z dodatnim i ujemnym ciśnieniem wewnętrznym, oraz podłużny. Każda kombinacja jest liczona metodą P-Delta.",
+  "ex.pro-four-span-shed.look": "jak wiatr poprzeczny rozkłada się na pięć rzędów słupów, i ssanie dachu, największe nad pierwszą nawą",
 };
 
 export default pl;
