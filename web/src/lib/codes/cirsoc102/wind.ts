@@ -88,6 +88,7 @@ const REF_GCPI = clause('cirsoc-102', '2025', 'Tabla 1.11-1', 'coeficientes de p
 const REF_CP = clause('cirsoc-102', '2025', 'Figura 2.4-1', 'coeficientes de presión externa');
 const REF_CP_ARCH = clause('cirsoc-102', '2025', 'Figura 2.4-3', 'cubiertas abovedadas');
 const REF_CN_MONO = clause('cirsoc-102', '2025', 'Figura 2.4-4', 'cubiertas aisladas de vertiente única');
+const REF_CN_ALONG = clause('cirsoc-102', '2025', 'Figura 2.4-7', 'cubiertas aisladas, viento paralelo a la cumbrera');
 const REF_P = clause('cirsoc-102', '2025', '2.4-1', 'presión de viento de diseño');
 const REF_MIN = clause('cirsoc-102', '2025', '2.1.5', 'cargas de viento de diseño mínimas');
 
@@ -363,6 +364,17 @@ export function monoslopeFreeRoofCn(slopeDeg: number, gamma: 0 | 180, loadCase: 
   const t = hi === lo ? 0 : (slopeDeg - MONOSLOPE_ANGLES[lo]!) / (MONOSLOPE_ANGLES[hi]! - MONOSLOPE_ANGLES[lo]!);
   const [w0, l0] = at(lo), [w1, l1] = at(hi);
   return { windward: +(w0 + (w1 - w0) * t).toFixed(4), leeward: +(l0 + (l1 - l0) * t).toFixed(4), refs: [REF_CN_MONO] };
+}
+
+/**
+ * Figura 2.4-7, net pressure coefficients of an open free roof by distance `x` from the windward
+ * edge, positive toward the top surface. They hold for wind along the ridge of any free roof up to
+ * 45°, and by its note 5 for a monoslope under 5° with the wind across it and 0,05 ≤ h/L ≤ 0,25.
+ */
+export function freeRoofCnByDistance(x: number, h: number, loadCase: 'A' | 'B', blocked: boolean): { cn: number; refs: ClauseRef[] } {
+  const band = x <= h ? 0 : x <= 2 * h ? 1 : 2;
+  const table = loadCase === 'A' ? (blocked ? [-1.2, -0.9, -0.6] : [-0.8, -0.6, -0.3]) : (blocked ? [0.5, 0.5, 0.3] : [0.8, 0.5, 0.3]);
+  return { cn: table[band]!, refs: [REF_CN_ALONG] };
 }
 
 /**

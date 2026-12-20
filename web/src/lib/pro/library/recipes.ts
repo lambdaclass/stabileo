@@ -4,6 +4,7 @@ import type { Fragment } from '../../model/edit/fragment';
 import type { Load, LoadCase, Material } from '../../store/model.svelte';
 import { shedRecipe, type ShedRecipe } from './sheds';
 import { INDUSTRY_RECIPES } from './recipes-industry';
+import { ROOF_RECIPES } from './recipes-roofs';
 
 export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string; roofLive?: string; windX?: string; windXSuction?: string; windY?: string; live?: string; pallets?: string; stored?: string; pipes?: string; friction?: string; crane?: string; wind?: string; compare?: string }; preview?: boolean }
 export interface RecipePiece { fragment: Fragment; at: Affine[] }
@@ -103,6 +104,7 @@ export const RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> =
   'pro-rc-silo': vessel('silo', { material: 'concrete', radius: 4, height: 18, wall: 0.2, hopperHeight: 4, outletRadius: 0.5, hopperThickness: 0.25, roofRise: 0.8, roofThickness: 0.12, legHeight: 6, support: 'skirt', gamma: 15, frictionAngle: 30, wallFriction: 0.45, around: 24, along: 12 }),
   'pro-silo-battery': (o) => { const one = vessel('silo')(o); return one && [{ fragment: one[0]!.fragment, at: [[0, 0], [8, 0], [0, 8], [8, 8]].map(([x, y]) => translation([x!, y!, 0])) }]; },
   ...INDUSTRY_RECIPES,
+  ...ROOF_RECIPES,
 };
 
 export const RECIPE_IDS = Object.keys(RECIPES);

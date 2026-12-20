@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { teAllAt, teAt } from '../../../i18n/engine-text';
-import { archedRoofCp, flatRoofCp, monoslopeFreeRoofCn,
+import { archedRoofCp, flatRoofCp, freeRoofCnByDistance, monoslopeFreeRoofCn,
   CP_SIDE_WALL, CP_WINDWARD_WALL, EXPOSURE_CONSTANTS, G_RIGID, KD,
   applyMinimumWindLoad, classifyEnclosure, computeWindPressures, cpLeewardWall,
   groundElevationFactor, internalPressureCoefficient, roofCp, velocityPressure,
@@ -351,5 +351,16 @@ describe('open monoslope free roofs, Figura 2.4-4', () => {
     expect(monoslopeFreeRoofCn(25, 180, 'A', false)).toMatchObject({ windward: 1.8333, leeward: 1.9 });
     expect(monoslopeFreeRoofCn(45, 0, 'A', true)).toMatchObject({ windward: -1.3, leeward: -1.8 });
     expect(monoslopeFreeRoofCn(50, 0, 'A', false)).toBeNull();
+  });
+});
+
+describe('open free roofs by distance from the windward edge, Figura 2.4-7', () => {
+  it('reads the three bands of both load cases, clear and blocked', () => {
+    expect(freeRoofCnByDistance(3, 8, 'A', false).cn).toBe(-0.8);
+    expect(freeRoofCnByDistance(8, 8, 'A', true).cn).toBe(-1.2);
+    expect(freeRoofCnByDistance(12, 8, 'B', false).cn).toBe(0.5);
+    expect(freeRoofCnByDistance(16, 8, 'A', true).cn).toBe(-0.9);
+    expect(freeRoofCnByDistance(30, 8, 'A', false).cn).toBe(-0.3);
+    expect(freeRoofCnByDistance(30, 8, 'B', true).cn).toBe(0.3);
   });
 });

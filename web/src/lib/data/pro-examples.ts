@@ -399,6 +399,10 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-solar-carport', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 56, members: 97 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-solar-tables', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 72, members: 103 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-truss-comparator', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 307, members: 558 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-space-grid-square', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 337, members: 1176 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-space-grid-four-columns', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 317, members: 1156 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-space-grid-cantilever', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 275, members: 972 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-space-grid-hangar', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 434, members: 1557 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),
