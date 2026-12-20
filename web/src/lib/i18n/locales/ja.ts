@@ -19348,7 +19348,6 @@ const ja: Translations = {
   "loadCase.defaultEarthquake": "地震",
   "pro.onlyThisCase": "このケースのみ表示",
   "pro.onlyThisCaseShort": "のみ",
-  "loadTables.markedCases": "チェックしたケース（{n}）",
   "help.guide.tab": "ガイド",
   "help.guide.lede": "PRO での計算を、グリッドから結果まで。各ステップでそのパネルが開きます。",
   "help.guide.open": "開く",
@@ -19388,8 +19387,6 @@ const ja: Translations = {
   "loadList.colKind": "種類",
   "loadList.colTarget": "作用先",
   "loadList.colValue": "値",
-  "loadList.colAt": "位置",
-  "loadList.defined": "床荷重が作成：そちらで編集",
   "loadList.kind.nodal": "節点",
   "loadList.kind.displacement": "強制変位",
   "loadList.kind.distributed": "分布",
@@ -19416,6 +19413,10 @@ const ja: Translations = {
   "loadList.errorLine": "{line} 行目：",
   "loadList.selected.one": "{n} 件選択中",
   "loadList.selected.other": "{n} 件選択中",
+  "loadList.goToList": "荷重一覧",
+  "loadList.sortBy": "並べ替え",
+  "loadList.ascending": "昇順",
+  "loadList.descending": "降順",
 };
 
 export default ja;

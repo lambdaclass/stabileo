@@ -19633,7 +19633,6 @@ const de: Translations = {
   "loadCase.defaultEarthquake": "Erdbeben",
   "pro.onlyThisCase": "Nur diesen Lastfall zeigen",
   "pro.onlyThisCaseShort": "nur",
-  "loadTables.markedCases": "Markierte Lastfälle ({n})",
   "help.guide.tab": "Leitfaden",
   "help.guide.lede": "Eine Berechnung in PRO, vom Raster bis zu den Ergebnissen. Jeder Schritt öffnet sein Panel.",
   "help.guide.open": "Öffnen",
@@ -19673,8 +19672,6 @@ const de: Translations = {
   "loadList.colKind": "Art",
   "loadList.colTarget": "Auf",
   "loadList.colValue": "Wert",
-  "loadList.colAt": "Position",
-  "loadList.defined": "Von einer Geschosslast geschrieben: dort bearbeiten",
   "loadList.kind.nodal": "Knoten",
   "loadList.kind.displacement": "Eingeprägte Verschiebung",
   "loadList.kind.distributed": "Streckenlast",
@@ -19701,6 +19698,10 @@ const de: Translations = {
   "loadList.errorLine": "Zeile {line}:",
   "loadList.selected.one": "{n} Last ausgewählt",
   "loadList.selected.other": "{n} Lasten ausgewählt",
+  "loadList.goToList": "Liste der Lasten",
+  "loadList.sortBy": "Sortieren",
+  "loadList.ascending": "Aufsteigend",
+  "loadList.descending": "Absteigend",
 };
 
 export default de;

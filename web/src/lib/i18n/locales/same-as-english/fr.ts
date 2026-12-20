@@ -936,6 +936,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'help.guide.tab',
   'loadList.groupKind',
   'loadList.colKind',
-  'loadList.colAt',
   'loadList.code',
 ];

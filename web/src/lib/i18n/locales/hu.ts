@@ -19338,7 +19338,6 @@ const hu: Translations = {
   "loadCase.defaultEarthquake": "Földrengés",
   "pro.onlyThisCase": "Csak ezt az esetet mutasd",
   "pro.onlyThisCaseShort": "csak",
-  "loadTables.markedCases": "Bejelölt esetek ({n})",
   "help.guide.tab": "Útmutató",
   "help.guide.lede": "Egy számítás PRO-ban, a rácstól az eredményekig. Minden lépés megnyitja a saját paneljét.",
   "help.guide.open": "Megnyitás",
@@ -19378,8 +19377,6 @@ const hu: Translations = {
   "loadList.colKind": "Típus",
   "loadList.colTarget": "Hol",
   "loadList.colValue": "Érték",
-  "loadList.colAt": "Hely",
-  "loadList.defined": "Födémteher írta: azon keresztül szerkeszthető",
   "loadList.kind.nodal": "Csomóponti",
   "loadList.kind.displacement": "Előírt elmozdulás",
   "loadList.kind.distributed": "Megoszló",
@@ -19406,6 +19403,10 @@ const hu: Translations = {
   "loadList.errorLine": "{line}. sor:",
   "loadList.selected.one": "{n} teher kijelölve",
   "loadList.selected.other": "{n} teher kijelölve",
+  "loadList.goToList": "Terhek listája",
+  "loadList.sortBy": "Rendezés",
+  "loadList.ascending": "Növekvő",
+  "loadList.descending": "Csökkenő",
 };
 
 export default hu;

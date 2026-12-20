@@ -4,7 +4,6 @@
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
   import ProQuickLoadCard from './loads/ProQuickLoadCard.svelte';
   import { loadCardMode } from '../../lib/store/load-card-mode.svelte';
-  import ProLoadTables from './loads/ProLoadTables.svelte';
   import ProLoadList from './loads/ProLoadList.svelte';
   import { loadsPanelView as panel } from '../../lib/store/loads-panel-view.svelte';
   import ProLoadCases from './ProLoadCases.svelte';
@@ -28,10 +27,6 @@
 
   let showAutoLoadsDialog = $state(false);
 
-  /*
-   * The case new loads go to is the active one (`uiStore.activeLoadCaseId`).
-   * Writing a load is `ProWriteLoadCard`; the tables and the operations on loads, `ProLoadTables`.
-   */
   const loadCases = $derived(modelStore.model.loadCases);
   const combinations = $derived(modelStore.model.combinations);
 
@@ -244,7 +239,9 @@
   {/if}
 
 
-  {#if loadSection !== 'dynamics'}<ProLoadTables />{/if}
+  <button type="button" class="lp-to-list" onclick={() => (panel.view = 'list')} data-testid="loads-go-list">
+    <span>{t('loadList.goToList')}</span><span class="lp-n">{modelStore.loads.length}</span><span aria-hidden="true">→</span>
+  </button>
 </div>
 {/if}
 
@@ -325,6 +322,9 @@
   .lp-tabs button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 10px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
   .lp-tabs button + button { border-left: 1px solid var(--st-hair); }
   .lp-tabs button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .lp-to-list { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 12px 10px; padding: 9px 12px; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); color: var(--st-text); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
+  .lp-to-list span:first-child { flex: 1; }
+  .lp-to-list:hover { border-color: var(--st-accent); color: var(--st-accent); }
   .lp-n { font-family: var(--st-mono); font-size: 0.68rem; color: var(--st-text-3); }
   .load-tabs {
     display: flex;

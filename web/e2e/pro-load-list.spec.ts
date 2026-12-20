@@ -1,24 +1,35 @@
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, showLoadList } from './fixtures';
 
 test.describe('@smoke PRO load list', () => {
   test.beforeEach(async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
-    await page.getByTestId('loads-view-list').click();
+    await expect(page.getByTestId('load-tables')).toHaveCount(0);
+    await page.getByTestId('loads-go-list').click();
+    await expect(page.getByTestId('load-list')).toBeVisible();
   });
 
-  test('lists every load, grouped, sorted and filtered, and selects them in the model', async ({ pro: page }) => {
-    await expect(page.getByTestId('ll-row').first()).toBeVisible();
+  test('lists every load in editable tables, grouped and sorted, and selects them in the model', async ({ pro: page }) => {
     await expect(page.getByTestId('ll-group-row').first()).toBeVisible();
-    await page.getByTestId('ll-group-none').click();
-    await expect(page.getByTestId('ll-group-row')).toHaveCount(0);
-    await page.getByTestId('ll-sort-id').click();
-    const ids = await page.getByTestId('ll-row').evaluateAll((rows) => rows.map((r) => Number((r as HTMLElement).dataset.id)));
-    expect(ids).toEqual([...ids].sort((a, b) => b - a));
-    await page.getByTestId('ll-row').first().click();
-    await expect(page.getByTestId('ll-ops')).toBeVisible();
+    await page.getByTestId('ll-group-kind').click();
+    const table = page.locator('[data-testid^="lt-table-"]').first();
+    await page.getByTestId('ll-sort-dir').click();
+    const ids = await table.locator('td.col-id').allTextContents();
+    expect(ids.map(Number)).toEqual([...ids.map(Number)].sort((a, b) => b - a));
+    await table.locator('tbody tr').first().locator('td.col-id').click();
+    await expect(page.getByTestId('lt-ops')).toBeVisible();
     await expect(page.getByTestId('ll-copy-code')).toContainText('1');
+  });
+
+  test('edits a value and the case of a load in place', async ({ pro: page }) => {
+    await page.getByTestId('ll-group-kind').click();
+    const row = page.locator('[data-testid="lt-table-distributed"] tbody tr').first();
+    const id = Number(await row.locator('td.col-id').textContent());
+    const caseCell = row.getByTestId('lt-case-cell');
+    const other = await caseCell.locator('option').nth(1).getAttribute('value');
+    await caseCell.selectOption(other!);
+    await expect.poll(() => page.evaluate((i) => window.__stabileo.distributedLoads3D().find((l) => l.id === i)?.caseId, id)).toBe(Number(other));
   });
 
   test('adds loads pasted as code, and says which line is wrong', async ({ pro: page }) => {

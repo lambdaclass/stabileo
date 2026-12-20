@@ -19348,7 +19348,6 @@ const vi: Translations = {
   "loadCase.defaultEarthquake": "Động đất",
   "pro.onlyThisCase": "Chỉ hiện trường hợp này",
   "pro.onlyThisCaseShort": "chỉ",
-  "loadTables.markedCases": "Trường hợp đã chọn ({n})",
   "help.guide.tab": "Hướng dẫn",
   "help.guide.lede": "Một phép tính trong PRO, từ lưới đến kết quả. Mỗi bước mở bảng của nó.",
   "help.guide.open": "Mở",
@@ -19388,8 +19387,6 @@ const vi: Translations = {
   "loadList.colKind": "Loại",
   "loadList.colTarget": "Trên",
   "loadList.colValue": "Giá trị",
-  "loadList.colAt": "Vị trí",
-  "loadList.defined": "Do tải sàn tạo: sửa từ đó",
   "loadList.kind.nodal": "Nút",
   "loadList.kind.displacement": "Chuyển vị cưỡng bức",
   "loadList.kind.distributed": "Phân bố",
@@ -19416,6 +19413,10 @@ const vi: Translations = {
   "loadList.errorLine": "Dòng {line}:",
   "loadList.selected.one": "Đã chọn {n} tải",
   "loadList.selected.other": "Đã chọn {n} tải",
+  "loadList.goToList": "Danh sách tải",
+  "loadList.sortBy": "Sắp xếp",
+  "loadList.ascending": "Tăng dần",
+  "loadList.descending": "Giảm dần",
 };
 
 export default vi;

@@ -19348,7 +19348,6 @@ const ko: Translations = {
   "loadCase.defaultEarthquake": "지진",
   "pro.onlyThisCase": "이 하중 케이스만 표시",
   "pro.onlyThisCaseShort": "만",
-  "loadTables.markedCases": "선택한 케이스 ({n})",
   "help.guide.tab": "가이드",
   "help.guide.lede": "PRO에서의 해석, 그리드부터 결과까지. 각 단계가 해당 패널을 엽니다.",
   "help.guide.open": "열기",
@@ -19388,8 +19387,6 @@ const ko: Translations = {
   "loadList.colKind": "종류",
   "loadList.colTarget": "대상",
   "loadList.colValue": "값",
-  "loadList.colAt": "위치",
-  "loadList.defined": "바닥 하중이 생성: 그곳에서 편집",
   "loadList.kind.nodal": "절점",
   "loadList.kind.displacement": "강제 변위",
   "loadList.kind.distributed": "분포",
@@ -19416,6 +19413,10 @@ const ko: Translations = {
   "loadList.errorLine": "{line}행:",
   "loadList.selected.one": "하중 {n}개 선택",
   "loadList.selected.other": "하중 {n}개 선택",
+  "loadList.goToList": "하중 목록",
+  "loadList.sortBy": "정렬",
+  "loadList.ascending": "오름차순",
+  "loadList.descending": "내림차순",
 };
 
 export default ko;

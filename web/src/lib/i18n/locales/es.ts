@@ -19785,7 +19785,6 @@ const es: Record<string, string> = {
   "loadCase.defaultEarthquake": "Sismo",
   "pro.onlyThisCase": "Mostrar sólo este caso",
   "pro.onlyThisCaseShort": "sólo",
-  "loadTables.markedCases": "Casos marcados ({n})",
   "help.guide.tab": "Guía",
   "help.guide.lede": "Un cálculo en PRO, de la grilla a los resultados. Cada paso abre su panel.",
   "help.guide.open": "Abrir",
@@ -19825,8 +19824,6 @@ const es: Record<string, string> = {
   "loadList.colKind": "Tipo",
   "loadList.colTarget": "Sobre",
   "loadList.colValue": "Valor",
-  "loadList.colAt": "Posición",
-  "loadList.defined": "La escribe una carga de piso: se edita desde ella",
   "loadList.kind.nodal": "Nodal",
   "loadList.kind.displacement": "Desplazamiento impuesto",
   "loadList.kind.distributed": "Distribuida",
@@ -19853,5 +19850,9 @@ const es: Record<string, string> = {
   "loadList.errorLine": "Línea {line}:",
   "loadList.selected.one": "{n} carga elegida",
   "loadList.selected.other": "{n} cargas elegidas",
+  "loadList.goToList": "Listado de cargas",
+  "loadList.sortBy": "Ordenar",
+  "loadList.ascending": "Ascendente",
+  "loadList.descending": "Descendente",
 };
 export default es;

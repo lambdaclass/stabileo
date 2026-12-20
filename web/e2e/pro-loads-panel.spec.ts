@@ -37,8 +37,6 @@ test.describe('@smoke PRO loads panel', () => {
     await page.locator('[data-testid^="lc-only-"]').nth(1).click();
     expect(await boxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).checked))).toEqual(
       await boxes.evaluateAll((els) => els.map((_, i) => i === 1)));
-    await page.getByTestId('lt-scope-all').click();
-    await expect(page.getByTestId('lt-scope-all')).toContainText('(1)');
     await page.getByTestId('lc-vis-all').check();
     await expect(first).toBeChecked();
     await page.getByTestId('lc-hide-all').click();
@@ -48,8 +46,10 @@ test.describe('@smoke PRO loads panel', () => {
   });
 
   test('the self-weight is listed with the loads and added from the Add load card', async ({ pro: page }) => {
+    await page.getByTestId('loads-view-list').click();
     await expect(page.getByTestId('sw-row')).toHaveCount(1);
     await expect(page.getByTestId('sw-row')).toContainText('The whole model');
+    await page.getByTestId('loads-view-define').click();
     await page.getByTestId('write-load').click();
     await detailedLoadCard(page);
     await expect(page.getByTestId('wl-kind').locator('optgroup[label="General"] option[value="selfWeight"]')).toHaveCount(1);

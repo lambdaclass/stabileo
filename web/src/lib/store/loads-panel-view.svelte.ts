@@ -3,7 +3,7 @@ import type { LoadGroupKey, LoadListKind, LoadSortKey } from '../model/loads/loa
 /** Kept while the panel is closed and opened again. */
 export const loadsPanelView = $state<{ view: 'define' | 'list' }>({ view: 'define' });
 
-export const loadListView = $state<{ group: LoadGroupKey; sort: LoadSortKey; descending: boolean; caseFilter: number | null; kindFilter: LoadListKind | null }>({
+export const loadListView = $state<{ group: LoadGroupKey; sort: LoadSortKey; descending: boolean; caseFilter: number | null; kindFilter: LoadListKind | null}>({
   group: 'case', sort: 'id', descending: false, caseFilter: null, kindFilter: null,
 });
 

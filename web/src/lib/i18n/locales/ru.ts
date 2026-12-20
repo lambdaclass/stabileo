@@ -19350,7 +19350,6 @@ const ru: Translations = {
   "loadCase.defaultEarthquake": "Землетрясение",
   "pro.onlyThisCase": "Показать только этот случай",
   "pro.onlyThisCaseShort": "только",
-  "loadTables.markedCases": "Отмеченные случаи ({n})",
   "help.guide.tab": "Руководство",
   "help.guide.lede": "Расчёт в PRO от сетки до результатов. Каждый шаг открывает свою панель.",
   "help.guide.open": "Открыть",
@@ -19390,8 +19389,6 @@ const ru: Translations = {
   "loadList.colKind": "Тип",
   "loadList.colTarget": "На",
   "loadList.colValue": "Значение",
-  "loadList.colAt": "Положение",
-  "loadList.defined": "Создана нагрузкой на перекрытие: правится через неё",
   "loadList.kind.nodal": "Узловая",
   "loadList.kind.displacement": "Заданное перемещение",
   "loadList.kind.distributed": "Распределённая",
@@ -19418,6 +19415,10 @@ const ru: Translations = {
   "loadList.errorLine": "Строка {line}:",
   "loadList.selected.one": "Выбрана {n} нагрузка",
   "loadList.selected.other": "Выбрано нагрузок: {n}",
+  "loadList.goToList": "Список нагрузок",
+  "loadList.sortBy": "Сортировать",
+  "loadList.ascending": "По возрастанию",
+  "loadList.descending": "По убыванию",
 };
 
 export default ru;

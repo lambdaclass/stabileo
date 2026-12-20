@@ -19348,7 +19348,6 @@ const id: Translations = {
   "loadCase.defaultEarthquake": "Gempa bumi",
   "pro.onlyThisCase": "Tampilkan hanya kasus ini",
   "pro.onlyThisCaseShort": "hanya",
-  "loadTables.markedCases": "Kasus yang dicentang ({n})",
   "help.guide.tab": "Panduan",
   "help.guide.lede": "Satu perhitungan di PRO, dari grid sampai hasil. Setiap langkah membuka panelnya.",
   "help.guide.open": "Buka",
@@ -19388,8 +19387,6 @@ const id: Translations = {
   "loadList.colKind": "Jenis",
   "loadList.colTarget": "Pada",
   "loadList.colValue": "Nilai",
-  "loadList.colAt": "Posisi",
-  "loadList.defined": "Ditulis oleh beban lantai: diedit dari sana",
   "loadList.kind.nodal": "Nodal",
   "loadList.kind.displacement": "Perpindahan paksa",
   "loadList.kind.distributed": "Merata",
@@ -19416,6 +19413,10 @@ const id: Translations = {
   "loadList.errorLine": "Baris {line}:",
   "loadList.selected.one": "{n} beban dipilih",
   "loadList.selected.other": "{n} beban dipilih",
+  "loadList.goToList": "Daftar beban",
+  "loadList.sortBy": "Urutkan",
+  "loadList.ascending": "Naik",
+  "loadList.descending": "Turun",
 };
 
 export default id;

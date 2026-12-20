@@ -19348,7 +19348,6 @@ const pl: Translations = {
   "loadCase.defaultEarthquake": "Trzęsienie ziemi",
   "pro.onlyThisCase": "Pokaż tylko ten przypadek",
   "pro.onlyThisCaseShort": "tylko",
-  "loadTables.markedCases": "Zaznaczone przypadki ({n})",
   "help.guide.tab": "Przewodnik",
   "help.guide.lede": "Obliczenia w PRO, od siatki do wyników. Każdy krok otwiera swój panel.",
   "help.guide.open": "Otwórz",
@@ -19388,8 +19387,6 @@ const pl: Translations = {
   "loadList.colKind": "Typ",
   "loadList.colTarget": "Na",
   "loadList.colValue": "Wartość",
-  "loadList.colAt": "Położenie",
-  "loadList.defined": "Zapisane przez obciążenie stropu: edytuj tam",
   "loadList.kind.nodal": "Węzłowe",
   "loadList.kind.displacement": "Wymuszone przemieszczenie",
   "loadList.kind.distributed": "Rozłożone",
@@ -19416,6 +19413,10 @@ const pl: Translations = {
   "loadList.errorLine": "Wiersz {line}:",
   "loadList.selected.one": "Zaznaczono {n} obciążenie",
   "loadList.selected.other": "Zaznaczono obciążeń: {n}",
+  "loadList.goToList": "Lista obciążeń",
+  "loadList.sortBy": "Sortuj",
+  "loadList.ascending": "Rosnąco",
+  "loadList.descending": "Malejąco",
 };
 
 export default pl;

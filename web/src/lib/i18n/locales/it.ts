@@ -19349,7 +19349,6 @@ const it: Translations = {
   "loadCase.defaultEarthquake": "Terremoto",
   "pro.onlyThisCase": "Mostra solo questo caso",
   "pro.onlyThisCaseShort": "solo",
-  "loadTables.markedCases": "Casi selezionati ({n})",
   "help.guide.tab": "Guida",
   "help.guide.lede": "Un calcolo in PRO, dalla griglia ai risultati. Ogni passo apre il suo pannello.",
   "help.guide.open": "Apri",
@@ -19389,8 +19388,6 @@ const it: Translations = {
   "loadList.colKind": "Tipo",
   "loadList.colTarget": "Su",
   "loadList.colValue": "Valore",
-  "loadList.colAt": "Posizione",
-  "loadList.defined": "Scritto da un carico di solaio: si modifica da lì",
   "loadList.kind.nodal": "Nodale",
   "loadList.kind.displacement": "Spostamento imposto",
   "loadList.kind.distributed": "Distribuito",
@@ -19417,6 +19414,10 @@ const it: Translations = {
   "loadList.errorLine": "Riga {line}:",
   "loadList.selected.one": "{n} carico selezionato",
   "loadList.selected.other": "{n} carichi selezionati",
+  "loadList.goToList": "Elenco dei carichi",
+  "loadList.sortBy": "Ordina",
+  "loadList.ascending": "Crescente",
+  "loadList.descending": "Decrescente",
 };
 
 export default it;

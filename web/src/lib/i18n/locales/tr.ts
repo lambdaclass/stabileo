@@ -19634,7 +19634,6 @@ const tr: Translations = {
   "loadCase.defaultEarthquake": "Deprem",
   "pro.onlyThisCase": "Yalnızca bu durumu göster",
   "pro.onlyThisCaseShort": "yalnız",
-  "loadTables.markedCases": "İşaretli durumlar ({n})",
   "help.guide.tab": "Rehber",
   "help.guide.lede": "PRO'da bir hesap, ızgaradan sonuçlara. Her adım kendi panelini açar.",
   "help.guide.open": "Aç",
@@ -19674,8 +19673,6 @@ const tr: Translations = {
   "loadList.colKind": "Tür",
   "loadList.colTarget": "Üzerinde",
   "loadList.colValue": "Değer",
-  "loadList.colAt": "Konum",
-  "loadList.defined": "Bir kat yükü tarafından yazıldı: oradan düzenlenir",
   "loadList.kind.nodal": "Düğüm",
   "loadList.kind.displacement": "Zorlanmış yer değiştirme",
   "loadList.kind.distributed": "Yayılı",
@@ -19702,6 +19699,10 @@ const tr: Translations = {
   "loadList.errorLine": "Satır {line}:",
   "loadList.selected.one": "{n} yük seçili",
   "loadList.selected.other": "{n} yük seçili",
+  "loadList.goToList": "Yük listesi",
+  "loadList.sortBy": "Sırala",
+  "loadList.ascending": "Artan",
+  "loadList.descending": "Azalan",
 };
 
 export default tr;

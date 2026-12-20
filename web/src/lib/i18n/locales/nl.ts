@@ -19351,7 +19351,6 @@ const nl: Translations = {
   "loadCase.defaultEarthquake": "Aardbeving",
   "pro.onlyThisCase": "Alleen dit belastinggeval tonen",
   "pro.onlyThisCaseShort": "alleen",
-  "loadTables.markedCases": "Aangevinkte gevallen ({n})",
   "help.guide.tab": "Gids",
   "help.guide.lede": "Een berekening in PRO, van raster tot resultaten. Elke stap opent zijn paneel.",
   "help.guide.open": "Openen",
@@ -19391,8 +19390,6 @@ const nl: Translations = {
   "loadList.colKind": "Type",
   "loadList.colTarget": "Op",
   "loadList.colValue": "Waarde",
-  "loadList.colAt": "Positie",
-  "loadList.defined": "Geschreven door een vloerbelasting: daar bewerken",
   "loadList.kind.nodal": "Knoop",
   "loadList.kind.displacement": "Opgelegde verplaatsing",
   "loadList.kind.distributed": "Verdeeld",
@@ -19419,6 +19416,10 @@ const nl: Translations = {
   "loadList.errorLine": "Regel {line}:",
   "loadList.selected.one": "{n} belasting geselecteerd",
   "loadList.selected.other": "{n} belastingen geselecteerd",
+  "loadList.goToList": "Lijst van belastingen",
+  "loadList.sortBy": "Sorteren",
+  "loadList.ascending": "Oplopend",
+  "loadList.descending": "Aflopend",
 };
 
 export default nl;

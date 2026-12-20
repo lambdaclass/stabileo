@@ -19362,7 +19362,6 @@ const zh: Translations = {
   "loadCase.defaultEarthquake": "地震作用",
   "pro.onlyThisCase": "仅显示此工况",
   "pro.onlyThisCaseShort": "仅",
-  "loadTables.markedCases": "已勾选工况（{n}）",
   "help.guide.tab": "指南",
   "help.guide.lede": "在 PRO 中完成一次计算，从轴网到结果。每一步都会打开对应面板。",
   "help.guide.open": "打开",
@@ -19402,8 +19401,6 @@ const zh: Translations = {
   "loadList.colKind": "类型",
   "loadList.colTarget": "作用于",
   "loadList.colValue": "数值",
-  "loadList.colAt": "位置",
-  "loadList.defined": "由楼面荷载生成：请在其中编辑",
   "loadList.kind.nodal": "节点",
   "loadList.kind.displacement": "强制位移",
   "loadList.kind.distributed": "分布",
@@ -19430,6 +19427,10 @@ const zh: Translations = {
   "loadList.errorLine": "第 {line} 行：",
   "loadList.selected.one": "已选 {n} 个荷载",
   "loadList.selected.other": "已选 {n} 个荷载",
+  "loadList.goToList": "荷载列表",
+  "loadList.sortBy": "排序",
+  "loadList.ascending": "升序",
+  "loadList.descending": "降序",
 };
 
 export default zh;
