@@ -69,7 +69,7 @@ export const PINCHED_CYLINDER: Benchmark = {
     for (let j = 0; j <= n; j++) { s.hold(ids[0]![j]!, { ty: true, tz: true, rx: true }); s.hold(ids[n]![j]!, { tx: true, ry: true, rz: true }); }
     for (let i = 0; i <= n; i++) { s.hold(ids[i]![0]!, { tz: true, rx: true, ry: true }); s.hold(ids[i]![n]!, { ty: true, rx: true, rz: true }); }
     s.force(ids[n]![n]!, 1, [0, 0, -0.25]);
-    return s.fragment({ e: 3e6, nu: 0.3 }, [names.dead]);
+    return s.fragment({ e: 3e6, nu: 0.3 }, [names.compare ?? 'P']);
   },
 };
 
@@ -83,7 +83,7 @@ export const HEMISPHERE: Benchmark = {
     s.hold(ids[0]![n / 2]!, { tz: true });
     s.force(ids[0]![0]!, 1, [1, 0, 0]);
     s.force(ids[0]![n]!, 1, [0, -1, 0]);
-    return s.fragment({ e: 6.825e7, nu: 0.3 }, [names.dead]);
+    return s.fragment({ e: 6.825e7, nu: 0.3 }, [names.compare ?? 'P']);
   },
 };
 
@@ -99,7 +99,7 @@ export const MORLEY_SKEW: Benchmark = {
     s.hold(ids[0]![0]!, { tx: true, ty: true, rz: true });
     s.hold(ids[n]![0]!, { ty: true });
     for (const quad of s.quads) s.loads.push({ type: 'surface3d', data: { id: s.loads.length + 1, quadId: quad.id, q, caseId: 1 } } as Load);
-    return s.fragment({ e, nu }, [names.dead]);
+    return s.fragment({ e, nu }, [names.compare ?? 'P']);
   },
 };
 
@@ -115,7 +115,7 @@ export const TWISTED_BEAM: Benchmark = {
       s.force(ids[along]![j]!, 1, [0, 0, share]);
       s.force(ids[along]![j]!, 2, [0, share, 0]);
     }
-    return s.fragment({ e: 29e6, nu: 0.22 }, [`${names.dead} 1`, `${names.dead} 2`]);
+    return s.fragment({ e: 29e6, nu: 0.22 }, [`${names.compare ?? 'P'} z`, `${names.compare ?? 'P'} y`]);
   },
 };
 
