@@ -19863,6 +19863,17 @@ const vi: Translations = {
   "ex.pro-gridshell-wave.purpose": "Con sóng kết thúc ở biên tự do",
   "ex.pro-gridshell-wave.desc": "Mái lưới 30 × 20 m nhô lên như con sóng từ 4 m tới gần 10 m, đỉnh sóng ở hai bên cao hơn ở giữa một chút: một lớp ống CHS 168 cứng và một thanh xiên khớp mỗi ô, liên kết khớp dọc biên thấp và hai bên; biên cao để tự do. Chịu 0,3 kN/m² mái và hoạt tải mái nhẹ của CIRSOC 101, giảm theo độ dốc tại từng nút. CIRSOC 102 không cho hệ số áp lực cho hình dạng này, nên gió không được đặt tải.",
   "ex.pro-gridshell-wave.look": "uốn ở biên tự do của sóng, nơi lưới làm việc như công xôn",
+  "library.card.arbol": "Mái trên cột hình cây",
+  "library.variant.pro-tree-market": "Chợ hoặc lối vào",
+  "library.variant.pro-tree-terminal": "Nhà ga sân bay",
+  "ex.pro-tree-market": "Mái trên cột hình cây",
+  "ex.pro-tree-market.purpose": "Thân cột tỏa thành cành",
+  "ex.pro-tree-market.desc": "Mái hở 36 × 24 m cao 8 m trên bốn cây thép: thân CHS 406 ngàm, ở cao độ 5 m tỏa thành bốn cành CHS 219 lên tới lưới dầm IPE 300 và IPE 200 cách nhau 1,5 m. Chịu 0,4 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C theo hệ số áp lực tổng của mái hở không bị cản bên dưới, trường hợp A và B theo hai phương.",
+  "ex.pro-tree-market.look": "cách các cành rút ngắn nhịp lưới, và mô men tới chân mỗi thân cột khi có gió",
+  "ex.pro-tree-terminal": "Nhà ga sân bay trên cột hình cây",
+  "ex.pro-tree-terminal.purpose": "Sáu cây dưới mái 72 m",
+  "ex.pro-tree-terminal.desc": "Mái 72 × 48 m cao 16 m của một nhà ga kín, trên sáu cây thép cách nhau 24 m: thân CHS 914 ngàm, ở cao độ 10 m tỏa thành bốn cành CHS 508 lên tới lưới dầm HEB 600 và IPE 450 cách nhau 3 m. Chịu 0,6 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C lên mái, theo x với áp lực trong dương và âm, và theo y; mặt dựng kính truyền một nửa gió của chúng vào biên mái.",
+  "ex.pro-tree-terminal.look": "chuyển vị của mái do gió, chỉ có sáu thân cột chống lại bằng uốn",
 };
 
 export default vi;

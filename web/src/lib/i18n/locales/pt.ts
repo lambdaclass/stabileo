@@ -19953,5 +19953,16 @@ const pt: Translations = {
   "ex.pro-gridshell-wave.purpose": "Uma onda que termina numa borda livre",
   "ex.pro-gridshell-wave.desc": "Cobertura reticulada de 30 × 20 m que sobe de 4 m a quase 10 m como uma onda, com a crista um pouco mais alta nos lados que no centro: uma camada de tubos CHS 168 rígidos e uma diagonal articulada por painel, articulada na borda baixa e nos dois lados; a borda alta fica livre. Leva 0,3 kN/m² de cobertura e a sobrecarga de cobertura leve do CIRSOC 101, reduzida nó a nó pela inclinação. O CIRSOC 102 não dá coeficientes de pressão para esta forma, por isso o vento não está carregado.",
   "ex.pro-gridshell-wave.look": "a flexão na borda livre da onda, onde a malha trabalha em balanço",
+  "library.card.arbol": "Cobertura sobre pilares árvore",
+  "library.variant.pro-tree-market": "Mercado ou acesso",
+  "library.variant.pro-tree-terminal": "Terminal de aeroporto",
+  "ex.pro-tree-market": "Cobertura sobre pilares árvore",
+  "ex.pro-tree-market.purpose": "Troncos que se abrem em galhos",
+  "ex.pro-tree-market.desc": "Cobertura aberta de 36 × 24 m a 8 m de altura sobre quatro árvores de aço: troncos CHS 406 engastados que a 5 m se abrem em quatro galhos CHS 219 até a grelha de vigas IPE 300 e IPE 200 a cada 1,5 m. Leva 0,4 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C, com os coeficientes líquidos de coberturas isoladas sem bloqueio embaixo, casos A e B nas duas direções.",
+  "ex.pro-tree-market.look": "como os galhos encurtam os vãos da grelha e o momento que chega à base de cada tronco com o vento",
+  "ex.pro-tree-terminal": "Terminal de aeroporto com pilares árvore",
+  "ex.pro-tree-terminal.purpose": "Seis árvores sob uma cobertura de 72 m",
+  "ex.pro-tree-terminal.desc": "Cobertura de 72 × 48 m a 16 m de altura de um terminal fechado, sobre seis árvores de aço a cada 24 m: troncos CHS 914 engastados que a 10 m se abrem em quatro galhos CHS 508 até uma grelha de vigas HEB 600 e IPE 450 a cada 3 m. Leva 0,6 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C sobre a cobertura, em x com pressão interna positiva e negativa, e em y; as fachadas envidraçadas passam à borda da cobertura metade do seu vento.",
+  "ex.pro-tree-terminal.look": "o deslocamento da cobertura com o vento, que só os seis troncos resistem à flexão",
 };
 export default pt;

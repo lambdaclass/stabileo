@@ -19853,6 +19853,17 @@ const hu: Translations = {
   "ex.pro-gridshell-wave.purpose": "Szabad peremben végződő hullám",
   "ex.pro-gridshell-wave.desc": "30 × 20 m-es rácsos tető, amely hullámként 4 m-ről majdnem 10 m-re emelkedik, a taraja oldalt kissé magasabb, mint középen: egy réteg merev CHS 168 cső és mezőnként egy csuklós átló, az alsó peremen és a két oldalon csuklósan; a felső perem szabad. Hordja a 0,3 kN/m² tetőt és a CIRSOC 101 könnyű tetőre vonatkozó tetőterhét, csomópontonként a lejtés szerint csökkentve. A CIRSOC 102 erre a formára nem ad nyomási tényezőt, ezért szél nincs felvéve.",
   "ex.pro-gridshell-wave.look": "a hajlítás a hullám szabad peremén, ahol a rács konzolként dolgozik",
+  "library.card.arbol": "Tető faoszlopokon",
+  "library.variant.pro-tree-market": "Piac vagy bejárat",
+  "library.variant.pro-tree-terminal": "Repülőtéri terminál",
+  "ex.pro-tree-market": "Tető faoszlopokon",
+  "ex.pro-tree-market.purpose": "Ágakra nyíló törzsek",
+  "ex.pro-tree-market.desc": "Nyitott 36 × 24 m-es tető 8 m magasan négy acélfán: befogott CHS 406 törzsek, amelyek 5 m-en négy CHS 219 ágra nyílnak, egészen az 1,5 m-es kiosztású IPE 300 és IPE 200 gerendarácsig. Hordja a 0,4 kN/m² tetőt, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel, alul akadálytalan szabadon álló tetők nettó tényezőivel, A és B esettel mindkét irányban.",
+  "ex.pro-tree-market.look": "hogyan rövidítik az ágak a rács fesztávjait, és a szélben minden törzs tövéhez érkező nyomaték",
+  "ex.pro-tree-terminal": "Repülőtéri terminál faoszlopokon",
+  "ex.pro-tree-terminal.purpose": "Hat fa egy 72 m-es tető alatt",
+  "ex.pro-tree-terminal.desc": "Zárt terminál 72 × 48 m-es tetője 16 m magasan, hat acélfán 24 m-enként: befogott CHS 914 törzsek, amelyek 10 m-en négy CHS 508 ágra nyílnak, egészen a 3 m-es kiosztású HEB 600 és IPE 450 gerendarácsig. Hordja a 0,6 kN/m² tetőt, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel a tetőn, x irányban pozitív és negatív belső nyomással, és y irányban; az üveghomlokzatok szelük felét a tető peremére adják.",
+  "ex.pro-tree-terminal.look": "a tető szél okozta eltolódása, amelynek csak a hat törzs áll ellen hajlítással",
 };
 
 export default hu;

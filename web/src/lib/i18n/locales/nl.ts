@@ -19866,6 +19866,17 @@ const nl: Translations = {
   "ex.pro-gridshell-wave.purpose": "Een golf die eindigt in een vrije rand",
   "ex.pro-gridshell-wave.desc": "Roosterdak van 30 × 20 m dat als een golf van 4 m tot bijna 10 m stijgt, de kam aan de zijkanten iets hoger dan in het midden: één laag stijve buizen CHS 168 en een scharnierende diagonaal per vak, scharnierend langs de lage rand en beide zijkanten; de hoge rand blijft vrij. Het draagt 0,3 kN/m² dakopbouw en de veranderlijke dakbelasting voor lichte daken van CIRSOC 101, per knoop verminderd naar de helling. CIRSOC 102 geeft geen drukcoëfficiënten voor deze vorm, dus wind is niet aangebracht.",
   "ex.pro-gridshell-wave.look": "de buiging aan de vrije rand van de golf, waar het rooster als uitkraging werkt",
+  "library.card.arbol": "Dak op boomkolommen",
+  "library.variant.pro-tree-market": "Markt of entree",
+  "library.variant.pro-tree-terminal": "Luchthaventerminal",
+  "ex.pro-tree-market": "Dak op boomkolommen",
+  "ex.pro-tree-market.purpose": "Stammen die zich in takken openen",
+  "ex.pro-tree-market.desc": "Open dak van 36 × 24 m op 8 m hoogte op vier stalen bomen: ingeklemde stammen CHS 406 die zich op 5 m openen in vier takken CHS 219 tot een roosterwerk van liggers IPE 300 en IPE 200 om de 1,5 m. Het draagt 0,4 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C met de nettocoëfficiënten van vrijstaande daken zonder blokkering eronder, gevallen A en B in beide richtingen.",
+  "ex.pro-tree-market.look": "hoe de takken de overspanningen van het rooster verkorten, en het moment aan de voet van elke stam bij wind",
+  "ex.pro-tree-terminal": "Luchthaventerminal op boomkolommen",
+  "ex.pro-tree-terminal.purpose": "Zes bomen onder een dak van 72 m",
+  "ex.pro-tree-terminal.desc": "Dak van 72 × 48 m op 16 m hoogte van een gesloten terminal, op zes stalen bomen om de 24 m: ingeklemde stammen CHS 914 die zich op 10 m openen in vier takken CHS 508 tot een roosterwerk van liggers HEB 600 en IPE 450 om de 3 m. Het draagt 0,6 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C op het dak, in x met positieve en negatieve inwendige druk, en in y; de glazen gevels geven de helft van hun wind aan de dakrand.",
+  "ex.pro-tree-terminal.look": "de verplaatsing van het dak bij wind, die alleen de zes stammen op buiging tegenhouden",
 };
 
 export default nl;

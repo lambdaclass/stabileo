@@ -55,6 +55,8 @@ export const BUILT: Readonly<Record<string, string>> = {
   'gridshell-de-una-capa-con-tensores': 'pro-gridshell-ties',
   'cubierta-de-vidrio-sobre-patio-con-malla-triangular': 'pro-gridshell-courtyard',
   'cubierta-libre-tipo-ola': 'pro-gridshell-wave',
+  'cubierta-sobre-columnas-arbol': 'pro-tree-market',
+  'terminal-de-aeropuerto-con-columnas-arbol': 'pro-tree-terminal',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

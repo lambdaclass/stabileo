@@ -19863,6 +19863,17 @@ const pl: Translations = {
   "ex.pro-gridshell-wave.purpose": "Fala kończąca się wolną krawędzią",
   "ex.pro-gridshell-wave.desc": "Kratowe przekrycie 30 × 20 m wznoszące się jak fala od 4 m do prawie 10 m, z grzbietem nieco wyższym po bokach niż w środku: jedna warstwa sztywnych rur CHS 168 i przegubowy krzyżulec w każdym polu, przegubowo wzdłuż niskiej krawędzi i obu boków; wysoka krawędź pozostaje wolna. Przenosi 0,3 kN/m² pokrycia i obciążenie lekkiego dachu wg CIRSOC 101, zmniejszone w każdym węźle wg nachylenia. CIRSOC 102 nie podaje współczynników ciśnienia dla tego kształtu, więc wiatr nie jest przyłożony.",
   "ex.pro-gridshell-wave.look": "zginanie na wolnej krawędzi fali, gdzie siatka pracuje jak wspornik",
+  "library.card.arbol": "Dach na słupach drzewiastych",
+  "library.variant.pro-tree-market": "Targ lub wejście",
+  "library.variant.pro-tree-terminal": "Terminal lotniska",
+  "ex.pro-tree-market": "Dach na słupach drzewiastych",
+  "ex.pro-tree-market.purpose": "Pnie rozchodzące się w gałęzie",
+  "ex.pro-tree-market.desc": "Otwarty dach 36 × 24 m na wysokości 8 m na czterech stalowych drzewach: utwierdzone pnie CHS 406, które na wysokości 5 m rozchodzą się w cztery gałęzie CHS 219 sięgające rusztu belek IPE 300 i IPE 200 co 1,5 m. Przenosi 0,4 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C ze współczynnikami netto dachów wolnostojących bez blokady pod spodem, przypadki A i B w obu kierunkach.",
+  "ex.pro-tree-market.look": "jak gałęzie skracają rozpiętości rusztu i moment u podstawy każdego pnia przy wietrze",
+  "ex.pro-tree-terminal": "Terminal lotniska na słupach drzewiastych",
+  "ex.pro-tree-terminal.purpose": "Sześć drzew pod dachem 72 m",
+  "ex.pro-tree-terminal.desc": "Dach 72 × 48 m na wysokości 16 m zamkniętego terminalu, na sześciu stalowych drzewach co 24 m: utwierdzone pnie CHS 914, które na wysokości 10 m rozchodzą się w cztery gałęzie CHS 508 sięgające rusztu belek HEB 600 i IPE 450 co 3 m. Przenosi 0,6 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C na dach, w kierunku x z dodatnim i ujemnym ciśnieniem wewnętrznym oraz w kierunku y; przeszklone fasady oddają krawędzi dachu połowę swojego wiatru.",
+  "ex.pro-tree-terminal.look": "przesuw dachu od wiatru, któremu opiera się tylko sześć pni, na zginanie",
 };
 
 export default pl;

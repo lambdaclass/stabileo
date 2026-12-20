@@ -19863,6 +19863,17 @@ const ko: Translations = {
   "ex.pro-gridshell-wave.purpose": "자유단으로 끝나는 물결",
   "ex.pro-gridshell-wave.desc": "물결처럼 4 m에서 거의 10 m까지 솟는 30 × 20 m 격자 지붕으로, 마루는 가운데보다 양옆이 약간 높습니다. 강접 CHS 168 강관 단층과 칸마다 핀 접합 사재로 구성하고 낮은 가장자리와 양옆을 핀 지지하며 높은 가장자리는 자유입니다. 지붕 0.3 kN/m²와 절점마다 경사로 저감한 CIRSOC 101 경량 지붕 활하중을 재하합니다. CIRSOC 102에는 이 형상의 풍압계수가 없어 바람은 재하하지 않았습니다.",
   "ex.pro-gridshell-wave.look": "격자가 캔틸레버로 일하는 물결 자유단의 휨",
+  "library.card.arbol": "수목형 기둥 위 지붕",
+  "library.variant.pro-tree-market": "시장·출입구",
+  "library.variant.pro-tree-terminal": "공항 터미널",
+  "ex.pro-tree-market": "수목형 기둥 위 지붕",
+  "ex.pro-tree-market.purpose": "가지로 갈라지는 줄기",
+  "ex.pro-tree-market.desc": "높이 8 m, 36 × 24 m 개방 지붕을 강재 나무 4그루로 지지합니다. 고정 기초 CHS 406 줄기가 높이 5 m에서 CHS 219 가지 4개로 갈라져 1.5 m마다 놓인 IPE 300·IPE 200 보 격자에 닿습니다. 지붕 0.4 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 아래가 막히지 않은 독립 지붕의 순압력계수에 의한 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 두 방향 A·B 경우로 재하합니다.",
+  "ex.pro-tree-market.look": "가지가 격자 경간을 줄이는 방식과 바람에 각 줄기 밑동에 오는 모멘트",
+  "ex.pro-tree-terminal": "수목형 기둥의 공항 터미널",
+  "ex.pro-tree-terminal.purpose": "72 m 지붕 아래 나무 6그루",
+  "ex.pro-tree-terminal.desc": "닫힌 터미널의 높이 16 m, 72 × 48 m 지붕을 24 m마다 강재 나무 6그루로 지지합니다. 고정 기초 CHS 914 줄기가 높이 10 m에서 CHS 508 가지 4개로 갈라져 3 m마다 놓인 HEB 600·IPE 450 보 격자에 닿습니다. 지붕 0.6 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 지붕에 CIRSOC 102 바람(V = 45 m/s, 노풍도 C, x방향 양·음 내압, y방향)을 재하하며, 유리 파사드는 바람의 절반을 지붕 가장자리로 전달합니다.",
+  "ex.pro-tree-terminal.look": "여섯 줄기의 휨만으로 저항하는, 바람에 의한 지붕의 수평 변위",
 };
 
 export default ko;

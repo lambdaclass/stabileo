@@ -20148,6 +20148,17 @@ const de: Translations = {
   "ex.pro-gridshell-wave.purpose": "Eine Welle, die in einem freien Rand endet",
   "ex.pro-gridshell-wave.desc": "Gitterschalendach von 30 × 20 m, das wie eine Welle von 4 m auf fast 10 m ansteigt, der Kamm an den Seiten etwas höher als in der Mitte: eine Lage biegesteifer Rohre CHS 168 und eine gelenkige Diagonale je Feld, am niedrigen Rand und an beiden Seiten gelenkig; der hohe Rand bleibt frei. Es trägt 0,3 kN/m² Dachaufbau und die Dachnutzlast für leichte Dächer nach CIRSOC 101, an jedem Knoten nach der Neigung abgemindert. CIRSOC 102 gibt für diese Form keine Druckbeiwerte, daher ist kein Wind angesetzt.",
   "ex.pro-gridshell-wave.look": "die Biegung am freien Rand der Welle, wo das Gitter als Kragarm trägt",
+  "library.card.arbol": "Dach auf Baumstützen",
+  "library.variant.pro-tree-market": "Markt oder Eingang",
+  "library.variant.pro-tree-terminal": "Flughafenterminal",
+  "ex.pro-tree-market": "Dach auf Baumstützen",
+  "ex.pro-tree-market.purpose": "Stämme, die sich in Äste teilen",
+  "ex.pro-tree-market.desc": "Offenes Dach von 36 × 24 m in 8 m Höhe auf vier Stahlbäumen: eingespannte Stämme CHS 406, die sich in 5 m Höhe in vier Äste CHS 219 teilen, die einen Trägerrost aus IPE 300 und IPE 200 alle 1,5 m erreichen. Es trägt 0,4 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C mit den Nettobeiwerten freistehender Dächer ohne Versperrung darunter, Lastfälle A und B in beide Richtungen.",
+  "ex.pro-tree-market.look": "wie die Äste die Spannweiten des Rosts verkürzen, und das Moment am Fuß jedes Stamms unter Wind",
+  "ex.pro-tree-terminal": "Flughafenterminal auf Baumstützen",
+  "ex.pro-tree-terminal.purpose": "Sechs Bäume unter einem 72-m-Dach",
+  "ex.pro-tree-terminal.desc": "Dach von 72 × 48 m in 16 m Höhe eines geschlossenen Terminals auf sechs Stahlbäumen alle 24 m: eingespannte Stämme CHS 914, die sich in 10 m Höhe in vier Äste CHS 508 teilen, die einen Trägerrost aus HEB 600 und IPE 450 alle 3 m erreichen. Es trägt 0,6 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C auf das Dach, in x mit positivem und negativem Innendruck, und in y; die Glasfassaden geben die Hälfte ihres Winds an den Dachrand ab.",
+  "ex.pro-tree-terminal.look": "die Verschiebung des Dachs unter Wind, der nur die sechs Stämme auf Biegung widerstehen",
 };
 
 export default de;

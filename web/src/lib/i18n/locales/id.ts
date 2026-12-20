@@ -19863,6 +19863,17 @@ const id: Translations = {
   "ex.pro-gridshell-wave.purpose": "Gelombang yang berakhir di tepi bebas",
   "ex.pro-gridshell-wave.desc": "Atap rangka 30 × 20 m yang naik seperti gelombang dari 4 m hingga hampir 10 m, puncaknya sedikit lebih tinggi di sisi daripada di tengah: satu lapis pipa CHS 168 kaku dan satu diagonal bersendi per panel, bersendi di tepi rendah dan kedua sisi; tepi tinggi dibiarkan bebas. Memikul 0,3 kN/m² atap dan beban hidup atap ringan CIRSOC 101, direduksi tiap simpul menurut kemiringan. CIRSOC 102 tidak memberi koefisien tekanan untuk bentuk ini, jadi angin tidak dibebankan.",
   "ex.pro-gridshell-wave.look": "lentur di tepi bebas gelombang, tempat grid bekerja sebagai kantilever",
+  "library.card.arbol": "Atap di atas kolom pohon",
+  "library.variant.pro-tree-market": "Pasar atau pintu masuk",
+  "library.variant.pro-tree-terminal": "Terminal bandara",
+  "ex.pro-tree-market": "Atap di atas kolom pohon",
+  "ex.pro-tree-market.purpose": "Batang yang bercabang",
+  "ex.pro-tree-market.desc": "Atap terbuka 36 × 24 m setinggi 8 m di atas empat pohon baja: batang CHS 406 terjepit yang pada 5 m bercabang menjadi empat cabang CHS 219 hingga grid balok IPE 300 dan IPE 200 setiap 1,5 m. Memikul 0,4 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C dengan koefisien neto atap terbuka tanpa halangan di bawahnya, kasus A dan B di dua arah.",
+  "ex.pro-tree-market.look": "bagaimana cabang memperpendek bentang grid, dan momen yang sampai di dasar tiap batang akibat angin",
+  "ex.pro-tree-terminal": "Terminal bandara dengan kolom pohon",
+  "ex.pro-tree-terminal.purpose": "Enam pohon di bawah atap 72 m",
+  "ex.pro-tree-terminal.desc": "Atap 72 × 48 m setinggi 16 m sebuah terminal tertutup, di atas enam pohon baja setiap 24 m: batang CHS 914 terjepit yang pada 10 m bercabang menjadi empat cabang CHS 508 hingga grid balok HEB 600 dan IPE 450 setiap 3 m. Memikul 0,6 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C pada atap, arah x dengan tekanan dalam positif dan negatif, serta arah y; fasad kaca menyalurkan separuh anginnya ke tepi atap.",
+  "ex.pro-tree-terminal.look": "perpindahan atap akibat angin, yang hanya ditahan lentur keenam batang",
 };
 
 export default id;

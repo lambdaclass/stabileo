@@ -20300,5 +20300,16 @@ const es: Record<string, string> = {
   "ex.pro-gridshell-wave.purpose": "Una ola que termina en un borde libre",
   "ex.pro-gridshell-wave.desc": "Cubierta reticulada de 30 × 20 m que sube de 4 m a casi 10 m como una ola, con la cresta un poco más alta en los costados que en el centro: una capa de tubos CHS 168 rígidos y una diagonal articulada por paño, articulada en el borde bajo y en los dos costados; el borde alto queda libre. Lleva 0,3 kN/m² de cubierta y la sobrecarga de cubierta liviana de CIRSOC 101, reducida nudo por nudo según la pendiente. CIRSOC 102 no da coeficientes de presión para esta forma, así que el viento no está cargado.",
   "ex.pro-gridshell-wave.look": "la flexión en el borde libre de la ola, donde la malla trabaja en voladizo",
+  "library.card.arbol": "Cubierta sobre columnas árbol",
+  "library.variant.pro-tree-market": "Mercado o acceso",
+  "library.variant.pro-tree-terminal": "Terminal de aeropuerto",
+  "ex.pro-tree-market": "Cubierta sobre columnas árbol",
+  "ex.pro-tree-market.purpose": "Troncos que se abren en ramas",
+  "ex.pro-tree-market.desc": "Cubierta abierta de 36 × 24 m a 8 m de altura sobre cuatro árboles de acero: troncos CHS 406 empotrados que a 5 m se abren en cuatro ramas CHS 219 hasta la grilla de vigas IPE 300 e IPE 200 cada 1,5 m. Lleva 0,4 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C, con los coeficientes netos de cubiertas aisladas sin bloqueo debajo, casos A y B en las dos direcciones.",
+  "ex.pro-tree-market.look": "cómo las ramas acortan las luces de la grilla y el momento que llega a la base de cada tronco con el viento",
+  "ex.pro-tree-terminal": "Terminal de aeropuerto con columnas árbol",
+  "ex.pro-tree-terminal.purpose": "Seis árboles bajo una cubierta de 72 m",
+  "ex.pro-tree-terminal.desc": "Cubierta de 72 × 48 m a 16 m de altura de una terminal cerrada, sobre seis árboles de acero cada 24 m: troncos CHS 914 empotrados que a 10 m se abren en cuatro ramas CHS 508 hasta una grilla de vigas HEB 600 e IPE 450 cada 3 m. Lleva 0,6 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C sobre la cubierta, en x con presión interior positiva y negativa, y en y; las fachadas vidriadas le pasan al borde de la cubierta la mitad de su viento.",
+  "ex.pro-tree-terminal.look": "el desplazamiento de la cubierta con el viento, que sólo resisten los seis troncos en flexión",
 };
 export default es;

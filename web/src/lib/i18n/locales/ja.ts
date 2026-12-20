@@ -19863,6 +19863,17 @@ const ja: Translations = {
   "ex.pro-gridshell-wave.purpose": "自由縁で終わる波",
   "ex.pro-gridshell-wave.desc": "波のように4 m からほぼ10 m まで立ち上がる30 × 20 m のラチス屋根で、波頭は中央より両脇がやや高くなります。剛な CHS 168 鋼管の単層と各区画のピン接合の斜材で構成し、低い縁と両脇をピン支持し、高い縁は自由です。 屋根0.3 kN/m² と、節点ごとに勾配で低減した CIRSOC 101 の軽量屋根の積載荷重を載せます。 CIRSOC 102 にはこの形状の風圧係数がないため、風は載せていません。",
   "ex.pro-gridshell-wave.look": "格子が片持ちとして働く、波の自由縁の曲げ",
+  "library.card.arbol": "樹状柱の上の屋根",
+  "library.variant.pro-tree-market": "市場・エントランス",
+  "library.variant.pro-tree-terminal": "空港ターミナル",
+  "ex.pro-tree-market": "樹状柱の上の屋根",
+  "ex.pro-tree-market.purpose": "枝分かれする幹",
+  "ex.pro-tree-market.desc": "高さ8 m、36 × 24 m の開放屋根を4本の鋼の樹で支えます。柱脚固定の CHS 406 の幹が高さ5 m で4本の CHS 219 の枝に分かれ、1.5 m ごとの IPE 300・IPE 200 の梁格子に届きます。屋根0.4 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、下部が閉塞されていない独立上屋の正味係数による CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を、2方向・A と B のケースで載せます。",
+  "ex.pro-tree-market.look": "枝が梁格子のスパンをどう短くするかと、風で各幹の根元に届くモーメント",
+  "ex.pro-tree-terminal": "樹状柱の空港ターミナル",
+  "ex.pro-tree-terminal.purpose": "72 m の屋根の下の6本の樹",
+  "ex.pro-tree-terminal.desc": "閉じたターミナルの高さ16 m、72 × 48 m の屋根を、24 m ごとの6本の鋼の樹で支えます。柱脚固定の CHS 914 の幹が高さ10 m で4本の CHS 508 の枝に分かれ、3 m ごとの HEB 600・IPE 450 の梁格子に届きます。屋根0.6 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、屋根に CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C、x 方向は正負の内圧、y 方向）を載せ、ガラスのファサードは風の半分を屋根の縁に渡します。",
+  "ex.pro-tree-terminal.look": "6本の幹の曲げだけで抵抗する、風による屋根の水平変位",
 };
 
 export default ja;

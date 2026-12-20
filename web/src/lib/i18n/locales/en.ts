@@ -20311,5 +20311,16 @@ const en: Record<string, string> = {
   "ex.pro-gridshell-wave.purpose": "A wave ending in a free edge",
   "ex.pro-gridshell-wave.desc": "A 30 × 20 m lattice roof rising from 4 m to almost 10 m like a wave, its crest slightly higher at the sides than in the middle: one layer of rigid CHS 168 tubes and a pin-ended diagonal in each panel, pinned along the low edge and both sides; the high edge stays free. It carries 0.3 kN/m² of roofing and the CIRSOC 101 light-roof live load, reduced node by node for the local slope. CIRSOC 102 gives no pressure coefficients for this shape, so wind is not loaded.",
   "ex.pro-gridshell-wave.look": "the bending at the wave’s free edge, where the grid works as a cantilever",
+  "library.card.arbol": "Roof on tree columns",
+  "library.variant.pro-tree-market": "Market or entrance",
+  "library.variant.pro-tree-terminal": "Airport terminal",
+  "ex.pro-tree-market": "Roof on tree columns",
+  "ex.pro-tree-market.purpose": "Trunks that open into branches",
+  "ex.pro-tree-market.desc": "An open 36 × 24 m roof 8 m high on four steel trees: fixed CHS 406 trunks that at 5 m open into four CHS 219 branches reaching a grid of IPE 300 and IPE 200 beams every 1.5 m. It carries 0.4 kN/m² of roofing, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C, with the net coefficients of open free roofs with clear flow below, cases A and B in both directions.",
+  "ex.pro-tree-market.look": "how the branches shorten the grid’s spans, and the moment reaching the foot of each trunk under wind",
+  "ex.pro-tree-terminal": "Airport terminal on tree columns",
+  "ex.pro-tree-terminal.purpose": "Six trees under a 72 m roof",
+  "ex.pro-tree-terminal.desc": "The 72 × 48 m roof of a closed terminal, 16 m high, on six steel trees every 24 m: fixed CHS 914 trunks that at 10 m open into four CHS 508 branches reaching a grid of HEB 600 and IPE 450 beams every 3 m. It carries 0.6 kN/m² of roofing, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C on the roof, along x with positive and negative internal pressure, and along y; the glazed facades hand half their wind to the roof edge.",
+  "ex.pro-tree-terminal.look": "the roof’s sway under wind, which only the six trunks resist, in bending",
 };
 export default en;

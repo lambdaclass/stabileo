@@ -20148,6 +20148,17 @@ const fr: Translations = {
   "ex.pro-gridshell-wave.purpose": "Une vague qui finit en bord libre",
   "ex.pro-gridshell-wave.desc": "Toiture réticulée de 30 × 20 m qui monte de 4 m à presque 10 m comme une vague, la crête un peu plus haute sur les côtés qu’au centre : une nappe de tubes CHS 168 rigides et une diagonale articulée par panneau, articulée le long du bord bas et des deux côtés ; le bord haut reste libre. Elle porte 0,3 kN/m² de couverture et la charge d’entretien de toiture légère du CIRSOC 101, réduite nœud par nœud selon la pente. Le CIRSOC 102 ne donne pas de coefficients de pression pour cette forme, le vent n’est donc pas chargé.",
   "ex.pro-gridshell-wave.look": "la flexion au bord libre de la vague, où la grille travaille en console",
+  "library.card.arbol": "Toiture sur poteaux arborescents",
+  "library.variant.pro-tree-market": "Marché ou accès",
+  "library.variant.pro-tree-terminal": "Aérogare",
+  "ex.pro-tree-market": "Toiture sur poteaux arborescents",
+  "ex.pro-tree-market.purpose": "Des troncs qui s’ouvrent en branches",
+  "ex.pro-tree-market.desc": "Toiture ouverte de 36 × 24 m à 8 m de haut sur quatre arbres en acier : troncs CHS 406 encastrés qui s’ouvrent à 5 m en quatre branches CHS 219 jusqu’à un grillage de poutres IPE 300 et IPE 200 tous les 1,5 m. Elle porte 0,4 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, avec les coefficients nets des toitures isolées sans obstruction dessous, cas A et B dans les deux directions.",
+  "ex.pro-tree-market.look": "comment les branches raccourcissent les portées du grillage, et le moment qui arrive au pied de chaque tronc sous le vent",
+  "ex.pro-tree-terminal": "Aérogare sur poteaux arborescents",
+  "ex.pro-tree-terminal.purpose": "Six arbres sous une toiture de 72 m",
+  "ex.pro-tree-terminal.desc": "Toiture de 72 × 48 m à 16 m de haut d’une aérogare fermée, sur six arbres en acier tous les 24 m : troncs CHS 914 encastrés qui s’ouvrent à 10 m en quatre branches CHS 508 jusqu’à un grillage de poutres HEB 600 et IPE 450 tous les 3 m. Elle porte 0,6 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C sur la toiture, selon x avec pression intérieure positive et négative, et selon y ; les façades vitrées transmettent au bord de la toiture la moitié de leur vent.",
+  "ex.pro-tree-terminal.look": "le déplacement de la toiture sous le vent, auquel seuls les six troncs résistent, en flexion",
 };
 
 export default fr;

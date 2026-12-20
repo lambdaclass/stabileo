@@ -19877,6 +19877,17 @@ const zh: Translations = {
   "ex.pro-gridshell-wave.purpose": "以自由边结束的波浪",
   "ex.pro-gridshell-wave.desc": "30 × 20 m 网壳屋顶，像波浪一样由 4 m 升至近 10 m，波峰两侧略高于中部：刚接 CHS 168 钢管单层网格，每格一根铰接斜杆，低边和两侧铰接；高边自由。 承受 0.3 kN/m² 屋面和 CIRSOC 101 的轻型屋面活荷载，按各节点处坡度折减。 CIRSOC 102 未给出这种形状的风压系数，因此未施加风荷载。",
   "ex.pro-gridshell-wave.look": "波浪自由边处的弯曲，网格在此以悬臂方式受力",
+  "library.card.arbol": "树状柱支承屋盖",
+  "library.variant.pro-tree-market": "市场或入口",
+  "library.variant.pro-tree-terminal": "机场航站楼",
+  "ex.pro-tree-market": "树状柱支承屋盖",
+  "ex.pro-tree-market.purpose": "分叉成枝的树干",
+  "ex.pro-tree-market.desc": "8 m 高、36 × 24 m 的开敞屋盖，支承于四棵钢树：固结的 CHS 406 树干在 5 m 处分成四根 CHS 219 树枝，伸到每 1.5 m 一根的 IPE 300 与 IPE 200 梁格。承受 0.4 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌、采用下方无遮挡开敞屋盖净压系数的风，两个方向 A、B 两种工况。",
+  "ex.pro-tree-market.look": "树枝如何缩短梁格跨度，以及风作用下每根树干底部的弯矩",
+  "ex.pro-tree-terminal": "树状柱机场航站楼",
+  "ex.pro-tree-terminal.purpose": "72 m 屋盖下的六棵树",
+  "ex.pro-tree-terminal.desc": "封闭航站楼 16 m 高、72 × 48 m 的屋盖，支承于每 24 m 一棵的六棵钢树：固结的 CHS 914 树干在 10 m 处分成四根 CHS 508 树枝，伸到每 3 m 一根的 HEB 600 与 IPE 450 梁格。承受 0.6 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌作用于屋面的风：x 向内压分正负两种，另有 y 向；玻璃幕墙把一半风荷载传给屋盖边缘。",
+  "ex.pro-tree-terminal.look": "风作用下屋盖的侧移，只靠六根树干的弯曲抵抗",
 };
 
 export default zh;

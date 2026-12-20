@@ -6,6 +6,7 @@ import { shedRecipe, type ShedRecipe } from './sheds';
 import { INDUSTRY_RECIPES } from './recipes-industry';
 import { ROOF_RECIPES } from './recipes-roofs';
 import { CANOPY_RECIPES } from './canopies';
+import { TREE_RECIPES } from './trees';
 
 export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string; roofLive?: string; windX?: string; windXSuction?: string; windY?: string; live?: string; pallets?: string; stored?: string; pipes?: string; friction?: string; crane?: string; wind?: string; compare?: string }; preview?: boolean }
 export interface RecipePiece { fragment: Fragment; at: Affine[] }
@@ -107,6 +108,7 @@ export const RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> =
   ...INDUSTRY_RECIPES,
   ...ROOF_RECIPES,
   ...CANOPY_RECIPES,
+  ...TREE_RECIPES,
 };
 
 export const RECIPE_IDS = Object.keys(RECIPES);

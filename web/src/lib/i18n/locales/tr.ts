@@ -20149,6 +20149,17 @@ const tr: Translations = {
   "ex.pro-gridshell-wave.purpose": "Serbest bir kenarla biten dalga",
   "ex.pro-gridshell-wave.desc": "Dalga gibi 4 m’den neredeyse 10 m’ye yükselen, sırtı yanlarda ortadan biraz daha yüksek 30 × 20 m kafes çatı: rijit CHS 168 borulardan tek katman ve her gözde mafsallı bir diyagonal, alçak kenarda ve iki yanda mafsallı; yüksek kenar serbest. 0,3 kN/m² çatı kaplamasını ve CIRSOC 101’in hafif çatı hareketli yükünü taşır; bu yük her düğümde eğime göre azaltılır. CIRSOC 102 bu biçim için basınç katsayısı vermez; bu yüzden rüzgâr yüklenmemiştir.",
   "ex.pro-gridshell-wave.look": "ağın konsol olarak çalıştığı dalganın serbest kenarındaki eğilme",
+  "library.card.arbol": "Ağaç kolonlar üzerinde çatı",
+  "library.variant.pro-tree-market": "Pazar veya giriş",
+  "library.variant.pro-tree-terminal": "Havalimanı terminali",
+  "ex.pro-tree-market": "Ağaç kolonlar üzerinde çatı",
+  "ex.pro-tree-market.purpose": "Dallara ayrılan gövdeler",
+  "ex.pro-tree-market.desc": "Dört çelik ağaç üzerinde 8 m yükseklikte 36 × 24 m açık çatı: 5 m’de dört CHS 219 dala ayrılıp her 1,5 m’de IPE 300 ve IPE 200 kiriş ızgarasına ulaşan ankastre CHS 406 gövdeler. 0,4 kN/m² çatı, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve altı engelsiz serbest çatıların net katsayılarıyla V = 45 m/s, C pürüzlülüğünde CIRSOC 102 rüzgârı taşır; iki yönde A ve B durumları.",
+  "ex.pro-tree-market.look": "dalların ızgara açıklıklarını nasıl kısalttığı ve rüzgârda her gövdenin tabanına gelen moment",
+  "ex.pro-tree-terminal": "Ağaç kolonlu havalimanı terminali",
+  "ex.pro-tree-terminal.purpose": "72 m’lik bir çatının altında altı ağaç",
+  "ex.pro-tree-terminal.desc": "Kapalı bir terminalin 16 m yükseklikteki 72 × 48 m çatısı, her 24 m’de altı çelik ağaç üzerinde: 10 m’de dört CHS 508 dala ayrılıp her 3 m’de HEB 600 ve IPE 450 kiriş ızgarasına ulaşan ankastre CHS 914 gövdeler. 0,6 kN/m² çatı, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve çatıda V = 45 m/s, C pürüzlülüğünde CIRSOC 102 rüzgârı taşır: x yönünde pozitif ve negatif iç basınçla ve y yönünde; camlı cepheler rüzgârlarının yarısını çatı kenarına aktarır.",
+  "ex.pro-tree-terminal.look": "yalnızca altı gövdenin eğilmeyle karşıladığı, rüzgârda çatının ötelenmesi",
 };
 
 export default tr;

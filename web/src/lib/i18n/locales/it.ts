@@ -19864,6 +19864,17 @@ const it: Translations = {
   "ex.pro-gridshell-wave.purpose": "Un’onda che finisce in un bordo libero",
   "ex.pro-gridshell-wave.desc": "Copertura reticolare di 30 × 20 m che sale da 4 m a quasi 10 m come un’onda, con la cresta un po’ più alta ai lati che al centro: uno strato di tubi CHS 168 rigidi e una diagonale incernierata per campo, incernierata lungo il bordo basso e i due lati; il bordo alto resta libero. Porta 0,3 kN/m² di copertura e il sovraccarico di copertura leggera del CIRSOC 101, ridotto nodo per nodo secondo la pendenza. Il CIRSOC 102 non dà coefficienti di pressione per questa forma, quindi il vento non è caricato.",
   "ex.pro-gridshell-wave.look": "la flessione al bordo libero dell’onda, dove la maglia lavora a sbalzo",
+  "library.card.arbol": "Copertura su colonne ad albero",
+  "library.variant.pro-tree-market": "Mercato o ingresso",
+  "library.variant.pro-tree-terminal": "Terminal aeroportuale",
+  "ex.pro-tree-market": "Copertura su colonne ad albero",
+  "ex.pro-tree-market.purpose": "Tronchi che si aprono in rami",
+  "ex.pro-tree-market.desc": "Copertura aperta di 36 × 24 m a 8 m di altezza su quattro alberi d’acciaio: tronchi CHS 406 incastrati che a 5 m si aprono in quattro rami CHS 219 fino a un graticcio di travi IPE 300 e IPE 200 ogni 1,5 m. Porta 0,4 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, con i coefficienti netti delle coperture isolate senza ostruzione sotto, casi A e B nelle due direzioni.",
+  "ex.pro-tree-market.look": "come i rami accorciano le luci del graticcio, e il momento che arriva alla base di ogni tronco col vento",
+  "ex.pro-tree-terminal": "Terminal aeroportuale su colonne ad albero",
+  "ex.pro-tree-terminal.purpose": "Sei alberi sotto una copertura di 72 m",
+  "ex.pro-tree-terminal.desc": "Copertura di 72 × 48 m a 16 m di altezza di un terminal chiuso, su sei alberi d’acciaio ogni 24 m: tronchi CHS 914 incastrati che a 10 m si aprono in quattro rami CHS 508 fino a un graticcio di travi HEB 600 e IPE 450 ogni 3 m. Porta 0,6 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C sulla copertura, in x con pressione interna positiva e negativa, e in y; le facciate vetrate passano al bordo della copertura metà del loro vento.",
+  "ex.pro-tree-terminal.look": "lo spostamento della copertura col vento, a cui resistono solo i sei tronchi, a flessione",
 };
 
 export default it;
