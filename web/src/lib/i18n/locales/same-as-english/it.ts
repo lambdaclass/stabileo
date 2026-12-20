@@ -449,4 +449,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'surface.field.base',
   "landing.showVfOpenL",
   'library.card.silos',
+  'library.variant.pro-cantilever-rack',
 ];

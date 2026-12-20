@@ -379,6 +379,13 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-shed-lean-to', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 120, members: 291 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-shed-cold-formed', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 120, members: 299 }, selfWeight: 'all', combinations: 'regulation' }),
 
+  entry({ id: 'pro-rc-silo', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 649, members: 0, shells: 648 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-silo-battery', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 3052, members: 96, shells: 3000 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-pallet-rack', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 120, members: 214 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-cantilever-rack', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 64, members: 70 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-equipment-platform', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 24, members: 60 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-transfer-tower', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 40, members: 88 }, selfWeight: 'all', combinations: 'regulation' }),
+
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),
 ];

@@ -938,4 +938,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'landing.showGalEb',
   'landing.showVfOpenL',
   'library.card.silos',
+  'library.variant.pro-cantilever-rack',
 ];

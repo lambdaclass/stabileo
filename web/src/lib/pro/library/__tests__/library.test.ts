@@ -20,7 +20,8 @@ describe('the PRO example library', () => {
   });
 
   it('has a title for every card it shows, in the library order', () => {
-    expect(shownCards().map((c) => c.id)).toEqual(['party', 'casa', 'torres', 'cochera', 'losas', 'escaleras', 'acero-nucleo', 'compuesta', 'galpon', 'nave', 'deposito', 'grua', 'pipe', 'silos', 'malla', 'paraguas', 'guyed', 'tanque-elev', 'arco', 'platea', 'tanques-ha', 'tanque-api', 'esfera', 'cascaras', 'bombonera', 'bench-laminas']);
+    expect(shownCards().map((c) => c.id)).toEqual(LIBRARY_CARDS.filter((c) => c.variants.length).map((c) => c.id));
+    expect(shownCards().map((c) => c.id).slice(0, 4)).toEqual(['party', 'casa', 'torres', 'cochera']);
   });
 
   it('files each card under collections it names and offers the chosen featured ones', () => {

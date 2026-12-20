@@ -20,6 +20,7 @@ export const VESSEL_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   contents: ['on', 'off'],
   legProfile: LEG_PROFILES,
   material: ['concrete', 'steel'],
+  support: ['legs', 'skirt'],
 };
 
 export const VESSEL_DEFAULTS: Record<VesselKind, VesselParams> = {
@@ -31,7 +32,7 @@ export const VESSEL_DEFAULTS: Record<VesselKind, VesselParams> = {
   sphereTank: { radius: 6, legHeight: 8, legs: 8, legProfile: 'CHS 406.4x11.1', thickness: 0.025, contents: 'on', fill: 9, gamma: 10, around: 32, along: 16 },
   silo: {
     material: 'steel', radius: 3.5, height: 14, wall: 0.008, hopperHeight: 3.5, outletRadius: 0.4, hopperThickness: 0.01, roofRise: 0.8, roofThickness: 0.005,
-    legHeight: 6, legs: 6, legProfile: 'CHS 323.8x7.95', contents: 'on', gamma: 8, frictionAngle: 30, wallFriction: 0.4, around: 30, along: 14,
+    legHeight: 6, support: 'legs', legs: 6, legProfile: 'CHS 323.8x7.95', contents: 'on', gamma: 8, frictionAngle: 30, wallFriction: 0.4, around: 30, along: 14,
   },
   barrelShell: { radius: 7.62, length: 15.24, angle: 80, thickness: 0.0762, around: 12, along: 16 },
   umbrella: { side: 10, rise: 1, columnHeight: 4, thickness: 0.05, column: 0.45, divisions: 6 },
@@ -182,8 +183,11 @@ function buildVessel(kind: VesselKind, p: VesselParams): Vessel | null {
         { mesh: revolve(line(R, zt + H, 0, zt + H + num(p, 'roofRise'), divisions(R, size, 3)), n)!, thickness: num(p, 'roofThickness'), wetted: false },
       ];
       const phi = (num(p, 'frictionAngle') * Math.PI) / 180, k = 1.1 * (1 - Math.sin(phi)), mu = num(p, 'wallFriction');
+      const skirt = p.support === 'skirt';
+      if (skirt) parts.push({ mesh: revolve(line(R, 0, R, zt, divisions(zt, size)), n)!, thickness: num(p, 'wall'), wetted: false });
       return {
-        parts, ...legsWithBracing(R, zt, legs, (zt - hh) * 0.9), supports: [], legProfile: String(p.legProfile), column: null,
+        parts, ...(skirt ? { members: [], memberSupports: [] } : legsWithBracing(R, zt, legs, (zt - hh) * 0.9)),
+        supports: skirt ? ring(R, 0, n).map((at) => ({ at, type: 'fixed3d' as const })) : [], legProfile: skirt ? null : String(p.legProfile), column: null,
         contents: contentsOn ? { kind: 'granular', top: zt + H, transition: zt, gamma: num(p, 'gamma'), k, z0: R / (2 * k * mu), hopperAngle: Math.atan2(hh, R - r0) } : null,
       };
     }
