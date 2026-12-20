@@ -19773,6 +19773,11 @@ const hu: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Tetraéderek háromszögrácson",
   "ex.pro-space-grid-triangle.desc": "Zárt épület 36 × 31 m-es tetője: kétrétegű térrács, felső rétege 3 m-es szabályos háromszögekből, minden háromszög közepe alatt 2,2 m-rel lejjebb egy alsó csomóponttal, CHS csövekből, körben befogott HEB 300 oszlopokon, 9 m magasan. Hordja a 0,3 kN/m² tetőszerkezetet, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel a tetőn és a falakon, x irányban pozitív és negatív belső nyomással, és y irányban.",
   "ex.pro-space-grid-triangle.look": "hogyan osztja szét a háromszögrács a terhet három irányban, egyenletesebben a négyzetesnél",
+  "library.variant.pro-space-grid-hexagon": "Hatszöges",
+  "ex.pro-space-grid-hexagon": "Hatszöges (méhsejt) térrács",
+  "ex.pro-space-grid-hexagon.purpose": "Fent hatszögek, lent háromszögek",
+  "ex.pro-space-grid-hexagon.desc": "Kb. 32 × 35 m-es nyitott tető: a felső réteg 2,5 m oldalú hatszögekből álló méhsejt, minden hatszög közepe alatt 2 m-rel lejjebb egy csomópont, amely a hat sarkához és a szomszédos középpontokhoz kapcsolódik. A felső övek folytonosak, merev csomópontokkal, mert a csuklós hatszög a síkjában nem stabil; minden más rúd csuklós. A körvonal minden második sarka alatt befogott CHS 219 oszlopokon áll, 7 m magasan. Hordja a 0,3 kN/m² tetőszerkezetet, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet alul akadálytalan szabadon álló tetők nettó tényezőivel, A és B esettel mindkét irányban.",
+  "ex.pro-space-grid-hexagon.look": "a felső övek hajlítása, amelyek ebben a rácsban nem csak normálerőt visznek",
 };
 
 export default hu;

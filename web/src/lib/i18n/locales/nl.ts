@@ -19786,6 +19786,11 @@ const nl: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Tetraëders op een raster van driehoeken",
   "ex.pro-space-grid-triangle.desc": "Dak van 36 × 31 m van een gesloten gebouw: dubbellaags ruimtevakwerk met een bovenlaag van gelijkzijdige driehoeken van 3 m en een onderknoop onder het midden van elke driehoek, 2,2 m lager, van buizen CHS, op ingeklemde kolommen HEB 300 rondom, 9 m hoog. Het draagt 0,3 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C op dak en wanden, in x met positieve en negatieve inwendige druk, en in y.",
   "ex.pro-space-grid-triangle.look": "hoe het driehoeksraster de last in drie richtingen verdeelt, gelijkmatiger dan het vierkante",
+  "library.variant.pro-space-grid-hexagon": "Zeshoekig",
+  "ex.pro-space-grid-hexagon": "Zeshoekig ruimtevakwerk (honingraat)",
+  "ex.pro-space-grid-hexagon.purpose": "Zeshoeken boven, driehoeken onder",
+  "ex.pro-space-grid-hexagon.desc": "Open dak van ongeveer 32 × 35 m: de bovenlaag is een honingraat van zeshoeken met zijden van 2,5 m, en onder het midden van elke zeshoek ligt 2 m lager een knoop, verbonden met zijn zes hoeken en met de naburige middens. De bovenranden zijn doorgaand met stijve knopen, omdat een scharnierende zeshoek in zijn vlak niet stabiel is; alle andere staven zijn scharnierend. Het staat op ingeklemde kolommen CHS 219 onder elke tweede hoek van de omtrek, 7 m hoog. Het draagt 0,3 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met de nettocoëfficiënten van vrijstaande daken zonder blokkering eronder, gevallen A en B in beide richtingen.",
+  "ex.pro-space-grid-hexagon.look": "de buiging in de bovenranden, die in dit raster niet alleen normaalkracht dragen",
 };
 
 export default nl;

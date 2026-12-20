@@ -19783,6 +19783,11 @@ const ja: Translations = {
   "ex.pro-space-grid-triangle.purpose": "三角形格子の上の四面体",
   "ex.pro-space-grid-triangle.desc": "閉じた建物の36 × 31 m 屋根。上層を一辺3 m の正三角形とし、各三角形の中心の2.2 m 下に下層節点を置いた CHS 鋼管の二層スペースフレームを、外周の柱脚固定 HEB 300 柱で高さ9 m に支えます。屋根仕上げ0.3 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、屋根と壁に CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C、x 方向は正負の内圧、y 方向）を載せます。",
   "ex.pro-space-grid-triangle.look": "三角形格子が荷重を3方向に、正方形格子より均等に分ける様子",
+  "library.variant.pro-space-grid-hexagon": "六角形",
+  "ex.pro-space-grid-hexagon": "六角形（ハニカム）スペースフレーム",
+  "ex.pro-space-grid-hexagon.purpose": "上は六角形、下は三角形",
+  "ex.pro-space-grid-hexagon.desc": "約32 × 35 m の開放屋根。上層は一辺2.5 m の六角形のハニカムで、各六角形の中心の2 m 下に、6つの頂点と隣の中心につながる節点があります。ピン接合の六角形は面内で不安定なので、上弦材は連続した剛接合とし、ほかの部材はすべてピン接合です。外形の頂点に1つおきに置いた柱脚固定 CHS 219 柱で高さ7 m に支えます。屋根仕上げ0.3 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、下部が閉塞されていない独立上屋の正味係数による CIRSOC 102 の風を、2方向・A と B のケースで載せます。",
+  "ex.pro-space-grid-hexagon.look": "このフレームでは軸力だけでは働かない上弦材の曲げ",
 };
 
 export default ja;

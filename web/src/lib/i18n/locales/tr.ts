@@ -20069,6 +20069,11 @@ const tr: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Üçgen ızgara üzerinde dört yüzlüler",
   "ex.pro-space-grid-triangle.desc": "Kapalı bir binanın 36 × 31 m çatısı: üst katmanı 3 m eşkenar üçgenlerden oluşan, her üçgenin merkezinin 2,2 m altında bir alt düğümü bulunan, CHS borulardan çift katmanlı kafes; çevre boyunca ankastre HEB 300 kolonlar üzerinde, 9 m yükseklikte. 0,3 kN/m² çatı kaplaması, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve çatı ile duvarlarda V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârı taşır: x yönünde pozitif ve negatif iç basınçla ve y yönünde.",
   "ex.pro-space-grid-triangle.look": "üçgen ızgaranın yükü üç yöne, kare ızgaradan daha düzgün nasıl dağıttığı",
+  "library.variant.pro-space-grid-hexagon": "Altıgen",
+  "ex.pro-space-grid-hexagon": "Altıgen (bal peteği) uzay kafes",
+  "ex.pro-space-grid-hexagon.purpose": "Üstte altıgenler, altta üçgenler",
+  "ex.pro-space-grid-hexagon.desc": "Yaklaşık 32 × 35 m açık çatı: üst katman 2,5 m kenarlı altıgenlerden bir bal peteği; her altıgenin merkezinin 2 m altında altı köşesine ve komşu merkezlere bağlı bir düğüm var. Üst başlıklar rijit düğümlü ve süreklidir, çünkü mafsallı bir altıgen kendi düzleminde kararlı değildir; diğer tüm çubuklar mafsallıdır. Çevrenin her iki köşesinden birinin altında ankastre CHS 219 kolonlara oturur, 7 m yükseklikte. 0,3 kN/m² çatı kaplaması, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve altı engelsiz serbest çatıların net katsayılarıyla CIRSOC 102 rüzgârı taşır; iki yönde A ve B durumları.",
+  "ex.pro-space-grid-hexagon.look": "bu kafeste yalnızca eksenel kuvvetle çalışmayan üst başlıklardaki eğilme",
 };
 
 export default tr;

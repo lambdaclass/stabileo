@@ -20231,5 +20231,10 @@ const en: Record<string, string> = {
   "ex.pro-space-grid-triangle.purpose": "Tetrahedra on a grid of triangles",
   "ex.pro-space-grid-triangle.desc": "The 36 × 31 m roof of a closed building: a double-layer grid whose top layer is 3 m equilateral triangles, with a bottom node under the center of each triangle 2.2 m down, in CHS tubes, on fixed HEB 300 columns around the perimeter, 9 m high. It carries 0.3 kN/m² of roofing, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C on the roof and walls, along x with positive and negative internal pressure, and along y.",
   "ex.pro-space-grid-triangle.look": "how the triangular grid shares the load in three directions, more evenly than the square one",
+  "library.variant.pro-space-grid-hexagon": "Hexagonal",
+  "ex.pro-space-grid-hexagon": "Hexagonal (honeycomb) space grid",
+  "ex.pro-space-grid-hexagon.purpose": "Hexagons above, triangles below",
+  "ex.pro-space-grid-hexagon.desc": "An open roof of about 32 × 35 m: the top layer is a honeycomb of hexagons with 2.5 m sides, and under the center of each hexagon, 2 m down, a node tied to its six corners and to the neighboring centers. The top chords are continuous, with rigid joints, because a pin-jointed hexagon is not stable in its plane; every other member is pin-ended. It stands on fixed CHS 219 columns under every other corner of the outline, 7 m high. It carries 0.3 kN/m² of roofing, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind with the net coefficients of open free roofs with clear flow below, cases A and B in both directions.",
+  "ex.pro-space-grid-hexagon.look": "the bending in the top chords, which in this grid do not work in axial force alone",
 };
 export default en;

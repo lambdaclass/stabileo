@@ -19873,5 +19873,10 @@ const pt: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Tetraedros sobre uma grelha de triângulos",
   "ex.pro-space-grid-triangle.desc": "Cobertura de 36 × 31 m de um edifício fechado: malha de dupla camada com a camada superior em triângulos equiláteros de 3 m e um nó inferior sob o centro de cada triângulo, 2,2 m abaixo, em tubos CHS, sobre pilares HEB 300 engastados ao redor do perímetro a 9 m de altura. Leva 0,3 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C sobre a cobertura e as paredes, em x com pressão interna positiva e negativa, e em y.",
   "ex.pro-space-grid-triangle.look": "como a malha triangular reparte a carga em três direções, mais uniforme que a quadrada",
+  "library.variant.pro-space-grid-hexagon": "Hexagonal",
+  "ex.pro-space-grid-hexagon": "Malha espacial hexagonal (favo de mel)",
+  "ex.pro-space-grid-hexagon.purpose": "Hexágonos em cima, triângulos embaixo",
+  "ex.pro-space-grid-hexagon.desc": "Cobertura aberta de cerca de 32 × 35 m: a camada superior é um favo de hexágonos de 2,5 m de lado e, sob o centro de cada hexágono, 2 m abaixo, há um nó ligado aos seus seis vértices e aos centros vizinhos. Os banzos superiores são contínuos, com nós rígidos, porque um hexágono articulado não é estável no seu plano; as demais barras são articuladas. Apoia em pilares CHS 219 engastados sob um de cada dois vértices do contorno, a 7 m de altura. Leva 0,3 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com os coeficientes líquidos de coberturas isoladas sem bloqueio embaixo, casos A e B nas duas direções.",
+  "ex.pro-space-grid-hexagon.look": "a flexão dos banzos superiores, que nesta malha não trabalham só a esforço axial",
 };
 export default pt;

@@ -404,6 +404,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-space-grid-cantilever', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 275, members: 972 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-space-grid-hangar', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 434, members: 1557 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-space-grid-triangle', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 325, members: 1244 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-space-grid-hexagon', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 252, members: 787 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

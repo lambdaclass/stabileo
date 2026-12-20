@@ -20220,5 +20220,10 @@ const es: Record<string, string> = {
   "ex.pro-space-grid-triangle.purpose": "Tetraedros sobre una grilla de triángulos",
   "ex.pro-space-grid-triangle.desc": "Cubierta de 36 × 31 m de un edificio cerrado: malla de doble capa con la capa superior en triángulos equiláteros de 3 m y un nudo inferior bajo el centro de cada triángulo, 2,2 m más abajo, de tubos CHS, sobre columnas HEB 300 empotradas alrededor del perímetro a 9 m de altura. Lleva 0,3 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C sobre la cubierta y los muros, en x con presión interior positiva y negativa, y en y.",
   "ex.pro-space-grid-triangle.look": "cómo la malla triangular reparte la carga en tres direcciones, más pareja que la cuadrada",
+  "library.variant.pro-space-grid-hexagon": "Hexagonal",
+  "ex.pro-space-grid-hexagon": "Malla espacial hexagonal (nido de abeja)",
+  "ex.pro-space-grid-hexagon.purpose": "Hexágonos arriba, triángulos abajo",
+  "ex.pro-space-grid-hexagon.desc": "Cubierta abierta de unos 32 × 35 m: la capa superior es un panal de hexágonos de 2,5 m de lado y bajo el centro de cada hexágono, 2 m más abajo, hay un nudo unido a sus seis vértices y a los centros vecinos. Los cordones superiores son continuos, con nudos rígidos, porque un hexágono articulado no es estable en su plano; el resto de las barras es articulado. Apoya en columnas CHS 219 empotradas bajo uno de cada dos vértices del contorno, a 7 m de altura. Lleva 0,3 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con los coeficientes netos de cubiertas aisladas sin bloqueo debajo, casos A y B en las dos direcciones.",
+  "ex.pro-space-grid-hexagon.look": "la flexión de los cordones superiores, que en esta malla no trabajan sólo a axil",
 };
 export default es;

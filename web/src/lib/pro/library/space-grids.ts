@@ -16,7 +16,7 @@ interface Geometry {
 }
 
 export interface SpaceGrid {
-  pattern: 'square' | 'triangle';
+  pattern: 'square' | 'triangle' | 'hexagon';
   nx: number;
   ny: number;
   module: number;
@@ -94,6 +94,40 @@ function triangleGeometry(g: SpaceGrid): Geometry {
   return { tops, members, width: g.nx * a, length: g.ny * h };
 }
 
+/**
+ * Honeycomb: a top layer of hexagons of side `module`, and a bottom node under the centre of each
+ * hexagon tied to its six corners and to the neighbouring centres. The columns go under every other
+ * corner of the outline.
+ */
+function hexagonGeometry(g: SpaceGrid): Geometry & { outline: XY[] } {
+  const a = g.module, d = Math.sqrt(3) * a, z = g.height, zb = z - g.depth;
+  const members: Geometry['members'] = [];
+  const seen = new Set<string>();
+  const edge = (p: P, q: P, role: MemberRole) => { const k = [key(p), key(q)].sort().join('|'); if (!seen.has(k)) { seen.add(k); members.push([p, q, role]); } };
+  const area = new Map<string, number>(), owners = new Map<string, number>(), corners = new Map<string, P>();
+  const centres: P[] = [];
+  for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
+    const c: P = [d * (i + (j % 2) / 2) + d / 2, 1.5 * a * j + a, zb];
+    centres.push(c);
+    const v = Array.from({ length: 6 }, (_, k): P => { const t = Math.PI / 6 + (k * Math.PI) / 3; return [+(c[0] + a * Math.cos(t)).toFixed(6), +(c[1] + a * Math.sin(t)).toFixed(6), z]; });
+    v.forEach((p, k) => {
+      edge(p, v[(k + 1) % 6]!, 'chord');
+      members.push([c, p, 'diagonal']);
+      area.set(key(p), (area.get(key(p)) ?? 0) + (3 * Math.sqrt(3) * a * a) / 2 / 6);
+      owners.set(key(p), (owners.get(key(p)) ?? 0) + 1);
+      corners.set(key(p), p);
+    });
+  }
+  for (let i = 0; i < centres.length; i++) for (let k = i + 1; k < centres.length; k++) {
+    const [p, q] = [centres[i]!, centres[k]!];
+    if (Math.abs(Math.hypot(p[0] - q[0], p[1] - q[1]) - d) < 1e-6) edge(p, q, 'post');
+  }
+  const tops = [...corners.values()].map((p) => ({ p, area: area.get(key(p))! }));
+  const cx = d * (g.nx + 0.5) / 2, cy = (1.5 * a * (g.ny - 1) + 2 * a) / 2;
+  const rim = [...corners.values()].filter((p) => owners.get(key(p))! < 3).sort((u, v) => Math.atan2(u[1] - cy, u[0] - cx) - Math.atan2(v[1] - cy, v[0] - cx));
+  return { tops, members, width: d * (g.nx + 0.5), length: 1.5 * a * (g.ny - 1) + 2 * a, outline: rim.filter((_, k) => k % 2 === 0).map((p): XY => [p[0], p[1]]) };
+}
+
 /** Plan positions every `step` modules along the chosen edges of a square grid. */
 export function edgeColumns(nx: number, ny: number, step: number, sides: Array<'x0' | 'x1' | 'y0' | 'y1'>, module = 3): XY[] {
   const out = new Map<string, XY>();
@@ -119,13 +153,14 @@ export function triangleEdgeColumns(nx: number, ny: number, module = 3): XY[] {
  */
 export function spaceGrid(g: SpaceGrid) {
   return (o: RecipeOptions): RecipeModel => {
-    const geo = g.pattern === 'square' ? squareGeometry(g) : triangleGeometry(g);
+    const geo = g.pattern === 'square' ? squareGeometry(g) : g.pattern === 'triangle' ? triangleGeometry(g) : hexagonGeometry(g);
+    const placed: XY[] = g.columns.length ? g.columns : 'outline' in geo ? (geo as { outline: XY[] }).outline : [];
     const b = new FrameBuilder();
     const D = b.loadCase('D', o.names.dead);
     const Lr = b.loadCase('Lr', o.names.roofLive ?? 'Lr');
     const z = g.height, W = geo.width, Lw = geo.length;
-    for (const [p, q, role] of geo.members) b.member(p, q, role, true);
-    const columns = g.columns.map(([x, y]) => { b.support([x, y, 0], 'fixed'); return { x, y, el: b.member([x, y, 0], [x, y, z], 'column') }; });
+    for (const [p, q, role] of geo.members) b.member(p, q, role, !(g.pattern === 'hexagon' && role === 'chord'));
+    const columns = placed.map(([x, y]) => { b.support([x, y, 0], 'fixed'); return { x, y, el: b.member([x, y, 0], [x, y, z], 'column') }; });
 
     const lr = roofLiveLoad({ weight: 'light', atM2: g.module * g.module, slopePercent: 0 }).lr;
     const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', meanRoofHeight: z, rigid: true, roofSlopeDeg: 0 } as const;

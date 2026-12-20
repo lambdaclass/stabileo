@@ -19783,6 +19783,11 @@ const ko: Translations = {
   "ex.pro-space-grid-triangle.purpose": "삼각형 격자 위 사면체",
   "ex.pro-space-grid-triangle.desc": "닫힌 건물의 36 × 31 m 지붕. 상층을 한 변 3 m 정삼각형으로 하고 각 삼각형 중심 2.2 m 아래에 하층 절점을 둔 CHS 강관 2층 스페이스 프레임을 외곽의 고정 기초 HEB 300 기둥으로 높이 9 m에 지지합니다. 지붕 마감 0.3 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 지붕과 벽에 CIRSOC 102 바람(V = 45 m/s, 노풍도 C; x방향 양·음 내압, y방향)을 재하합니다.",
   "ex.pro-space-grid-triangle.look": "삼각형 격자가 하중을 세 방향으로, 정방형 격자보다 고르게 나누는 모습",
+  "library.variant.pro-space-grid-hexagon": "육각형",
+  "ex.pro-space-grid-hexagon": "육각형(벌집) 스페이스 프레임",
+  "ex.pro-space-grid-hexagon.purpose": "위는 육각형, 아래는 삼각형",
+  "ex.pro-space-grid-hexagon.desc": "약 32 × 35 m 개방 지붕. 상층은 한 변 2.5 m 육각형 벌집이고, 각 육각형 중심 2 m 아래에 여섯 꼭짓점과 이웃 중심에 연결된 절점이 있습니다. 핀 접합 육각형은 면내에서 불안정하므로 상현재는 연속 강접합이고 나머지 부재는 모두 핀 접합입니다. 외곽선 꼭짓점 하나 걸러 놓은 고정 기초 CHS 219 기둥으로 높이 7 m에 지지합니다. 지붕 마감 0.3 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 아래가 막히지 않은 독립 지붕의 순압력계수에 의한 CIRSOC 102 바람을 두 방향 A·B 경우로 재하합니다.",
+  "ex.pro-space-grid-hexagon.look": "이 프레임에서 축력만으로 일하지 않는 상현재의 휨",
 };
 
 export default ko;

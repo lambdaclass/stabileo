@@ -12,4 +12,5 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
   }),
   'pro-space-grid-hangar': spaceGrid({ pattern: 'square', nx: 16, ny: 12, module: 3, depth: 3, height: 14, columns: edgeColumns(16, 12, 2, ['x0', 'x1', 'y1']), enclosed: true, door: true, profiles: { top: 'CHS 127x6.35', bottom: 'CHS 127x4.75', diagonal: 'CHS 101.6x4', column: 'HEB 400' } }),
   'pro-space-grid-triangle': spaceGrid({ pattern: 'triangle', nx: 12, ny: 12, module: 3, depth: 2.2, height: 9, columns: triangleEdgeColumns(12, 12), enclosed: true, profiles: TUBES }),
+  'pro-space-grid-hexagon': spaceGrid({ pattern: 'hexagon', nx: 7, ny: 9, module: 2.5, depth: 2, height: 7, columns: [], enclosed: false, profiles: { ...TUBES, column: 'CHS 219.1x7.95' } }),
 };

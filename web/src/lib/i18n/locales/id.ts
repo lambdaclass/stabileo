@@ -19783,6 +19783,11 @@ const id: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Tetrahedron di atas grid segitiga",
   "ex.pro-space-grid-triangle.desc": "Atap 36 × 31 m sebuah bangunan tertutup: rangka dua lapis dengan lapis atas berupa segitiga sama sisi 3 m dan satu simpul bawah di bawah pusat tiap segitiga, 2,2 m lebih rendah, dari pipa CHS, di atas kolom HEB 300 terjepit di sekeliling, setinggi 9 m. Memikul 0,3 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C pada atap dan dinding, arah x dengan tekanan dalam positif dan negatif, serta arah y.",
   "ex.pro-space-grid-triangle.look": "bagaimana grid segitiga membagi beban ke tiga arah, lebih merata daripada grid persegi",
+  "library.variant.pro-space-grid-hexagon": "Heksagonal",
+  "ex.pro-space-grid-hexagon": "Rangka ruang heksagonal (sarang lebah)",
+  "ex.pro-space-grid-hexagon.purpose": "Heksagon di atas, segitiga di bawah",
+  "ex.pro-space-grid-hexagon.desc": "Atap terbuka sekitar 32 × 35 m: lapis atas berupa sarang lebah heksagon bersisi 2,5 m, dan di bawah pusat tiap heksagon, 2 m lebih rendah, satu simpul yang terhubung ke enam sudutnya dan ke pusat-pusat tetangga. Batang atas menerus dengan simpul kaku, karena heksagon bersendi tidak stabil di bidangnya; batang lainnya bersendi. Berdiri di atas kolom CHS 219 terjepit di bawah setiap sudut kedua dari keliling, setinggi 7 m. Memikul 0,3 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan koefisien neto atap terbuka tanpa halangan di bawahnya, kasus A dan B di dua arah.",
+  "ex.pro-space-grid-hexagon.look": "lentur pada batang atas, yang di rangka ini tidak hanya memikul gaya aksial",
 };
 
 export default id;

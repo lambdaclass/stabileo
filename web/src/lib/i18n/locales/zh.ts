@@ -19797,6 +19797,11 @@ const zh: Translations = {
   "ex.pro-space-grid-triangle.purpose": "三角形网格上的四面体",
   "ex.pro-space-grid-triangle.desc": "封闭建筑 36 × 31 m 屋盖：双层网架，上弦为边长 3 m 的正三角形，每个三角形中心下方 2.2 m 设一个下弦节点，CHS 钢管，支承于周边的固结 HEB 300 柱上，高 9 m。承受 0.3 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌作用于屋面和墙面的风：x 向内压分正负两种，另有 y 向。",
   "ex.pro-space-grid-triangle.look": "三角形网格如何把荷载分配到三个方向，比正方形网格更均匀",
+  "library.variant.pro-space-grid-hexagon": "六边形",
+  "ex.pro-space-grid-hexagon": "六边形（蜂窝）网架",
+  "ex.pro-space-grid-hexagon.purpose": "上弦六边形，下弦三角形",
+  "ex.pro-space-grid-hexagon.desc": "约 32 × 35 m 的开敞屋盖：上弦为边长 2.5 m 的六边形蜂窝，每个六边形中心下方 2 m 设一个节点，与其六个顶点及相邻中心相连。上弦连续、节点刚接，因为铰接六边形在其平面内不稳定；其余杆件铰接。支承于轮廓每隔一个顶点下方的固结 CHS 219 柱上，高 7 m。承受 0.3 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102 采用下方无遮挡开敞屋盖净压系数的风，两个方向 A、B 两种工况。",
+  "ex.pro-space-grid-hexagon.look": "上弦杆中的弯曲，在这种网架里它们不只承受轴力",
 };
 
 export default zh;

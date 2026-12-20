@@ -19784,6 +19784,11 @@ const it: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Tetraedri su una maglia di triangoli",
   "ex.pro-space-grid-triangle.desc": "Copertura di 36 × 31 m di un edificio chiuso: reticolo a doppio strato con lo strato superiore in triangoli equilateri di 3 m e un nodo inferiore sotto il centro di ogni triangolo, 2,2 m più in basso, in tubi CHS, su colonne HEB 300 incastrate lungo il perimetro, a 9 m di altezza. Porta 0,3 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C su copertura e pareti, in x con pressione interna positiva e negativa, e in y.",
   "ex.pro-space-grid-triangle.look": "come la maglia triangolare ripartisce il carico in tre direzioni, più uniformemente di quella quadrata",
+  "library.variant.pro-space-grid-hexagon": "Esagonale",
+  "ex.pro-space-grid-hexagon": "Reticolo spaziale esagonale (a nido d’ape)",
+  "ex.pro-space-grid-hexagon.purpose": "Esagoni sopra, triangoli sotto",
+  "ex.pro-space-grid-hexagon.desc": "Copertura aperta di circa 32 × 35 m: lo strato superiore è un nido d’ape di esagoni di 2,5 m di lato e, sotto il centro di ogni esagono, 2 m più in basso, un nodo collegato ai suoi sei vertici e ai centri vicini. I correnti superiori sono continui, con nodi rigidi, perché un esagono incernierato non è stabile nel suo piano; tutte le altre aste sono incernierate. Poggia su colonne CHS 219 incastrate sotto un vertice su due del contorno, a 7 m di altezza. Porta 0,3 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con i coefficienti netti delle coperture isolate senza ostruzione sotto, casi A e B nelle due direzioni.",
+  "ex.pro-space-grid-hexagon.look": "la flessione nei correnti superiori, che in questo reticolo non lavorano solo a sforzo normale",
 };
 
 export default it;

@@ -20068,6 +20068,11 @@ const fr: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Des tétraèdres sur une trame de triangles",
   "ex.pro-space-grid-triangle.desc": "Toiture de 36 × 31 m d’un bâtiment fermé : grille à deux nappes dont la nappe supérieure est faite de triangles équilatéraux de 3 m, avec un nœud inférieur sous le centre de chaque triangle 2,2 m plus bas, en tubes CHS, sur poteaux HEB 300 encastrés sur le pourtour, à 9 m de haut. Elle porte 0,3 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C sur la toiture et les murs, selon x avec pression intérieure positive et négative, et selon y.",
   "ex.pro-space-grid-triangle.look": "comment la trame triangulaire répartit la charge dans trois directions, plus uniformément que la carrée",
+  "library.variant.pro-space-grid-hexagon": "Hexagonale",
+  "ex.pro-space-grid-hexagon": "Grille spatiale hexagonale (nid d’abeille)",
+  "ex.pro-space-grid-hexagon.purpose": "Des hexagones dessus, des triangles dessous",
+  "ex.pro-space-grid-hexagon.desc": "Toiture ouverte d’environ 32 × 35 m : la nappe supérieure est un nid d’abeille d’hexagones de 2,5 m de côté et, sous le centre de chaque hexagone, 2 m plus bas, un nœud relié à ses six sommets et aux centres voisins. Les membrures supérieures sont continues, à nœuds rigides, car un hexagone articulé n’est pas stable dans son plan ; toutes les autres barres sont articulées. Elle repose sur des poteaux CHS 219 encastrés sous un sommet sur deux du contour, à 7 m de haut. Elle porte 0,3 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec les coefficients nets des toitures isolées sans obstruction dessous, cas A et B dans les deux directions.",
+  "ex.pro-space-grid-hexagon.look": "la flexion des membrures supérieures, qui dans cette grille ne travaillent pas qu’en effort normal",
 };
 
 export default fr;

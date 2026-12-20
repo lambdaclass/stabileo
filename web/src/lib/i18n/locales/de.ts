@@ -20068,6 +20068,11 @@ const de: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Tetraeder auf einem Dreiecksraster",
   "ex.pro-space-grid-triangle.desc": "Dach von 36 × 31 m eines geschlossenen Gebäudes: doppellagiges Raumfachwerk, die Oberlage aus gleichseitigen 3-m-Dreiecken, unter der Mitte jedes Dreiecks ein unterer Knoten 2,2 m tiefer, aus Rohren CHS, auf eingespannten Stützen HEB 300 rundum, 9 m hoch. Es trägt 0,3 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C auf Dach und Wände, in x mit positivem und negativem Innendruck, und in y.",
   "ex.pro-space-grid-triangle.look": "wie das Dreiecksraster die Last in drei Richtungen verteilt, gleichmäßiger als das quadratische",
+  "library.variant.pro-space-grid-hexagon": "Sechseckig",
+  "ex.pro-space-grid-hexagon": "Sechseckiges Raumfachwerk (Wabe)",
+  "ex.pro-space-grid-hexagon.purpose": "Sechsecke oben, Dreiecke unten",
+  "ex.pro-space-grid-hexagon.desc": "Offenes Dach von etwa 32 × 35 m: die Oberlage ist eine Wabe aus Sechsecken mit 2,5 m Seitenlänge, unter der Mitte jedes Sechsecks liegt 2 m tiefer ein Knoten, verbunden mit seinen sechs Ecken und den benachbarten Mitten. Die Obergurte sind durchlaufend mit biegesteifen Knoten, weil ein gelenkiges Sechseck in seiner Ebene nicht stabil ist; alle übrigen Stäbe sind gelenkig. Es steht auf eingespannten Stützen CHS 219 unter jeder zweiten Ecke des Umrisses, 7 m hoch. Es trägt 0,3 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit den Nettobeiwerten freistehender Dächer ohne Versperrung darunter, Lastfälle A und B in beide Richtungen.",
+  "ex.pro-space-grid-hexagon.look": "die Biegung in den Obergurten, die in diesem Raster nicht nur Normalkraft tragen",
 };
 
 export default de;

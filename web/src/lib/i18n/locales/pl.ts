@@ -19783,6 +19783,11 @@ const pl: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Czworościany na siatce trójkątów",
   "ex.pro-space-grid-triangle.desc": "Dach 36 × 31 m zamkniętego budynku: dwuwarstwowa struktura, której górna warstwa to trójkąty równoboczne 3 m, z dolnym węzłem pod środkiem każdego trójkąta 2,2 m niżej, z rur CHS, na utwierdzonych słupach HEB 300 wzdłuż obwodu, na wysokości 9 m. Przenosi 0,3 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C na dach i ściany, w kierunku x z dodatnim i ujemnym ciśnieniem wewnętrznym oraz w kierunku y.",
   "ex.pro-space-grid-triangle.look": "jak siatka trójkątna rozkłada obciążenie w trzech kierunkach, równiej niż kwadratowa",
+  "library.variant.pro-space-grid-hexagon": "Sześciokątna",
+  "ex.pro-space-grid-hexagon": "Sześciokątna struktura przestrzenna (plaster miodu)",
+  "ex.pro-space-grid-hexagon.purpose": "Sześciokąty u góry, trójkąty u dołu",
+  "ex.pro-space-grid-hexagon.desc": "Otwarty dach około 32 × 35 m: górna warstwa to plaster miodu z sześciokątów o boku 2,5 m, a pod środkiem każdego sześciokąta, 2 m niżej, węzeł połączony z jego sześcioma narożami i z sąsiednimi środkami. Pasy górne są ciągłe, ze sztywnymi węzłami, bo przegubowy sześciokąt nie jest stateczny w swojej płaszczyźnie; wszystkie pozostałe pręty są przegubowe. Stoi na utwierdzonych słupach CHS 219 pod co drugim narożem obrysu, na wysokości 7 m. Przenosi 0,3 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 ze współczynnikami netto dachów wolnostojących bez blokady pod spodem, przypadki A i B w obu kierunkach.",
+  "ex.pro-space-grid-hexagon.look": "zginanie pasów górnych, które w tej strukturze nie pracują wyłącznie osiowo",
 };
 
 export default pl;

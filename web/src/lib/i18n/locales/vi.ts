@@ -19783,6 +19783,11 @@ const vi: Translations = {
   "ex.pro-space-grid-triangle.purpose": "Khối tứ diện trên lưới tam giác",
   "ex.pro-space-grid-triangle.desc": "Mái 36 × 31 m của một công trình kín: lưới hai lớp với lớp trên là tam giác đều cạnh 3 m và một nút dưới ở tâm mỗi tam giác, thấp hơn 2,2 m, bằng ống CHS, trên cột HEB 300 ngàm quanh chu vi, cao 9 m. Chịu 0,3 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C lên mái và tường, theo x với áp lực trong dương và âm, và theo y.",
   "ex.pro-space-grid-triangle.look": "cách lưới tam giác chia tải theo ba phương, đều hơn lưới vuông",
+  "library.variant.pro-space-grid-hexagon": "Lục giác",
+  "ex.pro-space-grid-hexagon": "Lưới không gian lục giác (tổ ong)",
+  "ex.pro-space-grid-hexagon.purpose": "Lục giác bên trên, tam giác bên dưới",
+  "ex.pro-space-grid-hexagon.desc": "Mái hở khoảng 32 × 35 m: lớp trên là tổ ong lục giác cạnh 2,5 m, dưới tâm mỗi lục giác, thấp hơn 2 m, có một nút nối với sáu đỉnh và với các tâm lân cận. Các thanh biên trên liên tục, nút cứng, vì lục giác khớp không ổn định trong mặt phẳng của nó; mọi thanh khác liên kết khớp. Đặt trên cột CHS 219 ngàm dưới mỗi đỉnh thứ hai của đường bao, cao 7 m. Chịu 0,3 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 theo hệ số áp lực tổng của mái hở không bị cản bên dưới, trường hợp A và B theo hai phương.",
+  "ex.pro-space-grid-hexagon.look": "mô men uốn trong thanh biên trên, ở lưới này không chỉ chịu lực dọc",
 };
 
 export default vi;
