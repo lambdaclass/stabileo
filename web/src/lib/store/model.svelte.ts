@@ -3291,10 +3291,10 @@ function createModelStore() {
       return id;
     },
 
-    addThermalLoad(elementId: number, dtUniform: number, dtGradient: number = 0, caseId?: number): number {
+    addThermalLoad(elementId: number, dtUniform: number, dtGradient: number = 0, caseId?: number, extra?: Pick<ThermalLoad, 'dtGradientY'>): number {
       if (!_undoBatching) _pushUndo?.();
       const id = nextId.load++;
-      const data: ThermalLoad = { id, elementId, dtUniform, dtGradient };
+      const data: ThermalLoad = { id, elementId, dtUniform, dtGradient, ...extra };
       if (caseId !== undefined) data.caseId = caseId;
       const entry = { type: 'thermal' as const, data };
       loadList.append([entry]);
@@ -3333,12 +3333,13 @@ function createModelStore() {
       return id;
     },
 
-    addPointLoadOnElement3D(elementId: number, a: number, py: number, pz: number, caseId?: number): number {
+    addPointLoadOnElement3D(elementId: number, a: number, py: number, pz: number, caseId?: number,
+      extra?: Partial<Pick<PointLoadOnElement3D, 'px' | 'mx' | 'my' | 'mz' | 'frame'>>): number {
       // Undo first, so that undoing the load stands the plane model back up.
       if (!_undoBatching) _pushUndo?.();
       this.ensureSpaceCoordinates();
       const id = nextId.load++;
-      const data: PointLoadOnElement3D = { id, elementId, a, py, pz };
+      const data: PointLoadOnElement3D = { id, elementId, a, py, pz, ...extra };
       if (caseId !== undefined) data.caseId = caseId;
       const entry = { type: 'pointOnElement3d' as const, data };
       loadList.append([entry]);
@@ -4932,6 +4933,7 @@ function createModelStore() {
         addDistributedLoad3D: this.addDistributedLoad3D.bind(this),
         addNodalLoad3D: this.addNodalLoad3D.bind(this),
         addSurfaceLoad3D: this.addSurfaceLoad3D.bind(this),
+        addPointLoadOnElement3D: this.addPointLoadOnElement3D.bind(this),
         addPlate: this.addPlate.bind(this),
         addQuad: this.addQuad.bind(this),
         addConstraint: this.addConstraint.bind(this),

@@ -94,7 +94,7 @@ export interface FixtureLoader {
   addDistributedLoad?(elemId: number, qI: number, qJ?: number, angle?: number, isGlobal?: boolean, caseId?: number, a?: number, b?: number): number;
   addNodalLoad?(nodeId: number, fx: number, fy: number, mz?: number, caseId?: number): number;
   addPointLoadOnElement?(elementId: number, a: number, p: number, opts?: Record<string, unknown>): number;
-  addThermalLoad?(elemId: number, dtUniform: number, dtGradient: number, caseId?: number): number;
+  addThermalLoad?(elemId: number, dtUniform: number, dtGradient: number, caseId?: number, extra?: { dtGradientY?: number }): number;
   toggleHinge?(elemId: number, end: 'start' | 'end'): void;
   toggleRelease?(elemId: number, end: 'i' | 'j', axis: 'my' | 'mz' | 't'): void;
   // 3D loads
@@ -102,6 +102,8 @@ export interface FixtureLoader {
     opts?: { frame?: import('../engine/member-loads').MemberFrame; qXI?: number; qXJ?: number }): number;
   addNodalLoad3D?(nodeId: number, fx: number, fy: number, fz: number, mx: number, my: number, mz: number, caseId?: number): number;
   addSurfaceLoad3D?(quadId: number, q: number, caseId?: number, extra?: Record<string, unknown>): number;
+  addPointLoadOnElement3D?(elemId: number, a: number, py: number, pz: number, caseId?: number,
+    extra?: { px?: number; mx?: number; my?: number; mz?: number; frame?: import('../engine/member-point-loads').PointFrame }): number;
   // Shell elements
   addPlate?(nodes: number[], materialId: number, thickness: number): number;
   addQuad?(nodes: number[], materialId: number, thickness: number): number;
@@ -332,7 +334,7 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
       }
       case 'thermal': {
         api.addThermalLoad?.(elemMap.get(d.elementId as number)!, d.dtUniform as number, d.dtGradient as number,
-          d.caseId as number | undefined);
+          d.caseId as number | undefined, d.dtGradientY !== undefined ? { dtGradientY: d.dtGradientY as number } : undefined);
         break;
       }
       case 'distributed3d': {
@@ -350,6 +352,12 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
           d.fz as number, d.mx as number, d.my as number, d.mz as number,
           d.caseId as number | undefined,
         );
+        break;
+      }
+      case 'pointOnElement3d': {
+        const { elementId, a, py, pz, caseId, px, mx, my, mz, frame } = d;
+        const extra = Object.fromEntries(Object.entries({ px, mx, my, mz, frame }).filter(([, v]) => v !== undefined));
+        api.addPointLoadOnElement3D?.(elemMap.get(elementId as number)!, a as number, py as number, pz as number, caseId as number | undefined, extra as never);
         break;
       }
       case 'surface3d': {
