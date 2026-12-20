@@ -19733,6 +19733,18 @@ const vi: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Bốn răng cưa lấy sáng trên mái",
   "ex.pro-sawtooth-shed.desc": "Nhà xưởng 48 × 30 m với bốn răng cưa 12 m: dàn thép góc cao từ 0,5 đến 3 m, mặt đứng lắp kính, trên cột HEB 220 ngàm ở mỗi trục răng, sáu khung cách nhau 6 m, xà gồ thép tạo hình nguội và giằng chéo ở các nhịp đầu. Chịu bao che, kính 0,3 kN/m² và hoạt tải mái nhẹ 0,39 kN/m² (CIRSOC 101). CIRSOC 102 chỉ cho hệ số mái răng cưa đối với cấu kiện và bao che, không cho kết cấu chính, nên gió không được đặt tải.",
   "ex.pro-sawtooth-shed.look": "cách mỗi dàn truyền tải xuống hai trục cột, và uốn của cột dưới mặt kính",
+  "library.case.wind": "Gió",
+  "library.card.solar": "Kết cấu năng lượng mặt trời",
+  "library.variant.pro-solar-carport": "Nhà để xe",
+  "library.variant.pro-solar-tables": "Giàn pin trang trại điện mặt trời",
+  "ex.pro-solar-carport": "Nhà để xe năng lượng mặt trời",
+  "ex.pro-solar-carport.purpose": "Mái hở một mái dốc",
+  "ex.pro-solar-carport.desc": "Nhà để xe 30 × 5,5 m cho mười hai ô tô với tấm pin nghiêng 7,5°: bảy khung chữ T cách nhau 5 m, mỗi khung một cột HEB 220 ngàm và dầm IPE 240 công xôn hai phía, xà gồ thép tạo hình nguội và giằng chéo ở các nhịp đầu. Chịu tấm pin (0,15 kN/m²), hoạt tải mái nhẹ 0,42 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C, theo hệ số áp lực tổng của mái hở một dốc không bị cản bên dưới, theo hai hướng và hai trường hợp tải của hình.",
+  "ex.pro-solar-carport.look": "mô men tại chân cột khi gió nâng phía cao, và xoắn mà nó gây cho khung",
+  "ex.pro-solar-tables": "Giàn pin trang trại điện mặt trời",
+  "ex.pro-solar-tables.purpose": "Giàn pin trên cọc đóng",
+  "ex.pro-solar-tables.desc": "Giàn 24 × 4 m với hai hàng tấm pin nghiêng 25°, chín khung cách nhau 3 m trên hai cột HEB 120 đóng xuống đất, dầm nghiêng và xà gồ thép tạo hình nguội. Chịu tấm pin (0,15 kN/m²) và gió CIRSOC 102 với V = 45 m/s, địa hình C, theo hệ số áp lực tổng của mái hở một dốc không bị cản bên dưới, theo hai hướng và hai trường hợp tải của hình. Giàn pin không phải mái có người đi lại nên không có hoạt tải bảo trì.",
+  "ex.pro-solar-tables.look": "lực nhổ ở cột trước khi gió thổi từ phía sau, và uốn của xà gồ giữa các khung",
 };
 
 export default vi;

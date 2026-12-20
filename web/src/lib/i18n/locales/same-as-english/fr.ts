@@ -939,4 +939,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'landing.showVfOpenL',
   'library.card.silos',
   'library.variant.pro-cantilever-rack',
+  'library.variant.pro-solar-carport',
 ];

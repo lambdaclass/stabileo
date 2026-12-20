@@ -395,6 +395,8 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-boiler-frame', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 40, members: 86 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-conveyor-gallery', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 142, members: 468 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-gantry-crane', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 30, members: 45 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-solar-carport', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 56, members: 97 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-solar-tables', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 72, members: 103 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

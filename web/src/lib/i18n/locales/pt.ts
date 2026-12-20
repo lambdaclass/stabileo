@@ -19823,5 +19823,17 @@ const pt: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Quatro dentes com iluminação zenital",
   "ex.pro-sawtooth-shed.desc": "Galpão de 48 × 30 m com quatro dentes de serra de 12 m: treliças de cantoneiras de 0,5 a 3 m de altura, com a face vertical envidraçada, sobre pilares HEB 220 engastados em cada linha de dentes, seis pórticos a cada 6 m, terças de chapa dobrada e X nos vãos extremos. Leva o fechamento, 0,3 kN/m² de vidro e uma sobrecarga de cobertura leve de 0,39 kN/m² (CIRSOC 101). O CIRSOC 102 dá coeficientes de dente de serra só para componentes e revestimentos, não para a estrutura principal, por isso o vento não está carregado.",
   "ex.pro-sawtooth-shed.look": "como cada treliça leva sua carga às duas linhas de pilares e a flexão do pilar sob a face envidraçada",
+  "library.case.wind": "Vento",
+  "library.card.solar": "Estruturas solares",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Mesas de usina solar",
+  "ex.pro-solar-carport": "Carport solar",
+  "ex.pro-solar-carport.purpose": "Cobertura isolada de uma água",
+  "ex.pro-solar-carport.desc": "Garagem de 30 × 5,5 m para doze carros com painéis solares inclinados 7,5°: sete pórticos em T a cada 5 m, com um pilar HEB 220 engastado e uma viga IPE 240 em balanço para cada lado, terças de chapa dobrada e X nos vãos extremos. Leva os painéis (0,15 kN/m²), uma sobrecarga de cobertura leve de 0,42 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C, com os coeficientes líquidos de coberturas isoladas de uma água sem bloqueio embaixo, nas duas direções e nos dois casos da figura.",
+  "ex.pro-solar-carport.look": "o momento na base do pilar quando o vento levanta o lado alto e a torção que isso dá ao pórtico",
+  "ex.pro-solar-tables": "Mesas de usina solar",
+  "ex.pro-solar-tables.purpose": "Mesa de painéis sobre estacas cravadas",
+  "ex.pro-solar-tables.desc": "Mesa de 24 × 4 m com duas fileiras de painéis inclinados 25°, nove pórticos a cada 3 m sobre dois postes HEB 120 cravados, vigas inclinadas e terças de chapa dobrada. Leva os painéis (0,15 kN/m²) e vento CIRSOC 102 com V = 45 m/s e exposição C, com os coeficientes líquidos de coberturas isoladas de uma água sem bloqueio embaixo, nas duas direções e nos dois casos da figura. Uma mesa de painéis não é uma cobertura transitável, por isso não leva sobrecarga de manutenção.",
+  "ex.pro-solar-tables.look": "o arrancamento do poste dianteiro com o vento por trás e a flexão das terças entre pórticos",
 };
 export default pt;

@@ -20019,6 +20019,18 @@ const tr: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Tepe ışıklı dört diş",
   "ex.pro-sawtooth-shed.desc": "12 m’lik dört testere dişiyle 48 × 30 m hangar: 0,5 ile 3 m arası yükseklikte, düşey yüzü camlı köşebent makaslar, her diş aksında ankastre HEB 220 kolonlar, her 6 m’de altı çerçeve, soğuk şekillendirilmiş aşıklar ve uç açıklıklarda çaprazlar. Kaplamayı, 0,3 kN/m² camı ve hafif çatı için 0,39 kN/m² hareketli yükü (CIRSOC 101) taşır. CIRSOC 102 testere dişi katsayılarını yalnızca bileşenler ve kaplama için verir, ana taşıyıcı sistem için vermez; bu yüzden rüzgâr yüklenmemiştir.",
   "ex.pro-sawtooth-shed.look": "her makasın yükünü iki kolon aksına nasıl indirdiği ve camlı yüzün altındaki kolonun eğilmesi",
+  "library.case.wind": "Rüzgâr",
+  "library.card.solar": "Güneş enerjisi yapıları",
+  "library.variant.pro-solar-carport": "Otopark sundurması",
+  "library.variant.pro-solar-tables": "Güneş santrali masaları",
+  "ex.pro-solar-carport": "Güneş panelli otopark sundurması",
+  "ex.pro-solar-carport.purpose": "Tek eğimli serbest çatı",
+  "ex.pro-solar-carport.desc": "On iki araç için 30 × 5,5 m otopark sundurması, paneller 7,5° eğimli: her 5 m’de yedi T çerçeve; her biri ankastre bir HEB 220 kolon ve iki yana konsol çıkan bir IPE 240 kiriş, soğuk şekillendirilmiş aşıklar ve uç açıklıklarda çaprazlar. Panelleri (0,15 kN/m²), hafif çatı için 0,42 kN/m² hareketli yükü (CIRSOC 101) ve V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârını taşır; altı engelsiz tek eğimli serbest çatının net katsayılarıyla, iki yönde ve şekildeki iki yükleme durumuyla.",
+  "ex.pro-solar-carport.look": "rüzgâr yüksek tarafı kaldırırken kolon tabanındaki moment ve bunun çerçeveye verdiği burulma",
+  "ex.pro-solar-tables": "Güneş santrali masaları",
+  "ex.pro-solar-tables.purpose": "Çakma kazıklar üzerinde panel masası",
+  "ex.pro-solar-tables.desc": "25° eğimli iki sıra panelli 24 × 4 m masa; her 3 m’de dokuz çerçeve, iki çakma HEB 120 direk, eğik kirişler ve soğuk şekillendirilmiş aşıklar. Panelleri (0,15 kN/m²) ve V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârını taşır; altı engelsiz tek eğimli serbest çatının net katsayılarıyla, iki yönde ve şekildeki iki yükleme durumuyla. Panel masası üzerinde yürünen bir çatı olmadığından bakım yükü taşımaz.",
+  "ex.pro-solar-tables.look": "rüzgâr arkadan eserken ön direğin çekilmesi ve çerçeveler arasında aşıkların eğilmesi",
 };
 
 export default tr;

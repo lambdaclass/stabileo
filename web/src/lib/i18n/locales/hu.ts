@@ -19723,6 +19723,18 @@ const hu: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Négy shed felülvilágítással",
   "ex.pro-sawtooth-shed.desc": "48 × 30 m-es csarnok négy 12 m-es sheddel: 0,5–3 m magas szögacél rácsos tartók üvegezett függőleges felülettel, minden shedsorban befogott HEB 220 oszlopokon, hat keret 6 m-enként, hidegen alakított szelemenek és keresztek a végmezőkben. Hordja a burkolatot, 0,3 kN/m² üvegezést és könnyű tetőre 0,39 kN/m² tetőterhet (CIRSOC 101). A CIRSOC 102 sheddes tetőre csak szerkezeti elemekhez és burkolathoz ad tényezőt, a fő tartószerkezethez nem, ezért szél nincs felvéve.",
   "ex.pro-sawtooth-shed.look": "hogyan adja le minden rácsos tartó a terhét két oszlopsorára, és az üvegezett felület alatti oszlop hajlítása",
+  "library.case.wind": "Szél",
+  "library.card.solar": "Napelemes szerkezetek",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Naperőmű-asztalok",
+  "ex.pro-solar-carport": "Napelemes carport",
+  "ex.pro-solar-carport.purpose": "Szabadon álló félnyeregtető",
+  "ex.pro-solar-carport.desc": "30 × 5,5 m-es beálló tizenkét autónak, 7,5°-ban döntött napelemekkel: hét T-keret 5 m-enként, mindegyik egy befogott HEB 220 oszlop két oldalra kinyúló IPE 240 gerendával, hidegen alakított szelemenek és keresztek a végmezőkben. Hordja a paneleket (0,15 kN/m²), könnyű tetőre 0,42 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel, alul akadálytalan szabadon álló félnyeregtető nettó tényezőivel, mindkét irányban és az ábra mindkét teheresetével.",
+  "ex.pro-solar-carport.look": "az oszloptő nyomatéka, amikor a szél a magas oldalt emeli, és a keret ebből adódó csavarása",
+  "ex.pro-solar-tables": "Naperőmű-asztalok",
+  "ex.pro-solar-tables.purpose": "Panelasztal vert cölöpökön",
+  "ex.pro-solar-tables.desc": "24 × 4 m-es asztal két sor 25°-ban döntött panellel, kilenc keret 3 m-enként két vert HEB 120 oszlopon, ferde gerendák és hidegen alakított szelemenek. Hordja a paneleket (0,15 kN/m²) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel, alul akadálytalan szabadon álló félnyeregtető nettó tényezőivel, mindkét irányban és az ábra mindkét teheresetével. A panelasztal nem járható tető, ezért karbantartási terhet nem hord.",
+  "ex.pro-solar-tables.look": "az első oszlop kihúzódása hátszélben, és a szelemenek hajlítása a keretek között",
 };
 
 export default hu;

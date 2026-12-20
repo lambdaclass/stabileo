@@ -87,6 +87,7 @@ const REF_G = clause('cirsoc-102', '2025', '1.9.1', 'factor de efecto de ráfaga
 const REF_GCPI = clause('cirsoc-102', '2025', 'Tabla 1.11-1', 'coeficientes de presión interna');
 const REF_CP = clause('cirsoc-102', '2025', 'Figura 2.4-1', 'coeficientes de presión externa');
 const REF_CP_ARCH = clause('cirsoc-102', '2025', 'Figura 2.4-3', 'cubiertas abovedadas');
+const REF_CN_MONO = clause('cirsoc-102', '2025', 'Figura 2.4-4', 'cubiertas aisladas de vertiente única');
 const REF_P = clause('cirsoc-102', '2025', '2.4-1', 'presión de viento de diseño');
 const REF_MIN = clause('cirsoc-102', '2025', '2.1.5', 'cargas de viento de diseño mínimas');
 
@@ -334,6 +335,34 @@ export function archedRoofCp(rise: number, span: number, x: number): { negative:
   const negative = zone === 2 ? -0.75 : zone === 3 ? -0.5 : r < 0.1 ? -1.2 : r <= 0.3 ? +(-1.65 + 4.5 * r).toFixed(4) : -0.3;
   const positive = x < span / 6 ? +(0.105 + 1.39 * r).toFixed(4) : null;
   return { negative, positive, refs: [REF_CP_ARCH] };
+}
+
+const MONOSLOPE_ANGLES = [0, 7.5, 15, 22.5, 30, 37.5, 45];
+const MONOSLOPE_CN: ReadonlyArray<Record<'A' | 'B', readonly number[]>> = [
+  { A: [1.2, 0.3, -0.5, -1.2, 1.2, 0.3, -0.5, -1.2], B: [-1.1, -0.1, -1.1, -0.6, -1.1, -0.1, -1.1, -0.6] },
+  { A: [-0.6, -1, -1, -1.5, 0.9, 1.5, -0.2, -1.2], B: [-1.4, 0, -1.7, -0.8, 1.6, 0.3, 0.8, -0.3] },
+  { A: [-0.9, -1.3, -1.1, -1.5, 1.3, 1.6, 0.4, -1.1], B: [-1.9, 0, -2.1, -0.6, 1.8, 0.6, 1.2, -0.3] },
+  { A: [-1.5, -1.6, -1.5, -1.7, 1.7, 1.8, 0.5, -1], B: [-2.4, -0.3, -2.3, -0.9, 2.2, 0.7, 1.3, 0] },
+  { A: [-1.8, -1.8, -1.5, -1.8, 2.1, 2.1, 0.6, -1], B: [-2.5, -0.5, -2.3, -1.1, 2.6, 1, 1.6, 0.1] },
+  { A: [-1.8, -1.8, -1.5, -1.8, 2.1, 2.2, 0.7, -0.9], B: [-2.4, -0.6, -2.2, -1.1, 2.7, 1.1, 1.9, 0.3] },
+  { A: [-1.6, -1.8, -1.3, -1.8, 2.2, 2.5, 0.8, -0.9], B: [-2.3, -0.7, -1.9, -1.2, 2.6, 1.4, 2.1, 0.4] },
+];
+
+/**
+ * Figura 2.4-4, net pressure coefficients of an open monoslope free roof, 0,25 ≤ h/L ≤ 1, positive
+ * toward the top surface. γ = 180° is the wind blowing up the slope onto the top surface, γ = 0° the
+ * wind coming over the high edge. Null beyond 45°, which the figure does not cover.
+ */
+export function monoslopeFreeRoofCn(slopeDeg: number, gamma: 0 | 180, loadCase: 'A' | 'B', blocked: boolean): { windward: number; leeward: number; refs: ClauseRef[] } | null {
+  if (!(slopeDeg >= 0 && slopeDeg <= 45)) return null;
+  const column = (gamma === 180 ? 4 : 0) + (blocked ? 2 : 0);
+  const at = (row: number) => MONOSLOPE_CN[row]![loadCase].slice(column, column + 2) as [number, number];
+  if (slopeDeg < 7.5) { const [w, l] = at(0); return { windward: w, leeward: l, refs: [REF_CN_MONO] }; }
+  const hi = Math.min(MONOSLOPE_ANGLES.findIndex((a) => a >= slopeDeg), MONOSLOPE_ANGLES.length - 1);
+  const lo = Math.max(1, slopeDeg === MONOSLOPE_ANGLES[hi] ? hi : hi - 1);
+  const t = hi === lo ? 0 : (slopeDeg - MONOSLOPE_ANGLES[lo]!) / (MONOSLOPE_ANGLES[hi]! - MONOSLOPE_ANGLES[lo]!);
+  const [w0, l0] = at(lo), [w1, l1] = at(hi);
+  return { windward: +(w0 + (w1 - w0) * t).toFixed(4), leeward: +(l0 + (l1 - l0) * t).toFixed(4), refs: [REF_CN_MONO] };
 }
 
 /**

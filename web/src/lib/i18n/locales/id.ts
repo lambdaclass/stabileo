@@ -19733,6 +19733,18 @@ const id: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Empat gigi dengan cahaya atap",
   "ex.pro-sawtooth-shed.desc": "Gudang 48 × 30 m dengan empat gigi gergaji 12 m: rangka siku setinggi 0,5 sampai 3 m dengan muka vertikal berkaca, di atas kolom HEB 220 terjepit di tiap garis gigi, enam portal setiap 6 m, gording canai dingin, dan silang di bentang ujung. Memikul penutup, kaca 0,3 kN/m², dan beban hidup atap ringan 0,39 kN/m² (CIRSOC 101). CIRSOC 102 memberi koefisien gigi gergaji hanya untuk komponen dan penutup, bukan untuk struktur utama, jadi angin tidak dibebankan.",
   "ex.pro-sawtooth-shed.look": "bagaimana tiap rangka menyalurkan bebannya ke dua garis kolom, dan lentur kolom di bawah muka berkaca",
+  "library.case.wind": "Angin",
+  "library.card.solar": "Struktur surya",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Meja ladang surya",
+  "ex.pro-solar-carport": "Carport surya",
+  "ex.pro-solar-carport.purpose": "Atap terbuka satu kemiringan",
+  "ex.pro-solar-carport.desc": "Carport 30 × 5,5 m untuk dua belas mobil dengan panel surya miring 7,5°: tujuh portal T setiap 5 m, masing-masing satu kolom HEB 220 terjepit dengan balok IPE 240 kantilever ke dua sisi, gording canai dingin, dan silang di bentang ujung. Memikul panel (0,15 kN/m²), beban hidup atap ringan 0,42 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C, dengan koefisien neto atap terbuka satu kemiringan tanpa halangan di bawahnya, dalam dua arah dan dua kasus beban pada gambar.",
+  "ex.pro-solar-carport.look": "momen di dasar kolom saat angin mengangkat sisi tinggi, dan puntir yang ditimbulkannya pada portal",
+  "ex.pro-solar-tables": "Meja ladang surya",
+  "ex.pro-solar-tables.purpose": "Meja panel di atas tiang pancang",
+  "ex.pro-solar-tables.desc": "Meja 24 × 4 m dengan dua baris panel miring 25°, sembilan portal setiap 3 m di atas dua tiang HEB 120 yang dipancang, balok miring, dan gording canai dingin. Memikul panel (0,15 kN/m²) dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C, dengan koefisien neto atap terbuka satu kemiringan tanpa halangan di bawahnya, dalam dua arah dan dua kasus beban pada gambar. Meja panel bukan atap yang diinjak, jadi tidak memikul beban pemeliharaan.",
+  "ex.pro-solar-tables.look": "cabutnya tiang depan saat angin dari belakang, dan lentur gording di antara portal",
 };
 
 export default id;

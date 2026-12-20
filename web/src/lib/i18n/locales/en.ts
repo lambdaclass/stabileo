@@ -20181,5 +20181,17 @@ const en: Record<string, string> = {
   "ex.pro-sawtooth-shed.purpose": "Four teeth with north light",
   "ex.pro-sawtooth-shed.desc": "A shed of 48 × 30 m with four 12 m sawtooth bays: angle trusses 0.5 to 3 m deep with a glazed vertical face, on fixed HEB 220 columns at every tooth line, six frames at 6 m, cold-formed purlins and crosses in the end bays. It carries the cladding, 0.3 kN/m² of glazing and a light-roof live load of 0.39 kN/m² (CIRSOC 101). CIRSOC 102 gives sawtooth coefficients only for components and cladding, not for the main structure, so wind is not loaded.",
   "ex.pro-sawtooth-shed.look": "how each truss brings its load down to its two column lines, and the bending of the column under the glazed face",
+  "library.case.wind": "Wind",
+  "library.card.solar": "Solar structures",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Solar farm tables",
+  "ex.pro-solar-carport": "Solar carport",
+  "ex.pro-solar-carport.purpose": "An open monoslope roof",
+  "ex.pro-solar-carport.desc": "A 30 × 5.5 m carport for twelve cars with solar panels tilted 7.5°: seven T frames every 5 m, each a fixed HEB 220 column with an IPE 240 beam cantilevering to both sides, cold-formed purlins and crosses in the end bays. It carries the panels (0.15 kN/m²), a light-roof live load of 0.42 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C, with the net coefficients of an open monoslope roof with clear flow below, in both directions and both load cases of the figure.",
+  "ex.pro-solar-carport.look": "the moment at the column base when the wind lifts the high side, and the twist that puts in the frame",
+  "ex.pro-solar-tables": "Solar farm tables",
+  "ex.pro-solar-tables.purpose": "A panel table on driven posts",
+  "ex.pro-solar-tables.desc": "A 24 × 4 m table with two rows of panels tilted 25°, nine frames every 3 m on two driven HEB 120 posts, sloping rafters and cold-formed purlins. It carries the panels (0.15 kN/m²) and CIRSOC 102 wind at V = 45 m/s and exposure C, with the net coefficients of an open monoslope roof with clear flow below, in both directions and both load cases of the figure. A panel table is not a roof anyone walks on, so it carries no maintenance live load.",
+  "ex.pro-solar-tables.look": "the uplift on the front post with the wind from behind, and the bending of the purlins between frames",
 };
 export default en;

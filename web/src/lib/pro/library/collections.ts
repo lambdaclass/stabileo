@@ -31,6 +31,8 @@ export const BUILT: Readonly<Record<string, string>> = {
   'nave-con-dos-puentes-grua-en-paralelo': 'pro-two-crane-shed',
   'nave-multi-vano-de-4-25-m': 'pro-four-span-shed',
   'nave-de-dientes-de-sierra': 'pro-sawtooth-shed',
+  'carport-solar': 'pro-solar-carport',
+  'mesas-de-parque-solar': 'pro-solar-tables',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

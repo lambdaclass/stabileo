@@ -19733,6 +19733,18 @@ const ja: Translations = {
   "ex.pro-sawtooth-shed.purpose": "天窓のある4連ののこぎり屋根",
   "ex.pro-sawtooth-shed.desc": "48 × 30 m、12 m ののこぎり屋根4連の工場。せい0.5〜3 m の山形鋼トラスで鉛直面はガラス、各列の柱脚固定 HEB 220 柱に載せ、6 m ごとに6構面、冷間成形の母屋、端部スパンにX形ブレース。外装、ガラス0.3 kN/m²、軽量屋根の積載荷重0.39 kN/m²（CIRSOC 101）を載せます。CIRSOC 102 ののこぎり屋根の係数は部材・外装材用だけで主架構用はないため、風は載せていません。",
   "ex.pro-sawtooth-shed.look": "各トラスが2列の柱に荷重をどう下ろすかと、ガラス面の下の柱の曲げ",
+  "library.case.wind": "風",
+  "library.card.solar": "太陽光発電の架台",
+  "library.variant.pro-solar-carport": "カーポート",
+  "library.variant.pro-solar-tables": "太陽光発電所の架台",
+  "ex.pro-solar-carport": "ソーラーカーポート",
+  "ex.pro-solar-carport.purpose": "独立上屋の片流れ屋根",
+  "ex.pro-solar-carport.desc": "12台分、30 × 5.5 m のカーポート。太陽光パネルは7.5°傾斜。5 m ごとに T 形ラーメン7構面、柱脚固定の HEB 220 柱と両側に跳ね出す IPE 240 梁、冷間成形の母屋、端部スパンにX形ブレース。パネル（0.15 kN/m²）、軽量屋根の積載荷重0.42 kN/m²（CIRSOC 101）、CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を、下部が閉塞されていない独立上屋片流れ屋根の正味係数で、2方向・図の2ケースについて載せます。",
+  "ex.pro-solar-carport.look": "風が高い側を持ち上げるときの柱脚モーメントと、それによるラーメンのねじれ",
+  "ex.pro-solar-tables": "太陽光発電所の架台",
+  "ex.pro-solar-tables.purpose": "打込み杭の上のパネル架台",
+  "ex.pro-solar-tables.desc": "24 × 4 m の架台。パネル2段を25°傾斜で並べ、3 m ごとに9構面、打込み HEB 120 柱2本、傾斜梁、冷間成形の母屋。パネル（0.15 kN/m²）と CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を、下部が閉塞されていない独立上屋片流れ屋根の正味係数で、2方向・図の2ケースについて載せます。パネル架台は人が歩く屋根ではないため、保守用の積載荷重は載せていません。",
+  "ex.pro-solar-tables.look": "背面からの風での前柱の引抜きと、ラーメン間の母屋の曲げ",
 };
 
 export default ja;

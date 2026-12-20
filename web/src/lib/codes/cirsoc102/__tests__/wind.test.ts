@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { teAllAt, teAt } from '../../../i18n/engine-text';
-import { archedRoofCp, flatRoofCp,
+import { archedRoofCp, flatRoofCp, monoslopeFreeRoofCn,
   CP_SIDE_WALL, CP_WINDWARD_WALL, EXPOSURE_CONSTANTS, G_RIGID, KD,
   applyMinimumWindLoad, classifyEnclosure, computeWindPressures, cpLeewardWall,
   groundElevationFactor, internalPressureCoefficient, roofCp, velocityPressure,
@@ -340,5 +340,16 @@ describe('arched roofs, Figura 2.4-3', () => {
     expect(archedRoofCp(6, 30, 2).negative).toBe(-0.75);
     expect(archedRoofCp(9, 30, 2).negative).toBe(-0.3);
     expect(archedRoofCp(12, 30, 2).negative).toBe(-0.3);
+  });
+});
+
+describe('open monoslope free roofs, Figura 2.4-4', () => {
+  it('reads the table, uses 0° below 7.5°, interpolates between rows and stops at 45°', () => {
+    expect(monoslopeFreeRoofCn(5, 0, 'A', false)).toMatchObject({ windward: 1.2, leeward: 0.3 });
+    expect(monoslopeFreeRoofCn(7.5, 180, 'B', true)).toMatchObject({ windward: 0.8, leeward: -0.3 });
+    expect(monoslopeFreeRoofCn(15, 0, 'B', false)).toMatchObject({ windward: -1.9, leeward: 0 });
+    expect(monoslopeFreeRoofCn(25, 180, 'A', false)).toMatchObject({ windward: 1.8333, leeward: 1.9 });
+    expect(monoslopeFreeRoofCn(45, 0, 'A', true)).toMatchObject({ windward: -1.3, leeward: -1.8 });
+    expect(monoslopeFreeRoofCn(50, 0, 'A', false)).toBeNull();
   });
 });

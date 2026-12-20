@@ -1,6 +1,7 @@
 import { FrameBuilder } from './frame-builder';
 import { translation } from '../../model/edit/affine';
 import { roofLiveLoad } from '../../codes/cirsoc101/roof-live';
+import { G_RIGID, monoslopeFreeRoofCn, velocityPressure } from '../../codes/cirsoc102/wind';
 import type { RecipeModel, RecipeOptions } from './recipes';
 
 type P = [number, number, number];
@@ -251,6 +252,49 @@ function sawtooth(o: RecipeOptions): RecipeModel {
   return [{ fragment: b.fragment({ column: 'HEB 220', chord: 'L 76x76x6.4', post: 'L 50x50x5', diagonal: 'L 64x64x6.4', purlin: 'Pentaka C 180x70x25x1.6', beam: 'IPE 200', bracing: 'L 50x50x5' }), at: HERE }];
 }
 
+interface OpenRoof { depth: number; slopeDeg: number; low: number; bay: number; frames: number; posts: number[]; purlins: number; panels: number; roofLive: boolean; blocked: boolean; profiles: Record<string, string> }
+
+function openMonoslope(r: OpenRoof) {
+  return (o: RecipeOptions): RecipeModel => {
+    const b = new FrameBuilder();
+    const D = b.loadCase('D', o.names.dead);
+    const Lr = r.roofLive ? b.loadCase('Lr', o.names.roofLive ?? 'Lr') : 0;
+    const winds = ([[180, 'A'], [180, 'B'], [0, 'A'], [0, 'B']] as const).map(([gamma, c]) => ({ gamma, c, id: b.loadCase('W', `${o.names.wind ?? 'W'} ${gamma}° ${c}`) }));
+    const beta = (r.slopeDeg * Math.PI) / 180, rise = r.depth * Math.tan(beta);
+    const z = (x: number) => r.low + x * Math.tan(beta);
+    const h = r.low + rise / 2;
+    const qh = velocityPressure(h, { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', enclosure: 'open', meanRoofHeight: h, rigid: true, L: r.depth, B: r.bay * (r.frames - 1), roofSlopeDeg: r.slopeDeg }) / 1000;
+    const xs = Array.from({ length: r.purlins }, (_, i) => (r.depth * i) / (r.purlins - 1));
+    const stations = [...new Set([...xs, ...r.posts])].sort((a, c) => a - c);
+    const ys = Array.from({ length: r.frames }, (_, f) => f * r.bay);
+    for (const y of ys) {
+      b.run(stations.map((x): P => [x, y, z(x)]), 'rafter');
+      for (const x of r.posts) { b.support([x, y, 0], 'fixed'); b.member([x, y, 0], [x, y, z(x)], 'column'); }
+    }
+    const lr = r.roofLive ? roofLiveLoad({ weight: 'light', atM2: r.bay * (r.depth / (r.purlins - 1)), slopePercent: 100 * Math.tan(beta) }).lr : 0;
+    for (const [i, x] of xs.entries()) {
+      const horizontal = ((xs[i + 1] ?? x) - (xs[i - 1] ?? x)) / 2, sloped = horizontal / Math.cos(beta);
+      for (let f = 1; f < r.frames; f++) {
+        const m = b.member([x, ys[f - 1]!, z(x)], [x, ys[f]!, z(x)], 'purlin');
+        b.line(m, D, { z: -r.panels * sloped });
+        if (Lr) b.line(m, Lr, { z: -lr * horizontal });
+        for (const w of winds) {
+          const cn = monoslopeFreeRoofCn(r.slopeDeg, w.gamma, w.c, r.blocked)!;
+          const windward = w.gamma === 180 ? x <= r.depth / 2 : x >= r.depth / 2;
+          const p = qh * G_RIGID * (windward ? cn.windward : cn.leeward);
+          b.line(m, w.id, { x: p * sloped * Math.sin(beta), z: -p * sloped * Math.cos(beta) });
+        }
+      }
+    }
+    for (const f of [1, r.frames - 1]) for (let i = 0; i + 1 < xs.length; i += 2) {
+      const [xa, xb] = [xs[i]!, xs[i + 1]!], [y0, y1] = [ys[f - 1]!, ys[f]!];
+      b.member([xa, y0, z(xa)], [xb, y1, z(xb)], 'bracing', true);
+      b.member([xb, y0, z(xb)], [xa, y1, z(xa)], 'bracing', true);
+    }
+    return [{ fragment: b.fragment(r.profiles), at: HERE }];
+  };
+}
+
 export const INDUSTRY_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> = {
   'pro-pallet-rack': palletRack,
   'pro-cantilever-rack': cantileverRack,
@@ -262,4 +306,12 @@ export const INDUSTRY_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel 
   'pro-conveyor-gallery': conveyorGallery,
   'pro-gantry-crane': gantryCrane,
   'pro-sawtooth-shed': sawtooth,
+  'pro-solar-carport': openMonoslope({
+    depth: 5.5, slopeDeg: 7.5, low: 2.6, bay: 5, frames: 7, posts: [2.75], purlins: 6, panels: 0.15, roofLive: true, blocked: false,
+    profiles: { column: 'HEB 220', rafter: 'IPE 240', purlin: 'Pentaka C 180x70x25x1.6', bracing: 'L 50x50x5' },
+  }),
+  'pro-solar-tables': openMonoslope({
+    depth: 4, slopeDeg: 25, low: 0.8, bay: 3, frames: 9, posts: [0.6, 3.2], purlins: 4, panels: 0.15, roofLive: false, blocked: false,
+    profiles: { column: 'HEB 120', rafter: 'Pentaka C 180x70x25x1.6', purlin: 'Pentaka C 100x50x15x2', bracing: 'L 50x50x5' },
+  }),
 };

@@ -19733,6 +19733,18 @@ const pl: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Cztery shedy ze światłem górnym",
   "ex.pro-sawtooth-shed.desc": "Hala 48 × 30 m z czterema shedami po 12 m: kratownice z kątowników wysokości od 0,5 do 3 m, z przeszkloną ścianą pionową, na utwierdzonych słupach HEB 220 w każdym rzędzie shedów, sześć ram co 6 m, płatwie gięte na zimno i krzyże w polach skrajnych. Przenosi obudowę, 0,3 kN/m² przeszklenia i obciążenie lekkiego dachu 0,39 kN/m² (CIRSOC 101). CIRSOC 102 podaje współczynniki dla dachów shedowych tylko dla elementów i obudowy, nie dla konstrukcji głównej, więc wiatr nie jest przyłożony.",
   "ex.pro-sawtooth-shed.look": "jak każda kratownica oddaje obciążenie na swoje dwa rzędy słupów, i zginanie słupa pod przeszkloną ścianą",
+  "library.case.wind": "Wiatr",
+  "library.card.solar": "Konstrukcje solarne",
+  "library.variant.pro-solar-carport": "Wiata",
+  "library.variant.pro-solar-tables": "Stoły farmy fotowoltaicznej",
+  "ex.pro-solar-carport": "Wiata fotowoltaiczna",
+  "ex.pro-solar-carport.purpose": "Wolnostojący dach jednospadowy",
+  "ex.pro-solar-carport.desc": "Wiata 30 × 5,5 m na dwanaście aut z panelami pochylonymi pod 7,5°: siedem ram w kształcie T co 5 m, każda z utwierdzonym słupem HEB 220 i belką IPE 240 wspornikową na obie strony, płatwie gięte na zimno i krzyże w polach skrajnych. Przenosi panele (0,15 kN/m²), obciążenie lekkiego dachu 0,42 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C, ze współczynnikami netto wolnostojących dachów jednospadowych bez blokady pod spodem, w obu kierunkach i obu przypadkach z rysunku.",
+  "ex.pro-solar-carport.look": "moment u podstawy słupa, gdy wiatr podnosi wysoką stronę, i skręcanie, jakie to daje ramie",
+  "ex.pro-solar-tables": "Stoły farmy fotowoltaicznej",
+  "ex.pro-solar-tables.purpose": "Stół paneli na wbijanych słupkach",
+  "ex.pro-solar-tables.desc": "Stół 24 × 4 m z dwoma rzędami paneli pochylonych pod 25°, dziewięć ram co 3 m na dwóch wbijanych słupkach HEB 120, pochyłe belki i płatwie gięte na zimno. Przenosi panele (0,15 kN/m²) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C, ze współczynnikami netto wolnostojących dachów jednospadowych bez blokady pod spodem, w obu kierunkach i obu przypadkach z rysunku. Stół paneli nie jest dachem, po którym się chodzi, więc nie ma obciążenia konserwacyjnego.",
+  "ex.pro-solar-tables.look": "wyrywanie przedniego słupka przy wietrze od tyłu i zginanie płatwi między ramami",
 };
 
 export default pl;

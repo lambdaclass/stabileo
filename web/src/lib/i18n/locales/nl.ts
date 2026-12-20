@@ -19736,6 +19736,18 @@ const nl: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Vier sheds met daglicht",
   "ex.pro-sawtooth-shed.desc": "Hal van 48 × 30 m met vier sheds van 12 m: vakwerkspanten van hoekstaal, 0,5 tot 3 m hoog, met een beglaasde verticale gevel, op ingeklemde kolommen HEB 220 op elke shedlijn, zes portalen om de 6 m, koudgevormde gordingen en kruizen in de eindvakken. Ze draagt de bekleding, 0,3 kN/m² beglazing en een veranderlijke dakbelasting voor lichte daken van 0,39 kN/m² (CIRSOC 101). CIRSOC 102 geeft shedcoëfficiënten alleen voor onderdelen en bekleding, niet voor de hoofddraagconstructie, dus wind is niet aangebracht.",
   "ex.pro-sawtooth-shed.look": "hoe elk spant zijn last op zijn twee kolomlijnen afgeeft, en de buiging van de kolom onder de beglaasde gevel",
+  "library.case.wind": "Wind",
+  "library.card.solar": "Zonnestructuren",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Zonneparktafels",
+  "ex.pro-solar-carport": "Zonnecarport",
+  "ex.pro-solar-carport.purpose": "Vrijstaand lessenaarsdak",
+  "ex.pro-solar-carport.desc": "Carport van 30 × 5,5 m voor twaalf auto’s met zonnepanelen onder 7,5°: zeven T-portalen om de 5 m, elk een ingeklemde kolom HEB 220 met een ligger IPE 240 die naar beide kanten uitkraagt, koudgevormde gordingen en kruizen in de eindvakken. Hij draagt de panelen (0,15 kN/m²), een veranderlijke dakbelasting voor lichte daken van 0,42 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C, met de nettocoëfficiënten van vrijstaande lessenaarsdaken zonder blokkering eronder, in beide richtingen en beide belastinggevallen van de figuur.",
+  "ex.pro-solar-carport.look": "het moment aan de kolomvoet als de wind de hoge kant optilt, en de torsie die het portaal daardoor krijgt",
+  "ex.pro-solar-tables": "Zonneparktafels",
+  "ex.pro-solar-tables.purpose": "Paneeltafel op heipalen",
+  "ex.pro-solar-tables.desc": "Tafel van 24 × 4 m met twee rijen panelen onder 25°, negen portalen om de 3 m op twee geheide palen HEB 120, hellende liggers en koudgevormde gordingen. Hij draagt de panelen (0,15 kN/m²) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C, met de nettocoëfficiënten van vrijstaande lessenaarsdaken zonder blokkering eronder, in beide richtingen en beide belastinggevallen van de figuur. Een paneeltafel is geen beloopbaar dak, dus er is geen onderhoudsbelasting.",
+  "ex.pro-solar-tables.look": "het uittrekken van de voorste paal bij wind van achteren, en de buiging van de gordingen tussen de portalen",
 };
 
 export default nl;

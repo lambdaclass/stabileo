@@ -20170,5 +20170,17 @@ const es: Record<string, string> = {
   "ex.pro-sawtooth-shed.purpose": "Cuatro dientes con luz cenital",
   "ex.pro-sawtooth-shed.desc": "Nave de 48 × 30 m con cuatro dientes de sierra de 12 m: cerchas de ángulos de 0,5 a 3 m de alto, con la cara vertical vidriada, sobre columnas HEB 220 empotradas en cada línea de dientes, seis pórticos cada 6 m, correas de chapa plegada y cruces en los vanos extremos. Lleva el cerramiento, el vidriado de 0,3 kN/m² y una sobrecarga de cubierta liviana de 0,39 kN/m² (CIRSOC 101). CIRSOC 102 da coeficientes de diente de sierra sólo para componentes y revestimientos, no para la estructura principal, así que el viento no está cargado.",
   "ex.pro-sawtooth-shed.look": "cómo baja cada cercha su carga a las dos líneas de columnas y la flexión de la columna bajo la cara vidriada",
+  "library.case.wind": "Viento",
+  "library.card.solar": "Estructuras solares",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Mesas de parque solar",
+  "ex.pro-solar-carport": "Carport solar",
+  "ex.pro-solar-carport.purpose": "Cubierta aislada de una pendiente",
+  "ex.pro-solar-carport.desc": "Cochera de 30 × 5,5 m para doce autos con paneles solares inclinados 7,5°: siete pórticos en T cada 5 m, con una columna HEB 220 empotrada y una viga IPE 240 en voladizo a cada lado, correas de chapa plegada y cruces en los vanos extremos. Lleva los paneles (0,15 kN/m²), una sobrecarga de cubierta liviana de 0,42 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C, con los coeficientes netos de cubiertas aisladas de una pendiente sin bloqueo debajo, en las dos direcciones y los dos casos de la figura.",
+  "ex.pro-solar-carport.look": "el momento en la base de la columna con el viento que levanta el lado alto y la torsión que eso le da al pórtico",
+  "ex.pro-solar-tables": "Mesas de parque solar",
+  "ex.pro-solar-tables.purpose": "Mesa de paneles sobre hincas",
+  "ex.pro-solar-tables.desc": "Mesa de 24 × 4 m con dos filas de paneles inclinados 25°, nueve pórticos cada 3 m sobre dos postes HEB 120 hincados, vigas inclinadas y correas de chapa plegada. Lleva los paneles (0,15 kN/m²) y viento CIRSOC 102 con V = 45 m/s y exposición C, con los coeficientes netos de cubiertas aisladas de una pendiente sin bloqueo debajo, en las dos direcciones y los dos casos de la figura. Una mesa de paneles no es una cubierta transitable, así que no lleva sobrecarga de mantenimiento.",
+  "ex.pro-solar-tables.look": "el arrancamiento del poste delantero con el viento desde atrás y la flexión de las correas entre pórticos",
 };
 export default es;

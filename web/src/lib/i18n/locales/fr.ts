@@ -20018,6 +20018,18 @@ const fr: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Quatre sheds à éclairage zénithal",
   "ex.pro-sawtooth-shed.desc": "Halle de 48 × 30 m à quatre sheds de 12 m : fermes en cornières de 0,5 à 3 m de haut, à face verticale vitrée, sur poteaux HEB 220 encastrés à chaque file de sheds, six portiques tous les 6 m, pannes formées à froid et croix dans les travées d’extrémité. Elle porte le bardage, 0,3 kN/m² de vitrage et une charge d’entretien de toiture légère de 0,39 kN/m² (CIRSOC 101). Le CIRSOC 102 ne donne des coefficients de sheds que pour les composants et le revêtement, pas pour la structure principale, le vent n’est donc pas chargé.",
   "ex.pro-sawtooth-shed.look": "comment chaque ferme descend sa charge sur ses deux files de poteaux, et la flexion du poteau sous la face vitrée",
+  "library.case.wind": "Vent",
+  "library.card.solar": "Structures solaires",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Tables de centrale solaire",
+  "ex.pro-solar-carport": "Carport solaire",
+  "ex.pro-solar-carport.purpose": "Toiture isolée à un versant",
+  "ex.pro-solar-carport.desc": "Abri de 30 × 5,5 m pour douze voitures avec panneaux solaires inclinés à 7,5° : sept portiques en T tous les 5 m, chacun un poteau HEB 220 encastré portant une poutre IPE 240 en console des deux côtés, pannes formées à froid et croix dans les travées d’extrémité. Il porte les panneaux (0,15 kN/m²), une charge d’entretien de toiture légère de 0,42 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, avec les coefficients nets des toitures isolées à un versant sans obstruction dessous, dans les deux directions et les deux cas de la figure.",
+  "ex.pro-solar-carport.look": "le moment en pied de poteau quand le vent soulève le côté haut, et la torsion que cela donne au portique",
+  "ex.pro-solar-tables": "Tables de centrale solaire",
+  "ex.pro-solar-tables.purpose": "Table de panneaux sur pieux battus",
+  "ex.pro-solar-tables.desc": "Table de 24 × 4 m à deux rangées de panneaux inclinés à 25°, neuf portiques tous les 3 m sur deux poteaux HEB 120 battus, chevrons inclinés et pannes formées à froid. Elle porte les panneaux (0,15 kN/m²) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, avec les coefficients nets des toitures isolées à un versant sans obstruction dessous, dans les deux directions et les deux cas de la figure. Une table de panneaux n’est pas une toiture accessible, elle ne porte donc pas de charge d’entretien.",
+  "ex.pro-solar-tables.look": "l’arrachement du poteau avant sous le vent arrière, et la flexion des pannes entre portiques",
 };
 
 export default fr;

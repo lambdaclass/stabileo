@@ -19734,6 +19734,18 @@ const it: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Quattro shed con luce zenitale",
   "ex.pro-sawtooth-shed.desc": "Capannone di 48 × 30 m con quattro shed da 12 m: capriate in angolari alte da 0,5 a 3 m, con la faccia verticale vetrata, su colonne HEB 220 incastrate su ogni fila di shed, sei portali ogni 6 m, arcarecci formati a freddo e croci nelle campate di testata. Porta il tamponamento, 0,3 kN/m² di vetrata e un sovraccarico di copertura leggera di 0,39 kN/m² (CIRSOC 101). Il CIRSOC 102 dà coefficienti per gli shed solo per componenti e rivestimenti, non per la struttura principale, quindi il vento non è caricato.",
   "ex.pro-sawtooth-shed.look": "come ogni capriata scarica sulle sue due file di colonne, e la flessione della colonna sotto la faccia vetrata",
+  "library.case.wind": "Vento",
+  "library.card.solar": "Strutture solari",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Tavoli di parco solare",
+  "ex.pro-solar-carport": "Carport solare",
+  "ex.pro-solar-carport.purpose": "Copertura isolata a una falda",
+  "ex.pro-solar-carport.desc": "Pensilina di 30 × 5,5 m per dodici auto con pannelli solari inclinati di 7,5°: sette portali a T ogni 5 m, ciascuno una colonna HEB 220 incastrata con una trave IPE 240 a sbalzo sui due lati, arcarecci formati a freddo e croci nelle campate di testata. Porta i pannelli (0,15 kN/m²), un sovraccarico di copertura leggera di 0,42 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, con i coefficienti netti delle coperture isolate a una falda senza ostruzione sotto, nelle due direzioni e nei due casi della figura.",
+  "ex.pro-solar-carport.look": "il momento alla base della colonna quando il vento solleva il lato alto, e la torsione che ne riceve il portale",
+  "ex.pro-solar-tables": "Tavoli di parco solare",
+  "ex.pro-solar-tables.purpose": "Tavolo di pannelli su pali infissi",
+  "ex.pro-solar-tables.desc": "Tavolo di 24 × 4 m con due file di pannelli inclinati di 25°, nove portali ogni 3 m su due montanti HEB 120 infissi, travi inclinate e arcarecci formati a freddo. Porta i pannelli (0,15 kN/m²) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, con i coefficienti netti delle coperture isolate a una falda senza ostruzione sotto, nelle due direzioni e nei due casi della figura. Un tavolo di pannelli non è una copertura praticabile, quindi non porta il sovraccarico di manutenzione.",
+  "ex.pro-solar-tables.look": "lo strappo del montante anteriore col vento da dietro, e la flessione degli arcarecci tra i portali",
 };
 
 export default it;

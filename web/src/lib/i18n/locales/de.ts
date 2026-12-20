@@ -20018,6 +20018,18 @@ const de: Translations = {
   "ex.pro-sawtooth-shed.purpose": "Vier Sheds mit Oberlicht",
   "ex.pro-sawtooth-shed.desc": "Halle von 48 × 30 m mit vier Sheds zu 12 m: Fachwerkbinder aus Winkeln, 0,5 bis 3 m hoch, mit verglaster senkrechter Fläche, auf eingespannten Stützen HEB 220 in jeder Shedachse, sechs Rahmen alle 6 m, kaltgeformte Pfetten und Kreuze in den Endfeldern. Sie trägt die Hüllfläche, 0,3 kN/m² Verglasung und 0,39 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101). CIRSOC 102 gibt Beiwerte für Sheddächer nur für Bauteile und Bekleidungen, nicht für das Haupttragwerk, daher ist kein Wind angesetzt.",
   "ex.pro-sawtooth-shed.look": "wie jeder Binder seine Last an seine zwei Stützenachsen abgibt, und die Biegung der Stütze unter der verglasten Fläche",
+  "library.case.wind": "Wind",
+  "library.card.solar": "Solartragwerke",
+  "library.variant.pro-solar-carport": "Carport",
+  "library.variant.pro-solar-tables": "Solarpark-Tische",
+  "ex.pro-solar-carport": "Solar-Carport",
+  "ex.pro-solar-carport.purpose": "Freistehendes Pultdach",
+  "ex.pro-solar-carport.desc": "Carport von 30 × 5,5 m für zwölf Autos mit Solarmodulen unter 7,5° Neigung: sieben T-Rahmen alle 5 m, je eine eingespannte Stütze HEB 220 mit einem Träger IPE 240, der nach beiden Seiten auskragt, kaltgeformte Pfetten und Kreuze in den Endfeldern. Er trägt die Module (0,15 kN/m²), 0,42 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C, mit den Nettobeiwerten freistehender Pultdächer ohne Versperrung darunter, in beiden Richtungen und beiden Lastfällen der Abbildung.",
+  "ex.pro-solar-carport.look": "das Moment am Stützenfuß, wenn der Wind die hohe Seite anhebt, und die Verdrehung, die das dem Rahmen gibt",
+  "ex.pro-solar-tables": "Solarpark-Tische",
+  "ex.pro-solar-tables.purpose": "Modultisch auf Rammpfosten",
+  "ex.pro-solar-tables.desc": "Tisch von 24 × 4 m mit zwei Modulreihen unter 25°, neun Rahmen alle 3 m auf zwei gerammten Pfosten HEB 120, geneigten Trägern und kaltgeformten Pfetten. Er trägt die Module (0,15 kN/m²) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C, mit den Nettobeiwerten freistehender Pultdächer ohne Versperrung darunter, in beiden Richtungen und beiden Lastfällen der Abbildung. Ein Modultisch ist kein begehbares Dach und trägt daher keine Wartungslast.",
+  "ex.pro-solar-tables.look": "den Zug im vorderen Pfosten bei Wind von hinten und die Biegung der Pfetten zwischen den Rahmen",
 };
 
 export default de;

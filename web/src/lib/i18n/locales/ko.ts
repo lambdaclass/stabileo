@@ -19733,6 +19733,18 @@ const ko: Translations = {
   "ex.pro-sawtooth-shed.purpose": "천창이 있는 톱날 4개",
   "ex.pro-sawtooth-shed.desc": "12 m 톱날 4개의 48 × 30 m 공장. 춤 0.5~3 m의 ㄱ형강 트러스에 연직면은 유리, 각 톱날 열의 고정 기초 HEB 220 기둥 위, 6 m마다 골조 6개, 냉간성형 중도리, 단부 경간에 X 가새. 외장, 유리 0.3 kN/m², 경량 지붕 활하중 0.39 kN/m²(CIRSOC 101)를 받습니다. CIRSOC 102는 톱날 지붕 계수를 부재와 외장재용으로만 주고 주구조용은 주지 않아 바람은 재하하지 않았습니다.",
   "ex.pro-sawtooth-shed.look": "각 트러스가 하중을 두 기둥열로 내리는 방식과 유리면 아래 기둥의 휨",
+  "library.case.wind": "바람",
+  "library.card.solar": "태양광 구조물",
+  "library.variant.pro-solar-carport": "카포트",
+  "library.variant.pro-solar-tables": "태양광 발전소 가대",
+  "ex.pro-solar-carport": "태양광 카포트",
+  "ex.pro-solar-carport.purpose": "독립 외쪽지붕",
+  "ex.pro-solar-carport.desc": "12대용 30 × 5.5 m 카포트, 태양광 패널 7.5° 경사. 5 m마다 T형 골조 7개, 각각 고정 기초 HEB 220 기둥과 양쪽으로 내민 IPE 240 보, 냉간성형 중도리, 단부 경간에 X 가새. 패널(0.15 kN/m²), 경량 지붕 활하중 0.42 kN/m²(CIRSOC 101), CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 아래가 막히지 않은 독립 외쪽지붕의 순압력계수로 두 방향, 그림의 두 하중 경우에 재하합니다.",
+  "ex.pro-solar-carport.look": "바람이 높은 쪽을 들어 올릴 때 기둥 밑동 모멘트와 그로 인한 골조의 비틀림",
+  "ex.pro-solar-tables": "태양광 발전소 가대",
+  "ex.pro-solar-tables.purpose": "항타 기둥 위 패널 가대",
+  "ex.pro-solar-tables.desc": "24 × 4 m 가대, 패널 두 줄 25° 경사, 3 m마다 골조 9개, 항타한 HEB 120 기둥 2개, 경사 보, 냉간성형 중도리. 패널(0.15 kN/m²)과 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 아래가 막히지 않은 독립 외쪽지붕의 순압력계수로 두 방향, 그림의 두 하중 경우에 재하합니다. 패널 가대는 사람이 다니는 지붕이 아니므로 유지관리 활하중은 없습니다.",
+  "ex.pro-solar-tables.look": "뒤에서 부는 바람에 앞 기둥이 뽑히는 힘과 골조 사이 중도리의 휨",
 };
 
 export default ko;

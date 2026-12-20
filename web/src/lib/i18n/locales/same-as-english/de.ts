@@ -705,4 +705,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.derivation.shear',
   'surface.field.material',
   'library.card.silos',
+  'library.case.wind',
+  'library.variant.pro-solar-carport',
 ];

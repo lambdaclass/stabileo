@@ -19747,6 +19747,18 @@ const zh: Translations = {
   "ex.pro-sawtooth-shed.purpose": "四个锯齿与天窗采光",
   "ex.pro-sawtooth-shed.desc": "48 × 30 m 厂房，四个 12 m 锯齿：角钢桁架高 0.5 至 3 m，竖直面为玻璃，支承于每条锯齿轴线上固结的 HEB 220 柱，六榀刚架每 6 m 一榀，冷弯檩条，端跨设交叉支撑。承受围护、0.3 kN/m² 玻璃及轻型屋面活荷载 0.39 kN/m²（CIRSOC 101）。CIRSOC 102 只对构件与围护给出锯齿形屋面系数，不针对主体结构，因此未施加风荷载。",
   "ex.pro-sawtooth-shed.look": "每榀桁架如何把荷载传到两条柱列，以及玻璃面下方柱的弯曲",
+  "library.case.wind": "风",
+  "library.card.solar": "光伏结构",
+  "library.variant.pro-solar-carport": "光伏车棚",
+  "library.variant.pro-solar-tables": "光伏电站支架",
+  "ex.pro-solar-carport": "光伏车棚",
+  "ex.pro-solar-carport.purpose": "开敞单坡屋盖",
+  "ex.pro-solar-carport.desc": "30 × 5.5 m 车棚，可停十二辆车，光伏板倾角 7.5°：七榀 T 形刚架每 5 m 一榀，每榀一根固结的 HEB 220 柱和向两侧悬挑的 IPE 240 梁，冷弯檩条，端跨设交叉支撑。承受光伏板（0.15 kN/m²）、轻型屋面活荷载 0.42 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌的风荷载，采用下方无遮挡的开敞单坡屋盖净压系数，两个风向、图中两种工况。",
+  "ex.pro-solar-carport.look": "风掀起高侧时柱脚弯矩，以及由此产生的刚架扭转",
+  "ex.pro-solar-tables": "光伏电站支架",
+  "ex.pro-solar-tables.purpose": "打桩立柱上的光伏支架",
+  "ex.pro-solar-tables.desc": "24 × 4 m 支架，两排光伏板倾角 25°，九榀刚架每 3 m 一榀，支承于两根打入地基的 HEB 120 立柱，斜梁和冷弯檩条。承受光伏板（0.15 kN/m²）以及按 CIRSOC 102、V = 45 m/s、C 类地貌的风荷载，采用下方无遮挡的开敞单坡屋盖净压系数，两个风向、图中两种工况。光伏支架不是可上人的屋面，因此不施加检修活荷载。",
+  "ex.pro-solar-tables.look": "背风向吹来时前立柱的拔力，以及刚架之间檩条的弯曲",
 };
 
 export default zh;
