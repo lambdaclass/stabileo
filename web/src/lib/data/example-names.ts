@@ -40,10 +40,10 @@ const CASE = first(
     'Wind (100-yr)': 'exData.case.wind100', 'Wave + Current (100-yr)': 'exData.case.wave100',
     'Cargas permanentes (DC)': 'exData.case.bridgeDC', 'Carpeta de rodamiento (DW)': 'exData.case.bridgeDW',
     'HL-93 a centro de luz': 'exData.case.hl93Mid', 'HL-93 a centro de luz, un carril': 'exData.case.hl93MidOneLane',
-    'HL-93 junto al apoyo': 'exData.case.hl93Bearing', 'HL-93 sobre el apoyo interior': 'exData.case.hl93Pier',
+    'HL-93 junto al apoyo': 'exData.case.hl93Bearing', 'HL-93 en media luz': 'exData.case.hl93Half', 'HL-93 sobre el apoyo interior': 'exData.case.hl93Pier',
     'Cargas permanentes (G)': 'exData.case.railG', 'Balasto y vía': 'exData.case.ballast',
     'LM71 en el vano central': 'exData.case.lm71Middle', 'LM71 en los vanos extremos': 'exData.case.lm71Ends', 'LM71 en dos vanos contiguos': 'exData.case.lm71Adjacent',
-    'Peatones': 'exData.case.pedestrians', 'Vehículo de mantenimiento H5': 'exData.case.h5',
+    'Peatones': 'exData.case.pedestrians', 'Peatones en media luz': 'exData.case.pedestriansHalf', 'Vehículo de mantenimiento H5': 'exData.case.h5', 'Vehículo de mantenimiento H10': 'exData.case.h10',
   }),
   pattern(/^Grúa en el pórtico (\d+)$/, 'exData.case.craneAtFrame', 'n'),
 );

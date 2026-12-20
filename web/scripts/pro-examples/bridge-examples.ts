@@ -1,4 +1,5 @@
 import { Model, concrete } from './model';
+import { archBridge, sectionByName, type ArchSpec } from './arches';
 import { pratt, kTruss, baltimore, warrenDeck, continuousPratt, raised, STEEL36, trussBridge, roadLoads, bridgeSettings, onPlate, wheelLoad, TWO_LANES, type Plane, type TrussSections } from './bridges';
 
 const BARRIER = 5;
@@ -121,6 +122,64 @@ function pedestrianBridge(): Model {
   return m;
 }
 
+/**
+ * A footbridge curved in plan, hung by one edge from an arch that springs beside it and leans the
+ * other way. The deck's edge strays up to 6 m from the arch's plane, so the hangers bend the arch
+ * sideways whatever its lean: a box rib takes that, and a box spine the deck's torsion. AASHTO pedestrian guide: 4.3 kN/m² over the span and over half of
+ * it, and, for 4 m clear, the H10 vehicle alone (3.2).
+ */
+function inclinedArch(): Model {
+  const m = new Model('Arco inclinado peatonal', [
+    'A 48 m footbridge curved in plan (radius 60 m, 5 m out of line), 4 m wide on a box spine, hung by one edge from a 12 m box arch',
+    'springing 3 m beside it and leaning 0.4 to 1 away. 4.3 kN/m2 of pedestrians over the span and over half',
+    'of it, or the H10 maintenance vehicle (AASHTO Guide Specifications for Pedestrian Bridges 3.1, 3.2).',
+  ]);
+  const L = 48, R = 60, n = 20, w = 2, rise = 12;
+  const steel = m.material('Acero F-36', STEEL36);
+  const [rib, edge, cross, hanger, spine] = ['□ 1200×1200×30', 'HEB 300', 'HEB 400', 'CHS 101.6x6.35', '□ 900×1800×25'].map((s) => sectionByName(m, s));
+  const yDeck = (x: number) => -(Math.sqrt(R * R - (x - L / 2) ** 2) - Math.sqrt(R * R - (L / 2) ** 2));
+  const h = (x: number) => rise * (1 - (2 * x / L - 1) ** 2);
+  const xs = Array.from({ length: n + 1 }, (_, i) => (i * L) / n);
+  const DC = m.case('D', 'Cargas permanentes (DC)');
+  const PL = m.case('L', 'Peatones');
+  const half = m.case('L', 'Peatones en media luz');
+  const H10 = m.case('L', 'Vehículo de mantenimiento H10');
+  const edges = [-w, w].map((off) => xs.slice(1).map((x, k) => m.member(m.node(xs[k]!, yDeck(xs[k]!) + off, 0), m.node(x, yDeck(x) + off, 0), edge, steel)));
+  xs.slice(1).forEach((x, k) => m.member(m.node(xs[k]!, yDeck(xs[k]!), 0), m.node(x, yDeck(x), 0), spine, steel));
+  for (const x of xs) for (const off of [-w, w]) m.member(m.node(x, yDeck(x), 0), m.node(x, yDeck(x) + off, 0), x === 0 || x === L ? spine : cross, steel);
+  for (let i = 1; i <= n; i++) m.member(m.node(xs[i - 1]!, 3 + 0.4 * h(xs[i - 1]!), h(xs[i - 1]!)), m.node(xs[i]!, 3 + 0.4 * h(xs[i]!), h(xs[i]!)), rib, steel);
+  for (const x of xs.slice(1, -1)) m.member(m.node(x, 3 + 0.4 * h(x), h(x)), m.node(x, yDeck(x) + w, 0), hanger, steel, {}, 'truss');
+  for (const x of [0, L]) {
+    m.support(m.node(x, 3, 0), 'fixed3d');
+    m.support(m.node(x, yDeck(x), 0), 'pinned3d');
+    for (const off of [-w, w]) m.bearing(m.node(x, yDeck(x) + off, 0), { tx: false, ty: false });
+  }
+  for (const run of edges) run.forEach((el, k) => {
+    m.global(el, DC, { z: -1.5 * w });
+    m.global(el, PL, { z: -4.3 * w });
+    if (xs[k + 1]! <= L / 2) m.global(el, half, { z: -4.3 * w });
+  });
+  for (const [at, kN] of [[L / 2 - 2.135, 71.2], [L / 2 + 2.135, 17.8]] as const) {
+    const k = Math.round(at / (L / n)), x = xs[k]!;
+    for (const off of [-0.9, 0.9]) {
+      const near = off < 0 ? -w : w;
+      m.nodal(m.node(x, yDeck(x) + near, 0), H10, { fz: -kN / 2 });
+    }
+  }
+  m.combination('1.25 DC + 1.75 PL', [[DC, 1.25], [PL, 1.75]]);
+  m.combination('1.25 DC + 1.75 PL/2', [[DC, 1.25], [half, 1.75]]);
+  m.combination('1.25 DC + 1.75 H10', [[DC, 1.25], [H10, 1.75]]);
+  m.combination('DC + PL', [[DC, 1], [PL, 1]]);
+  m.combination('DC + PL/2', [[DC, 1], [half, 1]]);
+  m.combination('DC + H10', [[DC, 1], [H10, 1]]);
+  bridgeSettings(m, DC);
+  return m;
+}
+
+const ARCH_LOADS = LOADS.map((l, k) => (k === 2 ? `${l} HL-93 also on half the span, which bends an arch most.` : l));
+const arch = (name: string, header: string, spec: ArchSpec) => () => { const m = new Model(name, [header, ...ARCH_LOADS]); archBridge(m, spec); return m.text(); };
+const TIED = { rib: '□ 1200×900×30', post: 'CHS 127x6.35', girder: '□ 1600×700×30', floorBeam: 'HEB 600', stringer: 'IPE 500', strut: 'CHS 323.8x11.1', brace: 'CHS 219.1x7.95' };
+
 export const BRIDGES: Record<string, () => string> = {
   'pro-bridge-pratt-through': () => roadTruss('Puente Pratt de paso inferior', ['A 48 m through Pratt road bridge, 7 m deep, in eight 6 m panels.', ...LOADS],
     pratt(8, 6, () => 7), { p: 6, n: 8, width: 9.2, kind: 'through', secs: { post: 'CHS 457.2x12.7', top: 'HEB 500', bottom: 'HEB 450', vertical: 'HEB 260', diagonal: 'HEB 300', floorBeam: 'HEB 600', stringer: 'IPE 450', strut: 'HEB 240', brace: 'CHS 168.3x7.1' } }).text(),
@@ -134,4 +193,19 @@ export const BRIDGES: Record<string, () => string> = {
     pratt(10, 6, (i) => 7.5 + 2.5 * (1 - (2 * i / 10 - 1) ** 2)), { p: 6, n: 10, width: 9.2, kind: 'through', secs: { ...HEAVY, bottom: 'HEB 550' } }).text(),
   'pro-bridge-rail-continuous': () => railTruss().text(),
   'pro-pedestrian-truss-bridge': () => pedestrianBridge().text(),
+  'pro-arch-inclined-footbridge': () => inclinedArch().text(),
+  'pro-arch-rc-deck': arch('Arco de tablero superior de H.A.', 'An 80 m reinforced concrete arch, 16 m rise, fixed at its springings, the deck on columns every 5 m.',
+    { span: 80, rise: 16, n: 16, deck: 'top', zDeck: 18, ribY: 3, concrete: true, springing: 'fixed', secs: { rib: 'V 100×140', post: 'C 60×60', girder: 'V 50×120', floorBeam: 'V 40×100', stringer: 'V 40×100', strut: 'V 40×80', brace: 'CHS 168.3x7.1' } }),
+  'pro-arch-bowstring': arch('Arco atirantado de tablero inferior (bowstring)', 'An 80 m steel tied arch, 16 m rise, the deck hung from vertical hangers every 5 m and its edge girders the ties.',
+    { span: 80, rise: 16, n: 16, deck: 'through', zDeck: 0, ribY: 4.6, springing: 'pinned', secs: TIED }),
+  'pro-arch-network': arch('Arco Nielsen con péndolas en red (network arch)', 'An 80 m steel tied arch, 16 m rise, its inclined hangers crossing in a network.',
+    { span: 80, rise: 16, n: 16, deck: 'through', zDeck: 0, ribY: 4.6, network: true, springing: 'pinned', secs: { ...TIED, rib: '□ 900×700×25', girder: '□ 1200×700×25', post: 'CHS 101.6x6.35' } }),
+  'pro-arch-steel-deck': arch('Arco metálico de tablero superior', 'An 80 m two-hinged steel arch, 14 m rise, the deck on steel columns every 5 m.',
+    { span: 80, rise: 14, n: 16, deck: 'top', zDeck: 16, ribY: 3, springing: 'pinned', secs: { rib: '□ 1400×900×30', post: 'HEB 300', girder: 'HEB 600', floorBeam: 'HEB 500', stringer: 'IPE 450', strut: 'HEB 260', brace: 'CHS 219.1x7.95' } }),
+  'pro-arch-mid-deck': arch('Arco de tablero intermedio', 'A 90 m fixed steel arch, 24 m rise, the deck 8 m up: on columns near the springings, hung in the middle.',
+    { span: 90, rise: 24, n: 18, deck: 'mid', zDeck: 8, ribY: 5.2, springing: 'fixed', secs: { ...TIED, rib: '□ 1600×1000×35', post: 'HEB 300' } }),
+  'pro-arch-basket-handle': arch('Doble arco en asa de canasta', 'An 80 m steel tied arch whose two ribs lean in until they meet at the crown, 18 m up.',
+    { span: 80, rise: 18, n: 16, deck: 'through', zDeck: 0, ribY: 4.6, lean: 4.6, springing: 'pinned', secs: TIED }),
+  'pro-arch-one-side': arch('Arco asimétrico de un solo lado', 'A 60 m steel tied arch with one rib in the middle of the deck, its crown 14 m up at two fifths of the span, hung to a box spine that is its tie.',
+    { span: 60, rise: 14, n: 12, deck: 'through', zDeck: 0, ribY: 0, oneSide: true, crown: 0.4, springing: 'pinned', secs: { ...TIED, rib: '□ 1500×1200×35', girder: '□ 2000×1600×35', post: 'CHS 168.3x7.1' } }),
 };

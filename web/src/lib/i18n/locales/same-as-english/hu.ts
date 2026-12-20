@@ -482,4 +482,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'library.variant.pro-bridge-k-truss',
   'library.variant.pro-bridge-baltimore',
   'library.variant.pro-bridge-parker',
+  'library.variant.pro-arch-bowstring',
 ];

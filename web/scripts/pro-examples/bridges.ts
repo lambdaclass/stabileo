@@ -129,7 +129,7 @@ export const onPlate = (m: Model, panel: Panel, caseId: number, q: number, label
   m.group('floorLoad', `${label} · ${panel.key}`, {}, { caseId, q: Number(q.toPrecision(10)), target: { by: 'group', groupId: panel.id }, distribution: 'slab' });
 
 /** Load cases and combinations for a road deck: DC with self-weight and barriers, DW, and HL-93 placed for moment and for shear. */
-export function roadLoads(m: Model, panels: Panel[], o: { z: number; dx: number; length: number; lanes: Lanes; barrier: number; spans?: Array<[number, number]> }) {
+export function roadLoads(m: Model, panels: Panel[], o: { z: number; dx: number; length: number; lanes: Lanes; barrier: number; spans?: Array<[number, number]>; halfSpan?: boolean }) {
   const DC = m.case('D', 'Cargas permanentes (DC)');
   const DW = m.case('D', 'Carpeta de rodamiento (DW)');
   const road = Math.max(...o.lanes.bands.map(([, b]) => b));
@@ -163,6 +163,13 @@ export function roadLoads(m: Model, panels: Panel[], o: { z: number; dx: number;
     for (const t of [x - 15, x + 15]) truck(support, both, [[t - 4.3, 145], [t, 145], [t + 4.3, 35]], 0.9);
     lane(support, both, spans.slice(0, 2), 0.9, 'LL4');
     live.push(support);
+  }
+  if (o.halfSpan) {
+    const half = m.case('L', 'HL-93 en media luz');
+    const q = s0 + (s1 - s0) / 4;
+    truck(half, both, [[q - 4.3, 145], [q, 145], [q + 4.3, 35]], 1);
+    lane(half, both, [[s0, mid]], 1, `LL${live.length + 1}`);
+    live.push(half);
   }
   combinations(m, DC, DW, live);
   return { DC };

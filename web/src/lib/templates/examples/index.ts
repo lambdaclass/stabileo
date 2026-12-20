@@ -32,6 +32,14 @@ export const PUBLISHED_CODE_FILES = {
   'pro-bridge-parker': () => import('./pro-bridge-parker.stabileo.txt?raw'),
   'pro-bridge-rail-continuous': () => import('./pro-bridge-rail-continuous.stabileo.txt?raw'),
   'pro-pedestrian-truss-bridge': () => import('./pro-pedestrian-truss-bridge.stabileo.txt?raw'),
+  'pro-arch-rc-deck': () => import('./pro-arch-rc-deck.stabileo.txt?raw'),
+  'pro-arch-bowstring': () => import('./pro-arch-bowstring.stabileo.txt?raw'),
+  'pro-arch-network': () => import('./pro-arch-network.stabileo.txt?raw'),
+  'pro-arch-steel-deck': () => import('./pro-arch-steel-deck.stabileo.txt?raw'),
+  'pro-arch-mid-deck': () => import('./pro-arch-mid-deck.stabileo.txt?raw'),
+  'pro-arch-basket-handle': () => import('./pro-arch-basket-handle.stabileo.txt?raw'),
+  'pro-arch-one-side': () => import('./pro-arch-one-side.stabileo.txt?raw'),
+  'pro-arch-inclined-footbridge': () => import('./pro-arch-inclined-footbridge.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

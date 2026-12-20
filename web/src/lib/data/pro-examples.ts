@@ -440,6 +440,14 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-bridge-parker', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 281, members: 391, plates: 100 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-bridge-rail-continuous', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 584, members: 862, plates: 168 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-pedestrian-truss-bridge', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 180, members: 298, plates: 36 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-rc-deck', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 447, members: 565, plates: 160 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-bowstring', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 539, members: 687, plates: 160 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-network', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 539, members: 709, plates: 160 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-steel-deck', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 447, members: 565, plates: 160 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-mid-deck', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 609, members: 761, plates: 180 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-basket-handle', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 538, members: 650, plates: 160 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-one-side', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 360, members: 419, plates: 120 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arch-inclined-footbridge', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 84, members: 141 }, selfWeight: 'all', combinations: 'own' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),
