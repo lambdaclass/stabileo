@@ -206,7 +206,7 @@ function sawtooth(o: RecipeOptions): RecipeModel {
   const b = new FrameBuilder();
   const D = b.loadCase('D', o.names.dead), Lr = b.loadCase('Lr', o.names.roofLive ?? 'Lr');
   const teeth = 4, tooth = 12, panels = 6, eave = 6, low = 0.5, rise = 3, bay = 6, frames = 6, cladding = 0.1, glazing = 0.3;
-  const width = teeth * tooth, length = bay * (frames - 1), dx = tooth / panels;
+  const width = teeth * tooth, dx = tooth / panels;
   const lr = roofLiveLoad({ weight: 'light', atM2: bay * dx, slopePercent: (100 * (rise - low)) / tooth }).lr;
   const top = (i: number) => eave + low + ((rise - low) * i) / panels;
   const ys = Array.from({ length: frames }, (_, f) => f * bay);
