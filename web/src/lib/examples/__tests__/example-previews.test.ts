@@ -19,7 +19,7 @@ async function computeAll(): Promise<Record<string, ExamplePreview>> {
   const basic = [...EXAMPLES_2D, ...EXAMPLES_3D].map((e) => ({ id: e.id, code: false }));
   const generated = new Set(unifiedBuildingExamples().map((e) => e.id));
   const published = new Set(publishedBuildingExamples.map((e) => e.id));
-  const pro = [...publishedBuildingExamples, ...PRO_EXAMPLES.filter((e) => !generated.has(e.id) && !published.has(e.id))]
+  const pro = [...publishedBuildingExamples, ...PRO_EXAMPLES.filter((e) => e.source !== 'recipe' && !generated.has(e.id) && !published.has(e.id))]
     .map((e) => ({ id: e.id, code: e.source === 'code', text: e.codeFile ?? PUBLISHED_CODE_FILES[e.id as keyof typeof PUBLISHED_CODE_FILES] }));
   for (const { id, code, text } of [...basic.map((b) => ({ ...b, text: undefined })), ...pro]) {
     if (out[id]) continue;
