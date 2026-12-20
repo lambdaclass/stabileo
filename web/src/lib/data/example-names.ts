@@ -38,6 +38,12 @@ const CASE = first(
     'Roof 1.0 kN/m²': 'exData.case.roof',
     'Dead Load + Equipment': 'exData.case.deadEquipment',
     'Wind (100-yr)': 'exData.case.wind100', 'Wave + Current (100-yr)': 'exData.case.wave100',
+    'Cargas permanentes (DC)': 'exData.case.bridgeDC', 'Carpeta de rodamiento (DW)': 'exData.case.bridgeDW',
+    'HL-93 a centro de luz': 'exData.case.hl93Mid', 'HL-93 a centro de luz, un carril': 'exData.case.hl93MidOneLane',
+    'HL-93 junto al apoyo': 'exData.case.hl93Bearing', 'HL-93 sobre el apoyo interior': 'exData.case.hl93Pier',
+    'Cargas permanentes (G)': 'exData.case.railG', 'Balasto y vía': 'exData.case.ballast',
+    'LM71 en el vano central': 'exData.case.lm71Middle', 'LM71 en los vanos extremos': 'exData.case.lm71Ends', 'LM71 en dos vanos contiguos': 'exData.case.lm71Adjacent',
+    'Peatones': 'exData.case.pedestrians', 'Vehículo de mantenimiento H5': 'exData.case.h5',
   }),
   pattern(/^Grúa en el pórtico (\d+)$/, 'exData.case.craneAtFrame', 'n'),
 );
@@ -110,7 +116,7 @@ export function localiseExampleNames(nameKey: string): void {
     if (v !== null && v !== s.name) modelStore.updateSection(s.id, { name: v });
   }
   for (const g of [...modelStore.model.groups.values()]) {
-    const v = g.kind === 'physicalMember' ? plateName(g.name) : GROUP(g.name);
+    const v = g.kind === 'physicalMember' ? plateName(g.name) ?? PLATE_KIND(g.name) : GROUP(g.name);
     if (v !== null && v !== g.name) modelStore.renameGroup(g.id, v);
   }
   for (const c of [...modelStore.combinations]) {

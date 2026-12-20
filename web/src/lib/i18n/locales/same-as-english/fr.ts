@@ -941,4 +941,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'library.variant.pro-cantilever-rack',
   'library.variant.pro-solar-carport',
   'library.variant.pro-dome-schwedler',
+  'library.variant.pro-bridge-k-truss',
+  'library.variant.pro-bridge-baltimore',
+  'library.variant.pro-bridge-parker',
 ];

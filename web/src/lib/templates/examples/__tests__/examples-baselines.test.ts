@@ -1,6 +1,7 @@
 /**
  * The PRO examples written as model code, solved as the gallery loads them, against baselines.
- * The generated buildings mesh their plates first and are held in `building-examples-*.test.ts`.
+ * The generated buildings are held in `building-examples-*.test.ts`; an example with plates here is
+ * meshed as an analysis meshes it before it is solved.
  *
  * Each is loaded through its catalogue card (so with the combinations the card builds), solved
  * with every combination, and its maxima and statics are held to `baselines/<id>.json`. The
@@ -24,6 +25,9 @@ import { currentWorkbookSheets } from '../../../store/project-workbook';
 import { PRO_EXAMPLES } from '../../../data/pro-examples';
 import { expectBaseline } from '../../__tests__/result-baseline';
 import { CODE_EXAMPLES, GENERATED_BUILDING_FILES } from '../index';
+import { meshBeforeAnalysis } from '../../../store/mesh-policy.svelte';
+import { physicalPlates, preparePlatesForAnalysis } from '../../../store/physical-plates';
+import { syncDefinedLoadsForAnalysis } from '../../../store/defined-loads';
 
 const BASELINES = fileURLToPath(new URL('../baselines/', import.meta.url));
 
@@ -36,6 +40,12 @@ beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStor
 describe.each(Object.keys(CODE_EXAMPLES).filter((id) => !(id in (GENERATED_BUILDING_FILES ?? {}))))('%s', (id) => {
   it('solves every combination, closes its statics and matches its baseline', async () => {
     await PRO_EXAMPLES.find((e) => e.id === id)!.load();
+    if (physicalPlates().length) {
+      const policy = meshBeforeAnalysis.value;
+      meshBeforeAnalysis.value = true;
+      try { expect(preparePlatesForAnalysis().ok, 'its plates mesh').toBe(true); } finally { meshBeforeAnalysis.value = policy; }
+      syncDefinedLoadsForAnalysis();
+    }
     const r = modelStore.solveCombinations3D(true, false, true);
     if (!r || typeof r === 'string') throw new Error(`${id}: ${String(r)}`);
     expect(r.perCombo.size, 'every combination solved').toBe(modelStore.combinations.length);

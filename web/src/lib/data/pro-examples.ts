@@ -433,6 +433,13 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-billboard-two-towers', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 158, members: 529 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-sign-gantry', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 182, members: 560 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-tower-crane', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 179, members: 519 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-bridge-pratt-through', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 227, members: 313, plates: 80 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-bridge-warren-deck', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 215, members: 323, plates: 80 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-bridge-k-truss', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 353, members: 507, plates: 120 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-bridge-baltimore', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 343, members: 475, plates: 120 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-bridge-parker', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 281, members: 391, plates: 100 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-bridge-rail-continuous', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 584, members: 862, plates: 168 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-pedestrian-truss-bridge', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagBridge'], stats: { nodes: 180, members: 298, plates: 36 }, selfWeight: 'all', combinations: 'own' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

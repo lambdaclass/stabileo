@@ -16,6 +16,7 @@ import { computeWindPressures, flatRoofCp } from '../src/lib/codes/cirsoc102/win
 import { roofLiveLoad, roofWeightClass } from '../src/lib/codes/cirsoc101/roof-live';
 import { BUILDINGS } from './pro-examples/buildings';
 import { LIBRARY_BUILDINGS } from './pro-examples/buildings-library';
+import { BRIDGES } from './pro-examples/bridge-examples';
 
 const OUT = fileURLToPath(new URL('../src/lib/templates/examples/', import.meta.url));
 
@@ -834,6 +835,7 @@ const texts: Array<[string, () => string]> = [
   ...Object.entries(MODELS).map(([id, build]) => [id, () => build().text()] as [string, () => string]),
   ...Object.entries(BUILDINGS),
   ...Object.entries(LIBRARY_BUILDINGS),
+  ...Object.entries(BRIDGES),
 ];
 const available = new Set(texts.map(([id]) => id));
 const unknown = [...only].filter(id => !available.has(id));

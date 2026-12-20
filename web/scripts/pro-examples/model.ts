@@ -120,6 +120,14 @@ export class Model {
     this.tail.push(`support ${++this.n.support} ${node} ${type}`);
   }
 
+  /** A bridge bearing: always held vertically, held along x and y only where asked, free to rotate. */
+  bearing(node: number, held: { tx: boolean; ty: boolean }): void {
+    if (this.supported.has(node)) return;
+    this.supported.add(node);
+    const dofRestraints = { tx: held.tx, ty: held.ty, tz: true, rx: false, ry: false, rz: false };
+    this.tail.push(`support ${++this.n.support} ${node} custom3d ${fmt({ dofRestraints, dofFrame: 'global' })}`);
+  }
+
   case(type: string, name: string): number {
     const id = ++this.n.case;
     this.tail.push(`case ${id} ${type} ${JSON.stringify(name)}`);

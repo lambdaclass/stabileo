@@ -25,6 +25,13 @@ export const PUBLISHED_CODE_FILES = {
   'pro-four-span-shed': () => import('./pro-four-span-shed.stabileo.txt?raw'),
   'pro-aircraft-hangar': () => import('./pro-aircraft-hangar.stabileo.txt?raw'),
   'pro-guyed-tower': () => import('./pro-guyed-tower.stabileo.txt?raw'),
+  'pro-bridge-pratt-through': () => import('./pro-bridge-pratt-through.stabileo.txt?raw'),
+  'pro-bridge-warren-deck': () => import('./pro-bridge-warren-deck.stabileo.txt?raw'),
+  'pro-bridge-k-truss': () => import('./pro-bridge-k-truss.stabileo.txt?raw'),
+  'pro-bridge-baltimore': () => import('./pro-bridge-baltimore.stabileo.txt?raw'),
+  'pro-bridge-parker': () => import('./pro-bridge-parker.stabileo.txt?raw'),
+  'pro-bridge-rail-continuous': () => import('./pro-bridge-rail-continuous.stabileo.txt?raw'),
+  'pro-pedestrian-truss-bridge': () => import('./pro-pedestrian-truss-bridge.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };
