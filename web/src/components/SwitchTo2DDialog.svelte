@@ -78,11 +78,6 @@
   /** What the model carries, to say how much of it a cut leaves behind. */
   const totalLoads = $derived(modelStore.loads.length);
 
-  /*
-   * The cut most likely meant, offered before anything is typed: one that stands (a support) and
-   * carries something (a load), and of those the one with the most members. The list stays there
-   * to pick another; an empty field only meant one more click before the switch could happen.
-   */
   function bestCut(list: typeof cuts) {
     const score = (c: (typeof cuts)[number]) => (c.elements > 0 ? 1 : 0) * 4 + (c.supports > 0 ? 2 : 0) + (c.loads > 0 ? 1 : 0);
     let best: (typeof cuts)[number] | null = null;
@@ -296,7 +291,6 @@
         {/if}
 
         {#if error}
-          <!-- A key of the dialog's own, or the message of a constraint written wrong, which names its field. -->
           <p class="s2d-error" data-testid="s2d-error">{error.startsWith('slice.') ? t(`switch2d.${error.replace('slice.', '')}`) : error}</p>
         {/if}
       </section>

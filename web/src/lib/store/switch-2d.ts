@@ -168,14 +168,7 @@ export interface SwitchStats {
    * survive, not just the moment before the decision.
    */
   droppedLoads?: number;
-  /**
-   * Members whose section bends this plane about an axis of its own that the plane solver has no
-   * name for (oblique to the plane, or a channel or angle that would have to be turned over):
-   * the plane model gives them the inertia they bend with in the plane while the other direction
-   * is held, under a section of their own named after the plane.
-   */
   approximatedMembers?: number;
-  /** Diaphragms, links and MPCs the plane model cannot keep: one reaching out of the cut, or one coupling the plane with its normal. */
   droppedConstraints?: number;
   /** Which plane and, for a slice, where. */
   plane: DrawPlane;
@@ -184,11 +177,6 @@ export interface SwitchStats {
 
 export type SwitchOutcome = { ok: true; stats: SwitchStats } | { ok: false; error: string };
 
-/**
- * The sections the plane model bends its members with: a turned copy where the space model bends
- * a member about the other axis of a section that turns safely, and an in-plane copy where nothing
- * the plane solver reads can name the axis (`PlaneBending.inPlane`).
- */
 function planeSections(
   elements: Map<number, { sectionId: number; variableSection?: { sectionJ: number } }>,
   turns: PlaneBending['turns'],
@@ -212,10 +200,7 @@ function planeSections(
   };
   const turnedId = (sid: number, rotation: number) =>
     copy(`${sid}:${rotation}`, (id) => ({ ...sections.get(sid)!, id, rotation }));
-  /*
-   * A properties-only section: no outline, no canonical geometry, no turn. The plane solver then
-   * reads `iy` as it is (`effectiveBendingInertia`), which is the one number this copy carries.
-   */
+  // Without canonical geometry or a turn, `effectiveBendingInertia` reads `iy` as written.
   const inPlaneId = (sid: number, inertia: number) => copy(`${sid}:in-plane:${inertia.toPrecision(12)}`, (id) => {
     const { canonical: _c, polygon: _p, drawn: _d, composition: _k, built: _b, ...base } = sections.get(sid)! as Section & Record<string, unknown>;
     return { ...base, id, name: `${base.name} (${plane.toUpperCase()})`, shape: 'generic', rotation: 0, iy: inertia, iz: inertia } as Section;
@@ -275,28 +260,21 @@ function constraintsReaching(kept: Iterable<number>): Constraint3D[] {
   return modelStore.constraints.filter((c) => constraintNodes(c).some((n) => nodes.has(n)));
 }
 
-/** How the plane model of a cut bends its members, and which of the space model's constraints it keeps. */
 interface CutBending {
   turns: PlaneBending['turns'];
   inPlane: PlaneBending['inPlane'];
-  /** The constraints kept, as the space model writes them. */
+  /** In space coordinates. */
   kept: Constraint3D[];
   dropped: number;
 }
 
-/** Whether the plane model can keep this constraint: inside the cut, and moving only in the plane. */
 function keepsInPlane(c: Constraint3D, plane: DrawPlane, inCut: ReadonlySet<number>, inModel: ReadonlySet<number>): boolean {
   if (constraintNodes(c).some((n) => !inCut.has(n) || !inModel.has(n))) return false;
   if (constraintsCoupledAcrossPlane(constraintsInXZ(plane, [c])).length > 0) return false;
   return constraintsAcrossDepth(plane, [c], (id) => modelStore.nodes.get(id)).length === 0;
 }
 
-/**
- * The plane model of this cut as the space model bends it. What a plane model cannot carry as it is
- * does not refuse the cut: it is carried as close as it can be and counted, for the banner that
- * stays on screen while its results are read (`SwitchStats`). Only a constraint written wrong (a
- * seventh release) refuses it, with the message that names the field, as every other entry does.
- */
+/** Only a constraint written wrong refuses the cut; what a plane model cannot carry is approximated or left out, and counted. */
 function cutBending(plane: DrawPlane, kept: Iterable<number>, landed: Iterable<number>, members: Iterable<number>): CutBending | { error: string } {
   const inCut = new Set(kept);
   const inModel = new Set(landed);

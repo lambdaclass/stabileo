@@ -145,7 +145,6 @@ export function planeOffsets(
   // Which group each in-plane member belongs to, so a load on it can be counted
   // for the same cut without walking the elements a second time.
   const elementGroup = new Map<number, number>();
-  // The nodes a cut keeps: those an in-plane member reaches (`sliceModelAtPlane`).
   const onMember = new Set<number>();
   for (const el of elements) {
     const a = byNode.get(el.nodeI);
@@ -303,11 +302,7 @@ export function sliceModelAtPlane(
    */
   const allLoads = [...loads];
   const keptElementIds = new Set(keptElements.map((e) => e.id));
-  /*
-   * A node of the plane that no kept member reaches (a purlin's end, the foot of a column that
-   * pierces the plane) is nothing a plane model can hold: the solver refuses a node with no member.
-   * It stays behind with its support and its loads, which are counted with the rest.
-   */
+  // The solver refuses a node no member reaches.
   const onMembers = new Set(keptElements.flatMap((e) => [e.nodeI, e.nodeJ]));
   const keptSupports = [...supports].filter((s) => onMembers.has(s.nodeId));
   const keptLoads = allLoads.filter((l) => {

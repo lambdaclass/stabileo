@@ -38,10 +38,7 @@ function planeLocalY(plane: DrawPlane, ex: readonly number[]): [number, number, 
 export interface PlaneBending {
   /** Members whose plane bending the plane solver cannot represent: they couple in-plane and out-of-plane bending, or would need a section turned that is not doubly symmetric. */
   offAxis: number[];
-  /**
-   * For each of `offAxis`, the inertia each of its sections bends with in the plane while the
-   * space model's other direction is held: what a plane model of the cut can stand in for it with.
-   */
+  /** For each of `offAxis`, each section's inertia in the plane with the out-of-plane direction held. */
   inPlane: Map<number, Map<number, number>>;
   /** The sections of each member that the plane model must turn to `rotation` (0 or 90) for it to bend with its space inertia. */
   turns: Map<number, { rotation: 0 | 90; sections: number[] }>;
