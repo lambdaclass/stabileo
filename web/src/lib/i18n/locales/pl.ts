@@ -19896,6 +19896,11 @@ const pl: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Dwie odwrócone piramidy, każda na jednym słupie",
   "ex.pro-umbrellas-steel.desc": "Dach 24 × 12 m z dwóch parasoli 12 × 12 m, każdy to odwrócona piramida opadająca o 1,5 m do swojego utwierdzonego słupa CHS 406, na wysokości 5 m w środku: jedna warstwa sztywnych rur CHS 127 co 1,5 m z dwoma skrzyżowanymi krzyżulcami w każdym polu. Woda spływa do słupów. Przenosi 0,3 kN/m² pokrycia i obciążenie lekkiego dachu wg CIRSOC 101, zmniejszone w każdym węźle wg nachylenia. CIRSOC 102 nie podaje współczynników ciśnienia dla tego kształtu, więc wiatr nie jest przyłożony.",
   "ex.pro-umbrellas-steel.look": "zginanie każdego słupa, gdy jeden parasol jest obciążony, a drugi nie",
+  "library.variant.pro-dome-geodesic": "Geodezyjna",
+  "ex.pro-dome-geodesic": "Kopuła geodezyjna",
+  "ex.pro-dome-geodesic.purpose": "Podzielony dwudziestościan na sferze",
+  "ex.pro-dome-geodesic.desc": "Półkula o promieniu 15 m powstała przez sześciokrotny podział ścian dwudziestościanu i przeniesienie każdego punktu na sferę: 540 przegubowych rur CHS 101,6 triangulujących ją w całości, podparta w 36 węzłach równika. Przenosi 0,3 kN/m² pokrycia i obciążenie lekkiego dachu wg CIRSOC 101, zmniejszone w każdym węźle wg nachylenia. CIRSOC 102 nie podaje współczynników ciśnienia dla tego kształtu, więc wiatr nie jest przyłożony.",
+  "ex.pro-dome-geodesic.look": "jak siatka złożona wyłącznie z trójkątów pracuje tylko osiowo i prawie się nie odkształca",
 };
 
 export default pl;

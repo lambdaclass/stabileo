@@ -19986,5 +19986,10 @@ const pt: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Duas pirâmides invertidas, cada uma sobre um pilar",
   "ex.pro-umbrellas-steel.desc": "Cobertura de 24 × 12 m formada por dois guarda-chuvas de 12 × 12 m, cada um uma pirâmide invertida que desce 1,5 m até o seu pilar CHS 406 engastado, a 5 m no centro: uma camada de tubos CHS 127 rígidos a cada 1,5 m com duas diagonais cruzadas por painel. A água corre para os pilares. Leva 0,3 kN/m² de cobertura e a sobrecarga de cobertura leve do CIRSOC 101, reduzida nó a nó pela inclinação. O CIRSOC 102 não dá coeficientes de pressão para esta forma, por isso o vento não está carregado.",
   "ex.pro-umbrellas-steel.look": "a flexão de cada pilar quando um guarda-chuva está carregado e o outro não",
+  "library.variant.pro-dome-geodesic": "Geodésica",
+  "ex.pro-dome-geodesic": "Cúpula geodésica",
+  "ex.pro-dome-geodesic.purpose": "Um icosaedro subdividido sobre uma esfera",
+  "ex.pro-dome-geodesic.desc": "Hemisfério de 15 m de raio feito dividindo por 6 as faces de um icosaedro e levando cada ponto à esfera: 540 tubos CHS 101,6 articulados que o triangulam por inteiro, apoiado nos 36 nós do equador. Leva 0,3 kN/m² de cobertura e a sobrecarga de cobertura leve do CIRSOC 101, reduzida nó a nó pela inclinação. O CIRSOC 102 não dá coeficientes de pressão para esta forma, por isso o vento não está carregado.",
+  "ex.pro-dome-geodesic.look": "como uma malha só de triângulos trabalha apenas a esforço axial e quase não se deforma",
 };
 export default pt;

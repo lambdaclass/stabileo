@@ -1,6 +1,7 @@
 import { edgeColumns, spaceGrid, triangleEdgeColumns } from './space-grids';
 import { barrelVault } from './vaults';
 import { latticeSurface } from './lattice-surfaces';
+import { geodesicDome } from './geodesic';
 
 /** A spherical cap of span `d` and rise `f` springing at `base`, from a crown ring of radius `crown` down to the base. */
 function dome(d: number, f: number, base: number, crown: number) {
@@ -83,4 +84,5 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
     at: (i, j) => { const x = i * 1.5, y = j * 1.5, u = Math.abs(x - (x <= 12 ? 6 : 18)), v = Math.abs(y - 6); return [x, y, 5 + 0.25 * Math.max(u, v)]; },
     profiles: { chord: 'CHS 127x6.35', purlin: 'CHS 127x6.35', bracing: 'CHS 76.2x3.2', column: 'CHS 406.4x12.7' },
   }),
+  'pro-dome-geodesic': geodesicDome(15, 6, 0, 0.3, 'CHS 101.6x4'),
 };

@@ -19896,6 +19896,11 @@ const ja: Translations = {
   "ex.pro-umbrellas-steel.purpose": "それぞれ1本の柱に載る2つの逆ピラミッド",
   "ex.pro-umbrellas-steel.desc": "12 × 12 m の傘2つでできた24 × 12 m の屋根。それぞれ中央の高さ5 m の柱脚固定 CHS 406 柱へ1.5 m 下がる逆ピラミッドで、1.5 m ごとの剛な CHS 127 鋼管の単層、各区画に交差斜材2本。雨水は柱へ流れます。 屋根0.3 kN/m² と、節点ごとに勾配で低減した CIRSOC 101 の軽量屋根の積載荷重を載せます。 CIRSOC 102 にはこの形状の風圧係数がないため、風は載せていません。",
   "ex.pro-umbrellas-steel.look": "片方の傘だけに荷重がかかったときの各柱の曲げ",
+  "library.variant.pro-dome-geodesic": "ジオデシック",
+  "ex.pro-dome-geodesic": "ジオデシックドーム",
+  "ex.pro-dome-geodesic.purpose": "球面上で分割した正二十面体",
+  "ex.pro-dome-geodesic.desc": "正二十面体の面を6分割し各点を球面に移してつくる半径15 m の半球。ピン接合の CHS 101.6 鋼管540本で全体を三角形に分割し、赤道の36節点で支えます。 屋根0.3 kN/m² と、節点ごとに勾配で低減した CIRSOC 101 の軽量屋根の積載荷重を載せます。 CIRSOC 102 にはこの形状の風圧係数がないため、風は載せていません。",
+  "ex.pro-dome-geodesic.look": "三角形だけの格子が軸力だけで働き、ほとんど変形しない様子",
 };
 
 export default ja;

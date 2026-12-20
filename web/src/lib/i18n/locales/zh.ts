@@ -19910,6 +19910,11 @@ const zh: Translations = {
   "ex.pro-umbrellas-steel.purpose": "两个倒置棱锥，各立在一根柱上",
   "ex.pro-umbrellas-steel.desc": "由两把 12 × 12 m 伞组成的 24 × 12 m 屋盖，每把是一个向中部 5 m 高的固结 CHS 406 柱下降 1.5 m 的倒置棱锥：每 1.5 m 一根刚接 CHS 127 钢管的单层网格，每格两根交叉斜杆。雨水流向柱子。 承受 0.3 kN/m² 屋面和 CIRSOC 101 的轻型屋面活荷载，按各节点处坡度折减。 CIRSOC 102 未给出这种形状的风压系数，因此未施加风荷载。",
   "ex.pro-umbrellas-steel.look": "一把伞受载而另一把不受载时每根柱的弯曲",
+  "library.variant.pro-dome-geodesic": "测地线",
+  "ex.pro-dome-geodesic": "测地线穹顶",
+  "ex.pro-dome-geodesic.purpose": "投影到球面上的细分二十面体",
+  "ex.pro-dome-geodesic.desc": "半径 15 m 的半球，将正二十面体各面六等分并把每点投影到球面：540 根铰接 CHS 101.6 钢管全部三角化，支承于赤道上的 36 个节点。 承受 0.3 kN/m² 屋面和 CIRSOC 101 的轻型屋面活荷载，按各节点处坡度折减。 CIRSOC 102 未给出这种形状的风压系数，因此未施加风荷载。",
+  "ex.pro-dome-geodesic.look": "全由三角形组成的网格如何只靠轴力工作、几乎不变形",
 };
 
 export default zh;

@@ -19896,6 +19896,11 @@ const vi: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Hai kim tự tháp ngược, mỗi cái trên một cột",
   "ex.pro-umbrellas-steel.desc": "Mái 24 × 12 m gồm hai ô 12 × 12 m, mỗi ô là một kim tự tháp ngược hạ 1,5 m xuống cột CHS 406 ngàm của nó, cao 5 m ở giữa: một lớp ống CHS 127 cứng cách nhau 1,5 m, mỗi ô hai thanh xiên chéo. Nước chảy về các cột. Chịu 0,3 kN/m² mái và hoạt tải mái nhẹ của CIRSOC 101, giảm theo độ dốc tại từng nút. CIRSOC 102 không cho hệ số áp lực cho hình dạng này, nên gió không được đặt tải.",
   "ex.pro-umbrellas-steel.look": "uốn của mỗi cột khi một ô chịu tải còn ô kia không",
+  "library.variant.pro-dome-geodesic": "Trắc địa",
+  "ex.pro-dome-geodesic": "Vòm trắc địa",
+  "ex.pro-dome-geodesic.purpose": "Khối hai mươi mặt chia nhỏ trên mặt cầu",
+  "ex.pro-dome-geodesic.desc": "Bán cầu bán kính 15 m tạo bằng cách chia mỗi mặt của khối hai mươi mặt thành sáu phần và đưa mọi điểm lên mặt cầu: 540 ống CHS 101,6 liên kết khớp tam giác hóa toàn bộ, tựa trên 36 nút ở xích đạo. Chịu 0,3 kN/m² mái và hoạt tải mái nhẹ của CIRSOC 101, giảm theo độ dốc tại từng nút. CIRSOC 102 không cho hệ số áp lực cho hình dạng này, nên gió không được đặt tải.",
+  "ex.pro-dome-geodesic.look": "cách một lưới toàn tam giác chỉ làm việc bằng lực dọc và hầu như không biến dạng",
 };
 
 export default vi;

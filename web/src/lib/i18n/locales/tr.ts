@@ -20182,6 +20182,11 @@ const tr: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Her biri bir kolon üzerinde iki ters piramit",
   "ex.pro-umbrellas-steel.desc": "İki adet 12 × 12 m şemsiyeden oluşan 24 × 12 m çatı; her biri ortada 5 m’deki ankastre CHS 406 kolonuna doğru 1,5 m inen ters bir piramit: her 1,5 m’de rijit CHS 127 borulardan tek katman, her gözde iki çapraz diyagonal. Su kolonlara akar. 0,3 kN/m² çatı kaplamasını ve CIRSOC 101’in hafif çatı hareketli yükünü taşır; bu yük her düğümde eğime göre azaltılır. CIRSOC 102 bu biçim için basınç katsayısı vermez; bu yüzden rüzgâr yüklenmemiştir.",
   "ex.pro-umbrellas-steel.look": "bir şemsiye yüklüyken diğeri yüksüzken her kolondaki eğilme",
+  "library.variant.pro-dome-geodesic": "Jeodezik",
+  "ex.pro-dome-geodesic": "Jeodezik kubbe",
+  "ex.pro-dome-geodesic.purpose": "Küre üzerinde bölünmüş bir ikosahedron",
+  "ex.pro-dome-geodesic.desc": "Bir ikosahedronun yüzleri altıya bölünüp her nokta küreye taşınarak elde edilen 15 m yarıçaplı yarım küre: tümünü üçgenleyen 540 mafsallı CHS 101,6 boru, ekvatordaki 36 düğüm üzerinde mesnetli. 0,3 kN/m² çatı kaplamasını ve CIRSOC 101’in hafif çatı hareketli yükünü taşır; bu yük her düğümde eğime göre azaltılır. CIRSOC 102 bu biçim için basınç katsayısı vermez; bu yüzden rüzgâr yüklenmemiştir.",
+  "ex.pro-dome-geodesic.look": "yalnızca üçgenlerden oluşan bir ağın yalnızca eksenel kuvvetle çalışıp neredeyse hiç şekil değiştirmemesi",
 };
 
 export default tr;

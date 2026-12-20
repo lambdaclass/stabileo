@@ -20181,6 +20181,11 @@ const de: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Zwei umgekehrte Pyramiden auf je einer Stütze",
   "ex.pro-umbrellas-steel.desc": "Dach von 24 × 12 m aus zwei Schirmen von 12 × 12 m, jeder eine umgekehrte Pyramide, die 1,5 m zu ihrer eingespannten Stütze CHS 406 abfällt, 5 m hoch in der Mitte: eine Lage biegesteifer Rohre CHS 127 alle 1,5 m mit zwei gekreuzten Diagonalen je Feld. Das Wasser läuft zu den Stützen. Es trägt 0,3 kN/m² Dachaufbau und die Dachnutzlast für leichte Dächer nach CIRSOC 101, an jedem Knoten nach der Neigung abgemindert. CIRSOC 102 gibt für diese Form keine Druckbeiwerte, daher ist kein Wind angesetzt.",
   "ex.pro-umbrellas-steel.look": "die Biegung jeder Stütze, wenn ein Schirm belastet ist und der andere nicht",
+  "library.variant.pro-dome-geodesic": "Geodätisch",
+  "ex.pro-dome-geodesic": "Geodätische Kuppel",
+  "ex.pro-dome-geodesic.purpose": "Ein unterteiltes Ikosaeder auf einer Kugel",
+  "ex.pro-dome-geodesic.desc": "Halbkugel mit 15 m Radius, entstanden durch sechsfache Teilung der Flächen eines Ikosaeders und Projektion jedes Punkts auf die Kugel: 540 gelenkige Rohre CHS 101,6, die sie ganz triangulieren, auf den 36 Knoten des Äquators gelagert. Es trägt 0,3 kN/m² Dachaufbau und die Dachnutzlast für leichte Dächer nach CIRSOC 101, an jedem Knoten nach der Neigung abgemindert. CIRSOC 102 gibt für diese Form keine Druckbeiwerte, daher ist kein Wind angesetzt.",
+  "ex.pro-dome-geodesic.look": "wie ein Netz nur aus Dreiecken allein über Normalkraft trägt und sich kaum verformt",
 };
 
 export default de;

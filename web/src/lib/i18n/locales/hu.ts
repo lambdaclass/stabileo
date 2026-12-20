@@ -19886,6 +19886,11 @@ const hu: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Két fordított gúla, mindegyik egy oszlopon",
   "ex.pro-umbrellas-steel.desc": "24 × 12 m-es tető két 12 × 12 m-es ernyőből, mindegyik egy fordított gúla, amely 1,5 m-t süllyed a középen 5 m-en álló befogott CHS 406 oszlopáig: egy réteg merev CHS 127 cső 1,5 m-enként, mezőnként két keresztezett átlóval. A víz az oszlopokhoz folyik. Hordja a 0,3 kN/m² tetőt és a CIRSOC 101 könnyű tetőre vonatkozó tetőterhét, csomópontonként a lejtés szerint csökkentve. A CIRSOC 102 erre a formára nem ad nyomási tényezőt, ezért szél nincs felvéve.",
   "ex.pro-umbrellas-steel.look": "minden oszlop hajlítása, amikor az egyik ernyő terhelt, a másik nem",
+  "library.variant.pro-dome-geodesic": "Geodéziai",
+  "ex.pro-dome-geodesic": "Geodéziai kupola",
+  "ex.pro-dome-geodesic.purpose": "Gömbre vetített felosztott ikozaéder",
+  "ex.pro-dome-geodesic.desc": "15 m sugarú félgömb, amely egy ikozaéder lapjainak hatszoros felosztásával és minden pont gömbre vetítésével készül: 540 csuklós CHS 101,6 cső háromszögeli végig, az egyenlítő 36 csomópontján alátámasztva. Hordja a 0,3 kN/m² tetőt és a CIRSOC 101 könnyű tetőre vonatkozó tetőterhét, csomópontonként a lejtés szerint csökkentve. A CIRSOC 102 erre a formára nem ad nyomási tényezőt, ezért szél nincs felvéve.",
+  "ex.pro-dome-geodesic.look": "hogyan dolgozik egy csak háromszögekből álló rács pusztán normálerővel, és szinte nem alakul át",
 };
 
 export default hu;

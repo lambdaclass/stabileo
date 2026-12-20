@@ -19896,6 +19896,11 @@ const id: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Dua piramida terbalik, masing-masing di atas satu kolom",
   "ex.pro-umbrellas-steel.desc": "Atap 24 × 12 m dari dua payung 12 × 12 m, masing-masing piramida terbalik yang turun 1,5 m ke kolom CHS 406 terjepitnya, setinggi 5 m di tengah: satu lapis pipa CHS 127 kaku setiap 1,5 m dengan dua diagonal bersilang per panel. Air mengalir ke kolom. Memikul 0,3 kN/m² atap dan beban hidup atap ringan CIRSOC 101, direduksi tiap simpul menurut kemiringan. CIRSOC 102 tidak memberi koefisien tekanan untuk bentuk ini, jadi angin tidak dibebankan.",
   "ex.pro-umbrellas-steel.look": "lentur tiap kolom saat satu payung dibebani dan yang lain tidak",
+  "library.variant.pro-dome-geodesic": "Geodesik",
+  "ex.pro-dome-geodesic": "Kubah geodesik",
+  "ex.pro-dome-geodesic.purpose": "Ikosahedron yang dibagi di atas bola",
+  "ex.pro-dome-geodesic.desc": "Setengah bola berjari-jari 15 m yang dibuat dengan membagi enam muka ikosahedron dan membawa tiap titik ke bola: 540 pipa CHS 101,6 bersendi yang mentriangulasinya seluruhnya, bertumpu pada 36 simpul di ekuator. Memikul 0,3 kN/m² atap dan beban hidup atap ringan CIRSOC 101, direduksi tiap simpul menurut kemiringan. CIRSOC 102 tidak memberi koefisien tekanan untuk bentuk ini, jadi angin tidak dibebankan.",
+  "ex.pro-dome-geodesic.look": "bagaimana grid yang seluruhnya segitiga hanya bekerja aksial dan hampir tidak melendut",
 };
 
 export default id;

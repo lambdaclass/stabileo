@@ -425,6 +425,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-dome-lamella', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 216, members: 600 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-dome-ribbed', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 216, members: 408 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-umbrellas-steel', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 155, members: 538 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-dome-geodesic', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 193, members: 540 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

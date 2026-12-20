@@ -20344,5 +20344,10 @@ const en: Record<string, string> = {
   "ex.pro-umbrellas-steel.purpose": "Two inverted pyramids, each on one column",
   "ex.pro-umbrellas-steel.desc": "A 24 × 12 m roof of two 12 × 12 m umbrellas, each an inverted pyramid dropping 1.5 m to its fixed CHS 406 column, 5 m high at the center: one layer of rigid CHS 127 tubes every 1.5 m with two crossed diagonals in each panel. Rain runs to the columns. It carries 0.3 kN/m² of roofing and the CIRSOC 101 light-roof live load, reduced node by node for the local slope. CIRSOC 102 gives no pressure coefficients for this shape, so wind is not loaded.",
   "ex.pro-umbrellas-steel.look": "the bending in each column when one umbrella is loaded and the other is not",
+  "library.variant.pro-dome-geodesic": "Geodesic",
+  "ex.pro-dome-geodesic": "Geodesic dome",
+  "ex.pro-dome-geodesic.purpose": "An icosahedron subdivided onto a sphere",
+  "ex.pro-dome-geodesic.desc": "A hemisphere of 15 m radius made by splitting the faces of an icosahedron six times and taking every point out to the sphere: 540 pin-ended CHS 101.6 tubes triangulating it all, resting on the 36 nodes of its equator. It carries 0.3 kN/m² of roofing and the CIRSOC 101 light-roof live load, reduced node by node for the local slope. CIRSOC 102 gives no pressure coefficients for this shape, so wind is not loaded.",
+  "ex.pro-dome-geodesic.look": "how a grid made only of triangles works in axial force alone and hardly deflects",
 };
 export default en;

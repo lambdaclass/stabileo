@@ -19896,6 +19896,11 @@ const ko: Translations = {
   "ex.pro-umbrellas-steel.purpose": "기둥 하나씩 위의 역피라미드 둘",
   "ex.pro-umbrellas-steel.desc": "12 × 12 m 우산 두 개로 된 24 × 12 m 지붕. 각각 가운데 높이 5 m의 고정 기초 CHS 406 기둥으로 1.5 m 내려가는 역피라미드로, 1.5 m마다 강접 CHS 127 강관 단층에 칸마다 교차 사재 2개. 빗물은 기둥으로 흐릅니다. 지붕 0.3 kN/m²와 절점마다 경사로 저감한 CIRSOC 101 경량 지붕 활하중을 재하합니다. CIRSOC 102에는 이 형상의 풍압계수가 없어 바람은 재하하지 않았습니다.",
   "ex.pro-umbrellas-steel.look": "한 우산만 하중을 받을 때 각 기둥의 휨",
+  "library.variant.pro-dome-geodesic": "지오데식",
+  "ex.pro-dome-geodesic": "지오데식 돔",
+  "ex.pro-dome-geodesic.purpose": "구면 위에 분할한 정이십면체",
+  "ex.pro-dome-geodesic.desc": "정이십면체의 면을 6등분하고 모든 점을 구면으로 옮겨 만든 반지름 15 m 반구. 핀 접합 CHS 101.6 강관 540개로 전체를 삼각형으로 나누고 적도의 36개 절점에서 지지합니다. 지붕 0.3 kN/m²와 절점마다 경사로 저감한 CIRSOC 101 경량 지붕 활하중을 재하합니다. CIRSOC 102에는 이 형상의 풍압계수가 없어 바람은 재하하지 않았습니다.",
+  "ex.pro-dome-geodesic.look": "삼각형만으로 된 격자가 축력만으로 일하며 거의 변형하지 않는 모습",
 };
 
 export default ko;

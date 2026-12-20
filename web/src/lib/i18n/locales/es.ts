@@ -20333,5 +20333,10 @@ const es: Record<string, string> = {
   "ex.pro-umbrellas-steel.purpose": "Dos pirámides invertidas sobre una columna cada una",
   "ex.pro-umbrellas-steel.desc": "Cubierta de 24 × 12 m formada por dos paraguas de 12 × 12 m, cada uno una pirámide invertida que baja 1,5 m hacia su columna CHS 406 empotrada, a 5 m en el centro: una capa de tubos CHS 127 rígidos cada 1,5 m con dos diagonales cruzadas por paño. El agua corre hacia las columnas. Lleva 0,3 kN/m² de cubierta y la sobrecarga de cubierta liviana de CIRSOC 101, reducida nudo por nudo según la pendiente. CIRSOC 102 no da coeficientes de presión para esta forma, así que el viento no está cargado.",
   "ex.pro-umbrellas-steel.look": "la flexión de cada columna cuando un paraguas está cargado y el otro no",
+  "library.variant.pro-dome-geodesic": "Geodésica",
+  "ex.pro-dome-geodesic": "Cúpula geodésica",
+  "ex.pro-dome-geodesic.purpose": "Un icosaedro subdividido sobre una esfera",
+  "ex.pro-dome-geodesic.desc": "Hemiesfera de 15 m de radio armada subdividiendo en 6 las caras de un icosaedro y llevando cada punto a la esfera: 540 tubos CHS 101,6 articulados que la triangulan toda, apoyada en los 36 nudos del ecuador. Lleva 0,3 kN/m² de cubierta y la sobrecarga de cubierta liviana de CIRSOC 101, reducida nudo por nudo según la pendiente. CIRSOC 102 no da coeficientes de presión para esta forma, así que el viento no está cargado.",
+  "ex.pro-dome-geodesic.look": "cómo una malla toda de triángulos trabaja sólo a axil y casi no se deforma",
 };
 export default es;

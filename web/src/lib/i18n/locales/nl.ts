@@ -19899,6 +19899,11 @@ const nl: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Twee omgekeerde piramides, elk op één kolom",
   "ex.pro-umbrellas-steel.desc": "Dak van 24 × 12 m uit twee parasols van 12 × 12 m, elk een omgekeerde piramide die 1,5 m daalt naar haar ingeklemde kolom CHS 406, 5 m hoog in het midden: één laag stijve buizen CHS 127 om de 1,5 m met twee gekruiste diagonalen per vak. Het water loopt naar de kolommen. Het draagt 0,3 kN/m² dakopbouw en de veranderlijke dakbelasting voor lichte daken van CIRSOC 101, per knoop verminderd naar de helling. CIRSOC 102 geeft geen drukcoëfficiënten voor deze vorm, dus wind is niet aangebracht.",
   "ex.pro-umbrellas-steel.look": "de buiging in elke kolom als de ene parasol belast is en de andere niet",
+  "library.variant.pro-dome-geodesic": "Geodetisch",
+  "ex.pro-dome-geodesic": "Geodetische koepel",
+  "ex.pro-dome-geodesic.purpose": "Een onderverdeeld icosaëder op een bol",
+  "ex.pro-dome-geodesic.desc": "Halve bol met 15 m straal, gemaakt door de vlakken van een icosaëder zesmaal te delen en elk punt naar de bol te brengen: 540 scharnierende buizen CHS 101,6 die hem helemaal trianguleren, opgelegd op de 36 knopen van de evenaar. Het draagt 0,3 kN/m² dakopbouw en de veranderlijke dakbelasting voor lichte daken van CIRSOC 101, per knoop verminderd naar de helling. CIRSOC 102 geeft geen drukcoëfficiënten voor deze vorm, dus wind is niet aangebracht.",
+  "ex.pro-dome-geodesic.look": "hoe een rooster uit alleen driehoeken alleen op normaalkracht werkt en nauwelijks vervormt",
 };
 
 export default nl;

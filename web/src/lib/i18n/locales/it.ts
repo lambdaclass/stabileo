@@ -19897,6 +19897,11 @@ const it: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Due piramidi rovesciate, ognuna su una colonna",
   "ex.pro-umbrellas-steel.desc": "Copertura di 24 × 12 m formata da due ombrelli di 12 × 12 m, ognuno una piramide rovesciata che scende di 1,5 m verso la sua colonna CHS 406 incastrata, a 5 m al centro: uno strato di tubi CHS 127 rigidi ogni 1,5 m con due diagonali incrociate per campo. L’acqua scorre verso le colonne. Porta 0,3 kN/m² di copertura e il sovraccarico di copertura leggera del CIRSOC 101, ridotto nodo per nodo secondo la pendenza. Il CIRSOC 102 non dà coefficienti di pressione per questa forma, quindi il vento non è caricato.",
   "ex.pro-umbrellas-steel.look": "la flessione di ogni colonna quando un ombrello è caricato e l’altro no",
+  "library.variant.pro-dome-geodesic": "Geodetica",
+  "ex.pro-dome-geodesic": "Cupola geodetica",
+  "ex.pro-dome-geodesic.purpose": "Un icosaedro suddiviso su una sfera",
+  "ex.pro-dome-geodesic.desc": "Semisfera di 15 m di raggio ottenuta dividendo per sei le facce di un icosaedro e portando ogni punto sulla sfera: 540 tubi CHS 101,6 incernierati che la triangolano tutta, appoggiata sui 36 nodi dell’equatore. Porta 0,3 kN/m² di copertura e il sovraccarico di copertura leggera del CIRSOC 101, ridotto nodo per nodo secondo la pendenza. Il CIRSOC 102 non dà coefficienti di pressione per questa forma, quindi il vento non è caricato.",
+  "ex.pro-dome-geodesic.look": "come una maglia fatta solo di triangoli lavori soltanto a sforzo normale e quasi non si deformi",
 };
 
 export default it;

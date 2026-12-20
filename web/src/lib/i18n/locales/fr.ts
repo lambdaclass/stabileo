@@ -20181,6 +20181,11 @@ const fr: Translations = {
   "ex.pro-umbrellas-steel.purpose": "Deux pyramides inversées, chacune sur un poteau",
   "ex.pro-umbrellas-steel.desc": "Toiture de 24 × 12 m faite de deux parapluies de 12 × 12 m, chacun une pyramide inversée qui descend de 1,5 m vers son poteau CHS 406 encastré, à 5 m au centre : une nappe de tubes CHS 127 rigides tous les 1,5 m avec deux diagonales croisées par panneau. L’eau s’écoule vers les poteaux. Elle porte 0,3 kN/m² de couverture et la charge d’entretien de toiture légère du CIRSOC 101, réduite nœud par nœud selon la pente. Le CIRSOC 102 ne donne pas de coefficients de pression pour cette forme, le vent n’est donc pas chargé.",
   "ex.pro-umbrellas-steel.look": "la flexion de chaque poteau quand un parapluie est chargé et l’autre non",
+  "library.variant.pro-dome-geodesic": "Géodésique",
+  "ex.pro-dome-geodesic": "Coupole géodésique",
+  "ex.pro-dome-geodesic.purpose": "Un icosaèdre subdivisé sur une sphère",
+  "ex.pro-dome-geodesic.desc": "Hémisphère de 15 m de rayon obtenu en divisant par six les faces d’un icosaèdre et en portant chaque point sur la sphère : 540 tubes CHS 101,6 articulés qui la triangulent entièrement, appuyée sur les 36 nœuds de l’équateur. Elle porte 0,3 kN/m² de couverture et la charge d’entretien de toiture légère du CIRSOC 101, réduite nœud par nœud selon la pente. Le CIRSOC 102 ne donne pas de coefficients de pression pour cette forme, le vent n’est donc pas chargé.",
+  "ex.pro-dome-geodesic.look": "comment une grille faite uniquement de triangles travaille en effort normal seul et se déforme à peine",
 };
 
 export default fr;
