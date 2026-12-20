@@ -19802,6 +19802,22 @@ const zh: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "上弦六边形，下弦三角形",
   "ex.pro-space-grid-hexagon.desc": "约 32 × 35 m 的开敞屋盖：上弦为边长 2.5 m 的六边形蜂窝，每个六边形中心下方 2 m 设一个节点，与其六个顶点及相邻中心相连。上弦连续、节点刚接，因为铰接六边形在其平面内不稳定；其余杆件铰接。支承于轮廓每隔一个顶点下方的固结 CHS 219 柱上，高 7 m。承受 0.3 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102 采用下方无遮挡开敞屋盖净压系数的风，两个方向 A、B 两种工况。",
   "ex.pro-space-grid-hexagon.look": "上弦杆中的弯曲，在这种网架里它们不只承受轴力",
+  "library.card.marquesinas": "雨棚",
+  "library.variant.pro-canopy-fuel": "加油站",
+  "library.variant.pro-canopy-toll": "收费站",
+  "library.variant.pro-canopy-hung": "拉杆悬挂",
+  "ex.pro-canopy-fuel": "加油站雨棚",
+  "ex.pro-canopy-fuel.purpose": "四柱支承的平屋盖",
+  "ex.pro-canopy-fuel.desc": "24 × 16 m 雨棚，高 5.5 m，支承于四根固结 CHS 406 柱：柱顶两根 IPE 450 主梁悬挑 6 m，每 3 m 一根 IPE 270 次梁承托屋面并悬挑 4 m。承受 0.35 kN/m² 屋面和檐口、轻型屋面活荷载 0.75 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌、采用下方无遮挡开敞屋盖净压系数的风，两个方向 A、B 两种工况。",
+  "ex.pro-canopy-fuel.look": "风掀起一侧悬挑、压下另一侧时柱脚的弯矩",
+  "ex.pro-canopy-toll": "收费站雨棚",
+  "ex.pro-canopy-toll.purpose": "一排柱上的 T 形柱帽",
+  "ex.pro-canopy-toll.desc": "27 × 12 m 雨棚，高 6 m，支承于收费岛上每 4.5 m 一根的七根固结 CHS 356 柱：每根柱顶一根 IPE 400 梁向两侧各悬挑 6 m，梁间每 2 m 一根 IPE 220 次梁。承受 0.35 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌、采用下方无遮挡开敞屋盖净压系数的风，两个方向 A、B 两种工况。",
+  "ex.pro-canopy-toll.look": "风对 T 形一侧作用较大时柱所受的扭转",
+  "ex.pro-canopy-hung": "拉杆悬挂雨棚",
+  "ex.pro-canopy-hung.purpose": "悬挂在墙上的 4 m 悬挑",
+  "ex.pro-canopy-hung.desc": "10 m 高建筑墙面上 4 m 高处的 12 × 4 m 玻璃雨棚：每 3 m 一根 IPE 200 梁铰接于墙，端部由在 6.5 m 处回到墙面的 CHS 76 钢管拉住。承受 0.5 kN/m² 玻璃和型材、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102 墙面附着雨棚系数（Tabla C 5.9-2）向下和向上的风。拉杆采用钢管，因为风吸力可能使其受压。",
+  "ex.pro-canopy-hung.look": "拉杆内力，风掀起雨棚时由受拉变为受压",
 };
 
 export default zh;

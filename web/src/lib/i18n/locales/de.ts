@@ -20073,6 +20073,22 @@ const de: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Sechsecke oben, Dreiecke unten",
   "ex.pro-space-grid-hexagon.desc": "Offenes Dach von etwa 32 × 35 m: die Oberlage ist eine Wabe aus Sechsecken mit 2,5 m Seitenlänge, unter der Mitte jedes Sechsecks liegt 2 m tiefer ein Knoten, verbunden mit seinen sechs Ecken und den benachbarten Mitten. Die Obergurte sind durchlaufend mit biegesteifen Knoten, weil ein gelenkiges Sechseck in seiner Ebene nicht stabil ist; alle übrigen Stäbe sind gelenkig. Es steht auf eingespannten Stützen CHS 219 unter jeder zweiten Ecke des Umrisses, 7 m hoch. Es trägt 0,3 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit den Nettobeiwerten freistehender Dächer ohne Versperrung darunter, Lastfälle A und B in beide Richtungen.",
   "ex.pro-space-grid-hexagon.look": "die Biegung in den Obergurten, die in diesem Raster nicht nur Normalkraft tragen",
+  "library.card.marquesinas": "Vordächer",
+  "library.variant.pro-canopy-fuel": "Tankstelle",
+  "library.variant.pro-canopy-toll": "Mautstelle",
+  "library.variant.pro-canopy-hung": "Mit Zugstangen abgehängt",
+  "ex.pro-canopy-fuel": "Tankstellendach",
+  "ex.pro-canopy-fuel.purpose": "Flachdach auf vier Stützen",
+  "ex.pro-canopy-fuel.desc": "Dach von 24 × 16 m in 5,5 m Höhe auf vier eingespannten Stützen CHS 406: zwei Träger IPE 450 über den Stützen mit 6 m Auskragung und Träger IPE 270 alle 3 m, die das Dach tragen, mit 4 m Auskragung. Es trägt 0,35 kN/m² Dach und Blende, 0,75 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C mit den Nettobeiwerten freistehender Dächer ohne Versperrung darunter, Lastfälle A und B in beide Richtungen.",
+  "ex.pro-canopy-fuel.look": "das Moment am Stützenfuß, wenn der Wind eine Auskragung anhebt und die andere drückt",
+  "ex.pro-canopy-toll": "Mautstellendach",
+  "ex.pro-canopy-toll.purpose": "T-Köpfe auf einer Stützenreihe",
+  "ex.pro-canopy-toll.desc": "Dach von 27 × 12 m in 6 m Höhe auf sieben eingespannten Stützen CHS 356 auf den Inseln, alle 4,5 m: auf jeder Stütze ein Träger IPE 400, der 6 m zu jeder Seite auskragt, und Träger IPE 220 alle 2 m dazwischen. Es trägt 0,35 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C mit den Nettobeiwerten freistehender Dächer ohne Versperrung darunter, Lastfälle A und B in beide Richtungen.",
+  "ex.pro-canopy-toll.look": "die Torsion in den Stützen, wenn der Wind eine Seite des T stärker belastet",
+  "ex.pro-canopy-hung": "Mit Zugstangen abgehängtes Vordach",
+  "ex.pro-canopy-hung.purpose": "4 m Auskragung an einer Wand",
+  "ex.pro-canopy-hung.desc": "Verglastes Vordach von 12 × 4 m in 4 m Höhe an der Wand eines 10 m hohen Gebäudes: Träger IPE 200 alle 3 m gelenkig an der Wand, an der Spitze von Rohren CHS 76 gehalten, die in 6,5 m Höhe zur Wand laufen. Es trägt 0,5 kN/m² Glas und Profile, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit den Beiwerten für an Wände angebaute Vordächer (Tabla C 5.9-2), nach unten und nach oben. Die Zugglieder sind Rohre, weil der Sog sie auf Druck beanspruchen kann.",
+  "ex.pro-canopy-hung.look": "die Kraft in den Zuggliedern, die von Zug zu Druck wechselt, wenn der Wind das Vordach anhebt",
 };
 
 export default de;

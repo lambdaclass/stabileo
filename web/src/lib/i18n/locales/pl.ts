@@ -19788,6 +19788,22 @@ const pl: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Sześciokąty u góry, trójkąty u dołu",
   "ex.pro-space-grid-hexagon.desc": "Otwarty dach około 32 × 35 m: górna warstwa to plaster miodu z sześciokątów o boku 2,5 m, a pod środkiem każdego sześciokąta, 2 m niżej, węzeł połączony z jego sześcioma narożami i z sąsiednimi środkami. Pasy górne są ciągłe, ze sztywnymi węzłami, bo przegubowy sześciokąt nie jest stateczny w swojej płaszczyźnie; wszystkie pozostałe pręty są przegubowe. Stoi na utwierdzonych słupach CHS 219 pod co drugim narożem obrysu, na wysokości 7 m. Przenosi 0,3 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 ze współczynnikami netto dachów wolnostojących bez blokady pod spodem, przypadki A i B w obu kierunkach.",
   "ex.pro-space-grid-hexagon.look": "zginanie pasów górnych, które w tej strukturze nie pracują wyłącznie osiowo",
+  "library.card.marquesinas": "Zadaszenia",
+  "library.variant.pro-canopy-fuel": "Stacja paliw",
+  "library.variant.pro-canopy-toll": "Bramki poboru opłat",
+  "library.variant.pro-canopy-hung": "Podwieszone na cięgnach",
+  "ex.pro-canopy-fuel": "Wiata stacji paliw",
+  "ex.pro-canopy-fuel.purpose": "Płaski dach na czterech słupach",
+  "ex.pro-canopy-fuel.desc": "Wiata 24 × 16 m na wysokości 5,5 m na czterech utwierdzonych słupach CHS 406: dwie belki IPE 450 nad słupami ze wspornikami 6 m i belki IPE 270 co 3 m niosące dach, ze wspornikami 4 m. Przenosi 0,35 kN/m² dachu i attyki, obciążenie lekkiego dachu 0,75 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C ze współczynnikami netto dachów wolnostojących bez blokady pod spodem, przypadki A i B w obu kierunkach.",
+  "ex.pro-canopy-fuel.look": "moment u podstawy słupów, gdy wiatr podnosi jeden wspornik i dociska drugi",
+  "ex.pro-canopy-toll": "Wiata punktu poboru opłat",
+  "ex.pro-canopy-toll.purpose": "Głowice T na jednym rzędzie słupów",
+  "ex.pro-canopy-toll.desc": "Wiata 27 × 12 m na wysokości 6 m na siedmiu utwierdzonych słupach CHS 356 na wysepkach, co 4,5 m: na każdym słupie belka IPE 400 wysunięta 6 m na każdą stronę, a między nimi belki IPE 220 co 2 m. Przenosi 0,35 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C ze współczynnikami netto dachów wolnostojących bez blokady pod spodem, przypadki A i B w obu kierunkach.",
+  "ex.pro-canopy-toll.look": "skręcanie słupów, gdy wiatr mocniej obciąża jedną stronę T",
+  "ex.pro-canopy-hung": "Zadaszenie podwieszone na cięgnach",
+  "ex.pro-canopy-hung.purpose": "Wspornik 4 m podwieszony do ściany",
+  "ex.pro-canopy-hung.desc": "Przeszklone zadaszenie 12 × 4 m na wysokości 4 m na ścianie budynku wysokości 10 m: belki IPE 200 co 3 m przegubowo przy ścianie, podtrzymane na końcu rurami CHS 76 biegnącymi do ściany na wysokości 6,5 m. Przenosi 0,5 kN/m² szkła i profili, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 ze współczynnikami dla zadaszeń przy ścianach (Tabla C 5.9-2), w dół i w górę. Cięgna są rurami, bo ssanie może je ściskać.",
+  "ex.pro-canopy-hung.look": "siła w cięgnach, która przechodzi z rozciągania w ściskanie, gdy wiatr podnosi zadaszenie",
 };
 
 export default pl;

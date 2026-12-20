@@ -19788,6 +19788,22 @@ const id: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Heksagon di atas, segitiga di bawah",
   "ex.pro-space-grid-hexagon.desc": "Atap terbuka sekitar 32 × 35 m: lapis atas berupa sarang lebah heksagon bersisi 2,5 m, dan di bawah pusat tiap heksagon, 2 m lebih rendah, satu simpul yang terhubung ke enam sudutnya dan ke pusat-pusat tetangga. Batang atas menerus dengan simpul kaku, karena heksagon bersendi tidak stabil di bidangnya; batang lainnya bersendi. Berdiri di atas kolom CHS 219 terjepit di bawah setiap sudut kedua dari keliling, setinggi 7 m. Memikul 0,3 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan koefisien neto atap terbuka tanpa halangan di bawahnya, kasus A dan B di dua arah.",
   "ex.pro-space-grid-hexagon.look": "lentur pada batang atas, yang di rangka ini tidak hanya memikul gaya aksial",
+  "library.card.marquesinas": "Kanopi",
+  "library.variant.pro-canopy-fuel": "SPBU",
+  "library.variant.pro-canopy-toll": "Gerbang tol",
+  "library.variant.pro-canopy-hung": "Digantung dengan batang tarik",
+  "ex.pro-canopy-fuel": "Kanopi SPBU",
+  "ex.pro-canopy-fuel.purpose": "Atap datar di atas empat kolom",
+  "ex.pro-canopy-fuel.desc": "Kanopi 24 × 16 m setinggi 5,5 m di atas empat kolom CHS 406 terjepit: dua balok IPE 450 di atas kolom dengan kantilever 6 m, dan balok IPE 270 setiap 3 m yang memikul atap dengan kantilever 4 m. Memikul 0,35 kN/m² atap dan lisplang, beban hidup atap ringan 0,75 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C dengan koefisien neto atap terbuka tanpa halangan di bawahnya, kasus A dan B di dua arah.",
+  "ex.pro-canopy-fuel.look": "momen di dasar kolom saat angin mengangkat satu kantilever dan menekan yang lain",
+  "ex.pro-canopy-toll": "Kanopi gerbang tol",
+  "ex.pro-canopy-toll.purpose": "Kepala T di atas satu baris kolom",
+  "ex.pro-canopy-toll.desc": "Kanopi 27 × 12 m setinggi 6 m di atas tujuh kolom CHS 356 terjepit di pulau-pulau, setiap 4,5 m: di atas tiap kolom satu balok IPE 400 berkantilever 6 m ke tiap sisi, dan balok IPE 220 setiap 2 m di antaranya. Memikul 0,35 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C dengan koefisien neto atap terbuka tanpa halangan di bawahnya, kasus A dan B di dua arah.",
+  "ex.pro-canopy-toll.look": "puntir yang diterima kolom saat angin membebani satu sisi T lebih besar",
+  "ex.pro-canopy-hung": "Kanopi digantung dengan batang tarik",
+  "ex.pro-canopy-hung.purpose": "Kantilever 4 m digantung pada dinding",
+  "ex.pro-canopy-hung.desc": "Kanopi kaca 12 × 4 m setinggi 4 m pada dinding bangunan 10 m: balok IPE 200 setiap 3 m bersendi ke dinding dan ditahan di ujung oleh pipa CHS 76 yang naik ke dinding pada 6,5 m. Memikul 0,5 kN/m² kaca dan profil, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan koefisien kanopi yang menempel pada dinding (Tabla C 5.9-2), ke bawah dan ke atas. Batang tariknya pipa karena isapan bisa menekannya.",
+  "ex.pro-canopy-hung.look": "gaya pada batang tarik, yang berubah dari tarik ke tekan saat angin mengangkat kanopi",
 };
 
 export default id;

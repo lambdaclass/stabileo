@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { teAllAt, teAt } from '../../../i18n/engine-text';
-import { archedRoofCp, flatRoofCp, freeRoofCnByDistance, monoslopeFreeRoofCn,
+import { archedRoofCp, attachedCanopyGCp, flatRoofCp, freeRoofCnByDistance, monoslopeFreeRoofCn,
   CP_SIDE_WALL, CP_WINDWARD_WALL, EXPOSURE_CONSTANTS, G_RIGID, KD,
   applyMinimumWindLoad, classifyEnclosure, computeWindPressures, cpLeewardWall,
   groundElevationFactor, internalPressureCoefficient, roofCp, velocityPressure,
@@ -362,5 +362,15 @@ describe('open free roofs by distance from the windward edge, Figura 2.4-7', () 
     expect(freeRoofCnByDistance(16, 8, 'A', true).cn).toBe(-0.9);
     expect(freeRoofCnByDistance(30, 8, 'A', false).cn).toBe(-0.3);
     expect(freeRoofCnByDistance(30, 8, 'B', true).cn).toBe(0.3);
+  });
+});
+
+describe('canopies attached to a wall, Tabla C 5.9-2', () => {
+  it('reads the three hc/he bands and the area, and leaves buildings over 20 m to Figura 5.9-2B', () => {
+    expect(attachedCanopyGCp(0.95, 0.5, 12)).toMatchObject({ down: 0.9, up: -1.4 });
+    expect(attachedCanopyGCp(0.7, 10, 12)).toMatchObject({ down: 0.65, up: -0.65 });
+    expect(attachedCanopyGCp(0.4, 12, 12)).toMatchObject({ down: 0.65, up: -0.5 });
+    expect(attachedCanopyGCp(0.4, Math.sqrt(10), 12)).toMatchObject({ down: 0.775, up: -0.55 });
+    expect(attachedCanopyGCp(0.4, 12, 25)).toBeNull();
   });
 });

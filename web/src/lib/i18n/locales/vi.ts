@@ -19788,6 +19788,22 @@ const vi: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Lục giác bên trên, tam giác bên dưới",
   "ex.pro-space-grid-hexagon.desc": "Mái hở khoảng 32 × 35 m: lớp trên là tổ ong lục giác cạnh 2,5 m, dưới tâm mỗi lục giác, thấp hơn 2 m, có một nút nối với sáu đỉnh và với các tâm lân cận. Các thanh biên trên liên tục, nút cứng, vì lục giác khớp không ổn định trong mặt phẳng của nó; mọi thanh khác liên kết khớp. Đặt trên cột CHS 219 ngàm dưới mỗi đỉnh thứ hai của đường bao, cao 7 m. Chịu 0,3 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 theo hệ số áp lực tổng của mái hở không bị cản bên dưới, trường hợp A và B theo hai phương.",
   "ex.pro-space-grid-hexagon.look": "mô men uốn trong thanh biên trên, ở lưới này không chỉ chịu lực dọc",
+  "library.card.marquesinas": "Mái che",
+  "library.variant.pro-canopy-fuel": "Trạm xăng",
+  "library.variant.pro-canopy-toll": "Trạm thu phí",
+  "library.variant.pro-canopy-hung": "Treo bằng thanh giằng",
+  "ex.pro-canopy-fuel": "Mái che trạm xăng",
+  "ex.pro-canopy-fuel.purpose": "Mái phẳng trên bốn cột",
+  "ex.pro-canopy-fuel.desc": "Mái che 24 × 16 m cao 5,5 m trên bốn cột CHS 406 ngàm: hai dầm IPE 450 trên cột công xôn 6 m, và dầm IPE 270 cách nhau 3 m đỡ mái, công xôn 4 m. Chịu 0,35 kN/m² mái và viền, hoạt tải mái nhẹ 0,75 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C theo hệ số áp lực tổng của mái hở không bị cản bên dưới, trường hợp A và B theo hai phương.",
+  "ex.pro-canopy-fuel.look": "mô men tại chân cột khi gió nâng một công xôn và ép công xôn kia",
+  "ex.pro-canopy-toll": "Mái che trạm thu phí",
+  "ex.pro-canopy-toll.purpose": "Đầu chữ T trên một hàng cột",
+  "ex.pro-canopy-toll.desc": "Mái che 27 × 12 m cao 6 m trên bảy cột CHS 356 ngàm trên các đảo, cách nhau 4,5 m: trên mỗi cột một dầm IPE 400 công xôn 6 m mỗi bên, giữa chúng dầm IPE 220 cách nhau 2 m. Chịu 0,35 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C theo hệ số áp lực tổng của mái hở không bị cản bên dưới, trường hợp A và B theo hai phương.",
+  "ex.pro-canopy-toll.look": "mô men xoắn ở cột khi gió tác dụng lên một bên chữ T nhiều hơn",
+  "ex.pro-canopy-hung": "Mái che treo bằng thanh giằng",
+  "ex.pro-canopy-hung.purpose": "Công xôn 4 m treo vào tường",
+  "ex.pro-canopy-hung.desc": "Mái che kính 12 × 4 m cao 4 m trên tường một tòa nhà 10 m: dầm IPE 200 cách nhau 3 m liên kết khớp với tường, đầu dầm được giữ bởi ống CHS 76 đi lên tường ở cao độ 6,5 m. Chịu 0,5 kN/m² kính và khung, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 theo hệ số mái che gắn vào tường (Tabla C 5.9-2), hướng xuống và hướng lên. Thanh giằng là ống vì lực hút có thể làm chúng chịu nén.",
+  "ex.pro-canopy-hung.look": "lực trong thanh giằng, đổi từ kéo sang nén khi gió nâng mái che",
 };
 
 export default vi;

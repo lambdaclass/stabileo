@@ -20073,6 +20073,22 @@ const fr: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Des hexagones dessus, des triangles dessous",
   "ex.pro-space-grid-hexagon.desc": "Toiture ouverte d’environ 32 × 35 m : la nappe supérieure est un nid d’abeille d’hexagones de 2,5 m de côté et, sous le centre de chaque hexagone, 2 m plus bas, un nœud relié à ses six sommets et aux centres voisins. Les membrures supérieures sont continues, à nœuds rigides, car un hexagone articulé n’est pas stable dans son plan ; toutes les autres barres sont articulées. Elle repose sur des poteaux CHS 219 encastrés sous un sommet sur deux du contour, à 7 m de haut. Elle porte 0,3 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec les coefficients nets des toitures isolées sans obstruction dessous, cas A et B dans les deux directions.",
   "ex.pro-space-grid-hexagon.look": "la flexion des membrures supérieures, qui dans cette grille ne travaillent pas qu’en effort normal",
+  "library.card.marquesinas": "Auvents",
+  "library.variant.pro-canopy-fuel": "Station-service",
+  "library.variant.pro-canopy-toll": "Péage",
+  "library.variant.pro-canopy-hung": "Suspendu par tirants",
+  "ex.pro-canopy-fuel": "Auvent de station-service",
+  "ex.pro-canopy-fuel.purpose": "Une toiture plate sur quatre poteaux",
+  "ex.pro-canopy-fuel.desc": "Auvent de 24 × 16 m à 5,5 m de haut sur quatre poteaux CHS 406 encastrés : deux poutres IPE 450 sur les poteaux, en porte-à-faux de 6 m, et des poutres IPE 270 tous les 3 m qui portent la toiture, en porte-à-faux de 4 m. Il porte 0,35 kN/m² de toiture et de bandeau, une charge d’entretien de toiture légère de 0,75 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, avec les coefficients nets des toitures isolées sans obstruction dessous, cas A et B dans les deux directions.",
+  "ex.pro-canopy-fuel.look": "le moment en pied de poteau quand le vent soulève un porte-à-faux et pousse l’autre",
+  "ex.pro-canopy-toll": "Auvent de péage",
+  "ex.pro-canopy-toll.purpose": "Des têtes en T sur une file de poteaux",
+  "ex.pro-canopy-toll.desc": "Auvent de 27 × 12 m à 6 m de haut sur sept poteaux CHS 356 encastrés dans les îlots, tous les 4,5 m : sur chaque poteau une poutre IPE 400 en porte-à-faux de 6 m de chaque côté, et des poutres IPE 220 tous les 2 m entre elles. Il porte 0,35 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, avec les coefficients nets des toitures isolées sans obstruction dessous, cas A et B dans les deux directions.",
+  "ex.pro-canopy-toll.look": "la torsion que reçoivent les poteaux quand le vent charge davantage un côté du T",
+  "ex.pro-canopy-hung": "Auvent suspendu par tirants",
+  "ex.pro-canopy-hung.purpose": "Un porte-à-faux de 4 m suspendu à un mur",
+  "ex.pro-canopy-hung.desc": "Auvent vitré de 12 × 4 m à 4 m de haut sur le mur d’un bâtiment de 10 m : poutres IPE 200 tous les 3 m articulées au mur et tenues en bout par des tubes CHS 76 qui remontent au mur à 6,5 m. Il porte 0,5 kN/m² de verre et de profilés, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec les coefficients des auvents fixés aux murs (Tabla C 5.9-2), vers le bas et vers le haut. Les tirants sont des tubes car la succion peut les comprimer.",
+  "ex.pro-canopy-hung.look": "l’effort dans les tirants, qui passe de la traction à la compression quand le vent soulève l’auvent",
 };
 
 export default fr;

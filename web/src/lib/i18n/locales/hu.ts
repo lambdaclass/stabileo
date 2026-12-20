@@ -19778,6 +19778,22 @@ const hu: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Fent hatszögek, lent háromszögek",
   "ex.pro-space-grid-hexagon.desc": "Kb. 32 × 35 m-es nyitott tető: a felső réteg 2,5 m oldalú hatszögekből álló méhsejt, minden hatszög közepe alatt 2 m-rel lejjebb egy csomópont, amely a hat sarkához és a szomszédos középpontokhoz kapcsolódik. A felső övek folytonosak, merev csomópontokkal, mert a csuklós hatszög a síkjában nem stabil; minden más rúd csuklós. A körvonal minden második sarka alatt befogott CHS 219 oszlopokon áll, 7 m magasan. Hordja a 0,3 kN/m² tetőszerkezetet, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet alul akadálytalan szabadon álló tetők nettó tényezőivel, A és B esettel mindkét irányban.",
   "ex.pro-space-grid-hexagon.look": "a felső övek hajlítása, amelyek ebben a rácsban nem csak normálerőt visznek",
+  "library.card.marquesinas": "Előtetők",
+  "library.variant.pro-canopy-fuel": "Benzinkút",
+  "library.variant.pro-canopy-toll": "Fizetőkapu",
+  "library.variant.pro-canopy-hung": "Húzórudakkal felfüggesztve",
+  "ex.pro-canopy-fuel": "Benzinkúti előtető",
+  "ex.pro-canopy-fuel.purpose": "Lapos tető négy oszlopon",
+  "ex.pro-canopy-fuel.desc": "24 × 16 m-es előtető 5,5 m magasan, négy befogott CHS 406 oszlopon: két IPE 450 gerenda az oszlopok fölött 6 m-es konzollal, és 3 m-enként IPE 270 gerendák, amelyek a tetőt hordják, 4 m-es konzollal. Hordja a 0,35 kN/m² tetőt és homlokzati sávot, könnyű tetőre 0,75 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel, alul akadálytalan szabadon álló tetők nettó tényezőivel, A és B esettel mindkét irányban.",
+  "ex.pro-canopy-fuel.look": "az oszloptövek nyomatéka, amikor a szél az egyik konzolt emeli, a másikat nyomja",
+  "ex.pro-canopy-toll": "Fizetőkapu előtető",
+  "ex.pro-canopy-toll.purpose": "T-fejek egy oszlopsoron",
+  "ex.pro-canopy-toll.desc": "27 × 12 m-es előtető 6 m magasan, hét befogott CHS 356 oszlopon a szigeteken, 4,5 m-enként: minden oszlopon egy IPE 400 gerenda, amely mindkét oldalra 6 m-t konzolos, köztük 2 m-enként IPE 220 gerendák. Hordja a 0,35 kN/m² tetőt, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel, alul akadálytalan szabadon álló tetők nettó tényezőivel, A és B esettel mindkét irányban.",
+  "ex.pro-canopy-toll.look": "az oszlopok csavarása, amikor a szél a T egyik oldalát jobban terheli",
+  "ex.pro-canopy-hung": "Húzórudakkal felfüggesztett előtető",
+  "ex.pro-canopy-hung.purpose": "Falra függesztett 4 m-es konzol",
+  "ex.pro-canopy-hung.desc": "Üvegezett 12 × 4 m-es előtető 4 m magasan egy 10 m-es épület falán: 3 m-enként a falhoz csuklósan kapcsolt IPE 200 gerendák, amelyeket a végükön 6,5 m-en a falhoz futó CHS 76 csövek tartanak. Hordja a 0,5 kN/m² üveget és profilokat, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet a falhoz kapcsolt előtetők tényezőivel (Tabla C 5.9-2), lefelé és felfelé. A húzórudak csövek, mert a szívás nyomást adhat bennük.",
+  "ex.pro-canopy-hung.look": "a húzórudak ereje, amely húzásból nyomásba vált, amikor a szél megemeli az előtetőt",
 };
 
 export default hu;

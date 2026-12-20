@@ -20074,6 +20074,22 @@ const tr: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Üstte altıgenler, altta üçgenler",
   "ex.pro-space-grid-hexagon.desc": "Yaklaşık 32 × 35 m açık çatı: üst katman 2,5 m kenarlı altıgenlerden bir bal peteği; her altıgenin merkezinin 2 m altında altı köşesine ve komşu merkezlere bağlı bir düğüm var. Üst başlıklar rijit düğümlü ve süreklidir, çünkü mafsallı bir altıgen kendi düzleminde kararlı değildir; diğer tüm çubuklar mafsallıdır. Çevrenin her iki köşesinden birinin altında ankastre CHS 219 kolonlara oturur, 7 m yükseklikte. 0,3 kN/m² çatı kaplaması, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve altı engelsiz serbest çatıların net katsayılarıyla CIRSOC 102 rüzgârı taşır; iki yönde A ve B durumları.",
   "ex.pro-space-grid-hexagon.look": "bu kafeste yalnızca eksenel kuvvetle çalışmayan üst başlıklardaki eğilme",
+  "library.card.marquesinas": "Saçaklar ve sundurmalar",
+  "library.variant.pro-canopy-fuel": "Akaryakıt istasyonu",
+  "library.variant.pro-canopy-toll": "Gişe",
+  "library.variant.pro-canopy-hung": "Gergilerle asılı",
+  "ex.pro-canopy-fuel": "Akaryakıt istasyonu sundurması",
+  "ex.pro-canopy-fuel.purpose": "Dört kolon üzerinde düz çatı",
+  "ex.pro-canopy-fuel.desc": "Ankastre dört CHS 406 kolon üzerinde 5,5 m yükseklikte 24 × 16 m sundurma: kolonların üzerinde 6 m konsollu iki IPE 450 kiriş ve çatıyı taşıyan, 4 m konsollu, her 3 m’de IPE 270 kirişler. 0,35 kN/m² çatı ve saçak, hafif çatı için 0,75 kN/m² hareketli yük (CIRSOC 101) ve altı engelsiz serbest çatıların net katsayılarıyla V = 45 m/s, C pürüzlülüğünde CIRSOC 102 rüzgârı taşır; iki yönde A ve B durumları.",
+  "ex.pro-canopy-fuel.look": "rüzgâr bir konsolu kaldırıp diğerini bastırırken kolon tabanlarındaki moment",
+  "ex.pro-canopy-toll": "Gişe sundurması",
+  "ex.pro-canopy-toll.purpose": "Tek kolon sırası üzerinde T başlıklar",
+  "ex.pro-canopy-toll.desc": "Adacıklarda her 4,5 m’de ankastre yedi CHS 356 kolon üzerinde 6 m yükseklikte 27 × 12 m sundurma: her kolonun üzerinde iki yana 6 m konsol çıkan bir IPE 400 kiriş ve aralarında her 2 m’de IPE 220 kirişler. 0,35 kN/m² çatı, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve altı engelsiz serbest çatıların net katsayılarıyla V = 45 m/s, C pürüzlülüğünde CIRSOC 102 rüzgârı taşır; iki yönde A ve B durumları.",
+  "ex.pro-canopy-toll.look": "rüzgâr T’nin bir tarafını daha çok yüklediğinde kolonların aldığı burulma",
+  "ex.pro-canopy-hung": "Gergilerle asılı saçak",
+  "ex.pro-canopy-hung.purpose": "Bir duvardan asılı 4 m konsol",
+  "ex.pro-canopy-hung.desc": "10 m’lik bir binanın duvarında 4 m yükseklikte 12 × 4 m camlı saçak: her 3 m’de duvara mafsallı, uçta 6,5 m’de duvara çıkan CHS 76 borularla tutulan IPE 200 kirişler. 0,5 kN/m² cam ve profil, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve duvara bağlı saçak katsayılarıyla (Tabla C 5.9-2) aşağı ve yukarı CIRSOC 102 rüzgârı taşır. Gergiler borudur, çünkü emme onları basınca sokabilir.",
+  "ex.pro-canopy-hung.look": "rüzgâr saçağı kaldırdığında çekmeden basınca geçen gergi kuvveti",
 };
 
 export default tr;

@@ -19788,6 +19788,22 @@ const ko: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "위는 육각형, 아래는 삼각형",
   "ex.pro-space-grid-hexagon.desc": "약 32 × 35 m 개방 지붕. 상층은 한 변 2.5 m 육각형 벌집이고, 각 육각형 중심 2 m 아래에 여섯 꼭짓점과 이웃 중심에 연결된 절점이 있습니다. 핀 접합 육각형은 면내에서 불안정하므로 상현재는 연속 강접합이고 나머지 부재는 모두 핀 접합입니다. 외곽선 꼭짓점 하나 걸러 놓은 고정 기초 CHS 219 기둥으로 높이 7 m에 지지합니다. 지붕 마감 0.3 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 아래가 막히지 않은 독립 지붕의 순압력계수에 의한 CIRSOC 102 바람을 두 방향 A·B 경우로 재하합니다.",
   "ex.pro-space-grid-hexagon.look": "이 프레임에서 축력만으로 일하지 않는 상현재의 휨",
+  "library.card.marquesinas": "캐노피",
+  "library.variant.pro-canopy-fuel": "주유소",
+  "library.variant.pro-canopy-toll": "톨게이트",
+  "library.variant.pro-canopy-hung": "타이로드로 매단",
+  "ex.pro-canopy-fuel": "주유소 캐노피",
+  "ex.pro-canopy-fuel.purpose": "기둥 4개 위 평지붕",
+  "ex.pro-canopy-fuel.desc": "높이 5.5 m, 24 × 16 m 캐노피를 고정 기초 CHS 406 기둥 4개로 지지합니다. 기둥 위에 6 m 내민 IPE 450 보 2개, 그 위에 3 m마다 지붕을 받는 IPE 270 보를 4 m 내밀어 겁니다. 지붕과 처마널 0.35 kN/m², 경량 지붕 활하중 0.75 kN/m²(CIRSOC 101), 아래가 막히지 않은 독립 지붕의 순압력계수에 의한 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 두 방향 A·B 경우로 재하합니다.",
+  "ex.pro-canopy-fuel.look": "바람이 한쪽 캔틸레버를 들고 다른 쪽을 누를 때 기둥 밑동의 모멘트",
+  "ex.pro-canopy-toll": "톨게이트 캐노피",
+  "ex.pro-canopy-toll.purpose": "한 줄 기둥 위 T형 머리",
+  "ex.pro-canopy-toll.desc": "높이 6 m, 27 × 12 m 캐노피를 아일랜드에 4.5 m마다 선 고정 기초 CHS 356 기둥 7개로 지지합니다. 각 기둥 위에 양쪽으로 6 m 내민 IPE 400 보, 그 사이에 2 m마다 IPE 220 보. 지붕 0.35 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 아래가 막히지 않은 독립 지붕의 순압력계수에 의한 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 두 방향 A·B 경우로 재하합니다.",
+  "ex.pro-canopy-toll.look": "바람이 T의 한쪽을 더 재하할 때 기둥이 받는 비틀림",
+  "ex.pro-canopy-hung": "타이로드로 매단 캐노피",
+  "ex.pro-canopy-hung.purpose": "벽에 매단 4 m 캔틸레버",
+  "ex.pro-canopy-hung.desc": "높이 10 m 건물 벽의 높이 4 m에 붙은 12 × 4 m 유리 캐노피. 3 m마다 IPE 200 보를 벽에 핀 접합하고 끝을 높이 6.5 m에서 벽으로 돌아가는 CHS 76 강관으로 잡습니다. 유리와 프레임 0.5 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 벽에 붙은 차양 계수(Tabla C 5.9-2)에 의한 CIRSOC 102 하향·상향 바람을 재하합니다. 부압이 압축을 줄 수 있어 타이는 강관입니다.",
+  "ex.pro-canopy-hung.look": "바람이 캐노피를 들어 올리면 인장에서 압축으로 바뀌는 타이의 축력",
 };
 
 export default ko;

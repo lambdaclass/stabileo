@@ -19788,6 +19788,22 @@ const ja: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "上は六角形、下は三角形",
   "ex.pro-space-grid-hexagon.desc": "約32 × 35 m の開放屋根。上層は一辺2.5 m の六角形のハニカムで、各六角形の中心の2 m 下に、6つの頂点と隣の中心につながる節点があります。ピン接合の六角形は面内で不安定なので、上弦材は連続した剛接合とし、ほかの部材はすべてピン接合です。外形の頂点に1つおきに置いた柱脚固定 CHS 219 柱で高さ7 m に支えます。屋根仕上げ0.3 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、下部が閉塞されていない独立上屋の正味係数による CIRSOC 102 の風を、2方向・A と B のケースで載せます。",
   "ex.pro-space-grid-hexagon.look": "このフレームでは軸力だけでは働かない上弦材の曲げ",
+  "library.card.marquesinas": "キャノピー",
+  "library.variant.pro-canopy-fuel": "ガソリンスタンド",
+  "library.variant.pro-canopy-toll": "料金所",
+  "library.variant.pro-canopy-hung": "タイロッドで吊る",
+  "ex.pro-canopy-fuel": "ガソリンスタンドのキャノピー",
+  "ex.pro-canopy-fuel.purpose": "4本の柱の上の平屋根",
+  "ex.pro-canopy-fuel.desc": "高さ5.5 m、24 × 16 m のキャノピーを柱脚固定の CHS 406 柱4本で支えます。柱の上に6 m 跳ね出す IPE 450 梁2本、その上に3 m ごとに屋根を受ける IPE 270 梁を4 m 跳ね出して架けます。屋根と幕板0.35 kN/m²、軽量屋根の積載荷重0.75 kN/m²（CIRSOC 101）、下部が閉塞されていない独立上屋の正味係数による CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を、2方向・A と B のケースで載せます。",
+  "ex.pro-canopy-fuel.look": "風が一方の跳ね出しを持ち上げ、もう一方を押すときの柱脚モーメント",
+  "ex.pro-canopy-toll": "料金所のキャノピー",
+  "ex.pro-canopy-toll.purpose": "柱1列の上の T 形ヘッド",
+  "ex.pro-canopy-toll.desc": "高さ6 m、27 × 12 m のキャノピーを、アイランドに4.5 m ごとに立つ柱脚固定 CHS 356 柱7本で支えます。各柱の上に両側へ6 m 跳ね出す IPE 400 梁、その間に2 m ごとに IPE 220 梁。屋根0.35 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、下部が閉塞されていない独立上屋の正味係数による CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を、2方向・A と B のケースで載せます。",
+  "ex.pro-canopy-toll.look": "風が T の片側を多く載荷したときに柱が受けるねじれ",
+  "ex.pro-canopy-hung": "タイロッドで吊るキャノピー",
+  "ex.pro-canopy-hung.purpose": "壁から吊る4 m の跳ね出し",
+  "ex.pro-canopy-hung.desc": "高さ10 m の建物の壁、高さ4 m に付く12 × 4 m のガラスキャノピー。3 m ごとの IPE 200 梁を壁にピン接合し、先端を高さ6.5 m で壁に戻る CHS 76 鋼管で支えます。ガラスと枠0.5 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、壁に付く庇の係数（Tabla C 5.9-2）による CIRSOC 102 の下向きと上向きの風を載せます。負圧で圧縮を受けうるので、タイは鋼管です。",
+  "ex.pro-canopy-hung.look": "風がキャノピーを持ち上げると引張から圧縮に変わるタイの軸力",
 };
 
 export default ja;

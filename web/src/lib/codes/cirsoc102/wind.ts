@@ -89,6 +89,7 @@ const REF_CP = clause('cirsoc-102', '2025', 'Figura 2.4-1', 'coeficientes de pre
 const REF_CP_ARCH = clause('cirsoc-102', '2025', 'Figura 2.4-3', 'cubiertas abovedadas');
 const REF_CN_MONO = clause('cirsoc-102', '2025', 'Figura 2.4-4', 'cubiertas aisladas de vertiente única');
 const REF_CN_ALONG = clause('cirsoc-102', '2025', 'Figura 2.4-7', 'cubiertas aisladas, viento paralelo a la cumbrera');
+const REF_CANOPY = clause('cirsoc-102', '2025', 'Tabla C 5.9-2', 'aleros adosados a paredes, presión neta, h ≤ 20 m');
 const REF_P = clause('cirsoc-102', '2025', '2.4-1', 'presión de viento de diseño');
 const REF_MIN = clause('cirsoc-102', '2025', '2.1.5', 'cargas de viento de diseño mínimas');
 
@@ -375,6 +376,18 @@ export function freeRoofCnByDistance(x: number, h: number, loadCase: 'A' | 'B', 
   const band = x <= h ? 0 : x <= 2 * h ? 1 : 2;
   const table = loadCase === 'A' ? (blocked ? [-1.2, -0.9, -0.6] : [-0.8, -0.6, -0.3]) : (blocked ? [0.5, 0.5, 0.3] : [0.8, 0.5, 0.3]);
   return { cn: table[band]!, refs: [REF_CN_ALONG] };
+}
+
+/**
+ * Tabla C 5.9-2 (the equations of Figura 5.9-1B): the net (GC_p) of a flat canopy attached to the
+ * wall of a building up to 20 m high, for its structure, by the canopy's height over the eave's,
+ * hc/he, and the effective area A in m². Null for a building over 20 m, which takes Figura 5.9-2B.
+ */
+export function attachedCanopyGCp(hcOverHe: number, area: number, buildingHeight: number): { down: number; up: number; refs: ClauseRef[] } | null {
+  if (buildingHeight > 20) return null;
+  const lg = Math.log10(Math.min(Math.max(area, 1), 10));
+  const up = hcOverHe >= 0.9 ? -1.4 + 0.3 * lg : hcOverHe > 0.5 ? -0.9 + 0.25 * lg : -0.6 + 0.1 * lg;
+  return { down: +(0.9 - 0.25 * lg).toFixed(4), up: +up.toFixed(4), refs: [REF_CANOPY] };
 }
 
 /**

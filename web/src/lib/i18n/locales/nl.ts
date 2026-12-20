@@ -19791,6 +19791,22 @@ const nl: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Zeshoeken boven, driehoeken onder",
   "ex.pro-space-grid-hexagon.desc": "Open dak van ongeveer 32 × 35 m: de bovenlaag is een honingraat van zeshoeken met zijden van 2,5 m, en onder het midden van elke zeshoek ligt 2 m lager een knoop, verbonden met zijn zes hoeken en met de naburige middens. De bovenranden zijn doorgaand met stijve knopen, omdat een scharnierende zeshoek in zijn vlak niet stabiel is; alle andere staven zijn scharnierend. Het staat op ingeklemde kolommen CHS 219 onder elke tweede hoek van de omtrek, 7 m hoog. Het draagt 0,3 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met de nettocoëfficiënten van vrijstaande daken zonder blokkering eronder, gevallen A en B in beide richtingen.",
   "ex.pro-space-grid-hexagon.look": "de buiging in de bovenranden, die in dit raster niet alleen normaalkracht dragen",
+  "library.card.marquesinas": "Luifels",
+  "library.variant.pro-canopy-fuel": "Tankstation",
+  "library.variant.pro-canopy-toll": "Tolplein",
+  "library.variant.pro-canopy-hung": "Opgehangen aan trekstangen",
+  "ex.pro-canopy-fuel": "Tankstationluifel",
+  "ex.pro-canopy-fuel.purpose": "Plat dak op vier kolommen",
+  "ex.pro-canopy-fuel.desc": "Luifel van 24 × 16 m op 5,5 m hoogte op vier ingeklemde kolommen CHS 406: twee liggers IPE 450 over de kolommen met 6 m uitkraging, en liggers IPE 270 om de 3 m die het dak dragen, met 4 m uitkraging. Hij draagt 0,35 kN/m² dak en boeiboord, een veranderlijke dakbelasting voor lichte daken van 0,75 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C met de nettocoëfficiënten van vrijstaande daken zonder blokkering eronder, gevallen A en B in beide richtingen.",
+  "ex.pro-canopy-fuel.look": "het moment aan de kolomvoeten als de wind een uitkraging optilt en de andere drukt",
+  "ex.pro-canopy-toll": "Tolpleinluifel",
+  "ex.pro-canopy-toll.purpose": "T-koppen op één rij kolommen",
+  "ex.pro-canopy-toll.desc": "Luifel van 27 × 12 m op 6 m hoogte op zeven ingeklemde kolommen CHS 356 op de eilanden, om de 4,5 m: op elke kolom een ligger IPE 400 die 6 m naar elke kant uitkraagt, en liggers IPE 220 om de 2 m ertussen. Hij draagt 0,35 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C met de nettocoëfficiënten van vrijstaande daken zonder blokkering eronder, gevallen A en B in beide richtingen.",
+  "ex.pro-canopy-toll.look": "de torsie in de kolommen als de wind één kant van de T zwaarder belast",
+  "ex.pro-canopy-hung": "Aan trekstangen opgehangen luifel",
+  "ex.pro-canopy-hung.purpose": "Een uitkraging van 4 m aan een wand",
+  "ex.pro-canopy-hung.desc": "Beglaasde luifel van 12 × 4 m op 4 m hoogte aan de wand van een gebouw van 10 m: liggers IPE 200 om de 3 m scharnierend aan de wand, aan de punt gedragen door buizen CHS 76 die op 6,5 m naar de wand lopen. Hij draagt 0,5 kN/m² glas en profielen, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met de coëfficiënten voor aan wanden bevestigde luifels (Tabla C 5.9-2), omlaag en omhoog. De trekstangen zijn buizen, omdat zuiging ze op druk kan belasten.",
+  "ex.pro-canopy-hung.look": "de kracht in de trekstangen, die van trek naar druk gaat als de wind de luifel optilt",
 };
 
 export default nl;

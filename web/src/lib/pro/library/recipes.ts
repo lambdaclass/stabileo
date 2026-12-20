@@ -5,6 +5,7 @@ import type { Load, LoadCase, Material } from '../../store/model.svelte';
 import { shedRecipe, type ShedRecipe } from './sheds';
 import { INDUSTRY_RECIPES } from './recipes-industry';
 import { ROOF_RECIPES } from './recipes-roofs';
+import { CANOPY_RECIPES } from './canopies';
 
 export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string; roofLive?: string; windX?: string; windXSuction?: string; windY?: string; live?: string; pallets?: string; stored?: string; pipes?: string; friction?: string; crane?: string; wind?: string; compare?: string }; preview?: boolean }
 export interface RecipePiece { fragment: Fragment; at: Affine[] }
@@ -105,6 +106,7 @@ export const RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> =
   'pro-silo-battery': (o) => { const one = vessel('silo')(o); return one && [{ fragment: one[0]!.fragment, at: [[0, 0], [8, 0], [0, 8], [8, 8]].map(([x, y]) => translation([x!, y!, 0])) }]; },
   ...INDUSTRY_RECIPES,
   ...ROOF_RECIPES,
+  ...CANOPY_RECIPES,
 };
 
 export const RECIPE_IDS = Object.keys(RECIPES);

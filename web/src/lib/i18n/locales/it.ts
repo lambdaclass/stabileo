@@ -19789,6 +19789,22 @@ const it: Translations = {
   "ex.pro-space-grid-hexagon.purpose": "Esagoni sopra, triangoli sotto",
   "ex.pro-space-grid-hexagon.desc": "Copertura aperta di circa 32 × 35 m: lo strato superiore è un nido d’ape di esagoni di 2,5 m di lato e, sotto il centro di ogni esagono, 2 m più in basso, un nodo collegato ai suoi sei vertici e ai centri vicini. I correnti superiori sono continui, con nodi rigidi, perché un esagono incernierato non è stabile nel suo piano; tutte le altre aste sono incernierate. Poggia su colonne CHS 219 incastrate sotto un vertice su due del contorno, a 7 m di altezza. Porta 0,3 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con i coefficienti netti delle coperture isolate senza ostruzione sotto, casi A e B nelle due direzioni.",
   "ex.pro-space-grid-hexagon.look": "la flessione nei correnti superiori, che in questo reticolo non lavorano solo a sforzo normale",
+  "library.card.marquesinas": "Pensiline",
+  "library.variant.pro-canopy-fuel": "Stazione di servizio",
+  "library.variant.pro-canopy-toll": "Casello",
+  "library.variant.pro-canopy-hung": "Appesa con tiranti",
+  "ex.pro-canopy-fuel": "Pensilina di stazione di servizio",
+  "ex.pro-canopy-fuel.purpose": "Copertura piana su quattro colonne",
+  "ex.pro-canopy-fuel.desc": "Pensilina di 24 × 16 m a 5,5 m di altezza su quattro colonne CHS 406 incastrate: due travi IPE 450 sulle colonne, a sbalzo di 6 m, e travi IPE 270 ogni 3 m che portano la copertura, a sbalzo di 4 m. Porta 0,35 kN/m² di copertura e veletta, un sovraccarico di copertura leggera di 0,75 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, con i coefficienti netti delle coperture isolate senza ostruzione sotto, casi A e B nelle due direzioni.",
+  "ex.pro-canopy-fuel.look": "il momento alla base delle colonne quando il vento solleva uno sbalzo e spinge l’altro",
+  "ex.pro-canopy-toll": "Pensilina di casello",
+  "ex.pro-canopy-toll.purpose": "Testate a T su una fila di colonne",
+  "ex.pro-canopy-toll.desc": "Pensilina di 27 × 12 m a 6 m di altezza su sette colonne CHS 356 incastrate sulle isole, ogni 4,5 m: su ogni colonna una trave IPE 400 a sbalzo di 6 m per lato, e travi IPE 220 ogni 2 m tra di esse. Porta 0,35 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, con i coefficienti netti delle coperture isolate senza ostruzione sotto, casi A e B nelle due direzioni.",
+  "ex.pro-canopy-toll.look": "la torsione che ricevono le colonne quando il vento carica di più un lato della T",
+  "ex.pro-canopy-hung": "Pensilina appesa con tiranti",
+  "ex.pro-canopy-hung.purpose": "Uno sbalzo di 4 m appeso a un muro",
+  "ex.pro-canopy-hung.desc": "Pensilina vetrata di 12 × 4 m a 4 m di altezza sul muro di un edificio di 10 m: travi IPE 200 ogni 3 m incernierate al muro e sostenute in punta da tubi CHS 76 che risalgono al muro a 6,5 m. Porta 0,5 kN/m² di vetro e profili, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con i coefficienti delle pensiline fissate a pareti (Tabla C 5.9-2), verso il basso e verso l’alto. I tiranti sono tubi perché la depressione può comprimerli.",
+  "ex.pro-canopy-hung.look": "lo sforzo nei tiranti, che passa da trazione a compressione quando il vento solleva la pensilina",
 };
 
 export default it;
