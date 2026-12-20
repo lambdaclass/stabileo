@@ -1,7 +1,7 @@
 import { test, expect, loadModel, detailedLoadCard } from './fixtures';
 
 /*
- * The Loads tab's cases and combinations: a new case is a type and an optional name, the eye
+ * The Loads tab's cases and combinations: a new case is a type and an optional name, a checkbox
  * shows or hides a case in the model, the self-weight is a row of the load tables, and a combination is
  * one closed row that says what it adds up.
  */

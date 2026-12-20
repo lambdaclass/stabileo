@@ -1836,7 +1836,7 @@
       {#if !uiStore.isMobile && !eduStore.isHandout && (uiStore.appMode === 'basico' || uiStore.appMode === 'pro')}
         <TitleBarAside />
       {/if}
-      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={t('app.keyboardShortcuts')}>
+      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={uiStore.appMode === 'pro' ? t('help.guide.tab') : t('app.keyboardShortcuts')} data-testid="help-open">
         ?
       </button>
       {/if}
