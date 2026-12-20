@@ -20226,5 +20226,10 @@ const en: Record<string, string> = {
   "ex.pro-space-grid-hangar.purpose": "A free 48 m edge over the door",
   "ex.pro-space-grid-hangar.desc": "A 48 × 36 m hangar roofed by a double-layer grid 3 m deep, of 3 m modules, on fixed HEB 400 columns every 6 m on three sides, 14 m high; the fourth side, 48 m long, stays free for the door. It carries 0.3 kN/m² of roofing, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C with the door closed: half the door’s wind enters through the free edge of the grid.",
   "ex.pro-space-grid-hangar.look": "the deflection of the free edge, which the door needs small, and how the grid carries the door’s wind to the side columns",
+  "library.variant.pro-space-grid-triangle": "Triangular",
+  "ex.pro-space-grid-triangle": "Triangular double-layer space grid",
+  "ex.pro-space-grid-triangle.purpose": "Tetrahedra on a grid of triangles",
+  "ex.pro-space-grid-triangle.desc": "The 36 × 31 m roof of a closed building: a double-layer grid whose top layer is 3 m equilateral triangles, with a bottom node under the center of each triangle 2.2 m down, in CHS tubes, on fixed HEB 300 columns around the perimeter, 9 m high. It carries 0.3 kN/m² of roofing, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C on the roof and walls, along x with positive and negative internal pressure, and along y.",
+  "ex.pro-space-grid-triangle.look": "how the triangular grid shares the load in three directions, more evenly than the square one",
 };
 export default en;

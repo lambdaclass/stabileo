@@ -39,6 +39,7 @@ export const BUILT: Readonly<Record<string, string>> = {
   'malla-espacial-sobre-cuatro-columnas': 'pro-space-grid-four-columns',
   'malla-espacial-con-voladizo-de-acceso': 'pro-space-grid-cantilever',
   'malla-de-hangar-con-porton-libre': 'pro-space-grid-hangar',
+  'malla-triangular-de-doble-capa': 'pro-space-grid-triangle',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

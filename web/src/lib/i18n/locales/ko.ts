@@ -19778,6 +19778,11 @@ const ko: Translations = {
   "ex.pro-space-grid-hangar.purpose": "문 위 48 m 자유단",
   "ex.pro-space-grid-hangar.desc": "48 × 36 m 격납고를 춤 3 m, 3 m 모듈 2층 스페이스 프레임으로 덮고, 세 변에 6 m마다 높이 14 m의 고정 기초 HEB 400 기둥으로 지지합니다. 48 m인 네 번째 변은 문을 위해 자유단입니다. 지붕 마감 0.3 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 문을 닫은 상태의 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 재하하며, 문 바람의 절반은 프레임 자유단으로 들어옵니다.",
   "ex.pro-space-grid-hangar.look": "문 때문에 작아야 하는 자유단의 처짐과, 프레임이 문 바람을 측면 기둥으로 전달하는 방식",
+  "library.variant.pro-space-grid-triangle": "삼각형",
+  "ex.pro-space-grid-triangle": "삼각형 2층 스페이스 프레임",
+  "ex.pro-space-grid-triangle.purpose": "삼각형 격자 위 사면체",
+  "ex.pro-space-grid-triangle.desc": "닫힌 건물의 36 × 31 m 지붕. 상층을 한 변 3 m 정삼각형으로 하고 각 삼각형 중심 2.2 m 아래에 하층 절점을 둔 CHS 강관 2층 스페이스 프레임을 외곽의 고정 기초 HEB 300 기둥으로 높이 9 m에 지지합니다. 지붕 마감 0.3 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 지붕과 벽에 CIRSOC 102 바람(V = 45 m/s, 노풍도 C; x방향 양·음 내압, y방향)을 재하합니다.",
+  "ex.pro-space-grid-triangle.look": "삼각형 격자가 하중을 세 방향으로, 정방형 격자보다 고르게 나누는 모습",
 };
 
 export default ko;

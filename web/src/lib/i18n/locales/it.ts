@@ -19779,6 +19779,11 @@ const it: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Un bordo libero di 48 m sopra il portone",
   "ex.pro-space-grid-hangar.desc": "Hangar di 48 × 36 m coperto da un reticolo a doppio strato alto 3 m, con moduli di 3 m, su colonne HEB 400 incastrate ogni 6 m su tre lati, a 14 m di altezza; il quarto lato, di 48 m, resta libero per il portone. Porta 0,3 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, a portone chiuso: metà del vento del portone entra dal bordo libero del reticolo.",
   "ex.pro-space-grid-hangar.look": "la freccia del bordo libero, che il portone vuole piccola, e come il reticolo porta il vento del portone alle colonne laterali",
+  "library.variant.pro-space-grid-triangle": "Triangolare",
+  "ex.pro-space-grid-triangle": "Reticolo spaziale triangolare a doppio strato",
+  "ex.pro-space-grid-triangle.purpose": "Tetraedri su una maglia di triangoli",
+  "ex.pro-space-grid-triangle.desc": "Copertura di 36 × 31 m di un edificio chiuso: reticolo a doppio strato con lo strato superiore in triangoli equilateri di 3 m e un nodo inferiore sotto il centro di ogni triangolo, 2,2 m più in basso, in tubi CHS, su colonne HEB 300 incastrate lungo il perimetro, a 9 m di altezza. Porta 0,3 kN/m² di copertura, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C su copertura e pareti, in x con pressione interna positiva e negativa, e in y.",
+  "ex.pro-space-grid-triangle.look": "come la maglia triangolare ripartisce il carico in tre direzioni, più uniformemente di quella quadrata",
 };
 
 export default it;

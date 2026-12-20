@@ -20063,6 +20063,11 @@ const fr: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Un bord libre de 48 m au-dessus de la porte",
   "ex.pro-space-grid-hangar.desc": "Hangar de 48 × 36 m couvert par une grille à deux nappes de 3 m de haut, en modules de 3 m, sur poteaux HEB 400 encastrés tous les 6 m sur trois côtés, à 14 m de haut ; le quatrième côté, de 48 m, reste libre pour la porte. Elle porte 0,3 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, porte fermée : la moitié du vent de la porte entre par le bord libre de la grille.",
   "ex.pro-space-grid-hangar.look": "la flèche du bord libre, que la porte veut faible, et comment la grille porte le vent de la porte jusqu’aux poteaux latéraux",
+  "library.variant.pro-space-grid-triangle": "Triangulaire",
+  "ex.pro-space-grid-triangle": "Grille spatiale triangulaire à deux nappes",
+  "ex.pro-space-grid-triangle.purpose": "Des tétraèdres sur une trame de triangles",
+  "ex.pro-space-grid-triangle.desc": "Toiture de 36 × 31 m d’un bâtiment fermé : grille à deux nappes dont la nappe supérieure est faite de triangles équilatéraux de 3 m, avec un nœud inférieur sous le centre de chaque triangle 2,2 m plus bas, en tubes CHS, sur poteaux HEB 300 encastrés sur le pourtour, à 9 m de haut. Elle porte 0,3 kN/m² de couverture, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C sur la toiture et les murs, selon x avec pression intérieure positive et négative, et selon y.",
+  "ex.pro-space-grid-triangle.look": "comment la trame triangulaire répartit la charge dans trois directions, plus uniformément que la carrée",
 };
 
 export default fr;

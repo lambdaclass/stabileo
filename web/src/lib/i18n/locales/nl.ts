@@ -19781,6 +19781,11 @@ const nl: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Een vrije rand van 48 m boven de deur",
   "ex.pro-space-grid-hangar.desc": "Hangar van 48 × 36 m onder een dubbellaags ruimtevakwerk van 3 m hoog, met modules van 3 m, op ingeklemde kolommen HEB 400 om de 6 m aan drie zijden, 14 m hoog; de vierde zijde van 48 m blijft vrij voor de deur. Het draagt 0,3 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C bij gesloten deur: de helft van de wind op de deur komt via de vrije rand in het vakwerk.",
   "ex.pro-space-grid-hangar.look": "de doorbuiging van de vrije rand, die klein moet blijven voor de deur, en hoe het vakwerk de wind op de deur naar de zijkolommen brengt",
+  "library.variant.pro-space-grid-triangle": "Driehoekig",
+  "ex.pro-space-grid-triangle": "Dubbellaags driehoekig ruimtevakwerk",
+  "ex.pro-space-grid-triangle.purpose": "Tetraëders op een raster van driehoeken",
+  "ex.pro-space-grid-triangle.desc": "Dak van 36 × 31 m van een gesloten gebouw: dubbellaags ruimtevakwerk met een bovenlaag van gelijkzijdige driehoeken van 3 m en een onderknoop onder het midden van elke driehoek, 2,2 m lager, van buizen CHS, op ingeklemde kolommen HEB 300 rondom, 9 m hoog. Het draagt 0,3 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C op dak en wanden, in x met positieve en negatieve inwendige druk, en in y.",
+  "ex.pro-space-grid-triangle.look": "hoe het driehoeksraster de last in drie richtingen verdeelt, gelijkmatiger dan het vierkante",
 };
 
 export default nl;

@@ -19868,5 +19868,10 @@ const pt: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Borda livre de 48 m sobre o portão",
   "ex.pro-space-grid-hangar.desc": "Hangar de 48 × 36 m coberto por uma malha de dupla camada de 3 m de altura, com módulos de 3 m, sobre pilares HEB 400 engastados a cada 6 m em três lados, a 14 m de altura; o quarto lado, de 48 m, fica livre para o portão. Leva 0,3 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C, com o portão fechado: metade do vento do portão entra pela borda livre da malha.",
   "ex.pro-space-grid-hangar.look": "a flecha da borda livre, que o portão precisa pequena, e como a malha leva o vento do portão aos pilares laterais",
+  "library.variant.pro-space-grid-triangle": "Triangular",
+  "ex.pro-space-grid-triangle": "Malha espacial triangular de dupla camada",
+  "ex.pro-space-grid-triangle.purpose": "Tetraedros sobre uma grelha de triângulos",
+  "ex.pro-space-grid-triangle.desc": "Cobertura de 36 × 31 m de um edifício fechado: malha de dupla camada com a camada superior em triângulos equiláteros de 3 m e um nó inferior sob o centro de cada triângulo, 2,2 m abaixo, em tubos CHS, sobre pilares HEB 300 engastados ao redor do perímetro a 9 m de altura. Leva 0,3 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C sobre a cobertura e as paredes, em x com pressão interna positiva e negativa, e em y.",
+  "ex.pro-space-grid-triangle.look": "como a malha triangular reparte a carga em três direções, mais uniforme que a quadrada",
 };
 export default pt;

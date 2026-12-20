@@ -19778,6 +19778,11 @@ const ja: Translations = {
   "ex.pro-space-grid-hangar.purpose": "扉の上の48 m の自由縁",
   "ex.pro-space-grid-hangar.desc": "48 × 36 m の格納庫を、せい3 m、3 m モジュールの二層スペースフレームで覆い、三辺に6 m ごと、高さ14 m の柱脚固定 HEB 400 柱で支えます。48 m の4辺目は扉のために自由です。屋根仕上げ0.3 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、扉を閉じた状態の CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を載せ、扉の風の半分はフレームの自由縁から入ります。",
   "ex.pro-space-grid-hangar.look": "扉のために小さく保つ必要がある自由縁のたわみと、フレームが扉の風を側面の柱へ運ぶ流れ",
+  "library.variant.pro-space-grid-triangle": "三角形",
+  "ex.pro-space-grid-triangle": "三角形の二層スペースフレーム",
+  "ex.pro-space-grid-triangle.purpose": "三角形格子の上の四面体",
+  "ex.pro-space-grid-triangle.desc": "閉じた建物の36 × 31 m 屋根。上層を一辺3 m の正三角形とし、各三角形の中心の2.2 m 下に下層節点を置いた CHS 鋼管の二層スペースフレームを、外周の柱脚固定 HEB 300 柱で高さ9 m に支えます。屋根仕上げ0.3 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、屋根と壁に CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C、x 方向は正負の内圧、y 方向）を載せます。",
+  "ex.pro-space-grid-triangle.look": "三角形格子が荷重を3方向に、正方形格子より均等に分ける様子",
 };
 
 export default ja;

@@ -19778,6 +19778,11 @@ const pl: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Wolna krawędź 48 m nad bramą",
   "ex.pro-space-grid-hangar.desc": "Hangar 48 × 36 m przykryty dwuwarstwową strukturą wysokości 3 m o module 3 m, na utwierdzonych słupach HEB 400 co 6 m z trzech stron, na wysokości 14 m; czwarta strona, 48 m, pozostaje wolna dla bramy. Przenosi 0,3 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C przy zamkniętej bramie: połowa wiatru z bramy wchodzi przez wolną krawędź struktury.",
   "ex.pro-space-grid-hangar.look": "ugięcie wolnej krawędzi, które dla bramy musi być małe, i jak struktura przenosi wiatr z bramy do słupów bocznych",
+  "library.variant.pro-space-grid-triangle": "Trójkątna",
+  "ex.pro-space-grid-triangle": "Dwuwarstwowa trójkątna struktura przestrzenna",
+  "ex.pro-space-grid-triangle.purpose": "Czworościany na siatce trójkątów",
+  "ex.pro-space-grid-triangle.desc": "Dach 36 × 31 m zamkniętego budynku: dwuwarstwowa struktura, której górna warstwa to trójkąty równoboczne 3 m, z dolnym węzłem pod środkiem każdego trójkąta 2,2 m niżej, z rur CHS, na utwierdzonych słupach HEB 300 wzdłuż obwodu, na wysokości 9 m. Przenosi 0,3 kN/m² pokrycia, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C na dach i ściany, w kierunku x z dodatnim i ujemnym ciśnieniem wewnętrznym oraz w kierunku y.",
+  "ex.pro-space-grid-triangle.look": "jak siatka trójkątna rozkłada obciążenie w trzech kierunkach, równiej niż kwadratowa",
 };
 
 export default pl;

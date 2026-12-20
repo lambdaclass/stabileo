@@ -20063,6 +20063,11 @@ const de: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Ein freier 48-m-Rand über dem Tor",
   "ex.pro-space-grid-hangar.desc": "Hangar von 48 × 36 m unter einem doppellagigen Raumfachwerk von 3 m Höhe mit 3-m-Rastern, auf eingespannten Stützen HEB 400 alle 6 m an drei Seiten, 14 m hoch; die vierte Seite mit 48 m bleibt für das Tor frei. Es trägt 0,3 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C bei geschlossenem Tor: die Hälfte des Torwinds geht in den freien Rand.",
   "ex.pro-space-grid-hangar.look": "die Durchbiegung des freien Randes, die für das Tor klein bleiben muss, und wie das Raumfachwerk den Torwind zu den seitlichen Stützen bringt",
+  "library.variant.pro-space-grid-triangle": "Dreieckig",
+  "ex.pro-space-grid-triangle": "Doppellagiges Dreiecks-Raumfachwerk",
+  "ex.pro-space-grid-triangle.purpose": "Tetraeder auf einem Dreiecksraster",
+  "ex.pro-space-grid-triangle.desc": "Dach von 36 × 31 m eines geschlossenen Gebäudes: doppellagiges Raumfachwerk, die Oberlage aus gleichseitigen 3-m-Dreiecken, unter der Mitte jedes Dreiecks ein unterer Knoten 2,2 m tiefer, aus Rohren CHS, auf eingespannten Stützen HEB 300 rundum, 9 m hoch. Es trägt 0,3 kN/m² Dachaufbau, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C auf Dach und Wände, in x mit positivem und negativem Innendruck, und in y.",
+  "ex.pro-space-grid-triangle.look": "wie das Dreiecksraster die Last in drei Richtungen verteilt, gleichmäßiger als das quadratische",
 };
 
 export default de;

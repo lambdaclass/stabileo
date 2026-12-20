@@ -20215,5 +20215,10 @@ const es: Record<string, string> = {
   "ex.pro-space-grid-hangar.purpose": "Borde libre de 48 m sobre el portón",
   "ex.pro-space-grid-hangar.desc": "Hangar de 48 × 36 m cubierto por una malla de doble capa de 3 m de alto, con módulos de 3 m, sobre columnas HEB 400 empotradas cada 6 m en tres lados y a 14 m de altura; el cuarto lado, de 48 m, queda libre para el portón. Lleva 0,3 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C, con el portón cerrado: la mitad del viento del portón entra por el borde libre de la malla.",
   "ex.pro-space-grid-hangar.look": "la flecha del borde libre, que el portón necesita chica, y cómo la malla lleva el viento del portón hasta las columnas de los costados",
+  "library.variant.pro-space-grid-triangle": "Triangular",
+  "ex.pro-space-grid-triangle": "Malla espacial triangular de doble capa",
+  "ex.pro-space-grid-triangle.purpose": "Tetraedros sobre una grilla de triángulos",
+  "ex.pro-space-grid-triangle.desc": "Cubierta de 36 × 31 m de un edificio cerrado: malla de doble capa con la capa superior en triángulos equiláteros de 3 m y un nudo inferior bajo el centro de cada triángulo, 2,2 m más abajo, de tubos CHS, sobre columnas HEB 300 empotradas alrededor del perímetro a 9 m de altura. Lleva 0,3 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C sobre la cubierta y los muros, en x con presión interior positiva y negativa, y en y.",
+  "ex.pro-space-grid-triangle.look": "cómo la malla triangular reparte la carga en tres direcciones, más pareja que la cuadrada",
 };
 export default es;

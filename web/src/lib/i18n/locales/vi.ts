@@ -19778,6 +19778,11 @@ const vi: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Biên tự do 48 m trên cửa",
   "ex.pro-space-grid-hangar.desc": "Nhà chứa 48 × 36 m lợp lưới hai lớp cao 3 m, mô-đun 3 m, trên cột HEB 400 ngàm cách nhau 6 m ở ba phía, cao 14 m; phía thứ tư dài 48 m để trống cho cửa. Chịu 0,3 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C khi cửa đóng: một nửa gió trên cửa đi vào qua biên tự do của lưới.",
   "ex.pro-space-grid-hangar.look": "độ võng của biên tự do, cần nhỏ cho cửa, và cách lưới truyền gió của cửa sang các cột bên",
+  "library.variant.pro-space-grid-triangle": "Tam giác",
+  "ex.pro-space-grid-triangle": "Lưới không gian tam giác hai lớp",
+  "ex.pro-space-grid-triangle.purpose": "Khối tứ diện trên lưới tam giác",
+  "ex.pro-space-grid-triangle.desc": "Mái 36 × 31 m của một công trình kín: lưới hai lớp với lớp trên là tam giác đều cạnh 3 m và một nút dưới ở tâm mỗi tam giác, thấp hơn 2,2 m, bằng ống CHS, trên cột HEB 300 ngàm quanh chu vi, cao 9 m. Chịu 0,3 kN/m² mái, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C lên mái và tường, theo x với áp lực trong dương và âm, và theo y.",
+  "ex.pro-space-grid-triangle.look": "cách lưới tam giác chia tải theo ba phương, đều hơn lưới vuông",
 };
 
 export default vi;

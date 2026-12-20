@@ -20064,6 +20064,11 @@ const tr: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Kapının üzerinde 48 m serbest kenar",
   "ex.pro-space-grid-hangar.desc": "3 m modüllü, 3 m yüksekliğinde çift katmanlı kafesle örtülü 48 × 36 m hangar; üç kenarda her 6 m’de ankastre HEB 400 kolonlar üzerinde, 14 m yükseklikte; 48 m’lik dördüncü kenar kapı için serbest. 0,3 kN/m² çatı kaplaması, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve kapı kapalıyken V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârı taşır: kapı rüzgârının yarısı kafesin serbest kenarından girer.",
   "ex.pro-space-grid-hangar.look": "kapı için küçük kalması gereken serbest kenar sehimi ve kafesin kapı rüzgârını yan kolonlara nasıl taşıdığı",
+  "library.variant.pro-space-grid-triangle": "Üçgen",
+  "ex.pro-space-grid-triangle": "Çift katmanlı üçgen uzay kafes",
+  "ex.pro-space-grid-triangle.purpose": "Üçgen ızgara üzerinde dört yüzlüler",
+  "ex.pro-space-grid-triangle.desc": "Kapalı bir binanın 36 × 31 m çatısı: üst katmanı 3 m eşkenar üçgenlerden oluşan, her üçgenin merkezinin 2,2 m altında bir alt düğümü bulunan, CHS borulardan çift katmanlı kafes; çevre boyunca ankastre HEB 300 kolonlar üzerinde, 9 m yükseklikte. 0,3 kN/m² çatı kaplaması, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve çatı ile duvarlarda V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârı taşır: x yönünde pozitif ve negatif iç basınçla ve y yönünde.",
+  "ex.pro-space-grid-triangle.look": "üçgen ızgaranın yükü üç yöne, kare ızgaradan daha düzgün nasıl dağıttığı",
 };
 
 export default tr;

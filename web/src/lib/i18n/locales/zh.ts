@@ -19792,6 +19792,11 @@ const zh: Translations = {
   "ex.pro-space-grid-hangar.purpose": "门上方 48 m 自由边",
   "ex.pro-space-grid-hangar.desc": "48 × 36 m 机库，覆盖高 3 m、3 m 网格的双层网架，三边每 6 m 一根固结 HEB 400 柱，高 14 m；第四边 48 m 留给大门、为自由边。承受 0.3 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及大门关闭时按 CIRSOC 102、V = 45 m/s、C 类地貌的风：门上一半风荷载由网架自由边承担。",
   "ex.pro-space-grid-hangar.look": "自由边挠度（大门要求很小），以及网架如何把门上的风传到两侧柱",
+  "library.variant.pro-space-grid-triangle": "三角形",
+  "ex.pro-space-grid-triangle": "双层三角锥网架",
+  "ex.pro-space-grid-triangle.purpose": "三角形网格上的四面体",
+  "ex.pro-space-grid-triangle.desc": "封闭建筑 36 × 31 m 屋盖：双层网架，上弦为边长 3 m 的正三角形，每个三角形中心下方 2.2 m 设一个下弦节点，CHS 钢管，支承于周边的固结 HEB 300 柱上，高 9 m。承受 0.3 kN/m² 屋面、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌作用于屋面和墙面的风：x 向内压分正负两种，另有 y 向。",
+  "ex.pro-space-grid-triangle.look": "三角形网格如何把荷载分配到三个方向，比正方形网格更均匀",
 };
 
 export default zh;

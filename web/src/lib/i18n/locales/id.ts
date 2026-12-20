@@ -19778,6 +19778,11 @@ const id: Translations = {
   "ex.pro-space-grid-hangar.purpose": "Tepi bebas 48 m di atas pintu",
   "ex.pro-space-grid-hangar.desc": "Hanggar 48 × 36 m dengan atap rangka ruang dua lapis setinggi 3 m, modul 3 m, di atas kolom HEB 400 terjepit setiap 6 m di tiga sisi, setinggi 14 m; sisi keempat sepanjang 48 m dibiarkan bebas untuk pintu. Memikul 0,3 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C dengan pintu tertutup: separuh angin pada pintu masuk lewat tepi bebas rangka.",
   "ex.pro-space-grid-hangar.look": "lendutan tepi bebas, yang harus kecil untuk pintu, dan bagaimana rangka membawa angin pintu ke kolom samping",
+  "library.variant.pro-space-grid-triangle": "Segitiga",
+  "ex.pro-space-grid-triangle": "Rangka ruang segitiga dua lapis",
+  "ex.pro-space-grid-triangle.purpose": "Tetrahedron di atas grid segitiga",
+  "ex.pro-space-grid-triangle.desc": "Atap 36 × 31 m sebuah bangunan tertutup: rangka dua lapis dengan lapis atas berupa segitiga sama sisi 3 m dan satu simpul bawah di bawah pusat tiap segitiga, 2,2 m lebih rendah, dari pipa CHS, di atas kolom HEB 300 terjepit di sekeliling, setinggi 9 m. Memikul 0,3 kN/m² atap, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C pada atap dan dinding, arah x dengan tekanan dalam positif dan negatif, serta arah y.",
+  "ex.pro-space-grid-triangle.look": "bagaimana grid segitiga membagi beban ke tiga arah, lebih merata daripada grid persegi",
 };
 
 export default id;

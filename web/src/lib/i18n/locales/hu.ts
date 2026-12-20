@@ -19768,6 +19768,11 @@ const hu: Translations = {
   "ex.pro-space-grid-hangar.purpose": "48 m-es szabad perem a kapu fölött",
   "ex.pro-space-grid-hangar.desc": "48 × 36 m-es hangár 3 m magas, 3 m-es modulú kétrétegű térráccsal fedve, három oldalon 6 m-enként befogott HEB 400 oszlopokon, 14 m magasan; a 48 m-es negyedik oldal a kapunak szabadon marad. Hordja a 0,3 kN/m² tetőszerkezetet, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel, zárt kapuval: a kapu szelének fele a térrács szabad peremén lép be.",
   "ex.pro-space-grid-hangar.look": "a szabad perem lehajlása, amelynek a kapu miatt kicsinek kell lennie, és ahogy a térrács a kapu szelét az oldalsó oszlopokhoz viszi",
+  "library.variant.pro-space-grid-triangle": "Háromszöges",
+  "ex.pro-space-grid-triangle": "Kétrétegű háromszöges térrács",
+  "ex.pro-space-grid-triangle.purpose": "Tetraéderek háromszögrácson",
+  "ex.pro-space-grid-triangle.desc": "Zárt épület 36 × 31 m-es tetője: kétrétegű térrács, felső rétege 3 m-es szabályos háromszögekből, minden háromszög közepe alatt 2,2 m-rel lejjebb egy alsó csomóponttal, CHS csövekből, körben befogott HEB 300 oszlopokon, 9 m magasan. Hordja a 0,3 kN/m² tetőszerkezetet, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel a tetőn és a falakon, x irányban pozitív és negatív belső nyomással, és y irányban.",
+  "ex.pro-space-grid-triangle.look": "hogyan osztja szét a háromszögrács a terhet három irányban, egyenletesebben a négyzetesnél",
 };
 
 export default hu;
