@@ -704,4 +704,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.systemY',
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  'loadList.groupTarget',
+  'loadList.colAt',
+  'loadList.code',
 ];

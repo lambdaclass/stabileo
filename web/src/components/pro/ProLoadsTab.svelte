@@ -5,6 +5,8 @@
   import ProQuickLoadCard from './loads/ProQuickLoadCard.svelte';
   import { loadCardMode } from '../../lib/store/load-card-mode.svelte';
   import ProLoadTables from './loads/ProLoadTables.svelte';
+  import ProLoadList from './loads/ProLoadList.svelte';
+  import { loadsPanelView as panel } from '../../lib/store/loads-panel-view.svelte';
   import ProLoadCases from './ProLoadCases.svelte';
   import ProCombinationsList from './ProCombinationsList.svelte';
   import { windCaseReversible } from '../../lib/store/wind-reversal';
@@ -152,6 +154,14 @@
   $effect(() => { if (drawState.writing !== 'load') loadCardMode.simple(); });
 </script>
 
+<div class="lp-tabs" role="tablist">
+  <button role="tab" class:on={panel.view === 'define'} aria-selected={panel.view === 'define'} onclick={() => (panel.view = 'define')} data-testid="loads-view-define">{t('loadList.tabDefine')}</button>
+  <button role="tab" class:on={panel.view === 'list'} aria-selected={panel.view === 'list'} onclick={() => (panel.view = 'list')} data-testid="loads-view-list">{t('loadList.tabList')}<span class="lp-n">{modelStore.loads.length}</span></button>
+</div>
+
+{#if panel.view === 'list'}
+<ProLoadList />
+{:else}
 <div class="pro-loads">
   <!-- One way to add a load: its card, which says what it goes on (the selection, numbers, a
        group, a range...). Drawing a load in the model did less than the card and is gone. -->
@@ -236,6 +246,7 @@
 
   {#if loadSection !== 'dynamics'}<ProLoadTables />{/if}
 </div>
+{/if}
 
 <!-- LRFD Combination Generator Modal -->
 {#if showComboModal}
@@ -310,6 +321,11 @@
 
   /* ── The load-definition selector ──────────────────────────────────── */
 
+  .lp-tabs { display: flex; margin: 8px 10px 4px; border: 1px solid var(--st-hair-strong); border-radius: 6px; overflow: hidden; }
+  .lp-tabs button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 10px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
+  .lp-tabs button + button { border-left: 1px solid var(--st-hair); }
+  .lp-tabs button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .lp-n { font-family: var(--st-mono); font-size: 0.68rem; color: var(--st-text-3); }
   .load-tabs {
     display: flex;
     gap: 0.15rem;
