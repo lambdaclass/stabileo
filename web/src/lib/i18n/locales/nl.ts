@@ -19731,6 +19731,11 @@ const nl: Translations = {
   "ex.pro-four-span-shed.purpose": "Vier beuken / gedeelde kolommen / wind",
   "ex.pro-four-span-shed.desc": "Vier beuken van 25 m naast elkaar, 100 × 60 m en 8 m tot onderkant spant, op negen portalen om de 7,5 m: ingeklemde kolommen HEB 300 aan de randen en HEB 340 op de drie gedeelde binnenassen, vlakke vakwerkspanten van 2 m hoog, koudgevormde gordingen en kruizen in de eindvakken. Veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C, dwars met positieve en negatieve inwendige druk, en in de lengte. Elke combinatie wordt met P-Delta opgelost.",
   "ex.pro-four-span-shed.look": "hoe de dwarswind zich over de vijf kolomassen verdeelt, en de dakzuiging, die boven de eerste beuk het grootst is",
+  "library.variant.pro-sawtooth-shed": "Sheddak",
+  "ex.pro-sawtooth-shed": "Hal met sheddak",
+  "ex.pro-sawtooth-shed.purpose": "Vier sheds met daglicht",
+  "ex.pro-sawtooth-shed.desc": "Hal van 48 × 30 m met vier sheds van 12 m: vakwerkspanten van hoekstaal, 0,5 tot 3 m hoog, met een beglaasde verticale gevel, op ingeklemde kolommen HEB 220 op elke shedlijn, zes portalen om de 6 m, koudgevormde gordingen en kruizen in de eindvakken. Ze draagt de bekleding, 0,3 kN/m² beglazing en een veranderlijke dakbelasting voor lichte daken van 0,39 kN/m² (CIRSOC 101). CIRSOC 102 geeft shedcoëfficiënten alleen voor onderdelen en bekleding, niet voor de hoofddraagconstructie, dus wind is niet aangebracht.",
+  "ex.pro-sawtooth-shed.look": "hoe elk spant zijn last op zijn twee kolomlijnen afgeeft, en de buiging van de kolom onder de beglaasde gevel",
 };
 
 export default nl;

@@ -20165,5 +20165,10 @@ const es: Record<string, string> = {
   "ex.pro-four-span-shed.purpose": "Cuatro naves / columnas compartidas / viento",
   "ex.pro-four-span-shed.desc": "Cuatro naves de 25 m lado a lado, 100 × 60 m y 8 m de altura bajo cercha, con nueve pórticos cada 7,5 m: columnas empotradas HEB 300 en los bordes y HEB 340 en las tres líneas interiores que comparten las naves, cerchas planas de 2 m de alto, correas de chapa plegada y cruces en los vanos extremos. Sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C, transversal con presión interior positiva y negativa, y longitudinal. Cada combinación se resuelve con P-Delta.",
   "ex.pro-four-span-shed.look": "cómo se reparte el viento transversal entre las cinco líneas de columnas y la succión del techo, que es mayor en la primera nave",
+  "library.variant.pro-sawtooth-shed": "Dientes de sierra",
+  "ex.pro-sawtooth-shed": "Nave de dientes de sierra",
+  "ex.pro-sawtooth-shed.purpose": "Cuatro dientes con luz cenital",
+  "ex.pro-sawtooth-shed.desc": "Nave de 48 × 30 m con cuatro dientes de sierra de 12 m: cerchas de ángulos de 0,5 a 3 m de alto, con la cara vertical vidriada, sobre columnas HEB 220 empotradas en cada línea de dientes, seis pórticos cada 6 m, correas de chapa plegada y cruces en los vanos extremos. Lleva el cerramiento, el vidriado de 0,3 kN/m² y una sobrecarga de cubierta liviana de 0,39 kN/m² (CIRSOC 101). CIRSOC 102 da coeficientes de diente de sierra sólo para componentes y revestimientos, no para la estructura principal, así que el viento no está cargado.",
+  "ex.pro-sawtooth-shed.look": "cómo baja cada cercha su carga a las dos líneas de columnas y la flexión de la columna bajo la cara vidriada",
 };
 export default es;

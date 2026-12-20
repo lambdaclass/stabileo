@@ -19718,6 +19718,11 @@ const hu: Translations = {
   "ex.pro-four-span-shed.purpose": "Négy hajó / közös oszlopok / szél",
   "ex.pro-four-span-shed.desc": "Négy 25 m-es hajó egymás mellett, 100 × 60 m, 8 m a rácsos tartó aljáig, kilenc keretre 7,5 m-enként: befogott HEB 300 oszlopok a széleken és HEB 340 a hajók közös három belső oszlopsorában, 2 m magas lapos rácsos tartók, hidegen alakított szelemenek és keresztek a végmezőkben. Könnyű tetőre 0,765 kN/m² tetőteher (CIRSOC 101) és CIRSOC 102 szél V = 45 m/s-mal és C beépítettséggel: keresztirányban pozitív és negatív belső nyomással, valamint hosszirányban. Minden kombináció P-Delta számítással készül.",
   "ex.pro-four-span-shed.look": "hogyan oszlik meg a keresztirányú szél az öt oszlopsor között, és a tetőszívás, amely az első hajó fölött a legnagyobb",
+  "library.variant.pro-sawtooth-shed": "Sheddes tető",
+  "ex.pro-sawtooth-shed": "Sheddes csarnok",
+  "ex.pro-sawtooth-shed.purpose": "Négy shed felülvilágítással",
+  "ex.pro-sawtooth-shed.desc": "48 × 30 m-es csarnok négy 12 m-es sheddel: 0,5–3 m magas szögacél rácsos tartók üvegezett függőleges felülettel, minden shedsorban befogott HEB 220 oszlopokon, hat keret 6 m-enként, hidegen alakított szelemenek és keresztek a végmezőkben. Hordja a burkolatot, 0,3 kN/m² üvegezést és könnyű tetőre 0,39 kN/m² tetőterhet (CIRSOC 101). A CIRSOC 102 sheddes tetőre csak szerkezeti elemekhez és burkolathoz ad tényezőt, a fő tartószerkezethez nem, ezért szél nincs felvéve.",
+  "ex.pro-sawtooth-shed.look": "hogyan adja le minden rácsos tartó a terhét két oszlopsorára, és az üvegezett felület alatti oszlop hajlítása",
 };
 
 export default hu;

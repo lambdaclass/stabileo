@@ -19728,6 +19728,11 @@ const pl: Translations = {
   "ex.pro-four-span-shed.purpose": "Cztery nawy / wspólne słupy / wiatr",
   "ex.pro-four-span-shed.desc": "Cztery nawy po 25 m obok siebie, 100 × 60 m i 8 m do spodu kratownic, na dziewięciu ramach co 7,5 m: utwierdzone słupy HEB 300 na brzegach i HEB 340 w trzech wspólnych rzędach wewnętrznych, płaskie kratownice wysokości 2 m, płatwie gięte na zimno i krzyże w polach skrajnych. Obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C, poprzeczny z dodatnim i ujemnym ciśnieniem wewnętrznym, oraz podłużny. Każda kombinacja jest liczona metodą P-Delta.",
   "ex.pro-four-span-shed.look": "jak wiatr poprzeczny rozkłada się na pięć rzędów słupów, i ssanie dachu, największe nad pierwszą nawą",
+  "library.variant.pro-sawtooth-shed": "Shedy",
+  "ex.pro-sawtooth-shed": "Hala z dachem shedowym",
+  "ex.pro-sawtooth-shed.purpose": "Cztery shedy ze światłem górnym",
+  "ex.pro-sawtooth-shed.desc": "Hala 48 × 30 m z czterema shedami po 12 m: kratownice z kątowników wysokości od 0,5 do 3 m, z przeszkloną ścianą pionową, na utwierdzonych słupach HEB 220 w każdym rzędzie shedów, sześć ram co 6 m, płatwie gięte na zimno i krzyże w polach skrajnych. Przenosi obudowę, 0,3 kN/m² przeszklenia i obciążenie lekkiego dachu 0,39 kN/m² (CIRSOC 101). CIRSOC 102 podaje współczynniki dla dachów shedowych tylko dla elementów i obudowy, nie dla konstrukcji głównej, więc wiatr nie jest przyłożony.",
+  "ex.pro-sawtooth-shed.look": "jak każda kratownica oddaje obciążenie na swoje dwa rzędy słupów, i zginanie słupa pod przeszkloną ścianą",
 };
 
 export default pl;

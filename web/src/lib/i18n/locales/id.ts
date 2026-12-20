@@ -19728,6 +19728,11 @@ const id: Translations = {
   "ex.pro-four-span-shed.purpose": "Empat bentang / kolom bersama / angin",
   "ex.pro-four-span-shed.desc": "Empat bentang 25 m berdampingan, 100 × 60 m dan 8 m sampai bawah rangka, pada sembilan portal setiap 7,5 m: kolom terjepit HEB 300 di tepi dan HEB 340 pada tiga as dalam yang dipakai bersama, rangka atap datar setinggi 2 m, gording canai dingin, dan silang di bentang ujung. Beban hidup atap ringan 0,765 kN/m² (CIRSOC 101) dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C, melintang dengan tekanan dalam positif dan negatif, serta memanjang. Setiap kombinasi diselesaikan dengan P-Delta.",
   "ex.pro-four-span-shed.look": "bagaimana angin melintang terbagi ke lima as kolom, dan isapan atap, yang terbesar di atas bentang pertama",
+  "library.variant.pro-sawtooth-shed": "Gigi gergaji",
+  "ex.pro-sawtooth-shed": "Gudang atap gigi gergaji",
+  "ex.pro-sawtooth-shed.purpose": "Empat gigi dengan cahaya atap",
+  "ex.pro-sawtooth-shed.desc": "Gudang 48 × 30 m dengan empat gigi gergaji 12 m: rangka siku setinggi 0,5 sampai 3 m dengan muka vertikal berkaca, di atas kolom HEB 220 terjepit di tiap garis gigi, enam portal setiap 6 m, gording canai dingin, dan silang di bentang ujung. Memikul penutup, kaca 0,3 kN/m², dan beban hidup atap ringan 0,39 kN/m² (CIRSOC 101). CIRSOC 102 memberi koefisien gigi gergaji hanya untuk komponen dan penutup, bukan untuk struktur utama, jadi angin tidak dibebankan.",
+  "ex.pro-sawtooth-shed.look": "bagaimana tiap rangka menyalurkan bebannya ke dua garis kolom, dan lentur kolom di bawah muka berkaca",
 };
 
 export default id;

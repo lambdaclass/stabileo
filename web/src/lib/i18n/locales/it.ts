@@ -19729,6 +19729,11 @@ const it: Translations = {
   "ex.pro-four-span-shed.purpose": "Quattro campate / colonne comuni / vento",
   "ex.pro-four-span-shed.desc": "Quattro campate da 25 m affiancate, 100 × 60 m e 8 m sotto capriata, su nove portali ogni 7,5 m: colonne incastrate HEB 300 ai bordi e HEB 340 sulle tre file interne comuni, capriate piane alte 2 m, arcarecci formati a freddo e croci nelle campate di testata. Sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 con V = 45 m/s ed esposizione C, trasversale con pressione interna positiva e negativa, e longitudinale. Ogni combinazione è risolta con P-Delta.",
   "ex.pro-four-span-shed.look": "come il vento trasversale si ripartisce tra le cinque file di colonne, e la depressione in copertura, massima sulla prima campata",
+  "library.variant.pro-sawtooth-shed": "A shed",
+  "ex.pro-sawtooth-shed": "Capannone a shed",
+  "ex.pro-sawtooth-shed.purpose": "Quattro shed con luce zenitale",
+  "ex.pro-sawtooth-shed.desc": "Capannone di 48 × 30 m con quattro shed da 12 m: capriate in angolari alte da 0,5 a 3 m, con la faccia verticale vetrata, su colonne HEB 220 incastrate su ogni fila di shed, sei portali ogni 6 m, arcarecci formati a freddo e croci nelle campate di testata. Porta il tamponamento, 0,3 kN/m² di vetrata e un sovraccarico di copertura leggera di 0,39 kN/m² (CIRSOC 101). Il CIRSOC 102 dà coefficienti per gli shed solo per componenti e rivestimenti, non per la struttura principale, quindi il vento non è caricato.",
+  "ex.pro-sawtooth-shed.look": "come ogni capriata scarica sulle sue due file di colonne, e la flessione della colonna sotto la faccia vetrata",
 };
 
 export default it;

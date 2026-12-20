@@ -20176,5 +20176,10 @@ const en: Record<string, string> = {
   "ex.pro-four-span-shed.purpose": "Four spans / shared columns / wind",
   "ex.pro-four-span-shed.desc": "Four 25 m spans side by side, 100 × 60 m and 8 m to the underside of the trusses, on nine frames at 7.5 m: fixed HEB 300 columns at the edges and HEB 340 on the three inner lines the spans share, flat trusses 2 m deep, cold-formed purlins and crosses in the end bays. A light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C, across with positive and negative internal pressure, and along. Every combination is solved with P-Delta.",
   "ex.pro-four-span-shed.look": "how the wind across is shared among the five column lines, and the roof suction, which is highest over the first span",
+  "library.variant.pro-sawtooth-shed": "Sawtooth",
+  "ex.pro-sawtooth-shed": "Sawtooth shed",
+  "ex.pro-sawtooth-shed.purpose": "Four teeth with north light",
+  "ex.pro-sawtooth-shed.desc": "A shed of 48 × 30 m with four 12 m sawtooth bays: angle trusses 0.5 to 3 m deep with a glazed vertical face, on fixed HEB 220 columns at every tooth line, six frames at 6 m, cold-formed purlins and crosses in the end bays. It carries the cladding, 0.3 kN/m² of glazing and a light-roof live load of 0.39 kN/m² (CIRSOC 101). CIRSOC 102 gives sawtooth coefficients only for components and cladding, not for the main structure, so wind is not loaded.",
+  "ex.pro-sawtooth-shed.look": "how each truss brings its load down to its two column lines, and the bending of the column under the glazed face",
 };
 export default en;

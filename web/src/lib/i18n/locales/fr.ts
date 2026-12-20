@@ -20013,6 +20013,11 @@ const fr: Translations = {
   "ex.pro-four-span-shed.purpose": "Quatre nefs / poteaux partagés / vent",
   "ex.pro-four-span-shed.desc": "Quatre nefs de 25 m côte à côte, 100 × 60 m et 8 m sous ferme, sur neuf portiques tous les 7,5 m : poteaux encastrés HEB 300 en rive et HEB 340 sur les trois files intérieures partagées, fermes plates de 2 m de haut, pannes formées à froid et croix dans les travées d’extrémité. Charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et vent CIRSOC 102 avec V = 45 m/s et exposition C, transversal avec pression intérieure positive et négative, et longitudinal. Chaque combinaison est résolue en P-Delta.",
   "ex.pro-four-span-shed.look": "comment le vent transversal se répartit entre les cinq files de poteaux, et la succion de toiture, maximale sur la première nef",
+  "library.variant.pro-sawtooth-shed": "Sheds",
+  "ex.pro-sawtooth-shed": "Halle en sheds",
+  "ex.pro-sawtooth-shed.purpose": "Quatre sheds à éclairage zénithal",
+  "ex.pro-sawtooth-shed.desc": "Halle de 48 × 30 m à quatre sheds de 12 m : fermes en cornières de 0,5 à 3 m de haut, à face verticale vitrée, sur poteaux HEB 220 encastrés à chaque file de sheds, six portiques tous les 6 m, pannes formées à froid et croix dans les travées d’extrémité. Elle porte le bardage, 0,3 kN/m² de vitrage et une charge d’entretien de toiture légère de 0,39 kN/m² (CIRSOC 101). Le CIRSOC 102 ne donne des coefficients de sheds que pour les composants et le revêtement, pas pour la structure principale, le vent n’est donc pas chargé.",
+  "ex.pro-sawtooth-shed.look": "comment chaque ferme descend sa charge sur ses deux files de poteaux, et la flexion du poteau sous la face vitrée",
 };
 
 export default fr;

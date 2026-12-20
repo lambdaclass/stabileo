@@ -19728,6 +19728,11 @@ const ja: Translations = {
   "ex.pro-four-span-shed.purpose": "4スパン / 共有柱 / 風",
   "ex.pro-four-span-shed.desc": "25 m のスパン4つを並べた100 × 60 m、トラス下8 m の工場。7.5 m ごとに9構面、外周は柱脚固定の HEB 300、スパンが共有する内部3列は HEB 340、せい2 m の平行弦トラス、冷間成形の母屋、端部スパンにX形ブレース。軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）と、CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を梁間方向（正負の内圧）と桁行方向に載せます。各組合せを P-Delta で解きます。",
   "ex.pro-four-span-shed.look": "梁間方向の風が5列の柱にどう分かれるかと、最初のスパンで最大になる屋根の負圧",
+  "library.variant.pro-sawtooth-shed": "のこぎり屋根",
+  "ex.pro-sawtooth-shed": "のこぎり屋根の工場",
+  "ex.pro-sawtooth-shed.purpose": "天窓のある4連ののこぎり屋根",
+  "ex.pro-sawtooth-shed.desc": "48 × 30 m、12 m ののこぎり屋根4連の工場。せい0.5〜3 m の山形鋼トラスで鉛直面はガラス、各列の柱脚固定 HEB 220 柱に載せ、6 m ごとに6構面、冷間成形の母屋、端部スパンにX形ブレース。外装、ガラス0.3 kN/m²、軽量屋根の積載荷重0.39 kN/m²（CIRSOC 101）を載せます。CIRSOC 102 ののこぎり屋根の係数は部材・外装材用だけで主架構用はないため、風は載せていません。",
+  "ex.pro-sawtooth-shed.look": "各トラスが2列の柱に荷重をどう下ろすかと、ガラス面の下の柱の曲げ",
 };
 
 export default ja;

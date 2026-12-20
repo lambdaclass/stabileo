@@ -19728,6 +19728,11 @@ const ko: Translations = {
   "ex.pro-four-span-shed.purpose": "4경간 / 공유 기둥 / 바람",
   "ex.pro-four-span-shed.desc": "25 m 경간 네 개를 나란히 둔 100 × 60 m, 트러스 하단 8 m 공장. 7.5 m마다 골조 9개, 외곽은 고정 기초 HEB 300, 경간이 공유하는 내부 3열은 HEB 340, 춤 2 m 평행현 트러스, 냉간성형 중도리, 단부 경간에 X 가새. 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101)와 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 횡방향(양·음 내압)과 길이방향으로 재하합니다. 모든 조합을 P-Delta로 풉니다.",
   "ex.pro-four-span-shed.look": "횡방향 바람이 다섯 기둥열에 나뉘는 방식과 첫 경간에서 가장 큰 지붕 흡인",
+  "library.variant.pro-sawtooth-shed": "톱날 지붕",
+  "ex.pro-sawtooth-shed": "톱날 지붕 공장",
+  "ex.pro-sawtooth-shed.purpose": "천창이 있는 톱날 4개",
+  "ex.pro-sawtooth-shed.desc": "12 m 톱날 4개의 48 × 30 m 공장. 춤 0.5~3 m의 ㄱ형강 트러스에 연직면은 유리, 각 톱날 열의 고정 기초 HEB 220 기둥 위, 6 m마다 골조 6개, 냉간성형 중도리, 단부 경간에 X 가새. 외장, 유리 0.3 kN/m², 경량 지붕 활하중 0.39 kN/m²(CIRSOC 101)를 받습니다. CIRSOC 102는 톱날 지붕 계수를 부재와 외장재용으로만 주고 주구조용은 주지 않아 바람은 재하하지 않았습니다.",
+  "ex.pro-sawtooth-shed.look": "각 트러스가 하중을 두 기둥열로 내리는 방식과 유리면 아래 기둥의 휨",
 };
 
 export default ko;

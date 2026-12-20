@@ -19728,6 +19728,11 @@ const vi: Translations = {
   "ex.pro-four-span-shed.purpose": "Bốn nhịp / cột chung / gió",
   "ex.pro-four-span-shed.desc": "Bốn nhịp 25 m cạnh nhau, 100 × 60 m, cao 8 m đến đáy dàn, trên chín khung cách nhau 7,5 m: cột ngàm HEB 300 ở biên và HEB 340 ở ba trục trong dùng chung, dàn mái phẳng cao 2 m, xà gồ thép tạo hình nguội và giằng chéo ở các nhịp đầu hồi. Hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C, theo phương ngang với áp lực trong dương và âm, và theo phương dọc. Mỗi tổ hợp được giải bằng P-Delta.",
   "ex.pro-four-span-shed.look": "cách gió ngang phân cho năm trục cột, và lực hút trên mái, lớn nhất ở nhịp đầu tiên",
+  "library.variant.pro-sawtooth-shed": "Mái răng cưa",
+  "ex.pro-sawtooth-shed": "Nhà xưởng mái răng cưa",
+  "ex.pro-sawtooth-shed.purpose": "Bốn răng cưa lấy sáng trên mái",
+  "ex.pro-sawtooth-shed.desc": "Nhà xưởng 48 × 30 m với bốn răng cưa 12 m: dàn thép góc cao từ 0,5 đến 3 m, mặt đứng lắp kính, trên cột HEB 220 ngàm ở mỗi trục răng, sáu khung cách nhau 6 m, xà gồ thép tạo hình nguội và giằng chéo ở các nhịp đầu. Chịu bao che, kính 0,3 kN/m² và hoạt tải mái nhẹ 0,39 kN/m² (CIRSOC 101). CIRSOC 102 chỉ cho hệ số mái răng cưa đối với cấu kiện và bao che, không cho kết cấu chính, nên gió không được đặt tải.",
+  "ex.pro-sawtooth-shed.look": "cách mỗi dàn truyền tải xuống hai trục cột, và uốn của cột dưới mặt kính",
 };
 
 export default vi;

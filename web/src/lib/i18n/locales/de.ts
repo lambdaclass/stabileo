@@ -20013,6 +20013,11 @@ const de: Translations = {
   "ex.pro-four-span-shed.purpose": "Vier Schiffe / gemeinsame Stützen / Wind",
   "ex.pro-four-span-shed.desc": "Vier Schiffe zu 25 m nebeneinander, 100 × 60 m und 8 m bis Unterkante Binder, auf neun Rahmen alle 7,5 m: eingespannte Stützen HEB 300 an den Rändern und HEB 340 in den drei inneren Achsen, die sich die Schiffe teilen, flache Fachwerkbinder von 2 m Höhe, kaltgeformte Pfetten und Kreuze in den Endfeldern. Dachnutzlast für leichte Dächer 0,765 kN/m² (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C, quer mit positivem und negativem Innendruck, und längs. Jede Kombination wird mit P-Delta gerechnet.",
   "ex.pro-four-span-shed.look": "wie sich der Querwind auf die fünf Stützenachsen verteilt, und den Dachsog, der über dem ersten Schiff am größten ist",
+  "library.variant.pro-sawtooth-shed": "Sheddach",
+  "ex.pro-sawtooth-shed": "Halle mit Sheddach",
+  "ex.pro-sawtooth-shed.purpose": "Vier Sheds mit Oberlicht",
+  "ex.pro-sawtooth-shed.desc": "Halle von 48 × 30 m mit vier Sheds zu 12 m: Fachwerkbinder aus Winkeln, 0,5 bis 3 m hoch, mit verglaster senkrechter Fläche, auf eingespannten Stützen HEB 220 in jeder Shedachse, sechs Rahmen alle 6 m, kaltgeformte Pfetten und Kreuze in den Endfeldern. Sie trägt die Hüllfläche, 0,3 kN/m² Verglasung und 0,39 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101). CIRSOC 102 gibt Beiwerte für Sheddächer nur für Bauteile und Bekleidungen, nicht für das Haupttragwerk, daher ist kein Wind angesetzt.",
+  "ex.pro-sawtooth-shed.look": "wie jeder Binder seine Last an seine zwei Stützenachsen abgibt, und die Biegung der Stütze unter der verglasten Fläche",
 };
 
 export default de;

@@ -20014,6 +20014,11 @@ const tr: Translations = {
   "ex.pro-four-span-shed.purpose": "Dört açıklık / ortak kolonlar / rüzgâr",
   "ex.pro-four-span-shed.desc": "Yan yana dört adet 25 m açıklık, 100 × 60 m, makas altı 8 m, her 7,5 m’de dokuz çerçeve: kenarlarda ankastre HEB 300, açıklıkların paylaştığı üç iç aksta HEB 340 kolonlar, 2 m yüksekliğinde düz makaslar, soğuk şekillendirilmiş aşıklar ve uç açıklıklarda çaprazlar. Hafif çatı için 0,765 kN/m² çatı hareketli yükü (CIRSOC 101) ve V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârı: pozitif ve negatif iç basınçla enine ve ayrıca boyuna. Her kombinasyon P-Delta ile çözülür.",
   "ex.pro-four-span-shed.look": "enine rüzgârın beş kolon aksı arasında nasıl paylaşıldığı ve ilk açıklıkta en büyük olan çatı emmesi",
+  "library.variant.pro-sawtooth-shed": "Testere dişi",
+  "ex.pro-sawtooth-shed": "Testere dişi çatılı hangar",
+  "ex.pro-sawtooth-shed.purpose": "Tepe ışıklı dört diş",
+  "ex.pro-sawtooth-shed.desc": "12 m’lik dört testere dişiyle 48 × 30 m hangar: 0,5 ile 3 m arası yükseklikte, düşey yüzü camlı köşebent makaslar, her diş aksında ankastre HEB 220 kolonlar, her 6 m’de altı çerçeve, soğuk şekillendirilmiş aşıklar ve uç açıklıklarda çaprazlar. Kaplamayı, 0,3 kN/m² camı ve hafif çatı için 0,39 kN/m² hareketli yükü (CIRSOC 101) taşır. CIRSOC 102 testere dişi katsayılarını yalnızca bileşenler ve kaplama için verir, ana taşıyıcı sistem için vermez; bu yüzden rüzgâr yüklenmemiştir.",
+  "ex.pro-sawtooth-shed.look": "her makasın yükünü iki kolon aksına nasıl indirdiği ve camlı yüzün altındaki kolonun eğilmesi",
 };
 
 export default tr;

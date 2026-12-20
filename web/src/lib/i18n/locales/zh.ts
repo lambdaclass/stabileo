@@ -19742,6 +19742,11 @@ const zh: Translations = {
   "ex.pro-four-span-shed.purpose": "四跨 / 共用柱 / 风",
   "ex.pro-four-span-shed.desc": "四个 25 m 跨并列，100 × 60 m，桁架下 8 m，九榀刚架每 7.5 m 一榀：边柱为固结的 HEB 300，三条共用内柱列为 HEB 340，平行弦平屋面桁架高 2 m，冷弯檩条，端跨设交叉支撑。轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），按 CIRSOC 102、V = 45 m/s、C 类地貌施加横向风（内压分正负两种）和纵向风。每个组合均按 P-Delta 求解。",
   "ex.pro-four-span-shed.look": "横向风如何分配到五条柱列，以及在第一跨最大的屋面风吸力",
+  "library.variant.pro-sawtooth-shed": "锯齿形屋面",
+  "ex.pro-sawtooth-shed": "锯齿形屋面厂房",
+  "ex.pro-sawtooth-shed.purpose": "四个锯齿与天窗采光",
+  "ex.pro-sawtooth-shed.desc": "48 × 30 m 厂房，四个 12 m 锯齿：角钢桁架高 0.5 至 3 m，竖直面为玻璃，支承于每条锯齿轴线上固结的 HEB 220 柱，六榀刚架每 6 m 一榀，冷弯檩条，端跨设交叉支撑。承受围护、0.3 kN/m² 玻璃及轻型屋面活荷载 0.39 kN/m²（CIRSOC 101）。CIRSOC 102 只对构件与围护给出锯齿形屋面系数，不针对主体结构，因此未施加风荷载。",
+  "ex.pro-sawtooth-shed.look": "每榀桁架如何把荷载传到两条柱列，以及玻璃面下方柱的弯曲",
 };
 
 export default zh;

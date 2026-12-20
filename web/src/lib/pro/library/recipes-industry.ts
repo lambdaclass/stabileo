@@ -1,5 +1,6 @@
 import { FrameBuilder } from './frame-builder';
 import { translation } from '../../model/edit/affine';
+import { roofLiveLoad } from '../../codes/cirsoc101/roof-live';
 import type { RecipeModel, RecipeOptions } from './recipes';
 
 type P = [number, number, number];
@@ -201,6 +202,55 @@ function gantryCrane(o: RecipeOptions): RecipeModel {
   return [{ fragment: b.fragment({ beam: 'HEB 600', column: 'HEB 500', purlin: 'IPE 300', bracing: 'L 102x102x9.5' }), at: HERE }];
 }
 
+function sawtooth(o: RecipeOptions): RecipeModel {
+  const b = new FrameBuilder();
+  const D = b.loadCase('D', o.names.dead), Lr = b.loadCase('Lr', o.names.roofLive ?? 'Lr');
+  const teeth = 4, tooth = 12, panels = 6, eave = 6, low = 0.5, rise = 3, bay = 6, frames = 6, cladding = 0.1, glazing = 0.3;
+  const width = teeth * tooth, length = bay * (frames - 1), dx = tooth / panels;
+  const lr = roofLiveLoad({ weight: 'light', atM2: bay * dx, slopePercent: (100 * (rise - low)) / tooth }).lr;
+  const top = (i: number) => eave + low + ((rise - low) * i) / panels;
+  const ys = Array.from({ length: frames }, (_, f) => f * bay);
+  for (const y of ys) {
+    for (let k = 0; k <= teeth; k++) { b.support([k * tooth, y, 0], 'fixed'); b.member([k * tooth, y, 0], [k * tooth, y, eave], 'column'); }
+    for (let k = 0; k < teeth; k++) {
+      const x = (i: number) => k * tooth + i * dx;
+      b.run(Array.from({ length: panels + 1 }, (_, i): P => [x(i), y, eave]), 'chord');
+      b.run(Array.from({ length: panels + 1 }, (_, i): P => [x(i), y, top(i)]), 'chord');
+      for (let i = 0; i <= panels; i++) {
+        if (i === panels) b.run([[x(i), y, eave], [x(i), y, eave + low], [x(i), y, top(i)]], 'post');
+        else b.member([x(i), y, eave], [x(i), y, top(i)], 'post', i > 0);
+        if (i) b.member([x(i - 1), y, eave], [x(i), y, top(i)], 'diagonal', true);
+      }
+    }
+  }
+  for (let k = 0; k <= teeth; k++) for (let f = 1; f < frames; f++) b.member([k * tooth, ys[f - 1]!, eave], [k * tooth, ys[f]!, eave], 'beam');
+  for (let k = 0; k < teeth; k++) for (let i = 0; i <= panels; i++) {
+    const x = k * tooth + i * dx, z = top(i);
+    const horizontal = i === 0 || i === panels ? dx / 2 : dx;
+    const sloped = horizontal / Math.cos(Math.atan((rise - low) / tooth));
+    const face = i === panels ? glazing * (k === teeth - 1 ? rise : rise - low) / 2 : i === 0 && k > 0 ? glazing * (rise - low) / 2 : 0;
+    for (let f = 1; f < frames; f++) {
+      const m = b.member([x, ys[f - 1]!, z], [x, ys[f]!, z], 'purlin');
+      b.line(m, D, { z: -(cladding * sloped + face) });
+      b.line(m, Lr, { z: -lr * horizontal });
+    }
+  }
+  for (let f = 1; f < frames; f++) {
+    const m = b.member([width, ys[f - 1]!, eave], [width, ys[f]!, eave], 'beam');
+    b.line(m, D, { z: -glazing * rise / 2 });
+  }
+  for (const f of [1, frames - 1]) {
+    const [y0, y1] = [ys[f - 1]!, ys[f]!];
+    for (let k = 0; k < teeth; k++) for (let i = 0; i + 2 <= panels; i += 2) {
+      const [xa, xb] = [k * tooth + i * dx, k * tooth + (i + 2) * dx];
+      b.member([xa, y0, top(i)], [xb, y1, top(i + 2)], 'bracing', true);
+      b.member([xb, y0, top(i + 2)], [xa, y1, top(i)], 'bracing', true);
+    }
+    for (const x of [0, width]) { b.member([x, y0, 0], [x, y1, eave], 'bracing', true); b.member([x, y1, 0], [x, y0, eave], 'bracing', true); }
+  }
+  return [{ fragment: b.fragment({ column: 'HEB 220', chord: 'L 76x76x6.4', post: 'L 50x50x5', diagonal: 'L 64x64x6.4', purlin: 'Pentaka C 180x70x25x1.6', beam: 'IPE 200', bracing: 'L 50x50x5' }), at: HERE }];
+}
+
 export const INDUSTRY_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> = {
   'pro-pallet-rack': palletRack,
   'pro-cantilever-rack': cantileverRack,
@@ -211,4 +261,5 @@ export const INDUSTRY_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel 
   'pro-boiler-frame': boilerFrame,
   'pro-conveyor-gallery': conveyorGallery,
   'pro-gantry-crane': gantryCrane,
+  'pro-sawtooth-shed': sawtooth,
 };

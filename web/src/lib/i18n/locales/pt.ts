@@ -19818,5 +19818,10 @@ const pt: Translations = {
   "ex.pro-four-span-shed.purpose": "Quatro vãos / pilares compartilhados / vento",
   "ex.pro-four-span-shed.desc": "Quatro vãos de 25 m lado a lado, 100 × 60 m e 8 m até a treliça, com nove pórticos a cada 7,5 m: pilares engastados HEB 300 nas bordas e HEB 340 nas três linhas internas que os vãos compartilham, treliças planas de 2 m de altura, terças de chapa dobrada e X nos vãos extremos. Sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C, transversal com pressão interna positiva e negativa, e longitudinal. Cada combinação é resolvida com P-Delta.",
   "ex.pro-four-span-shed.look": "como o vento transversal se reparte entre as cinco linhas de pilares e a sucção da cobertura, maior no primeiro vão",
+  "library.variant.pro-sawtooth-shed": "Dente de serra",
+  "ex.pro-sawtooth-shed": "Galpão em dente de serra",
+  "ex.pro-sawtooth-shed.purpose": "Quatro dentes com iluminação zenital",
+  "ex.pro-sawtooth-shed.desc": "Galpão de 48 × 30 m com quatro dentes de serra de 12 m: treliças de cantoneiras de 0,5 a 3 m de altura, com a face vertical envidraçada, sobre pilares HEB 220 engastados em cada linha de dentes, seis pórticos a cada 6 m, terças de chapa dobrada e X nos vãos extremos. Leva o fechamento, 0,3 kN/m² de vidro e uma sobrecarga de cobertura leve de 0,39 kN/m² (CIRSOC 101). O CIRSOC 102 dá coeficientes de dente de serra só para componentes e revestimentos, não para a estrutura principal, por isso o vento não está carregado.",
+  "ex.pro-sawtooth-shed.look": "como cada treliça leva sua carga às duas linhas de pilares e a flexão do pilar sob a face envidraçada",
 };
 export default pt;
