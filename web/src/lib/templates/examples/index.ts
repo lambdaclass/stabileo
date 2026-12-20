@@ -47,6 +47,16 @@ export const PUBLISHED_CODE_FILES = {
   'pro-balanced-cantilever': () => import('./pro-balanced-cantilever.stabileo.txt?raw'),
   'pro-slab-on-piles': () => import('./pro-slab-on-piles.stabileo.txt?raw'),
   'pro-integral-bridge': () => import('./pro-integral-bridge.stabileo.txt?raw'),
+  'pro-stayed-semifan-h': () => import('./pro-stayed-semifan-h.stabileo.txt?raw'),
+  'pro-stayed-single-pylon': () => import('./pro-stayed-single-pylon.stabileo.txt?raw'),
+  'pro-stayed-harp': () => import('./pro-stayed-harp.stabileo.txt?raw'),
+  'pro-stayed-fan': () => import('./pro-stayed-fan.stabileo.txt?raw'),
+  'pro-stayed-a-pylon': () => import('./pro-stayed-a-pylon.stabileo.txt?raw'),
+  'pro-stayed-y-pylon': () => import('./pro-stayed-y-pylon.stabileo.txt?raw'),
+  'pro-stayed-inclined-pylon': () => import('./pro-stayed-inclined-pylon.stabileo.txt?raw'),
+  'pro-extradosed': () => import('./pro-extradosed.stabileo.txt?raw'),
+  'pro-suspension-three-span': () => import('./pro-suspension-three-span.stabileo.txt?raw'),
+  'pro-suspension-self-anchored': () => import('./pro-suspension-self-anchored.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

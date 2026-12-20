@@ -455,6 +455,16 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-balanced-cantilever', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 91, members: 90 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-slab-on-piles', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 372, members: 9, plates: 320 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-integral-bridge', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagBridge'], stats: { nodes: 97, members: 96 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stayed-semifan-h', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 251, members: 338 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stayed-single-pylon', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 133, members: 192 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stayed-harp', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 219, members: 298 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stayed-fan', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 199, members: 278 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stayed-a-pylon', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 229, members: 308 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stayed-y-pylon', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 207, members: 286 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stayed-inclined-pylon', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 66, members: 83 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-extradosed', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 161, members: 232 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-suspension-three-span', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 313, members: 410 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-suspension-self-anchored', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 213, members: 282 }, selfWeight: 'all', combinations: 'own' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

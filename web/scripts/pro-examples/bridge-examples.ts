@@ -2,6 +2,8 @@ import { Model, concrete } from './model';
 import { archBridge, sectionByName, type ArchSpec } from './arches';
 import { girderBridge, iSection, slabOnPiles } from './girders';
 import { spineBridge, type Box } from './spine';
+import { cableStayed, type StayedSpec } from './cables';
+import { suspensionBridge } from './suspension';
 import { pratt, kTruss, baltimore, warrenDeck, continuousPratt, raised, STEEL36, trussBridge, roadLoads, bridgeSettings, onPlate, wheelLoad, TWO_LANES, type Plane, type TrussSections } from './bridges';
 
 const BARRIER = 5;
@@ -203,6 +205,15 @@ const haunched = (piers: number[]) => (s: number): Box => {
   return { top: 8, bottom: 5, depth: 2.5 + 3.5 * f, tTop: 0.25, tBottom: 0.25 + 0.45 * f, tWeb: 0.5 };
 };
 
+const STAY_LOADS = [...GIRDER_LOADS, 'Each stay is given a lack of fit in the dead load case so that it carries the deck\'s weight at its anchor; linear analysis, no wind.'];
+const stayed = (name: string, header: string, spec: Omit<StayedSpec, 'box' | 'leg' | 'crossBeam' | 'dx'> & Partial<StayedSpec>) => () => {
+  const m = new Model(name, [header, ...STAY_LOADS]);
+  cableStayed(m, { box: STAY_BOX, leg: 'C 300×400', crossBeam: 'V 300×300', dx: 5, ...spec });
+  return m.text();
+};
+const STAY_BOX: Box = { top: 11, bottom: 6, depth: 2.5, tTop: 0.25, tBottom: 0.22, tWeb: 0.4 };
+const SYM = (main: number, side: number) => ({ spans: [side, main, side], aux: [side / 2, side + main + side / 2], pylons: [{ s: side, sides: [-1, 1] as Array<-1 | 1> }, { s: side + main, sides: [-1, 1] as Array<-1 | 1> }] });
+
 const ARCH_LOADS = LOADS.map((l, k) => (k === 2 ? `${l} HL-93 also on half the span, which bends an arch most.` : l));
 const arch = (name: string, header: string, spec: ArchSpec) => () => { const m = new Model(name, [header, ...ARCH_LOADS]); archBridge(m, spec); return m.text(); };
 const TIED = { rib: '□ 1200×900×30', post: 'CHS 127x6.35', girder: '□ 1600×700×30', floorBeam: 'HEB 600', stringer: 'IPE 500', strut: 'CHS 323.8x11.1', brace: 'CHS 219.1x7.95' };
@@ -232,6 +243,24 @@ export const BRIDGES: Record<string, () => string> = {
     { spans: [36], dx: 1.5, box: () => BOX, section: { name: '4 × AASHTO IV + 200', a: 3.636, iy: 1.094, iz: 19.2, j: 0.044, below: 0.477, depth: 1.572 },
       tendon: { force: 18000, e: (x) => 0.4 + 0.44 * 4 * (x / 36) * (1 - x / 36), pretensioned: true },
       integral: { piles: [-3.75, -2.25, -0.75, 0.75, 2.25, 3.75], pile: 'HEB 300', length: 10, k: 8000, cap: 'V 120×150', temperature: 25 } }),
+  'pro-stayed-semifan-h': stayed('Puente atirantado de semiabanico con pilonos en H', 'A 240 m main span and two 100 m side spans hung from two H pylons 70 m over the deck, stays in a semi-fan every 10 m in two planes.',
+    { ...SYM(240, 100), pylon: 'H', layout: 'semifan', height: 70, below: 30, spacing: 10, first: 15, planes: 2, strands: 55 }),
+  'pro-stayed-single-pylon': stayed('Atirantado de un pilono asimétrico', 'A 160 m main span and a 90 m back span from one central mast 75 m over the deck, cast into it, stays in two planes to the deck edges.',
+    { spans: [90, 160], aux: [30, 60], pylons: [{ s: 90, sides: [-1, 1] }], pylon: 'mast', layout: 'semifan', height: 75, below: 30, spacing: 10, first: 10, planes: 2, strands: 61, leg: 'C 400×400' }),
+  'pro-stayed-harp': stayed('Atirantado en arpa', 'A 220 m main span and two 100 m side spans from two H pylons 70 m over the deck, the stays parallel in a harp.',
+    { ...SYM(220, 100), pylon: 'H', layout: 'harp', height: 70, below: 30, spacing: 10, first: 15, planes: 2, strands: 61 }),
+  'pro-stayed-fan': stayed('Atirantado en abanico', 'A 220 m main span and two 100 m side spans from two H pylons 70 m over the deck, every stay anchored at the pylon top in a fan.',
+    { ...SYM(220, 100), pylon: 'H', layout: 'fan', height: 70, below: 30, spacing: 10, first: 15, planes: 2, strands: 55 }),
+  'pro-stayed-a-pylon': stayed('Atirantado con pilono en A', 'A 220 m main span and two 100 m side spans from two A pylons whose legs meet 75 m over the deck, stays in two inclined planes.',
+    { ...SYM(220, 100), pylon: 'A', layout: 'semifan', height: 75, below: 30, spacing: 10, first: 15, planes: 2, strands: 55 }),
+  'pro-stayed-y-pylon': stayed('Atirantado con pilono en Y invertida', 'A 220 m main span and two 100 m side spans from two inverted Y pylons: two legs joined 25 m over the deck into one mast to 75 m.',
+    { ...SYM(220, 100), pylon: 'Y', layout: 'semifan', height: 75, below: 30, spacing: 10, first: 15, planes: 2, strands: 55 }),
+  'pro-stayed-inclined-pylon': stayed('Atirantado con pilono inclinado sin retenidas', 'A 200 m span hung in one central plane from a pylon leaning back 25° with no back stays: its own weight, 5.5 × 7 m of concrete, balances the stays.',
+    { spans: [200], pylons: [{ s: 0, sides: [1] }], pylon: 'inclined', lean: 25, layout: 'harp', height: 120, below: 10, spacing: 10, first: 20, planes: 1, strands: 91, leg: 'C 550×700', box: { ...STAY_BOX, tBottom: 0.3, tWeb: 0.45 } }),
+  'pro-extradosed': stayed('Puente extradosado', 'A 130 m main span and two 70 m side spans of a 3.5 m deep box, with short stays from low pylons 14 m over the deck carrying 40 % of its weight.',
+    { ...SYM(130, 70), pylon: 'H', layout: 'fan', height: 14, below: 25, spacing: 6, first: 18, planes: 2, strands: 37, share: 0.4, box: { ...STAY_BOX, depth: 3.5 } }),
+  'pro-suspension-three-span': () => { const m = new Model('Puente colgante de tres vanos', ['A 300 m main span and two 100 m side spans hung every 10 m from two main cables with a 30 m sag over 60 m', 'concrete towers, anchored in blocks behind the abutments. The cables and hangers get the lack of fit of their dead', 'load forces; every combination is solved by P-Delta.', ...GIRDER_LOADS]); suspensionBridge(m, { side: 100, main: 300, height: 60, below: 30, sag: 30, selfAnchored: false, spacing: 10, dx: 5, box: STAY_BOX, leg: 'C 400×600', crossBeam: 'V 300×300', cable: 0.06, hanger: 0.002 }); return m.text(); },
+  'pro-suspension-self-anchored': () => { const m = new Model('Puente colgante autoanclado', ['A 200 m main span and two 70 m side spans hung from two main cables with a 25 m sag, anchored in the deck\'s own', 'ends, which carry their pull in compression. Every combination is solved by P-Delta.', ...GIRDER_LOADS]); suspensionBridge(m, { side: 70, main: 200, height: 45, below: 25, sag: 25, selfAnchored: true, spacing: 10, dx: 5, box: { ...STAY_BOX, tBottom: 0.3, tWeb: 0.45 }, leg: 'C 350×500', crossBeam: 'V 300×300', cable: 0.035, hanger: 0.002 }); return m.text(); },
   'pro-girder-pretensioned': girders('Puente de vigas pretensadas simplemente apoyadas', ['A 30 m span on four precast pretensioned AASHTO Type IV girders under a 20 cm composite slab, with diaphragms', 'at the ends and quarters. Each girder carries a draped tendon of 4500 kN after losses, applied to the composite section.'],
     { spans: [30], girders: [-3, -1.2, 1.2, 3], dx: 1.5, below: 0.852, steel: false, diaphragm: 'V 30×120', tendon: { force: 4500, end: 0.25, mid: 0.52 },
       section: (m) => m.declared('AASHTO IV', { a: 0.509, iy: 0.1095, iz: 0.0101, j: 0.0057 }) }),

@@ -37,6 +37,10 @@ export interface Spine {
   tendon?: { force: number; e: (s: number, depth: number, below: number) => number; pretensioned?: boolean };
   /** A deck section other than a box, its centroid `below` the slab's middle. */
   section?: { name: string; a: number; iy: number; iz: number; j: number; below: number; depth: number };
+  /** Every combination solved by P-Delta. */
+  pdelta?: boolean;
+  /** Arc lengths where the deck is cast into a pylon and has no bearing. */
+  castInto?: number[];
   /** Ends built into abutments on piles hinged at their heads, in place of bearings, and a uniform temperature of ± `temperature` °C. */
   integral?: { piles: number[]; pile: string; length: number; k: number; cap: string; temperature: number };
 }
@@ -73,6 +77,7 @@ export function spineBridge(m: Model, o: Spine) {
   }
   supports.forEach((s, k) => {
     if (o.integral && (k === 0 || k === supports.length - 1)) return;
+    if (o.castInto?.some((c) => Math.abs(c - s) < 1e-6)) return;
     const interior = k > 0 && k < supports.length - 1;
     if (o.piers && interior) {
       const p = at(s), base = m.node(p.x, p.y, -o.piers.height);
@@ -140,6 +145,6 @@ export function spineBridge(m: Model, o: Spine) {
       m.combination(`DC + DW + LL${k + 1} + 1.20 TU${sign}${tag}`, [[DC, 1], [DW, 1], [L, 1], [T, 1.2], ...PS]);
     });
   }
-  bridgeSettings(m, DC);
-  return { supports };
+  bridgeSettings(m, DC, o.pdelta);
+  return { supports, DC, node, length: L, hc };
 }

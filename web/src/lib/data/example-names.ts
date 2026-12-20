@@ -68,6 +68,9 @@ const SECTION = first(
   pattern(/^(?:Col|C) (\d+×\d+)$/, 'exData.sec.column', 'd'),
   pattern(/^RC Rib (\d+×\d+)$/, 'exData.sec.rib', 'd'),
   pattern(/^Cajón (\d+×\d+)$/, 'exData.sec.box', 'd'),
+  pattern(/^Cable (\d+ cm²)$/, 'exData.sec.cable', 'a'),
+  pattern(/^Péndola (\d+ cm²)$/, 'exData.sec.hanger', 'a'),
+  (name) => (name === 'Diafragma' ? t('exData.sec.diaphragm') : null),
   (name) => { const m = /^(.+?) — (.+)$/.exec(name); return m && ROLES[m[1]!] ? `${t(ROLES[m[1]!]!)} — ${m[2]}` : null; },
 );
 

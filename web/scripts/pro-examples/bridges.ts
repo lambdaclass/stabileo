@@ -227,6 +227,6 @@ export function trussBridge(m: Model, plane: Plane, o: { width: number; kind: 't
   return { panels, zDeck };
 }
 
-export function bridgeSettings(m: Model, DC: number) {
-  m.setting('analysis', { selfWeight: [GRAVITY(DC)] });
+export function bridgeSettings(m: Model, DC: number, pdelta = false) {
+  m.setting('analysis', { selfWeight: [GRAVITY(DC)], ...(pdelta ? { perCombination: 'pdelta' } : {}) });
 }
