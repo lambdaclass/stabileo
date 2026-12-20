@@ -106,6 +106,13 @@ export class Model {
     return ids;
   }
 
+  /** A triangular shell. */
+  tri(ns: [number, number, number], mat: number, t: number): number {
+    const id = ++this.n.quad;
+    this.body.push(`plate ${id} ${JSON.stringify(ns)} materialId=${mat} thickness=${r(t)}`);
+    return id;
+  }
+
   quad(ns: [number, number, number, number], mat: number, t: number): number {
     const id = ++this.n.quad;
     this.body.push(`quad ${id} ${JSON.stringify(ns)} materialId=${mat} thickness=${r(t)}`);
@@ -121,18 +128,26 @@ export class Model {
   }
 
   /** A bridge bearing: always held vertically, held along x and y, and against twist about x, only where asked. */
-  bearing(node: number, held: { tx: boolean; ty: boolean; rx?: boolean }): void {
+  bearing(node: number, held: { tx: boolean; ty: boolean; rx?: boolean; rz?: boolean }): void {
     if (this.supported.has(node)) return;
     this.supported.add(node);
-    const dofRestraints = { tx: held.tx, ty: held.ty, tz: true, rx: held.rx ?? false, ry: false, rz: false };
+    const dofRestraints = { tx: held.tx, ty: held.ty, tz: true, rx: held.rx ?? false, ry: false, rz: held.rz ?? false };
     this.tail.push(`support ${++this.n.support} ${node} custom3d ${fmt({ dofRestraints, dofFrame: 'global' })}`);
   }
 
   /** Springs on a node, kN/m: the soil along a pile. */
-  spring(node: number, k: { kx?: number; ky?: number; kz?: number }): void {
+  spring(node: number, k: { kx?: number; ky?: number; kz?: number; krz?: number }): void {
     if (this.supported.has(node)) return;
     this.supported.add(node);
     this.tail.push(`support ${++this.n.support} ${node} spring3d ${fmt(k)}`);
+  }
+
+  private footings = 0;
+  /** A footing (`model/footing.ts`) under `nodeId`; its revision starts at 1. */
+  footing(f: Record<string, unknown> & { nodeId: number; name: string; kind: string; B: number; L: number; thickness: number }): number {
+    const id = ++this.footings;
+    this.tail.push(`footing ${id} ${fmt({ rotationDeg: 0, eccentricityB: 0, eccentricityL: 0, concreteMaterialId: null, rebarMaterialId: null, cover: 0.05, revision: 1, ...f })}`);
+    return id;
   }
 
   case(type: string, name: string): number {
@@ -174,9 +189,9 @@ export class Model {
     this.loads.push(`load prestress3d ${++this.n.load} ${fmt({ elementId: el, force, eI, eM, eJ, caseId })}`);
   }
 
-  /** An area load on a shell, kN/m²: downward, or along `dir` per true area. */
-  surface(quad: number, caseId: number, q: number, dir?: [number, number, number]): void {
-    this.loads.push(`load surface3d ${++this.n.load} ${fmt({ quadId: quad, q, ...(dir ? { frame: 'global', dir } : {}), caseId })}`);
+  /** An area load on a shell, kN/m²: downward, or along `dir` per true area; on a triangle when `triangle`. */
+  surface(quad: number, caseId: number, q: number, dir?: [number, number, number], triangle = false): void {
+    this.loads.push(`load surface3d ${++this.n.load} ${fmt({ quadId: quad, ...(triangle ? { on: 'plate' } : {}), q, ...(dir ? { frame: 'global', dir } : {}), caseId })}`);
   }
 
   group(kind: string, name: string, members: Record<string, number[]>, data?: Record<string, unknown>, origin?: 'user' | 'derived'): number {

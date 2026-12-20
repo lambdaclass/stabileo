@@ -57,6 +57,19 @@ export const PUBLISHED_CODE_FILES = {
   'pro-extradosed': () => import('./pro-extradosed.stabileo.txt?raw'),
   'pro-suspension-three-span': () => import('./pro-suspension-three-span.stabileo.txt?raw'),
   'pro-suspension-self-anchored': () => import('./pro-suspension-self-anchored.stabileo.txt?raw'),
+  'pro-footings-isolated': () => import('./pro-footings-isolated.stabileo.txt?raw'),
+  'pro-footings-strap-combined': () => import('./pro-footings-strap-combined.stabileo.txt?raw'),
+  'pro-pile-cap-four': () => import('./pro-pile-cap-four.stabileo.txt?raw'),
+  'pro-pile-group-lateral': () => import('./pro-pile-group-lateral.stabileo.txt?raw'),
+  'pro-wind-turbine-footing': () => import('./pro-wind-turbine-footing.stabileo.txt?raw'),
+  'pro-machine-foundation': () => import('./pro-machine-foundation.stabileo.txt?raw'),
+  'pro-slab-on-grade': () => import('./pro-slab-on-grade.stabileo.txt?raw'),
+  'pro-cantilever-wall': () => import('./pro-cantilever-wall.stabileo.txt?raw'),
+  'pro-counterfort-wall': () => import('./pro-counterfort-wall.stabileo.txt?raw'),
+  'pro-anchored-sheet-pile': () => import('./pro-anchored-sheet-pile.stabileo.txt?raw'),
+  'pro-strutted-diaphragm-wall': () => import('./pro-strutted-diaphragm-wall.stabileo.txt?raw'),
+  'pro-buried-tank': () => import('./pro-buried-tank.stabileo.txt?raw'),
+  'pro-bridge-abutment': () => import('./pro-bridge-abutment.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

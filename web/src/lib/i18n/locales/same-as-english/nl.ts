@@ -774,4 +774,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'library.variant.pro-arch-bowstring',
   'exData.sec.hanger',
   'library.variant.pro-stayed-harp',
+  'exData.case.water',
 ];

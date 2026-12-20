@@ -946,4 +946,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'library.variant.pro-bridge-parker',
   'library.variant.pro-arch-bowstring',
   'library.variant.pro-arch-network',
+  'library.card.excav',
 ];

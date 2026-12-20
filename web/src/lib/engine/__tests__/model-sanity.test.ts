@@ -62,11 +62,18 @@ const summary = (r: SanityReport | null) => (r?.findings ?? []).map((f) => `${f.
  * The multi-span sheds and the aircraft hangar read as buildings to the review: their braced bottom-chord plane (and
  * the runway beams on their brackets) sit as floors over columns. A steel shed's roof weighs well
  * under a building's 4 kN/m², so the weight band does not hold for them and the low weight is right.
+ *
+ * The bridge abutment's live case carries the live surcharge's sideways push on the wall, which
+ * AASHTO LRFD 3.11.6.4 counts as live load (LS) beside the bearings' vertical reactions. The
+ * machine foundation's live case is the machine's unbalanced force, a machinery live load (ASCE 7
+ * 4.6) that pushes sideways as much as down.
  */
 const JUSTIFIED_WARNINGS: Record<string, string[]> = {
   'pro-two-crane-shed': ['weight_per_area_low'],
   'pro-four-span-shed': ['weight_per_area_low'],
   'pro-aircraft-hangar': ['weight_per_area_low'],
+  'pro-bridge-abutment': ['gravity_case_horizontal'],
+  'pro-machine-foundation': ['gravity_case_horizontal'],
 };
 
 /*

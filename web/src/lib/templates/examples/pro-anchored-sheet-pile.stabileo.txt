@@ -1,0 +1,109 @@
+stabileo-model 1
+# A 1 m strip of a steel sheet pile wall 12 m long retaining a 6 m excavation, held by tiebacks at 1.5 m every 2.5 m,
+# inclined 30° and pretensioned to 150 kN per metre of wall. Rankine active pressure behind (Ka = 1/3, 18 kN/m3, 10 kPa
+# on the fill); in front, below the dig, horizontal springs of 15 000 kN/m3. Soil values are examples.
+name "Tablestaca anclada"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0 0 -0.5
+node 3 0 0 -1
+node 4 0 0 -1.5
+node 5 0 0 -2
+node 6 0 0 -2.5
+node 7 0 0 -3
+node 8 0 0 -3.5
+node 9 0 0 -4
+node 10 0 0 -4.5
+node 11 0 0 -5
+node 12 0 0 -5.5
+node 13 0 0 -6
+node 14 0 0 -6.5
+node 15 0 0 -7
+node 16 0 0 -7.5
+node 17 0 0 -8
+node 18 0 0 -8.5
+node 19 0 0 -9
+node 20 0 0 -9.5
+node 21 0 0 -10
+node 22 0 0 -10.5
+node 23 0 0 -11
+node 24 0 0 -11.5
+node 25 0 0 -12
+node 26 10.39230485 0 -7.5
+
+material 1 name="Acero S355" e=210000 nu=0.3 rho=78.5 alpha=0.000012 fy=355 fu=510
+section 1 name="AZ 18 / m" declared=true a=0.015 iy=0.000342 iz=0.000342 j=0.000001
+member 1 frame 1 2 materialId=1 sectionId=1
+member 2 frame 2 3 materialId=1 sectionId=1
+member 3 frame 3 4 materialId=1 sectionId=1
+member 4 frame 4 5 materialId=1 sectionId=1
+member 5 frame 5 6 materialId=1 sectionId=1
+member 6 frame 6 7 materialId=1 sectionId=1
+member 7 frame 7 8 materialId=1 sectionId=1
+member 8 frame 8 9 materialId=1 sectionId=1
+member 9 frame 9 10 materialId=1 sectionId=1
+member 10 frame 10 11 materialId=1 sectionId=1
+member 11 frame 11 12 materialId=1 sectionId=1
+member 12 frame 12 13 materialId=1 sectionId=1
+member 13 frame 13 14 materialId=1 sectionId=1
+member 14 frame 14 15 materialId=1 sectionId=1
+member 15 frame 15 16 materialId=1 sectionId=1
+member 16 frame 16 17 materialId=1 sectionId=1
+member 17 frame 17 18 materialId=1 sectionId=1
+member 18 frame 18 19 materialId=1 sectionId=1
+member 19 frame 19 20 materialId=1 sectionId=1
+member 20 frame 20 21 materialId=1 sectionId=1
+member 21 frame 21 22 materialId=1 sectionId=1
+member 22 frame 22 23 materialId=1 sectionId=1
+member 23 frame 23 24 materialId=1 sectionId=1
+member 24 frame 24 25 materialId=1 sectionId=1
+section 2 name="Ø40 / 2.5 m" declared=true a=0.000504 iy=1e-9 iz=1e-9 j=2e-9
+member 25 truss 4 26 materialId=1 sectionId=2
+
+case 1 D "Cargas permanentes"
+case 2 H "Empuje del suelo"
+combination 1 "1.20 D + 1.60 H" 1*1.2 2*1.6
+combination 2 "0.90 D + 1.60 H" 1*0.9 2*1.6
+combination 3 "D + H" 1*1 2*1
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+support 1 14 spring3d kx=7500 ky=7500
+support 2 15 spring3d kx=7500 ky=7500
+support 3 16 spring3d kx=7500 ky=7500
+support 4 17 spring3d kx=7500 ky=7500
+support 5 18 spring3d kx=7500 ky=7500
+support 6 19 spring3d kx=7500 ky=7500
+support 7 20 spring3d kx=7500 ky=7500
+support 8 21 spring3d kx=7500 ky=7500
+support 9 22 spring3d kx=7500 ky=7500
+support 10 23 spring3d kx=7500 ky=7500
+support 11 24 spring3d kx=7500 ky=7500
+support 12 25 custom3d dofRestraints={"tx":true,"ty":true,"tz":true,"rx":false,"ry":false,"rz":true} dofFrame="global"
+support 13 26 pinned3d
+
+load distributed3d 1 elementId=1 qXI=-3.333333333 qXJ=-6.333333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 2 elementId=2 qXI=-6.333333333 qXJ=-9.333333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 3 elementId=3 qXI=-9.333333333 qXJ=-12.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 4 elementId=4 qXI=-12.33333333 qXJ=-15.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 5 elementId=5 qXI=-15.33333333 qXJ=-18.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 6 elementId=6 qXI=-18.33333333 qXJ=-21.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 7 elementId=7 qXI=-21.33333333 qXJ=-24.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 8 elementId=8 qXI=-24.33333333 qXJ=-27.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 9 elementId=9 qXI=-27.33333333 qXJ=-30.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 10 elementId=10 qXI=-30.33333333 qXJ=-33.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 11 elementId=11 qXI=-33.33333333 qXJ=-36.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 12 elementId=12 qXI=-36.33333333 qXJ=-39.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 13 elementId=13 qXI=-39.33333333 qXJ=-42.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 14 elementId=14 qXI=-42.33333333 qXJ=-45.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 15 elementId=15 qXI=-45.33333333 qXJ=-48.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 16 elementId=16 qXI=-48.33333333 qXJ=-51.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 17 elementId=17 qXI=-51.33333333 qXJ=-54.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 18 elementId=18 qXI=-54.33333333 qXJ=-57.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 19 elementId=19 qXI=-57.33333333 qXJ=-60.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 20 elementId=20 qXI=-60.33333333 qXJ=-63.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 21 elementId=21 qXI=-63.33333333 qXJ=-66.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 22 elementId=22 qXI=-66.33333333 qXJ=-69.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 23 elementId=23 qXI=-69.33333333 qXJ=-72.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 24 elementId=24 qXI=-72.33333333 qXJ=-75.33333333 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load thermal 25 elementId=25 dtUniform=0 dtGradient=0 strain=-0.00141723356 caseId=1
