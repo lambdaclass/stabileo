@@ -20186,6 +20186,11 @@ const de: Translations = {
   "ex.pro-dome-geodesic.purpose": "Ein unterteiltes Ikosaeder auf einer Kugel",
   "ex.pro-dome-geodesic.desc": "Halbkugel mit 15 m Radius, entstanden durch sechsfache Teilung der Flächen eines Ikosaeders und Projektion jedes Punkts auf die Kugel: 540 gelenkige Rohre CHS 101,6, die sie ganz triangulieren, auf den 36 Knoten des Äquators gelagert. Es trägt 0,3 kN/m² Dachaufbau und die Dachnutzlast für leichte Dächer nach CIRSOC 101, an jedem Knoten nach der Neigung abgemindert. CIRSOC 102 gibt für diese Form keine Druckbeiwerte, daher ist kein Wind angesetzt.",
   "ex.pro-dome-geodesic.look": "wie ein Netz nur aus Dreiecken allein über Normalkraft trägt und sich kaum verformt",
+  "library.variant.pro-dome-double-layer": "Doppellagig",
+  "ex.pro-dome-double-layer": "Doppellagige Netzkuppel",
+  "ex.pro-dome-double-layer.purpose": "Ein gekrümmtes Raumfachwerk über quadratischem Grundriss",
+  "ex.pro-dome-double-layer.desc": "Kuppel von 36 × 36 m im Grundriss, die 6 m über einen Rand in 8 m Höhe ansteigt: doppellagiges Raumfachwerk Quadrat auf Quadrat mit 3-m-Raster und 1,8 m Höhe, zur Kugelkappe gekrümmt, aus gelenkigen Rohren CHS, am ganzen Rand gelagert. Es trägt 0,3 kN/m² Dachaufbau und die Dachnutzlast für leichte Dächer nach CIRSOC 101, an jedem Knoten nach der Neigung abgemindert. CIRSOC 102 gibt für diese Form keine Druckbeiwerte, daher ist kein Wind angesetzt.",
+  "ex.pro-dome-double-layer.look": "wie die Krümmung die Last zu den Rändern leitet und der zweiten Lage die Biegung aus ungleichmäßiger Last überlässt",
 };
 
 export default de;

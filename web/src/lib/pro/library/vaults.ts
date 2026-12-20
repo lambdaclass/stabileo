@@ -75,3 +75,34 @@ export function barrelVault(v: BarrelVault) {
     return [{ fragment: b.fragment(v.profiles), at: [translation([0, 0, 0])] }];
   };
 }
+
+/**
+ * A double-layer square-on-square grid bent to a spherical cap over a square plan, the bottom layer
+ * `depth` inside the top one along the radius, pinned along the whole perimeter. Roof dead load on
+ * the true area around each top node and the CIRSOC 101-2025 light-roof live load on its plan,
+ * reduced for the local slope; no wind, since CIRSOC 102 gives dome coefficients only as curves.
+ */
+export function sphericalGrid(side: number, n: number, rise: number, base: number, depth: number, profiles: Record<string, string>) {
+  return (o: RecipeOptions): RecipeModel => {
+    const b = new FrameBuilder();
+    const D = b.loadCase('D', o.names.dead);
+    const Lr = b.loadCase('Lr', o.names.roofLive ?? 'Lr');
+    const half = (side * Math.SQRT2) / 2, R = (half * half + rise * rise) / (2 * rise), zc = base + rise - R, a = side / n;
+    const place = (x: number, y: number, inward: number): P => {
+      const dx = x - side / 2, dy = y - side / 2, z = zc + Math.sqrt(R * R - dx * dx - dy * dy), k = (R - inward) / R;
+      return [side / 2 + dx * k, side / 2 + dy * k, zc + (z - zc) * k];
+    };
+    const geo = squareGeometry({ pattern: 'square', nx: n, ny: n, module: a, depth: 1, height: 0, columns: [], enclosed: true, profiles: { top: '', bottom: '', diagonal: '', column: '' } });
+    const map = (p: P): P => place(p[0], p[1], -p[2] * depth);
+    for (const [p, q, role] of geo.members) b.member(map(p), map(q), role, true);
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
+      const p = place(i * a, j * a, 0), edge = (i === 0 || i === n ? 0.5 : 1) * (j === 0 || j === n ? 0.5 : 1);
+      if (i === 0 || j === 0 || i === n || j === n) b.support(p, 'pinned');
+      const r = Math.hypot(p[0] - side / 2, p[1] - side / 2), cos = Math.sqrt(Math.max(R * R - r * r, 0)) / R;
+      const plan = a * a * edge;
+      b.nodal(p, D, { z: -0.3 * plan / Math.max(cos, 0.1) });
+      b.nodal(p, Lr, { z: -roofLiveLoad({ weight: 'light', atM2: a * a, slopePercent: (100 * r) / Math.sqrt(Math.max(R * R - r * r, 1e-9)) }).lr * plan });
+    }
+    return [{ fragment: b.fragment(profiles), at: [translation([0, 0, 0])] }];
+  };
+}

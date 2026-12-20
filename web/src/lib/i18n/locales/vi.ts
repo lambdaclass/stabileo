@@ -19901,6 +19901,11 @@ const vi: Translations = {
   "ex.pro-dome-geodesic.purpose": "Khối hai mươi mặt chia nhỏ trên mặt cầu",
   "ex.pro-dome-geodesic.desc": "Bán cầu bán kính 15 m tạo bằng cách chia mỗi mặt của khối hai mươi mặt thành sáu phần và đưa mọi điểm lên mặt cầu: 540 ống CHS 101,6 liên kết khớp tam giác hóa toàn bộ, tựa trên 36 nút ở xích đạo. Chịu 0,3 kN/m² mái và hoạt tải mái nhẹ của CIRSOC 101, giảm theo độ dốc tại từng nút. CIRSOC 102 không cho hệ số áp lực cho hình dạng này, nên gió không được đặt tải.",
   "ex.pro-dome-geodesic.look": "cách một lưới toàn tam giác chỉ làm việc bằng lực dọc và hầu như không biến dạng",
+  "library.variant.pro-dome-double-layer": "Hai lớp",
+  "ex.pro-dome-double-layer": "Vòm lưới hai lớp",
+  "ex.pro-dome-double-layer.purpose": "Lưới không gian uốn cong trên mặt bằng vuông",
+  "ex.pro-dome-double-layer.desc": "Vòm mặt bằng 36 × 36 m cao thêm 6 m so với chu vi ở cao độ 8 m: lưới hai lớp ô vuông trên ô vuông mô-đun 3 m, cao 1,8 m, uốn theo chỏm cầu, bằng ống CHS liên kết khớp, tựa trên toàn bộ chu vi. Chịu 0,3 kN/m² mái và hoạt tải mái nhẹ của CIRSOC 101, giảm theo độ dốc tại từng nút. CIRSOC 102 không cho hệ số áp lực cho hình dạng này, nên gió không được đặt tải.",
+  "ex.pro-dome-double-layer.look": "cách độ cong đưa tải ra biên và để lớp thứ hai chịu uốn do tải không đều",
 };
 
 export default vi;

@@ -19901,6 +19901,11 @@ const ko: Translations = {
   "ex.pro-dome-geodesic.purpose": "구면 위에 분할한 정이십면체",
   "ex.pro-dome-geodesic.desc": "정이십면체의 면을 6등분하고 모든 점을 구면으로 옮겨 만든 반지름 15 m 반구. 핀 접합 CHS 101.6 강관 540개로 전체를 삼각형으로 나누고 적도의 36개 절점에서 지지합니다. 지붕 0.3 kN/m²와 절점마다 경사로 저감한 CIRSOC 101 경량 지붕 활하중을 재하합니다. CIRSOC 102에는 이 형상의 풍압계수가 없어 바람은 재하하지 않았습니다.",
   "ex.pro-dome-geodesic.look": "삼각형만으로 된 격자가 축력만으로 일하며 거의 변형하지 않는 모습",
+  "library.variant.pro-dome-double-layer": "2층",
+  "ex.pro-dome-double-layer": "2층 네트 돔",
+  "ex.pro-dome-double-layer.purpose": "정방형 평면 위로 휜 스페이스 프레임",
+  "ex.pro-dome-double-layer.desc": "평면 36 × 36 m, 높이 8 m 외곽에서 6 m 솟는 돔. 3 m 모듈, 춤 1.8 m 정방형 2층 격자를 구면 캡에 따라 휜 핀 접합 CHS 강관 구조로, 외곽 전체에서 지지합니다. 지붕 0.3 kN/m²와 절점마다 경사로 저감한 CIRSOC 101 경량 지붕 활하중을 재하합니다. CIRSOC 102에는 이 형상의 풍압계수가 없어 바람은 재하하지 않았습니다.",
+  "ex.pro-dome-double-layer.look": "곡률이 하중을 가장자리로 보내고 고르지 않은 하중의 휨을 2층에 맡기는 방식",
 };
 
 export default ko;

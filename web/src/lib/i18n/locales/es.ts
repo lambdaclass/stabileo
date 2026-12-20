@@ -20338,5 +20338,10 @@ const es: Record<string, string> = {
   "ex.pro-dome-geodesic.purpose": "Un icosaedro subdividido sobre una esfera",
   "ex.pro-dome-geodesic.desc": "Hemiesfera de 15 m de radio armada subdividiendo en 6 las caras de un icosaedro y llevando cada punto a la esfera: 540 tubos CHS 101,6 articulados que la triangulan toda, apoyada en los 36 nudos del ecuador. Lleva 0,3 kN/m² de cubierta y la sobrecarga de cubierta liviana de CIRSOC 101, reducida nudo por nudo según la pendiente. CIRSOC 102 no da coeficientes de presión para esta forma, así que el viento no está cargado.",
   "ex.pro-dome-geodesic.look": "cómo una malla toda de triángulos trabaja sólo a axil y casi no se deforma",
+  "library.variant.pro-dome-double-layer": "Dos capas",
+  "ex.pro-dome-double-layer": "Cúpula de red de dos capas",
+  "ex.pro-dome-double-layer.purpose": "Una malla espacial curvada sobre planta cuadrada",
+  "ex.pro-dome-double-layer.desc": "Cúpula de 36 × 36 m en planta que sube 6 m sobre un perímetro a 8 m: malla de doble capa cuadrada sobre cuadrada, de módulos de 3 m y 1,8 m de alto, curvada según un casquete esférico, de tubos CHS articulados, apoyada en todo el perímetro. Lleva 0,3 kN/m² de cubierta y la sobrecarga de cubierta liviana de CIRSOC 101, reducida nudo por nudo según la pendiente. CIRSOC 102 no da coeficientes de presión para esta forma, así que el viento no está cargado.",
+  "ex.pro-dome-double-layer.look": "cómo la curvatura descarga la malla hacia los bordes y deja a la doble capa la flexión de la carga despareja",
 };
 export default es;

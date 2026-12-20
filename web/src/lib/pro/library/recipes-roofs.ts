@@ -1,5 +1,5 @@
 import { edgeColumns, spaceGrid, triangleEdgeColumns } from './space-grids';
-import { barrelVault } from './vaults';
+import { barrelVault, sphericalGrid } from './vaults';
 import { latticeSurface } from './lattice-surfaces';
 import { geodesicDome } from './geodesic';
 
@@ -85,4 +85,5 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
     profiles: { chord: 'CHS 127x6.35', purlin: 'CHS 127x6.35', bracing: 'CHS 76.2x3.2', column: 'CHS 406.4x12.7' },
   }),
   'pro-dome-geodesic': geodesicDome(15, 6, 0, 0.3, 'CHS 101.6x4'),
+  'pro-dome-double-layer': sphericalGrid(36, 12, 6, 8, 1.8, { chord: 'CHS 101.6x4', post: 'CHS 88.9x4', diagonal: 'CHS 76.2x3.2' }),
 };

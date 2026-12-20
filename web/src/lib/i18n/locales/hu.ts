@@ -19891,6 +19891,11 @@ const hu: Translations = {
   "ex.pro-dome-geodesic.purpose": "Gömbre vetített felosztott ikozaéder",
   "ex.pro-dome-geodesic.desc": "15 m sugarú félgömb, amely egy ikozaéder lapjainak hatszoros felosztásával és minden pont gömbre vetítésével készül: 540 csuklós CHS 101,6 cső háromszögeli végig, az egyenlítő 36 csomópontján alátámasztva. Hordja a 0,3 kN/m² tetőt és a CIRSOC 101 könnyű tetőre vonatkozó tetőterhét, csomópontonként a lejtés szerint csökkentve. A CIRSOC 102 erre a formára nem ad nyomási tényezőt, ezért szél nincs felvéve.",
   "ex.pro-dome-geodesic.look": "hogyan dolgozik egy csak háromszögekből álló rács pusztán normálerővel, és szinte nem alakul át",
+  "library.variant.pro-dome-double-layer": "Kétrétegű",
+  "ex.pro-dome-double-layer": "Kétrétegű hálós kupola",
+  "ex.pro-dome-double-layer.purpose": "Négyzetes alaprajz fölé hajlított térrács",
+  "ex.pro-dome-double-layer.desc": "36 × 36 m alaprajzú kupola, amely 6 m-rel emelkedik a 8 m-es perem fölé: négyzet a négyzeten kétrétegű térrács 3 m-es modulokkal és 1,8 m magassággal, gömbsüveg szerint hajlítva, csuklós CHS csövekből, az egész peremen alátámasztva. Hordja a 0,3 kN/m² tetőt és a CIRSOC 101 könnyű tetőre vonatkozó tetőterhét, csomópontonként a lejtés szerint csökkentve. A CIRSOC 102 erre a formára nem ad nyomási tényezőt, ezért szél nincs felvéve.",
+  "ex.pro-dome-double-layer.look": "hogyan tereli a görbület a terhet a peremek felé, és hagyja a második rétegre az egyenetlen teher hajlítását",
 };
 
 export default hu;

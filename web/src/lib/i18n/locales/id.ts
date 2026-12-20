@@ -19901,6 +19901,11 @@ const id: Translations = {
   "ex.pro-dome-geodesic.purpose": "Ikosahedron yang dibagi di atas bola",
   "ex.pro-dome-geodesic.desc": "Setengah bola berjari-jari 15 m yang dibuat dengan membagi enam muka ikosahedron dan membawa tiap titik ke bola: 540 pipa CHS 101,6 bersendi yang mentriangulasinya seluruhnya, bertumpu pada 36 simpul di ekuator. Memikul 0,3 kN/m² atap dan beban hidup atap ringan CIRSOC 101, direduksi tiap simpul menurut kemiringan. CIRSOC 102 tidak memberi koefisien tekanan untuk bentuk ini, jadi angin tidak dibebankan.",
   "ex.pro-dome-geodesic.look": "bagaimana grid yang seluruhnya segitiga hanya bekerja aksial dan hampir tidak melendut",
+  "library.variant.pro-dome-double-layer": "Dua lapis",
+  "ex.pro-dome-double-layer": "Kubah jaring dua lapis",
+  "ex.pro-dome-double-layer.purpose": "Rangka ruang melengkung di atas denah persegi",
+  "ex.pro-dome-double-layer.desc": "Kubah berdenah 36 × 36 m yang naik 6 m di atas keliling setinggi 8 m: rangka dua lapis persegi di atas persegi dengan modul 3 m dan tinggi 1,8 m, dilengkungkan mengikuti tudung bola, dari pipa CHS bersendi, bertumpu di seluruh keliling. Memikul 0,3 kN/m² atap dan beban hidup atap ringan CIRSOC 101, direduksi tiap simpul menurut kemiringan. CIRSOC 102 tidak memberi koefisien tekanan untuk bentuk ini, jadi angin tidak dibebankan.",
+  "ex.pro-dome-double-layer.look": "bagaimana kelengkungan mengirim beban ke tepi dan menyisakan lentur beban tak merata pada lapis kedua",
 };
 
 export default id;

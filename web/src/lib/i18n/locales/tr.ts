@@ -20187,6 +20187,11 @@ const tr: Translations = {
   "ex.pro-dome-geodesic.purpose": "Küre üzerinde bölünmüş bir ikosahedron",
   "ex.pro-dome-geodesic.desc": "Bir ikosahedronun yüzleri altıya bölünüp her nokta küreye taşınarak elde edilen 15 m yarıçaplı yarım küre: tümünü üçgenleyen 540 mafsallı CHS 101,6 boru, ekvatordaki 36 düğüm üzerinde mesnetli. 0,3 kN/m² çatı kaplamasını ve CIRSOC 101’in hafif çatı hareketli yükünü taşır; bu yük her düğümde eğime göre azaltılır. CIRSOC 102 bu biçim için basınç katsayısı vermez; bu yüzden rüzgâr yüklenmemiştir.",
   "ex.pro-dome-geodesic.look": "yalnızca üçgenlerden oluşan bir ağın yalnızca eksenel kuvvetle çalışıp neredeyse hiç şekil değiştirmemesi",
+  "library.variant.pro-dome-double-layer": "Çift katman",
+  "ex.pro-dome-double-layer": "Çift katmanlı ağ kubbe",
+  "ex.pro-dome-double-layer.purpose": "Kare plan üzerinde eğrilmiş uzay kafes",
+  "ex.pro-dome-double-layer.desc": "8 m’deki çevrenin 6 m üzerine çıkan, planda 36 × 36 m kubbe: 3 m modüllü, 1,8 m yüksekliğinde kare üzerine kare çift katmanlı kafes, küresel bir başlığa göre eğrilmiş, mafsallı CHS borulardan, tüm çevrede mesnetli. 0,3 kN/m² çatı kaplamasını ve CIRSOC 101’in hafif çatı hareketli yükünü taşır; bu yük her düğümde eğime göre azaltılır. CIRSOC 102 bu biçim için basınç katsayısı vermez; bu yüzden rüzgâr yüklenmemiştir.",
+  "ex.pro-dome-double-layer.look": "eğriliğin yükü kenarlara nasıl gönderdiği ve düzensiz yükün eğilmesini çift katmana nasıl bıraktığı",
 };
 
 export default tr;

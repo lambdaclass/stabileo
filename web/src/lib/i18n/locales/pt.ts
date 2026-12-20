@@ -19991,5 +19991,10 @@ const pt: Translations = {
   "ex.pro-dome-geodesic.purpose": "Um icosaedro subdividido sobre uma esfera",
   "ex.pro-dome-geodesic.desc": "Hemisfério de 15 m de raio feito dividindo por 6 as faces de um icosaedro e levando cada ponto à esfera: 540 tubos CHS 101,6 articulados que o triangulam por inteiro, apoiado nos 36 nós do equador. Leva 0,3 kN/m² de cobertura e a sobrecarga de cobertura leve do CIRSOC 101, reduzida nó a nó pela inclinação. O CIRSOC 102 não dá coeficientes de pressão para esta forma, por isso o vento não está carregado.",
   "ex.pro-dome-geodesic.look": "como uma malha só de triângulos trabalha apenas a esforço axial e quase não se deforma",
+  "library.variant.pro-dome-double-layer": "Dupla camada",
+  "ex.pro-dome-double-layer": "Cúpula de rede de dupla camada",
+  "ex.pro-dome-double-layer.purpose": "Uma malha espacial curvada sobre planta quadrada",
+  "ex.pro-dome-double-layer.desc": "Cúpula de 36 × 36 m em planta que sobe 6 m sobre um perímetro a 8 m: malha de dupla camada quadrada sobre quadrada, com módulos de 3 m e 1,8 m de altura, curvada segundo uma calota esférica, em tubos CHS articulados, apoiada em todo o perímetro. Leva 0,3 kN/m² de cobertura e a sobrecarga de cobertura leve do CIRSOC 101, reduzida nó a nó pela inclinação. O CIRSOC 102 não dá coeficientes de pressão para esta forma, por isso o vento não está carregado.",
+  "ex.pro-dome-double-layer.look": "como a curvatura descarrega a malha para as bordas e deixa à dupla camada a flexão da carga desigual",
 };
 export default pt;

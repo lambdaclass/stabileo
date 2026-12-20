@@ -62,6 +62,7 @@ export const BUILT: Readonly<Record<string, string>> = {
   'cupula-de-costillas-con-anillo-de-compresion': 'pro-dome-ribbed',
   'paraguas-metalicos-invertidos': 'pro-umbrellas-steel',
   'domo-geodesico': 'pro-dome-geodesic',
+  'cupula-de-red-de-dos-capas': 'pro-dome-double-layer',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

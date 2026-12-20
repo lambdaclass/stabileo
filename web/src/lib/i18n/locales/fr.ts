@@ -20186,6 +20186,11 @@ const fr: Translations = {
   "ex.pro-dome-geodesic.purpose": "Un icosaèdre subdivisé sur une sphère",
   "ex.pro-dome-geodesic.desc": "Hémisphère de 15 m de rayon obtenu en divisant par six les faces d’un icosaèdre et en portant chaque point sur la sphère : 540 tubes CHS 101,6 articulés qui la triangulent entièrement, appuyée sur les 36 nœuds de l’équateur. Elle porte 0,3 kN/m² de couverture et la charge d’entretien de toiture légère du CIRSOC 101, réduite nœud par nœud selon la pente. Le CIRSOC 102 ne donne pas de coefficients de pression pour cette forme, le vent n’est donc pas chargé.",
   "ex.pro-dome-geodesic.look": "comment une grille faite uniquement de triangles travaille en effort normal seul et se déforme à peine",
+  "library.variant.pro-dome-double-layer": "Double nappe",
+  "ex.pro-dome-double-layer": "Coupole réticulée à double nappe",
+  "ex.pro-dome-double-layer.purpose": "Une grille spatiale courbée sur un plan carré",
+  "ex.pro-dome-double-layer.desc": "Coupole de 36 × 36 m en plan qui monte de 6 m au-dessus d’un pourtour à 8 m : grille à deux nappes carré sur carré, de modules de 3 m et 1,8 m de haut, courbée selon une calotte sphérique, en tubes CHS articulés, appuyée sur tout son pourtour. Elle porte 0,3 kN/m² de couverture et la charge d’entretien de toiture légère du CIRSOC 101, réduite nœud par nœud selon la pente. Le CIRSOC 102 ne donne pas de coefficients de pression pour cette forme, le vent n’est donc pas chargé.",
+  "ex.pro-dome-double-layer.look": "comment la courbure renvoie la charge vers les bords et laisse à la double nappe la flexion d’une charge inégale",
 };
 
 export default fr;

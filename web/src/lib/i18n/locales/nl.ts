@@ -19904,6 +19904,11 @@ const nl: Translations = {
   "ex.pro-dome-geodesic.purpose": "Een onderverdeeld icosaëder op een bol",
   "ex.pro-dome-geodesic.desc": "Halve bol met 15 m straal, gemaakt door de vlakken van een icosaëder zesmaal te delen en elk punt naar de bol te brengen: 540 scharnierende buizen CHS 101,6 die hem helemaal trianguleren, opgelegd op de 36 knopen van de evenaar. Het draagt 0,3 kN/m² dakopbouw en de veranderlijke dakbelasting voor lichte daken van CIRSOC 101, per knoop verminderd naar de helling. CIRSOC 102 geeft geen drukcoëfficiënten voor deze vorm, dus wind is niet aangebracht.",
   "ex.pro-dome-geodesic.look": "hoe een rooster uit alleen driehoeken alleen op normaalkracht werkt en nauwelijks vervormt",
+  "library.variant.pro-dome-double-layer": "Dubbellaags",
+  "ex.pro-dome-double-layer": "Dubbellaagse netkoepel",
+  "ex.pro-dome-double-layer.purpose": "Een gekromd ruimtevakwerk over een vierkante plattegrond",
+  "ex.pro-dome-double-layer.desc": "Koepel van 36 × 36 m in plattegrond die 6 m boven een rand op 8 m uitkomt: dubbellaags ruimtevakwerk vierkant op vierkant met modules van 3 m en 1,8 m hoog, gekromd naar een bolkap, van scharnierende buizen CHS, langs de hele rand opgelegd. Het draagt 0,3 kN/m² dakopbouw en de veranderlijke dakbelasting voor lichte daken van CIRSOC 101, per knoop verminderd naar de helling. CIRSOC 102 geeft geen drukcoëfficiënten voor deze vorm, dus wind is niet aangebracht.",
+  "ex.pro-dome-double-layer.look": "hoe de kromming de last naar de randen stuurt en de tweede laag de buiging uit een ongelijke last laat",
 };
 
 export default nl;

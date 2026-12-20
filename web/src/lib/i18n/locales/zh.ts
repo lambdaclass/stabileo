@@ -19915,6 +19915,11 @@ const zh: Translations = {
   "ex.pro-dome-geodesic.purpose": "投影到球面上的细分二十面体",
   "ex.pro-dome-geodesic.desc": "半径 15 m 的半球，将正二十面体各面六等分并把每点投影到球面：540 根铰接 CHS 101.6 钢管全部三角化，支承于赤道上的 36 个节点。 承受 0.3 kN/m² 屋面和 CIRSOC 101 的轻型屋面活荷载，按各节点处坡度折减。 CIRSOC 102 未给出这种形状的风压系数，因此未施加风荷载。",
   "ex.pro-dome-geodesic.look": "全由三角形组成的网格如何只靠轴力工作、几乎不变形",
+  "library.variant.pro-dome-double-layer": "双层",
+  "ex.pro-dome-double-layer": "双层网壳穹顶",
+  "ex.pro-dome-double-layer.purpose": "方形平面上弯曲的网架",
+  "ex.pro-dome-double-layer.desc": "平面 36 × 36 m 的穹顶，在 8 m 高的周边上再升高 6 m：3 m 网格、高 1.8 m 的正放四角锥双层网架，按球冠弯曲，铰接 CHS 钢管，周边全部支承。 承受 0.3 kN/m² 屋面和 CIRSOC 101 的轻型屋面活荷载，按各节点处坡度折减。 CIRSOC 102 未给出这种形状的风压系数，因此未施加风荷载。",
+  "ex.pro-dome-double-layer.look": "曲率如何把荷载送往边缘，并把不均匀荷载产生的弯曲留给双层承担",
 };
 
 export default zh;

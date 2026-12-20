@@ -19901,6 +19901,11 @@ const pl: Translations = {
   "ex.pro-dome-geodesic.purpose": "Podzielony dwudziestościan na sferze",
   "ex.pro-dome-geodesic.desc": "Półkula o promieniu 15 m powstała przez sześciokrotny podział ścian dwudziestościanu i przeniesienie każdego punktu na sferę: 540 przegubowych rur CHS 101,6 triangulujących ją w całości, podparta w 36 węzłach równika. Przenosi 0,3 kN/m² pokrycia i obciążenie lekkiego dachu wg CIRSOC 101, zmniejszone w każdym węźle wg nachylenia. CIRSOC 102 nie podaje współczynników ciśnienia dla tego kształtu, więc wiatr nie jest przyłożony.",
   "ex.pro-dome-geodesic.look": "jak siatka złożona wyłącznie z trójkątów pracuje tylko osiowo i prawie się nie odkształca",
+  "library.variant.pro-dome-double-layer": "Dwuwarstwowa",
+  "ex.pro-dome-double-layer": "Dwuwarstwowa kopuła siatkowa",
+  "ex.pro-dome-double-layer.purpose": "Struktura przestrzenna zakrzywiona nad kwadratowym rzutem",
+  "ex.pro-dome-double-layer.desc": "Kopuła 36 × 36 m w rzucie wznosząca się o 6 m ponad obwód na wysokości 8 m: dwuwarstwowa struktura kwadrat na kwadracie o module 3 m i wysokości 1,8 m, wygięta wg czaszy kulistej, z przegubowych rur CHS, podparta na całym obwodzie. Przenosi 0,3 kN/m² pokrycia i obciążenie lekkiego dachu wg CIRSOC 101, zmniejszone w każdym węźle wg nachylenia. CIRSOC 102 nie podaje współczynników ciśnienia dla tego kształtu, więc wiatr nie jest przyłożony.",
+  "ex.pro-dome-double-layer.look": "jak krzywizna kieruje obciążenie ku krawędziom i zostawia drugiej warstwie zginanie od nierównego obciążenia",
 };
 
 export default pl;
