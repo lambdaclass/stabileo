@@ -421,6 +421,10 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-gridshell-wave', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 176, members: 475 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-tree-market', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 433, members: 828 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-tree-terminal', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 437, members: 838 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-dome-schwedler', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 216, members: 600 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-dome-lamella', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 216, members: 600 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-dome-ribbed', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 216, members: 408 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-umbrellas-steel', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 155, members: 538 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

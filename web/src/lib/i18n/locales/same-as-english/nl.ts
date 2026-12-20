@@ -767,4 +767,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "landing.showVfOpenL",
   'library.case.wind',
   'library.variant.pro-solar-carport',
+  'library.variant.pro-dome-schwedler',
 ];

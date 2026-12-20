@@ -1,6 +1,15 @@
 import { edgeColumns, spaceGrid, triangleEdgeColumns } from './space-grids';
 import { barrelVault } from './vaults';
 import { latticeSurface } from './lattice-surfaces';
+
+/** A spherical cap of span `d` and rise `f` springing at `base`, from a crown ring of radius `crown` down to the base. */
+function dome(d: number, f: number, base: number, crown: number) {
+  const R = (d * d / 4 + f * f) / (2 * f), zc = base + f - R;
+  return (i: number, j: number): [number, number, number] => {
+    const t = (2 * Math.PI * i) / 24, r = crown + ((d / 2 - crown) * j) / 8;
+    return [r * Math.cos(t), r * Math.sin(t), zc + Math.sqrt(R * R - r * r)];
+  };
+}
 import type { RecipeModel, RecipeOptions } from './recipes';
 
 const TUBES = { top: 'CHS 101.6x4', bottom: 'CHS 88.9x4', diagonal: 'CHS 76.2x3.2', column: 'HEB 300' };
@@ -56,5 +65,22 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
     nu: 15, nv: 10, dead: 0.3,
     at: (i, j) => { const x = i * 2, y = j * 2; return [x, y, 4 + 6 * Math.sin((Math.PI * x) / 60) * (1 - 0.3 * Math.cos((2 * Math.PI * y) / 20))]; },
     held: (i, j) => i === 0 || j === 0 || j === 10, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 76.2x3.2' },
+  }),
+  'pro-dome-schwedler': latticeSurface({
+    nu: 24, nv: 8, closed: true, dead: 0.3, at: dome(40, 8, 6, 2), held: (_, j) => j === 8,
+    profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 88.9x4' },
+  }),
+  'pro-dome-lamella': latticeSurface({
+    nu: 24, nv: 8, closed: true, dead: 0.3, meridians: false, diagonals: 'crossed', at: dome(40, 8, 6, 2), held: (_, j) => j === 8,
+    profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 127x6.35' },
+  }),
+  'pro-dome-ribbed': latticeSurface({
+    nu: 24, nv: 8, closed: true, dead: 0.3, diagonals: 'none', at: dome(40, 8, 6, 3), held: (_, j) => j === 8,
+    profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 273x11.1', bracing: 'CHS 88.9x4' },
+  }),
+  'pro-umbrellas-steel': latticeSurface({
+    nu: 16, nv: 8, dead: 0.3, diagonals: 'crossed', columns: [[4, 4], [12, 4]], held: () => false,
+    at: (i, j) => { const x = i * 1.5, y = j * 1.5, u = Math.abs(x - (x <= 12 ? 6 : 18)), v = Math.abs(y - 6); return [x, y, 5 + 0.25 * Math.max(u, v)]; },
+    profiles: { chord: 'CHS 127x6.35', purlin: 'CHS 127x6.35', bracing: 'CHS 76.2x3.2', column: 'CHS 406.4x12.7' },
   }),
 };

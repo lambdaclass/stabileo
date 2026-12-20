@@ -341,6 +341,7 @@ const overlay: Record<string, string> = {
   "library.mat.rc": "Betão armado",
   "library.variant.pro-elevated-tank": "Fuste de betão armado",
   "library.variant.pro-helical-stair": "Helicoidal de betão armado",
+  "library.variant.pro-hypar-umbrellas": "Paraboloide hiperbólico de betão armado",
   "library.variant.pro-rc-silo": "De betão armado com tremonha",
   "linked.giveFile": "Escolher o ficheiro",
   "linked.missing": "A forma 3D deste ficheiro não está neste navegador.",

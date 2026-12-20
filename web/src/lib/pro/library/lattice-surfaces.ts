@@ -17,13 +17,17 @@ export interface LatticeSurface {
   /** Extra members, such as edge arches or ties, given as node pairs. */
   extra?: Array<{ a: [number, number]; b: [number, number]; role: 'post' | 'bracing'; pinned: boolean }>;
   /** One diagonal per cell, alternating or all the same way (triangles), or both, crossed. */
-  diagonals?: 'alternate' | 'same' | 'crossed';
+  diagonals?: 'alternate' | 'same' | 'crossed' | 'none';
+  /** False to leave out the members along v (a dome's meridians), as a lamella grid does. */
+  meridians?: boolean;
+  /** Fixed columns from the ground up to grid nodes, given by their indices. */
+  columns?: Array<[number, number]>;
   /** False for an open lattice that is not itself a roof: no roof loads on its cells. */
   surfaceLoads?: boolean;
   /** A roof carried on the nodes of grid line `j`, its plan `area` shared among them. */
   ringLoad?: { j: number; area: number; dead: number };
   dead: number;
-  profiles: { chord: string; purlin: string; bracing: string; post?: string };
+  profiles: { chord: string; purlin: string; bracing: string; post?: string; column?: string };
 }
 
 /**
@@ -41,14 +45,16 @@ export function latticeSurface(s: LatticeSurface) {
     const at = (i: number, j: number) => s.at(iu(i), j);
     const lastU = s.closed ? s.nu - 1 : s.nu;
     for (let j = 0; j <= s.nv; j++) for (let i = 0; i < s.nu; i++) b.member(at(i, j), at(i + 1, j), 'chord');
-    for (let i = 0; i <= lastU; i++) for (let j = 0; j < s.nv; j++) b.member(at(i, j), at(i, j + 1), 'purlin');
+    if (s.meridians !== false) for (let i = 0; i <= lastU; i++) for (let j = 0; j < s.nv; j++) b.member(at(i, j), at(i, j + 1), 'purlin');
     for (let i = 0; i < s.nu; i++) for (let j = 0; j < s.nv; j++) {
       const mode = s.diagonals ?? 'alternate';
+      if (mode === 'none') continue;
       const flip = mode !== 'alternate' || (i + j) % 2 === 0;
       b.member(at(i + (flip ? 0 : 1), j), at(i + (flip ? 1 : 0), j + 1), 'bracing', true);
       if (mode === 'crossed') b.member(at(i + 1, j), at(i, j + 1), 'bracing', true);
     }
     for (const e of s.extra ?? []) b.member(at(...e.a), at(...e.b), e.role, e.pinned);
+    for (const [i, j] of s.columns ?? []) { const top = at(i, j); b.support([top[0], top[1], 0], 'fixed'); b.member([top[0], top[1], 0], top, 'column'); }
     for (let i = 0; i <= lastU; i++) for (let j = 0; j <= s.nv; j++) if (s.held(iu(i), j)) b.support(at(i, j), 'pinned');
 
     const true_ = new Map<string, number>(), plan = new Map<string, number>(), slope = new Map<string, number>();
@@ -77,6 +83,6 @@ export function latticeSurface(s: LatticeSurface) {
       const lr = roofLiveLoad({ weight: 'light', atM2: cell, slopePercent: 100 * (slope.get(k) ?? 0) }).lr;
       b.nodal(p, Lr, { z: -lr * (plan.get(k) ?? 0) });
     }
-    return [{ fragment: b.fragment({ chord: s.profiles.chord, purlin: s.profiles.purlin, bracing: s.profiles.bracing, post: s.profiles.post ?? s.profiles.bracing }), at: [translation([0, 0, 0])] }];
+    return [{ fragment: b.fragment({ chord: s.profiles.chord, purlin: s.profiles.purlin, bracing: s.profiles.bracing, post: s.profiles.post ?? s.profiles.bracing, ...(s.profiles.column ? { column: s.profiles.column } : {}) }), at: [translation([0, 0, 0])] }];
   };
 }
