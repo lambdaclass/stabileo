@@ -5,6 +5,8 @@ const overlay: Record<string, string> = {
   "building.wall.refused.noSupport": "Bajo el tabique no hay viga ni losa que reciba su peso: quedó como albañilería portante.",
   "designData.deflectionSupports.fragile": "Albañilería o elementos frágiles (ℓ/480)",
   "diag.sanity.word.masonry": "albañilería",
+  "library.col.mad": "Madera y albañilería",
+  "library.mat.masonry": "Albañilería",
   "loads.cirsoc102.gust.approxNotBuilding": "La frecuencia aproximada del art. 1.9.3 es para edificios de acero, hormigón o albañilería (art. 1.9.2.1): una chimenea, torre o cartel pide el análisis modal o n₁ ingresado.",
   "loads.is.seismic.periodHint": "Los pórticos sin rellenos toman Ta = k h^0,75; los demás edificios, también los pórticos con albañilería de relleno, Ta = 0,09 h/√d, con d la dimensión de la base en la dirección del sismo. Los muros también toman esta: es el mínimo que 7.6.2.1 fija a su propia fórmula.",
   "loads.is.seismic.system.confinedMasonry": "Albañilería confinada",

@@ -18,6 +18,7 @@ const overlay: Record<string, string> = {
   "foundation.hint": "Las placas seleccionadas (losa o losa de cimentación) apoyan en resortes verticales k = ks·A en sus nodos; cada nodo toma un cuarto de cada cuadrilátero y un tercio de cada triángulo que lo tocan.",
   "foundation.oneWay": "De un solo sentido (la losa de cimentación puede levantarse)",
   "foundation.selectShells": "Seleccioná las placas de la losa o losa de cimentación.",
+  "library.card.platea": "Losa de cimentación de fundación",
   "loads.asce7.occ.sidewalksTrucking": "Aceras, accesos vehiculares y patios con camiones",
   "loads.asce7.occ.storageAboveCeilings": "Depósito sobre falsos techos",
   "loads.dead.cielo_acustico": "Falso techo suspendido de placa acústica de fibra mineral, con estructura",

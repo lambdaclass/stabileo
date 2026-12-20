@@ -11,6 +11,8 @@ const overlay: Record<string, string> = {
   "designData.crit.footingPedestalGrow.hint": "El fuste enterrado es la columna más este ancho en cada dirección (b₁ = d₁ + r): más recubrimiento contra el suelo y un apoyo para su moldaje (5 cm).",
   "designData.deflectionSupports.fragile": "Albañilería o elementos frágiles (ℓ/480)",
   "diag.sanity.word.masonry": "albañilería",
+  "library.col.mad": "Madera y albañilería",
+  "library.mat.masonry": "Albañilería",
   "list.col.formwork": "Moldaje",
   "list.item.formwork": "Moldaje",
   "loads.asce7.occ.storageAboveCeilings": "Depósito sobre cielos falsos",
