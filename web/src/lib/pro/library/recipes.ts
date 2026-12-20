@@ -8,6 +8,7 @@ import { ROOF_RECIPES } from './recipes-roofs';
 import { CANOPY_RECIPES } from './canopies';
 import { TREE_RECIPES } from './trees';
 import { SIGN_RECIPES } from './signs';
+import { BENCHMARK_RECIPES } from './benchmarks';
 import { towerCrane } from './crane';
 
 export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string; roofLive?: string; windX?: string; windXSuction?: string; windY?: string; live?: string; pallets?: string; stored?: string; pipes?: string; friction?: string; crane?: string; wind?: string; compare?: string }; preview?: boolean }
@@ -113,6 +114,7 @@ export const RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> =
   ...CANOPY_RECIPES,
   ...TREE_RECIPES,
   ...SIGN_RECIPES,
+  ...BENCHMARK_RECIPES,
   'pro-tower-crane': towerCrane,
 };
 

@@ -19,6 +19,7 @@ import { LIBRARY_BUILDINGS } from './pro-examples/buildings-library';
 import { BRIDGES } from './pro-examples/bridge-examples';
 import { FOUNDATIONS } from './pro-examples/foundations';
 import { FOUNDATION_SHELLS } from './pro-examples/foundations-shells';
+import { BENCH_EXAMPLES } from './pro-examples/bench-examples';
 
 const OUT = fileURLToPath(new URL('../src/lib/templates/examples/', import.meta.url));
 
@@ -840,6 +841,7 @@ const texts: Array<[string, () => string]> = [
   ...Object.entries(BRIDGES),
   ...Object.entries(FOUNDATIONS),
   ...Object.entries(FOUNDATION_SHELLS),
+  ...Object.entries(BENCH_EXAMPLES),
 ];
 const available = new Set(texts.map(([id]) => id));
 const unknown = [...only].filter(id => !available.has(id));

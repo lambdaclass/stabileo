@@ -70,6 +70,7 @@ export const PUBLISHED_CODE_FILES = {
   'pro-strutted-diaphragm-wall': () => import('./pro-strutted-diaphragm-wall.stabileo.txt?raw'),
   'pro-buried-tank': () => import('./pro-buried-tank.stabileo.txt?raw'),
   'pro-bridge-abutment': () => import('./pro-bridge-abutment.stabileo.txt?raw'),
+  'pro-euler-column': () => import('./pro-euler-column.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

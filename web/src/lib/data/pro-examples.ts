@@ -376,6 +376,11 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-rc-dome', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 481, members: 0, shells: 480 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-hypar-umbrellas', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 680, members: 4, shells: 1152 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-scordelis-lo', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 289, members: 0, shells: 256 }, selfWeight: 'none', combinations: 'own' }),
+  entry({ id: 'pro-pinched-cylinder', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 625, members: 0, shells: 576 }, selfWeight: 'none', combinations: 'own' }),
+  entry({ id: 'pro-hemisphere-hole', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 625, members: 0, shells: 576 }, selfWeight: 'none', combinations: 'own' }),
+  entry({ id: 'pro-morley-skew-plate', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 625, members: 0, shells: 576 }, selfWeight: 'none', combinations: 'own' }),
+  entry({ id: 'pro-twisted-beam', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 441, members: 0, shells: 768 }, selfWeight: 'none', combinations: 'own' }),
+  entry({ id: 'pro-euler-column', source: 'code', group: 'showcase', tags: ['pro.tagSteel', 'pro.tagPDelta'], stats: { nodes: 21, members: 20 }, selfWeight: 'none', combinations: 'own' }),
 
   // ── Sheds ──
   entry({ id: 'pro-shed-arch', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 308, members: 767 }, selfWeight: 'all', combinations: 'regulation' }),

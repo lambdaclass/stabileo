@@ -150,6 +150,14 @@ export class Model {
     return id;
   }
 
+  /** A support holding only the degrees of freedom named. */
+  restrain(node: number, held: Partial<Record<'tx' | 'ty' | 'tz' | 'rx' | 'ry' | 'rz', boolean>>): void {
+    if (this.supported.has(node)) return;
+    this.supported.add(node);
+    const dofRestraints = { tx: !!held.tx, ty: !!held.ty, tz: !!held.tz, rx: !!held.rx, ry: !!held.ry, rz: !!held.rz };
+    this.tail.push(`support ${++this.n.support} ${node} custom3d ${fmt({ dofRestraints, dofFrame: 'global' })}`);
+  }
+
   case(type: string, name: string): number {
     const id = ++this.n.case;
     this.tail.push(`case ${id} ${type} ${JSON.stringify(name)}`);

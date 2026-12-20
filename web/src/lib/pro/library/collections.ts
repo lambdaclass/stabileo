@@ -144,6 +144,11 @@ export const BUILT: Readonly<Record<string, string>> = {
   'cupula-esferica-de-h-a': 'pro-rc-dome',
   'estadio-la-bombonera': 'la-bombonera',
   'cubierta-scordelis-lo': 'pro-scordelis-lo',
+  'cilindro-pellizcado': 'pro-pinched-cylinder',
+  'hemisferio-con-agujero': 'pro-hemisphere-hole',
+  'placa-esviada-de-morley': 'pro-morley-skew-plate',
+  'viga-torcida-de-macneal-harder': 'pro-twisted-beam',
+  'columna-de-euler-con-imperfeccion': 'pro-euler-column',
 };
 
 export interface LibraryVariant { slug: string; example: string; labelKey: string; featured: boolean }
