@@ -5,7 +5,7 @@
 | Severity | High |
 | Status | Draft 2026-12-19 |
 | Issue | [#2213](https://github.com/lambdaclass/stabileo/issues/2213) |
-| Fix | Pending review |
+| Fix | [#2995](https://github.com/lambdaclass/stabileo/pull/2995) |
 | Affected versions | From `eab740d117` through `1bbb05852a`, including 0.2.0 through 0.6.4 |
 | Re-check registry | [beam-ductility-by-station](../../web/src/lib/provenance/result-changes/beam-ductility-by-station.json) |
 
@@ -25,7 +25,7 @@ Look for concrete members with axial force varying across sections or combinatio
 
 ## Fixed in
 
-Not yet fixed in a release.
+[PR #2995](https://github.com/lambdaclass/stabileo/pull/2995) is under review. No release contains the fix yet.
 
 ## Workaround
 

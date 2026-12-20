@@ -2004,7 +2004,9 @@ function evaluateProvidedReinforcement(
    * and spreads into the web past it (`flangedCapacity`, strain compatibility). Elsewhere, and
    * about the other axis, it is the web's rectangle.
    */
-  const flange = section?.flange && elementType === 'beam' && axes.flexure === 'My' && section.flange.bf > section.b ? section.flange : undefined;
+  const rawFlange = elementType === 'beam' && axes.flexure === 'My' ? section?.flange : undefined;
+  const invalidFlange = rawFlange && (!Number.isFinite(rawFlange.bf) || !Number.isFinite(rawFlange.hf));
+  const flange = section && rawFlange && !invalidFlange && rawFlange.bf > section.b ? rawFlange : undefined;
   /*
    * The rectangular section by the engine's kernel (`computeFlexureCapacity`), in the edition of
    * the adapter that runs this check (`spacingRule.edition`, the same one its candidate search
@@ -2067,7 +2069,7 @@ function evaluateProvidedReinforcement(
    * safe side, since the flanged capacity takes none.
    */
   const governingFlexure = (
-    tuples: Tuple[], sign: 1 | -1, tensArea: number, d: number, compArea: number, dPrime: number,
+    tuples: Tuple[], sign: 1 | -1, tensArea: number, d: number, compArea: number, dPrime: number, ductilityLimit: number,
   ) => {
     const acting = tuples.filter((t) => { const m = M(t); return sign === 1 ? m > 0.001 : m < -0.001; });
     const keyOf = (t: Tuple) => { const Nu = -t.n; return Math.abs(Nu) < 1e-6 ? 0 : Nu; };
@@ -2079,34 +2081,28 @@ function evaluateProvidedReinforcement(
     let demand: { Mu: number; comboName: string; stationX: number; Nu: number } | null = null;
     let cap: FlexureCapacity | null = null;
     let util = -1;
-    // Ag includes the flange even when axial force limits the strength model to the web.
-    const { b, h, fc } = section!;
-    const hf = flange && flange.hf > 0 ? Math.min(flange.hf, h) : 0;
-    const limit = flange && hf > 0
-      ? 0.10 * fc * 1000 * (flange.bf * hf + b * (h - hf))
-      : 0.10 * fc * 1000 * b * h;
-    let ductility: { cap: FlexureCapacity; tuple: Tuple; utilization: number } | undefined;
+    let ductility: { cap: FlexureCapacity; tuple: Tuple; utilization: number; flexUtil: number; Mu: number } | undefined;
     let ductilityCount = 0;
     for (const t of acting) {
       const Mu = Math.abs(M(t));
-      const key = keyOf(t);
-      const c = byAxial.get(key) ?? null;
+      const Nu = keyOf(t);
+      const c = byAxial.get(Nu) ?? null;
       const u = c && c.phiMn > 1e-6 ? Mu / c.phiMn : Number.POSITIVE_INFINITY;
-      const governs = u > util || (u === util && Mu > (demand?.Mu ?? 0));
-      if (governs) {
+      if (u > util || (u === util && Mu > (demand?.Mu ?? 0))) {
         util = u;
-        demand = { Mu, comboName: t.comboName, stationX: t.stationX, Nu: key };
+        demand = { Mu, comboName: t.comboName, stationX: t.stationX, Nu };
         cap = c;
       }
 
       // The axial limit and the strain belong to this same station and combination.
       // §9.3.3.1 includes equality in 2025. The 2005 §10.3.5 gate is strict.
-      const compression = -t.n;
-      if (!c || (spacingRule.edition === '2025' ? compression > limit : compression >= limit)) continue;
+      if (!c || (spacingRule.edition === '2005' ? Nu >= ductilityLimit : Nu > ductilityLimit)) continue;
       ductilityCount++;
       const utilization = c.epsilonT > 0 ? c.epsilonTMin / c.epsilonT : Number.POSITIVE_INFINITY;
-      if (!ductility || utilization > ductility.utilization || (utilization === ductility.utilization && governs)) {
-        ductility = { cap: c, tuple: t, utilization };
+      // Only an applicable tuple can break a strain tie.
+      if (!ductility || utilization > ductility.utilization || (utilization === ductility.utilization
+        && (u > ductility.flexUtil || (u === ductility.flexUtil && Mu > ductility.Mu)))) {
+        ductility = { cap: c, tuple: t, utilization, flexUtil: u, Mu };
       }
     }
     return { demand: demand!, cap, ductility, ductilityCount };
@@ -2330,6 +2326,20 @@ function evaluateProvidedReinforcement(
   }
 
   if ((elementType === 'beam' || elementType === 'wall') && section) {
+    // Ag includes the flange even when axial force limits the strength model to the web.
+    const { b, h, fc } = section;
+    const hf = flange && flange.hf > 0 ? Math.min(flange.hf, h) : 0;
+    const ductilityLimit = flange && hf > 0
+      ? 0.10 * fc * 1000 * (flange.bf * hf + b * (h - hf))
+      : 0.10 * fc * 1000 * b * h;
+    if (invalidFlange || !Number.isFinite(ductilityLimit)) {
+      pushStrength({
+        category: 'Ductility applicability', demandCategory: null, limiting: 'unsupportedCheck',
+        utilization: Number.POSITIVE_INFINITY, unit: '—', method: 'capacity', tuplesChecked: 0,
+        description: 'Cannot establish the axial limit for ductility with non-finite section data.',
+      });
+    }
+
     if (axes.biaxial) {
       pushStrength({
         category: `Biaxial refusal (${axes.secondaryFlexure} unchecked)`,
@@ -2691,7 +2701,7 @@ function evaluateProvidedReinforcement(
       }
 
       const tensArea = layersTotalArea(rs.layers);
-      const gov = governingFlexure(rs.tuples, rs.sign, tensArea, rs.d, rs.compArea, rs.dPrime);
+      const gov = governingFlexure(rs.tuples, rs.sign, tensArea, rs.d, rs.compArea, rs.dPrime, ductilityLimit);
       worstDemand = gov.demand;
       const cap = gov.cap;
       if (!cap) {
@@ -2836,7 +2846,7 @@ function evaluateProvidedReinforcement(
         continue;
       }
 
-      const gov = governingFlexure(os.tuples, os.sign, os.tensArea, os.d, os.compArea, os.dPrime);
+      const gov = governingFlexure(os.tuples, os.sign, os.tensArea, os.d, os.compArea, os.dPrime, ductilityLimit);
       worstDemand = gov.demand;
       const cap = gov.cap;
       if (!cap) {

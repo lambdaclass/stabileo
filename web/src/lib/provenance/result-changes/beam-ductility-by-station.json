@@ -1,7 +1,7 @@
 {
   "id": "beam-ductility-by-station",
   "date": "2026-12-19",
-  "prs": [2213],
+  "prs": [2995],
   "area": "design",
   "when": { "any": ["concreteMembers"] },
   "quantities": ["member", "rc"],
