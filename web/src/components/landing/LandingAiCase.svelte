@@ -103,7 +103,7 @@
     font-size: 0.7rem;
     border: 1px solid var(--card-hair);
   }
-  .msg-step[data-step='3'] .step-n { border-color: #b26b00; color: #b26b00; }
+  .msg-step[data-step='3'] .step-n { border-color: var(--warn); color: var(--warn); }
   .msg-step[data-step='4'] .step-n { border-color: var(--ok); color: var(--ok); }
   .step-p {
     color: var(--fg-2);
