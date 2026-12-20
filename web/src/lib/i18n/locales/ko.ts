@@ -19906,6 +19906,11 @@ const ko: Translations = {
   "ex.pro-dome-double-layer.purpose": "정방형 평면 위로 휜 스페이스 프레임",
   "ex.pro-dome-double-layer.desc": "평면 36 × 36 m, 높이 8 m 외곽에서 6 m 솟는 돔. 3 m 모듈, 춤 1.8 m 정방형 2층 격자를 구면 캡에 따라 휜 핀 접합 CHS 강관 구조로, 외곽 전체에서 지지합니다. 지붕 0.3 kN/m²와 절점마다 경사로 저감한 CIRSOC 101 경량 지붕 활하중을 재하합니다. CIRSOC 102에는 이 형상의 풍압계수가 없어 바람은 재하하지 않았습니다.",
   "ex.pro-dome-double-layer.look": "곡률이 하중을 가장자리로 보내고 고르지 않은 하중의 휨을 2층에 맡기는 방식",
+  "library.variant.pro-elevated-steel-tank": "강재 다리형",
+  "ex.pro-elevated-steel-tank": "다리가 있는 강재 고가수조",
+  "ex.pro-elevated-steel-tank.purpose": "높이 20 m의 물 공",
+  "ex.pro-elevated-steel-tank.desc": "지름 10 m, 두께 12 mm 강판의 구형 강재 탱크. 적도를 높이 20 m에 두고 X 가새로 묶은 접선 방향 CHS 406 기둥 8개로 지지합니다. 물은 8.5 m 찹니다.",
+  "ex.pro-elevated-steel-tank.look": "적도에서 기둥의 휨과 만수 시 강판의 막 인장",
 };
 
 export default ko;

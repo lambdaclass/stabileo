@@ -19896,6 +19896,11 @@ const hu: Translations = {
   "ex.pro-dome-double-layer.purpose": "Négyzetes alaprajz fölé hajlított térrács",
   "ex.pro-dome-double-layer.desc": "36 × 36 m alaprajzú kupola, amely 6 m-rel emelkedik a 8 m-es perem fölé: négyzet a négyzeten kétrétegű térrács 3 m-es modulokkal és 1,8 m magassággal, gömbsüveg szerint hajlítva, csuklós CHS csövekből, az egész peremen alátámasztva. Hordja a 0,3 kN/m² tetőt és a CIRSOC 101 könnyű tetőre vonatkozó tetőterhét, csomópontonként a lejtés szerint csökkentve. A CIRSOC 102 erre a formára nem ad nyomási tényezőt, ezért szél nincs felvéve.",
   "ex.pro-dome-double-layer.look": "hogyan tereli a görbület a terhet a peremek felé, és hagyja a második rétegre az egyenetlen teher hajlítását",
+  "library.variant.pro-elevated-steel-tank": "Acél lábakon",
+  "ex.pro-elevated-steel-tank": "Acél víztorony lábakon",
+  "ex.pro-elevated-steel-tank.purpose": "Vízgömb 20 m magasan",
+  "ex.pro-elevated-steel-tank.desc": "10 m átmérőjű, 12 mm-es lemezből készült acélgömb, egyenlítője 20 m-en, 8 érintő CHS 406 oszlopon, keresztben merevítve. A víz 8,5 m magasan áll.",
+  "ex.pro-elevated-steel-tank.look": "az oszlopok hajlítása az egyenlítőnél és a membránhúzás a teli lemezben",
 };
 
 export default hu;

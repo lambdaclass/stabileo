@@ -19906,6 +19906,11 @@ const pl: Translations = {
   "ex.pro-dome-double-layer.purpose": "Struktura przestrzenna zakrzywiona nad kwadratowym rzutem",
   "ex.pro-dome-double-layer.desc": "Kopuła 36 × 36 m w rzucie wznosząca się o 6 m ponad obwód na wysokości 8 m: dwuwarstwowa struktura kwadrat na kwadracie o module 3 m i wysokości 1,8 m, wygięta wg czaszy kulistej, z przegubowych rur CHS, podparta na całym obwodzie. Przenosi 0,3 kN/m² pokrycia i obciążenie lekkiego dachu wg CIRSOC 101, zmniejszone w każdym węźle wg nachylenia. CIRSOC 102 nie podaje współczynników ciśnienia dla tego kształtu, więc wiatr nie jest przyłożony.",
   "ex.pro-dome-double-layer.look": "jak krzywizna kieruje obciążenie ku krawędziom i zostawia drugiej warstwie zginanie od nierównego obciążenia",
+  "library.variant.pro-elevated-steel-tank": "Stalowy na nogach",
+  "ex.pro-elevated-steel-tank": "Stalowy zbiornik wieżowy na nogach",
+  "ex.pro-elevated-steel-tank.purpose": "Kula wody na wysokości 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Stalowa kula o średnicy 10 m z blachy 12 mm, z równikiem na wysokości 20 m na 8 stycznych słupach CHS 406, stężonych krzyżowo. Woda wypełnia 8,5 m.",
+  "ex.pro-elevated-steel-tank.look": "zginanie słupów na równiku i rozciąganie błonowe w pełnej blasze",
 };
 
 export default pl;

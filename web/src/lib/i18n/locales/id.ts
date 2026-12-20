@@ -19906,6 +19906,11 @@ const id: Translations = {
   "ex.pro-dome-double-layer.purpose": "Rangka ruang melengkung di atas denah persegi",
   "ex.pro-dome-double-layer.desc": "Kubah berdenah 36 × 36 m yang naik 6 m di atas keliling setinggi 8 m: rangka dua lapis persegi di atas persegi dengan modul 3 m dan tinggi 1,8 m, dilengkungkan mengikuti tudung bola, dari pipa CHS bersendi, bertumpu di seluruh keliling. Memikul 0,3 kN/m² atap dan beban hidup atap ringan CIRSOC 101, direduksi tiap simpul menurut kemiringan. CIRSOC 102 tidak memberi koefisien tekanan untuk bentuk ini, jadi angin tidak dibebankan.",
   "ex.pro-dome-double-layer.look": "bagaimana kelengkungan mengirim beban ke tepi dan menyisakan lentur beban tak merata pada lapis kedua",
+  "library.variant.pro-elevated-steel-tank": "Baja di atas kaki",
+  "ex.pro-elevated-steel-tank": "Tangki air baja di atas kaki",
+  "ex.pro-elevated-steel-tank.purpose": "Bola air setinggi 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Bola baja berdiameter 10 m dari pelat 12 mm, ekuatornya setinggi 20 m di atas 8 kolom CHS 406 yang menyinggung, dibresing silang. Air mengisi 8,5 m.",
+  "ex.pro-elevated-steel-tank.look": "lentur kolom di ekuator dan tarik membran pada pelat yang penuh",
 };
 
 export default id;

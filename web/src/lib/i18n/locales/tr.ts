@@ -20192,6 +20192,11 @@ const tr: Translations = {
   "ex.pro-dome-double-layer.purpose": "Kare plan üzerinde eğrilmiş uzay kafes",
   "ex.pro-dome-double-layer.desc": "8 m’deki çevrenin 6 m üzerine çıkan, planda 36 × 36 m kubbe: 3 m modüllü, 1,8 m yüksekliğinde kare üzerine kare çift katmanlı kafes, küresel bir başlığa göre eğrilmiş, mafsallı CHS borulardan, tüm çevrede mesnetli. 0,3 kN/m² çatı kaplamasını ve CIRSOC 101’in hafif çatı hareketli yükünü taşır; bu yük her düğümde eğime göre azaltılır. CIRSOC 102 bu biçim için basınç katsayısı vermez; bu yüzden rüzgâr yüklenmemiştir.",
   "ex.pro-dome-double-layer.look": "eğriliğin yükü kenarlara nasıl gönderdiği ve düzensiz yükün eğilmesini çift katmana nasıl bıraktığı",
+  "library.variant.pro-elevated-steel-tank": "Ayaklar üzerinde çelik",
+  "ex.pro-elevated-steel-tank": "Ayaklar üzerinde çelik su kulesi",
+  "ex.pro-elevated-steel-tank.purpose": "20 m’de bir su küresi",
+  "ex.pro-elevated-steel-tank.desc": "10 m çaplı, 12 mm saçtan çelik küre; ekvatoru 20 m’de, çapraz bağlı 8 teğet CHS 406 kolon üzerinde. Su 8,5 m doldurur.",
+  "ex.pro-elevated-steel-tank.look": "ekvatordaki kolon eğilmesi ve dolu saçtaki membran çekmesi",
 };
 
 export default tr;

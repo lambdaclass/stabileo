@@ -20191,6 +20191,11 @@ const fr: Translations = {
   "ex.pro-dome-double-layer.purpose": "Une grille spatiale courbée sur un plan carré",
   "ex.pro-dome-double-layer.desc": "Coupole de 36 × 36 m en plan qui monte de 6 m au-dessus d’un pourtour à 8 m : grille à deux nappes carré sur carré, de modules de 3 m et 1,8 m de haut, courbée selon une calotte sphérique, en tubes CHS articulés, appuyée sur tout son pourtour. Elle porte 0,3 kN/m² de couverture et la charge d’entretien de toiture légère du CIRSOC 101, réduite nœud par nœud selon la pente. Le CIRSOC 102 ne donne pas de coefficients de pression pour cette forme, le vent n’est donc pas chargé.",
   "ex.pro-dome-double-layer.look": "comment la courbure renvoie la charge vers les bords et laisse à la double nappe la flexion d’une charge inégale",
+  "library.variant.pro-elevated-steel-tank": "Métallique sur pieds",
+  "ex.pro-elevated-steel-tank": "Réservoir surélevé métallique sur pieds",
+  "ex.pro-elevated-steel-tank.purpose": "Une sphère d’eau à 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Sphère en acier de 10 m de diamètre en tôle de 12 mm, son équateur à 20 m sur 8 poteaux CHS 406 tangents, contreventés en croix. L’eau monte à 8,5 m.",
+  "ex.pro-elevated-steel-tank.look": "la flexion des poteaux à l’équateur et la traction de membrane dans la tôle pleine",
 };
 
 export default fr;

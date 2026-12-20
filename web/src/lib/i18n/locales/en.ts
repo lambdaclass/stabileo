@@ -20354,5 +20354,10 @@ const en: Record<string, string> = {
   "ex.pro-dome-double-layer.purpose": "A space grid curved over a square plan",
   "ex.pro-dome-double-layer.desc": "A dome of 36 × 36 m in plan rising 6 m above a perimeter at 8 m: a square-on-square double-layer grid of 3 m modules, 1.8 m deep, curved to a spherical cap, in pin-ended CHS tubes, resting on its whole perimeter. It carries 0.3 kN/m² of roofing and the CIRSOC 101 light-roof live load, reduced node by node for the local slope. CIRSOC 102 gives no pressure coefficients for this shape, so wind is not loaded.",
   "ex.pro-dome-double-layer.look": "how the curvature sends the load out to the edges and leaves the double layer the bending of an uneven load",
+  "library.variant.pro-elevated-steel-tank": "Steel on legs",
+  "ex.pro-elevated-steel-tank": "Elevated steel tank on legs",
+  "ex.pro-elevated-steel-tank.purpose": "A sphere of water 20 m up",
+  "ex.pro-elevated-steel-tank.desc": "A steel sphere 10 m across in 12 mm plate, its equator 20 m up on 8 tangent CHS 406 columns, cross-braced. The water fills 8.5 m.",
+  "ex.pro-elevated-steel-tank.look": "the bending of the columns at the equator and the membrane tension in the full plate",
 };
 export default en;

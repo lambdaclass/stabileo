@@ -19906,6 +19906,11 @@ const vi: Translations = {
   "ex.pro-dome-double-layer.purpose": "Lưới không gian uốn cong trên mặt bằng vuông",
   "ex.pro-dome-double-layer.desc": "Vòm mặt bằng 36 × 36 m cao thêm 6 m so với chu vi ở cao độ 8 m: lưới hai lớp ô vuông trên ô vuông mô-đun 3 m, cao 1,8 m, uốn theo chỏm cầu, bằng ống CHS liên kết khớp, tựa trên toàn bộ chu vi. Chịu 0,3 kN/m² mái và hoạt tải mái nhẹ của CIRSOC 101, giảm theo độ dốc tại từng nút. CIRSOC 102 không cho hệ số áp lực cho hình dạng này, nên gió không được đặt tải.",
   "ex.pro-dome-double-layer.look": "cách độ cong đưa tải ra biên và để lớp thứ hai chịu uốn do tải không đều",
+  "library.variant.pro-elevated-steel-tank": "Thép trên chân",
+  "ex.pro-elevated-steel-tank": "Bồn nước thép trên chân",
+  "ex.pro-elevated-steel-tank.purpose": "Một quả cầu nước ở cao 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Bồn cầu thép đường kính 10 m, tôn dày 12 mm, xích đạo ở cao độ 20 m trên 8 cột CHS 406 tiếp tuyến, giằng chéo. Nước đầy 8,5 m.",
+  "ex.pro-elevated-steel-tank.look": "uốn của các cột tại xích đạo và lực kéo màng trong tôn khi đầy",
 };
 
 export default vi;

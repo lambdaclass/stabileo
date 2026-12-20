@@ -19906,6 +19906,11 @@ const ja: Translations = {
   "ex.pro-dome-double-layer.purpose": "正方形平面の上に曲げたスペースフレーム",
   "ex.pro-dome-double-layer.desc": "平面36 × 36 m、高さ8 m の外周から6 m 立ち上がるドーム。3 m モジュール、せい1.8 m の正方形の二層ラチスを球帽に沿って曲げたピン接合 CHS 鋼管の架構で、外周全体で支えます。 屋根0.3 kN/m² と、節点ごとに勾配で低減した CIRSOC 101 の軽量屋根の積載荷重を載せます。 CIRSOC 102 にはこの形状の風圧係数がないため、風は載せていません。",
   "ex.pro-dome-double-layer.look": "曲率が荷重を縁へ送り、偏った荷重の曲げを二層に任せる様子",
+  "library.variant.pro-elevated-steel-tank": "鋼製・脚付き",
+  "ex.pro-elevated-steel-tank": "脚付き鋼製高架水槽",
+  "ex.pro-elevated-steel-tank.purpose": "高さ20 m の水の球",
+  "ex.pro-elevated-steel-tank.desc": "直径10 m、板厚12 mm の鋼製球形タンク。赤道を高さ20 m とし、X形ブレースで結んだ接線方向の CHS 406 柱8本で支えます。水深は8.5 m。",
+  "ex.pro-elevated-steel-tank.look": "赤道での柱の曲げと、満水時の鋼板の膜引張",
 };
 
 export default ja;

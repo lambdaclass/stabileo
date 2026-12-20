@@ -20191,6 +20191,11 @@ const de: Translations = {
   "ex.pro-dome-double-layer.purpose": "Ein gekrümmtes Raumfachwerk über quadratischem Grundriss",
   "ex.pro-dome-double-layer.desc": "Kuppel von 36 × 36 m im Grundriss, die 6 m über einen Rand in 8 m Höhe ansteigt: doppellagiges Raumfachwerk Quadrat auf Quadrat mit 3-m-Raster und 1,8 m Höhe, zur Kugelkappe gekrümmt, aus gelenkigen Rohren CHS, am ganzen Rand gelagert. Es trägt 0,3 kN/m² Dachaufbau und die Dachnutzlast für leichte Dächer nach CIRSOC 101, an jedem Knoten nach der Neigung abgemindert. CIRSOC 102 gibt für diese Form keine Druckbeiwerte, daher ist kein Wind angesetzt.",
   "ex.pro-dome-double-layer.look": "wie die Krümmung die Last zu den Rändern leitet und der zweiten Lage die Biegung aus ungleichmäßiger Last überlässt",
+  "library.variant.pro-elevated-steel-tank": "Stahl auf Stützen",
+  "ex.pro-elevated-steel-tank": "Stahl-Hochbehälter auf Stützen",
+  "ex.pro-elevated-steel-tank.purpose": "Eine Wasserkugel in 20 m Höhe",
+  "ex.pro-elevated-steel-tank.desc": "Stahlkugel mit 10 m Durchmesser aus 12-mm-Blech, ihr Äquator in 20 m Höhe auf 8 tangentialen Stützen CHS 406, über Kreuz ausgesteift. Das Wasser steht 8,5 m hoch.",
+  "ex.pro-elevated-steel-tank.look": "die Biegung der Stützen am Äquator und den Membranzug im gefüllten Blech",
 };
 
 export default de;

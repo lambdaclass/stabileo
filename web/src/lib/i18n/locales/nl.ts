@@ -19909,6 +19909,11 @@ const nl: Translations = {
   "ex.pro-dome-double-layer.purpose": "Een gekromd ruimtevakwerk over een vierkante plattegrond",
   "ex.pro-dome-double-layer.desc": "Koepel van 36 × 36 m in plattegrond die 6 m boven een rand op 8 m uitkomt: dubbellaags ruimtevakwerk vierkant op vierkant met modules van 3 m en 1,8 m hoog, gekromd naar een bolkap, van scharnierende buizen CHS, langs de hele rand opgelegd. Het draagt 0,3 kN/m² dakopbouw en de veranderlijke dakbelasting voor lichte daken van CIRSOC 101, per knoop verminderd naar de helling. CIRSOC 102 geeft geen drukcoëfficiënten voor deze vorm, dus wind is niet aangebracht.",
   "ex.pro-dome-double-layer.look": "hoe de kromming de last naar de randen stuurt en de tweede laag de buiging uit een ongelijke last laat",
+  "library.variant.pro-elevated-steel-tank": "Staal op poten",
+  "ex.pro-elevated-steel-tank": "Stalen watertoren op poten",
+  "ex.pro-elevated-steel-tank.purpose": "Een waterbol op 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Stalen bol met 10 m diameter van 12 mm plaat, de evenaar op 20 m op 8 raakse kolommen CHS 406, kruisgeschoord. Het water staat 8,5 m hoog.",
+  "ex.pro-elevated-steel-tank.look": "de buiging van de kolommen bij de evenaar en de membraantrek in de gevulde plaat",
 };
 
 export default nl;

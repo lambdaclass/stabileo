@@ -98,6 +98,7 @@ export const RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> =
   'pro-elevated-tank': vessel('elevatedTank'),
   'pro-intze-tower': vessel('elevatedTank', { shaftRadius: 3, shaftHeight: 22, radius: 7, coneHeight: 3, height: 5, bottomRise: 1.5, fill: 7.5, around: 32 }),
   'pro-gas-sphere': vessel('sphereTank'),
+  'pro-elevated-steel-tank': vessel('sphereTank', { radius: 5, legHeight: 20, legs: 8, legProfile: 'CHS 406.4x12.7', thickness: 0.012, fill: 8.5, gamma: 10, around: 32, along: 16 }),
   'pro-steel-silo': vessel('silo'),
   'pro-barrel-shell': vessel('barrelShell', { radius: 10, length: 30, angle: 90, thickness: 0.1, around: 14, along: 24 }),
   'pro-rc-dome': rcDome,

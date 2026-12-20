@@ -370,6 +370,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-elevated-tank', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 802, members: 0, shells: 832 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
   entry({ id: 'pro-intze-tower', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 834, members: 0, shells: 864 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
   entry({ id: 'pro-gas-sphere', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 498, members: 32, shells: 512 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-elevated-steel-tank', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 498, members: 32, shells: 512 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
   entry({ id: 'pro-steel-silo', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 763, members: 24, shells: 750 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
   entry({ id: 'pro-barrel-shell', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 375, members: 0, shells: 336 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-rc-dome', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 481, members: 0, shells: 480 }, selfWeight: 'all', combinations: 'regulation' }),

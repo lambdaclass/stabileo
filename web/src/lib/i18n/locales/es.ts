@@ -20343,5 +20343,10 @@ const es: Record<string, string> = {
   "ex.pro-dome-double-layer.purpose": "Una malla espacial curvada sobre planta cuadrada",
   "ex.pro-dome-double-layer.desc": "Cúpula de 36 × 36 m en planta que sube 6 m sobre un perímetro a 8 m: malla de doble capa cuadrada sobre cuadrada, de módulos de 3 m y 1,8 m de alto, curvada según un casquete esférico, de tubos CHS articulados, apoyada en todo el perímetro. Lleva 0,3 kN/m² de cubierta y la sobrecarga de cubierta liviana de CIRSOC 101, reducida nudo por nudo según la pendiente. CIRSOC 102 no da coeficientes de presión para esta forma, así que el viento no está cargado.",
   "ex.pro-dome-double-layer.look": "cómo la curvatura descarga la malla hacia los bordes y deja a la doble capa la flexión de la carga despareja",
+  "library.variant.pro-elevated-steel-tank": "Metálico sobre patas",
+  "ex.pro-elevated-steel-tank": "Tanque elevado metálico sobre patas",
+  "ex.pro-elevated-steel-tank.purpose": "Una esfera de agua a 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Tanque esférico de acero de 10 m de diámetro y chapa de 12 mm, con el ecuador a 20 m sobre 8 columnas CHS 406 tangentes, arriostradas en cruz. El agua llena 8,5 m.",
+  "ex.pro-elevated-steel-tank.look": "la flexión de las columnas en el ecuador y la tracción de membrana en la chapa llena",
 };
 export default es;

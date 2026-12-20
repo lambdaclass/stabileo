@@ -19907,6 +19907,11 @@ const it: Translations = {
   "ex.pro-dome-double-layer.purpose": "Un reticolo spaziale curvato su pianta quadrata",
   "ex.pro-dome-double-layer.desc": "Cupola di 36 × 36 m in pianta che sale di 6 m sopra un perimetro a 8 m: reticolo a doppio strato quadrato su quadrato con moduli di 3 m e 1,8 m di altezza, curvato secondo una calotta sferica, in tubi CHS incernierati, appoggiato su tutto il perimetro. Porta 0,3 kN/m² di copertura e il sovraccarico di copertura leggera del CIRSOC 101, ridotto nodo per nodo secondo la pendenza. Il CIRSOC 102 non dà coefficienti di pressione per questa forma, quindi il vento non è caricato.",
   "ex.pro-dome-double-layer.look": "come la curvatura porta il carico verso i bordi e lascia al doppio strato la flessione di un carico non uniforme",
+  "library.variant.pro-elevated-steel-tank": "Metallico su gambe",
+  "ex.pro-elevated-steel-tank": "Serbatoio pensile metallico su gambe",
+  "ex.pro-elevated-steel-tank.purpose": "Una sfera d’acqua a 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Sfera in acciaio di 10 m di diametro in lamiera da 12 mm, con l’equatore a 20 m su 8 colonne CHS 406 tangenti, controventate a croce. L’acqua riempie 8,5 m.",
+  "ex.pro-elevated-steel-tank.look": "la flessione delle colonne all’equatore e la trazione di membrana nella lamiera piena",
 };
 
 export default it;

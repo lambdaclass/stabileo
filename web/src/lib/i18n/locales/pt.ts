@@ -19996,5 +19996,10 @@ const pt: Translations = {
   "ex.pro-dome-double-layer.purpose": "Uma malha espacial curvada sobre planta quadrada",
   "ex.pro-dome-double-layer.desc": "Cúpula de 36 × 36 m em planta que sobe 6 m sobre um perímetro a 8 m: malha de dupla camada quadrada sobre quadrada, com módulos de 3 m e 1,8 m de altura, curvada segundo uma calota esférica, em tubos CHS articulados, apoiada em todo o perímetro. Leva 0,3 kN/m² de cobertura e a sobrecarga de cobertura leve do CIRSOC 101, reduzida nó a nó pela inclinação. O CIRSOC 102 não dá coeficientes de pressão para esta forma, por isso o vento não está carregado.",
   "ex.pro-dome-double-layer.look": "como a curvatura descarrega a malha para as bordas e deixa à dupla camada a flexão da carga desigual",
+  "library.variant.pro-elevated-steel-tank": "Metálico sobre pernas",
+  "ex.pro-elevated-steel-tank": "Reservatório elevado metálico sobre pernas",
+  "ex.pro-elevated-steel-tank.purpose": "Uma esfera de água a 20 m",
+  "ex.pro-elevated-steel-tank.desc": "Reservatório esférico de aço de 10 m de diâmetro e chapa de 12 mm, com o equador a 20 m sobre 8 pilares CHS 406 tangentes, contraventados em X. A água enche 8,5 m.",
+  "ex.pro-elevated-steel-tank.look": "a flexão dos pilares no equador e a tração de membrana na chapa cheia",
 };
 export default pt;

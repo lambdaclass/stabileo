@@ -19920,6 +19920,11 @@ const zh: Translations = {
   "ex.pro-dome-double-layer.purpose": "方形平面上弯曲的网架",
   "ex.pro-dome-double-layer.desc": "平面 36 × 36 m 的穹顶，在 8 m 高的周边上再升高 6 m：3 m 网格、高 1.8 m 的正放四角锥双层网架，按球冠弯曲，铰接 CHS 钢管，周边全部支承。 承受 0.3 kN/m² 屋面和 CIRSOC 101 的轻型屋面活荷载，按各节点处坡度折减。 CIRSOC 102 未给出这种形状的风压系数，因此未施加风荷载。",
   "ex.pro-dome-double-layer.look": "曲率如何把荷载送往边缘，并把不均匀荷载产生的弯曲留给双层承担",
+  "library.variant.pro-elevated-steel-tank": "钢制支腿式",
+  "ex.pro-elevated-steel-tank": "钢制支腿式高位水箱",
+  "ex.pro-elevated-steel-tank.purpose": "20 m 高处的一个水球",
+  "ex.pro-elevated-steel-tank.desc": "直径 10 m、钢板厚 12 mm 的球形钢罐，赤道位于 20 m 高，支承于 8 根相切的 CHS 406 柱上，柱间交叉支撑。水深 8.5 m。",
+  "ex.pro-elevated-steel-tank.look": "赤道处柱的弯曲以及满罐钢板的膜拉力",
 };
 
 export default zh;
