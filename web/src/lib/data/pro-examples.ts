@@ -131,7 +131,8 @@ function dropEmptyCases(keep: number | undefined): void {
   // A combination that lost a term to a dropped case is named from what it now adds up: the
   // offshore platform's own "U2: 1.2D + 1.6L" otherwise listed an L it no longer had.
   const typeOf = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type || c.name]));
-  for (const c of modelStore.combinations) {
+  for (const c of [...modelStore.combinations]) {
+    if (!c.factors.length) { modelStore.removeCombination(c.id); continue; }
     if (before.get(c.id) === c.factors.length) continue;
     const label = c.name.includes(':') ? c.name.slice(0, c.name.indexOf(':')) : c.name;
     const terms = c.factors.map((f) => `${+f.factor.toFixed(3)}${typeOf.get(f.caseId) ?? '?'}`).join(' + ');
