@@ -302,7 +302,8 @@ const HIDDEN_EXAMPLES = new Set([
   'pro-edificio-7p', 'pro-rc-frame-area-loads', 'rc-design-frame', 'torre-irregular-con-retiros',
   'cad-arch-only-dxf', 'cad-arch-structure-dxf', '3d-nave-industrial',
   'cable-stayed-bridge', 'geodesic-dome', 'full-stadium', 'suspension-bridge',
-  'pro-plane-frame-seismic', 'pro-steel-building-slabs', 'rc-qa-diagnostic', '3d-building',
+  'pro-plane-frame-seismic', 'rc-qa-diagnostic', '3d-building',
+  'pro-rc-four-storey', 'pro-rc-steel-columns', 'pro-rc-lift-core', 'xl-diagrid-tower', 'offshore-platform',
 ]);
 
 /*
@@ -339,6 +340,8 @@ const CATALOGUE: readonly ProExample[] = [
 
   // ── Bridges and long spans ──
   entry({ id: 'cable-stayed-bridge', source: 'fixture', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 66, members: 113 }, selfWeight: 'all', combinations: 'regulation' }),
+  { ...entry({ id: 'space-frame', source: 'fixture', group: 'longspan', tags: ['pro.tagRoof', 'pro.tagLattice'], stats: { nodes: 125, members: 388 }, selfWeight: 'all', combinations: 'regulation' }), nameKey: 'ex.spaceFrame3D', descKey: 'ex.spaceFrame3D.desc' },
+  { ...entry({ id: 'hinged-arch-3d', source: 'fixture', group: 'longspan', tags: ['pro.tagBridge'], stats: { nodes: 13, members: 12 }, selfWeight: 'all', combinations: 'regulation' }), nameKey: 'ex.hingedArch3D', descKey: 'ex.hingedArch3D.desc' },
   entry({ id: 'geodesic-dome', source: 'fixture', group: 'longspan', tags: ['pro.tagRoof', 'pro.tagLattice'], stats: { nodes: 337, members: 961 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'full-stadium', source: 'fixture', group: 'longspan', tags: ['pro.tagRoof', 'pro.tagBowl'], stats: { nodes: 360, members: 870, shells: 144 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'suspension-bridge', source: 'fixture', group: 'longspan', tags: ['pro.tagCables', 'pro.tagBridge'], stats: { nodes: 374, members: 932 }, selfWeight: 'all', combinations: 'regulation' }),

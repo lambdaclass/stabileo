@@ -448,4 +448,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.derivation.shear',
   'surface.field.base',
   "landing.showVfOpenL",
+  'library.card.silos',
 ];

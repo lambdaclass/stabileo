@@ -26,7 +26,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await expect(gallery.locator('.pg-card').first()).toHaveAttribute('data-example', 'pro-rc-party-wall');
     await page.getByTestId('pl-shelf-edif').click();
     const ids = await gallery.locator('.pg-card').evaluateAll((cards) => cards.slice(0, 3).map((c) => c.getAttribute('data-example')));
-    expect(ids).toEqual(['pro-rc-party-wall', 'pro-rc-house', 'pro-rc-four-storey']);
+    expect(ids).toEqual(['pro-rc-party-wall', 'pro-rc-house', 'pro-steel-building-slabs']);
 
     await page.evaluate(() => {
       const seen: Array<[string, boolean]> = [];

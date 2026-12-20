@@ -1,41 +1,47 @@
 import { SHOWN_PRO_EXAMPLES, type ProExample } from '../../data/pro-examples';
+import { DESIGN_CARDS } from './design';
 
 export const COLLECTIONS = ['edif', 'ind', 'cub', 'pue', 'tor', 'cab', 'fun', 'tq', 'est', 'mad', 'ver'] as const;
 export type CollectionId = (typeof COLLECTIONS)[number];
 
 export type LibraryMaterial = 'rc' | 'steel' | 'mixed' | 'cable' | 'timber' | 'masonry';
 
-export interface LibraryVariant { example: string; labelKey: string; featured?: boolean }
+/** The model each variant of the approved library opens, once it has one; a variant without one is not offered yet. */
+export const BUILT: Readonly<Record<string, string>> = {
+  'edificio-entre-medianeras-con-ascensor-y-escalera': 'pro-rc-party-wall',
+  'vivienda-de-h-a-de-dos-plantas': 'pro-rc-house',
+  'edificio-de-acero-con-losas-y-nucleo': 'pro-steel-building-slabs',
+  'galpon-simple': 'pro-simple-shed',
+  'deposito-con-muros-de-hormigon': 'pro-concrete-wall-storehouse',
+  'hangar-con-puente-grua': 'pro-crane-hangar',
+  'pipe-rack': 'pipe-rack',
+  'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
+  'malla-espacial-cuadrada-sobre-cuadrada': 'space-frame',
+  'paraboloide-hiperbolico-en-paraguas': 'pro-hypar-umbrellas',
+  'torre-arriostrada-con-tensores': 'pro-guyed-tower',
+  'tanque-de-agua-elevado-de-h-a': 'pro-elevated-tank',
+  'torre-de-agua-de-fuste-de-h-a-con-copa': 'pro-intze-tower',
+  'arco-articulado-3d': 'hinged-arch-3d',
+  'platea-de-fundacion': 'mat-foundation',
+  'tanque-cilindrico-de-h-a': 'pro-tank-rc',
+  'digestor-con-cupula': 'pro-digester',
+  'tanque-de-acero-de-techo-conico': 'pro-tank-steel',
+  'esfera-de-gas-sobre-columnas': 'pro-gas-sphere',
+  'boveda-cilindrica-larga': 'pro-barrel-shell',
+  'cupula-esferica-de-h-a': 'pro-rc-dome',
+  'estadio-la-bombonera': 'la-bombonera',
+  'cubierta-scordelis-lo': 'pro-scordelis-lo',
+};
+
+export interface LibraryVariant { slug: string; example: string; labelKey: string; featured: boolean }
 export interface LibraryCard { id: string; titleKey: string; collections: CollectionId[]; materials: LibraryMaterial[]; variants: LibraryVariant[] }
 
-const one = (id: string, example: string, collections: CollectionId[], materials: LibraryMaterial[], featured = false): LibraryCard =>
-  ({ id, titleKey: `ex.${example}`, collections, materials, variants: [{ example, labelKey: `ex.${example}`, featured }] });
-
-const many = (id: string, collections: CollectionId[], materials: LibraryMaterial[], variants: Array<[string, boolean?]>): LibraryCard =>
-  ({ id, titleKey: `library.card.${id}`, collections, materials, variants: variants.map(([example, featured]) => ({ example, labelKey: `library.variant.${example}`, featured: !!featured })) });
-
-export const LIBRARY_CARDS: readonly LibraryCard[] = [
-  one('party-wall', 'pro-rc-party-wall', ['edif'], ['rc'], true),
-  one('rc-house', 'pro-rc-house', ['edif'], ['rc']),
-  many('rc-frames', ['edif'], ['rc'], [['pro-rc-four-storey'], ['pro-rc-steel-columns'], ['pro-rc-lift-core']]),
-  one('diagrid', 'xl-diagrid-tower', ['edif', 'tor'], ['steel']),
-  one('simple-shed', 'pro-simple-shed', ['ind', 'cub'], ['steel'], true),
-  one('crane-hangar', 'pro-crane-hangar', ['ind'], ['steel'], true),
-  one('storehouse', 'pro-concrete-wall-storehouse', ['ind'], ['rc', 'steel']),
-  one('pipe-rack', 'pipe-rack', ['ind'], ['steel']),
-  many('rc-tanks', ['tq', 'ind'], ['rc'], [['pro-tank-rc'], ['pro-digester']]),
-  one('steel-tank', 'pro-tank-steel', ['tq', 'ind'], ['steel']),
-  many('elevated-tank', ['tq', 'tor'], ['rc'], [['pro-elevated-tank', true], ['pro-intze-tower']]),
-  one('gas-sphere', 'pro-gas-sphere', ['tq', 'ind'], ['steel']),
-  one('silo', 'pro-steel-silo', ['tq', 'ind'], ['steel'], true),
-  many('rc-shells', ['cub', 'tq'], ['rc'], [['pro-barrel-shell'], ['pro-rc-dome']]),
-  one('umbrellas', 'pro-hypar-umbrellas', ['cub', 'tq'], ['rc'], true),
-  one('guyed-tower', 'pro-guyed-tower', ['tor', 'cab'], ['steel', 'cable']),
-  one('offshore', 'offshore-platform', ['tor', 'ind'], ['steel']),
-  one('mat', 'mat-foundation', ['fun'], ['rc']),
-  one('bombonera', 'la-bombonera', ['est'], ['rc', 'steel'], true),
-  one('scordelis-lo', 'pro-scordelis-lo', ['ver', 'cub'], ['rc']),
-];
+/** The approved library, in its order, each card with the variants that have a model. */
+export const LIBRARY_CARDS: readonly LibraryCard[] = DESIGN_CARDS.map(([id, collections, variants]) => ({
+  id, titleKey: `library.card.${id}`, collections,
+  materials: [...new Set(variants.map((v) => v[1]))],
+  variants: variants.filter(([slug]) => BUILT[slug]).map(([slug, , featured]) => ({ slug, example: BUILT[slug]!, labelKey: `library.variant.${BUILT[slug]!}`, featured: !!featured })),
+}));
 
 export interface ShownCard extends LibraryCard { examples: ProExample[] }
 
@@ -47,8 +53,9 @@ export function shownCards(offered: readonly ProExample[] = SHOWN_PRO_EXAMPLES):
   });
 }
 
+/** Offered examples the approved library does not list: none may be. */
 export function uncarded(offered: readonly ProExample[] = SHOWN_PRO_EXAMPLES): string[] {
-  const listed = new Set(LIBRARY_CARDS.flatMap((c) => c.variants.map((v) => v.example)));
+  const listed = new Set(Object.values(BUILT));
   return offered.filter((e) => !listed.has(e.id)).map((e) => e.id);
 }
 

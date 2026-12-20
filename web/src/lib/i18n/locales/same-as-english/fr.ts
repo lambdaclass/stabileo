@@ -937,4 +937,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'library.collections',
   'landing.showGalEb',
   'landing.showVfOpenL',
+  'library.card.silos',
 ];

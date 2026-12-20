@@ -25,12 +25,12 @@ test.describe('@smoke PRO example library', () => {
     await expect(page.getByTestId('pl-none')).toBeVisible();
 
     await page.getByTestId('pl-shelf-tq').click();
-    await expect(gallery.locator('[data-card="silo"]')).toBeVisible();
+    await expect(gallery.locator('[data-card="silos"]')).toBeVisible();
     await page.getByTestId('pl-shelf-ind').click();
-    await expect(gallery.locator('[data-card="silo"]'), 'a silo is storage too').toBeVisible();
+    await expect(gallery.locator('[data-card="silos"]'), 'a silo is storage too').toBeVisible();
 
     await page.getByTestId('pl-shelf-tq').click();
-    const tank = gallery.locator('[data-card="elevated-tank"]');
+    const tank = gallery.locator('[data-card="tanque-elev"]');
     await expect(tank).toHaveAttribute('data-example', 'pro-elevated-tank');
     await page.getByTestId('pl-var-pro-intze-tower').click();
     await expect(tank).toHaveAttribute('data-example', 'pro-intze-tower');

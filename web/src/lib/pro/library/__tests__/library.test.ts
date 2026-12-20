@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRO_EXAMPLES, SHOWN_PRO_EXAMPLES } from '../../../data/pro-examples';
-import { COLLECTIONS, LIBRARY_CARDS, cardMatches, shownCards, uncarded } from '../collections';
+import { BUILT, COLLECTIONS, LIBRARY_CARDS, cardMatches, shownCards, uncarded } from '../collections';
+import { DESIGN_CARDS } from '../design';
 import { essentialSettings } from '../load-levels';
 import { autoLoadsDefaults } from '../../../../components/pro/auto-loads-memory';
 
@@ -8,9 +9,18 @@ describe('the PRO example library', () => {
   it('lists every offered example in a card, and only examples that exist', () => {
     expect(uncarded()).toEqual([]);
     const ids = new Set(PRO_EXAMPLES.map((e) => e.id));
-    expect(LIBRARY_CARDS.flatMap((c) => c.variants.map((v) => v.example)).filter((id) => !ids.has(id))).toEqual([]);
+    expect(Object.values(BUILT).filter((id) => !ids.has(id))).toEqual([]);
     const listed = LIBRARY_CARDS.flatMap((c) => c.variants.map((v) => v.example));
     expect(new Set(listed).size).toBe(listed.length);
+    const slugs = new Set(DESIGN_CARDS.flatMap((c) => c[2].map((v) => v[0])));
+    expect(Object.keys(BUILT).filter((slug) => !slugs.has(slug)), 'every built model is a variant of the approved library').toEqual([]);
+    expect(LIBRARY_CARDS).toHaveLength(85);
+    expect(slugs.size).toBe(190);
+    expect(DESIGN_CARDS.flatMap((c) => c[2]).filter((v) => v[2])).toHaveLength(40);
+  });
+
+  it('has a title for every card it shows, in the library order', () => {
+    expect(shownCards().map((c) => c.id)).toEqual(['party', 'casa', 'acero-nucleo', 'galpon', 'deposito', 'grua', 'pipe', 'silos', 'malla', 'paraguas', 'guyed', 'tanque-elev', 'arco', 'platea', 'tanques-ha', 'tanque-api', 'esfera', 'cascaras', 'bombonera', 'bench-laminas']);
   });
 
   it('files each card under collections it names and offers the chosen featured ones', () => {
@@ -19,13 +29,13 @@ describe('the PRO example library', () => {
       expect(c.collections.every((k) => (COLLECTIONS as readonly string[]).includes(k))).toBe(true);
     }
     const featured = shownCards().flatMap((c) => c.variants.filter((v) => v.featured).map((v) => v.example));
-    expect(featured).toEqual(['pro-rc-party-wall', 'pro-simple-shed', 'pro-crane-hangar', 'pro-elevated-tank', 'pro-steel-silo', 'pro-hypar-umbrellas', 'la-bombonera']);
-    expect(shownCards().filter((c) => c.collections.length > 1).length).toBeGreaterThan(5);
+    expect(featured).toEqual(['pro-rc-party-wall', 'pro-simple-shed', 'pro-crane-hangar', 'pro-steel-silo', 'space-frame', 'pro-hypar-umbrellas', 'pro-elevated-tank', 'la-bombonera']);
+    expect(shownCards().filter((c) => c.collections.length > 1).map((c) => c.id)).toEqual(['silos', 'paraguas', 'guyed', 'tanque-elev', 'cascaras']);
   });
 
   it('leaves out a card none of whose variants is offered', () => {
     const offered = SHOWN_PRO_EXAMPLES.filter((e) => e.id !== 'pro-gas-sphere');
-    expect(shownCards(offered).some((c) => c.id === 'gas-sphere')).toBe(false);
+    expect(shownCards(offered).some((c) => c.id === 'esfera')).toBe(false);
     expect(shownCards(offered).length).toBe(shownCards().length - 1);
   });
 
