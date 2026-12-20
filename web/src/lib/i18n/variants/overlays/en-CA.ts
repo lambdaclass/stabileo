@@ -162,6 +162,7 @@ const overlay: Record<string, string> = {
   "ex.howe-truss.desc": "16m, diagonals toward centre",
   "ex.howe-truss.descRising": "16 m, diagonals sloping up toward the centre",
   "ex.pratt-truss.desc": "16 m, diagonals sloping down toward the centre",
+  "ex.pro-billboard-monopole.desc": "A 12 × 4 m sign with its top edge 16 m up on a fixed CHS 914 tube; behind the face, a horizontal truss at each of its three levels carries the sign to the tube. It carries 0.5 kN/m² of sign and CIRSOC 102 wind at V = 45 m/s and exposure C with the coefficients for solid freestanding signs (Figura 4.4-1): case A at the centre, case B shifted 0.2 of the width toward the windward edge, and case C by regions.",
   "ex.pro-composite-beams.desc": "Three storeys of steel offices in Buenos Aires: girders on the grid and secondary beams every 3 m under a 12 cm slab, their axis below the slab’s mid-plane so beam and slab bend together. Weight, live load and wind from the generator.",
   "ex.pro-edificio-7p": "Seven-storey RC building",
   "ex.pro-flat-slab-drops.desc": "Three storeys of flat slab on columns 7 m apart in Buenos Aires: a 22 cm slab with no beams, thickened to 35 cm in a 2.4 m drop panel round each column. Weight, live load and wind from the generator.",

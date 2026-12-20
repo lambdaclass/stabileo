@@ -428,6 +428,10 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-umbrellas-steel', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 155, members: 538 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-dome-geodesic', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 193, members: 540 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-dome-double-layer', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 313, members: 1152 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-billboard-monopole', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 43, members: 92 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-sign-flag', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 16, members: 22 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-billboard-two-towers', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 158, members: 529 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-sign-gantry', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 182, members: 560 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

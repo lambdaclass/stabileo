@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { teAllAt, teAt } from '../../../i18n/engine-text';
-import { archedRoofCp, attachedCanopyGCp, flatRoofCp, freeRoofCnByDistance, monoslopeFreeRoofCn,
+import { archedRoofCp, attachedCanopyGCp, latticeTowerCf, solidSignCaseC, solidSignCf, flatRoofCp, freeRoofCnByDistance, monoslopeFreeRoofCn,
   CP_SIDE_WALL, CP_WINDWARD_WALL, EXPOSURE_CONSTANTS, G_RIGID, KD,
   applyMinimumWindLoad, classifyEnclosure, computeWindPressures, cpLeewardWall,
   groundElevationFactor, internalPressureCoefficient, roofCp, velocityPressure,
@@ -372,5 +372,27 @@ describe('canopies attached to a wall, Tabla C 5.9-2', () => {
     expect(attachedCanopyGCp(0.4, 12, 12)).toMatchObject({ down: 0.65, up: -0.5 });
     expect(attachedCanopyGCp(0.4, Math.sqrt(10), 12)).toMatchObject({ down: 0.775, up: -0.55 });
     expect(attachedCanopyGCp(0.4, 12, 25)).toBeNull();
+  });
+});
+
+describe('lattice towers and solid signs, Figuras 4.5-3 and 4.4-1', () => {
+  it('reads the tower formula with its notes', () => {
+    expect(latticeTowerCf(0.2, 'square')).toMatchObject({ cf: 2.98, diagonal: 1.15 });
+    expect(latticeTowerCf(0.2, 'triangle').cf).toBe(2.596);
+    expect(latticeTowerCf(0.2, 'square', true).cf).toBe(+(2.98 * 0.5904).toFixed(4));
+    expect(latticeTowerCf(0.5, 'square').diagonal).toBe(1.2);
+  });
+  it('reads the sign table and interpolates', () => {
+    expect(solidSignCf(1, 1).cf).toBe(1.45);
+    expect(solidSignCf(0.5, 5).cf).toBe(1.7);
+    expect(solidSignCf(0.1, 0.01).cf).toBe(1.95);
+    expect(solidSignCf(0.4, 3).cf).toBe(1.75);
+  });
+  it('reads case C by region, and leaves out of range what the table does not cover', () => {
+    expect(solidSignCaseC(0.3, 3, 0.5)!.cf).toBe(2.6);
+    expect(solidSignCaseC(0.3, 3, 2.5)!.cf).toBe(1.15);
+    expect(solidSignCaseC(0.3, 2.5, 0.5)!.cf).toBe(2.425);
+    expect(solidSignCaseC(0.9, 4, 1.5)!.cf).toBe(+(1.9 * 0.9).toFixed(4));
+    expect(solidSignCaseC(0.3, 12, 1)).toBeNull();
   });
 });
