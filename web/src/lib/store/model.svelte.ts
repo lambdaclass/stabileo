@@ -4953,7 +4953,11 @@ function createModelStore() {
       // first, the PRO panel's self-weight effect ran during this await, found an empty model
       // without a rule and stated `selfWeight: []` for it, and the check below then took that
       // [] for the example's own rule: the example solved without its self-weight.
-      const json = (options.fetched ?? await loader()) as JSONModel;
+      // A copy: the loader keeps its objects, and the cached fixture must open as written the next time, in any language.
+      // A built JSON import is a module namespace, which cannot be cloned: its default export or its own fields are.
+      const raw = (options.fetched ?? await loader()) as Record<string, unknown>;
+      const plain = Object.prototype.toString.call(raw) === '[object Module]' ? (raw.default ?? { ...raw }) : raw;
+      const json = structuredClone(plain) as JSONModel;
       if (loadEpoch !== epoch) return false;
       validateFixtureReferences(json);
       const seed = options.defaults ? { ...options.defaults.material, id: defaultMaterial.id } : defaultMaterial;

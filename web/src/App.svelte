@@ -62,6 +62,7 @@
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
+  import BomboneraComplete from './components/pro/BomboneraComplete.svelte';
   import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
   import ContactMenu from './components/ContactMenu.svelte';
   import {
@@ -2203,7 +2204,7 @@
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
           <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onShow={() => { if (uiStore.isMobile) { basicPanel = null; uiStore.rightDrawerOpen = false; } }} />
         {/if}
-        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
+        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar /><BomboneraComplete />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
              viewport container because it points at the canvas it belongs to. -->
         <StressPickHint />

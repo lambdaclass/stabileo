@@ -41,7 +41,7 @@ import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { concreteFc, memberCover, type DesignKind, type ProjectDesignData } from '../model/design-data';
 import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/lateral-system';
 import { beamDemands, columnDemands, levelGeometry, punchingDemands, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
-import { atFloorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
+import { atFloorHeight, floorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
 import type { PunchingRow } from '../rc-sheets/punching-row';
 import { FOUNDATION_SYSTEMS, type FootingRow, type FoundationSystem } from '../rc-sheets/footing-types';
 import { layoutSummary, type FoundationLayout } from '../rc-sheets/footing-layouts';
@@ -636,11 +636,13 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     yield { phase: 'demands', done: 4, total: 5 };
     const punching = punchingDemands(input);
     const ribs = ribDemands(input, ribSystemsOf(input.groups));
-    const levels = [...new Set(slabs.map((d) => d.level ?? ''))].map((name) => {
-      const zs = slabs.filter((d) => (d.level ?? '') === name && d.bounds).map((d) => d.bounds!.z);
-      return levelGeometry(input, name, zs.length ? zs.reduce((a, z) => a + z, 0) / zs.length : 0);
-    });
-    attachService(input, beams, slabs, levels, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) ?? toppingOf(pg) : null; }, european, liveShare);
+    const levels = [...new Set(slabs.map((d) => d.level ?? ''))].map((name) =>
+      levelGeometry(input, name, floorHeight(slabs.flatMap((d) => ((d.level ?? '') === name && d.bounds ? [d.bounds] : []))) ?? 0));
+    const offFloor = [...new Map(slabs.flatMap((d) => {
+      const floor = levels.find((l) => l.level === (d.level ?? ''))?.z;
+      return d.bounds && floor !== undefined && Math.abs(d.bounds.z - floor) >= 0.005 ? [[`${d.level ?? ''}@${Math.round(d.bounds.z * 100)}`, [d.level ?? '', d.bounds.z] as const]] : [];
+    })).values()].map(([name, z]) => levelGeometry(input, name, z));
+    attachService(input, beams, slabs, [...levels, ...offFloor], (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) ?? toppingOf(pg) : null; }, european, liveShare);
     attachGravityShear(beams);
     dem = { beams, columns, slabs, levels, walls, punching, ribs, groupsRev, opts: optsKey };
     demandCache.set(key, dem);

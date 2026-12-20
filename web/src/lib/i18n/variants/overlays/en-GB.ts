@@ -182,7 +182,7 @@ const overlay: Record<string, string> = {
   "ex.pro-plane-frame-seismic.look": "Solve case E and look at each storey's drift and the shear in the columns.",
   "ex.pro-rc-four-storey": "Four-storey RC building",
   "ex.pro-rc-house": "Two-storey RC house",
-  "ex.pro-rc-lift-core.desc": "Six residential storeys of three by two 5.5 m bays, with a lift shaft of 15 cm walls against the back façade, meshed as shells, and a lintel over its door. Loads and wind from the code load generator.",
+  "ex.pro-rc-lift-core.desc": "Six residential storeys of three by two 5.5 m bays, with a lift shaft of 20 cm walls against the back façade, meshed as shells, and a lintel over its door. Loads and wind from the code load generator.",
   "ex.pro-rc-party-wall.desc": "A ground floor and six storeys on an 8.60 m lot, with columns on both party walls, a lift shaft, a stairwell with a door onto the hall and a U stair of two flights of nine risers and a landing per storey, all in concrete and meshed as shells. The wind acts on the front and back façades only.",
   "ex.pro-rc-steel-columns.desc": "Three storeys of concrete beams and slabs on HEB columns fixed at their base plates, in 7 × 6 m bays. Dwelling loads and wind from the code load generator.",
   "ex.pro-steel-building-slabs.desc": "A three-storey steel frame with concrete slabs meshed as shells and a core of walls. The beams sit under the slab, their axis offset.",

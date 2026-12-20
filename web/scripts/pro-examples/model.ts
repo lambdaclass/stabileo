@@ -142,8 +142,14 @@ export class Model {
     this.loads.push(`load distributed3d ${++this.n.load} ${fmt({ elementId: el, ...l, caseId })}`);
   }
 
-  surface(quad: number, caseId: number, q: number): void {
-    this.loads.push(`load surface3d ${++this.n.load} ${fmt({ quadId: quad, q, caseId })}`);
+  /** An initial axial strain on a member, elongation positive: a lack of fit, as a guy's pretension. */
+  strain(el: number, caseId: number, strain: number): void {
+    this.loads.push(`load thermal ${++this.n.load} ${fmt({ elementId: el, dtUniform: 0, dtGradient: 0, strain, caseId })}`);
+  }
+
+  /** An area load on a shell, kN/m²: downward, or along `dir` per true area. */
+  surface(quad: number, caseId: number, q: number, dir?: [number, number, number]): void {
+    this.loads.push(`load surface3d ${++this.n.load} ${fmt({ quadId: quad, q, ...(dir ? { frame: 'global', dir } : {}), caseId })}`);
   }
 
   group(kind: string, name: string, members: Record<string, number[]>, data?: Record<string, unknown>, origin?: 'user' | 'derived'): number {
