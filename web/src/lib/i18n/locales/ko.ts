@@ -19717,6 +19717,12 @@ const ko: Translations = {
   "ex.pro-court-roof.purpose": "코트 위 개방 아치",
   "ex.pro-court-roof.desc": "농구장을 덮는 24 × 36 m, 순높이 7 m의 개방 지붕. 춤 0.8 m, 라이즈 4 m의 평행현 트러스 아치 7개를 6 m마다 IPE 360 기둥 위에 두고 냉간성형 중도리를 걸었습니다. 지붕 자중과 경량 지붕 활하중 0.35 kN/m²(CIRSOC 101)를 받습니다. CIRSOC 102에는 벽 없는 볼트 지붕의 계수가 없어 바람은 재하하지 않았습니다.",
   "ex.pro-court-roof.look": "기둥 머리에서 아치의 수평 추력과 그로 인한 기둥의 휨",
+  "library.variant.pro-crane-hangar": "천장크레인 1대 격납고",
+  "library.variant.pro-two-crane-shed": "나란한 천장크레인 2대",
+  "ex.pro-two-crane-shed": "천장크레인 2대가 나란한 공장",
+  "ex.pro-two-crane-shed.purpose": "크레인 2대 / 공유 기둥 / 2차 효과",
+  "ex.pro-two-crane-shed.desc": "24 m 경간 둘을 나란히 둔 길이 45 m 공장. 7.5 m마다 골조 7개, 외부 기둥 HEB 400, 두 경간이 공유하는 중앙 기둥 HEB 500, 춤 2 m 트러스, 높이 7.5 m 브래킷 위 IPE 450 크레인 거더 4개. 경간마다 크레인 1대, 재하 측 바퀴당 110 kN, 반대 측 45 kN, 횡방향 제동 8 kN이며 두 대가 중앙 기둥 위에 함께 설 수 있습니다. 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 양·음 내압의 CIRSOC 102 횡방향 바람; 길이방향 바람은 재하하지 않았습니다. 모든 조합을 P-Delta로 풉니다.",
+  "ex.pro-two-crane-shed.look": "두 크레인이 3번 골조에 함께 있을 때의 중앙 기둥을 양쪽에 한 대씩일 때와 비교",
 };
 
 export default ko;

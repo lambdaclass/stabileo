@@ -19717,6 +19717,12 @@ const pl: Translations = {
   "ex.pro-court-roof.purpose": "Otwarty łuk nad boiskiem",
   "ex.pro-court-roof.desc": "Otwarte zadaszenie 24 × 36 m o wysokości w świetle 7 m nad boiskiem do koszykówki: siedem łuków kratowych o pasach równoległych wysokości 0,8 m i strzałce 4 m, co 6 m, na słupach IPE 360, z płatwiami giętymi na zimno. Przenosi ciężar dachu i obciążenie lekkiego dachu 0,35 kN/m² (CIRSOC 101). CIRSOC 102 nie podaje współczynników dla dachu łukowego bez ścian, więc wiatr nie jest przyłożony.",
   "ex.pro-court-roof.look": "poziomy rozpór łuków w głowicach słupów i zginanie, które w nich wywołuje",
+  "library.variant.pro-crane-hangar": "Hala z jedną suwnicą",
+  "library.variant.pro-two-crane-shed": "Dwie suwnice obok siebie",
+  "ex.pro-two-crane-shed": "Hala z dwiema suwnicami obok siebie",
+  "ex.pro-two-crane-shed.purpose": "Dwie suwnice / wspólny słup / drugi rząd",
+  "ex.pro-two-crane-shed.desc": "Dwie nawy po 24 m obok siebie, długości 45 m, na siedmiu ramach co 7,5 m: słupy HEB 400 na brzegach i HEB 500 w środkowym rzędzie wspólnym dla obu naw, kratownice wysokości 2 m i cztery belki podsuwnicowe IPE 450 na wspornikach na 7,5 m. Każda nawa ma swoją suwnicę: 110 kN na koło po stronie obciążonej, 45 kN po drugiej i 8 kN siły bocznej; obie mogą stanąć razem nad środkowym słupem. Obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr poprzeczny wg CIRSOC 102 z dodatnim i ujemnym ciśnieniem wewnętrznym; wiatr podłużny nie jest przyłożony. Każda kombinacja jest liczona metodą P-Delta.",
+  "ex.pro-two-crane-shed.look": "środkowy słup z obiema suwnicami razem przy ramie 3, w porównaniu z jedną suwnicą po każdej stronie",
 };
 
 export default pl;

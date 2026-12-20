@@ -19720,6 +19720,12 @@ const nl: Translations = {
   "ex.pro-court-roof.purpose": "Een open boog boven een veld",
   "ex.pro-court-roof.desc": "Open overkapping van 24 × 36 m en 7 m vrije hoogte boven een basketbalveld: zeven vakwerkbogen met evenwijdige randen, 0,8 m hoog en met 4 m pijl, om de 6 m op kolommen IPE 360, met koudgevormde gordingen. Ze draagt het eigen gewicht van het dak en een veranderlijke dakbelasting voor lichte daken van 0,35 kN/m² (CIRSOC 101). CIRSOC 102 geeft geen coëfficiënten voor een gebogen dak zonder wanden, dus wind is niet aangebracht.",
   "ex.pro-court-roof.look": "de horizontale spatkracht van de bogen bij de kolomkoppen en de buiging die dat daar geeft",
+  "library.variant.pro-crane-hangar": "Hal met één bovenloopkraan",
+  "library.variant.pro-two-crane-shed": "Twee bovenloopkranen naast elkaar",
+  "ex.pro-two-crane-shed": "Hal met twee bovenloopkranen naast elkaar",
+  "ex.pro-two-crane-shed.purpose": "Twee kranen / gedeelde kolom / tweede orde",
+  "ex.pro-two-crane-shed.desc": "Twee beuken van 24 m naast elkaar, 45 m lang, op zeven portalen om de 7,5 m: kolommen HEB 400 aan de randen en HEB 500 op de middenas die beide beuken delen, vakwerkspanten van 2 m hoog en vier kraanbanen IPE 450 op consoles op 7,5 m. Elke beuk heeft zijn kraan, met 110 kN per wiel aan de belaste kant, 45 kN aan de andere en 8 kN zijdelingse kracht; beide kunnen samen boven de middenkolom staan. Veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 dwars op de hal met positieve en negatieve inwendige druk; wind in de lengte is niet aangebracht. Elke combinatie wordt met P-Delta opgelost.",
+  "ex.pro-two-crane-shed.look": "de middenkolom met beide kranen samen bij portaal 3, vergeleken met één kraan aan elke kant",
 };
 
 export default nl;

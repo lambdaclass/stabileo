@@ -19707,6 +19707,12 @@ const hu: Translations = {
   "ex.pro-court-roof.purpose": "Nyitott ív egy pálya fölött",
   "ex.pro-court-roof.desc": "24 × 36 m-es, 7 m szabad magasságú nyitott lefedés egy kosárlabdapálya fölött: hét párhuzamos övű rácsos ív 0,8 m magassággal és 4 m ívmagassággal, 6 m-enként, IPE 360 oszlopokon, hidegen alakított szelemenekkel. A tető súlyát és könnyű tetőre 0,35 kN/m² tetőterhet (CIRSOC 101) hord. A CIRSOC 102 nem ad tényezőt fal nélküli dongatetőre, ezért szél nincs felvéve.",
   "ex.pro-court-roof.look": "az ívek vízszintes oldalnyomása az oszlopfejeken és az általa okozott hajlítás",
+  "library.variant.pro-crane-hangar": "Csarnok egy daruval",
+  "library.variant.pro-two-crane-shed": "Két híddaru egymás mellett",
+  "ex.pro-two-crane-shed": "Csarnok két egymás melletti híddaruval",
+  "ex.pro-two-crane-shed.purpose": "Két daru / közös oszlop / másodrendű hatás",
+  "ex.pro-two-crane-shed.desc": "Két 24 m-es hajó egymás mellett, 45 m hosszan, hét keretre 7,5 m-enként: a széleken HEB 400, a két hajó közös középső oszlopsorában HEB 500 oszlopok, 2 m magas rácsos tartók és négy IPE 450 darupályatartó konzolokon 7,5 m-en. Mindkét hajónak saját daruja van, a terhelt oldalon kerekenként 110 kN, a másikon 45 kN és 8 kN oldalerő; a kettő együtt állhat a középső oszlop fölött. Könnyű tetőre 0,765 kN/m² tetőteher (CIRSOC 101) és keresztirányú CIRSOC 102 szél pozitív és negatív belső nyomással; hosszirányú szél nincs felvéve. Minden kombináció P-Delta számítással készül.",
+  "ex.pro-two-crane-shed.look": "a középső oszlop, amikor mindkét daru együtt áll a 3. keretnél, összevetve oldalanként egy daruval",
 };
 
 export default hu;

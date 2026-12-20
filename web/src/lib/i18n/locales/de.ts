@@ -20002,6 +20002,12 @@ const de: Translations = {
   "ex.pro-court-roof.purpose": "Offener Bogen über einem Spielfeld",
   "ex.pro-court-roof.desc": "Offene Überdachung von 24 × 36 m und 7 m lichter Höhe über einem Basketballplatz: sieben Fachwerkbögen mit parallelen Gurten, 0,8 m hoch und mit 4 m Stich, alle 6 m auf Stützen IPE 360, mit kaltgeformten Pfetten. Sie trägt das Dachgewicht und 0,35 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101). CIRSOC 102 gibt keine Beiwerte für ein Tonnendach ohne Wände, daher ist kein Wind angesetzt.",
   "ex.pro-court-roof.look": "den Horizontalschub der Bögen an den Stützenköpfen und die Biegung, die er dort erzeugt",
+  "library.variant.pro-crane-hangar": "Halle mit einem Brückenkran",
+  "library.variant.pro-two-crane-shed": "Zwei Brückenkrane nebeneinander",
+  "ex.pro-two-crane-shed": "Halle mit zwei Brückenkranen nebeneinander",
+  "ex.pro-two-crane-shed.purpose": "Zwei Krane / gemeinsame Stütze / Theorie II. Ordnung",
+  "ex.pro-two-crane-shed.desc": "Zwei Schiffe von 24 m nebeneinander, 45 m lang, auf sieben Rahmen alle 7,5 m: Stützen HEB 400 an den Rändern und HEB 500 in der Mittelachse, die beide Schiffe teilen, 2 m hohe Fachwerkbinder und vier Kranbahnträger IPE 450 auf Konsolen in 7,5 m Höhe. Jedes Schiff hat seinen Kran, mit 110 kN je Rad auf der belasteten Seite, 45 kN auf der anderen und 8 kN Seitenkraft; beide können gemeinsam über der Mittelstütze stehen. Dachnutzlast für leichte Dächer 0,765 kN/m² (CIRSOC 101) und Wind nach CIRSOC 102 quer zur Halle mit positivem und negativem Innendruck; Wind in Längsrichtung ist nicht angesetzt. Jede Kombination wird nach Theorie II. Ordnung (P-Delta) gerechnet.",
+  "ex.pro-two-crane-shed.look": "die Mittelstütze mit beiden Kranen zusammen am Rahmen 3, verglichen mit je einem Kran auf jeder Seite",
 };
 
 export default de;

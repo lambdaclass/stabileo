@@ -20003,6 +20003,12 @@ const tr: Translations = {
   "ex.pro-court-roof.purpose": "Saha üzerinde açık kemer",
   "ex.pro-court-roof.desc": "Bir basketbol sahası üzerinde 24 × 36 m, 7 m serbest yükseklikte açık örtü: her 6 m’de, 0,8 m yüksekliğinde ve 4 m sehimli, paralel başlıklı yedi kafes kemer, IPE 360 kolonlar üzerinde, soğuk şekillendirilmiş aşıklarla. Çatının ağırlığını ve hafif çatı için 0,35 kN/m² hareketli yükü (CIRSOC 101) taşır. CIRSOC 102 duvarsız tonoz çatı için katsayı vermez, bu yüzden rüzgâr yüklenmemiştir.",
   "ex.pro-court-roof.look": "kemerlerin kolon başlarındaki yatay itkisi ve orada yarattığı eğilme",
+  "library.variant.pro-crane-hangar": "Tek tavan vinçli hangar",
+  "library.variant.pro-two-crane-shed": "Yan yana iki tavan vinci",
+  "ex.pro-two-crane-shed": "Yan yana iki tavan vinçli hangar",
+  "ex.pro-two-crane-shed.purpose": "İki vinç / ortak kolon / ikinci mertebe",
+  "ex.pro-two-crane-shed.desc": "Yan yana iki adet 24 m açıklık, 45 m uzunluk, her 7,5 m’de yedi çerçeve: kenarlarda HEB 400, iki açıklığın paylaştığı orta aksta HEB 500 kolonlar, 2 m yüksekliğinde makaslar ve 7,5 m’de konsollar üzerinde dört IPE 450 vinç yolu kirişi. Her açıklığın kendi vinci var: yüklü tarafta tekerlek başına 110 kN, diğer tarafta 45 kN ve 8 kN yanal fren kuvveti; ikisi orta kolonun üzerinde yan yana durabilir. Hafif çatı için 0,765 kN/m² çatı hareketli yükü (CIRSOC 101) ve pozitif ve negatif iç basınçla enine CIRSOC 102 rüzgârı; boyuna rüzgâr yüklenmemiştir. Her kombinasyon P-Delta ile çözülür.",
+  "ex.pro-two-crane-shed.look": "iki vinç 3. çerçevede yan yanayken orta kolon, her tarafta bir vinçle karşılaştırıldığında",
 };
 
 export default tr;

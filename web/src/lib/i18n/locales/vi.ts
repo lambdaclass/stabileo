@@ -19717,6 +19717,12 @@ const vi: Translations = {
   "ex.pro-court-roof.purpose": "Vòm hở trên sân",
   "ex.pro-court-roof.desc": "Mái che hở 24 × 36 m, chiều cao thông thủy 7 m trên sân bóng rổ: bảy vòm dàn biên song song cao 0,8 m, đường tên 4 m, cách nhau 6 m, trên cột IPE 360, xà gồ thép tạo hình nguội. Chịu trọng lượng mái và hoạt tải mái nhẹ 0,35 kN/m² (CIRSOC 101). CIRSOC 102 không cho hệ số với mái vòm không có tường, nên gió không được đặt tải.",
   "ex.pro-court-roof.look": "lực đẩy ngang của vòm tại đầu cột và mô men uốn mà nó gây ra",
+  "library.variant.pro-crane-hangar": "Nhà chứa có một cầu trục",
+  "library.variant.pro-two-crane-shed": "Hai cầu trục song song",
+  "ex.pro-two-crane-shed": "Nhà xưởng có hai cầu trục song song",
+  "ex.pro-two-crane-shed.purpose": "Hai cầu trục / cột chung / bậc hai",
+  "ex.pro-two-crane-shed.desc": "Hai nhịp 24 m cạnh nhau, dài 45 m, trên bảy khung cách nhau 7,5 m: cột HEB 400 ở biên và HEB 500 ở trục giữa dùng chung cho hai nhịp, dàn mái cao 2 m và bốn dầm cầu trục IPE 450 trên vai cột ở cao độ 7,5 m. Mỗi nhịp có cầu trục riêng, 110 kN mỗi bánh phía có tải, 45 kN phía kia và 8 kN lực hãm ngang; hai cầu trục có thể đứng cùng nhau tại cột giữa. Hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 theo phương ngang với áp lực trong dương và âm; gió dọc nhà không được đặt tải. Mỗi tổ hợp được giải bằng P-Delta.",
+  "ex.pro-two-crane-shed.look": "cột giữa khi hai cầu trục cùng ở khung 3, so với mỗi bên một cầu trục",
 };
 
 export default vi;

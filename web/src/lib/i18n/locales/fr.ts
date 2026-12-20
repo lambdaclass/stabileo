@@ -20002,6 +20002,12 @@ const fr: Translations = {
   "ex.pro-court-roof.purpose": "Un arc ouvert sur un terrain",
   "ex.pro-court-roof.desc": "Couverture ouverte de 24 × 36 m et 7 m de hauteur libre au-dessus d’un terrain de basket : sept arcs en treillis à membrures parallèles de 0,8 m de haut et 4 m de flèche, tous les 6 m, sur poteaux IPE 360, avec des pannes formées à froid. Elle porte le poids de la toiture et une charge d’entretien de toiture légère de 0,35 kN/m² (CIRSOC 101). Le CIRSOC 102 ne donne pas de coefficients pour une toiture voûtée sans parois, le vent n’est donc pas chargé.",
   "ex.pro-court-roof.look": "la poussée horizontale des arcs en tête de poteau et la flexion qu’elle y produit",
+  "library.variant.pro-crane-hangar": "Hangar avec un pont roulant",
+  "library.variant.pro-two-crane-shed": "Deux ponts roulants côte à côte",
+  "ex.pro-two-crane-shed": "Halle avec deux ponts roulants côte à côte",
+  "ex.pro-two-crane-shed.purpose": "Deux ponts / poteau partagé / second ordre",
+  "ex.pro-two-crane-shed.desc": "Deux nefs de 24 m côte à côte, 45 m de long, sur sept portiques tous les 7,5 m : poteaux HEB 400 en rive et HEB 500 sur la file centrale que partagent les deux nefs, fermes de 2 m de haut et quatre poutres de roulement IPE 450 sur consoles à 7,5 m. Chaque nef a son pont roulant, avec 110 kN par galet du côté chargé, 45 kN de l’autre et 8 kN d’effort transversal ; les deux peuvent se trouver ensemble au droit du poteau central. Charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et vent CIRSOC 102 transversal avec pression intérieure positive et négative ; le vent longitudinal n’est pas chargé. Chaque combinaison est résolue en P-Delta.",
+  "ex.pro-two-crane-shed.look": "le poteau central avec les deux ponts ensemble au portique 3, comparé à un pont de chaque côté",
 };
 
 export default fr;

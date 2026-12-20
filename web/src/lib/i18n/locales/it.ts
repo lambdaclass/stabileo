@@ -19718,6 +19718,12 @@ const it: Translations = {
   "ex.pro-court-roof.purpose": "Un arco aperto su un campo",
   "ex.pro-court-roof.desc": "Copertura aperta di 24 × 36 m e 7 m di altezza libera su un campo da basket: sette archi reticolari a correnti paralleli alti 0,8 m con 4 m di freccia, ogni 6 m, su colonne IPE 360, con arcarecci formati a freddo. Porta il peso della copertura e un sovraccarico di copertura leggera di 0,35 kN/m² (CIRSOC 101). Il CIRSOC 102 non dà coefficienti per una copertura a volta senza pareti, quindi il vento non è caricato.",
   "ex.pro-court-roof.look": "la spinta orizzontale degli archi in testa alle colonne e la flessione che vi produce",
+  "library.variant.pro-crane-hangar": "Hangar con un carroponte",
+  "library.variant.pro-two-crane-shed": "Due carriponte affiancati",
+  "ex.pro-two-crane-shed": "Capannone con due carriponte affiancati",
+  "ex.pro-two-crane-shed.purpose": "Due carriponte / colonna comune / secondo ordine",
+  "ex.pro-two-crane-shed.desc": "Due campate di 24 m affiancate, lunghe 45 m, su sette portali ogni 7,5 m: colonne HEB 400 ai bordi e HEB 500 sulla fila centrale comune alle due campate, capriate alte 2 m e quattro vie di corsa IPE 450 su mensole a 7,5 m. Ogni campata ha il suo carroponte, con 110 kN per ruota dal lato carico, 45 kN dall’altro e 8 kN di forza trasversale; i due possono trovarsi insieme sopra la colonna centrale. Sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 trasversale con pressione interna positiva e negativa; il vento longitudinale non è caricato. Ogni combinazione è risolta con P-Delta.",
+  "ex.pro-two-crane-shed.look": "la colonna centrale con i due carriponte insieme al portale 3, confrontata con un carroponte per lato",
 };
 
 export default it;

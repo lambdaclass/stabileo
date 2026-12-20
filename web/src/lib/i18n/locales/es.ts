@@ -20154,5 +20154,11 @@ const es: Record<string, string> = {
   "ex.pro-court-roof.purpose": "Arco abierto sobre una cancha",
   "ex.pro-court-roof.desc": "Tinglado abierto de 24 × 36 m y 7 m de altura libre sobre una cancha de básquet: siete arcos reticulados de cordones paralelos de 0,8 m de alto y 4 m de flecha, cada 6 m, sobre columnas IPE 360, con correas de chapa plegada. Lleva el peso de la cubierta y una sobrecarga de cubierta liviana de 0,35 kN/m² (CIRSOC 101). CIRSOC 102 no da coeficientes para una cubierta abovedada sin cerramientos, así que el viento no está cargado.",
   "ex.pro-court-roof.look": "el empuje horizontal de los arcos en la cabeza de las columnas y la flexión que eso les produce",
+  "library.variant.pro-crane-hangar": "Hangar con un puente grúa",
+  "library.variant.pro-two-crane-shed": "Dos puentes grúa en paralelo",
+  "ex.pro-two-crane-shed": "Nave con dos puentes grúa en paralelo",
+  "ex.pro-two-crane-shed.purpose": "Dos grúas / columna compartida / segundo orden",
+  "ex.pro-two-crane-shed.desc": "Dos naves de 24 m lado a lado, 45 m de largo, con siete pórticos cada 7,5 m: columnas HEB 400 en los bordes y HEB 500 en la línea central, que comparten las dos naves, cerchas de 2 m de alto y cuatro carrileras IPE 450 sobre ménsulas a 7,5 m. Cada nave tiene su grúa, con 110 kN por rueda del lado cargado, 45 kN del otro y 8 kN de frenado lateral; las dos pueden quedar juntas sobre la columna central. Sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 transversal con presión interior positiva y negativa; el viento longitudinal no está cargado. Cada combinación se resuelve con P-Delta.",
+  "ex.pro-two-crane-shed.look": "la columna central con las dos grúas juntas en el pórtico 3, comparada con una sola grúa a cada lado",
 };
 export default es;

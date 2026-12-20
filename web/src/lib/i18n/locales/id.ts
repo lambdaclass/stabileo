@@ -19717,6 +19717,12 @@ const id: Translations = {
   "ex.pro-court-roof.purpose": "Busur terbuka di atas lapangan",
   "ex.pro-court-roof.desc": "Atap terbuka 24 × 36 m dengan tinggi bebas 7 m di atas lapangan basket: tujuh busur rangka berbatang tepi sejajar setinggi 0,8 m dengan tinggi busur 4 m, setiap 6 m, di atas kolom IPE 360, dengan gording canai dingin. Memikul berat atap dan beban hidup atap ringan 0,35 kN/m² (CIRSOC 101). CIRSOC 102 tidak memberi koefisien untuk atap lengkung tanpa dinding, jadi angin tidak dibebankan.",
   "ex.pro-court-roof.look": "dorongan horizontal busur di kepala kolom dan lentur yang ditimbulkannya",
+  "library.variant.pro-crane-hangar": "Hanggar dengan satu derek jembatan",
+  "library.variant.pro-two-crane-shed": "Dua derek jembatan berdampingan",
+  "ex.pro-two-crane-shed": "Gudang dengan dua derek jembatan berdampingan",
+  "ex.pro-two-crane-shed.purpose": "Dua derek / kolom bersama / orde kedua",
+  "ex.pro-two-crane-shed.desc": "Dua bentang 24 m berdampingan, panjang 45 m, pada tujuh portal setiap 7,5 m: kolom HEB 400 di tepi dan HEB 500 di as tengah yang dipakai bersama kedua bentang, rangka atap setinggi 2 m, dan empat balok rel IPE 450 di atas konsol pada 7,5 m. Tiap bentang punya dereknya, 110 kN per roda di sisi terbebani, 45 kN di sisi lain, dan 8 kN gaya lateral; keduanya bisa berdiri bersama di atas kolom tengah. Beban hidup atap ringan 0,765 kN/m² (CIRSOC 101) dan angin CIRSOC 102 melintang dengan tekanan dalam positif dan negatif; angin memanjang tidak dibebankan. Setiap kombinasi diselesaikan dengan P-Delta.",
+  "ex.pro-two-crane-shed.look": "kolom tengah saat kedua derek bersama di portal 3, dibandingkan satu derek di tiap sisi",
 };
 
 export default id;

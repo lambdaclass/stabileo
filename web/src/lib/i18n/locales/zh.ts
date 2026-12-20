@@ -19731,6 +19731,12 @@ const zh: Translations = {
   "ex.pro-court-roof.purpose": "球场上方的敞开拱",
   "ex.pro-court-roof.desc": "篮球场上方 24 × 36 m、净高 7 m 的敞开罩棚：七榀平行弦格构拱，高 0.8 m，矢高 4 m，每 6 m 一榀，支承于 IPE 360 柱上，冷弯檩条。承受屋面自重和轻型屋面活荷载 0.35 kN/m²（CIRSOC 101）。CIRSOC 102 未给出无围护拱形屋面的系数，因此未施加风荷载。",
   "ex.pro-court-roof.look": "拱在柱顶的水平推力及其在柱中产生的弯曲",
+  "library.variant.pro-crane-hangar": "单台桥式起重机的机库",
+  "library.variant.pro-two-crane-shed": "两台并列桥式起重机",
+  "ex.pro-two-crane-shed": "两台并列桥式起重机的厂房",
+  "ex.pro-two-crane-shed.purpose": "两台吊车 / 共用柱 / 二阶效应",
+  "ex.pro-two-crane-shed.desc": "两个 24 m 跨并列，长 45 m，七榀刚架每 7.5 m 一榀：边柱 HEB 400，两跨共用的中柱 HEB 500，桁架高 2 m，7.5 m 标高牛腿上设四根 IPE 450 吊车梁。每跨一台吊车，受载侧每轮 110 kN，另一侧 45 kN，横向刹车力 8 kN；两台可同时停在中柱处。轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），按 CIRSOC 102 施加横向风，内压分正负两种；纵向风未施加。每个组合均按 P-Delta 求解。",
+  "ex.pro-two-crane-shed.look": "两台吊车同在第 3 榀时的中柱，与两侧各一台吊车时比较",
 };
 
 export default zh;

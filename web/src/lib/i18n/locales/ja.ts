@@ -19717,6 +19717,12 @@ const ja: Translations = {
   "ex.pro-court-roof.purpose": "コート上の開放アーチ",
   "ex.pro-court-roof.desc": "バスケットコートを覆う24 × 36 m、有効高さ7 m の開放屋根。平行弦のトラスアーチ（せい0.8 m、ライズ4 m）7構面を6 m ごとに IPE 360 柱に載せ、冷間成形の母屋を架けます。屋根の自重と軽量屋根の積載荷重0.35 kN/m²（CIRSOC 101）を載せます。CIRSOC 102 には壁のないヴォールト屋根の係数がないため、風は載せていません。",
   "ex.pro-court-roof.look": "柱頭でのアーチの水平推力と、それが柱に生む曲げ",
+  "library.variant.pro-crane-hangar": "天井クレーン1基のハンガー",
+  "library.variant.pro-two-crane-shed": "並列の天井クレーン2基",
+  "ex.pro-two-crane-shed": "天井クレーン2基が並ぶ工場",
+  "ex.pro-two-crane-shed.purpose": "クレーン2基 / 共有柱 / 2次の効果",
+  "ex.pro-two-crane-shed.desc": "24 m の2スパンを並べた長さ45 m の工場。7.5 m ごとに7構面、外柱 HEB 400、両スパンが共有する中柱 HEB 500、せい2 m のトラス、高さ7.5 m のブラケット上に IPE 450 のクレーンガーダー4本。各スパンにクレーン1基、載荷側で車輪あたり110 kN、反対側45 kN、横行制動8 kN。2基は中柱の上で並ぶことがあります。軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）と、正負の内圧を考えた CIRSOC 102 の梁間方向の風。桁行方向の風は載せていません。各組合せを P-Delta で解きます。",
+  "ex.pro-two-crane-shed.look": "2基が3構面目に並んだときの中柱を、両側に1基ずつのときと比べる",
 };
 
 export default ja;

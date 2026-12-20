@@ -19807,5 +19807,11 @@ const pt: Translations = {
   "ex.pro-court-roof.purpose": "Arco aberto sobre uma quadra",
   "ex.pro-court-roof.desc": "Cobertura aberta de 24 × 36 m e 7 m de altura livre sobre uma quadra de basquete: sete arcos treliçados de banzos paralelos com 0,8 m de altura e 4 m de flecha, a cada 6 m, sobre pilares IPE 360, com terças de chapa dobrada. Leva o peso da cobertura e uma sobrecarga de cobertura leve de 0,35 kN/m² (CIRSOC 101). O CIRSOC 102 não dá coeficientes para uma cobertura em abóbada sem fechamentos, por isso o vento não está carregado.",
   "ex.pro-court-roof.look": "o empuxo horizontal dos arcos no topo dos pilares e a flexão que isso provoca neles",
+  "library.variant.pro-crane-hangar": "Hangar com uma ponte rolante",
+  "library.variant.pro-two-crane-shed": "Duas pontes rolantes em paralelo",
+  "ex.pro-two-crane-shed": "Galpão com duas pontes rolantes em paralelo",
+  "ex.pro-two-crane-shed.purpose": "Duas pontes / pilar compartilhado / segunda ordem",
+  "ex.pro-two-crane-shed.desc": "Dois vãos de 24 m lado a lado, 45 m de comprimento, com sete pórticos a cada 7,5 m: pilares HEB 400 nas bordas e HEB 500 na linha central que os dois vãos compartilham, treliças de 2 m de altura e quatro vigas de rolamento IPE 450 sobre consolos a 7,5 m. Cada vão tem sua ponte rolante, com 110 kN por roda do lado carregado, 45 kN do outro e 8 kN de frenagem lateral; as duas podem ficar juntas sobre o pilar central. Sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 transversal com pressão interna positiva e negativa; o vento longitudinal não está carregado. Cada combinação é resolvida com P-Delta.",
+  "ex.pro-two-crane-shed.look": "o pilar central com as duas pontes juntas no pórtico 3, comparado com uma ponte de cada lado",
 };
 export default pt;

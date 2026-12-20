@@ -20165,5 +20165,11 @@ const en: Record<string, string> = {
   "ex.pro-court-roof.purpose": "An open arch over a court",
   "ex.pro-court-roof.desc": "An open roof of 24 × 36 m with 7 m clear height over a basketball court: seven parallel-chord lattice arches 0.8 m deep with a 4 m rise, every 6 m, on IPE 360 columns, with cold-formed purlins. It carries the roof’s weight and a light-roof live load of 0.35 kN/m² (CIRSOC 101). CIRSOC 102 gives no coefficients for an arched roof without walls, so wind is not loaded.",
   "ex.pro-court-roof.look": "the horizontal thrust of the arches at the column heads and the bending it puts in them",
+  "library.variant.pro-crane-hangar": "Hangar with one crane",
+  "library.variant.pro-two-crane-shed": "Two cranes side by side",
+  "ex.pro-two-crane-shed": "Shed with two overhead cranes side by side",
+  "ex.pro-two-crane-shed.purpose": "Two cranes / shared column / second order",
+  "ex.pro-two-crane-shed.desc": "Two 24 m spans side by side, 45 m long, on seven frames at 7.5 m: HEB 400 columns at the edges and HEB 500 on the middle line the two spans share, 2 m deep trusses and four IPE 450 runway beams on brackets at 7.5 m. Each span has its crane, with 110 kN a wheel on the loaded side, 45 kN on the other and 8 kN of lateral surge; the two can stand together over the middle column. A light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind across the building with positive and negative internal pressure; wind along it is not loaded. Every combination is solved with P-Delta.",
+  "ex.pro-two-crane-shed.look": "the middle column with both cranes together at frame 3, against one crane on each side",
 };
 export default en;

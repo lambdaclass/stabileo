@@ -21,6 +21,7 @@ export const PUBLISHED_CODE_FILES = {
   'pro-simple-shed': () => import('./pro-simple-shed.stabileo.txt?raw'),
   'pro-concrete-wall-storehouse': () => import('./pro-concrete-wall-storehouse.stabileo.txt?raw'),
   'pro-crane-hangar': () => import('./pro-crane-hangar.stabileo.txt?raw'),
+  'pro-two-crane-shed': () => import('./pro-two-crane-shed.stabileo.txt?raw'),
   'pro-guyed-tower': () => import('./pro-guyed-tower.stabileo.txt?raw'),
 } as const;
 

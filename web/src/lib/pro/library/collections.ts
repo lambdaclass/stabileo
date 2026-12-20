@@ -28,6 +28,7 @@ export const BUILT: Readonly<Record<string, string>> = {
   'galpon-de-conformados-en-frio': 'pro-shed-cold-formed',
   'deposito-con-muros-de-hormigon': 'pro-concrete-wall-storehouse',
   'hangar-con-puente-grua': 'pro-crane-hangar',
+  'nave-con-dos-puentes-grua-en-paralelo': 'pro-two-crane-shed',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',
