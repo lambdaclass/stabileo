@@ -1,5 +1,6 @@
 import { edgeColumns, spaceGrid, triangleEdgeColumns } from './space-grids';
 import { barrelVault } from './vaults';
+import { latticeSurface } from './lattice-surfaces';
 import type { RecipeModel, RecipeOptions } from './recipes';
 
 const TUBES = { top: 'CHS 101.6x4', bottom: 'CHS 88.9x4', diagonal: 'CHS 76.2x3.2', column: 'HEB 300' };
@@ -16,4 +17,24 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
   'pro-space-grid-hexagon': spaceGrid({ pattern: 'hexagon', nx: 7, ny: 9, module: 2.5, depth: 2, height: 7, columns: [], enclosed: false, profiles: { ...TUBES, column: 'CHS 219.1x7.95' } }),
   'pro-barrel-vault-double': barrelVault({ span: 30, rise: 7.5, length: 42, springing: 4, nx: 14, ny: 14, layers: 2, depth: 1.5, profiles: { chord: 'CHS 101.6x4', post: 'CHS 88.9x4', diagonal: 'CHS 76.2x3.2' } }),
   'pro-barrel-vault-tied': barrelVault({ span: 24, rise: 4.8, length: 30, springing: 3.5, nx: 16, ny: 10, layers: 1, depth: 0, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 101.6x4', bracing: 'CHS 76.2x3.2', post: 'CHS 76.2x4.76' } }),
+  'pro-lattice-hypar': latticeSurface({
+    nu: 12, nv: 12, at: (i, j) => { const x = i * 2.5, y = j * 2.5; return [x, y, 8 + 4 * (((x - 15) / 15) ** 2 - ((y - 15) / 15) ** 2)]; },
+    held: (i, j) => i === 0 || j === 0 || i === 12 || j === 12, dead: 0.3, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 76.2x3.2' },
+  }),
+  'pro-lattice-wave': latticeSurface({
+    nu: 16, nv: 10, at: (i, j) => { const x = i * 2.5, y = j * 2.4; return [x, y, 7 + 1.5 * Math.sin((2 * Math.PI * x) / 20) * (0.5 + 0.5 * Math.sin((Math.PI * y) / 24))]; },
+    held: (_, j) => j === 0 || j === 10, dead: 0.3, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 76.2x3.2' },
+  }),
+  'pro-lattice-conoid': latticeSurface({
+    nu: 12, nv: 10, at: (i, j) => { const x = i * 2, y = j * 2; return [x, y, 5 + (y / 20) * 4 * (1 - (x / 12 - 1) ** 2)]; },
+    held: (i, j) => i === 0 || i === 12 || j === 0, dead: 0.3, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 76.2x3.2' },
+  }),
+  'pro-lattice-torus': latticeSurface({
+    nu: 32, nv: 6, closed: true, at: (i, j) => { const t = (2 * Math.PI * i) / 32, r = 4 + (10 * j) / 6; return [r * Math.cos(t), r * Math.sin(t), 5 + 2 * Math.sin((Math.PI * (r - 4)) / 10)]; },
+    held: (_, j) => j === 0 || j === 6, dead: 0.3, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 168.3x6.35', bracing: 'CHS 76.2x3.2' },
+  }),
+  'pro-lattice-groin': latticeSurface({
+    nu: 12, nv: 12, at: (i, j) => { const x = i * 1.5, y = j * 1.5, R = 9.75, zc = 0.25; return [x, y, Math.max(zc + Math.sqrt(R * R - (y - 9) ** 2), zc + Math.sqrt(R * R - (x - 9) ** 2))]; },
+    held: (i, j) => (i === 0 || i === 12) && (j === 0 || j === 12), dead: 0.3, profiles: { chord: 'CHS 219.1x7.95', purlin: 'CHS 219.1x7.95', bracing: 'CHS 88.9x4' },
+  }),
 };

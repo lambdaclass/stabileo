@@ -410,6 +410,11 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-canopy-hung', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 20, members: 23 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-barrel-vault-double', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 421, members: 1568 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-barrel-vault-tied', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 187, members: 517 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-lattice-hypar', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 169, members: 456 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-lattice-wave', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 187, members: 506 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-lattice-conoid', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 143, members: 382 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-lattice-torus', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 224, members: 608 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-lattice-groin', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 169, members: 456 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),
