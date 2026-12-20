@@ -27,6 +27,8 @@ export interface TourStep {
   actionButton?: TourActionButton;     // In-card action button (replaces "Esperando..." when waitFor not met)
   multiAction?: TourActionButton[];    // Multiple action buttons shown alongside "Siguiente →"
   skip?: () => boolean;                // If returns true, step is skipped (next/prev jump over it)
+  /** The reader may move on without doing what `waitFor` asks; doing it still advances on its own. */
+  optional?: boolean;
 }
 
 // Migrate old storage keys
@@ -92,7 +94,7 @@ function createTourStore() {
       const step = _steps[_currentStepIndex];
       if (!step) return false;
       if (_pending > 0) return false;
-      if (step.waitFor) return step.waitFor();
+      if (step.waitFor && !step.optional) return step.waitFor();
       return true;
     },
 
