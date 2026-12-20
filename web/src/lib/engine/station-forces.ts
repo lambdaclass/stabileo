@@ -21,7 +21,7 @@
  */
 
 import type { ElementForces3D } from './types-3d';
-import { criticalDiagramStations3D, evaluateDiagramAt } from './diagrams-3d';
+import { criticalDiagramStations3D, evaluateDiagramAt, prepareDiagramEvaluator3D, type Diagram3DKind } from './diagrams-3d';
 import { sortedStations, type DiagramStation } from './member-diagram';
 
 /** Full force state at one station of one element. Signs are the solver's and are preserved. */
@@ -62,16 +62,33 @@ export function stationTs(ef: ElementForces3D, spec: StationSpec): number[] {
 
 /** Extract the full force tuple at a single station. */
 export function extractForcesAtStation(ef: ElementForces3D, station: number | DiagramStation): StationForces {
+  return readStation(ef, station, evaluateDiagramAt);
+}
+
+/** For one pass over stable element forces. Keep only the current element's curves,
+ * building each at its first use so cuts and errors are checked in the usual order. */
+export function prepareStationReader(): typeof extractForcesAtStation {
+  let current: ElementForces3D | undefined;
+  let curves: Partial<Record<Diagram3DKind, ReturnType<typeof prepareDiagramEvaluator3D>>> = {};
+  const evaluate: typeof evaluateDiagramAt = (ef, kind, t, right) => {
+    if (current !== ef) { current = ef; curves = {}; }
+    const at = curves[kind] ??= prepareDiagramEvaluator3D(ef, kind);
+    return at(t, right);
+  };
+  return (ef, station) => readStation(ef, station, evaluate);
+}
+
+function readStation(ef: ElementForces3D, station: number | DiagramStation, evaluate: typeof evaluateDiagramAt): StationForces {
   const { t, right } = typeof station === 'number' ? { t: station, right: false } : station;
   const x = t * ef.length;
   return {
     t,
     x: +x.toFixed(4),
-    n: evaluateDiagramAt(ef, 'axial', t, right),
-    vy: evaluateDiagramAt(ef, 'shearY', t, right),
-    vz: evaluateDiagramAt(ef, 'shearZ', t, right),
-    my: evaluateDiagramAt(ef, 'momentY', t, right),
-    mz: evaluateDiagramAt(ef, 'momentZ', t, right),
-    torsion: evaluateDiagramAt(ef, 'torsion', t, right),
+    n: evaluate(ef, 'axial', t, right),
+    vy: evaluate(ef, 'shearY', t, right),
+    vz: evaluate(ef, 'shearZ', t, right),
+    my: evaluate(ef, 'momentY', t, right),
+    mz: evaluate(ef, 'momentZ', t, right),
+    torsion: evaluate(ef, 'torsion', t, right),
   };
 }
