@@ -20618,7 +20618,7 @@ const en: Record<string, string> = {
   "ex.pro-footings-isolated.look": "each footing’s sheet with its column’s reaction: bearing, shear, punching and the bottom mat",
   "ex.pro-footings-strap-combined": "Combined footings and a strap beam",
   "ex.pro-footings-strap-combined.purpose": "Columns against a property line, which cannot have a centered footing",
-  "ex.pro-footings-strap-combined.desc": "A two-story concrete frame against a property line, the column bases hinged. Two columns on the line stand on footings held to it and strapped to the next footing in; the middle one shares a 6 m combined footing with its neighbour, long enough that its center falls under the two columns’ resultant. Soil assumed at 200 kPa allowable, founded 1.5 m down, 12 mm bars.",
+  "ex.pro-footings-strap-combined.desc": "A two-story concrete frame against a property line, the column bases hinged. Two columns on the line stand on footings held to it and strapped to the next footing in; the middle one shares a 6 m combined footing with its neighbor, long enough that its center falls under the two columns’ resultant. Soil assumed at 200 kPa allowable, founded 1.5 m down, 12 mm bars.",
   "ex.pro-footings-strap-combined.look": "the property-line footing, which has no room on the line side to anchor its bars straight and needs a hook",
   "ex.pro-pile-cap-four": "Pile cap on four piles",
   "ex.pro-pile-cap-four.purpose": "One heavy column on four piles",
