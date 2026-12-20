@@ -20,7 +20,7 @@ describe('the PRO example library', () => {
   });
 
   it('has a title for every card it shows, in the library order', () => {
-    expect(shownCards().map((c) => c.id)).toEqual(['party', 'casa', 'acero-nucleo', 'galpon', 'deposito', 'grua', 'pipe', 'silos', 'malla', 'paraguas', 'guyed', 'tanque-elev', 'arco', 'platea', 'tanques-ha', 'tanque-api', 'esfera', 'cascaras', 'bombonera', 'bench-laminas']);
+    expect(shownCards().map((c) => c.id)).toEqual(['party', 'casa', 'torres', 'cochera', 'losas', 'escaleras', 'acero-nucleo', 'compuesta', 'galpon', 'deposito', 'grua', 'pipe', 'silos', 'malla', 'paraguas', 'guyed', 'tanque-elev', 'arco', 'platea', 'tanques-ha', 'tanque-api', 'esfera', 'cascaras', 'bombonera', 'bench-laminas']);
   });
 
   it('files each card under collections it names and offers the chosen featured ones', () => {
@@ -29,7 +29,9 @@ describe('the PRO example library', () => {
       expect(c.collections.every((k) => (COLLECTIONS as readonly string[]).includes(k))).toBe(true);
     }
     const featured = shownCards().flatMap((c) => c.variants.filter((v) => v.featured).map((v) => v.example));
-    expect(featured).toEqual(['pro-rc-party-wall', 'pro-simple-shed', 'pro-crane-hangar', 'pro-steel-silo', 'space-frame', 'pro-hypar-umbrellas', 'pro-elevated-tank', 'la-bombonera']);
+    const chosen = DESIGN_CARDS.flatMap((c) => c[2].filter((v) => v[2] && BUILT[v[0]]).map((v) => BUILT[v[0]]!));
+    expect(featured).toEqual(chosen);
+    expect(featured).toContain('la-bombonera');
     expect(shownCards().filter((c) => c.collections.length > 1).map((c) => c.id)).toEqual(['silos', 'paraguas', 'guyed', 'tanque-elev', 'cascaras']);
   });
 

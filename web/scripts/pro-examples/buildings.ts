@@ -11,21 +11,21 @@ import { defaultRoofConfig } from '../../src/components/pro/auto-loads-sections'
 
 interface Axis { name: string; at: number }
 interface LevelDef { name: string; z: number }
-type Box = { x0: number; x1: number; y0: number; y1: number };
-type Pt = [number, number, number];
+export type Box = { x0: number; x1: number; y0: number; y1: number };
+export type Pt = [number, number, number];
 
 const EPS = 1e-6;
-const meshOf = (size: number) => ({ size, element: 'quad', followMembers: true, pattern: 'rect', sizeV: size });
+const meshOf = (size: number, element: 'quad' | 'tri' = 'quad') => ({ size, element, followMembers: true, pattern: 'rect', sizeV: size });
 const inside = (b: Box, x: number, y: number) => x > b.x0 + EPS && x < b.x1 - EPS && y > b.y0 + EPS && y < b.y1 - EPS;
 const sorted = (v: number[]) => [...new Set(v.map(r))].sort((a, b) => a - b);
 const within = (v: number[], a: number, b: number) => v.filter((x) => x > Math.min(a, b) + EPS && x < Math.max(a, b) - EPS);
 
-class Building {
+export class Building {
   readonly m: Model;
   private readonly xs: number[];
   private readonly ys: number[];
 
-  constructor(name: string, header: string[], readonly ax: { x: Axis[]; y: Axis[] }, readonly levels: LevelDef[], cuts: { x?: number[]; y?: number[] } = {}, private readonly meshSize = 1) {
+  constructor(name: string, header: string[], readonly ax: { x: Axis[]; y: Axis[] }, readonly levels: LevelDef[], cuts: { x?: number[]; y?: number[] } = {}, private readonly meshSize = 1, private readonly meshElement: 'quad' | 'tri' = 'quad') {
     this.m = new Model(name, header);
     this.xs = sorted([...ax.x.map((a) => a.at), ...(cuts.x ?? [])]);
     this.ys = sorted([...ax.y.map((a) => a.at), ...(cuts.y ?? [])]);
@@ -39,7 +39,7 @@ class Building {
   }
 
   z(k: number): number { return this.levels[k]!.z; }
-  private node(p: Pt): number { return this.m.node(...p); }
+  node(p: Pt): number { return this.m.node(...p); }
 
   /** A beam along X at `y` from `x0` to `x1` on level `k`, cut where a column, a wall or a plate's corner meets it. */
   beamX(k: number, y: number, x0: number, x1: number, sec: number, mat: number, extra: Record<string, unknown> = {}): void {
@@ -62,11 +62,16 @@ class Building {
   }
 
   /** A physical plate through `corners`, in order; `held` its base side, fixed along its length. */
-  plate(name: string, corners: Pt[], data: Record<string, unknown>, mat: number, t: number, held = false): void {
+  plate(name: string, corners: Pt[], data: Record<string, unknown>, mat: number, t: number, held = false): number {
     const nodes = corners.map((p) => this.node(p));
     if (held) for (const n of nodes.slice(0, 2)) this.m.support(n, 'fixed3d');
-    const surface = { loops: [nodes.length], materialId: mat, thickness: t, mesh: meshOf(this.meshSize), edgeSupports: held ? [{ from: nodes[0], to: nodes[1], type: 'fixed3d' }] : [] };
-    this.m.group('physicalMember', name, { nodes }, { ...data, provenance: 'declared', surface });
+    const surface = { loops: [nodes.length], materialId: mat, thickness: t, mesh: meshOf(this.meshSize, this.meshElement), edgeSupports: held ? [{ from: nodes[0], to: nodes[1], type: 'fixed3d' }] : [] };
+    return this.m.group('physicalMember', name, { nodes }, { ...data, provenance: 'declared', surface });
+  }
+
+  /** An area load on the whole plate `id`, kN/m² downward, as the floor-load panel writes one. */
+  loadPlate(id: number, name: string, caseId: number, q: number): void {
+    this.m.group('floorLoad', name, {}, { caseId, q, target: { by: 'group', groupId: id }, distribution: 'slab' });
   }
 
   /**
@@ -74,7 +79,8 @@ class Building {
    * and void is set out on, so a side two plates share has the same ends on both, and their meshes
    * the same nodes along it; named by its bay between axes.
    */
-  slab(k: number, t: number, mat: number, region: Box, voids: Box[] = []): void {
+  slab(k: number, t: number, mat: number, region: Box, voids: Box[] = []): number[] {
+    const ids: number[] = [];
     const X = this.ax.x, Y = this.ax.y, z = this.z(k);
     const bayOf = (axes: Axis[], v: number) => axes.findIndex((a, i) => i + 1 < axes.length && v > a.at && v < axes[i + 1]!.at);
     const xs = this.xs.filter((x) => x >= region.x0 - EPS && x <= region.x1 + EPS), ys = this.ys.filter((y) => y >= region.y0 - EPS && y <= region.y1 + EPS);
@@ -87,8 +93,9 @@ class Building {
       count.set(key, n + 1);
       const cells = xs.slice(1).filter((x, q) => bayOf(X, (xs[q]! + x) / 2) === bx).length * ys.slice(1).filter((y, q) => bayOf(Y, (ys[q]! + y) / 2) === by).length;
       const name = `Losa ${X[bx]!.name}${Y[by]!.name}–${X[bx + 1]!.name}${Y[by + 1]!.name}${cells > 1 ? String.fromCharCode(97 + n) : ''} · ${this.levels[k]!.name}`;
-      this.plate(name, [[c.x0, c.y0, z], [c.x1, c.y0, z], [c.x1, c.y1, z], [c.x0, c.y1, z]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, mat, t);
+      ids.push(this.plate(name, [[c.x0, c.y0, z], [c.x1, c.y0, z], [c.x1, c.y1, z], [c.x0, c.y1, z]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, mat, t));
     }
+    return ids;
   }
 
   /** A closing slab over `box` at level `k`. */
@@ -160,26 +167,26 @@ class Building {
   }
 }
 
-const H25 = concrete(25);
+export const H25 = concrete(25);
 const names = (n: number, from: string) => Array.from({ length: n }, (_, i) => (from === 'A' ? String.fromCharCode(65 + i) : String(i + 1)));
-const axes = (at: number[], from: string): Axis[] => { const n = names(at.length, from); return at.map((v, i) => ({ name: n[i]!, at: v })); };
-const storeys = (base: Array<[string, number]>): LevelDef[] => base.map(([name, z]) => ({ name, z }));
+export const axes = (at: number[], from: string): Axis[] => { const n = names(at.length, from); return at.map((v, i) => ({ name: n[i]!, at: v })); };
+export const storeys = (base: Array<[string, number]>): LevelDef[] => base.map(([name, z]) => ({ name, z }));
 /** How far a lift shaft rises over its last stop's floor, to the slab that closes it, m. */
-const OVERRUN = 1.2;
+export const OVERRUN = 1.2;
 
 /**
  * Dwellings, whose Tabla 4.1 row has no concentrated load the generator would have to leave out, with
  * the roof an accessible floor: roof settings of their own ask for §4.4's concentrated roof actions,
  * which the generator refuses rather than omit. Wind on a closed building in the city.
  */
-const CITY_WIND: GeneratorSettings = {
+export const CITY_WIND: GeneratorSettings = {
   selectedOccupancy: 'vivienda', roofCfg: { ...defaultRoofConfig(), enabled: false },
   enableWind: true, windV: 45, windExposure: 'B', windEnclosure: 'enclosed',
 };
-const approximate = (system: 'concreteMomentFrame' | 'steelMomentFrame' | 'otherSteelOrConcrete'): GeneratorSettings['windDyn'] =>
+export const approximate = (system: 'concreteMomentFrame' | 'steelMomentFrame' | 'otherSteelOrConcrete'): GeneratorSettings['windDyn'] =>
   ({ n1Source: 'approximate', system, beta: 0.02, rigidG: 'default' });
 
-function liftShaft(b: Building, shaft: Box, door: 'y0' | 'y1', top: number, t: number, hc: number, walls: Array<[string, [number, number], [number, number]]>, halves = false): void {
+export function liftShaft(b: Building, shaft: Box, door: 'y0' | 'y1', top: number, t: number, hc: number, walls: Array<[string, [number, number], [number, number]]>, halves = false): void {
   const over = top + 1;
   for (const [name, a, c] of walls) { b.wall(name, a, c, 0, top, t, hc, halves); b.wall(name, a, c, top, over, t, hc); }
   const y = door === 'y0' ? shaft.y0 : shaft.y1;

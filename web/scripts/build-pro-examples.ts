@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { Model, STEEL, GRAVITY, concrete, range } from './pro-examples/model';
 import { computeWindPressures, flatRoofCp } from '../src/lib/codes/cirsoc102/wind';
 import { BUILDINGS } from './pro-examples/buildings';
+import { LIBRARY_BUILDINGS } from './pro-examples/buildings-library';
 
 const OUT = fileURLToPath(new URL('../src/lib/templates/examples/', import.meta.url));
 
@@ -534,6 +535,7 @@ const only = new Set(process.argv.slice(2));
 const texts: Array<[string, () => string]> = [
   ...Object.entries(MODELS).map(([id, build]) => [id, () => build().text()] as [string, () => string]),
   ...Object.entries(BUILDINGS),
+  ...Object.entries(LIBRARY_BUILDINGS),
 ];
 const available = new Set(texts.map(([id]) => id));
 const unknown = [...only].filter(id => !available.has(id));

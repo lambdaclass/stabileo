@@ -1,0 +1,116 @@
+stabileo-model 1
+# A concrete helical stair turning once in 3.2 m, 1.1 m wide between radii 1 and 2.1 m, an 18 cm
+# slab fixed at the floor below and the landing above and held by nothing between: it carries its
+# load by bending and twisting together. The stair's live load from the load generator.
+name "Escalera helicoidal de H.A."
+mode pro
+axes zUpStrongAxis
+
+node 1 1 0 0
+node 2 2.1 0 0
+node 3 2.0284 0.5435 0.1333
+node 4 0.9659 0.2588 0.1333
+node 5 1.8187 1.05 0.2667
+node 6 0.866 0.5 0.2667
+node 7 1.4849 1.4849 0.4
+node 8 0.7071 0.7071 0.4
+node 9 1.05 1.8187 0.5333
+node 10 0.5 0.866 0.5333
+node 11 0.5435 2.0284 0.6667
+node 12 0.2588 0.9659 0.6667
+node 13 0 2.1 0.8
+node 14 0 1 0.8
+node 15 -0.5435 2.0284 0.9333
+node 16 -0.2588 0.9659 0.9333
+node 17 -1.05 1.8187 1.0667
+node 18 -0.5 0.866 1.0667
+node 19 -1.4849 1.4849 1.2
+node 20 -0.7071 0.7071 1.2
+node 21 -1.8187 1.05 1.3333
+node 22 -0.866 0.5 1.3333
+node 23 -2.0284 0.5435 1.4667
+node 24 -0.9659 0.2588 1.4667
+node 25 -2.1 0 1.6
+node 26 -1 0 1.6
+node 27 -2.0284 -0.5435 1.7333
+node 28 -0.9659 -0.2588 1.7333
+node 29 -1.8187 -1.05 1.8667
+node 30 -0.866 -0.5 1.8667
+node 31 -1.4849 -1.4849 2
+node 32 -0.7071 -0.7071 2
+node 33 -1.05 -1.8187 2.1333
+node 34 -0.5 -0.866 2.1333
+node 35 -0.5435 -2.0284 2.2667
+node 36 -0.2588 -0.9659 2.2667
+node 37 0 -2.1 2.4
+node 38 0 -1 2.4
+node 39 0.5435 -2.0284 2.5333
+node 40 0.2588 -0.9659 2.5333
+node 41 1.05 -1.8187 2.6667
+node 42 0.5 -0.866 2.6667
+node 43 1.4849 -1.4849 2.8
+node 44 0.7071 -0.7071 2.8
+node 45 1.8187 -1.05 2.9333
+node 46 0.866 -0.5 2.9333
+node 47 2.0284 -0.5435 3.0667
+node 48 0.9659 -0.2588 3.0667
+node 49 2.1 0 3.2
+node 50 1 0 3.2
+
+material 1 name="Hormigón H-25" e=23500 nu=0.2 rho=25 alpha=0.00001 fy=25
+
+grid {"axes":[{"id":"ax-x1","name":"1","axis":"x","at":-2.5},{"id":"ax-x2","name":"2","axis":"x","at":2.5},{"id":"ax-y1","name":"A","axis":"y","at":-2.5},{"id":"ax-y2","name":"B","axis":"y","at":2.5}],"levels":[{"id":"lv-0","name":"PB","z":0},{"id":"lv-1","name":"1º piso","z":3.2}]}
+support 1 1 fixed3d
+support 2 2 fixed3d
+group 1 physicalMember "Tramo 1 a" members={"nodes":[1,2,3]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[{"from":1,"to":2,"type":"fixed3d"}]}}
+group 2 physicalMember "Tramo 1 b" members={"nodes":[1,3,4]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 3 physicalMember "Tramo 2 a" members={"nodes":[4,3,5]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 4 physicalMember "Tramo 2 b" members={"nodes":[4,5,6]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 5 physicalMember "Tramo 3 a" members={"nodes":[6,5,7]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 6 physicalMember "Tramo 3 b" members={"nodes":[6,7,8]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 7 physicalMember "Tramo 4 a" members={"nodes":[8,7,9]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 8 physicalMember "Tramo 4 b" members={"nodes":[8,9,10]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 9 physicalMember "Tramo 5 a" members={"nodes":[10,9,11]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 10 physicalMember "Tramo 5 b" members={"nodes":[10,11,12]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 11 physicalMember "Tramo 6 a" members={"nodes":[12,11,13]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 12 physicalMember "Tramo 6 b" members={"nodes":[12,13,14]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 13 physicalMember "Tramo 7 a" members={"nodes":[14,13,15]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 14 physicalMember "Tramo 7 b" members={"nodes":[14,15,16]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 15 physicalMember "Tramo 8 a" members={"nodes":[16,15,17]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 16 physicalMember "Tramo 8 b" members={"nodes":[16,17,18]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 17 physicalMember "Tramo 9 a" members={"nodes":[18,17,19]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 18 physicalMember "Tramo 9 b" members={"nodes":[18,19,20]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 19 physicalMember "Tramo 10 a" members={"nodes":[20,19,21]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 20 physicalMember "Tramo 10 b" members={"nodes":[20,21,22]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 21 physicalMember "Tramo 11 a" members={"nodes":[22,21,23]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 22 physicalMember "Tramo 11 b" members={"nodes":[22,23,24]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 23 physicalMember "Tramo 12 a" members={"nodes":[24,23,25]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 24 physicalMember "Tramo 12 b" members={"nodes":[24,25,26]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 25 physicalMember "Tramo 13 a" members={"nodes":[26,25,27]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 26 physicalMember "Tramo 13 b" members={"nodes":[26,27,28]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 27 physicalMember "Tramo 14 a" members={"nodes":[28,27,29]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 28 physicalMember "Tramo 14 b" members={"nodes":[28,29,30]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 29 physicalMember "Tramo 15 a" members={"nodes":[30,29,31]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 30 physicalMember "Tramo 15 b" members={"nodes":[30,31,32]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 31 physicalMember "Tramo 16 a" members={"nodes":[32,31,33]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 32 physicalMember "Tramo 16 b" members={"nodes":[32,33,34]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 33 physicalMember "Tramo 17 a" members={"nodes":[34,33,35]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 34 physicalMember "Tramo 17 b" members={"nodes":[34,35,36]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 35 physicalMember "Tramo 18 a" members={"nodes":[36,35,37]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 36 physicalMember "Tramo 18 b" members={"nodes":[36,37,38]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 37 physicalMember "Tramo 19 a" members={"nodes":[38,37,39]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 38 physicalMember "Tramo 19 b" members={"nodes":[38,39,40]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 39 physicalMember "Tramo 20 a" members={"nodes":[40,39,41]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 40 physicalMember "Tramo 20 b" members={"nodes":[40,41,42]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 41 physicalMember "Tramo 21 a" members={"nodes":[42,41,43]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 42 physicalMember "Tramo 21 b" members={"nodes":[42,43,44]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 43 physicalMember "Tramo 22 a" members={"nodes":[44,43,45]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 44 physicalMember "Tramo 22 b" members={"nodes":[44,45,46]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 45 physicalMember "Tramo 23 a" members={"nodes":[46,45,47]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 46 physicalMember "Tramo 23 b" members={"nodes":[46,47,48]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+group 47 physicalMember "Tramo 24 a" members={"nodes":[48,47,49]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[]}}
+support 3 50 fixed3d
+support 4 49 fixed3d
+group 48 physicalMember "Tramo 24 b" members={"nodes":[50,49,48]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[3],"materialId":1,"thickness":0.18,"mesh":{"size":0.5,"element":"tri","followMembers":true,"pattern":"rect","sizeV":0.5},"edgeSupports":[{"from":50,"to":49,"type":"fixed3d"}]}}
+regulations {"version":2,"roles":{"basis":{"role":"basis","adapterId":"cirsoc101-2025-basis","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"generateCombinations":true,"dialog":{"comboSet":"ultimate","comboSource":"regulation","bothSenses":true,"patternsInCompanions":false}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"loads":{"role":"loads","adapterId":"cirsoc101-2025-loads","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"occupancyKey":"vivienda","dead":[{"labelKey":"loads.dead.contrapiso_cemento","q":1.44},{"labelKey":"loads.dead.piso_baldosa_ceramica","q":0.28},{"labelKey":"loads.dead.cielo_acustico","q":0.05}],"tributaryWidth":3,"applyLiveReduction":true,"reductionElementKind":"interiorBeam","floorsSupported":1,"dialog":{"enabledRoles":{"wind":false,"snow":false,"seismic":false},"deadRows":[{"entryKey":"contrapiso_cemento","thickness":0.08,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"piso_baldosa_ceramica","thickness":0,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"cielo_acustico","thickness":0,"onBattens":false,"q":0,"isPartition":false}],"partitionLive":{"on":true,"q":0.75},"gravityMode":"panels","gravitySlab":"twoWay","gravitySpan":"x","gravityLoadEveryPanel":false,"roofCfg":{"enabled":false,"use":"maintenance","dead":null,"weight":null,"occupancyKey":"azotea_privada","slopeDeg":null},"livePatterns":"all","special":{"thermal":{"on":false,"dt":20,"grad":0},"soil":{"on":false,"gradeZ":0,"gamma":17.3,"k":0.5,"surcharge":0,"permanent":true,"sideOn":false,"sideX":0,"sideY":0},"fluid":{"on":false,"levelZ":3,"gamma":10,"insideOn":false,"insideX":0,"insideY":0}}}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"wind":{"role":"wind","adapterId":"cirsoc102-2025","nameKey":"regulations.name.cirsoc102","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"snow":{"role":"snow","adapterId":"cirsoc104-2005","nameKey":"regulations.name.cirsoc104","edition":"2005","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"seismic":{"role":"seismic","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"thermal":{"role":"thermal","adapterId":"cirsoc101-2025-thermal","nameKey":"regulations.name.cirsoc101Thermal","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"concrete":{"role":"concrete","adapterId":"cirsoc","nameKey":"regulations.name.cirsoc201","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"steel":{"role":"steel","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"masonry":{"role":"masonry","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"timber":{"role":"timber","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]}}}
+
