@@ -495,7 +495,7 @@ describe('#2670 every service combination the roof plans sum is checked for the 
     expect(uz(sets[1]!.results.roof)).toBeCloseTo(d! + l! + c! + rb!, 12);
   });
 
-  it('reads alternative snow drift layouts in the Eurocode characteristic set', () => {
+  it('shares a sustained sum across snow layouts only within one read and rejects a withheld layout', () => {
     const su = roofCase('S uniform', -4, 'S', 'snow'), sb = roofCase('S drift', -5, 'S', 'snow');
     modelStore.addCombination('6.14b Lr', full(lr), EC('6.14b'));
     modelStore.addCombination('6.14b S uniform', full(su), EC('6.14b'));
@@ -504,6 +504,17 @@ describe('#2670 every service combination the roof plans sum is checked for the 
     const { sets, refusal } = roofServiceGroups(true);
     expect(refusal).toBeUndefined();
     expect(sets.map((s) => s.names.roof)).toEqual(['6.14b Lr', '6.14b S uniform', '6.14b S drift']);
+    expect(sets[1]!.results.live).toBe(sets[0]!.results.live);
+    expect(sets[2]!.results.live).toBe(sets[0]!.results.live);
+
+    const changed = roofServiceGroups(true, 0.5);
+    expect(uz(changed.sets[0]!.results.live)).toBeCloseTo(uz(perCase.get(1)) + 0.5 * (uz(perCase.get(2)) + uz(perCase.get(comp))), 12);
+
+    perCase.set(sb, flagged(perCase.get(sb)!, WITHHELD));
+    const failed = roofServiceGroups(true);
+    expect(failed.sets).toEqual([]);
+    expect(failed.refusal?.cases).toContain('S drift');
+    expect(shown(failed.refusal?.message)).toBe(withheld());
   });
 
   it('names a newly added roof case every combination leaves out, though each takes another roof case', () => {

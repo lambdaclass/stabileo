@@ -196,15 +196,22 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
   if (generated) quasi.push({ name: '', factors: [...permanent, ...live.map(c => ({ caseId: c.caseId, factor: psi }))] });
   const D = sumCases(permanent, perCase);
   if (D.refusal) return { sets: [], refusal: refusalOf(D.refusal) };
+  // Sum each sustained state on first use, preserving the order of engine refusals.
+  const sustainedResults = new Map<Factors, AnalysisResults3D>();
   const out: ServiceGroups[] = [];
   for (const t of total) {
     const stored = resultsStore.perCombo3D.get(t.id);
     const T = stored ? { result: stored } : sumCases(t.factors, perCase);
     if (T.refusal) return { sets: [], refusal: refusalOf(T.refusal) };
     for (const q of quasi) {
-      const S = sumCases(q.factors, perCase);
-      if (S.refusal) return { sets: [], refusal: refusalOf(S.refusal) };
-      out.push({ combined: true, results: { dead: D.result, live: S.result, roof: T.result }, names: { dead: deadNames.join(' + '), live: q.name, roof: t.name }, ...(generated ? { generatedShare: psi } : {}) });
+      let result = sustainedResults.get(q.factors);
+      if (!result) {
+        const S = sumCases(q.factors, perCase);
+        if (S.refusal) return { sets: [], refusal: refusalOf(S.refusal) };
+        result = S.result;
+        sustainedResults.set(q.factors, result);
+      }
+      out.push({ combined: true, results: { dead: D.result, live: result, roof: T.result }, names: { dead: deadNames.join(' + '), live: q.name, roof: t.name }, ...(generated ? { generatedShare: psi } : {}) });
     }
   }
   return { sets: out };
@@ -311,7 +318,23 @@ function panelSag(m: DeflectionModel, nodes: readonly number[], box: { x0: numbe
     for (const id of nodes) { const p = m.nodes.get(id); if (!p) continue; const r = Math.hypot(p.x - x, p.y - y); if (r < dist) { dist = r; best = id; } }
     return best !== null ? m.uz.get(best) ?? 0 : 0;
   };
-  const uz = (x: number, y: number) => uzAt(m, { x, y }) ?? near(x, y);
+  // Nodes in a mesh row or column project onto the same point on the supported edge.
+  // Keep exact coordinates and the original shell search, including its nearest-node fallback.
+  const samples = new Map<number, Map<number, number>>();
+  const sample = (x: number, y: number) => uzAt(m, { x, y }) ?? near(x, y);
+  const uz = (x: number, y: number) => {
+    if (Object.is(x, -0) || Object.is(y, -0) || !Number.isFinite(x) || !Number.isFinite(y)) return sample(x, y);
+    let column = samples.get(x);
+    if (!column) {
+      column = new Map();
+      samples.set(x, column);
+    }
+    const previous = column.get(y);
+    if (previous !== undefined) return previous;
+    const value = sample(x, y);
+    column.set(y, value);
+    return value;
+  };
   const lx = Math.max(box.x1 - box.x0, 1e-9), ly = Math.max(box.y1 - box.y0, 1e-9);
   const c00 = uz(box.x0, box.y0), c10 = uz(box.x1, box.y0), c11 = uz(box.x1, box.y1), c01 = uz(box.x0, box.y1);
   const out = new Map<number, number>();
@@ -370,6 +393,7 @@ export function slabFaces(own: Partial<Record<Group, SlabDemand>>, sets: Service
 
 function slabService(
   d: SlabDemand, g: DemandGroup, input: DemandInput, edges: SlabEdges | undefined, sets: ServiceGroups, own: Partial<Record<Group, SlabDemand>>,
+  vertical: (group: Group, result: AnalysisResults3D) => DeflectionModel['uz'],
 ): ServiceSpan | null {
   if (!everyGroupRead(own, sets)) return null;
   const shells = [...g.quads.map((id) => input.shells.quads?.get(id)), ...g.plates.map((id) => input.shells.plates?.get(id))].filter((s): s is NonNullable<typeof s> => !!s);
@@ -384,7 +408,7 @@ function slabService(
   const sags = Object.fromEntries(GROUPS.map((k) => {
     const r = sets.results[k];
     if (!r) return [k, null];
-    const uz = new Map(r.displacements.map((x) => [x.nodeId, x.uz]));
+    const uz = vertical(k, r);
     return [k, panelSag({ nodes: xy, shells, uz }, nodes, d.bounds!, reference, root)];
   })) as Record<Group, Map<number, number> | null>;
   if (!sags.dead) return null;
@@ -403,6 +427,35 @@ function slabService(
   const checked = slabFaces(own, sets);
   const faces = root ? (checked.invalidFields ? { invalidFields: true as const } : {}) : checked;
   return { dead: state('dead'), live: state('live'), roof: state('roof'), ...(sets.combined ? { states: { total: state('roof'), sustained: state('live') } } : {}), ...faces, names: sets.names, ...(sets.psiCombo !== undefined ? { psiCombo: sets.psiCombo } : {}), ...(sets.generatedShare !== undefined ? { generatedShare: sets.generatedShare } : {}), strip: { face, reference } };
+}
+
+/**
+ * Within one pass the same dead and sustained results recur across roof totals.
+ * All pairs for one total are adjacent, so only the current total's readings need to stay in memory.
+ */
+function serviceReader<T>(read: (set: DemandSet) => T) {
+  const byGroup: Record<Group, Map<AnalysisResults3D, T>> = { dead: new Map(), live: new Map(), roof: new Map() };
+  return (name: Group, result: AnalysisResults3D): T => {
+    const cache = byGroup[name];
+    const previous = cache.get(result);
+    if (previous !== undefined) return previous;
+    if (name === 'roof') cache.clear();
+    const value = read({ name, result });
+    cache.set(result, value);
+    return value;
+  };
+}
+
+function memberReader<T extends { key: string }>(demands: (set: DemandSet) => T[]) {
+  const read = serviceReader(set => new Map(demands(set).map(x => [x.key, x])));
+  return (sets: ServiceGroups | null) => {
+    const group = (name: Group) => {
+      const result = sets?.results[name];
+      return result && read(name, result);
+    };
+    const dead = group('dead'), live = group('live'), roof = group('roof');
+    return (key: string) => ({ dead: dead?.get(key), live: live?.get(key), roof: roof?.get(key) });
+  };
 }
 
 /**
@@ -427,18 +480,19 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
     if (sv) variants.set(s, [...(variants.get(s) ?? []), sv]);
   };
   const ground = groundMembers(input.groups.filter((g) => g.kind !== 'wall'), beams, input);
+  const readBeams = memberReader(set => beamDemands({ ...input, sets: [set], faces: false }));
+  const readSlabs = memberReader(set => slabDemands({ ...input, sets: [set] }, thickness));
+  const vertical = serviceReader(({ result }) => new Map(result.displacements.map(x => [x.nodeId, x.uz])));
+  const groupOf = new Map(input.groups.map((g) => [`slab:${g.id}`, g]));
   for (const sets of plans.length ? plans : [null]) {
-    const one = (g: Group): DemandSet[] => (sets?.results[g] ? [{ name: g, result: sets.results[g]! }] : []);
-    const byKey = <T extends { key: string }>(list: readonly T[]) => new Map(list.map((x) => [x.key, x]));
-    const beamBy = Object.fromEntries(GROUPS.map((g) => [g, one(g).length ? byKey(beamDemands({ ...input, sets: one(g), faces: false })) : new Map()])) as Record<Group, Map<string, BeamDemand>>;
+    const beamBy = readBeams(sets);
     for (const d of beams) {
       const s = d as BeamDemand & Serviceable;
       if (ground.keys.has(d.key)) { s.serviceOff = true; continue; }
-      const sv = sets ? beamService(d, Object.fromEntries(GROUPS.map((g) => [g, beamBy[g].get(d.key)])) as Partial<Record<Group, BeamDemand>>, sets) : null;
+      const sv = sets ? beamService(d, beamBy(d.key), sets) : null;
       record(s, sv);
     }
-    const slabBy = Object.fromEntries(GROUPS.map((g) => [g, one(g).length ? byKey(slabDemands({ ...input, sets: one(g) }, thickness)) : new Map()])) as Record<Group, Map<string, SlabDemand>>;
-    const groupOf = new Map(input.groups.map((g) => [`slab:${g.id}`, g]));
+    const slabBy = readSlabs(sets);
     for (const d of slabs) {
       const s = d as SlabDemand & Serviceable;
       if (ground.keys.has(d.key)) { s.serviceOff = true; continue; }
@@ -449,7 +503,7 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
         s.edges = slabEdges(b, d.h, others, geom);
       }
       const g = groupOf.get(d.key);
-      const sv = sets && g ? slabService(d, g, input, s.edges, sets, Object.fromEntries(GROUPS.map((k) => [k, slabBy[k].get(d.key)])) as Partial<Record<Group, SlabDemand>>) : null;
+      const sv = sets && g ? slabService(d, g, input, s.edges, sets, slabBy(d.key), vertical) : null;
       record(s, sv);
     }
   }
