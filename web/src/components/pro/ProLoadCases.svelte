@@ -276,6 +276,8 @@
   .lc-name { width: 100%; }
   .lc-code, .lc-x { background: none; border: none; color: var(--st-text-3); font-size: 0.8rem; line-height: 1; cursor: pointer; padding: 0 2px; }
   .lc-code:hover { color: var(--st-accent); }
+  .lc-only { opacity: 0; font-size: 0.68rem; }
+  tr:hover .lc-only, .lc-only:focus-visible { opacity: 1; }
   .lc-x { font-size: 0.95rem; }
   .lc-x:hover { color: var(--st-danger); }
 

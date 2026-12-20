@@ -10,6 +10,9 @@ import { toMaterialFields } from '../material/material-choice';
 import { computeSectionProperties, generateSectionName } from '../data/section-shapes';
 import { isTranslationOf, tp } from '../i18n';
 import { DEFAULT_STEEL_NAME_KEY } from '../model/default-loads';
+import { regulationsForCountry } from '../codes/country-defaults';
+import { JURISDICTIONS } from '../codes/jurisdictions';
+import { REGULATIONS_SCHEMA_VERSION } from '../codes/roles';
 import type { Material, Section } from '../store/model.svelte';
 
 /** Width × depth, m. */
@@ -86,15 +89,27 @@ export function seedProStarterLibrary(country = workingCountry()): boolean {
   return true;
 }
 
-/** The starter materials of `country` in place of another country's, while the model holds nothing else; whether they changed. Not an edit: no undo step. */
+const sameRoles = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The codes of `country` in place of another country's defaults; a code the user chose stays. */
+function followCountryCodes(country: string): boolean {
+  const roles = modelStore.model.regulations?.roles;
+  const next = regulationsForCountry(country);
+  if (!roles || sameRoles(roles, next) || !JURISDICTIONS.some((j) => sameRoles(roles, regulationsForCountry(j.id)))) return false;
+  modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: next };
+  return true;
+}
+
+/** The starter materials and codes of `country` in place of another country's, while the model holds nothing else; whether they changed. Not an edit: no undo step. */
 export function followCountry(country = workingCountry()): boolean {
   if (!onlyStarter()) return false;
+  const codes = followCountryCodes(country);
   const starter = starterFor(country);
   const steel = steelFor(starter), concrete = concreteFor(starter, 2);
-  if (!concrete) return false;
+  if (!concrete) return codes;
   const current = modelStore.materials;
   const same = (a: Material, b: Material) => a.gradeId === b.gradeId && a.name === b.name;
-  if (same(current.get(1)!, steel) && same(current.get(2)!, concrete)) return false;
+  if (same(current.get(1)!, steel) && same(current.get(2)!, concrete)) return codes;
   modelStore.model.materials = new Map([[1, steel], [2, concrete]]);
   return true;
 }

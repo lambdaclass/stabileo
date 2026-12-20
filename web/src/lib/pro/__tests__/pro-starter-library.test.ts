@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { historyStore, modelStore, uiStore } from '../../store';
 import { followCountry, seedProStarterLibrary } from '../pro-starter-library';
+import { regulationsForCountry } from '../../codes/country-defaults';
 
 const grades = () => [...modelStore.materials.values()].map((m) => m.gradeId ?? m.name);
 
@@ -43,6 +44,17 @@ describe('PRO starter library', () => {
     expect(modelStore.materials.get(1)!.gradeId).toBeUndefined();
     modelStore.addNode(0, 0, 0);
     expect(followCountry('US')).toBe(false);
+  });
+
+  it('takes the codes of the country it follows, unless the user chose one', () => {
+    seedProStarterLibrary('AR');
+    followCountry('IN');
+    expect(JSON.stringify(modelStore.model.regulations!.roles)).toBe(JSON.stringify(regulationsForCountry('IN')));
+    const roles = JSON.parse(JSON.stringify(modelStore.model.regulations!.roles)) as Record<string, unknown>;
+    roles[Object.keys(roles)[0]!] = { chosen: true };
+    modelStore.model.regulations = { ...modelStore.model.regulations!, roles: roles as never };
+    followCountry('US');
+    expect(modelStore.model.regulations!.roles).toMatchObject({ [Object.keys(roles)[0]!]: { chosen: true } });
   });
 
   it('leaves a model with geometry as it is', async () => {
