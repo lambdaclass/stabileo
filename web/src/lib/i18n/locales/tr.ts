@@ -19628,6 +19628,13 @@ const tr: Translations = {
   "switch2d.approximatedHint": "Kesitleri düzleme göre döndürülmüş ya da ters çevrilmesi gerekiyor. 2B'de bu düzlemdeki ataletleriyle, düzlem dışı hareket tutulmuş olarak, düzlemin adını taşıyan kendi kesitleriyle eğilirler.",
   "switch2d.constraintsLeftOut": "{n} kısıt dışarıda kalıyor",
   "switch2d.constraintsLeftOutHint": "Kesitin dışına uzanan ya da düzlemi normaline bağlayan diyafram, rijit bağlantı veya MPC'ler. 2B model bunları taşıyamaz; 3B modelde kalırlar.",
+  "loadCase.defaultDead": 'Ölü yük',
+  "loadCase.defaultLive": 'Hareketli yük',
+  "loadCase.defaultWind": 'Rüzgar',
+  "loadCase.defaultEarthquake": "Deprem",
+  "pro.onlyThisCase": "Yalnızca bu durumu göster",
+  "pro.onlyThisCaseShort": "yalnız",
+  "loadTables.markedCases": "İşaretli durumlar ({n})",
 };
 
 export default tr;

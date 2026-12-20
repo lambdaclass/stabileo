@@ -19356,6 +19356,13 @@ const zh: Translations = {
   "switch2d.approximatedHint": "其截面相对平面旋转，或需要翻转。在二维中它们按该平面内的惯性矩弯曲，平面外位移被约束，并使用以平面命名的独立截面。",
   "switch2d.constraintsLeftOut": "{n} 个约束被舍弃",
   "switch2d.constraintsLeftOutHint": "伸出剖切面或将平面与其法向相连的刚性隔板、刚性连接或 MPC。二维模型无法保留它们；它们保留在三维模型中。",
+  "loadCase.defaultDead": "恒荷载",
+  "loadCase.defaultLive": "活荷载",
+  "loadCase.defaultWind": "风荷载",
+  "loadCase.defaultEarthquake": "地震作用",
+  "pro.onlyThisCase": "仅显示此工况",
+  "pro.onlyThisCaseShort": "仅",
+  "loadTables.markedCases": "已勾选工况（{n}）",
 };
 
 export default zh;

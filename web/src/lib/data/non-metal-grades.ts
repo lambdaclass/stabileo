@@ -48,7 +48,7 @@
  */
 
 export type NonMetalFamily = 'concrete' | 'timber';
-export type NonMetalRegion = 'AR' | 'EU' | 'US' | 'BR';
+export type NonMetalRegion = 'AR' | 'EU' | 'US' | 'BR' | 'IN';
 
 export interface ConcreteGrade {
   id: string;
@@ -103,6 +103,9 @@ const eEn = (fck: number) => Math.round(22000 * ((fck + 8) / 10) ** 0.3);
  * Ecs = alpha_i · Eci, alpha_i = 0,8 + 0,2 fck/80 ≤ 1, Eci = 5600 √fck. Ecs is
  * the one the code prescribes for elastic analysis; this held Eci, 8-18 % stiffer.
  */
+/** IS 456:2000 §6.2.3.1, Ec = 5000 √fck with fck the characteristic cube strength. */
+const eIs = (fckCube: number) => Math.round(5000 * Math.sqrt(fckCube));
+
 const eNbr = (fck: number) => Math.round(Math.min(1, 0.8 + 0.2 * fck / 80) * 5600 * Math.sqrt(fck));
 
 const concrete = (
@@ -131,6 +134,11 @@ export const CONCRETE: ConcreteGrade[] = [
 
   // ── Brazil, NBR 6118. Modulus for granite aggregate; NBR scales it by the
   //    aggregate type, which no other code here does. ──
+  // An IS grade names its cube strength; `fck` holds the cylinder strength the other codes read.
+  ...[20, 25, 30, 35, 40, 45, 50].map((cube) =>
+    concrete(`is-m${cube}`, `M${cube}`, 'IN', 'IS 456', 0.8 * cube, eIs(cube), 25, cube,
+      'IS 456: M is the 150 mm cube strength; fck = 0.8 fck,cube. Ec = 5000 √fck,cube.')),
+
   ...[20, 25, 30, 35, 40, 45, 50].map((f) =>
     concrete(`nbr-c${f}`, `C${f}`, 'BR', 'NBR 6118', f, eNbr(f), 25,  // NBR 6120: concreto armado 25
       undefined, 'Ecs (secante) para agregado de granito (αE = 1,0).')),

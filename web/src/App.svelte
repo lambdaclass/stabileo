@@ -7,7 +7,7 @@
   import { provideEditorActivity } from './lib/utils/editor-activity';
   // First: the English entries, before anything here renders; Root.svelte awaits the reader's language before it loads this component.
   import './lib/i18n/app-dictionaries';
-  import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
+  import { followCountry, seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
   import type { Snippet } from 'svelte';
@@ -87,6 +87,7 @@
   import ExamplesDialog from './components/library/ExamplesDialog.svelte';
   import TutorialsDialog from './components/library/TutorialsDialog.svelte';
   import { examplesUi } from './lib/store/examples-ui.svelte';
+  import { defaultNamesNow, followLanguage } from './lib/store/default-names';
   import InfoTip from './components/InfoTip.svelte';
   import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
   import ProjectSettingsDialog from './components/shell/ProjectSettingsDialog.svelte';
@@ -783,6 +784,15 @@
         basicDataTab = next.dataTab;
         basicPanel = next.panel;
       }
+    });
+  });
+
+  $effect(() => {
+    const names = defaultNamesNow();
+    void i18n.variant;
+    untrack(() => {
+      followLanguage(names);
+      if (uiStore.appMode === 'pro') followCountry();
     });
   });
 
@@ -2237,7 +2247,6 @@
               {#if (st.droppedLoads ?? 0) > 0}
                 <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
               {/if}
-              <!-- What the plane model carries other than as the space model does: said while its results are read. -->
               {#if (st.approximatedMembers ?? 0) > 0}
                 <span class="cut-note" data-testid="s2d-approximated" data-count={st.approximatedMembers}>{tp('switch2d.approximated', { n: st.approximatedMembers ?? 0 })}<InfoTip text={t('switch2d.approximatedHint')} /></span>
               {/if}

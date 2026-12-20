@@ -19342,6 +19342,13 @@ const ko: Translations = {
   "switch2d.approximatedHint": "단면이 평면에 대해 회전되어 있거나 뒤집어야 합니다. 2D에서는 이 평면의 단면2차모멘트로 휘며 면외 이동은 구속되고, 평면 이름을 붙인 별도 단면을 씁니다.",
   "switch2d.constraintsLeftOut": "{n}개 구속 제외",
   "switch2d.constraintsLeftOutHint": "절단면 밖으로 이어지거나 평면을 법선 방향과 묶는 강막, 강체 연결 또는 MPC. 2D 모델은 이를 유지할 수 없으며 3D 모델에 남습니다.",
+  "loadCase.defaultDead": "고정하중",
+  "loadCase.defaultLive": "활하중",
+  "loadCase.defaultWind": "풍하중",
+  "loadCase.defaultEarthquake": "지진",
+  "pro.onlyThisCase": "이 하중 케이스만 표시",
+  "pro.onlyThisCaseShort": "만",
+  "loadTables.markedCases": "선택한 케이스 ({n})",
 };
 
 export default ko;

@@ -19342,6 +19342,13 @@ const id: Translations = {
   "switch2d.approximatedHint": "Penampangnya terputar terhadap bidang, atau harus dibalik. Dalam 2D batang melentur dengan inersia pada bidang ini, gerak keluar bidang ditahan, dengan penampang sendiri yang dinamai menurut bidangnya.",
   "switch2d.constraintsLeftOut": "{n} kekangan ditinggalkan",
   "switch2d.constraintsLeftOutHint": "Diafragma, sambungan kaku, atau MPC yang keluar dari potongan atau mengikat bidang dengan normalnya. Model 2D tidak dapat menahannya; semuanya tetap di model 3D.",
+  "loadCase.defaultDead": "Beban mati",
+  "loadCase.defaultLive": "Beban hidup",
+  "loadCase.defaultWind": "Angin",
+  "loadCase.defaultEarthquake": "Gempa bumi",
+  "pro.onlyThisCase": "Tampilkan hanya kasus ini",
+  "pro.onlyThisCaseShort": "hanya",
+  "loadTables.markedCases": "Kasus yang dicentang ({n})",
 };
 
 export default id;

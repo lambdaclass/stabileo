@@ -19342,6 +19342,13 @@ const ja: Translations = {
   "switch2d.approximatedHint": "断面が平面に対して回転しているか、裏返す必要があります。2D ではこの平面内の断面二次モーメントで曲がり、面外の動きは拘束され、平面名を付けた専用の断面になります。",
   "switch2d.constraintsLeftOut": "{n} 件の拘束を除外",
   "switch2d.constraintsLeftOutHint": "切断面の外へ伸びる、または平面をその法線方向と結び付ける剛床、剛結合、MPC。2D モデルでは保持できず、3D モデルに残ります。",
+  "loadCase.defaultDead": "固定荷重",
+  "loadCase.defaultLive": "積載荷重",
+  "loadCase.defaultWind": "風",
+  "loadCase.defaultEarthquake": "地震",
+  "pro.onlyThisCase": "このケースのみ表示",
+  "pro.onlyThisCaseShort": "のみ",
+  "loadTables.markedCases": "チェックしたケース（{n}）",
 };
 
 export default ja;

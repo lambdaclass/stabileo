@@ -19627,6 +19627,13 @@ const de: Translations = {
   "switch2d.approximatedHint": "Ihr Querschnitt ist gegen die Ebene verdreht oder müsste gewendet werden. In 2D biegen sie mit ihrer Trägheit in dieser Ebene, bei gehaltener Bewegung aus der Ebene, unter einem eigenen Querschnitt mit dem Namen der Ebene.",
   "switch2d.constraintsLeftOut": "{n} Zwangsbedingungen entfallen",
   "switch2d.constraintsLeftOutHint": "Scheiben, starre Kopplungen oder MPCs, die aus dem Schnitt hinausreichen oder die Ebene mit ihrer Normalen koppeln. Ein 2D-Modell kann sie nicht halten; sie bleiben im 3D-Modell.",
+  "loadCase.defaultDead": 'Ständige Last',
+  "loadCase.defaultLive": 'Nutzlast',
+  "loadCase.defaultWind": 'Wind',
+  "loadCase.defaultEarthquake": "Erdbeben",
+  "pro.onlyThisCase": "Nur diesen Lastfall zeigen",
+  "pro.onlyThisCaseShort": "nur",
+  "loadTables.markedCases": "Markierte Lastfälle ({n})",
 };
 
 export default de;

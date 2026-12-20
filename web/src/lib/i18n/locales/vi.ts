@@ -19342,6 +19342,13 @@ const vi: Translations = {
   "switch2d.approximatedHint": "Tiết diện bị xoay so với mặt phẳng, hoặc phải lật ngược. Trong 2D chúng uốn với mômen quán tính trong mặt phẳng này, chuyển vị ngoài mặt phẳng bị giữ, dùng tiết diện riêng mang tên mặt phẳng.",
   "switch2d.constraintsLeftOut": "{n} ràng buộc bị bỏ lại",
   "switch2d.constraintsLeftOutHint": "Sàn cứng, liên kết cứng hoặc MPC vươn ra ngoài mặt cắt hoặc nối mặt phẳng với pháp tuyến của nó. Mô hình 2D không giữ được chúng; chúng vẫn ở trong mô hình 3D.",
+  "loadCase.defaultDead": "Tĩnh tải",
+  "loadCase.defaultLive": "Hoạt tải",
+  "loadCase.defaultWind": "Gió",
+  "loadCase.defaultEarthquake": "Động đất",
+  "pro.onlyThisCase": "Chỉ hiện trường hợp này",
+  "pro.onlyThisCaseShort": "chỉ",
+  "loadTables.markedCases": "Trường hợp đã chọn ({n})",
 };
 
 export default vi;

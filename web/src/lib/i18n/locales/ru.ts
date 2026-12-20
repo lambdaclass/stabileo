@@ -19344,6 +19344,13 @@ const ru: Translations = {
   "switch2d.approximatedHint": "Их сечение повёрнуто относительно плоскости или его пришлось бы перевернуть. В 2D они изгибаются с моментом инерции в этой плоскости при закреплённом перемещении из плоскости, с отдельным сечением, названным по плоскости.",
   "switch2d.constraintsLeftOut": "{n} связей не переносятся",
   "switch2d.constraintsLeftOutHint": "Диафрагмы, жёсткие связи или MPC, выходящие за сечение или связывающие плоскость с её нормалью. 2D-модель не может их удержать; они остаются в 3D-модели.",
+  "loadCase.defaultDead": "Постоянная нагрузка",
+  "loadCase.defaultLive": "Временная нагрузка",
+  "loadCase.defaultWind": "Ветер",
+  "loadCase.defaultEarthquake": "Землетрясение",
+  "pro.onlyThisCase": "Показать только этот случай",
+  "pro.onlyThisCaseShort": "только",
+  "loadTables.markedCases": "Отмеченные случаи ({n})",
 };
 
 export default ru;

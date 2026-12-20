@@ -19343,6 +19343,13 @@ const it: Translations = {
   "switch2d.approximatedHint": "La loro sezione è ruotata rispetto al piano, o andrebbe capovolta. In 2D si inflettono con l'inerzia che hanno in questo piano, con il moto fuori piano impedito, con una sezione propria che porta il nome del piano.",
   "switch2d.constraintsLeftOut": "{n} vincoli esclusi",
   "switch2d.constraintsLeftOutHint": "Diaframmi, collegamenti rigidi o MPC che escono dal taglio o legano il piano alla sua normale. Un modello 2D non può mantenerli; restano nel modello 3D.",
+  "loadCase.defaultDead": "Carico permanente",
+  "loadCase.defaultLive": "Carico variabile",
+  "loadCase.defaultWind": "Vento",
+  "loadCase.defaultEarthquake": "Terremoto",
+  "pro.onlyThisCase": "Mostra solo questo caso",
+  "pro.onlyThisCaseShort": "solo",
+  "loadTables.markedCases": "Casi selezionati ({n})",
 };
 
 export default it;

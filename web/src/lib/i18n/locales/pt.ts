@@ -19432,5 +19432,12 @@ const pt: Translations = {
   "switch2d.approximatedHint": "A seção está girada em relação ao plano, ou teria de ser virada. Em 2D fletem com a inércia que têm neste plano, com o movimento fora do plano impedido, sob uma seção própria com o nome do plano.",
   "switch2d.constraintsLeftOut": "{n} restrições ficam de fora",
   "switch2d.constraintsLeftOutHint": "Diafragmas, ligações rígidas ou MPC que saem do corte ou vinculam o plano à sua perpendicular. Um modelo 2D não consegue mantê-los; continuam no modelo 3D.",
+  "loadCase.defaultDead": "Cargas permanentes",
+  "loadCase.defaultLive": "Sobrecarga de uso",
+  "loadCase.defaultWind": "Vento",
+  "loadCase.defaultEarthquake": "Sismo",
+  "pro.onlyThisCase": "Mostrar só este caso",
+  "pro.onlyThisCaseShort": "só",
+  "loadTables.markedCases": "Casos marcados ({n})",
 };
 export default pt;

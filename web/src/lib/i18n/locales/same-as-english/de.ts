@@ -227,6 +227,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'edu.sketch.ordinate',
   'edu.sketch.power.linear',
   'exData.case.wind',
+  'loadCase.defaultWind',
   'exData.case.windMinusX',
   'exData.case.windPlusX',
   'exData.case.windPlusY',

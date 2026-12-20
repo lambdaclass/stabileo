@@ -1,37 +1,100 @@
 /**
- * What a new PRO model offers before anything is drawn: beside the steel default (Acero A36,
- * IPN 300), concrete H-30 and two rectangular sections, 30 × 30 and 20 × 50, so the most common
- * columns and beams are a pick in the section and material lists rather than a trip to the
- * catalogue. The steel default stays the one a member takes until something else is chosen.
- *
- * Only an untouched model is given them: one with no geometry and only the default section and
- * material. A project opened, an example or a model brought from Basic keeps what it has.
+ * What a new PRO model offers before anything is drawn: the steel and the concrete of the country
+ * the user works in, and two rectangular sections, 30 × 30 and 20 × 50, beside the default profile.
+ * While nothing else has been touched, the materials follow the country as it changes.
  */
 import { modelStore } from '../store/model.svelte';
-import { getMaterialPresets } from '../data/material-presets';
+import { workingCountry } from '../store/working-country';
+import { getMaterialPresets, type MaterialPreset } from '../data/material-presets';
 import { toMaterialFields } from '../material/material-choice';
 import { computeSectionProperties, generateSectionName } from '../data/section-shapes';
-import type { Section } from '../store/model.svelte';
+import { isTranslationOf, tp } from '../i18n';
+import { DEFAULT_STEEL_NAME_KEY } from '../model/default-loads';
+import type { Material, Section } from '../store/model.svelte';
 
 /** Width × depth, m. */
 export const STARTER_RECT_SECTIONS: ReadonlyArray<readonly [number, number]> = [[0.3, 0.3], [0.2, 0.5]];
 
+export interface Starter {
+  /** Absent: the model's default steel, A36. */
+  steel?: string;
+  concrete: string;
+}
+
+const EUROPE = new Set([
+  'GB', 'IE', 'DE', 'FR', 'IT', 'NL', 'BE', 'LU', 'ES', 'PT', 'AT', 'CH', 'PL', 'CZ', 'SK', 'HU', 'SI', 'HR',
+  'RO', 'BG', 'GR', 'DK', 'SE', 'NO', 'FI', 'EE', 'LV', 'LT', 'TR',
+]);
+
+export function starterFor(country: string): Starter {
+  if (country === 'US') return { steel: 'astm-a992', concrete: 'aci-4000' };
+  if (country === 'IN') return { steel: 'is-e250', concrete: 'is-m25' };
+  if (country === 'BR') return { steel: 'nbr-mr250', concrete: 'nbr-c25' };
+  if (EUROPE.has(country)) return { steel: 'en-s275', concrete: 'en-c25' };
+  return { concrete: 'cirsoc-h30' };
+}
+
+const STARTER_STEELS = new Set(['astm-a992', 'is-e250', 'nbr-mr250', 'en-s275']);
+const STARTER_CONCRETES = new Set(['aci-4000', 'is-m25', 'nbr-c25', 'en-c25', 'cirsoc-h30']);
+
+const preset = (gradeId: string): MaterialPreset | undefined => getMaterialPresets().find((p) => p.gradeId === gradeId);
+
+function steelFor(starter: Starter): Material {
+  const current = modelStore.materials.get(1)!;
+  const p = starter.steel ? preset(starter.steel) : undefined;
+  if (!p) {
+    const { gradeId: _g, standard: _s, region: _r, ...base } = modelStore.defaultSteel() as Material & Record<string, unknown>;
+    return { ...base, id: current.id } as Material;
+  }
+  return { ...(toMaterialFields({ kind: 'preset', preset: p }) as Omit<Material, 'id'>), id: current.id, name: tp('exData.mat.steel', { g: p.name }), userDefined: false };
+}
+
+function concreteFor(starter: Starter, id: number): Material | null {
+  const p = preset(starter.concrete);
+  return p ? { ...(toMaterialFields({ kind: 'preset', preset: p }) as Omit<Material, 'id'>), id } : null;
+}
+
+const noGeometry = () => modelStore.nodes.size === 0 && modelStore.elements.size === 0
+  && modelStore.model.quads.size === 0 && modelStore.model.plates.size === 0;
+
 function untouched(): boolean {
-  return modelStore.nodes.size === 0 && modelStore.elements.size === 0
-    && modelStore.model.quads.size === 0 && modelStore.model.plates.size === 0
-    && modelStore.sections.size === 1 && modelStore.materials.size === 1;
+  return noGeometry() && modelStore.sections.size === 1 && modelStore.materials.size === 1;
+}
+
+/** An empty model that still holds exactly a starter library, of any country. */
+function onlyStarter(): boolean {
+  if (!noGeometry() || modelStore.materials.size !== 2 || modelStore.sections.size !== 1 + STARTER_RECT_SECTIONS.length) return false;
+  const steel = modelStore.materials.get(1), concrete = modelStore.materials.get(2);
+  if (!steel || !concrete || steel.userDefined || !concrete.gradeId || !STARTER_CONCRETES.has(concrete.gradeId)) return false;
+  const defaultSteel = !steel.gradeId && isTranslationOf(DEFAULT_STEEL_NAME_KEY, steel.name);
+  return defaultSteel || (!!steel.gradeId && STARTER_STEELS.has(steel.gradeId));
 }
 
 /** Add the starter materials and sections to an untouched model; whether it did. */
-export function seedProStarterLibrary(): boolean {
+export function seedProStarterLibrary(country = workingCountry()): boolean {
   if (!untouched()) return false;
-  const h30 = getMaterialPresets().find((p) => p.name === 'H-30' && p.category === 'hormigon');
+  const starter = starterFor(country);
   modelStore.batch(() => {
-    if (h30) modelStore.addMaterial(toMaterialFields({ kind: 'preset', preset: h30 }) as never);
+    modelStore.model.materials = new Map([[1, steelFor(starter)]]);
+    const concrete = concreteFor(starter, 2);
+    if (concrete) modelStore.model.materials = new Map([...modelStore.materials, [2, concrete]]);
     for (const [b, h] of STARTER_RECT_SECTIONS) {
       const props = computeSectionProperties('rect', { b, h });
       if (props) modelStore.addSection({ ...props, name: generateSectionName('rect', { b, h }) } as Omit<Section, 'id'>);
     }
   });
+  return true;
+}
+
+/** The starter materials of `country` in place of another country's, while the model holds nothing else; whether they changed. Not an edit: no undo step. */
+export function followCountry(country = workingCountry()): boolean {
+  if (!onlyStarter()) return false;
+  const starter = starterFor(country);
+  const steel = steelFor(starter), concrete = concreteFor(starter, 2);
+  if (!concrete) return false;
+  const current = modelStore.materials;
+  const same = (a: Material, b: Material) => a.gradeId === b.gradeId && a.name === b.name;
+  if (same(current.get(1)!, steel) && same(current.get(2)!, concrete)) return false;
+  modelStore.model.materials = new Map([[1, steel], [2, concrete]]);
   return true;
 }

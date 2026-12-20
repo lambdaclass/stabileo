@@ -19332,6 +19332,13 @@ const hu: Translations = {
   "switch2d.approximatedHint": "A keresztmetszetük el van fordítva a síkhoz képest, vagy meg kellene fordítani. 2D-ben az ebben a síkban érvényes inerciájukkal hajlanak, megfogott síkon kívüli mozgással, a sík nevét viselő saját keresztmetszettel.",
   "switch2d.constraintsLeftOut": "{n} kényszer kimarad",
   "switch2d.constraintsLeftOutHint": "Tárcsák, merev kapcsolatok vagy MPC-k, amelyek kinyúlnak a metszetből, vagy a síkot a normálisához kötik. Egy 2D modell nem tudja megtartani őket; a 3D modellben maradnak.",
+  "loadCase.defaultDead": "Állandó teher",
+  "loadCase.defaultLive": "Hasznos teher",
+  "loadCase.defaultWind": "Szél",
+  "loadCase.defaultEarthquake": "Földrengés",
+  "pro.onlyThisCase": "Csak ezt az esetet mutasd",
+  "pro.onlyThisCaseShort": "csak",
+  "loadTables.markedCases": "Bejelölt esetek ({n})",
 };
 
 export default hu;

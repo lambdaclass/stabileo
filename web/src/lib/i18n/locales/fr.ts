@@ -19627,6 +19627,13 @@ const fr: Translations = {
   "switch2d.approximatedHint": "Leur section est tournée par rapport au plan, ou devrait être retournée. En 2D elles fléchissent avec leur inertie dans ce plan, le mouvement hors plan bloqué, sous une section propre portant le nom du plan.",
   "switch2d.constraintsLeftOut": "{n} liaisons écartées",
   "switch2d.constraintsLeftOutHint": "Diaphragmes, liaisons rigides ou MPC qui sortent de la coupe ou lient le plan à sa normale. Un modèle 2D ne peut pas les tenir ; ils restent dans le modèle 3D.",
+  "loadCase.defaultDead": 'Charges permanentes',
+  "loadCase.defaultLive": 'Charges d\'exploitation',
+  "loadCase.defaultWind": 'Vent',
+  "loadCase.defaultEarthquake": "Séisme",
+  "pro.onlyThisCase": "Afficher seulement ce cas",
+  "pro.onlyThisCaseShort": "seul",
+  "loadTables.markedCases": "Cas cochés ({n})",
 };
 
 export default fr;

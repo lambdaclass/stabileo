@@ -1,14 +1,15 @@
 export interface DefaultCase { id: number; type: 'D' | 'L' | 'W' | 'E'; name: string }
 export interface DefaultCombination { id: number; name: string; factors: Array<{ caseId: number; factor: number }> }
 
-const ENGLISH: Record<DefaultCase['type'], string> = { D: 'Dead Load', L: 'Live Load', W: 'Wind', E: 'Earthquake' };
+export const ENGLISH_CASE_NAMES: Record<DefaultCase['type'], string> = { D: 'Dead Load', L: 'Live Load', W: 'Wind', E: 'Earthquake' };
 
-/** The keys their names are translated with (`exData.case.*`, shared with the examples). */
-export const DEFAULT_CASE_NAME_KEYS: Record<DefaultCase['type'], string> = { D: 'exData.case.dead', L: 'exData.case.live', W: 'exData.case.wind', E: 'exData.case.earthquake' };
+export const DEFAULT_STEEL_NAME_KEY = 'material.steelA36';
+
+export const DEFAULT_CASE_NAME_KEYS: Record<DefaultCase['type'], string> = { D: 'loadCase.defaultDead', L: 'loadCase.defaultLive', W: 'loadCase.defaultWind', E: 'loadCase.defaultEarthquake' };
 
 /** `nameOf`: the name in the app's language; the English one when absent, as projects were saved before. */
 export function defaultLoadCases(nameOf?: (type: DefaultCase['type']) => string): DefaultCase[] {
-  return (['D', 'L', 'W', 'E'] as const).map((type, i) => ({ id: i + 1, type, name: nameOf?.(type) ?? ENGLISH[type] }));
+  return (['D', 'L', 'W', 'E'] as const).map((type, i) => ({ id: i + 1, type, name: nameOf?.(type) ?? ENGLISH_CASE_NAMES[type] }));
 }
 
 export function defaultCombinations(): DefaultCombination[] {
