@@ -1,4 +1,5 @@
 import { edgeColumns, spaceGrid, triangleEdgeColumns } from './space-grids';
+import { barrelVault } from './vaults';
 import type { RecipeModel, RecipeOptions } from './recipes';
 
 const TUBES = { top: 'CHS 101.6x4', bottom: 'CHS 88.9x4', diagonal: 'CHS 76.2x3.2', column: 'HEB 300' };
@@ -13,4 +14,6 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
   'pro-space-grid-hangar': spaceGrid({ pattern: 'square', nx: 16, ny: 12, module: 3, depth: 3, height: 14, columns: edgeColumns(16, 12, 2, ['x0', 'x1', 'y1']), enclosed: true, door: true, profiles: { top: 'CHS 127x6.35', bottom: 'CHS 127x4.75', diagonal: 'CHS 101.6x4', column: 'HEB 400' } }),
   'pro-space-grid-triangle': spaceGrid({ pattern: 'triangle', nx: 12, ny: 12, module: 3, depth: 2.2, height: 9, columns: triangleEdgeColumns(12, 12), enclosed: true, profiles: TUBES }),
   'pro-space-grid-hexagon': spaceGrid({ pattern: 'hexagon', nx: 7, ny: 9, module: 2.5, depth: 2, height: 7, columns: [], enclosed: false, profiles: { ...TUBES, column: 'CHS 219.1x7.95' } }),
+  'pro-barrel-vault-double': barrelVault({ span: 30, rise: 7.5, length: 42, springing: 4, nx: 14, ny: 14, layers: 2, depth: 1.5, profiles: { chord: 'CHS 101.6x4', post: 'CHS 88.9x4', diagonal: 'CHS 76.2x3.2' } }),
+  'pro-barrel-vault-tied': barrelVault({ span: 24, rise: 4.8, length: 30, springing: 3.5, nx: 16, ny: 10, layers: 1, depth: 0, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 101.6x4', bracing: 'CHS 76.2x3.2', post: 'CHS 76.2x4.76' } }),
 };

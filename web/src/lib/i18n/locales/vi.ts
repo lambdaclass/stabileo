@@ -19804,6 +19804,17 @@ const vi: Translations = {
   "ex.pro-canopy-hung.purpose": "Công xôn 4 m treo vào tường",
   "ex.pro-canopy-hung.desc": "Mái che kính 12 × 4 m cao 4 m trên tường một tòa nhà 10 m: dầm IPE 200 cách nhau 3 m liên kết khớp với tường, đầu dầm được giữ bởi ống CHS 76 đi lên tường ở cao độ 6,5 m. Chịu 0,5 kN/m² kính và khung, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 theo hệ số mái che gắn vào tường (Tabla C 5.9-2), hướng xuống và hướng lên. Thanh giằng là ống vì lực hút có thể làm chúng chịu nén.",
   "ex.pro-canopy-hung.look": "lực trong thanh giằng, đổi từ kéo sang nén khi gió nâng mái che",
+  "library.card.boveda": "Vòm trụ dạng lưới",
+  "library.variant.pro-barrel-vault-double": "Hai lớp",
+  "library.variant.pro-barrel-vault-tied": "Một lớp có thanh giằng",
+  "ex.pro-barrel-vault-double": "Vòm trụ dạng lưới hai lớp",
+  "ex.pro-barrel-vault-double.purpose": "Lưới vuông uốn theo cung",
+  "ex.pro-barrel-vault-double.desc": "Vòm nhịp 30 m, đường tên 7,5 m, dài 42 m, chân vòm trên tường ở cao độ 4 m: lưới hai lớp ô vuông trên ô vuông cao 1,5 m uốn theo cung, bằng ống CHS, liên kết khớp ở hai chân vòm. Chịu 0,3 kN/m² mái, hoạt tải mái nhẹ 0,29 kN/m² (CIRSOC 101, giảm theo độ cong) và gió CIRSOC 102 với V = 45 m/s, địa hình C vuông góc với nóc, theo hệ số mái vòm đặt vuông góc với bề mặt và áp lực trong dương và âm. Gió dọc vòm không được đặt tải.",
+  "ex.pro-barrel-vault-double.look": "lực xô ở chân vòm và cách lớp thứ hai chịu uốn do tải không đối xứng",
+  "ex.pro-barrel-vault-tied": "Vòm một lớp có thanh giằng",
+  "ex.pro-barrel-vault-tied.purpose": "Vòm cứng và một thanh giằng mỗi vòm",
+  "ex.pro-barrel-vault-tied.desc": "Vòm nhịp 24 m, đường tên 4,8 m, dài 30 m ở cao độ 3,5 m: các vòm ống CHS 168 cách nhau 3 m nối bằng xà gồ ống, mỗi ô một thanh xiên và mỗi vòm một thanh giằng nối hai chân. Một chân khớp, chân kia trượt được, nên lực xô do thanh giằng chịu. Chịu 0,3 kN/m² mái, hoạt tải mái nhẹ 0,32 kN/m² (CIRSOC 101, giảm theo độ cong) và gió CIRSOC 102 vuông góc với nóc theo hệ số mái vòm, áp lực trong dương và âm. Gió dọc vòm không được đặt tải.",
+  "ex.pro-barrel-vault-tied.look": "lực kéo trong thanh giằng và uốn của vòm do gió, tác dụng lên một bên và nâng bên kia",
 };
 
 export default vi;

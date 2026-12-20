@@ -20089,6 +20089,17 @@ const de: Translations = {
   "ex.pro-canopy-hung.purpose": "4 m Auskragung an einer Wand",
   "ex.pro-canopy-hung.desc": "Verglastes Vordach von 12 × 4 m in 4 m Höhe an der Wand eines 10 m hohen Gebäudes: Träger IPE 200 alle 3 m gelenkig an der Wand, an der Spitze von Rohren CHS 76 gehalten, die in 6,5 m Höhe zur Wand laufen. Es trägt 0,5 kN/m² Glas und Profile, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit den Beiwerten für an Wände angebaute Vordächer (Tabla C 5.9-2), nach unten und nach oben. Die Zugglieder sind Rohre, weil der Sog sie auf Druck beanspruchen kann.",
   "ex.pro-canopy-hung.look": "die Kraft in den Zuggliedern, die von Zug zu Druck wechselt, wenn der Wind das Vordach anhebt",
+  "library.card.boveda": "Gitterschalen-Tonnengewölbe",
+  "library.variant.pro-barrel-vault-double": "Doppellagig",
+  "library.variant.pro-barrel-vault-tied": "Einlagig mit Zugbändern",
+  "ex.pro-barrel-vault-double": "Doppellagiges Gitter-Tonnengewölbe",
+  "ex.pro-barrel-vault-double.purpose": "Ein Quadratraster, zum Bogen gekrümmt",
+  "ex.pro-barrel-vault-double.desc": "Gewölbe mit 30 m Spannweite, 7,5 m Stich und 42 m Länge, das in 4 m Höhe auf den Wänden ansetzt: doppellagiges Raumfachwerk Quadrat auf Quadrat, 1,5 m hoch, nach dem Bogen gekrümmt, aus Rohren CHS, an beiden Kämpfern gelenkig. Es trägt 0,3 kN/m² Dachaufbau, 0,29 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101, für die Krümmung abgemindert) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C quer zum First, mit den Beiwerten für Tonnendächer senkrecht zur Fläche und positivem und negativem Innendruck. Wind längs des Gewölbes ist nicht angesetzt.",
+  "ex.pro-barrel-vault-double.look": "den Schub an den Kämpfern und wie die zweite Lage die Biegung aus einseitiger Last aufnimmt",
+  "ex.pro-barrel-vault-tied": "Einlagiges Gewölbe mit Zugbändern",
+  "ex.pro-barrel-vault-tied.purpose": "Biegesteife Bögen und ein Zugband je Bogen",
+  "ex.pro-barrel-vault-tied.desc": "Gewölbe mit 24 m Spannweite, 4,8 m Stich und 30 m Länge in 3,5 m Höhe: Bögen aus Rohr CHS 168 alle 3 m, verbunden durch Rohrpfetten, eine Diagonale je Feld und ein Zugband je Bogen zwischen den Kämpfern. Ein Kämpfer ist gelenkig, der andere verschieblich, also nehmen die Zugbänder den Schub. Es trägt 0,3 kN/m² Dachaufbau, 0,32 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101, für die Krümmung abgemindert) und Wind nach CIRSOC 102 quer zum First mit den Beiwerten für Tonnendächer und positivem und negativem Innendruck. Wind längs des Gewölbes ist nicht angesetzt.",
+  "ex.pro-barrel-vault-tied.look": "den Zug in den Zugbändern und die Biegung der Bögen unter Wind, der eine Seite belastet und die andere anhebt",
 };
 
 export default de;

@@ -20089,6 +20089,17 @@ const fr: Translations = {
   "ex.pro-canopy-hung.purpose": "Un porte-à-faux de 4 m suspendu à un mur",
   "ex.pro-canopy-hung.desc": "Auvent vitré de 12 × 4 m à 4 m de haut sur le mur d’un bâtiment de 10 m : poutres IPE 200 tous les 3 m articulées au mur et tenues en bout par des tubes CHS 76 qui remontent au mur à 6,5 m. Il porte 0,5 kN/m² de verre et de profilés, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec les coefficients des auvents fixés aux murs (Tabla C 5.9-2), vers le bas et vers le haut. Les tirants sont des tubes car la succion peut les comprimer.",
   "ex.pro-canopy-hung.look": "l’effort dans les tirants, qui passe de la traction à la compression quand le vent soulève l’auvent",
+  "library.card.boveda": "Voûte en berceau réticulée",
+  "library.variant.pro-barrel-vault-double": "Double nappe",
+  "library.variant.pro-barrel-vault-tied": "Simple nappe à tirants",
+  "ex.pro-barrel-vault-double": "Voûte en berceau réticulée à double nappe",
+  "ex.pro-barrel-vault-double.purpose": "Une grille carrée cintrée en arc",
+  "ex.pro-barrel-vault-double.desc": "Voûte de 30 m de portée, 7,5 m de flèche et 42 m de long, qui naît des murs à 4 m : grille à deux nappes carré sur carré de 1,5 m de haut, cintrée selon l’arc, en tubes CHS, articulée aux deux naissances. Elle porte 0,3 kN/m² de couverture, une charge d’entretien de toiture légère de 0,29 kN/m² (CIRSOC 101, réduite pour la courbure) et le vent CIRSOC 102 avec V = 45 m/s et exposition C perpendiculaire au faîtage, avec les coefficients des toitures voûtées appliqués normalement à la surface et pression intérieure positive et négative. Le vent le long de la voûte n’est pas chargé.",
+  "ex.pro-barrel-vault-double.look": "la poussée aux naissances, et comment la double nappe reprend la flexion d’une charge dissymétrique",
+  "ex.pro-barrel-vault-tied": "Voûte à simple nappe et tirants",
+  "ex.pro-barrel-vault-tied.purpose": "Des arcs rigides et un tirant par arc",
+  "ex.pro-barrel-vault-tied.desc": "Voûte de 24 m de portée, 4,8 m de flèche et 30 m de long à 3,5 m de haut : arcs en tube CHS 168 tous les 3 m reliés par des pannes tubulaires, une diagonale par panneau et un tirant par arc entre ses naissances. Une naissance est articulée et l’autre libre de glisser, ce sont donc les tirants qui reprennent la poussée. Elle porte 0,3 kN/m² de couverture, une charge d’entretien de toiture légère de 0,32 kN/m² (CIRSOC 101, réduite pour la courbure) et le vent CIRSOC 102 perpendiculaire au faîtage avec les coefficients des toitures voûtées et pression intérieure positive et négative. Le vent le long de la voûte n’est pas chargé.",
+  "ex.pro-barrel-vault-tied.look": "la traction dans les tirants et la flexion des arcs sous le vent, qui charge un côté et soulève l’autre",
 };
 
 export default fr;

@@ -19805,6 +19805,17 @@ const it: Translations = {
   "ex.pro-canopy-hung.purpose": "Uno sbalzo di 4 m appeso a un muro",
   "ex.pro-canopy-hung.desc": "Pensilina vetrata di 12 × 4 m a 4 m di altezza sul muro di un edificio di 10 m: travi IPE 200 ogni 3 m incernierate al muro e sostenute in punta da tubi CHS 76 che risalgono al muro a 6,5 m. Porta 0,5 kN/m² di vetro e profili, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con i coefficienti delle pensiline fissate a pareti (Tabla C 5.9-2), verso il basso e verso l’alto. I tiranti sono tubi perché la depressione può comprimerli.",
   "ex.pro-canopy-hung.look": "lo sforzo nei tiranti, che passa da trazione a compressione quando il vento solleva la pensilina",
+  "library.card.boveda": "Volta a botte reticolare",
+  "library.variant.pro-barrel-vault-double": "Doppio strato",
+  "library.variant.pro-barrel-vault-tied": "Singolo strato con tiranti",
+  "ex.pro-barrel-vault-double": "Volta a botte reticolare a doppio strato",
+  "ex.pro-barrel-vault-double.purpose": "Una maglia quadrata curvata ad arco",
+  "ex.pro-barrel-vault-double.desc": "Volta di 30 m di luce, 7,5 m di freccia e 42 m di lunghezza che nasce dai muri a 4 m: reticolo a doppio strato quadrato su quadrato alto 1,5 m, curvato secondo l’arco, in tubi CHS, incernierato alle due imposte. Porta 0,3 kN/m² di copertura, un sovraccarico di copertura leggera di 0,29 kN/m² (CIRSOC 101, ridotto per la curvatura) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C normale al colmo, con i coefficienti delle coperture a volta applicati normalmente alla superficie e pressione interna positiva e negativa. Il vento lungo la volta non è caricato.",
+  "ex.pro-barrel-vault-double.look": "la spinta alle imposte e come il doppio strato assorbe la flessione di un carico asimmetrico",
+  "ex.pro-barrel-vault-tied": "Volta a singolo strato con tiranti",
+  "ex.pro-barrel-vault-tied.purpose": "Archi rigidi e un tirante per arco",
+  "ex.pro-barrel-vault-tied.desc": "Volta di 24 m di luce, 4,8 m di freccia e 30 m di lunghezza a 3,5 m di altezza: archi in tubo CHS 168 ogni 3 m uniti da arcarecci tubolari, una diagonale per campo e un tirante per arco tra le imposte. Un’imposta è incernierata e l’altra libera di scorrere, quindi la spinta va ai tiranti. Porta 0,3 kN/m² di copertura, un sovraccarico di copertura leggera di 0,32 kN/m² (CIRSOC 101, ridotto per la curvatura) e il vento CIRSOC 102 normale al colmo con i coefficienti delle coperture a volta e pressione interna positiva e negativa. Il vento lungo la volta non è caricato.",
+  "ex.pro-barrel-vault-tied.look": "la trazione nei tiranti e la flessione degli archi sotto il vento, che carica un lato e solleva l’altro",
 };
 
 export default it;

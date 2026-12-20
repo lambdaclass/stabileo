@@ -19804,6 +19804,17 @@ const ko: Translations = {
   "ex.pro-canopy-hung.purpose": "벽에 매단 4 m 캔틸레버",
   "ex.pro-canopy-hung.desc": "높이 10 m 건물 벽의 높이 4 m에 붙은 12 × 4 m 유리 캐노피. 3 m마다 IPE 200 보를 벽에 핀 접합하고 끝을 높이 6.5 m에서 벽으로 돌아가는 CHS 76 강관으로 잡습니다. 유리와 프레임 0.5 kN/m², 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), 벽에 붙은 차양 계수(Tabla C 5.9-2)에 의한 CIRSOC 102 하향·상향 바람을 재하합니다. 부압이 압축을 줄 수 있어 타이는 강관입니다.",
   "ex.pro-canopy-hung.look": "바람이 캐노피를 들어 올리면 인장에서 압축으로 바뀌는 타이의 축력",
+  "library.card.boveda": "격자 볼트 지붕",
+  "library.variant.pro-barrel-vault-double": "2층",
+  "library.variant.pro-barrel-vault-tied": "타이가 있는 단층",
+  "ex.pro-barrel-vault-double": "2층 격자 볼트 지붕",
+  "ex.pro-barrel-vault-double.purpose": "원호로 구부린 정방형 격자",
+  "ex.pro-barrel-vault-double.desc": "경간 30 m, 라이즈 7.5 m, 길이 42 m의 볼트. 높이 4 m에서 벽으로부터 시작하며, 춤 1.5 m 정방형 2층 격자를 원호를 따라 구부린 CHS 강관 구조로, 양쪽 기점은 핀 지지입니다. 지붕 0.3 kN/m², 경량 지붕 활하중 0.29 kN/m²(CIRSOC 101, 곡률로 저감), CIRSOC 102 용마루 직각 바람(V = 45 m/s, 노풍도 C, 볼트 지붕 계수를 면에 수직으로, 양·음 내압)을 재하합니다. 길이방향 바람은 재하하지 않았습니다.",
+  "ex.pro-barrel-vault-double.look": "기점의 추력과 비대칭 하중의 휨을 2층이 받는 방식",
+  "ex.pro-barrel-vault-tied": "타이가 있는 단층 볼트",
+  "ex.pro-barrel-vault-tied.purpose": "강한 아치와 아치마다 타이",
+  "ex.pro-barrel-vault-tied.desc": "경간 24 m, 라이즈 4.8 m, 길이 30 m, 높이 3.5 m의 볼트. 3 m마다 CHS 168 강관 아치를 강관 중도리로 잇고, 칸마다 사재 하나, 아치마다 두 기점을 잇는 타이를 둡니다. 한쪽 기점은 핀, 다른 쪽은 미끄러질 수 있어 추력은 타이가 받습니다. 지붕 0.3 kN/m², 경량 지붕 활하중 0.32 kN/m²(CIRSOC 101, 곡률로 저감), 볼트 지붕 계수에 의한 용마루 직각 CIRSOC 102 바람(양·음 내압)을 재하합니다. 길이방향 바람은 재하하지 않았습니다.",
+  "ex.pro-barrel-vault-tied.look": "타이의 인장과, 한쪽을 누르고 다른 쪽을 드는 바람에 의한 아치의 휨",
 };
 
 export default ko;

@@ -20252,5 +20252,16 @@ const en: Record<string, string> = {
   "ex.pro-canopy-hung.purpose": "A 4 m cantilever hung from a wall",
   "ex.pro-canopy-hung.desc": "A glazed 12 × 4 m canopy 4 m up the wall of a 10 m building: IPE 200 beams every 3 m pinned to the wall and held at the tip by CHS 76 tubes running up to the wall at 6.5 m. It carries 0.5 kN/m² of glass and framing, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind with the coefficients for canopies attached to walls (Tabla C 5.9-2), down and up. The ties are tubes because suction can put them in compression.",
   "ex.pro-canopy-hung.look": "the force in the ties, which turns from tension to compression when the wind lifts the canopy",
+  "library.card.boveda": "Lattice barrel vault",
+  "library.variant.pro-barrel-vault-double": "Double layer",
+  "library.variant.pro-barrel-vault-tied": "Single layer with ties",
+  "ex.pro-barrel-vault-double": "Double-layer lattice barrel vault",
+  "ex.pro-barrel-vault-double.purpose": "A square grid bent to an arc",
+  "ex.pro-barrel-vault-double.desc": "A vault spanning 30 m with a 7.5 m rise and 42 m long, springing from the walls at 4 m: a square-on-square double-layer grid 1.5 m deep bent to the arc, in CHS tubes, pinned along both springings. It carries 0.3 kN/m² of roofing, a light-roof live load of 0.29 kN/m² (CIRSOC 101, reduced for the curvature) and CIRSOC 102 wind at V = 45 m/s and exposure C normal to the ridge, with the arched-roof coefficients applied normal to the surface and positive and negative internal pressure. Wind along the vault is not loaded.",
+  "ex.pro-barrel-vault-double.look": "the thrust at the springings, and how the double layer takes the bending of an unbalanced load",
+  "ex.pro-barrel-vault-tied": "Single-layer vault with ties",
+  "ex.pro-barrel-vault-tied.purpose": "Rigid arches and a tie across each",
+  "ex.pro-barrel-vault-tied.desc": "A vault spanning 24 m with a 4.8 m rise and 30 m long, 3.5 m up: CHS 168 arches every 3 m joined by tube purlins, a diagonal in each panel and a tie across every arch between its springings. One springing is pinned and the other free to slide, so the ties take the thrust. It carries 0.3 kN/m² of roofing, a light-roof live load of 0.32 kN/m² (CIRSOC 101, reduced for the curvature) and CIRSOC 102 wind normal to the ridge with the arched-roof coefficients and positive and negative internal pressure. Wind along the vault is not loaded.",
+  "ex.pro-barrel-vault-tied.look": "the tension in the ties and the bending of the arches under wind, which loads one side and lifts the other",
 };
 export default en;

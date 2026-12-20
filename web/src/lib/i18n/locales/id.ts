@@ -19804,6 +19804,17 @@ const id: Translations = {
   "ex.pro-canopy-hung.purpose": "Kantilever 4 m digantung pada dinding",
   "ex.pro-canopy-hung.desc": "Kanopi kaca 12 × 4 m setinggi 4 m pada dinding bangunan 10 m: balok IPE 200 setiap 3 m bersendi ke dinding dan ditahan di ujung oleh pipa CHS 76 yang naik ke dinding pada 6,5 m. Memikul 0,5 kN/m² kaca dan profil, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan koefisien kanopi yang menempel pada dinding (Tabla C 5.9-2), ke bawah dan ke atas. Batang tariknya pipa karena isapan bisa menekannya.",
   "ex.pro-canopy-hung.look": "gaya pada batang tarik, yang berubah dari tarik ke tekan saat angin mengangkat kanopi",
+  "library.card.boveda": "Kubah barel rangka",
+  "library.variant.pro-barrel-vault-double": "Dua lapis",
+  "library.variant.pro-barrel-vault-tied": "Satu lapis dengan batang tarik",
+  "ex.pro-barrel-vault-double": "Kubah barel rangka dua lapis",
+  "ex.pro-barrel-vault-double.purpose": "Grid persegi yang dibengkokkan menjadi busur",
+  "ex.pro-barrel-vault-double.desc": "Kubah bentang 30 m, tinggi busur 7,5 m, dan panjang 42 m yang bermula dari dinding pada 4 m: rangka dua lapis persegi di atas persegi setinggi 1,5 m, dibengkokkan mengikuti busur, dari pipa CHS, bersendi di kedua pangkal. Memikul 0,3 kN/m² atap, beban hidup atap ringan 0,29 kN/m² (CIRSOC 101, direduksi karena kelengkungan), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C tegak lurus bubungan, dengan koefisien atap lengkung yang bekerja tegak lurus permukaan dan tekanan dalam positif dan negatif. Angin sepanjang kubah tidak dibebankan.",
+  "ex.pro-barrel-vault-double.look": "dorongan di pangkal, dan bagaimana lapis kedua memikul lentur dari beban tidak simetris",
+  "ex.pro-barrel-vault-tied": "Kubah satu lapis dengan batang tarik",
+  "ex.pro-barrel-vault-tied.purpose": "Busur kaku dan satu batang tarik per busur",
+  "ex.pro-barrel-vault-tied.desc": "Kubah bentang 24 m, tinggi busur 4,8 m, dan panjang 30 m pada ketinggian 3,5 m: busur pipa CHS 168 setiap 3 m dihubungkan gording pipa, satu diagonal per panel, dan satu batang tarik di tiap busur di antara pangkalnya. Satu pangkal bersendi dan yang lain bisa bergeser, jadi dorongan dipikul batang tarik. Memikul 0,3 kN/m² atap, beban hidup atap ringan 0,32 kN/m² (CIRSOC 101, direduksi karena kelengkungan), dan angin CIRSOC 102 tegak lurus bubungan dengan koefisien atap lengkung dan tekanan dalam positif dan negatif. Angin sepanjang kubah tidak dibebankan.",
+  "ex.pro-barrel-vault-tied.look": "tarik pada batang tarik dan lentur busur akibat angin, yang membebani satu sisi dan mengangkat sisi lain",
 };
 
 export default id;

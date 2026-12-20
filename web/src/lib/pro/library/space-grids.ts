@@ -33,7 +33,7 @@ const EPS = 1e-6;
 const key = (p: readonly number[]) => p.map((v) => v.toFixed(4)).join(',');
 
 /** Square on square, offset: each bottom node under the centre of a top square, tied to its four corners. */
-function squareGeometry(g: SpaceGrid): Geometry {
+export function squareGeometry(g: SpaceGrid): Geometry {
   const a = g.module, z = g.height, zb = z - g.depth;
   const top = (i: number, j: number): P => [i * a, j * a, z];
   const bot = (i: number, j: number): P => [(i + 0.5) * a, (j + 0.5) * a, zb];

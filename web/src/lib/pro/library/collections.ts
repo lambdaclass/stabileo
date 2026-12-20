@@ -44,6 +44,8 @@ export const BUILT: Readonly<Record<string, string>> = {
   'marquesina-de-estacion-de-servicio': 'pro-canopy-fuel',
   'marquesina-de-peaje': 'pro-canopy-toll',
   'marquesina-colgada-con-tensores': 'pro-canopy-hung',
+  'boveda-de-canon-reticulada': 'pro-barrel-vault-double',
+  'boveda-de-una-capa-con-tensores': 'pro-barrel-vault-tied',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

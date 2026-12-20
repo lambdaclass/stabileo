@@ -19794,6 +19794,17 @@ const hu: Translations = {
   "ex.pro-canopy-hung.purpose": "Falra függesztett 4 m-es konzol",
   "ex.pro-canopy-hung.desc": "Üvegezett 12 × 4 m-es előtető 4 m magasan egy 10 m-es épület falán: 3 m-enként a falhoz csuklósan kapcsolt IPE 200 gerendák, amelyeket a végükön 6,5 m-en a falhoz futó CHS 76 csövek tartanak. Hordja a 0,5 kN/m² üveget és profilokat, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet a falhoz kapcsolt előtetők tényezőivel (Tabla C 5.9-2), lefelé és felfelé. A húzórudak csövek, mert a szívás nyomást adhat bennük.",
   "ex.pro-canopy-hung.look": "a húzórudak ereje, amely húzásból nyomásba vált, amikor a szél megemeli az előtetőt",
+  "library.card.boveda": "Rácsos dongaboltozat",
+  "library.variant.pro-barrel-vault-double": "Kétrétegű",
+  "library.variant.pro-barrel-vault-tied": "Egyrétegű húzott vonórudakkal",
+  "ex.pro-barrel-vault-double": "Kétrétegű rácsos dongaboltozat",
+  "ex.pro-barrel-vault-double.purpose": "Ívre hajlított négyzetes rács",
+  "ex.pro-barrel-vault-double.desc": "30 m fesztávú, 7,5 m ívmagasságú, 42 m hosszú boltozat, amely 4 m-en indul a falakról: 1,5 m magas, négyzet a négyzeten kétrétegű térrács az ívhez hajlítva, CHS csövekből, mindkét indításnál csuklós. Hordja a 0,3 kN/m² tetőt, könnyű tetőre 0,29 kN/m² tetőterhet (CIRSOC 101, a görbület miatt csökkentve) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel a gerincre merőlegesen, a dongatetők tényezőivel a felületre merőlegesen, pozitív és negatív belső nyomással. A boltozat hossza menti szél nincs felvéve.",
+  "ex.pro-barrel-vault-double.look": "az indítások oldalnyomása és ahogy a második réteg felveszi az aszimmetrikus teher hajlítását",
+  "ex.pro-barrel-vault-tied": "Egyrétegű boltozat vonórudakkal",
+  "ex.pro-barrel-vault-tied.purpose": "Merev ívek és ívenként egy vonórúd",
+  "ex.pro-barrel-vault-tied.desc": "24 m fesztávú, 4,8 m ívmagasságú, 30 m hosszú boltozat 3,5 m magasan: 3 m-enként CHS 168 csőívek, csőszelemenekkel összekötve, mezőnként egy átlóval és ívenként egy vonórúddal az indítások között. Az egyik indítás csuklós, a másik elmozdulhat, így az oldalnyomást a vonórudak veszik fel. Hordja a 0,3 kN/m² tetőt, könnyű tetőre 0,32 kN/m² tetőterhet (CIRSOC 101, a görbület miatt csökkentve) és CIRSOC 102 szelet a gerincre merőlegesen a dongatetők tényezőivel, pozitív és negatív belső nyomással. A boltozat hossza menti szél nincs felvéve.",
+  "ex.pro-barrel-vault-tied.look": "a vonórudak húzása és az ívek hajlítása szélben, amely az egyik oldalt terheli, a másikat emeli",
 };
 
 export default hu;

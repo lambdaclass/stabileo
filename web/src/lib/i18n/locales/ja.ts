@@ -19804,6 +19804,17 @@ const ja: Translations = {
   "ex.pro-canopy-hung.purpose": "壁から吊る4 m の跳ね出し",
   "ex.pro-canopy-hung.desc": "高さ10 m の建物の壁、高さ4 m に付く12 × 4 m のガラスキャノピー。3 m ごとの IPE 200 梁を壁にピン接合し、先端を高さ6.5 m で壁に戻る CHS 76 鋼管で支えます。ガラスと枠0.5 kN/m²、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、壁に付く庇の係数（Tabla C 5.9-2）による CIRSOC 102 の下向きと上向きの風を載せます。負圧で圧縮を受けうるので、タイは鋼管です。",
   "ex.pro-canopy-hung.look": "風がキャノピーを持ち上げると引張から圧縮に変わるタイの軸力",
+  "library.card.boveda": "ラチスのヴォールト屋根",
+  "library.variant.pro-barrel-vault-double": "二層",
+  "library.variant.pro-barrel-vault-tied": "タイ付き単層",
+  "ex.pro-barrel-vault-double": "二層ラチスのヴォールト屋根",
+  "ex.pro-barrel-vault-double.purpose": "円弧に曲げた正方形格子",
+  "ex.pro-barrel-vault-double.desc": "スパン30 m、ライズ7.5 m、長さ42 m のヴォールト。高さ4 m で壁から立ち上がり、せい1.5 m の正方形の二層ラチスを円弧に沿って曲げた CHS 鋼管の架構で、両側の起拱点はピン支持です。屋根0.3 kN/m²、軽量屋根の積載荷重0.29 kN/m²（CIRSOC 101、曲率で低減）、CIRSOC 102 の棟に直交する風（V = 45 m/s、地表面粗度区分 C、ヴォールト屋根の係数を面に垂直に、内圧は正負）を載せます。桁行方向の風は載せていません。",
+  "ex.pro-barrel-vault-double.look": "起拱点のスラストと、偏った荷重の曲げを二層がどう受けるか",
+  "ex.pro-barrel-vault-tied": "タイ付き単層ヴォールト",
+  "ex.pro-barrel-vault-tied.purpose": "剛なアーチと各アーチのタイ",
+  "ex.pro-barrel-vault-tied.desc": "スパン24 m、ライズ4.8 m、長さ30 m、高さ3.5 m のヴォールト。3 m ごとの CHS 168 鋼管アーチを鋼管の母屋でつなぎ、各区画に斜材1本、各アーチの起拱点間にタイを張ります。一方の起拱点はピン、もう一方はスライドできるので、スラストはタイが受けます。屋根0.3 kN/m²、軽量屋根の積載荷重0.32 kN/m²（CIRSOC 101、曲率で低減）、ヴォールト屋根の係数による棟に直交する CIRSOC 102 の風（内圧は正負）を載せます。桁行方向の風は載せていません。",
+  "ex.pro-barrel-vault-tied.look": "タイの引張と、片側を押し反対側を持ち上げる風によるアーチの曲げ",
 };
 
 export default ja;

@@ -19894,5 +19894,16 @@ const pt: Translations = {
   "ex.pro-canopy-hung.purpose": "Balanço de 4 m pendurado numa parede",
   "ex.pro-canopy-hung.desc": "Marquise envidraçada de 12 × 4 m a 4 m de altura na parede de um edifício de 10 m: vigas IPE 200 a cada 3 m articuladas à parede e sustentadas na ponta por tubos CHS 76 que sobem até a parede a 6,5 m. Leva 0,5 kN/m² de vidro e perfis, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com os coeficientes de beirais ligados a paredes (Tabela C 5.9-2), para baixo e para cima. Os tirantes são tubos porque a sucção pode comprimi-los.",
   "ex.pro-canopy-hung.look": "o esforço nos tirantes, que passa de tração a compressão quando o vento levanta a marquise",
+  "library.card.boveda": "Abóbada de berço treliçada",
+  "library.variant.pro-barrel-vault-double": "Dupla camada",
+  "library.variant.pro-barrel-vault-tied": "Uma camada com tirantes",
+  "ex.pro-barrel-vault-double": "Abóbada de berço treliçada de dupla camada",
+  "ex.pro-barrel-vault-double.purpose": "Uma malha quadrada curvada em arco",
+  "ex.pro-barrel-vault-double.desc": "Abóbada de 30 m de vão, 7,5 m de flecha e 42 m de comprimento que nasce das paredes a 4 m: malha de dupla camada quadrada sobre quadrada, 1,5 m de altura, curvada segundo o arco, em tubos CHS, articulada nos dois arranques. Leva 0,3 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,29 kN/m² (CIRSOC 101, reduzida pela curvatura) e vento CIRSOC 102 com V = 45 m/s e exposição C normal à cumeeira, com os coeficientes de coberturas em abóbada aplicados normais à superfície e pressão interna positiva e negativa. O vento ao longo da abóbada não está carregado.",
+  "ex.pro-barrel-vault-double.look": "o empuxo nos arranques e como a dupla camada absorve a flexão da carga assimétrica",
+  "ex.pro-barrel-vault-tied": "Abóbada de uma camada com tirantes",
+  "ex.pro-barrel-vault-tied.purpose": "Arcos rígidos e um tirante por arco",
+  "ex.pro-barrel-vault-tied.desc": "Abóbada de 24 m de vão, 4,8 m de flecha e 30 m de comprimento a 3,5 m de altura: arcos em tubo CHS 168 a cada 3 m unidos por terças tubulares, uma diagonal por painel e um tirante em cada arco unindo os dois arranques. Um arranque é articulado e o outro pode deslizar, por isso o empuxo vai para os tirantes. Leva 0,3 kN/m² de cobertura, uma sobrecarga de cobertura leve de 0,32 kN/m² (CIRSOC 101, reduzida pela curvatura) e vento CIRSOC 102 normal à cumeeira com os coeficientes de coberturas em abóbada e pressão interna positiva e negativa. O vento ao longo da abóbada não está carregado.",
+  "ex.pro-barrel-vault-tied.look": "a tração nos tirantes e a flexão dos arcos com o vento, que carrega um lado e levanta o outro",
 };
 export default pt;

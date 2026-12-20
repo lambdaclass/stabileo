@@ -408,6 +408,8 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-canopy-fuel', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 49, members: 56 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-canopy-toll', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 56, members: 91 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-canopy-hung', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 20, members: 23 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-barrel-vault-double', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 421, members: 1568 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-barrel-vault-tied', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 187, members: 517 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

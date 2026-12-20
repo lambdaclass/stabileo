@@ -20090,6 +20090,17 @@ const tr: Translations = {
   "ex.pro-canopy-hung.purpose": "Bir duvardan asılı 4 m konsol",
   "ex.pro-canopy-hung.desc": "10 m’lik bir binanın duvarında 4 m yükseklikte 12 × 4 m camlı saçak: her 3 m’de duvara mafsallı, uçta 6,5 m’de duvara çıkan CHS 76 borularla tutulan IPE 200 kirişler. 0,5 kN/m² cam ve profil, hafif çatı için 0,765 kN/m² hareketli yük (CIRSOC 101) ve duvara bağlı saçak katsayılarıyla (Tabla C 5.9-2) aşağı ve yukarı CIRSOC 102 rüzgârı taşır. Gergiler borudur, çünkü emme onları basınca sokabilir.",
   "ex.pro-canopy-hung.look": "rüzgâr saçağı kaldırdığında çekmeden basınca geçen gergi kuvveti",
+  "library.card.boveda": "Kafes beşik tonoz",
+  "library.variant.pro-barrel-vault-double": "Çift katman",
+  "library.variant.pro-barrel-vault-tied": "Gergili tek katman",
+  "ex.pro-barrel-vault-double": "Çift katmanlı kafes beşik tonoz",
+  "ex.pro-barrel-vault-double.purpose": "Kemer biçiminde bükülmüş kare ızgara",
+  "ex.pro-barrel-vault-double.desc": "4 m’de duvarlardan başlayan, 30 m açıklıklı, 7,5 m sehimli, 42 m uzunluğunda tonoz: kemere göre bükülmüş, 1,5 m yüksekliğinde kare üzerine kare çift katmanlı CHS boru kafes, iki üzengide mafsallı. 0,3 kN/m² çatı, hafif çatı için 0,29 kN/m² hareketli yük (CIRSOC 101, eğriliğe göre azaltılmış) ve mahyaya dik V = 45 m/s, C pürüzlülüğünde CIRSOC 102 rüzgârını taşır; tonoz çatı katsayıları yüzeye dik uygulanır, iç basınç pozitif ve negatif. Tonoz boyunca rüzgâr yüklenmemiştir.",
+  "ex.pro-barrel-vault-double.look": "üzengilerdeki itki ve çift katmanın asimetrik yükün eğilmesini nasıl aldığı",
+  "ex.pro-barrel-vault-tied": "Gergili tek katmanlı tonoz",
+  "ex.pro-barrel-vault-tied.purpose": "Rijit kemerler ve her kemerde bir gergi",
+  "ex.pro-barrel-vault-tied.desc": "3,5 m yükseklikte 24 m açıklıklı, 4,8 m sehimli, 30 m uzunluğunda tonoz: her 3 m’de CHS 168 boru kemerler, boru aşıklarla bağlı, her gözde bir diyagonal ve her kemerde üzengileri birleştiren bir gergi. Bir üzengi mafsallı, diğeri kayabilir; itkiyi gergiler alır. 0,3 kN/m² çatı, hafif çatı için 0,32 kN/m² hareketli yük (CIRSOC 101, eğriliğe göre azaltılmış) ve mahyaya dik, tonoz çatı katsayılarıyla, iç basıncı pozitif ve negatif CIRSOC 102 rüzgârını taşır. Tonoz boyunca rüzgâr yüklenmemiştir.",
+  "ex.pro-barrel-vault-tied.look": "gergilerdeki çekme ve bir tarafı yükleyip diğerini kaldıran rüzgârla kemerlerin eğilmesi",
 };
 
 export default tr;

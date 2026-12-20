@@ -19818,6 +19818,17 @@ const zh: Translations = {
   "ex.pro-canopy-hung.purpose": "悬挂在墙上的 4 m 悬挑",
   "ex.pro-canopy-hung.desc": "10 m 高建筑墙面上 4 m 高处的 12 × 4 m 玻璃雨棚：每 3 m 一根 IPE 200 梁铰接于墙，端部由在 6.5 m 处回到墙面的 CHS 76 钢管拉住。承受 0.5 kN/m² 玻璃和型材、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102 墙面附着雨棚系数（Tabla C 5.9-2）向下和向上的风。拉杆采用钢管，因为风吸力可能使其受压。",
   "ex.pro-canopy-hung.look": "拉杆内力，风掀起雨棚时由受拉变为受压",
+  "library.card.boveda": "网壳筒形拱",
+  "library.variant.pro-barrel-vault-double": "双层",
+  "library.variant.pro-barrel-vault-tied": "单层带拉杆",
+  "ex.pro-barrel-vault-double": "双层网壳筒形拱",
+  "ex.pro-barrel-vault-double.purpose": "弯成拱形的正方形网格",
+  "ex.pro-barrel-vault-double.desc": "跨度 30 m、矢高 7.5 m、长 42 m 的筒拱，在 4 m 高处由墙起拱：高 1.5 m 的正放四角锥双层网壳沿拱弯曲，CHS 钢管，两侧拱脚铰接。承受 0.3 kN/m² 屋面、轻型屋面活荷载 0.29 kN/m²（CIRSOC 101，按曲率折减），以及按 CIRSOC 102、V = 45 m/s、C 类地貌垂直于屋脊的风，采用拱形屋面系数、垂直于表面作用，内压分正负两种。沿拱长方向的风未施加。",
+  "ex.pro-barrel-vault-double.look": "拱脚推力，以及双层网壳如何承担不对称荷载产生的弯曲",
+  "ex.pro-barrel-vault-tied": "带拉杆单层筒拱",
+  "ex.pro-barrel-vault-tied.purpose": "刚性拱肋，每榀一根拉杆",
+  "ex.pro-barrel-vault-tied.desc": "跨度 24 m、矢高 4.8 m、长 30 m 的筒拱，高 3.5 m：每 3 m 一榀 CHS 168 钢管拱，钢管檩条相连，每格一根斜杆，每榀拱在两拱脚之间设一根拉杆。一侧拱脚铰接，另一侧可滑动，推力由拉杆承担。承受 0.3 kN/m² 屋面、轻型屋面活荷载 0.32 kN/m²（CIRSOC 101，按曲率折减），以及按 CIRSOC 102 垂直于屋脊、采用拱形屋面系数的风，内压分正负两种。沿拱长方向的风未施加。",
+  "ex.pro-barrel-vault-tied.look": "拉杆拉力，以及风作用一侧、掀起另一侧时拱肋的弯曲",
 };
 
 export default zh;

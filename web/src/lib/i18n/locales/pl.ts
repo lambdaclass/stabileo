@@ -19804,6 +19804,17 @@ const pl: Translations = {
   "ex.pro-canopy-hung.purpose": "Wspornik 4 m podwieszony do ściany",
   "ex.pro-canopy-hung.desc": "Przeszklone zadaszenie 12 × 4 m na wysokości 4 m na ścianie budynku wysokości 10 m: belki IPE 200 co 3 m przegubowo przy ścianie, podtrzymane na końcu rurami CHS 76 biegnącymi do ściany na wysokości 6,5 m. Przenosi 0,5 kN/m² szkła i profili, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 ze współczynnikami dla zadaszeń przy ścianach (Tabla C 5.9-2), w dół i w górę. Cięgna są rurami, bo ssanie może je ściskać.",
   "ex.pro-canopy-hung.look": "siła w cięgnach, która przechodzi z rozciągania w ściskanie, gdy wiatr podnosi zadaszenie",
+  "library.card.boveda": "Kratowe sklepienie kolebkowe",
+  "library.variant.pro-barrel-vault-double": "Dwuwarstwowe",
+  "library.variant.pro-barrel-vault-tied": "Jednowarstwowe ze ściągami",
+  "ex.pro-barrel-vault-double": "Dwuwarstwowe kratowe sklepienie kolebkowe",
+  "ex.pro-barrel-vault-double.purpose": "Kwadratowa siatka wygięta w łuk",
+  "ex.pro-barrel-vault-double.desc": "Sklepienie o rozpiętości 30 m, strzałce 7,5 m i długości 42 m, wychodzące ze ścian na wysokości 4 m: dwuwarstwowa struktura kwadrat na kwadracie wysokości 1,5 m, wygięta wg łuku, z rur CHS, przegubowa na obu wezgłowiach. Przenosi 0,3 kN/m² pokrycia, obciążenie lekkiego dachu 0,29 kN/m² (CIRSOC 101, zmniejszone ze względu na krzywiznę) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C prostopadle do kalenicy, ze współczynnikami dla dachów łukowych przyłożonymi prostopadle do powierzchni oraz dodatnim i ujemnym ciśnieniem wewnętrznym. Wiatr wzdłuż sklepienia nie jest przyłożony.",
+  "ex.pro-barrel-vault-double.look": "rozpór na wezgłowiach i jak druga warstwa przejmuje zginanie od obciążenia niesymetrycznego",
+  "ex.pro-barrel-vault-tied": "Jednowarstwowe sklepienie ze ściągami",
+  "ex.pro-barrel-vault-tied.purpose": "Sztywne łuki i ściąg w każdym łuku",
+  "ex.pro-barrel-vault-tied.desc": "Sklepienie o rozpiętości 24 m, strzałce 4,8 m i długości 30 m na wysokości 3,5 m: łuki z rury CHS 168 co 3 m połączone płatwiami z rur, krzyżulec w każdym polu i ściąg w każdym łuku między wezgłowiami. Jedno wezgłowie jest przegubowe, drugie przesuwne, więc rozpór przejmują ściągi. Przenosi 0,3 kN/m² pokrycia, obciążenie lekkiego dachu 0,32 kN/m² (CIRSOC 101, zmniejszone ze względu na krzywiznę) i wiatr wg CIRSOC 102 prostopadle do kalenicy ze współczynnikami dla dachów łukowych oraz dodatnim i ujemnym ciśnieniem wewnętrznym. Wiatr wzdłuż sklepienia nie jest przyłożony.",
+  "ex.pro-barrel-vault-tied.look": "rozciąganie ściągów i zginanie łuków pod wiatrem, który obciąża jedną stronę, a drugą podnosi",
 };
 
 export default pl;

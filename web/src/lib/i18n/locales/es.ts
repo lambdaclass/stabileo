@@ -20241,5 +20241,16 @@ const es: Record<string, string> = {
   "ex.pro-canopy-hung.purpose": "Voladizo de 4 m colgado de un muro",
   "ex.pro-canopy-hung.desc": "Marquesina vidriada de 12 × 4 m a 4 m de altura sobre el muro de un edificio de 10 m: vigas IPE 200 cada 3 m articuladas al muro y sostenidas en la punta por tubos CHS 76 que suben al muro a 6,5 m. Lleva 0,5 kN/m² de vidrio y perfilería, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con los coeficientes de aleros adosados a paredes (Tabla C 5.9-2), hacia abajo y hacia arriba. Los tensores son tubos porque la succión puede comprimirlos.",
   "ex.pro-canopy-hung.look": "el esfuerzo en los tensores, que pasa de tracción a compresión cuando el viento levanta la marquesina",
+  "library.card.boveda": "Bóveda de cañón reticulada",
+  "library.variant.pro-barrel-vault-double": "Doble capa",
+  "library.variant.pro-barrel-vault-tied": "Una capa con tensores",
+  "ex.pro-barrel-vault-double": "Bóveda de cañón reticulada de doble capa",
+  "ex.pro-barrel-vault-double.purpose": "Una malla cuadrada doblada en arco",
+  "ex.pro-barrel-vault-double.desc": "Bóveda de 30 m de luz, 7,5 m de flecha y 42 m de largo que arranca de los muros a 4 m: malla de doble capa cuadrada sobre cuadrada, 1,5 m de alto, doblada según el arco, de tubos CHS, articulada en los dos arranques. Lleva 0,3 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,29 kN/m² (CIRSOC 101, reducida por la curvatura) y viento CIRSOC 102 con V = 45 m/s y exposición C normal a la cumbrera, con los coeficientes de cubiertas abovedadas aplicados normales a la superficie y presión interior positiva y negativa. El viento a lo largo de la bóveda no está cargado.",
+  "ex.pro-barrel-vault-double.look": "el empuje en los arranques y cómo la doble capa toma la flexión de la carga asimétrica",
+  "ex.pro-barrel-vault-tied": "Bóveda de una capa con tensores",
+  "ex.pro-barrel-vault-tied.purpose": "Arcos rígidos y un tensor por arco",
+  "ex.pro-barrel-vault-tied.desc": "Bóveda de 24 m de luz, 4,8 m de flecha y 30 m de largo a 3,5 m de altura: arcos de tubo CHS 168 cada 3 m unidos por correas de tubo, una diagonal por paño y un tensor en cada arco que une los dos arranques. Un arranque está articulado y el otro puede correrse, así que el empuje lo toman los tensores. Lleva 0,3 kN/m² de cubierta, una sobrecarga de cubierta liviana de 0,32 kN/m² (CIRSOC 101, reducida por la curvatura) y viento CIRSOC 102 normal a la cumbrera con los coeficientes de cubiertas abovedadas y presión interior positiva y negativa. El viento a lo largo de la bóveda no está cargado.",
+  "ex.pro-barrel-vault-tied.look": "la tracción en los tensores y la flexión de los arcos con el viento, que carga un lado y levanta el otro",
 };
 export default es;

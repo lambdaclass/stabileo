@@ -19807,6 +19807,17 @@ const nl: Translations = {
   "ex.pro-canopy-hung.purpose": "Een uitkraging van 4 m aan een wand",
   "ex.pro-canopy-hung.desc": "Beglaasde luifel van 12 × 4 m op 4 m hoogte aan de wand van een gebouw van 10 m: liggers IPE 200 om de 3 m scharnierend aan de wand, aan de punt gedragen door buizen CHS 76 die op 6,5 m naar de wand lopen. Hij draagt 0,5 kN/m² glas en profielen, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met de coëfficiënten voor aan wanden bevestigde luifels (Tabla C 5.9-2), omlaag en omhoog. De trekstangen zijn buizen, omdat zuiging ze op druk kan belasten.",
   "ex.pro-canopy-hung.look": "de kracht in de trekstangen, die van trek naar druk gaat als de wind de luifel optilt",
+  "library.card.boveda": "Tongewelf in vakwerk",
+  "library.variant.pro-barrel-vault-double": "Dubbellaags",
+  "library.variant.pro-barrel-vault-tied": "Enkellaags met trekstangen",
+  "ex.pro-barrel-vault-double": "Dubbellaags tongewelf in vakwerk",
+  "ex.pro-barrel-vault-double.purpose": "Een vierkant raster gebogen tot een boog",
+  "ex.pro-barrel-vault-double.desc": "Gewelf met een overspanning van 30 m, 7,5 m pijl en 42 m lang, dat op 4 m uit de wanden opkomt: dubbellaags ruimtevakwerk vierkant op vierkant, 1,5 m hoog, gebogen naar de boog, van buizen CHS, scharnierend aan beide aanzetten. Het draagt 0,3 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,29 kN/m² (CIRSOC 101, verminderd voor de kromming) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C loodrecht op de nok, met de coëfficiënten voor gebogen daken loodrecht op het oppervlak en positieve en negatieve inwendige druk. Wind in de lengte van het gewelf is niet aangebracht.",
+  "ex.pro-barrel-vault-double.look": "de spatkracht aan de aanzetten en hoe de tweede laag de buiging uit een asymmetrische last opneemt",
+  "ex.pro-barrel-vault-tied": "Enkellaags gewelf met trekstangen",
+  "ex.pro-barrel-vault-tied.purpose": "Stijve bogen en een trekstang per boog",
+  "ex.pro-barrel-vault-tied.desc": "Gewelf met een overspanning van 24 m, 4,8 m pijl en 30 m lang op 3,5 m hoogte: bogen van buis CHS 168 om de 3 m, verbonden door buisgordingen, een diagonaal per vak en een trekstang per boog tussen de aanzetten. Eén aanzet is scharnierend en de andere kan schuiven, dus nemen de trekstangen de spatkracht. Het draagt 0,3 kN/m² dakopbouw, een veranderlijke dakbelasting voor lichte daken van 0,32 kN/m² (CIRSOC 101, verminderd voor de kromming) en wind volgens CIRSOC 102 loodrecht op de nok met de coëfficiënten voor gebogen daken en positieve en negatieve inwendige druk. Wind in de lengte van het gewelf is niet aangebracht.",
+  "ex.pro-barrel-vault-tied.look": "de trek in de trekstangen en de buiging van de bogen onder wind, die de ene kant belast en de andere optilt",
 };
 
 export default nl;
