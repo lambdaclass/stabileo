@@ -385,6 +385,11 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-cantilever-rack', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 64, members: 70 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-equipment-platform', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 24, members: 60 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-transfer-tower', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 40, members: 88 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-pipe-rack-modules', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 78, members: 158 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-pipe-bridge', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 48, members: 152 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-boiler-frame', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 40, members: 86 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-conveyor-gallery', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 142, members: 468 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-gantry-crane', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagIndustrial'], stats: { nodes: 30, members: 45 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),
