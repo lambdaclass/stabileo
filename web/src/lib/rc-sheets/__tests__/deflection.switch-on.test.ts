@@ -233,6 +233,30 @@ describe('the rows', () => {
     expect(cirsocShrinkFailsDeflection({ ...short, length: Number.MAX_VALUE }, Number.MAX_VALUE, f)).toBe(false);
   });
 
+  it('matches the full depth check on continuous and cantilever beams, including when service is mandatory', () => {
+    const service = { ...heavy, unsolved: true as const };
+    const line = { group: 1, index: 0, spans: 3, startNode: 1, endNode: 2, lineName: 'V1' };
+    const cases: [Partial<BeamDemand>, number][] = [
+      [{ line, supportHalf: { start: 0.2, end: 0.2 } }, 18.5],
+      [{ line: { ...line, index: 1 }, flange: { bf: 0.75, hf: 0.1 } }, 21],
+      [{ ends: { start: { kind: 'column', half: 0.2 }, end: { kind: 'free', half: 0 } } }, 8],
+    ];
+    for (const [detail, divisor] of cases) {
+      const d = { ...beam(service), ...detail, service };
+      for (const h of [d.length / divisor - 2e-6, d.length / divisor]) {
+        const trial = { ...d, h };
+        const rejected = cirsocShrinkFailsDeflection(trial, beamCtx.mat.fy, f);
+        expect(rejected).toBe(h < d.length / divisor);
+        for (const deflection of [{ supports: 'none' }, { supports: 'nonFragile', always: true }, { supports: 'fragile' }] as const) {
+          const ctx = { ...beamCtx, deflection };
+          const row = rulesFor('cirsoc201-2025').beamRow(trial, ctx, undefined, f);
+          const refused = row.verifications.some(v => !v.ok && v.label === 'rcSheets.v.deflectionRoofService');
+          expect(refused).toBe(rejected || deflection.supports !== 'none');
+        }
+      }
+    }
+  });
+
   it('a proposal short of the deflection takes the steel that meets it, and its requirement says so for the run', () => {
     const plain = beamRow(beam(heavy), beamCtx, undefined, f);
     const wrapped = rulesFor('cirsoc201-2025').beamRow(beam(heavy), { ...beamCtx, deflection: { supports: 'nonFragile', always: true } } as never, undefined, f);

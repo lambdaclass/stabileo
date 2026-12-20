@@ -269,6 +269,7 @@ function courseSteps(deadImmediate: number, sustainedImmediate: number, f: Fmt):
 
 /** Why the deflection is calculated where the depth table would spare it. */
 function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null {
+  // cirsocShrinkFailsDeflection relies on a depth shortfall requiring service under every setting.
   if (!tableOk) return { label: 'rcSheets.s.defl.why.short', value: '' };
   if (s.supports === 'fragile') return { label: 'rcSheets.s.defl.why.fragile', value: '' };
   if (s.always) return { label: 'rcSheets.s.defl.why.always', value: '' };
