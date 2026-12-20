@@ -69,10 +69,11 @@ test.describe('@smoke landing footer sitemap', () => {
     await expect(link('pro-calc', PRO_CALC_LINK[1])).toHaveText(PRO_CALC_LINK[0]);
     await expect(link('pro-calc', (BUILD_FEATURES.tools ? EXAMPLES_LINK : TOOLS_LINK)[1])).toHaveCount(0);
     await expect(link('verification', '/en/reliability/')).toHaveText('Reliability');
-    await expect(link('verification', '/en/research/')).toHaveText('Research');
+    const research = page.locator('section[data-section="verification"] a.link-arrow[href="/en/research/"]');
+    await expect(research).toHaveText('Research');
     await expect(link('verification', '/en/paper/')).toHaveText('Paper · JAIE 2026');
     await expect(link('verification', '/en/autoresearch/')).toHaveText('Autoresearch');
-    await link('verification', '/en/research/').click();
+    await research.click();
     await expect(page).toHaveURL(/\/en\/research\/$/);
   });
 
