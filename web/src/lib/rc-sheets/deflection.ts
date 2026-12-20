@@ -310,7 +310,7 @@ function noService(label: string, clause: string, steps: Step[], refusal?: Servi
 }
 
 /** The minimum depth tables of ACI 318-19 and CIRSOC 201-2025: Tables 9.3.1.1 (beams), 7.3.1.1 (one-way slabs), 8.3.1.1 and 8.3.1.2 (two-way slabs). */
-function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; formula: string; clause: string } {
+function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | 'twoWay'>, cirsoc: boolean, f: Fmt): { h: number; formula: string; clause: string } {
   const fyF = 0.4 + x.fy / 700;
   const t = (en: string, es: string) => (cirsoc ? es : en);
   if (x.member === 'beam' || !x.twoWay) {
@@ -341,6 +341,17 @@ function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; 
   return { h, formula: `ℓn/${f(den, 1)} ≥ ${f(floorB * 1000, 0)} mm; ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.1', 'Tabla 8.3.1.1') };
 }
 
+const meetsTableDepth = (h: number, minimum: number) => h >= minimum - 1e-6;
+
+/** With an unsolved roof case and no service alternatives, serviceChecks can only
+ * spare a CIRSOC beam by depth. A shallower trial cannot pass by adding steel. */
+export function cirsocShrinkFailsDeflection(d: BeamDemand & Serviceable, fy: number, fmt: Fmt): boolean {
+  if (d.serviceOff || !d.service?.unsolved || d.service.alternatives?.length) return false;
+  if (![d.h, d.length, fy].every((v) => Number.isFinite(v) && v > 0)) return false;
+  const min = aciMinDepth({ member: 'beam', L: d.length, ends: beamEnds(d), fy }, true, fmt);
+  return Number.isFinite(min.h) && !meetsTableDepth(d.h, min.h);
+}
+
 /** ACI 318-19 and CIRSOC 201-2025 §24.2: Ie of Table 24.2.3.5 at midspan (§24.2.3.7), λΔ = ξ/(1 + 50ρ′) (§24.2.4.1), the limits of Table 24.2.2. */
 export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc'): DeflectionCode {
   const cirsoc = edition === 'cirsoc';
@@ -349,7 +360,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const s = resolved(x.settings, x.service);
       const min = aciMinDepth(x, cirsoc, f);
       const sec = x.section;
-      const tableOk = !x.twoWay?.unknownSupports && sec.h >= min.h - 1e-6;
+      const tableOk = !x.twoWay?.unknownSupports && meetsTableDepth(sec.h, min.h);
       const depthStep: Step = { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula} (${min.clause})`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk };
       const why = whyStep(tableOk, s);
       if (!why) {
