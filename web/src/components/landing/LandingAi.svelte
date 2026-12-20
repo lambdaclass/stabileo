@@ -11,6 +11,7 @@
   import Eyebrow from './Eyebrow.svelte';
   import LoopVideo from './LoopVideo.svelte';
   import PublicLink from './PublicLink.svelte';
+  import LandingAiCase from './LandingAiCase.svelte';
 
   const points = ['aiPt1', 'aiPt5', 'aiPt2', 'aiPt3', 'aiPt4'];
 </script>
@@ -38,6 +39,8 @@
         <figcaption>{t('landingAi.shotAiTitle')}</figcaption>
       </figure>
     </div>
+
+    <LandingAiCase />
   </div>
 </section>
 

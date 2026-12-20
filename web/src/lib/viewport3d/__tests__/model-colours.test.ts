@@ -6,13 +6,15 @@ vi.hoisted(() => {
 import { modelStore } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import '../../store/index';
-import { colourSignature, COLOUR_KEYS, SCHEMES, memberColourKey, modelColours, shellColourKey, shellFaceColour, usedColourKeys } from '../model-colours.svelte';
+import { colourLabel, colourSignature, COLOUR_KEYS, ROLE_ON_DARK, SCHEMES, memberColourKey, memberElementColour, modelColours, roleColourKey, schemeKeys, shellColourKey, shellFaceColour, stanceOf, usedColourKeys } from '../model-colours.svelte';
+import { theme } from '../../store/theme.svelte';
 
-beforeEach(() => { modelStore.clear(); modelColours.scheme = 'distinct'; modelColours.reset(); modelColours.scheme = 'realistic'; modelColours.reset(); modelColours.scheme = 'distinct'; uiStore.analysisMode = 'pro'; uiStore.elementColorMode = 'uniform'; });
+beforeEach(() => { modelStore.clear(); theme.pref = 'light'; modelColours.scheme = 'role'; modelColours.reset(); modelColours.scheme = 'distinct'; modelColours.reset(); modelColours.scheme = 'realistic'; modelColours.reset(); modelColours.scheme = 'distinct'; uiStore.analysisMode = 'pro'; uiStore.elementColorMode = 'uniform'; });
 
 describe('the colours of a model by element', () => {
   it('tells every element apart in the distinct scheme, and keeps concrete one grey in the realistic one', () => {
-    expect(new Set(Object.values(SCHEMES.distinct)).size).toBe(COLOUR_KEYS.length);
+    const told = schemeKeys('distinct');
+    expect(new Set(told.map((k) => SCHEMES.distinct[k])).size).toBe(told.length);
     const concrete = COLOUR_KEYS.filter((k) => !['steel', 'timber', 'wall.masonry', 'slab.hollowCore', 'slab.onGrade', 'wall.basement', 'footing'].includes(k));
     expect(new Set(concrete.map((k) => SCHEMES.realistic[k])).size).toBe(1);
   });
@@ -73,5 +75,63 @@ describe('what the colours by element read from the groups', () => {
     const withLoad = new Map<number, { id: number; kind: string; data: unknown; members: { elements?: number[] } }>(base);
     withLoad.set(2, { id: 2, kind: 'floorLoad', data: { q: 2 }, members: {} });
     expect(colourSignature(withLoad)).toBe(sig);
+  });
+});
+
+describe('the colours by role', () => {
+  const steel = () => modelStore.addMaterial({ name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 235 } as never);
+  const member = (a: [number, number, number], b: [number, number, number], extra: Record<string, unknown> = {}) => {
+    const i = modelStore.addNode(...a), j = modelStore.addNode(...b);
+    const id = modelStore.addElement(i, j, 'frame');
+    const e = modelStore.elements.get(id)!;
+    return { ...e, ...extra };
+  };
+
+  it('reads how a member stands: columns from 70°, beams up to 20°, braces between', () => {
+    expect(stanceOf(3, 0)).toBe('vertical');
+    expect(stanceOf(3, 1)).toBe('vertical');
+    expect(stanceOf(1, 6)).toBe('horizontal');
+    expect(stanceOf(3, 3)).toBe('inclined');
+    expect(stanceOf(-3, 3), 'a brace drawn downwards is still a brace').toBe('inclined');
+  });
+
+  it('keys by what the element says first, then by how the member stands, and a cable apart', () => {
+    expect(roleColourKey('brace', 'vertical')).toBe('brace');
+    expect(roleColourKey('column', 'inclined')).toBe('column');
+    expect(roleColourKey(undefined, 'vertical')).toBe('column');
+    expect(roleColourKey(undefined, 'horizontal')).toBe('beam');
+    expect(roleColourKey(undefined, 'inclined')).toBe('brace');
+    expect(roleColourKey('beam', 'horizontal', true)).toBe('cable');
+  });
+
+  it('colours a steel frame by role, not all one steel colour as the other schemes do', () => {
+    modelColours.scheme = 'role';
+    steel();
+    const col = member([0, 0, 0], [0, 0, 6]), beam = member([0, 0, 6], [6, 0, 6.5]), brace = member([0, 0, 0], [6, 0, 6]);
+    const cable = member([0, 0, 6], [6, 0, 0], { behaviour: 'cable' }), tie = member([0, 0, 6], [6, 0, 0], { behaviour: 'tensionOnly' });
+    expect(memberElementColour(col)).toBe(modelColours.hex('column'));
+    expect(memberElementColour(beam), 'a rafter at 5° is a beam').toBe(modelColours.hex('beam'));
+    expect(memberElementColour(brace)).toBe(modelColours.hex('brace'));
+    expect(memberElementColour(cable)).toBe(modelColours.hex('cable'));
+    expect(memberElementColour(tie), 'a tension-only cross is still a brace').toBe(modelColours.hex('brace'));
+    expect(new Set([col, beam, brace, cable].map(memberElementColour)).size).toBe(4);
+  });
+
+  it('draws the role colours lighter on the dark editor, unless the person changed them', () => {
+    modelColours.scheme = 'role';
+    expect(modelColours.hex('beam')).toBe(parseInt(SCHEMES.role.beam.slice(1), 16));
+    theme.pref = 'dark';
+    expect(modelColours.hex('beam')).toBe(parseInt(ROLE_ON_DARK.beam!.slice(1), 16));
+    modelColours.set('beam', '#123456');
+    expect(modelColours.hex('beam')).toBe(0x123456);
+  });
+
+  it('lists the keys each scheme colours by, and names the role keys without a material', () => {
+    expect(schemeKeys('role')).toEqual(expect.arrayContaining(['column', 'beam', 'brace', 'cable']));
+    expect(schemeKeys('role')).not.toContain('steel');
+    expect(schemeKeys('distinct')).not.toContain('brace');
+    expect(COLOUR_KEYS.every((k) => /^#[0-9a-f]{6}$/.test(SCHEMES.role[k]))).toBe(true);
+    modelColours.scheme = 'role';
+    expect(colourLabel('column')).not.toBe(colourLabel('beam'));
   });
 });

@@ -3,12 +3,13 @@
   import { tPublic as t, publicI18n } from '../lib/i18n/store.svelte';
   import { applyPageMeta, restorePageMeta, stabileoSoftware } from '../lib/page-meta';
   import LandingHero from './landing/LandingHero.svelte';
+  import LandingGallery from './landing/LandingGallery.svelte';
+  import LandingPipeline from './landing/LandingPipeline.svelte';
   import LandingFit from './landing/LandingFit.svelte';
   import LandingBasic from './landing/LandingBasic.svelte';
   import LandingProCalc from './landing/LandingProCalc.svelte';
   import LandingProDesign from './landing/LandingProDesign.svelte';
   import LandingVerification from './landing/LandingVerification.svelte';
-  import LandingEducation from './landing/LandingEducation.svelte';
   import LandingBlog from './landing/LandingBlog.svelte';
   import LandingFooter from './landing/LandingFooter.svelte';
   import LinksButton from './landing/LinksButton.svelte';
@@ -129,13 +130,14 @@
     is renumbered so the sequence has no gap where it was.
   -->
   <LandingHero {prefersReducedMotion} />
+  <LandingGallery />
+  <LandingPipeline />
   <LandingFit />
   <LandingBasic />
   <LandingProCalc />
   <LandingProDesign />
   {#if LandingAi}<LandingAi />{/if}
   <LandingVerification />
-  <LandingEducation />
   <LandingBlog />
   <LandingFooter />
   <LinksButton />

@@ -116,7 +116,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Ingyenes a Stabileo a CIRSOC szerinti ellenőrzésekhez?",
-      "a": "Az alapprogram, amely a böngészőben végzi a szerkezetszámítást, nyílt forráskódú és mindenki számára ingyenes. Néhány speciális modul fizetős; az egyetemek ezeket a modulokat ingyen kapják. A Stabileo AI-t és a nagy felhőalapú számítási kapacitást mindenki fizeti, az egyetemek is, a költségeket fedező áron."
+      "a": "Az alapprogram, amely a böngészőben végzi a szerkezetszámítást, nyílt forráskódú és mindenki számára ingyenes. A szabvány szerinti méretezési modulok ingyenesek az egyetemeknek és azoknak, akik segítenek tesztelni őket. A Stabileo AI-t és a nagy felhőalapú számítási kapacitást mindenki fizeti, az egyetemek is, a költségeket fedező áron."
     },
     {
       "q": "Használhatom a Stabileót olyan számításhoz, amelyet aláírok?",

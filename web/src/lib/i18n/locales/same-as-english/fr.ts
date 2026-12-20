@@ -935,4 +935,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.province',
   'surface.field.divisions',
   'library.collections',
+  'landing.showGalEb',
+  'landing.showVfOpenL',
 ];

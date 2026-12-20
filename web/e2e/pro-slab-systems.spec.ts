@@ -89,12 +89,12 @@ test.describe('@smoke slab systems', () => {
     expect((await slab(page, 'L1'))?.spanAngle, 'the angle kept').toBeCloseTo(120, 6);
   });
 
-  test('the model colours: told apart or realistic, each one editable, kept in the browser', async ({ pro: page }) => {
+  test('the model colours: by role at first, told apart or realistic, each one editable, kept in the browser', async ({ pro: page }) => {
     await page.keyboard.press('ControlOrMeta+k');
     await page.keyboard.type('Settings');
     await page.keyboard.press('Enter');
     const scheme = page.getByTestId('cfg-model-colours-scheme');
-    await expect(scheme).toHaveValue('distinct');
+    await expect(scheme).toHaveValue('role');
     await scheme.selectOption('realistic');
     await page.getByTestId('cfg-model-colours-edit').click();
     const joist = page.getByTestId('cfg-model-colour-slab.joist');
