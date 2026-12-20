@@ -76,11 +76,11 @@
     background: var(--step);
     flex: none;
   }
-  .pipe-step[data-step='1'] { --step: #b8862b; }
-  .pipe-step[data-step='2'] { --step: #4a8fd4; }
-  .pipe-step[data-step='3'] { --step: #2aa869; }
-  .pipe-step[data-step='4'] { --step: #c0533a; }
-  .pipe-step[data-step='5'] { --step: #8fa3b3; }
+  .pipe-step[data-step='1'] { --step: var(--warn); }
+  .pipe-step[data-step='2'] { --step: var(--dev); }
+  .pipe-step[data-step='3'] { --step: var(--ok); }
+  .pipe-step[data-step='4'] { --step: var(--lp-accent); }
+  .pipe-step[data-step='5'] { --step: var(--fg-2); }
   .pipe-p {
     margin: 0;
     font-size: 0.88rem;

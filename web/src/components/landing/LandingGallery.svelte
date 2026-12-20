@@ -85,9 +85,6 @@
 
 <style>
   .gallery {
-    --tile-bg: #eef2f5;
-    --tile-ink: #0f1b2d;
-    --tile-ink-2: #44546a;
     --gap: clamp(0.5rem, 1vw, 0.9rem);
   }
   .gal-head {
@@ -128,7 +125,7 @@
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    box-shadow: inset 0 0 0 1px var(--swatch-edge);
   }
   .gal-bento {
     --cols: 3;
@@ -158,7 +155,7 @@
     display: block;
     width: 100%;
     padding: 0;
-    border: 1px solid rgba(15, 27, 45, 0.08);
+    border: 1px solid var(--tile-edge);
     border-radius: 14px;
     overflow: hidden;
     background: var(--tile-bg);
@@ -168,7 +165,7 @@
     font: inherit;
     cursor: pointer;
     isolation: isolate;
-    box-shadow: 0 1px 2px rgba(15, 27, 45, 0.06);
+    box-shadow: var(--tile-lift);
     transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s ease, border-color 0.35s ease;
   }
   .gal-open :global(picture) { position: absolute; inset: 0; display: block; }
@@ -183,7 +180,7 @@
   .gal-open:focus-visible {
     transform: translateY(-3px);
     border-color: color-mix(in srgb, var(--lp-accent) 55%, transparent);
-    box-shadow: 0 18px 40px -18px rgba(15, 27, 45, 0.35);
+    box-shadow: var(--tile-lift-hover);
   }
   .gal-open:hover :global(img),
   .gal-open:focus-visible :global(img) { transform: scale(1.04); }
@@ -208,10 +205,10 @@
     max-width: 26rem;
     padding: 0.6rem 0.6rem 0.6rem 0.9rem;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.92);
+    background: var(--tile-chip);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 6px 20px -12px rgba(15, 27, 45, 0.4);
+    box-shadow: var(--tile-chip-lift);
   }
   .gal-words { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
   .gal-title {
@@ -251,7 +248,7 @@
     height: 2rem;
     border-radius: 50%;
     background: var(--tile-ink);
-    color: #fff;
+    color: var(--tile-on-ink);
     font-size: 0.95rem;
     transition: background 0.3s ease, transform 0.3s ease;
   }
