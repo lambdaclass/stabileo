@@ -402,6 +402,7 @@ export function lineAlternatives(line: LineLayout, spans: readonly BeamRow[], fc
   const alone = (o: { b?: number; h?: number; fc?: number; ties?: number[] }) => own.every(({ s, redo }) => passes(redo!({ ...s.demand, ...(o.b ? { b: o.b, h: o.h } : {}) } as never, { fc: o.fc, ties: o.ties })));
   const to = beamSections(b0, h0).find(([b, h]) => alone({ b, h }) && verifies(redesign({ b, h }).status));
   if (to) out.push({ kind: 'section', what: 'beam', from: [b0, h0], to });
+  if (redesign.requiresDepthChange) return out;
   const stronger = fc !== undefined ? strongerConcretes(fc).find((k) => alone({ fc: k.fc }) && verifies(redesign({ fc: k.fc }).status)) : undefined;
   if (stronger && fc !== undefined) out.push({ kind: 'concrete', from: fc, to: stronger.fc, name: stronger.name });
   const ties = widerTieLists().find((k) => alone({ ties: k.list }) && verifies(redesign({ ties: k.list }).status));

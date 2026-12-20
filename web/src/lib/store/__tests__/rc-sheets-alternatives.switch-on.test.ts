@@ -3,18 +3,20 @@
  * concrete, compute the section and the concrete it verifies with, and apply either to the model as
  * one undoable step that clears the results; solved again, the beam verifies.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore, resultsStore } from '..';
 import { ensurePhysicalModel } from '../plates-from-shells';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
-import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
-import { beamSections, lineAlternatives, noArrangement, strongerConcretes } from '../rc-sheets-resize';
+import { buildSheetRows, lineRedesignerOf, setSheetCode } from '../rc-sheets.svelte';
+import { beamSections, lineAlternatives, noArrangement, strongerConcretes, widerTieLists } from '../rc-sheets-resize';
 import { applyAlternative } from '../rc-sheets-apply';
 import { lineRowStatus } from '../../rc-sheets/beam-line';
+import { rulesFor } from '../../rc-sheets/codes';
 import { patchDesignData, designData } from '../design-data';
+import { solveExample } from './rc-proposals-verify';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
@@ -59,6 +61,31 @@ describe('the sections and concretes an alternative is chosen among', () => {
     expect(strongerConcretes(25)[0]!.name).toBe('C30/37');
   });
 });
+
+it('checks a common section but skips concrete and stirrup trials that cannot equalize the span depths', async () => {
+  await solveExample('rc-qa-diagnostic');
+  setSheetCode('cirsoc201-2025');
+  const rows = buildSheetRows();
+  const line = rows.line.find((l) => l.name === 'V1')!;
+  const spans = rows.beam.filter((r) => r.demand.line?.group === line.group);
+  expect(line.spans.map((s) => s.h)).toEqual([0.5, 0.6]);
+  expect(lineRowStatus(line, spans)).toBe('fail');
+
+  const redesign = lineRedesignerOf(line.group)!;
+  for (const option of [{ fc: 50 }, { ties: widerTieLists()[0]!.list }]) {
+    const trial = redesign(option);
+    expect(trial.status).toBe('fail');
+    expect(trial.line.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.lineFit', ok: false }));
+  }
+
+  const check = vi.spyOn(rulesFor('cirsoc201-2025'), 'beamLine');
+  try {
+    expect(lineAlternatives(line, spans)).toEqual([{ kind: 'section', what: 'beam', from: [0.3, 0.6], to: [0.3, 0.65] }]);
+    expect(check.mock.calls.map(([rows]) => rows.map((r) => r.h))).toEqual([[0.65, 0.65]]);
+  } finally {
+    check.mockRestore();
+  }
+}, 30000);
 
 describe('a 15×25 beam of 5 m under the flexure post\'s loads', () => {
   it('has no reinforcement possible, and the section it is offered verifies once applied and solved again', async () => {
