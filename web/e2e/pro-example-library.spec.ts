@@ -41,14 +41,14 @@ test.describe('@smoke PRO example library', () => {
     await page.getByTestId('pl-shelf-tq').click();
     await page.getByTestId('pl-gen-pro-tank-rc').uncheck();
     await page.locator('[data-example="pro-tank-rc"] .pp-ex').click();
-    await expect.poll(() => page.evaluate(() => window.__stabileo.quadIds().length), { timeout: 60_000 }).toBeGreaterThan(400);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.quadIds().length), { timeout: 30_000 }).toBeGreaterThan(400);
     expect(await page.evaluate(() => window.__stabileo.loadCases().map((c) => c.type))).not.toContain('F');
 
     await openLibrary(page);
     await page.getByTestId('pl-shelf-tq').click();
     await page.locator('[data-example="pro-tank-rc"] .pp-ex').click();
     await page.getByTestId('pp-example-confirm').getByRole('button', { name: 'Load' }).click();
-    await expect.poll(() => page.evaluate(() => window.__stabileo.loadCases().map((c) => c.type)), { timeout: 60_000 }).toContain('F');
+    await expect.poll(() => page.evaluate(() => window.__stabileo.loadCases().map((c) => c.type)), { timeout: 30_000 }).toContain('F');
   });
 
   test('the generators list the curved shells, each with its drawing and its form', async ({ pro: page }) => {
