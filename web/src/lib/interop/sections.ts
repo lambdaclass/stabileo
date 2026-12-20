@@ -11,7 +11,7 @@ const PREFIX: Record<CatalogueTable, string[]> = {
   australian: ['AU', ''],
   japanese: ['JIS ', ''],
   chinese: ['GB ', ''],
-  any: ['', 'AISC '],
+  any: ['AISC ', ''],
 };
 
 /** The catalogue profile a program's name for it names: IPE300, HE300B, W14X90, UB305X165X40, ISMB300. */

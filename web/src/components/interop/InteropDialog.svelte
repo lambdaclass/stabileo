@@ -75,7 +75,7 @@
     <div class="ix-formats" role="radiogroup" aria-label={t('interop.program')}>
       {#each formats as f (f.id)}
         <button type="button" role="radio" aria-checked={f.id === format.id} class:on={f.id === format.id} onclick={() => { chosen = f.id; read = null; }} data-testid={`interop-format-${f.id}`}>
-          <strong>{f.label}</strong><span>{f.extensions.join(' ')}</span>
+          <strong>{f.label}</strong><span>{f.extensions.join(' ')}</span>{#if f.programs}<small>{f.programs}</small>{/if}
         </button>
       {/each}
     </div>
@@ -88,7 +88,7 @@
     <div class="ix-formats">
       {#each formats as f (f.id)}
         <button type="button" onclick={() => exportTo(f)} disabled={busy} data-testid={`interop-export-${f.id}`}>
-          <strong>{f.label}</strong><span>{f.extensions.join(' ')}</span>
+          <strong>{f.label}</strong><span>{f.extensions.join(' ')}</span>{#if f.programs}<small>{f.programs}</small>{/if}
         </button>
       {/each}
     </div>
@@ -137,6 +137,7 @@
   .ix-formats button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-align: left; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
   .ix-formats button.on { border-color: var(--st-accent); box-shadow: inset 0 0 0 1px var(--st-accent); }
   .ix-formats button span { font-size: 0.72rem; color: var(--st-text-3); }
+  .ix-formats button small { font-size: 0.68rem; color: var(--st-text-3); line-height: 1.3; }
   .ix-row { display: flex; align-items: center; gap: 10px; }
   .ix-choose { padding: 6px 12px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
   .ix-choose:hover:not(:disabled) { border-color: var(--st-accent); }
