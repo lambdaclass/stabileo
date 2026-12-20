@@ -42,7 +42,7 @@
 
   const variantIndex = (c: ShownCard) => variantOf[c.id] ?? Math.max(0, c.variants.findIndex((v) => v.featured));
   const exampleOf = (c: ShownCard) => c.examples[variantIndex(c)]!;
-  const generates = (ex: ProExample) => ex.loads === 'generator' || ex.source === 'recipe';
+  const generates = (ex: ProExample) => ex.loads === 'generator' || !!ex.contents;
   const levelOf = (ex: ProExample) => level[ex.id] ?? (isHeavyExample(ex) ? 'essential' : 'full');
   const hasModel = () => modelStore.nodes.size > 0 || modelStore.elements.size > 0;
 
@@ -116,7 +116,7 @@
           {#if generates(ex)}
             <div class="pg-loads">
               <label><input type="checkbox" checked={generate[ex.id] ?? true} onchange={(e) => (generate = { ...generate, [ex.id]: e.currentTarget.checked })} data-testid="pl-gen-{ex.id}" />
-                {ex.source === 'recipe' ? t('library.contents') : t('library.loads')}</label>
+                {ex.contents ? t('library.contents') : t('library.loads')}</label>
               {#if ex.loads === 'generator' && (generate[ex.id] ?? true)}
                 <span class="pg-level" role="group" aria-label={t('library.level')}>
                   {#each ['full', 'essential'] as const as l (l)}
@@ -125,7 +125,7 @@
                   <InfoTip label={t('library.level')} text={`${t('library.level.full')}: ${t('library.level.fullHint')} ${t('library.level.essential')}: ${t('library.level.essentialHint')}`} />
                 </span>
               {:else if !(generate[ex.id] ?? true)}
-                <span class="pg-off">{ex.source === 'recipe' ? t('library.contentsOff') : t('library.loadsOff')}</span>
+                <span class="pg-off">{ex.contents ? t('library.contentsOff') : t('library.loadsOff')}</span>
               {/if}
             </div>
           {/if}

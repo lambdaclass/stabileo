@@ -7,7 +7,7 @@ import { platesForPlacedShells } from '../../store/plates-from-shells';
 
 export function stageRecipe(id: string, contents: boolean): () => void {
   const build = RECIPES[id];
-  const pieces = build?.({ contents, names: { contents: t('surface.contentsCase'), columnSection: t('surface.columnSection'), dead: t('selfWeight.caseName') } });
+  const pieces = build?.({ contents, names: { contents: t('surface.contentsCase'), columnSection: t('surface.columnSection'), dead: t('selfWeight.caseName'), roofLive: t('library.case.roofLive'), windX: t('library.case.windX'), windXSuction: t('library.case.windXSuction'), windY: t('library.case.windY') } });
   if (!pieces) throw new Error(`recipe ${id} did not build`);
   return () => {
     modelStore.clear();

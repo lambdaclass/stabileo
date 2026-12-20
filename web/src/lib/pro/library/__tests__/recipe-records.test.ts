@@ -34,7 +34,7 @@ describe('every recipe as its record states it', () => {
     expect(ex.source).toBe('recipe');
     const p = build(id);
     expect({ nodes: times(p, (f) => f.nodes.length), members: times(p, (f) => f.elements.length), shells: times(p, (f) => f.quads.length + f.plates.length) })
-      .toEqual({ nodes: ex.stats.nodes, members: ex.stats.members, shells: ex.stats.shells });
+      .toEqual({ nodes: ex.stats.nodes, members: ex.stats.members, shells: ex.stats.shells ?? 0 });
     expect(build(id, false).every((x) => x.fragment.loadCases.every((c) => c.type !== 'F'))).toBe(true);
   });
 });

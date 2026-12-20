@@ -98,6 +98,7 @@ export interface ProExample {
   hidden?: boolean;
   /** Opens with its loads not drawn: thousands of arrows and labels slow the viewport down. */
   loadsHidden?: boolean;
+  contents?: true;
 }
 
 /** One heading with its cards, ready to render. */
@@ -360,17 +361,23 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'mat-foundation', source: 'fixture', group: 'foundations', tags: ['pro.tagFoundation', 'pro.tagSoil'], stats: { nodes: 72, members: 127, shells: 56 }, selfWeight: 'shells', combinations: 'regulation' }),
 
   // ── Tanks, silos and shells ──
-  entry({ id: 'pro-tank-rc', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 481, members: 0, shells: 480 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-digester', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 721, members: 0, shells: 720 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-tank-steel', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 721, members: 0, shells: 720 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-elevated-tank', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 802, members: 0, shells: 832 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-intze-tower', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 834, members: 0, shells: 864 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-gas-sphere', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 498, members: 32, shells: 512 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-steel-silo', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 763, members: 24, shells: 750 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-tank-rc', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 481, members: 0, shells: 480 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-digester', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 721, members: 0, shells: 720 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-tank-steel', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 721, members: 0, shells: 720 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-elevated-tank', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 802, members: 0, shells: 832 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-intze-tower', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 834, members: 0, shells: 864 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-gas-sphere', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 498, members: 32, shells: 512 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
+  entry({ id: 'pro-steel-silo', source: 'recipe', group: 'shells', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 763, members: 24, shells: 750 }, selfWeight: 'all', combinations: 'regulation', contents: true }),
   entry({ id: 'pro-barrel-shell', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 375, members: 0, shells: 336 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-rc-dome', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 481, members: 0, shells: 480 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-hypar-umbrellas', source: 'recipe', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 680, members: 4, shells: 1152 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-scordelis-lo', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 289, members: 0, shells: 256 }, selfWeight: 'none', combinations: 'own' }),
+
+  // ── Sheds ──
+  entry({ id: 'pro-shed-portal', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 35, members: 58 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-shed-pratt-lattice', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 360, members: 799 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-shed-lean-to', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 120, members: 291 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-shed-cold-formed', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 120, members: 299 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

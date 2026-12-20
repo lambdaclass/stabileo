@@ -2,8 +2,9 @@ import { domeMesh, VESSEL_DEFAULTS, vesselFragment, vesselGeometry, type Vessel,
 import { translation, type Affine } from '../../model/edit/affine';
 import type { Fragment } from '../../model/edit/fragment';
 import type { Load, LoadCase, Material } from '../../store/model.svelte';
+import { shedRecipe, type ShedRecipe } from './sheds';
 
-export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string }; preview?: boolean }
+export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string; roofLive?: string; windX?: string; windXSuction?: string; windY?: string }; preview?: boolean }
 export interface RecipePiece { fragment: Fragment; at: Affine[] }
 export type RecipeModel = RecipePiece[];
 
@@ -50,7 +51,34 @@ function scordelisLo(o: RecipeOptions): RecipeModel | null {
   return [{ fragment: { ...f, materials: [material], loads, loadCases }, at: HERE }];
 }
 
+function shed(r: ShedRecipe) {
+  return (o: RecipeOptions): RecipeModel | null => shedRecipe(r, {
+    dead: o.names.dead, roofLive: o.names.roofLive ?? 'Lr', windX: o.names.windX ?? 'W x', windXSuction: o.names.windXSuction ?? 'W x', windY: o.names.windY ?? 'W y',
+  });
+}
+
+const SHED_WIND = { speed: 45, exposure: 'C' as const };
+const ANGLES = { chord: 'L 76x76x6.4', post: 'L 50x50x5', diagonal: 'L 64x64x6.4', purlin: 'Pentaka C 180x70x25x1.6', bracing: 'L 50x50x5' };
+
 export const RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> = {
+  'pro-shed-portal': shed({
+    params: { spanM: 30, bayM: 6, frames: 7, clearHeightM: 7, columnKind: 'solid', variableColumns: true, truss: { kind: 'rolledPortal', riseM: 1.5, variableSection: true } },
+    profiles: { column: 'IPE 450', rafter: 'IPE 450', purlin: 'Pentaka C 200x80x30x2', bracing: 'L 64x64x6.4' }, wind: SHED_WIND, cladding: 0.1, roofLive: 0.96,
+  }),
+  'pro-shed-pratt-lattice': shed({
+    params: { spanM: 20, bayM: 6, frames: 6, clearHeightM: 6, columnKind: 'lattice', column: { widthM: 0.6, divisions: 8, lacing: 'zigzag', fixedBase: true }, truss: { kind: 'pratt', riseM: 2, panelsPerHalf: 6 } },
+    profiles: ANGLES, wind: SHED_WIND, cladding: 0.1, roofLive: 0.96,
+  }),
+  'pro-shed-lean-to': shed({
+    params: { spanM: 10, bayM: 5, frames: 6, clearHeightM: 5, columnKind: 'solid', truss: { kind: 'pratt', riseM: 1, panelsPerHalf: 8, halfTruss: true } },
+    profiles: { column: 'IPE 240', ...ANGLES }, wind: SHED_WIND, cladding: 0.1, roofLive: 0.96,
+  }),
+  'pro-shed-cold-formed': shed({
+    params: { spanM: 12, bayM: 5, frames: 5, clearHeightM: 4.5, columnKind: 'solid', truss: { kind: 'trapezoidal', riseM: 1.2, panelsPerHalf: 5 } },
+    profiles: { column: 'Pentaka C 200x80x30x2', chord: 'Pentaka C 80x50x15x2', post: 'Pentaka C 60x40x15x2', diagonal: 'Pentaka C 60x40x15x2', purlin: 'Pentaka C 180x70x25x1.6', bracing: 'L 50x50x5' },
+    wind: SHED_WIND, cladding: 0.08, roofLive: 0.96,
+  }),
+
   'pro-tank-rc': vessel('groundTank'),
   'pro-digester': vessel('groundTank', { radius: 10, height: 8, wall: 0.3, roof: 'dome', roofRise: 3, roofThickness: 0.12, fill: 7.5, around: 40, along: 12 }),
   'pro-tank-steel': vessel('groundTank', { material: 'steel', radius: 8, height: 10, wall: 0.012, roof: 'cone', roofRise: 1.4, roofThickness: 0.006, base: 'pinned', fill: 9.5, gamma: 9, around: 40, along: 12 }),
