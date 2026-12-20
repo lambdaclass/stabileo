@@ -89,7 +89,7 @@
               {#if examplePreviews.get(ex.id)}<ExamplePreview id={ex.id} />
               {:else}
                 {@const outline = recipeOutline(ex.id)}
-                {#if outline}<span class="pg-draw"><TopologyPreview topology={outline} view="isometric" label={t(ex.nameKey)} heightPx={120} mesh /></span>{/if}
+                {#if outline}<span class="pg-draw"><TopologyPreview topology={outline} view="isometric" label={t(ex.nameKey)} heightPx={172} mesh /></span>{/if}
               {/if}
             </span>
             <span class="pg-text">
@@ -172,7 +172,8 @@
   .pp-ex:hover { background: var(--st-surface-3); }
   .pp-ex:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
   .pg-thumb { width: 100%; overflow: hidden; border-bottom: 1px solid var(--st-hair); background: var(--st-bg); }
-  .pg-draw { display: block; aspect-ratio: 16 / 10; overflow: hidden; }
+  .pg-draw { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 10; overflow: hidden; }
+  .pg-draw :global(figure) { width: 100%; margin: 0; }
   .pg-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding: 0.45rem 0.55rem 0.4rem; }
   .pg-name { font-size: 0.8rem; font-weight: 600; color: var(--st-text); }
   .pg-purpose { font-family: var(--st-mono); font-size: 0.6rem; color: var(--st-text-3); }
