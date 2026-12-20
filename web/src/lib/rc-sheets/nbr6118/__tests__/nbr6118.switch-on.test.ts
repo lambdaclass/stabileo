@@ -15,6 +15,7 @@ import { shearState, torsionState } from '../beam-shear';
 import { axis, gammaN, tieDiaFor, tieMaxOf } from '../column-design';
 import { keOf, kOf, wpOf } from '../punching';
 import { nbr6118Rules } from '..';
+import { NBR6118_LINE } from '../line';
 
 const f = makeFmt('.');
 const C25 = nbrMat({ fc: 25, fy: 500 });
@@ -256,6 +257,11 @@ describe('beam, slab, wall and punching rows', () => {
 });
 
 describe('registry', () => {
+  it('the line cites 17.3.5.2.1 on its minimum-steel check and 17.2.2 with 18.3.2.3 on the envelope', () => {
+    expect(NBR6118_LINE.text.clause.minimum).toContain('17.3.5.2.1');
+    expect(NBR6118_LINE.text.clause.envelope).toBe('17.2.2, 18.3.2.3');
+  });
+
   it('ABNT NBR 6118:2023 resolves to its own rules for Brazil, its classes C20 … C90', () => {
     expect(rulesFor('nbr6118-2023').columnRow).toBe(nbr6118Rules.columnRow);
     expect(SHEET_CODES['nbr6118-2023']).toMatchObject({ name: 'ABNT NBR 6118:2023', country: 'BR', maturity: 'provisional' });

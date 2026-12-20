@@ -52,7 +52,7 @@ export const NBR6118_LINE: LineCode = {
       extraStirrups: '—',
       illegal: '—',
     },
-    clause: { envelope: '17.2.2, 18.3.2.3', bottomRun: '18.3.2.4', fit: '18.3.2.2', hooks: '9.4.2.3', splices: '9.5.2', shear: '17.4.2.2' },
+    clause: { envelope: '17.2.2, 18.3.2.3', minimum: '17.2.2, 17.3.5.2.1', bottomRun: '18.3.2.4', fit: '18.3.2.2', hooks: '9.4.2.3', splices: '9.5.2', shear: '17.4.2.2' },
     formula: {
       capacity: 'MRd(x) ≥ MSd(x + aℓ) ∀x',
       cut: 'aℓ = d; x(MRd,cont = MSd) + aℓ + 10·Ø ≥ c + ℓb; ℓb = (Ø/4)·(fyd/fbd) ≥ 25·Ø',
