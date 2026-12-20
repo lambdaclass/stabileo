@@ -23,6 +23,7 @@ export const PUBLISHED_CODE_FILES = {
   'pro-crane-hangar': () => import('./pro-crane-hangar.stabileo.txt?raw'),
   'pro-two-crane-shed': () => import('./pro-two-crane-shed.stabileo.txt?raw'),
   'pro-four-span-shed': () => import('./pro-four-span-shed.stabileo.txt?raw'),
+  'pro-aircraft-hangar': () => import('./pro-aircraft-hangar.stabileo.txt?raw'),
   'pro-guyed-tower': () => import('./pro-guyed-tower.stabileo.txt?raw'),
 } as const;
 

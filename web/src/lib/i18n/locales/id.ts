@@ -19751,6 +19751,12 @@ const id: Translations = {
   "ex.pro-truss-comparator.purpose": "Bentang sama, dua belas bentuk",
   "ex.pro-truss-comparator.desc": "Dua belas rangka 24 m berdampingan setiap 4 m, dengan profil yang sama (batang tepi L 102 × 102 × 9,5, batang tegak L 64, diagonal L 76) dan beban sama 10 kN/m pada batang atas: batang tepi sejajar Pratt, Howe, Warren, X, dan K; segitiga Pratt dan Howe; trapesium Pratt dan Warren; busur dengan batang bawah lurus, busur batang tepi sejajar, dan setengah rangka. Masing-masing bertumpu sederhana, pada tumpuan garpu dan ditahan keluar bidangnya.",
   "ex.pro-truss-comparator.look": "lendutan dan gaya batang tepi terbesar tiap bentuk, yang dengan profil sama menunjukkan mana yang bekerja paling baik",
+  "library.card.hangar": "Hanggar pesawat 60 m",
+  "library.variant.pro-aircraft-hangar": "Balok rangka di atas pintu",
+  "ex.pro-aircraft-hangar": "Hanggar pesawat 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Balok kotak 60 m di atas pintu",
+  "ex.pro-aircraft-hangar.desc": "Hanggar 60 × 40 m dengan pintu selebar 60 m dan setinggi 14 m. Di atasnya membentang balok kotak: dua rangka Pratt setinggi 6 m berjarak 4 m, saling dibresing di atas dan bawah, di atas kolom HEB 500 ganda. Sembilan rangka atap 36 m setiap 7,5 m bertumpu pada balok dan dinding belakang, batang bawahnya ditahan memanjang dan silang di bentang ujung. Memikul penutup, beban hidup atap ringan 0,765 kN/m² (CIRSOC 101), dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C, pada pintu tertutup dengan tekanan dalam positif dan negatif, serta memanjang. Pintu bergulir di lantai dan dipandu di atas, jadi balok memikul separuh anginnya. Setiap kombinasi diselesaikan dengan P-Delta.",
+  "ex.pro-aircraft-hangar.look": "lendutan balok pintu, yang harus kecil agar pintu tetap berjalan, dan bagaimana angin pada pintu turun lewat bresing horizontal ke kolom",
 };
 
 export default id;

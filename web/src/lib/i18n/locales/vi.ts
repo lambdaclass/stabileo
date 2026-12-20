@@ -19751,6 +19751,12 @@ const vi: Translations = {
   "ex.pro-truss-comparator.purpose": "Cùng nhịp, mười hai hình dạng",
   "ex.pro-truss-comparator.desc": "Mười hai dàn nhịp 24 m đặt cạnh nhau cách 4 m, cùng tiết diện (biên L 102 × 102 × 9,5, thanh đứng L 64, thanh xiên L 76) và cùng tải 10 kN/m trên biên trên: biên song song Pratt, Howe, Warren, chữ X và chữ K; tam giác Pratt và Howe; hình thang Pratt và Warren; vòm biên dưới thẳng, vòm biên song song và nửa dàn. Mỗi dàn tựa đơn trên gối chạc và được giữ ngoài mặt phẳng.",
   "ex.pro-truss-comparator.look": "độ võng và lực lớn nhất trong biên của từng dạng, với cùng tiết diện cho thấy dạng nào làm việc tốt nhất",
+  "library.card.hangar": "Nhà chứa máy bay 60 m",
+  "library.variant.pro-aircraft-hangar": "Dàn trên cửa",
+  "ex.pro-aircraft-hangar": "Nhà chứa máy bay 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Dầm hộp 60 m trên cửa",
+  "ex.pro-aircraft-hangar.desc": "Nhà chứa 60 × 40 m với cửa rộng 60 m, cao 14 m. Phía trên là dầm hộp: hai dàn Pratt cao 6 m cách nhau 4 m, giằng với nhau ở trên và dưới, trên cột HEB 500 đôi. Chín dàn mái 36 m cách nhau 7,5 m tựa lên dầm và tường sau, biên dưới được giằng theo phương dọc, giằng chéo ở các nhịp đầu. Chịu bao che, hoạt tải mái nhẹ 0,765 kN/m² (CIRSOC 101) và gió CIRSOC 102 với V = 45 m/s, địa hình C, lên cửa đóng với áp lực trong dương và âm, và theo phương dọc. Cửa lăn trên sàn và được dẫn hướng ở trên, nên dầm nhận một nửa gió của cửa. Mỗi tổ hợp được giải bằng P-Delta.",
+  "ex.pro-aircraft-hangar.look": "độ võng của dầm cửa, cần nhỏ để cửa còn chạy được, và cách gió trên cửa truyền qua giằng ngang xuống cột",
 };
 
 export default vi;

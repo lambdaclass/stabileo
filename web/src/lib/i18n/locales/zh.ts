@@ -19765,6 +19765,12 @@ const zh: Translations = {
   "ex.pro-truss-comparator.purpose": "同一跨度，十二种形式",
   "ex.pro-truss-comparator.desc": "十二榀 24 m 桁架每 4 m 并排布置，截面相同（弦杆 L 102 × 102 × 9.5、竖杆 L 64、斜杆 L 76），上弦均布 10 kN/m：平行弦 Pratt、Howe、Warren、X 形与 K 形；三角形 Pratt 与 Howe；梯形 Pratt 与 Warren；下弦平直的拱、平行弦拱和半榀桁架。每榀简支于叉形支座，平面外有约束。",
   "ex.pro-truss-comparator.look": "各形式的挠度与弦杆最大内力，在相同截面下可以看出哪种受力最好",
+  "library.card.hangar": "60 m 飞机库",
+  "library.variant.pro-aircraft-hangar": "门上方桁架梁",
+  "ex.pro-aircraft-hangar": "60 m 飞机库",
+  "ex.pro-aircraft-hangar.purpose": "门上方 60 m 箱形桁架梁",
+  "ex.pro-aircraft-hangar.desc": "60 × 40 m 机库，大门宽 60 m、高 14 m。门上方为箱形桁架梁：两榀高 6 m、相距 4 m 的 Pratt 桁架，上下相互支撑，支承于双肢 HEB 500 柱上。九榀 36 m 屋面桁架每 7.5 m 一榀，支承于门梁和后墙，下弦沿纵向系杆拉结，端跨设交叉支撑。承受围护、轻型屋面活荷载 0.765 kN/m²（CIRSOC 101），以及按 CIRSOC 102、V = 45 m/s、C 类地貌施加于关闭大门的风（内压分正负两种）和纵向风。大门在地面滚动、顶部导向，因此门梁承受门上一半风荷载。每个组合均按 P-Delta 求解。",
+  "ex.pro-aircraft-hangar.look": "门梁挠度（必须很小才能保证大门运行），以及门上风荷载如何经水平支撑传到柱",
 };
 
 export default zh;

@@ -20036,6 +20036,12 @@ const de: Translations = {
   "ex.pro-truss-comparator.purpose": "Gleiche Spannweite, zwölf Formen",
   "ex.pro-truss-comparator.desc": "Zwölf Fachwerke von 24 m nebeneinander im Abstand von 4 m, mit denselben Profilen (Gurte L 102 × 102 × 9,5, Pfosten L 64, Diagonalen L 76) und derselben Last von 10 kN/m auf dem Obergurt: Parallelgurt nach Pratt, Howe, Warren, als X- und als K-Fachwerk; Dreiecksbinder Pratt und Howe; Trapezbinder Pratt und Warren; Bogen mit geradem Untergurt, Bogen mit parallelen Gurten und ein Pultbinder. Jedes ist einfach gelagert, auf Gabellagern und aus seiner Ebene gehalten.",
   "ex.pro-truss-comparator.look": "die Durchbiegung und die größte Gurtkraft jeder Form, die bei gleichen Profilen zeigen, welche am besten trägt",
+  "library.card.hangar": "Flugzeughangar mit 60 m",
+  "library.variant.pro-aircraft-hangar": "Fachwerkträger über dem Tor",
+  "ex.pro-aircraft-hangar": "Flugzeughangar mit 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Ein 60-m-Kastenträger über dem Tor",
+  "ex.pro-aircraft-hangar.desc": "Hangar von 60 × 40 m mit einem Tor von 60 m Breite und 14 m Höhe. Darüber liegt ein Kastenträger aus zwei Pratt-Fachwerken von 6 m Höhe im Abstand von 4 m, oben und unten miteinander verbunden, auf doppelten Stützen HEB 500. Neun Dachbinder von 36 m alle 7,5 m liegen auf dem Träger und auf der Rückwand, ihre Untergurte in Längsrichtung gehalten, Kreuze in den Endfeldern. Er trägt die Hüllfläche, 0,765 kN/m² Dachnutzlast für leichte Dächer (CIRSOC 101) und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C, auf das geschlossene Tor mit positivem und negativem Innendruck, und längs. Das Tor rollt auf dem Boden und wird oben geführt, also nimmt der Träger die Hälfte seines Winds. Jede Kombination wird mit P-Delta gerechnet.",
+  "ex.pro-aircraft-hangar.look": "die Durchbiegung des Torträgers, die klein bleiben muss, damit das Tor läuft, und wie der Torwind über die horizontalen Verbände zu den Stützen gelangt",
 };
 
 export default de;

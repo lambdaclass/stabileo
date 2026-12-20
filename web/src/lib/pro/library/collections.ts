@@ -34,6 +34,7 @@ export const BUILT: Readonly<Record<string, string>> = {
   'carport-solar': 'pro-solar-carport',
   'mesas-de-parque-solar': 'pro-solar-tables',
   'comparador-de-12-tipologias-de-cercha': 'pro-truss-comparator',
+  'hangar-de-aviones-con-viga-reticulada-de-60-m': 'pro-aircraft-hangar',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

@@ -19751,6 +19751,12 @@ const ja: Translations = {
   "ex.pro-truss-comparator.purpose": "同じスパン、12の形",
   "ex.pro-truss-comparator.desc": "スパン24 m のトラス12構面を4 m 間隔で並べ、同じ部材（弦材 L 102 × 102 × 9.5、束材 L 64、斜材 L 76）と上弦に同じ10 kN/m を載せます。平行弦のプラット、ハウ、ワーレン、X 形、K 形、三角形のプラットとハウ、台形のプラットとワーレン、下弦が直線のアーチ、平行弦アーチ、片流れトラス。いずれも単純支持で、フォーク支承で面外を拘束しています。",
   "ex.pro-truss-comparator.look": "各形式のたわみと弦材の最大軸力。同じ部材なので、どれが最も効率よく働くかがわかります",
+  "library.card.hangar": "60 m の航空機格納庫",
+  "library.variant.pro-aircraft-hangar": "扉上部のトラス梁",
+  "ex.pro-aircraft-hangar": "60 m の航空機格納庫",
+  "ex.pro-aircraft-hangar.purpose": "扉上部の60 m 箱形トラス梁",
+  "ex.pro-aircraft-hangar.desc": "幅60 m、高さ14 m の扉を持つ60 × 40 m の格納庫。扉の上には箱形トラス梁が渡ります。せい6 m のプラットトラス2構面を4 m 離し、上下で互いにブレースで結び、2本組の HEB 500 柱に載せています。36 m の屋根トラス9構面を7.5 m ごとに梁と奥の壁に架け、下弦は桁行方向に繋ぎ、端部スパンにX形ブレース。外装、軽量屋根の積載荷重0.765 kN/m²（CIRSOC 101）、CIRSOC 102 の風（V = 45 m/s、地表面粗度区分 C）を、閉じた扉に正負の内圧で、また桁行方向に載せます。扉は床を走行し上部でガイドされるので、梁は扉の風の半分を受けます。各組合せを P-Delta で解きます。",
+  "ex.pro-aircraft-hangar.look": "扉が走り続けるために小さく保つ必要がある扉梁のたわみと、扉の風が水平ブレースを通って柱へ下りる流れ",
 };
 
 export default ja;

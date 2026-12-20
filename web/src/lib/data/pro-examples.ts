@@ -342,6 +342,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-crane-hangar', source: 'code', group: 'industrial', tags: ['pro.tagCrane', 'pro.tagPDelta'], stats: { nodes: 222, members: 467 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-two-crane-shed', source: 'code', group: 'industrial', tags: ['pro.tagCrane', 'pro.tagPDelta'], stats: { nodes: 492, members: 1163 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-four-span-shed', source: 'code', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind', 'pro.tagPDelta'], stats: { nodes: 927, members: 2546 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-aircraft-hangar', source: 'code', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind', 'pro.tagPDelta'], stats: { nodes: 303, members: 918 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: '3d-nave-industrial', source: 'fixture', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagCrane'], stats: { nodes: 232, members: 729 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-concrete-wall-storehouse', source: 'code', group: 'industrial', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 480, members: 417, shells: 288 }, selfWeight: 'all', combinations: 'regulation' }),
 

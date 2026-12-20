@@ -19741,6 +19741,12 @@ const hu: Translations = {
   "ex.pro-truss-comparator.purpose": "Ugyanaz a fesztáv, tizenkét forma",
   "ex.pro-truss-comparator.desc": "Tizenkét 24 m-es rácsos tartó egymás mellett 4 m-enként, azonos szelvényekkel (L 102 × 102 × 9,5 övek, L 64 oszlopok, L 76 rácsrudak) és azonos 10 kN/m teherrel a felső övön: párhuzamos övű Pratt, Howe, Warren, X és K; háromszög Pratt és Howe; trapéz Pratt és Warren; egyenes alsó övű ív, párhuzamos övű ív és féltartó. Mindegyik kéttámaszú, villás támaszokon, síkjából kitámasztva.",
   "ex.pro-truss-comparator.look": "az egyes formák lehajlása és legnagyobb övrúderője, amelyek azonos szelvényekkel megmutatják, melyik dolgozik a legjobban",
+  "library.card.hangar": "60 m-es repülőgéphangár",
+  "library.variant.pro-aircraft-hangar": "Rácsos tartó a kapu fölött",
+  "ex.pro-aircraft-hangar": "60 m-es repülőgéphangár",
+  "ex.pro-aircraft-hangar.purpose": "60 m-es szekrénytartó a kapu fölött",
+  "ex.pro-aircraft-hangar.desc": "60 × 40 m-es hangár 60 m széles és 14 m magas kapuval. Fölötte szekrénytartó fut: két 6 m magas Pratt-rácsos tartó egymástól 4 m-re, alul és felül egymáshoz merevítve, kettőzött HEB 500 oszlopokon. Kilenc 36 m-es tetőtartó 7,5 m-enként a szekrénytartón és a hátsó falon fekszik, alsó övük hosszirányban megtámasztva, a végmezőkben keresztekkel. Hordja a burkolatot, könnyű tetőre 0,765 kN/m² tetőterhet (CIRSOC 101) és CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel: a zárt kapura pozitív és negatív belső nyomással, valamint hosszirányban. A kapu a padlón gördül és felül vezetett, így a tartó a szélterhe felét kapja. Minden kombináció P-Delta számítással készül.",
+  "ex.pro-aircraft-hangar.look": "a kaputartó lehajlása, amelynek kicsinek kell maradnia, hogy a kapu járjon, és ahogy a kapu szele a vízszintes merevítéseken át az oszlopokhoz jut",
 };
 
 export default hu;

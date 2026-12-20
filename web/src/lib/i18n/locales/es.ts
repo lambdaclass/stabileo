@@ -20188,5 +20188,11 @@ const es: Record<string, string> = {
   "ex.pro-truss-comparator.purpose": "La misma luz, doce formas",
   "ex.pro-truss-comparator.desc": "Doce cerchas de 24 m, una al lado de la otra cada 4 m, con los mismos perfiles (cordones L 102 × 102 × 9,5, montantes L 64 y diagonales L 76) y la misma carga de 10 kN/m sobre el cordón superior: cordones paralelos Pratt, Howe, Warren, en X y en K; triangulares Pratt y Howe; trapezoidales Pratt y Warren; arco con cordón inferior recto, arco de cordones paralelos y media cercha. Cada una apoya simplemente, con apoyos de horquilla y restringida fuera de su plano.",
   "ex.pro-truss-comparator.look": "la flecha y el esfuerzo máximo en los cordones de cada forma, que con los mismos perfiles muestran cuál trabaja mejor",
+  "library.card.hangar": "Hangar de aviones de 60 m",
+  "library.variant.pro-aircraft-hangar": "Viga reticulada sobre el portón",
+  "ex.pro-aircraft-hangar": "Hangar de aviones de 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Viga cajón de 60 m sobre el portón",
+  "ex.pro-aircraft-hangar.desc": "Hangar de 60 × 40 m con un portón de 60 m de luz y 14 m de alto. Lo cubre una viga cajón formada por dos vigas Pratt de 6 m de alto separadas 4 m y arriostradas entre sí arriba y abajo, sobre columnas HEB 500 dobles. Nueve cerchas de 36 m cada 7,5 m apoyan en la viga y en el muro del fondo, con los cordones inferiores atados a lo largo y cruces en los vanos extremos. Lleva el cerramiento, una sobrecarga de cubierta liviana de 0,765 kN/m² (CIRSOC 101) y viento CIRSOC 102 con V = 45 m/s y exposición C, sobre el portón cerrado con presión interior positiva y negativa, y a lo largo. El portón rueda sobre el piso y se guía arriba, así que la viga toma la mitad de su viento. Cada combinación se resuelve con P-Delta.",
+  "ex.pro-aircraft-hangar.look": "la flecha de la viga del portón, que el portón necesita chica para seguir corriendo, y cómo baja el viento del portón por las cruces horizontales hasta las columnas",
 };
 export default es;

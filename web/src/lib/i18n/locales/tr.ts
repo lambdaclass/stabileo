@@ -20037,6 +20037,12 @@ const tr: Translations = {
   "ex.pro-truss-comparator.purpose": "Aynı açıklık, on iki biçim",
   "ex.pro-truss-comparator.desc": "Her 4 m’de yan yana on iki adet 24 m’lik makas; aynı kesitler (L 102 × 102 × 9,5 başlıklar, L 64 dikmeler, L 76 diyagonaller) ve üst başlıkta aynı 10 kN/m yük: paralel başlıklı Pratt, Howe, Warren, X ve K; üçgen Pratt ve Howe; yamuk Pratt ve Warren; alt başlığı düz kemer, paralel başlıklı kemer ve yarım makas. Her biri basit mesnetli, çatal mesnetlerde ve düzlemi dışında tutulu.",
   "ex.pro-truss-comparator.look": "her biçimin sehimi ve en büyük başlık kuvveti; aynı kesitlerle hangisinin en iyi çalıştığını gösterir",
+  "library.card.hangar": "60 m uçak hangarı",
+  "library.variant.pro-aircraft-hangar": "Kapı üzerinde kafes kiriş",
+  "ex.pro-aircraft-hangar": "60 m uçak hangarı",
+  "ex.pro-aircraft-hangar.purpose": "Kapı üzerinde 60 m kutu kiriş",
+  "ex.pro-aircraft-hangar.desc": "60 m genişliğinde, 14 m yüksekliğinde kapısı olan 60 × 40 m hangar. Üzerinde bir kutu kiriş geçer: aralarında 4 m bulunan, 6 m yüksekliğinde iki Pratt kafes kiriş, altta ve üstte birbirine çaprazlanmış, çift HEB 500 kolonlar üzerinde. Her 7,5 m’de dokuz adet 36 m çatı makası kirişe ve arka duvara oturur; alt başlıkları boyuna bağlı, uç açıklıklarda çaprazlar. Kaplamayı, hafif çatı için 0,765 kN/m² hareketli yükü (CIRSOC 101) ve V = 45 m/s, C pürüzlülüğüyle CIRSOC 102 rüzgârını taşır: kapalı kapıya pozitif ve negatif iç basınçla, ve boyuna. Kapı zeminde yürür ve üstten kılavuzlanır; bu yüzden kiriş rüzgârının yarısını alır. Her kombinasyon P-Delta ile çözülür.",
+  "ex.pro-aircraft-hangar.look": "kapının yürümeye devam etmesi için küçük kalması gereken kapı kirişi sehimi ve kapı rüzgârının yatay çaprazlardan kolonlara nasıl indiği",
 };
 
 export default tr;

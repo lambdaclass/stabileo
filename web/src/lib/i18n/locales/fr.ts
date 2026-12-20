@@ -20036,6 +20036,12 @@ const fr: Translations = {
   "ex.pro-truss-comparator.purpose": "La même portée, douze formes",
   "ex.pro-truss-comparator.desc": "Douze fermes de 24 m côte à côte tous les 4 m, avec les mêmes profils (membrures L 102 × 102 × 9,5, montants L 64 et diagonales L 76) et la même charge de 10 kN/m sur la membrure supérieure : à membrures parallèles Pratt, Howe, Warren, en X et en K ; triangulaires Pratt et Howe ; trapézoïdales Pratt et Warren ; arc à membrure inférieure droite, arc à membrures parallèles et demi-ferme. Chacune est simplement appuyée, sur appuis à fourche et tenue hors de son plan.",
   "ex.pro-truss-comparator.look": "la flèche et l’effort maximal dans les membrures de chaque forme, qui à profils égaux montrent laquelle travaille le mieux",
+  "library.card.hangar": "Hangar d’avions de 60 m",
+  "library.variant.pro-aircraft-hangar": "Poutre treillis au-dessus de la porte",
+  "ex.pro-aircraft-hangar": "Hangar d’avions de 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Une poutre caisson de 60 m au-dessus de la porte",
+  "ex.pro-aircraft-hangar.desc": "Hangar de 60 × 40 m avec une porte de 60 m de large et 14 m de haut. Au-dessus passe une poutre caisson : deux poutres Pratt de 6 m de haut espacées de 4 m, contreventées entre elles en haut et en bas, sur poteaux HEB 500 doublés. Neuf fermes de 36 m tous les 7,5 m portent sur la poutre et sur le mur du fond, leurs membrures inférieures tenues le long du bâtiment et des croix dans les travées d’extrémité. Il porte le bardage, une charge d’entretien de toiture légère de 0,765 kN/m² (CIRSOC 101) et le vent CIRSOC 102 avec V = 45 m/s et exposition C, sur la porte fermée avec pression intérieure positive et négative, et le long. La porte roule au sol et est guidée en tête, la poutre reprend donc la moitié de son vent. Chaque combinaison est résolue en P-Delta.",
+  "ex.pro-aircraft-hangar.look": "la flèche de la poutre de porte, que la porte veut faible pour continuer à rouler, et comment le vent de la porte descend par le contreventement horizontal jusqu’aux poteaux",
 };
 
 export default fr;

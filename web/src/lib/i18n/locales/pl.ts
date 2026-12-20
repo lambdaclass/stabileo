@@ -19751,6 +19751,12 @@ const pl: Translations = {
   "ex.pro-truss-comparator.purpose": "Ta sama rozpiętość, dwanaście kształtów",
   "ex.pro-truss-comparator.desc": "Dwanaście kratownic 24 m obok siebie co 4 m, z tymi samymi kształtownikami (pasy L 102 × 102 × 9,5, słupki L 64, krzyżulce L 76) i tym samym obciążeniem 10 kN/m na pasie górnym: o pasach równoległych Pratta, Howe’a, Warrena, X i K; trójkątne Pratta i Howe’a; trapezowe Pratta i Warrena; łuk z prostym pasem dolnym, łuk o pasach równoległych i półkratownica. Każda swobodnie podparta, na podporach widełkowych i zabezpieczona z płaszczyzny.",
   "ex.pro-truss-comparator.look": "ugięcie i największa siła w pasach każdego kształtu, które przy tych samych kształtownikach pokazują, który pracuje najlepiej",
+  "library.card.hangar": "Hangar lotniczy 60 m",
+  "library.variant.pro-aircraft-hangar": "Kratownica nad bramą",
+  "ex.pro-aircraft-hangar": "Hangar lotniczy 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Dźwigar skrzynkowy 60 m nad bramą",
+  "ex.pro-aircraft-hangar.desc": "Hangar 60 × 40 m z bramą szerokości 60 m i wysokości 14 m. Nad nią biegnie dźwigar skrzynkowy: dwie kratownice Pratta wysokości 6 m w rozstawie 4 m, stężone ze sobą u góry i u dołu, na podwójnych słupach HEB 500. Dziewięć wiązarów dachowych 36 m co 7,5 m opiera się na dźwigarze i na ścianie tylnej, z pasami dolnymi przytrzymanymi wzdłuż hali i krzyżami w polach skrajnych. Przenosi obudowę, obciążenie lekkiego dachu 0,765 kN/m² (CIRSOC 101) i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C, na zamkniętą bramę z dodatnim i ujemnym ciśnieniem wewnętrznym, oraz wzdłuż. Brama toczy się po posadzce i jest prowadzona u góry, więc dźwigar przejmuje połowę jej wiatru. Każda kombinacja jest liczona metodą P-Delta.",
+  "ex.pro-aircraft-hangar.look": "ugięcie dźwigara bramy, które musi być małe, by brama się toczyła, i jak wiatr z bramy schodzi przez stężenia poziome do słupów",
 };
 
 export default pl;

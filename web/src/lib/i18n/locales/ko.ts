@@ -19751,6 +19751,12 @@ const ko: Translations = {
   "ex.pro-truss-comparator.purpose": "같은 경간, 열두 가지 형태",
   "ex.pro-truss-comparator.desc": "경간 24 m 트러스 12개를 4 m 간격으로 나란히 두고, 같은 부재(현재 L 102 × 102 × 9.5, 수직재 L 64, 사재 L 76)와 상현에 같은 10 kN/m를 재하합니다. 평행현 프랫, 하우, 워렌, X형, K형; 삼각형 프랫과 하우; 사다리꼴 프랫과 워렌; 하현이 곧은 아치, 평행현 아치, 반 트러스. 모두 단순 지지이며 포크 지점으로 면외를 구속했습니다.",
   "ex.pro-truss-comparator.look": "각 형식의 처짐과 현재 최대 축력. 부재가 같으므로 어느 형식이 가장 잘 일하는지 보입니다",
+  "library.card.hangar": "60 m 항공기 격납고",
+  "library.variant.pro-aircraft-hangar": "문 위 트러스 거더",
+  "ex.pro-aircraft-hangar": "60 m 항공기 격납고",
+  "ex.pro-aircraft-hangar.purpose": "문 위 60 m 박스 거더",
+  "ex.pro-aircraft-hangar.desc": "폭 60 m, 높이 14 m 문이 있는 60 × 40 m 격납고. 문 위로 박스 거더가 지납니다. 춤 6 m 프랫 트러스 두 개를 4 m 간격으로 두고 위아래로 서로 가새를 대어 2개 1조 HEB 500 기둥 위에 올렸습니다. 36 m 지붕 트러스 9개를 7.5 m마다 거더와 뒷벽에 걸고, 하현은 길이방향으로 묶고 단부 경간에 X 가새. 외장, 경량 지붕 활하중 0.765 kN/m²(CIRSOC 101), CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 닫힌 문에 양·음 내압으로, 그리고 길이방향으로 재하합니다. 문은 바닥을 구르고 위에서 안내되므로 거더가 문 바람의 절반을 받습니다. 모든 조합을 P-Delta로 풉니다.",
+  "ex.pro-aircraft-hangar.look": "문이 계속 움직이려면 작아야 하는 문 거더의 처짐과, 문의 바람이 수평 가새를 거쳐 기둥으로 내려가는 경로",
 };
 
 export default ko;

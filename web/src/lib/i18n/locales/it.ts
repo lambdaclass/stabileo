@@ -19752,6 +19752,12 @@ const it: Translations = {
   "ex.pro-truss-comparator.purpose": "La stessa luce, dodici forme",
   "ex.pro-truss-comparator.desc": "Dodici travature reticolari di 24 m affiancate ogni 4 m, con gli stessi profili (correnti L 102 × 102 × 9,5, montanti L 64 e diagonali L 76) e lo stesso carico di 10 kN/m sul corrente superiore: a correnti paralleli Pratt, Howe, Warren, a X e a K; triangolari Pratt e Howe; trapezoidali Pratt e Warren; arco con corrente inferiore rettilineo, arco a correnti paralleli e mezza capriata. Ognuna è semplicemente appoggiata, su appoggi a forcella e trattenuta fuori dal suo piano.",
   "ex.pro-truss-comparator.look": "la freccia e lo sforzo massimo nei correnti di ogni forma, che a parità di profili mostrano quale lavora meglio",
+  "library.card.hangar": "Hangar per aerei di 60 m",
+  "library.variant.pro-aircraft-hangar": "Trave reticolare sopra il portone",
+  "ex.pro-aircraft-hangar": "Hangar per aerei di 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Una trave a cassone di 60 m sopra il portone",
+  "ex.pro-aircraft-hangar.desc": "Hangar di 60 × 40 m con un portone largo 60 m e alto 14 m. Sopra corre una trave a cassone: due travi Pratt alte 6 m a 4 m l’una dall’altra, controventate tra loro sopra e sotto, su colonne HEB 500 doppie. Nove capriate di 36 m ogni 7,5 m poggiano sulla trave e sul muro di fondo, con i correnti inferiori ritenuti in senso longitudinale e croci nelle campate di testata. Porta il tamponamento, un sovraccarico di copertura leggera di 0,765 kN/m² (CIRSOC 101) e il vento CIRSOC 102 con V = 45 m/s ed esposizione C, sul portone chiuso con pressione interna positiva e negativa, e longitudinale. Il portone scorre sul pavimento ed è guidato in alto, quindi la trave prende metà del suo vento. Ogni combinazione è risolta con P-Delta.",
+  "ex.pro-aircraft-hangar.look": "la freccia della trave del portone, che deve restare piccola perché il portone continui a scorrere, e come il vento del portone scende per i controventi orizzontali fino alle colonne",
 };
 
 export default it;

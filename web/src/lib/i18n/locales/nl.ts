@@ -19754,6 +19754,12 @@ const nl: Translations = {
   "ex.pro-truss-comparator.purpose": "Dezelfde overspanning, twaalf vormen",
   "ex.pro-truss-comparator.desc": "Twaalf vakwerken van 24 m naast elkaar om de 4 m, met dezelfde profielen (randen L 102 × 102 × 9,5, stijlen L 64 en diagonalen L 76) en dezelfde 10 kN/m op de bovenrand: evenwijdige randen Pratt, Howe, Warren, X en K; driehoekig Pratt en Howe; trapeziumvormig Pratt en Warren; een boog met rechte onderrand, een boog met evenwijdige randen en een halve spant. Elk is vrij opgelegd, op vorkopleggingen en uit zijn vlak gesteund.",
   "ex.pro-truss-comparator.look": "de doorbuiging en de grootste randkracht van elke vorm, die bij gelijke profielen laten zien welke het best werkt",
+  "library.card.hangar": "Vliegtuighangar van 60 m",
+  "library.variant.pro-aircraft-hangar": "Vakwerkligger boven de deur",
+  "ex.pro-aircraft-hangar": "Vliegtuighangar van 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Een kokerligger van 60 m boven de deur",
+  "ex.pro-aircraft-hangar.desc": "Hangar van 60 × 40 m met een deur van 60 m breed en 14 m hoog. Daarboven loopt een kokerligger: twee Pratt-vakwerken van 6 m hoog op 4 m van elkaar, boven en onder met elkaar geschoord, op dubbele kolommen HEB 500. Negen dakspanten van 36 m om de 7,5 m liggen op de ligger en op de achterwand, hun onderranden in de lengte gesteund en kruizen in de eindvakken. Hij draagt de bekleding, een veranderlijke dakbelasting voor lichte daken van 0,765 kN/m² (CIRSOC 101) en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C, op de gesloten deur met positieve en negatieve inwendige druk, en in de lengte. De deur rolt over de vloer en wordt boven geleid, dus de ligger neemt de helft van haar wind. Elke combinatie wordt met P-Delta opgelost.",
+  "ex.pro-aircraft-hangar.look": "de doorbuiging van de deurligger, die klein moet blijven om de deur te laten lopen, en hoe de wind op de deur via de horizontale verbanden naar de kolommen gaat",
 };
 
 export default nl;

@@ -20199,5 +20199,11 @@ const en: Record<string, string> = {
   "ex.pro-truss-comparator.purpose": "The same span, twelve shapes",
   "ex.pro-truss-comparator.desc": "Twelve 24 m trusses side by side every 4 m, with the same sections (L 102 × 102 × 9.5 chords, L 64 posts and L 76 diagonals) and the same 10 kN/m on the top chord: parallel-chord Pratt, Howe, Warren, X and K; triangular Pratt and Howe; trapezoidal Pratt and Warren; a bowstring arch with a straight bottom chord, a parallel-chord arch and a half truss. Each is simply supported on fork bearings and held out of its plane.",
   "ex.pro-truss-comparator.look": "the deflection and the largest chord force of each shape, which with the same sections show which one works best",
+  "library.card.hangar": "60 m aircraft hangar",
+  "library.variant.pro-aircraft-hangar": "Truss girder over the door",
+  "ex.pro-aircraft-hangar": "60 m aircraft hangar",
+  "ex.pro-aircraft-hangar.purpose": "A 60 m box girder over the door",
+  "ex.pro-aircraft-hangar.desc": "A 60 × 40 m hangar with a door 60 m wide and 14 m high. Over it runs a box girder: two Pratt trusses 6 m deep and 4 m apart, braced to each other top and bottom, on doubled HEB 500 columns. Nine 36 m roof trusses every 7.5 m bear on the girder and on the back wall, their bottom chords tied along the building and crosses in the end bays. It carries the cladding, a light-roof live load of 0.765 kN/m² (CIRSOC 101) and CIRSOC 102 wind at V = 45 m/s and exposure C, on the closed door with positive and negative internal pressure, and along it. The door rolls on the floor and is guided at its head, so the girder takes half its wind. Every combination is solved with P-Delta.",
+  "ex.pro-aircraft-hangar.look": "the deflection of the door girder, which the door needs small to keep running, and how the door’s wind goes down the horizontal bracing to the columns",
 };
 export default en;

@@ -19841,5 +19841,11 @@ const pt: Translations = {
   "ex.pro-truss-comparator.purpose": "O mesmo vão, doze formas",
   "ex.pro-truss-comparator.desc": "Doze treliças de 24 m lado a lado a cada 4 m, com os mesmos perfis (banzos L 102 × 102 × 9,5, montantes L 64 e diagonais L 76) e a mesma carga de 10 kN/m no banzo superior: banzos paralelos Pratt, Howe, Warren, em X e em K; triangulares Pratt e Howe; trapezoidais Pratt e Warren; arco com banzo inferior reto, arco de banzos paralelos e meia treliça. Cada uma é simplesmente apoiada, com apoios de garfo e travada fora do seu plano.",
   "ex.pro-truss-comparator.look": "a flecha e o maior esforço nos banzos de cada forma, que com os mesmos perfis mostram qual trabalha melhor",
+  "library.card.hangar": "Hangar de aviões de 60 m",
+  "library.variant.pro-aircraft-hangar": "Viga treliçada sobre o portão",
+  "ex.pro-aircraft-hangar": "Hangar de aviões de 60 m",
+  "ex.pro-aircraft-hangar.purpose": "Viga caixão de 60 m sobre o portão",
+  "ex.pro-aircraft-hangar.desc": "Hangar de 60 × 40 m com um portão de 60 m de vão e 14 m de altura. Sobre ele corre uma viga caixão: duas treliças Pratt de 6 m de altura a 4 m uma da outra, contraventadas entre si em cima e embaixo, sobre pilares HEB 500 duplos. Nove treliças de cobertura de 36 m a cada 7,5 m apoiam na viga e na parede do fundo, com os banzos inferiores travados ao longo e X nos vãos extremos. Leva o fechamento, uma sobrecarga de cobertura leve de 0,765 kN/m² (CIRSOC 101) e vento CIRSOC 102 com V = 45 m/s e exposição C, sobre o portão fechado com pressão interna positiva e negativa, e ao longo. O portão corre sobre o piso e é guiado em cima, por isso a viga recebe metade do seu vento. Cada combinação é resolvida com P-Delta.",
+  "ex.pro-aircraft-hangar.look": "a flecha da viga do portão, que precisa ser pequena para o portão continuar correndo, e como o vento do portão desce pelo contraventamento horizontal até os pilares",
 };
 export default pt;
