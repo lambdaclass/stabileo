@@ -93,10 +93,9 @@ test.describe('@smoke the tutorials menu', () => {
     }
     // The duration is what makes the list one somebody tries rather than
     // closes, so its absence is a defect and not a detail.
-    const items = page.getByTestId('tutorials-dialog').locator('[data-testid^="demo-"] .tut-secs');
-    expect(await items.count()).toBe(DEMOS.length);
-    for (const text of await items.allInnerTexts()) {
-      expect(text, 'every entry says how long it takes').toMatch(/^\d+s$/);
+    for (const d of DEMOS) {
+      const text = await page.getByTestId(`demo-${d.id}`).locator('.tut-secs').innerText();
+      expect(text, `${d.id} says how long it takes`).toMatch(/^\d+ min$/);
     }
   });
 });

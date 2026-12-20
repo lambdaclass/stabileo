@@ -2,7 +2,8 @@
   import { modalFocus } from '../../lib/utils/modal-focus';
   import { i18n, t, tp } from '../../lib/i18n';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
-  import { DEMOS, type DemoGroup } from '../../lib/tour/demos';
+  import { DEMOS, menuMinutes, type DemoGroup } from '../../lib/tour/demos';
+  import { uiStore } from '../../lib/store';
   import { PRO_VIDEOS, videoUrl } from '../../lib/pro/videos';
 
   const YOUTUBE_CHANNEL = 'https://www.youtube.com/@stabileoapp';
@@ -10,10 +11,14 @@
 
   let { onStart }: { onStart: (id: string) => void } = $props();
 
-  const GROUPS: Array<{ id: DemoGroup; titleKey: string }> = [
+  const BASIC_GROUPS: Array<{ id: DemoGroup; titleKey: string }> = [
     { id: 'basics', titleKey: 'demo.menu.basics' },
     { id: 'advanced', titleKey: 'demo.menu.advanced' },
   ];
+  const PRO_GROUP = { id: 'pro' as DemoGroup, titleKey: 'demo.menu.pro' };
+  const START_GROUP = { id: 'start' as DemoGroup, titleKey: 'demo.menu.start' };
+  const GROUPS = $derived(uiStore.appMode === 'pro' ? [START_GROUP, PRO_GROUP, ...BASIC_GROUPS] : [START_GROUP, ...BASIC_GROUPS, PRO_GROUP]);
+  const phone = $derived(uiStore.isMobile);
 
   function start(id: string) {
     examplesUi.close();
@@ -42,10 +47,11 @@
         <p class="tut-group">{t(group.titleKey)}</p>
         <div class="tut-list">
           {#each items as demo (demo.id)}
-            <button class="tut-item" onclick={() => start(demo.id)} data-testid="demo-{demo.id}">
+            {@const off = phone && !!demo.desktopOnly}
+            <button class="tut-item" class:tut-soon={off} disabled={off} onclick={() => start(demo.id)} data-testid="demo-{demo.id}">
               <span class="tut-top">
                 <span class="tut-name">{t(demo.titleKey)}</span>
-                <span class="tut-secs">{demo.seconds}{t('demo.menu.seconds')}</span>
+                <span class="tut-secs">{off ? t('demo.menu.desktopOnly') : tp('videos.minutes', { n: menuMinutes(demo.seconds) })}</span>
               </span>
               <span class="tut-desc">{t(demo.descKey)}</span>
             </button>

@@ -1,5 +1,7 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'demo.proBuilding.siteTitle',
+  'demo.proLoads.windTitle',
   'exData.sec.rib',
   'exData.sec.role.conductor',
   'exData.sec.role.diagrid',

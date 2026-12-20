@@ -129,7 +129,7 @@ export function buildNavigation(): TourStep[] {
 
     {
       id: 'kinds',
-      target: ANCHORS.ribbonCommand('select'),
+      target: uiStore.isMobile ? ANCHORS.pointerMode : ANCHORS.ribbonCommand('select'),
       /*
        * Opens the Selection panel rather than only pointing at the command.
        * The next card is about what Delete removes and reads the panel; left

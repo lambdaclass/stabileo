@@ -14,9 +14,9 @@
  */
 
 import type { TourStep } from '../../store/tour.svelte';
-import { t } from '../../i18n';
+import { t, tp } from '../../i18n';
 import { examplesUi } from '../../store/examples-ui.svelte';
-import { ANCHORS, loadExample, solve, hasResults, setDimension , openPanel , count } from '../demo-helpers';
+import { ANCHORS, loadExample, solve, hasResults, setDimension, openPanel, count, TUTORIALS_PATH } from '../demo-helpers';
 import { resultsStore } from '../../store';
 
 export function buildBasics2D(): TourStep[] {
@@ -121,7 +121,7 @@ export function buildBasics2D(): TourStep[] {
       id: 'done',
       target: 'none',
       title: t('demo.basics2d.doneTitle'),
-      description: t('demo.basics2d.doneDesc'),
+      description: tp('demo.basics2d.doneDesc', { path: TUTORIALS_PATH() }),
       position: 'center',
     },
   ];

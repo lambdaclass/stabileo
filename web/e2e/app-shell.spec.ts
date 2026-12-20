@@ -332,7 +332,7 @@ test.describe('@smoke examples and tutorials', () => {
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-tutorials').click();
     const dialog = page.getByTestId('tutorials-dialog');
-    await expect(dialog.locator('[data-testid^="demo-"]')).toHaveCount(8);
+    await expect(dialog.locator('[data-testid^="demo-"]')).toHaveCount(13);
     await expect(dialog.getByTestId('tutorials-youtube')).toHaveAttribute('href', 'https://www.youtube.com/@stabileoapp');
     await expect(dialog.getByTestId('tutorials-youtube')).toHaveAttribute('target', '_blank');
     const inside = () => page.evaluate(() => !!document.activeElement?.closest('[data-testid="tutorials-dialog"]'));

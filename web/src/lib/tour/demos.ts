@@ -24,7 +24,8 @@
 import type { TourStep } from '../store/tour.svelte';
 import { tourStore } from '../store/tour.svelte';
 
-export type DemoGroup = 'basics' | 'advanced';
+export type DemoGroup = 'start' | 'basics' | 'advanced' | 'pro';
+export type DemoMode = 'basico' | 'pro' | 'here';
 
 export interface Demo {
   id: string;
@@ -32,6 +33,8 @@ export interface Demo {
   titleKey: string;
   descKey: string;
   group: DemoGroup;
+  mode: DemoMode;
+  desktopOnly?: boolean;
   /**
    * Roughly how long it takes, shown in the menu.
    *
@@ -60,13 +63,28 @@ import { buildResults } from './demos/results';
 import { buildKinematics } from './demos/kinematics';
 import { buildSectionAnalysis } from './demos/section-analysis';
 import { buildSettings } from './demos/settings';
+import { buildWelcome } from './demos/welcome';
+import { buildProTour } from './demos/pro-tour';
+import { buildProBuilding } from './demos/pro-building';
+import { buildProLoads } from './demos/pro-loads';
+import { buildProAnalysis } from './demos/pro-analysis';
 
 export const DEMOS: Demo[] = [
+  {
+    id: 'welcome',
+    titleKey: 'demo.welcome.title',
+    descKey: 'demo.welcome.desc',
+    group: 'start',
+    mode: 'here',
+    seconds: 50,
+    build: buildWelcome,
+  },
   {
     id: 'basics-2d',
     titleKey: 'demo.basics2d.title',
     descKey: 'demo.basics2d.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 80,
     build: buildBasics2D,
   },
@@ -75,6 +93,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.basics3d.title',
     descKey: 'demo.basics3d.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 75,
     build: buildBasics3D,
   },
@@ -83,6 +102,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.modelling.title',
     descKey: 'demo.modelling.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 155,
     build: buildModelling2D,
   },
@@ -91,6 +111,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.navigation.title',
     descKey: 'demo.navigation.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 125,
     build: buildNavigation,
   },
@@ -99,6 +120,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.results.title',
     descKey: 'demo.results.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 130,
     build: buildResults,
   },
@@ -107,6 +129,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.settings.title',
     descKey: 'demo.settings.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 85,
     build: buildSettings,
   },
@@ -115,6 +138,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.kinematics.title',
     descKey: 'demo.kinematics.desc',
     group: 'advanced',
+    mode: 'basico',
     seconds: 90,
     build: buildKinematics,
   },
@@ -123,10 +147,55 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.section.title',
     descKey: 'demo.section.desc',
     group: 'advanced',
+    mode: 'basico',
     seconds: 120,
     build: buildSectionAnalysis,
   },
+  {
+    id: 'pro-tour',
+    titleKey: 'demo.proTour.title',
+    descKey: 'demo.proTour.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    seconds: 110,
+    build: buildProTour,
+  },
+  {
+    id: 'pro-building',
+    titleKey: 'demo.proBuilding.title',
+    descKey: 'demo.proBuilding.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    seconds: 240,
+    build: buildProBuilding,
+  },
+  {
+    id: 'pro-loads',
+    titleKey: 'demo.proLoads.title',
+    descKey: 'demo.proLoads.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    seconds: 100,
+    build: buildProLoads,
+  },
+  {
+    id: 'pro-analysis',
+    titleKey: 'demo.proAnalysis.title',
+    descKey: 'demo.proAnalysis.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    seconds: 100,
+    build: buildProAnalysis,
+  },
 ];
+
+export function menuMinutes(seconds: number): number {
+  return Math.max(1, Math.ceil(seconds / 60));
+}
 
 export function demoById(id: string): Demo | undefined {
   return DEMOS.find((d) => d.id === id);

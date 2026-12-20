@@ -149,6 +149,7 @@ export function buildKinematics(): TourStep[] {
         if (!removed || restored) return;
         modelStore.addSupport(removed.nodeId, removed.type as never);
         restored = true;
+        requestAnimationFrame(() => (document.querySelector('[data-testid="kin-stale"]') as HTMLElement | null)?.click());
       },
       onExit: () => {
         // Only meaningful going backwards: forward from here the tour ends.
