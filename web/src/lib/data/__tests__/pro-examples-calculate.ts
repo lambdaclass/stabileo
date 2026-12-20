@@ -28,6 +28,7 @@ export async function openAsThePage(open: () => Promise<unknown>): Promise<void>
 }
 
 export async function calculates(label: string): Promise<void> {
+  expect(modelStore.combinations.filter((c) => !c.factors.length).map((c) => c.name), `${label}: combinations that add nothing`).toEqual([]);
   const outcome = await runGlobalSolve();
   expect(outcome, `${label}: ${'error' in outcome ? outcome.error : ''}`).toMatchObject({ ok: true });
   expect(platesNeedingMesh({ coarse: true }), `${label}: plates left for the next solve to mesh`).toEqual([]);
