@@ -70,8 +70,8 @@
   .msg-ask {
     align-self: flex-end;
     max-width: 85%;
-    background: var(--lp-ink);
-    color: var(--lp-paper);
+    background: var(--lp-accent-dim);
+    color: var(--fg);
   }
   .who {
     font-family: var(--lp-mono);
