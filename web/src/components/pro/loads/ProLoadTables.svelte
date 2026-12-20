@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseMarked } from '../../../lib/store/case-filter';
   import { caseNameShown } from '../../../lib/axes/case-names';
   /**
    * The loads, as tables: the active case's or every case's, one table per kind, each cell edited in
@@ -28,6 +29,7 @@
   import { along, modelAxisOf, userRot, userVec } from '../../../lib/axes/display';
   import { userSlot } from '../../../lib/axes/typed-frame';
 
+  /** 'all' is every case marked in the case list, which is every case until one is unmarked. */
   let scope = $state<'case' | 'all'>('case');
   let wrap = $state<HTMLDivElement | null>(null);
   /*
@@ -49,7 +51,10 @@
     });
   });
   const cases = $derived(modelStore.model.loadCases);
-  const shown = $derived(modelStore.loads.filter((l) => scope === 'all' || (l.data.caseId ?? 1) === uiStore.activeLoadCaseId));
+  const marked = (caseId: number) => caseMarked(uiStore.visibleLoadCases3D, caseId);
+  const markedCount = $derived(cases.filter((c) => marked(c.id)).length);
+  const inScope = (caseId: number) => (scope === 'all' ? marked(caseId) : caseId === uiStore.activeLoadCaseId);
+  const shown = $derived(modelStore.loads.filter((l) => inScope(l.data.caseId ?? 1)));
   const of = <T extends Load['type']>(type: T) => shown.filter((l) => l.type === type) as Array<Extract<Load, { type: T }>>;
   const nodal = $derived(of('nodal3d'));
   const disp = $derived(of('displacement3d'));
@@ -129,7 +134,7 @@
 
   // ── Self-weight: the case's rules (`analysis.selfWeight`), added from the Add load card ──
   const swAll = $derived(modelStore.analysis?.selfWeight ?? []);
-  const swShown = $derived(swAll.map((w, i) => ({ w, i })).filter(({ w }) => scope === 'all' || w.caseId === uiStore.activeLoadCaseId));
+  const swShown = $derived(swAll.map((w, i) => ({ w, i })).filter(({ w }) => inScope(w.caseId)));
   // A case or direction that makes a row the same as another merges the two (`editSelfWeightRule`).
   function swChange(i: number, patch: Partial<SelfWeightLoad>) {
     const { rules, merged } = editSelfWeightRule(swAll, i, patch);
@@ -160,7 +165,7 @@
 
   // ── Totals per case, before solving ──
   const totals = $derived.by(() => {
-    const ids = scope === 'all' ? cases.map((c) => c.id) : [uiStore.activeLoadCaseId];
+    const ids = scope === 'all' ? cases.filter((c) => marked(c.id)).map((c) => c.id) : [uiStore.activeLoadCaseId];
     const types = new Map(cases.map((c) => [c.id, c.type]));
     const opts = { includeSelfWeight: uiStore.includeSelfWeight, leftHand: uiStore.axisConvention3D === 'leftHand' };
     const project = (ids: number[]) => withCaseEffects(modelStore.model as never, cases, opts, new Set(ids));
@@ -205,7 +210,7 @@
 <div class="lt-bar">
   <div class="seg" role="radiogroup" aria-label={t('loadTables.scope')}>
     <button type="button" role="radio" aria-checked={scope === 'case'} class:on={scope === 'case'} onclick={() => (scope = 'case')} data-testid="lt-scope-case">{t('loadTables.activeCase')}</button>
-    <button type="button" role="radio" aria-checked={scope === 'all'} class:on={scope === 'all'} onclick={() => (scope = 'all')} data-testid="lt-scope-all">{t('loadTables.allCases')}</button>
+    <button type="button" role="radio" aria-checked={scope === 'all'} class:on={scope === 'all'} onclick={() => (scope = 'all')} data-testid="lt-scope-all">{markedCount === cases.length ? t('loadTables.allCases') : tp('loadTables.markedCases', { n: markedCount })}</button>
   </div>
 </div>
 

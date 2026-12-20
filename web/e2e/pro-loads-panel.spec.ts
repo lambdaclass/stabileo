@@ -27,15 +27,24 @@ test.describe('@smoke PRO loads panel', () => {
     expect(names.at(-2)).toMatch(/Live/);
   });
 
-  test('the eye is the app\'s icon, and it hides the case in the model', async ({ pro: page }) => {
-    const eye = page.locator('[data-testid^="lc-vis-"]').first();
-    await expect(eye.locator('svg')).toHaveCount(1);
-    await expect(eye).not.toContainText('👁');
-    await expect(eye).toHaveAttribute('aria-pressed', 'true');
-    await eye.click();
-    await expect(eye).toHaveAttribute('aria-pressed', 'false');
+  test('a case is shown by its checkbox, one alone by its "only", and all of them again from the header', async ({ pro: page }) => {
+    const boxes = page.locator('[data-testid^="lc-vis-"]:not([data-testid="lc-vis-all"])');
+    const first = boxes.first();
+    await expect(first).toBeChecked();
+    await first.uncheck();
+    await expect(first).not.toBeChecked();
+    await expect(page.getByTestId('lc-vis-all')).toHaveJSProperty('indeterminate', true);
+    await page.locator('[data-testid^="lc-only-"]').nth(1).click();
+    expect(await boxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).checked))).toEqual(
+      await boxes.evaluateAll((els) => els.map((_, i) => i === 1)));
+    await page.getByTestId('lt-scope-all').click();
+    await expect(page.getByTestId('lt-scope-all')).toContainText('(1)');
+    await page.getByTestId('lc-vis-all').check();
+    await expect(first).toBeChecked();
+    await page.getByTestId('lc-hide-all').click();
+    await expect(first).not.toBeChecked();
     await page.getByTestId('lc-show-all').click();
-    await expect(eye).toHaveAttribute('aria-pressed', 'true');
+    await expect(first).toBeChecked();
   });
 
   test('the self-weight is listed with the loads and added from the Add load card', async ({ pro: page }) => {

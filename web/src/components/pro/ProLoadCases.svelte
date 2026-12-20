@@ -11,7 +11,7 @@
    */
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
-  import VisibilityToggle from './VisibilityToggle.svelte';
+  import { caseMarked, marksState, toggleCaseMark } from '../../lib/store/case-filter';
   import Icon from '../ribbon/Icon.svelte';
   import type { AutoLoadFocus } from './ProAutoLoadsDialog.svelte';
   import { duplicateCase, caseDeletionScope } from '../../lib/store/load-ops';
@@ -59,21 +59,15 @@
   const TYPES = ['D', 'L', 'Lr', 'S', 'R', 'W', 'Wa', 'E', 'T', 'F', 'H', 'N', 'Cr', 'Tr', 'M', 'A', 'I', ''] as const;
   const typeName = (ty: string) => t(`pro.caseType${ty || 'Other'}`);
 
-  // ── Visibility per case ──
-  function isCaseVisible(caseId: number): boolean {
-    const vis = uiStore.visibleLoadCases3D;
-    return vis === null || vis.includes(caseId);
-  }
+  const caseIds = $derived(loadCases.map((lc) => lc.id));
+  const marks = $derived(marksState(uiStore.visibleLoadCases3D, caseIds));
+  const isCaseVisible = (caseId: number) => caseMarked(uiStore.visibleLoadCases3D, caseId);
   function toggleCaseVisibility(caseId: number) {
-    const current = uiStore.visibleLoadCases3D;
-    if (current === null) {
-      uiStore.visibleLoadCases3D = loadCases.map((lc) => lc.id).filter((id) => id !== caseId);
-    } else if (current.includes(caseId)) {
-      uiStore.visibleLoadCases3D = current.filter((id) => id !== caseId);
-    } else {
-      const next = [...current, caseId];
-      uiStore.visibleLoadCases3D = next.length >= loadCases.length ? null : next;
-    }
+    uiStore.visibleLoadCases3D = toggleCaseMark(uiStore.visibleLoadCases3D, caseIds, caseId);
+    uiStore.showLoads3D = true;
+  }
+  function onlyCase(caseId: number) {
+    uiStore.visibleLoadCases3D = caseIds.length === 1 ? null : [caseId];
     uiStore.showLoads3D = true;
   }
   function showAllCases() {
@@ -170,12 +164,17 @@
 </div>
 
 <table class="lc-table">
-  <thead><tr><th></th><th>{t('pro.lcType')}</th><th>{t('pro.lcName')}</th><th>{t('pro.lcLoads')}</th><th title={t('autoLoad.defineFromCode')}>§</th><th></th><th></th><th></th><th class="lc-th-info"><InfoTip text={t('pro.lcTableHint')} /></th></tr></thead>
+  <thead><tr><th class="lc-narrow"><input type="checkbox" checked={marks === 'all'} indeterminate={marks === 'some'}
+    onchange={() => (marks === 'all' ? hideAllCases() : showAllCases())} title={marks === 'all' ? t('pro.hideAllCases') : t('pro.showAllCases')}
+    aria-label={marks === 'all' ? t('pro.hideAllCases') : t('pro.showAllCases')} data-testid="lc-vis-all" /></th><th></th><th>{t('pro.lcType')}</th><th>{t('pro.lcName')}</th><th>{t('pro.lcLoads')}</th><th title={t('autoLoad.defineFromCode')}>§</th><th></th><th></th><th></th><th class="lc-th-info"><InfoTip text={t('pro.lcTableHint')} /></th></tr></thead>
   <tbody>
     {#each loadCases as lc (lc.id)}
       {@const count = loads.filter((l) => (l.data.caseId ?? 1) === lc.id).length}
       {@const focus = codeFocusFor(lc.type)}
       <tr class:active={uiStore.activeLoadCaseId === lc.id} onclick={() => { uiStore.activeLoadCaseId = lc.id; selectLoadsByCase(lc.id); }} data-testid="lc-row">
+        <td class="lc-narrow"><input type="checkbox" checked={isCaseVisible(lc.id)} onclick={(e) => e.stopPropagation()}
+          onchange={() => toggleCaseVisibility(lc.id)} title={isCaseVisible(lc.id) ? t('pro.hideCase') : t('pro.showCase')}
+          aria-label={isCaseVisible(lc.id) ? t('pro.hideCase') : t('pro.showCase')} data-testid="lc-vis-{lc.id}" /></td>
         <td><span class="dot" class:type-d={lc.type === 'D'} class:type-l={lc.type === 'L'} class:type-lr={lc.type === 'Lr'} class:type-w={lc.type === 'W' || lc.type === 'Wa'} class:type-e={lc.type === 'E'}></span></td>
         <td class="lc-type">
           <select class="cell" value={lc.type} onclick={(e) => e.stopPropagation()} onchange={(e) => modelStore.updateLoadCaseType(lc.id, e.currentTarget.value)} aria-label={t('pro.lcType')}>
@@ -199,8 +198,8 @@
              the wind parameters, not a dialog where they are the fourth section down. -->
         <td class="lc-narrow">{#if focus}<button class="lc-code" onclick={(e) => { e.stopPropagation(); oncode(focus); }}
           title={t('autoLoad.defineFromCode')} aria-label={t('autoLoad.defineFromCode')} data-testid="lc-code-{lc.type}">§</button>{/if}</td>
-        <td class="lc-narrow"><VisibilityToggle visible={isCaseVisible(lc.id)} ontoggle={() => toggleCaseVisibility(lc.id)}
-          showLabel={t('pro.showCase')} hideLabel={t('pro.hideCase')} testid="lc-vis-{lc.id}" /></td>
+        <td class="lc-narrow"><button class="lc-code lc-only" onclick={(e) => { e.stopPropagation(); onlyCase(lc.id); }}
+          title={t('pro.onlyThisCase')} aria-label={t('pro.onlyThisCase')} data-testid="lc-only-{lc.id}">{t('pro.onlyThisCaseShort')}</button></td>
         <td class="lc-narrow"><button class="lc-code" onclick={(e) => { e.stopPropagation(); duplicate(lc.id); }}
           aria-label={t('pro.duplicateCase')} title={t('pro.duplicateCase')} data-testid="lc-dup-{lc.id}">⧉</button></td>
         <td class="lc-narrow"><button class="lc-code" onclick={(e) => { e.stopPropagation(); open = open === lc.id ? null : lc.id; }}
@@ -208,12 +207,12 @@
         <td class="lc-narrow">{#if loadCases.length > 1}<button class="lc-x" onclick={(e) => { e.stopPropagation(); confirming = lc.id; }} aria-label={t('pro.removeCase')} title={t('pro.removeCase')} data-testid="lc-del-{lc.id}">×</button>{/if}</td>
       </tr>
       {#if open === lc.id}
-        <tr class="lc-details"><td colspan="9"><ProCaseDetails {lc} /></td></tr>
+        <tr class="lc-details"><td colspan="10"><ProCaseDetails {lc} /></td></tr>
       {/if}
       {#if confirming === lc.id && scope}
         <!-- Deleting a case takes its loads and its place in the combinations: said, then done. -->
         <tr class="lc-confirm" data-testid="lc-confirm-{lc.id}">
-          <td colspan="9">
+          <td colspan="10">
             <!-- And what removeLoadCase takes beyond the loads: self-weight rows, a mass-source factor,
                  its place in composite cases, the source of notional cases (left empty). -->
             <span>{tp('pro.removeCaseConfirm', { name: caseNameShown(lc), loads: scope.loads, combos: scope.combinations })}{#if scope.selfWeight}{' '}{tp('pro.removeCaseSelfWeight', { n: scope.selfWeight })}{/if}{#if scope.mass}{' '}{t('pro.removeCaseMass')}{/if}{#if scope.composites.length}{' '}{tp('pro.removeCaseComposites', { names: scope.composites.join(', ') })}{/if}{#if scope.notional.length}{' '}{tp('pro.removeCaseNotional', { names: scope.notional.join(', ') })}{/if}</span>
