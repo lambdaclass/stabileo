@@ -87,6 +87,7 @@
   import ExamplesDialog from './components/library/ExamplesDialog.svelte';
   import TutorialsDialog from './components/library/TutorialsDialog.svelte';
   import { examplesUi } from './lib/store/examples-ui.svelte';
+  import InfoTip from './components/InfoTip.svelte';
   import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
   import ProjectSettingsDialog from './components/shell/ProjectSettingsDialog.svelte';
   import { projectSettings } from './lib/store/project-settings.svelte';
@@ -2236,6 +2237,13 @@
               {#if (st.droppedLoads ?? 0) > 0}
                 <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
               {/if}
+              <!-- What the plane model carries other than as the space model does: said while its results are read. -->
+              {#if (st.approximatedMembers ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-approximated" data-count={st.approximatedMembers}>{tp('switch2d.approximated', { n: st.approximatedMembers ?? 0 })}<InfoTip text={t('switch2d.approximatedHint')} /></span>
+              {/if}
+              {#if (st.droppedConstraints ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-dropped-constraints" data-count={st.droppedConstraints}>{tp('switch2d.constraintsLeftOut', { n: st.droppedConstraints ?? 0 })}<InfoTip text={t('switch2d.constraintsLeftOutHint')} /></span>
+              {/if}
             {/if}
             {#if viewBase.current}
               <span class="view-actions">
@@ -3052,6 +3060,7 @@
   .vb-title { color: var(--st-text); font-weight: 600; white-space: nowrap; }
   .simplified-stats { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text-3); }
   .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
+  .cut-note { flex: none; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--st-warn); }
   .view-badge {
     padding: 1px 6px;
     border: 1px solid var(--st-hair-strong);

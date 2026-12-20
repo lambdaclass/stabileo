@@ -19352,6 +19352,10 @@ const zh: Translations = {
   "quickLoad.kind.moment": "弯矩",
   "quickLoad.options": "更多选项",
   "common.continue": "继续",
+  "switch2d.approximated": "{n} 根杆件采用平面内惯性矩",
+  "switch2d.approximatedHint": "其截面相对平面旋转，或需要翻转。在二维中它们按该平面内的惯性矩弯曲，平面外位移被约束，并使用以平面命名的独立截面。",
+  "switch2d.constraintsLeftOut": "{n} 个约束被舍弃",
+  "switch2d.constraintsLeftOutHint": "伸出剖切面或将平面与其法向相连的刚性隔板、刚性连接或 MPC。二维模型无法保留它们；它们保留在三维模型中。",
 };
 
 export default zh;

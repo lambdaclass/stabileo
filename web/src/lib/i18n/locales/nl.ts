@@ -19341,6 +19341,10 @@ const nl: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Meer opties",
   "common.continue": "Doorgaan",
+  "switch2d.approximated": "{n} staven met hun traagheid in het vlak",
+  "switch2d.approximatedHint": "Hun doorsnede staat gedraaid ten opzichte van het vlak, of zou omgedraaid moeten worden. In 2D buigen ze met hun traagheid in dit vlak, met de beweging uit het vlak verhinderd, onder een eigen doorsnede met de naam van het vlak.",
+  "switch2d.constraintsLeftOut": "{n} koppelingen vallen weg",
+  "switch2d.constraintsLeftOutHint": "Schijven, starre koppelingen of MPC's die buiten de snede reiken of het vlak aan zijn normaal koppelen. Een 2D-model kan ze niet vasthouden; ze blijven in het 3D-model.",
 };
 
 export default nl;

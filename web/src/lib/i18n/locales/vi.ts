@@ -19338,6 +19338,10 @@ const vi: Translations = {
   "quickLoad.kind.moment": "Mô men",
   "quickLoad.options": "Tùy chọn khác",
   "common.continue": "Tiếp tục",
+  "switch2d.approximated": "{n} thanh dùng mômen quán tính trong mặt phẳng",
+  "switch2d.approximatedHint": "Tiết diện bị xoay so với mặt phẳng, hoặc phải lật ngược. Trong 2D chúng uốn với mômen quán tính trong mặt phẳng này, chuyển vị ngoài mặt phẳng bị giữ, dùng tiết diện riêng mang tên mặt phẳng.",
+  "switch2d.constraintsLeftOut": "{n} ràng buộc bị bỏ lại",
+  "switch2d.constraintsLeftOutHint": "Sàn cứng, liên kết cứng hoặc MPC vươn ra ngoài mặt cắt hoặc nối mặt phẳng với pháp tuyến của nó. Mô hình 2D không giữ được chúng; chúng vẫn ở trong mô hình 3D.",
 };
 
 export default vi;

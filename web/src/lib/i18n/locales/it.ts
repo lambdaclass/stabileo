@@ -19339,6 +19339,10 @@ const it: Translations = {
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Altre opzioni",
   "common.continue": "Continua",
+  "switch2d.approximated": "{n} aste con la loro inerzia nel piano",
+  "switch2d.approximatedHint": "La loro sezione è ruotata rispetto al piano, o andrebbe capovolta. In 2D si inflettono con l'inerzia che hanno in questo piano, con il moto fuori piano impedito, con una sezione propria che porta il nome del piano.",
+  "switch2d.constraintsLeftOut": "{n} vincoli esclusi",
+  "switch2d.constraintsLeftOutHint": "Diaframmi, collegamenti rigidi o MPC che escono dal taglio o legano il piano alla sua normale. Un modello 2D non può mantenerli; restano nel modello 3D.",
 };
 
 export default it;

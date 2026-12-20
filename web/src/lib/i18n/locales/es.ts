@@ -19775,5 +19775,9 @@ const es: Record<string, string> = {
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Más opciones",
   "common.continue": "Continuar",
+  "switch2d.approximated": "{n} barras con su inercia en el plano",
+  "switch2d.approximatedHint": "Su sección está girada respecto del plano, o habría que darla vuelta. En 2D flexionan con la inercia que tienen en este plano, con el movimiento fuera del plano impedido, bajo una sección propia con el nombre del plano.",
+  "switch2d.constraintsLeftOut": "{n} restricciones quedan afuera",
+  "switch2d.constraintsLeftOutHint": "Diafragmas, enlaces rígidos o MPC que salen del corte o vinculan el plano con su perpendicular. Un modelo 2D no los puede sostener; siguen en el modelo 3D.",
 };
 export default es;

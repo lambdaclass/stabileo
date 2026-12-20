@@ -19338,6 +19338,10 @@ const pl: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Więcej opcji",
   "common.continue": "Kontynuuj",
+  "switch2d.approximated": "{n} prętów z bezwładnością w płaszczyźnie",
+  "switch2d.approximatedHint": "Ich przekrój jest obrócony względem płaszczyzny albo trzeba by go odwrócić. W 2D zginają się z bezwładnością w tej płaszczyźnie, przy zablokowanym ruchu z płaszczyzny, z własnym przekrojem nazwanym od płaszczyzny.",
+  "switch2d.constraintsLeftOut": "{n} więzów pominiętych",
+  "switch2d.constraintsLeftOutHint": "Tarcze, połączenia sztywne lub MPC wychodzące poza przekrój albo wiążące płaszczyznę z jej normalną. Model 2D nie może ich utrzymać; zostają w modelu 3D.",
 };
 
 export default pl;

@@ -19428,5 +19428,9 @@ const pt: Translations = {
   "quickLoad.kind.moment": "Momento",
   "quickLoad.options": "Mais opções",
   "common.continue": "Continuar",
+  "switch2d.approximated": "{n} barras com a inércia no plano",
+  "switch2d.approximatedHint": "A seção está girada em relação ao plano, ou teria de ser virada. Em 2D fletem com a inércia que têm neste plano, com o movimento fora do plano impedido, sob uma seção própria com o nome do plano.",
+  "switch2d.constraintsLeftOut": "{n} restrições ficam de fora",
+  "switch2d.constraintsLeftOutHint": "Diafragmas, ligações rígidas ou MPC que saem do corte ou vinculam o plano à sua perpendicular. Um modelo 2D não consegue mantê-los; continuam no modelo 3D.",
 };
 export default pt;

@@ -168,6 +168,15 @@ export interface SwitchStats {
    * survive, not just the moment before the decision.
    */
   droppedLoads?: number;
+  /**
+   * Members whose section bends this plane about an axis of its own that the plane solver has no
+   * name for (oblique to the plane, or a channel or angle that would have to be turned over):
+   * the plane model gives them the inertia they bend with in the plane while the other direction
+   * is held, under a section of their own named after the plane.
+   */
+  approximatedMembers?: number;
+  /** Diaphragms, links and MPCs the plane model cannot keep: one reaching out of the cut, or one coupling the plane with its normal. */
+  droppedConstraints?: number;
   /** Which plane and, for a slice, where. */
   plane: DrawPlane;
   offset?: number;
@@ -175,35 +184,57 @@ export interface SwitchStats {
 
 export type SwitchOutcome = { ok: true; stats: SwitchStats } | { ok: false; error: string };
 
-function turnSections(
+/**
+ * The sections the plane model bends its members with: a turned copy where the space model bends
+ * a member about the other axis of a section that turns safely, and an in-plane copy where nothing
+ * the plane solver reads can name the axis (`PlaneBending.inPlane`).
+ */
+function planeSections(
   elements: Map<number, { sectionId: number; variableSection?: { sectionJ: number } }>,
   turns: PlaneBending['turns'],
+  inPlane: PlaneBending['inPlane'],
+  plane: DrawPlane,
 ): { sections: Map<number, Section>; added: number[] } | null {
-  if (turns.size === 0) return null;
+  if (turns.size === 0 && inPlane.size === 0) return null;
   const sections = new Map(modelStore.sections);
   const added: number[] = [];
   const derived = new Map<string, number>();
   let next = Math.max(0, ...sections.keys()) + 1;
-  const turnedId = (sid: number, rotation: number) => {
-    const key = `${sid}:${rotation}`;
+  const copy = (key: string, make: (id: number) => Section) => {
     let id = derived.get(key);
     if (id === undefined) {
       id = next++;
       derived.set(key, id);
-      sections.set(id, { ...sections.get(sid)!, id, rotation });
+      sections.set(id, make(id));
       added.push(id);
     }
     return id;
   };
-  for (const [memberId, { rotation, sections: sids }] of turns) {
+  const turnedId = (sid: number, rotation: number) =>
+    copy(`${sid}:${rotation}`, (id) => ({ ...sections.get(sid)!, id, rotation }));
+  /*
+   * A properties-only section: no outline, no canonical geometry, no turn. The plane solver then
+   * reads `iy` as it is (`effectiveBendingInertia`), which is the one number this copy carries.
+   */
+  const inPlaneId = (sid: number, inertia: number) => copy(`${sid}:in-plane:${inertia.toPrecision(12)}`, (id) => {
+    const { canonical: _c, polygon: _p, drawn: _d, composition: _k, built: _b, ...base } = sections.get(sid)! as Section & Record<string, unknown>;
+    return { ...base, id, name: `${base.name} (${plane.toUpperCase()})`, shape: 'generic', rotation: 0, iy: inertia, iz: inertia } as Section;
+  });
+  const swap = (memberId: number, to: (sid: number) => number | undefined) => {
     const e = elements.get(memberId);
-    if (!e) continue;
+    if (!e) return;
     const turned = { ...e };
-    if (sids.includes(e.sectionId)) turned.sectionId = turnedId(e.sectionId, rotation);
-    if (e.variableSection && sids.includes(e.variableSection.sectionJ)) {
-      turned.variableSection = { ...e.variableSection, sectionJ: turnedId(e.variableSection.sectionJ, rotation) };
-    }
+    const main = to(e.sectionId);
+    if (main !== undefined) turned.sectionId = main;
+    const j = e.variableSection ? to(e.variableSection.sectionJ) : undefined;
+    if (e.variableSection && j !== undefined) turned.variableSection = { ...e.variableSection, sectionJ: j };
     elements.set(memberId, turned);
+  };
+  for (const [memberId, { rotation, sections: sids }] of turns) {
+    swap(memberId, (sid) => (sids.includes(sid) ? turnedId(sid, rotation) : undefined));
+  }
+  for (const [memberId, inertias] of inPlane) {
+    swap(memberId, (sid) => { const i = inertias.get(sid); return i === undefined ? undefined : inPlaneId(sid, i); });
   }
   return { sections, added };
 }
@@ -213,12 +244,12 @@ function land(m: {
   elements: Map<number, unknown>;
   supports: Map<number, unknown>;
   loads: unknown[];
-}, plane: DrawPlane, turns: PlaneBending['turns']) {
-  const turned = turnSections(m.elements as Map<number, never>, turns);
-  if (turned && backup) backup.turnedSections.push(...turned.added);
+}, plane: DrawPlane, bending: CutBending) {
+  const derived = planeSections(m.elements as Map<number, never>, bending.turns, bending.inPlane, plane);
+  if (derived && backup) backup.turnedSections.push(...derived.added);
   modelStore.replaceModelData(
     m.nodes as never, m.elements as never, m.supports as never, m.loads as never,
-    turned?.sections, constraintsInXY(plane, constraintsReaching(m.nodes.keys())),
+    derived?.sections, constraintsInXY(plane, bending.kept),
   );
   /*
    * The builder has already rewritten the coordinates into the 2D convention,
@@ -244,25 +275,47 @@ function constraintsReaching(kept: Iterable<number>): Constraint3D[] {
   return modelStore.constraints.filter((c) => constraintNodes(c).some((n) => nodes.has(n)));
 }
 
-/** The plane model of this cut, as the space model bends it, or why there is none, as a `slice.*` key. */
-function cutBending(plane: DrawPlane, kept: Iterable<number>, landed: Iterable<number>, members: Iterable<number>): { error: string } | { turns: PlaneBending['turns'] } {
+/** How the plane model of a cut bends its members, and which of the space model's constraints it keeps. */
+interface CutBending {
+  turns: PlaneBending['turns'];
+  inPlane: PlaneBending['inPlane'];
+  /** The constraints kept, as the space model writes them. */
+  kept: Constraint3D[];
+  dropped: number;
+}
+
+/** Whether the plane model can keep this constraint: inside the cut, and moving only in the plane. */
+function keepsInPlane(c: Constraint3D, plane: DrawPlane, inCut: ReadonlySet<number>, inModel: ReadonlySet<number>): boolean {
+  if (constraintNodes(c).some((n) => !inCut.has(n) || !inModel.has(n))) return false;
+  if (constraintsCoupledAcrossPlane(constraintsInXZ(plane, [c])).length > 0) return false;
+  return constraintsAcrossDepth(plane, [c], (id) => modelStore.nodes.get(id)).length === 0;
+}
+
+/**
+ * The plane model of this cut as the space model bends it. What a plane model cannot carry as it is
+ * does not refuse the cut: it is carried as close as it can be and counted, for the banner that
+ * stays on screen while its results are read (`SwitchStats`). Only a constraint written wrong (a
+ * seventh release) refuses it, with the message that names the field, as every other entry does.
+ */
+function cutBending(plane: DrawPlane, kept: Iterable<number>, landed: Iterable<number>, members: Iterable<number>): CutBending | { error: string } {
   const inCut = new Set(kept);
   const inModel = new Set(landed);
-  if (modelStore.constraints.some((c) => { const ns = constraintNodes(c); return ns.some((n) => inCut.has(n)) && ns.some((n) => !inCut.has(n) || !inModel.has(n)); })) {
-    return { error: 'slice.constraintsCrossCut' };
-  }
   const reaching = constraintsReaching(inCut);
   try {
-    if (constraintsCoupledAcrossPlane(constraintsInXZ(plane, reaching)).length > 0) return { error: 'slice.constraintsCoupled' };
+    constraintsInXZ(plane, reaching);
   } catch (error) {
     if (error instanceof ModelInputError) return { error: error.message };
     throw error;
   }
-  if (constraintsAcrossDepth(plane, reaching, (id) => modelStore.nodes.get(id)).length > 0) return { error: 'slice.constraintsCoupled' };
+  const keptConstraints = reaching.filter((c) => keepsInPlane(c, plane, inCut, inModel));
   const bending = planeBending(plane, members, modelStore.elements, modelStore.nodes, modelStore.sections);
-  if (bending.offAxis.length > 0) return { error: 'slice.sectionAxis' };
-  return { turns: bending.turns };
+  return { turns: bending.turns, inPlane: bending.inPlane, kept: keptConstraints, dropped: reaching.length - keptConstraints.length };
 }
+
+const cutNotes = (bending: CutBending) => ({
+  ...(bending.inPlane.size > 0 ? { approximatedMembers: bending.inPlane.size } : {}),
+  ...(bending.dropped > 0 ? { droppedConstraints: bending.dropped } : {}),
+});
 
 /** Flatten the whole structure onto a plane. */
 export function projectOnto(plane: DrawPlane): SwitchOutcome {
@@ -280,8 +333,8 @@ export function projectOnto(plane: DrawPlane): SwitchOutcome {
   if ('error' in bending) return { ok: false, error: bending.error };
 
   takeBackup();
-  land(result.model, plane, bending.turns);
-  const stats: SwitchStats = { ...result.model.stats, plane };
+  land(result.model, plane, bending);
+  const stats: SwitchStats = { ...result.model.stats, ...cutNotes(bending), plane };
   uiStore.simplified2DStats = stats;
   return { ok: true, stats };
 }
@@ -304,9 +357,10 @@ export function sliceAt(plane: DrawPlane, offset: number, tol = SLICE_TOL): Swit
   if ('error' in bending) return { ok: false, error: bending.error };
 
   takeBackup();
-  land(result.model, plane, bending.turns);
+  land(result.model, plane, bending);
   const stats: SwitchStats = {
     ...result.model.stats,
+    ...cutNotes(bending),
     droppedCrossing: result.slice.crossingElements,
     droppedElsewhere: result.slice.elsewhereElements,
     droppedLoads: result.slice.droppedLoads,

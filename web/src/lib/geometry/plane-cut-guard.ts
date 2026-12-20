@@ -38,6 +38,11 @@ function planeLocalY(plane: DrawPlane, ex: readonly number[]): [number, number, 
 export interface PlaneBending {
   /** Members whose plane bending the plane solver cannot represent: they couple in-plane and out-of-plane bending, or would need a section turned that is not doubly symmetric. */
   offAxis: number[];
+  /**
+   * For each of `offAxis`, the inertia each of its sections bends with in the plane while the
+   * space model's other direction is held: what a plane model of the cut can stand in for it with.
+   */
+  inPlane: Map<number, Map<number, number>>;
   /** The sections of each member that the plane model must turn to `rotation` (0 or 90) for it to bend with its space inertia. */
   turns: Map<number, { rotation: 0 | 90; sections: number[] }>;
 }
@@ -55,6 +60,7 @@ export function planeBending(
 ): PlaneBending {
   const n = NORMAL[plane];
   const offAxis: number[] = [];
+  const inPlane = new Map<number, Map<number, number>>();
   const turns = new Map<number, { rotation: 0 | 90; sections: number[] }>();
   for (const id of memberIds) {
     const e = elements.get(id);
@@ -83,19 +89,21 @@ export function planeBending(
     const sectionIds = [e.sectionId, ...(e.variableSection ? [e.variableSection.sectionJ] : [])];
     let off = false;
     const turned: number[] = [];
+    const held = new Map<number, number>();
     for (const sid of sectionIds) {
       const s = sections.get(sid);
       if (!s) continue;
-      if (skew && s.shape !== 'CHS') { off = true; continue; }
-      if (!sameUp && !halfTurnInvariant(s)) { off = true; continue; }
       const props = solverProperties(s);
       const { iy, iz } = spaceBendingInertias(s, props);
-      const held = iy * cy * cy + iz * cz * cz;
+      const heldInertia = iy * cy * cy + iz * cz * cz;
+      held.set(sid, heldInertia);
+      if (skew && s.shape !== 'CHS') { off = true; continue; }
+      if (!sameUp && !halfTurnInvariant(s)) { off = true; continue; }
       const across = iy * cz * cz + iz * cy * cy;
-      const free = across > 0 ? (iy * iz) / across : held;
+      const free = across > 0 ? (iy * iz) / across : heldInertia;
       const differs = (value: number, flat: number) => Math.abs(value - flat) > 1e-6 * Math.abs(flat);
       const flat = effectiveBendingInertia(s, props);
-      if (!differs(held, flat) && !differs(free, flat)) {
+      if (!differs(heldInertia, flat) && !differs(free, flat)) {
         const outlineTurns = ((Math.round((s.rotation ?? 0) / 90) % 2) + 2) % 2 !== rotation / 90 && !quarterTurnInvariant(s);
         if (outlineTurns) {
           if (turnsSafely(s)) turned.push(sid);
@@ -104,13 +112,13 @@ export function planeBending(
         continue;
       }
       const planeFlat = effectiveBendingInertia({ ...s, rotation }, props);
-      if (differs(held, planeFlat) || differs(free, planeFlat) || !turnsSafely(s)) off = true;
+      if (differs(heldInertia, planeFlat) || differs(free, planeFlat) || !turnsSafely(s)) off = true;
       else turned.push(sid);
     }
-    if (off) offAxis.push(id);
+    if (off) { offAxis.push(id); inPlane.set(id, held); }
     else if (turned.length > 0) turns.set(id, { rotation, sections: turned });
   }
-  return { offAxis: offAxis.sort((x, y) => x - y), turns };
+  return { offAxis: offAxis.sort((x, y) => x - y), inPlane, turns };
 }
 
 /** The members of `planeBending` that a plane model of the cut cannot bend as the space model does. */

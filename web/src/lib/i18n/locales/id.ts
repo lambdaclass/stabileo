@@ -19338,6 +19338,10 @@ const id: Translations = {
   "quickLoad.kind.moment": "Momen",
   "quickLoad.options": "Opsi lainnya",
   "common.continue": "Lanjutkan",
+  "switch2d.approximated": "{n} batang dengan inersia dalam bidang",
+  "switch2d.approximatedHint": "Penampangnya terputar terhadap bidang, atau harus dibalik. Dalam 2D batang melentur dengan inersia pada bidang ini, gerak keluar bidang ditahan, dengan penampang sendiri yang dinamai menurut bidangnya.",
+  "switch2d.constraintsLeftOut": "{n} kekangan ditinggalkan",
+  "switch2d.constraintsLeftOutHint": "Diafragma, sambungan kaku, atau MPC yang keluar dari potongan atau mengikat bidang dengan normalnya. Model 2D tidak dapat menahannya; semuanya tetap di model 3D.",
 };
 
 export default id;

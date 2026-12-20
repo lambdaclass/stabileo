@@ -19623,6 +19623,10 @@ const de: Translations = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "Weitere Optionen",
   "common.continue": "Fortfahren",
+  "switch2d.approximated": "{n} Stäbe mit ihrer Trägheit in der Ebene",
+  "switch2d.approximatedHint": "Ihr Querschnitt ist gegen die Ebene verdreht oder müsste gewendet werden. In 2D biegen sie mit ihrer Trägheit in dieser Ebene, bei gehaltener Bewegung aus der Ebene, unter einem eigenen Querschnitt mit dem Namen der Ebene.",
+  "switch2d.constraintsLeftOut": "{n} Zwangsbedingungen entfallen",
+  "switch2d.constraintsLeftOutHint": "Scheiben, starre Kopplungen oder MPCs, die aus dem Schnitt hinausreichen oder die Ebene mit ihrer Normalen koppeln. Ein 2D-Modell kann sie nicht halten; sie bleiben im 3D-Modell.",
 };
 
 export default de;

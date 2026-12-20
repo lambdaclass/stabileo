@@ -19786,5 +19786,9 @@ const en: Record<string, string> = {
   "quickLoad.kind.moment": "Moment",
   "quickLoad.options": "More options",
   "common.continue": "Continue",
+  "switch2d.approximated": "{n} members with their in-plane inertia",
+  "switch2d.approximatedHint": "Their section is turned to the plane, or would have to be flipped over. In 2D they bend with the inertia they have in this plane, with out-of-plane movement held, under a section of their own named after the plane.",
+  "switch2d.constraintsLeftOut": "{n} constraints left out",
+  "switch2d.constraintsLeftOutHint": "Diaphragms, rigid links or MPCs that reach out of the cut or tie the plane to its normal. A 2D model cannot hold them; they stay in the 3D model.",
 };
 export default en;

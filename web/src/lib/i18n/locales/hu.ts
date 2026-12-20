@@ -19328,6 +19328,10 @@ const hu: Translations = {
   "quickLoad.kind.moment": "Nyomaték",
   "quickLoad.options": "További beállítások",
   "common.continue": "Folytatás",
+  "switch2d.approximated": "{n} rúd a síkbeli inerciájával",
+  "switch2d.approximatedHint": "A keresztmetszetük el van fordítva a síkhoz képest, vagy meg kellene fordítani. 2D-ben az ebben a síkban érvényes inerciájukkal hajlanak, megfogott síkon kívüli mozgással, a sík nevét viselő saját keresztmetszettel.",
+  "switch2d.constraintsLeftOut": "{n} kényszer kimarad",
+  "switch2d.constraintsLeftOutHint": "Tárcsák, merev kapcsolatok vagy MPC-k, amelyek kinyúlnak a metszetből, vagy a síkot a normálisához kötik. Egy 2D modell nem tudja megtartani őket; a 3D modellben maradnak.",
 };
 
 export default hu;
