@@ -19933,6 +19933,12 @@ const vi: Translations = {
   "ex.pro-sign-gantry.purpose": "Dàn hộp 30 m trên hai cột lưới",
   "ex.pro-sign-gantry.desc": "Dàn hộp 1,2 × 1,2 m nhịp 30 m ở cao độ 7,2 m trên hai cột lưới rộng 1,2 m, với hai biển 4,8 × 2,4 m treo phía trước. Chịu 0,4 kN/m² biển và gió CIRSOC 102 với V = 45 m/s, địa hình C: lên biển theo hệ số biển đặc độc lập, trường hợp A, B và C, và lên cột theo hệ số tháp lưới. Gió lên chính dàn, nhỏ so với gió lên biển, không được đặt tải.",
   "ex.pro-sign-gantry.look": "xoắn của dàn hộp khi biển treo phía trước, và uốn của các cột",
+  "library.card.grua-torre": "Cần trục tháp công trường",
+  "library.variant.pro-tower-crane": "Cần 50 m",
+  "ex.pro-tower-crane": "Cần trục tháp công trường",
+  "ex.pro-tower-crane.purpose": "Cần 50 m trên thân tháp 40 m",
+  "ex.pro-tower-crane.desc": "Thân tháp lưới vuông rộng 2 m, cao 40 m, ngàm chân, thanh chủ SHS 200 và giằng chéo cách 2 m. Trên đỉnh là cần tam giác 50 m và cần đối trọng 14 m với 120 kN đối trọng, treo bằng thanh giằng từ một đỉnh tháp lưới cao 10 m. Chịu 0,5 kN/m lối đi và ray trên cần, tải móc 13 kN ở đầu cần và 60 kN ở 15 m như các trường hợp riêng, và gió CIRSOC 102 với V = 45 m/s, địa hình C lên thân tháp theo hệ số tháp lưới (Figura 4.5-3). Gió thổi dọc theo cần, đúng như khi cần trục ngừng hoạt động với phanh quay được nhả.",
+  "ex.pro-tower-crane.look": "bao nhiêu phần độ võng ở đầu cần đến từ sự xoay của thân tháp và bao nhiêu từ chính cần",
 };
 
 export default vi;

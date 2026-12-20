@@ -19933,6 +19933,12 @@ const pl: Translations = {
   "ex.pro-sign-gantry.purpose": "Kratownica skrzynkowa 30 m na dwóch słupach kratowych",
   "ex.pro-sign-gantry.desc": "Kratownica skrzynkowa 1,2 × 1,2 m o rozpiętości 30 m na wysokości 7,2 m na dwóch słupach kratowych o boku 1,2 m, z dwiema tablicami 4,8 × 2,4 m zawieszonymi z przodu. Przenosi 0,4 kN/m² tablic i wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C: na tablice ze współczynnikami dla wolnostojących pełnych tablic, przypadki A, B i C, a na słupy ze współczynnikami dla wież kratowych. Wiatr na samą kratownicę, mały wobec wiatru na tablice, nie jest przyłożony.",
   "ex.pro-sign-gantry.look": "skręcanie kratownicy skrzynkowej z tablicami zawieszonymi z przodu i zginanie słupów",
+  "library.card.grua-torre": "Żuraw wieżowy budowlany",
+  "library.variant.pro-tower-crane": "Wysięgnik 50 m",
+  "ex.pro-tower-crane": "Żuraw wieżowy budowlany",
+  "ex.pro-tower-crane.purpose": "Wysięgnik 50 m na wieży 40 m",
+  "ex.pro-tower-crane.desc": "Utwierdzona kwadratowa wieża kratowa o boku 2 m i wysokości 40 m, ze słupkami SHS 200 i krzyżami co 2 m. U góry trójkątny wysięgnik 50 m i przeciwwysięgnik 14 m ze 120 kN przeciwwagi, podwieszone cięgnami do stężonej iglicy wysokości 10 m. Przenosi 0,5 kN/m pomostu i szyn na wysięgniku, obciążenia haka 13 kN na końcu i 60 kN na 15 m jako osobne przypadki oraz wiatr wg CIRSOC 102 z V = 45 m/s i ekspozycją C na wieżę ze współczynnikami dla wież kratowych (Figura 4.5-3). Wiatr wieje wzdłuż wysięgnika, tak jak żuraw stoi poza pracą ze zwolnionym hamulcem obrotu.",
+  "ex.pro-tower-crane.look": "jaka część ugięcia końca pochodzi z obrotu wieży, a jaka z samego wysięgnika",
 };
 
 export default pl;

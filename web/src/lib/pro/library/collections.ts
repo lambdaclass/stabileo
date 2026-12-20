@@ -68,6 +68,7 @@ export const BUILT: Readonly<Record<string, string>> = {
   'cartel-en-bandera-mensula': 'pro-sign-flag',
   'cartel-espectacular-sobre-dos-torres-reticuladas': 'pro-billboard-two-towers',
   'portico-de-senalizacion-sobre-autopista': 'pro-sign-gantry',
+  'grua-torre-de-obra': 'pro-tower-crane',
   'pipe-rack': 'pipe-rack',
   'silo-metalico-de-chapa-ondulada': 'pro-steel-silo',
   'silo-de-h-a-con-tolva': 'pro-rc-silo',

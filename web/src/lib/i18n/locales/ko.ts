@@ -19933,6 +19933,12 @@ const ko: Translations = {
   "ex.pro-sign-gantry.purpose": "격자 기둥 두 개 위 30 m 박스 트러스",
   "ex.pro-sign-gantry.desc": "1.2 × 1.2 m, 경간 30 m 박스 트러스를 높이 7.2 m에서 1.2 m 각 격자 기둥 두 개 위에 놓고 앞에 4.8 × 2.4 m 표지 두 개를 매답니다. 표지 0.4 kN/m²와 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 재하하며, 표지에는 독립 충실 광고판 계수로 A·B·C, 기둥에는 격자 타워 계수를 씁니다. 표지에 비해 작은 트러스 자체의 바람은 재하하지 않았습니다.",
   "ex.pro-sign-gantry.look": "앞에 표지를 매단 박스 트러스의 비틀림과 기둥의 휨",
+  "library.card.grua-torre": "건설용 타워 크레인",
+  "library.variant.pro-tower-crane": "50 m 지브",
+  "ex.pro-tower-crane": "건설용 타워 크레인",
+  "ex.pro-tower-crane.purpose": "40 m 마스트 위 50 m 지브",
+  "ex.pro-tower-crane.desc": "폭 2 m, 높이 40 m의 고정 기초 정방형 격자 마스트로, 주재는 SHS 200, 2 m마다 X 가새입니다. 상부에 50 m 삼각형 지브와 120 kN 카운터웨이트를 실은 14 m 카운터 지브가 있으며, 둘 다 높이 10 m의 가새 보강 캣헤드에서 타이 바로 매답니다. 지브 위 보도와 레일 0.5 kN/m, 별도 경우로 선단 13 kN과 15 m에서 60 kN의 훅 하중, 그리고 격자 타워 계수(Figura 4.5-3)에 의한 마스트의 CIRSOC 102 바람(V = 45 m/s, 노풍도 C)을 재하합니다. 바람은 지브 방향으로 불게 했습니다. 휴지 중 선회 브레이크를 풀어 둔 크레인이 이 방향으로 섭니다.",
+  "ex.pro-tower-crane.look": "선단 처짐 중 마스트 회전에서 오는 부분과 지브 자체에서 오는 부분",
 };
 
 export default ko;

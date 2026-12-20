@@ -20219,6 +20219,12 @@ const tr: Translations = {
   "ex.pro-sign-gantry.purpose": "İki kafes kolon üzerinde 30 m kutu kafes",
   "ex.pro-sign-gantry.desc": "7,2 m yükseklikte, 1,2 m genişliğinde iki kafes kolon üzerinde 30 m açıklıklı 1,2 × 1,2 m kutu kafes kiriş; önüne asılı iki adet 4,8 × 2,4 m tabela. 0,4 kN/m² tabela ve V = 45 m/s, C pürüzlülüğünde CIRSOC 102 rüzgârı taşır: tabelalarda serbest dolu pano katsayılarıyla A, B ve C durumları, kolonlarda kafes kule katsayılarıyla. Tabelalarınkine göre küçük olan kirişin kendi rüzgârı yüklenmemiştir.",
   "ex.pro-sign-gantry.look": "önüne asılı tabelalarla kutu kafesin burulması ve kolonların eğilmesi",
+  "library.card.grua-torre": "Şantiye kule vinci",
+  "library.variant.pro-tower-crane": "50 m bom",
+  "ex.pro-tower-crane": "Şantiye kule vinci",
+  "ex.pro-tower-crane.purpose": "40 m kule üzerinde 50 m bom",
+  "ex.pro-tower-crane.desc": "2 m genişliğinde, 40 m yüksekliğinde, ankastre, SHS 200 dikmeli ve her 2 m’de çaprazlı kare kafes kule. Üstte 50 m üçgen bir bom ve 120 kN karşı ağırlıklı 14 m karşı bom, 10 m’lik çaprazlı bir kule başlığından gergilerle asılı. Bom üzerinde 0,5 kN/m yürüme yolu ve ray, ayrı durumlar olarak uçta 13 kN ve 15 m’de 60 kN kanca yükü ile kulede kafes kule katsayılarıyla (Figura 4.5-3) V = 45 m/s, C pürüzlülüğünde CIRSOC 102 rüzgârı taşır. Rüzgâr bom doğrultusunda eser; vinç, dönme freni serbest bırakılmış olarak hizmet dışındayken böyle durur.",
+  "ex.pro-tower-crane.look": "uçtaki sehimin ne kadarının kulenin dönmesinden, ne kadarının bomun kendisinden geldiği",
 };
 
 export default tr;

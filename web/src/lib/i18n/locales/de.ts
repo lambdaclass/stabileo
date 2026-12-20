@@ -20218,6 +20218,12 @@ const de: Translations = {
   "ex.pro-sign-gantry.purpose": "Ein 30-m-Kastenfachwerk auf zwei Fachwerkstützen",
   "ex.pro-sign-gantry.desc": "Kastenfachwerk von 1,2 × 1,2 m mit 30 m Spannweite in 7,2 m Höhe auf zwei Fachwerkstützen von 1,2 m Seitenlänge, mit zwei davor gehängten Schildern von 4,8 × 2,4 m. Es trägt 0,4 kN/m² Schild und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C: auf die Schilder mit den Beiwerten für freistehende geschlossene Tafeln, Fälle A, B und C, und auf die Stützen mit denen für Fachwerktürme. Wind auf das Fachwerk selbst, klein gegenüber dem der Schilder, ist nicht angesetzt.",
   "ex.pro-sign-gantry.look": "die Verdrehung des Kastenfachwerks mit den davor gehängten Schildern und die Biegung der Stützen",
+  "library.card.grua-torre": "Baustellen-Turmdrehkran",
+  "library.variant.pro-tower-crane": "50-m-Ausleger",
+  "ex.pro-tower-crane": "Baustellen-Turmdrehkran",
+  "ex.pro-tower-crane.purpose": "Ein 50-m-Ausleger auf einem 40-m-Turm",
+  "ex.pro-tower-crane.desc": "Eingespannter quadratischer Gitterturm von 2 m Seitenlänge und 40 m Höhe mit Eckstielen SHS 200 und Kreuzen alle 2 m. Oben ein dreieckiger Ausleger von 50 m und ein Gegenausleger von 14 m mit 120 kN Gegengewicht, an Zugstangen von einer 10 m hohen ausgesteiften Turmspitze abgehängt. Er trägt 0,5 kN/m Laufsteg und Schienen auf dem Ausleger, Hakenlasten von 13 kN an der Spitze und 60 kN bei 15 m als getrennte Fälle und Wind nach CIRSOC 102 mit V = 45 m/s und Geländekategorie C auf den Turm mit den Beiwerten für Gittertürme (Figura 4.5-3). Der Wind weht in Auslegerrichtung, so wie der Kran außer Betrieb mit gelöster Drehwerksbremse steht.",
+  "ex.pro-tower-crane.look": "wie viel der Durchbiegung an der Spitze aus der Verdrehung des Turms kommt und wie viel aus dem Ausleger selbst",
 };
 
 export default de;

@@ -19947,6 +19947,12 @@ const zh: Translations = {
   "ex.pro-sign-gantry.purpose": "两根格构柱上的 30 m 箱形桁架",
   "ex.pro-sign-gantry.desc": "1.2 × 1.2 m 箱形桁架，跨度 30 m，高 7.2 m，支承于两根边长 1.2 m 的格构柱上，前方悬挂两块 4.8 × 2.4 m 标志牌。承受 0.4 kN/m² 标志牌以及按 CIRSOC 102、V = 45 m/s、C 类地貌的风：标志牌采用独立实心广告牌系数，A、B、C 工况；柱采用格构塔系数。桁架本身所受的风相对标志牌很小，未施加。",
   "ex.pro-sign-gantry.look": "前方悬挂标志牌时箱形桁架的扭转以及柱的弯曲",
+  "library.card.grua-torre": "建筑塔式起重机",
+  "library.variant.pro-tower-crane": "50 m 起重臂",
+  "ex.pro-tower-crane": "建筑塔式起重机",
+  "ex.pro-tower-crane.purpose": "40 m 塔身上的 50 m 起重臂",
+  "ex.pro-tower-crane.desc": "边长 2 m、高 40 m 的方形格构塔身，柱脚固结，主肢 SHS 200，每 2 m 一道交叉腹杆。顶部为 50 m 三角形起重臂和带 120 kN 配重的 14 m 平衡臂，均由拉杆悬挂在 10 m 高的格构塔帽上。承受起重臂上 0.5 kN/m 的走道与轨道、作为独立工况的臂端 13 kN 与 15 m 处 60 kN 吊钩荷载，以及按 CIRSOC 102、V = 45 m/s、C 类地貌、采用格构塔系数（Figura 4.5-3）作用于塔身的风。风沿起重臂方向吹，即非工作状态下回转制动松开时起重机所处的姿态。",
+  "ex.pro-tower-crane.look": "臂端挠度中有多少来自塔身转动，多少来自起重臂本身",
 };
 
 export default zh;

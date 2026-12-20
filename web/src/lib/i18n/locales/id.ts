@@ -19933,6 +19933,12 @@ const id: Translations = {
   "ex.pro-sign-gantry.purpose": "Rangka kotak 30 m di atas dua kolom rangka",
   "ex.pro-sign-gantry.desc": "Rangka kotak 1,2 × 1,2 m dengan bentang 30 m setinggi 7,2 m di atas dua kolom rangka selebar 1,2 m, dengan dua rambu 4,8 × 2,4 m yang digantung di depan. Memikul 0,4 kN/m² rambu dan angin CIRSOC 102 dengan V = 45 m/s dan eksposur C: pada rambu dengan koefisien papan bebas pejal, kasus A, B, dan C, dan pada kolom dengan koefisien menara rangka. Angin pada rangka itu sendiri, kecil dibanding pada rambu, tidak dibebankan.",
   "ex.pro-sign-gantry.look": "puntir rangka kotak dengan rambu tergantung di depan, dan lentur kolom",
+  "library.card.grua-torre": "Tower crane konstruksi",
+  "library.variant.pro-tower-crane": "Jib 50 m",
+  "ex.pro-tower-crane": "Tower crane konstruksi",
+  "ex.pro-tower-crane.purpose": "Jib 50 m di atas mast 40 m",
+  "ex.pro-tower-crane.desc": "Mast rangka persegi selebar 2 m dan setinggi 40 m, terjepit, dengan kaki SHS 200 dan silang setiap 2 m. Di atasnya, jib segitiga 50 m dan counter-jib 14 m dengan pemberat 120 kN, digantung dengan batang tarik dari kepala menara rangka setinggi 10 m. Memikul 0,5 kN/m jalan setapak dan rel di atas jib, beban kait 13 kN di ujung dan 60 kN pada 15 m sebagai kasus terpisah, serta angin CIRSOC 102 dengan V = 45 m/s dan eksposur C pada mast dengan koefisien menara rangka (Figura 4.5-3). Angin bertiup searah jib, seperti posisi crane saat tidak beroperasi dengan rem putar dilepas.",
+  "ex.pro-tower-crane.look": "berapa bagian lendutan di ujung yang berasal dari rotasi mast dan berapa dari jib itu sendiri",
 };
 
 export default id;

@@ -19936,6 +19936,12 @@ const nl: Translations = {
   "ex.pro-sign-gantry.purpose": "Een kokervakwerk van 30 m op twee vakwerkkolommen",
   "ex.pro-sign-gantry.desc": "Kokervakwerk van 1,2 × 1,2 m met een overspanning van 30 m op 7,2 m hoogte op twee vakwerkkolommen van 1,2 m breed, met twee borden van 4,8 × 2,4 m ervoor gehangen. Het draagt 0,4 kN/m² bord en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C: op de borden met de coëfficiënten voor vrijstaande gesloten borden, gevallen A, B en C, en op de kolommen met die voor vakwerktorens. Wind op het vakwerk zelf, klein tegenover die op de borden, is niet aangebracht.",
   "ex.pro-sign-gantry.look": "de torsie in het kokervakwerk met de borden ervoor, en de buiging van de kolommen",
+  "library.card.grua-torre": "Bouwtorenkraan",
+  "library.variant.pro-tower-crane": "Giek van 50 m",
+  "ex.pro-tower-crane": "Bouwtorenkraan",
+  "ex.pro-tower-crane.purpose": "Een giek van 50 m op een mast van 40 m",
+  "ex.pro-tower-crane.desc": "Ingeklemde vierkante vakwerkmast van 2 m breed en 40 m hoog met stijlen SHS 200 en kruizen om de 2 m. Bovenaan een driehoekige giek van 50 m en een contragiek van 14 m met 120 kN contragewicht, aan trekstangen opgehangen aan een geschoorde torenspits van 10 m. Hij draagt 0,5 kN/m loopbrug en rails op de giek, haaklasten van 13 kN aan de punt en 60 kN op 15 m als aparte gevallen, en wind volgens CIRSOC 102 met V = 45 m/s en ruwheidscategorie C op de mast met de coëfficiënten voor vakwerktorens (Figura 4.5-3). De wind waait in de richting van de giek, zoals de kraan buiten bedrijf staat met losse zwenkrem.",
+  "ex.pro-tower-crane.look": "hoeveel van de doorbuiging aan de punt van het draaien van de mast komt en hoeveel van de giek zelf",
 };
 
 export default nl;

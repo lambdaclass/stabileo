@@ -432,6 +432,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-sign-flag', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 16, members: 22 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-billboard-two-towers', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 158, members: 529 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-sign-gantry', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 182, members: 560 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-tower-crane', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 179, members: 519 }, selfWeight: 'all', combinations: 'regulation' }),
 
   // ── Showcase ──
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 7790, members: 6872, shells: 5840 }, selfWeight: 'all', combinations: 'regulation', loadsHidden: true }),

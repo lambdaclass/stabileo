@@ -20023,5 +20023,11 @@ const pt: Translations = {
   "ex.pro-sign-gantry.purpose": "Uma viga caixão de 30 m sobre dois pilares treliçados",
   "ex.pro-sign-gantry.desc": "Viga treliçada caixão de 1,2 × 1,2 m e 30 m de vão a 7,2 m de altura sobre dois pilares treliçados de 1,2 m de lado, com duas placas de 4,8 × 2,4 m penduradas na frente. Leva 0,4 kN/m² de placa e vento CIRSOC 102 com V = 45 m/s e exposição C: sobre as placas com os coeficientes de placas livres cheias, casos A, B e C, e sobre os pilares com os de torres treliçadas. O vento sobre a própria viga, pequeno diante do das placas, não está carregado.",
   "ex.pro-sign-gantry.look": "a torção da viga caixão com as placas penduradas na frente e a flexão dos pilares",
+  "library.card.grua-torre": "Grua torre de obra",
+  "library.variant.pro-tower-crane": "Lança de 50 m",
+  "ex.pro-tower-crane": "Grua torre de obra",
+  "ex.pro-tower-crane.purpose": "Uma lança de 50 m sobre um mastro de 40 m",
+  "ex.pro-tower-crane.desc": "Mastro treliçado quadrado de 2 m de lado e 40 m de altura, engastado, com montantes SHS 200 e X a cada 2 m. No topo, uma lança triangular de 50 m e uma contralança de 14 m com 120 kN de contrapeso, penduradas por tirantes de uma torre de cabeça treliçada de 10 m. Leva 0,5 kN/m de passarela e trilhos sobre a lança, a carga no gancho de 13 kN na ponta e de 60 kN a 15 m como casos separados, e vento CIRSOC 102 com V = 45 m/s e exposição C sobre o mastro com os coeficientes de torres treliçadas (Figura 4.5-3). O vento sopra na direção da lança, que é como a grua fica fora de serviço, com o freio de giro solto.",
+  "ex.pro-tower-crane.look": "quanto da flecha na ponta vem do giro do mastro e quanto da própria lança",
 };
 export default pt;

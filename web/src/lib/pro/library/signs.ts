@@ -10,7 +10,7 @@ const qz = (z: number) => velocityPressure(z, { ...SITE, meanRoofHeight: z }) / 
 const range = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, k) => +(from + k * step).toFixed(6));
 
 interface Panel { x0: number; x1: number; z0: number; z1: number; y: number; step: number; back?: number }
-interface Cases { D: number; A: number; B: number; C: number }
+export interface Cases { D: number; A: number; B: number; C: number }
 
 function cases(b: FrameBuilder, o: RecipeOptions, caseC = true): Cases {
   const w = o.names.wind ?? 'W';
@@ -51,7 +51,7 @@ function panel(b: FrameBuilder, c: Cases, p: Panel, dead: number) {
  * A square X-braced lattice tower on fixed legs at the corners of the `width` square from (x0, y0),
  * from `z0` to `z1`, and its own wind along +y as Figura 4.5-3 gives it, from the solidity of a face.
  */
-function latticeTower(b: FrameBuilder, c: Cases, x0: number, y0: number, width: number, z0: number, z1: number, panelH: number, leg: number, brace: number) {
+export function latticeTower(b: FrameBuilder, c: Cases, x0: number, y0: number, width: number, z0: number, z1: number, panelH: number, leg: number, brace: number) {
   const zs = range(z0, z1, panelH);
   const corners: Array<[number, number]> = [[x0, y0], [x0 + width, y0], [x0 + width, y0 + width], [x0, y0 + width]];
   const legs = corners.map(([x, y]) => { b.support([x, y, z0], 'fixed'); return b.run(zs.map((z): P => [x, y, z]), 'column'); });

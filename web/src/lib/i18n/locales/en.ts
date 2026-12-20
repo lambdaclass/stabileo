@@ -20381,5 +20381,11 @@ const en: Record<string, string> = {
   "ex.pro-sign-gantry.purpose": "A 30 m box truss on two lattice columns",
   "ex.pro-sign-gantry.desc": "A 1.2 × 1.2 m box truss spanning 30 m at 7.2 m on two lattice columns 1.2 m square, with two 4.8 × 2.4 m signs hung in front. It carries 0.4 kN/m² of sign and CIRSOC 102 wind at V = 45 m/s and exposure C: on the signs with the coefficients for solid freestanding signs, cases A, B and C, and on the columns with those for lattice towers. Wind on the truss itself, small against the signs’, is not loaded.",
   "ex.pro-sign-gantry.look": "the twist in the box truss with the signs hung in front, and the bending of the columns",
+  "library.card.grua-torre": "Construction tower crane",
+  "library.variant.pro-tower-crane": "50 m jib",
+  "ex.pro-tower-crane": "Construction tower crane",
+  "ex.pro-tower-crane.purpose": "A 50 m jib on a 40 m mast",
+  "ex.pro-tower-crane.desc": "A fixed square lattice mast 2 m wide and 40 m tall, with SHS 200 legs and crosses every 2 m. At the top, a 50 m triangular jib and a 14 m counter-jib with 120 kN of counterweight, hung by tie bars from a 10 m braced cat head. It carries 0.5 kN/m of walkway and rails on the jib, hook loads of 13 kN at the tip and 60 kN at 15 m as separate cases, and CIRSOC 102 wind at V = 45 m/s and exposure C on the mast with the coefficients for lattice towers (Figura 4.5-3). The wind blows along the jib, the way the crane stands out of service with its slewing brake released.",
+  "ex.pro-tower-crane.look": "how much of the deflection at the tip comes from the mast rotating and how much from the jib itself",
 };
 export default en;

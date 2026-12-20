@@ -20218,6 +20218,12 @@ const fr: Translations = {
   "ex.pro-sign-gantry.purpose": "Une poutre caisson de 30 m sur deux poteaux en treillis",
   "ex.pro-sign-gantry.desc": "Poutre en treillis caisson de 1,2 × 1,2 m et 30 m de portée à 7,2 m de haut sur deux poteaux en treillis de 1,2 m de côté, avec deux panneaux de 4,8 × 2,4 m suspendus devant. Il porte 0,4 kN/m² de panneau et le vent CIRSOC 102 avec V = 45 m/s et exposition C : sur les panneaux avec les coefficients des panneaux libres pleins, cas A, B et C, et sur les poteaux avec ceux des tours en treillis. Le vent sur la poutre elle-même, faible devant celui des panneaux, n’est pas chargé.",
   "ex.pro-sign-gantry.look": "la torsion de la poutre caisson avec les panneaux suspendus devant, et la flexion des poteaux",
+  "library.card.grua-torre": "Grue à tour de chantier",
+  "library.variant.pro-tower-crane": "Flèche de 50 m",
+  "ex.pro-tower-crane": "Grue à tour de chantier",
+  "ex.pro-tower-crane.purpose": "Une flèche de 50 m sur un mât de 40 m",
+  "ex.pro-tower-crane.desc": "Mât en treillis carré de 2 m de côté et 40 m de haut, encastré, à membrures SHS 200 et croix tous les 2 m. En tête, une flèche triangulaire de 50 m et une contre-flèche de 14 m avec 120 kN de contrepoids, suspendues par des tirants à un porte-flèche en treillis de 10 m. Elle porte 0,5 kN/m de passerelle et de rails sur la flèche, des charges au crochet de 13 kN en bout et de 60 kN à 15 m en cas séparés, et le vent CIRSOC 102 avec V = 45 m/s et exposition C sur le mât avec les coefficients des tours en treillis (Figura 4.5-3). Le vent souffle dans l’axe de la flèche, comme la grue se tient hors service, frein d’orientation desserré.",
+  "ex.pro-tower-crane.look": "quelle part de la flèche en bout vient de la rotation du mât et quelle part de la flèche elle-même",
 };
 
 export default fr;

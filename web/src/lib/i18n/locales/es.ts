@@ -20370,5 +20370,11 @@ const es: Record<string, string> = {
   "ex.pro-sign-gantry.purpose": "Una viga cajón de 30 m sobre dos columnas reticuladas",
   "ex.pro-sign-gantry.desc": "Viga reticulada cajón de 1,2 × 1,2 m y 30 m de luz a 7,2 m de altura sobre dos columnas reticuladas de 1,2 m de lado, con dos carteles de 4,8 × 2,4 m colgados delante. Lleva 0,4 kN/m² de cartel y viento CIRSOC 102 con V = 45 m/s y exposición C: sobre los carteles con los coeficientes de carteles libres llenos, casos A, B y C, y sobre las columnas con los de torres reticuladas. El viento sobre la propia viga, chico frente al de los carteles, no está cargado.",
   "ex.pro-sign-gantry.look": "la torsión de la viga cajón con los carteles colgados delante y la flexión de las columnas",
+  "library.card.grua-torre": "Grúa torre de obra",
+  "library.variant.pro-tower-crane": "Pluma de 50 m",
+  "ex.pro-tower-crane": "Grúa torre de obra",
+  "ex.pro-tower-crane.purpose": "Una pluma de 50 m sobre un mástil de 40 m",
+  "ex.pro-tower-crane.desc": "Mástil reticulado cuadrado de 2 m de lado y 40 m de altura, empotrado, con montantes SHS 200 y cruces cada 2 m. Arriba, una pluma triangular de 50 m y una contrapluma de 14 m con 120 kN de contrapeso, colgadas con tensores de un cabezal reticulado de 10 m. Lleva 0,5 kN/m de pasarela y rieles sobre la pluma, la carga en el gancho de 13 kN en la punta y de 60 kN a 15 m como cargas separadas, y viento CIRSOC 102 con V = 45 m/s y exposición C sobre el mástil con los coeficientes de torres reticuladas (Figura 4.5-3). El viento sopla en la dirección de la pluma, que es como queda la grúa fuera de servicio, con el freno de giro suelto.",
+  "ex.pro-tower-crane.look": "cuánto de la flecha en la punta viene del giro del mástil y cuánto de la propia pluma",
 };
 export default es;

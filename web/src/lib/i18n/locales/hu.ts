@@ -19923,6 +19923,12 @@ const hu: Translations = {
   "ex.pro-sign-gantry.purpose": "30 m-es szekrényes rácsos tartó két rácsos oszlopon",
   "ex.pro-sign-gantry.desc": "1,2 × 1,2 m-es, 30 m fesztávú szekrényes rácsos tartó 7,2 m magasan, két 1,2 m-es rácsos oszlopon, elé függesztett két 4,8 × 2,4 m-es táblával. Hordja a 0,4 kN/m² táblát és a CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel: a táblákon a szabadon álló tömör táblák tényezőivel, A, B és C eset, az oszlopokon a rácsos tornyok tényezőivel. Magára a tartóra eső szél, a táblákéhoz képest kicsi, nincs felvéve.",
   "ex.pro-sign-gantry.look": "a szekrényes tartó csavarása az elé függesztett táblákkal, és az oszlopok hajlítása",
+  "library.card.grua-torre": "Építési toronydaru",
+  "library.variant.pro-tower-crane": "50 m-es gém",
+  "ex.pro-tower-crane": "Építési toronydaru",
+  "ex.pro-tower-crane.purpose": "50 m-es gém egy 40 m-es tornyon",
+  "ex.pro-tower-crane.desc": "Befogott, 2 m-es, 40 m magas négyzetes rácsos torony SHS 200 sarokrudakkal és 2 m-enként keresztekkel. Felül egy 50 m-es háromszög keresztmetszetű gém és egy 14 m-es ellengém 120 kN ellensúllyal, húzórudakkal felfüggesztve egy 10 m-es merevített toronycsúcsra. Hordja a gémen a 0,5 kN/m járdát és sínt, a csúcson 13 kN-os és 15 m-en 60 kN-os horogterhet külön esetként, és a CIRSOC 102 szelet V = 45 m/s-mal és C beépítettséggel a tornyon, a rácsos tornyok tényezőivel (Figura 4.5-3). A szél a gém irányában fúj, ahogy a daru üzemen kívül, kioldott forgatófékkel áll.",
+  "ex.pro-tower-crane.look": "a csúcs lehajlásából mennyi jön a torony elfordulásából és mennyi magából a gémből",
 };
 
 export default hu;

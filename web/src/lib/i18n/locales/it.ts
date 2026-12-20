@@ -19934,6 +19934,12 @@ const it: Translations = {
   "ex.pro-sign-gantry.purpose": "Una trave a cassone di 30 m su due colonne reticolari",
   "ex.pro-sign-gantry.desc": "Trave reticolare a cassone di 1,2 × 1,2 m e 30 m di luce a 7,2 m di altezza su due colonne reticolari di 1,2 m di lato, con due cartelli di 4,8 × 2,4 m appesi davanti. Porta 0,4 kN/m² di cartello e il vento CIRSOC 102 con V = 45 m/s ed esposizione C: sui cartelli con i coefficienti dei cartelli liberi pieni, casi A, B e C, e sulle colonne con quelli delle torri reticolari. Il vento sulla trave stessa, piccolo rispetto a quello dei cartelli, non è caricato.",
   "ex.pro-sign-gantry.look": "la torsione della trave a cassone con i cartelli appesi davanti, e la flessione delle colonne",
+  "library.card.grua-torre": "Gru a torre da cantiere",
+  "library.variant.pro-tower-crane": "Braccio di 50 m",
+  "ex.pro-tower-crane": "Gru a torre da cantiere",
+  "ex.pro-tower-crane.purpose": "Un braccio di 50 m su una torre di 40 m",
+  "ex.pro-tower-crane.desc": "Torre reticolare quadrata di 2 m di lato e 40 m di altezza, incastrata, con montanti SHS 200 e croci ogni 2 m. In cima, un braccio triangolare di 50 m e un controbraccio di 14 m con 120 kN di zavorra, appesi con tiranti a una cuspide reticolare di 10 m. Porta 0,5 kN/m di passerella e rotaie sul braccio, carichi al gancio di 13 kN in punta e di 60 kN a 15 m come casi separati, e il vento CIRSOC 102 con V = 45 m/s ed esposizione C sulla torre con i coefficienti delle torri reticolari (Figura 4.5-3). Il vento soffia nella direzione del braccio, come la gru resta fuori servizio con il freno di rotazione sbloccato.",
+  "ex.pro-tower-crane.look": "quanta parte dell’abbassamento in punta viene dalla rotazione della torre e quanta dal braccio stesso",
 };
 
 export default it;
