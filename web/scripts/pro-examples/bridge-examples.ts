@@ -17,11 +17,12 @@ function roadTruss(name: string, header: string[], plane: Plane, o: { p: number;
   return m;
 }
 
-const LOADS = [
+const roadLines = (shear: string) => [
   'Two 3.6 m lanes between barriers. DC: self-weight and 5 kN/m barriers; DW: 1.1 kN/m² of wearing surface.',
   'HL-93 (AASHTO LRFD 3.6.1.2): the design truck with IM = 33 % and the 9.3 kN/m lane load, placed for',
-  'moment at midspan in both lanes and in one (m = 1.2), and for shear by the bearing. Strength I and Service I.',
+  `moment at midspan in both lanes and in one (m = 1.2), and for shear ${shear}. Strength I and Service I.`,
 ];
+const LOADS = roadLines('by the bearing');
 
 const HEAVY: TrussSections = { post: 'CHS 508x15.87', top: 'HEB 600', bottom: 'HEB 600', vertical: 'HEB 300', diagonal: 'HEB 340', floorBeam: 'HEB 600', stringer: 'IPE 450', strut: 'HEB 240', brace: 'CHS 168.3x7.1' };
 
@@ -180,7 +181,7 @@ function inclinedArch(): Model {
   return m;
 }
 
-const GIRDER_LOADS = LOADS.map((l, k) => (k === 2 ? l.replace('by the bearing.', 'by the bearing, and over an interior support when continuous.') : l));
+const GIRDER_LOADS = roadLines('by the bearing, and over an interior support when continuous');
 const girders = (name: string, header: string[], spec: Parameters<typeof girderBridge>[1]) => () => { const m = new Model(name, [...header, ...GIRDER_LOADS]); girderBridge(m, spec); return m.text(); };
 
 /**
