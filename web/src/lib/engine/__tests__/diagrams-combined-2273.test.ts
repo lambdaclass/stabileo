@@ -169,11 +169,16 @@ it('#2226 refuses ambiguous point queries at either cut side, including across m
   });
   const read = prepareStationReader();
   for (const forces of [pulse(b), combined(b)]) {
+    // Aliased cuts invalidate the distance map even at the start of the element.
+    expect(() => extractForcesAtStation(forces, 0)).toThrow(/extrema/i);
+    expect(() => read(forces, 0)).toThrow(/extrema/i);
     for (const right of [false, true]) {
       expect.soft(() => evaluateDiagramAt(forces, 'axial', a / length, right)).toThrow(/extrema/i);
       expect(() => read(forces, { t: a / length, right })).toThrow(/extrema/i);
     }
   }
+  const distinct = pulse(a + 2 * Number.EPSILON);
+  expect(read(distinct, 0)).toStrictEqual(extractForcesAtStation(distinct, 0));
   expect(evaluateDiagramAt(pulse(a + 2 * Number.EPSILON), 'axial', a / length, true)).toBe(2);
   expect(evaluateDiagramAt(pulse(a), 'axial', a / length, true)).toBe(0);
 });

@@ -65,8 +65,8 @@ export function extractForcesAtStation(ef: ElementForces3D, station: number | Di
   return readStation(ef, station, evaluateDiagramAt);
 }
 
-/** For one pass over stable element forces. Keep only the current element's curves,
- * building each at its first use so cuts and errors are checked in the usual order. */
+/** Do not mutate the element forces during a pass. Only the current object's
+ * curves are kept, built on first use so cuts and errors are checked in order. */
 export function prepareStationReader(): typeof extractForcesAtStation {
   let current: ElementForces3D | undefined;
   let curves: Partial<Record<Diagram3DKind, ReturnType<typeof prepareDiagramEvaluator3D>>> = {};
