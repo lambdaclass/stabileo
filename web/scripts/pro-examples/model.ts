@@ -18,6 +18,7 @@ export class Model {
   nodes = new Map<number, Vec>();
   members = new Map<number, { i: number; j: number; type: 'frame' | 'truss'; sec: number; rollAngle?: number }>();
   private sections = new Map<string, number>();
+  private areas = new Map<number, number>();
   private n = { node: 0, member: 0, quad: 0, support: 0, material: 0, section: 0, case: 0, load: 0, combination: 0, group: 0 };
   private body: string[] = [];
   private loads: string[] = [];
@@ -49,6 +50,7 @@ export class Model {
     const s = profileToSectionFull(p);
     const id = ++this.n.section;
     this.sections.set(name, id);
+    this.areas.set(id, s.a);
     this.body.push(`section ${id} ${fmt({ name: p.name, profileFamily: p.family, shape: s.shape, a: s.a, iy: s.iy, iz: s.iz, j: s.j, b: s.b, h: s.h, tw: s.tw, tf: s.tf, t: s.t })}`);
     return id;
   }
@@ -171,6 +173,16 @@ export class Model {
     const res = floorLoad({ nodes: this.nodes, beams, q, distribution: 'twoWay' });
     for (const l of res.loads) this.local(l.elementId, caseId, { qYI: l.qYI, qYJ: l.qYJ, qZI: l.qZI, qZJ: l.qZJ, a: l.a, b: l.b });
     return res.totalKN;
+  }
+
+  /** Weight, kN, of the catalogue-profile members lying wholly at or above `z`. */
+  weightAbove(z: number, rho = STEEL.rho): number {
+    let w = 0;
+    for (const m of this.members.values()) {
+      const a = this.nodes.get(m.i)!, b = this.nodes.get(m.j)!;
+      if (Math.min(a.z, b.z) >= z - 1e-9) w += (this.areas.get(m.sec) ?? 0) * Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * rho;
+    }
+    return w;
   }
 
   text(): string {

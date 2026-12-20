@@ -13,6 +13,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Model, STEEL, GRAVITY, concrete, range } from './pro-examples/model';
 import { computeWindPressures, flatRoofCp } from '../src/lib/codes/cirsoc102/wind';
+import { roofLiveLoad, roofWeightClass } from '../src/lib/codes/cirsoc101/roof-live';
 import { BUILDINGS } from './pro-examples/buildings';
 import { LIBRARY_BUILDINGS } from './pro-examples/buildings-library';
 
@@ -61,7 +62,7 @@ function planeFrameSeismic(): Model {
 }
 
 // ─── 4. A light shed: portal frames with pitched roof trusses ────────────────────────────────
-function simpleShed(): Model {
+function simpleShed(roofLive: number): Model {
   const m = new Model('Galpón simple', [
     'Four portal frames at 6 m: steel columns carrying pitched roof trusses of angles, cold-formed C',
     'purlins, girts and eave struts (Pentaka) with sag rods at midspan, crossed angle bracing in the',
@@ -101,7 +102,7 @@ function simpleShed(): Model {
   const roofY = (y: number) => (along.qhNm2 / 1000) * along.factors.G.value * flatRoofCp(h / length, y, h).cp[0] - gcpi;
   const side = (x: number) => (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1);
 
-  const cladding = 0.1, roofLive = 0.96;
+  const cladding = 0.1;
   const girtHeights = [1.7, 3.4];
   const wallStations = [...girtHeights, eave];
   const wallTrib = wallStations.map((z, i) => (z - (i ? wallStations[i - 1]! : 0)) / 2 + ((wallStations[i + 1] ?? eave + depth) - z) / (i + 1 < wallStations.length ? 2 : 1));
@@ -247,7 +248,7 @@ const SHED = {
 };
 
 // ─── 5. A storehouse on concrete bearing walls ───────────────────────────────────────────────
-function concreteWallStorehouse(): Model {
+function concreteWallStorehouse(roofLive: number): Model {
   const m = new Model('Depósito con muros de hormigón', [
     'Two 20 cm concrete bearing walls, 24 m long, meshed as shells and fixed along their whole base,',
     'carry five steel roof trusses, cold-formed purlins and crossed bracing. Wind to CIRSOC 102-2025',
@@ -283,7 +284,7 @@ function concreteWallStorehouse(): Model {
   const gcpi = along.factors.gcpi.value * along.qhNm2 / 1000;
   const roofY = (y: number) => (along.qhNm2 / 1000) * along.factors.G.value * flatRoofCp(h / L, y, h).cp[0] - gcpi;
   const side = (x: number) => (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1);
-  const cladding = 0.3, roofLive = 0.96;
+  const cladding = 0.3;
 
   for (const x of [0, span]) {
     for (let i = 0; i < L / dx; i++) for (let k = 0; k < rows; k++) {
@@ -523,10 +524,17 @@ const PRETENSION = 25;
 /** The mast's sections: what the steel sheet verifies for these loads. */
 const GUYED = { leg: 'L 89x89x9.5', diagonal: 'L 51x51x3.2' };
 
+function withRoofLive(build: (lr: number) => Model, o: { above: number; plan: number; cladding: number; atM2: number; slopePercent: number }): Model {
+  const steel = build(0).weightAbove(o.above);
+  const weight = roofWeightClass(steel / o.plan + o.cladding);
+  const lr = roofLiveLoad({ weight, atM2: o.atM2, slopePercent: o.slopePercent }).lr;
+  return build(lr);
+}
+
 const MODELS: Record<string, () => Model> = {
   'pro-plane-frame-seismic': planeFrameSeismic,
-  'pro-simple-shed': simpleShed,
-  'pro-concrete-wall-storehouse': concreteWallStorehouse,
+  'pro-simple-shed': () => withRoofLive(simpleShed, { above: 5, plan: 16 * 18, cladding: 0.1, atM2: 6 * 2, slopePercent: (100 * 1.6) / 8 }),
+  'pro-concrete-wall-storehouse': () => withRoofLive(concreteWallStorehouse, { above: 4.5, plan: 14 * 24, cladding: 0.3, atM2: 6 * 1, slopePercent: (100 * 1.8) / 7 }),
   'pro-crane-hangar': craneHangar,
   'pro-guyed-tower': guyedTower,
 };
