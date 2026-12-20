@@ -46,12 +46,9 @@ function mismatch(label: string, component: string, entered: number, assembled: 
 }
 
 function compareMeasures(label: string, names: readonly string[], entered: Wrench, assembled: Wrench): void {
-  // A vector is rounded as a whole: a component near zero carries the roundoff of the vector, not its own.
-  const whole = (from: number) => Math.hypot(...[0, 1, 2].map((k) => Math.max(entered.component(from + k).scale, assembled.component(from + k).scale)));
-  const vectors = [whole(0), whole(3)];
   for (const [i, name] of names.entries()) {
     const a = entered.component(i), b = assembled.component(i);
-    compareComponent(label, name, a.value, b.value, Math.max(a.scale, b.scale, vectors[i < 3 ? 0 : 1]!), a.underflow + b.underflow);
+    compareComponent(label, name, a.value, b.value, Math.max(a.scale, b.scale), a.underflow + b.underflow);
   }
 }
 
@@ -81,11 +78,9 @@ function verifySurfaceNode(
   if (wire.type !== 'nodal' || wire.data.nodeId !== nodeId) unsupported(model, caseId, 'surface3d', shellId);
   const { fx, fy, fz, mx, my, mz } = wire.data;
   const nodeLabel = `${label} · ${carrier} · ${tp('whatif.node', { n: nodeId })}`;
-  // The pressure's direction is rounded as a whole: a component near zero carries the roundoff of the force, not its own.
-  const whole = Math.hypot(...force.magnitude);
   for (const [i, actual] of [fx, fy, fz, mx, my, mz].entries()) {
     const entered = force.value[i] ?? 0;
-    compareComponent(nodeLabel, components[i]!, entered, actual, Math.max(i < 3 ? whole : 0, Math.abs(entered), Math.abs(actual)),
+    compareComponent(nodeLabel, components[i]!, entered, actual, Math.max(force.magnitude[i] ?? 0, Math.abs(entered), Math.abs(actual)),
       force.underflow[i] ?? 0);
   }
 }
