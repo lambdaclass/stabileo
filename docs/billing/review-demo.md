@@ -20,6 +20,7 @@ rounds what it shows.
 
 | # | Where | Action | Balance | Held | Consumed (this step) | Adjustment | AI steps charged (total) | Real AI requests |
 |---|---|---|---|---|---|---|---|---|
+| 0 | Admin > Monetización > Política | Recargas (`top_ups`) = `anyone`, with a reason: the lab policy, so step 8 can buy a pack while Pro credits are left (the sandbox default, `plan_exhausted`, would refuse it with `included_credits_left`) | — | — | — | — | — | — |
 | 1 | App | Sign up | 0 | 0 | — | — | 0 | 0 |
 | 2 | App > Planes | Buy Pro with card 4242 4242 4242 4242 | 1,000.0000 | 0 | — | +1,000 granted | 0 | 0 |
 | 3 | App > Consumo | Price "Generar un modelo estructural" (239 credits, above the confirmation threshold), confirm and reserve | 1,000.0000 | 239 | — | — | 0 | 0 |
