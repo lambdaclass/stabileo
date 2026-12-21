@@ -23,6 +23,7 @@
 
 import type { TourStep } from '../store/tour.svelte';
 import { tourStore } from '../store/tour.svelte';
+import { modelStore } from '../store';
 import { t, tp } from '../i18n';
 import { tutorialProgress } from './progress.svelte';
 import { requestTutorial } from './demo-helpers';
@@ -39,6 +40,8 @@ export interface Demo {
   group: DemoGroup;
   mode: DemoMode;
   desktopOnly?: boolean;
+  /** Draws on whatever model is open instead of loading one, so it needs an empty tab. */
+  startsEmpty?: boolean;
   /**
    * Roughly how long it takes, shown in the menu.
    *
@@ -173,6 +176,7 @@ export const DEMOS: Demo[] = [
     group: 'pro',
     mode: 'pro',
     desktopOnly: true,
+    startsEmpty: true,
     seconds: 240,
     build: buildProBuilding,
   },
@@ -221,6 +225,10 @@ export function nextDemo(id: string): Demo | undefined {
   return list[list.indexOf(demo) + 1];
 }
 
+let closedAt = -1;
+/** The model's version when a walkthrough was last closed: while it holds, the tab has only what walkthroughs put there. */
+export const lastClosedAt = (): number => closedAt;
+
 /**
  * The steps of a walkthrough as it runs: reaching the last card records it as done, and a last
  * card with no choices of its own offers the next walkthrough of its tab.
@@ -231,6 +239,10 @@ export function stepsOf(id: string): TourStep[] {
   const steps = demo.build();
   const last = steps.at(-1);
   if (!last) return steps;
+  for (const step of steps) {
+    const end = step.onEnd;
+    step.onEnd = () => { end?.(); closedAt = modelStore.modelVersion; };
+  }
   const enter = last.onEnter;
   last.onEnter = () => { tutorialProgress.markDone(id); enter?.(); };
   const next = nextDemo(id);

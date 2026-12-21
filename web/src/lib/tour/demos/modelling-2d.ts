@@ -54,6 +54,8 @@ function watchSupports(): void {
 }
 
 export function buildModelling2D(): TourStep[] {
+  // Only on the way in: "Back" to these cards must not wipe the beam the reader is drawing.
+  let drawing = false;
   return [
     {
       id: 'welcome',
@@ -63,7 +65,7 @@ export function buildModelling2D(): TourStep[] {
       position: 'center',
       onEnter: () => {
         setDimension('2d');
-        clearModel();
+        if (!drawing) clearModel();
       },
     },
 
@@ -87,7 +89,7 @@ export function buildModelling2D(): TourStep[] {
        * inside this step's own `onEnter` puts the emptying before the arming,
        * because `onEnter` runs first and the arming is an effect.
        */
-      onEnter: () => { clearModel(); armTool('node'); openPanel('data'); },
+      onEnter: () => { if (!drawing) clearModel(); drawing = true; armTool('node'); openPanel('data'); },
       // Two is all a single-span beam needs, and asking for exactly what is
       // needed keeps the check honest.
       waitFor: () => count.nodes() >= 2,

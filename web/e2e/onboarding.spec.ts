@@ -222,6 +222,31 @@ test.describe('@smoke nothing starts by itself for someone who has seen it', () 
   });
 });
 
+test.describe('@smoke a walkthrough never takes the reader\'s model', () => {
+  test('one started over a model of their own opens in a new tab, and the next reuses that tab', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await boot(page, '/app/basic');
+    await page.evaluate(() => window.__stabileoActions.loadExample('cantilever'));
+    const own = await page.evaluate(() => window.__stabileo.nodeCount());
+    const tabs = page.getByTestId('tab-switcher');
+    await expect(tabs).toHaveAttribute('data-count', '1');
+
+    for (const id of ['results', 'settings']) {
+      const dialog = await openTutorials(page);
+      await dialog.getByTestId(`demo-${id}`).click();
+      await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 20_000 }).toBe('welcome');
+      await expect(tabs).toHaveAttribute('data-count', '2');
+      await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount()), { timeout: 15_000 }).not.toBe(own);
+      await page.locator('.tour-card .tour-skip').click();
+    }
+
+    await tabs.click();
+    await page.getByTestId('tab-switcher-tab').first().click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount())).toBe(own);
+  });
+});
+
 test.describe('@slow a finished walkthrough hands on to the next', () => {
   test('Settings ends offering Kinematic analysis, and is marked done in the menu', async ({ page }) => {
     test.setTimeout(120_000);

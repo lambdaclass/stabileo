@@ -443,7 +443,7 @@
   import HelpOverlay from './components/HelpOverlay.svelte';
   import ContextMenu from './components/ContextMenu.svelte';
   import { tourStore } from './lib/store/tour.svelte';
-  import { startDemo, demoById, DEFAULT_DEMO } from './lib/tour/demos';
+  import { startDemo, demoById, lastClosedAt, DEFAULT_DEMO } from './lib/tour/demos';
   import { welcome, whenNothingOpen } from './lib/onboarding/welcome.svelte';
   import { tutorialProgress } from './lib/tour/progress.svelte';
   import { engineStatus } from './lib/store/engine-status.svelte';
@@ -742,10 +742,23 @@
   const modeSnapshots = new Map<AppMode, ModelSnapshot>();
   let currentAppMode = $state<AppMode>(typeof window !== 'undefined' ? pathToMode(location.pathname) : 'basico');
 
+  /** The tab the last walkthrough ran in: the next one reuses it only while its model is still the one a walkthrough left. */
+  let tutorialTab: string | null = null;
+
   function startTutorial(id: string) {
-    const mode = demoById(id)?.mode ?? 'basico';
-    if (mode === 'here' || (mode === 'basico' && uiStore.appMode === 'basico')) { startDemo(id); return; }
+    const demo = demoById(id);
+    const mode = demo?.mode ?? 'basico';
+    if (mode === 'here') { startDemo(id); return; }
+    const empty = modelStore.nodes.size === 0 && modelStore.elements.size === 0;
+    const scratch = empty || (tabManager.activeTabId === tutorialTab && modelStore.modelVersion === lastClosedAt() && !demo?.startsEmpty);
+    if (scratch && mode === uiStore.appMode) {
+      tutorialTab = tabManager.activeTabId;
+      if (mode === 'pro') { uiStore.proPanelVisible = true; uiStore.rightDrawerOpen = false; }
+      startDemo(id);
+      return;
+    }
     tabManager.createTab();
+    tutorialTab = tabManager.activeTabId;
     if (mode === 'pro') {
       enterPro();
       uiStore.proPanelVisible = true;
