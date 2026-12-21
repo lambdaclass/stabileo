@@ -1,6 +1,7 @@
 import { t, tp } from '../i18n';
 import { localizeEngineText } from '../i18n/engine-text';
 import { groupDiagnostics, modelChecks, withoutIssueRef } from '../pro/diagnostics-list';
+import { reviewDraft, reviewLines } from '../pro/ai-building/draft-review';
 
 export interface DraftFinding {
   severity: 'error' | 'warning';
@@ -18,11 +19,19 @@ let wrong: readonly string[] = [];
 /** What placing the last draft left out or changed (a slab with no panel, a stair put as loads), as its placer said it; `problems`, where the building is other than asked. */
 export function noteRefused(list: readonly string[], problems: readonly string[] = []): void { refused = list; wrong = problems; }
 
+/** The compact review of a drafted building: what the engine proves first, as errors; what only looks wrong, as warnings. */
+function reviewFindings(): DraftFinding[] {
+  const r = reviewDraft();
+  const lines = reviewLines(r);
+  return r.items.map((it, k): DraftFinding => ({ severity: it.proven ? 'error' : 'warning', text: tp(it.proven ? 'ai.draft.reviewProven' : 'ai.draft.reviewSuspected', { what: lines[k]! }), count: 1, elementIds: it.elementIds, nodeIds: it.nodeIds }));
+}
+
 /** The model's own checks on a draft before it is applied, and for a building what placing it left out: errors first, each kind of finding once. */
 export function draftFindings(building = false): DraftFinding[] {
   const serious = modelChecks().filter((d) => d.severity === 'error' || d.severity === 'warning');
   const left: DraftFinding[] = building && refused.length ? [{ severity: 'warning', text: tp('ai.draft.refused', { n: refused.length, list: refused.join('; ') }), count: refused.length, elementIds: [], nodeIds: [] }] : [];
   if (building && wrong.length) left.unshift({ severity: 'error', text: tp('ai.draft.notAsAsked', { n: wrong.length, list: wrong.join('; ') }), count: wrong.length, elementIds: [], nodeIds: [] });
+  if (building && __PUBLIC_FEATURES__.planReading) left.unshift(...reviewFindings());
   const checks = groupDiagnostics(serious).map((g): DraftFinding => ({
     severity: g.first.severity as DraftFinding['severity'],
     text: text(g.first.message),

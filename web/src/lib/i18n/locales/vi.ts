@@ -19644,6 +19644,8 @@ const vi: Translations = {
   'ai.draft.updated': "Đã cập nhật bản nháp với giá trị của bạn.",
   'ai.draft.refused': "{n} cấu kiện không được đặt như AI đã viết: {list}. Hãy kiểm tra trước khi áp dụng.",
   'ai.draft.notAsAsked': "{n} mục không đúng như yêu cầu: {list}. Hãy sửa trước khi áp dụng.",
+  'ai.draft.reviewProven': "Bộ giải đã chứng minh: {what}",
+  'ai.draft.reviewSuspected': "Nghi vấn, cần kiểm tra: {what}",
   'ai.bld.slabsUnsized': "{n} ô sàn giữ chiều dày đã cho: các gối tựa không cho biết cách chúng làm việc.",
   'ai.steel.unchecked': "Các tiết diện chưa được kiểm tra theo tiêu chuẩn.",
   'ai.steel.verify': "Kiểm tra tiết diện bằng bảng thép",

@@ -12829,6 +12829,8 @@ const hu: Translations = {
   "ai.draft.updated": "A vázlat frissült az Ön értékeivel.",
   "ai.draft.refused": "{n} elem nem úgy került a modellbe, ahogy az MI megírta: {list}. Alkalmazás előtt ellenőrizze őket.",
   "ai.draft.notAsAsked": "{n} elem nem a kérés szerint lett: {list}. Javítsa ki őket alkalmazás előtt.",
+  "ai.draft.reviewProven": "A számítómag kimutatta: {what}",
+  "ai.draft.reviewSuspected": "Gyanú, ellenőrizendő: {what}",
   "ai.bld.slabsUnsized": "{n} födémmező megtartja a megadott vastagságot: a támaszai nem mondják meg, hogyan visel terhet.",
   "ai.steel.unchecked": "A szelvényeket még nem ellenőriztük a szabvány szerint.",
   "ai.steel.verify": "Szelvények ellenőrzése az acéllappal",

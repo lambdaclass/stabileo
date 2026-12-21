@@ -13416,6 +13416,8 @@ const fr: Translations = {
   "ai.draft.updated": "Brouillon mis à jour avec vos valeurs.",
   "ai.draft.refused": "{n} éléments ne sont pas placés comme l’IA les a écrits : {list}. Vérifiez-les avant d’appliquer.",
   "ai.draft.notAsAsked": "{n} éléments ne sont pas comme demandé : {list}. Corrigez-les avant d'appliquer.",
+  "ai.draft.reviewProven": "Démontré par le moteur : {what}",
+  "ai.draft.reviewSuspected": "Soupçon, à vérifier : {what}",
   "ai.bld.slabsUnsized": "{n} panneau(x) de dalle gardent l’épaisseur donnée : leurs appuis ne disent pas comment ils portent.",
   "ai.steel.unchecked": "Les profilés n’ont pas encore été vérifiés selon la norme.",
   "ai.steel.verify": "Vérifier les profilés avec la feuille acier",

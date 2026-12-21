@@ -19644,6 +19644,8 @@ const ko: Translations = {
   'ai.draft.updated': "입력한 값으로 초안을 업데이트했습니다.",
   'ai.draft.refused': "{n}개 부재가 AI가 쓴 대로 배치되지 않았습니다: {list}. 적용하기 전에 확인하세요.",
   'ai.draft.notAsAsked': "요청대로 되지 않은 항목이 {n}개 있습니다: {list}. 적용하기 전에 고치세요.",
+  'ai.draft.reviewProven': "해석 엔진이 입증함: {what}",
+  'ai.draft.reviewSuspected': "확인이 필요한 의심: {what}",
   'ai.bld.slabsUnsized': "슬래브 패널 {n}개는 주어진 두께를 유지합니다: 지지 조건으로는 하중 전달 방식을 알 수 없습니다.",
   'ai.steel.unchecked': "부재 단면이 아직 기준으로 검토되지 않았습니다.",
   'ai.steel.verify': "강재 시트로 단면 검토",

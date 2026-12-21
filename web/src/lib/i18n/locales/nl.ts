@@ -13370,6 +13370,8 @@ const nl: Translations = {
   "ai.draft.updated": "Concept bijgewerkt met uw waarden.",
   "ai.draft.refused": "{n} onderdelen zijn niet geplaatst zoals de AI ze schreef: {list}. Controleer ze voor het toepassen.",
   "ai.draft.notAsAsked": "{n} zaken zijn niet zoals gevraagd: {list}. Corrigeer ze voordat u toepast.",
+  "ai.draft.reviewProven": "Aangetoond door de rekenkern: {what}",
+  "ai.draft.reviewSuspected": "Vermoeden, te controleren: {what}",
   "ai.bld.slabsUnsized": "{n} vloerveld(en) houden de opgegeven dikte: hun opleggingen zeggen niet hoe ze dragen.",
   "ai.steel.unchecked": "De profielen zijn nog niet volgens de norm getoetst.",
   "ai.steel.verify": "Profielen toetsen met het staalblad",
