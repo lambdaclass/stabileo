@@ -31,6 +31,8 @@ function session(env = {}, folder = scratch('files')) {
   const child = spawn(process.execPath, [SUPERVISOR], { env: { ...process.env, ...TEMP_ENV, STABILEO_MCP_DIR: folder, STABILEO_MCP_WORKER: WORKER, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   open.push(child);
   const answers = new Map();
+  const counts = new Map();
+  const notices = [];
   const waiters = new Map();
   const workers = [];
   let err = '';
@@ -45,6 +47,8 @@ function session(env = {}, folder = scratch('files')) {
       if (!line.trim()) continue;
       const m = JSON.parse(line);
       if (m.id === undefined) continue;
+      counts.set(m.id, (counts.get(m.id) ?? 0) + 1);
+      try { notices.push(...(JSON.parse(m.result?.content?.[0]?.text ?? '{}').supervisor_notices ?? [])); } catch { /* not JSON */ }
       answers.set(m.id, m);
       waiters.get(m.id)?.(m);
     }
@@ -63,7 +67,7 @@ function session(env = {}, folder = scratch('files')) {
     send({ jsonrpc: '2.0', method: 'notifications/initialized' });
   })();
   const close = async () => { child.stdin.end(); await new Promise((r) => (child.exitCode !== null ? r() : child.on('exit', r))); };
-  return { child, folder, request, call, ok, cancel, ready, close, workers, answers, stderr: () => err };
+  return { child, folder, request, call, ok, cancel, ready, close, workers, answers, counts, notices, stderr: () => err };
 }
 
 const STEEL = { id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 78.5 };
@@ -159,7 +163,10 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
   // The interruptions are spread from at once to half again the time the same call takes untouched on this
   // machine: fixed delays let every interruption win on a slow runner, and then nothing crossed.
   const lasts = async (s, n) => { let most = 0; for (let k = 0; k < 2; k++) { const t0 = Date.now(); await s.ok('create_model', chain(n, `timing ${n} ${k}`)); most = Math.max(most, Date.now() - t0); } return most; };
-  const spread = (i, ms) => Math.round((i * 1.5 * ms) / 7);
+  const seed = Number(process.env.STABILEO_SUP_SEED) || (Date.now() % 2 ** 31);
+  let state = seed;
+  const random = () => { state = (state * 1103515245 + 12345) % 2 ** 31; return state / 2 ** 31; };
+  const spread = (i, ms) => Math.round((i * 1.5 * ms) / 7 + random() * 0.1 * ms);
   const c = session({ STABILEO_MCP_CRASHES_PER_MINUTE: '100' });
   await c.ready;
   const cancelMs = await lasts(c, 60);
@@ -203,7 +210,7 @@ test('a response that crosses a cancellation, a time limit or a crash leaves the
     else { tally.stopped++; assert.match(text, NOT_CONFIRMED); assert.equal(names.includes(`crash ${i}`), false, text); }
   }
   await k.close();
-  console.log(`crossings: ${JSON.stringify(tally)} (an untouched call took ${cancelMs} ms and ${crashMs} ms)`);
+  console.log(`crossings: ${JSON.stringify(tally)} (an untouched call took ${cancelMs} ms and ${crashMs} ms; seed ${seed}, repeat with STABILEO_SUP_SEED=${seed})`);
   assert.ok(tally.silent + tally.stopped > 0, 'some interruptions won');
   assert.ok(tally.answered + tally.keptLost > 0, 'some answers won');
 });
@@ -640,4 +647,144 @@ test('calls waiting behind one that is stopped each run once, and a failing call
     assert.equal((await s.ok('list_models')).models.find((m) => m.id === kept.model).revisions, 3);
     await s.close();
   }
+});
+
+const untilStderr = async (s, re, ms = 15_000) => {
+  const t0 = Date.now();
+  while (!re.test(s.stderr())) {
+    if (Date.now() - t0 > ms) throw new Error(`waited ${ms} ms for ${re}; stderr ends: ${s.stderr().slice(-500)}`);
+    await sleep(10);
+  }
+};
+const exited = (s) => new Promise((r) => (s.child.exitCode !== null || s.child.signalCode !== null ? r() : s.child.on('exit', r)));
+const allEnded = async (pids, ms = 5000) => { const t0 = Date.now(); while (pids.some(alive) && Date.now() - t0 < ms) await sleep(25); return pids.filter(alive); };
+const listing = (dir) => readdirSync(dir).filter((f) => !f.startsWith('.') || f.endsWith('.tmp')).sort();
+const CONFIRMED_LOST = /finished and was confirmed before it was stopped .*: its changes to the session's models are kept, but its answer was lost/s;
+const STOPPED = /was stopped before it was confirmed: .* its changes to the models were not kept/s;
+const MATRIX_STAGES = ['queued', 'started', 'writing', 'confirmed', 'transit', 'delivered'];
+const MATRIX_STOPS = ['cancel', 'timeout', 'limit', 'crash', 'close', 'killed'];
+const MATRIX_ENV = { timeout: { STABILEO_MCP_CALL_TIMEOUT_S: '1' }, limit: { STABILEO_MCP_WORKER_MAX_MB: '1' } };
+
+async function matrixCell(stage, stop) {
+  const s = fake({ STABILEO_MCP_CRASHES_PER_MINUTE: '100', ...(MATRIX_ENV[stop] ?? {}) });
+  await s.ready;
+  const before = listing(s.folder);
+  const cell = { stage, stop };
+  const x = stage === 'queued'
+    ? { blocker: s.request('tools/call', { name: 'staged', arguments: { file: 'blocker.txt', stop: 'started' } }), call: null }
+    : { call: s.request('tools/call', { name: 'staged', arguments: { file: 'x.txt', stop: stage } }) };
+  if (stage === 'queued') {
+    await untilStderr(s, new RegExp(`STAGE started ${x.blocker.id} `));
+    x.call = s.request('tools/call', { name: 'staged', arguments: { file: 'q.txt', stop: 'delivered' } });
+  } else {
+    await untilStderr(s, new RegExp(`STAGE ${stage} ${x.call.id} `));
+    if (stage === 'delivered') await x.call.answer;
+  }
+  const firstWorker = s.workers[0];
+  if (stop === 'cancel') {
+    s.cancel(x.call.id);
+    if (stage === 'queued') { await sleep(50); s.cancel(x.blocker.id); }
+  }
+  if (stop === 'crash') { process.kill(firstWorker, 'SIGKILL'); await untilStderr(s, /worker pid \d+ \(generation 2\)/); }
+  if (stop === 'close') await s.close();
+  if (stop === 'killed') { s.child.kill('SIGKILL'); await exited(s); }
+  const ends = stop === 'close' || stop === 'killed';
+  if (!ends) {
+    if (stage === 'queued' && stop !== 'cancel') await x.call.answer;
+    else if (stage !== 'delivered' && stop !== 'cancel') await x.call.answer;
+    const ping = await s.call('ping');
+    cell.ping_after = ping.result?.isError ? 'error' : 'ok';
+    if (stage === 'queued' && stop !== 'cancel') await x.blocker.answer;
+    await s.close();
+  }
+  const stillAlive = await allEnded(s.workers);
+  const after = listing(s.folder);
+  const forX = { responses: s.counts.get(x.call.id) ?? 0, notices: s.notices.filter((n) => String(n.request) === String(x.call.id)) };
+  const text = s.answers.get(x.call.id)?.result?.content?.[0]?.text ?? '';
+  const ranQueued = new RegExp(`STAGE started ${x.call.id} `).test(s.stderr());
+  Object.assign(cell, { responses: forX.responses, notices: forX.notices.map((n) => n.outcome), files_after: after.filter((f) => !before.includes(f)), orphans: stillAlive.length, answered_error: s.answers.get(x.call.id)?.result?.isError === true });
+  return { s, x, forX, text, ranQueued, stillAlive, after, cell, firstWorker };
+}
+
+test('every call, at every step, meets every interruption with exactly one outcome that matches the files on disk, and leaves no process behind', { timeout: 300_000 }, async () => {
+  const decoyRoot = scratch('decoys');
+  const decoys = {
+    owner_other_pid: join(TEMP, 'stabileo-mcp-state-DecoyA'),
+    owner_garbage: join(TEMP, 'stabileo-mcp-state-DecoyB'),
+    owner_absent: join(TEMP, 'stabileo-mcp-state-DecoyC'),
+    leftover_of_another_session: join(TEMP, 'stabileo-mcp-state-Left01'),
+  };
+  mkdirSync(decoys.owner_other_pid); writeFileSync(join(decoys.owner_other_pid, 'owner'), JSON.stringify({ format: 'stabileo-mcp-supervisor/1', pid: 999999, ino: '1', dev: '1' })); writeFileSync(join(decoys.owner_other_pid, 'notes.txt'), 'decoy');
+  mkdirSync(decoys.owner_garbage); writeFileSync(join(decoys.owner_garbage, 'owner'), '\u0000garbage');
+  mkdirSync(decoys.owner_absent); writeFileSync(join(decoys.owner_absent, 'sheet.csv'), 'a,b');
+  mkdirSync(join(decoys.leftover_of_another_session, 'journal'), { recursive: true }); writeFileSync(join(decoys.leftover_of_another_session, 'session.json'), '{"done":1}'); writeFileSync(join(decoys.leftover_of_another_session, 'journal', '4242.json'), '[]');
+  writeFileSync(join(decoyRoot, 'kept.ded'), 'kept');
+  if (process.platform !== 'win32') symlinkSync(decoyRoot, join(TEMP, 'stabileo-mcp-state-Link02'));
+  const snapshot = Object.fromEntries(Object.entries(decoys).map(([k, p]) => [k, tree(p)]));
+  const background = fake({});
+  await background.ready;
+  const bgState = stateIn(background);
+
+  const results = [];
+  for (const stage of MATRIX_STAGES) for (const stop of MATRIX_STOPS) {
+    if (stage === 'delivered' && (stop === 'timeout' || stop === 'limit')) { results.push({ stage, stop, not_applicable: 'no call is running once its answer is delivered' }); continue; }
+    if ((stop === 'killed') && !['started', 'writing', 'confirmed'].includes(stage)) continue;
+    if (process.env.SUP_DEBUG) console.error(`cell ${stage} × ${stop}`);
+    const r = await matrixCell(stage, stop);
+    const { forX, text, cell } = r;
+    const where = `${stage} × ${stop}`;
+    assert.equal(r.stillAlive.length, 0, `${where}: no worker outlives the session`);
+    const ends = stop === 'close' || stop === 'killed';
+    if (stage === 'queued') {
+      if (stop === 'cancel') {
+        assert.equal(r.ranQueued, false, `${where}: a call cancelled in the queue never runs`);
+        assert.deepEqual(forX.notices.map((n) => n.outcome), ['cancelled_without_effects'], where);
+        assert.equal(forX.responses, 0, where);
+        assert.equal(existsSync(join(r.s.folder, 'q.txt')), false, where);
+      } else if (ends) {
+        assert.equal(r.ranQueued, false, `${where}: nothing waiting runs once the session ends`);
+        assert.equal(forX.responses + forX.notices.length, 0, where);
+      } else {
+        assert.equal((r.s.stderr().match(new RegExp(`STAGE started ${r.x.call.id} `, 'g')) ?? []).length, 1, `${where}: the waiting call runs once, on the next worker`);
+        assert.equal(forX.responses, 1, where);
+        assert.equal(forX.notices.length, 0, where);
+        assert.equal(readFileSync(join(r.s.folder, 'q.txt'), 'utf8'), `written by request ${r.x.call.id}`, where);
+      }
+    } else if (ends) {
+      assert.equal(forX.responses, stage === 'delivered' ? 1 : 0, `${where}: only an answer already delivered is ever seen`);
+      assert.equal(forX.notices.length, 0, where);
+      assert.deepEqual(r.after.filter((f) => f === 'x.txt'), stage === 'started' ? [] : ['x.txt'], `${where}: a published file stays; nothing is undone`);
+      if (stop === 'close') assert.equal(existsSync(stateIn(r.s)), false, `${where}: a closed session removes its own state folder`);
+      else assert.equal(existsSync(stateIn(r.s)), true, `${where}: a killed supervisor leaves its state folder as it is`);
+    } else if (stage === 'delivered') {
+      assert.equal(forX.responses, 1, where);
+      assert.equal(forX.notices.length, 0, `${where}: an answer delivered is not told again`);
+      assert.equal(cell.ping_after, 'ok', where);
+    } else {
+      assert.equal(forX.responses + forX.notices.length, 1, `${where}: exactly one outcome (${JSON.stringify(cell)})`);
+      const created = stage === 'started' ? [] : [join(r.s.folder, 'x.txt')];
+      if (stop === 'cancel') {
+        const want = { started: 'cancelled_without_effects', writing: 'cancelled_incomplete', confirmed: 'confirmed_before_cancellation', transit: 'confirmed_before_cancellation' }[stage];
+        assert.equal(forX.notices[0]?.outcome, want, where);
+        assert.deepEqual(forX.notices[0].files_created, created, `${where}: the files told are the files on disk`);
+      } else {
+        if (stage === 'started') assert.match(text, /It wrote no file/, where);
+        if (stage === 'writing') assert.match(text, STOPPED, where);
+        if (stage === 'confirmed' || stage === 'transit') assert.match(text, CONFIRMED_LOST, where);
+        if (created.length) assert.match(text, /files it created: .*x\.txt/, where); else assert.doesNotMatch(text, /x\.txt/, where);
+        assert.doesNotMatch(r.s.stderr(), /SyntaxError|Unexpected token/, `${where}: half an answer never reaches the client`);
+      }
+      assert.deepEqual(r.after.filter((f) => f !== 'x.txt' || created.length).filter((f) => !f.endsWith('.tmp')), created.map(() => 'x.txt'), `${where}: no other file changed, no temporary left`);
+      assert.equal(r.after.some((f) => f.endsWith('.tmp')), false, `${where}: no temporary left`);
+      assert.equal(cell.ping_after, 'ok', `${where}: the session goes on`);
+    }
+    results.push(cell);
+  }
+  for (const [what, p] of Object.entries(decoys)) assert.deepEqual(tree(p), snapshot[what], `${what}: untouched by every start, cancellation, crash and end`);
+  if (process.platform !== 'win32') assert.equal(lstatSync(join(TEMP, 'stabileo-mcp-state-Link02')).isSymbolicLink(), true);
+  assert.equal(readFileSync(join(decoyRoot, 'kept.ded'), 'utf8'), 'kept');
+  assert.equal((await background.ok('ping')).pong, true, 'the other session went on through all of it');
+  assert.ok(existsSync(join(bgState, 'owner')));
+  await background.close();
+  console.log(`matrix: ${JSON.stringify(results)}`);
 });
