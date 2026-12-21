@@ -6,6 +6,7 @@ import { draftBuilding } from '../draft';
 import { parsePlanBuildingSpec } from '../plan-spec';
 import { slabOutlines } from '../../../model/building/slab-outlines';
 import { physicalGroups } from '../../../store/physical';
+import { uiStore } from '../../../store/ui.svelte';
 import type { ConfirmedReading } from '../../../plan-reading/stair-study';
 import { flight, held, reading, ringBuilding, RING } from './reading-fixture';
 
@@ -171,7 +172,7 @@ describe('the storeys a stair climbs, on a confirmed reading', () => {
     const r = build(ringBuilding({ levels, slabs: [{ level: 'P1', outline: RING, thickness: 0.12 }, { level: 'P2', outline: RING, thickness: 0.12 }], stairs: [{ bottom: 'PB', top: 'P1' }] }),
       reading([['PB', 0], ['P1', 3], ['P2', 6]], [flight('PB', 0, 'P1'), flight('P1', 3, 'P2')]));
     expect(covered(6, 1.2, 3)).toBe(false);
-    expect(notes(r)).toMatch(/the reading's stair from P1 to P2 was not written: its well is kept open on P2/);
+    expect(notes(r)).toMatch(/the reading's stair from P1 to P2 has no flight built \(not written, or refused above\): its well is kept open on P2/);
   });
 
   it('keeps a stair written where the reading draws none when no slab covers its arrival, and refuses it, cutting nothing, when one does', () => {
@@ -224,6 +225,17 @@ describe('the slabs over a stair, on a confirmed reading', () => {
     expect(net(3)).toBeCloseTo(9 * 11 - 2.46 * 3.51, 4);
     expect(covered(3, 1.2, 3)).toBe(false);
     expect(notes(r)).toMatch(/slab 1 .*cut around the stair well, which stays open: 8\.63 m² taken out/);
+  });
+
+  it('refused by the parser, it leaves the model, its history, loads, groups and selection as they were', () => {
+    build(spec([0, 1, 2]), r3());
+    const node = [...modelStore.nodes.keys()][0]!;
+    uiStore.selectNode(node);
+    const before = { steps: historyStore.undoCount, last: historyStore.lastStep, loads: modelStore.loads.length, groups: modelStore.model.groups.size, census: census() };
+    const bad = { ...spec([0, 1, 2]), stairs: [{ path: [[0, 0]], width: 1, bottom: 'PB', top: 'P1' }] };
+    expect(() => build(bad, r3())).toThrow(/path must list at least two points/);
+    expect({ steps: historyStore.undoCount, last: historyStore.lastStep, loads: modelStore.loads.length, groups: modelStore.model.groups.size, census: census() }).toEqual(before);
+    expect([...uiStore.selectedNodes]).toEqual([node]);
   });
 
   it('is one undo step: undone the model is empty, redone it is the same building', () => {
