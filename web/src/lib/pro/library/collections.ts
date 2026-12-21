@@ -149,6 +149,12 @@ export const BUILT: Readonly<Record<string, string>> = {
   'placa-esviada-de-morley': 'pro-morley-skew-plate',
   'viga-torcida-de-macneal-harder': 'pro-twisted-beam',
   'columna-de-euler-con-imperfeccion': 'pro-euler-column',
+  'red-de-cables-en-silla-de-montar': 'pro-cable-net-saddle',
+  'cubierta-colgante-cilindrica': 'pro-hanging-roof',
+  'cubierta-rueda-de-bicicleta': 'pro-cable-wheel',
+  'estadio-con-cubierta-de-anillo-de-cables': 'pro-stadium-cable-ring',
+  'cupula-tensegrity-geiger': 'pro-geiger-dome',
+  'torre-tensegrity': 'pro-tensegrity-tower',
 };
 
 export interface LibraryVariant { slug: string; example: string; labelKey: string; featured: boolean }

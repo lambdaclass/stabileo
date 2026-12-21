@@ -71,6 +71,12 @@ export const PUBLISHED_CODE_FILES = {
   'pro-buried-tank': () => import('./pro-buried-tank.stabileo.txt?raw'),
   'pro-bridge-abutment': () => import('./pro-bridge-abutment.stabileo.txt?raw'),
   'pro-euler-column': () => import('./pro-euler-column.stabileo.txt?raw'),
+  'pro-cable-net-saddle': () => import('./pro-cable-net-saddle.stabileo.txt?raw'),
+  'pro-hanging-roof': () => import('./pro-hanging-roof.stabileo.txt?raw'),
+  'pro-cable-wheel': () => import('./pro-cable-wheel.stabileo.txt?raw'),
+  'pro-stadium-cable-ring': () => import('./pro-stadium-cable-ring.stabileo.txt?raw'),
+  'pro-geiger-dome': () => import('./pro-geiger-dome.stabileo.txt?raw'),
+  'pro-tensegrity-tower': () => import('./pro-tensegrity-tower.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

@@ -383,6 +383,14 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-twisted-beam', source: 'recipe', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 441, members: 0, shells: 768 }, selfWeight: 'none', combinations: 'own' }),
   entry({ id: 'pro-euler-column', source: 'code', group: 'showcase', tags: ['pro.tagSteel', 'pro.tagPDelta'], stats: { nodes: 21, members: 20 }, selfWeight: 'none', combinations: 'own' }),
 
+  // ── Cables ──
+  entry({ id: 'pro-cable-net-saddle', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 513, members: 952 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-hanging-roof', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 811, members: 1590 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-cable-wheel', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 684, members: 2484 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-stadium-cable-ring', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 1392, members: 3984 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-geiger-dome', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 160, members: 304 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-tensegrity-tower', source: 'code', group: 'towers', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 36, members: 117 }, selfWeight: 'all', combinations: 'own' }),
+
   // ── Sheds ──
   entry({ id: 'pro-shed-arch', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 308, members: 767 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-court-roof', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 252, members: 623 }, selfWeight: 'all', combinations: 'regulation' }),
