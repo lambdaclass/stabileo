@@ -5,6 +5,7 @@
   import { PAGE_SIZE } from '../list-store.svelte';
   import { adminBilling, billingLists } from './admin-billing.svelte';
   import { credits, date, one } from './format';
+  import InfoTip from '../../components/InfoTip.svelte';
 
   let { kind }: { kind: 'subscriptions' | 'transactions' | 'adjustments' | 'audit' } = $props();
 
@@ -61,9 +62,9 @@
   <table class="ins-table" data-testid="admin-billing-list-{kind}">
     <thead>
       {#if kind === 'subscriptions'}
-        <tr><th>{t('adminBilling.account')}</th><th>{t('adminBilling.product')}</th><th>{t('adminBilling.status')}</th><th>{t('adminBilling.date')}</th><th>{t('adminBilling.actions')}</th></tr>
+        <tr><th>{t('adminBilling.user')}</th><th>{t('adminBilling.product')}</th><th>{t('adminBilling.status')}</th><th>{t('adminBilling.periodEndUtc')}</th><th>{t('adminBilling.actions')}</th></tr>
       {:else if kind === 'transactions'}
-        <tr><th>{t('adminBilling.date')}</th><th>{t('adminBilling.kind')}</th><th>{t('adminBilling.status')}</th><th class="num">{t('adminBilling.amount')}</th><th class="num">{t('adminBilling.credits')}</th><th>{t('adminBilling.actions')}</th></tr>
+        <tr><th>{t('adminBilling.date')} (UTC)</th><th>{t('adminBilling.user')}</th><th>{t('adminBilling.kind')}</th><th>{t('adminBilling.status')}</th><th class="num">{t('adminBilling.amount')}</th><th class="num">{t('adminBilling.credits')}</th><th>{t('adminBilling.actions')}</th></tr>
       {:else if kind === 'adjustments'}
         <tr><th>{t('adminBilling.date')}</th><th>{t('adminBilling.kind')}</th><th>{t('adminBilling.status')}</th><th class="num">{t('adminBilling.amount')}</th><th class="num">{t('adminBilling.credits')}</th><th>ID</th></tr>
       {:else}
@@ -74,14 +75,15 @@
       {#each list.rows as row (row.id)}
         {#if kind === 'subscriptions'}
           <tr>
-            <td class="ins-mono">{row.account_id}</td>
+            <td>{row.account_email ?? '—'}{#if row.account_name}<span class="ins-sub"> · {row.account_name}</span>{/if}<br /><span class="ins-mono ins-sub">{row.account_id}</span></td>
             <td>{row.plan ?? '—'}</td>
-            <td><span class="ins-tag">{row.status}</span>{row.cancel_at_period_end ? ' ⏹' : ''}</td>
+            <td><span class="ins-tag">{row.status}</span>{#if row.cancel_at_period_end}<span class="ins-sub"> · {t('adminBilling.endsNoRenewal')}</span>{/if}</td>
             <td>{date(row.current_period_end)}</td>
             <td class="acts">
               {#if adminBilling.writable && row.status !== 'canceled'}
-                <button class="ins-btn" disabled={adminBilling.busy} onclick={() => cancel(row.id, false)}>{t('adminBilling.cancelSub')}</button>
-                <button class="ins-btn" disabled={adminBilling.busy} onclick={() => cancel(row.id, true)}>{t('adminBilling.cancelNow')}</button>
+                <button class="ins-btn" disabled={adminBilling.busy} onclick={() => cancel(row.id, false)} title={t('adminBilling.cancelSubTip')}>{t('adminBilling.cancelSub')}</button>
+                <button class="ins-btn" disabled={adminBilling.busy} onclick={() => cancel(row.id, true)} title={t('adminBilling.cancelNowTip')}>{t('adminBilling.cancelNow')}</button>
+                <InfoTip text={`${t('adminBilling.cancelSub')}: ${t('adminBilling.cancelSubTip')} ${t('adminBilling.cancelNow')}: ${t('adminBilling.cancelNowTip')}`} />
               {/if}
               {#if sim && row.status !== 'canceled'}
                 <button class="ins-btn" onclick={() => simulate('renew', row.id)} data-testid="admin-billing-sim-renew">{t('adminBilling.renew')}</button>
@@ -95,14 +97,16 @@
         {:else if kind === 'transactions'}
           <tr>
             <td>{date(row.billed_at ?? row.inserted_at)}</td>
+            <td>{row.account_email ?? '—'}<br /><span class="ins-mono ins-sub">{row.account_id}</span></td>
             <td>{row.kind}{row.product ? ` · ${row.product}` : ''}</td>
             <td><span class="ins-tag">{row.status}</span></td>
             <td class="num">{one(row.total, row.currency)}{row.refunded_amount ? ` (−${one(row.refunded_amount, row.currency)})` : ''}</td>
             <td class="num">{credits(row.credits_granted_micros)}</td>
             <td class="acts">
               {#if adminBilling.writable && row.status === 'completed' && row.refunded_amount < row.total}
-                <input class="ins-input cents" placeholder={t('adminBilling.refundPartial')} bind:value={partial[row.id]} aria-label={t('adminBilling.refundPartial')} />
-                <button class="ins-btn" disabled={adminBilling.busy} onclick={() => refund(row.id)} data-testid="admin-billing-refund">{t('adminBilling.refund')}</button>
+                <input class="ins-input cents" inputmode="numeric" placeholder={tp('adminBilling.refundUnits', { currency: row.currency ?? '' })} bind:value={partial[row.id]} aria-label={tp('adminBilling.refundUnits', { currency: row.currency ?? '' })} />
+                <button class="ins-btn" disabled={adminBilling.busy} onclick={() => refund(row.id)} title={t('adminBilling.refundTip')} data-testid="admin-billing-refund">{t('adminBilling.refund')}</button>
+                <InfoTip text={t('adminBilling.refundTip')} />
               {/if}
               {#if sim && row.status === 'completed'}<button class="ins-btn" onclick={() => simulate('chargeback', row.id)}>{t('adminBilling.chargeback')}</button>{/if}
             </td>
@@ -141,6 +145,6 @@
 <style>
   .lbl { display: inline-flex; gap: 6px; align-items: center; font-size: 0.76rem; color: var(--st-text-2); }
   .acts { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-  .cents { width: 9rem; }
+  .cents { flex: 0 0 13rem; width: 13rem; }
   .details { max-width: 32rem; white-space: normal; word-break: break-word; font-size: 0.7rem; }
 </style>

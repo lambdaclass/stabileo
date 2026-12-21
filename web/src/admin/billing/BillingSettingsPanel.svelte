@@ -20,6 +20,7 @@
     chargeback_credits: ['all_granted', 'proportional'],
     refund_reach: ['lot_then_balance', 'lot_only'],
     refund_expired: ['skip', 'include'],
+    top_ups: ['plan_exhausted', 'plan', 'anyone'],
   };
 
   async function savePolicy() {
@@ -86,4 +87,5 @@
   .form label { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--st-text-2); font-family: var(--st-font-mono, ui-monospace, monospace); }
   .form .check { flex-direction: row; align-items: center; gap: 6px; }
   .form .wide { grid-column: 1 / -1; }
+  .form .ins-input, .form .ins-select { flex: none; width: 100%; box-sizing: border-box; }
 </style>

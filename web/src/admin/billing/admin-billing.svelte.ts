@@ -33,6 +33,7 @@ export const billingLists = {
   adjustments: createListStore<Row>(scoped(adminBillingApi.adjustments) as never),
   events: createListStore<Row>(scoped(adminBillingApi.events) as never),
   issues: createListStore<Row>(scoped(adminBillingApi.issues) as never),
+  refundRequests: createListStore<Row>(scoped(adminBillingApi.refundRequests) as never),
   audit: createListStore<Row>(adminBillingApi.audit as never),
 };
 
