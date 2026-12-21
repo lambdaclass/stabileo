@@ -7,6 +7,13 @@ import type { Locator, Page } from '@playwright/test';
 /** The audit notice over the model: with unified plates a row of the notice board, its text there and its link apart. */
 const mainNotice = (page: Page) => BUILD_FEATURES.proPlatesUnified ? page.getByTestId('containment-notice') : page.getByTestId('under-audit-notice').filter({ visible: true });
 const linkOf = (page: Page, notice: Locator) => BUILD_FEATURES.proPlatesUnified ? page.getByTestId('under-audit-notice').filter({ visible: true }) : notice.getByRole('link');
+/** Folded by default: its text and its link are a click away. */
+async function unfold(page: Page, cage = false) {
+  const toggle = cage ? page.getByTestId('rebar-workspace').getByTestId('under-audit-toggle') : page.getByTestId('containment-toggle');
+  if (cage) {
+    if (!(await page.getByTestId('rebar-workspace').getByTestId('under-audit-notice').getByRole('link').isVisible())) await toggle.click();
+  } else if (BUILD_FEATURES.proPlatesUnified && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+}
 const AUDIT_TEXT = /(?:Check|Verify) these results independently/;
 
 test('@smoke known wrong result: #2670 reopening the same load with and without generator provenance updates the main notice', async ({ pro: page }) => {
@@ -63,6 +70,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     const notice = mainNotice(page);
     await expect(notice).toHaveCount(1);
     await expect(notice).toContainText(AUDIT_TEXT);
+    await unfold(page);
     await expect(linkOf(page, notice)).toHaveCount(1);
     await expect(page.getByTestId('design-desk')).not.toBeVisible();
     await expect(page.getByTestId('rebar-workspace')).not.toBeVisible();
@@ -77,6 +85,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.getByTestId('pro-auto-loads-btn').click();
     await alSection(page, 'wind');
     await page.getByTestId('al-enable-wind').check();
+    await page.getByTestId('al-wind-speed').fill('45');
     await dwellingFloorLoads(page);
     await page.getByTestId('al-preview-btn').click();
     await expect(page.getByTestId('al-preview').getByTestId('under-audit-notice')).toBeVisible();
@@ -91,6 +100,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await expect(notice).toBeVisible();
     const checkLayout = async (name: string, viewerSelector = '.viewport-container') => {
       const inCage = viewerSelector.includes('rebar-canvas');
+      await unfold(page, inCage);
       const notice = inCage ? page.getByTestId('rebar-workspace').getByTestId('under-audit-notice') : mainNotice(page).first();
       const anchor = inCage ? notice.getByRole('link') : linkOf(page, notice);
       await expect(notice).toContainText(AUDIT_TEXT);

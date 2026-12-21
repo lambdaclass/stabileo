@@ -8,6 +8,7 @@
   the beam's line as drawn first, which changes no bar.
 -->
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { designData } from '../../../lib/store/design-data';
@@ -77,8 +78,8 @@
   </section>
 {:else if offer}
   <section class="be" data-testid="bar-edit-offer">
-    <p class="hint">{t('barEdit.offer')}</p>
     <button onclick={() => member !== undefined && takeAsDrawn(member)} data-testid="bar-edit-take">{t('barEdit.take')}</button>
+    <InfoTip text={t('barEdit.offer')} />
   </section>
 {/if}
 

@@ -211,14 +211,12 @@ describe('the architecture still supports a future edition', () => {
   });
 
   it('rules that ARE edition-aware still branch, so the capability is not lost', () => {
-    // `minClearSpacingInLayer` genuinely differs between editions (2005 carries no aggregate
-    // term). The mechanism must survive the cleanup even though 2005 is not selectable —
-    // otherwise re-enabling an edition would mean rebuilding it.
+    // `minClearSpacingInLayer` differs between editions: 1,33·d_agg in 2005 (§7.6.1), (4/3)·d_agg in 2025.
     const inputs = { barDiameterMm: 8, maxAggregateSizeMm: 40 };
     const y2025 = minClearSpacingInLayer('2025', inputs);
     const y2005 = minClearSpacingInLayer('2005', inputs);
-    expect(y2025.terms.aggregateTermMm).not.toBeNull();
-    expect(y2005.terms.aggregateTermMm).toBeNull();
+    expect(y2025.terms.aggregateTermMm).toBeCloseTo((4 / 3) * 40, 9);
+    expect(y2005.terms.aggregateTermMm).toBeCloseTo(1.33 * 40, 9);
     expect(y2005.refs[0].edition).toBe('2005');
     expect(y2025.refs[0].edition).toBe('2025');
   });

@@ -102,7 +102,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Zaplanowane",
         "none": "Jeszcze bez pokrycia",
         "map": "Zobacz na mapie",
-        "mapNote": "Każdy kraj przyjmuje najlepszy stan tego, co ma. Język koloruje kraje, w których jest urzędowy. Normy EN stosuje się z wartościami zalecanymi; z załączników krajowych na razie jest tylko brytyjski."
+        "mapNote": "Każdy kraj przyjmuje najlepszy stan tego, co ma. Język koloruje kraje, w których jest urzędowy. Normy EN stosuje się z wartościami zalecanymi; z załączników krajowych na razie jest tylko brytyjski.",
+        "verifiedShare": "W pełni zweryfikowane: {n}",
+        "states": {
+          "verified": "Zweryfikowana",
+          "partial": "Walidacja w toku",
+          "incomplete": "Częściowe pokrycie",
+          "outdated": "Wcześniejsze wydanie"
+        }
       }
     },
     {
@@ -115,7 +122,8 @@ const body: StandingPage['i18n']['en'] = {
         "Dostępne: to, co już jest na stabileo.com. Liczy się to z katalogów i list norm programu przy każdej publikacji witryny.",
         "W drodze: to, co jest gotowe i przechodzi przegląd przed publikacją.",
         "Zaplanowane: to, co jest opisane w planie rozwoju, ze wskazaną normą, i nie ma jeszcze wersji w przeglądzie.",
-        "Kształtowniki liczy się pojedynczo, według kraju lub regionu normy, która je definiuje. Materiały to gatunki stali, aluminium, betonu i drewna, które wnosi każdy region."
+        "Kształtowniki liczy się pojedynczo, według kraju lub regionu normy, która je definiuje. Materiały to gatunki stali, aluminium, betonu i drewna, które wnosi każdy region.",
+        "Zweryfikowana oznacza, że normę porównano z jej oficjalnym tekstem i z opublikowanymi przykładami obliczeń; \"walidacja w toku\" oznacza, że jest wdrożona i przetestowana, ale to porównanie jeszcze się nie zakończyło. W przypadku kształtowników i materiałów pełna weryfikacja obejmuje te, które odtwarzają swoje źródło: każdy kształtownik, odbudowany z wymiarów, zgadza się z polem przekroju i momentami bezwładności z tablicy, a każdy gatunek odczytano w jego normie."
       ]
     },
     {

@@ -16,6 +16,9 @@
   import { assignConcrete } from '../../../lib/model/building/assign-concrete';
   import { physicalGroups } from '../../../lib/store/physical';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
+  import RebarGradeOptions from '../RebarGradeOptions.svelte';
+  import { rebarRegionOfFamily } from '../../../lib/data/reinforcing-steels';
+  import { loadFamilyOfRegulations } from '../../../lib/codes/families/stacks';
   import ProConcreteByLevel from '../ProConcreteByLevel.svelte';
   import ProMaterialModal from '../material/ProMaterialModal.svelte';
   import { toMaterialFields, type MaterialChoice } from '../../../lib/material/material-choice';
@@ -97,8 +100,7 @@
           <th scope="row">{t('building.general.rebar')}</th>
           <td>
             <select value={d.rebarGrade} onchange={(e) => grade(e.currentTarget.value)} data-testid="building-rebar-grade">
-              {#each REBAR_GRADES as g (g.name)}<option value={g.name}>{g.name}</option>{/each}
-              {#if !REBAR_GRADES.some((g) => g.name === d.rebarGrade)}<option value={d.rebarGrade}>{d.rebarGrade}</option>{/if}
+              <RebarGradeOptions current={d.rebarGrade} first={rebarRegionOfFamily(loadFamilyOfRegulations(regulationsStore.roles))} />
             </select>
           </td>
           <td></td>

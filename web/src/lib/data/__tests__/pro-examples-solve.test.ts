@@ -20,7 +20,7 @@ afterEach(() => { uiStore.analysisMode = '3d'; });
 const resultant = (r: { reactions: Array<{ fx: number; fy: number; fz: number }> }) =>
   r.reactions.reduce((s, x) => [s[0]! + x.fx, s[1]! + x.fy, s[2]! + x.fz], [0, 0, 0]);
 
-const WITHHELD_798 = new Set(['full-stadium', 'la-bombonera', 'cad-arch-structure-dxf']);
+const WITHHELD_798 = new Set(['full-stadium', 'cad-arch-structure-dxf']);
 
 describe.each(PRO_EXAMPLES.filter((e) => e.source === 'fixture').map((e) => [e.id, e] as const))('%s', (id, ex) => {
   function cardChecks() {
@@ -52,8 +52,7 @@ describe.each(PRO_EXAMPLES.filter((e) => e.source === 'fixture').map((e) => [e.i
     const d = r.perCase.get(dead.id)!;
     const [hx, hy, v] = resultant(d);
     if (id === 'la-bombonera') {
-      // Dead load down, and nothing sideways under it: it was written for a Y-up model. Its wind
-      // is a wind: sideways, and nothing down (it once added 14.6 MN of downward load).
+      // Dead load down and nothing sideways; its wind sideways and nothing down.
       expect(v).toBeGreaterThan(0);
       expect(Math.hypot(hx, hy)).toBeLessThan(1e-6 * v);
       const w = modelStore.model.loadCases.find((c) => c.type === 'W')!;

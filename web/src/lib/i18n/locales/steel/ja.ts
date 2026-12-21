@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ja from './c303-ja';
 import type { Translations } from '../../types';
 
 const steelJa: Translations = {
@@ -1173,7 +1174,7 @@ const steelJa: Translations = {
   "steel.tc.results.steps": "計算",
   "steel.tc.results.experimental": "実験的な結果であり、認証ではありません。CIRSOC 301 の検定機能は専門家のレビュー待ちです。",
   "steel.tc.refuse.noShape": "断面に形状が記録されていないため、要素が不明です。",
-  "steel.tc.refuse.tube": "管：D.3 は有効正味断面積を CIRSOC 302 に委ねていますが、これは実装されていません。",
+  "steel.tc.refuse.tube": "鋼管：CIRSOC 302 (2.1) は全周連続溶接を扱います。ガセットプレートにスリットを入れた鋼管と側板2枚の接合は検定しません。",
   "steel.tc.refuse.coldFormed": "冷間成形形鋼：301 ではなく CIRSOC 303 が適用されます。",
   "steel.tc.refuse.drawn": "作図した断面または多角形断面：フランジ、ウェブ、脚を識別できません。",
   "steel.tc.refuse.builtUp": "組立断面：背中合わせの山形鋼または溝形鋼の対のみが対象です。",
@@ -1205,6 +1206,7 @@ const steelJa: Translations = {
   "steel.tc.calc.plateTable": "両縁に沿って溶接された板：L = {L} mm、w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "すべての要素が接合：Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "全周溶接の鋼管：A = Ag、U = 1、Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   "steel.tc.calc.transverse": "横方向溶接のみ：Ae = A connected = {Ae} mm²、U = 1  (D.3(2)(c)、D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm（図 D.3.1）、L = {L} mm",
   "steel.tc.calc.hole": "孔：{hole} mm（表 J.3.3）+ 2 mm = {dh} mm  (B.4.2.2)",
@@ -1779,6 +1781,7 @@ const steelJa: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1、引張)",
   "c301.slenderness.noDynamic": "  風以外の動的作用なし：制限は 200 と 300。部材に指定すると、制限は 150 と 250 に下がります。",
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
+  ...c303Ja,
 };
 
 export default withA360(steelJa, 'ja');

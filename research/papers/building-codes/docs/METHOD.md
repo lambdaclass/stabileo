@@ -55,7 +55,7 @@ The map decides what becomes data in the code's profile and what needs a procedu
 
 Each value, table and formula goes into the code's profile with its clause, and is confirmed in three sources
 or more, weighted by how faithful each is to the official text. The rule and the weights are in
-[the profile guide](../code-profiles/README.md#three-sources-for-every-value); the validator refuses to mark a
+[the profile guide](../../../../docs/code-profiles/README.md#three-sources-for-every-value); the validator refuses to mark a
 value `checked` until its sources reach the weight. When sources disagree the official text rules, and the
 disagreement is written down: it usually reveals an amendment one copy lacks.
 
@@ -88,7 +88,7 @@ are the same list, and a test keeps them so.
 ### 5. Encode it
 
 A profile (data) plus registered procedures (hooks), transcribed twice and checked by CI. See
-[the profile guide](../code-profiles/README.md) and [its template](../code-profiles/TEMPLATE.md).
+[the profile guide](../../../../docs/code-profiles/README.md) and [its template](../../../../docs/code-profiles/TEMPLATE.md).
 
 ### 6. Validate it
 
@@ -123,7 +123,7 @@ which.
 ## Contributing a code
 
 1. Open an issue naming the code, the edition and how you can access it.
-2. Fill in [the template](../code-profiles/TEMPLATE.md), or copy the closest profile and change what differs.
+2. Fill in [the template](../../../../docs/code-profiles/TEMPLATE.md), or copy the closest profile and change what differs.
 3. Open a pull request with values and clause numbers only, never the code's text.
 4. Three reviews: the author; an engineer who works with that code, ideally from the country, who checks
    every value against the sources; and a maintainer, who checks the schema, the formulas and the tests.

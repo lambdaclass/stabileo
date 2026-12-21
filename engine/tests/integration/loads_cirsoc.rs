@@ -124,8 +124,40 @@ fn static_method_values() {
     assert!(!d.top_heavy);
     assert!((d.forces[0].2 - 30.0).abs() < 1e-12 && (d.forces[1].2 - 60.0).abs() < 1e-12);
     // Tabla 2.5: group A in zone 4 above 30 m needs the dynamic method.
-    let a = static_method_applicable(4, "A", 31.0, 10, "regular", None, None);
+    let regular = Regularity { plan: "regular", height: Some("regular"), reentrant_corners: false, non_orthogonal: false };
+    let a = static_method_applicable(4, "A", 31.0, 10, &regular, None, None);
     assert!(!a.allowed && a.dynamic_required);
+}
+
+/// Tabla 2.5 reads Tabla 2.4 too: a weak storey (line 5b) shuts the static method in zones 3 and 4 and
+/// only asks for the storey strength of §8.3.1.4 in zones 0 to 2; mass or geometry irregularity shuts it
+/// everywhere; group Ao needs line 1a in height in every zone and in plan only in zones 3 and 4.
+#[test]
+fn static_method_reads_height_regularity() {
+    let reg = |plan, height, reentrant_corners, non_orthogonal| Regularity { plan, height, reentrant_corners, non_orthogonal };
+    let has = |a: &Applicability, k: &str| a.reasons.iter().any(|r| r == k);
+    let weak = static_method_applicable(4, "B", 20.0, 6, &reg("regular", Some("weakStorey"), false, false), None, None);
+    assert!(!weak.allowed && has(&weak, "weakStorey"));
+    let weak_low = static_method_applicable(2, "B", 20.0, 6, &reg("regular", Some("weakStorey"), false, false), None, None);
+    assert!(weak_low.allowed && has(&weak_low, "weakStoreyStrength"));
+    for zone in [1, 4] {
+        let mass = static_method_applicable(zone, "B", 20.0, 6, &reg("regular", Some("irregular"), false, false), None, None);
+        assert!(!mass.allowed && has(&mass, "heightIrregular"));
+        let ao = static_method_applicable(zone, "Ao", 11.0, 4, &reg("regular", Some("medium"), false, false), None, None);
+        assert!(!ao.allowed && has(&ao, "aoHeightMedium"));
+    }
+    assert!(static_method_applicable(2, "Ao", 11.0, 4, &reg("medium", Some("regular"), false, false), None, None).allowed);
+    assert!(!static_method_applicable(4, "Ao", 11.0, 4, &reg("medium", Some("regular"), false, false), None, None).allowed);
+    let corners = reg("regular", Some("regular"), true, false);
+    assert!(!static_method_applicable(4, "A", 20.0, 6, &corners, None, None).allowed);
+    assert!(static_method_applicable(4, "B", 20.0, 6, &corners, None, None).allowed);
+    assert!(static_method_applicable(2, "A", 20.0, 6, &corners, None, None).allowed);
+    let skew = reg("regular", Some("regular"), false, true);
+    assert!(!static_method_applicable(4, "Ao", 11.0, 4, &skew, None, None).allowed);
+    assert!(static_method_applicable(4, "A", 20.0, 6, &skew, None, None).allowed);
+    let unsaid = static_method_applicable(4, "B", 20.0, 6, &reg("regular", None, false, false), None, None);
+    assert!(unsaid.allowed && has(&unsaid, "heightRegularAssumed"));
+    assert!(static_method_applicable(4, "B", 8.5, 3, &reg("irregular", Some("irregular"), true, true), None, None).allowed);
 }
 
 /// #580: with H, the principal load not acting is a combination of its own. 1,2 D + 1,6 H is not

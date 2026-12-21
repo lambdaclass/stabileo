@@ -60,6 +60,9 @@
 
   .cam-menu-wrap { position: relative; display: flex; }
 
+  /* Height of the dock and its gap, for overlays centred above it. */
+  :has(> .view-dock) { --view-dock-clear: 62px; }
+
   .camera-controls.view-dock {
     top: auto;
     bottom: 14px;

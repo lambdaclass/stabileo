@@ -79,6 +79,14 @@ mod cross_1932;
 mod mander_1988;
 #[path = "../benchmarks/ormondroyd_1928.rs"]
 mod ormondroyd_1928;
+#[path = "../benchmarks/irvine_1974.rs"]
+mod irvine_1974;
+#[path = "../benchmarks/fajfar_2000.rs"]
+mod fajfar_2000;
+#[path = "../benchmarks/westergaard_1933.rs"]
+mod westergaard_1933;
+#[path = "../benchmarks/bazant_zhou_2002.rs"]
+mod bazant_zhou_2002;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]

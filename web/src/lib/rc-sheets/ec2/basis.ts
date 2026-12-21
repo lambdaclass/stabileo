@@ -100,7 +100,7 @@ export function shearCapacity(bw: number, d: number, asl: number, aswS: number, 
   const z = 0.9 * d, fywd = m.fyd * KPA;
   const vMax = (cot: number) => (bw * z * base.nu1 * m.fcdShear * KPA) / (cot + 1 / cot);
   const vs = (cot: number) => aswS * z * fywd * cot;
-  const top = Math.max(p.cotThetaMin, Math.min(cotMax, p.cotThetaMax));
+  const top = Math.max(p.cotThetaMin, Math.min(cotMax, p.cotThetaMax, sigmaCp < 0 ? p.cotThetaMaxTension : Infinity));
   let cot = top;
   if (vs(top) > vMax(top)) {
     if (vs(p.cotThetaMin) >= vMax(p.cotThetaMin)) cot = p.cotThetaMin;

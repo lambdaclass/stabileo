@@ -132,7 +132,7 @@ export function stripStrain(AsCm2: number, h: number, d: number, fc: number, fy:
 
 /** Select slab rebar: prefer small diameters with good distribution */
 function selectSlabRebar(
-  AsReq: number, sepMax: number, minDia: number = 6,
+  AsReq: number, sepMax: number, minDia: number = 6, dbSpacing = 0,
 ): SlabRebarLayout & { sepActual: number } {
   // Try diameters from small to large — prefer smaller bars, closer spacing
   const candidates: (SlabRebarLayout & { sepActual: number; waste: number })[] = [];
@@ -144,7 +144,7 @@ function selectSlabRebar(
     // Required spacing: As_per_bar / AsReq_per_m × 100
     const sepCalc = bar.area / AsReq * 100; // cm → m conversion: area(cm²) / AsReq(cm²/m)
     let sep = Math.floor(sepCalc * 100) / 100; // round down to nearest cm
-    sep = Math.min(sep, sepMax);
+    sep = Math.min(sep, sepMax, dbSpacing > 0 ? (dbSpacing * bar.diameter) / 1000 : Infinity);
     sep = Math.max(sep, 0.05); // minimum 5cm
 
     // Round to nearest standard spacing (multiples of 1cm)
@@ -204,7 +204,9 @@ export function designSlab(params: SlabDesignParams): SlabDesignResult {
   const sepMaxPrimary = type === 'bidirectional' ? prov.sTwoWay : prov.sOneWay;
   const sepMaxSecondary = type === 'bidirectional' ? prov.sTwoWay : prov.sDistribution;
   const minDiaPrimary = type === 'cantilever' ? 10 : 6;
-  steps.push(`sep,máx principal = ${(sepMaxPrimary * 100).toFixed(0)} cm, secundaria = ${(sepMaxSecondary * 100).toFixed(0)} cm`);
+  // 2005 §7.6.5 caps flexural steel at 25·db; distribution steel follows §7.12.2.2, which does not.
+  const flexDb = edition === '2005' ? 25 : 0;
+  steps.push(`sep,máx principal = ${(sepMaxPrimary * 100).toFixed(0)} cm, secundaria = ${(sepMaxSecondary * 100).toFixed(0)} cm${flexDb ? ', y 25·db en la armadura de flexión (art. 7.6.5)' : ''}`);
 
   let impossible = false;
   const size = (Mu: number) => {
@@ -222,7 +224,7 @@ export function designSlab(params: SlabDesignParams): SlabDesignResult {
     ? `As,req,X = ${AsReqX.toFixed(2)} cm²/m → diseño: ${AsDesignX.toFixed(2)} cm²/m`
     : `⚠ Ninguna armadura simple resiste Mu,X con la ductilidad exigida — losa demasiado delgada`);
 
-  const primaryLayout = selectSlabRebar(AsDesignX, sepMaxPrimary, minDiaPrimary);
+  const primaryLayout = selectSlabRebar(AsDesignX, sepMaxPrimary, minDiaPrimary, flexDb);
   primaryLayout.face = type === 'cantilever' ? 'top' : 'bottom';
   steps.push(`Armadura principal: ${primaryLayout.label} (As = ${primaryLayout.As.toFixed(2)} cm²/m) — cara ${primaryLayout.face === 'top' ? 'superior' : 'inferior'}`);
 
@@ -263,7 +265,7 @@ export function designSlab(params: SlabDesignParams): SlabDesignResult {
     AsReqY = Math.max(AsMin, AsDesignX / 5);
     steps.push(`Armadura repartición: máx(As,mín, As,princ/5) = ${AsReqY.toFixed(2)} cm²/m`);
   }
-  const secondaryLayout = selectSlabRebar(AsReqY, sepMaxSecondary);
+  const secondaryLayout = selectSlabRebar(AsReqY, sepMaxSecondary, 6, type === 'bidirectional' ? flexDb : 0);
   secondaryLayout.face = 'bottom';
   steps.push(`Armadura secundaria: ${secondaryLayout.label} (As = ${secondaryLayout.As.toFixed(2)} cm²/m)`);
   const MdSec = stripCapacity(secondaryLayout.As, h, d, fc, fy, edition);
@@ -274,7 +276,7 @@ export function designSlab(params: SlabDesignParams): SlabDesignResult {
     const MuNeg = Math.abs(Mu);
     const res = size(MuNeg);
     const AsNeg = res.possible ? Math.max(res.As, AsMin) : AsMin;
-    const layoutNeg = selectSlabRebar(AsNeg, sepMax);
+    const layoutNeg = selectSlabRebar(AsNeg, sepMax, 6, flexDb);
     layoutNeg.face = 'top';
     const MdNeg = stripCapacity(layoutNeg.As, h, d, fc, fy, edition);
     const out = { As_req: AsNeg, layout: layoutNeg, Md: MdNeg, ratio: MdNeg > 0 ? MuNeg / MdNeg : Infinity };

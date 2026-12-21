@@ -18,7 +18,8 @@ import { uiStore, resultsStore, modelStore } from '../store';
 import { t } from '../i18n';
 import { hasInvalid2DDisplacements } from '../geometry/coordinate-system';
 import { reportModelDiagnostics, toolbarSolveNotice } from '../engine/solve-diagnostics';
-import { runGlobalSolve, lastSolveFailure } from '../engine/live-calc';
+import { runGlobalSolve, lastSolveFailure, solveNoticeCount } from '../engine/live-calc';
+import { solveProgress } from '../store/solve-progress.svelte';
 import { requestAutosave } from '../store/autosave-service';
 import { spectralCaseResults } from '../store/spectral-cases';
 import { errorText } from '../utils/error-text';
@@ -82,17 +83,22 @@ export async function solveNow(): Promise<SolveOutcome> {
   if (!uiStore.is3DWorkspace) {
     const startedAt = performance.now();
     reportModelDiagnostics();
+    planarSummary = '';
+    if (__PUBLIC_FEATURES__.proPlatesUnified) solveProgress.begin(startedAt);
+    let outcome: SolveOutcome;
     try {
-      const outcome = runSolve2D();
-      noteSolve(outcome.ok, startedAt);
-      return outcome;
+      outcome = runSolve2D();
     } catch (e) {
-      noteSolve(false, startedAt);
       resultsStore.clear();
-      const error = errorText(e, t('error.unknown'));
-      uiStore.toast(error, 'error');
-      return { ok: false, error };
+      outcome = { ok: false, error: errorText(e, t('error.unknown')) };
+      uiStore.toast(outcome.error, 'error');
     }
+    noteSolve(outcome.ok, startedAt);
+    if (__PUBLIC_FEATURES__.proPlatesUnified) {
+      solveProgress.finish(outcome.ok ? { ok: true, warnings: solveNoticeCount(), summary: planarSummary } : { ok: false, error: outcome.error, warnings: 0 });
+      if (!outcome.ok) uiStore.dismissToastsSaying(outcome.error);
+    }
+    return outcome;
   }
   try {
     return await runGlobalSolve({ directBase: true });
@@ -102,6 +108,9 @@ export async function solveNow(): Promise<SolveOutcome> {
     return { ok: false, error };
   }
 }
+
+/** What the planar solve just published, for its card. */
+let planarSummary = '';
 
 function runSolve2D(): SolveOutcome {
   const results = modelStore.solve(uiStore.includeSelfWeight, uiStore.drawPlane2D);
@@ -142,8 +151,9 @@ function runSolve2D(): SolveOutcome {
     } finally {
       resultsStore.restoreView(false);
     }
-    const noticeText = toolbarSolveNotice(results, uiStore.analysisMode === 'pro');
-    uiStore.toast(`${t('results.calcSuccess')}${classText} — ${results.elementForces.length} ${t('results.bars')}, ${results.reactions.length} ${t('results.reactions')}${comboText}${noticeText}`, 'success');
+    const counts = `${results.elementForces.length} ${t('results.bars')}, ${results.reactions.length} ${t('results.reactions')}${comboText}`;
+    planarSummary = [classText.replace(/^[\s—]+/, ''), counts].filter(Boolean).join(' · ');
+    if (!__PUBLIC_FEATURES__.proPlatesUnified) uiStore.toast(`${t('results.calcSuccess')}${classText} — ${counts}${toolbarSolveNotice(results, uiStore.analysisMode === 'pro')}`, 'success');
     // A solve is the expensive operation autosave exists for; only live-calc asked for one.
     void requestAutosave('solve');
     return { ok: true };

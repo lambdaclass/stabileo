@@ -408,4 +408,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "whatif.thermalTerm",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'autoLoad.familyName.peru',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

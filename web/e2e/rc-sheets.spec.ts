@@ -89,7 +89,7 @@ if (BUILD_FEATURES.proRcSheets) {
     }
     await expect(page.getByTestId('rc-open-slab')).toBeEnabled();
     await expect(page.getByTestId('rc-panel-code').getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
-    await expect(page.getByTestId('rc-code-desc')).toContainText('CIRSOC 201-2025');
+    await expect(page.getByTestId('rc-code-desc')).toHaveAttribute('data-tip', /CIRSOC 201-2025/);
 
     await page.getByTestId('rc-open-beam').click();
     const ws = page.getByTestId('rc-sheets-workspace');
@@ -337,7 +337,7 @@ if (BUILD_FEATURES.proRcSheets) {
 
     // The code is switched from the sheets themselves: every family is designed again to it at once; the choice is the project's.
     const picker = ws.getByTestId('rc-code').getByTestId('rc-code-select');
-    for (const [code, clause] of [['en1992-1-1', '9.2.1.3, 6.1'], ['bs-en1992-1-1', '9.2.1.3, 6.1'], ['ts500-2000', '7.1, 7.3'], ['aci318-19', '§9.7.3, §22.2']] as const) {
+    for (const [code, clause] of [['en1992-1-1', '9.2.1.3, 6.1'], ['bs-en1992-1-1', '9.2.1.3, 6.1'], ['ts500-2000', '7.1, 7.3'], ['is456-2000', '26.5.1.1'], ['nbr6118-2023', '17.3.5.2.1'], ['aci318-19', '§9.7.3, §22.2']] as const) {
       await picker.selectOption(code);
       await expect(ws.getByTestId('rc-progress')).toHaveCount(0, { timeout: 60_000 });
       await expect(ws.getByTestId('rc-stale')).toHaveCount(0);
@@ -358,8 +358,8 @@ if (BUILD_FEATURES.proRcSheets) {
         const row = family === 'vertical' ? ws.locator('[data-testid="rc-row"][data-family="column"]').first() : ws.getByTestId('rc-row').first();
         await expect(row).toBeVisible();
         await row.click();
-        const criterion = family === 'vertical' ? (euro ? '9.5.3(3)' : code === 'ts500-2000' ? '7.4.1' : '§10.6.1.1')
-          : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? 'TS 500' : '§8.7.2.2';
+        const criterion = family === 'vertical' ? (euro ? '9.5.3(3)' : code === 'ts500-2000' ? '7.4.1' : code === 'is456-2000' ? '26.5.3.1(a)' : code === 'nbr6118-2023' ? '17.3.5.3' : '§10.6.1.1')
+          : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? 'TS 500' : code === 'is456-2000' ? '26.5.2.1' : code === 'nbr6118-2023' ? '19.3.3.2' : '§8.7.2.2';
         await expect(ws.getByTestId('rc-checks').first()).toContainText(criterion);
         if (euro) {
           const material = ws.getByTestId('rc-step').filter({ hasText: 'fck · fyk → fcd · fyd' }).locator('.val').first();

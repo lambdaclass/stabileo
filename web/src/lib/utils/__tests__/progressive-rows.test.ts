@@ -73,13 +73,14 @@ describe('stretchOf', () => {
   });
 });
 
-describe('the PRO loads tables', () => {
-  const tables = readFileSync(join(__dirname, '../../../components/pro/loads/ProLoadTables.svelte'), 'utf8');
+describe('the PRO loads list', () => {
+  const list = readFileSync(join(__dirname, '../../../components/pro/loads/ProLoadList.svelte'), 'utf8');
 
-  it('share one stretch of rows past 300, with a marker before the first table and after the last', () => {
-    expect(tables).toContain('const budget = progressiveLimit(() => lists.reduce((s, l) => s + l.length, 0), 30, 30, 300);');
-    expect(tables).toMatch(/\{#if budget\.before\}<div use:budget\.top aria-hidden="true" style="height: 1px"><\/div>\{\/if\}\n\s*\{#if nodal\.length\}/);
-    expect(tables.indexOf('{#if budget.after}<div use:budget.end')).toBeGreaterThan(tables.indexOf('budget.slice(thermalQuad, before(7))'));
+  it('shares one stretch of rows past 300 between its tables, with a marker before the first group and after the last', () => {
+    expect(list).toContain('const budget = progressiveLimit(() => visibleOrder.length, 30, 30, 300);');
+    expect(list).toMatch(/\{#if budget\.before\}<div use:budget\.top aria-hidden="true" style="height: 1px"><\/div>\{\/if\}\n\s*\{#each blocks as b, bi \(b\.key\)\}/);
+    expect(list).toMatch(/\{\/each\}\n\s*\{#if budget\.after\}<div use:budget\.end aria-hidden="true" style="height: 1px"><\/div>\{\/if\}\n\s*\{\/if\}\n\s*<\/div>/);
+    expect(list.indexOf('{#if budget.after}<div use:budget.end')).toBeGreaterThan(list.indexOf('budget.slice(tb.loads, offsets[bi]![ti]!)'));
   });
 });
 

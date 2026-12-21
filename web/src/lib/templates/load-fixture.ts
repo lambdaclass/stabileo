@@ -15,7 +15,7 @@ import { expandCombinations, modelCombinationCases, presentSymbols, type Combina
 import { tp } from '../i18n';
 import { ModelInputError, requireLoadCollection, requireLoadInput } from '../engine/model-input-numbers';
 import { fixtureRows, migrateModelConstraints, requireCombinationInput, requireStructureInput } from '../engine/model-input-numbers';
-import { LOAD_TARGET, type Load } from '../store/model.svelte';
+import { LOAD_TARGET, STEEL_CHECK_FIELDS, type Load } from '../store/model.svelte';
 import { remapSupportElement } from '../model/support-types';
 import { selfWeightScope } from '../engine/self-weight';
 
@@ -101,7 +101,7 @@ export interface FixtureLoader {
   addDistributedLoad3D?(elemId: number, qYI: number, qYJ: number, qZI: number, qZJ: number, a?: number, b?: number, caseId?: number,
     opts?: { frame?: import('../engine/member-loads').MemberFrame; qXI?: number; qXJ?: number }): number;
   addNodalLoad3D?(nodeId: number, fx: number, fy: number, fz: number, mx: number, my: number, mz: number, caseId?: number): number;
-  addSurfaceLoad3D?(quadId: number, q: number, caseId?: number): number;
+  addSurfaceLoad3D?(quadId: number, q: number, caseId?: number, extra?: Record<string, unknown>): number;
   // Shell elements
   addPlate?(nodes: number[], materialId: number, thickness: number): number;
   addQuad?(nodes: number[], materialId: number, thickness: number): number;
@@ -239,8 +239,9 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
 
     // Analytical member offset (PR [7]) and profile roll — both set directly on the
     // created element, because `FixtureLoader` exposes no setter for either.
-    if (e.offset || e.rollAngle !== undefined || e.variableSection || e.name || e.behaviour) {
-      type Carried = { offset?: unknown; rollAngle?: number; variableSection?: { sectionJ: number; segments?: number }; name?: string; behaviour?: string };
+    const steelCheck = STEEL_CHECK_FIELDS.filter((k) => (e as Record<string, unknown>)[k] !== undefined);
+    if (e.offset || e.rollAngle !== undefined || e.variableSection || e.name || e.behaviour || steelCheck.length) {
+      type Carried = { offset?: unknown; rollAngle?: number; variableSection?: { sectionJ: number; segments?: number }; name?: string; behaviour?: string } & Record<string, unknown>;
       const created = (api.model as unknown as { elements?: Map<number, Carried> }).elements?.get?.(newId)
         ?? (api as unknown as { elements?: Map<number, Carried> }).elements?.get?.(newId);
       if (created) {
@@ -249,6 +250,7 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
         if (e.variableSection) created.variableSection = { ...e.variableSection, sectionJ: secMap.get(e.variableSection.sectionJ) ?? e.variableSection.sectionJ };
         if (e.name) created.name = e.name;
         if (e.behaviour) created.behaviour = e.behaviour;
+        for (const k of steelCheck) created[k] = JSON.parse(JSON.stringify((e as Record<string, unknown>)[k]));
       }
     }
 
@@ -284,6 +286,21 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
       if (!(field in rest)) delete (created as Record<string, unknown>)[field];
     }
     Object.assign(created, structuredClone(rest), { type });
+  }
+
+  const plateMap = new Map<number, number>();
+  for (const p of json.plates) {
+    const mappedNodes = p.nodes.map(n => nodeMap.get(n)!);
+    const matId = matMap.get(p.materialId) ?? p.materialId;
+    const newId = api.addPlate?.(mappedNodes, matId, p.thickness);
+    if (newId != null) plateMap.set(p.id, newId);
+  }
+
+  for (const q of json.quads) {
+    const mappedNodes = q.nodes.map(n => nodeMap.get(n)!);
+    const matId = matMap.get(q.materialId) ?? q.materialId;
+    const newId = api.addQuad?.(mappedNodes, matId, q.thickness);
+    if (newId != null) quadMap.set(q.id, newId);
   }
 
   // Loads
@@ -336,26 +353,12 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
         break;
       }
       case 'surface3d': {
-        const qId = quadMap.get(d.quadId as number) ?? d.quadId as number;
-        api.addSurfaceLoad3D?.(qId, d.q as number, d.caseId as number | undefined);
+        const { id: _id, quadId, q, caseId, ...extra } = d;
+        const shells = extra.on === 'plate' ? plateMap : quadMap;
+        api.addSurfaceLoad3D?.(shells.get(quadId as number) ?? quadId as number, q as number, caseId as number | undefined, extra);
         break;
       }
     }
-  }
-
-  // Plates
-  for (const p of json.plates) {
-    const mappedNodes = p.nodes.map(n => nodeMap.get(n)!);
-    const matId = matMap.get(p.materialId) ?? p.materialId;
-    api.addPlate?.(mappedNodes, matId, p.thickness);
-  }
-
-  // Quads
-  for (const q of json.quads) {
-    const mappedNodes = q.nodes.map(n => nodeMap.get(n)!);
-    const matId = matMap.get(q.materialId) ?? q.materialId;
-    const newId = api.addQuad?.(mappedNodes, matId, q.thickness);
-    if (newId != null) quadMap.set(q.id, newId);
   }
 
   // Constraints
@@ -390,6 +393,7 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
     const { points: _points, ...stated } = json.massSource ? JSON.parse(JSON.stringify(json.massSource)) : { kind: 'custom', factors: [] };
     (api.model as { massSource?: unknown }).massSource = { ...stated, ...(points.length ? { points } : {}) };
   }
+
 
   // Provenance passthrough (CAD-derived draft examples).
   if (json.provenance) {

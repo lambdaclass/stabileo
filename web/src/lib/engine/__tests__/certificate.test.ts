@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { initSolver, hasCertifyExport, certifyLinear2D, certifyLinear3D, solveBuckling, certifyBuckling2D } from '../wasm-solver';
-import { roundDirected, formatBound, formatLambda, formatDirected, formatEnclosure, formatSeparated } from '../../utils/certificate-format';
+import { boundBeside, roundDirected, formatBound, formatLambda, formatDirected, formatEnclosure, formatSeparated } from '../../utils/certificate-format';
 import { backgroundChecks } from '../../store/background-checks';
 
 backgroundChecks.set(true);
@@ -177,5 +177,18 @@ describe('a printed bound is still a bound', () => {
     expect(formatLambda(12.34567, 'down')).toBe('12.34');
     expect(formatLambda(12.34567, 'up')).toBe('12.35');
     expect(formatLambda(null, 'up')).toBe('∞');
+  });
+});
+
+describe('a certified bound beside a printed value', () => {
+  it('is left out when it is below the last digit printed, and said when it is not', () => {
+    expect(boundBeside('41.92', 2.3e-10)).toBe('');
+    expect(boundBeside('41.92', 0.004)).toBe('');
+    expect(boundBeside('41.92', 0.02)).toBe(' ± 2.00e-2');
+    expect(boundBeside('42', 0.3)).toBe('');
+    expect(boundBeside('42', 0.7)).toBe(' ± 7.00e-1');
+    expect(boundBeside('3,29 kN·m', 1e-9)).toBe('');
+    expect(boundBeside('1.23e-5 kN', 1e-9)).toBe(' ± 1.00e-9');
+    expect(boundBeside('41.92', null)).toBe('');
   });
 });
