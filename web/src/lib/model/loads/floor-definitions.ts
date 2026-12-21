@@ -72,6 +72,11 @@ export interface Expansion {
 const TOL = 1e-3;
 const pt = (n: { x: number; y: number; z?: number }): P3 => [n.x, n.y, n.z ?? 0];
 
+/** How a slab definition's pressure acts on each shell: the load accounting expects the same. */
+export const slabDefinitionDirection = (def: Pick<FloorLoadDef, 'perPlanArea' | 'dir'>): { frame?: 'projected' | 'global'; dir?: P3; perPlanArea?: true } =>
+  def.perPlanArea ? { frame: 'projected', dir: def.dir ?? [0, 0, -1], ...(def.dir && { perPlanArea: true as const }) }
+    : def.dir ? { frame: 'global', dir: def.dir } : {};
+
 /** A zone's outline and openings, or null when it has fewer than three nodes. */
 export function zoneOutline(m: DefinitionModel, zoneId: number, seen = new Set<number>()): { outer: P3[]; holes: P3[][]; excluded: Set<number> } | null {
   const g = m.groups.get(zoneId);
@@ -172,8 +177,7 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   if (def.distribution === 'slab' || storey) {
     const loads: Load[] = [];
     const extra = {
-      ...(def.perPlanArea ? { frame: 'projected' as const, dir: def.dir ?? [0, 0, -1] as P3, ...(def.dir && { perPlanArea: true as const }) }
-        : def.dir ? { frame: 'global' as const, dir: def.dir } : {}),
+      ...slabDefinitionDirection(def),
       ...(zone ? { region: { normal: [0, 0, 1] as P3, points: zone.outer, ...(zone.holes.length ? { holes: zone.holes } : {}) } } : {}),
     };
     // In a zone, only the shells it reaches: every shell of its plane was given a load, those

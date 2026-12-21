@@ -31,7 +31,7 @@ describe('the gallery', () => {
     const groups = proExampleGroups((k) => k);
     expect(groups.map((g) => g.group)).toEqual(PRO_EXAMPLE_GROUP_ORDER.filter((g) => SHOWN_PRO_EXAMPLES.some((e) => e.group === g)));
     expect(groups.slice(0, 1).map((g) => [g.group, g.examples.map((e) => e.id)])).toEqual([
-      ['rcBuildings', ['pro-rc-house', 'pro-rc-party-wall', 'pro-twin-towers', 'pro-flat-slab-drops', 'pro-ribbed-slab', 'pro-waffle-slab', 'pro-precast-joists', 'pro-car-park', 'pro-helical-stair', 'pro-cantilever-stair']],
+      ['rcBuildings', ['pro-rc-house', 'pro-rc-party-wall', 'pro-twin-towers', 'pro-flat-slab-drops', 'pro-ribbed-slab', 'pro-waffle-slab', 'pro-precast-joists', 'pro-car-park', 'pro-corner-chamfer', 'pro-helical-stair', 'pro-cantilever-stair']],
     ]);
     for (const g of groups) expect(g.examples, g.group).toEqual(SHOWN_PRO_EXAMPLES.filter((e) => e.group === g.group));
   });
@@ -56,6 +56,11 @@ describe('the gallery', () => {
 const SITES: Record<string, { wind: boolean; seismic: boolean }> = {
   'pro-helical-stair': { wind: false, seismic: false },
   'pro-cantilever-stair': { wind: false, seismic: false },
+  'pro-corner-chamfer': { wind: true, seismic: true },
+  'pro-steel-chevron': { wind: true, seismic: true },
+  'pro-steel-moment-frames': { wind: true, seismic: true },
+  'pro-steel-eccentric': { wind: true, seismic: true },
+  'pro-steel-tension-x': { wind: true, seismic: true },
 };
 
 describe.each(PRO_EXAMPLES.filter((e) => e.loads === 'generator').map((e) => [e.id, e] as const))('%s', (_id, ex) => {

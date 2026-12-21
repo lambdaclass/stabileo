@@ -1050,6 +1050,11 @@ function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opt
     if (!g) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
     if (g.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: g.cells.length, quality: null, signature, input, mixed: false };
     const { gridCells, bandCells, cellA, cellB, ...mesh } = g;
+    const triangles = spec.element === 'quad' && !e.surface.arcMids?.length && distorted(mesh) ? generateMesh({ ...input, element: 'tri' }) : null;
+    if (triangles) {
+      if (triangles.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: triangles.cells.length, quality: null, signature, input, mixed: false };
+      return preview(triangles, true);
+    }
     return preview(mesh, bandCells > 0, { grid: { gridCells, bandCells, cellA, cellB }, aDir: frame.u, bDir: frame.v });
   }
   // In a run sharing grid lines, a rectilinear plate takes them: a mesh of its own divisions met its neighbours' only by slivers.

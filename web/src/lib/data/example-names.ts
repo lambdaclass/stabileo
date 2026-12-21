@@ -120,6 +120,9 @@ const PLATE_KIND: Rename = first(
   pattern(/^Tabique ascensor (\d+)$/, 'exData.plate.liftWall', 'k'),
   pattern(/^Tabique caja (\d+)$/, 'exData.plate.shaftWall', 'k'),
   pattern(/^Tramo (\d+)$/, 'exData.plate.flight', 'k'),
+  pattern(/^Voladizo ochava ([AB])$/, 'exData.plate.chamferCantilever', 'k'),
+  pattern(/^Punta de ochava ([AB])$/, 'exData.plate.chamferTip', 'k'),
+  pattern(/^Voladizo calle ([AB]\d)$/, 'exData.plate.streetCantilever', 'k'),
 );
 
 /** "Losa 1A–2B · 1º piso (arriba)": the member, its level and a part of it, each renamed; null unless all of them are known. */

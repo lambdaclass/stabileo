@@ -176,6 +176,11 @@ export const BUILT: Readonly<Record<string, string>> = {
   'tanque-rectangular-de-h-a-con-tabiques': 'pro-rect-tank',
   'cubierta-de-losas-plegadas': 'pro-folded-plates',
   'puente-peatonal-mixto-entre-edificios': 'pro-skybridge',
+  'edificio-en-esquina-con-ochava': 'pro-corner-chamfer',
+  'edificio-con-arriostramientos-concentricos-en-v-invertida': 'pro-steel-chevron',
+  'edificio-de-acero-con-porticos-especiales-a-momento': 'pro-steel-moment-frames',
+  'edificio-con-arriostramientos-excentricos': 'pro-steel-eccentric',
+  'edificio-con-riostras-en-x-de-traccion-sola': 'pro-steel-tension-x',
 };
 
 export interface LibraryVariant { slug: string; example: string; labelKey: string; featured: boolean }

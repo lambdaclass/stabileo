@@ -2,7 +2,7 @@ import { accountingCaseSources, accountingMemberPieces, accountingProjection, ac
 import { accountingOrigin } from './accounting-source';
 import { tp } from '../i18n';
 import type { Load, Node, PointLoadOnElement } from '../store/model.svelte';
-import type { FloorLoadDef } from '../model/loads/floor-definitions';
+import { slabDefinitionDirection, type FloorLoadDef } from '../model/loads/floor-definitions';
 import type { ModelData } from './solver-service';
 import type { SolverInput, SolverLoad } from './types';
 import type { SolverInput3D, SolverLoad3D } from './types-3d';
@@ -732,13 +732,15 @@ export function loadAccounting3D(
     const plate = plates.get(d.target.groupId);
     if (!plate) continue;
     const batch = pressures.get(d.caseId) ?? new Map<number, SlabSource>();
-    const pressure = LoadVector.from([0, 0, -d.q]);
+    const direction = slabDefinitionDirection(d);
+    const dir = direction.dir ?? [0, 0, -1];
+    const projection = direction.frame !== 'projected' ? 1
+      : Math.abs(direction.perPlanArea ? plate.normal[2] : plate.normal[0] * dir[0] + plate.normal[1] * dir[1] + plate.normal[2] * dir[2]);
     const expected = new Wrench();
-    const force = d.perPlanArea ? pressure.scale(Math.abs(plate.normal[2])) : pressure;
-    expected.apply(plate.centroid, force.scale(plate.area));
+    expected.apply(plate.centroid, LoadVector.from([dir[0] * d.q, dir[1] * d.q, dir[2] * d.q]).scale(projection * plate.area));
     const members = source.groups?.get(d.target.groupId)?.members;
     const cells = new Map<string, SlabCell>();
-    const spec: ShellLoadSpec = d.perPlanArea ? { q: d.q, frame: 'projected', dir: [0, 0, -1] } : { q: d.q };
+    const spec: ShellLoadSpec = { q: d.q, ...direction };
     for (const [on, ids] of [['plate', members?.plates], [undefined, members?.quads]] as const) {
       for (const cell of ids ?? []) {
         const shell = (on === 'plate' ? source.plates : source.quads)?.get(cell);

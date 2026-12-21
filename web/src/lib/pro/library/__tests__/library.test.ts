@@ -21,7 +21,7 @@ describe('the PRO example library', () => {
 
   it('has a title for every card it shows, in the library order', () => {
     expect(shownCards().map((c) => c.id)).toEqual(LIBRARY_CARDS.filter((c) => c.variants.length).map((c) => c.id));
-    expect(shownCards().map((c) => c.id).slice(0, 4)).toEqual(['party', 'casa', 'torres', 'cochera']);
+    expect(shownCards().map((c) => c.id).slice(0, 4)).toEqual(['party', 'esquina', 'casa', 'torres']);
   });
 
   it('files each card under collections it names and offers the chosen featured ones', () => {

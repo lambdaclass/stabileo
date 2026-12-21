@@ -284,6 +284,16 @@ export function previewLoadPlan(
   return describePlanDelta(p, describeCurrentLoads(scope), { ...options, retainedCases }, cases);
 }
 
+/** A stretch the plan ends at the member's end, measured there with Math.hypot, can lie a rounding past the length the solver measures and be refused. */
+function endWithin(elementId: number, b: number | undefined): number | undefined {
+  const e = modelStore.elements.get(elementId);
+  const i = e && modelStore.nodes.get(e.nodeI), j = e && modelStore.nodes.get(e.nodeJ);
+  if (b === undefined || !i || !j) return b;
+  const dx = j.x - i.x, dy = j.y - i.y, dz = (j.z ?? 0) - (i.z ?? 0);
+  const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  return b > length && b - length <= 1e-12 * length ? length : b;
+}
+
 export function applyLoadPlan(p: LoadPlan, opts: ApplyLoadPlanOptions) {
   if (p.outcome !== 'READY' || p.blockedKeys.length > 0) return p.blockedKeys[0];
   const refusal = physicalPlanRefusal(p);
@@ -368,11 +378,12 @@ export function applyLoadPlan(p: LoadPlan, opts: ApplyLoadPlanOptions) {
         const id = caseOf(d.caseType, d.caseIndex);
         if (id === undefined) continue;
         const qJ = d.qJ ?? d.q;
+        const b = endWithin(d.elementId, d.b);
         if (d.frame === 'global' || d.frame === 'projected') {
-          modelStore.addDistributedLoad3D(d.elementId, d.qY ?? 0, d.qYJ ?? d.qY ?? 0, d.q, qJ, d.a, d.b, id,
+          modelStore.addDistributedLoad3D(d.elementId, d.qY ?? 0, d.qYJ ?? d.qY ?? 0, d.q, qJ, d.a, b, id,
             { frame: d.frame, ...(d.qX || d.qXJ ? { qXI: d.qX ?? 0, qXJ: d.qXJ ?? d.qX ?? 0 } : {}) });
         } else {
-          modelStore.addDistributedLoad3D(d.elementId, 0, 0, d.q, qJ, d.a, d.b, id);
+          modelStore.addDistributedLoad3D(d.elementId, 0, 0, d.q, qJ, d.a, b, id);
         }
       }
       // A floor's share at a re-entrant corner keeps the member it belongs to, which carries its mass.

@@ -5,11 +5,108 @@ import type { GeneratorSettings } from './generator-settings';
 const floors = (n: number, h: number, first = h, top = 'Azotea'): Array<[string, number]> =>
   [['PB', 0], ...Array.from({ length: n }, (_, k): [string, number] => [k === n - 1 ? top : `${k + 1}º piso`, +(first + h * k).toFixed(3)])];
 
-
-
 const BA = (system: 'concreteMomentFrame' | 'steelMomentFrame' | 'otherSteelOrConcrete'): GeneratorSettings => ({ ...CITY_WIND, windDyn: approximate(system) });
 const slabData = (k: number) => ({ kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` });
 const PIN = { releaseI: { my: true, mz: true }, releaseJ: { my: true, mz: true } };
+
+const MENDOZA = (system: 'concreteMomentFrame' | 'steelMomentFrame' | 'otherSteelOrConcrete'): GeneratorSettings => ({
+  ...CITY_WIND, windV: 47.8, windDyn: approximate(system), enableSeismic: true, seismicZone: 4, siteClass: 'SD', destinationGroup: 'B',
+});
+
+function cornerBuilding(): string {
+  const levels = storeys(floors(6, 3));
+  const g = [1.5, 5.5, 9.5, 13.5];
+  const b = new Building('Edificio en esquina con ochava', [
+    'Six storeys on a corner lot in Mendoza (seismic zone 4; site SD, assumed): a full grid of columns,',
+    'the floors cantilevered 1.5 m over both sidewalks, and the chamfer cutting the cantilevers 4.24 m',
+    'long with the corner column standing on it. The earthquake comes from the load generator with its',
+    'accidental torsion, and the wind for V = 47.8 m/s (CIRSOC 102-2025, Table 1.5-1, risk category II).',
+  ], { x: axes(g, '1'), y: axes(g, 'A') }, levels);
+  const hc = b.m.material('Hormigón H-25', H25);
+  const col = b.m.rect('Col 30×40', 0.3, 0.4), beam = b.m.rect('Viga 20×45', 0.2, 0.45);
+  for (const x of g) for (const y of g) b.column(x, y, 0, 6, () => col, hc);
+  for (let k = 1; k <= 6; k++) {
+    const z = b.z(k), slab = { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, lv = levels[k]!.name;
+    b.axisBeams(k, beam, beam, hc);
+    b.slab(k, 0.12, hc, { x0: 1.5, x1: 13.5, y0: 1.5, y1: 13.5 });
+    b.plate(`Voladizo ochava A · ${lv}`, [[3, 0, z], [5.5, 0, z], [5.5, 1.5, z], [3, 1.5, z]], slab, hc, 0.12);
+    b.plate(`Punta de ochava A · ${lv}`, [[3, 0, z], [3, 1.5, z], [1.5, 1.5, z]], slab, hc, 0.12);
+    b.plate(`Voladizo ochava B · ${lv}`, [[0, 3, z], [1.5, 3, z], [1.5, 5.5, z], [0, 5.5, z]], slab, hc, 0.12);
+    b.plate(`Punta de ochava B · ${lv}`, [[0, 3, z], [1.5, 1.5, z], [1.5, 3, z]], slab, hc, 0.12);
+    for (let i = 1; i < 3; i++) {
+      b.plate(`Voladizo calle A${i} · ${lv}`, [[g[i]!, 0, z], [g[i + 1]!, 0, z], [g[i + 1]!, 1.5, z], [g[i]!, 1.5, z]], slab, hc, 0.12);
+      b.plate(`Voladizo calle B${i} · ${lv}`, [[0, g[i]!, z], [1.5, g[i]!, z], [1.5, g[i + 1]!, z], [0, g[i + 1]!, z]], slab, hc, 0.12);
+    }
+  }
+  return b.text({ ...MENDOZA('concreteMomentFrame'), systemKey: 'rc_frame_full_ductility', periodSystem: 'concreteMomentFrame' } as GeneratorSettings);
+}
+
+function steelChevron(): string {
+  const levels = storeys(floors(5, 3.6, 4));
+  const xs = [0, 7, 14, 21], ys = [0, 7, 14];
+  const b = new Building('Edificio con arriostramientos concéntricos en V invertida', [
+    'Five storeys of steel in Mendoza (seismic zone 4; site SD, assumed): pinned beams and columns, with',
+    'inverted-V bracing in the middle bay of the four façades. The beam over each V is to be designed for',
+    'the unbalanced force left when one brace buckles; 12 cm slabs on the beams. Gravity, the earthquake and',
+    'the wind for V = 47.8 m/s (CIRSOC 102-2025, Table 1.5-1) from the load generator.',
+  ], { x: axes(xs, '1'), y: axes(ys, 'A') }, levels, { x: [3.5, 10.5, 17.5], y: [3.5, 10.5] });
+  const steel = b.m.material('Acero F-24', STEEL), hc = b.m.material('Hormigón H-25', H25);
+  const col = b.m.profile('HEB 300'), beam = b.m.profile('IPE 400'), brace = b.m.profile('HEB 160');
+  const pinned = { releaseI: { my: true, mz: true }, releaseJ: { my: true, mz: true } };
+  for (const x of xs) for (const y of ys) b.column(x, y, 0, 5, () => col, steel);
+  for (let k = 1; k <= 5; k++) {
+    b.axisBeams(k, beam, beam, steel, () => false, pinned);
+    b.slab(k, 0.12, hc, { x0: 0, x1: 21, y0: 0, y1: 14 });
+    const z0 = b.z(k - 1), z1 = b.z(k);
+    for (const y of [0, 14]) for (const x of [7]) {
+      b.m.member(b.node([x, y, z0]), b.node([x + 3.5, y, z1]), brace, steel, pinned);
+      b.m.member(b.node([x + 7, y, z0]), b.node([x + 3.5, y, z1]), brace, steel, pinned);
+    }
+    for (const x of [0, 21]) {
+      b.m.member(b.node([x, 0, z0]), b.node([x, 3.5, z1]), brace, steel, pinned);
+      b.m.member(b.node([x, 7, z0]), b.node([x, 3.5, z1]), brace, steel, pinned);
+    }
+  }
+  return b.text({ ...MENDOZA('otherSteelOrConcrete'), systemKey: 'steel_braced_concentric_special', periodSystem: 'other' } as GeneratorSettings);
+}
+
+function steelSystem(kind: 'moment' | 'eccentric' | 'tension'): string {
+  const levels = storeys(floors(5, 3.6, 4));
+  const xs = [0, 7, 14, 21], ys = [0, 7, 14];
+  const title = { moment: 'Edificio de acero con pórticos especiales a momento', eccentric: 'Edificio con arriostramientos excéntricos', tension: 'Edificio con riostras en X de tracción sola' }[kind];
+  const text = {
+    moment: ['Five storeys of steel in Mendoza (seismic zone 4; site SD, assumed) held only by rigid frames on', 'every axis: heavy columns and lighter beams, so the beams are meant to yield first; the drift is what limits them.'],
+    eccentric: ['Five storeys of steel in Mendoza (seismic zone 4; site SD, assumed), the middle bay of the four', 'façades braced so the braces meet the beam 1 m apart: the link between them is meant to yield in shear.'],
+    tension: ['Five storeys of steel in Mendoza (seismic zone 4; site SD, assumed) with crossed angles in the middle', 'bay of the four façades that only pull: in each direction one diagonal works and the other goes slack.'],
+  }[kind];
+  const cutX = kind === 'eccentric' ? [10, 11] : [], cutY = kind === 'eccentric' ? [3, 4] : [];
+  const b = new Building(title, [...text, 'Gravity, the earthquake and the wind for V = 47.8 m/s (CIRSOC 102-2025, Table 1.5-1) from the load generator.'],
+    { x: axes(xs, '1'), y: axes(ys, 'A') }, levels, { x: cutX, y: cutY }, kind === 'tension' ? 3.5 : 1);
+  const steel = b.m.material('Acero F-24', STEEL), hc = b.m.material('Hormigón H-25', H25);
+  const col = b.m.profile(kind === 'moment' ? 'HEB 400' : 'HEB 300'), beam = b.m.profile(kind === 'moment' ? 'IPE 450' : 'IPE 400');
+  const brace = b.m.profile(kind === 'tension' ? 'L 100x100x10' : 'HEB 160');
+  for (const x of xs) for (const y of ys) b.column(x, y, 0, 5, () => col, steel);
+  for (let k = 1; k <= 5; k++) {
+    b.axisBeams(k, beam, beam, steel, () => false, kind === 'moment' ? {} : PIN);
+    b.slab(k, 0.12, hc, { x0: 0, x1: 21, y0: 0, y1: 14 });
+    if (kind === 'moment') continue;
+    const z0 = b.z(k - 1), z1 = b.z(k);
+    const bay = (a: [number, number], c: [number, number], mid: (t: number) => [number, number]) => {
+      if (kind === 'tension') {
+        b.m.member(b.node([...a, z0]), b.node([...c, z1]), brace, steel, { ...PIN, behaviour: 'tensionOnly' });
+        b.m.member(b.node([...c, z0]), b.node([...a, z1]), brace, steel, { ...PIN, behaviour: 'tensionOnly' });
+      } else {
+        b.m.member(b.node([...a, z0]), b.node([...mid(0), z1]), brace, steel, PIN);
+        b.m.member(b.node([...c, z0]), b.node([...mid(1), z1]), brace, steel, PIN);
+      }
+    };
+    for (const y of [0, 14]) bay([7, y], [14, y], (t) => [t ? 11 : 10, y]);
+    for (const x of [0, 21]) bay([x, 0], [x, 7], (t) => [x, t ? 4 : 3]);
+  }
+  const system = { moment: 'steel_moment_special', eccentric: 'steel_braced_eccentric', tension: 'steel_braced_concentric_ordinary' }[kind];
+  const period = { moment: 'steelMomentFrame', eccentric: 'steelEccentricOrBRB', tension: 'other' }[kind];
+  return b.text({ ...MENDOZA(kind === 'moment' ? 'steelMomentFrame' : 'otherSteelOrConcrete'), systemKey: system, periodSystem: period } as GeneratorSettings);
+}
 
 // ─── Two towers on a common podium ───────────────────────────────────────────────────────────
 function twinTowers(): string {
@@ -32,7 +129,6 @@ function twinTowers(): string {
   b.flushOnLevels();
   return b.text(BA('concreteMomentFrame'));
 }
-
 
 // ─── A flat slab with drop panels ────────────────────────────────────────────────────────────
 function flatSlabDrops(): string {
@@ -107,9 +203,6 @@ function precastJoists(): string {
   }
   return b.text(BA('concreteMomentFrame'));
 }
-
-
-
 
 // ─── Composite beams under a slab on decking ─────────────────────────────────────────────────
 function compositeBeams(): string {
@@ -247,6 +340,11 @@ function steelStair(): string {
 }
 
 export const LIBRARY_BUILDINGS: Record<string, () => string> = {
+  'pro-corner-chamfer': cornerBuilding,
+  'pro-steel-chevron': steelChevron,
+  'pro-steel-moment-frames': () => steelSystem('moment'),
+  'pro-steel-eccentric': () => steelSystem('eccentric'),
+  'pro-steel-tension-x': () => steelSystem('tension'),
   'pro-twin-towers': twinTowers,
   'pro-flat-slab-drops': flatSlabDrops,
   'pro-ribbed-slab': () => ribbed(false),
