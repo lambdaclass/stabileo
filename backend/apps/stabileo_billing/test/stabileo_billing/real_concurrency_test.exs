@@ -769,6 +769,67 @@ defmodule StabileoBilling.RealConcurrencyTest do
       end)
     end
 
+    test "a refund clicked in two tabs at once: one request, one call to Paddle, the other refused",
+         %{pack: pack} do
+      for round <- 1..@rounds do
+        {:ok, remote} = Agent.start_link(fn -> 0 end)
+
+        {txn, admins} =
+          db(fn ->
+            c = buyer(round)
+            order = order_for(c, pack, "credit_pack")
+
+            {:ok, :processed} =
+              notify("transaction.completed", pack_txn(c, order, "txn_rc_rf_#{round}"))
+
+            {Repo.get_by!(BillingTransaction, external_id: "txn_rc_rf_#{round}"),
+             [staff(), staff()]}
+          end)
+
+        outcomes =
+          RealDb.race(
+            for admin <- admins do
+              fn ->
+                clocked(fn ->
+                  StabileoBilling.HttpStub.put(fn :post, "/adjustments", _ ->
+                    n = Agent.get_and_update(remote, &{&1 + 1, &1 + 1})
+
+                    {:ok, 201,
+                     %{
+                       "data" => %{
+                         "id" => "adj_rc_rf_#{round}_#{n}",
+                         "status" => "pending_approval"
+                       }
+                     }}
+                  end)
+
+                  StabileoBilling.Admin.refund(admin, txn.id, %{
+                    "type" => "full",
+                    "reason" => "asked by email"
+                  })
+                end)
+              end
+            end
+          )
+
+        assert Agent.get(remote, & &1) == 1, "round #{round}: #{inspect(outcomes)}"
+        assert Enum.count(outcomes, &match?({:ok, %{"id" => _}}, &1)) == 1
+
+        assert Enum.count(outcomes, fn o ->
+                 o == {:error, :billing_refund_in_flight} or match?({:error, {:validation, _}}, o)
+               end) == 1
+
+        db(fn ->
+          assert [%{status: "sent"}] =
+                   Repo.all(
+                     from(r in StabileoRepo.Schemas.BillingRefundRequest,
+                       where: r.transaction_id == ^txn.id
+                     )
+                   )
+        end)
+      end
+    end
+
     test "two first subscriptions for one account at once: one stored, the other raised at once, both events applied",
          %{pro: pro} do
       for round <- 1..@rounds do

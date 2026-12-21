@@ -563,7 +563,7 @@ defmodule StabileoBilling.Fulfillment do
       stale?(sub, existing) ->
         {:ok, existing}
 
-      other = another_live(provider, mode, sub, existing, account_id) ->
+      other = another_live(mode, sub, existing, account_id) ->
         second_live(provider, mode, sub, account_id, other)
 
       true ->
@@ -573,7 +573,7 @@ defmodule StabileoBilling.Fulfillment do
 
   # The account's advisory lock is the one Checkout takes: one live subscription per account is
   # decided under it, so two first notifications never race to the unique index.
-  defp another_live(provider, mode, sub, existing, account_id) do
+  defp another_live(mode, sub, existing, account_id) do
     live = BillingSubscription.live_statuses()
 
     if sub.status in live and (is_nil(existing) or existing.status not in live) do
@@ -850,6 +850,7 @@ defmodule StabileoBilling.Fulfillment do
       })
       |> Repo.insert_or_update!()
 
+    StabileoBilling.Refunds.confirm(txn, row)
     take_back(provider, mode, txn, row)
   end
 

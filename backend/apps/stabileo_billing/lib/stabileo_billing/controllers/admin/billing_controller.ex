@@ -14,6 +14,7 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
     JSON,
     Metrics,
     Reconcile,
+    Refunds,
     Simulator
   }
 
@@ -175,6 +176,16 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
   def resolve_issue(conn, %{"id" => id} = params) do
     with {:ok, issue} <- Issues.resolve(admin(conn), id, params) do
       json(conn, %{data: JSON.issue(StabileoRepo.Repo.preload(issue, [:account, :resolved_by]))})
+    end
+  end
+
+  def refund_requests(conn, params),
+    do: listed(conn, Refunds.list(params), &JSON.refund_request/1)
+
+  def settle_refund_request(conn, %{"id" => id} = params) do
+    with {:ok, row} <- Refunds.settle(admin(conn), id, params) do
+      row = StabileoRepo.Repo.preload(row, [:admin, :settled_by, :transaction])
+      json(conn, %{data: JSON.refund_request(row)})
     end
   end
 

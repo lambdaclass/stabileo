@@ -23,6 +23,12 @@ defmodule StabileoUtils.FallbackController do
     billing_provider_unavailable: {:service_unavailable, "No payment provider is configured"},
     billing_provider_error: {:bad_gateway, "The payment provider could not be reached"},
     billing_already_subscribed: {:conflict, "This account already has a subscription"},
+    billing_refund_in_flight:
+      {:conflict,
+       "A refund of this payment is in flight or its result is unknown: check the provider before asking again"},
+    billing_refund_uncertain:
+      {:bad_gateway,
+       "The provider did not answer: the refund may have been made. It is recorded as uncertain; check the provider before asking again"},
     billing_plan_required: {:conflict, "Credit packs need a plan first"},
     billing_no_subscription: {:not_found, "This account has no subscription"},
     billing_no_customer: {:not_found, "This account has not bought anything yet"},
