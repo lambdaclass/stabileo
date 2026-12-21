@@ -18,6 +18,14 @@
   });
 
   $effect(() => {
+    if (!authStore.isAuthenticated) return;
+    untrack(() => {
+      const tab = billingStore.takeIntent();
+      if (tab) billingStore.show(tab);
+    });
+  });
+
+  $effect(() => {
     const signedIn = authStore.isAuthenticated;
     if (!billingStore.open) return;
     if (signedIn && !billingStore.account) void billingStore.refreshAccount().catch(() => {});
