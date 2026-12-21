@@ -66,9 +66,9 @@ Admin: `/api/v1/admin/billing`, behind `StabileoAuth.Plugs.Authenticate, app: "a
 
 | Method | Path | Permission | Success |
 |--------|------|------------|---------|
-| `GET` | `/overview`, `/products`, `/subscriptions`, `/transactions`, `/adjustments`, `/orders`, `/events`, `/issues`, `/metrics`, `/ai-costs`, `/export`, `/audit`, `/access` | `viewer` | `200 {data}` or `{data, meta}`; `/export` is `text/csv` |
+| `GET` | `/overview`, `/products`, `/subscriptions`, `/transactions`, `/adjustments`, `/orders`, `/events`, `/issues`, `/issues/:id/evidence`, `/metrics`, `/ai-costs`, `/export`, `/audit`, `/access` | `viewer` | `200 {data}` or `{data, meta}`; `/export` is `text/csv` |
 | `PUT` | `/enabled`, `/policy`, `/access/:email` | `manager` | `200 {data}` |
-| `POST` | `/products`, `/products/:id/prices`, `/prices/:id/activate`, `/prices/:id/withdraw`, `/prices/:id/link`, `/prices/:id/push`, `/subscriptions/:id/cancel`, `/transactions/:id/refunds`, `/issues/:id/resolve`, `/events/:id/retry`, `/grants`, `/reconcile`, `/simulator/:action/:id`, `/simulator/flush` | `manager` | `200`, `201` or `202 {data}` |
+| `POST` | `/products`, `/products/:id/prices`, `/prices/:id/activate`, `/prices/:id/withdraw`, `/prices/:id/link`, `/prices/:id/push`, `/subscriptions/:id/cancel`, `/transactions/:id/refunds`, `/issues/:id/resolve`, `/issues/:id/close-verified`, `/events/:id/retry`, `/grants`, `/reconcile`, `/simulator/:action/:id`, `/simulator/flush` | `manager` | `200`, `201` or `202 {data}` |
 
 - Every admin change needs `reason` (three characters or more), kept in `admin_actions`
 - Lists take `mode` (default: the deployment's), `status`, `search` (email), `limit`, `offset`; `/metrics`, `/ai-costs` and `/export` take `from` and `to` as dates, `to` inclusive, at most 400 days
@@ -119,6 +119,8 @@ Before a transaction is completed it grants nothing, and what it lacks is expect
 Paddle's `updated_at` orders a transaction's versions. At the same instant the version that went further wins (`draft` < `ready` < `billed`, `past_due` < `paid` < `completed`, `canceled`), one without the subscription id never replaces one with it, and two different final states open `version_conflict`.
 
 An event that still cannot be applied after its 12 attempts opens one of three issues, none of which grants anything: `unmatched_event` when nothing local corresponds to the transaction (no order, customer or subscription: a simulator event or a purchase outside Stabileo), `event_failed` when a dependency never arrived or applying failed, and `incomplete_transaction`. Each carries what was known, what it waited for and how to recover. `POST /events/:id/retry` (`manager`) applies the event once more: the request is audit-logged (`billing.event_retry`) before it runs, and applying is idempotent. A `txn_` prefix authorizes nothing.
+
+An issue is closed automatically never. One case can be closed on evidence, by staff: an `unexpected_transaction` read as a credit pack while a Pro purchase was in progress (from before the pending verdicts), whose transaction is now a completed `subscription_first` of the same plan, linked to Stabileo's completed subscription order, granted once for its period, with no other open issue on it. `GET /issues/:id/evidence` (`viewer`) lists each check and changes nothing; `POST /issues/:id/close-verified` (`manager`) reads the evidence again under a lock on the issue and closes it only if every check holds, audit-logged (`billing.issue_close_verified`) with the checks; otherwise `422 {"issue": ["is not provably superseded"]}`.
 
 ## Spending control
 
