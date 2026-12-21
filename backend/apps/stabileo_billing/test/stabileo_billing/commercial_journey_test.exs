@@ -19,6 +19,10 @@ defmodule StabileoBilling.CommercialJourneyTest do
   alias StabileoRepo.Clock
   alias StabileoRepo.Schemas.{AiCreditHold, BillingSubscription, BillingTransaction}
 
+  setup do
+    StabileoBilling.DataCase.lab_top_ups()
+  end
+
   @router StabileoBilling.Router.init([])
   @card %{"card" => "4242 4242 4242 4242", "country" => "AR"}
 

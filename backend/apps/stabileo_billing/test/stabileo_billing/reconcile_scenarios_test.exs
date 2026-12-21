@@ -42,6 +42,7 @@ defmodule StabileoBilling.ReconcileScenariosTest do
   end
 
   test "a payment whose notifications never arrive is found by reconciliation, once" do
+    StabileoBilling.DataCase.lab_top_ups()
     account = Factory.insert(:account)
     {:ok, order, _} = Checkout.start(account, %{"price_id" => price("credits_500").id})
 

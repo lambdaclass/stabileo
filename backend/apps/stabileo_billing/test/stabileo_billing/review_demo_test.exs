@@ -59,6 +59,22 @@ defmodule StabileoBilling.ReviewDemoTest do
     account = Factory.insert(:account)
     token = log_in(account)
     {_staff, manager} = admin_token("manager")
+
+    lab =
+      admin_request(
+        :put,
+        "/policy",
+        %{
+          "mode" => "test",
+          "policy" => %{"top_ups" => "anyone"},
+          "reason" => "review demo: lab top-ups"
+        },
+        manager
+      )
+
+    assert json_body(lab, 200)["data"]["top_ups"] == "anyone" or
+             json_body(lab, 200)["data"]["policy"]["top_ups"] == "anyone"
+
     products = json_body(request(:get, "/catalog", %{}), 200)["data"]["products"]
     pro = Enum.find(products, &(&1["key"] == "pro"))
     pack = Enum.find(products, &(&1["key"] == "credits_500"))

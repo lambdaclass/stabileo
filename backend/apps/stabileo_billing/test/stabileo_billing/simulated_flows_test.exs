@@ -27,6 +27,7 @@ defmodule StabileoBilling.SimulatedFlowsTest do
   @then_declines "4000 0027 6000 3184"
 
   setup do
+    StabileoBilling.DataCase.lab_top_ups()
     {:ok, account: Factory.insert(:account)}
   end
 
@@ -265,6 +266,7 @@ defmodule StabileoBilling.SimulatedFlowsTest do
   test "a crash between the payment and the credit loses nothing: the stored event is applied on retry",
        %{account: account} do
     Application.put_env(:stabileo_billing, :faults, %{after_transaction_row: :raise})
+    on_exit(fn -> Application.delete_env(:stabileo_billing, :faults) end)
 
     capture_log(fn -> buy(account, "credits_500") end)
     Application.delete_env(:stabileo_billing, :faults)
