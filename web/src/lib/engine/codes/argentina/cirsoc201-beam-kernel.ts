@@ -18,7 +18,9 @@ export type Cirsoc201BeamKernel = (data: Float64Array) => Float64Array;
 
 let kernel: Cirsoc201BeamKernel | null = null;
 let single: ((data: Float64Array) => BeamSectionAnswer) | null = null;
+export let cirsoc201BeamKernelRevision = Symbol();
 export function registerCirsoc201BeamKernel(value: Cirsoc201BeamKernel | null): void {
+  cirsoc201BeamKernelRevision = Symbol();
   kernel = value;
   single = value && memoizeNumericInput(data => unpackSections(value(data), 1)[0]!, IN, answer => ({ ...answer }));
 }

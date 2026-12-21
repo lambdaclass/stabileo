@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as kernel from '../../engine/codes/argentina/cirsoc201-beam-kernel';
-import { beamRow, beamSpanTrials, type BeamDemand, type SectionEnv } from '../beam-row';
+import * as concrete from '../../engine/codes/argentina/cirsoc201';
+import { Cirsoc201EngineUnavailable } from '../../engine/codes/argentina/cirsoc201-engine';
+import { cirsoc201_beam_batch } from '../../wasm/dedaliano_engine.js';
+import { beamRow, beamSpanScope, beamSpanTrials, type BeamDemand, type SectionEnv } from '../beam-row';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
 import type { BeamAdopted } from '../types';
@@ -54,6 +57,83 @@ it('reuses the proposal but checks every stirrup spacing in a span', () => {
     expect(trial(bars)).toStrictEqual(beamRow(d, ctx, bars, f));
   } finally {
     sections.mockRestore();
+  }
+});
+
+it('keeps the governing station beyond the argument limit of a single Math.max call', () => {
+  const p = { x: 2.5, m: 80, n: 0, v: 40, t: 0, shear: true };
+  const last = { ...p, m: 800, v: 50 };
+  const check = (stations: typeof p[]) => beamRow(beam([{ ...combo('A', 80, 0), stations }]), ctx, bars, f);
+  const expected = check([p, last]);
+  const stations = Array<typeof p>(600_000).fill(p);
+  stations.push(last);
+  const result = check(stations);
+  expect(result.status).toBe('fail');
+  expect(result.req).toStrictEqual(expected.req);
+  expect(result.verifications).toStrictEqual(expected.verifications);
+  expect(result.combos).toStrictEqual(expected.combos);
+});
+
+it.each(['same', 'shear', 'torsion', 'cover'] as const)('shares only matching proposal station checks with the line (%s)', (change) => {
+  const station = { x: 2.5, m: 80, n: 0, v: 40, t: 0, shear: true };
+  const d = beam([{ ...combo('A', 80, 0), stations: [station] }]);
+  const scope = beamSpanScope();
+  const c = { ...ctx };
+  const proposal = beamRow(d, scope(c), undefined, f);
+  const wide = { ...proposal.proposed, stirrups: { ...proposal.proposed.stirrups, spacing: 0.5 } };
+  if (change === 'shear') station.v = 180;
+  if (change === 'torsion') station.t = 25;
+  if (change === 'cover') c.cover = 0.031;
+
+  const shear = vi.spyOn(concrete, 'checkShear');
+  const stations = () => shear.mock.calls.filter(call => call[3]?.effectiveDepth !== undefined).length;
+  try {
+    const expected = beamSpanTrials(d, c, f)(wide);
+    const independent = stations();
+    shear.mockClear();
+    const result = beamSpanTrials(d, scope(c), f)(wide);
+    expect(result).toStrictEqual(expected);
+    expect(stations()).toBeGreaterThan(0);
+    if (change === 'same') expect(stations()).toBeLessThan(independent);
+    else expect(stations()).toBe(independent);
+    expect(result.status).toBe('fail');
+  } finally {
+    shear.mockRestore();
+  }
+});
+
+it.each(['force', 'stirrup', 'cover', 'format'] as const)('rechecks a span after a change of %s', (change) => {
+  const station = { x: 2.5, m: 80, n: 0, v: 40, t: 0, shear: true };
+  const d = beam([{ ...combo('A', 80, 0), stations: [station] }]);
+  const a = { ...bars, stirrups: { ...bars.stirrups } };
+  const c = { ...ctx };
+  const scope = beamSpanScope();
+  const trials = beamSpanTrials(d, scope(c), f);
+  const trial = trials(a);
+  trials.keep(a);
+  expect(trial.status).toBe('ok');
+  if (change === 'force') station.n = -900;
+  if (change === 'stirrup') a.stirrups.spacing = 0.5;
+  if (change === 'cover') c.cover = 0.06;
+  const format = change === 'format' ? makeFmt(',') : f;
+  const actual = beamRow(d, scope(c), a, format);
+  expect(actual).toStrictEqual(beamRow(d, c, a, format));
+  expect(actual.flexure).not.toBe(trial.flexure);
+  if (change === 'force' || change === 'stirrup') expect(actual.status).toBe('fail');
+});
+
+it('does not reuse a passing span after the checking kernel is removed', () => {
+  const d = beam([combo('A', 80, 0)]);
+  const scope = beamSpanScope();
+  const trials = beamSpanTrials(d, scope(ctx), f);
+  expect(trials(bars).status).toBe('ok');
+  trials.keep(bars);
+  kernel.registerCirsoc201BeamKernel(null);
+  try {
+    expect(() => beamRow(d, ctx, bars, f)).toThrow(Cirsoc201EngineUnavailable);
+    expect(() => beamRow(d, scope(ctx), bars, f)).toThrow(Cirsoc201EngineUnavailable);
+  } finally {
+    kernel.registerCirsoc201BeamKernel(cirsoc201_beam_batch);
   }
 });
 
