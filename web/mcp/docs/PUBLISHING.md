@@ -4,30 +4,36 @@ Nothing here has been run against a registry: npm, the MCP Registry and the Clau
 
 ## 1. Build the candidates
 
-From `web/`, on the commit to publish, with the engine built for that commit (`npm run wasm`):
+From `web/`, on a clean checkout of the commit to publish, with the engine built for that commit (`npm run wasm`, or `make wasm`):
 
 ```bash
-npm run mcp:build      # server bundle, viewer, tool list, bundled-package record
+npm run mcp:build      # server bundle, viewer, tool list, bundled-package record, and the commit it ran on (mcp/dist/source.json)
 npm run mcp:package    # mcp/dist/package/, stabileo-mcp-<v>.mcpb, notices, checksums.json
 (cd mcp/dist/package && npm pack --pack-destination ..)
+EXPECT_COMMIT=$(git rev-parse HEAD) npm run mcp:stage   # mcp/dist/candidates/: both files, SHA256SUMS, BUILD.json, manifest, server.json, verify.mjs, smoke.mjs
 ```
+
+`mcp:stage` refuses a checkout with uncommitted changes, a commit other than the build's or `EXPECT_COMMIT`, and an engine built at another commit whose sources differ; it ends only when `verify.mjs` approves the folder it made. The same version built at another commit is another build (the engine records its commit): a candidate is named by version and commit, never by version alone.
 
 ## 2. Check them
 
 ```bash
-npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/      # 59 tests, about a minute
-node mcp/dist/package/server.js --doctor
-node mcp/smoke.mjs node mcp/dist/package/server.js
-npx @anthropic-ai/mcpb@2.1.2 validate <unzipped .mcpb folder>
+node mcp/verify.mjs mcp/dist/candidates           # or, outside the repository: node verify.mjs <folder>
+EXPECT_COMMIT=<commit> EXPECT_TGZ_SHA256=<sha> EXPECT_MCPB_SHA256=<sha> node verify.mjs <folder>
+node --test mcp/verify.test.mjs                   # the verifier refuses one mutation at a time
+npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/
+node --test mcp/supervisor.test.mjs
 ```
 
-Then a clean install in an empty folder (`npm install <the .tgz>`) and `--doctor` + `smoke.mjs` there, on each Node version and platform claimed in [COMPATIBILITY.md](COMPATIBILITY.md). Scan the package for secrets and local paths:
+`verify.mjs` approves a folder only when BUILD.json, SHA256SUMS, checksums.json, both files, their package.json, the extension manifest and server.json agree on one version and one full commit, both formats carry the same files byte for byte, and the engine binary carries the commit it was built at; the report says which references came from outside the folder (`anchored`). Checksums written in the folder say that the files are the ones the folder describes, not who made them: the commit and SHA-256 to expect come from the CI run that built them (its summary and outputs), or, after publication, from npm provenance and the release attestation (4b). `--diagnose` lists every finding of any folder, older ones included, and never approves.
+
+Then a clean install in an empty folder (`npm install <the .tgz>`) and `--doctor` + `smoke.mjs` with the installed `stabileo-mcp`, and the unpacked .mcpb's `server/supervisor.mjs`, on each Node version and platform claimed in [COMPATIBILITY.md](COMPATIBILITY.md); the install matrix does exactly that. `verify.mjs` already refuses a text file with a local path; a broader scan:
 
 ```bash
 grep -rEo "sk-ant-|AKIA[0-9A-Z]{16}|ghp_|PRIVATE KEY|/Users/|VITE_" mcp/dist/package | head
 ```
 
-Expect no output. `checksums.json` records the SHA-256 of the .mcpb, of `server.js` and of the engine binary: compare the engine's with `--version`.
+Expect no output (the guides' `/Users/you/` placeholder aside).
 
 ## 3. Versions
 

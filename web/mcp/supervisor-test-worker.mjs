@@ -8,8 +8,13 @@
 //                              existing one when `replace`; `birth: '0'` as on a file system without creation
 //                              times), then never answers
 //   temp_then_hang {file}      makes a temporary and its record as files.ts does, then never answers
+//   staged {file, stop, replace, birth}  goes through a call as the real worker does (temporary written down, file
+//                              published, session confirmed, answer written) and stops at `stop`: started,
+//                              writing (the file is published, nothing confirmed), confirmed, transit (half the
+//                              answer written, no end of line) or delivered. Each step reached is printed on
+//                              stderr as "STAGE <step> <request id> <pid>", so a test waits for it, not for a time.
 // TEST_WORKER_ON_STOP: 'exit' (default), 'late:<ms>' (ends that long after SIGTERM), 'never' (ignores it).
-import { writeFileSync, mkdirSync, openSync, closeSync, fstatSync, linkSync, statSync, renameSync } from 'node:fs';
+import { writeFileSync, mkdirSync, openSync, closeSync, fstatSync, linkSync, statSync, renameSync, unlinkSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 
 const state = process.env.STABILEO_MCP_STATE_DIR;
@@ -47,6 +52,34 @@ process.stdin.on('data', (d) => {
       mkdirSync(join(state, 'journal'), { recursive: true });
       writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: args.replace ? 'replaced' : 'created', ino: String(st.ino), dev: String(st.dev), birth: args.birth ?? String(st.birthtimeNs), bytes: 19 }]));
       if (args.replace) renameSync(tmp, target); else linkSync(tmp, target);
+    } else if (name === 'staged') {
+      const order = ['started', 'writing', 'confirmed', 'transit', 'delivered'];
+      const upto = order.indexOf(args.stop);
+      const step = (k) => process.stderr.write(`STAGE ${k} ${m.id} ${process.pid}\n`);
+      step('started');
+      if (upto >= 1) {
+        const tmp = join(dirname(target), `.${basename(target)}.${process.pid}.stg.tmp`);
+        const record = join(state, 'temporaries', `${process.pid}-stg.json`);
+        mkdirSync(join(state, 'temporaries'), { recursive: true });
+        writeFileSync(record, JSON.stringify({ pid: process.pid, path: tmp }));
+        const fd = openSync(tmp, 'wx');
+        const st = fstatSync(fd, { bigint: true });
+        writeFileSync(fd, `written by request ${m.id}`);
+        closeSync(fd);
+        writeFileSync(record, JSON.stringify({ pid: process.pid, path: tmp, ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs) }));
+        mkdirSync(join(state, 'journal'), { recursive: true });
+        writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: args.replace ? 'replaced' : 'created', ino: String(st.ino), dev: String(st.dev), birth: args.birth ?? String(st.birthtimeNs), bytes: 0 }]));
+        if (args.replace) renameSync(tmp, target); else { linkSync(tmp, target); unlinkSync(tmp); }
+        unlinkSync(record);
+        step('writing');
+      }
+      if (upto >= 2) {
+        writeFileSync(join(state, 'session.json'), JSON.stringify({ format: 'stabileo-mcp-state/1', order: [], files: {}, current: null, seq: 0, done: m.id, done_files: { created: [target], replaced: [] } }));
+        step('confirmed');
+      }
+      const answer = JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: JSON.stringify({ written: target }) }] } });
+      if (upto === 3) { process.stdout.write(answer.slice(0, Math.floor(answer.length / 2))); step('transit'); }
+      if (upto >= 4) { process.stdout.write(`${answer}\n`); step('delivered'); }
     } else if (name === 'temp_then_hang') {
       const tmp = join(dirname(target), `.${basename(target)}.${process.pid}.abc.tmp`);
       const fd = openSync(tmp, 'wx');

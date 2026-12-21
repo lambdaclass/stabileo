@@ -4,7 +4,7 @@ Two kinds, kept apart.
 
 ## Deterministic (runs in CI, no assistant)
 
-`web/src/lib/mcp/__tests__/`, 90 tests in 10 files:
+`web/src/lib/mcp/__tests__/`, 158 tests in 18 files (2 workers, about 40 s on an Apple silicon Mac):
 
 | File | What |
 |---|---|
@@ -18,8 +18,14 @@ Two kinds, kept apart.
 | `propagation.test.ts` | A result reported as not converged, followed through every tool, the report, the viewer and bundles |
 | `files-hardening.test.ts` | Links at any depth, dangling links, races on one name, temporary files, the session's memory budget |
 | `contract.test.ts` | The tool list, schemas, the generated catalogue, answer sizes on an 845-member model |
+| `metamorphic.test.ts` | Oracles from outside the engine (a point load off the middle that tells member ends apart, the same beam written from its other end; a two-bay portal against the bench's independent solver) and relations any linear analysis keeps: equilibrium worked out from the input, scaling, translation with renumbering, units, symmetry, self-weight counted once; `verify_result` on a wrong sign, a factor of 1000, another case's value and a tolerance that would accept zero |
+| `bench-oracle.test.ts` | The bench's four hard tasks (continuous beam, two-storey frame, Pratt truss, gable frame) by fixed tool calls, against the answers of `mcp/bench/reference.mjs`, a solver written apart from Stabileo: an API rehearsal, no assistant |
+| `roundtrip.test.ts` | A model saved as .ded and bundle and opened in a new session: geometry, hypotheses, results and provenance identical; the bundle replays with the same digests and engine build |
+| `sweep.test.ts` | `parametric_sweep` rows equal each variant run alone, in any order; a variant that cannot be built changes no other row and no model of the session |
+| `persist.test.ts` | State saved for a restart: full disk, no permission, lost or damaged files, the session restored field by field |
+| `cases-selfweight.test.ts`, `fidelity.test.ts` | Self-weight in one named case; PRO projects refused, simplified only with acceptance, and said in every answer |
 
-Tolerances are stated in `reference.test.ts` with their reason: 1e-5 relative for closed forms the element reproduces exactly (answers carry six significant figures), 1e-3 for eigenvalues of a member cut into 10 elements, 1 % for P-Delta against the exact stability-function answer. `equivalence.test.ts` requires 1e-12.
+Tolerances are stated in `reference.test.ts`, `metamorphic.test.ts` and `bench-oracle.test.ts` with their reason: 1e-5 relative for closed forms the element reproduces exactly (answers carry six significant figures), 1e-3 for eigenvalues of a member cut into 10 elements, 1 % for P-Delta against the exact stability-function answer. `equivalence.test.ts` requires 1e-12.
 
 ## With a real assistant (costs usage; not run)
 

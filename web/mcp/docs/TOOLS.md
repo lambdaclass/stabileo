@@ -1,4 +1,4 @@
-# Stabileo MCP Local 0.3.0-beta.5: tool catalogue
+# Stabileo MCP Local 0.3.0-beta.6: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
