@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { holdPrerender } from '../../../lib/prerender-hold';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
@@ -76,7 +77,7 @@
     }
   }
 
-  onMount(() => { recompute(); });
+  onMount(() => { void holdPrerender(recompute()); });
 </script>
 
 <ExperimentShell paperId="batoz-1980" name={t.title} lead={t.lead} introInArticle compactHeader locale={publicI18n.locale}
