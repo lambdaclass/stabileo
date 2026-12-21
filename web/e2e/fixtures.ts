@@ -252,11 +252,11 @@ export function hook<T>(page: Page, fn: (h: TestHooks) => T): Promise<T> {
  * the same steps. A second copy of this sequence is a second definition of "the app is ready",
  * and the two would drift the first time one of them learned something the other did not.
  */
-export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
+export async function bootPro(page: Page, appLocale = 'en', appCountry = 'AR'): Promise<void> {
   // Init scripts also run on reload: clear only for this boot, or recovery's saved
   // workspace is deleted before the app can restore it.
   const bootKey = `stabileo-e2e-boot-${Date.now()}-${Math.random()}`;
-  await page.addInitScript(({ loc, bootKey }) => {
+  await page.addInitScript(({ loc, bootKey, country }) => {
     try {
       if (sessionStorage.getItem(bootKey)) return;
       sessionStorage.setItem(bootKey, '1');
@@ -265,6 +265,8 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
       // English text would otherwise depend on the browser's language.
       localStorage.setItem('stabileo-lang', loc);
       localStorage.setItem('stabileo-lang-manual', '1');
+      // And a stable country: a new project takes its codes from it, and the specs were written against Argentina's.
+      localStorage.setItem('stabileo-country', country);
       // The normative design is off by default in PRO (`uiStore.designInPro`); the PRO specs
       // exercise it, so it is turned on as a reader turns it on. `design-optional.spec.ts` covers
       // the default.
@@ -272,7 +274,7 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
       localStorage.setItem('stabileo-start-card', 'off');
       localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
     } catch { /* private mode */ }
-  }, { loc: appLocale, bootKey });
+  }, { loc: appLocale, bootKey, country: appCountry });
 
   await page.goto(PRO_URL);
   // Hooks exist ⇒ the app booted with ?e2e=1.
@@ -293,8 +295,10 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
  * needs Spanish sets `test.use({ appLocale: 'es' })` — which is how the bilingual journeys
  * prove that engine output is translated rather than pasted.
  */
-export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: 'continue' | 'assert' }>({
+export const test = base.extend<{ pro: Page; appLocale: string; appCountry: string; recheckNotice: 'continue' | 'assert' }>({
   appLocale: ['en', { option: true }],
+  /** The country new projects take their codes from (`stabileo-country`); Argentina, as the specs were written. */
+  appCountry: ['AR', { option: true }],
   /**
    * The re-check notice (`RecheckNotice.svelte`) opens over a project solved with an earlier
    * results version, which every committed fixture becomes at the next results-version bump.
@@ -311,7 +315,10 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
    * finish after the page's load event; specs that call `window.__stabileo…` straight after
    * `goto` used to find it already installed beside an application that mounted at once.
    */
-  page: async ({ page, recheckNotice }, use) => {
+  page: async ({ page, recheckNotice, appCountry }, use) => {
+    await page.addInitScript((country) => {
+      try { if (!localStorage.getItem('stabileo-country')) localStorage.setItem('stabileo-country', country); } catch { /* private mode */ }
+    }, appCountry);
     if (recheckNotice === 'continue') {
       await page.addLocatorHandler(page.getByTestId('recheck-notice'), async () => {
         await page.getByTestId('recheck-ack').check();
@@ -328,7 +335,7 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
     };
     await use(page);
   },
-  pro: async ({ page, appLocale }, use) => {
+  pro: async ({ page, appLocale, appCountry }, use) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (m) => {
@@ -358,7 +365,7 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
     page.on('pageerror', (e) => pageErrors.push(String(e)));
 
     solveFallbacks.length = 0;
-    await bootPro(page, appLocale);
+    await bootPro(page, appLocale, appCountry);
 
     await use(page);
 
@@ -984,4 +991,26 @@ export async function ribbonCmd(page: Page, id: string): Promise<void> {
     await page.getByTestId('pr-more-moreTools').click();
   }
   await cmd.click();
+}
+
+/** The Add load card's every-kind form: it opens on the simple one until it is asked for. */
+export async function detailedLoadCard(page: Page): Promise<void> {
+  await expect(page.getByTestId('write-load-card')).toBeVisible();
+  const more = page.getByTestId('ql-detailed');
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByTestId('wl-kind').selectOption('nodal');
+  }
+  await expect(page.getByTestId('wl-kind')).toBeVisible();
+}
+
+/** The Loads panel's List tab: every load, editable, with the self-weight rules and the case totals. */
+export async function showLoadList(page: Page): Promise<void> {
+  await page.getByTestId('loads-view-list').click();
+  await expect(page.getByTestId('load-list')).toBeVisible();
+}
+
+/** The Loads panel's Define tab, where the Add load card is. */
+export async function showLoadDefine(page: Page): Promise<void> {
+  await page.getByTestId('loads-view-define').click();
 }

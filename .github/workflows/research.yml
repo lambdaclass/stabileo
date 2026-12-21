@@ -41,6 +41,8 @@ env:
   RAYON_NUM_THREADS: 4
   VITEST_MAX_THREADS: 3
   VITEST_MAX_FORKS: 3
+  PRERENDER_CONCURRENCY: 3
+  PRECOMPRESS_CONCURRENCY: 3
   BINARYEN_CORES: 4
   GOMAXPROCS: 4
 
@@ -59,6 +61,7 @@ jobs:
       - run: python3 -I research/tools/test_asset_identity.py
       - run: python3 -I research/tools/test_docker_context.py
       - run: python3 -I research/tools/test_compare_evidence.py
+      - run: python3 -I research/papers/building-codes/formal/docs.py
       - name: Research pages draw models only through the shared Stabileo viewer
         run: research/tools/check_viewer.sh
       - name: The viewer rule rejects a page with its own canvas
@@ -106,7 +109,7 @@ jobs:
     needs: [route-candidate]
     if: github.workflow != 'Research' || github.event_name == 'schedule'
     name: Landing and app route byte budgets
-    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Clear sparse checkout state from earlier jobs
@@ -944,6 +947,74 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/ormondroyd-committed.json" $D/VALIDATION.json
           python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/ormondroyd-published.json"
           python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/ormondroyd-replay.json"
+      - name: Irvine 1974 cases and references regenerate from the report data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/irvine-1974/model.py
+          python3 -I research/benchmarks/irvine-1974/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/irvine_1974.json research/benchmarks/irvine-1974/reference-results
+      - name: Irvine 1974 cable modes, cross-overs and tension increments match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/benchmarks/irvine-1974
+          cp $D/VALIDATION.json "$RUNNER_TEMP/irvine-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/irvine-committed.json" > $D/VALIDATION.json
+          IRVINE_1974_VALIDATION_OUT="$PWD/$D/VALIDATION.json" IRVINE_1974_PUBLISHED_OUT="$RUNNER_TEMP/irvine-published.json" IRVINE_1974_REPLAY_OUT="$RUNNER_TEMP/irvine-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver irvine_1974 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/irvine-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/irvine-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/irvine-replay.json"
+      - name: Fajfar 2000 frame and references regenerate from the paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/fajfar-2000/model.py
+          python3 -I research/benchmarks/fajfar-2000/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/fajfar_2000.json research/benchmarks/fajfar-2000/reference-results
+      - name: Fajfar 2000 pushovers, mechanisms and N2 match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/benchmarks/fajfar-2000
+          cp $D/VALIDATION.json "$RUNNER_TEMP/fajfar-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/fajfar-committed.json" > $D/VALIDATION.json
+          FAJFAR_2000_VALIDATION_OUT="$PWD/$D/VALIDATION.json" FAJFAR_2000_PUBLISHED_OUT="$RUNNER_TEMP/fajfar-published.json" FAJFAR_2000_REPLAY_OUT="$RUNNER_TEMP/fajfar-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver fajfar_2000 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/fajfar-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/fajfar-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/fajfar-replay.json"
+      - name: Westergaard 1933 dam and references regenerate from the paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/westergaard-1933/model.py
+          python3 -I research/benchmarks/westergaard-1933/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/westergaard_1933.json research/benchmarks/westergaard-1933/reference-results
+      - name: Westergaard 1933 statics, modes and base forces match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/benchmarks/westergaard-1933
+          cp $D/VALIDATION.json "$RUNNER_TEMP/westergaard-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/westergaard-committed.json" > $D/VALIDATION.json
+          WESTERGAARD_1933_VALIDATION_OUT="$PWD/$D/VALIDATION.json" WESTERGAARD_1933_PUBLISHED_OUT="$RUNNER_TEMP/westergaard-published.json" WESTERGAARD_1933_REPLAY_OUT="$RUNNER_TEMP/westergaard-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver westergaard_1933 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/westergaard-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/westergaard-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/westergaard-replay.json"
+      - name: Bazant and Zhou 2002 models and references regenerate from the paper data
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/case-studies/bazant-zhou-2002/model.py
+          python3 -I research/case-studies/bazant-zhou-2002/reference.py
+          git diff --exit-code -- engine/tests/benchmarks/bazant_zhou_2002.json research/case-studies/bazant-zhou-2002/reference-results
+      - name: Bazant and Zhou 2002 fall, tower and impact match the committed VALIDATION.json, comparison and replay
+        if: ${{ !cancelled() }}
+        run: |
+          D=research/case-studies/bazant-zhou-2002
+          cp $D/VALIDATION.json "$RUNNER_TEMP/bazant-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/bazant-committed.json" > $D/VALIDATION.json
+          BAZANT_ZHOU_2002_VALIDATION_OUT="$PWD/$D/VALIDATION.json" BAZANT_ZHOU_2002_PUBLISHED_OUT="$RUNNER_TEMP/bazant-published.json" BAZANT_ZHOU_2002_REPLAY_OUT="$RUNNER_TEMP/bazant-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver bazant_zhou_2002 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('$D/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bazant-committed.json" $D/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py $D/reference-results/published_comparison.json "$RUNNER_TEMP/bazant-published.json"
+          python3 -I research/tools/compare_evidence.py $D/results/stabileo_results.json "$RUNNER_TEMP/bazant-replay.json"
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -1168,6 +1239,36 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo test --locked --manifest-path research/form-finding/pastrana-2026/Cargo.toml
       - run: cargo test --locked --manifest-path research/form-finding/pastrana-2026/wasm/Cargo.toml
+  zero-length-springs:
+    if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
+    name: Zero-length springs (Adiels and Williams 2025) validation
+    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: research/form-finding/adiels-williams-2025
+    steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Validation against the authors' sketch and the paper's properties, and the Stabileo export
+        run: cargo test --release --locked -- --nocapture
+      - run: cargo test --locked --manifest-path wasm/Cargo.toml
+      - name: Reference outputs match their manifest
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, os
+          m = json.load(open("reference-results/MANIFEST.json"))
+          for name, digest in m["files_sha256"].items():
+              assert hashlib.sha256(open(os.path.join("reference-results", name), "rb").read()).hexdigest() == digest, name
+          extra = set(os.listdir("reference-results")) - set(m["files_sha256"]) - {"MANIFEST.json"}
+          assert not extra, extra
+          print(len(m["files_sha256"]), "reference files match MANIFEST.json")
+          PY
   arches:
     if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
     name: Curvature-patterned arches validation

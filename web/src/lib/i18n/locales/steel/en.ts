@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
+import c303En from './c303-en';
 /**
  * English counterpart of `steel/es.ts`. Same keys, same order — a test asserts it.
  *
@@ -1246,7 +1247,7 @@ const steelEn: Record<string, string> = {
   'steel.tc.results.steps': 'Calculation',
   'steel.tc.results.experimental': 'Experimental result, not a certification: the CIRSOC 301 checker awaits professional review.',
   'steel.tc.refuse.noShape': 'The section records no shape, so its elements are unknown.',
-  'steel.tc.refuse.tube': 'Tubes: D.3 refers the effective net area to CIRSOC 302, which is not implemented.',
+  'steel.tc.refuse.tube': "Tubes: CIRSOC 302 (2.1) covers a weld continuous around the perimeter; a slotted tube on a gusset plate and a pair of side plates are not checked.",
   'steel.tc.refuse.coldFormed': 'Cold-formed shape: CIRSOC 303 applies, not 301.',
   'steel.tc.refuse.drawn': 'Drawn or polygon section: its flanges, web or legs cannot be identified.',
   'steel.tc.refuse.builtUp': 'Built-up section: only back-to-back pairs of angles or channels are covered.',
@@ -1278,6 +1279,7 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.plateTable': 'Plate welded along both edges: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Every element connected: Ae = An = {Ae} mm²  (D.3(1))',
+  'steel.tc.calc.tubePerimeter': "Tube welded all around its perimeter: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   'steel.tc.calc.transverse': 'Transverse welds only: Ae = A connected = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)',
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Figure D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Hole: {hole} mm (Table J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
@@ -1296,6 +1298,7 @@ const steelEn: Record<string, string> = {
   'steel.tc.calc.governs': 'Governs: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; ratio = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-en.ts).
   ...c301En,
+  ...c303En,
   'steel.b41.c1': 'Flanges of rolled I-shapes, channels and tees; legs of pairs of angles in continuous contact; angles and plates projecting from rolled shapes',
   'steel.b41.c2': 'Flanges of welded I-shapes; angles and plates projecting from welded built-up sections',
   'steel.b41.c3': 'Legs of single angles, of double angles with separators, and other unstiffened elements',

@@ -2,8 +2,8 @@ import type { Constraint3D, LinearMpcConstraint } from '../../engine/types-3d';
 import { cross, dot, type Vec3 } from '../edit/affine';
 import { pieceOf, type PieceModel } from '../curve-entity';
 import {
-  arcInterior, circleThrough, externalFeatures, frameOfLoop, memberChains, onOutline, plateGeometry, plateKindOf, plateLoops,
-  PLANE_TOL, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateFrame, type PlateMeshSpec,
+  arcInterior, boxOf, boxesMeet, circleThrough, externalFeatures, frameOfLoop, memberChains, nearPlate, nodeAt, onOutline, pairBoxes, plateBox, plateGeometry, plateKindOf, plateLoops,
+  PLANE_TOL, type Box, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateFrame, type PlateMeshSpec,
 } from './plate';
 
 type Shell = { id: number; nodes: readonly number[]; curved?: boolean };
@@ -99,6 +99,9 @@ interface PlateIndex {
   owned: Set<number>;
   chains: Array<[number, number]>;
   walls: Array<[number, number]>;
+  chainBoxes?: Box[];
+  wallBoxes?: Box[];
+  shellBoxes?: Array<{ key: string; id: number; nodes: readonly number[]; box: Box }>;
   detached: Set<string>;
 }
 
@@ -164,6 +167,15 @@ export function plateMeshGeometry(model: PlateAnalysisModel, group: PlateGroup, 
   return geo ? { geo } : { refused: 'ambiguousSweep' as const };
 }
 
+function shellBoxes(model: PlateAnalysisModel, index: PlateIndex): NonNullable<PlateIndex['shellBoxes']> {
+  if (index.shellBoxes) return index.shellBoxes;
+  const out: NonNullable<PlateIndex['shellBoxes']> = [];
+  for (const [prefix, shells] of [['q', model.quads], ['p', model.plates]] as const) {
+    for (const shell of shells?.values() ?? []) out.push({ key: `${prefix}${shell.id}`, id: shell.id, nodes: shell.nodes, box: boxOf(shell.nodes.map((n) => nodeAt(model.nodes, n)), 0) });
+  }
+  return (index.shellBoxes = out);
+}
+
 export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
   const geometry = plateMeshGeometry(model, group, spec);
   if (geometry.refused) return geometry;
@@ -171,12 +183,13 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
   const index = indexOf(model);
   const loops = plateLoops(group);
   const mine = new Set(loops.owned);
+  const box = plateBox(geo);
+  const chains = nearPlate(index.chains, index.chainBoxes ??= pairBoxes(model.nodes, index.chains), box);
+  const walls = nearPlate(index.walls, index.wallBoxes ??= pairBoxes(model.nodes, index.walls), box);
   const neighbours = new Set<number>();
-  for (const [prefix, shells, members] of [['q', model.quads, group.members.quads], ['p', model.plates, group.members.plates]] as const) {
-    const memberIds = new Set(members);
-    for (const shell of shells?.values() ?? []) {
-      if (!memberIds.has(shell.id) && !index.detached.has(`${prefix}${shell.id}`)) shell.nodes.forEach(n => neighbours.add(n));
-    }
+  const memberIds = new Set([...(group.members.quads ?? []).map((q) => `q${q}`), ...(group.members.plates ?? []).map((p) => `p${p}`)]);
+  for (const shell of shellBoxes(model, index)) {
+    if (boxesMeet(shell.box, box) && !memberIds.has(shell.key) && !index.detached.has(shell.key)) shell.nodes.forEach(n => neighbours.add(n));
   }
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const shellNeighbours = [...neighbours].flatMap((n): Vec3[] => {
@@ -184,7 +197,7 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
     const p: Vec3 | null = node ? [node.x, node.y, node.z ?? 0] : null;
     return p && onOutline(geo, p) ? [p] : [];
   });
-  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, chains: index.chains, walls: index.walls }), shellNeighbours };
+  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, chains, walls }), shellNeighbours };
 }
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';

@@ -55,9 +55,11 @@
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/fajfar-2000",
     "/research/benchmarks/gilbert-2003",
     "/research/benchmarks/hrennikoff-1941",
     "/research/benchmarks/igusa-der-kiureghian-1985",
+    "/research/benchmarks/irvine-1974",
     "/research/benchmarks/kane-2014",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
@@ -81,14 +83,17 @@
     "/research/benchmarks/timoshenko-1921",
     "/research/benchmarks/turner-1956",
     "/research/benchmarks/wang-der-kiureghian-2014",
+    "/research/benchmarks/westergaard-1933",
     "/research/benchmarks/zheng-2014",
     "/research/benchmarks/zienkiewicz-zhu-1987",
+    "/research/case-studies/bazant-zhou-2002",
     "/research/case-studies/billah-1991",
     "/research/case-studies/burland-2003",
     "/research/case-studies/jakobsen-1994",
     "/research/case-studies/marshall-1982",
     "/research/case-studies/park-2019",
     "/research/case-studies/seed-1988",
+    "/research/form-finding/adiels-williams-2025",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
@@ -233,7 +238,12 @@
     "/research/case-studies/seed-1988",
     "/research/benchmarks/cross-1932",
     "/research/benchmarks/mander-1988",
-    "/research/benchmarks/ormondroyd-1928"
+    "/research/benchmarks/ormondroyd-1928",
+    "/research/benchmarks/irvine-1974",
+    "/research/benchmarks/fajfar-2000",
+    "/research/benchmarks/westergaard-1933",
+    "/research/case-studies/bazant-zhou-2002",
+    "/research/form-finding/adiels-williams-2025"
   ],
   "researchLocales": {
     "/research": [
@@ -814,6 +824,56 @@
       "zh"
     ],
     "/research/benchmarks/ormondroyd-1928": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/irvine-1974": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/fajfar-2000": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/westergaard-1933": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/case-studies/bazant-zhou-2002": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/form-finding/adiels-williams-2025": [
       "en",
       "es",
       "pt",

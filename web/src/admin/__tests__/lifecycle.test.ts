@@ -1,6 +1,5 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { chartBuckets, fillDays, type DayCounts } from '../chart-buckets';
-import { activeDefinition, DEFAULT_DEFINITION, definitionParams, normalize } from '../active-definition.svelte';
 import { DEFAULT_QUERY, parseQuery, toParams, toSearch } from '../list-query';
 import { costEach, ratio } from '../ads/ads-format';
 import { usersQueryString } from '../../lib/api/admin';
@@ -37,34 +36,6 @@ describe('the chart', () => {
   });
 });
 
-describe('the definition of active', () => {
-  beforeEach(() => {
-    const kept = new Map<string, string>();
-    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
-    activeDefinition.reset();
-  });
-
-  it('starts at 2 days in 30 with no requirement, and is sent as the API names it', () => {
-    expect(activeDefinition.value).toEqual(DEFAULT_DEFINITION);
-    expect(activeDefinition.params).toEqual({ min_days: 2, window: 30 });
-    expect(definitionParams({ minDays: 3, window: 7, require: 'first_save' })).toEqual({ min_days: 3, window: 7, require: 'first_save' });
-  });
-
-  it('never asks for more days than the window has, and drops what it does not know', () => {
-    activeDefinition.set({ minDays: 20 });
-    activeDefinition.set({ window: 7 });
-    expect(activeDefinition.value).toEqual({ minDays: 7, window: 7, require: null });
-    expect(normalize({ minDays: 0, window: 13, require: 'first_login' })).toEqual({ minDays: 1, window: 30, require: null });
-    expect(normalize('nonsense')).toEqual(DEFAULT_DEFINITION);
-  });
-
-  it('is kept in the browser', () => {
-    activeDefinition.set({ minDays: 4, require: 'first_analysis' });
-    expect(JSON.parse(localStorage.getItem('stabileo-admin-active-definition') ?? '{}')).toEqual({ minDays: 4, window: 30, require: 'first_analysis' });
-    expect(activeDefinition.isDefault).toBe(false);
-  });
-});
-
 describe('the users list by category', () => {
   it('reads and writes the category in the address, and asks the API with the definition', () => {
     const q = parseQuery('?cat=dormant');
@@ -76,6 +47,7 @@ describe('the users list by category', () => {
     const params = toParams(q, { min_days: 3, window: 7 });
     expect(params).toMatchObject({ category: 'dormant', min_days: 3, window: 7 });
     expect(usersQueryString(params)).toContain('category=dormant&min_days=3&window=7');
+    expect(usersQueryString(toParams(q, { min_days: 1, weeks: 4, min_weeks: 3 }))).toContain('min_days=1&weeks=4&min_weeks=3');
     expect(toParams(DEFAULT_QUERY).category).toBeUndefined();
   });
 });

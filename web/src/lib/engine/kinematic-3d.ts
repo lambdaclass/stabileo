@@ -267,13 +267,17 @@ export function computeStaticDegree3D(
 
 // ─── Main Analysis ───────────────────────────────────────────────
 
+/** The engine's rank check is dense: above this many degrees of freedom its matrix no longer fits the WASM heap. */
+export const DENSE_KINEMATIC_DOFS = 6000;
+
 /**
  * Full 3D kinematic analysis: combines degree formula + rank analysis.
  * Uses WASM engine exclusively.
  */
 export function analyzeKinematics3D(input: SolverInput3D): KinematicResult3D {
   const { degree } = computeStaticDegree3D(input);
-  if (!isWasmReady()) {
+  const tooLarge = input.nodes.size * 6 > DENSE_KINEMATIC_DOFS;
+  if (!isWasmReady() || tooLarge) {
     // Only the count is known: not a verdict on stability (see analyzeKinematics in 2D).
     return {
       degree,
@@ -281,7 +285,7 @@ export function analyzeKinematics3D(input: SolverInput3D): KinematicResult3D {
       mechanismModes: 0,
       mechanismNodes: [],
       unconstrainedDofs: [],
-      diagnosis: t('kin.diagUnavailable3d'),
+      diagnosis: t(tooLarge ? 'kin.diagTooLarge3d' : 'kin.diagUnavailable3d'),
       isSolvable: false,
       rankAnalysis: 'unavailable',
     };

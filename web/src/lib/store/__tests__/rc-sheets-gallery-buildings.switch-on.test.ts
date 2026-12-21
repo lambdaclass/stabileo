@@ -9,6 +9,7 @@ import * as wasmSolver from '../../engine/wasm-solver';
 import { buildSheetRows } from '../rc-sheets.svelte';
 import { bentPoints, local, solvedExample } from './rc-rebar-3d-fixture';
 import { sheetBars3d, sheetGhosts3d } from '../rc-rebar-3d.svelte';
+import { t } from '../../i18n';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
@@ -30,8 +31,8 @@ describe('the building between party walls in the sheets', () => {
     expect(stairs.filter((s) => s.demand.spec.landingBottom > 1).length, 'every flight but the first leaves a landing').toBe(11);
     expect(new Set(stairs.map((s) => s.level)).size).toBe(6);
     expect(rows.wall.length).toBeGreaterThanOrEqual(5 * 7);
-    expect(rows.slab.filter((r) => r.name.startsWith('Tramo')).map((r) => r.name), 'a flight is a stair of the sheets, never also a slab panel barred level').toEqual([]);
-    expect(rows.slab.filter((r) => r.name.startsWith('Descanso')).length).toBe(12);
+    expect(rows.slab.filter((r) => r.name.startsWith(t('exData.plate.flight').replace('{k}', '').trim())).map((r) => r.name), 'a flight is a stair of the sheets, never also a slab panel barred level').toEqual([]);
+    expect(rows.slab.filter((r) => r.name.startsWith(t('exData.plate.landing')) || r.name.startsWith(t('exData.plate.floorLanding'))).length).toBe(12);
     const bars = sheetBars3d(rows).filter((b) => b.family === 'stair'), ghosts = sheetGhosts3d(rows).filter((g) => g.family === 'stair');
     expect(new Set(bars.map((b) => b.element)).size).toBe(12);
     const out = bars.flatMap((b) => bentPoints(b).flatMap((p) => {

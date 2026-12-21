@@ -215,7 +215,7 @@ export function generateLayoutCandidates(req: CandidateRequest): LayoutCandidate
   const spacing = minClearSpacingFor(req.edition, req.memberKind, {
     barDiameterMm: req.diameterMm, maxAggregateSizeMm: req.maxAggregateSizeMm,
   });
-  const layerRule = minClearBetweenLayers(req.edition);
+  const layerRule = minClearBetweenLayers(req.edition, req.maxAggregateSizeMm);
   const refs = [...spacing.refs, ...layerRule.refs];
 
   // The nominal pitch carries the code minimum PLUS the placement allowance. The allowance

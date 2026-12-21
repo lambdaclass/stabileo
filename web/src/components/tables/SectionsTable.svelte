@@ -75,7 +75,7 @@
 
   function deleteSection(id: number) {
     const ok = modelStore.removeSection(id);
-    if (!ok) alert(t('table.cannotDeleteSection'));
+    if (!ok) uiStore.toast(t('table.cannotDeleteSection'), 'error');
   }
 
   // Apply a standard profile to an EXISTING section (update in place) -- via SectionChanger

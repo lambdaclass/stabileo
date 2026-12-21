@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Tr from './c303-tr';
 import type { Translations } from '../../types';
 
 const steelTr: Translations = {
@@ -1230,7 +1231,7 @@ const steelTr: Translations = {
   'steel.tc.results.steps': 'Hesap',
   'steel.tc.results.experimental': 'Deneysel sonuç, bir onay değildir: CIRSOC 301 kontrol modülü mesleki incelemeyi bekliyor.',
   'steel.tc.refuse.noShape': 'Kesit şeklini kaydetmiyor, bu yüzden elemanları bilinmiyor.',
-  'steel.tc.refuse.tube': 'Borular: D.3 etkin net alanı CIRSOC 302\'ye yönlendirir; bu uygulanmamıştır.',
+  'steel.tc.refuse.tube': "Borular: CIRSOC 302 (2.1) çevre boyunca sürekli kaynağı kapsar; düğüm levhasına yarıklı boru ve bir çift yan levha kontrol edilmez.",
   'steel.tc.refuse.coldFormed': 'Soğuk şekillendirilmiş profil: 301 değil, CIRSOC 303 geçerlidir.',
   'steel.tc.refuse.drawn': 'Çizilmiş veya çokgen kesit: başlıkları, gövdesi veya kolları belirlenemiyor.',
   'steel.tc.refuse.builtUp': 'Yapma kesit: yalnızca sırt sırta korniyer veya U profil çiftleri kapsanır.',
@@ -1262,6 +1263,7 @@ const steelTr: Translations = {
   'steel.tc.calc.plateTable': 'İki kenarından kaynaklı levha: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Tüm elemanlar birleştirilmiş: Ae = An = {Ae} mm²  (D.3(1))',
+  'steel.tc.calc.tubePerimeter': "Çevresi boyunca kaynaklı boru: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   'steel.tc.calc.transverse': 'Yalnızca enine kaynaklar: Ae = A birleşen = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)',
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Şekil D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Delik: {hole} mm (Tablo J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
@@ -1836,6 +1838,7 @@ const steelTr: Translations = {
   'steelSheet.missing.firstOrderShort': 'İkinci mertebe ile doğrulanacak {n} çubuk',
   'steelSheet.proposal.noneSlender': 'Ailenin hiçbir profili narinliği sağlamıyor: KL/r = {klr}, sınır {limit} ({clause}). Daha kısa bir burkulma boyu bunu değiştirir (bir ara noktayı tutmak, çaprazları kesiştikleri yerde birleştirmek); ayrıca yalnız çekmeye çalışan bir çubuk, daha büyük atalet yarıçaplı bir aile (borular) veya ara levhaları tanımlanmış köşebent çiftleri.',
   'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
+  ...c303Tr,
 };
 
 export default withA360(steelTr, 'tr');

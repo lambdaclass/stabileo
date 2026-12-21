@@ -28,6 +28,7 @@ import type { Section } from '../store/model.svelte';
 import { resolveSectionState, type SectionState } from './state';
 import { isSolverReady } from '../engine/wasm-solver';
 import { CANONICAL_STATE_VERSION } from './version';
+import { currentProfileName } from '../data/steel-profiles';
 
 /** Outcome of restoring one section, for auditing and tests. */
 export type RestoreOutcome =
@@ -60,7 +61,8 @@ export interface RestoredSection {
  * published constant, and saves the immediate `refreshCanonicalSections`
  * re-resolve every section would otherwise pay right after the load.
  */
-export function restoreSectionState(sec: Section, opts: { torsion?: boolean } = {}): RestoredSection {
+export function restoreSectionState(saved: Section, opts: { torsion?: boolean } = {}): RestoredSection {
+  const sec = saved.name && currentProfileName(saved.name) !== saved.name ? { ...saved, name: currentProfileName(saved.name) } : saved;
   const stored = sec.canonical;
 
   // ── Engine not up yet ────────────────────────────────────────

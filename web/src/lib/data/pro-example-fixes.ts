@@ -8,6 +8,10 @@
 import { modelStore } from '../store/model.svelte';
 import { gradeById } from './structural-grades';
 import { wallFoundation } from '../model/foundation/wall-foundation';
+import { looseShells, platesFromShells } from '../store/plates-from-shells';
+import { physicalPlates, plateLoadDef } from '../store/physical-plates';
+import { syncDefinedLoads } from '../store/defined-loads';
+import { designData, patchOwnDesignData } from '../store/design-data';
 
 type Fix = () => void;
 
@@ -51,6 +55,44 @@ export function declareSteelGrades(): void {
   }
 }
 
+/*
+ * CIRSOC 102-2005 on the stands' back façades and the boxes' back, as line loads on their columns,
+ * one case along each axis. Buenos Aires, V = 45 m/s; a stadium is category III (I = 1.15); exposure B
+ * at the top of the stands (Kz = 0.97, Kd = 0.85): qh = 1.18 kN/m², taken all the way down. G = 0.85 and
+ * the walls' Cp: 0.8 facing the wind, -0.5 behind, -0.7 on the sides, each column 6 m of façade wide.
+ * A façade faces out from the rectangle the stands' frames radiate from (x ±48, y ±29).
+ */
+function stadiumWind(): void {
+  const QH = 1.18, G = 0.85, WIDTH = 6;
+  const facade: Array<{ id: number; n: [number, number] }> = [];
+  for (const e of modelStore.elements.values()) {
+    const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
+    if (Math.abs(a.x - b.x) > 1e-6 || Math.abs(a.y - b.y) > 1e-6) continue;
+    const dx = a.x - Math.max(-48, Math.min(48, a.x)), dy = a.y - Math.max(-29, Math.min(29, a.y));
+    const out = Math.hypot(dx, dy);
+    if (out > 41.9) facade.push({ id: e.id, n: [dx / out, dy / out] });
+    else if (a.y > 56.9 && Math.abs(a.x) <= 48 + 1e-6) facade.push({ id: e.id, n: [0, 1] });
+  }
+  for (const [name, w] of [['Viento X', [1, 0]], ['Viento Y', [0, 1]]] as const) {
+    const caseId = modelStore.addLoadCase(name, 'W');
+    modelStore.bulkMutate(() => {
+      for (const { id, n } of facade) {
+        const facing = n[0] * w[0] + n[1] * w[1];
+        const q = QH * G * (facing < -0.3 ? 0.8 : facing > 0.3 ? -0.5 : -0.7) * WIDTH;
+        modelStore.addDistributedLoad3D(id, -q * n[1], -q * n[1], 0, 0, undefined, undefined, caseId, { frame: 'global', qXI: -q * n[0], qXJ: -q * n[0] });
+      }
+    });
+  }
+}
+
+type Joint = Record<string, unknown>;
+const WELDED_ALL: Joint = { kind: 'welded', connected: 'all', weld: 'transverse' };
+
+/** The joints a steel example's members are taken to end in: what the steel sheet reads for net areas (D.3) and end conditions. */
+function typicalJoints(connections: Record<'column' | 'beam' | 'brace', Joint>): void {
+  patchOwnDesignData({ steelSheets: { ...designData().steelSheets, connections } as never });
+}
+
 export const PRO_EXAMPLE_FIXES: Readonly<Record<string, Fix>> = {
   ...(wallFoundation ? { 'pro-edificio-7p': wallFoundation.holdExampleCore } : {}),
 
@@ -79,6 +121,44 @@ export const PRO_EXAMPLE_FIXES: Readonly<Record<string, Fix>> = {
    * trusses, with no pretension and a linear analysis, it would have no stiffness across itself.
    */
   'suspension-bridge': () => tensionOnly(membersWhere((s, m) => /cable/i.test(m) && !/main/i.test(s))),
+
+  /*
+   * The tiers' and the boxes' slabs, made plates with the fixture's 2.4 m mesh as theirs: over 20,000 m²
+   * at the default 0.5 m is near a hundred thousand shells. Each carries 1 kN/m² of finishes and the
+   * 5 kN/m² of a stadium's stands (CIRSOC 101-2005, table 4.1) on its plan area.
+   */
+  'la-bombonera': () => {
+    // The page reads plates off the shells as soon as they land, before this runs; those it read are not this stadium's.
+    for (const p of physicalPlates()) if (p.physical.provenance === 'inferred') modelStore.removeGroup(p.id);
+    const ids = platesFromShells(looseShells(), { size: 2.4 });
+    const dead = firstCase('D'), live = firstCase('L');
+    for (const p of physicalPlates()) {
+      if (!ids.includes(p.id)) continue;
+      for (const [c, q, perPlanArea] of [[dead, 1, false], [live, 5, true]] as const) {
+        if (c) modelStore.addGroup(`${p.group.name} · ${c.type}`, 'floorLoad', {}, { data: { ...plateLoadDef(p.id, c.id, q), ...(perPlanArea ? { perPlanArea } : {}) } as unknown as Record<string, unknown> });
+      }
+    }
+    syncDefinedLoads();
+    stadiumWind();
+  },
+
+  /*
+   * Columns welded all round, beams by their flanges, braces bolted to gussets: the joints its D.3
+   * net areas read. Its frame's compression is 16 % of a critical load the members cannot bound, so
+   * the moments the steel sheet reads are P-Delta's, combination by combination.
+   */
+  'pipe-rack': () => {
+    modelStore.setAnalysis({ perCombination: 'pdelta' });
+    typicalJoints({
+      column: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' },
+      beam: { kind: 'welded', connected: 'auto', weld: 'longitudinal', lengthMm: 120 },
+      brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 },
+    });
+  },
+
+  /* Tubular structures: every member welded all round its end (CIRSOC 302, 2.1(1)(a)). */
+  'offshore-platform': () => typicalJoints({ column: WELDED_ALL, beam: WELDED_ALL, brace: WELDED_ALL }),
+  'xl-diagrid-tower': () => typicalJoints({ column: WELDED_ALL, beam: WELDED_ALL, brace: WELDED_ALL }),
 
   /* The stays, drawn as trusses, work in tension only. */
   'cable-stayed-bridge': () => tensionOnly(membersWhere((s) => /stay/i.test(s))),

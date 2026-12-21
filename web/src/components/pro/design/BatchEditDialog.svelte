@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import { portal } from '../../../lib/utils/portal';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Batch reinforcement editor: preview → validate → apply, or cancel with no effect.
    *
@@ -158,6 +159,7 @@
   $effect(() => { dialogEl?.focus(); });
 </script>
 
+<div use:portal>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="backdrop" role="presentation" onclick={onClose}></div>
 <div class="dialog" role="dialog" aria-modal="true" aria-label={t('design.batch.title')}
@@ -263,7 +265,7 @@
           <option value="">—</option>{#each [...modelStore.sections.values()] as sec (sec.id)}<option value={sec.id}>{sec.name}</option>{/each}
         </select></label>
       <button class="piece-apply" disabled={coverCm === undefined && sectionId === undefined} onclick={applyPieces} data-testid="batch-pieces-apply">{tp('design.batch.piecesApply', { n: selection.length })}</button>
-      <Hint text={t('design.batch.piecesHint')} />
+      <InfoTip text={t('design.batch.piecesHint')} />
       {#if pieceNote}<p class="piece-hint" role="status" data-testid="batch-pieces-note">{pieceNote}</p>{/if}
     </fieldset>
 
@@ -355,6 +357,7 @@
       {tp('design.batch.apply', { n: plan?.changeCount ?? 0 })}
     </button>
   </div>
+</div>
 </div>
 
 <style>

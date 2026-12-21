@@ -221,7 +221,7 @@
 
   function setParams(q: Record<string, number | string | boolean>) {
     playback.interact();
-    const preset = typeof q.preset === 'string' && q.preset in PRESETS ? PRESETS[q.preset as Preset] : null;
+    const preset = typeof q.preset === 'string' && Object.hasOwn(PRESETS, q.preset) ? PRESETS[q.preset as Preset] : null;
     const next: Params = { ...(preset ?? defaults()) };
     const clamp = (v: unknown, [lo, hi]: readonly [number, number]) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
     for (const key of ['mu', 'tuning', 'zeta', 'mainZeta', 'forcing'] as const) next[key] = clamp(q[key], RANGES[key]) ?? next[key];
