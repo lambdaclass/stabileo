@@ -26,6 +26,12 @@ describe('the names a new model is given', () => {
     expect(followLanguage(english)).toBe(false);
   });
 
+  it('when the language has not changed, only repair names that are still keys', () => {
+    modelStore.model.loadCases = modelStore.model.loadCases.map((c, i) => (i === 0 ? { ...c, name: 'Dead Load' } : i === 1 ? { ...c, name: 'exData.case.live' } : c));
+    followLanguage(english, true);
+    expect(names().slice(0, 2)).toEqual(['Dead Load', english.cases.L]);
+  });
+
   it('leave a name the user wrote', () => {
     modelStore.model.loadCases = modelStore.model.loadCases.map((c, i) => (i === 1 ? { ...c, name: 'Oficinas' } : c));
     modelStore.model.materials = new Map([[1, { ...modelStore.materials.get(1)!, name: 'Mi acero' }]]);

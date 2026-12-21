@@ -18,13 +18,17 @@ const EXAMPLE_KEYS: Record<DefaultCase['type'], string> = { D: 'exData.case.dead
 
 const isCaseType = (type: string): type is DefaultCase['type'] => type in DEFAULT_CASE_NAME_KEYS;
 
-/** A name that is its key's text in any language, the key itself, or the old English case name is still a default; any other is the user's. */
-export function followLanguage(names: DefaultNames = defaultNamesNow()): boolean {
+/**
+ * A name that is its key's text in any language, the key itself, or the old English case name is still a default; any other is the user's.
+ * `rawKeysOnly`: repair only names that are still a key, for when the language has not changed.
+ */
+export function followLanguage(names: DefaultNames = defaultNamesNow(), rawKeysOnly = false): boolean {
   let changed = false;
   const cases = modelStore.model.loadCases.map((c) => {
     if (!isCaseType(c.type) || c.group !== undefined) return c;
     const target = names.cases[c.type];
     if (c.name === target || target === DEFAULT_CASE_NAME_KEYS[c.type]) return c;
+    if (rawKeysOnly && c.name !== DEFAULT_CASE_NAME_KEYS[c.type] && c.name !== EXAMPLE_KEYS[c.type]) return c;
     if (c.name !== ENGLISH_CASE_NAMES[c.type] && !isTranslationOf(DEFAULT_CASE_NAME_KEYS[c.type], c.name) && !isTranslationOf(EXAMPLE_KEYS[c.type], c.name)) return c;
     changed = true;
     return { ...c, name: target };
@@ -35,7 +39,7 @@ export function followLanguage(names: DefaultNames = defaultNamesNow()): boolean
   const materials = new Map(modelStore.materials);
   for (const [id, m] of materials) {
     if (m.userDefined || m.name === names.steel || names.steel === DEFAULT_STEEL_NAME_KEY) continue;
-    if (!isTranslationOf(DEFAULT_STEEL_NAME_KEY, m.name)) continue;
+    if (!isTranslationOf(DEFAULT_STEEL_NAME_KEY, m.name) || (rawKeysOnly && m.name !== DEFAULT_STEEL_NAME_KEY)) continue;
     materials.set(id, { ...m, name: names.steel });
     renamedSteel = true;
   }

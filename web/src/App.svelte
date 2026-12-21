@@ -787,12 +787,15 @@
     });
   });
 
+  let languageSeen: string | null = null;
   $effect(() => {
     const names = defaultNamesNow();
-    void i18n.variant;
+    const language = `${i18n.locale}|${i18n.variant}`;
     untrack(() => {
-      followLanguage(names);
-      if (uiStore.appMode === 'pro') followCountry();
+      const changed = languageSeen !== null && languageSeen !== language;
+      languageSeen = language;
+      followLanguage(names, !changed);
+      if (changed && uiStore.appMode === 'pro') followCountry();
     });
   });
 

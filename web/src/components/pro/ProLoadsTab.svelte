@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
@@ -144,6 +145,17 @@
   watchFloorLoadRequest?.(() => { loadSection = 'floor'; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
+
+  /** Loads picked in the model, all of one case, make that case the active one. */
+  $effect(() => {
+    const ids = [...uiStore.selectedLoads];
+    if (ids.length === 0) return;
+    untrack(() => {
+      const of = new Set(ids.map((id) => (modelStore.loads.find((l) => l.data.id === id)?.data as { caseId?: number } | undefined)?.caseId ?? 1));
+      const [c] = of;
+      if (of.size === 1 && c !== uiStore.activeLoadCaseId && loadCases.some((lc) => lc.id === c)) uiStore.activeLoadCaseId = c!;
+    });
+  });
 
   // Closed, the card goes back to the simple one for the next time it opens.
   $effect(() => { if (drawState.writing !== 'load') loadCardMode.simple(); });
