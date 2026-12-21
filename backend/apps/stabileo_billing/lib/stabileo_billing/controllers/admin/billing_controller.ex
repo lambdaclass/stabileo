@@ -77,7 +77,9 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
     do: listed(conn, Admin.transactions(params), &JSON.transaction/1)
 
   def adjustments(conn, params), do: listed(conn, Admin.adjustments(params), &JSON.adjustment/1)
-  def orders(conn, params), do: listed(conn, Admin.orders(params), &JSON.order/1)
+
+  def orders(conn, params),
+    do: listed(conn, Admin.orders(params), &(&1 |> JSON.order() |> Map.delete(:checkout_url)))
 
   def holds(conn, params) do
     listed(conn, Admin.holds(params), fn h ->

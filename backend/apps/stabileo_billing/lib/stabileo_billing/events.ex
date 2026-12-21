@@ -64,7 +64,10 @@ defmodule StabileoBilling.Events do
     end)
   rescue
     exception ->
-      Logger.error("billing notification not stored: #{Exception.message(exception)}")
+      Logger.error(
+        "billing notification not stored: #{StabileoBilling.Redact.text(Exception.message(exception))}"
+      )
+
       {:error, :not_stored}
   end
 
@@ -129,7 +132,12 @@ defmodule StabileoBilling.Events do
     end
   rescue
     exception ->
-      failed(id, Exception.message(exception))
+      failed(
+        id,
+        {:exception, exception.__struct__,
+         StabileoBilling.Redact.text(Exception.message(exception), 200)}
+      )
+
       {:error, :exception}
   end
 
@@ -179,7 +187,7 @@ defmodule StabileoBilling.Events do
         inc: [attempts: 1],
         set: [
           status: "failed",
-          last_error: String.slice(inspect(reason), 0, 500),
+          last_error: StabileoBilling.Redact.reason(reason, 500),
           updated_at: DateTime.utc_now()
         ]
       )

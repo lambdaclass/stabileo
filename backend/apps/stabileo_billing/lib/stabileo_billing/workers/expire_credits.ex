@@ -15,7 +15,9 @@ defmodule StabileoBilling.Workers.ExpireCredits do
           :ok
 
         {:error, reason} ->
-          Logger.warning("credits of #{account_id} (#{mode}) not expired: #{inspect(reason)}")
+          Logger.warning(
+            "credits of #{account_id} (#{mode}) not expired: #{StabileoBilling.Redact.reason(reason)}"
+          )
       end
     end)
   end
