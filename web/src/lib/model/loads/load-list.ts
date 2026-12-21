@@ -46,10 +46,10 @@ function memberParts(d: Data, prefix: string, keys: readonly string[], quantity:
   return keys.map((k, i) => ({ label: `${prefix}${AXES[i]}`, value: n(d, k), quantity }));
 }
 
-function partsOf(l: Load): LoadPart[] {
+function partsOf(kind: LoadListKind, l: Load): LoadPart[] {
   const d = l.data as unknown as Data;
   const global = d.frame === 'global';
-  switch (KIND[l.type]) {
+  switch (kind) {
     case 'nodal':
       return [...globalParts(d, 'F', ['fx', 'fy', 'fz'], 'force', false), ...globalParts(d, 'M', ['mx', 'my', 'mz'], 'moment', true)];
     case 'displacement':
@@ -79,8 +79,12 @@ function partsOf(l: Load): LoadPart[] {
       return [{ label: 'q', value: n(d, 'q'), quantity: 'areaLoad' }];
     case 'thermalQuad':
       return [{ label: 'ΔT', value: n(d, 'dtUniform'), quantity: 'temperatureDelta' }, { label: 'ΔTz', value: n(d, 'dtGradient'), quantity: 'temperatureDelta' }];
-    default:
+    case 'other':
       return [];
+    default: {
+      const unknown: never = kind;
+      throw new Error(`no load kind ${String(unknown)}`);
+    }
   }
 }
 
@@ -89,7 +93,7 @@ export function loadRow(l: Load): LoadRow {
   const kind = KIND[l.type] ?? 'other';
   const targetKind = (LOAD_TARGET as Record<string, LoadTargetKind>)[l.type] ?? 'node';
   const targetId = targetKind === 'node' ? n(d, 'nodeId') : targetKind === 'member' ? n(d, 'elementId') : n(d, 'quadId');
-  const all = partsOf(l);
+  const all = partsOf(kind, l);
   const parts = all.filter((p) => p.value !== 0 || (p.to ?? 0) !== 0);
   const at = typeof d.a === 'number' ? { a: d.a as number, ...(typeof d.b === 'number' ? { b: d.b as number } : {}) } : undefined;
   return {
