@@ -42,7 +42,7 @@ describe('the gallery', () => {
     const shown = SHOWN_PRO_EXAMPLES.map((e) => e.id);
     expect(shown).not.toContain('pro-edificio-7p');
     expect(shown).not.toContain('pro-rc-frame-area-loads');
-    expect(SHOWN_PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['la-bombonera', 'pro-silo-battery']);
+    expect(SHOWN_PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['la-bombonera', 'pro-silo-battery', 'pro-stadium-cable-ring']);
   });
 
   it.each([['es', es], ['en', en], ['pt', pt], ['de', de], ['fr', fr], ['tr', tr], ['hu', hu], ['zh', zh]] as const)('says every card in %s', (_lang, dict) => {
