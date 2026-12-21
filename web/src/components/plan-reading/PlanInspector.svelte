@@ -4,12 +4,13 @@
   import { ROOM_USES, REGION_KINDS, type PlanItem, type PlanSheet, type Pt, type RegionItem } from '../../lib/plan-reading/types';
   import { PLAN_UNITS, type PlanUnit } from '../../lib/plan-reading/units';
   import PlanStairCard from './PlanStairCard.svelte';
+  import type { TopStair } from '../../lib/plan-reading/stair-study';
 
   let {
     sheet,
     floors = [],
     topStorey = null,
-    roofStairs = new Set<string>(),
+    roof = null,
     selected,
     calibrating,
     onChange,
@@ -23,7 +24,8 @@
     sheet: PlanSheet;
     floors?: Array<{ name: string; heightM: number }>;
     topStorey?: string | null;
-    roofStairs?: Set<string>;
+    /** What the top storey's plan says of the selected stair and the roof. */
+    roof?: TopStair | null;
     selected: PlanItem[];
     calibrating: [Pt, Pt] | null;
     onChange: (id: string, change: Partial<PlanItem>) => void;
@@ -80,7 +82,7 @@
           </label>
         {/if}
         {#if one.kind === 'stair'}
-          <PlanStairCard {sheet} region={one} {floors} {topStorey} climbsToRoof={roofStairs.has(one.id)} onEdit={(edit) => onChange(one.id, { stairEdit: edit })} />
+          <PlanStairCard {sheet} region={one} {floors} {topStorey} {roof} onEdit={(edit) => onChange(one.id, { stairEdit: edit })} />
         {/if}
         {#if one.kind === 'room'}
           <label class="field"><span class="pk-label">{t('planRead.f.use')}</span>

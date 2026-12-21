@@ -13,14 +13,16 @@ export interface DraftFinding {
 const text = (message: string) => withoutIssueRef(t(message) !== message ? t(message) : localizeEngineText(message));
 
 let refused: readonly string[] = [];
+let wrong: readonly string[] = [];
 
-/** What placing the last draft left out or changed (a slab with no panel, a stair put as loads), as its placer said it. */
-export function noteRefused(list: readonly string[]): void { refused = list; }
+/** What placing the last draft left out or changed (a slab with no panel, a stair put as loads), as its placer said it; `problems`, where the building is other than asked. */
+export function noteRefused(list: readonly string[], problems: readonly string[] = []): void { refused = list; wrong = problems; }
 
 /** The model's own checks on a draft before it is applied, and for a building what placing it left out: errors first, each kind of finding once. */
 export function draftFindings(building = false): DraftFinding[] {
   const serious = modelChecks().filter((d) => d.severity === 'error' || d.severity === 'warning');
   const left: DraftFinding[] = building && refused.length ? [{ severity: 'warning', text: tp('ai.draft.refused', { n: refused.length, list: refused.join('; ') }), count: refused.length, elementIds: [], nodeIds: [] }] : [];
+  if (building && wrong.length) left.unshift({ severity: 'error', text: tp('ai.draft.notAsAsked', { n: wrong.length, list: wrong.join('; ') }), count: wrong.length, elementIds: [], nodeIds: [] });
   const checks = groupDiagnostics(serious).map((g): DraftFinding => ({
     severity: g.first.severity as DraftFinding['severity'],
     text: text(g.first.message),

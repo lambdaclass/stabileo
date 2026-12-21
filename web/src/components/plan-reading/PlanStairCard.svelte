@@ -4,15 +4,16 @@
   import { stairLayout, stairRise } from '../../lib/plan-reading/stairs';
   import type { PlanSheet, RegionItem, StairEdit } from '../../lib/plan-reading/types';
   import InfoTip from '../InfoTip.svelte';
+  import type { TopStair } from '../../lib/plan-reading/stair-study';
 
-  let { sheet, region, floors, topStorey = null, climbsToRoof = false, onEdit }: {
+  let { sheet, region, floors, topStorey = null, roof = null, onEdit }: {
     sheet: PlanSheet;
     region: RegionItem;
     floors: Array<{ name: string; heightM: number }>;
     /** The building's top storey, when this plan is its plan: its stair climbs no further unless taken on to the roof. */
     topStorey?: string | null;
-    /** Whether it climbs on from the top storey to the roof, as the plans tell or the engineer said. */
-    climbsToRoof?: boolean;
+    /** What the top storey's plan says of this stair and the roof: asked or declined by the engineer, or inferred, arriving or in doubt. */
+    roof?: TopStair | null;
     onEdit: (edit: StairEdit) => void;
   } = $props();
 
@@ -21,7 +22,9 @@
   const cm = (m: number) => (m * 100).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
   const m = (v: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   const edit = $derived(region.stairEdit ?? {});
+  const climbsToRoof = $derived(roof?.roof === 'asked' || roof?.roof === 'inferred');
   const climbs = $derived(floors.filter((f) => f.name !== topStorey || climbsToRoof));
+  const why = $derived(roof && roof.why !== 'edit' ? `planRead.stair.why.${roof.why}` : null);
   const heights = $derived([...new Map(climbs.map((f) => [f.heightM.toFixed(3), f])).values()]);
 </script>
 
@@ -73,6 +76,14 @@
         <InfoTip text={t('planRead.stair.toRoofHelp')} testid="plan-stair-to-roof-help" />
       </div>
       <p class="pk-hint" data-testid="plan-stair-roof-state">{tp(climbsToRoof ? 'planRead.stair.roofOn' : 'planRead.stair.roofOff', { level: topStorey })}</p>
+      {#if roof}
+        <p class="pk-hint" class:warn={roof.roof === 'doubt'} data-testid="plan-stair-roof-why" data-intent={roof.roof}>
+          {roof.why === 'edit' ? t('planRead.stair.why.edit') : t(why!)}
+        </p>
+        {#if roof.why === 'edit'}
+          <button type="button" class="pk-btn link" onclick={() => onEdit({ ...edit, toRoof: undefined })} data-testid="plan-stair-roof-auto">{t('planRead.stair.roofAuto')}</button>
+        {/if}
+      {/if}
     {/if}
     <p class="pk-hint">{t('planRead.stair.hint')}</p>
   {/if}
@@ -94,4 +105,5 @@
   .pk-btn.on { border-color: var(--st-interactive); color: var(--st-interactive); }
   .roof { display: flex; align-items: center; gap: 0.3rem; }
   .check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; color: var(--st-text); cursor: pointer; }
+  .link { align-self: flex-start; }
 </style>
