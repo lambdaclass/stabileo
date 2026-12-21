@@ -127,5 +127,5 @@ export const BENCHMARKS: Record<string, Benchmark> = {
 };
 
 export const BENCHMARK_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> = Object.fromEntries(
-  Object.entries(BENCHMARKS).map(([id, b]) => [id, (o: RecipeOptions) => [{ fragment: b.build(!!o.preview, o.names), at: [translation([0, 0, 0])] }]]),
+  Object.entries(BENCHMARKS).map(([id, b]) => [id, (o: RecipeOptions) => [{ fragment: b.build(!!o.preview, o.names), at: [translation([0, 0, 0])], combineEach: true }]]),
 );
