@@ -67,7 +67,7 @@ function edited(): ExchangeModel {
   x.supports.push({ node: '7', fixed: { tx: true, ty: true, tz: true, rx: true, ry: true, rz: true } });
   x.members.push({ id: '6', i: '5', j: '7', section: 'IPE360', material: x.members[0].material, kind: 'frame' });
   x.members = x.members.filter((m) => m.id !== '5');
-  x.loads = x.loads.filter((l) => !(l.kind !== 'nodal' && l.kind !== 'shellPressure' && l.member === '5'));
+  x.loads = x.loads.filter((l) => !('member' in l && l.member === '5'));
   x.supports.find((s) => s.node === '6')!.springs = { ty: 2000 };
   for (const l of x.loads) if (l.case === 'L2' && l.kind === 'memberLine') { l.q1 = [4, 0, 0]; l.q2 = [4, 0, 0]; }
   x.combinations.push({ id: 'C4', name: 'SLS', factors: [{ case: 'L1', factor: 1 }, { case: 'L2', factor: 1 }] });

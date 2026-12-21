@@ -31,7 +31,19 @@ export interface JsonIdMaps {
   members: ReadonlyMap<string, number>;
   shells: ReadonlyMap<string, number>;
   triangles: ReadonlySet<string>;
+  /** Each member's length by its exchange id: spans are fitted to it, so float noise never puts a load past an end. */
+  lengths?: ReadonlyMap<string, number>;
 }
+
+/** The lengths of an exchange model's members, from its node coordinates. */
+export function memberLengths(x: Pick<ExchangeModel, 'nodes' | 'members'>): Map<string, number> {
+  const at = new Map(x.nodes.map((n) => [n.id, n]));
+  return new Map(x.members.map((m) => {
+    const a = at.get(m.i), b = at.get(m.j);
+    return [m.id, a && b ? Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) : 0];
+  }));
+}
+
 
 export function jsonMaterial(m: XMaterial, id: number): JSONModel['materials'][number] {
   return {
@@ -61,16 +73,24 @@ export function jsonLoad(l: XLoad, caseId: number, ids: JsonIdMaps): JSONModel['
     }
     case 'memberLine': {
       const elementId = ids.members.get(l.member);
-      return elementId === undefined ? null : { type: 'distributed3d', data: {
+      if (elementId === undefined) return null;
+      const len = ids.lengths?.get(l.member);
+      let a = l.a, b = l.b;
+      if (len !== undefined && (a !== undefined || b !== undefined)) {
+        a = Math.min(len, Math.max(0, a ?? 0));
+        b = Math.min(len, Math.max(a, b ?? len));
+      }
+      return { type: 'distributed3d', data: {
         elementId, frame: l.frame,
         qXI: l.q1[0], qXJ: l.q2[0], qYI: l.q1[1], qYJ: l.q2[1], qZI: l.q1[2], qZJ: l.q2[2],
-        ...(l.a !== undefined ? { a: l.a } : {}), ...(l.b !== undefined ? { b: l.b } : {}), caseId,
+        ...(a !== undefined ? { a } : {}), ...(b !== undefined ? { b } : {}), caseId,
       } };
     }
     case 'memberPoint': {
       const elementId = ids.members.get(l.member);
+      const len = ids.lengths?.get(l.member);
       return elementId === undefined ? null : { type: 'pointOnElement3d', data: {
-        elementId, a: l.a, frame: l.frame, px: l.p[0], py: l.p[1], pz: l.p[2],
+        elementId, a: len === undefined ? l.a : Math.min(len, Math.max(0, l.a)), frame: l.frame, px: l.p[0], py: l.p[1], pz: l.p[2],
         ...(l.m ? { mx: l.m[0], my: l.m[1], mz: l.m[2] } : {}), caseId,
       } };
     }
@@ -80,6 +100,8 @@ export function jsonLoad(l: XLoad, caseId: number, ids: JsonIdMaps): JSONModel['
         elementId, dtUniform: l.dt, dtGradient: l.dtz ?? 0, ...(l.dty ? { dtGradientY: l.dty } : {}), caseId,
       } };
     }
+    case 'area':
+      return null;
     case 'shellPressure': {
       const quadId = ids.shells.get(l.shell);
       return quadId === undefined ? null : { type: 'surface3d', data: {
@@ -126,9 +148,10 @@ export function toJSONModel(x: ExchangeModel): { json: JSONModel; ids: { nodes: 
   const triangles = new Set(x.shells.filter((e) => e.nodes.length === 3).map((e) => e.id));
 
   const loads: JSONModel['loads'] = [];
+  const lengths = memberLengths(x);
   for (const l of x.loads) {
     const caseId = cases.get(l.case);
-    const row = caseId === undefined ? null : jsonLoad(l, caseId, { nodes, members, shells, triangles });
+    const row = caseId === undefined ? null : jsonLoad(l, caseId, { nodes, members, shells, triangles, lengths });
     if (row) loads.push(row);
   }
 

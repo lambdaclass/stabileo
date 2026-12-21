@@ -19538,6 +19538,15 @@ const vi: Translations = {
   'interop.f.invalidItems': "Đã bỏ qua {count} mục sai định dạng: phần bổ trợ có thể là phiên bản khác.",
   'interop.f.malformed': "Không thể nạp mô hình đã đọc ({what}).",
   'interop.f.repaired': "{count} mục trong tệp không dùng được nguyên trạng nên đã được sửa hoặc bỏ qua: tham chiếu tới mục thiếu, trùng lặp, số ngoài phạm vi.",
+  'interop.f.areaLocal': "Một tải mặt theo trục của tấm đã bị bỏ qua: hãy nhập theo trục tổng thể.",
+  'interop.f.areaPlane': "Một tải mặt không nằm trên sàn nằm ngang đã bị bỏ qua.",
+  'interop.f.areaVarying': "Một tải mặt biến đổi được đưa vào dạng đều theo giá trị trung bình.",
+  'interop.f.areaHorizontal': "Phần nằm ngang của một tải mặt đã bị bỏ qua: sàn chịu phần thẳng đứng.",
+  'interop.f.floorNotPlaced': "Một tải sàn mà phạm vi không chứa nút nào cùng một cao độ đã bị bỏ qua.",
+  'interop.f.areaShapeOut': "{count} tải mặt không phải hình chữ nhật nằm ngang không được ghi thành FLOOR LOAD.",
+  'interop.f.areaLoadOut': "Tải mặt không được ghi trong định dạng này.",
+  'interop.f.panelsAsLoads': "Sàn, vách và tấm được đưa vào dưới dạng tải chúng chịu, phân về các thanh xung quanh, không phải dạng vỏ.",
+  'interop.unplacedAreas': "{n} tải mặt không có thanh bên dưới: xem trong tải sàn.",
 };
 
 export default vi;

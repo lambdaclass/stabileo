@@ -120,8 +120,13 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
         ...(sw ? { selfWeight: { axis: sw.axis, factor: sw.factor, ...(sw.members ? { members: sw.members.filter((m) => members.has(String(m))).map(String) } : {}) } } : {}),
       });
       for (const l of caseLoads(c)) {
+        if (l.kind === 'floor') {
+          const area = floorLoad(s, l, c.id);
+          if (area) x.loads.push(area); else f.on('skipped', 'staad.floorNotPlaced', 'load', c.title);
+          continue;
+        }
         const out = toExchangeLoad(l, c.id);
-        const target = 'member' in out ? members.has(out.member) : 'shell' in out ? shells.has(out.shell) : nodes.has(out.node);
+        const target = 'member' in out ? members.has(out.member) : 'shell' in out ? shells.has(out.shell) : 'node' in out ? nodes.has(out.node) : true;
         if (target) x.loads.push(out);
         else f.on('skipped', 'staad.loadTargetMissing', 'load', c.title);
       }
@@ -152,10 +157,35 @@ function scaleLoad(l: RawLoad, k: number): RawLoad {
     case 'point': return { ...l, p: times(l.p, k), ...(l.m ? { m: times(l.m, k) } : {}) };
     case 'temperature': return { ...l, dt: l.dt * k, ...(l.dtz ? { dtz: l.dtz * k } : {}), ...(l.dty ? { dty: l.dty * k } : {}) };
     case 'pressure': return { ...l, q: l.q * k };
+    case 'floor': return { ...l, fload: l.fload * k };
   }
 }
 
-function toExchangeLoad(l: RawLoad, caseId: string): XLoad {
+/**
+ * A STAAD floor load as an area load: the level of the joints in its vertical range (the most
+ * common, if they differ), its plan the ranges given or, where one is missing, the joints'
+ * extent at that level.
+ */
+function floorLoad(s: StaadState, l: Extract<RawLoad, { kind: 'floor' }>, caseId: string): XLoad | null {
+  const up = s.zUp ? 2 : 1;
+  const plan = [0, 1, 2].filter((k) => k !== up) as [number, number];
+  const inside = (p: Vec3) => l.ranges.every((r, k) => !r || (p[k]! >= r[0] - 1e-6 && p[k]! <= r[1] + 1e-6));
+  const hits = [...s.joints.values()].filter(inside);
+  if (!hits.length || l.axis !== up) return null;
+  const counts = new Map<string, { v: number; n: number }>();
+  for (const p of hits) { const key = p[up]!.toFixed(4); const e = counts.get(key) ?? { v: p[up]!, n: 0 }; e.n++; counts.set(key, e); }
+  const level = [...counts.values()].sort((a, b) => b.n - a.n)[0]!.v;
+  const at = hits.filter((p) => Math.abs(p[up]! - level) < 1e-4);
+  const span = (k: number): [number, number] => l.ranges[k] ?? [Math.min(...at.map((p) => p[k]!)), Math.max(...at.map((p) => p[k]!))];
+  const [a, b] = [span(plan[0]), span(plan[1])];
+  if (a[1] - a[0] < 1e-6 || b[1] - b[0] < 1e-6) return null;
+  const corner = (u: number, v: number): Vec3 => { const p: Vec3 = [0, 0, 0]; p[plan[0]] = u; p[plan[1]] = v; p[up] = level; return toStabileo(p, s.zUp); };
+  const dir: Vec3 = [0, 0, 0];
+  dir[l.axis] = l.fload;
+  return { kind: 'area', case: caseId, outline: [corner(a[0], b[0]), corner(a[1], b[0]), corner(a[1], b[1]), corner(a[0], b[1])], f: toStabileo(dir, s.zUp) };
+}
+
+function toExchangeLoad(l: Exclude<RawLoad, { kind: 'floor' }>, caseId: string): XLoad {
   switch (l.kind) {
     case 'joint': return { kind: 'nodal', case: caseId, node: String(l.node), f: l.f, m: l.m };
     case 'line': return { kind: 'memberLine', case: caseId, member: String(l.member), frame: l.frame, q1: l.q1, q2: l.q2, ...(l.a !== undefined ? { a: l.a, b: l.b } : {}) };

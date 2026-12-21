@@ -32,7 +32,7 @@ export function startCase(s: StaadState, st: Statement, reference: boolean): voi
 
 const SUBS: Record<string, string> = {
   'JOINT LOAD': 'joint', 'MEMBER LOAD': 'member', 'PMEMBER LOAD': 'pmember', 'ELEMENT LOAD': 'element',
-  'TEMPERATURE LOAD': 'temperature', 'REPEAT LOAD': 'repeat', 'REFERENCE LOAD': 'reference',
+  'TEMPERATURE LOAD': 'temperature', 'REPEAT LOAD': 'repeat', 'REFERENCE LOAD': 'reference', 'FLOOR LOAD': 'floor',
 };
 const NOT_READ = new Set(['FLOOR', 'ONEWAY', 'AREA', 'WIND', 'SPECTRUM', 'NOTIONAL', 'TIME', 'GROUND', 'ELEMENT JOINT', 'UBC', 'IBC', '1893', 'CNSE', 'SNOW', 'STRAIN', 'MOVING', 'PRESTRESS', 'POSTSTRESS', 'FIXED', 'UNIFORM']);
 
@@ -58,6 +58,7 @@ export function readLoadStatement(s: StaadState, st: Statement): boolean {
     case 'member': case 'pmember': return readMemberLoad(s, c, st, s.sub === 'pmember');
     case 'element': return readElementLoad(s, c, st);
     case 'temperature': return readTemperature(s, c, st);
+    case 'floor': return readFloorLoad(s, c, st);
     case 'repeat': c.repeat ??= []; return readFactors(c.repeat, w);
     case 'reference': {
       c.reference ??= [];
@@ -113,6 +114,33 @@ function readJointLoad(s: StaadState, c: StaadCase, st: Statement): boolean {
 }
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+/** `YRANGE a b FLOAD f XRANGE c d ZRANGE e g [GX|GY|GZ]`: a pressure over the joints in the ranges, in STAAD's axes. */
+function readFloorLoad(s: StaadState, c: StaadCase, st: Statement): boolean {
+  const w = st.w;
+  const ranges: Array<[number, number] | undefined> = [undefined, undefined, undefined];
+  let fload: number | undefined;
+  let axis: 0 | 1 | 2 = s.zUp ? 2 : 1;
+  for (let k = 0; k < w.length; k++) {
+    const t = w[k]!;
+    const r = { XRANGE: 0, YRANGE: 1, ZRANGE: 2 }[t];
+    if (r !== undefined) {
+      const a = Number(w[k + 1]), b = Number(w[k + 2]);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+      ranges[r] = [Math.min(a, b) * s.L, Math.max(a, b) * s.L];
+      k += 2;
+    } else if (t === 'FLOAD') {
+      const v = Number(w[k + 1]);
+      if (!Number.isFinite(v)) return false;
+      fload = v * s.F / (s.L * s.L);
+      k += 1;
+    } else if (t === 'GX' || t === 'GY' || t === 'GZ') axis = (t === 'GX' ? 0 : t === 'GY' ? 1 : 2);
+    else return false;
+  }
+  if (fload === undefined) return false;
+  c.loads.push({ kind: 'floor', ranges, fload, axis, line: st.line });
+  return true;
+}
 
 function memberLength(s: StaadState, id: number): number | null {
   const m = s.members.get(id);

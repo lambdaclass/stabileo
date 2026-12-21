@@ -10,7 +10,8 @@ export type RawLoad =
   | { kind: 'line'; member: number; frame: 'local' | 'global' | 'projected'; q1: Vec3; q2: Vec3; a?: number; b?: number }
   | { kind: 'point'; member: number; frame: 'local' | 'global'; p: Vec3; m?: Vec3; a: number }
   | { kind: 'temperature'; member: number; dt: number; dtz?: number; dty?: number }
-  | { kind: 'pressure'; shell: number; frame: 'local' | 'global' | 'projected'; q: number; dir?: Vec3 };
+  | { kind: 'pressure'; shell: number; frame: 'local' | 'global' | 'projected'; q: number; dir?: Vec3 }
+  | { kind: 'floor'; ranges: Array<[number, number] | undefined>; fload: number; axis: 0 | 1 | 2; line: number };
 
 export interface StaadCase {
   id: string;

@@ -19552,6 +19552,15 @@ const zh: Translations = {
   'interop.f.invalidItems': "已跳过 {count} 个格式无效的项目：插件版本可能不同。",
   'interop.f.malformed': "读取的模型无法载入（{what}）。",
   'interop.f.repaired': "文件中有 {count} 处无法直接使用，已修正或跳过：引用缺失项、重复项、超出范围的数值。",
+  'interop.f.areaLocal': "按面板轴给出的面荷载已跳过：请按整体轴给出。",
+  'interop.f.areaPlane': "不在水平楼板上的面荷载已跳过。",
+  'interop.f.areaVarying': "随面积变化的面荷载按平均值以均布荷载导入。",
+  'interop.f.areaHorizontal': "面荷载的水平分量已跳过：楼板承受其竖向分量。",
+  'interop.f.floorNotPlaced': "范围内没有同一标高节点的楼面荷载已跳过。",
+  'interop.f.areaShapeOut': "{count} 个非水平矩形的面荷载未写为 FLOOR LOAD。",
+  'interop.f.areaLoadOut': "此格式不写出面荷载。",
+  'interop.f.panelsAsLoads': "楼板、墙和板未作为壳导入，而是将其承受的荷载分配给周边杆件。",
+  'interop.unplacedAreas': "{n} 个面荷载下方没有杆件：请在楼面荷载中查看。",
 };
 
 export default zh;

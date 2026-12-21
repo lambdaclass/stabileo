@@ -98,7 +98,12 @@ export type XLoad =
   | { kind: 'memberLine'; case: string; member: string; frame: MemberLoadFrame; q1: Vec3; q2: Vec3; a?: number; b?: number }
   | { kind: 'memberPoint'; case: string; member: string; frame: 'local' | 'global'; p: Vec3; m?: Vec3; a: number }
   | { kind: 'memberTemperature'; case: string; member: string; dt: number; dtz?: number; dty?: number }
-  | { kind: 'shellPressure'; case: string; shell: string; frame: 'local' | 'global' | 'projected'; q: number; dir?: Vec3 };
+  | { kind: 'shellPressure'; case: string; shell: string; frame: 'local' | 'global' | 'projected'; q: number; dir?: Vec3 }
+  /**
+   * A load over a floor's area, kN/m² in global axes, carried to the members that frame the
+   * outline: Stabileo keeps it as a floor load definition (`model/loads/floor-definitions.ts`).
+   */
+  | { kind: 'area'; case: string; outline: Vec3[]; f: Vec3; distribution?: 'twoWay' | 'oneWay' };
 
 export interface XCombination {
   id: string;

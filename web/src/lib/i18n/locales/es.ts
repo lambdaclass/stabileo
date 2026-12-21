@@ -19975,5 +19975,14 @@ const es: Record<string, string> = {
   'interop.f.invalidItems': "Se dejaron afuera {count} elementos con un formato inválido: el complemento puede ser de otra versión.",
   'interop.f.malformed': "El modelo leído no se puede instalar ({what}).",
   'interop.f.repaired': "{count} cosas del archivo no se podían usar tal como estaban y se corrigieron o se dejaron afuera: referencias a elementos que faltan, duplicados, números fuera de rango.",
+  'interop.f.areaLocal': "Se dejó afuera una carga de superficie en los ejes de su panel: dala en ejes globales.",
+  'interop.f.areaPlane': "Se dejó afuera una carga de superficie que no está sobre una losa horizontal.",
+  'interop.f.areaVarying': "Una carga de superficie que varía sobre el área entró uniforme, con su valor medio.",
+  'interop.f.areaHorizontal': "Se dejó afuera la parte horizontal de una carga de superficie: las losas llevan su parte vertical.",
+  'interop.f.floorNotPlaced': "Se dejó afuera una carga de piso cuyos rangos no abarcan nudos de un mismo nivel.",
+  'interop.f.areaShapeOut': "{count} cargas de superficie que no son rectángulos horizontales no se escribieron como FLOOR LOAD.",
+  'interop.f.areaLoadOut': "Las cargas de superficie no se escriben en este formato.",
+  'interop.f.panelsAsLoads': "Losas, tabiques y chapas entraron como las cargas que llevan, repartidas a las barras que las rodean, no como placas.",
+  'interop.unplacedAreas': "{n} cargas de superficie no tienen barras debajo: miralas en las cargas de piso.",
 };
 export default es;

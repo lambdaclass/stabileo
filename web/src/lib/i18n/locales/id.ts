@@ -19538,6 +19538,15 @@ const id: Translations = {
   'interop.f.invalidItems': "{count} item berbentuk tidak valid ditinggalkan: add-in mungkin versi lain.",
   'interop.f.malformed': "Model yang dibaca tidak dapat dipasang ({what}).",
   'interop.f.repaired': "{count} hal dalam berkas tidak bisa dipakai apa adanya dan telah diperbaiki atau ditinggalkan: rujukan ke item yang hilang, duplikat, angka di luar rentang.",
+  'interop.f.areaLocal': "Beban bidang pada sumbu panelnya ditinggalkan: berikan dalam sumbu global.",
+  'interop.f.areaPlane': "Beban bidang yang tidak berada di lantai horizontal ditinggalkan.",
+  'interop.f.areaVarying': "Beban bidang yang bervariasi masuk merata, dengan nilai rata-ratanya.",
+  'interop.f.areaHorizontal': "Bagian horizontal beban bidang ditinggalkan: pelat lantai memikul bagian vertikalnya.",
+  'interop.f.floorNotPlaced': "Beban lantai yang rentangnya tidak memuat simpul pada satu level ditinggalkan.",
+  'interop.f.areaShapeOut': "{count} beban bidang yang bukan persegi panjang horizontal tidak ditulis sebagai FLOOR LOAD.",
+  'interop.f.areaLoadOut': "Beban bidang tidak ditulis dalam format ini.",
+  'interop.f.panelsAsLoads': "Pelat lantai, dinding, dan pelat masuk sebagai beban yang dipikulnya, dibagi ke batang di sekitarnya, bukan sebagai pelat cangkang.",
+  'interop.unplacedAreas': "{n} beban bidang tidak punya batang di bawahnya: lihat di beban lantai.",
 };
 
 export default id;

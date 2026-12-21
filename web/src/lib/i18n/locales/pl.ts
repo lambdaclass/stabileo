@@ -19538,6 +19538,15 @@ const pl: Translations = {
   'interop.f.invalidItems': "Pominięto {count} elementów o nieprawidłowej postaci: dodatek może być w innej wersji.",
   'interop.f.malformed': "Odczytanego modelu nie można wczytać ({what}).",
   'interop.f.repaired': "{count} rzeczy z pliku nie dało się użyć w tej postaci i poprawiono je lub pominięto: odwołania do brakujących elementów, duplikaty, liczby spoza zakresu.",
+  'interop.f.areaLocal': "Pominięto obciążenie powierzchniowe w osiach panelu: podaj je w osiach globalnych.",
+  'interop.f.areaPlane': "Pominięto obciążenie powierzchniowe, które nie leży na poziomym stropie.",
+  'interop.f.areaVarying': "Zmienne obciążenie powierzchniowe weszło jako równomierne, o wartości średniej.",
+  'interop.f.areaHorizontal': "Pominięto poziomą część obciążenia powierzchniowego: stropy przenoszą część pionową.",
+  'interop.f.floorNotPlaced': "Pominięto obciążenie stropu, którego zakresy nie obejmują węzłów jednego poziomu.",
+  'interop.f.areaShapeOut': "{count} obciążeń powierzchniowych, które nie są poziomymi prostokątami, nie zapisano jako FLOOR LOAD.",
+  'interop.f.areaLoadOut': "Obciążenia powierzchniowe nie są zapisywane w tym formacie.",
+  'interop.f.panelsAsLoads': "Stropy, ściany i blachy weszły jako przenoszone przez nie obciążenia rozdzielone na otaczające pręty, a nie jako powłoki.",
+  'interop.unplacedAreas': "{n} obciążeń powierzchniowych nie ma pod sobą prętów: zobacz je w obciążeniach stropów.",
 };
 
 export default pl;

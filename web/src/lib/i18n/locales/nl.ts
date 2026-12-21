@@ -19541,6 +19541,15 @@ const nl: Translations = {
   'interop.f.invalidItems': "{count} items met een ongeldige vorm zijn weggelaten: de invoegtoepassing is mogelijk een andere versie.",
   'interop.f.malformed': "Het gelezen model kan niet worden geïnstalleerd ({what}).",
   'interop.f.repaired': "{count} zaken in het bestand waren zo niet bruikbaar en zijn rechtgezet of weggelaten: verwijzingen naar ontbrekende items, dubbels, getallen buiten bereik.",
+  'interop.f.areaLocal': "Een vlaklast in de assen van zijn paneel is weggelaten: geef hem in globale assen.",
+  'interop.f.areaPlane': "Een vlaklast die niet op een horizontale vloer ligt, is weggelaten.",
+  'interop.f.areaVarying': "Een variërende vlaklast is uniform ingelezen, met zijn gemiddelde waarde.",
+  'interop.f.areaHorizontal': "Het horizontale deel van een vlaklast is weggelaten: vloeren dragen het verticale deel.",
+  'interop.f.floorNotPlaced': "Een vloerlast waarvan de bereiken geen knopen op één niveau bevatten, is weggelaten.",
+  'interop.f.areaShapeOut': "{count} vlaklasten die geen horizontale rechthoeken zijn, zijn niet als FLOOR LOAD geschreven.",
+  'interop.f.areaLoadOut': "Vlaklasten worden in dit formaat niet geschreven.",
+  'interop.f.panelsAsLoads': "Vloeren, wanden en platen zijn ingelezen als de lasten die ze dragen, verdeeld over de staven eromheen, niet als schalen.",
+  'interop.unplacedAreas': "{n} vlaklasten hebben geen staaf eronder: zie de vloerlasten.",
 };
 
 export default nl;

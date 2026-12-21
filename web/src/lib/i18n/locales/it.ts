@@ -19539,6 +19539,15 @@ const it: Translations = {
   'interop.f.invalidItems': "{count} elementi con formato non valido sono stati esclusi: il componente aggiuntivo potrebbe essere di un'altra versione.",
   'interop.f.malformed': "Il modello letto non può essere installato ({what}).",
   'interop.f.repaired': "{count} elementi del file non erano utilizzabili così com'erano e sono stati corretti o esclusi: riferimenti mancanti, duplicati, numeri fuori intervallo.",
+  'interop.f.areaLocal': "Un carico di superficie negli assi del pannello è stato escluso: indicalo in assi globali.",
+  'interop.f.areaPlane': "Un carico di superficie non su un solaio orizzontale è stato escluso.",
+  'interop.f.areaVarying': "Un carico di superficie variabile è entrato uniforme, al suo valore medio.",
+  'interop.f.areaHorizontal': "La parte orizzontale di un carico di superficie è stata esclusa: i solai portano la parte verticale.",
+  'interop.f.floorNotPlaced': "Un carico di solaio i cui intervalli non contengono nodi di un livello è stato escluso.",
+  'interop.f.areaShapeOut': "{count} carichi di superficie non rettangolari orizzontali non sono stati scritti come FLOOR LOAD.",
+  'interop.f.areaLoadOut': "I carichi di superficie non vengono scritti in questo formato.",
+  'interop.f.panelsAsLoads': "Solai, pareti e piastre sono entrati come i carichi che portano, ripartiti sulle aste intorno, non come gusci.",
+  'interop.unplacedAreas': "{n} carichi di superficie non hanno aste sotto: vedili nei carichi di solaio.",
 };
 
 export default it;

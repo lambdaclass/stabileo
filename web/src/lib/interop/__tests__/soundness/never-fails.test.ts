@@ -42,7 +42,7 @@ function mutate(data: unknown, edits: Array<{ pick: number; how: number; value: 
     if (!parent || typeof parent !== 'object') continue;
     if (e.how === 0) parent[key] = e.value;
     else if (e.how === 1) { if (Array.isArray(parent)) parent.splice(Number(key), 1); else delete parent[key]; }
-    else if (Array.isArray(parent)) parent.push(JSON.parse(JSON.stringify(parent[key] ?? null)));
+    else if (Array.isArray(parent)) parent.push(JSON.parse(JSON.stringify(parent[key as number] ?? null)));
     else parent[key] = JSON.parse(JSON.stringify(parent[key] ?? null));
   }
   return copy;

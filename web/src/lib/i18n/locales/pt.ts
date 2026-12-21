@@ -19628,5 +19628,14 @@ const pt: Translations = {
   'interop.f.invalidItems': "{count} itens com formato inválido ficaram de fora: o complemento pode ser de outra versão.",
   'interop.f.malformed': "O modelo lido não pode ser instalado ({what}).",
   'interop.f.repaired': "{count} coisas do arquivo não podiam ser usadas como estavam e foram corrigidas ou deixadas de fora: referências a itens ausentes, duplicados, números fora do intervalo.",
+  'interop.f.areaLocal': "Uma carga de superfície nos eixos do painel ficou de fora: informe-a em eixos globais.",
+  'interop.f.areaPlane': "Uma carga de superfície fora de uma laje horizontal ficou de fora.",
+  'interop.f.areaVarying': "Uma carga de superfície variável entrou uniforme, com seu valor médio.",
+  'interop.f.areaHorizontal': "A parte horizontal de uma carga de superfície ficou de fora: as lajes levam a parte vertical.",
+  'interop.f.floorNotPlaced': "Uma carga de piso cujos intervalos não abrangem nós de um nível ficou de fora.",
+  'interop.f.areaShapeOut': "{count} cargas de superfície que não são retângulos horizontais não foram escritas como FLOOR LOAD.",
+  'interop.f.areaLoadOut': "Cargas de superfície não são escritas neste formato.",
+  'interop.f.panelsAsLoads': "Lajes, paredes e chapas entraram como as cargas que levam, distribuídas às barras ao redor, não como placas.",
+  'interop.unplacedAreas': "{n} cargas de superfície não têm barras embaixo: veja-as nas cargas de piso.",
 };
 export default pt;

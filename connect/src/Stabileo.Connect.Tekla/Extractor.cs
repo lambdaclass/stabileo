@@ -163,11 +163,19 @@ namespace Stabileo.Connect.Tekla
                     break;
                 case LoadArea a:
                     load.Kind = "area";
+                    load.Points.Add(M(a.Position1));
+                    load.Points.Add(M(a.Position2));
+                    load.Points.Add(M(a.Position3));
+                    if (a.LoadForm == LoadArea.AreaLoadFormEnum.LOAD_FORM_AREA_PARALLELOGRAM)
+                        load.Points.Add(M(new Point(a.Position1.X + a.Position3.X - a.Position2.X, a.Position1.Y + a.Position3.Y - a.Position2.Y, a.Position1.Z + a.Position3.Z - a.Position2.Z)));
                     load.Forces.Add(Global(a.P1, cs, 1e3));
+                    load.Forces.Add(Global(a.P2, cs, 1e3));
+                    load.Forces.Add(Global(a.P3, cs, 1e3));
                     load.Moments.Add(new double[3]);
                     break;
                 case LoadUniform u:
                     load.Kind = "uniform";
+                    foreach (Point p in u.Polygon.Points) load.Points.Add(M(p));
                     load.Forces.Add(Global(u.P1, cs, 1e3));
                     load.Moments.Add(new double[3]);
                     break;

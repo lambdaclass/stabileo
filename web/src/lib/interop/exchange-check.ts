@@ -142,6 +142,11 @@ export function checkExchange(x: ExchangeModel): Problem[] {
         if (!lengths.has(l.member)) bad('load.target', at);
         if (![l.dt, l.dtz ?? 0, l.dty ?? 0].every(finite)) bad('load.value', at);
         break;
+      case 'area':
+        if (!Array.isArray(l.outline) || l.outline.length < 3 || !l.outline.every(vec)) bad('load.outline', at);
+        if (!vec(l.f)) bad('load.value', at);
+        if (l.distribution !== undefined && l.distribution !== 'twoWay' && l.distribution !== 'oneWay') bad('load.distribution', at);
+        break;
       case 'shellPressure':
         if (!shells.has(l.shell)) bad('load.target', at);
         if (!['local', 'global', 'projected'].includes(l.frame)) bad('load.frame', at);
@@ -275,6 +280,9 @@ export function repairExchange(input: ExchangeModel): { model: ExchangeModel; re
       }
       case 'memberTemperature':
         return lengths.has(l.member) && [l.dt, l.dtz ?? 0, l.dty ?? 0].every(finite) ? [l] : (fix(), []);
+      case 'area':
+        return Array.isArray(l.outline) && l.outline.length >= 3 && l.outline.every(vec) && vec(l.f)
+          ? [{ kind: 'area', case: l.case, outline: l.outline, f: l.f, ...(l.distribution === 'oneWay' ? { distribution: 'oneWay' as const } : {}) }] : (fix(), []);
       case 'shellPressure':
         return shells.has(l.shell) && finite(l.q) && (!l.dir || vec(l.dir)) && ['local', 'global', 'projected'].includes(l.frame) ? [l] : (fix(), []);
       default:

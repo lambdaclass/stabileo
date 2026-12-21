@@ -202,9 +202,20 @@ describe('what the reader cannot use is reported, with its line', () => {
     expect(unknown).toMatchObject({ level: 'blocking', params: { name: 'W99X999' }, at: '8' });
   });
 
-  it('a floor load is skipped and named, not dropped in silence', () => {
+  it('a floor load whose ranges hold no floor is skipped and named, not dropped in silence', () => {
     const { report } = readStaad(`STAAD SPACE\nUNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 1 0 0\nMEMBER INCIDENCES\n1 1 2\nMEMBER PROPERTY\n1 PRIS YD 0.3 ZD 0.2\nLOAD 1 TITLE D\nFLOOR LOAD\nYRANGE 0 1 FLOAD -2\nFINISH\n`);
-    expect(report.findings.some((f) => f.code === 'staad.loadKind' && f.level === 'skipped')).toBe(true);
+    expect(report.findings.some((f) => f.code === 'staad.floorNotPlaced' && f.level === 'skipped')).toBe(true);
+  });
+
+  it('a floor load is an area load over its ranges, at the level of the joints it holds, in feet too', () => {
+    const grid = `STAAD SPACE\nUNIT FEET KIP\nJOINT COORDINATES\n1 0 10 0; 2 20 10 0; 3 20 10 15; 4 0 10 15; 5 0 0 0\nMEMBER INCIDENCES\n1 1 2; 2 2 3; 3 3 4; 4 4 1; 5 5 1\nMEMBER PROPERTY\n1 TO 5 PRIS YD 1 ZD 1\nLOAD 1 TITLE D\nFLOOR LOAD\nYRANGE 9 11 FLOAD -0.1 XRANGE 0 20 ZRANGE 0 15 GY\nFINISH\n`;
+    const x = readStaad(grid).model;
+    const area = x.loads.find((l) => l.kind === 'area')!;
+    expect(area.kind).toBe('area');
+    if (area.kind !== 'area') return;
+    const ft = 0.3048, ksf = 4.4482216 / ft ** 2;
+    expect(area.f[2]).toBeCloseTo(-0.1 * ksf, 9);
+    expect(area.outline.map((p) => p.map((c) => Math.round(c / ft * 1e6) / 1e6))).toEqual([[0, 0, 10], [20, 0, 10], [20, -15, 10], [0, -15, 10]]);
   });
 
   it('American angles, round HSS and pipes are found by STAAD\'s names', async () => {

@@ -170,9 +170,10 @@ describe('Revit analytical model in', () => {
     ]);
   });
 
-  it('reports what it leaves out: panels, area loads, line supports', () => {
+  it('reports what it leaves out (line supports) and reads area loads over floors', () => {
     const codes = read.report.findings.filter((f) => f.level === 'skipped').map((f) => f.code).sort();
-    expect(codes).toEqual(['revit.areaLoad', 'revit.panel', 'revit.supportKind']);
+    expect(codes).toEqual(['revit.supportKind']);
+    expect(x.loads.filter((l) => l.kind === 'area')).toEqual([{ kind: 'area', case: 'lc-live', outline: [[0, 0, 4], [6, 0, 4], [6, 5, 4]], f: [0, 0, -3] }]);
   });
 
   it('skips a member with no section it can read, and says which', () => {

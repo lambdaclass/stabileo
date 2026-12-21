@@ -19823,6 +19823,15 @@ const de: Translations = {
   'interop.f.invalidItems': "{count} Elemente mit ungültigem Format wurden weggelassen: Das Add-in ist vielleicht eine andere Version.",
   'interop.f.malformed': "Das gelesene Modell kann nicht übernommen werden ({what}).",
   'interop.f.repaired': "{count} Angaben der Datei waren so nicht verwendbar und wurden berichtigt oder weggelassen: Verweise auf Fehlendes, Duplikate, Zahlen außerhalb des Bereichs.",
+  'interop.f.areaLocal': "Eine Flächenlast in den Achsen ihres Paneels wurde weggelassen: Geben Sie sie in globalen Achsen an.",
+  'interop.f.areaPlane': "Eine Flächenlast, die nicht auf einer waagrechten Decke liegt, wurde weggelassen.",
+  'interop.f.areaVarying': "Eine veränderliche Flächenlast wurde gleichmäßig mit ihrem Mittelwert übernommen.",
+  'interop.f.areaHorizontal': "Der waagrechte Anteil einer Flächenlast wurde weggelassen: Decken tragen den lotrechten Anteil.",
+  'interop.f.floorNotPlaced': "Eine Deckenlast, deren Bereiche keine Knoten einer Ebene enthalten, wurde weggelassen.",
+  'interop.f.areaShapeOut': "{count} Flächenlasten, die keine waagrechten Rechtecke sind, wurden nicht als FLOOR LOAD geschrieben.",
+  'interop.f.areaLoadOut': "Flächenlasten werden in diesem Format nicht geschrieben.",
+  'interop.f.panelsAsLoads': "Decken, Wände und Bleche kamen als die Lasten, die sie tragen, verteilt auf die umgebenden Stäbe, nicht als Schalen.",
+  'interop.unplacedAreas': "{n} Flächenlasten haben keinen Stab darunter: siehe Deckenlasten.",
 };
 
 export default de;

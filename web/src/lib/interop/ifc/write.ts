@@ -192,6 +192,9 @@ export function writeIfcAnalysis(x: ExchangeModel, opts: { app?: string; time?: 
         addAction(l.case, s.add(`IFCSTRUCTURALPOINTACTION(${g(`load:${k}`)},$,${name},$,$,${where},$,${load},.${l.frame === 'local' ? 'LOCAL_COORDS' : 'GLOBAL_COORDS'}.,$)`), memberRef.get(l.member)!);
         break;
       }
+      case 'area':
+        f.skipped('out.areaLoad', { case: l.case });
+        break;
       case 'shellPressure': {
         const v: Vec3 = l.frame === 'local' || !l.dir ? [0, 0, l.q] : [l.dir[0] * l.q, l.dir[1] * l.q, l.dir[2] * l.q];
         const load = s.add(`IFCSTRUCTURALLOADPLANARFORCE(${name},${v.map((q) => real(q * KN)).join(',')})`);

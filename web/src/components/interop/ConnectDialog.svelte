@@ -110,7 +110,7 @@
     if (!incoming || !session) return;
     const { installLinked } = await import('../../lib/interop/update');
     const n = installLinked(incoming.model, { program: session.program, document: docOf(session) });
-    uiStore.toast(tp('interop.loaded', { format: PROGRAM[session.program], n: n.nodes, e: n.elements }), 'success');
+    uiStore.toast(tp('interop.loaded', { format: PROGRAM[session.program], n: n.nodes, e: n.elements }) + (n.unplacedAreas ? ` ${tp('interop.unplacedAreas', { n: n.unplacedAreas })}` : ''), n.unplacedAreas ? 'info' : 'success');
     for (const ms of [200, 600]) setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), ms);
     view = 'sessions';
   }
@@ -119,7 +119,8 @@
     if (!incoming || !session || !diff) return;
     const { applyChanges } = await import('../../lib/interop/update');
     const out = applyChanges(incoming.model, diff, accepted, { program: session.program, document: docOf(session) });
-    uiStore.toast(tp('interop.diff.applied', { n: out.applied }) + (out.skipped.length ? ` ${tp('interop.diff.skipped', { n: out.skipped.length })}` : ''), out.skipped.length ? 'info' : 'success');
+    const notes = [out.skipped.length ? tp('interop.diff.skipped', { n: out.skipped.length }) : '', out.unplacedAreas ? tp('interop.unplacedAreas', { n: out.unplacedAreas }) : ''].filter(Boolean);
+    uiStore.toast([tp('interop.diff.applied', { n: out.applied }), ...notes].join(' '), notes.length ? 'info' : 'success');
     view = 'sessions';
   }
 

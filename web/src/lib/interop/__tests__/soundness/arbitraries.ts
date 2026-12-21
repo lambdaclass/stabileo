@@ -2,9 +2,8 @@ import fc from 'fast-check';
 import { emptyExchange, ALL_FIXED, type ExchangeModel, type Vec3, type XLoad, type XMember } from '../../exchange';
 import { catalogueProfile, catalogueSection } from '../../sections';
 import { stabileoAxes, sub, unit } from '../../axes';
-import { toJSONModel } from '../../to-json-model';
+import { installLinked } from '../../update';
 import { modelStore, resultsStore } from '../../../store';
-import { loadFixture } from '../../../templates/load-fixture';
 import type { RevitLoad, RevitMember, RevitSnapshot } from '../../revit/snapshot';
 import type { TeklaEnd, TeklaLoad, TeklaPart, TeklaSnapshot } from '../../tekla/snapshot';
 
@@ -17,6 +16,7 @@ export interface PortalSpec {
   lineLoads: Array<{ member: number; q1: number; q2: number; a: number; b: number; partial: boolean }>;
   pointLoads: Array<{ member: number; p: number; at: number }>;
   nodalLoads: Array<{ node: number; f: Vec3; m: Vec3; wind: boolean }>;
+  areaLoads: Array<{ cell: number; story: number; q: number }>;
   combos: Array<{ d: number; l: number; w: number }>;
 }
 
@@ -34,6 +34,7 @@ export const portalSpec: fc.Arbitrary<PortalSpec> = fc.record({
   lineLoads: fc.array(fc.record({ member: fc.nat(), q1: kn(-20, 5), q2: kn(-20, 5), a: fc.double({ min: 0, max: 0.45, noNaN: true }), b: fc.double({ min: 0.55, max: 1, noNaN: true }), partial: fc.boolean() }), { maxLength: 6 }),
   pointLoads: fc.array(fc.record({ member: fc.nat(), p: kn(-50, 50), at: fc.double({ min: 0.05, max: 0.95, noNaN: true }) }), { maxLength: 4 }),
   nodalLoads: fc.array(fc.record({ node: fc.nat(), f: fc.tuple(kn(-20, 20), kn(-20, 20), kn(-30, 10)), m: fc.tuple(kn(-5, 5), kn(-5, 5), kn(-5, 5)), wind: fc.boolean() }), { maxLength: 4 }),
+  areaLoads: fc.array(fc.record({ cell: fc.nat(), story: fc.nat(), q: kn(-12, -0.5) }), { maxLength: 3 }),
   combos: fc.array(fc.record({ d: fc.constantFrom(1, 1.2, 1.35), l: fc.constantFrom(0, 0.5, 1.5, 1.6), w: fc.constantFrom(0, 0.6, 1) }), { minLength: 1, maxLength: 3 }),
 });
 
@@ -88,6 +89,11 @@ export function buildPortal(s: PortalSpec): Built {
     const n = top[l.node % top.length]!;
     x.loads.push({ kind: 'nodal', case: l.wind ? 'W' : 'L', node: n.id, f: l.f, m: l.m });
   }
+  if (s.frames >= 2) for (const l of s.areaLoads) {
+    const i = l.cell % s.bays, k = Math.floor(l.cell / s.bays) % (s.frames - 1), j = 1 + (l.story % s.stories);
+    const corner = (a: number, b: number): Vec3 => [a * s.span, b * s.depth, j * s.height];
+    x.loads.push({ kind: 'area', case: 'L', outline: [corner(i, k), corner(i + 1, k), corner(i + 1, k + 1), corner(i, k + 1)], f: [0, 0, l.q] });
+  }
   s.combos.forEach((c, k) => x.combinations.push({
     id: `C${k + 1}`, name: `COMBO ${k + 1}`,
     factors: [{ case: 'D', factor: c.d }, ...(c.l ? [{ case: 'L', factor: c.l }] : []), ...(c.w ? [{ case: 'W', factor: c.w }] : [])],
@@ -119,6 +125,7 @@ export function asRevit(built: Built): RevitSnapshot {
   const loads: RevitLoad[] = x.loads.map((l, k): RevitLoad => {
     const c = l.case === 'D' ? 'lc-D' : l.case === 'L' ? 'lc-L' : 'lc-W';
     const zero: Vec3 = [0, 0, 0];
+    if (l.kind === 'area') return { id: `l${k}`, case: c, kind: 'area', orient: 'project', points: l.outline.slice(0, 3), forces: [l.f, l.f, l.f], moments: [zero], outline: l.outline };
     if (l.kind === 'nodal') return { id: `l${k}`, case: c, kind: 'point', orient: 'project', points: [P(x, l.node)], forces: [l.f], moments: [l.m] };
     if (l.kind === 'memberPoint') return { id: `l${k}`, case: c, kind: 'point', host: l.member, orient: 'project', points: [at(built, l.member, l.a)], forces: [l.p], moments: [zero] };
     const L = Math.hypot(...sub(P(x, x.members.find((m) => m.id === (l as Extract<XLoad, { kind: 'memberLine' }>).member)!.j), P(x, x.members.find((m) => m.id === (l as Extract<XLoad, { kind: 'memberLine' }>).member)!.i)));
@@ -148,6 +155,7 @@ export function asTekla(built: Built): TeklaSnapshot {
   });
   const group = (c: string) => (c === 'D' ? 'G-D' : c === 'L' ? 'G-L' : 'G-W');
   const loads: TeklaLoad[] = x.loads.map((l, k): TeklaLoad => {
+    if (l.kind === 'area') return { id: `l${k}`, group: group(l.case), kind: 'uniform', points: l.outline, forces: [l.f], moments: [[0, 0, 0]] };
     if (l.kind === 'nodal') return { id: `l${k}`, group: group(l.case), kind: 'point', points: [P(x, l.node)], forces: [l.f], moments: [l.m] };
     if (l.kind === 'memberPoint') return { id: `l${k}`, group: group(l.case), kind: 'point', part: l.member, points: [at(built, l.member, l.a)], forces: [l.p], moments: [[0, 0, 0]] };
     const ml = l as Extract<XLoad, { kind: 'memberLine' }>;
@@ -177,8 +185,7 @@ export interface Reactions { [key: string]: number[] }
 /** Each combination's reactions by the place of the supported node. */
 export function solveReactions(x: ExchangeModel): Reactions {
   modelStore.clear(); resultsStore.clear();
-  loadFixture(toJSONModel(x).json, modelStore.fixtureApi() as never);
-  modelStore.refreshCanonicalSections();
+  installLinked(x, { program: 'test', document: 'solve' });
   return currentReactions();
 }
 

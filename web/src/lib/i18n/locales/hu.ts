@@ -19528,6 +19528,15 @@ const hu: Translations = {
   'interop.f.invalidItems': "{count} érvénytelen formájú elem kimaradt: a bővítmény más verziójú lehet.",
   'interop.f.malformed': "A beolvasott modell nem tölthető be ({what}).",
   'interop.f.repaired': "A fájl {count} eleme így nem volt használható, ezért javítottuk vagy kihagytuk: hiányzó elemekre mutató hivatkozások, ismétlődések, tartományon kívüli számok.",
+  'interop.f.areaLocal': "Egy panel saját tengelyeiben megadott felületi teher kimaradt: adja meg globális tengelyekben.",
+  'interop.f.areaPlane': "Egy nem vízszintes födémen lévő felületi teher kimaradt.",
+  'interop.f.areaVarying': "Egy változó felületi teher egyenletesként, átlagértékével került be.",
+  'interop.f.areaHorizontal': "Egy felületi teher vízszintes része kimaradt: a födémek a függőleges részét viszik.",
+  'interop.f.floorNotPlaced': "Egy födémteher kimaradt, mert tartományaiban nincs egy szinten lévő csomópont.",
+  'interop.f.areaShapeOut': "{count} nem vízszintes téglalap alakú felületi teher nem került FLOOR LOAD-ként kiírásra.",
+  'interop.f.areaLoadOut': "Felületi terheket ez a formátum nem tartalmaz.",
+  'interop.f.panelsAsLoads': "A födémek, falak és lemezek nem héjként, hanem az általuk hordott, a környező rudakra osztott terhekként kerültek be.",
+  'interop.unplacedAreas': "{n} felületi teher alatt nincs rúd: lásd a födémterheknél.",
 };
 
 export default hu;

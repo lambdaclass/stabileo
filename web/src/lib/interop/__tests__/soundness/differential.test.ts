@@ -23,16 +23,18 @@ describe('every way into Stabileo gives the same structure', () => {
       const built = buildPortal(spec);
       expect(checkExchange(built.oracle)).toEqual([]);
       const oracle = solveReactions(built.oracle);
+      const flat = { ...built.oracle, loads: built.oracle.loads.filter((l) => l.kind !== 'area') };
+      const flatOracle = flat.loads.length === built.oracle.loads.length ? oracle : solveReactions(flat);
       const ways = {
-        revit: readRevit(asRevit(built)).model,
-        tekla: readTekla(asTekla(built)).model,
-        staad: readStaad(writeStaad(built.oracle).text).model,
-        saf: readSaf(writeSaf(built.oracle).sheets, 'portal.xlsx').model,
-        ifc: readIfcAnalysis(writeIfcAnalysis(built.oracle).text, 'portal.ifc').model,
-      };
-      for (const [way, model] of Object.entries(ways)) {
+        revit: [readRevit(asRevit(built)).model, oracle],
+        tekla: [readTekla(asTekla(built)).model, oracle],
+        staad: [readStaad(writeStaad(built.oracle).text).model, oracle],
+        saf: [readSaf(writeSaf(flat).sheets, 'portal.xlsx').model, flatOracle],
+        ifc: [readIfcAnalysis(writeIfcAnalysis(flat).text, 'portal.ifc').model, flatOracle],
+      } as const;
+      for (const [way, [model, expected]] of Object.entries(ways)) {
         expect(checkExchange(model), way).toEqual([]);
-        const diff = sameReactions(solveReactions(model), oracle);
+        const diff = sameReactions(solveReactions(model), expected);
         if (diff) throw new Error(`${way}: ${diff}`);
       }
     }), { numRuns: 200, seed: 20261221 });

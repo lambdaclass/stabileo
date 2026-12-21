@@ -1,5 +1,5 @@
 import { sub } from '../axes';
-import { DOFS, type Dof, type ExchangeModel, type XCaseType, type XSection, type Vec3 } from '../exchange';
+import { DOFS, type Dof, type ExchangeModel, type XCaseType, type XLoad, type XSection, type Vec3 } from '../exchange';
 import { Findings, countsOf, type ExchangeReport } from '../report';
 import { betaFromRoll, fromStabileo } from './axes';
 
@@ -252,6 +252,10 @@ export function writeStaad(x: ExchangeModel): { text: string; report: ExchangeRe
         }
       }
     }
+    const floors = loads.filter((l): l is Extract<XLoad, { kind: 'area' }> => l.kind === 'area');
+    const written = floors.map((l) => floorRange(l)).filter((r): r is string => r !== null);
+    if (written.length) { L('FLOOR LOAD'); for (const r of written) L(r); }
+    if (written.length < floors.length) f.approximated('staadOut.areaShape', { count: floors.length - written.length });
     const pressure = loads.filter((l) => l.kind === 'shellPressure');
     if (pressure.length) {
       L('ELEMENT LOAD');
@@ -270,6 +274,15 @@ export function writeStaad(x: ExchangeModel): { text: string; report: ExchangeRe
   }
 
   return { text: `${out.join('\n')}\n`, report: { format: 'staad', findings: f.list, counts: countsOf(x) } };
+}
+
+/** A horizontal rectangular area load as STAAD's floor load: a thin band at its level, its plan as ranges, the pressure along the vertical. */
+function floorRange(l: Extract<XLoad, { kind: 'area' }>): string | null {
+  const zs = l.outline.map((p) => p[2]), xs = [...new Set(l.outline.map((p) => p[0].toFixed(6)))], ys = [...new Set(l.outline.map((p) => p[1].toFixed(6)))];
+  if (l.outline.length !== 4 || Math.max(...zs) - Math.min(...zs) > 1e-6 || xs.length !== 2 || ys.length !== 2) return null;
+  if (Math.abs(l.f[0]) > 1e-12 || Math.abs(l.f[1]) > 1e-12 || l.distribution === 'oneWay') return null;
+  const z = zs[0]!, x = l.outline.map((p) => p[0]), y = l.outline.map((p) => p[1]);
+  return `YRANGE ${fmt(z - 0.01)} ${fmt(z + 0.01)} FLOAD ${fmt(l.f[2])} XRANGE ${fmt(Math.min(...x))} ${fmt(Math.max(...x))} ZRANGE ${fmt(-Math.max(...y))} ${fmt(-Math.min(...y))} GY`;
 }
 
 function prismatic(s: XSection): string {

@@ -19538,6 +19538,15 @@ const ja: Translations = {
   'interop.f.invalidItems': "形式が正しくない {count} 件を除外しました。アドインのバージョンが異なる可能性があります。",
   'interop.f.malformed': "読み込んだモデルは取り込めません ({what})。",
   'interop.f.repaired': "ファイル内の {count} 件はそのまま使えないため、修正または除外しました（存在しない参照、重複、範囲外の数値）。",
+  'interop.f.areaLocal': "パネル軸で与えた面荷重は除外しました。全体座標軸で与えてください。",
+  'interop.f.areaPlane': "水平な床にない面荷重は除外しました。",
+  'interop.f.areaVarying': "面内で変化する面荷重は平均値の等分布として取り込みました。",
+  'interop.f.areaHorizontal': "面荷重の水平成分は除外しました。床は鉛直成分を受けます。",
+  'interop.f.floorNotPlaced': "範囲内に同じ高さの節点がない床荷重は除外しました。",
+  'interop.f.areaShapeOut': "水平な長方形でない面荷重 {count} 件は FLOOR LOAD として書き出していません。",
+  'interop.f.areaLoadOut': "この形式には面荷重を書き出しません。",
+  'interop.f.panelsAsLoads': "床・壁・プレートはシェルではなく、受ける荷重として周囲の部材に配分して取り込みました。",
+  'interop.unplacedAreas': "{n} 件の面荷重の下に部材がありません。床荷重で確認してください。",
 };
 
 export default ja;

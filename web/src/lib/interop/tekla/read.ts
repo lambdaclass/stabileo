@@ -3,6 +3,7 @@ import { Findings, countsOf, type ExchangeReport } from '../report';
 import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, tubeSection } from '../sections';
 import { cross, dot, rollFor, sub, unit } from '../axes';
 import { buildFrame, pieceAt, splitAlong, type Frame, type FramePiece } from '../frame-builder';
+import { areaLoad } from '../revit/read';
 import { sanitizeTekla } from './validate';
 import { TEKLA_SCHEMA, type TeklaEnd, type TeklaLoad, type TeklaPart, type TeklaSnapshot } from './snapshot';
 
@@ -113,7 +114,7 @@ export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: E
     if (p.kind === 'polybeam') f.on('approximated', 'tekla.polybeam', 'member', p.id);
     parts.set(p.id, p);
   }
-  for (const p of snap.plates) f.on('skipped', 'tekla.plate', 'shell', p.id);
+  for (const p of snap.plates) f.on('approximated', 'tekla.plate', 'shell', p.id);
   for (const m of materials.values()) if (m.defaulted) f.on('approximated', 'tekla.materialDefaults', 'member', m.name, { name: m.name });
 
   const usedNodes = new Set<string>(), usedSections = new Set<string>(), usedMaterials = new Set<string>();
@@ -201,7 +202,7 @@ export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: E
 }
 
 function teklaLoad(l: TeklaLoad, frame: Frame, f: Findings): XLoad[] {
-  if (l.kind === 'area' || l.kind === 'uniform') { f.on('skipped', 'tekla.areaLoad', 'load', l.id); return []; }
+  if (l.kind === 'area' || l.kind === 'uniform') return areaLoad(l.group, l.id, l.points, l.forces, false, f, 'tekla');
   const attached = l.part && frame.pieces.has(l.part) ? l.part : undefined;
   if (l.kind === 'point') {
     const p = l.points[0], fv = l.forces[0] ?? [0, 0, 0], mv = l.moments[0] ?? [0, 0, 0];

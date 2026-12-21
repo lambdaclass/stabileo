@@ -200,6 +200,8 @@ export function writeSaf(x: ExchangeModel): { sheets: Sheets; report: ExchangeRe
       for (const [dir, v] of comps) surface.push([`P${surface.length + 1}`, dir, 'On 2D member', r6(v), shell(e.id), lc, l.frame === 'local' ? 'Local' : 'Global', l.frame === 'projected' ? 'Projection' : 'Length']);
     } else if (l.kind === 'memberTemperature') {
       f.on('skipped', 'safOut.temperature', 'member', l.member);
+    } else if (l.kind === 'area') {
+      f.skipped('out.areaLoad', { case: l.case });
     }
   }
   put('StructuralPointAction', ['Name', 'Direction', 'Force action', 'Reference node', 'Reference member', 'Value [kN]', 'Load case', 'Coordinate system', 'Origin', 'Coordinate definition', 'Position x [m]', 'Repeat (n)'], point);

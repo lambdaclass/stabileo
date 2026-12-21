@@ -5,10 +5,11 @@ import { selfWeightFor } from '../engine/self-weight';
 import { profileNamed } from '../data/steel-profiles';
 import { kindOfMaterial } from './material-kind';
 import { rollFor } from './axes';
+import { areaLoadsIn } from './area-loads';
 import { Findings, countsOf, type ExchangeReport } from './report';
 import { emptyExchange, type Dof, type ExchangeModel, type XCaseType, type XSection, type Vec3 } from './exchange';
 
-type ModelLike = Pick<StructureModel, 'name' | 'nodes' | 'materials' | 'sections' | 'elements' | 'supports' | 'loadCases' | 'combinations' | 'plates' | 'quads' | 'analysis'> & { loads: readonly Load[] };
+type ModelLike = Pick<StructureModel, 'name' | 'nodes' | 'materials' | 'sections' | 'elements' | 'supports' | 'loadCases' | 'combinations' | 'plates' | 'quads' | 'analysis'> & { loads: readonly Load[]; groups?: StructureModel['groups'] };
 
 const CASE_TYPES: readonly XCaseType[] = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R'];
 
@@ -92,8 +93,11 @@ export function exchangeFromModel(m: ModelLike, opts: { includeSelfWeight: boole
   }
   const caseIds = new Set(m.loadCases.map((c) => c.id));
   const firstCase = m.loadCases[0]?.id ?? 1;
+  const areas = areaLoadsIn(m.groups ?? new Map(), caseIds);
+  x.loads.push(...areas.loads);
   for (const l of m.loads) {
     const d = l.data as Record<string, any>;
+    if (typeof d.fromDef === 'number' && areas.defs.has(d.fromDef)) continue;
     const caseId = String(caseIds.has(d.caseId) ? d.caseId : firstCase);
     switch (l.type) {
       case 'nodal3d':

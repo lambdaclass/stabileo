@@ -19986,5 +19986,14 @@ const en: Record<string, string> = {
   'interop.f.invalidItems': "{count} items of the wrong shape were left out: the add-in may be of another version.",
   'interop.f.malformed': "The model read cannot be installed ({what}).",
   'interop.f.repaired': "{count} things in the file could not be used as they were and were put right or left out: references to missing items, duplicates, numbers out of range.",
+  'interop.f.areaLocal': "An area load in its panel's axes was left out: give it in global axes.",
+  'interop.f.areaPlane': "An area load that is not on a horizontal floor was left out.",
+  'interop.f.areaVarying': "An area load that varies over its area came in uniform, at its mean value.",
+  'interop.f.areaHorizontal': "The horizontal part of an area load was left out: floors carry its vertical part.",
+  'interop.f.floorNotPlaced': "A floor load whose ranges hold no joints at one level was left out.",
+  'interop.f.areaShapeOut': "{count} area loads that are not horizontal rectangles were not written as FLOOR LOAD.",
+  'interop.f.areaLoadOut': "Area loads are not written in this format.",
+  'interop.f.panelsAsLoads': "Floors, walls and plates came in as the loads they carry, distributed to the members around them, not as shells.",
+  'interop.unplacedAreas': "{n} area loads have no member under them: see them in the floor loads.",
 };
 export default en;

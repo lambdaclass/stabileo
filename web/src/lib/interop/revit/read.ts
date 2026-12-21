@@ -3,6 +3,7 @@ import { Findings, countsOf, type ExchangeReport } from '../report';
 import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, tubeSection } from '../sections';
 import { rollFor, sub, unit, dot, cross } from '../axes';
 import { buildFrame, pieceAt, splitAlong, type FramePiece } from '../frame-builder';
+import { isHorizontal } from '../area-loads';
 import { sanitizeRevit } from './validate';
 import { REVIT_SCHEMA, type RevitCaseCategory, type RevitLoad, type RevitMaterial, type RevitRelease, type RevitSection, type RevitSnapshot } from './snapshot';
 
@@ -119,7 +120,7 @@ export function readRevit(raw: RevitSnapshot): { model: ExchangeModel; report: E
     });
     usedSections.add(m.section); usedMaterials.add(m.material);
   }
-  for (const p of snap.panels) f.on('skipped', 'revit.panel', 'shell', p.id);
+  for (const p of snap.panels) f.on('approximated', 'revit.panel', 'shell', p.id);
   for (const id of usedSections) x.sections.push(sections.get(id)!);
   for (const id of usedMaterials) { const { defaulted: _d, ...m } = materials.get(id)!; x.materials.push(m); }
 
@@ -173,10 +174,20 @@ export function readRevit(raw: RevitSnapshot): { model: ExchangeModel; report: E
   return { model: x, report: { format: 'revit', findings: f.list, counts: countsOf(x) } };
 }
 
+/** An area load over a horizontal outline: its mean pressure, the vertical part. */
+export function areaLoad(c: string, id: string, outline: Vec3[], forces: Vec3[], local: boolean, f: Findings, program: 'revit' | 'tekla'): XLoad[] {
+  if (local) { f.on('skipped', `${program}.areaLocal`, 'load', id); return []; }
+  if (!isHorizontal(outline) || outline.length < 3) { f.on('skipped', `${program}.areaPlane`, 'load', id); return []; }
+  const mean: Vec3 = [0, 1, 2].map((k) => forces.reduce((s, v) => s + v[k]!, 0) / Math.max(1, forces.length)) as Vec3;
+  if (forces.some((v) => v.some((c, k) => Math.abs(c - mean[k]!) > 1e-9))) f.on('approximated', `${program}.areaVarying`, 'load', id);
+  if (Math.abs(mean[0]) > 1e-9 || Math.abs(mean[1]) > 1e-9) f.on('approximated', `${program}.areaHorizontal`, 'load', id);
+  return [{ kind: 'area', case: c, outline, f: [0, 0, mean[2]] }];
+}
+
 function revitLoad(l: RevitLoad, frame: ReturnType<typeof buildFrame>, f: Findings): XLoad[] {
   const toGlobal = (v: Vec3) => (l.orient === 'workplane' && l.plane ? inPlane(v, l.plane) : v);
   const local = l.orient === 'host';
-  if (l.kind === 'area') { f.on('skipped', 'revit.areaLoad', 'load', l.id); return []; }
+  if (l.kind === 'area') return areaLoad(l.case, l.id, l.outline ?? l.points, l.forces.map(toGlobal), local, f, 'revit');
   if (l.kind === 'point') {
     const p = l.points[0];
     const fv = toGlobal(l.forces[0] ?? [0, 0, 0]), mv = toGlobal(l.moments[0] ?? [0, 0, 0]);

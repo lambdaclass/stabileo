@@ -46,6 +46,16 @@ function edited(base: ExchangeModel, script: Edit[]): ExchangeModel {
 }
 
 const keys = (x: ExchangeModel) => diffWithModel(x, TARGET).diff.changes.map((c) => c.key).sort();
+
+/** What even a fresh install of `x` cannot represent (an area load left with no floor under it): the floor every update reaches, not below. */
+function leftover(x: ExchangeModel): string[] {
+  const snap = JSON.parse(JSON.stringify(modelStore.snapshot()));
+  modelStore.clear();
+  installLinked(x, TARGET);
+  const out = keys(x);
+  modelStore.restore(snap);
+  return out;
+}
 const structure = (s: Record<string, unknown>) => { const { loadCases: _c, combinations: _k, ...rest } = s; return rest; };
 
 describe('reading a linked model again, for any edits made in the program', () => {
@@ -65,8 +75,9 @@ describe('reading a linked model again, for any edits made in the program', () =
       installLinked(base, TARGET);
       const { diff } = diffWithModel(next, TARGET);
       const out = applyChanges(next, diff, new Set(diff.changes.map((c) => c.key)), TARGET);
-      expect(out.skipped).toEqual([]);
-      expect(keys(next)).toEqual([]);
+      const floor = leftover(next);
+      expect(out.skipped.filter((c) => !floor.includes(c.key))).toEqual([]);
+      expect(keys(next)).toEqual(floor);
       let updated: ReturnType<typeof currentReactions> | null = null;
       try { updated = currentReactions(); } catch { updated = null; }
       let fresh: ReturnType<typeof currentReactions> | null = null;
@@ -92,7 +103,7 @@ describe('reading a linked model again, for any edits made in the program', () =
       for (const k of taken) if (!skipped.has(k) && !k.startsWith('loads:')) expect(after.has(k)).toBe(false);
       const { diff: rest } = diffWithModel(next, TARGET);
       applyChanges(next, rest, new Set(rest.changes.map((c) => c.key)), TARGET);
-      expect(keys(next)).toEqual([]);
+      expect(keys(next)).toEqual(leftover(next));
     }), { numRuns: 120, seed: 23 });
   });
 

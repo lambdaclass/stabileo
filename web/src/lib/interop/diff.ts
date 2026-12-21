@@ -1,5 +1,6 @@
 import { DOFS, type ExchangeModel, type XLoad, type XMaterial, type XMember, type XRelease, type XSection, type XSupport } from './exchange';
 import type { InteropLink } from './link';
+import { memberLengths } from './to-json-model';
 
 export type ChangeKind = 'node' | 'member' | 'shell' | 'support' | 'case' | 'loads' | 'combination';
 export type ChangeOp = 'add' | 'remove' | 'change';
@@ -48,21 +49,27 @@ function supportKey(s?: XSupport): string {
   return DOFS.map((d) => (s.springs?.[d] ? `k${s.springs[d]!.toPrecision(6)}` : s.fixed[d] ? '1' : '0')).join('');
 }
 
-const r6 = (v: number) => Number(v.toPrecision(6)) + 0;
+const r6 = (v: number) => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(6)) + 0);
 const v6 = (v: readonly number[]) => v.map(r6);
 
 /** A load written with Stabileo's ids, so loads from either side compare as text. */
-function loadKey(l: XLoad, node: (id: string) => string, member: (id: string) => string, shell: (id: string) => string): string {
+function loadKey(l: XLoad, node: (id: string) => string, member: (id: string) => string, shell: (id: string) => string, length: (id: string) => number): string {
   switch (l.kind) {
     case 'nodal': return JSON.stringify(['n', node(l.node), v6(l.f), v6(l.m)]);
-    case 'memberLine': return JSON.stringify(['l', member(l.member), l.frame, v6(l.q1), v6(l.q2), r6(l.a ?? 0), l.b === undefined ? null : r6(l.b)]);
+    case 'memberLine': {
+      const L = length(l.member);
+      const a = Math.min(L, Math.max(0, l.a ?? 0)), b = Math.min(L, Math.max(0, l.b ?? L));
+      const span = a <= 1e-6 && b >= L - 1e-6 ? 'whole' : [r6(a), r6(b)];
+      return JSON.stringify(['l', member(l.member), l.frame, v6(l.q1), v6(l.q2), span]);
+    }
     case 'memberPoint': return JSON.stringify(['p', member(l.member), l.frame, v6(l.p), v6(l.m ?? [0, 0, 0]), r6(l.a)]);
     case 'memberTemperature': return JSON.stringify(['t', member(l.member), r6(l.dt), r6(l.dtz ?? 0), r6(l.dty ?? 0)]);
     case 'shellPressure': return JSON.stringify(['s', shell(l.shell), l.frame, r6(l.q), v6(l.dir ?? [0, 0, 0])]);
+    case 'area': return JSON.stringify(['a', l.outline.map(v6), v6(l.f), l.distribution ?? 'twoWay']);
   }
 }
 
-const loadTarget = (l: XLoad) => (l.kind === 'nodal' ? `n:${l.node}` : l.kind === 'shellPressure' ? `s:${l.shell}` : `m:${l.member}`);
+const loadTarget = (l: XLoad) => (l.kind === 'nodal' ? `n:${l.node}` : l.kind === 'shellPressure' ? `s:${l.shell}` : l.kind === 'area' ? 'area' : `m:${l.member}`);
 
 function grid(points: Iterable<{ id: string; x: number; y: number; z: number }>): Map<string, string[]> {
   const out = new Map<string, string[]>();
@@ -192,7 +199,8 @@ export function diffModels(current: ExchangeModel, incoming: ExchangeModel, link
   const memberAsStb = (ext: string) => { const id = matched.members.get(ext); return id === undefined ? `+${ext}` : String(id); };
   const nodeKey = (ext: string) => { const id = matched.nodes.get(ext); return id === undefined ? `+${ext}` : String(id); };
   const shellKey = (ext: string) => { const id = matched.shells.get(ext); return id === undefined ? `+${ext}` : shellCur(id); };
-  const linkedTargets = new Set<string>([
+  const inLength = memberLengths(incoming), curLength = memberLengths(current);
+  const linkedTargets = new Set<string>(['area',
     ...[...matched.nodes.values()].map((id) => `n:${id}`),
     ...[...matched.members.values()].map((id) => `m:${id}`),
     ...[...matched.shells.values()].map((id) => `s:${shellCur(id)}`),
@@ -210,9 +218,9 @@ export function diffModels(current: ExchangeModel, incoming: ExchangeModel, link
     if (cur.type !== c.type) fields.push('type');
     if (JSON.stringify(cur.selfWeight ? [cur.selfWeight.axis, r6(cur.selfWeight.factor)] : null) !== JSON.stringify(c.selfWeight ? [c.selfWeight.axis, r6(c.selfWeight.factor)] : null)) fields.push('selfWeight');
     if (fields.length) changes.push({ key: `case:${c.id}`, kind: 'case', op: 'change', ext: c.id, stb, fields });
-    const want = incoming.loads.filter((l) => l.case === c.id).map((l) => loadKey(l, nodeKey, memberAsStb, shellKey)).sort();
+    const want = incoming.loads.filter((l) => l.case === c.id).map((l) => loadKey(l, nodeKey, memberAsStb, shellKey, (m) => inLength.get(m) ?? 0)).sort();
     const have = current.loads.filter((l) => l.case === String(stb) && linkedTargets.has(loadTarget(l)))
-      .map((l) => loadKey(l, (x) => x, (x) => x, (x) => x)).sort();
+      .map((l) => loadKey(l, (x) => x, (x) => x, (x) => x, (m) => curLength.get(m) ?? 0)).sort();
     if (want.join('\n') !== have.join('\n')) changes.push({ key: `loads:${c.id}`, kind: 'loads', op: have.length ? 'change' : 'add', ext: c.id, stb, fields: [`${have.length}→${want.length}`] });
   }
 

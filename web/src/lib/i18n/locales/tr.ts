@@ -19824,6 +19824,15 @@ const tr: Translations = {
   'interop.f.invalidItems': "Geçersiz biçimdeki {count} öğe dışarıda bırakıldı: eklenti başka bir sürüm olabilir.",
   'interop.f.malformed': "Okunan model yüklenemiyor ({what}).",
   'interop.f.repaired': "Dosyadaki {count} şey olduğu gibi kullanılamadı ve düzeltildi ya da dışarıda bırakıldı: eksik öğelere başvurular, yinelenenler, aralık dışı sayılar.",
+  'interop.f.areaLocal': "Panel eksenlerinde verilen bir alan yükü dışarıda bırakıldı: global eksenlerde verin.",
+  'interop.f.areaPlane': "Yatay bir döşeme üzerinde olmayan bir alan yükü dışarıda bırakıldı.",
+  'interop.f.areaVarying': "Alan üzerinde değişen bir yük, ortalama değeriyle düzgün olarak geldi.",
+  'interop.f.areaHorizontal': "Bir alan yükünün yatay kısmı dışarıda bırakıldı: döşemeler düşey kısmını taşır.",
+  'interop.f.floorNotPlaced': "Aralıkları tek bir kotta düğüm içermeyen bir döşeme yükü dışarıda bırakıldı.",
+  'interop.f.areaShapeOut': "Yatay dikdörtgen olmayan {count} alan yükü FLOOR LOAD olarak yazılmadı.",
+  'interop.f.areaLoadOut': "Alan yükleri bu biçimde yazılmaz.",
+  'interop.f.panelsAsLoads': "Döşemeler, duvarlar ve plakalar kabuk olarak değil, taşıdıkları ve çevredeki çubuklara dağıtılan yükler olarak geldi.",
+  'interop.unplacedAreas': "{n} alan yükünün altında çubuk yok: döşeme yüklerinde görün.",
 };
 
 export default tr;

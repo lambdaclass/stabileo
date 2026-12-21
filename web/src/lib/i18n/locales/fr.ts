@@ -19823,6 +19823,15 @@ const fr: Translations = {
   'interop.f.invalidItems': "{count} éléments au format invalide ont été laissés de côté : le complément est peut-être d'une autre version.",
   'interop.f.malformed': "Le modèle lu ne peut pas être installé ({what}).",
   'interop.f.repaired': "{count} éléments du fichier n'étaient pas utilisables tels quels et ont été corrigés ou laissés de côté : références manquantes, doublons, nombres hors limites.",
+  'interop.f.areaLocal': "Une charge surfacique dans les axes de son panneau a été laissée de côté : donnez-la en axes globaux.",
+  'interop.f.areaPlane': "Une charge surfacique hors d'un plancher horizontal a été laissée de côté.",
+  'interop.f.areaVarying': "Une charge surfacique variable est entrée uniforme, à sa valeur moyenne.",
+  'interop.f.areaHorizontal': "La part horizontale d'une charge surfacique a été laissée de côté : les planchers portent sa part verticale.",
+  'interop.f.floorNotPlaced': "Une charge de plancher dont les plages ne contiennent aucun nœud d'un niveau a été laissée de côté.",
+  'interop.f.areaShapeOut': "{count} charges surfaciques qui ne sont pas des rectangles horizontaux n'ont pas été écrites en FLOOR LOAD.",
+  'interop.f.areaLoadOut': "Les charges surfaciques ne sont pas écrites dans ce format.",
+  'interop.f.panelsAsLoads': "Planchers, voiles et plaques sont entrés comme les charges qu'ils portent, réparties sur les barres qui les entourent, pas comme coques.",
+  'interop.unplacedAreas': "{n} charges surfaciques n'ont aucune barre dessous : voyez-les dans les charges de plancher.",
 };
 
 export default fr;

@@ -1,12 +1,14 @@
 import { modelStore, uiStore } from '../store';
 import type { LoadCaseType, Release } from '../store/model.svelte';
 import { loadFixture, replayLoad, replaySupport, type FixtureLoader } from '../templates/load-fixture';
-import { jsonLoad, jsonMaterial, jsonSection, supportRow, toJSONModel } from './to-json-model';
+import { jsonLoad, jsonMaterial, jsonSection, memberLengths, supportRow, toJSONModel } from './to-json-model';
 import { exchangeFromModel, sectionToExchange } from './from-model';
 import { diffModels, sameMaterial, sameSection, type Change, type ModelDiff } from './diff';
 import { emptyLink, findLink, linkGroup, LINK_KIND, type InteropLink } from './link';
 import { kindOfMaterial } from './material-kind';
 import type { ExchangeModel, XMaterial, XMember } from './exchange';
+import { areaDefinition, membersUnder, type AreaLoad, type AreaSource } from './area-loads';
+import { syncDefinedLoads } from '../store/defined-loads';
 
 export interface LinkTarget { program: string; document: string }
 
@@ -21,7 +23,7 @@ function now(): string { return new Date().toISOString(); }
  * Replace the model on screen with one a program sent, as one undo step, and remember where every
  * entity came from (`link.ts`), so the next read from the same document is a list of changes.
  */
-export function installLinked(model: ExchangeModel, target: LinkTarget): { nodes: number; elements: number } {
+export function installLinked(model: ExchangeModel, target: LinkTarget): { nodes: number; elements: number; unplacedAreas: number } {
   const { json } = toJSONModel(model);
   const base = modelStore.fixtureApi() as unknown as Api;
   const made = { nodes: [] as number[], elements: [] as number[], plates: [] as number[], quads: [] as number[] };
@@ -46,11 +48,54 @@ export function installLinked(model: ExchangeModel, target: LinkTarget): { nodes
     const stated = model.combinations.filter((c) => c.factors.some((f) => model.loadCases.some((lc) => lc.id === f.case)));
     stated.forEach((c, k) => { const lc = modelStore.model.combinations[k]; if (lc) link.combinations[c.id] = lc.id; });
     writeLink(link, null);
+    placeAreaLoads(model.loads.filter((l): l is AreaLoad => l.kind === 'area'), (c) => link.cases[c], target);
   });
   modelStore.refreshCanonicalSections();
   uiStore.useNative3DPresentation();
   modelStore.bumpModelVersion();
-  return { nodes: modelStore.nodes.size, elements: modelStore.elements.size };
+  return { nodes: modelStore.nodes.size, elements: modelStore.elements.size, unplacedAreas: unplacedAreaLoads(target) };
+}
+
+/**
+ * Area loads as floor load definitions on the members under each outline, marked with where they
+ * came from so the next read sees them as area loads. Returns how many found no member to carry them.
+ */
+function placeAreaLoads(loads: readonly AreaLoad[], caseOf: (ext: string) => number | undefined, target: LinkTarget): number {
+  let lost = 0;
+  for (const l of loads) {
+    const caseId = caseOf(l.case);
+    if (caseId === undefined) { lost++; continue; }
+    const members = membersUnder(l.outline, modelStore.model.nodes, modelStore.elements.values());
+    if (!members.length) lost++;
+    modelStore.addGroup(`${target.program} area load`, 'floorLoad', { elements: members }, { data: areaDefinition(l, caseId, target) as unknown as Record<string, unknown> });
+  }
+  if (loads.length) syncDefinedLoads();
+  return lost;
+}
+
+/** Each area load from the document carried again by the members now under its outline: geometry the update moved or added included. */
+function refreshAreaMembers(target: LinkTarget): void {
+  let any = false;
+  for (const g of [...modelStore.model.groups.values()]) {
+    const d = g.data as { interop?: AreaSource } | undefined;
+    if (g.kind !== 'floorLoad' || d?.interop?.program !== target.program || d.interop.document !== target.document) continue;
+    any = true;
+    const members = membersUnder(d.interop.outline, modelStore.model.nodes, modelStore.elements.values());
+    const now = [...(g.members.elements ?? [])].sort((a, b) => a - b);
+    if (members.length === now.length && members.every((id, k) => id === now[k])) continue;
+    modelStore.setGroupMembers(g.id, { elements: members });
+  }
+  if (any) syncDefinedLoads();
+}
+
+/** Area loads from a document that no member carries now: kept, and shown by the floor load's own report, so none is lost unseen. */
+export function unplacedAreaLoads(target: LinkTarget): number {
+  let n = 0;
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { interop?: AreaSource } | undefined;
+    if (g.kind === 'floorLoad' && d?.interop?.program === target.program && d.interop.document === target.document && !(g.members.elements ?? []).length) n++;
+  }
+  return n;
 }
 
 function writeLink(link: InteropLink, groupId: number | null): void {
@@ -73,6 +118,8 @@ export function diffWithModel(incoming: ExchangeModel, target: LinkTarget): { di
 
 export interface ApplyOutcome {
   applied: number;
+  /** Area loads the model keeps that no member carries (`unplacedAreaLoads`). */
+  unplacedAreas: number;
   /** Changes left out because something they need was not accepted or is not there. */
   skipped: Change[];
 }
@@ -191,26 +238,35 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
       applied++;
     }
     const shellIds = new Map([...shells].map(([ext, id]) => [ext, Math.abs(id)]));
+    const incomingLengths = memberLengths(incoming);
     const triangles = new Set([...shells].filter(([, id]) => id < 0).map(([ext]) => ext));
-    for (const c of of('loads')) {
-      const caseId = cases.get(c.ext);
-      if (caseId === undefined) { skipped.push(c); continue; }
-      const linkedNodes = new Set(diff.matched.nodes.values()), linkedMembers = new Set(diff.matched.members.values()), linkedShells = new Set(diff.matched.shells.values());
+    const replaceLoads = (ext: string, caseId: number): number => {
+      const ownNodes = new Set(nodes.values()), ownMembers = new Set(members.values()), ownShells = new Set(shells.values());
       const stale = modelStore.loads.filter((l) => {
         const d = l.data as unknown as Record<string, unknown>;
-        if ((d.caseId ?? 1) !== caseId) return false;
-        if (typeof d.nodeId === 'number') return linkedNodes.has(d.nodeId);
-        if (typeof d.elementId === 'number') return linkedMembers.has(d.elementId);
-        if (typeof d.quadId === 'number') return linkedShells.has(d.on === 'plate' ? -d.quadId : d.quadId);
+        if ((d.caseId ?? 1) !== caseId || typeof d.fromDef === 'number') return false;
+        if (typeof d.nodeId === 'number') return ownNodes.has(d.nodeId);
+        if (typeof d.elementId === 'number') return ownMembers.has(d.elementId);
+        if (typeof d.quadId === 'number') return ownShells.has(d.on === 'plate' ? -d.quadId : d.quadId);
         return false;
       }).map((l) => (l.data as { id: number }).id);
       modelStore.removeLoads(stale);
-      let lost = 0;
+      for (const g of [...modelStore.model.groups.values()]) {
+        const d = g.data as { caseId?: number; interop?: { program?: string; document?: string } } | undefined;
+        if (g.kind === 'floorLoad' && d?.caseId === caseId && d.interop?.program === target.program && d.interop.document === target.document) modelStore.removeGroup(g.id);
+      }
+      let lost = placeAreaLoads(incoming.loads.filter((l): l is AreaLoad => l.case === ext && l.kind === 'area'), () => caseId, target);
       for (const l of incoming.loads) {
-        if (l.case !== c.ext) continue;
-        const row = jsonLoad(l, caseId, { nodes, members, shells: shellIds, triangles });
+        if (l.case !== ext || l.kind === 'area') continue;
+        const row = jsonLoad(l, caseId, { nodes, members, shells: shellIds, triangles, lengths: incomingLengths });
         if (row) replayLoad(row, api, identityMaps); else lost++;
       }
+      return lost;
+    };
+    for (const c of of('loads')) {
+      const caseId = cases.get(c.ext);
+      if (caseId === undefined) { skipped.push(c); continue; }
+      const lost = replaceLoads(c.ext, caseId);
       if (lost) skipped.push({ ...c, fields: [...(c.fields ?? []), `lost:${lost}`] });
       applied++;
     }
@@ -225,6 +281,19 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
     for (const c of of('combination', 'remove')) { modelStore.removeCombination(c.stb!); combos.delete(c.ext); applied++; }
     for (const c of of('case', 'remove')) { modelStore.removeLoadCase(c.stb!); cases.delete(c.ext); applied++; }
 
+    refreshAreaMembers(target);
+    const loadsChanged = new Set(diff.changes.filter((c) => c.kind === 'loads').map((c) => c.ext));
+    const settled = new Set(incoming.loadCases.map((c) => c.id).filter((id) => !loadsChanged.has(id) && cases.has(id)));
+    if (settled.size) {
+      const sofar = emptyLink(target.program, target.document, now());
+      for (const [k, v] of nodes) sofar.nodes[k] = v;
+      for (const [k, v] of members) sofar.members[k] = v;
+      for (const [k, v] of shells) sofar.shells[k] = v;
+      for (const [k, v] of cases) sofar.cases[k] = v;
+      for (const [k, v] of combos) sofar.combinations[k] = v;
+      const again = diffModels(exchangeFromModel(modelStore.model, { includeSelfWeight: false }).model, incoming, sofar);
+      for (const c of again.changes) if (c.kind === 'loads' && settled.has(c.ext)) replaceLoads(c.ext, cases.get(c.ext)!);
+    }
     const found = findLink(modelStore.model, target.program, target.document);
     const link = emptyLink(target.program, target.document, now());
     const keep = <T extends number>(into: Record<string, number>, from: Map<string, T>) => { for (const [k, v] of from) into[k] = v; };
@@ -238,7 +307,7 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
   });
   modelStore.refreshCanonicalSections();
   modelStore.bumpModelVersion();
-  return { applied, skipped };
+  return { applied, skipped, unplacedAreas: unplacedAreaLoads(target) };
 }
 
 function release(r?: { t?: boolean; my?: boolean; mz?: boolean }): Release {

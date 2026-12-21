@@ -19538,6 +19538,15 @@ const ko: Translations = {
   'interop.f.invalidItems': "형식이 잘못된 항목 {count}개를 제외했습니다. 애드인 버전이 다를 수 있습니다.",
   'interop.f.malformed': "읽은 모델을 불러올 수 없습니다 ({what}).",
   'interop.f.repaired': "파일의 {count}개 항목은 그대로 쓸 수 없어 고치거나 제외했습니다. 없는 항목 참조, 중복, 범위 밖 숫자입니다.",
+  'interop.f.areaLocal': "패널 축으로 준 면하중은 제외했습니다. 전체 좌표축으로 주세요.",
+  'interop.f.areaPlane': "수평 슬래브 위에 있지 않은 면하중은 제외했습니다.",
+  'interop.f.areaVarying': "면적에 따라 변하는 면하중은 평균값의 등분포로 들어왔습니다.",
+  'interop.f.areaHorizontal': "면하중의 수평 성분은 제외했습니다. 슬래브는 수직 성분을 받습니다.",
+  'interop.f.floorNotPlaced': "범위 안에 같은 높이의 절점이 없는 바닥 하중은 제외했습니다.",
+  'interop.f.areaShapeOut': "수평 직사각형이 아닌 면하중 {count}개는 FLOOR LOAD로 쓰지 않았습니다.",
+  'interop.f.areaLoadOut': "이 형식에는 면하중을 쓰지 않습니다.",
+  'interop.f.panelsAsLoads': "슬래브, 벽, 판은 쉘이 아니라 받는 하중으로 주변 부재에 분배되어 들어왔습니다.",
+  'interop.unplacedAreas': "면하중 {n}개 아래에 부재가 없습니다. 바닥 하중에서 확인하세요.",
 };
 
 export default ko;
