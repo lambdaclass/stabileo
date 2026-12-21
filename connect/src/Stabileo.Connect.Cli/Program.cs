@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Stabileo.Connect.Core;
@@ -20,5 +21,6 @@ pairing.CodeChanged += (c) => Console.WriteLine($"New pairing code: {c}");
 server.SessionsChanged += () => Console.WriteLine($"Sessions: {string.Join(", ", server.Sessions().Select((s) => $"{s.Program} {s.Document.Title}"))}");
 var done = new TaskCompletionSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.TrySetResult(); };
+using var term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, (ctx) => { ctx.Cancel = true; done.TrySetResult(); });
 await done.Task;
 await server.DisposeAsync();

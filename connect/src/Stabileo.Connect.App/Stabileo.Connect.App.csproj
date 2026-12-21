@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Stabileo.Connect.App</RootNamespace>
+    <AssemblyName>Stabileo Connect</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
+    <ProjectReference Include="../Stabileo.Connect.Staad/Stabileo.Connect.Staad.csproj" />
+  </ItemGroup>
+</Project>

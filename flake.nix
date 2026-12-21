@@ -127,6 +127,13 @@
             '';
           };
 
+        # Stabileo Connect (connect/): the .NET SDK, apart so the default shell stays as it is.
+        devShells.connect = pkgs.mkShell {
+          packages = [ pkgs.dotnetCorePackages.sdk_10_0 pkgs.git pkgs.gnumake pkgs.zip ];
+          DOTNET_CLI_TELEMETRY_OPTOUT = "1";
+          DOTNET_NOLOGO = "1";
+        };
+
         # Verification tooling: Lean (elan reads verify/lean-toolchain), Kani, SAT solvers.
         # Kani is not in nixpkgs: testing/scripts/kani-setup.sh installs it into ./.tools, and it
         # keeps its own nightly toolchain and CBMC under ./.tools/kani (KANI_HOME). Do not add
