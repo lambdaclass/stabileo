@@ -557,10 +557,58 @@ defmodule StabileoBilling.Fulfillment do
     account_id = subscription_owner(provider, mode, sub, existing)
 
     cond do
-      is_nil(account_id) -> {:error, :not_ready}
-      stale?(sub, existing) -> {:ok, existing}
-      true -> save_subscription(provider, mode, sub, existing, account_id)
+      is_nil(account_id) ->
+        {:error, :not_ready}
+
+      stale?(sub, existing) ->
+        {:ok, existing}
+
+      other = another_live(provider, mode, sub, existing, account_id) ->
+        second_live(provider, mode, sub, account_id, other)
+
+      true ->
+        save_subscription(provider, mode, sub, existing, account_id)
     end
+  end
+
+  # The account's advisory lock is the one Checkout takes: one live subscription per account is
+  # decided under it, so two first notifications never race to the unique index.
+  defp another_live(provider, mode, sub, existing, account_id) do
+    live = BillingSubscription.live_statuses()
+
+    if sub.status in live and (is_nil(existing) or existing.status not in live) do
+      Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["billing:" <> account_id])
+
+      Repo.one(
+        from(s in BillingSubscription,
+          where:
+            s.account_id == ^account_id and s.mode == ^mode and s.status in ^live and
+              s.external_id != ^sub.external_id,
+          limit: 1
+        )
+      )
+    end
+  end
+
+  defp second_live(provider, mode, sub, account_id, other) do
+    Issues.open(
+      provider,
+      mode,
+      "duplicate_subscription",
+      "subscription",
+      sub.external_id,
+      account_id,
+      %{
+        status: sub.status,
+        others: [other.external_id],
+        period_end: sub.period_end,
+        stored: false,
+        recovery:
+          "The provider has a second live subscription for this account, and may bill it. It is not stored locally; its transactions still grant what was paid. Cancel and refund the extra one at the provider: its cancellation is then stored."
+      }
+    )
+
+    {:ok, :duplicate}
   end
 
   defp subscription_owner(_provider, _mode, _sub, %BillingSubscription{account_id: id}), do: id
