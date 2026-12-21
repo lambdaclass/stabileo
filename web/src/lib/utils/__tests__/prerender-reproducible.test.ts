@@ -54,8 +54,9 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
     await prepareBuild(FIRST);
     entry = readFileSync(join(FIRST, 'index.html'), 'utf8');
     cpSync(FIRST, SECOND, { recursive: true });
-    await prerender(FIRST, '1');
-    await prerender(SECOND, '4');
+    const paths = [...PAGES, '/blog', '/blog/bars-or-finite-elements', '/coverage'];
+    await prerender(FIRST, '1', paths);
+    await prerender(SECOND, '4', paths);
   }, 900_000);
 
   afterAll(() => {
@@ -128,7 +129,9 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
   }, 300_000);
 
   it('the pinned star count reached the header instead of a per-page fetch', () => {
-    expect(readFileSync(join(FIRST, 'en/index.html'), 'utf8')).toMatch(/>1\.2k</);
+    for (const page of ['en/index.html', 'es/blog/index.html', 'en/blog/bars-or-finite-elements/index.html', 'en/coverage/index.html']) {
+      expect(readFileSync(join(FIRST, page), 'utf8')).toMatch(/>1\.2k</);
+    }
   });
 });
 

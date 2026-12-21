@@ -17,6 +17,8 @@ const CLASSES: Record<SheetCode, ConcreteClass[]> = {
   'en1992-1-1': EN,
   'bs-en1992-1-1': EN,
   'ts500-2000': [16, 18, 20, 25, 30, 35, 40, 45, 50].map((fc) => ({ fc, name: `C${fc}` })),
+  'is456-2000': [20, 25, 30, 35, 40, 45, 50, 55, 60].map((fc) => ({ fc, name: `M${fc}` })),
+  'nbr6118-2023': [20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90].map((fc) => ({ fc, name: `C${fc}` })),
 };
 
 export const concreteClasses = (code: SheetCode): readonly ConcreteClass[] => CLASSES[code];
@@ -30,6 +32,8 @@ export function concreteClassOf(code: SheetCode, fc: number): ConcreteClass {
 export function concreteModulus(code: SheetCode, fc: number): number {
   if (code === 'en1992-1-1' || code === 'bs-en1992-1-1') return Math.round(22000 * ((fc + 8) / 10) ** 0.3);
   if (code === 'ts500-2000') return Math.round(3250 * Math.sqrt(fc) + 14000);
+  if (code === 'is456-2000') return Math.round(5000 * Math.sqrt(fc));
+  if (code === 'nbr6118-2023') return Math.round(Math.min(1, 0.8 + 0.2 * fc / 80) * (fc <= 50 ? 5600 * Math.sqrt(fc) : 21500 * (fc / 10 + 1.25) ** (1 / 3)));
   return Math.round(4700 * Math.sqrt(fc));
 }
 

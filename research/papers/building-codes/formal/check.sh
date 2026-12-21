@@ -12,3 +12,4 @@ python3 -I claims.py
 python3 -I axioms.py
 git diff --exit-code -- certificates/axioms.json
 python3 -I crosscode.py
+python3 -I docs.py

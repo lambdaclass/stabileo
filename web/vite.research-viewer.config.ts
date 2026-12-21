@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
         // The shared store also imports the lazy browser dictionaries. Their
         // app modules must resolve to this viewer's scoped dictionary as well.
         const ids = ['virtual:public-i18n', 'virtual:app-i18n',
-          ...['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].map(locale => `virtual:app-i18n/${locale}`)];
+          ...['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].map(locale => `virtual:app-i18n/${locale}`)];
         return ids.includes(id) ? '\0scalar-viewer-i18n' : null;
       },
       load(id) {

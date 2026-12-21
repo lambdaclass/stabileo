@@ -12,6 +12,8 @@ import {
 import type { ProvidedRebarResult } from '../station-design-forces';
 import type { SteelSpec, SteelVerification } from '../codes/argentina/cirsoc301';
 import type { EngineMessage } from '../../codes/message';
+import { nsrRows } from './nsr10-f2';
+import { nbr8800Rows } from './nbr8800';
 import { CIRSOC201_DESIGN_EDITION } from '../codes/argentina/cirsoc201-basis';
 
 /** The clause each concrete check category is written under, CIRSOC 201-2025. */
@@ -100,6 +102,8 @@ export function concreteCheckRows(p: ProvidedRebarResult, edition: string = CIRS
 }
 
 export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc301-2018'): CheckRow[] {
+  if (spec === 'nsr10-f2') return nsrRows(steelCheckRows(v, 'aisc360-22'));
+  if (spec === 'nbr8800-2008') return nbr8800Rows(steelCheckRows(v, 'aisc360-22'), v);
   const us = spec === 'aisc360-22';
   const code = us ? 'aisc-360' : 'cirsoc-301', edition = us ? '2022' : '2018';
   const g = v.governingCombos;

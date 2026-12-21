@@ -28,7 +28,6 @@
   "components/pro/generators/ProTemplatesSection.svelte": 1,
   "components/pro/loads/LoadSketch.svelte": 1,
   "components/pro/loads/ProCaseDetails.svelte": 4,
-  "components/pro/loads/ProLoadTables.svelte": 5,
   "components/pro/loads/ProWriteLoadCard.svelte": 2,
   "components/property/ElementDetails.svelte": 2,
   "components/stress/StressStateDetails.svelte": 9,

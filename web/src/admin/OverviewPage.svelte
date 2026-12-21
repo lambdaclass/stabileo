@@ -4,6 +4,11 @@
   import { adminRoute, PAGE_PATHS } from './admin-route.svelte';
   import { auditSentence } from './audit-text';
   import { adminErrorText } from './error-text';
+  import { panelDefinition } from './active-definition.svelte';
+  import { definitionCopy, definitionRule } from './definition-copy';
+  import { activeHistory, activeNow } from './overview-active.svelte';
+  import ActiveCriterionPanel from './ActiveCriterionPanel.svelte';
+  import OverviewGrowthPanel, { type GrowthPoint } from './OverviewGrowthPanel.svelte';
   import { countryName, formatDateTime } from './format';
   import { overviewCopy, fmtOverview } from './overview-copy';
   import {
@@ -31,12 +36,13 @@
   let unreadFeedback = $state<AdminFeedback[]>([]);
   let recentAudit = $state<AuditEntry[]>([]);
 
-  let growthRange = $state<'30d' | '90d' | 'all'>('all');
-  let hoverIdx = $state<number | null>(null);
   let loadSeq = 0;
 
   async function loadAll() {
     const seq = ++loadSeq;
+    void panelDefinition.load();
+    void activeNow.load();
+    void activeHistory.load();
     loading = true;
     error = null;
     try {
@@ -74,16 +80,8 @@
 
   const formatNum = (n: number) => new Intl.NumberFormat(i18n.locale).format(n);
   const fmtUsd = (n: number) => (n < 0.01 && n > 0 ? n.toFixed(4) : n.toFixed(2));
-  const formatDay = (iso: string) =>
-    new Date(`${iso}T12:00:00Z`).toLocaleDateString(i18n.locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
-  interface GrowthPoint {
-    date: string;
-    total: number;
-    delta: number;
-  }
-
-  const allGrowthPoints = $derived.by((): GrowthPoint[] => {
+  const signupPoints = $derived.by((): GrowthPoint[] => {
     const daily = summaryAll?.accounts.sign_ups ?? summary30?.accounts.sign_ups ?? [];
     if (daily.length === 0) return [];
     const sorted = [...daily].sort((a, b) => a.day.localeCompare(b.day));
@@ -96,83 +94,15 @@
     });
   });
 
-  const visibleGrowth = $derived.by((): GrowthPoint[] => {
-    if (allGrowthPoints.length === 0) return [];
-    if (growthRange === 'all') return allGrowthPoints;
-    const days = growthRange === '30d' ? 30 : 90;
-    const lastMs = Date.parse(`${allGrowthPoints[allGrowthPoints.length - 1]!.date}T00:00:00Z`);
-    const cutoff = lastMs - days * 86_400_000;
-    let idx = allGrowthPoints.findIndex((p) => Date.parse(`${p.date}T00:00:00Z`) >= cutoff);
-    if (idx < 0) idx = 0;
-    if (allGrowthPoints.length >= 2) idx = Math.min(idx, allGrowthPoints.length - 2);
-    return allGrowthPoints.slice(idx);
-  });
-
-  const GW = 620;
-  const GH = 176;
-  const GPAD = { l: 6, r: 8, t: 10, b: 8 };
-  const gPlotW = GW - GPAD.l - GPAD.r;
-  const gPlotH = GH - GPAD.t - GPAD.b;
-
-  const gYMax = $derived.by(() => {
-    const raw = Math.max(2, ...visibleGrowth.map((p) => p.total));
-    const padded = Math.ceil(raw * 1.08);
-    const mag = 10 ** Math.floor(Math.log10(padded));
-    const step = padded / mag <= 2 ? Math.max(2, mag / 2) : padded / mag <= 5 ? Math.max(2, mag) : mag * 2;
-    const rounded = Math.ceil(padded / step) * step;
-    return rounded % 2 === 0 ? rounded : rounded + 1;
-  });
-
-  const gYTicks = $derived([gYMax, Math.round(gYMax / 2), 0]);
-
-  const gCoords = $derived.by(() => {
-    const n = visibleGrowth.length;
-    if (n === 0) return [];
-    const times = visibleGrowth.map((p) => Date.parse(`${p.date}T00:00:00Z`));
-    const t0 = times[0]!;
-    const tSpan = Math.max(1, times[n - 1]! - t0);
-    return visibleGrowth.map((pt, i) => ({
-      x: GPAD.l + ((times[i]! - t0) / tSpan) * gPlotW,
-      y: GPAD.t + gPlotH - (pt.total / gYMax) * gPlotH,
-      pt,
-    }));
-  });
-
-  const gLine = $derived(
-    gCoords.length >= 2 ? gCoords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') : '',
-  );
-  const gArea = $derived(
-    gCoords.length >= 2
-      ? `${gLine} L${gCoords[gCoords.length - 1]!.x.toFixed(1)},${(GPAD.t + gPlotH).toFixed(1)} L${gCoords[0]!.x.toFixed(1)},${(GPAD.t + gPlotH).toFixed(1)} Z`
-      : '',
-  );
-
-  const focusedGrowth = $derived(
-    hoverIdx !== null && gCoords[hoverIdx] ? gCoords[hoverIdx]! : gCoords[gCoords.length - 1] ?? null,
-  );
-
-  function scrubGrowth(e: PointerEvent) {
-    if (gCoords.length < 2) return;
-    const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const svgX = ((e.clientX - rect.left) / rect.width) * GW;
-    let best = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < gCoords.length; i++) {
-      const dist = Math.abs(gCoords[i]!.x - svgX);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = i;
-      }
-    }
-    hoverIdx = best;
-  }
-
   const totalUsers = $derived(summary30?.accounts.total ?? 0);
   const new30d = $derived(summary30?.accounts.new ?? 0);
-  const active7d = $derived(summary30?.accounts.active_7d ?? 0);
-  const active30d = $derived(summary30?.accounts.active_30d ?? 0);
-  const activePct = $derived(totalUsers > 0 ? `${Math.round((active30d / totalUsers) * 100)}%` : '—');
+  const definition = $derived(definitionCopy(i18n.locale));
+  const activePct = $derived(activeNow.count !== null && activeNow.accounts > 0 ? `${Math.round((activeNow.count / activeNow.accounts) * 100)}%` : '—');
+  const activeChange = $derived(
+    activeNow.count === null || activeNow.monthAgo === null
+      ? '—'
+      : new Intl.NumberFormat(i18n.locale, { signDisplay: 'exceptZero' }).format(activeNow.count - activeNow.monthAgo),
+  );
   const countryCount = $derived(userMap?.countries.length ?? 0);
   const locatedCount = $derived(userMap?.located ?? 0);
   const unreadCount = $derived(summary30?.feedback.new ?? unreadFeedback.length);
@@ -203,10 +133,21 @@
       <span class="ov-kpi-sub is-ok">{fmtOverview(copy.kpiUsersSub, { n: formatNum(new30d) })}</span>
     </button>
 
-    <button type="button" class="ov-kpi" onclick={() => adminRoute.navigate('metrics')} data-testid="overview-kpi-active">
-      <span class="ov-kpi-label">{copy.kpiActive}</span>
-      <span class="ov-kpi-value">{summary30 ? formatNum(active7d) : '—'}</span>
-      <span class="ov-kpi-sub">{fmtOverview(copy.kpiActiveSub, { m: formatNum(active30d), pct: activePct })}</span>
+    <button
+      type="button"
+      class="ov-kpi"
+      class:is-preview={panelDefinition.changed}
+      class:is-busy={activeNow.loading}
+      onclick={() => adminRoute.navigate('metrics')}
+      title={definitionRule(panelDefinition.value)}
+      data-testid="overview-kpi-active"
+    >
+      <span class="ov-kpi-label">
+        {copy.kpiActive}
+        {#if panelDefinition.changed}<span class="ov-pill is-preview" data-testid="overview-kpi-active-preview">{definition.preview}</span>{/if}
+      </span>
+      <span class="ov-kpi-value" data-testid="overview-active-count">{activeNow.count === null ? '—' : formatNum(activeNow.count)}</span>
+      <span class="ov-kpi-sub">{fmtOverview(copy.kpiActiveSub, { pct: activePct, change: activeChange })}</span>
     </button>
 
     <button type="button" class="ov-kpi" onclick={() => adminRoute.navigate('map')} data-testid="overview-kpi-reach">
@@ -253,78 +194,10 @@
     </button>
   </div>
 
-  <div class="ov-main-grid">
-    <div class="ins-panel ov-growth-panel" data-testid="overview-growth-panel">
-      <div class="ov-panel-head">
-        <div>
-          <h2>{copy.growthTitle}</h2>
-          {#if focusedGrowth}
-            <p class="ov-readout">
-              {fmtOverview(copy.growthTotalLabel, {
-                total: formatNum(focusedGrowth.pt.total),
-                date: formatDay(focusedGrowth.pt.date),
-                delta: formatNum(focusedGrowth.pt.delta),
-              })}
-            </p>
-          {/if}
-        </div>
-        <div class="ov-ranges" role="group" aria-label={copy.growthTitle}>
-          {#each [['all', copy.growthRangeAll], ['90d', copy.growthRange90], ['30d', copy.growthRange30]] as [key, lbl] (key)}
-            <button
-              type="button"
-              class="ins-btn"
-              class:on={growthRange === key}
-              onclick={() => { growthRange = key as '30d' | '90d' | 'all'; hoverIdx = null; }}
-              data-testid={`overview-growth-${key}`}
-            >{lbl}</button>
-          {/each}
-        </div>
-      </div>
+  <ActiveCriterionPanel />
 
-      {#if gCoords.length >= 2}
-        <div class="ov-chart-frame">
-          <div class="ov-y-axis" aria-hidden="true">
-            {#each gYTicks as tick (tick)}
-              <span>{formatNum(tick)}</span>
-            {/each}
-          </div>
-          <div class="ov-chart-body">
-            <svg
-              class="ov-svg"
-              viewBox={`0 0 ${GW} ${GH}`}
-              role="img"
-              aria-label={copy.growthTitle}
-              onpointermove={scrubGrowth}
-              onpointerdown={scrubGrowth}
-              onpointerleave={() => (hoverIdx = null)}
-            >
-              <defs>
-                <linearGradient id="ov-growth-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--st-accent)" stop-opacity="0.28" />
-                  <stop offset="100%" stop-color="var(--st-accent)" stop-opacity="0.02" />
-                </linearGradient>
-              </defs>
-              {#each gYTicks as tick (tick)}
-                {@const ty = GPAD.t + gPlotH - (tick / gYMax) * gPlotH}
-                <line class="ov-grid" x1={GPAD.l} y1={ty} x2={GW - GPAD.r} y2={ty} />
-              {/each}
-              <path d={gArea} fill="url(#ov-growth-grad)" />
-              <path class="ov-line" d={gLine} />
-              {#if focusedGrowth}
-                <circle class="ov-dot" cx={focusedGrowth.x} cy={focusedGrowth.y} r="4" />
-              {/if}
-            </svg>
-            <div class="ov-x-axis" aria-hidden="true">
-              <span>{formatDay(visibleGrowth[0]!.date)}</span>
-              <span>{formatDay(visibleGrowth[Math.floor(visibleGrowth.length / 2)]!.date)}</span>
-              <span>{formatDay(visibleGrowth[visibleGrowth.length - 1]!.date)}</span>
-            </div>
-          </div>
-        </div>
-      {:else}
-        <p class="ins-muted">{copy.growthEmpty}</p>
-      {/if}
-    </div>
+  <div class="ov-main-grid">
+    <OverviewGrowthPanel signups={signupPoints} />
 
     <div class="ins-panel ov-queue-panel" data-testid="overview-queue-panel">
       <div class="ov-panel-head">
@@ -502,6 +375,9 @@
     border: 1px solid var(--st-hair-strong);
     color: var(--st-text-2);
   }
+  .ov-kpi.is-preview { border-color: color-mix(in srgb, var(--st-warn, #e0a030) 60%, var(--st-hair)); }
+  .ov-kpi.is-busy .ov-kpi-value { opacity: 0.5; }
+  .ov-pill.is-preview { border-color: color-mix(in srgb, var(--st-warn, #e0a030) 60%, transparent); color: var(--st-warn, #e0a030); }
   .ov-pill.is-on {
     border-color: color-mix(in srgb, var(--st-ok) 60%, transparent);
     color: var(--st-ok);
@@ -521,8 +397,6 @@
     flex-wrap: wrap;
   }
   .ov-panel-head h2 { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--st-text); }
-  .ov-readout { margin: 3px 0 0; font-size: 0.76rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
-  .ov-ranges { display: flex; gap: 4px; }
   .ov-link-btn {
     background: none;
     border: none;
@@ -532,36 +406,6 @@
     cursor: pointer;
   }
   .ov-link-btn:hover { text-decoration: underline; }
-
-  .ov-chart-frame {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px;
-    align-items: stretch;
-  }
-  .ov-y-axis {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 4px 0 22px;
-    font-family: var(--st-mono);
-    font-size: 0.76rem;
-    color: var(--st-text-2);
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .ov-chart-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .ov-svg { width: 100%; height: auto; display: block; cursor: crosshair; }
-  .ov-grid { stroke: var(--st-hair); stroke-dasharray: 3 3; stroke-width: 1; }
-  .ov-line { fill: none; stroke: var(--st-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .ov-dot { fill: var(--st-accent); stroke: var(--st-surface); stroke-width: 2; }
-  .ov-x-axis {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--st-mono);
-    font-size: 0.76rem;
-    color: var(--st-text-2);
-  }
 
   .ov-ar-meta {
     display: flex;

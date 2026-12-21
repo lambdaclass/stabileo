@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Fr from './c303-fr';
 import type { Translations } from '../../types';
 
 const steelFr: Translations = {
@@ -1230,7 +1231,7 @@ const steelFr: Translations = {
   'steel.tc.results.steps': 'Calcul',
   'steel.tc.results.experimental': 'Résultat expérimental, pas une certification : le vérificateur CIRSOC 301 attend une revue professionnelle.',
   'steel.tc.refuse.noShape': 'La section n\'enregistre pas de forme, ses éléments sont donc inconnus.',
-  'steel.tc.refuse.tube': 'Tubes : D.3 renvoie l\'aire nette effective au CIRSOC 302, qui n\'est pas implémenté.',
+  'steel.tc.refuse.tube': "Tubes : le CIRSOC 302 (2.1) couvre une soudure continue sur tout le périmètre ; un tube fendu sur gousset et une paire de plats latéraux ne sont pas vérifiés.",
   'steel.tc.refuse.coldFormed': 'Profilé formé à froid : c\'est le CIRSOC 303 qui s\'applique, pas le 301.',
   'steel.tc.refuse.drawn': 'Section dessinée ou polygonale : ses semelles, son âme ou ses ailes ne peuvent pas être identifiées.',
   'steel.tc.refuse.builtUp': 'Section composée : seules les paires de cornières ou de profilés en U dos à dos sont couvertes.',
@@ -1262,6 +1263,7 @@ const steelFr: Translations = {
   'steel.tc.calc.plateTable': 'Plat soudé le long des deux bords : L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Tous les éléments assemblés : Ae = An = {Ae} mm²  (D.3(1))',
+  'steel.tc.calc.tubePerimeter': "Tube soudé sur tout son périmètre : A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   'steel.tc.calc.transverse': 'Cordons transversaux seuls : Ae = A assemblée = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)',
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (figure D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Trou : {hole} mm (tableau J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
@@ -1836,6 +1838,7 @@ const steelFr: Translations = {
   'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au second ordre',
   'steelSheet.proposal.noneSlender': 'Aucun profil de la famille ne respecte l\'élancement : KL/r = {klr} pour une limite de {limit} ({clause}). Une longueur de flambement plus courte le change (maintenir un point intermédiaire, relier les croix là où elles se coupent), tout comme une barre travaillant en traction seule, une famille de plus grand rayon de giration (tubes) ou des paires de cornières avec leurs fourrures déclarées.',
   'steelSheet.proposal.noneStrength': 'Aucun profil de la famille ne vérifie ce qui gouverne ({clause}). Essayez une autre famille, des paires de cornières avec leurs fourrures déclarées ou une autre géométrie : plus d’appuis, une portée plus courte ou la barre maintenue.',
+  ...c303Fr,
 };
 
 export default withA360(steelFr, 'fr');

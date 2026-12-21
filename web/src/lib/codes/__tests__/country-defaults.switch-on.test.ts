@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { jurisdictionOfCountry, regulationsForCountry } from '../country-defaults';
+import { REGULATION_ROLES, roleUsable, validateStack, type RegulationRole } from '../roles';
+
+const ids = (country: string) => Object.fromEntries(REGULATION_ROLES.map((r) => [r, regulationsForCountry(country)[r].adapterId])) as Record<RegulationRole, string | null>;
+
+describe('a new project starts from the codes of its country', () => {
+  it('Argentina: CIRSOC and INPRES-CIRSOC in every role', () => {
+    expect(ids('AR')).toEqual({
+      basis: 'cirsoc101-2025-basis', loads: 'cirsoc101-2025-loads', wind: 'cirsoc102-2025', snow: 'cirsoc104-2005',
+      seismic: 'inpres103-2018', thermal: 'cirsoc101-2025-thermal', concrete: 'cirsoc', steel: 'cirsoc301-2018',
+      masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016',
+    });
+  });
+
+  it('the United States: ASCE 7-22, ACI 318 and AISC 360; no thermal code of its own; masonry and timber by the only codes Stabileo checks them to', () => {
+    expect(ids('US')).toEqual({
+      basis: 'asce7-22-basis', loads: 'asce7-22-loads', wind: 'asce7-22-wind', snow: 'asce7-22-snow',
+      seismic: 'asce7-22-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22', masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016',
+    });
+  });
+
+  it('a CEN member: the Eurocodes, and for masonry and timber the codes Stabileo checks them to', () => {
+    for (const c of ['DE', 'ES', 'IT', 'FR']) {
+      expect(ids(c)).toMatchObject({ basis: 'en1990', loads: 'en1991-1-1', wind: 'en1991-1-4', snow: 'en1991-1-3', seismic: 'en1998-1', concrete: 'eurocode', steel: 'eurocode3', masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016' });
+    }
+  });
+
+  it('the United Kingdom: the UK annexes, no seismic code in its family, Eurocode 3 for steel', () => {
+    expect(ids('GB')).toMatchObject({ basis: 'en1990-uk', loads: 'en1991-1-1-uk', wind: 'en1991-1-4-uk', snow: 'en1991-1-3-uk', seismic: null, concrete: 'bs-en1992-1-1', steel: 'eurocode3' });
+  });
+
+  it('Türkiye: TS 500, TS 498 and TBDY 2018, and AISC 360 for steel', () => {
+    expect(ids('TR')).toMatchObject({ basis: 'ts500-2000-basis', loads: 'ts498-1997-loads', seismic: 'tbdy2018', concrete: 'ts500-2000', steel: 'aisc360-22' });
+  });
+
+  it('Ecuador: NEC-15 for the loads, ACI 318 and AISC 360 for design', () => {
+    expect(ids('EC')).toMatchObject({ basis: 'nec15-basis', loads: 'nec15-loads', wind: 'nec15-wind', snow: 'nec15-hail', seismic: 'nec15-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  });
+
+  it('Brazil: ABNT NBR for the loads, no snow code in its family, NBR 6118 for concrete and NBR 8800 for steel', () => {
+    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null, concrete: 'nbr6118-2023', steel: 'nbr8800-2008' });
+  });
+
+  it('Mexico: the NTC of Mexico City for the loads, ACI 318 and AISC 360 for design', () => {
+    expect(ids('MX')).toMatchObject({ basis: 'ntc23-basis', loads: 'ntc23-loads', wind: 'ntc23-wind', snow: 'ntc23-hail', seismic: 'ntc23-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  });
+
+  it('India: IS 875 Parts 2 and 3, IS 1893 and IS 456 / IS 800 for the loads, IS 456 for concrete and IS 800 for steel, no snow code in its family yet', () => {
+    expect(ids('IN')).toMatchObject({ basis: 'is456-basis', loads: 'is875-loads', wind: 'is875-3-wind', snow: null, seismic: 'is1893-seismic', thermal: null, concrete: 'is456-2000', steel: 'is800-2007' });
+    const differs = validateStack(regulationsForCountry('IN')).problems.filter((p) => p.key === 'regulations.problem.materialFamilyDiffers').flatMap((p) => p.roles);
+    expect(differs, 'IS 456 and IS 800 share the IS load factors').not.toContain('concrete');
+    expect(differs).not.toContain('steel');
+  });
+
+  it('Colombia: the NSR-10 for the loads, the earthquake and steel (Título F.2), ACI 318 for concrete', () => {
+    expect(ids('CO')).toMatchObject({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null, concrete: 'aci-aisc', steel: 'nsr10-f2' });
+  });
+
+  it('Peru: the RNE, E.020 and E.030 for the loads and the earthquake, E.060 or E.090 to combine, ACI 318 and AISC 360 for design', () => {
+    expect(ids('PE')).toMatchObject({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  });
+
+  it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
+    for (const c of ['JP', 'CN', 'ZA', 'NG']) {
+      expect(jurisdictionOfCountry(c).id).toBe('US');
+      expect(ids(c)).toEqual(ids('US'));
+    }
+  });
+
+  it('every role bound starts applied, the stack valid, and a seismic code waiting only for its site data', () => {
+    for (const c of [
+      'AR',
+      'US',
+      'DE',
+      'GB',
+      'TR',
+      'JP',
+      'EC',
+      'BR',
+      'MX',
+      'IN',
+      'CO',
+      'PE',
+    ]) {
+      const reg = regulationsForCountry(c);
+      expect(validateStack(reg).ok, c).toBe(true);
+      for (const r of REGULATION_ROLES) if (reg[r].adapterId) expect(reg[r].state, `${c} ${r}`).toBe('applied');
+      expect(roleUsable(reg, 'basis'), c).toBe(true);
+    }
+    expect(regulationsForCountry('AR').seismic.configComplete).toBe(false);
+  });
+});

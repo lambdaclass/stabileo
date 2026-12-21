@@ -235,7 +235,7 @@ test.describe('@smoke the model ribbon and the screen', () => {
     await designAll(page);
     await openDeskStage(page);
     await solveModel(page);
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast, [data-testid="solve-progress"]').first();
     await expect(toast).toBeVisible();
     const legend = page.locator('.diagram-legend').first();
     if (await legend.count() && await legend.isVisible()) {

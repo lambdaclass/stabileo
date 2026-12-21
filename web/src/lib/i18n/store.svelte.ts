@@ -52,8 +52,8 @@ export function registerFeatureDictionaries(feature: Record<string, Translations
   _revision++;
 }
 
-/** The whole dictionaries (main, steel, steps), registered once by `full-dictionaries.ts`. */
-export function registerDictionaries(full: Record<'es' | 'en' | 'pt', Translations>): void {
+/** The application's entries (main and steel): English from `app-dictionaries.ts`, all three from `full-dictionaries.ts`. */
+export function registerDictionaries(full: Partial<Record<'es' | 'pt', Translations>> & { en: Translations }): void {
   for (const loc of ['es', 'en', 'pt'] as const) Object.assign(dicts[loc], full[loc]);
   appDictionaries = true;
 }
@@ -300,6 +300,11 @@ function allTranslations(key: string): Set<string> {
 	return s;
 }
 
+/** Includes the key itself: a name given before its dictionary was registered. */
+export function isTranslationOf(key: string, name: string): boolean {
+	return name === key || allTranslations(key).has(name);
+}
+
 /** Returns true if `name` matches any locale's default structure name, or the untranslated key an older save may carry. */
 export function isDefaultName(name: string): boolean {
 	return name === 'tabBar.newStructure' || allTranslations('tabBar.newStructure').has(name);
@@ -314,6 +319,10 @@ export const i18n = {
 	},
 	get variant() {
 		return _variant;
+	},
+	/** The variant the reader chose for the active language, if they ever chose one; detection does not count. */
+	get chosenVariant(): string {
+		return storedVariants()[_locale] ?? '';
 	},
 	set variant(v: string) {
 		setVariant(v);
