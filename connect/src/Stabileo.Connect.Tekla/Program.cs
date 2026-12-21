@@ -23,6 +23,13 @@ namespace Stabileo.Connect.Tekla
         [STAThread]
         private static int Main(string[] args)
         {
+            var selftest = Array.IndexOf(args, "--selftest");
+            if (selftest >= 0)
+            {
+                var report = SelfTest.Run(Version());
+                SelfTest.Save(report, selftest + 1 < args.Length ? args[selftest + 1] : null);
+                return report.Ok ? 0 : 1;
+            }
             var export = Array.IndexOf(args, "--export");
             if (export >= 0 && export + 1 < args.Length)
             {

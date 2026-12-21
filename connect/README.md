@@ -40,33 +40,30 @@ starts Connect. The pairing code is in the tray icon.
 
 ## First test on a Windows computer
 
-Each step says what to look at. Results that differ go back as an issue with the snapshot file
-(`Export to Stabileo` in Revit, `Stabileo.Connect.Tekla2026.exe --export file.json` for Tekla).
+Start with the self-tests: they build small models with known axes, releases, supports and loads,
+read them back through the same code the live link uses, and save a report in
+`Documents\Stabileo` that says, for every assumption that does not hold, which line to change.
 
-1. **Connect.** Start it, open stabileo.com in Chrome or Edge, PRO, Project, Connect to programs,
-   type the code. The demo session appears; Bring the model, change the beam's section, Send
-   changes, Compare and update: the section comes back.
-2. **STAAD.Pro.** Open a model in STAAD. Its session appears. Bring the model and compare with the
-   file import; change a section in Stabileo, Send changes: STAAD reopens the file with the new
-   property, and a dated `.bak` sits next to it. Calls to check: `GetSTAADFile`, `SaveModel`,
-   `CloseSTAADFile` and `OpenSTAADFile`.
-3. **Revit.** With a structural model open (analytical members, boundary conditions, loads):
-   - Bring the model: members, supports, cases and combinations as in Revit.
-   - Orientation: a beam and a column rotated 90° (cross-section rotation) must read as strong
-     axis and weak axis as in Revit. Check `GetTransform()` includes the rotation.
-   - Releases: a beam pinned at one end in Revit is pinned in Stabileo
-     (`ReleaseConditions` true = released).
-   - Supports: a pinned and a fixed point boundary condition (`BOUNDARY_DIRECTION_*` 0 fixed,
-     1 released, 2 spring).
-   - Send a section that is loaded and one that is not: the first changes the analytical member and
-     its physical framing; the second is reported as not loaded.
-   - Send forces of a combination: Analytical Member, Member Forces shows them at both ends.
-     Confirm the sign convention Revit's connection design expects.
-4. **Tekla.** With a model open, Connect starts `tekla\<version>\Stabileo.Connect.Tekla<version>.exe`
-   by itself.
-   - Bring the model: parts, profiles, load groups and loads; free ends are reported.
-   - Orientation: a beam with Rotation Top versus Front; the part's AxisY must be the profile's
-     height.
-   - Send a profile change: the part takes it in one undoable step.
-   - Send forces: the End conditions tab shows shear, axial and moment at both ends; check the
-     units (the bridge writes N and N·mm).
+1. **Revit**: Stabileo tab, **Self-test**. It works in a temporary project and closes it without
+   saving. Checks: the transform carries the cross-section rotation; a horizontal member's z is up;
+   release flags read true where released; boundary states 0, 1 and 2 are fixed, released and
+   spring (kN/m); point and line loads read in kN and kN/m; a Dead case reads as dead.
+2. **Tekla Structures**: open an empty model, then Connect's tray menu, **Run self-test**. It adds
+   a beam, a column, a load group and two loads, checks them and deletes them. Checks: the part's
+   y is the profile's height; a beam drawn in plan stands up; the centre line passes through the
+   middle of the solid; loads read in kN and kN/m; the End conditions attributes take values; a
+   profile change takes.
+3. **STAAD.Pro**: with STAAD open, the same menu item (or `stabileo-connect --selftest-staad`). It
+   opens a scratch file, saves, writes, reopens, and puts the engineer's model back. Checks:
+   `GetSTAADFile`, `OpenSTAADFile`, `SaveModel`, and that a written file is what STAAD shows.
+
+Then the live link, by hand:
+
+- **Connect**: open stabileo.com in Chrome or Edge, PRO, Project, Connect to programs, type the
+  code. Bring the demo session, change the beam's section, Send changes, Compare and update.
+- **Each program**: bring a real model, compare with what the program shows, change a section in
+  Stabileo and send it; for Revit and Tekla also send the forces of a combination and look at
+  Member Forces (Revit) and the End conditions tab (Tekla, values written in N and N·mm).
+
+Reports that fail, and snapshots of models that read wrong (`Export to Stabileo` in Revit,
+`Stabileo.Connect.Tekla2026.exe --export file.json` for Tekla), are what to send back.

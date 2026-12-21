@@ -41,6 +41,7 @@ internal static class Program
         menu.Items.Add(sessions);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(autostart);
+        menu.Items.Add(new ToolStripMenuItem("Run self-test (STAAD.Pro, Tekla)", null, (_, _) => SelfTests(launcher)));
         menu.Items.Add(new ToolStripMenuItem("Open Stabileo", null, (_, _) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://stabileo.com/app") { UseShellExecute = true })));
         menu.Items.Add(new ToolStripMenuItem("Quit", null, (_, _) => Application.Exit()));
         using var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = $"Stabileo Connect · {port}", ContextMenuStrip = menu, Visible = true };
@@ -57,6 +58,32 @@ internal static class Program
         timer.Start();
         Application.Run();
         server.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    private static void SelfTests(TeklaLauncher launcher)
+    {
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Stabileo");
+        Directory.CreateDirectory(folder);
+        var lines = new System.Collections.Generic.List<string>();
+        var staad = new ComOpenStaad();
+        if (staad.CurrentFile() != null)
+        {
+            var r = StaadSelfTest.Run(staad, Path.Combine(Path.GetTempPath(), "StabileoSelfTest"));
+            var path = Path.Combine(folder, $"staad-selftest-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            File.WriteAllText(path, Json.Serialize(r));
+            lines.Add($"STAAD.Pro: {r.Summary()}\n{path}");
+        }
+        else lines.Add("STAAD.Pro: not open with a model, skipped.");
+        foreach (var (version, exe) in launcher.Bridges())
+        {
+            var path = Path.Combine(folder, $"tekla-{version}-selftest-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, $"--selftest \"{path}\"") { UseShellExecute = false, CreateNoWindow = true })!;
+            p.WaitForExit(120_000);
+            lines.Add(File.Exists(path) ? $"Tekla {version}: {Json.Deserialize<DiagnosticReport>(File.ReadAllText(path)).Summary()}\n{path}" : $"Tekla {version}: the self-test did not finish.");
+        }
+        if (lines.Count == 1) lines.Add("Tekla Structures: not open, skipped.");
+        lines.Add("Revit: use the Self-test button on the Stabileo tab.");
+        MessageBox.Show(string.Join("\n\n", lines), "Stabileo self-test");
     }
 
     private static bool Autostart()

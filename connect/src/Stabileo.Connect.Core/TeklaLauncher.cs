@@ -49,6 +49,15 @@ public sealed class TeklaLauncher
         return Supported.Contains(head) ? head : null;
     }
 
+    public IEnumerable<(string Version, string Exe)> Bridges()
+    {
+        foreach (var v in _processes.Running("TeklaStructures").Select((p) => Major(p.FileVersion)).Where((v) => v != null).Distinct())
+        {
+            var exe = Path.Combine(_folder, v!, $"Stabileo.Connect.Tekla{v}.exe");
+            if (File.Exists(exe)) yield return (v!, exe);
+        }
+    }
+
     public IReadOnlyList<string> Tick()
     {
         var wanted = _processes.Running("TeklaStructures").Select((p) => Major(p.FileVersion)).Where((v) => v != null).Select((v) => v!).Distinct().ToList();

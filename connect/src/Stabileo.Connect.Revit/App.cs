@@ -34,6 +34,10 @@ namespace Stabileo.Connect.Revit
             {
                 ToolTip = "Saves the analytical model as a file Stabileo opens (Project > Import > Revit), for when Stabileo Connect is not installed.",
             });
+            panel.AddItem(new PushButtonData("stabileo-selftest", "Self-test", dll, typeof(SelfTestCommand).FullName)
+            {
+                ToolTip = "Checks, in a temporary project, that this Revit reads as Stabileo expects (axes, releases, supports, load units) and saves a report in Documents\\Stabileo.",
+            });
             panel.AddItem(new PushButtonData("stabileo-status", "Connect\nstatus", dll, typeof(StatusCommand).FullName)
             {
                 ToolTip = "Whether this Revit is linked to Stabileo Connect, and how to link it.",

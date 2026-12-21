@@ -8,6 +8,14 @@ using Stabileo.Connect.Core;
 using Stabileo.Connect.Protocol;
 using Stabileo.Connect.Staad;
 
+if (args.Contains("--selftest-staad"))
+{
+    if (!OperatingSystem.IsWindows()) { Console.Error.WriteLine("STAAD.Pro runs on Windows only."); return 2; }
+    var r = StaadSelfTest.Run(new ComOpenStaad(), Path.Combine(Path.GetTempPath(), "StabileoSelfTest"));
+    Console.WriteLine(r.Summary());
+    Console.WriteLine(Json.Serialize(r));
+    return r.Ok ? 0 : 1;
+}
 var demo = args.Contains("--demo");
 var code = args.SkipWhile((a) => a != "--code").Skip(1).FirstOrDefault();
 var tokens = args.Contains("--forget") ? (ITokenStore)new MemoryTokenStore() : new FileTokenStore(Path.Combine(Endpoint.Folder, "tokens.txt"));
@@ -24,3 +32,4 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.TrySetResult(); };
 using var term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, (ctx) => { ctx.Cancel = true; done.TrySetResult(); });
 await done.Task;
 await server.DisposeAsync();
+return 0;
