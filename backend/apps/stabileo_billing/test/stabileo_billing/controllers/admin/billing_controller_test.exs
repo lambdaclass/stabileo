@@ -171,8 +171,15 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
       buy(account, "credits_500")
       Oban.drain_queue(queue: :billing, with_scheduled: false)
 
-      [_, _] =
+      txns =
         json_body(admin_request(:get, "/transactions", %{"mode" => "test"}, token), 200)["data"]
+
+      assert length(txns) == 2
+
+      assert Enum.all?(
+               txns,
+               &(&1["account_email"] == account.email and &1["account_id"] == account.id)
+             )
 
       [sub] =
         json_body(admin_request(:get, "/subscriptions", %{"status" => "active"}, token), 200)[
@@ -180,6 +187,7 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
         ]
 
       assert sub["plan"] == "pro"
+      assert sub["account_email"] == account.email and sub["account_name"] == account.name
 
       metrics =
         json_body(admin_request(:get, "/metrics", %{"mode" => "test"}, token), 200)["data"]
@@ -552,6 +560,51 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
 
       assert action.details["reason"] == "bank letter" and
                action.details["chargeback_id"] == cb.id
+    end
+  end
+
+  describe "an account's movements" do
+    test "a viewer reads them per mode with the balance and who it is; unknown accounts are 404; no role is 403" do
+      account = Factory.insert(:account)
+      StabileoBilling.SpendHelpers.grant(account, 25)
+      {_v, viewer} = admin_token("viewer")
+
+      body =
+        json_body(
+          admin_request(:get, "/accounts/#{account.id}/ledger", %{"mode" => "test"}, viewer),
+          200
+        )
+
+      assert [
+               %{
+                 "kind" => "purchase",
+                 "amount_micros" => 250_000,
+                 "balance_after_micros" => 250_000
+               }
+             ] = body["data"]
+
+      assert body["meta"]["account_email"] == account.email and
+               body["meta"]["balance_micros"] == 250_000
+
+      assert json_body(
+               admin_request(:get, "/accounts/#{account.id}/ledger", %{"mode" => "live"}, viewer),
+               200
+             )["data"] == []
+
+      assert json_body(
+               admin_request(:get, "/accounts/#{Ecto.UUID.generate()}/ledger", %{}, viewer),
+               404
+             )["error"] == "not_found"
+
+      assert json_body(admin_request(:get, "/accounts/not-a-uuid/ledger", %{}, viewer), 404)[
+               "error"
+             ] == "not_found"
+
+      {_n, none} = admin_token()
+
+      assert json_body(admin_request(:get, "/accounts/#{account.id}/ledger", %{}, none), 403)[
+               "error"
+             ] == "finance_forbidden"
     end
   end
 end

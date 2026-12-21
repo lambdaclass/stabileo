@@ -71,15 +71,41 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
   end
 
   def subscriptions(conn, params),
-    do: listed(conn, Admin.subscriptions(params), &JSON.subscription/1)
+    do: listed(conn, Admin.subscriptions(params), &(&1 |> JSON.subscription() |> owner(&1)))
 
   def transactions(conn, params),
-    do: listed(conn, Admin.transactions(params), &JSON.transaction/1)
+    do: listed(conn, Admin.transactions(params), &(&1 |> JSON.transaction() |> owner(&1)))
+
+  defp owner(json, %{account: %StabileoRepo.Schemas.Account{} = account}),
+    do: Map.merge(json, %{account_email: account.email, account_name: account.name})
+
+  defp owner(json, _row), do: Map.merge(json, %{account_email: nil, account_name: nil})
 
   def adjustments(conn, params), do: listed(conn, Admin.adjustments(params), &JSON.adjustment/1)
 
   def orders(conn, params),
     do: listed(conn, Admin.orders(params), &(&1 |> JSON.order() |> Map.delete(:checkout_url)))
+
+  def ledger(conn, %{"id" => id} = params) do
+    with {:ok, uuid} <-
+           Ecto.UUID.cast(id) |> then(&if(&1 == :error, do: {:error, :not_found}, else: &1)),
+         %StabileoRepo.Schemas.Account{} = account <-
+           StabileoRepo.Repo.get(StabileoRepo.Schemas.Account, uuid) || {:error, :not_found} do
+      mode = mode(params)
+      {rows, meta} = StabileoAi.Ledger.list(account.id, params, mode)
+
+      json(conn, %{
+        data: Enum.map(rows, &StabileoAi.LedgerJSON.admin_entry/1),
+        meta:
+          Map.merge(meta, %{
+            account_id: account.id,
+            account_email: account.email,
+            mode: mode,
+            balance_micros: StabileoAi.Ledger.balance(account.id, mode)
+          })
+      })
+    end
+  end
 
   def holds(conn, params) do
     listed(conn, Admin.holds(params), fn h ->

@@ -42,7 +42,7 @@ defmodule StabileoBilling.Admin do
   end
 
   def subscriptions(params) do
-    from(s in BillingSubscription, preload: [price: :product])
+    from(s in BillingSubscription, preload: [:account, price: :product])
     |> where([s], s.mode == ^mode(params))
     |> status(params["status"], &where(&1, [s], s.status == ^&2))
     |> account_search(params["search"])
@@ -52,7 +52,7 @@ defmodule StabileoBilling.Admin do
   end
 
   def transactions(params) do
-    from(t in BillingTransaction, preload: [price: :product])
+    from(t in BillingTransaction, preload: [:account, price: :product])
     |> where([t], t.mode == ^mode(params))
     |> status(params["status"], &where(&1, [t], t.status == ^&2))
     |> status(params["kind"], &where(&1, [t], t.kind == ^&2))
