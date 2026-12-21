@@ -27,6 +27,9 @@ test.describe('@smoke PRO load list', () => {
     const row = page.locator('[data-testid="lt-table-distributed"] tbody tr').first();
     const id = Number(await row.locator('td.col-id').textContent());
     const caseCell = row.getByTestId('lt-case-cell');
+    // A closed select holds only its value; its list is built when it is used (`LazySelect`).
+    await caseCell.focus();
+    await expect.poll(() => caseCell.locator('option').count()).toBeGreaterThan(1);
     const other = await caseCell.locator('option').nth(1).getAttribute('value');
     await caseCell.selectOption(other!);
     await expect.poll(() => page.evaluate((i) => window.__stabileo.distributedLoads3D().find((l) => l.id === i)?.caseId, id)).toBe(Number(other));

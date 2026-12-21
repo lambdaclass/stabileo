@@ -79,9 +79,9 @@
   <td class="col-id">{l.data.id}</td>
   {#if showCase}
     {#if defOf(l) !== undefined}<td class="col-case">{caseLabel(l)}</td>
-    {:else}<td><select class="inp-cell inp-case" value={caseOf(l)} onclick={(e) => e.stopPropagation()} onchange={(e) => moveLoadsToCase([l.data.id], Number(e.currentTarget.value))} aria-label={t('loadTables.case')} data-testid="lt-case-cell">
-      {#each cases as c (c.id)}<option value={c.id}>{c.type ? `${c.type} · ` : ''}{caseNameShown(c)}</option>{/each}
-    </select></td>{/if}
+    {:else}<td><LazySelect class="inp-cell inp-case" stopClick value={caseOf(l)} label={caseLabel(l)} title={t('loadTables.case')}
+      options={() => cases.map((c) => ({ value: c.id, label: `${c.type ? `${c.type} · ` : ''}${caseNameShown(c)}` }))}
+      onchange={(v) => moveLoadsToCase([l.data.id], Number(v))} testid="lt-case-cell" /></td>{/if}
   {/if}
 {/snippet}
 
