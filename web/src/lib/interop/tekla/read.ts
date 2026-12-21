@@ -60,7 +60,7 @@ export function teklaSection(p: TeklaPart, f: Findings): XSection | null {
   }
   if (out) return q.a && q.iy && q.iz ? { ...out, a: q.a, iy: q.iy, iz: q.iz, ...(q.j ? { j: q.j } : {}) } : out;
   if (q.a && q.iy && q.iz) {
-    f.on('approximated', 'tekla.sectionProperties', 'member', name);
+    f.on('approximated', 'tekla.sectionProperties', 'member', name, { name });
     return propertySection(id, name, { a: q.a, iy: q.iy, iz: q.iz, ...(q.j ? { j: q.j } : {}), ...(q.b ? { b: q.b } : {}), ...(q.h ? { h: q.h } : {}) });
   }
   return null;
@@ -110,7 +110,7 @@ export function readTekla(snap: TeklaSnapshot): { model: ExchangeModel; report: 
     parts.set(p.id, p);
   }
   for (const p of snap.plates) f.on('skipped', 'tekla.plate', 'shell', p.id);
-  for (const m of materials.values()) if (m.defaulted) f.on('approximated', 'tekla.materialDefaults', 'member', m.name);
+  for (const m of materials.values()) if (m.defaulted) f.on('approximated', 'tekla.materialDefaults', 'member', m.name, { name: m.name });
 
   const usedNodes = new Set<string>(), usedSections = new Set<string>(), usedMaterials = new Set<string>();
   const rollOf = (p: TeklaPart, ex: Vec3) => {

@@ -44,7 +44,7 @@ function section(s: RevitSection, f: Findings): XSection | null {
     return out;
   }
   if (s.a && s.iy && s.iz) {
-    f.on('approximated', 'revit.sectionProperties', 'member', name);
+    f.on('approximated', 'revit.sectionProperties', 'member', name, { name });
     return propertySection(s.id, name, { a: s.a, iy: s.iy, iz: s.iz, ...(s.j ? { j: s.j } : {}), ...(s.b ? { b: s.b } : {}), ...(s.h ? { h: s.h } : {}) });
   }
   return null;
@@ -85,7 +85,7 @@ export function readRevit(snap: RevitSnapshot): { model: ExchangeModel; report: 
     if (out) sections.set(s.id, out);
   }
   const materials = new Map(snap.materials.map((m) => [m.id, material(m)]));
-  for (const m of materials.values()) if (m.defaulted) f.on('approximated', 'revit.materialDefaults', 'member', m.name);
+  for (const m of materials.values()) if (m.defaulted) f.on('approximated', 'revit.materialDefaults', 'member', m.name, { name: m.name });
 
   const usable = snap.members.filter((m) => {
     if (!sections.has(m.section)) { f.on('skipped', 'revit.noSection', 'member', m.id); return false; }

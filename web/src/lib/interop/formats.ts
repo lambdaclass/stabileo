@@ -1,7 +1,7 @@
 import type { ExchangeModel } from './exchange';
 import type { ExchangeReport } from './report';
 
-export type FormatId = 'staad' | 'saf' | 'ifc';
+export type FormatId = 'staad' | 'saf' | 'ifc' | 'revit' | 'tekla';
 
 export interface InteropFormat {
   id: FormatId;
@@ -52,6 +52,31 @@ export const FORMATS: InteropFormat[] = [
     },
   },
 ];
+
+/** A snapshot file one of the Stabileo add-ins wrote, refused when it is another program's. */
+async function snapshotFile(bytes: Uint8Array, check: (d: unknown) => boolean, program: string): Promise<unknown> {
+  let data: unknown;
+  try { data = JSON.parse(decode(bytes)); } catch { throw new Error(`not a ${program} file from the Stabileo add-in`); }
+  if (!check(data)) throw new Error(`not a ${program} file from the Stabileo add-in`);
+  return data;
+}
+
+FORMATS.push(
+  {
+    id: 'revit', label: 'Revit', extensions: ['.json'], programs: 'Autodesk Revit 2024–2027 · Stabileo add-in',
+    read: async ({ bytes }) => {
+      const m = await import('./revit/read');
+      return m.readRevit(await snapshotFile(bytes, m.isRevitSnapshot, 'Revit') as never);
+    },
+  },
+  {
+    id: 'tekla', label: 'Tekla Structures', extensions: ['.json'], programs: 'Tekla Structures 2024–2026 · Stabileo extension',
+    read: async ({ bytes }) => {
+      const m = await import('./tekla/read');
+      return m.readTekla(await snapshotFile(bytes, m.isTeklaSnapshot, 'Tekla Structures') as never);
+    },
+  },
+);
 
 export function formatFor(fileName: string): InteropFormat | null {
   const lower = fileName.toLowerCase();

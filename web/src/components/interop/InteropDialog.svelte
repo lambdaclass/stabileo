@@ -1,11 +1,14 @@
 <script lang="ts">
   import { t, tp } from '../../lib/i18n';
-  import { uiStore } from '../../lib/store';
+  import { modelStore, uiStore } from '../../lib/store';
   import ExportDialog from '../export/ExportDialog.svelte';
   import { FORMATS, type InteropFormat } from '../../lib/interop/formats';
   import { groupFindings, type ExchangeReport, type FindingLevel } from '../../lib/interop/report';
   import { findingText } from '../../lib/interop/finding-text';
   import type { ReadOutcome } from '../../lib/interop/apply';
+  import type { ModelDiff } from '../../lib/interop/diff';
+  import { findLink } from '../../lib/interop/link';
+  import DiffList from './DiffList.svelte';
 
   let { open = $bindable(false), mode }: { open: boolean; mode: 'import' | 'export' } = $props();
 
@@ -18,10 +21,14 @@
   let read = $state<ReadOutcome | null>(null);
   let written = $state<ExchangeReport | null>(null);
   let error = $state('');
+  let diff = $state.raw<ModelDiff | null>(null);
+  let accepted = $state(new Set<string>());
 
   $effect(() => {
-    if (!open) { read = null; written = null; error = ''; fileName = ''; }
+    if (!open) { read = null; written = null; error = ''; fileName = ''; diff = null; }
   });
+
+  const target = () => ({ program: format.id, document: read?.model.source?.file ?? fileName });
 
   const groups = $derived(groupFindings((read?.report ?? written)?.findings ?? []));
   const blocked = $derived(groups.some((g) => g.level === 'blocking'));
@@ -36,6 +43,12 @@
     try {
       const { readInteropFile } = await import('../../lib/interop/apply');
       read = await readInteropFile(format, file);
+      diff = null;
+      if (findLink(modelStore.model, format.id, read.model.source?.file ?? file.name)) {
+        const { diffWithModel } = await import('../../lib/interop/update');
+        diff = diffWithModel(read.model, target()).diff;
+        accepted = new Set(diff.changes.map((c) => c.key));
+      }
     } catch (err) {
       error = tp('interop.failed', { error: err instanceof Error ? err.message : String(err) });
     } finally {
@@ -45,11 +58,19 @@
 
   async function install() {
     if (!read) return;
-    const { installExchange } = await import('../../lib/interop/apply');
-    const loaded = installExchange(read.model);
+    const { installLinked } = await import('../../lib/interop/update');
+    const loaded = installLinked(read.model, target());
     uiStore.toast(tp('interop.loaded', { format: format.label, n: loaded.nodes, e: loaded.elements }), groups.length ? 'info' : 'success');
     open = false;
     for (const ms of [200, 600]) setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), ms);
+  }
+
+  async function update() {
+    if (!read || !diff) return;
+    const { applyChanges } = await import('../../lib/interop/update');
+    const out = applyChanges(read.model, diff, accepted, target());
+    uiStore.toast(tp('interop.diff.applied', { n: out.applied }) + (out.skipped.length ? ` ${tp('interop.diff.skipped', { n: out.skipped.length })}` : ''), out.skipped.length ? 'info' : 'success');
+    open = false;
   }
 
   async function exportTo(f: InteropFormat) {
@@ -100,6 +121,10 @@
   {#if read || written}
     {@const report = (read?.report ?? written)!}
     <p class="ix-counts" data-testid="interop-counts">{counts(report.counts)}</p>
+    {#if read && diff}
+      <p class="ix-note" data-testid="interop-linked">{tp('interop.linkedFile', { file: fileName })}</p>
+      {#if diff.changes.length}<DiffList {diff} incoming={read.model} bind:accepted />{:else}<p class="ix-ok" data-testid="interop-diff-none">{t('interop.diff.none')}</p>{/if}
+    {/if}
     {#if groups.length === 0}
       <p class="ix-ok" data-testid="interop-clean">{t(read ? 'interop.allRead' : 'interop.allWritten')}</p>
     {:else}
@@ -126,7 +151,12 @@
   {#snippet actions()}
     <button type="button" onclick={() => (open = false)}>{t(mode === 'import' ? 'calcReport.cancel' : 'ribbon.close')}</button>
     {#if mode === 'import'}
-      <button type="button" class="primary" onclick={install} disabled={!read || blocked || busy} title={blocked ? t('interop.blockedTip') : t('interop.replaceTip')} data-testid="interop-open">{t('interop.open')}</button>
+      {#if diff?.changes.length}
+        <button type="button" onclick={install} disabled={!read || blocked || busy} title={t('interop.replaceTip')} data-testid="interop-open">{t('interop.replace')}</button>
+        <button type="button" class="primary" onclick={update} disabled={accepted.size === 0 || blocked || busy} title={t('interop.updateTip')} data-testid="interop-update">{tp('interop.diff.apply', { n: accepted.size })}</button>
+      {:else}
+        <button type="button" class="primary" onclick={install} disabled={!read || blocked || busy} title={blocked ? t('interop.blockedTip') : t('interop.replaceTip')} data-testid="interop-open">{t('interop.open')}</button>
+      {/if}
     {/if}
   {/snippet}
 </ExportDialog>

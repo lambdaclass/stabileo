@@ -21,6 +21,7 @@
   import ProDxfExportDialog from './export/ProDxfExportDialog.svelte';
   import ProViewExportDialog from './export/ProViewExportDialog.svelte';
   import InteropDialog from '../interop/InteropDialog.svelte';
+  import ConnectDialog from '../interop/ConnectDialog.svelte';
   import type { DrawingFormat } from './export/DrawingFormatRow.svelte';
   import type { ViewFormat } from '../../lib/export/view-export';
   import { MAX_URL_SAFE } from '../../lib/utils/url-sharing';
@@ -83,6 +84,7 @@
   let fileInput: HTMLInputElement | undefined = $state();
   let interopImport = $state(false);
   let interopExport = $state(false);
+  let interopConnect = $state(false);
 
   /**
    * What the user is holding: the document, its size, and where the autosave is keeping it.
@@ -360,6 +362,9 @@
         <HelpTip text={t('interop.importTip')}>
           <button class="pp-btn" onclick={() => (interopImport = true)} data-testid="pp-interop-import">{t('interop.importButton')}</button>
         </HelpTip>
+        <HelpTip text={t('interop.connect.tip')}>
+          <button class="pp-btn" onclick={() => (interopConnect = true)} data-testid="pp-interop-connect">{t('interop.connect.button')}</button>
+        </HelpTip>
       </div>
     </div>
 
@@ -469,6 +474,7 @@
   <ProViewExportDialog bind:open={imageOpen} bind:format={imageFormat} onformat={pickDrawing} />
   <InteropDialog bind:open={interopImport} mode="import" />
   <InteropDialog bind:open={interopExport} mode="export" />
+  {#if interopConnect}<ConnectDialog bind:open={interopConnect} />{/if}
 </div>
 </div>
 

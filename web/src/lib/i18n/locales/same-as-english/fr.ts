@@ -933,4 +933,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.autoresearch',
   'quickLoad.kind.moment',
   'loads.pe.seismic.province',
+  'interop.connect.code',
+  'interop.diff.field.position',
+  'interop.diff.field.section',
+  'interop.diff.field.kind',
+  'interop.diff.field.roll',
+  'interop.diff.field.type',
 ];
