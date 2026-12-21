@@ -10,7 +10,6 @@ defmodule StabileoBilling.Checkout do
 
   require Logger
 
-  alias StabileoAi.CreditPolicy
   alias StabileoBilling.{Catalog, Customers, Fulfillment}
   alias StabileoBilling.Paddle.Payload
   alias StabileoRepo.{Listing, Repo}
@@ -66,10 +65,11 @@ defmodule StabileoBilling.Checkout do
   end
 
   defp allowed(account, provider, %{product: %{kind: "credit_pack"}}) do
-    if CreditPolicy.get("packs_require_plan", provider.mode()) and
-         is_nil(live_subscription(account.id, provider.mode())),
-       do: {:error, :billing_plan_required},
-       else: :ok
+    case StabileoBilling.Eligibility.top_up(account.id, provider.mode()) do
+      %{allowed: true} -> :ok
+      %{reason: "plan_required"} -> {:error, :billing_plan_required}
+      %{reason: reason} -> {:error, {:billing_top_up_not_allowed, reason}}
+    end
   end
 
   defp price_recurring?(price), do: StabileoRepo.Schemas.BillingPrice.recurring?(price)

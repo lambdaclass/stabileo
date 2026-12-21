@@ -114,6 +114,8 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 | `subscription_payment_method_change` | `payment_method` | any | never credits |
 | anything else | `other` | | never credits; `unexpected_transaction` |
 
+Selling a pack is decided by `StabileoBilling.Eligibility` (the `top_ups` policy; sandbox default `plan_exhausted`: a live Pro whose included credits ran out, see `docs/billing/sandbox-policies.md`). Checkout refuses with `409 billing_plan_required` or `409 billing_top_up_not_allowed {"details": {"reason": "included_credits_left"}}`, and `GET /account` carries `top_up` (`allowed`, `reason`, `rule`, `quota`, `pending_decisions`). A paid pack is granted whatever the rule says by then.
+
 A mismatch opens an issue and grants nothing: `unknown_price`, `amount_mismatch`, `currency_mismatch`, `order_mismatch`, `owner_mismatch`, `ambiguous_items`, `period_mismatch` or `unexpected_transaction`. If a completed transaction is missing a field that decides credits, it is read again from the provider. After the retries it opens `incomplete_transaction`. Nothing is guessed.
 
 Before a transaction is completed it grants nothing, and what it lacks is expected: a missing subscription id or period, and `unexpected_transaction`, `order_mismatch`, `ambiguous_items` or `period_mismatch`, are recorded as pending without an issue, because a later version can resolve them. `unknown_price`, `amount_mismatch`, `currency_mismatch` and `owner_mismatch` are raised at any status.

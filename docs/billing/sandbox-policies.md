@@ -6,12 +6,20 @@ The test mode (Paddle Sandbox and the simulator) runs these provisional rules. T
 |---|---|---|
 | `refund_reach` | `lot_only` | `lot_then_balance` |
 | `refund_expired` | `skip` | `include` |
+| `top_ups` | `plan_exhausted` | `anyone` (with `packs_require_plan` off; live sells nothing while it is locked) |
 | Credit packs at a renewal | kept (packs never end with a period) | same |
 | A pause | the period's credits last until their original end | same |
 | A reversed chargeback | raises `chargeback_reversed`; credits come back only when staff restore them | same |
 | An immediate cancel (`end_period_credits_on_immediate_cancel`) | the period's credits end at the cancel instant | same |
 
 ## What each one does
+
+**`top_ups = plan_exhausted`.** The launch rule: a credit pack is sold only to a live Pro whose included credits ran out. `StabileoBilling.Eligibility` decides it for the checkout (when it opens and when an open one is reused, under the account's lock) and for every screen, with a reason code: `plan_required` or `included_credits_left`.
+
+- Included credits are what is left of the subscription lots in force, minus what open holds set aside; below one credit they count as run out. Packs, promotions and grants still to start never count.
+- A pack already paid is always granted, even if the rule stopped allowing it before the payment arrived.
+- Still undecided, and exposed as `pending_decisions: ["top_up_while_canceling"]`: whether someone with a cancellation scheduled may top up. Until decided they follow the rule above.
+- `top_ups = anyone` is the lab policy the first sandbox purchases were made under (a pack without Pro); with it `packs_require_plan` still decides. The review demo sets it as its first step, and the tests that reproduce that flow declare it (`StabileoBilling.DataCase.lab_top_ups/0`). `top_ups = plan` asks only for a live Pro.
 
 **`refund_reach = lot_only`.** A refund or chargeback takes credits back only from the purchase it refunds, and only what is still in it.
 

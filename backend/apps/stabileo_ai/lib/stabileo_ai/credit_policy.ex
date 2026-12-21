@@ -22,24 +22,33 @@ defmodule StabileoAi.CreditPolicy do
     "refund_reach" => "lot_then_balance",
     "refund_expired" => "include",
     "packs_require_plan" => false,
+    "top_ups" => "anyone",
     "confirm_above_credits" => 100,
     "per_operation_cap_credits" => nil,
     "monthly_cap_credits" => nil
   }
-  @sandbox %{"refund_reach" => "lot_only", "refund_expired" => "skip"}
+  @sandbox %{
+    "refund_reach" => "lot_only",
+    "refund_expired" => "skip",
+    "top_ups" => "plan_exhausted"
+  }
   @choices %{
     "spending_order" => ~w(expiring_first oldest_first),
     "plan_change_credits" => ~w(prorated_difference none),
     "refund_credits" => ~w(proportional all_granted),
     "chargeback_credits" => ~w(all_granted proportional),
     "refund_reach" => ~w(lot_then_balance lot_only),
-    "refund_expired" => ~w(skip include)
+    "refund_expired" => ~w(skip include),
+    "top_ups" => ~w(plan_exhausted plan anyone)
   }
 
   @doc """
   The rules a mode starts from. The sandbox (`test`) tries the provisional refund rules: a refund
   takes back only what is left of the purchase it refunds (`lot_only`), never credits that expired
-  unused (`skip`); what it cannot take back is raised for review. `live` keeps the rules it had,
+  unused (`skip`); what it cannot take back is raised for review. It also sells top-ups only on
+  the launch rule (`top_ups: plan_exhausted`: a live Pro whose included credits ran out); `anyone`
+  is the lab policy the first sandbox purchases were made under, and with it `packs_require_plan`
+  still decides. `live` keeps the rules it had,
   and nothing here turns the sandbox's on for it.
   """
   def defaults(mode \\ "live")
