@@ -132,7 +132,10 @@ defmodule StabileoBilling.Checkout do
           |> Repo.update()
 
         {:error, reason} ->
-          Logger.error("billing order #{order.id}: checkout not created: #{inspect(reason)}")
+          Logger.error(
+            "billing order #{order.id}: checkout not created: #{StabileoBilling.Redact.reason(reason)}"
+          )
+
           {:error, :billing_provider_error}
       end
     end
@@ -166,7 +169,10 @@ defmodule StabileoBilling.Checkout do
       expire_if_old(order)
     else
       {:error, reason} ->
-        Logger.info("billing order #{order.id} not settled yet: #{inspect(reason)}")
+        Logger.info(
+          "billing order #{order.id} not settled yet: #{StabileoBilling.Redact.reason(reason)}"
+        )
+
         expire_if_old(order)
     end
   end

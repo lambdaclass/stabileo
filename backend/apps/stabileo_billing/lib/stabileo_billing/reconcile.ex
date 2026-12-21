@@ -107,13 +107,18 @@ defmodule StabileoBilling.Reconcile do
         cursor: last,
         pages: cursor.pages + 1,
         complete: is_nil(stopped) and not more,
-        last_error: stopped && String.slice(inspect(stopped), 0, 500),
+        last_error: stopped && StabileoBilling.Redact.reason(stopped, 500),
         retry_after: nil
       })
 
     cond do
       stopped ->
-        finish(cursor, %{read: read, applied: applied, complete: false, error: inspect(stopped)})
+        finish(cursor, %{
+          read: read,
+          applied: applied,
+          complete: false,
+          error: StabileoBilling.Redact.reason(stopped)
+        })
 
       more ->
         read_events(provider, cursor, left - 1, read, applied)
@@ -268,7 +273,7 @@ defmodule StabileoBilling.Reconcile do
           txn.external_id,
           nil,
           %{
-            error: inspect(reason)
+            error: StabileoBilling.Redact.reason(reason)
           }
         )
 
@@ -308,7 +313,7 @@ defmodule StabileoBilling.Reconcile do
     else
       error ->
         Logger.warning(
-          "billing reconciliation: subscription #{sub.external_id}: #{inspect(error)}"
+          "billing reconciliation: subscription #{sub.external_id}: #{StabileoBilling.Redact.reason(error)}"
         )
     end
   end
@@ -360,18 +365,22 @@ defmodule StabileoBilling.Reconcile do
 
     cursor =
       save(cursor, %{
-        last_error: String.slice(inspect(reason), 0, 500),
+        last_error: StabileoBilling.Redact.reason(reason, 500),
         retry_after: retry,
         complete: false
       })
 
     Logger.warning(
-      "billing reconciliation (#{provider.name()} #{cursor.resource}) stopped: #{inspect(reason)}"
+      "billing reconciliation (#{provider.name()} #{cursor.resource}) stopped: #{StabileoBilling.Redact.reason(reason)}"
     )
 
     finish(
       cursor,
-      Map.merge(report, %{complete: false, error: inspect(reason), retry_after: retry})
+      Map.merge(report, %{
+        complete: false,
+        error: StabileoBilling.Redact.reason(reason),
+        retry_after: retry
+      })
     )
   end
 end

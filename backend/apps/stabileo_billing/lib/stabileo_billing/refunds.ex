@@ -144,7 +144,7 @@ defmodule StabileoBilling.Refunds do
 
   defp finish(admin, row, {:error, {:http_error, status, body}})
        when status in 400..499 and status not in [408, 429] do
-    detail = get_in(body, ["error", "detail"]) || "refused"
+    detail = StabileoBilling.Redact.text(get_in(body, ["error", "detail"]) || "refused", 200)
     {:ok, _} = settle_row(admin, row, %{status: "failed", error: "#{status}: #{detail}"})
     {:error, {:billing_provider_refused, detail}}
   end
@@ -156,7 +156,7 @@ defmodule StabileoBilling.Refunds do
 
   defp finish(admin, row, other) do
     {:ok, _} =
-      settle_row(admin, row, %{status: "uncertain", error: String.slice(inspect(other), 0, 300)})
+      settle_row(admin, row, %{status: "uncertain", error: StabileoBilling.Redact.reason(other)})
 
     {:error, :billing_refund_uncertain}
   end
