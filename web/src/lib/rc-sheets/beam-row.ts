@@ -25,18 +25,17 @@ export const compressionMargin = (c: { criteria?: Criteria }): number => 1 + cri
 /** How many pairs of faces `searchFaces` tries, the lightest first. */
 const SEARCH_PAIRS = 600;
 
-const shearTorsionMemo = new Map<string, ConcurrentSectionDemand>();
-const exactKey = (x: number): string => (Object.is(x, -0) ? '-0' : String(x));
+// The sheet checks one synthetic station at a time. Only its scope is fixed.
+// Project all three forces together and keep the normal tuple validation.
+let shearTorsionStation: ReturnType<typeof ConcurrentDemand.completeStations> | undefined;
 function shearTorsion(vu: number, tu: number, compression = 0): ConcurrentSectionDemand {
-  const key = `${exactKey(vu)}|${exactKey(tu)}|${exactKey(compression)}`;
-  let demand = shearTorsionMemo.get(key);
-  if (demand) return demand;
-  demand = ConcurrentDemand.fromStations({ elementId: 0, length: 1, stationTs: [0], comboResults: [{
-    comboId: 0, comboName: '', stations: [{ t: 0, x: 0, n: -compression, my: 0, mz: 0, vy: vu, vz: 0, torsion: tu }],
-  }] })[0]!.section('Mz');
-  if (shearTorsionMemo.size >= 4096) shearTorsionMemo.clear();
-  shearTorsionMemo.set(key, demand);
-  return demand;
+  shearTorsionStation ??= ConcurrentDemand.completeStations({ elementId: 0, length: 1, stationTs: [0], comboResults: [{
+    comboId: 0, comboName: '', stations: [{ t: 0, x: 0, n: 0, my: 0, mz: 0, vy: 0, vz: 0, torsion: 0 }],
+  }] });
+  const rows = shearTorsionStation.map(({ tuple, coverage }) => ({
+    coverage, tuple: { ...tuple, forces: { ...tuple.forces, n: -compression, vy: vu, torsion: tu } },
+  }));
+  return ConcurrentDemand.fromCompleteTuples(rows).values[0]!.demand.section('Mz');
 }
 
 export type SectionName = 'start' | 'span' | 'end';

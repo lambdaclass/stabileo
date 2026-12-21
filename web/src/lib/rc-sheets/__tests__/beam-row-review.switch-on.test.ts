@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as cirsoc201 from '../../engine/codes/argentina/cirsoc201';
 import { beamRow, type BeamDemand, type SectionEnv } from '../beam-row';
 import { makeFmt } from '../format';
 import type { BeamAdopted } from '../types';
@@ -15,6 +16,26 @@ const bars = (dia: number): BeamAdopted => ({ bottom: [{ count: 3, dia: 16 }], t
 const perLeg = (r: ReturnType<typeof beamRow>) => r.verifications.find((v) => v.label === 'rcSheets.v.stirrupsVT')!.demand;
 
 describe('a beam under torsion', () => {
+  it('keeps concurrent shear, torque and signed axial force together at each station', () => {
+    const stations = [
+      { x: 0, m: -80, n: 35, v: 120, t: 5, shear: true },
+      { x: 2.5, m: 60, n: -35, v: 120, t: 5, shear: true },
+      { x: 5, m: -80, n: -35, v: 40, t: 25, shear: true },
+    ];
+    const combo = { combo: 'U', mStart: -80, mSpan: 60, mEnd: -80, mPos: 60, mNeg: 80,
+      nStart: 35, nSpan: -35, nEnd: -35, v: 120, nV: 35, t: 25, stations };
+    const check = vi.spyOn(cirsoc201, 'checkSheetTorsion');
+    try {
+      beamRow(demand({ combos: [combo] }), ctx, bars(12), fmt);
+      const checked = check.mock.calls.filter(args => args[4]?.evaluatedShear).map(([, d]) => [d.Vu, d.Tu, d.Nu]);
+      const expected = stations.map(p => [p.v, p.t, p.n]);
+      for (const forces of expected) expect(checked).toContainEqual(forces);
+      for (const forces of checked) expect(expected).toContainEqual(forces);
+    } finally {
+      check.mockRestore();
+    }
+  });
+
   it('reads Aoh and its torsion steel with the stirrup it holds, not the one the context assumes', () => {
     const thin = beamRow(demand(), ctx, bars(8), fmt), thick = beamRow(demand(), ctx, bars(12), fmt);
     const al = (r: ReturnType<typeof beamRow>) => parseFloat(r.verifications.find((v) => v.label === 'rcSheets.v.al')!.demand!);
