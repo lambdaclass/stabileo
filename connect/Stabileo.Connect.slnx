@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Stabileo.Connect.Protocol/Stabileo.Connect.Protocol.csproj" />
+    <Project Path="src/Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
+    <Project Path="src/Stabileo.Connect.Staad/Stabileo.Connect.Staad.csproj" />
+    <Project Path="src/Stabileo.Connect.Cli/Stabileo.Connect.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Stabileo.Connect.Tests/Stabileo.Connect.Tests.csproj" />
+  </Folder>
+</Solution>

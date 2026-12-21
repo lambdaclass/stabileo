@@ -1,0 +1,276 @@
+{
+  "schema": "stabileo.revit",
+  "version": 1,
+  "revit": "demo",
+  "document": {
+    "title": "Demo portal",
+    "path": "demo://portal"
+  },
+  "nodes": [],
+  "members": [
+    {
+      "id": "col-a",
+      "role": "column",
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        0,
+        0,
+        4
+      ],
+      "ey": [
+        0,
+        -1,
+        0
+      ],
+      "ez": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 0,
+      "section": "sec-heb200",
+      "material": "mat-s355",
+      "releaseStart": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "releaseEnd": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "id": "col-b",
+      "role": "column",
+      "start": [
+        6,
+        0,
+        0
+      ],
+      "end": [
+        6,
+        0,
+        4
+      ],
+      "ey": [
+        0,
+        -1,
+        0
+      ],
+      "ez": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 0,
+      "section": "sec-heb200",
+      "material": "mat-s355",
+      "releaseStart": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "releaseEnd": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "id": "beam",
+      "role": "beam",
+      "start": [
+        0,
+        0,
+        4
+      ],
+      "end": [
+        6,
+        0,
+        4
+      ],
+      "ey": [
+        0,
+        1,
+        0
+      ],
+      "ez": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 0,
+      "section": "sec-ipe300",
+      "material": "mat-s355",
+      "releaseStart": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "releaseEnd": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "panels": [],
+  "sections": [
+    {
+      "id": "sec-heb200",
+      "family": "HE",
+      "type": "HEB200",
+      "key": "HEB200"
+    },
+    {
+      "id": "sec-ipe300",
+      "family": "IPE",
+      "type": "IPE300",
+      "key": "IPE300"
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat-s355",
+      "name": "S355",
+      "class": "Steel",
+      "e": 210000,
+      "nu": 0.3,
+      "density": 78.5,
+      "fy": 355
+    }
+  ],
+  "supports": [
+    {
+      "id": "bc-a",
+      "kind": "point",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "dofs": [
+        "fixed",
+        "fixed",
+        "fixed",
+        "fixed",
+        "fixed",
+        "fixed"
+      ],
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "orient": "project"
+    },
+    {
+      "id": "bc-b",
+      "kind": "point",
+      "at": [
+        6,
+        0,
+        0
+      ],
+      "dofs": [
+        "fixed",
+        "fixed",
+        "fixed",
+        "fixed",
+        "fixed",
+        "fixed"
+      ],
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "orient": "project"
+    }
+  ],
+  "loadCases": [
+    {
+      "id": "lc-dead",
+      "name": "DEAD",
+      "number": 1,
+      "nature": "Dead",
+      "category": "dead"
+    }
+  ],
+  "loads": [
+    {
+      "id": "l1",
+      "case": "lc-dead",
+      "kind": "line",
+      "host": "beam",
+      "orient": "project",
+      "points": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          6,
+          0,
+          4
+        ]
+      ],
+      "forces": [
+        [
+          0,
+          0,
+          -10
+        ],
+        [
+          0,
+          0,
+          -10
+        ]
+      ],
+      "moments": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "combinations": []
+}

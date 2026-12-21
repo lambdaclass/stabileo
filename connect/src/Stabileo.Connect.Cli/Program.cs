@@ -1,0 +1,24 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Stabileo.Connect.Core;
+using Stabileo.Connect.Protocol;
+using Stabileo.Connect.Staad;
+
+var demo = args.Contains("--demo");
+var code = args.SkipWhile((a) => a != "--code").Skip(1).FirstOrDefault();
+var tokens = args.Contains("--forget") ? (ITokenStore)new MemoryTokenStore() : new FileTokenStore(Path.Combine(Endpoint.Folder, "tokens.txt"));
+var pairing = new Pairing(tokens, code == null ? null : () => code);
+var server = new ConnectServer(new ConnectOptions { ProviderSecret = ProviderSecret.Create(), Pairing = pairing });
+if (demo) server.Add(new DemoAdapter());
+if (OperatingSystem.IsWindows()) server.Add(new StaadAdapter(new ComOpenStaad()));
+var port = await server.StartAsync();
+Console.WriteLine($"Stabileo Connect on 127.0.0.1:{port}. Pairing code: {pairing.Code}");
+pairing.CodeChanged += (c) => Console.WriteLine($"New pairing code: {c}");
+server.SessionsChanged += () => Console.WriteLine($"Sessions: {string.Join(", ", server.Sessions().Select((s) => $"{s.Program} {s.Document.Title}"))}");
+var done = new TaskCompletionSource();
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; done.TrySetResult(); };
+await done.Task;
+await server.DisposeAsync();
