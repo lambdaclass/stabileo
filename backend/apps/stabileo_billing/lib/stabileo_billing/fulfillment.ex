@@ -825,6 +825,7 @@ defmodule StabileoBilling.Fulfillment do
       })
       |> Repo.insert_or_update!()
 
+    StabileoBilling.Refunds.confirm(txn, row)
     take_back(provider, mode, txn, row)
   end
 

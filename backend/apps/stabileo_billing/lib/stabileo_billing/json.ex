@@ -7,6 +7,7 @@ defmodule StabileoBilling.JSON do
     BillingOrder,
     BillingPrice,
     BillingProduct,
+    BillingRefundRequest,
     BillingSubscription,
     BillingTransaction
   }
@@ -151,6 +152,31 @@ defmodule StabileoBilling.JSON do
       :applied_at,
       :inserted_at
     ])
+  end
+
+  def refund_request(%BillingRefundRequest{} = r) do
+    %{
+      id: r.id,
+      transaction_id: r.transaction_id,
+      transaction_external_id:
+        if(Ecto.assoc_loaded?(r.transaction), do: r.transaction.external_id),
+      account_id: if(Ecto.assoc_loaded?(r.transaction), do: r.transaction.account_id),
+      provider: r.provider,
+      mode: r.mode,
+      type: r.type,
+      amount: r.amount,
+      currency: if(Ecto.assoc_loaded?(r.transaction), do: r.transaction.currency),
+      reason: r.reason,
+      status: r.status,
+      adjustment_external_id: r.adjustment_external_id,
+      error: r.error,
+      requested_by: if(Ecto.assoc_loaded?(r.admin) && r.admin, do: r.admin.email),
+      settled_by: if(Ecto.assoc_loaded?(r.settled_by) && r.settled_by, do: r.settled_by.email),
+      settle_note: r.settle_note,
+      sent_at: r.sent_at,
+      settled_at: r.settled_at,
+      inserted_at: r.inserted_at
+    }
   end
 
   def issue(%BillingIssue{} = i) do

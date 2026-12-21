@@ -133,13 +133,7 @@ defmodule StabileoBilling.Admin do
          {:ok, module} <- StabileoBilling.module_for(txn.provider),
          {:ok, request} <- refund_request(txn, params, reason),
          {:ok, request} <- with_line_item(request, txn, module) do
-      Audit.run(
-        admin,
-        "billing.refund_request",
-        fn -> module.create_refund(request) |> or_provider_error() end,
-        {"billing_transaction", txn.id},
-        &%{type: request.type, amount: request.amount, reason: reason, adjustment: &1["id"]}
-      )
+      StabileoBilling.Refunds.request(admin, txn, module, request, reason)
     end
   end
 
