@@ -13640,6 +13640,8 @@ const tr: Translations = {
   "ai.draft.updated": "Taslak değerlerinizle güncellendi.",
   "ai.draft.refused": "{n} parça yapay zekânın yazdığı gibi yerleşmedi: {list}. Uygulamadan önce kontrol edin.",
   "ai.draft.notAsAsked": "{n} öğe istendiği gibi olmadı: {list}. Uygulamadan önce düzeltin.",
+  "ai.draft.reviewProven": "Çözücü kanıtladı: {what}",
+  "ai.draft.reviewSuspected": "Şüphe, kontrol edin: {what}",
   "ai.bld.slabsUnsized": "{n} döşeme paneli verilen kalınlığı koruyor: mesnetleri nasıl taşıdıklarını söylemiyor.",
   "ai.steel.unchecked": "Profiller henüz yönetmeliğe göre kontrol edilmedi.",
   "ai.steel.verify": "Profilleri çelik çizelgesiyle kontrol et",

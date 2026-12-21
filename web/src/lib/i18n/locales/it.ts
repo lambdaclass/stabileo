@@ -13744,6 +13744,8 @@ const it: Translations = {
   "ai.draft.updated": "Bozza aggiornata con i tuoi valori.",
   "ai.draft.refused": "{n} elementi non sono rimasti come li ha scritti l’IA: {list}. Controllali prima di applicare.",
   "ai.draft.notAsAsked": "{n} elementi non sono risultati come richiesto: {list}. Correggili prima di applicare.",
+  "ai.draft.reviewProven": "Dimostrato dal motore: {what}",
+  "ai.draft.reviewSuspected": "Sospetto, da verificare: {what}",
   "ai.bld.slabsUnsized": "{n} campo/i di soletta mantengono lo spessore dato: i loro appoggi non dicono come lavorano.",
   "ai.steel.unchecked": "I profili non sono ancora stati verificati secondo la norma.",
   "ai.steel.verify": "Verifica i profili con il foglio acciaio",

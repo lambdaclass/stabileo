@@ -14485,6 +14485,8 @@ const en: Record<string, string> = {
   "ai.draft.updated": "Draft updated with your values.",
   "ai.draft.refused": "{n} pieces did not end up as the AI wrote them: {list}. Check them before applying.",
   "ai.draft.notAsAsked": "{n} things did not end up as asked: {list}. Correct them before applying.",
+  "ai.draft.reviewProven": "Proven by the engine: {what}",
+  "ai.draft.reviewSuspected": "Suspicion, to check: {what}",
   "ai.bld.slabsUnsized": "{n} slab panel(s) keep the thickness given: their supports do not say how they carry.",
   "ai.steel.unchecked": "The profiles have not been checked to the code yet.",
   "ai.steel.verify": "Check profiles with the steel sheet",

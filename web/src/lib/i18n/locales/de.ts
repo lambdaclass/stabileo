@@ -13630,6 +13630,8 @@ const de: Translations = {
   "ai.draft.updated": "Entwurf mit Ihren Werten aktualisiert.",
   "ai.draft.refused": "{n} Teile wurden nicht so gesetzt, wie die KI sie geschrieben hat: {list}. Prüfen Sie sie vor dem Übernehmen.",
   "ai.draft.notAsAsked": "{n} Dinge sind nicht wie gewünscht ausgefallen: {list}. Korrigieren Sie sie vor dem Übernehmen.",
+  "ai.draft.reviewProven": "Vom Rechenkern nachgewiesen: {what}",
+  "ai.draft.reviewSuspected": "Verdacht, zu prüfen: {what}",
   "ai.bld.slabsUnsized": "{n} Deckenfeld(er) behalten die angegebene Dicke: ihre Auflager sagen nicht, wie sie tragen.",
   "ai.steel.unchecked": "Die Profile sind noch nicht nach der Norm nachgewiesen.",
   "ai.steel.verify": "Profile mit dem Stahlblatt nachweisen",

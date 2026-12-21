@@ -14032,6 +14032,8 @@ const zh: Translations = {
   "ai.draft.updated": "已用您的数值更新草稿。",
   "ai.draft.refused": "{n} 个构件未按 AI 所写放置：{list}。应用前请检查。",
   "ai.draft.notAsAsked": "有 {n} 项与要求不符：{list}。应用前请先更正。",
+  "ai.draft.reviewProven": "求解器已证明：{what}",
+  "ai.draft.reviewSuspected": "疑点，请核查：{what}",
   "ai.bld.slabsUnsized": "{n} 块楼板保留给定厚度：其支承无法说明受力方式。",
   "ai.steel.unchecked": "型材尚未按规范验算。",
   "ai.steel.verify": "用钢结构表验算型材",

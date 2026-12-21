@@ -14474,6 +14474,8 @@ const es: Record<string, string> = {
   "ai.draft.updated": "Borrador actualizado con tus valores.",
   "ai.draft.refused": "{n} piezas no quedaron como las escribió la IA: {list}. Revisalas antes de aplicar.",
   "ai.draft.notAsAsked": "{n} cosas no quedaron como se pidió: {list}. Corregilas antes de aplicar.",
+  "ai.draft.reviewProven": "Lo demuestra el motor: {what}",
+  "ai.draft.reviewSuspected": "Sospecha, para revisar: {what}",
   "ai.bld.slabsUnsized": "{n} paño(s) de losa conservan el espesor dado: sus apoyos no dicen cómo trabajan.",
   "ai.steel.unchecked": "Los perfiles todavía no se verificaron con el reglamento.",
   "ai.steel.verify": "Verificar perfiles con la planilla de acero",

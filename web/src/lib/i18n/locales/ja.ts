@@ -19979,6 +19979,8 @@ const ja: Translations = {
   'ai.draft.updated': "入力した値で下書きを更新しました。",
   'ai.draft.refused': "{n} 個の部材が AI の記述どおりに配置されませんでした：{list}。適用する前に確認してください。",
   'ai.draft.notAsAsked': "依頼どおりにならなかったものが {n} 件あります：{list}。適用する前に修正してください。",
+  'ai.draft.reviewProven': "計算エンジンが示したこと：{what}",
+  'ai.draft.reviewSuspected': "要確認の疑い：{what}",
   'ai.bld.slabsUnsized': "{n} 枚のスラブパネルは指定された厚さのままです：支持条件から荷重の伝わり方が分かりません。",
   'ai.steel.unchecked': "部材断面はまだ基準で照査されていません。",
   'ai.steel.verify': "鋼材シートで断面を照査",
