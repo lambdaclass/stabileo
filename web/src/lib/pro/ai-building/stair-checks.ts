@@ -41,11 +41,12 @@ export interface RoofExit {
   causes: string[];
 }
 
+/** Whether a column comes down from `at` on level `z`, or a wall standing on the roof runs under it. */
 function reachesDown(z: number, roofZ: number, at: { x: number; y: number }): boolean {
   const column = columnsAtLevel(z).some((c) => {
     const e = modelStore.elements.get(c.element);
     const other = e ? modelStore.nodes.get(e.nodeI === c.node ? e.nodeJ : e.nodeI) : undefined;
-    return other && (other.z ?? 0) < z - 1e-6 && (other.z ?? 0) >= roofZ - 1e-6 && Math.hypot(c.footprint.center.x - at.x, c.footprint.center.y - at.y) <= ON_SUPPORT;
+    return other && (other.z ?? 0) < z - 1e-6 && Math.hypot(c.footprint.center.x - at.x, c.footprint.center.y - at.y) <= ON_SUPPORT;
   });
   if (column) return true;
   return wallsAtLevel(z).some((w) => {

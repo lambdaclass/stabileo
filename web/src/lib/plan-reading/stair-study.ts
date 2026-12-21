@@ -153,11 +153,14 @@ export function studyStairs(r: PlanReading): StairStudy {
   const trusted = trustedFrames(r);
   const floors = expandLevels(r.levels);
   const top = floors.length - 1;
+  const bySheet = new Map<string, { sheet: PlanSheet; stairs: Drawn[] }>();
   const drawnOn = floors.map((floor) => {
     const sheet = r.sheets.find((s) => s.id === floor.sheetId && s.scale.metresPerUnit);
     if (!sheet) return null;
+    const known = bySheet.get(sheet.id);
+    if (known) return known;
     const at = frames.get(sheet.id)!;
-    return {
+    const drawn = {
       sheet,
       stairs: sheet.items.flatMap((i): Drawn[] => {
         if (i.kind !== 'stair' || i.outline.length < 3) return [];
@@ -166,6 +169,8 @@ export function studyStairs(r: PlanReading): StairStudy {
         return [{ key: stairKey(sheet.id, i.id), region: i, sheet, layout, well, path: layout ? stairWalk(layout, at).path : null }];
       }),
     };
+    bySheet.set(sheet.id, drawn);
+    return drawn;
   });
   const comparable = (a: PlanSheet, b: PlanSheet) => a.id === b.id || (trusted.has(a.id) && trusted.has(b.id));
 
