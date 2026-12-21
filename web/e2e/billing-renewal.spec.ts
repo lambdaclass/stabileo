@@ -30,7 +30,7 @@ const subscription = (cancel: boolean) => ({
   cancel_at_period_end: cancel, started_at: '2026-12-21T04:30:51Z', canceled_at: null,
 });
 
-async function boot(page: Page, opts: { lang?: string; theme?: 'light' | 'dark'; provider?: string; topUp?: Record<string, unknown> } = {}): Promise<Server> {
+async function boot(page: Page, opts: { lang?: string; theme?: 'light' | 'dark'; provider?: string; topUp?: Record<string, unknown>; path?: string } = {}): Promise<Server> {
   const server: Server = {
     cancel: false, calls: [], fail: false,
     topUp: opts.topUp ?? { allowed: false, reason: 'included_credits_left', rule: 'plan_exhausted', quota: { included_left_micros: 4_000_000, held_micros: 0, left_micros: 4_000_000, balance_micros: 9_000_000 }, pending_decisions: [] },
@@ -50,7 +50,8 @@ async function boot(page: Page, opts: { lang?: string; theme?: 'light' | 'dark';
     }
   }, { lang: opts.lang ?? 'es', theme: opts.theme ?? 'light' });
   await page.route('**/api/v1/**', (r) => json(r, 404, { error: 'not_found', message: 'Resource not found' }));
-  await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, terms_version: '2026-10-27', google_login: true, ai_service_enabled: false }));
+  await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, terms_version: '2026-10-27', google_login: true, ai_service_enabled: true }));
+  await page.route('**/api/v1/ai/account', (r) => json(r, 200, { data: { balance_micros: 5_000_000, available: true, model: 'anthropic/claude-opus-5.5', max_output_tokens: 64_000, purchases: { enabled: false, amounts_cents: [] }, balance_request: null } }));
   await page.route('**/api/v1/auth/refresh', (r) => json(r, 200, { access_token: 'access-e2e', refresh_token: 'refresh-1', expires_in: 900, account: { ...ACCOUNT, locale: opts.lang ?? 'es' } }));
   const provider = opts.provider ?? 'paddle';
   await page.route('**/api/v1/billing/config', (r) => json(r, 200, { data: { enabled: true, mode: 'test', sandbox: true, client: { provider, environment: provider === 'paddle' ? 'sandbox' : 'simulated', client_token: null } } }));
@@ -71,8 +72,8 @@ async function boot(page: Page, opts: { lang?: string; theme?: 'light' | 'dark';
       return json(r, 200, { data: subscription(server.cancel) });
     });
   }
-  await page.goto('/app/basic?e2e=1&billing=account');
-  await expect(page.getByTestId('billing-dialog')).toBeVisible();
+  await page.goto(opts.path ?? '/app/basic?e2e=1&billing=account');
+  if (!opts.path) await expect(page.getByTestId('billing-dialog')).toBeVisible();
   return server;
 }
 
@@ -154,4 +155,21 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Renewal, top-ups and environme
       await shot(page, `canceled-notice-${lang}-${mobile ? 'mobile' : 'desktop'}-${theme}`);
     });
   }
+
+  test('the AI panel says who bills each option and opens the plans', async ({ page }) => {
+    await boot(page, { path: '/app/basic?e2e=1' });
+    await page.getByTestId('ai-open').click();
+    const note = page.getByTestId('billing-access-note');
+    await expect(note).toContainText('Con tu clave propia, el proveedor de IA te cobra directamente');
+    await expect(note).toContainText('el plan Stabileo Pro incluye créditos cada mes');
+    await page.getByTestId('billing-see-plans').click();
+    await expect(page.getByTestId('billing-plans')).toBeVisible();
+  });
+
+  test('the prices page links to the plans in the app', async ({ page }) => {
+    await page.goto('/es/prices/');
+    const link = page.getByTestId('billing-pricing-link');
+    await expect(link).toHaveText('Ver planes y precios');
+    await expect(link).toHaveAttribute('href', '/app/basic?billing=plans');
+  });
 });
