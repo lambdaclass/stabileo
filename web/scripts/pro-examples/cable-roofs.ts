@@ -57,7 +57,7 @@ function solveDense(a: number[][], rhs: number[]): number[] {
   return m.map((row, i) => row[n]! / row[i]!);
 }
 
-interface Cases { D: number; Lr: number; W: number; P?: number; half?: number; L?: number; lr: number }
+interface Cases { D: number; Lr: number; W: number; P?: number; otherHalf?: number; L?: number; lr: number }
 
 function roofCases(m: Model, half = false, pretension = true, live = false, lr = LR.light): Cases {
   return {
@@ -65,26 +65,26 @@ function roofCases(m: Model, half = false, pretension = true, live = false, lr =
     D: m.case('D', 'Peso propio y cubierta'),
     ...(pretension ? { P: m.case('D', 'Pretensado de los cables') } : {}),
     ...(live ? { L: m.case('L', 'Público en las tribunas') } : {}),
-    Lr: m.case('Lr', 'Sobrecarga de cubierta'),
-    ...(half ? { half: m.case('Lr', 'Sobrecarga de cubierta en media luz') } : {}),
+    Lr: m.case('Lr', half ? 'Sobrecarga de cubierta en una mitad' : 'Sobrecarga de cubierta'),
+    ...(half ? { otherHalf: m.case('Lr', 'Sobrecarga de cubierta en la otra mitad') } : {}),
     W: m.case('W', 'Succión de viento'),
   };
 }
 
 function roofCombinations(m: Model, c: Cases) {
   const P: Array<[number, number]> = c.P ? [[c.P, 1]] : [], tag = c.P ? ' + P' : '';
+  const Lr = (f: number): Array<[number, number]> => [[c.Lr, f], ...(c.otherHalf ? [[c.otherHalf, f]] as Array<[number, number]> : [])];
   m.combination(`1.4 D${tag}`, [[c.D, 1.4], ...P]);
   if (c.L) {
-    m.combination(`1.2 D + 1.6 L + 0.5 Lr${tag}`, [[c.D, 1.2], [c.L, 1.6], [c.Lr, 0.5], ...P]);
-    m.combination(`1.2 D + 1.6 Lr + 1.0 L${tag}`, [[c.D, 1.2], [c.Lr, 1.6], [c.L, 1], ...P]);
+    m.combination(`1.2 D + 1.6 L + 0.5 Lr${tag}`, [[c.D, 1.2], [c.L, 1.6], ...Lr(0.5), ...P]);
+    m.combination(`1.2 D + 1.6 Lr + 1.0 L${tag}`, [[c.D, 1.2], ...Lr(1.6), [c.L, 1], ...P]);
     m.combination(`1.2 D + 1.0 W + 1.0 L${tag}`, [[c.D, 1.2], [c.W, 1], [c.L, 1], ...P]);
   } else {
-    for (const [lr, name] of [[c.Lr, 'Lr'], ...(c.half ? [[c.half, 'Lr/2']] : [])] as Array<[number, string]>) {
-      m.combination(`1.2 D + 1.6 ${name}${tag}`, [[c.D, 1.2], [lr, 1.6], ...P]);
-    }
+    m.combination(`1.2 D + 1.6 Lr${tag}`, [[c.D, 1.2], ...Lr(1.6), ...P]);
+    if (c.otherHalf) m.combination(`1.2 D + 1.6 Lr/2${tag}`, [[c.D, 1.2], [c.Lr, 1.6], ...P]);
   }
   m.combination(`0.9 D + 1.0 W${tag}`, [[c.D, 0.9], [c.W, 1], ...P]);
-  m.combination(c.L ? `D + L + Lr${tag}` : `D + Lr${tag}`, [[c.D, 1], ...(c.L ? [[c.L, 1]] as Array<[number, number]> : []), [c.Lr, 1], ...P]);
+  m.combination(c.L ? `D + L + Lr${tag}` : `D + Lr${tag}`, [[c.D, 1], ...(c.L ? [[c.L, 1]] as Array<[number, number]> : []), ...Lr(1), ...P]);
   m.setting('analysis', { selfWeight: [GRAVITY(c.D)], perCombination: 'pdelta' });
 }
 
@@ -109,9 +109,8 @@ function saddleNet(): Model {
   const c = roofCases(m);
   const edge = (x: number) => o.b * (1 - (x / o.a) ** 2);
   const archZ = (x: number) => o.h * (1 - (x / o.a) ** 2);
-  const n = Math.floor(o.a / o.s), lines = (half: number) => range(2 * Math.ceil(half / o.s) + 1).map((k) => (k - Math.ceil(half / o.s)) * o.s).filter((v) => Math.abs(v) < half - o.margin);
+  const lines = (half: number) => range(2 * Math.ceil(half / o.s) + 1).map((k) => (k - Math.ceil(half / o.s)) * o.s).filter((v) => Math.abs(v) < half - o.margin);
   const xs = lines(o.a), ys = lines(o.b);
-  void n;
   const inside = (x: number, y: number) => Math.abs(y) < edge(x) - o.margin;
   const key = (x: number, y: number) => `${x},${y}`;
   const free = new Map<string, number>();
@@ -328,8 +327,9 @@ function hangingRoof(): Model {
     for (const i of range(nx + 1).slice(1, -1)) {
       const node = at(i, j), area = o.s * o.s * share;
       m.nodal(node, c.D, { fz: -o.cladding * o.s * o.s });
-      m.nodal(node, c.Lr, { fz: -c.lr * area });
-      if (i * o.s < o.span / 2) m.nodal(node, c.half!, { fz: -c.lr * area });
+      const x = i * o.s, mid = x === o.span / 2 ? 0.5 : 1;
+      if (x <= o.span / 2) m.nodal(node, c.Lr, { fz: -c.lr * area * mid });
+      if (x >= o.span / 2) m.nodal(node, c.otherHalf!, { fz: -c.lr * area * mid });
       m.nodal(node, c.W, { fz: CABLE_ROOF_SUCTION * area });
       if (j < ny) m.member(node, at(i, j + 1), across, steel);
     }

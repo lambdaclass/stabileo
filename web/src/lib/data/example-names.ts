@@ -50,7 +50,7 @@ const CASE = first(
     'Estanterías': 'exData.case.racks', 'Autoelevador': 'exData.case.forklift', 'Agua': 'exData.case.water',
     'Peso del relleno (EV)': 'exData.case.fillWeight', 'Empuje del suelo (EH)': 'exData.case.earthPressureEH', 'Carga viva y sobrecarga (LL)': 'exData.case.liveSurcharge',
     'Peso propio y cubierta': 'exData.case.selfWeightCladding', 'Pretensado de los cables': 'exData.case.cablePretension',
-    'Succión de viento': 'exData.case.windSuction', 'Sobrecarga de cubierta en media luz': 'exData.case.roofLiveHalf', 'Público en las tribunas': 'exData.case.crowd',
+    'Succión de viento': 'exData.case.windSuction', 'Sobrecarga de cubierta en una mitad': 'exData.case.roofLiveHalf', 'Sobrecarga de cubierta en la otra mitad': 'exData.case.roofLiveOtherHalf', 'Público en las tribunas': 'exData.case.crowd',
     'Peatones': 'exData.case.pedestrians', 'Peatones en media luz': 'exData.case.pedestriansHalf', 'Vehículo de mantenimiento H5': 'exData.case.h5', 'Vehículo de mantenimiento H10': 'exData.case.h10',
   }),
   pattern(/^Grúa en el pórtico (\d+)$/, 'exData.case.craneAtFrame', 'n'),
