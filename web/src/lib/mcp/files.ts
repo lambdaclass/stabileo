@@ -1,0 +1,175 @@
+/**
+ * The one folder the server reads and writes. Every path is resolved inside it and checked again
+ * against the file system as it is when the file is opened: the nearest existing ancestor's real
+ * path, no link as the last component, the opened file's identity against its real path. Writes go
+ * to a fresh temporary name and are published with a hard link, which fails when the name exists,
+ * so "do not overwrite" holds even when another process writes the same name meanwhile. Node only.
+ */
+import { randomBytes } from 'node:crypto';
+import { ToolRefusal } from './workspace';
+
+/** The one size limit, for reading and for writing alike, so every file this server writes it can read back. STABILEO_MCP_FILE_MB changes it. */
+export const maxFileBytes = () => Math.round(Math.max(0.01, Number(process.env.STABILEO_MCP_FILE_MB ?? 64) || 64) * 1024 * 1024);
+const mb = (n: number) => `${(n / 1048576).toFixed(n < 10 * 1048576 ? 1 : 0)} MB`;
+
+type Fs = typeof import('node:fs');
+type PathMod = typeof import('node:path');
+
+async function mods(): Promise<{ fs: Fs; path: PathMod; os: typeof import('node:os') }> {
+  const [fs, path, os] = await Promise.all([import('node:fs'), import('node:path'), import('node:os')]);
+  return { fs, path, os };
+}
+
+/** The folder: STABILEO_MCP_DIR, or "Stabileo MCP" in the user's Documents (their home when there is none). */
+export async function filesRoot(): Promise<string> {
+  const { fs, path, os } = await mods();
+  const given = process.env.STABILEO_MCP_DIR?.trim();
+  const docs = path.join(os.homedir(), 'Documents');
+  const root = given ? path.resolve(given) : path.join(fs.existsSync(docs) ? docs : os.homedir(), 'Stabileo MCP');
+  fs.mkdirSync(root, { recursive: true });
+  return fs.realpathSync(root);
+}
+
+const within = (path: PathMod, root: string, p: string) => {
+  const rel = path.relative(root, p);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+};
+
+const outside = (name: string, root: string) => new ToolRefusal(`"${name}" is outside the folder this server works in (${root}).`, 'Use a file name inside that folder, or move the file there.');
+
+/** The nearest ancestor of `p` that exists, as its real path. */
+function existingAncestor(fs: Fs, path: PathMod, p: string): string {
+  let cur = path.dirname(p);
+  while (!fs.existsSync(cur)) {
+    const up = path.dirname(cur);
+    if (up === cur) break;
+    cur = up;
+  }
+  return fs.realpathSync(cur);
+}
+
+/** `given` as a path inside the folder, with one of `exts`; relative paths are taken from the folder. */
+export async function resolveInRoot(given: unknown, exts: readonly string[]): Promise<{ abs: string; shown: string; root: string }> {
+  if (typeof given !== 'string' || !given.trim()) throw new ToolRefusal('Give a file name.', 'Files live in the folder the server works in; list_files shows it.');
+  const { fs, path } = await mods();
+  const root = await filesRoot();
+  const name = given.trim();
+  if (name.includes('\0') || name.length > 1024) throw new ToolRefusal('That file name is not valid.');
+  const abs = path.resolve(root, name);
+  if (!exts.some((e) => abs.toLowerCase().endsWith(e))) throw new ToolRefusal(`The file must end in ${exts.join(' or ')}.`);
+  if (!within(path, root, abs) || abs === root) throw outside(name, root);
+  if (!within(path, root, existingAncestor(fs, path, abs))) throw new ToolRefusal(`"${name}" leads outside the folder this server works in.`);
+  let st: import('node:fs').Stats | null = null;
+  try { st = fs.lstatSync(abs); } catch { st = null; }
+  if (st?.isSymbolicLink()) {
+    let target = '';
+    try { target = fs.realpathSync(abs); } catch { /* a dangling link */ }
+    if (!target || !within(path, root, target)) throw new ToolRefusal(`"${name}" is a link to a file outside the folder this server works in.`);
+  }
+  if (st && !st.isFile() && !st.isSymbolicLink()) throw new ToolRefusal(`"${name}" is not a file.`);
+  return { abs, shown: path.relative(root, abs), root };
+}
+
+export async function readInRoot(given: unknown, exts: readonly string[]): Promise<{ bytes: Uint8Array; shown: string }> {
+  const { fs, path } = await mods();
+  const { abs, shown, root } = await resolveInRoot(given, exts);
+  if (!fs.existsSync(abs)) throw new ToolRefusal(`There is no file "${shown}" in the folder this server works in.`, 'list_files shows the files there.');
+  const real = fs.realpathSync(abs);
+  if (!within(path, root, real)) throw outside(shown, root);
+  let fd: number;
+  try { fd = fs.openSync(real, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0)); } catch (e) { throw new ToolRefusal(`"${shown}" could not be opened: ${(e as NodeJS.ErrnoException).code ?? e}.`); }
+  try {
+    const st = fs.fstatSync(fd);
+    const now = fs.statSync(real);
+    if (st.ino !== now.ino || st.dev !== now.dev || !st.isFile()) throw new ToolRefusal(`"${shown}" changed while it was being opened.`);
+    if (st.size > maxFileBytes()) throw new ToolRefusal(`"${shown}" is ${mb(st.size)}; the most this server reads or writes is ${mb(maxFileBytes())}.`);
+    const bytes = Buffer.alloc(st.size);
+    let off = 0;
+    while (off < st.size) { const n = fs.readSync(fd, bytes, off, st.size - off, off); if (n <= 0) break; off += n; }
+    if (off !== st.size) throw new ToolRefusal(`"${shown}" changed while it was being read: ${off} of ${st.size} bytes.`);
+    return { bytes: new Uint8Array(bytes), shown };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** The folders on the way to `dir`, made one at a time and each checked to be a real folder inside the root. */
+function makeFolders(fs: Fs, path: PathMod, root: string, dir: string): void {
+  const missing: string[] = [];
+  let cur = dir;
+  while (!fs.existsSync(cur)) { missing.unshift(cur); cur = path.dirname(cur); }
+  for (const d of missing) {
+    try { fs.mkdirSync(d); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
+    const st = fs.lstatSync(d);
+    if (!st.isDirectory() || !within(path, root, fs.realpathSync(d))) throw new ToolRefusal('A folder on the way leads outside the folder this server works in.');
+  }
+  if (!within(path, root, fs.realpathSync(dir))) throw new ToolRefusal('The folder leads outside the folder this server works in.');
+}
+
+/** Every byte handed to the file system, a short write continued, a write of nothing refused, then flushed to the disk. */
+function writeWhole(fs: Fs, fd: number, bytes: Buffer, shown: string): void {
+  let off = 0;
+  while (off < bytes.length) {
+    const n = fs.writeSync(fd, bytes, off, bytes.length - off, off);
+    if (!(n > 0)) throw new ToolRefusal(`"${shown}" could not be written whole (${off} of ${bytes.length} bytes): the disk may be full. Nothing was saved.`);
+    off += n;
+  }
+  fs.fsyncSync(fd);
+  const size = fs.fstatSync(fd).size;
+  if (size !== bytes.length) throw new ToolRefusal(`"${shown}" was written with ${size} bytes instead of ${bytes.length}. Nothing was saved.`);
+}
+
+/** The temporary file read back and compared byte for byte before it gets the name asked for. */
+function checkWritten(fs: Fs, tmp: string, bytes: Buffer, shown: string): void {
+  const back = fs.readFileSync(tmp);
+  if (back.length !== bytes.length || !back.equals(bytes)) throw new ToolRefusal(`"${shown}" did not read back as it was written. Nothing was saved.`);
+}
+
+/** Writes the file whole, refusing to replace one unless `overwrite`; the folders on the way are made. */
+export async function writeInRoot(given: unknown, exts: readonly string[], data: string | Uint8Array, overwrite: unknown): Promise<{ saved: string; path: string; bytes: number }> {
+  const { fs, path } = await mods();
+  const { abs, shown, root } = await resolveInRoot(given, exts);
+  const bytes = typeof data === 'string' ? Buffer.from(data) : Buffer.from(data);
+  if (bytes.length > maxFileBytes()) throw new ToolRefusal(`The file would be ${mb(bytes.length)}; the most this server reads or writes is ${mb(maxFileBytes())}, so it is not written.`, 'STABILEO_MCP_FILE_MB raises the limit for both.');
+  if (overwrite !== true && fs.existsSync(abs)) throw new ToolRefusal(`"${shown}" already exists.`, 'Give another name, or overwrite: true to replace it.');
+  makeFolders(fs, path, root, path.dirname(abs));
+  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+  const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o644);
+  try {
+    try { writeWhole(fs, fd, bytes, shown); } finally { fs.closeSync(fd); }
+    checkWritten(fs, tmp, bytes, shown);
+    if (overwrite === true) {
+      const st = fs.existsSync(abs) ? fs.lstatSync(abs) : null;
+      if (st?.isSymbolicLink()) throw new ToolRefusal(`"${shown}" is a link; it is not replaced.`);
+      fs.renameSync(tmp, abs);
+    } else {
+      try {
+        fs.linkSync(tmp, abs);
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw new ToolRefusal(`"${shown}" already exists.`, 'Give another name, or overwrite: true to replace it.');
+        throw e;
+      }
+    }
+  } finally {
+    try { fs.unlinkSync(tmp); } catch { /* published by rename, or already gone */ }
+  }
+  return { saved: shown, path: abs, bytes: bytes.length };
+}
+
+export async function listRoot(): Promise<{ folder: string; files: Array<{ name: string; bytes: number; modified: string }>; more?: boolean }> {
+  const { fs, path } = await mods();
+  const root = await filesRoot();
+  const out: Array<{ name: string; bytes: number; modified: string }> = [];
+  let more = false;
+  const walk = (dir: string, depth: number) => {
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (d.name.startsWith('.')) continue;
+      if (out.length >= 200) { more = true; return; }
+      const p = path.join(dir, d.name);
+      if (d.isDirectory() && depth < 3) walk(p, depth + 1);
+      else if (d.isFile()) { const s = fs.statSync(p); out.push({ name: path.relative(root, p), bytes: s.size, modified: s.mtime.toISOString() }); }
+    }
+  };
+  walk(root, 0);
+  return { folder: root, files: out, ...(more ? { more: true } : {}) };
+}

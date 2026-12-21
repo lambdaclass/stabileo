@@ -1,0 +1,80 @@
+# Changelog
+
+## 0.3.0-beta.3 (candidate for the private beta, not published)
+
+After Codex's audit of beta.2. No change to the engine, its numerical formulation or its certificates.
+
+Results and trust ([TRUST.md](TRUST.md))
+- verify_result: `agrees` now always means |claimed − Stabileo| ≤ allowed.total. In beta.2 a value within 1e-9 of the largest quantity of its kind counted as zero and "agreed" with any claim also inside that band, whatever the tolerance: +5e-7 kN against −5e-7 kN with a 1000 kN reaction elsewhere agreed with a declared tolerance of 1e-8 kN. The band (now the proven bound, else 1e-12 of that largest quantity, labelled as an estimate) only decides whether a sign means anything and whether two noise values can be judged at all (`not_comparable` with `tolerance_abs_needed`). Subnormal and non-finite numbers are handled. Each check gives the value at full precision and as shown (six figures), and says when a claim copied from a rounded answer differs only by rounding.
+
+Cases, combinations and self-weight
+- Self-weight: beta.2 said it went in every dead-load case, and "not applied" without one, while the app's Solve (Basic 3D) puts it in one case: the one a project chose, else the first D case, else the first case of any type. P-Delta and buckling used yet another rule (every D case). Now every analysis, the step by step and the report take the app's own rule (`modelStore.solveAnalysis`), the answer names the case and warns when a second D case does not carry it or when it goes in a non-D case. A project file's own choice (a case, or self-weight off) is kept on import, export and in bundles.
+- A key that reaches more than one case or combination by id, name or type (one's name and another's type, a type two share, an id and a name) is refused. An argument that takes either a case or a combination refuses a key that names one of each. A load given without a case is refused when the model has more than one. Sections and compare_models refuse names shared by two.
+
+Files and memory
+- One size limit for reading and writing, 64 MB (`STABILEO_MCP_FILE_MB`): in beta.2 the server wrote up to 200 MB and read up to 20 MB, so a large bundle could be written and not replayed.
+- Every byte is checked before a file gets its name: short writes continued, a write of nothing refused, size on disk compared, the temporary read back byte for byte.
+- `STABILEO_MCP_SESSION_MB` is documented for what it is, a budget for the session's model snapshots, not a limit on the process. `list_models` reports the snapshots, the JavaScript heap, Node's external buffers (where the engine's memory is) and the resident size apart. Optional `STABILEO_MCP_MAX_RSS_MB`. Snapshot sizes are counted once instead of serialising every model on every edit.
+
+Projects, memory and axes (after Codex's audit of faae9b14c2)
+- A project whose assumptions the Basic solve would change is never solved as if it were the same: shells and supports in local axes (#2949) are refused; constraints, connectors, a self-weight rule of its own and response-spectrum cases need `accept_simplifications: true`, and every answer, the PDF, the viewer and bundles then say so. Project settings the solve honours (P-Delta per combination and others) are said.
+- Each model keeps its own global axes: in beta.3 candidates up to faae9b14c2 an imported left-hand project changed the axes of every model solved after it, and replay restored the session's axes while the cached solve did not record them.
+- A refused creation, edit or replay leaves every undo history intact; the oldest undo entries of the session go first, as documented (the code took them from the longest history).
+- Guides and texts state no cost during the beta and the AGPL-3.0, and no terms for the published version.
+- Ten evaluation scenarios for the beta with a cost estimate each (not run).
+
+Distribution
+- The CI matrix stages the candidates in one flat folder, checks each artifact received against the build's hashes and its contents (server and engine inside both) before installing, on Linux, Windows and macOS with Node 20, 22 and 24, and gathers the nine results. In beta.2 the download paths did not match the uploaded layout.
+- Private beta guides in Spanish and English: install, use, update, uninstall, recovery, what data goes where.
+
+## 0.3.0-beta.2 (candidate, not published)
+
+After Codex's audit of beta.1. No change to the engine, its numerical formulation or its certificates.
+
+Results and trust ([TRUST.md](TRUST.md))
+- verify_result: the tolerance belongs to the number checked (relative to it, absolute in its unit, plus that number's own proven bound); a magnitude elsewhere in the model no longer widens it. Verdicts: agrees, opposite_sign (never an agreement), disagrees, not_comparable. A zero needs tolerance_abs. Comparisons at full precision. In beta.1, +1 kN claimed as -1 kN in a model with a 1000 kN reaction "agreed", and so did 15 kN against a 1 kN shear.
+- Evidence per number: displacement, member end force, diagram extreme, reaction, sum of reactions, frequency enclosure, first buckling factor, P-Delta fixed point. The displacement bound is never offered for a reaction or a force.
+- Modal enclosures matched by frequency; completeness stated only when proved. Buckling certifies the first factor only, and says so. P-Delta separates convergence, stability and the certificate, and gives no displacements without a solution.
+- A result that is not an equilibrium (one-way iteration not converged, or a superposition one-way members contradict) says so in every tool, the report, the viewer and bundles.
+- Cases and combinations: one rule to find them (id, name without regard to capitals, or a type for cases), refusing anything that matches two; names that differ only in capitals and bare numbers refused at creation; combinations with every factor zero refused; an empty case says it carries no load.
+
+Files, memory, reproducibility
+- Files confined against links at any depth, dangling links, folders on the way and races; no overwrite even when another process writes the same name meanwhile (hard-link publication); no temporary file left; 200 MB write cap.
+- A session keeps at most 512 MB of models and history (STABILEO_MCP_SESSION_MB), dropping the oldest history first.
+- Bundles state what each SHA-256 covers, include the one-way iteration's convergence in the results digest, record the eigen divisions, replay with the bundle's own axis convention, and leave the session as it was when the model cannot be solved.
+
+Viewer and experience
+- Axes, member and node ids (up to 300 members), the exaggeration of the deformed shape, buckling captions with the combination, certification and λ < 1, and a mark on results that did not converge.
+- Ten demonstrations in Spanish and English played end to end by `mcp/demos/run.mjs`.
+
+Distribution
+- `mcpName` com.stabileo/mcp and a server.json draft in the build; CI workflow that installs the candidates on Linux, Windows and macOS with Node 20, 22 and 24.
+
+## 0.3.0-beta.1 (candidate, not published)
+
+First candidate of Stabileo MCP Local, rebuilt on main from the `local/mcp` prototype (0.2.0).
+
+Results and trust
+- Every result carries its own verification: certified, not_certified, pending or not_computed, with the reason. Nothing is reported as certified without the engine's proof for that result.
+- Member and node results, buckling, P-Delta and verify_result take the load case or combination by name, and refuse when the model has several and none is named. A load type two cases share is refused as ambiguous.
+- Buckling and P-Delta run under one named case or combination through the PRO Advanced tab's own path, never all cases at factor 1.
+- verify_result compares at full precision, judges a value near zero against the size of its kind of quantity in the same result, names the result it compared and its verification.
+- Answers carry six significant figures (they carried three decimals).
+- Self-weight: the answer names the dead-load cases it goes into and warns when there are several or none.
+- Modal leaves the model's mass source as it was.
+- Reproducibility bundles (format 2) carry units, settings, cases, combinations, verification and a digest of the whole bundle; replay checks the digest and the model fingerprint before restoring anything. The model fingerprint covers what the analysis reads.
+
+Models
+- create_model takes any catalogue section and checks every reference first.
+- generate_structure: the 13 generators of PRO's Generators panel.
+- edit_model: partial edits through the app's own store, rolled back whole on any error.
+- get_model reads a model a page at a time and gives sections' table and solved properties.
+
+Files and security
+- stdio only; every file in one folder, no replacement unless asked, size limits.
+- The viewer escapes model text.
+
+Packaging
+- One npm package with no runtime dependencies, a Claude Desktop extension (.mcpb, manifest 0.3), third-party notices of every bundled package, checksums, `--doctor`, `--version`, `--catalog`.
+
+Removed from the prototype (kept on `local/mcp`): HTTP transport, live view, WebMCP, SAF, STAAD and DXF import, OpenSees export, Python client, shed and footbridge generators of the AI chain, review_model (senior review).
