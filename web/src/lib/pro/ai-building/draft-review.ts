@@ -96,7 +96,7 @@ function unsupportedParts(): number[][] {
   for (const e of modelStore.elements.values()) { touch(e.nodeI); touch(e.nodeJ); join(e.nodeI, e.nodeJ); }
   for (const shell of [...modelStore.quads.values(), ...modelStore.plates.values()]) { shell.nodes.forEach(touch); for (const n of shell.nodes) join(shell.nodes[0]!, n); }
   for (const c of (modelStore.model.connectors?.values() ?? []) as Iterable<{ nodeI: number; nodeJ: number }>) { touch(c.nodeI); touch(c.nodeJ); join(c.nodeI, c.nodeJ); }
-  for (const c of (modelStore.model.constraints ?? []) as Array<{ masterNode?: number; slaveNode?: number; slaveNodes?: number[]; terms?: Array<{ nodeId?: number }> }>) {
+  for (const c of (modelStore.model.constraints ?? []) as unknown as Array<{ masterNode?: number; slaveNode?: number; slaveNodes?: number[]; terms?: Array<{ nodeId?: number }> }>) {
     const ns = [c.masterNode, c.slaveNode, ...(c.slaveNodes ?? []), ...(c.terms ?? []).map((t) => t.nodeId)].filter((n): n is number => n !== undefined);
     ns.forEach(touch); for (const n of ns) join(ns[0]!, n);
   }
@@ -130,7 +130,7 @@ function nearPairs(): Array<[number, number, number]> {
     for (const a of shell.nodes) for (const b of shell.nodes) if (a !== b) joined.add(key(a, b));
   }
   for (const c of (modelStore.model.connectors?.values() ?? []) as Iterable<{ nodeI?: number; nodeJ?: number }>) if (c.nodeI !== undefined && c.nodeJ !== undefined) joined.add(key(c.nodeI, c.nodeJ));
-  for (const c of (modelStore.model.constraints ?? []) as Array<{ masterNode?: number; slaveNode?: number; slaveNodes?: number[]; terms?: Array<{ nodeId?: number }> }>) {
+  for (const c of (modelStore.model.constraints ?? []) as unknown as Array<{ masterNode?: number; slaveNode?: number; slaveNodes?: number[]; terms?: Array<{ nodeId?: number }> }>) {
     const ns = [c.masterNode, c.slaveNode, ...(c.slaveNodes ?? []), ...(c.terms ?? []).map((t) => t.nodeId)].filter((n): n is number => n !== undefined);
     for (const a of ns) for (const b of ns) if (a !== b) joined.add(key(a, b));
   }
@@ -149,7 +149,7 @@ function shortEnds(): Array<[number, number, number]> {
   for (const e of modelStore.elements.values()) for (const n of [e.nodeI, e.nodeJ]) count.set(n, (count.get(n) ?? 0) + 1);
   const held = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
   for (const c of (modelStore.model.connectors?.values() ?? []) as Iterable<{ nodeI: number; nodeJ: number }>) { held.add(c.nodeI); held.add(c.nodeJ); }
-  for (const c of (modelStore.model.constraints ?? []) as Array<{ masterNode?: number; slaveNode?: number; slaveNodes?: number[]; terms?: Array<{ nodeId?: number }> }>) {
+  for (const c of (modelStore.model.constraints ?? []) as unknown as Array<{ masterNode?: number; slaveNode?: number; slaveNodes?: number[]; terms?: Array<{ nodeId?: number }> }>) {
     for (const n of [c.masterNode, c.slaveNode, ...(c.slaveNodes ?? []), ...(c.terms ?? []).map((t) => t.nodeId)]) if (n !== undefined) held.add(n);
   }
   const out: Array<[number, number, number]> = [];

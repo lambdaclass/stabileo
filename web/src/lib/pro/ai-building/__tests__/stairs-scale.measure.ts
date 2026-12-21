@@ -74,7 +74,7 @@ describe(`the stairs of a ${STOREYS}-storey building with ${WELLS} stairwells`, 
     };
     modelStore.clear(); historyStore.clear();
     const parsed = parsePlanBuildingSpec(spec);
-    const placed = time('draftBuilding on the reading (place, cut, check)', () => { modelStore.clear(); historyStore.clear(); return draftBuilding(parsed, { reading }); }, 1).value as { refused: string[]; problems: string[] };
+    const placed = time('draftBuilding on the reading (place, cut, check)', () => { modelStore.clear(); historyStore.clear(); return draftBuilding(parsed, { reading }); }, 1).value as unknown as { refused: string[]; problems: string[]; slabs: number };
     console.log(`refused ${placed.refused.length}, problems ${placed.problems.length}; slabs ${placed.slabs ?? '?'}`);
     console.log(`refusal text: ${placed.refused.join('; ').length} characters`);
     expect(placed.problems).toEqual([]);
