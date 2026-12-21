@@ -4,7 +4,8 @@ import type { Fragment } from '../../model/edit/fragment';
 import type { Load, LoadCase, Material } from '../../store/model.svelte';
 
 export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string }; preview?: boolean }
-export interface RecipePiece { fragment: Fragment; at: Affine[] }
+/** `combineEach`: each of the fragment's cases is solved as a combination of its own, at 1.0. */
+export interface RecipePiece { fragment: Fragment; at: Affine[]; combineEach?: boolean }
 export type RecipeModel = RecipePiece[];
 
 const HERE = [translation([0, 0, 0])];
@@ -47,7 +48,7 @@ function scordelisLo(o: RecipeOptions): RecipeModel | null {
   const material: Material = { ...f.materials[0]!, name: 'Scordelis-Lo', e: s.e, nu: 0, rho: 0 };
   const loads: Load[] = f.quads.map((q, k) => ({ type: 'surface3d', data: { id: k + 1, quadId: q.id, q: s.load, caseId: 1 } }) as Load);
   const loadCases: LoadCase[] = [{ id: 1, type: 'D', name: o.names.dead } as LoadCase];
-  return [{ fragment: { ...f, materials: [material], loads, loadCases }, at: HERE }];
+  return [{ fragment: { ...f, materials: [material], loads, loadCases }, at: HERE, combineEach: true }];
 }
 
 export const RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | null> = {
