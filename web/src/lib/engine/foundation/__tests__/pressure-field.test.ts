@@ -23,6 +23,15 @@ describe('a no-tension base', () => {
   it('overturns when the resultant leaves the base', () => {
     expect(pressureField(2, 2, 400, 420, 0).overturns).toBe(true);
   });
+  it('preserves the plane and contact cells under strong biaxial uplift', () => {
+    // Reference from accumulating all nine Jacobian entries on the 60 × 60 grid.
+    const f = pressureField(3, 2, 600, 750, 180);
+    expect(f.overturns).toBe(false);
+    expect(f.contact).toBe(784 / 3600);
+    expect(f.plane).toEqual({ a: -1102.5412199082311, b: 1302.7034945629175, c: 413.18060260296795 });
+    expect(f.at(0, 0)).toBe(0);
+    expect(f.at(1.5, 1)).toBe(f.qMax);
+  });
   it('holds biaxially, in equilibrium', () => {
     const f = pressureField(3, 2, 600, 200, 120);
     // Integrate on a fine grid: N, My and Mx come back.
