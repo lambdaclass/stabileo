@@ -78,7 +78,7 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
     await page.getByTestId('account-button').click();
     await page.getByTestId('billing-open').click();
     await expect(page.getByTestId('billing-dialog')).toBeVisible();
-    await expect(page.getByTestId('billing-sandbox')).toContainText('Simulación');
+    await expect(page.getByTestId('billing-sandbox')).toContainText('Simulador local');
   });
 
 
@@ -86,7 +86,7 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
     const backend = await boot(page);
     const dialog = page.getByTestId('billing-dialog');
     await expect(dialog).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId('billing-sandbox')).toContainText('Simulación');
+    await expect(page.getByTestId('billing-sandbox')).toContainText('Simulador local');
     await expect(page.getByTestId('billing-plan-pro')).toContainText('1000 créditos por mes');
 
     await page.getByTestId('billing-buy-credits_500').click();
