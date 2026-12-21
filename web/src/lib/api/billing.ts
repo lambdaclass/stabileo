@@ -68,6 +68,15 @@ export interface BillingAccount {
   credits: CreditsSummary;
   live_credits: CreditsSummary | null;
   entitlements: Record<string, boolean>;
+  top_up?: TopUpEligibility;
+}
+
+export interface TopUpEligibility {
+  allowed: boolean;
+  reason: 'plan_required' | 'included_credits_left' | null;
+  rule: 'plan_exhausted' | 'plan' | 'anyone';
+  quota: { included_left_micros: number; held_micros: number; left_micros: number; balance_micros: number };
+  pending_decisions: string[];
 }
 
 export interface BillingOrder {
