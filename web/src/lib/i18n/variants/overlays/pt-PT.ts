@@ -287,6 +287,7 @@ const overlay: Record<string, string> = {
   "fx.ui.none": "Escolha uma norma estrangeira para o betão ou o aço.",
   "geotechnical.ui.source.unstated": "sem registo",
   "help.fileCalc": "Ficheiro / Calcular",
+  "help.guide.materialsDesc": "O projeto começa com o aço e o betão do seu país; acrescente os que usar.",
   "help.saveSession": "Guardar sessão",
   "help.saveTab": "Guardar aba",
   "ifc.export.concrete": "Betão",

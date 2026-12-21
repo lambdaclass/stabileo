@@ -284,6 +284,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "edu.shape.constant",
   "edu.sketch.power.constant",
   "exData.case.wind",
+  "loadCase.defaultWind",
   "exData.case.windMinusX",
   "exData.case.windPlusX",
   "exData.case.windPlusY",
@@ -768,4 +769,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.wind.case',
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  'loadList.groupKind',
+  'loadList.groupTarget',
+  'loadList.colKind',
+  'loadList.code',
 ];
