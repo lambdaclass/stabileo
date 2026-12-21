@@ -7,6 +7,7 @@
  * it is about so the list can take the reader there.
  */
 import { circulationJoined } from './stair-join';
+import { onPlatesOnSlabs } from '../../store/physical-plates';
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { sortedLevels, type Level } from '../grid';
@@ -260,3 +261,5 @@ function offTemplate(levels: readonly Level[], out: BuildingIssue[]) {
     }
   }
 }
+
+onPlatesOnSlabs(() => new Map(circulationsOnSlabs().map((c) => [c.group, c.slab])));
