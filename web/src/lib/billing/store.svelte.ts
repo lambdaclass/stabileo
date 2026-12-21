@@ -22,6 +22,9 @@ export type BillingNotice =
   | { kind: 'pending' };
 
 const NOTICE_MS = 8000;
+const INTENT_KEY = 'stabileo-billing-intent';
+const INTENT_MS = 30 * 60_000;
+const TABS: BillingTab[] = ['plans', 'account', 'spend', 'history'];
 
 export type CheckoutFlow =
   | { step: 'idle' }
@@ -77,9 +80,31 @@ class BillingStore {
   }
 
   show(tab: BillingTab = 'plans'): void {
+    if (!authStore.isAuthenticated) this.rememberIntent(tab);
     this.tab = tab;
     this.open = true;
     void this.load();
+  }
+
+  /** Someone signed out asked to see plans: kept for half an hour in this tab, so signing in (even through a redirect) brings them back. It never starts a payment. */
+  rememberIntent(tab: BillingTab, storage: Storage | undefined = globalThis.sessionStorage): void {
+    try {
+      storage?.setItem(INTENT_KEY, JSON.stringify({ tab, at: Date.now() }));
+    } catch {
+      return;
+    }
+  }
+
+  takeIntent(storage: Storage | undefined = globalThis.sessionStorage): BillingTab | null {
+    try {
+      const raw = storage?.getItem(INTENT_KEY);
+      storage?.removeItem(INTENT_KEY);
+      const intent = raw ? (JSON.parse(raw) as { tab?: string; at?: number }) : null;
+      if (!intent || typeof intent.at !== 'number' || Date.now() - intent.at > INTENT_MS) return null;
+      return TABS.includes(intent.tab as BillingTab) ? (intent.tab as BillingTab) : null;
+    } catch {
+      return null;
+    }
   }
 
   close(): void {
@@ -117,6 +142,13 @@ class BillingStore {
     } finally {
       this.loading = false;
     }
+  }
+
+  /** The offer alone, for a screen outside the dialog that names the plan; signed in or not. */
+  async loadCatalog(): Promise<void> {
+    if (!this.config) await this.loadConfig();
+    if (!this.available || this.products.length) return;
+    this.products = (await billingApi.catalog()).products;
   }
 
   async loadHistory(): Promise<void> {
