@@ -74,7 +74,7 @@ function edited(): ExchangeModel {
   return x;
 }
 
-function reactions(): number[][] {
+function reactions(): Array<Array<string | number>> {
   resultsStore.clear();
   const b = modelStore.solveCombinations3D(true, false, true);
   if (!b || typeof b === 'string') throw new Error(String(b));
