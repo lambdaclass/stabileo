@@ -38,6 +38,7 @@ defmodule StabileoBilling.AdminRouter do
     get("/orders", BillingController, :orders)
     get("/holds", BillingController, :holds)
     get("/events", BillingController, :events)
+    post("/events/:id/retry", BillingController, :retry_event)
     get("/issues", BillingController, :issues)
     post("/issues/:id/resolve", BillingController, :resolve_issue)
     post("/grants", BillingController, :grant)

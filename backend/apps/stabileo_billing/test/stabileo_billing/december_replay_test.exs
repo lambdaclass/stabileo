@@ -11,6 +11,7 @@ defmodule StabileoBilling.DecemberReplayTest do
 
   import Ecto.Query
   import StabileoBilling.PaddleBuilder
+  import StabileoBilling.AdminConn
 
   alias StabileoAi.Ledger
   alias StabileoBilling.{Checkout, Events}
@@ -307,6 +308,88 @@ defmodule StabileoBilling.DecemberReplayTest do
                2
 
       assert balance(a, "live") == credits(500)
+    end
+  end
+
+  describe "a simulator notification nothing local corresponds to" do
+    setup do
+      raw =
+        txn(
+          id: "txn_sim_orphan",
+          customer: "ctm_unknown",
+          items: [item("pri_dec_500", price("credits_500"))]
+        )
+        |> Map.put("status", "ready")
+        |> Map.put("custom_data", nil)
+
+      {:ok, :queued} = notify("transaction.updated", raw, "evt_sim_orphan")
+      event = Repo.get_by!(BillingEvent, external_id: "evt_sim_orphan")
+      for _ <- 2..Events.max_attempts(), do: Events.process(event.id)
+      {:ok, event: Repo.reload!(event), raw: raw}
+    end
+
+    test "retries end, and the issue says it is unmatched, what was missing and how to recover, without credits",
+         %{event: event} do
+      assert event.status == "failed" and event.attempts == Events.max_attempts()
+      [issue] = open_issues()
+      assert issue.kind == "unmatched_event" and issue.external_id == "evt_sim_orphan"
+      assert issue.details["transaction_id"] == "txn_sim_orphan"
+      assert issue.details["status"] == "ready"
+      assert issue.details["waiting_for"] == "owner"
+
+      assert issue.details["known"] == %{
+               "order" => false,
+               "customer" => false,
+               "subscription" => false
+             }
+
+      assert issue.details["recovery"] =~ "Nothing was credited"
+      assert Repo.aggregate(from(l in AiCreditLot, where: l.mode == "test"), :count) == 0
+      Oban.drain_queue(queue: :billing, with_scheduled: true)
+      assert Repo.all(from(j in Oban.Job, where: j.state in ["available", "scheduled"])) == []
+      assert length(open_issues()) == 1
+    end
+
+    test "the txn_ prefix alone authorizes nothing: no account, no order, no lot", %{event: event} do
+      assert Repo.get_by(BillingTransaction, external_id: "txn_sim_orphan") == nil
+      assert event.last_error =~ "not_ready"
+    end
+
+    test "staff retry is audit-logged first, needs the manager role, and changes nothing while still unmatched",
+         %{event: event} do
+      {_viewer, viewer} = admin_token("viewer")
+
+      assert json_body(admin_request(:post, "/events/#{event.id}/retry", %{}, viewer), 403)[
+               "error"
+             ] ==
+               "finance_forbidden"
+
+      {admin, token} = admin_token("manager")
+      body = json_body(admin_request(:post, "/events/#{event.id}/retry", %{}, token), 200)["data"]
+      assert body["outcome"] == "failed" and body["status"] == "failed"
+      assert body["attempts"] == Events.max_attempts() + 1
+      audit = Repo.get_by!(StabileoRepo.Schemas.AdminAction, action: "billing.event_retry")
+      assert audit.admin_id == admin.id and audit.target_id == event.id
+      assert length(open_issues()) == 1
+      assert Repo.aggregate(from(l in AiCreditLot, where: l.mode == "test"), :count) == 0
+
+      assert json_body(
+               admin_request(:post, "/events/#{Ecto.UUID.generate()}/retry", %{}, token),
+               404
+             )["error"] ==
+               "not_found"
+    end
+
+    test "once the customer is linked to an account, a retry applies it, still without credits for a non-final status",
+         %{event: event} do
+      a = Factory.insert(:account)
+      customer(a, "ctm_unknown")
+      {admin, _token} = admin_token("manager")
+      {:ok, %{event: after_retry, result: {:ok, :processed}}} = Events.retry(admin, event.id)
+      assert after_retry.status == "processed"
+      row = Repo.get_by!(BillingTransaction, external_id: "txn_sim_orphan")
+      assert row.account_id == a.id and row.status == "ready"
+      assert Ledger.balance(a.id, "test") == 0
     end
   end
 

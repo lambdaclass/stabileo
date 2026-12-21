@@ -185,18 +185,98 @@ defmodule StabileoBilling.Events do
       )
 
     if row.attempts >= @max_attempts do
-      kind =
-        if match?({:incomplete, _}, reason), do: "incomplete_transaction", else: "event_failed"
+      {kind, context} = diagnosis(row, reason)
 
-      Issues.open(row.provider, row.mode, kind, "event", row.external_id, nil, %{
-        event_type: row.event_type,
-        error: row.last_error
-      })
+      Issues.open(
+        row.provider,
+        row.mode,
+        kind,
+        "event",
+        row.external_id,
+        nil,
+        Map.merge(
+          %{event_type: row.event_type, error: row.last_error, attempts: row.attempts},
+          context
+        )
+      )
     else
       {:ok, _job} = ProcessEvent.enqueue(row.id, row.attempts)
     end
 
     :ok
+  end
+
+  defp diagnosis(%BillingEvent{event_type: "transaction." <> _} = row, :not_ready) do
+    case Payload.transaction(row.payload) do
+      {:ok, txn} ->
+        known = Fulfillment.known(row.provider, row.mode, txn)
+        unmatched? = not Enum.any?(Map.values(known))
+
+        {if(unmatched?, do: "unmatched_event", else: "event_failed"),
+         %{
+           transaction_id: txn.external_id,
+           status: txn.status,
+           waiting_for: if(unmatched?, do: "owner", else: "subscription"),
+           known: known,
+           recovery:
+             if(unmatched?,
+               do:
+                 "Nothing was credited. If the purchase is a Stabileo account's, link its provider customer and retry the event; a simulator or outside purchase is closed as ignored.",
+               else:
+                 "Nothing was credited. Retry the event once the subscription is known, or reconcile; the retry applies it at most once."
+             )
+         }}
+
+      _ ->
+        {"event_failed", %{waiting_for: "payload"}}
+    end
+  end
+
+  defp diagnosis(_row, {:incomplete, fields}),
+    do:
+      {"incomplete_transaction",
+       %{
+         missing: Enum.map(List.wrap(fields), &to_string/1),
+         recovery:
+           "Nothing was credited. Retry once the provider has the missing fields; a completed transaction it cannot complete goes to review."
+       }}
+
+  defp diagnosis(_row, :not_ready),
+    do:
+      {"event_failed",
+       %{waiting_for: "entity", recovery: "Nothing was credited. Retry the event or reconcile."}}
+
+  defp diagnosis(_row, _reason),
+    do:
+      {"event_failed",
+       %{recovery: "Nothing was credited. Read the error, fix its cause, then retry the event."}}
+
+  @doc """
+  Staff apply a stored event once more, whatever its attempts. The request is audit-logged before
+  the event is applied, in its own transaction, because applying may roll back; applying is
+  idempotent, so a retry of an applied event changes nothing.
+  """
+  def retry(admin, id) do
+    with {:ok, uuid} <- cast(id),
+         %BillingEvent{} = row <- Repo.get(BillingEvent, uuid) || {:error, :not_found},
+         {:ok, _} <-
+           StabileoBilling.Audit.run(
+             admin,
+             "billing.event_retry",
+             fn -> {:ok, row} end,
+             {"billing_event", row.id},
+             %{event_type: row.event_type, status: row.status, attempts: row.attempts}
+           ) do
+      result = process(row.id)
+      {:ok, %{event: Repo.get!(BillingEvent, row.id), result: result}}
+    end
+  end
+
+  defp cast(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} -> {:ok, uuid}
+      :error -> {:error, :not_found}
+    end
   end
 
   defp dispatch(%BillingEvent{event_type: "transaction." <> _} = row) do
