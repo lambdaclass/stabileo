@@ -3,11 +3,16 @@
   import { dist } from '../../lib/plan-reading/geometry';
   import { stairLayout, stairRise } from '../../lib/plan-reading/stairs';
   import type { PlanSheet, RegionItem, StairEdit } from '../../lib/plan-reading/types';
+  import InfoTip from '../InfoTip.svelte';
 
-  let { sheet, region, floors, onEdit }: {
+  let { sheet, region, floors, topStorey = null, climbsToRoof = false, onEdit }: {
     sheet: PlanSheet;
     region: RegionItem;
     floors: Array<{ name: string; heightM: number }>;
+    /** The building's top storey, when this plan is its plan: its stair climbs no further unless taken on to the roof. */
+    topStorey?: string | null;
+    /** Whether it climbs on from the top storey to the roof, as the plans tell or the engineer said. */
+    climbsToRoof?: boolean;
     onEdit: (edit: StairEdit) => void;
   } = $props();
 
@@ -16,7 +21,8 @@
   const cm = (m: number) => (m * 100).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
   const m = (v: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   const edit = $derived(region.stairEdit ?? {});
-  const heights = $derived([...new Map(floors.map((f) => [f.heightM.toFixed(3), f])).values()]);
+  const climbs = $derived(floors.filter((f) => f.name !== topStorey || climbsToRoof));
+  const heights = $derived([...new Map(climbs.map((f) => [f.heightM.toFixed(3), f])).values()]);
 </script>
 
 <div class="stair" data-testid="plan-stair-card">
@@ -47,6 +53,8 @@
         {/each}
       </ul>
       {#if layout.by === 'outline'}<p class="pk-hint">{t('planRead.stair.outlineRisers')}</p>{/if}
+    {:else if floors.length}
+      <p class="pk-hint" data-testid="plan-stair-arrives">{t('planRead.stair.arrivesOnly')}</p>
     {:else}
       <p class="pk-hint">{t('planRead.stair.noLevel')}</p>
     {/if}
@@ -56,6 +64,16 @@
         <button type="button" class="pk-btn" class:on={!!edit.otherEnd} onclick={() => onEdit({ ...edit, otherEnd: !edit.otherEnd || undefined })} data-testid="plan-stair-other-end">{t('planRead.stair.otherEnd')}</button>
       {/if}
     </div>
+    {#if topStorey}
+      <div class="roof">
+        <label class="check">
+          <input type="checkbox" checked={climbsToRoof} onchange={(e) => onEdit({ ...edit, toRoof: e.currentTarget.checked })} data-testid="plan-stair-to-roof" />
+          <span>{t('planRead.stair.toRoof')}</span>
+        </label>
+        <InfoTip text={t('planRead.stair.toRoofHelp')} testid="plan-stair-to-roof-help" />
+      </div>
+      <p class="pk-hint" data-testid="plan-stair-roof-state">{tp(climbsToRoof ? 'planRead.stair.roofOn' : 'planRead.stair.roofOff', { level: topStorey })}</p>
+    {/if}
     <p class="pk-hint">{t('planRead.stair.hint')}</p>
   {/if}
 </div>
@@ -74,4 +92,6 @@
   .blondel { font-family: var(--st-mono); color: var(--st-text-2); white-space: nowrap; }
   .pk-row { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .pk-btn.on { border-color: var(--st-interactive); color: var(--st-interactive); }
+  .roof { display: flex; align-items: center; gap: 0.3rem; }
+  .check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; color: var(--st-text); cursor: pointer; }
 </style>
