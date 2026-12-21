@@ -1,6 +1,6 @@
 import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
-import { engineFlexureDesign, checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
+import { engineFlexureDesign, checkSheetFlexure, checkSheetShear as checkShear, checkSheetTorsion as checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { phiMnOf, sectionQuery } from './beam-section-query';
 export { phiMnOf, sectionQuery } from './beam-section-query';
 import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';

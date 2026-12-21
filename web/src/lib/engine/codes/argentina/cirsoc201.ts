@@ -554,18 +554,35 @@ export function checkShear(
 function evaluateShear(
   params: ConcreteDesignParams, Vu: number, Nu: number, opts: ShearOptions, provision?: ShearProvision,
 ): ShearResult {
+  const emissions: Array<() => string> = [];
+  const { refusal, ...fields } = shearFields(params, Vu, Nu, opts, provision, emissions);
+  const result: ShearResult = withDeferredVerificationSteps(fields, () => emissions.map(emit => emit()));
+  if (refusal !== undefined) result.refusal = refusal;
+  return result;
+}
+
+/** Beam sheets build their own steps from the governing checks. */
+export function checkSheetShear(
+  params: ConcreteDesignParams, Vu: number, Nu: number = 0, opts: ShearOptions = {},
+  provided?: { legs: number; spacing: number },
+): Omit<ShearResult, 'steps'> {
+  return shearFields(params, Vu, Nu, opts, provided);
+}
+
+function shearFields(
+  params: ConcreteDesignParams, Vu: number, Nu: number, opts: ShearOptions,
+  provision?: ShearProvision, emissions?: Array<() => string>,
+): Omit<ShearResult, 'steps'> {
   const { fc, fy, cover } = params;
   const secondary = provision && 'secondaryFace' in provision ? provision.secondaryFace : undefined;
   const { b, h, stirrupDia } = secondary ?? params;
   const edition = opts.edition ?? '2025';
-  const steps: string[] = [];
-  const emissions: Array<() => unknown> = [];
   const d = secondary?.d ?? opts.effectiveDepth ?? effectiveDepth(h, cover, stirrupDia, 16);
   const VuAbs = Math.abs(Vu);
   const stirrupBar = rebarSpec(stirrupDia);
   const stirrupLabel = stirrupBar.label;
-  { emissions.push(() => steps.push(`Vu = ${VuAbs.toFixed(2)} kN`)); }
-  { emissions.push(() => steps.push(`d = ${(d * 100).toFixed(1)} cm`)); }
+  emissions?.push(() => `Vu = ${VuAbs.toFixed(2)} kN`);
+  emissions?.push(() => `d = ${(d * 100).toFixed(1)} cm`);
 
   const ask = (legs: number, s: number) => {
     const r = evaluateBeamSection({
@@ -599,8 +616,8 @@ function evaluateShear(
   const concrete = chosen.shearValid ? chosen.Vc / 1000 : 0;
   const phiVc = PHI_SHEAR * concrete;
   const Vs = requiredVsWithConcrete(VuAbs, phiVc);
-  { emissions.push(() => steps.push(`φVc (motor, CIRSOC 201-${edition}) = ${phiVc.toFixed(2)} kN`)); }
-  { emissions.push(() => steps.push(`Vs,req = ${Vs.toFixed(2)} kN`)); }
+  emissions?.push(() => `φVc (motor, CIRSOC 201-${edition}) = ${phiVc.toFixed(2)} kN`);
+  emissions?.push(() => `Vs,req = ${Vs.toFixed(2)} kN`);
   const phiVn = chosen.shearValid ? chosen.phiVn / 1e3 : 0;
   const AvProv = legs * stirrupBar.area; // cm² per set
   /*
@@ -618,15 +635,15 @@ function evaluateShear(
     AvOverSReq = AvProv / lo;
   }
   const AvOverSMin = spacing > 0 ? (chosen.AvMin * 1e4) / spacing : 0;
-  { emissions.push(() => steps.push(`Av/s,req = ${Math.max(AvOverSReq, AvOverSMin).toFixed(2)} cm²/m`)); }
-  { emissions.push(() => steps.push(`Estribos: ${legs} ramas ${stirrupLabel} c/${(spacing * 100).toFixed(0)} cm`)); }
-  { emissions.push(() => steps.push(`φVn = ${phiVn.toFixed(2)} kN`)); }
+  emissions?.push(() => `Av/s,req = ${Math.max(AvOverSReq, AvOverSMin).toFixed(2)} cm²/m`);
+  emissions?.push(() => `Estribos: ${legs} ramas ${stirrupLabel} c/${(spacing * 100).toFixed(0)} cm`);
+  emissions?.push(() => `φVn = ${phiVn.toFixed(2)} kN`);
 
   const ratio = phiVn > 0 ? VuAbs / phiVn : Infinity;
   let status: VerifStatus = 'ok';
   if (chosen.vsCapped && ratio > 1.0) {
     status = 'fail';
-    { emissions.push(() => steps.push(`⚠ Vs limitado a Vs,máx (§22.5.1.2) — sección insuficiente`)); }
+    emissions?.push(() => `⚠ Vs limitado a Vs,máx (§22.5.1.2) — sección insuficiente`);
   } else if (!(ratio <= 1.0)) {
     status = 'fail';
   } else if (ratio > 0.9) {
@@ -643,26 +660,26 @@ function evaluateShear(
       : fixedAlongShortfall ? `Stirrup spacing exceeds ${(fixedTable.limits.alongMax * 1000).toFixed(1)} mm (Table 9.7.6.2.2)` : undefined;
   if (spacingShortfall) {
     status = 'fail';
-    emissions.push(() => steps.push(spacingShortfall));
+    emissions?.push(() => spacingShortfall);
   }
   const minimumRequired = secondary
     ? VuAbs > secondaryShearMinimumThreshold(edition, secondary, fc, phiVc)
     : h > 0.25 || (edition === '2025' && VuAbs > phiVc);
   if (chosen.avBelowMin && minimumRequired) {
     status = 'fail';
-    { emissions.push(() => steps.push(`⚠ Av < Av,mín (§9.6.3.4)`)); }
+    emissions?.push(() => `⚠ Av < Av,mín (§9.6.3.4)`);
   }
 
-  return withDeferredVerificationSteps({
+  return {
     Vu: VuAbs, d, phiVc,
     Vs,
     AvOverS: Math.max(AvOverSReq, AvOverSMin),
     AvOverSReq,
     AvOverSMin,
     spacing, stirrupDia: stirrupBar.diameter, stirrupLegs: legs,
-    phiVn, ratio, status, steps,
+    phiVn, ratio, status,
     ...(fixedLegShortfall ? { refusal: 'diag.rcShearLegs' } : fixedAlongShortfall ? { refusal: 'diag.rcShearSpacing' } : {}),
-  }, () => { steps.length = 0; for (const emit of emissions) emit(); return steps; });
+  };
 }
 
 // ─── Column (CIRSOC 201-2025 §22.4, 10.6.1.1) ─────────────────────
@@ -794,23 +811,41 @@ export function checkTorsion(
   evidence?: TorsionSectionEvidence,
   sectionDepth?: number,
 ): TorsionResult {
+  const steps: string[] = [];
+  const { spacingMax, ...fields } = torsionFields(params, demand, edition, secondary, evidence, sectionDepth, steps);
+  return { ...fields, steps, ...(spacingMax !== undefined ? { spacingMax } : {}) };
+}
+
+export function checkSheetTorsion(
+  params: ConcreteDesignParams, demand: ConcurrentSectionDemand, edition: Cirsoc201EditionLike = '2005',
+  secondary?: SecondaryShearResolution, evidence?: TorsionSectionEvidence, sectionDepth?: number,
+): Omit<TorsionResult, 'steps'> {
+  return torsionFields(params, demand, edition, secondary, evidence, sectionDepth);
+}
+
+function torsionFields(
+  params: ConcreteDesignParams, demand: ConcurrentSectionDemand, edition: Cirsoc201EditionLike,
+  secondary?: SecondaryShearResolution, evidence?: TorsionSectionEvidence, sectionDepth?: number, steps?: string[],
+): Omit<TorsionResult, 'steps'> {
   const { b, h, cover, stirrupDia, fc } = params;
   const { Tu, Tcr, threshold, AtOverS, AlReq, neglect, refusal: sizingRefusal, Aoh, ph, fy, root } = sizeTorsionReinforcement(params, demand, edition);
   const fields = { Tu, Tcr, AtOverS, AlReq, neglect };
-  const steps: string[] = [];
-  if (fy < params.fy) steps.push(`fy, fyt = ${fy} MPa en la armadura de torsión (§22.7.2.2, §20.2.1.3)`);
-  if (root < Math.sqrt(fc)) steps.push(`√f'c = ${root} MPa en Tcr y Vc (§22.7.2.1, §22.5.3.1)`);
-  steps.push(`Tu = ${Tu.toFixed(3)} kN·m`, `Tcr = 0.33·√f'c·Acp²/pcp = ${Tcr.toFixed(3)} kN·m`);
+  if (fy < params.fy) steps?.push(`fy, fyt = ${fy} MPa en la armadura de torsión (§22.7.2.2, §20.2.1.3)`);
+  if (root < Math.sqrt(fc)) steps?.push(`√f'c = ${root} MPa en Tcr y Vc (§22.7.2.1, §22.5.3.1)`);
+  steps?.push(`Tu = ${Tu.toFixed(3)} kN·m`, `Tcr = 0.33·√f'c·Acp²/pcp = ${Tcr.toFixed(3)} kN·m`);
   if (neglect) {
-    steps.push(Tu === 0 ? 'Torsión nula' : `Tu < φTth = ${threshold.toFixed(3)} kN·m → torsión despreciable`);
-    return { ...fields, phiTn: threshold, ratio: Tu === 0 ? 0 : Tu / threshold, status: 'ok', steps };
+    steps?.push(Tu === 0 ? 'Torsión nula' : `Tu < φTth = ${threshold.toFixed(3)} kN·m → torsión despreciable`);
+    return { ...fields, phiTn: threshold, ratio: Tu === 0 ? 0 : Tu / threshold, status: 'ok' };
   }
 
   const refusal = sizingRefusal ?? (!Number.isFinite(AtOverS) ? 'Invalid stirrup cage geometry' : undefined)
     ?? (demand.Nu < 0 && !evidence?.evaluatedShear ? 'diag.rcTorsionConcrete' : undefined);
-  if (refusal) return { ...fields, phiTn: 0, ratio: Infinity, status: 'fail', refusal, steps: [...steps, refusal] };
+  if (refusal) {
+    steps?.push(refusal);
+    return { ...fields, phiTn: 0, ratio: Infinity, status: 'fail', refusal };
+  }
 
-  steps.push(`Aoh = ${(Aoh * 1e4).toFixed(1)} cm², ph = ${(ph * 100).toFixed(1)} cm`,
+  steps?.push(`Aoh = ${(Aoh * 1e4).toFixed(1)} cm², ph = ${(ph * 100).toFixed(1)} cm`,
     `At/s,req = ${AtOverS.toFixed(2)} cm²/m (una rama)`, `Al,req = ${AlReq.toFixed(2)} cm² (longitudinal por torsión)`);
   const d = sectionDepth ?? effectiveDepth(h, cover, stirrupDia, 16);
   const combined = checkTorsion2025({
@@ -818,14 +853,15 @@ export function checkTorsion(
     fc, fy: params.fy, fyt: params.fy, edition: editionCode(edition) === 2025 ? '2025' : '2005', demand, ...evidence,
   });
   if (combined.refusal) {
-    return { ...fields, phiTn: 0, ratio: Infinity, status: 'fail', refusal: combined.refusal, steps: [...steps, combined.refusal] };
+    steps?.push(combined.refusal);
+    return { ...fields, phiTn: 0, ratio: Infinity, status: 'fail', refusal: combined.refusal };
   }
   const phiTn = combined.sectionTorqueCapacity;
   const ratio = phiTn > 0 ? Tu / phiTn : Number.POSITIVE_INFINITY;
-  steps.push(`φTn,máx = ${phiTn.toFixed(3)} kN·m con Vu = ${demand.Vu.toFixed(2)} kN${demand.VuSecondary > 0 ? `, Vu,sec = ${demand.VuSecondary.toFixed(2)} kN` : ''} (§22.7.7.1) → Tu/φTn = ${Number.isFinite(ratio) ? ratio.toFixed(3) : '∞'}`);
+  steps?.push(`φTn,máx = ${phiTn.toFixed(3)} kN·m con Vu = ${demand.Vu.toFixed(2)} kN${demand.VuSecondary > 0 ? `, Vu,sec = ${demand.VuSecondary.toFixed(2)} kN` : ''} (§22.7.7.1) → Tu/φTn = ${Number.isFinite(ratio) ? ratio.toFixed(3) : '∞'}`);
   const status: VerifStatus = ratio <= 1 + 1e-6 ? 'ok' : 'fail';
-  if (status === 'fail') steps.push(`⚠ Tensiones combinadas V+T exceden el límite de la sección (§22.7.7.1a)`);
-  return { ...fields, phiTn, ratio, status, steps, spacingMax: combined.sMax };
+  if (status === 'fail') steps?.push(`⚠ Tensiones combinadas V+T exceden el límite de la sección (§22.7.7.1a)`);
+  return { ...fields, phiTn, ratio, status, spacingMax: combined.sMax };
 }
 
 // ─── Biaxial bending with axial force (CIRSOC 201-2025 §22.2, 22.4) ─────
