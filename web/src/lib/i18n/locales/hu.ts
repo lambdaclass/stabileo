@@ -19537,6 +19537,8 @@ const hu: Translations = {
   'interop.f.areaLoadOut': "Felületi terheket ez a formátum nem tartalmaz.",
   'interop.f.panelsAsLoads': "A födémek, falak és lemezek nem héjként, hanem az általuk hordott, a környező rudakra osztott terhekként kerültek be.",
   'interop.unplacedAreas': "{n} felületi teher alatt nincs rúd: lásd a födémterheknél.",
+  'interop.connect.ideaCount': "{n} kapcsolat és {m} kombináció igénybevételei mennek az IDEA StatiCába, ott megnyitható nyílt modellfájlként.",
+  'interop.f.ideaSection': "Egy nem katalógus- és nem téglalap-szelvényű rúd kimaradt az IDEA StatiCából.",
 };
 
 export default hu;

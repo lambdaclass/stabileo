@@ -19833,6 +19833,8 @@ const tr: Translations = {
   'interop.f.areaLoadOut': "Alan yükleri bu biçimde yazılmaz.",
   'interop.f.panelsAsLoads': "Döşemeler, duvarlar ve plakalar kabuk olarak değil, taşıdıkları ve çevredeki çubuklara dağıtılan yükler olarak geldi.",
   'interop.unplacedAreas': "{n} alan yükünün altında çubuk yok: döşeme yüklerinde görün.",
+  'interop.connect.ideaCount': "{n} birleşim ve {m} kombinasyonun kuvvetleri, orada açılacak açık model dosyası olarak IDEA StatiCa'ya gider.",
+  'interop.f.ideaSection': "Kesiti ne katalog profili ne dikdörtgen olan bir çubuk IDEA StatiCa'ya gönderilmedi.",
 };
 
 export default tr;

@@ -19547,6 +19547,8 @@ const ja: Translations = {
   'interop.f.areaLoadOut': "この形式には面荷重を書き出しません。",
   'interop.f.panelsAsLoads': "床・壁・プレートはシェルではなく、受ける荷重として周囲の部材に配分して取り込みました。",
   'interop.unplacedAreas': "{n} 件の面荷重の下に部材がありません。床荷重で確認してください。",
+  'interop.connect.ideaCount': "{n} 箇所の接合部と {m} 組合せの部材力を、IDEA StatiCa で開くオープンモデルファイルとして送ります。",
+  'interop.f.ideaSection': "断面がカタログ形鋼でも長方形でもない部材は IDEA StatiCa に送っていません。",
 };
 
 export default ja;

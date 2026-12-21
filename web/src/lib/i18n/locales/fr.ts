@@ -19832,6 +19832,8 @@ const fr: Translations = {
   'interop.f.areaLoadOut': "Les charges surfaciques ne sont pas écrites dans ce format.",
   'interop.f.panelsAsLoads': "Planchers, voiles et plaques sont entrés comme les charges qu'ils portent, réparties sur les barres qui les entourent, pas comme coques.",
   'interop.unplacedAreas': "{n} charges surfaciques n'ont aucune barre dessous : voyez-les dans les charges de plancher.",
+  'interop.connect.ideaCount': "{n} assemblages et les efforts de {m} combinaisons partent vers IDEA StatiCa, dans un fichier de modèle ouvert à y ouvrir.",
+  'interop.f.ideaSection': "Une barre dont la section n'est ni un profil du catalogue ni un rectangle a été laissée hors d'IDEA StatiCa.",
 };
 
 export default fr;

@@ -19547,6 +19547,8 @@ const ko: Translations = {
   'interop.f.areaLoadOut': "이 형식에는 면하중을 쓰지 않습니다.",
   'interop.f.panelsAsLoads': "슬래브, 벽, 판은 쉘이 아니라 받는 하중으로 주변 부재에 분배되어 들어왔습니다.",
   'interop.unplacedAreas': "면하중 {n}개 아래에 부재가 없습니다. 바닥 하중에서 확인하세요.",
+  'interop.connect.ideaCount': "접합부 {n}개와 조합 {m}개의 부재력을 IDEA StatiCa에서 열 오픈 모델 파일로 보냅니다.",
+  'interop.f.ideaSection': "단면이 카탈로그 형강도 직사각형도 아닌 부재는 IDEA StatiCa로 보내지 않았습니다.",
 };
 
 export default ko;

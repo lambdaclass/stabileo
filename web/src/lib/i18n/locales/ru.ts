@@ -19549,6 +19549,8 @@ const ru: Translations = {
   'interop.f.areaLoadOut': "Площадные нагрузки в этом формате не записываются.",
   'interop.f.panelsAsLoads': "Плиты, стены и пластины приняты не как оболочки, а как нагрузки, распределённые на окружающие стержни.",
   'interop.unplacedAreas': "Под площадными нагрузками нет стержней ({n}): см. нагрузки на перекрытия.",
+  'interop.connect.ideaCount': "Узлы ({n}) и усилия {m} сочетаний уходят в IDEA StatiCa файлом открытой модели.",
+  'interop.f.ideaSection': "Стержень с сечением не из каталога и не прямоугольным не передан в IDEA StatiCa.",
 };
 
 export default ru;

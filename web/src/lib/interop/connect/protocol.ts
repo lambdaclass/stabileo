@@ -9,10 +9,10 @@ export const CONNECT_SUBPROTOCOL = 'stabileo-connect.v1';
 export const CONNECT_PORTS = [47821, 47822, 47823] as const;
 export const CONNECT_PATH = '/stabileo';
 
-export type Program = 'staad' | 'revit' | 'tekla' | 'demo';
+export type Program = 'staad' | 'revit' | 'tekla' | 'demo' | 'idea';
 
 /** What a session can be asked to write. */
-export type WriteKind = 'std' | 'sections' | 'forces' | 'profiles';
+export type WriteKind = 'std' | 'sections' | 'forces' | 'profiles' | 'connections';
 
 export interface Session {
   id: string;
@@ -22,7 +22,7 @@ export interface Session {
   can: { read: boolean; write: WriteKind[] };
 }
 
-export type SnapshotFormat = 'staad.std' | 'revit' | 'tekla';
+export type SnapshotFormat = 'staad.std' | 'revit' | 'tekla' | 'idea';
 
 export interface Snapshot {
   format: SnapshotFormat;

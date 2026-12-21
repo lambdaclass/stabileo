@@ -19547,6 +19547,8 @@ const pl: Translations = {
   'interop.f.areaLoadOut': "Obciążenia powierzchniowe nie są zapisywane w tym formacie.",
   'interop.f.panelsAsLoads': "Stropy, ściany i blachy weszły jako przenoszone przez nie obciążenia rozdzielone na otaczające pręty, a nie jako powłoki.",
   'interop.unplacedAreas': "{n} obciążeń powierzchniowych nie ma pod sobą prętów: zobacz je w obciążeniach stropów.",
+  'interop.connect.ideaCount': "{n} połączeń i siły z {m} kombinacji trafią do IDEA StatiCa jako plik otwartego modelu do otwarcia tam.",
+  'interop.f.ideaSection': "Pręt o przekroju ani katalogowym, ani prostokątnym pominięto w IDEA StatiCa.",
 };
 
 export default pl;

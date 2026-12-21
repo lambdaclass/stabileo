@@ -19548,6 +19548,8 @@ const it: Translations = {
   'interop.f.areaLoadOut': "I carichi di superficie non vengono scritti in questo formato.",
   'interop.f.panelsAsLoads': "Solai, pareti e piastre sono entrati come i carichi che portano, ripartiti sulle aste intorno, non come gusci.",
   'interop.unplacedAreas': "{n} carichi di superficie non hanno aste sotto: vedili nei carichi di solaio.",
+  'interop.connect.ideaCount': "{n} collegamenti e le sollecitazioni di {m} combinazioni vanno a IDEA StatiCa, come file di modello aperto da aprire lì.",
+  'interop.f.ideaSection': "Un'asta con sezione né di catalogo né rettangolare è stata esclusa da IDEA StatiCa.",
 };
 
 export default it;

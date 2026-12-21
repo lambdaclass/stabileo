@@ -19561,6 +19561,8 @@ const zh: Translations = {
   'interop.f.areaLoadOut': "此格式不写出面荷载。",
   'interop.f.panelsAsLoads': "楼板、墙和板未作为壳导入，而是将其承受的荷载分配给周边杆件。",
   'interop.unplacedAreas': "{n} 个面荷载下方没有杆件：请在楼面荷载中查看。",
+  'interop.connect.ideaCount': "{n} 个节点和 {m} 个组合的内力将以开放模型文件发送到 IDEA StatiCa，在其中打开。",
+  'interop.f.ideaSection': "截面既非目录型钢也非矩形的杆件未发送到 IDEA StatiCa。",
 };
 
 export default zh;

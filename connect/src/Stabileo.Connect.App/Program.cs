@@ -8,6 +8,7 @@ using Microsoft.Win32;
 using Stabileo.Connect.Core;
 using Stabileo.Connect.Protocol;
 using Stabileo.Connect.Staad;
+using Stabileo.Connect.Idea;
 
 namespace Stabileo.Connect.App;
 
@@ -25,6 +26,7 @@ internal static class Program
         var server = new ConnectServer(new ConnectOptions { ProviderSecret = ProviderSecret.Create(), Pairing = pairing, Version = Application.ProductVersion });
         server.Add(new StaadAdapter(new ComOpenStaad()));
         server.Add(new DemoAdapter());
+        server.Add(new IdeaAdapter());
         int port;
         try { port = server.StartAsync().GetAwaiter().GetResult(); }
         catch (InvalidOperationException e) { MessageBox.Show(e.Message, "Stabileo Connect"); return; }

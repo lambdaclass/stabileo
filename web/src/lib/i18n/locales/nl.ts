@@ -19550,6 +19550,8 @@ const nl: Translations = {
   'interop.f.areaLoadOut': "Vlaklasten worden in dit formaat niet geschreven.",
   'interop.f.panelsAsLoads': "Vloeren, wanden en platen zijn ingelezen als de lasten die ze dragen, verdeeld over de staven eromheen, niet als schalen.",
   'interop.unplacedAreas': "{n} vlaklasten hebben geen staaf eronder: zie de vloerlasten.",
+  'interop.connect.ideaCount': "{n} verbindingen en de krachten van {m} combinaties gaan naar IDEA StatiCa, als open modelbestand om daar te openen.",
+  'interop.f.ideaSection': "Een staaf waarvan het profiel geen catalogusprofiel of rechthoek is, is voor IDEA StatiCa weggelaten.",
 };
 
 export default nl;

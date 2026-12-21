@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="../Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
     <ProjectReference Include="../Stabileo.Connect.Staad/Stabileo.Connect.Staad.csproj" />
+    <ProjectReference Include="../Stabileo.Connect.Idea/Stabileo.Connect.Idea.csproj" />
   </ItemGroup>
 </Project>

@@ -19547,6 +19547,8 @@ const id: Translations = {
   'interop.f.areaLoadOut': "Beban bidang tidak ditulis dalam format ini.",
   'interop.f.panelsAsLoads': "Pelat lantai, dinding, dan pelat masuk sebagai beban yang dipikulnya, dibagi ke batang di sekitarnya, bukan sebagai pelat cangkang.",
   'interop.unplacedAreas': "{n} beban bidang tidak punya batang di bawahnya: lihat di beban lantai.",
+  'interop.connect.ideaCount': "{n} sambungan dan gaya dari {m} kombinasi dikirim ke IDEA StatiCa, sebagai berkas model terbuka untuk dibuka di sana.",
+  'interop.f.ideaSection': "Batang yang penampangnya bukan profil katalog maupun persegi ditinggalkan dari IDEA StatiCa.",
 };
 
 export default id;

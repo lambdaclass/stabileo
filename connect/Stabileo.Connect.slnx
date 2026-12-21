@@ -3,6 +3,7 @@
     <Project Path="src/Stabileo.Connect.Protocol/Stabileo.Connect.Protocol.csproj" />
     <Project Path="src/Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
     <Project Path="src/Stabileo.Connect.Staad/Stabileo.Connect.Staad.csproj" />
+    <Project Path="src/Stabileo.Connect.Idea/Stabileo.Connect.Idea.csproj" />
     <Project Path="src/Stabileo.Connect.Cli/Stabileo.Connect.Cli.csproj" />
     <Project Path="src/Stabileo.Connect.App/Stabileo.Connect.App.csproj" />
     <Project Path="src/Stabileo.Connect.Revit/Stabileo.Connect.Revit.csproj" />

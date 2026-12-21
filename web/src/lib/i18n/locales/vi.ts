@@ -19547,6 +19547,8 @@ const vi: Translations = {
   'interop.f.areaLoadOut': "Tải mặt không được ghi trong định dạng này.",
   'interop.f.panelsAsLoads': "Sàn, vách và tấm được đưa vào dưới dạng tải chúng chịu, phân về các thanh xung quanh, không phải dạng vỏ.",
   'interop.unplacedAreas': "{n} tải mặt không có thanh bên dưới: xem trong tải sàn.",
+  'interop.connect.ideaCount': "{n} liên kết và nội lực của {m} tổ hợp được gửi tới IDEA StatiCa dưới dạng tệp mô hình mở để mở ở đó.",
+  'interop.f.ideaSection': "Một thanh có tiết diện không phải thép hình catalog hay chữ nhật đã bị bỏ khỏi IDEA StatiCa.",
 };
 
 export default vi;

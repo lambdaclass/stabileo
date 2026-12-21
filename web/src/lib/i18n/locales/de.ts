@@ -19832,6 +19832,8 @@ const de: Translations = {
   'interop.f.areaLoadOut': "Flächenlasten werden in diesem Format nicht geschrieben.",
   'interop.f.panelsAsLoads': "Decken, Wände und Bleche kamen als die Lasten, die sie tragen, verteilt auf die umgebenden Stäbe, nicht als Schalen.",
   'interop.unplacedAreas': "{n} Flächenlasten haben keinen Stab darunter: siehe Deckenlasten.",
+  'interop.connect.ideaCount': "{n} Anschlüsse und die Schnittgrößen von {m} Kombinationen gehen als offene Modelldatei an IDEA StatiCa.",
+  'interop.f.ideaSection': "Ein Stab, dessen Querschnitt weder Katalogprofil noch Rechteck ist, wurde für IDEA StatiCa weggelassen.",
 };
 
 export default de;

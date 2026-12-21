@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Stabileo.Connect.Core;
 using Stabileo.Connect.Protocol;
 using Stabileo.Connect.Staad;
+using Stabileo.Connect.Idea;
 
 if (args.Contains("--selftest-staad"))
 {
@@ -22,6 +23,7 @@ var tokens = args.Contains("--forget") ? (ITokenStore)new MemoryTokenStore() : n
 var pairing = new Pairing(tokens, code == null ? null : () => code);
 var server = new ConnectServer(new ConnectOptions { ProviderSecret = ProviderSecret.Create(), Pairing = pairing });
 if (demo) server.Add(new DemoAdapter());
+server.Add(new IdeaAdapter());
 if (OperatingSystem.IsWindows()) server.Add(new StaadAdapter(new ComOpenStaad()));
 var port = await server.StartAsync();
 Console.WriteLine($"Stabileo Connect on 127.0.0.1:{port}. Pairing code: {pairing.Code}");

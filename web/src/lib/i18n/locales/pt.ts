@@ -19637,5 +19637,7 @@ const pt: Translations = {
   'interop.f.areaLoadOut': "Cargas de superfície não são escritas neste formato.",
   'interop.f.panelsAsLoads': "Lajes, paredes e chapas entraram como as cargas que levam, distribuídas às barras ao redor, não como placas.",
   'interop.unplacedAreas': "{n} cargas de superfície não têm barras embaixo: veja-as nas cargas de piso.",
+  'interop.connect.ideaCount': "Vão {n} ligações e os esforços de {m} combinações para o IDEA StatiCa, como um arquivo de modelo aberto para abrir lá.",
+  'interop.f.ideaSection': "Uma barra cuja seção não é de catálogo nem retangular ficou fora do IDEA StatiCa.",
 };
 export default pt;

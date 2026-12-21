@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
     <ProjectReference Include="../../src/Stabileo.Connect.Staad/Stabileo.Connect.Staad.csproj" />
+    <ProjectReference Include="../../src/Stabileo.Connect.Idea/Stabileo.Connect.Idea.csproj" />
   </ItemGroup>
 </Project>

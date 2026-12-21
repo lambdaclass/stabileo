@@ -37,7 +37,17 @@ async function readRaw(snapshot: Snapshot, program: Program, document: string): 
       if (!m.isTeklaSnapshot(snapshot.data)) throw new Error('not a Tekla snapshot');
       return { program, document, snapshot, ...m.readTekla(snapshot.data) };
     }
+    case 'idea':
+      throw new Error('IDEA StatiCa sends nothing back');
   }
+}
+
+/** The model on screen and every combination with results, as IDEA StatiCa's request. */
+export async function ideaOutgoing(): Promise<Outgoing & { connections: number; combinations: number }> {
+  const { ideaRequest } = await import('./idea');
+  const combos = modelStore.model.combinations.flatMap((c) => { const r = resultsStore.perCombo3D.get(c.id); return r ? [{ name: c.name, results: r }] : []; });
+  const { request, findings } = ideaRequest(exchangeFromModel(modelStore.model, { includeSelfWeight: false }).model, combos);
+  return { changes: { format: 'idea', data: request }, count: request.connections.length, findings, connections: request.connections.length, combinations: request.combinations.length };
 }
 
 export interface SendOptions {
@@ -73,6 +83,8 @@ export async function outgoingFor(incoming: Incoming, opts: SendOptions): Promis
   const current = exchangeFromModel(modelStore.model, { includeSelfWeight: false }).model;
   const link = found.link;
   switch (incoming.snapshot.format) {
+    case 'idea':
+      return ideaOutgoing();
     case 'staad.std': {
       const sections = staadSectionChanges(incoming.model, current, link);
       const { patchStaadSections } = await import('../staad/patch');

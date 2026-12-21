@@ -19995,5 +19995,7 @@ const en: Record<string, string> = {
   'interop.f.areaLoadOut': "Area loads are not written in this format.",
   'interop.f.panelsAsLoads': "Floors, walls and plates came in as the loads they carry, distributed to the members around them, not as shells.",
   'interop.unplacedAreas': "{n} area loads have no member under them: see them in the floor loads.",
+  'interop.connect.ideaCount': "{n} connections and the forces of {m} combinations go to IDEA StatiCa, as an open model file to open there.",
+  'interop.f.ideaSection': "A member whose section is neither a catalogue profile nor a rectangle was left out of IDEA StatiCa.",
 };
 export default en;

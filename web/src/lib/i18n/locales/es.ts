@@ -19984,5 +19984,7 @@ const es: Record<string, string> = {
   'interop.f.areaLoadOut': "Las cargas de superficie no se escriben en este formato.",
   'interop.f.panelsAsLoads': "Losas, tabiques y chapas entraron como las cargas que llevan, repartidas a las barras que las rodean, no como placas.",
   'interop.unplacedAreas': "{n} cargas de superficie no tienen barras debajo: miralas en las cargas de piso.",
+  'interop.connect.ideaCount': "Van {n} uniones y los esfuerzos de {m} combinaciones a IDEA StatiCa, como un archivo de modelo abierto para abrir allí.",
+  'interop.f.ideaSection': "Se dejó afuera de IDEA StatiCa una barra cuya sección no es de catálogo ni rectangular.",
 };
 export default es;

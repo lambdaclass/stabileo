@@ -35,6 +35,12 @@ public class FixtureTests
     }
 
     [Fact]
+    public void An_IDEA_request_is_the_fixture_the_web_app_writes_against()
+    {
+        Matches("idea-portal.json", IdeaTests.Portal());
+    }
+
+    [Fact]
     public void Changes_round_trip_with_every_field()
     {
         var r = new RevitChanges { Members = { new RevitMemberChange { Id = "a", Section = new RevitSectionChange { Name = "IPE 360", Catalogue = "IPE 360", Family = "IPE" }, Forces = new RevitForces { Start = new EndAction { F = new[] { -1.0, 2, 3 }, M = new[] { 4.0, 5, 6 } }, Combination = "ULS" } } } };

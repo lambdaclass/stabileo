@@ -14,7 +14,7 @@
 
   let { open = $bindable(false) }: { open: boolean } = $props();
 
-  const PROGRAM: Record<Program, string> = { staad: 'STAAD.Pro', revit: 'Revit', tekla: 'Tekla Structures', demo: 'Demo' };
+  const PROGRAM: Record<Program, string> = { staad: 'STAAD.Pro', revit: 'Revit', tekla: 'Tekla Structures', demo: 'Demo', idea: 'IDEA StatiCa' };
 
   type View = 'search' | 'absent' | 'pair' | 'sessions' | 'read' | 'diff' | 'send';
   let view = $state<View>('search');
@@ -30,7 +30,7 @@
   let sendSections = $state(true);
   let sendForces = $state(false);
   let combination = $state<number | null>(null);
-  let outgoing = $state.raw<Outgoing | null>(null);
+  let outgoing = $state.raw<(Outgoing & { connections?: number; combinations?: number }) | null>(null);
   let stopSessions: (() => void) | null = null;
 
   const docOf = (s: Session) => s.document.path || s.document.title;
@@ -126,6 +126,12 @@
 
   async function prepareSend(s: Session) {
     session = s; outgoing = null; error = '';
+    if (s.program === 'idea') {
+      const { ideaOutgoing } = await import('../../lib/interop/connect/flows');
+      try { outgoing = await ideaOutgoing(); } catch (err) { fail(err); }
+      view = 'send';
+      return;
+    }
     const got = await readFrom(s);
     if (!got) return;
     incoming = got;
@@ -193,7 +199,7 @@
             </div>
             <div class="cx-actions">
               <button type="button" onclick={() => bring(s)} disabled={!!busy || !s.can.read} data-testid={`connect-bring-${s.id}`}>{t(linked(s) ? 'interop.connect.update' : 'interop.connect.bring')}</button>
-              <button type="button" onclick={() => prepareSend(s)} disabled={!!busy || !linked(s) || !s.can.write.length} data-testid={`connect-send-${s.id}`}>{t('interop.connect.send')}</button>
+              <button type="button" onclick={() => prepareSend(s)} disabled={!!busy || !s.can.write.length || (!linked(s) && s.program !== 'idea')} data-testid={`connect-send-${s.id}`}>{t('interop.connect.send')}</button>
             </div>
           </li>
         {/each}
@@ -211,6 +217,13 @@
       <DiffList {diff} incoming={incoming.model} bind:accepted />
     {/if}
     {@render findingsList(incoming.report.findings)}
+  {:else if view === 'send' && session && session.program === 'idea'}
+    <div class="cx-box">
+      {#if outgoing}
+        <p class="cx-note" data-testid="connect-send-count">{outgoing.combinations ? tp('interop.connect.ideaCount', { n: outgoing.connections ?? 0, m: outgoing.combinations }) : t('interop.connect.sendNoResults')}</p>
+        {@render findingsList(outgoing.findings)}
+      {/if}
+    </div>
   {:else if view === 'send' && session}
     <div class="cx-box">
       <label class="cx-check"><input type="checkbox" bind:checked={sendSections} onchange={preview} data-testid="connect-send-sections" /> {t('interop.connect.sendSections')}</label>
@@ -244,7 +257,7 @@
     {:else if view === 'diff' && diff?.changes.length}
       <button type="button" class="primary" onclick={applyDiff} disabled={accepted.size === 0} data-testid="connect-apply">{tp('interop.diff.apply', { n: accepted.size })}</button>
     {:else if view === 'send'}
-      <button type="button" class="primary" onclick={send} disabled={!outgoing?.count || blocked || !!busy} data-testid="connect-send-go">{t('interop.connect.send')}</button>
+      <button type="button" class="primary" onclick={send} disabled={!outgoing?.count || blocked || !!busy || (session?.program === 'idea' && !outgoing?.combinations)} data-testid="connect-send-go">{t('interop.connect.send')}</button>
     {/if}
   {/snippet}
 </ExportDialog>
