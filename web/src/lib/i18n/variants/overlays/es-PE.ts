@@ -131,6 +131,7 @@ const overlay: Record<string, string> = {
   "foundation.selectShells": "Seleccioná las placas de la losa o losa de cimentación.",
   "fx.ui.concrete": "Concreto",
   "fx.ui.none": "Elegí una norma extranjera para el concreto o el acero.",
+  "help.guide.materialsDesc": "El proyecto arranca con el acero y el concreto de tu país; sumá los que uses.",
   "ifc.export.concrete": "Concreto",
   "joint.typ.assume.concrete": "El proyecto no declara concreto: el aplastamiento y el arrancamiento se calculan con H-25.",
   "joint.typ.check.base.bearing": "Aplastamiento sobre el concreto",
