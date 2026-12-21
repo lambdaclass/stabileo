@@ -1,4 +1,5 @@
-export const SAME_AS_ENGLISH: readonly string[] = [
+export const SAME_AS_ENGLISH: readonly string[
+  'library.card.tensegrity',] = [
   'exData.sec.role.diagrid',
   'autoLoad.familyName.india',
   'loads.is.basis.title',
