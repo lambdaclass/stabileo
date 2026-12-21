@@ -12,6 +12,8 @@ const overlay: Record<string, string> = {
   "designData.crit.footingRigidLength.hint": "Una faja de base corrida o losa de cimentación es rígida cuando la separación entre columnas no pasa este múltiplo de la longitud característica Lo (π/2), y el voladizo la mitad; si no, se calcula sobre resortes cuando el suelo declara balasto.",
   "ex.mat-foundation": "Losa de cimentación de fundación",
   "ex.mat-foundation.desc": "Losa de cimentación nervurada sobre resortes de suelo con las cargas de los pedestales. El peso propio cuenta sólo la losa, porque los nervios están dentro de ella.",
+  "ex.pro-timber-roof-truss.desc": "Nueve cerchas Fink de madera C24 cada 60 cm sobre una luz de 8 m con 30° de pendiente: cordones de 45 × 145 mm continuos y diagonales clavadas, articuladas, apoyadas en los muros con un extremo fijo y el otro libre de deslizar. Listones de 50 × 75 mm las unen y arriostran los paños extremos. Tejas de 0,6 kN/m², falso techo de 0,25 kN/m², sobrecarga de cubierta pesada de CIRSOC 101-2025 (0,82 kN/m²) y viento de Buenos Aires (V = 45 m/s, exposición B) normal a la cumbrera, con los coeficientes de CIRSOC 102-2025 para techos a dos aguas y la presión interior de los dos signos. La madera C24 es la clase EN 338 del catálogo.",
+  "exData.case.selfWeightTilesCeiling": "Peso propio, tejas y falso techo",
   "fdn.beamsPlaced": "Se colocaron {n} vigas de atado.",
   "fdn.beamsTitle": "Vigas de atado",
   "fdn.kind.mat": "Losa de cimentación",
