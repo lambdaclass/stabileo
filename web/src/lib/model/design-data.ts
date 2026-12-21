@@ -369,7 +369,7 @@ export function concreteFc(m: { fc?: number; fy?: number } | undefined): number 
 
 function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
   const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown; round?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown; builtUp?: unknown; gapMm?: unknown }; unify?: Record<string, unknown>; connections?: Record<string, unknown>; angles?: Record<string, unknown> };
-  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1', 'nsr10-f2'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
+  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1', 'nsr10-f2', 'is800-2007', 'nbr8800-2008'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
   const waste = typeof r.cut?.waste === 'number' && r.cut.waste >= 0 && r.cut.waste <= 0.5 ? r.cut.waste : undefined;
   const stock = typeof r.cut?.stock === 'number' && r.cut.stock > 0 && r.cut.stock <= 24 ? r.cut.stock : undefined;
   const round = typeof r.cut?.round === 'number' && r.cut.round >= 0 && r.cut.round <= 5000 ? r.cut.round : undefined;
