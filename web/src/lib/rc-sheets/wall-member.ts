@@ -117,7 +117,7 @@ export const wallEndStrips = (pu: number, mu: number, length: number): [number, 
 interface StripLoad extends InPlaneLoad { muV: number; muH: number; global?: CutForces }
 
 /** Out of the plane, the vertical bars carry the axial force of the more critical end, the horizontals bend alone. */
-export function wallOutOfPlane(o: WallSection & StripLoad, forces?: CutForces): WallCheck[] {
+export function wallOutOfPlane(o: WallSection & Omit<StripLoad, 'global'>, forces?: CutForces): WallCheck[] {
   return wallOutOfPlaneCombinations(o, [{ ...o, global: forces }])[0]!;
 }
 
