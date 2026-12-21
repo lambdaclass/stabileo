@@ -68,7 +68,7 @@ Admin: `/api/v1/admin/billing`, behind `StabileoAuth.Plugs.Authenticate, app: "a
 |--------|------|------------|---------|
 | `GET` | `/overview`, `/products`, `/subscriptions`, `/transactions`, `/adjustments`, `/orders`, `/events`, `/issues`, `/metrics`, `/ai-costs`, `/export`, `/audit`, `/access` | `viewer` | `200 {data}` or `{data, meta}`; `/export` is `text/csv` |
 | `PUT` | `/enabled`, `/policy`, `/access/:email` | `manager` | `200 {data}` |
-| `POST` | `/products`, `/products/:id/prices`, `/prices/:id/activate`, `/prices/:id/withdraw`, `/prices/:id/link`, `/prices/:id/push`, `/subscriptions/:id/cancel`, `/transactions/:id/refunds`, `/issues/:id/resolve`, `/grants`, `/reconcile`, `/simulator/:action/:id`, `/simulator/flush` | `manager` | `200`, `201` or `202 {data}` |
+| `POST` | `/products`, `/products/:id/prices`, `/prices/:id/activate`, `/prices/:id/withdraw`, `/prices/:id/link`, `/prices/:id/push`, `/subscriptions/:id/cancel`, `/transactions/:id/refunds`, `/issues/:id/resolve`, `/events/:id/retry`, `/grants`, `/reconcile`, `/simulator/:action/:id`, `/simulator/flush` | `manager` | `200`, `201` or `202 {data}` |
 
 - Every admin change needs `reason` (three characters or more), kept in `admin_actions`
 - Lists take `mode` (default: the deployment's), `status`, `search` (email), `limit`, `offset`; `/metrics`, `/ai-costs` and `/export` take `from` and `to` as dates, `to` inclusive, at most 400 days
@@ -105,6 +105,7 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 | Origin | Kind | Items | Also |
 |---|---|---|---|
 | `web`/`api`, with a subscription | `subscription_first` | one recurring plan version, quantity 1, its unit price and currency | Stabileo's order for that price; a period of about the price's interval |
+| `web`/`api`, no subscription yet, Stabileo's order is a subscription | `subscription_first` | as above | the subscription id is required once completed |
 | `web`/`api`, no subscription | `credit_pack` | one pack version, quantity 1, its unit price and currency | Stabileo's order for that price |
 | `subscription_recurring` | `subscription_renewal` | one recurring plan version, quantity 1, its unit price and currency | a known subscription of the same account; a period |
 | `subscription_update` | `subscription_change` | the plan version among them; with several, the subscription's own | a period |
@@ -112,6 +113,12 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 | anything else | `other` | | never credits; `unexpected_transaction` |
 
 A mismatch opens an issue and grants nothing: `unknown_price`, `amount_mismatch`, `currency_mismatch`, `order_mismatch`, `owner_mismatch`, `ambiguous_items`, `period_mismatch` or `unexpected_transaction`. If a completed transaction is missing a field that decides credits, it is read again from the provider. After the retries it opens `incomplete_transaction`. Nothing is guessed.
+
+Before a transaction is completed it grants nothing, and what it lacks is expected: a missing subscription id or period, and `unexpected_transaction`, `order_mismatch`, `ambiguous_items` or `period_mismatch`, are recorded as pending without an issue, because a later version can resolve them. `unknown_price`, `amount_mismatch`, `currency_mismatch` and `owner_mismatch` are raised at any status.
+
+Paddle's `updated_at` orders a transaction's versions. At the same instant the version that went further wins (`draft` < `ready` < `billed`, `past_due` < `paid` < `completed`, `canceled`), one without the subscription id never replaces one with it, and two different final states open `version_conflict`.
+
+An event that still cannot be applied after its 12 attempts opens one of three issues, none of which grants anything: `unmatched_event` when nothing local corresponds to the transaction (no order, customer or subscription: a simulator event or a purchase outside Stabileo), `event_failed` when a dependency never arrived or applying failed, and `incomplete_transaction`. Each carries what was known, what it waited for and how to recover. `POST /events/:id/retry` (`manager`) applies the event once more: the request is audit-logged (`billing.event_retry`) before it runs, and applying is idempotent. A `txn_` prefix authorizes nothing.
 
 ## Spending control
 

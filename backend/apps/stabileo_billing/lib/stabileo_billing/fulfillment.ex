@@ -1319,8 +1319,6 @@ defmodule StabileoBilling.Fulfillment do
     "canceled" => 4
   }
 
-  # Paddle's updated_at orders the versions of a transaction; at the same instant the version that
-  # went further wins, and two different final states are left to staff.
   defp supersedes(_txn, %BillingTransaction{provider_updated_at: nil}), do: :yes
   defp supersedes(%{updated_at: nil}, _row), do: :yes
 

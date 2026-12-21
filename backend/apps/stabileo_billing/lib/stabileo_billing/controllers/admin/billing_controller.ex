@@ -141,6 +141,25 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
     end)
   end
 
+  def retry_event(conn, %{"id" => id}) do
+    with {:ok, %{event: event, result: result}} <- Events.retry(admin(conn), id) do
+      json(conn, %{
+        data: %{
+          id: event.id,
+          external_id: event.external_id,
+          event_type: event.event_type,
+          status: event.status,
+          attempts: event.attempts,
+          last_error: event.last_error,
+          outcome: retry_outcome(result)
+        }
+      })
+    end
+  end
+
+  defp retry_outcome({:ok, status}), do: to_string(status)
+  defp retry_outcome({:error, _reason}), do: "failed"
+
   def resolve_issue(conn, %{"id" => id} = params) do
     with {:ok, issue} <- Issues.resolve(admin(conn), id, params) do
       json(conn, %{data: JSON.issue(StabileoRepo.Repo.preload(issue, [:account, :resolved_by]))})
