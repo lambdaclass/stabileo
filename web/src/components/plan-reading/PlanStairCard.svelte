@@ -1,7 +1,8 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
   import { dist } from '../../lib/plan-reading/geometry';
-  import { stairLayout, stairRise } from '../../lib/plan-reading/stairs';
+  import { stairRise } from '../../lib/plan-reading/stairs';
+  import { laidLayout } from '../../lib/plan-reading/stair-study';
   import type { PlanSheet, RegionItem, StairEdit } from '../../lib/plan-reading/types';
   import InfoTip from '../InfoTip.svelte';
   import type { TopStair } from '../../lib/plan-reading/stair-study';
@@ -18,7 +19,7 @@
   } = $props();
 
   const k = $derived(sheet.scale.metresPerUnit);
-  const layout = $derived(stairLayout(sheet, region));
+  const layout = $derived(laidLayout(sheet, region));
   const cm = (m: number) => (m * 100).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
   const m = (v: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   const edit = $derived(region.stairEdit ?? {});

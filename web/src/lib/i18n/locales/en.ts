@@ -14484,7 +14484,7 @@ const en: Record<string, string> = {
   "ai.draft.editHint": "Redraws the draft with these values, without asking the AI again or charging anything.",
   "ai.draft.updated": "Draft updated with your values.",
   "ai.draft.refused": "{n} pieces did not end up as the AI wrote them: {list}. Check them before applying.",
-  "ai.draft.notAsAsked": "{n} things did not end up as asked: {list}. Correct them before applying.",
+  "ai.draft.notAsAsked": "Not as asked ({n}): {list}. Correct it before applying.",
   "ai.draft.reviewProven": "Proven by the engine: {what}",
   "ai.draft.reviewSuspected": "Suspicion, to check: {what}",
   "ai.bld.slabsUnsized": "{n} slab panel(s) keep the thickness given: their supports do not say how they carry.",

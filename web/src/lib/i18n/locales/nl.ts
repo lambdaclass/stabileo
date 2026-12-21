@@ -13591,7 +13591,7 @@ const nl: Translations = {
   "ai.draft.editHint": "Maakt het concept opnieuw met deze waarden, zonder de AI opnieuw te vragen en zonder kosten.",
   "ai.draft.updated": "Concept bijgewerkt met uw waarden.",
   "ai.draft.refused": "{n} onderdelen zijn niet geplaatst zoals de AI ze schreef: {list}. Controleer ze voor het toepassen.",
-  "ai.draft.notAsAsked": "{n} zaken zijn niet zoals gevraagd: {list}. Corrigeer ze voordat u toepast.",
+  "ai.draft.notAsAsked": "Niet zoals gevraagd ({n}): {list}. Corrigeer dit voordat u toepast.",
   "ai.draft.reviewProven": "Aangetoond door de rekenkern: {what}",
   "ai.draft.reviewSuspected": "Vermoeden, te controleren: {what}",
   "ai.bld.slabsUnsized": "{n} vloerveld(en) houden de opgegeven dikte: hun opleggingen zeggen niet hoe ze dragen.",

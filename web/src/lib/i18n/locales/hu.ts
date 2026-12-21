@@ -13031,7 +13031,7 @@ const hu: Translations = {
   "ai.draft.editHint": "Újrarajzolja a vázlatot ezekkel az értékekkel, az MI újbóli megkérdezése és költség nélkül.",
   "ai.draft.updated": "A vázlat frissült az Ön értékeivel.",
   "ai.draft.refused": "{n} elem nem úgy került a modellbe, ahogy az MI megírta: {list}. Alkalmazás előtt ellenőrizze őket.",
-  "ai.draft.notAsAsked": "{n} elem nem a kérés szerint lett: {list}. Javítsa ki őket alkalmazás előtt.",
+  "ai.draft.notAsAsked": "Nem a kérés szerint ({n}): {list}. Javítsa alkalmazás előtt.",
   "ai.draft.reviewProven": "A számítómag kimutatta: {what}",
   "ai.draft.reviewSuspected": "Gyanú, ellenőrizendő: {what}",
   "ai.bld.slabsUnsized": "{n} födémmező megtartja a megadott vastagságot: a támaszai nem mondják meg, hogyan visel terhet.",

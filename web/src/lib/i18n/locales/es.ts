@@ -14473,7 +14473,7 @@ const es: Record<string, string> = {
   "ai.draft.editHint": "Vuelve a armar el borrador con estos valores, sin consultar de nuevo a la IA ni cobrar nada.",
   "ai.draft.updated": "Borrador actualizado con tus valores.",
   "ai.draft.refused": "{n} piezas no quedaron como las escribió la IA: {list}. Revisalas antes de aplicar.",
-  "ai.draft.notAsAsked": "{n} cosas no quedaron como se pidió: {list}. Corregilas antes de aplicar.",
+  "ai.draft.notAsAsked": "No quedó como se pidió ({n}): {list}. Corregilo antes de aplicar.",
   "ai.draft.reviewProven": "Lo demuestra el motor: {what}",
   "ai.draft.reviewSuspected": "Sospecha, para revisar: {what}",
   "ai.bld.slabsUnsized": "{n} paño(s) de losa conservan el espesor dado: sus apoyos no dicen cómo trabajan.",

@@ -19978,7 +19978,7 @@ const pl: Translations = {
   'ai.draft.editHint': "Rysuje szkic na nowo z tymi wartościami, bez ponownego pytania AI i bez opłat.",
   'ai.draft.updated': "Szkic zaktualizowano Twoimi wartościami.",
   'ai.draft.refused': "{n} elementów nie zostało umieszczonych tak, jak napisała je AI: {list}. Sprawdź je przed zastosowaniem.",
-  'ai.draft.notAsAsked': "{n} elementów nie wyszło tak, jak proszono: {list}. Popraw je przed zastosowaniem.",
+  'ai.draft.notAsAsked': "Nie tak, jak proszono ({n}): {list}. Popraw przed zastosowaniem.",
   'ai.draft.reviewProven': "Wykazane przez silnik obliczeniowy: {what}",
   'ai.draft.reviewSuspected': "Podejrzenie do sprawdzenia: {what}",
   'ai.bld.slabsUnsized': "{n} pole/a płyty zachowuje podaną grubość: podparcia nie mówią, jak pracują.",

@@ -14126,7 +14126,7 @@ const pt: Translations = {
   "ai.draft.editHint": "Refaz o rascunho com esses valores, sem consultar a IA de novo nem cobrar nada.",
   "ai.draft.updated": "Rascunho atualizado com os seus valores.",
   "ai.draft.refused": "{n} peças não ficaram como a IA escreveu: {list}. Revise-as antes de aplicar.",
-  "ai.draft.notAsAsked": "{n} itens não ficaram como foi pedido: {list}. Corrija-os antes de aplicar.",
+  "ai.draft.notAsAsked": "Não ficou como foi pedido ({n}): {list}. Corrija antes de aplicar.",
   "ai.draft.reviewProven": "Demonstrado pelo motor: {what}",
   "ai.draft.reviewSuspected": "Suspeita, para conferir: {what}",
   "ai.bld.slabsUnsized": "{n} painel(is) de laje mantêm a espessura dada: seus apoios não dizem como trabalham.",

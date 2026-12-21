@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layoutCirculation } from '../../model/building/circulation';
 import { stairLayout, stairRise, stairWalk, type StairLayout } from '../stairs';
 import { readStairs, structurePrompt } from '../to-structure';
-import { roofIntents, studyStairs } from '../stair-study';
+import { laidLayout, roofIntents, studyStairs } from '../stair-study';
 import type { PlanItem, PlanReading, PlanSheet, Pt, RegionItem } from '../types';
 
 const TREAD = 0.27;
@@ -290,6 +290,8 @@ describe('whether the top storey\'s stair climbs on to the roof, read from plans
     expect(s.unlaid).toEqual([{ key: 'A:L', storey: 'P 1', toStorey: 'P 2', outline: expect.any(Array) }]);
     const shoelace = (pts: Pt[]) => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]!; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
     expect(shoelace(s.unlaid[0]!.outline)).toBeCloseTo(3 * 1.2 + 1.2 * 1.8, 9);
+    const sheet = r.sheets[0]!;
+    expect(laidLayout(sheet, sheet.items.find((i) => i.kind === 'stair') as RegionItem), 'the stair card shows it unread too').toBeNull();
   });
 
   it('gives the well of a stair read from its steps as its outline joined with its landing, not the box round both', () => {

@@ -13639,7 +13639,7 @@ const tr: Translations = {
   "ai.draft.editHint": "Taslağı bu değerlerle yeniden oluşturur; yapay zekâya yeniden sormaz ve ücret almaz.",
   "ai.draft.updated": "Taslak değerlerinizle güncellendi.",
   "ai.draft.refused": "{n} parça yapay zekânın yazdığı gibi yerleşmedi: {list}. Uygulamadan önce kontrol edin.",
-  "ai.draft.notAsAsked": "{n} öğe istendiği gibi olmadı: {list}. Uygulamadan önce düzeltin.",
+  "ai.draft.notAsAsked": "İstendiği gibi olmadı ({n}): {list}. Uygulamadan önce düzeltin.",
   "ai.draft.reviewProven": "Çözücü kanıtladı: {what}",
   "ai.draft.reviewSuspected": "Şüphe, kontrol edin: {what}",
   "ai.bld.slabsUnsized": "{n} döşeme paneli verilen kalınlığı koruyor: mesnetleri nasıl taşıdıklarını söylemiyor.",
