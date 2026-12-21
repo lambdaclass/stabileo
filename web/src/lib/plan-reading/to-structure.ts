@@ -1,7 +1,10 @@
 import { readingFrames } from './align';
 import { area, bbox, centroid, expandLevels } from './geometry';
-import { stairFootprint, stairLayout, stairRise, stairWalk, type StairLayout, type StairRise } from './stairs';
+import { BULKHEAD_M } from './bulkhead';
+import { stairKey, studyStairs, type ReadStair, type StairGap, type TopStair } from './stair-study';
 import type { PlanReading, PlanSheet, Pt, RegionItem } from './types';
+
+export { readStairs, type ReadStair } from './stair-study';
 
 const MAX_WALLS = 160;
 const MAX_ROOMS = 60;
@@ -21,78 +24,6 @@ export function sheetFrame(sheet: PlanSheet): ((p: Pt) => Pt) | null {
 
 const pts = (list: Pt[]) => list.map((p) => `${f2(p[0])},${f2(p[1])}`).join(' ');
 
-/** A stair as the model lays it, in the reading's frame, for the storey `storey` that climbs from its plan, at `elevationM`. */
-export interface ReadStair {
-  regionId: string;
-  sheetId: string;
-  storey: string;
-  elevationM?: number;
-  /** It climbs from the top storey on to the roof. */
-  toRoof?: boolean;
-  shape: StairLayout['shape'];
-  by: StairLayout['by'];
-  path: Pt[];
-  width: number;
-  /** Per side of the walking line, when the steps drawn give a riser the storey can take. */
-  risers: Array<number | null> | null;
-  landingRun: number | null;
-  landings: Pt[][];
-  well: { min: Pt; max: Pt };
-  rise: StairRise;
-}
-
-const RISER_TAKEN: [number, number] = [0.13, 0.2];
-/** Floor to slab of a stair bulkhead on the roof: about 2.25 m clear over the last step at the roof's own slab thickness. */
-export const BULKHEAD_M = 2.4;
-
-/** Whether two wells share at least a quarter of the smaller: the same stairwell on two storeys. */
-function sameWell(a: { min: Pt; max: Pt }, b: { min: Pt; max: Pt }): boolean {
-  const w = Math.min(a.max[0], b.max[0]) - Math.max(a.min[0], b.min[0]), h = Math.min(a.max[1], b.max[1]) - Math.max(a.min[1], b.min[1]);
-  if (w <= 0 || h <= 0) return false;
-  const size = (x: { min: Pt; max: Pt }) => (x.max[0] - x.min[0]) * (x.max[1] - x.min[1]);
-  return w * h >= 0.25 * Math.min(size(a), size(b));
-}
-
-/**
- * Every stair of the reading, once per storey whose plan shows it, laid out from its steps or its
- * outline. On the top storey's plan a stair that one below already reaches is the flight arriving
- * there, so it climbs no further; one nothing below reaches starts there, so it climbs on to the
- * roof. The engineer's word (`StairEdit.toRoof`) overrides either.
- */
-export function readStairs(r: PlanReading): ReadStair[] {
-  const frames = readingFrames(r);
-  const out: ReadStair[] = [];
-  const floors = expandLevels(r.levels);
-  floors.forEach((floor, n) => {
-    const sheet = r.sheets.find((s) => s.id === floor.sheetId && s.scale.metresPerUnit);
-    if (!sheet) return;
-    const top = n === floors.length - 1;
-    const at = frames.get(sheet.id) ?? sheetFrame(sheet)!;
-    for (const region of sheet.items) {
-      if (region.kind !== 'stair') continue;
-      const layout = stairLayout(sheet, region);
-      if (!layout) continue;
-      const fp = stairFootprint(layout, region);
-      const well = bbox(([fp.min, fp.max, [fp.min[0], fp.max[1]], [fp.max[0], fp.min[1]]] as Pt[]).map(at));
-      if (top && !(region.stairEdit?.toRoof ?? !out.some((x) => x.storey !== floor.name && sameWell(x.well, well)))) continue;
-      const walk = stairWalk(layout, at);
-      const rise = stairRise(layout, floor.heightM, sheet.scale.metresPerUnit!);
-      const taken = layout.by === 'drawing' && rise.riser >= RISER_TAKEN[0] && rise.riser <= RISER_TAKEN[1];
-      out.push({
-        regionId: region.id, sheetId: sheet.id, storey: floor.name, elevationM: floor.elevationM, ...(top ? { toRoof: true } : {}), shape: layout.shape, by: layout.by,
-        path: walk.path, width: walk.width, risers: taken ? walk.risers : null, landingRun: walk.landingRun,
-        landings: layout.landings.map((l) => l.map(at)), well, rise,
-      });
-    }
-  });
-  return out;
-}
-
-/** The stairs of the top storey's plan that climb on to the roof, by region id. */
-export function roofStairs(r: PlanReading): Set<string> {
-  return new Set(readStairs(r).filter((x) => x.toRoof).map((x) => x.regionId));
-}
-
 /** The storeys a stair climbs from, by name: all of them while few, else the first and the last. */
 function climbsFrom(all: readonly ReadStair[]): string {
   const names = all.map((x) => x.storey);
@@ -101,7 +32,20 @@ function climbsFrom(all: readonly ReadStair[]): string {
   return `climbs from ${list} to the level above${names.length > 1 ? ' each' : ''}${roof}`;
 }
 
-function stairLine(all: readonly ReadStair[], region: RegionItem, at: (p: Pt) => Pt): string {
+const rect = (r: readonly Pt[]) => r.length === 4 && r.every((p, i) => { const q = r[(i + 1) % 4]!; return Math.abs(p[0] - q[0]) < 1e-6 || Math.abs(p[1] - q[1]) < 1e-6; });
+
+function wellText(s: ReadStair): string {
+  if (s.wellShape.length === 1 && rect(s.wellShape[0]!)) return `well left open ${pts([s.well.min, s.well.max])}`;
+  return `well left open within ${s.wellShape.map((r) => pts(r)).join(' and ')}`;
+}
+
+const GAP: Record<StairGap['why'], string> = {
+  noStair: 'whose plan shows no stair where it lands',
+  noPlan: 'which has no plan',
+  notAligned: 'whose plan is not placed over this one with certainty',
+};
+
+function stairLine(all: readonly ReadStair[], region: RegionItem, at: (p: Pt) => Pt, gaps: readonly StairGap[]): string {
   const s = all[0]!;
   const how = s.by === 'drawing' ? `a ${s.shape === 'straight' ? 'straight flight' : `${s.shape} stair`} read from the steps drawn` : `a ${s.shape === 'straight' ? 'straight flight' : `${s.shape} stair`} guessed from its outline (no steps drawn)`;
   const parts = [
@@ -109,13 +53,20 @@ function stairLine(all: readonly ReadStair[], region: RegionItem, at: (p: Pt) =>
     s.risers ? `risers ${s.risers.map((n) => String(n ?? 0)).join(', ')} (${s.rise.risers} of ${f2(s.rise.riser)} m for ${f2(s.rise.heightM)} m)` : '',
     s.landingRun !== null ? `landing_run ${f2(s.landingRun)}` : '',
     ...s.landings.map((l) => `landing ${pts(l)}`),
-    `well left open ${pts([s.well.min, s.well.max])}`,
+    wellText(s),
     climbsFrom(all),
+    ...gaps.map((g) => `the flight from ${g.storey} lands on ${g.above}, ${GAP[g.why]}`),
   ];
   return `${parts.filter(Boolean).join('; ')}.`;
 }
 
-function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[], at: (p: Pt) => Pt, stairs: ReadStair[], arrivesOnly: ReadonlySet<string>): string {
+const HELD: Record<'declined' | 'arrives' | 'doubt', string> = {
+  declined: 'the engineer says it climbs no further than the top storey; the roof closes over it.',
+  arrives: 'it is the flight arriving from the storey below and climbs no further; the roof closes over it.',
+  doubt: 'the plans do not settle whether it climbs on to the roof, so no flight climbs from the top storey and the roof closes over it.',
+};
+
+function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[], at: (p: Pt) => Pt, stairs: ReadStair[], held: ReadonlyMap<string, TopStair>, gaps: readonly StairGap[]): string {
   const items = sheet.items;
   const walls = items.flatMap((i) => (i.kind === 'wall' ? [i] : []));
   const outline = walls.length ? bbox(walls.flatMap((w) => [at(w.a), at(w.b)])) : null;
@@ -131,9 +82,11 @@ function sheetBlock(sheet: PlanSheet, label: string, levelNames: string[], at: (
     rooms.length ? '  Rooms (name, use, area m², centre):' : '',
     ...rooms.map((r) => `    ${r.name ?? '?'}, ${r.use ?? 'unknown'}, ${f2(area(r.outline) * k * k)}, ${pts([at(centroid(r.outline))])}`),
     ...region('stair').map((r) => {
-      const all = stairs.filter((x) => x.regionId === r.id);
-      if (all.length) return stairLine(all, r, at);
-      return arrivesOnly.has(r.id) ? `  Stair within ${pts(r.outline.map(at))}: it climbs no further than the top storey; the roof closes over it.` : `  Stair within ${pts(r.outline.map(at))}.`;
+      const key = stairKey(sheet.id, r.id);
+      const all = stairs.filter((x) => x.key === key);
+      if (all.length) return stairLine(all, r, at, gaps.filter((g) => g.key === key));
+      const h = held.get(key);
+      return h && h.roof !== 'asked' && h.roof !== 'inferred' ? `  Stair within ${pts(r.outline.map(at))}: ${HELD[h.roof]}` : `  Stair within ${pts(r.outline.map(at))}.`;
     }),
     ...region('elevator').map((r) => `  Elevator shaft ${pts(r.outline.map(at))}.`),
     ...region('void').map((r) => `  Void or double height (no slab) ${pts(r.outline.map(at))}.`),
@@ -157,9 +110,9 @@ export function structurePrompt(r: PlanReading): string {
   const top = floors.length ? floors[floors.length - 1]! : null;
   const levelOf = new Map(r.levels.map((l) => [l.id, l]));
   const frames = readingFrames(r);
-  const stairs = readStairs(r);
-  const topSheet = top?.sheetId ? r.sheets.find((s) => s.id === top.sheetId) : undefined;
-  const arrivesOnly = new Set((topSheet?.items ?? []).filter((i) => i.kind === 'stair' && !stairs.some((x) => x.regionId === i.id)).map((i) => i.id));
+  const study = studyStairs(r);
+  const stairs = study.flights;
+  const held = new Map(study.top.map((t) => [t.key, t]));
   const toRoof = stairs.some((x) => x.toRoof);
   const hasStair = r.sheets.some((s) => r.levels.some((l) => l.sheetId === s.id) && s.items.some((i) => i.kind === 'stair'));
   const roofLine = toRoof
@@ -177,7 +130,7 @@ export function structurePrompt(r: PlanReading): string {
     }),
     top ? `  Roof at ${f2(top.elevationM + top.heightM)}${roofLine}.` : '',
   ];
-  const blocks = plans.map((s) => sheetBlock(s, label.get(s.id)!, floors.filter((f) => f.sheetId === s.id).map((f) => f.name), frames.get(s.id) ?? sheetFrame(s)!, stairs.filter((x) => x.sheetId === s.id), arrivesOnly));
+  const blocks = plans.map((s) => sheetBlock(s, label.get(s.id)!, floors.filter((f) => f.sheetId === s.id).map((f) => f.name), frames.get(s.id) ?? sheetFrame(s)!, stairs.filter((x) => x.sheetId === s.id), held, study.gaps));
   const ask = `Propose the structure for this building with create_building_on_plan, once, in these coordinates: the foundation at the lowest floor, a slab level at every floor above and the roof, the plan of each storey as given. Columns on a logical grid hidden in walls, never inside a room, a door or a no-column zone; beams column to column; slabs in the panels; concrete walls only around a drawn elevator shaft or stair; voids left open.${stairs.length ? ' Each stair given with a walking line goes in stairs as given, its path, width, risers and landing_run unchanged, once for each storey it says it climbs from, up to the level above, and from no other; the landing on the landing given and never over a flight. The slab of the level a stair arrives at leaves its well open, so nobody climbing it meets a slab overhead.' : ' Stair wells left open.'} Say every assumption in the interpretation.]`;
   return [...head, ...blocks, ask].filter(Boolean).join('\n');
 }

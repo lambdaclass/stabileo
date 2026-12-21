@@ -13,7 +13,8 @@
   import { withRooms } from '../../lib/plan-reading/sources';
   import { cluesOf, resolveRoomUses } from '../../lib/plan-reading/room-uses';
   import { expandLevels } from '../../lib/plan-reading/geometry';
-  import { readStairs, roofStairs, structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
+  import { structurePrompt, structureRequestShown } from '../../lib/plan-reading/to-structure';
+  import { confirmedReading, stairKey, studyStairs } from '../../lib/plan-reading/stair-study';
   import { layReadingTemplates } from '../../lib/plan-reading/templates';
   import type { PlanItem, Pt, RegionItem } from '../../lib/plan-reading/types';
   import PlanCanvas, { type CanvasLayer, type CanvasTool } from './PlanCanvas.svelte';
@@ -78,7 +79,9 @@
   let waiting = $state<File[]>([]);
 
   const selectedItems = $derived(sheet ? sheet.items.filter((i) => planReading.selection.includes(i.id)) : []);
-  const toRoof = $derived(reading && selectedItems.length === 1 && selectedItems[0]!.kind === 'stair' ? roofStairs(reading) : new Set<string>());
+  const topStairs = $derived(reading ? studyStairs(reading).top : []);
+  const roofOf = $derived(sheet && selectedItems.length === 1 && selectedItems[0]!.kind === 'stair' ? topStairs.find((x) => x.key === stairKey(sheet.id, selectedItems[0]!.id)) ?? null : null);
+  const undecided = $derived(topStairs.filter((x) => x.roof === 'doubt'));
   const blocked = $derived(reading ? blockers(reading) : []);
   const placedPlans = $derived(reading ? new Set(reading.levels.flatMap((l) => (reading.sheets.some((s) => s.id === l.sheetId && s.scale.metresPerUnit) ? [l.sheetId] : []))).size : 0);
   const views = $derived(placedPlans > 1 ? ['overlay', 'drawing', 'reading', 'align'] : ['overlay', 'drawing', 'reading']);
@@ -146,7 +149,7 @@
     const done = confirmReading(reading, new Date().toISOString());
     planReading.apply(done);
     layReadingTemplates(done);
-    planHandoff.send(structureRequestShown(done, tp), structurePrompt(done), readStairs(done));
+    planHandoff.send(structureRequestShown(done, tp), structurePrompt(done), confirmedReading(done));
     uiStore.aiDrawerOpen = true;
     planReading.open = false;
   }
@@ -231,6 +234,12 @@
           <button type="button" class="pk-btn" onclick={() => (waiting = [])}>{t('planRead.keepReading')}</button>
           <button type="button" class="pk-btn pk-btn-primary" onclick={() => { files = waiting; waiting = []; planReading.clear(); planReading.open = true; }}>{t('planRead.newReading')}</button>
         </span>
+      </div>
+    {/if}
+    {#if undecided.length && !confirmed}
+      <div class="notice warn" role="status" data-testid="plan-roof-undecided">
+        <span>{tp('planRead.stair.undecided', { n: undecided.length })}</span>
+        <button type="button" class="pk-btn" onclick={() => { const u = undecided[0]!; planReading.sheetId = u.sheetId; planReading.select([u.regionId]); rightTab = 'item'; }} data-testid="plan-roof-undecided-show">{t('planRead.stair.undecidedShow')}</button>
       </div>
     {/if}
     {#if notice}
@@ -338,7 +347,7 @@
               {sheet}
               floors={expandLevels(reading.levels).filter((f) => f.sheetId === sheet.id)}
               topStorey={expandLevels(reading.levels).at(-1)?.sheetId === sheet.id ? expandLevels(reading.levels).at(-1)!.name : null}
-              roofStairs={toRoof}
+              roof={roofOf}
               selected={selectedItems}
               {calibrating}
               onChange={(id, ch) => apply((r) => updateItem(r, sheet.id, id, ch))}
