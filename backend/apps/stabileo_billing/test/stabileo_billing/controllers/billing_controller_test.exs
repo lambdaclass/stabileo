@@ -4,6 +4,7 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
   alias StabileoRepo.Schemas.{BillingEvent, BillingOrder}
 
   setup do
+    StabileoBilling.DataCase.lab_top_ups()
     account = Factory.insert(:account)
     {:ok, account: account, token: log_in(account)}
   end

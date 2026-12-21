@@ -142,6 +142,7 @@ defmodule StabileoBilling.ReconcileEdgesTest do
     end)
 
     Application.put_env(:stabileo_billing, :faults, %{after_transaction_row: :raise})
+    on_exit(fn -> Application.delete_env(:stabileo_billing, :faults) end)
     {:ok, first} = Reconcile.run(Paddle, max_pages: 10)
     Application.delete_env(:stabileo_billing, :faults)
 

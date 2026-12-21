@@ -3,6 +3,10 @@ defmodule StabileoBilling.Controllers.Admin.BillingControllerTest do
 
   import StabileoBilling.AdminConn
 
+  setup do
+    StabileoBilling.DataCase.lab_top_ups()
+  end
+
   alias StabileoBilling.{Checkout, Simulator}
   alias StabileoRepo.Schemas.{AdminAction, BillingPrice, BillingTransaction}
 

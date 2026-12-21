@@ -162,6 +162,7 @@ defmodule StabileoBilling.RemoteOperationsTest do
 
   describe "opening a checkout" do
     test "Paddle creates the transaction but the answer is lost: 502, no order kept, the next try opens one payable checkout" do
+      StabileoBilling.DataCase.lab_top_ups()
       buyer = Factory.insert(:account)
       customer(buyer, "ctm_ro_buyer")
       pack = price("credits_500") |> link_price("pri_ro_500")

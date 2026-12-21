@@ -34,4 +34,11 @@ defmodule StabileoBilling.DataCase do
   end
 
   def credits(n), do: n * StabileoBilling.credit_micros()
+
+  @doc "The lab policy the first sandbox purchases were made under: a top-up for anyone."
+  def lab_top_ups(mode \\ "test") do
+    policy = StabileoRepo.Features.ai_credit_policy(mode) |> Map.put("top_ups", "anyone")
+    {:ok, _} = StabileoRepo.Features.set_ai_credit_policy(policy, mode)
+    :ok
+  end
 end

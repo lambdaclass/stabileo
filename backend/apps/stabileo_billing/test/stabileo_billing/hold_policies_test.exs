@@ -20,6 +20,7 @@ defmodule StabileoBilling.HoldPoliciesTest do
   @ok "4242 4242 4242 4242"
 
   setup do
+    StabileoBilling.DataCase.lab_top_ups()
     {:ok, account: Factory.insert(:account)}
   end
 
