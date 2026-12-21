@@ -19535,6 +19535,9 @@ const ja: Translations = {
   'interop.f.patchAll': "ALL に与えた断面特性はそのままにしました。",
   'interop.f.patchNotAssigned': "部材 {member} はファイルに断面特性がなかったため、新しいものを追加しました。",
   'interop.f.patchUnit': "ファイルの断面特性の前に単位がありません。特性値で断面を送る前に STAAD で UNIT 行を追加してください。",
+  'interop.f.invalidItems': "形式が正しくない {count} 件を除外しました。アドインのバージョンが異なる可能性があります。",
+  'interop.f.malformed': "読み込んだモデルは取り込めません ({what})。",
+  'interop.f.repaired': "ファイル内の {count} 件はそのまま使えないため、修正または除外しました（存在しない参照、重複、範囲外の数値）。",
 };
 
 export default ja;

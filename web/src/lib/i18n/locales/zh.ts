@@ -19549,6 +19549,9 @@ const zh: Translations = {
   'interop.f.patchAll': "赋给 ALL 的属性保持不变。",
   'interop.f.patchNotAssigned': "杆件 {member} 在文件中没有属性：已添加新属性。",
   'interop.f.patchUnit': "文件在属性前未声明单位：按属性发送截面前，请在 STAAD 中添加 UNIT 行。",
+  'interop.f.invalidItems': "已跳过 {count} 个格式无效的项目：插件版本可能不同。",
+  'interop.f.malformed': "读取的模型无法载入（{what}）。",
+  'interop.f.repaired': "文件中有 {count} 处无法直接使用，已修正或跳过：引用缺失项、重复项、超出范围的数值。",
 };
 
 export default zh;

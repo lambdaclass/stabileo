@@ -19820,6 +19820,9 @@ const de: Translations = {
   'interop.f.patchAll': "Eine Eigenschaft für ALL blieb unverändert.",
   'interop.f.patchNotAssigned': "Stab {member} hatte in der Datei keine Eigenschaft: Die neue wurde hinzugefügt.",
   'interop.f.patchUnit': "Die Datei nennt vor ihren Eigenschaften keine Einheit: Fügen Sie in STAAD eine UNIT-Zeile hinzu, bevor Sie Querschnitte über Werte senden.",
+  'interop.f.invalidItems': "{count} Elemente mit ungültigem Format wurden weggelassen: Das Add-in ist vielleicht eine andere Version.",
+  'interop.f.malformed': "Das gelesene Modell kann nicht übernommen werden ({what}).",
+  'interop.f.repaired': "{count} Angaben der Datei waren so nicht verwendbar und wurden berichtigt oder weggelassen: Verweise auf Fehlendes, Duplikate, Zahlen außerhalb des Bereichs.",
 };
 
 export default de;

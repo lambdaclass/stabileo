@@ -17,6 +17,11 @@ export interface Incoming {
 
 /** A snapshot a session sent, read with its program's reader. */
 export async function readSnapshot(snapshot: Snapshot, program: Program, document: string): Promise<Incoming> {
+  const { guarded } = await import('../apply');
+  return guarded(await readRaw(snapshot, program, document));
+}
+
+async function readRaw(snapshot: Snapshot, program: Program, document: string): Promise<Incoming> {
   switch (snapshot.format) {
     case 'staad.std': {
       const out = (await import('../staad/read')).readStaad(String(snapshot.data), document);

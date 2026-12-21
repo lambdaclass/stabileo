@@ -6,6 +6,7 @@ import type { Finding } from './report';
  * reader of the code, not for the engineer reading the report, who gets the source line beside it.
  */
 const KEY: Record<string, string> = {
+  'revit.invalidItems': 'interop.f.invalidItems', 'tekla.invalidItems': 'interop.f.invalidItems', 'interop.malformed': 'interop.f.malformed', 'interop.repaired': 'interop.f.repaired',
   'revit.sectionProperties': 'interop.f.byProperties', 'tekla.sectionProperties': 'interop.f.byProperties',
   'revit.materialDefaults': 'interop.f.materialDefaults', 'tekla.materialDefaults': 'interop.f.materialDefaults',
   'revit.noSection': 'interop.f.sectionUnread', 'tekla.noSection': 'interop.f.sectionUnread',
@@ -141,8 +142,6 @@ const KEY: Record<string, string> = {
   'safOut.trussBehaviour': 'interop.f.outTrussBehaviour',
   'safOut.selfWeight': 'interop.f.outSelfWeight',
   'safOut.combinationTooLong': 'interop.f.outLongCombination',
-  'safOut.nodalMoment': 'interop.f.outMoments',
-  'safOut.memberMoment': 'interop.f.outMoments',
   'safOut.temperature': 'interop.f.outTemperature',
 };
 

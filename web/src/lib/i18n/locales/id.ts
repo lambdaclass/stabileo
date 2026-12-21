@@ -19535,6 +19535,9 @@ const id: Translations = {
   'interop.f.patchAll': "Properti yang diberikan ke ALL dibiarkan seperti semula.",
   'interop.f.patchNotAssigned': "Batang {member} tidak punya properti di berkas: yang baru ditambahkan.",
   'interop.f.patchUnit': "Berkas tidak menyebut satuan sebelum propertinya: tambahkan baris UNIT di STAAD sebelum mengirim penampang lewat propertinya.",
+  'interop.f.invalidItems': "{count} item berbentuk tidak valid ditinggalkan: add-in mungkin versi lain.",
+  'interop.f.malformed': "Model yang dibaca tidak dapat dipasang ({what}).",
+  'interop.f.repaired': "{count} hal dalam berkas tidak bisa dipakai apa adanya dan telah diperbaiki atau ditinggalkan: rujukan ke item yang hilang, duplikat, angka di luar rentang.",
 };
 
 export default id;

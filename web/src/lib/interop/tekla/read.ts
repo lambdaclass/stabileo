@@ -3,6 +3,7 @@ import { Findings, countsOf, type ExchangeReport } from '../report';
 import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, tubeSection } from '../sections';
 import { cross, dot, rollFor, sub, unit } from '../axes';
 import { buildFrame, pieceAt, splitAlong, type Frame, type FramePiece } from '../frame-builder';
+import { sanitizeTekla } from './validate';
 import { TEKLA_SCHEMA, type TeklaEnd, type TeklaLoad, type TeklaPart, type TeklaSnapshot } from './snapshot';
 
 export const TEKLA_SELF_WEIGHT_CASE = 'tekla:selfweight';
@@ -92,8 +93,10 @@ function endRelease(e: TeklaEnd, f: Findings, part: string): XRelease | undefine
 const FRAMED = new Set(['beam', 'column', 'polybeam']);
 
 /** A Tekla model, physical or with its analysis model, as Stabileo's exchange model. */
-export function readTekla(snap: TeklaSnapshot): { model: ExchangeModel; report: ExchangeReport } {
+export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: ExchangeReport } {
   const f = new Findings();
+  const { snap, dropped } = sanitizeTekla(raw as unknown as Record<string, unknown>);
+  if (dropped) f.skipped('tekla.invalidItems', { count: dropped });
   const x = emptyExchange(snap.model.name || 'Tekla');
   x.source = { format: 'tekla', file: snap.model.path || snap.model.name, upAxis: 'Z', ...(snap.analysis ? {} : { supports: 'absent' as const }) };
 
@@ -105,6 +108,7 @@ export function readTekla(snap: TeklaSnapshot): { model: ExchangeModel; report: 
     const s = sections.get(p.profile.trim()) ?? teklaSection(p, f);
     if (!s) { f.on('skipped', 'tekla.noSection', 'member', p.id, { profile: p.profile }); continue; }
     sections.set(s.id, s);
+    p.material = p.material.trim() || 'UNNAMED';
     if (!materials.has(p.material)) materials.set(p.material, material(p.material, p.materialType, snap));
     if (p.kind === 'polybeam') f.on('approximated', 'tekla.polybeam', 'member', p.id);
     parts.set(p.id, p);
@@ -132,15 +136,22 @@ export function readTekla(snap: TeklaSnapshot): { model: ExchangeModel; report: 
   if (snap.analysis) {
     const a = snap.analysis;
     const at = new Map(a.nodes.map((n) => [n.id, n.at]));
-    const bars = a.members.filter((m) => parts.has(m.part) && m.nodes.length >= 2 && m.nodes.every((n) => at.has(n)));
+    const seenBars = new Set<string>();
+    const bars = a.members.filter((m) => {
+      if (!parts.has(m.part) || m.nodes.length < 2 || !m.nodes.every((n) => at.has(n)) || seenBars.has(m.part)) return false;
+      seenBars.add(m.part);
+      return true;
+    });
     frame = buildFrame(bars.map((m) => ({ id: m.part, start: at.get(m.nodes[0])!, end: at.get(m.nodes[m.nodes.length - 1])! })), a.nodes.map((n) => ({ id: n.id, at: n.at })));
     for (const m of bars) {
       const p = parts.get(m.part)!;
       const pieces = frame.pieces.get(m.part)!;
       const ex = unit(sub(at.get(m.nodes[m.nodes.length - 1])!, at.get(m.nodes[0])!));
       pieces.forEach((piece, k) => push(p, piece, ex, k === 0 ? endRelease(m.start, f, p.id) : undefined, k === pieces.length - 1 ? endRelease(m.end, f, p.id) : undefined));
-      for (const [end, node] of [[m.start, m.nodes[0]], [m.end, m.nodes[m.nodes.length - 1]]] as const) {
-        if (!end.support || x.supports.some((s) => s.node === node)) continue;
+      for (const [end, given] of [[m.start, m.nodes[0]!], [m.end, m.nodes[m.nodes.length - 1]!]] as const) {
+        const node = frame.nodeAt(at.get(given)!);
+        if (!end.support || !node || x.supports.some((s) => s.node === node)) continue;
+        usedNodes.add(node);
         const dofs: Dof[] = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'];
         const fixed = Object.fromEntries(dofs.map((d, k) => [d, end.dofs[k] === 'fixed'])) as Record<Dof, boolean>;
         const springs: Partial<Record<Dof, number>> = {};

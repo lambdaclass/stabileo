@@ -2,6 +2,26 @@ import { CONNECT_PATH, CONNECT_PORTS, CONNECT_PROTOCOL, CONNECT_SUBPROTOCOL, typ
 
 export const TOKEN_KEY = 'stabileo.connect.token';
 
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** A session as the protocol defines it, so a malformed one never reaches the dialog. */
+export function isSession(v: unknown): v is Session {
+  return isObject(v) && typeof v.id === 'string' && typeof v.program === 'string' && typeof v.programVersion === 'string'
+    && isObject(v.document) && typeof v.document.title === 'string' && typeof v.document.path === 'string'
+    && isObject(v.can) && typeof v.can.read === 'boolean' && Array.isArray(v.can.write) && v.can.write.every((w) => typeof w === 'string');
+}
+
+/** Whether a message has the shape of the answer to a request of `type`: anything else with its id is ignored. */
+function answers(type: Request['type'], m: Record<string, unknown>): boolean {
+  switch (type) {
+    case 'hello': return isObject(m.connect) && typeof m.connect.version === 'string' && typeof m.paired === 'boolean';
+    case 'pair': return typeof m.token === 'string' && m.token.length > 0;
+    case 'sessions': return Array.isArray(m.sessions) && m.sessions.every(isSession);
+    case 'read': return isObject(m.snapshot) && typeof m.snapshot.format === 'string' && 'data' in m.snapshot;
+    case 'write': return typeof m.applied === 'number' && Number.isFinite(m.applied) && Array.isArray(m.report);
+  }
+}
+
 export class ConnectError extends Error {
   constructor(readonly code: ErrorCode, message: string) { super(message); }
 }
@@ -36,7 +56,7 @@ export class ConnectClient {
   connectVersion = '';
   private socket: Socket | null = null;
   private next = 1;
-  private pending = new Map<string, { resolve: (v: Record<string, unknown>) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+  private pending = new Map<string, { type: Request['type']; resolve: (v: Record<string, unknown>) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private sessionListeners = new Set<(s: Session[]) => void>();
   private closeListeners = new Set<() => void>();
   private readonly o: Required<Omit<ConnectOptions, 'storage'>> & { storage: ConnectOptions['storage'] };
@@ -145,15 +165,17 @@ export class ConnectClient {
     try { msg = JSON.parse(String(raw)) as Envelope; } catch { return; }
     if (!msg || typeof msg !== 'object' || msg.v !== CONNECT_PROTOCOL) return;
     if ('re' in msg) {
-      const p = this.pending.get(msg.re);
+      const p = typeof msg.re === 'string' ? this.pending.get(msg.re) : undefined;
       if (!p) return;
+      const failed = msg.ok === false && isObject(msg.error) && typeof msg.error.code === 'string';
+      if (!failed && !(msg.ok === true && answers(p.type, msg as Record<string, unknown>))) return;
       this.pending.delete(msg.re);
       clearTimeout(p.timer);
       if (msg.ok) p.resolve(msg as Record<string, unknown>);
-      else p.reject(new ConnectError(msg.error?.code ?? 'protocol', msg.error?.message ?? 'error'));
+      else p.reject(new ConnectError(msg.error.code, typeof msg.error.message === 'string' ? msg.error.message : 'error'));
       return;
     }
-    if ('type' in msg && msg.type === 'event.sessions') for (const fn of this.sessionListeners) fn(msg.sessions);
+    if ('type' in msg && msg.type === 'event.sessions' && Array.isArray(msg.sessions) && msg.sessions.every(isSession)) for (const fn of this.sessionListeners) fn(msg.sessions);
   }
 
   private request<T extends Request>(req: T, timeoutMs = 15_000): Promise<Responses[T['type']]> {
@@ -162,7 +184,7 @@ export class ConnectClient {
     const id = String(this.next++);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.pending.delete(id); reject(new ConnectError('timeout', `${req.type} took too long`)); }, timeoutMs);
-      this.pending.set(id, { resolve: resolve as (v: Record<string, unknown>) => void, reject, timer });
+      this.pending.set(id, { type: req.type, resolve: resolve as (v: Record<string, unknown>) => void, reject, timer });
       socket.send(JSON.stringify({ v: CONNECT_PROTOCOL, id, ...req }));
     });
   }

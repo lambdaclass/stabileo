@@ -3,7 +3,8 @@ import { loadFixture } from '../templates/load-fixture';
 import { downloadBlob } from '../store/file';
 import { exchangeFromModel } from './from-model';
 import { toJSONModel } from './to-json-model';
-import { Findings, type ExchangeReport } from './report';
+import { Findings, countsOf, type ExchangeReport } from './report';
+import { checkExchange, repairExchange } from './exchange-check';
 import type { ExchangeModel } from './exchange';
 import type { InteropFormat } from './formats';
 
@@ -19,10 +20,23 @@ export async function readInteropFile(format: InteropFormat, file: File): Promis
   if (!format.read) throw new Error(`${format.label} cannot be read`);
   if (file.size > MAX_INTEROP_BYTES) throw new Error('file too large');
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const out = await format.read({ name: file.name, bytes });
+  const out = guarded(await format.read({ name: file.name, bytes }));
   const { json } = toJSONModel(out.model);
   const added = json.combinations.length - out.model.combinations.filter((c) => c.factors.length).length;
   if (added > 0) out.report.findings.push({ level: 'approximated', code: 'interop.singleCaseCombinations', params: { count: added } });
+  return out;
+}
+
+/**
+ * Every reader's output on its way to the model: repaired into a model that installs (each repair
+ * reported), then checked, a remaining problem refusing the import. No file can break it.
+ */
+export function guarded<T extends ReadOutcome>(out: T): T {
+  const { model, repairs } = repairExchange(out.model);
+  out.model = model;
+  if (repairs) out.report.findings.push({ level: 'approximated', code: 'interop.repaired', params: { count: repairs } });
+  for (const p of checkExchange(model).slice(0, 20)) out.report.findings.push({ level: 'blocking', code: 'interop.malformed', params: { what: p.code }, at: p.at, atKind: 'row' });
+  out.report.counts = countsOf(model);
   return out;
 }
 

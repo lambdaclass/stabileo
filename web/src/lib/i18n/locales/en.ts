@@ -19983,5 +19983,8 @@ const en: Record<string, string> = {
   'interop.f.patchAll': "A property given to ALL members was left as it was.",
   'interop.f.patchNotAssigned': "Member {member} had no property in the file: the new one was added.",
   'interop.f.patchUnit': "The file states no unit before its properties: add a UNIT line in STAAD before sending sections by their properties.",
+  'interop.f.invalidItems': "{count} items of the wrong shape were left out: the add-in may be of another version.",
+  'interop.f.malformed': "The model read cannot be installed ({what}).",
+  'interop.f.repaired': "{count} things in the file could not be used as they were and were put right or left out: references to missing items, duplicates, numbers out of range.",
 };
 export default en;

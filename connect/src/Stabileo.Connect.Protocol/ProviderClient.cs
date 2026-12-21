@@ -93,9 +93,10 @@ namespace Stabileo.Connect.Protocol
                 try
                 {
                     await Send(socket, new Dictionary<string, object?> { ["v"] = Json.Version, ["id"] = "hello", ["type"] = "hello", ["client"] = "provider", ["program"] = _program, ["version"] = _version, ["secret"] = secret }, ct).ConfigureAwait(false);
-                    using (var hello = await Receive(socket, ct).ConfigureAwait(false))
+                    var (_, hello) = await Receive(socket, ct).ConfigureAwait(false);
+                    using (hello)
                     {
-                        if (hello == null || !hello.RootElement.TryGetProperty("ok", out var ok) || !ok.GetBoolean()) { socket.Dispose(); continue; }
+                        if (hello == null || hello.RootElement.ValueKind != JsonValueKind.Object || !hello.RootElement.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True) { socket.Dispose(); continue; }
                     }
                     SetConnected(true);
                     await PublishSessions(ct).ConfigureAwait(false);
@@ -115,10 +116,12 @@ namespace Stabileo.Connect.Protocol
         {
             while (socket.State == WebSocketState.Open && !ct.IsCancellationRequested)
             {
-                var doc = await Receive(socket, ct).ConfigureAwait(false);
-                if (doc == null) return;
+                var (closed, doc) = await Receive(socket, ct).ConfigureAwait(false);
+                if (closed) return;
+                if (doc == null) continue;
                 var root = doc.RootElement;
-                if (!root.TryGetProperty("type", out var type) || !root.TryGetProperty("id", out var idEl)) { doc.Dispose(); continue; }
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String
+                    || !root.TryGetProperty("id", out var idEl) || idEl.ValueKind != JsonValueKind.String) { doc.Dispose(); continue; }
                 var id = idEl.GetString() ?? "";
                 var kind = type.GetString();
                 _ = Task.Run(() => Handle(socket, id, kind, doc, ct), ct);
@@ -133,7 +136,7 @@ namespace Stabileo.Connect.Protocol
                 Dictionary<string, object?> answer;
                 try
                 {
-                    var session = root.TryGetProperty("session", out var s) ? s.GetString() ?? "" : "";
+                    var session = root.TryGetProperty("session", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() ?? "" : "";
                     if (kind == "read")
                     {
                         var snap = await _source.Read(session, ct).ConfigureAwait(false);
@@ -141,7 +144,8 @@ namespace Stabileo.Connect.Protocol
                     }
                     else if (kind == "write")
                     {
-                        var changes = Json.Deserialize<Snapshot>(root.GetProperty("changes"));
+                        if (!root.TryGetProperty("changes", out var raw) || raw.ValueKind != JsonValueKind.Object) throw new ConnectException(ErrorCodes.Protocol, "changes must be an object");
+                        var changes = Json.Deserialize<Snapshot>(raw);
                         var result = await _source.Write(session, changes, ct).ConfigureAwait(false);
                         answer = Ok(id, new Dictionary<string, object?> { ["applied"] = result.Applied, ["report"] = result.Report });
                     }
@@ -170,7 +174,7 @@ namespace Stabileo.Connect.Protocol
             finally { _sendLock.Release(); }
         }
 
-        private static async Task<JsonDocument?> Receive(ClientWebSocket socket, CancellationToken ct)
+        private static async Task<(bool Closed, JsonDocument? Doc)> Receive(ClientWebSocket socket, CancellationToken ct)
         {
             var buffer = new byte[64 * 1024];
             using (var ms = new MemoryStream())
@@ -178,11 +182,13 @@ namespace Stabileo.Connect.Protocol
                 while (true)
                 {
                     var r = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), ct).ConfigureAwait(false);
-                    if (r.MessageType == WebSocketMessageType.Close) return null;
-                    ms.Write(buffer, 0, r.Count);
+                    if (r.MessageType == WebSocketMessageType.Close) return (true, null);
+                    if (ms.Length + r.Count <= 256L * 1024 * 1024) ms.Write(buffer, 0, r.Count);
                     if (r.EndOfMessage) break;
                 }
-                return JsonDocument.Parse(ms.ToArray());
+                try { return (false, JsonDocument.Parse(ms.ToArray())); }
+                catch (JsonException) { return (false, null); }
+                catch (ArgumentException) { return (false, null); }
             }
         }
 

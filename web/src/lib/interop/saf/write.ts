@@ -171,6 +171,7 @@ export function writeSaf(x: ExchangeModel): { sheets: Sheets; report: ExchangeRe
   put('StructuralLoadCombination', comboHead, comboRows);
 
   const point: unknown[][] = [];
+  const moment: unknown[][] = [];
   const curve: unknown[][] = [];
   const surface: unknown[][] = [];
   const shells = new Map(x.shells.map((e) => [e.id, e]));
@@ -179,10 +180,10 @@ export function writeSaf(x: ExchangeModel): { sheets: Sheets; report: ExchangeRe
     if (!lc) continue;
     if (l.kind === 'nodal') {
       l.f.forEach((v, k) => { if (v) point.push([`F${point.length + 1}`, 'XYZ'[k], 'In node', node(l.node), '', r6(v), lc, 'Global', '', '', '', '']); });
-      if (l.m.some(Boolean)) f.on('skipped', 'safOut.nodalMoment', 'node', l.node);
+      l.m.forEach((v, k) => { if (v) moment.push([`M${moment.length + 1}`, `M${'xyz'[k]}`, 'In node', node(l.node), '', r6(v), lc, 'Global', '', '', '', '']); });
     } else if (l.kind === 'memberPoint') {
       l.p.forEach((v, k) => { if (v) point.push([`F${point.length + 1}`, 'XYZ'[k], 'On beam', '', member(l.member), r6(v), lc, l.frame === 'local' ? 'Local' : 'Global', 'From start', 'Absolute', r6(l.a), 1]); });
-      if (l.m?.some(Boolean)) f.on('skipped', 'safOut.memberMoment', 'member', l.member);
+      l.m?.forEach((v, k) => { if (v) moment.push([`M${moment.length + 1}`, `M${'xyz'[k]}`, 'On beam', '', member(l.member), r6(v), lc, l.frame === 'local' ? 'Local' : 'Global', 'From start', 'Absolute', r6(l.a), 1]); });
     } else if (l.kind === 'memberLine') {
       const m = x.members.find((q) => q.id === l.member)!;
       const length = norm(sub(coords.get(m.j)!, coords.get(m.i)!) as Vec3);
@@ -202,6 +203,7 @@ export function writeSaf(x: ExchangeModel): { sheets: Sheets; report: ExchangeRe
     }
   }
   put('StructuralPointAction', ['Name', 'Direction', 'Force action', 'Reference node', 'Reference member', 'Value [kN]', 'Load case', 'Coordinate system', 'Origin', 'Coordinate definition', 'Position x [m]', 'Repeat (n)'], point);
+  put('StructuralPointMoment', ['Name', 'Direction', 'Force action', 'Reference node', 'Reference member', 'Value [kNm]', 'Load case', 'Coordinate system', 'Origin', 'Coordinate definition', 'Position x [m]', 'Repeat (n)'], moment);
   put('StructuralCurveAction', ['Name', 'Force action', 'Distribution', 'Direction', 'Value 1 [kN/m]', 'Value 2 [kN/m]', 'Member', 'Load case', 'Coordinate system', 'Location', 'Coordinate definition', 'Origin', 'Extent', 'Start point [m]', 'End point [m]', 'Eccentricity ey [mm]', 'Eccentricity ez [mm]'], curve);
   put('StructuralSurfaceAction', ['Name', 'Direction', 'Force action', 'Value [kN/m2]', '2D Member', 'Load case', 'Coordinate system', 'Location'], surface);
   return { sheets, report: { format: 'saf', findings: f.list, counts: countsOf(x) } };

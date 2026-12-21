@@ -94,7 +94,7 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
     }
     return out;
   };
-  const ownsLoads = (c: StaadCase) => caseLoads(c).length > 0 || !!c.selfWeight;
+  const ownsLoads = (c: StaadCase) => caseLoads(c).length > 0 || !!c.selfWeight || !c.repeat?.length;
 
   /** A STAAD load number as factors on the cases Stabileo keeps: a REPEAT LOAD case is its own repeated cases. */
   const expand = (n: number, k: number, seen: Set<number>): Array<{ case: string; factor: number }> => {

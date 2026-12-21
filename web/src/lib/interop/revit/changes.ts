@@ -3,6 +3,7 @@ import type { InteropLink } from '../link';
 import { Findings, type Finding } from '../report';
 import { sameSection } from '../diff';
 import { readRevit } from './read';
+import { sanitizeRevit } from './validate';
 import { REVIT_CHANGES_SCHEMA, type RevitChanges, type RevitSnapshot } from './snapshot';
 
 /** Internal forces at a member's two ends, Stabileo's convention (+N tension), kN and kN·m. */
@@ -51,7 +52,7 @@ export function revitChanges(o: RevitWriteOptions): { changes: RevitChanges; fin
     const base = ext.replace(/#\d+$/, '');
     piecesOf.set(base, [...(piecesOf.get(base) ?? []), ext]);
   }
-  for (const m of o.snapshot.members) {
+  for (const m of sanitizeRevit(o.snapshot as unknown as Record<string, unknown>).snap.members) {
     const exts = (piecesOf.get(m.id) ?? []).sort((a, b) => Number(a.split('#')[1] ?? 0) - Number(b.split('#')[1] ?? 0));
     const ids = exts.map((e) => o.link.members[e]).filter((id): id is number => id !== undefined && stbMember.has(String(id)));
     if (!ids.length) continue;

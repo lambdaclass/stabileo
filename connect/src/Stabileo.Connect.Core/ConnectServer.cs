@@ -115,16 +115,21 @@ public sealed class ConnectServer : IAsyncDisposable
     {
         while (peer.Socket.State == WebSocketState.Open)
         {
-            using var doc = await peer.Receive(ct);
-            if (doc == null) return;
-            var m = doc.RootElement;
-            if (!m.TryGetProperty("v", out var v) || v.ValueKind != JsonValueKind.Number || v.GetInt32() != Json.Version) continue;
-            if (m.TryGetProperty("re", out _)) { peer.Provider?.Answer(m.Clone()); continue; }
-            var id = m.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? "" : "";
-            var type = m.TryGetProperty("type", out var t) ? t.GetString() ?? "" : "";
-            var msg = m.Clone();
-            if (type == "read" || type == "write") _ = Task.Run(() => Answer(peer, id, () => Handle(peer, type, msg, ct)), ct);
-            else await Answer(peer, id, () => Handle(peer, type, msg, ct));
+            var (closed, doc) = await peer.Receive(ct);
+            if (closed) return;
+            if (doc == null) continue;
+            using (doc)
+            {
+                var m = doc.RootElement;
+                if (m.ValueKind != JsonValueKind.Object || !m.TryGetProperty("v", out var v) || v.ValueKind != JsonValueKind.Number || !v.TryGetInt32(out var version) || version != Json.Version) continue;
+                if (m.TryGetProperty("re", out var re) && re.ValueKind == JsonValueKind.String) { peer.Provider?.Answer(m.Clone()); continue; }
+                var id = Text(m, "id");
+                var type = Text(m, "type");
+                if (id == null || type == null) continue;
+                var msg = m.Clone();
+                if (type == "read" || type == "write") _ = Task.Run(() => Answer(peer, id, () => Handle(peer, type, msg, ct)), ct);
+                else await Answer(peer, id, () => Handle(peer, type, msg, ct));
+            }
         }
     }
 
@@ -139,6 +144,9 @@ public sealed class ConnectServer : IAsyncDisposable
         await peer.Send(reply);
     }
 
+    internal static string? Text(JsonElement m, string name) =>
+        m.ValueKind == JsonValueKind.Object && m.TryGetProperty(name, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
     private static Dictionary<string, object?> Error(string id, string code, string message) =>
         new() { ["v"] = Json.Version, ["re"] = id, ["ok"] = false, ["error"] = new Dictionary<string, string> { ["code"] = code, ["message"] = message } };
 
@@ -146,32 +154,33 @@ public sealed class ConnectServer : IAsyncDisposable
     {
         if (type == "hello")
         {
-            var client = m.TryGetProperty("client", out var c) ? c.GetString() : null;
+            var client = Text(m, "client");
             if (client == "provider")
             {
                 if (peer.Browser) throw new ConnectException(ErrorCodes.Protocol, "a page cannot be a provider");
-                var secret = m.TryGetProperty("secret", out var s) ? s.GetString() ?? "" : "";
+                var secret = Text(m, "secret") ?? "";
                 if (!CryptoEquals(secret, _o.ProviderSecret)) throw new ConnectException(ErrorCodes.Unpaired, "wrong secret");
-                var program = m.TryGetProperty("program", out var p) ? p.GetString() ?? "" : "";
+                var program = Text(m, "program") ?? "";
                 peer.Provider = new ProviderAdapter($"p{Interlocked.Increment(ref _providers)}", program, peer, _o.WorkTimeout);
                 Add(peer.Provider);
                 return new Dictionary<string, object?>();
             }
             if (!peer.Browser) throw new ConnectException(ErrorCodes.Protocol, "a browser sends its origin");
-            var token = m.TryGetProperty("token", out var tk) ? tk.GetString() : null;
+            var token = Text(m, "token");
             peer.Paired = _o.Pairing.Knows(token);
             if (peer.Paired) _browsers[peer] = 0;
             return new Dictionary<string, object?> { ["connect"] = new Dictionary<string, string> { ["version"] = _o.Version, ["os"] = RuntimeInformation.OSDescription }, ["paired"] = peer.Paired };
         }
         if (type == "provider.sessions" && peer.Provider != null)
         {
-            peer.Provider.SetSessions(Json.Deserialize<List<Session>>(m.GetProperty("sessions")));
+            if (!m.TryGetProperty("sessions", out var list) || list.ValueKind != JsonValueKind.Array) throw new ConnectException(ErrorCodes.Protocol, "sessions must be a list");
+            peer.Provider.SetSessions(Json.Deserialize<List<Session>>(list).Where((x) => x != null && x.Id.Length > 0).ToList());
             return new Dictionary<string, object?>();
         }
         if (!peer.Browser) throw new ConnectException(ErrorCodes.Protocol, $"unknown {type}");
         if (type == "pair")
         {
-            var token = _o.Pairing.Pair(m.TryGetProperty("code", out var code) ? code.GetString() ?? "" : "");
+            var token = _o.Pairing.Pair(Text(m, "code") ?? "");
             peer.Paired = true;
             _browsers[peer] = 0;
             return new Dictionary<string, object?> { ["token"] = token };
@@ -191,7 +200,8 @@ public sealed class ConnectServer : IAsyncDisposable
             case "write":
             {
                 var (adapter, local) = Resolve(m);
-                var changes = Json.Deserialize<Snapshot>(m.GetProperty("changes"));
+                if (!m.TryGetProperty("changes", out var raw) || raw.ValueKind != JsonValueKind.Object) throw new ConnectException(ErrorCodes.Protocol, "changes must be an object");
+                var changes = Json.Deserialize<Snapshot>(raw);
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 cts.CancelAfter(_o.WorkTimeout);
                 var r = await adapter.Write(local, changes, cts.Token);
@@ -203,7 +213,7 @@ public sealed class ConnectServer : IAsyncDisposable
 
     private (IAdapter, string) Resolve(JsonElement m)
     {
-        var id = m.TryGetProperty("session", out var s) ? s.GetString() ?? "" : "";
+        var id = Text(m, "session") ?? "";
         var cut = id.IndexOf(':');
         if (cut <= 0 || !_adapters.TryGetValue(id[..cut], out var adapter)) throw new ConnectException(ErrorCodes.NoSession, "no such session");
         var local = id[(cut + 1)..];
@@ -246,19 +256,22 @@ internal sealed class Peer
         finally { _send.Release(); }
     }
 
-    public async Task<JsonDocument?> Receive(CancellationToken ct)
+    public const long MaxMessage = 256L * 1024 * 1024;
+
+    public async Task<(bool Closed, JsonDocument? Doc)> Receive(CancellationToken ct)
     {
         var buffer = new byte[64 * 1024];
         using var ms = new MemoryStream();
+        var tooLarge = false;
         while (true)
         {
             var r = await Socket.ReceiveAsync(buffer, ct);
-            if (r.MessageType == WebSocketMessageType.Close) return null;
-            ms.Write(buffer, 0, r.Count);
-            if (ms.Length > 256L * 1024 * 1024) throw new ConnectException(ErrorCodes.Protocol, "message too large");
+            if (r.MessageType == WebSocketMessageType.Close) return (true, null);
+            if (!tooLarge && ms.Length + r.Count <= MaxMessage) ms.Write(buffer, 0, r.Count); else tooLarge = true;
             if (r.EndOfMessage) break;
         }
-        try { return JsonDocument.Parse(ms.ToArray()); } catch (JsonException) { return null; }
+        if (tooLarge || ms.Length == 0) return (false, null);
+        try { return (false, JsonDocument.Parse(ms.ToArray())); } catch (JsonException) { return (false, null); } catch (ArgumentException) { return (false, null); }
     }
 }
 
@@ -287,8 +300,8 @@ internal sealed class ProviderAdapter : IAdapter
 
     public void Answer(JsonElement m)
     {
-        var re = m.GetProperty("re").GetString() ?? "";
-        if (_pending.TryRemove(re, out var tcs)) tcs.TrySetResult(m);
+        var re = ConnectServer.Text(m, "re");
+        if (re != null && _pending.TryRemove(re, out var tcs)) tcs.TrySetResult(m);
     }
 
     public void Fail()
@@ -306,20 +319,24 @@ internal sealed class ProviderAdapter : IAdapter
         await _peer.Send(request);
         using var reg = ct.Register(() => { if (_pending.TryRemove(id, out var t)) t.TrySetCanceled(); });
         var m = await tcs.Task.WaitAsync(_timeout, ct);
-        if (m.TryGetProperty("ok", out var ok) && ok.GetBoolean()) return m;
-        var err = m.GetProperty("error");
-        throw new ConnectException(err.GetProperty("code").GetString() ?? ErrorCodes.Program, err.GetProperty("message").GetString() ?? "");
+        if (m.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True) return m;
+        var err = m.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.Object ? e : default;
+        throw new ConnectException(err.ValueKind == JsonValueKind.Object ? ConnectServer.Text(err, "code") ?? ErrorCodes.Program : ErrorCodes.Program,
+            err.ValueKind == JsonValueKind.Object ? ConnectServer.Text(err, "message") ?? "" : $"{Program} sent a malformed answer");
     }
 
     public async Task<Snapshot> Read(string session, CancellationToken ct)
     {
         var m = await Ask(new() { ["type"] = "read", ["session"] = session }, ct);
-        return Json.Deserialize<Snapshot>(m.GetProperty("snapshot"));
+        if (!m.TryGetProperty("snapshot", out var snap) || snap.ValueKind != JsonValueKind.Object) throw new ConnectException(ErrorCodes.Program, $"{Program} sent no snapshot");
+        return Json.Deserialize<Snapshot>(snap);
     }
 
     public async Task<WriteResult> Write(string session, Snapshot changes, CancellationToken ct)
     {
         var m = await Ask(new() { ["type"] = "write", ["session"] = session, ["changes"] = changes }, ct);
-        return new WriteResult { Applied = m.GetProperty("applied").GetInt32(), Report = Json.Deserialize<List<WriteReportItem>>(m.GetProperty("report")) };
+        var applied = m.TryGetProperty("applied", out var a) && a.ValueKind == JsonValueKind.Number && a.TryGetInt32(out var n) ? n : 0;
+        var report = m.TryGetProperty("report", out var r) && r.ValueKind == JsonValueKind.Array ? Json.Deserialize<List<WriteReportItem>>(r) : new List<WriteReportItem>();
+        return new WriteResult { Applied = applied, Report = report };
     }
 }

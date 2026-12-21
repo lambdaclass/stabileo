@@ -3,6 +3,7 @@ import { Findings, countsOf, type ExchangeReport } from '../report';
 import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, tubeSection } from '../sections';
 import { rollFor, sub, unit, dot, cross } from '../axes';
 import { buildFrame, pieceAt, splitAlong, type FramePiece } from '../frame-builder';
+import { sanitizeRevit } from './validate';
 import { REVIT_SCHEMA, type RevitCaseCategory, type RevitLoad, type RevitMaterial, type RevitRelease, type RevitSection, type RevitSnapshot } from './snapshot';
 
 const CASE_TYPE: Record<RevitCaseCategory, XCaseType> = {
@@ -74,8 +75,10 @@ function inPlane(v: Vec3, plane: { ex: Vec3; ey: Vec3; ez: Vec3 }): Vec3 {
 }
 
 /** Revit's analytical model, read by the add-in, as Stabileo's exchange model. */
-export function readRevit(snap: RevitSnapshot): { model: ExchangeModel; report: ExchangeReport } {
+export function readRevit(raw: RevitSnapshot): { model: ExchangeModel; report: ExchangeReport } {
   const f = new Findings();
+  const { snap, dropped } = sanitizeRevit(raw as unknown as Record<string, unknown>);
+  if (dropped) f.skipped('revit.invalidItems', { count: dropped });
   const x = emptyExchange(snap.document.title || 'Revit');
   x.source = { format: 'revit', file: snap.document.path || snap.document.title, upAxis: 'Z' };
 

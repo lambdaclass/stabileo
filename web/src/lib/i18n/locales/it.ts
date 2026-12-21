@@ -19536,6 +19536,9 @@ const it: Translations = {
   'interop.f.patchAll': "Una proprietà assegnata a ALL è stata lasciata com'era.",
   'interop.f.patchNotAssigned': "L'asta {member} non aveva proprietà nel file: è stata aggiunta la nuova.",
   'interop.f.patchUnit': "Il file non indica l'unità prima delle proprietà: aggiungi una riga UNIT in STAAD prima di inviare sezioni per proprietà.",
+  'interop.f.invalidItems': "{count} elementi con formato non valido sono stati esclusi: il componente aggiuntivo potrebbe essere di un'altra versione.",
+  'interop.f.malformed': "Il modello letto non può essere installato ({what}).",
+  'interop.f.repaired': "{count} elementi del file non erano utilizzabili così com'erano e sono stati corretti o esclusi: riferimenti mancanti, duplicati, numeri fuori intervallo.",
 };
 
 export default it;

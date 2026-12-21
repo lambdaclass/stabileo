@@ -73,6 +73,38 @@ public sealed class Client : IDisposable
         }
     }
 
+    public Task SendRaw(string text) => _ws.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, CancellationToken.None);
+
+    private readonly SemaphoreSlim _sendGate = new(1, 1);
+    private readonly Dictionary<string, TaskCompletionSource<JsonNode>> _waiting = new();
+    private Task? _pump;
+
+    public async Task<JsonNode> AskConcurrent(object request)
+    {
+        var node = JsonSerializer.SerializeToNode(request, Json.Options)!.AsObject();
+        var id = $"c{Interlocked.Increment(ref _next)}";
+        node["v"] = 1;
+        node["id"] = id;
+        var tcs = new TaskCompletionSource<JsonNode>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_waiting) _waiting[id] = tcs;
+        lock (_waiting) _pump ??= Task.Run(async () =>
+        {
+            while (true)
+            {
+                var m = await Next(TimeSpan.FromSeconds(30));
+                if (m == null) return;
+                var re = m["re"]?.GetValue<string>();
+                TaskCompletionSource<JsonNode>? t = null;
+                lock (_waiting) if (re != null && _waiting.Remove(re, out var w)) t = w;
+                t?.TrySetResult(m);
+            }
+        });
+        await _sendGate.WaitAsync();
+        try { await _ws.SendAsync(Encoding.UTF8.GetBytes(node.ToJsonString()), WebSocketMessageType.Text, true, CancellationToken.None); }
+        finally { _sendGate.Release(); }
+        return await tcs.Task.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
     public async Task<JsonNode?> Next(TimeSpan timeout)
     {
         using var cts = new CancellationTokenSource(timeout);

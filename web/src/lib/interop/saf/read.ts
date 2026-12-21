@@ -278,16 +278,17 @@ function readLoads(sheets: Sheets, x: ExchangeModel, units: SafUnits, f: Finding
   const at = (id: string) => nodes.get(id)!;
   const len = (m: { i: string; j: string }) => norm(sub(at(m.j), at(m.i)) as Vec3);
 
-  for (const r of table(sheets, 'StructuralPointAction')) {
+  for (const [sheet, isMoment] of [['StructuralPointAction', false], ['StructuralPointMoment', true]] as const) for (const r of table(sheets, sheet)) {
     const lc = str(r.get('load case'));
     if (!cases.has(lc)) { f.on('skipped', 'saf.unknownCase', 'row', String(r.line)); continue; }
-    const v = direction(r, 'value', 'vector (x;y;z)', units.force);
-    if (!v) { f.on('skipped', 'saf.rowNotRead', 'row', String(r.line), { sheet: 'StructuralPointAction' }); continue; }
+    const v = direction(r, 'value', 'vector (x;y;z)', isMoment ? units.force * units.length : units.force);
+    if (!v) { f.on('skipped', 'saf.rowNotRead', 'row', String(r.line), { sheet }); continue; }
+    const zero: Vec3 = [0, 0, 0];
     const local = /local/i.test(str(r.get('coordinate system')));
     if (/in node/i.test(str(r.get('force action')))) {
       const node = str(r.get('reference node'));
       if (!nodes.has(node)) { f.on('skipped', 'saf.unknownNode', 'node', node); continue; }
-      x.loads.push({ kind: 'nodal', case: lc, node, f: v, m: [0, 0, 0] });
+      x.loads.push({ kind: 'nodal', case: lc, node, f: isMoment ? zero : v, m: isMoment ? v : zero });
       continue;
     }
     const member = str(r.get('reference member'));
@@ -304,7 +305,7 @@ function readLoads(sheets: Sheets, x: ExchangeModel, units: SafUnits, f: Finding
       let acc = 0;
       const piece = ps.find((m) => { const l = len(m); if (s <= acc + l + 1e-9) return true; acc += l; return false; });
       if (!piece) { f.on('skipped', 'saf.pointOutside', 'member', member); continue; }
-      x.loads.push({ kind: 'memberPoint', case: lc, member: piece.id, frame: local ? 'local' : 'global', p: v, a: Math.min(len(piece), Math.max(0, s - acc)) });
+      x.loads.push({ kind: 'memberPoint', case: lc, member: piece.id, frame: local ? 'local' : 'global', p: isMoment ? zero : v, ...(isMoment ? { m: v } : {}), a: Math.min(len(piece), Math.max(0, s - acc)) });
     }
   }
 
@@ -342,7 +343,7 @@ function readLoads(sheets: Sheets, x: ExchangeModel, units: SafUnits, f: Finding
     }
   }
 
-  for (const sheet of ['StructuralSurfaceAction', 'StructuralPointMoment', 'StructuralCurveMoment', 'StructuralCurveActionThermal', 'StructuralPointActionFree', 'StructuralCurveActionFree', 'StructuralSurfaceActionFree']) {
+  for (const sheet of ['StructuralSurfaceAction', 'StructuralCurveMoment', 'StructuralCurveActionThermal', 'StructuralPointActionFree', 'StructuralCurveActionFree', 'StructuralSurfaceActionFree']) {
     const rows = table(sheets, sheet);
     if (rows.length && !(sheet === 'StructuralSurfaceAction' && !table(sheets, 'StructuralSurfaceMember').length)) f.add('skipped', 'saf.sheetNotRead', { sheet, count: rows.length });
   }
@@ -363,7 +364,7 @@ function readLoads(sheets: Sheets, x: ExchangeModel, units: SafUnits, f: Finding
 }
 
 function direction(r: Row, valueKey: string, vectorKey: string, scale: number): Vec3 | null {
-  const d = str(r.get('direction')).toUpperCase();
+  const d = str(r.get('direction')).toUpperCase().replace(/^M(?=[XYZ]$)/, '');
   if (d === 'VECTOR') {
     const v = vec(r.get(vectorKey));
     return v ? [v[0] * scale, v[1] * scale, v[2] * scale] : null;

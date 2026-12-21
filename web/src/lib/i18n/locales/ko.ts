@@ -19535,6 +19535,9 @@ const ko: Translations = {
   'interop.f.patchAll': "ALL에 준 특성은 그대로 두었습니다.",
   'interop.f.patchNotAssigned': "부재 {member}는 파일에 특성이 없어 새 특성을 추가했습니다.",
   'interop.f.patchUnit': "파일의 특성 앞에 단위가 없습니다. 특성으로 단면을 보내기 전에 STAAD에 UNIT 줄을 넣으세요.",
+  'interop.f.invalidItems': "형식이 잘못된 항목 {count}개를 제외했습니다. 애드인 버전이 다를 수 있습니다.",
+  'interop.f.malformed': "읽은 모델을 불러올 수 없습니다 ({what}).",
+  'interop.f.repaired': "파일의 {count}개 항목은 그대로 쓸 수 없어 고치거나 제외했습니다. 없는 항목 참조, 중복, 범위 밖 숫자입니다.",
 };
 
 export default ko;

@@ -19625,5 +19625,8 @@ const pt: Translations = {
   'interop.f.patchAll': "Uma propriedade atribuída a ALL ficou como estava.",
   'interop.f.patchNotAssigned': "A barra {member} não tinha propriedade no arquivo: a nova foi adicionada.",
   'interop.f.patchUnit': "O arquivo não declara unidade antes das propriedades: adicione uma linha UNIT no STAAD antes de enviar seções pelas propriedades.",
+  'interop.f.invalidItems': "{count} itens com formato inválido ficaram de fora: o complemento pode ser de outra versão.",
+  'interop.f.malformed': "O modelo lido não pode ser instalado ({what}).",
+  'interop.f.repaired': "{count} coisas do arquivo não podiam ser usadas como estavam e foram corrigidas ou deixadas de fora: referências a itens ausentes, duplicados, números fora do intervalo.",
 };
 export default pt;

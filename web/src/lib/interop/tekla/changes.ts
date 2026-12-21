@@ -4,6 +4,7 @@ import { Findings, type Finding } from '../report';
 import { sameSection } from '../diff';
 import type { EndForces } from '../revit/changes';
 import { readTekla } from './read';
+import { sanitizeTekla } from './validate';
 import { TEKLA_CHANGES_SCHEMA, type TeklaChanges, type TeklaSnapshot } from './snapshot';
 
 /**
@@ -43,7 +44,7 @@ export function teklaChanges(o: TeklaWriteOptions): { changes: TeklaChanges; fin
     const base = ext.replace(/#\d+$/, '');
     piecesOf.set(base, [...(piecesOf.get(base) ?? []), ext]);
   }
-  for (const p of o.snapshot.parts) {
+  for (const p of sanitizeTekla(o.snapshot as unknown as Record<string, unknown>).snap.parts) {
     const exts = (piecesOf.get(p.id) ?? []).sort((a, b) => Number(a.split('#')[1] ?? 0) - Number(b.split('#')[1] ?? 0));
     const ids = exts.map((e) => o.link.members[e]).filter((id): id is number => id !== undefined && stbMember.has(String(id)));
     if (!ids.length) continue;

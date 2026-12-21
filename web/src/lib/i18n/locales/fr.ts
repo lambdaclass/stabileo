@@ -19820,6 +19820,9 @@ const fr: Translations = {
   'interop.f.patchAll': "Une propriété donnée à ALL a été laissée telle quelle.",
   'interop.f.patchNotAssigned': "La barre {member} n'avait pas de propriété dans le fichier : la nouvelle a été ajoutée.",
   'interop.f.patchUnit': "Le fichier n'indique pas d'unité avant ses propriétés : ajoutez une ligne UNIT dans STAAD avant d'envoyer des sections par leurs propriétés.",
+  'interop.f.invalidItems': "{count} éléments au format invalide ont été laissés de côté : le complément est peut-être d'une autre version.",
+  'interop.f.malformed': "Le modèle lu ne peut pas être installé ({what}).",
+  'interop.f.repaired': "{count} éléments du fichier n'étaient pas utilisables tels quels et ont été corrigés ou laissés de côté : références manquantes, doublons, nombres hors limites.",
 };
 
 export default fr;

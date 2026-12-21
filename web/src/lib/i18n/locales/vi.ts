@@ -19535,6 +19535,9 @@ const vi: Translations = {
   'interop.f.patchAll': "Thuộc tính gán cho ALL được giữ nguyên.",
   'interop.f.patchNotAssigned': "Thanh {member} không có thuộc tính trong tệp: đã thêm thuộc tính mới.",
   'interop.f.patchUnit': "Tệp không khai báo đơn vị trước thuộc tính: hãy thêm dòng UNIT trong STAAD trước khi gửi tiết diện theo đặc trưng.",
+  'interop.f.invalidItems': "Đã bỏ qua {count} mục sai định dạng: phần bổ trợ có thể là phiên bản khác.",
+  'interop.f.malformed': "Không thể nạp mô hình đã đọc ({what}).",
+  'interop.f.repaired': "{count} mục trong tệp không dùng được nguyên trạng nên đã được sửa hoặc bỏ qua: tham chiếu tới mục thiếu, trùng lặp, số ngoài phạm vi.",
 };
 
 export default vi;

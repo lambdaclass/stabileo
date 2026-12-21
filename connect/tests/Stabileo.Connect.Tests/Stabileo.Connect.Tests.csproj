@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="FsCheck.Xunit.v3" Version="3.6.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />

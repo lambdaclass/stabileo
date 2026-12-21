@@ -19538,6 +19538,9 @@ const nl: Translations = {
   'interop.f.patchAll': "Een eigenschap voor ALL is gelaten zoals ze was.",
   'interop.f.patchNotAssigned': "Staaf {member} had geen eigenschap in het bestand: de nieuwe is toegevoegd.",
   'interop.f.patchUnit': "Het bestand vermeldt geen eenheid vóór zijn eigenschappen: voeg in STAAD een UNIT-regel toe voordat u profielen via eigenschappen verzendt.",
+  'interop.f.invalidItems': "{count} items met een ongeldige vorm zijn weggelaten: de invoegtoepassing is mogelijk een andere versie.",
+  'interop.f.malformed': "Het gelezen model kan niet worden geïnstalleerd ({what}).",
+  'interop.f.repaired': "{count} zaken in het bestand waren zo niet bruikbaar en zijn rechtgezet of weggelaten: verwijzingen naar ontbrekende items, dubbels, getallen buiten bereik.",
 };
 
 export default nl;

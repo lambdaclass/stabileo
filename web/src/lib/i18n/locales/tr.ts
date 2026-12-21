@@ -19821,6 +19821,9 @@ const tr: Translations = {
   'interop.f.patchAll': "ALL için verilen bir özellik olduğu gibi bırakıldı.",
   'interop.f.patchNotAssigned': "{member} çubuğunun dosyada özelliği yoktu: yenisi eklendi.",
   'interop.f.patchUnit': "Dosya özelliklerinden önce birim belirtmiyor: kesitleri özellikleriyle göndermeden önce STAAD'da bir UNIT satırı ekleyin.",
+  'interop.f.invalidItems': "Geçersiz biçimdeki {count} öğe dışarıda bırakıldı: eklenti başka bir sürüm olabilir.",
+  'interop.f.malformed': "Okunan model yüklenemiyor ({what}).",
+  'interop.f.repaired': "Dosyadaki {count} şey olduğu gibi kullanılamadı ve düzeltildi ya da dışarıda bırakıldı: eksik öğelere başvurular, yinelenenler, aralık dışı sayılar.",
 };
 
 export default tr;

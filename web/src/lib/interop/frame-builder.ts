@@ -63,8 +63,12 @@ export function buildFrame(lines: readonly RawLine[], points: readonly RawPoint[
     const lo = [0, 1, 2].map((k) => Math.floor((Math.min(l.start[k], l.end[k]) - tol) / big));
     const hi = [0, 1, 2].map((k) => Math.floor((Math.max(l.start[k], l.end[k]) + tol) / big));
     const out: Array<{ n: XNode; t: number }> = [];
-    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
-      for (const n of grid.get(`${x},${y},${z}`) ?? []) {
+    const cells = (hi[0]! - lo[0]! + 1) * (hi[1]! - lo[1]! + 1) * (hi[2]! - lo[2]! + 1);
+    const candidates = Number.isFinite(cells) && cells <= Math.max(64, nodes.length)
+      ? (function* () { for (let x = lo[0]!; x <= hi[0]!; x++) for (let y = lo[1]!; y <= hi[1]!; y++) for (let z = lo[2]!; z <= hi[2]!; z++) yield* grid.get(`${x},${y},${z}`) ?? []; })()
+      : nodes;
+    {
+      for (const n of candidates) {
         const w = sub([n.x, n.y, n.z], l.start);
         const t = dot(w, u);
         if (t <= tol || t >= len - tol) continue;

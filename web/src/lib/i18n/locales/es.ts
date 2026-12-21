@@ -19972,5 +19972,8 @@ const es: Record<string, string> = {
   'interop.f.patchAll': "Una propiedad asignada a ALL se dejó como estaba.",
   'interop.f.patchNotAssigned': "La barra {member} no tenía propiedad en el archivo: se agregó la nueva.",
   'interop.f.patchUnit': "El archivo no declara unidad antes de sus propiedades: agregá una línea UNIT en STAAD antes de enviar secciones por sus propiedades.",
+  'interop.f.invalidItems': "Se dejaron afuera {count} elementos con un formato inválido: el complemento puede ser de otra versión.",
+  'interop.f.malformed': "El modelo leído no se puede instalar ({what}).",
+  'interop.f.repaired': "{count} cosas del archivo no se podían usar tal como estaban y se corrigieron o se dejaron afuera: referencias a elementos que faltan, duplicados, números fuera de rango.",
 };
 export default es;

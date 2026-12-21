@@ -19525,6 +19525,9 @@ const hu: Translations = {
   'interop.f.patchAll': "Az ALL-ra adott tulajdonság változatlan maradt.",
   'interop.f.patchNotAssigned': "A(z) {member} rúdnak nem volt tulajdonsága a fájlban: az újat hozzáadtuk.",
   'interop.f.patchUnit': "A fájl nem ad meg mértékegységet a tulajdonságai előtt: adjon UNIT sort a STAAD-ban, mielőtt jellemzőkkel küld szelvényt.",
+  'interop.f.invalidItems': "{count} érvénytelen formájú elem kimaradt: a bővítmény más verziójú lehet.",
+  'interop.f.malformed': "A beolvasott modell nem tölthető be ({what}).",
+  'interop.f.repaired': "A fájl {count} eleme így nem volt használható, ezért javítottuk vagy kihagytuk: hiányzó elemekre mutató hivatkozások, ismétlődések, tartományon kívüli számok.",
 };
 
 export default hu;

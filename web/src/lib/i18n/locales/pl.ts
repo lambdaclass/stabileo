@@ -19535,6 +19535,9 @@ const pl: Translations = {
   'interop.f.patchAll': "Właściwość nadaną ALL pozostawiono bez zmian.",
   'interop.f.patchNotAssigned': "Pręt {member} nie miał właściwości w pliku: dodano nową.",
   'interop.f.patchUnit': "Plik nie podaje jednostki przed właściwościami: dodaj w STAAD wiersz UNIT przed wysłaniem przekrojów przez parametry.",
+  'interop.f.invalidItems': "Pominięto {count} elementów o nieprawidłowej postaci: dodatek może być w innej wersji.",
+  'interop.f.malformed': "Odczytanego modelu nie można wczytać ({what}).",
+  'interop.f.repaired': "{count} rzeczy z pliku nie dało się użyć w tej postaci i poprawiono je lub pominięto: odwołania do brakujących elementów, duplikaty, liczby spoza zakresu.",
 };
 
 export default pl;
