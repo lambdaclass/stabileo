@@ -8,7 +8,7 @@
 //                              existing one when `replace`; `birth: '0'` as on a file system without creation
 //                              times), then never answers
 //   temp_then_hang {file}      makes a temporary and its record as files.ts does, then never answers
-//   staged {file, stop}        goes through a call as the real worker does (temporary written down, file
+//   staged {file, stop, replace, birth}  goes through a call as the real worker does (temporary written down, file
 //                              published, session confirmed, answer written) and stops at `stop`: started,
 //                              writing (the file is published, nothing confirmed), confirmed, transit (half the
 //                              answer written, no end of line) or delivered. Each step reached is printed on
@@ -68,9 +68,8 @@ process.stdin.on('data', (d) => {
         closeSync(fd);
         writeFileSync(record, JSON.stringify({ pid: process.pid, path: tmp, ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs) }));
         mkdirSync(join(state, 'journal'), { recursive: true });
-        writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: 'created', ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs), bytes: 0 }]));
-        linkSync(tmp, target);
-        unlinkSync(tmp);
+        writeFileSync(join(state, 'journal', `${process.pid}.json`), JSON.stringify([{ path: target, kind: args.replace ? 'replaced' : 'created', ino: String(st.ino), dev: String(st.dev), birth: args.birth ?? String(st.birthtimeNs), bytes: 0 }]));
+        if (args.replace) renameSync(tmp, target); else { linkSync(tmp, target); unlinkSync(tmp); }
         unlinkSync(record);
         step('writing');
       }

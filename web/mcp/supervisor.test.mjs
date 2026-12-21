@@ -788,3 +788,36 @@ test('every call, at every step, meets every interruption with exactly one outco
   await background.close();
   console.log(`matrix: ${JSON.stringify(results)}`);
 });
+
+test('a call stopped after writing: a file it replaced keeps the new content, one that cannot be proved is named as uncertain, one the user changed meanwhile is not counted, and nothing else in the folder changes', { timeout: 60_000 }, async () => {
+  const contentOf = (dir) => Object.fromEntries(readdirSync(dir).sort().map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+  const cases = [
+    { what: 'replaced, then cancelled', args: { replace: true }, stop: 'cancel', expect: (n, t, dir) => { assert.equal(n.outcome, 'cancelled_incomplete'); assert.deepEqual(n.files_replaced, [join(dir, 'x.txt')]); assert.match(n.detail, /keeps the new content; the previous one is not restored/); } },
+    { what: 'replaced, then the time limit', args: { replace: true }, stop: 'timeout', expect: (n, t) => assert.match(t, /files it replaced \(their previous content is not restored\): .*x\.txt/s) },
+    { what: 'no creation time, then cancelled', args: { birth: '0' }, stop: 'cancel', expect: (n, t, dir) => { assert.equal(n.outcome, 'cancelled_incomplete'); assert.deepEqual(n.files_uncertain, [join(dir, 'x.txt')]); assert.deepEqual(n.files_created, []); } },
+    { what: 'no creation time, then the time limit', args: { birth: '0' }, stop: 'timeout', expect: (n, t) => { assert.match(t, /may now hold what it wrote .*x\.txt/s); assert.doesNotMatch(t, /It wrote no file/); } },
+    { what: 'changed by the user before the cancellation', args: {}, stop: 'cancel', user: true, expect: (n) => { assert.equal(n.outcome, 'cancelled_without_effects'); assert.deepEqual(n.files_created, []); } },
+  ];
+  for (const c of cases) {
+    const s = fake(c.stop === 'timeout' ? { STABILEO_MCP_CALL_TIMEOUT_S: '1' } : {});
+    await s.ready;
+    writeFileSync(join(s.folder, 'witness.txt'), 'the user\'s own file');
+    if (c.args.replace) writeFileSync(join(s.folder, 'x.txt'), 'the previous content');
+    const before = contentOf(s.folder);
+    const r = s.request('tools/call', { name: 'staged', arguments: { file: 'x.txt', stop: 'writing', ...c.args } });
+    await untilStderr(s, new RegExp(`STAGE writing ${r.id} `));
+    if (c.user) { rmSync(join(s.folder, 'x.txt')); writeFileSync(join(s.folder, 'x.txt'), 'the user wrote this'); }
+    if (c.stop === 'cancel') s.cancel(r.id);
+    if (c.stop === 'timeout') await r.answer;
+    await s.ok('ping');
+    const notice = s.notices.find((n) => String(n.request) === String(r.id));
+    const text = s.answers.get(r.id)?.result?.content?.[0]?.text ?? '';
+    assert.equal((s.counts.get(r.id) ?? 0) + (notice ? 1 : 0), 1, `${c.what}: one outcome`);
+    c.expect(notice, text, s.folder);
+    const after = contentOf(s.folder);
+    assert.equal(after['witness.txt'], before['witness.txt'], `${c.what}: the user's file is untouched`);
+    assert.deepEqual(Object.keys(after), [...new Set([...Object.keys(before), 'x.txt'])].sort(), `${c.what}: no other file appears, no temporary is left`);
+    assert.equal(after['x.txt'], c.user ? 'the user wrote this' : `written by request ${r.id}`, `${c.what}: the file holds what was last written; nothing is undone`);
+    await s.close();
+  }
+});
