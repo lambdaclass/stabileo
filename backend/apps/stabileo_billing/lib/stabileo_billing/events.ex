@@ -316,6 +316,22 @@ defmodule StabileoBilling.Events do
   defp filter(query, :status, value), do: where(query, [e], e.status == ^value)
   defp filter(query, :event_type, value), do: where(query, [e], e.event_type == ^value)
 
+  @doc "Stored events not applied yet: still retrying, and out of retries (each has an issue)."
+  def backlog(provider, mode) do
+    {waiting, given_up} =
+      Repo.one(
+        from(e in BillingEvent,
+          where:
+            e.provider == ^provider and e.mode == ^mode and e.status in ["received", "failed"],
+          select:
+            {filter(count(e.id), e.attempts < ^@max_attempts),
+             filter(count(e.id), e.attempts >= ^@max_attempts)}
+        )
+      )
+
+    %{events_waiting: waiting, events_given_up: given_up}
+  end
+
   @doc "Events received but not applied, older than a minute: what reconciliation retries."
   def stuck(limit \\ 200) do
     cutoff = DateTime.add(DateTime.utc_now(), -60)
