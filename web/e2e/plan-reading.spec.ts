@@ -357,7 +357,7 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
       const ring = [[x0 - 0.2, y0 - 1.5], [x1 + 0.2, y0 - 1.5], [x1 + 0.2, y1 + 1.5], [x0 - 0.2, y1 + 1.5]];
       const levels = [...names.map((name, k) => ({ name, elevation: 3 * k })), { name: 'Techo', elevation: 3 * names.length }];
       const upper = levels.slice(1).map((l) => l.name);
-      // The AI's mistake of AI-2026-016: a flight from every storey, the top one too, and a closed roof over all of them.
+      // A flight from every storey, the top one too, under a roof closed over all of them.
       building = {
         levels,
         columns: ring.map((at) => ({ at, b: 0.25, h: 0.25, from: names[0], to: 'Techo' })),
@@ -417,7 +417,7 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
 
     await page.getByTestId('ai-apply').click();
     await page.evaluate((b) => { const { interpretation: _said, ...spec } = b as Record<string, unknown>; return window.__stabileo.applyPlanBuilding(spec); }, building);
-    await expect.poll(census, { message: 'without the reading the same building is placed as written: the top flight runs into the roof slab, as before the fix' }).toEqual({ stairs: 3, slabs: 3 });
+    await expect.poll(census, { message: 'without the reading the same building is placed as written: the top flight runs into the roof slab' }).toEqual({ stairs: 3, slabs: 3 });
     await shoot('before');
 
     await page.getByTestId('ai-plan-open').click();
