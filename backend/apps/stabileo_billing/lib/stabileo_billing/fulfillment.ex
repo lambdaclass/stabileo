@@ -50,7 +50,7 @@ defmodule StabileoBilling.Fulfillment do
           do: {:issue, owner.problem, %{}},
           else: Validation.check(provider, mode, txn, owner, subscription)
 
-      case supersedes(txn, row) do
+      case StabileoBilling.Versions.supersedes(txn, row) do
         :yes ->
           attrs = transaction_attrs(provider, mode, txn, owner, verdict, subscription, row)
           row = save!(row, attrs)
@@ -1357,49 +1357,6 @@ defmodule StabileoBilling.Fulfillment do
   end
 
   defp save!(row, attrs), do: row |> BillingTransaction.changeset(attrs) |> Repo.update!()
-
-  @status_rank %{
-    "draft" => 0,
-    "ready" => 1,
-    "billed" => 2,
-    "past_due" => 2,
-    "paid" => 3,
-    "completed" => 4,
-    "canceled" => 4
-  }
-
-  defp supersedes(_txn, %BillingTransaction{provider_updated_at: nil}), do: :yes
-  defp supersedes(%{updated_at: nil}, _row), do: :yes
-
-  defp supersedes(txn, row) do
-    case DateTime.compare(txn.updated_at, row.provider_updated_at) do
-      :gt -> :yes
-      :lt -> :no
-      :eq -> tie(txn, row)
-    end
-  end
-
-  defp tie(txn, row) do
-    incoming = Map.get(@status_rank, txn.status, -1)
-    kept = Map.get(@status_rank, row.status, -1)
-
-    cond do
-      incoming == 4 and kept == 4 and txn.status != row.status ->
-        {:conflict, %{statuses: [row.status, txn.status], updated_at: txn.updated_at}}
-
-      incoming > kept ->
-        :yes
-
-      incoming < kept ->
-        :no
-
-      is_binary(row.external_subscription_id) and is_nil(txn.subscription_id) ->
-        :no
-
-      true ->
-        :yes
-    end
-  end
 
   defp newer?(nil, _kept), do: true
   defp newer?(_incoming, nil), do: true
