@@ -1,7 +1,7 @@
 import type { MultiPolygon } from 'polygon-clipping';
 import type { Level } from '../../model/grid';
 import { layoutCirculation, type CirculationLayout, type CirculationSpec } from '../../model/building/circulation';
-import type { ConfirmedReading, ReadStair, TopStair, UnlaidStair } from '../../plan-reading/stair-study';
+import type { ConfirmedReading, ReadStair, UnlaidStair } from '../../plan-reading/stair-study';
 import type { PlanBuildingSpec, PlanStair, XY } from './plan-spec';
 import { area, difference, grown, intersection, lengthInside, pathLength, union, wellOfLayout, wellOfRings, NOISE_AREA } from './stair-wells';
 
@@ -52,6 +52,22 @@ export interface StairPlan {
 }
 
 const p2 = ([x, y]: XY) => ({ x, y });
+
+/**
+ * A drawn rectangular well grown to a rectangle that takes in the flights laid past it, so the slab
+ * cut round it keeps clean sides (a slab is refused with sides a few centimetres long); any other
+ * well joined with the flights as they are.
+ */
+function enclosing(drawn: MultiPolygon, laid: MultiPolygon): MultiPolygon {
+  const pts = drawn.flatMap((p) => p[0]!);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const box = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  if (drawn.length !== 1 || drawn[0]!.length !== 1 || Math.abs(area(drawn) - box) > 1e-6 * Math.max(1, box)) return union([drawn, laid]);
+  const all = [...pts, ...laid.flatMap((p) => p[0]!)];
+  const ax = all.map((p) => p[0]), ay = all.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...ax), Math.max(...ax), Math.min(...ay), Math.max(...ay)];
+  return [[[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]];
+}
 const f2 = (v: number) => +v.toFixed(2);
 
 /**
@@ -164,7 +180,7 @@ export function planStairsOnReading(s: PlanBuildingSpec, levels: readonly Level[
     const laid = wellOfLayout(layout, st.width), drawnWell = wellOfRings(flight.wellShape);
     const outside = area(difference(laid, drawnWell));
     if (outside > OUTSIDE) plan.notes.push(`stair ${i + 1} (${at}): its flights as laid run ${f2(outside)} m² outside the stair drawn; that part is left open too`);
-    plan.stairs.push({ i, st, spec: sp, layout, bottom, top, well: union([drawnWell, laid]), confirmed: true, flight, toRoof: !!flight.toRoof, unasked: false });
+    plan.stairs.push({ i, st, spec: sp, layout, bottom, top, well: outside > NOISE_AREA ? enclosing(drawnWell, laid) : drawnWell, confirmed: true, flight, toRoof: !!flight.toRoof, unasked: false });
   });
 
   for (const f of reading.flights) {
@@ -172,7 +188,7 @@ export function planStairsOnReading(s: PlanBuildingSpec, levels: readonly Level[
     const level = levels.find((l) => sameStorey(res.get(l.name)!, f.toStorey));
     if (!level) continue;
     plan.kept.push({ flight: f, level, well: wellOfRings(f.wellShape) });
-    plan.notes.push(`the reading's stair from ${f.storey} to ${f.toStorey ?? 'the roof'} was not written: its well is kept open on ${level.name}, with no flight in it`);
+    plan.notes.push(`the reading's stair from ${f.storey} to ${f.toStorey ?? 'the roof'} has no flight built (not written, or refused above): its well is kept open on ${level.name}, with no flight in it`);
   }
   return plan;
 }
@@ -209,4 +225,3 @@ export function wellsAt(plan: StairPlan, level: Level, refused: ReadonlySet<numb
   ];
 }
 
-export type { TopStair };

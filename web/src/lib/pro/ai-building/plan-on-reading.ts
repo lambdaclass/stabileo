@@ -45,6 +45,7 @@ export function placeOnReading(s: PlanBuildingSpec, levels: readonly Level[], re
   for (const r of plan.refused.slice(before)) note('stair', r.i, r.why, r.where);
 
   let slabs = 0;
+  const missing: string[] = [];
   for (const r of rings) {
     const sl = s.slabs[r.i]!;
     const cut = cutWells(r.ring, wellsAt(plan, r.level, out));
@@ -59,7 +60,9 @@ export function placeOnReading(s: PlanBuildingSpec, levels: readonly Level[], re
     for (const piece of cut.pieces) {
       const [outer, ...holes] = piece.map((loop) => loop.map(([x, y]) => ({ x, y })));
       const why = placeSlab(sl, r.level, outer!, materialId, holes);
-      if (why) note('slab', r.i, why, r.where); else slabs++;
+      if (!why) { slabs++; continue; }
+      note('slab', r.i, why, r.where);
+      missing.push(`slab ${r.i + 1} (${r.where}): the part of it left round the stair well could not be placed (${why}), so that floor is missing there`);
     }
   }
 
@@ -70,6 +73,7 @@ export function placeOnReading(s: PlanBuildingSpec, levels: readonly Level[], re
     const r = placeStair(p.st, p.spec, p.layout, materialId, s.liveLoad);
     for (const why of r.notes) note('stair', p.i, why === 'layout' && p.confirmed ? 'layout: no flight could be built; its well stays open as the reading draws it' : why, where);
     if (r.placed) built.add(p.i);
+    else if (p.confirmed) missing.push(`stair ${p.i + 1} (${where}): the reading's flight could not be built (${p.layout.issues.map((x) => x.kind).join(', ') || 'nothing carries it'}); its well is open with no stair in it`);
   }
 
   for (const t of reading.top) {
@@ -79,7 +83,7 @@ export function placeOnReading(s: PlanBuildingSpec, levels: readonly Level[], re
   refused.push(...plan.notes);
 
   const check = checkPlacedStairs(plan.stairs.filter((p) => !out.has(p.i)), plan.kept, built, plan.roof?.z ?? null);
-  const problems = [...check.problems];
+  const problems = [...missing, ...check.problems];
   for (const e of check.exits) {
     const p = plan.stairs.find((x) => x.i === e.stair)!;
     const line = exitLine(e, `${p.st.bottom}→${p.st.top}`);
