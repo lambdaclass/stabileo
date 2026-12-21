@@ -412,6 +412,11 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-bearing-masonry', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagSeismic'], stats: { nodes: 345, members: 126, shells: 396 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-catalan-vault', source: 'code', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 117, members: 0, shells: 96 }, selfWeight: 'all', combinations: 'own' }),
 
+  entry({ id: 'pro-clad-rack', source: 'code', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 792, members: 2391 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-rect-tank', source: 'code', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 246, members: 0, shells: 236 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-skybridge', source: 'code', group: 'buildings', tags: ['pro.tagRC', 'pro.tagSteel'], stats: { nodes: 157, members: 315, shells: 20 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-folded-plates', source: 'code', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 199, members: 32, shells: 160 }, selfWeight: 'all', combinations: 'own' }),
+
   // ── Sheds ──
   entry({ id: 'pro-shed-arch', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 308, members: 767 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-court-roof', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 252, members: 623 }, selfWeight: 'all', combinations: 'regulation' }),

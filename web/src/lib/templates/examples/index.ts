@@ -93,6 +93,10 @@ export const PUBLISHED_CODE_FILES = {
   'pro-confined-masonry-house': () => import('./pro-confined-masonry-house.stabileo.txt?raw'),
   'pro-bearing-masonry': () => import('./pro-bearing-masonry.stabileo.txt?raw'),
   'pro-catalan-vault': () => import('./pro-catalan-vault.stabileo.txt?raw'),
+  'pro-clad-rack': () => import('./pro-clad-rack.stabileo.txt?raw'),
+  'pro-rect-tank': () => import('./pro-rect-tank.stabileo.txt?raw'),
+  'pro-folded-plates': () => import('./pro-folded-plates.stabileo.txt?raw'),
+  'pro-skybridge': () => import('./pro-skybridge.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

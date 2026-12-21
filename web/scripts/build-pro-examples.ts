@@ -23,6 +23,7 @@ import { BENCH_EXAMPLES } from './pro-examples/bench-examples';
 import { CABLE_EXAMPLES } from './pro-examples/cable-roofs';
 import { STADIUM_EXAMPLES } from './pro-examples/stadium-examples';
 import { TIMBER_MASONRY_EXAMPLES } from './pro-examples/timber-masonry';
+import { MISC_EXAMPLES } from './pro-examples/misc-examples';
 
 const OUT = fileURLToPath(new URL('../src/lib/templates/examples/', import.meta.url));
 
@@ -848,6 +849,7 @@ const texts: Array<[string, () => string]> = [
   ...Object.entries(CABLE_EXAMPLES),
   ...Object.entries(STADIUM_EXAMPLES),
   ...Object.entries(TIMBER_MASONRY_EXAMPLES),
+  ...Object.entries(MISC_EXAMPLES),
 ];
 const available = new Set(texts.map(([id]) => id));
 const unknown = [...only].filter(id => !available.has(id));

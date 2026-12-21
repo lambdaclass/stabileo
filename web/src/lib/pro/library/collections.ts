@@ -172,6 +172,10 @@ export const BUILT: Readonly<Record<string, string>> = {
   'vivienda-de-mamposteria-encadenada': 'pro-confined-masonry-house',
   'edificio-de-mamposteria-portante-de-tres-pisos': 'pro-bearing-masonry',
   'boveda-tabicada-catalana': 'pro-catalan-vault',
+  'deposito-autoportante-clad-rack': 'pro-clad-rack',
+  'tanque-rectangular-de-h-a-con-tabiques': 'pro-rect-tank',
+  'cubierta-de-losas-plegadas': 'pro-folded-plates',
+  'puente-peatonal-mixto-entre-edificios': 'pro-skybridge',
 };
 
 export interface LibraryVariant { slug: string; example: string; labelKey: string; featured: boolean }
