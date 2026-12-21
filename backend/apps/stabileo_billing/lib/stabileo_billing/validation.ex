@@ -6,6 +6,7 @@ defmodule StabileoBilling.Validation do
   | Origin | Subscription | Kind | Items |
   |---|---|---|---|
   | `web`, `api` | yes | `subscription_first` | exactly one, a recurring plan version, quantity 1, its unit price and currency |
+  | `web`, `api` | not yet, Stabileo's order is a subscription | `subscription_first` | as above; the subscription id is required once completed |
   | `web`, `api` | no | `credit_pack` | exactly one, a credit pack version, quantity 1, its unit price and currency |
   | `subscription_recurring` | yes | `subscription_renewal` | exactly one, a recurring plan version, quantity 1, its unit price and currency |
   | `subscription_update` | yes | `subscription_change` | the one plan version among them; with several, the subscription's own; amounts prorated |
@@ -17,6 +18,10 @@ defmodule StabileoBilling.Validation do
   subscription's transaction needs its billing period, of about the price's interval. A completed
   transaction missing a field that decides credits is `incomplete`: it is asked of the provider
   again, never guessed.
+
+  Before a transaction is completed it grants nothing, and what it still lacks (a subscription id,
+  a billing period) is expected: only a discrepancy that later data cannot resolve (an unknown
+  price, a different amount or currency, another owner) is raised that early.
   """
 
   alias StabileoBilling.Catalog
@@ -29,11 +34,18 @@ defmodule StabileoBilling.Validation do
           | {:issue, String.t(), map()}
           | {:incomplete, [atom()]}
           | {:not_ready, atom()}
+          | {:pending, atom()}
 
   @doc "`subscription` is Stabileo's row for the transaction's subscription, or nil."
   def check(provider, mode, txn, owner, subscription) do
-    kind = kind(txn)
+    kind = kind(txn, owner.order)
 
+    provider
+    |> verdict(mode, txn, owner, subscription, kind)
+    |> provisional(txn)
+  end
+
+  defp verdict(provider, mode, txn, owner, subscription, kind) do
     with :ok <- complete(txn, kind),
          :ok <- subscription_known(kind, subscription, owner),
          {:ok, price, item} <- item(provider, mode, txn, kind, subscription),
@@ -44,15 +56,34 @@ defmodule StabileoBilling.Validation do
     end
   end
 
-  def kind(%{origin: origin, subscription_id: sub})
+  @doc "A transaction's kind, from its origin and, before Paddle names the subscription, from Stabileo's own order."
+  def kind(txn, order \\ nil)
+
+  def kind(%{origin: origin, subscription_id: sub}, _order)
       when origin in ["web", "api"] and is_binary(sub),
       do: "subscription_first"
 
-  def kind(%{origin: origin}) when origin in ["web", "api"], do: "credit_pack"
-  def kind(%{origin: "subscription_recurring"}), do: "subscription_renewal"
-  def kind(%{origin: "subscription_update"}), do: "subscription_change"
-  def kind(%{origin: "subscription_payment_method_change"}), do: "payment_method"
-  def kind(_txn), do: "other"
+  def kind(%{origin: origin}, %{kind: "subscription"}) when origin in ["web", "api"],
+    do: "subscription_first"
+
+  def kind(txn, _order), do: kind_by_origin(txn)
+
+  defp kind_by_origin(%{origin: origin}) when origin in ["web", "api"], do: "credit_pack"
+  defp kind_by_origin(%{origin: "subscription_recurring"}), do: "subscription_renewal"
+  defp kind_by_origin(%{origin: "subscription_update"}), do: "subscription_change"
+  defp kind_by_origin(%{origin: "subscription_payment_method_change"}), do: "payment_method"
+  defp kind_by_origin(_txn), do: "other"
+
+  @final_issues ~w(unexpected_transaction order_mismatch ambiguous_items period_mismatch)
+
+  defp provisional(verdict, %{status: "completed"}), do: verdict
+  defp provisional({:incomplete, _fields}, _txn), do: {:pending, :incomplete}
+  defp provisional({:not_ready, why}, _txn), do: {:pending, why}
+
+  defp provisional({:issue, code, _details}, _txn) when code in @final_issues,
+    do: {:pending, :not_final}
+
+  defp provisional(verdict, _txn), do: verdict
 
   defp complete(%{status: "completed"} = txn, kind)
        when kind not in ["payment_method", "other"] do

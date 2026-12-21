@@ -50,13 +50,28 @@ defmodule StabileoBilling.Fulfillment do
           do: {:issue, owner.problem, %{}},
           else: Validation.check(provider, mode, txn, owner, subscription)
 
-      if newer?(txn.updated_at, row.provider_updated_at) do
-        attrs = transaction_attrs(provider, mode, txn, owner, verdict, subscription, row)
-        row = save!(row, attrs)
-        EnrichTransaction.enqueue(row)
-        settle(provider, mode, row, txn, owner, verdict)
-      else
-        {:ok, row}
+      case supersedes(txn, row) do
+        :yes ->
+          attrs = transaction_attrs(provider, mode, txn, owner, verdict, subscription, row)
+          row = save!(row, attrs)
+          EnrichTransaction.enqueue(row)
+          settle(provider, mode, row, txn, owner, verdict)
+
+        :no ->
+          {:ok, row}
+
+        {:conflict, details} ->
+          Issues.open(
+            provider,
+            mode,
+            "version_conflict",
+            "transaction",
+            txn.external_id,
+            owner.account_id,
+            details
+          )
+
+          {:ok, row}
       end
     end
   end
@@ -87,6 +102,8 @@ defmodule StabileoBilling.Fulfillment do
 
   defp settle(_provider, _mode, _row, _txn, _owner, {:not_ready, _why}), do: {:error, :not_ready}
 
+  defp settle(_provider, _mode, row, _txn, _owner, {:pending, _why}), do: {:ok, row}
+
   defp settle(provider, mode, %{status: "completed"} = row, txn, owner, {:ok, verdict}) do
     case verdict.kind do
       "credit_pack" ->
@@ -112,11 +129,11 @@ defmodule StabileoBilling.Fulfillment do
     txn
     |> amounts()
     |> Map.merge(links(provider, mode, txn, owner, subscription))
-    |> Map.merge(matched(txn, verdict, row))
+    |> Map.merge(matched(txn, verdict, row, owner))
     |> then(&if(is_nil(&1.country), do: Map.delete(&1, :country), else: &1))
   end
 
-  defp matched(_txn, {:ok, v}, row) do
+  defp matched(_txn, {:ok, v}, row, _owner) do
     %{
       kind: v.kind,
       price_id: (v.price && v.price.id) || row.price_id,
@@ -124,7 +141,7 @@ defmodule StabileoBilling.Fulfillment do
     }
   end
 
-  defp matched(txn, _verdict, _row), do: %{kind: Validation.kind(txn)}
+  defp matched(txn, _verdict, _row, owner), do: %{kind: Validation.kind(txn, owner.order)}
 
   defp links(provider, mode, txn, owner, subscription) do
     %{
@@ -168,6 +185,15 @@ defmodule StabileoBilling.Fulfillment do
     do: "failed"
 
   defp status(%{status: status}), do: status
+
+  @doc "What Stabileo knows locally of a transaction's order, customer and subscription; read only."
+  def known(provider, mode, txn) do
+    %{
+      "order" => not is_nil(order(provider, mode, txn.custom_data["order_id"])),
+      "customer" => not is_nil(customer_account(provider, mode, txn.customer_id)),
+      "subscription" => not is_nil(subscription_account(provider, mode, txn.subscription_id))
+    }
+  end
 
   defp owner(provider, mode, txn) do
     order = order(provider, mode, txn.custom_data["order_id"])
@@ -590,6 +616,7 @@ defmodule StabileoBilling.Fulfillment do
 
     duplicate_check(saved)
     link_order(provider, mode, sub.custom_data["order_id"], saved)
+    link_transactions(saved)
     ended(before, saved)
     moved_on(saved)
     {:ok, saved}
@@ -657,6 +684,18 @@ defmodule StabileoBilling.Fulfillment do
       _ ->
         :ok
     end
+  end
+
+  defp link_transactions(%BillingSubscription{} = saved) do
+    Repo.update_all(
+      from(t in BillingTransaction,
+        where:
+          t.provider == ^saved.provider and t.mode == ^saved.mode and
+            t.external_subscription_id == ^saved.external_id and is_nil(t.subscription_id) and
+            t.account_id == ^saved.account_id
+      ),
+      set: [subscription_id: saved.id]
+    )
   end
 
   defp ended(_before, %BillingSubscription{} = saved) do
@@ -1269,6 +1308,51 @@ defmodule StabileoBilling.Fulfillment do
   end
 
   defp save!(row, attrs), do: row |> BillingTransaction.changeset(attrs) |> Repo.update!()
+
+  @status_rank %{
+    "draft" => 0,
+    "ready" => 1,
+    "billed" => 2,
+    "past_due" => 2,
+    "paid" => 3,
+    "completed" => 4,
+    "canceled" => 4
+  }
+
+  # Paddle's updated_at orders the versions of a transaction; at the same instant the version that
+  # went further wins, and two different final states are left to staff.
+  defp supersedes(_txn, %BillingTransaction{provider_updated_at: nil}), do: :yes
+  defp supersedes(%{updated_at: nil}, _row), do: :yes
+
+  defp supersedes(txn, row) do
+    case DateTime.compare(txn.updated_at, row.provider_updated_at) do
+      :gt -> :yes
+      :lt -> :no
+      :eq -> tie(txn, row)
+    end
+  end
+
+  defp tie(txn, row) do
+    incoming = Map.get(@status_rank, txn.status, -1)
+    kept = Map.get(@status_rank, row.status, -1)
+
+    cond do
+      incoming == 4 and kept == 4 and txn.status != row.status ->
+        {:conflict, %{statuses: [row.status, txn.status], updated_at: txn.updated_at}}
+
+      incoming > kept ->
+        :yes
+
+      incoming < kept ->
+        :no
+
+      is_binary(row.external_subscription_id) and is_nil(txn.subscription_id) ->
+        :no
+
+      true ->
+        :yes
+    end
+  end
 
   defp newer?(nil, _kept), do: true
   defp newer?(_incoming, nil), do: true

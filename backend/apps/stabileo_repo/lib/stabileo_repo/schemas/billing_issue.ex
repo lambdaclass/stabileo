@@ -8,7 +8,7 @@ defmodule StabileoRepo.Schemas.BillingIssue do
 
   @type t :: %__MODULE__{}
 
-  @kinds ~w(amount_mismatch currency_mismatch unknown_price owner_mismatch unknown_customer missing_local state_mismatch event_failed chargeback chargeback_reversed refund_unrecovered duplicate_subscription unexpected_transaction ambiguous_items order_mismatch period_mismatch incomplete_transaction reconciliation_stalled chargeback_reversal_ambiguous chargeback_reversal_unmatched test_history_reset)
+  @kinds ~w(amount_mismatch currency_mismatch unknown_price owner_mismatch unknown_customer missing_local state_mismatch event_failed unmatched_event version_conflict chargeback chargeback_reversed refund_unrecovered duplicate_subscription unexpected_transaction ambiguous_items order_mismatch period_mismatch incomplete_transaction reconciliation_stalled chargeback_reversal_ambiguous chargeback_reversal_unmatched test_history_reset)
   @statuses ~w(open resolved ignored)
 
   schema "billing_issues" do
