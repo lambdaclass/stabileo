@@ -212,9 +212,9 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   us: 'aci318-19',
   turkey: 'ts500-2000',
   ecuador: 'aci318-19',
-  brazil: 'aci318-19',
+  brazil: 'nbr6118-2023',
   mexico: 'aci318-19',
-  india: 'aci318-19',
+  india: 'is456-2000',
   colombia: 'aci318-19',
   peru: 'aci318-19',
 };

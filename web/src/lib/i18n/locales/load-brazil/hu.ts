@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Véletlen csavarás: az erők a szintméret ±{e} %-ával eltolva.",
   "loads.nbr.seismic.note.modalIgnored": "A párbeszédablak modális analízisét ebben a változatban az NBR 15421-gyel nem használjuk: az erők az egyenértékű oldalerők.",
   "loads.nbr.seismic.note.notCovered": "A függőleges komponens, a szabálytalanságok, a szintelmozdulás- és a P-Δ-ellenőrzés nem generálódik: ellenőrizze külön.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brazília",
+  "steelSheet.nbr8800.basis": "{clause}: az NBR 8800:2008 itt az AISC 360-05 előírását veszi át; a levezetés az AISC 360 ({aisc}) és annak φ értéke szerint készül, a hányadost γa1 = 1,10 és γa2 = 1,35 értékkel olvassuk (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} nincs ellenőrizve: az NBR 8800:2008 ezt az ellenőrzést másként írja, mint az AISC 360-22 ({aisc}), és saját változata itt nincs megvalósítva.",
+  "steelSheet.nbr8800.scope": "Az AISC 360-22 ellenőrzője az NBR 8800:2008 γa1 = 1,10 és γa2 = 1,35 értékével (Tabela 3): húzás (5.2), nyomás az 5.3.3 χ-jével, hajlítás (5.4.2, G melléklet) az 1,50·W·fy korláttal és a G.1 táblázat gyenge tengelyével, gerincnyírás 5.4.3.1 szerint, összetett igénybevételek (5.5.1.2). Nincs ellenőrizve: karcsú nyomott elemek (F melléklet), karcsú gerincek (H melléklet) és nem kompakt övek. Az NBR 8800:2008-at a még meg nem valósított 2024-es kiadás váltotta fel.",
 };
 
 export default messages;
