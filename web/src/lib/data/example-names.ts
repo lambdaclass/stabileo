@@ -51,13 +51,21 @@ const CASE = first(
     'Peso del relleno (EV)': 'exData.case.fillWeight', 'Empuje del suelo (EH)': 'exData.case.earthPressureEH', 'Carga viva y sobrecarga (LL)': 'exData.case.liveSurcharge',
     'Peso propio y cubierta': 'exData.case.selfWeightCladding', 'Pretensado de los cables': 'exData.case.cablePretension',
     'Succión de viento': 'exData.case.windSuction', 'Sobrecarga de cubierta en una mitad': 'exData.case.roofLiveHalf', 'Sobrecarga de cubierta en la otra mitad': 'exData.case.roofLiveOtherHalf', 'Público en las tribunas': 'exData.case.crowd',
+    'Paños cerrados': 'exData.case.panelsClosed', 'Paños abiertos': 'exData.case.panelsOpen',
+    'Sobrecarga con los paños cerrados': 'exData.case.roofLivePanelsClosed', 'Sobrecarga con los paños abiertos': 'exData.case.roofLivePanelsOpen',
+    'Peso propio y cápsulas': 'exData.case.selfWeightCapsules', 'Pasajeros': 'exData.case.riders', 'Viento sobre la rueda': 'exData.case.windWheel',
+    'Tren en el valle (3 g)': 'exData.case.trainValley', 'Tren en la loma (−0,5 g)': 'exData.case.trainCrest', 'Tren en la curva (1,5 g lateral)': 'exData.case.trainCurve',
+    'Viento normal a los arcos': 'exData.case.windAcrossArches',
     'Peatones': 'exData.case.pedestrians', 'Peatones en media luz': 'exData.case.pedestriansHalf', 'Vehículo de mantenimiento H5': 'exData.case.h5', 'Vehículo de mantenimiento H10': 'exData.case.h10',
   }),
   pattern(/^Grúa en el pórtico (\d+)$/, 'exData.case.craneAtFrame', 'n'),
+  pattern(/^Viento desde el frente ([AB])$/, 'exData.case.windFront', 'k'),
+  pattern(/^Viento desde atrás ([AB])$/, 'exData.case.windBack', 'k'),
 );
 
 const MATERIAL = first(
   exact({ 'Cable de acero': 'exData.mat.cable' }),
+  pattern(/^Madera laminada (GL\w+)$/, 'exData.mat.glulam', 'g'),
   pattern(/^(?:Acero|Steel) ([A-Z].*)$/, 'exData.mat.steel', 'g'),
   pattern(/^Hormigón (H-\d+)$/, 'exData.mat.concrete', 'g'),
   (name) => { const m = /^H-?(\d+)$/.exec(name); return m ? tp('exData.mat.concrete', { g: `H-${m[1]}` }) : null; },

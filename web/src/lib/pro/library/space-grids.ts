@@ -26,7 +26,9 @@ export interface SpaceGrid {
   columns: XY[];
   enclosed: boolean;
   door?: boolean;
-  profiles: { top: string; bottom: string; diagonal: string; column: string };
+  /** Wall bays braced with an X, each between two columns given by their plan positions. */
+  bracedBays?: Array<[XY, XY]>;
+  profiles: { top: string; bottom: string; diagonal: string; column: string; bracing?: string };
 }
 
 const EPS = 1e-6;
@@ -161,6 +163,10 @@ export function spaceGrid(g: SpaceGrid) {
     const z = g.height, W = geo.width, Lw = geo.length;
     for (const [p, q, role] of geo.members) b.member(p, q, role, !(g.pattern === 'hexagon' && role === 'chord'));
     const columns = placed.map(([x, y]) => { b.support([x, y, 0], 'fixed'); return { x, y, el: b.member([x, y, 0], [x, y, z], 'column') }; });
+    for (const [[x1, y1], [x2, y2]] of g.bracedBays ?? []) {
+      b.member([x1, y1, 0], [x2, y2, z], 'bracing', true);
+      b.member([x2, y2, 0], [x1, y1, z], 'bracing', true);
+    }
 
     const lr = roofLiveLoad({ weight: 'light', atM2: g.module * g.module, slopePercent: 0 }).lr;
     const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', meanRoofHeight: z, rigid: true, roofSlopeDeg: 0 } as const;
@@ -201,6 +207,6 @@ export function spaceGrid(g: SpaceGrid) {
       b.nodal(p, Lr, { z: -lr * area });
       for (const w of winds) b.nodal(p, w.id, { z: w.up(p) * area });
     }
-    return [{ fragment: b.fragment({ chord: g.profiles.top, post: g.profiles.bottom, diagonal: g.profiles.diagonal, column: g.profiles.column }), at: [translation([0, 0, 0])] }];
+    return [{ fragment: b.fragment({ chord: g.profiles.top, post: g.profiles.bottom, diagonal: g.profiles.diagonal, column: g.profiles.column, ...(g.profiles.bracing ? { bracing: g.profiles.bracing } : {}) }), at: [translation([0, 0, 0])] }];
   };
 }

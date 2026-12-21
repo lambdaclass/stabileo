@@ -21,6 +21,7 @@ import { FOUNDATIONS } from './pro-examples/foundations';
 import { FOUNDATION_SHELLS } from './pro-examples/foundations-shells';
 import { BENCH_EXAMPLES } from './pro-examples/bench-examples';
 import { CABLE_EXAMPLES } from './pro-examples/cable-roofs';
+import { STADIUM_EXAMPLES } from './pro-examples/stadium-examples';
 
 const OUT = fileURLToPath(new URL('../src/lib/templates/examples/', import.meta.url));
 
@@ -844,6 +845,7 @@ const texts: Array<[string, () => string]> = [
   ...Object.entries(FOUNDATION_SHELLS),
   ...Object.entries(BENCH_EXAMPLES),
   ...Object.entries(CABLE_EXAMPLES),
+  ...Object.entries(STADIUM_EXAMPLES),
 ];
 const available = new Set(texts.map(([id]) => id));
 const unknown = [...only].filter(id => !available.has(id));

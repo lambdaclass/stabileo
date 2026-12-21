@@ -1,0 +1,1207 @@
+stabileo-model 1
+# A closed steel track 1.2 m gauge: two tubular rails and a spine tube braced into a triangle every station, on bents of two
+# tubes every 3 stations. A 5-car train (11 kN a car) in three places: a valley at 3 g, a crest at -0.5 g and a curve at 1.5 g sideways.
+name "Montaña rusa"
+mode pro
+axes zUpStrongAxis
+
+node 1 55.5999998 0.0004908737055 22.08178226
+node 2 55.47426672 1.536363861 22.95021399
+node 3 55 0 21.18178226
+node 4 54.88224078 1.438868843 22.05021399
+node 5 54.4000002 -0.0004908737055 22.08178226
+node 6 54.29021483 1.341373825 22.95021399
+node 7 58.49999883 0.002863429949 0
+node 8 51.50000117 -0.002863429949 0
+node 9 55.09925074 3.059583989 23.60277651
+node 10 54.52946738 2.871576229 22.70277651
+node 11 53.95968401 2.683568468 23.60277651
+node 12 54.48024754 4.559512134 24.03194385
+node 13 53.94319042 4.291987084 23.13194385
+node 14 53.4061333 4.024462034 24.03194385
+node 15 53.62420957 6.028246383 24.23628314
+node 16 53.12592045 5.694018992 23.33628314
+node 17 52.62763132 5.359791602 24.23628314
+node 18 57.07602361 5.852549875 0
+node 19 50.81035724 2.731424294 0
+node 20 52.53842266 7.460137323 24.22025203
+node 21 52.08115712 7.071668237 23.32025203
+node 22 51.62389159 6.683199151 24.22025203
+node 23 51.22996896 8.850832777 23.99381668
+node 24 50.81337429 8.419035512 23.09381668
+node 25 50.39677962 7.987238247 23.99381668
+node 26 49.70578077 10.19648666 23.5719089
+node 27 49.32800078 9.730351185 22.6719089
+node 28 48.9502208 9.264215708 23.5719089
+node 29 53.24350988 10.93785289 0
+node 30 48.3832387 5.900218131 0
+node 31 47.97291964 11.49331778 22.97374561
+node 32 47.63139721 11 22.07374561
+node 33 47.28987478 10.50668222 22.97374561
+node 34 46.03885135 12.73744515 22.22203905
+node 35 45.73082868 12.22254513 21.32203905
+node 36 45.422806 11.70764511 22.22203905
+node 37 43.91163779 13.92487727 21.34212861
+node 38 43.63443372 13.39275144 20.44212861
+node 39 43.35722964 12.86062561 21.34212861
+node 40 47.52762762 15.22612858 0
+node 41 43.93402973 9.218961676 0
+node 42 41.60004394 15.05156711 20.36106778
+node 43 41.35118941 14.50560793 19.46106778
+node 44 41.10233489 13.95964875 20.36106778
+node 45 39.11358167 16.11348547 19.30670019
+node 46 38.89087297 15.55634919 18.40670019
+node 47 38.66816426 14.99921291 19.30670019
+node 48 36.46251207 17.106692 18.20675826
+node 49 36.26401983 16.54047576 17.30675826
+node 50 36.06552759 15.97425953 18.20675826
+node 51 40.19000706 18.80631082 0
+node 52 37.59173887 12.30638755 0
+node 53 33.65782204 18.02739697 17.08801624
+node 54 33.4818786 17.45377349 16.18801624
+node 55 33.30593515 16.88015 17.08801624
+node 56 30.71118526 18.87201243 15.97552642
+node 57 30.55636282 18.29233147 15.07552642
+node 58 30.40154038 17.71265051 15.97552642
+node 59 27.63491369 19.63719406 14.89196335
+node 60 27.5 19.05255888 13.99196335
+node 61 27.36508631 18.4679237 14.89196335
+node 62 31.45949371 21.67380372 0
+node 63 29.65323192 14.91085922 0
+node 64 24.44190312 20.31987524 13.85709603
+node 65 24.32587796 19.73120031 12.95709603
+node 66 24.20985281 19.14252539 13.85709603
+node 67 21.14557466 20.91729462 12.8874024
+node 68 21.04758878 20.32534972 11.9874024
+node 69 20.9496029 19.73340481 12.8874024
+node 70 17.75981362 21.42701874 11.99583463
+node 71 17.67917059 20.83246285 11.09583463
+node 72 17.59852757 20.23790696 11.99583463
+node 73 21.61917305 23.77836165 0
+node 74 20.47600451 16.87233778 0
+node 75 14.29890633 21.84696021 11.19173739
+node 76 14.23504748 21.25036818 10.29173739
+node 77 14.17118863 20.65377615 11.19173739
+node 78 10.77747541 22.17539239 10.48091508
+node 79 10.72996771 21.57727617 9.580915075
+node 80 10.68246001 20.97915994 10.48091508
+node 81 7.210413884 22.41096091 9.865838156
+node 82 7.178940572 21.81178695 8.965838156
+node 83 7.147467261 21.21261299 9.865838156
+node 84 11.00709596 25.06628748 0
+node 85 10.45283946 18.08826486 0
+node 86 3.612818341 22.55269227 9.345973361
+node 87 3.597172108 21.95289631 8.445973361
+node 88 3.581525875 21.35310035 9.345973361
+node 89 -0.00007853981846 22.59999999 8.918217739
+node 90 0 22 8.018217739
+node 91 0.00007853981846 21.40000001 8.918217739
+node 92 -3.612975933 22.55268814 8.577412821
+node 93 -3.597172108 21.95289631 7.677412821
+node 94 -3.581368283 21.35310448 8.577412821
+node 95 -0.000458148941 25.49999997 0
+node 96 0.000458148941 18.50000003 0
+node 97 -7.210573023 22.41095253 8.316912386
+node 98 -7.178940572 21.81178695 7.416912386
+node 99 -7.147308121 21.21262137 8.316912386
+node 100 -10.77763717 22.17537952 8.129175686
+node 101 -10.72996771 21.57727617 7.229175686
+node 102 -10.68229825 20.97917281 8.129175686
+node 103 -14.29907183 21.84694247 8.006357542
+node 104 -14.23504748 21.25036818 7.106357542
+node 105 -14.17102314 20.65379389 8.006357542
+node 106 -11.00803954 25.0662124 0
+node 107 -10.45189588 18.08833993 0
+node 108 -17.75998406 21.42699559 7.940867511
+node 109 -17.67917059 20.83246285 7.040867511
+node 110 -17.59835712 20.23793011 7.940867511
+node 111 -21.14575136 20.91726534 7.92587221
+node 112 -21.04758878 20.32534972 7.02587221
+node 113 -20.9494262 19.73343409 7.92587221
+node 114 -24.44208753 20.31983886 7.955717908
+node 115 -24.32587796 19.73120031 7.055717908
+node 116 -24.20966839 19.14256177 7.955717908
+node 117 -21.62020383 23.77819087 0
+node 118 -20.47497373 16.87250857 0
+node 119 -27.63510743 19.63714932 8.026254387
+node 120 -27.5 19.05255888 7.126254387
+node 121 -27.36489257 18.46796844 8.026254387
+node 122 -30.71139013 18.87195767 8.135045825
+node 123 -30.55636282 18.29233147 7.235045825
+node 124 -30.40133551 17.71270527 8.135045825
+node 125 -33.65804008 18.02733005 8.281459693
+node 126 -33.4818786 17.45377349 7.381459693
+node 127 -33.30571711 16.88021692 8.281459693
+node 128 -31.46068879 21.67348431 0
+node 129 -29.65203684 14.91117863 0
+node 130 -36.46274556 17.1066101 8.46663036
+node 131 -36.26401983 16.54047576 7.56663036
+node 132 -36.0652941 15.97434143 8.46663036
+node 133 -39.11383312 16.11338488 8.693299809
+node 134 -38.89087297 15.55634919 7.793299809
+node 135 -38.66791281 14.99931349 8.693299809
+node 136 -41.60031606 15.05144299 8.965543598
+node 137 -41.35118941 14.50560793 8.065543598
+node 138 -41.10206276 13.95977287 8.965543598
+node 139 -40.19147389 18.80572409 0
+node 140 -37.59027204 12.30697429 0
+node 141 -43.91193334 13.9247232 9.288395457
+node 142 -43.63443372 13.39275144 8.388395457
+node 143 -43.35693409 12.86077967 9.288395457
+node 144 -46.0391728 12.73725271 9.667388705
+node 145 -45.73082868 12.22254513 8.767388705
+node 146 -45.42248455 11.70783754 9.667388705
+node 147 -47.97326861 11.49307601 10.10803665
+node 148 -47.63139721 11 9.208036648
+node 149 -47.28952581 10.50692399 10.10803665
+node 150 -47.52950275 15.22500605 0
+node 151 -43.9321546 9.220084205 0
+node 152 -49.70615692 10.19618156 10.61527716
+node 153 -49.32800078 9.730351185 9.715277162
+node 154 -48.94984465 9.264520814 10.61527716
+node 155 -51.23036821 8.850447227 11.19290871
+node 156 -50.81337429 8.419035512 10.29290871
+node 157 -50.39638036 7.987623797 11.19290871
+node 158 -52.53883449 7.459652032 11.84304584
+node 159 -52.08115712 7.071668237 10.94304584
+node 160 -51.62347975 6.683684442 11.84304584
+node 161 -53.24583884 10.93560385 0
+node 162 -48.38090974 5.902467173 0
+node 163 -53.6246138 6.027642946 12.56562192
+node 164 -53.12592045 5.694018992 11.66562192
+node 165 -52.6272271 5.360395038 12.56562192
+node 166 -54.48061188 4.558779475 13.35796539
+node 167 -53.94319042 4.291987084 12.45796539
+node 168 -53.40576897 4.025194693 13.35796539
+node 169 -55.09953247 3.058728015 14.21447295
+node 170 -54.52946738 2.871576229 13.31447295
+node 171 -53.95940228 2.684424443 14.21447295
+node 172 -57.07814891 5.848276033 0
+node 173 -50.80823194 2.735698136 0
+node 174 -55.47442199 1.535416313 15.12639983
+node 175 -54.88224078 1.438868843 14.22639983
+node 176 -54.29005957 1.342321373 15.12639983
+node 177 -55.5999998 -0.0004908737055 16.08178226
+node 178 -55 0 15.18178226
+node 179 -54.4000002 0.0004908737055 16.08178226
+node 180 -55.47426672 -1.536363861 17.0655023
+node 181 -54.88224078 -1.438868843 16.1655023
+node 182 -54.29021483 -1.341373825 17.0655023
+node 183 -58.49999883 -0.002863429949 0
+node 184 -51.50000117 0.002863429949 0
+node 185 -55.09925074 -3.059583989 18.05949931
+node 186 -54.52946738 -2.871576229 17.15949931
+node 187 -53.95968401 -2.683568468 18.05949931
+node 188 -54.48024754 -4.559512134 19.04312618
+node 189 -53.94319042 -4.291987084 18.14312618
+node 190 -53.4061333 -4.024462034 19.04312618
+node 191 -53.62420957 -6.028246383 19.99364246
+node 192 -53.12592045 -5.694018992 19.09364246
+node 193 -52.62763132 -5.359791602 19.99364246
+node 194 -57.07602361 -5.852549875 0
+node 195 -50.81035724 -2.731424294 0
+node 196 -52.53842266 -7.460137323 20.88683063
+node 197 -52.08115712 -7.071668237 19.98683063
+node 198 -51.62389159 -6.683199151 20.88683063
+node 199 -51.22996896 -8.850832777 21.69771609
+node 200 -50.81337429 -8.419035512 20.79771609
+node 201 -50.39677962 -7.987238247 21.69771609
+node 202 -49.70578077 -10.19648666 22.40136697
+node 203 -49.32800078 -9.730351185 21.50136697
+node 204 -48.9502208 -9.264215708 22.40136697
+node 205 -53.24350988 -10.93785289 0
+node 206 -48.3832387 -5.900218131 0
+node 207 -47.97291964 -11.49331778 22.97374561
+node 208 -47.63139721 -11 22.07374561
+node 209 -47.28987478 -10.50668222 22.97374561
+node 210 -46.03885135 -12.73744515 23.39258098
+node 211 -45.73082868 -12.22254513 22.49258098
+node 212 -45.422806 -11.70764511 23.39258098
+node 213 -43.91163779 -13.92487727 23.6382292
+node 214 -43.63443372 -13.39275144 22.7382292
+node 215 -43.35722964 -12.86062561 23.6382292
+node 216 -47.52762762 -15.22612858 0
+node 217 -43.93402973 -9.218961676 0
+node 218 -41.60004394 -15.05156711 23.69448918
+node 219 -41.35118941 -14.50560793 22.79448918
+node 220 -41.10233489 -13.95964875 23.69448918
+node 221 -39.11358167 -16.11348547 23.54934088
+node 222 -38.89087297 -15.55634919 22.64934088
+node 223 -38.66816426 -14.99921291 23.54934088
+node 224 -36.46251207 -17.106692 23.19557594
+node 225 -36.26401983 -16.54047576 22.29557594
+node 226 -36.06552759 -15.97425953 23.19557594
+node 227 -40.19000706 -18.80631082 0
+node 228 -37.59173887 -12.30638755 0
+node 229 -33.65782204 -18.02739697 22.63129344
+node 230 -33.4818786 -17.45377349 21.73129344
+node 231 -33.30593515 -16.88015 22.63129344
+node 232 -30.71118526 -18.87201243 21.8602381
+node 233 -30.55636282 -18.29233147 20.9602381
+node 234 -30.40154038 -17.71265051 21.8602381
+node 235 -27.63491369 -19.63719406 20.89196335
+node 236 -27.5 -19.05255888 19.99196335
+node 237 -27.36508631 -18.4679237 20.89196335
+node 238 -31.45949371 -21.67380372 0
+node 239 -29.65323192 -14.91085922 0
+node 240 -24.44190312 -20.31987524 19.74180771
+node 241 -24.32587796 -19.73120031 18.84180771
+node 242 -24.20985281 -19.14252539 19.74180771
+node 243 -21.14557466 -20.91729462 18.43067959
+node 244 -21.04758878 -20.32534972 17.53067959
+node 245 -20.9496029 -19.73340481 18.43067959
+node 246 -17.75981362 -21.42701874 16.9846523
+node 247 -17.67917059 -20.83246285 16.0846523
+node 248 -17.59852757 -20.23790696 16.9846523
+node 249 -21.61917305 -23.77836165 0
+node 250 -20.47600451 -16.87233778 0
+node 251 -14.29890633 -21.84696021 15.43437808
+node 252 -14.23504748 -21.25036818 14.53437808
+node 253 -14.17118863 -20.65377615 15.43437808
+node 254 -10.77747541 -22.17539239 13.81433647
+node 255 -10.72996771 -21.57727617 12.91433647
+node 256 -10.68246001 -20.97915994 13.81433647
+node 257 -7.210413884 -22.41096091 12.16193875
+node 258 -7.178940572 -21.81178695 11.26193875
+node 259 -7.147467261 -21.21261299 12.16193875
+node 260 -11.00709596 -25.06628748 0
+node 261 -10.45283946 -18.08826486 0
+node 262 -3.612818341 -22.55269227 10.51651529
+node 263 -3.597172108 -21.95289631 9.616515293
+node 264 -3.581525875 -21.35310035 10.51651529
+node 265 0.00007853981845 -22.59999999 8.918217739
+node 266 0 -22 8.018217739
+node 267 -0.00007853981847 -21.40000001 8.918217739
+node 268 3.612975933 -22.55268814 7.406870889
+node 269 3.597172108 -21.95289631 6.506870889
+node 270 3.581368283 -21.35310448 7.406870889
+node 271 0.000458148941 -25.49999997 0
+node 272 -0.000458148941 -18.50000003 0
+node 273 7.210573023 -22.41095253 6.020811792
+node 274 7.178940572 -21.81178695 5.120811792
+node 275 7.147308121 -21.21262137 6.020811792
+node 276 10.77763717 -22.17537952 4.795754288
+node 277 10.72996771 -21.57727617 3.895754288
+node 278 10.68229825 -20.97917281 4.795754288
+node 279 14.29907183 -21.84694247 3.763716855
+node 280 14.23504748 -21.25036818 2.863716855
+node 281 14.17102314 -20.65379389 3.763716855
+node 282 11.00803954 -25.0662124 0
+node 283 10.45189588 -18.08833993 0
+node 284 17.75998406 -21.42699559 2.952049837
+node 285 17.67917059 -20.83246285 2.052049837
+node 286 17.59835712 -20.23793011 2.952049837
+node 287 21.14575136 -20.91726534 2.382595015
+node 288 21.04758878 -20.32534972 1.482595015
+node 289 20.9494262 -19.73343409 2.382595015
+node 290 24.44208753 -20.31983886 2.071006225
+node 291 24.32587796 -19.73120031 1.171006225
+node 292 24.20966839 -19.14256177 2.071006225
+node 293 21.62020383 -23.77819087 0
+node 294 20.47497373 -16.87250857 0
+node 295 27.63510743 -19.63714932 2.026254387
+node 296 27.5 -19.05255888 1.126254387
+node 297 27.36489257 -18.46796844 2.026254387
+node 298 30.71139013 -18.87195767 2.250334142
+node 299 30.55636282 -18.29233147 1.350334142
+node 300 30.40133551 -17.71270527 2.250334142
+node 301 33.65804008 -18.02733005 2.738182498
+node 302 33.4818786 -17.45377349 1.838182498
+node 303 33.30571711 -16.88021692 2.738182498
+node 304 31.46068879 -21.67348431 0
+node 305 29.65203684 -14.91117863 0
+node 306 36.46274556 -17.1066101 3.477812686
+node 307 36.26401983 -16.54047576 2.577812686
+node 308 36.0652941 -15.97434143 3.477812686
+node 309 39.11383312 -16.11338488 4.450659122
+node 310 38.89087297 -15.55634919 3.550659122
+node 311 38.66791281 -14.99931349 4.450659122
+node 312 41.60031606 -15.05144299 5.6321222
+node 313 41.35118941 -14.50560793 4.7321222
+node 314 41.10206276 -13.95977287 5.6321222
+node 315 40.19147389 -18.80572409 0
+node 316 37.59027204 -12.30697429 0
+node 317 43.91193334 -13.9247232 6.992294863
+node 318 43.63443372 -13.39275144 6.092294863
+node 319 43.35693409 -12.86077967 6.992294863
+node 320 46.0391728 -12.73725271 8.496846773
+node 321 45.73082868 -12.22254513 7.596846773
+node 322 45.42248455 -11.70783754 8.496846773
+node 323 47.97326861 -11.49307601 10.10803665
+node 324 47.63139721 -11 9.208036648
+node 325 47.28952581 -10.50692399 10.10803665
+node 326 47.52950275 -15.22500605 0
+node 327 43.9321546 -9.220084205 0
+node 328 49.70615692 -10.19618156 11.78581909
+node 329 49.32800078 -9.730351185 10.88581909
+node 330 48.94984465 -9.264520814 11.78581909
+node 331 51.23036821 -8.850447227 13.4890093
+node 332 50.81337429 -8.419035512 12.5890093
+node 333 50.39638036 -7.987623797 13.4890093
+node 334 52.53883449 -7.459652032 15.17646724
+node 335 52.08115712 -7.071668237 14.27646724
+node 336 51.62347975 -6.683684442 15.17646724
+node 337 53.24583884 -10.93560385 0
+node 338 48.38090974 -5.902467173 0
+node 339 53.6246138 -6.027642946 16.80826261
+node 340 53.12592045 -5.694018992 15.90826261
+node 341 52.6272271 -5.360395038 16.80826261
+node 342 54.48061188 -4.558779475 18.34678306
+node 343 53.94319042 -4.291987084 17.44678306
+node 344 53.40576897 -4.025194693 18.34678306
+node 345 55.09953247 -3.058728015 19.75775014
+node 346 54.52946738 -2.871576229 18.85775014
+node 347 53.95940228 -2.684424443 19.75775014
+node 348 57.07814891 -5.848276033 0
+node 349 50.80823194 -2.735698136 0
+node 350 55.47442199 -1.535416313 21.01111151
+node 351 54.88224078 -1.438868843 20.11111151
+node 352 54.29005957 -1.342321373 21.01111151
+
+material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
+section 1 name="CHS 168.3x7.1" profileFamily="CHS" shape="CHS" a=0.003596 iy=0.0000117018 iz=0.0000117018 j=0.0000234035 b=0.1683 h=0.1683 t=0.0071
+section 2 name="CHS 406.4x11.1" profileFamily="CHS" shape="CHS" a=0.013787 iy=0.000269567 iz=0.000269567 j=0.000539134 b=0.4064 h=0.4064 t=0.0111
+section 3 name="CHS 88.9x5.5" profileFamily="CHS" shape="CHS" a=0.001441 iy=0.0000012584 iz=0.0000012584 j=0.0000025167 b=0.0889 h=0.0889 t=0.0055
+section 4 name="CHS 323.8x11.1" profileFamily="CHS" shape="CHS" a=0.010904 iy=0.000133447 iz=0.000133447 j=0.000266895 b=0.3238 h=0.3238 t=0.0111
+member 1 frame 1 2 materialId=1 sectionId=1
+member 2 frame 3 4 materialId=1 sectionId=2
+member 3 frame 5 6 materialId=1 sectionId=1
+member 4 frame 1 5 materialId=1 sectionId=3
+member 5 frame 1 3 materialId=1 sectionId=3
+member 6 frame 5 3 materialId=1 sectionId=3
+member 7 truss 5 4 materialId=1 sectionId=3
+member 8 frame 7 3 materialId=1 sectionId=4
+member 9 frame 8 3 materialId=1 sectionId=4
+member 10 frame 2 9 materialId=1 sectionId=1
+member 11 frame 4 10 materialId=1 sectionId=2
+member 12 frame 6 11 materialId=1 sectionId=1
+member 13 frame 2 6 materialId=1 sectionId=3
+member 14 frame 2 4 materialId=1 sectionId=3
+member 15 frame 6 4 materialId=1 sectionId=3
+member 16 truss 2 10 materialId=1 sectionId=3
+member 17 frame 9 12 materialId=1 sectionId=1
+member 18 frame 10 13 materialId=1 sectionId=2
+member 19 frame 11 14 materialId=1 sectionId=1
+member 20 frame 9 11 materialId=1 sectionId=3
+member 21 frame 9 10 materialId=1 sectionId=3
+member 22 frame 11 10 materialId=1 sectionId=3
+member 23 truss 11 13 materialId=1 sectionId=3
+member 24 frame 12 15 materialId=1 sectionId=1
+member 25 frame 13 16 materialId=1 sectionId=2
+member 26 frame 14 17 materialId=1 sectionId=1
+member 27 frame 12 14 materialId=1 sectionId=3
+member 28 frame 12 13 materialId=1 sectionId=3
+member 29 frame 14 13 materialId=1 sectionId=3
+member 30 truss 12 16 materialId=1 sectionId=3
+member 31 frame 18 13 materialId=1 sectionId=4
+member 32 frame 19 13 materialId=1 sectionId=4
+member 33 frame 15 20 materialId=1 sectionId=1
+member 34 frame 16 21 materialId=1 sectionId=2
+member 35 frame 17 22 materialId=1 sectionId=1
+member 36 frame 15 17 materialId=1 sectionId=3
+member 37 frame 15 16 materialId=1 sectionId=3
+member 38 frame 17 16 materialId=1 sectionId=3
+member 39 truss 17 21 materialId=1 sectionId=3
+member 40 frame 20 23 materialId=1 sectionId=1
+member 41 frame 21 24 materialId=1 sectionId=2
+member 42 frame 22 25 materialId=1 sectionId=1
+member 43 frame 20 22 materialId=1 sectionId=3
+member 44 frame 20 21 materialId=1 sectionId=3
+member 45 frame 22 21 materialId=1 sectionId=3
+member 46 truss 20 24 materialId=1 sectionId=3
+member 47 frame 23 26 materialId=1 sectionId=1
+member 48 frame 24 27 materialId=1 sectionId=2
+member 49 frame 25 28 materialId=1 sectionId=1
+member 50 frame 23 25 materialId=1 sectionId=3
+member 51 frame 23 24 materialId=1 sectionId=3
+member 52 frame 25 24 materialId=1 sectionId=3
+member 53 truss 25 27 materialId=1 sectionId=3
+member 54 frame 29 24 materialId=1 sectionId=4
+member 55 frame 30 24 materialId=1 sectionId=4
+member 56 frame 26 31 materialId=1 sectionId=1
+member 57 frame 27 32 materialId=1 sectionId=2
+member 58 frame 28 33 materialId=1 sectionId=1
+member 59 frame 26 28 materialId=1 sectionId=3
+member 60 frame 26 27 materialId=1 sectionId=3
+member 61 frame 28 27 materialId=1 sectionId=3
+member 62 truss 26 32 materialId=1 sectionId=3
+member 63 frame 31 34 materialId=1 sectionId=1
+member 64 frame 32 35 materialId=1 sectionId=2
+member 65 frame 33 36 materialId=1 sectionId=1
+member 66 frame 31 33 materialId=1 sectionId=3
+member 67 frame 31 32 materialId=1 sectionId=3
+member 68 frame 33 32 materialId=1 sectionId=3
+member 69 truss 33 35 materialId=1 sectionId=3
+member 70 frame 34 37 materialId=1 sectionId=1
+member 71 frame 35 38 materialId=1 sectionId=2
+member 72 frame 36 39 materialId=1 sectionId=1
+member 73 frame 34 36 materialId=1 sectionId=3
+member 74 frame 34 35 materialId=1 sectionId=3
+member 75 frame 36 35 materialId=1 sectionId=3
+member 76 truss 34 38 materialId=1 sectionId=3
+member 77 frame 40 35 materialId=1 sectionId=4
+member 78 frame 41 35 materialId=1 sectionId=4
+member 79 frame 37 42 materialId=1 sectionId=1
+member 80 frame 38 43 materialId=1 sectionId=2
+member 81 frame 39 44 materialId=1 sectionId=1
+member 82 frame 37 39 materialId=1 sectionId=3
+member 83 frame 37 38 materialId=1 sectionId=3
+member 84 frame 39 38 materialId=1 sectionId=3
+member 85 truss 39 43 materialId=1 sectionId=3
+member 86 frame 42 45 materialId=1 sectionId=1
+member 87 frame 43 46 materialId=1 sectionId=2
+member 88 frame 44 47 materialId=1 sectionId=1
+member 89 frame 42 44 materialId=1 sectionId=3
+member 90 frame 42 43 materialId=1 sectionId=3
+member 91 frame 44 43 materialId=1 sectionId=3
+member 92 truss 42 46 materialId=1 sectionId=3
+member 93 frame 45 48 materialId=1 sectionId=1
+member 94 frame 46 49 materialId=1 sectionId=2
+member 95 frame 47 50 materialId=1 sectionId=1
+member 96 frame 45 47 materialId=1 sectionId=3
+member 97 frame 45 46 materialId=1 sectionId=3
+member 98 frame 47 46 materialId=1 sectionId=3
+member 99 truss 47 49 materialId=1 sectionId=3
+member 100 frame 51 46 materialId=1 sectionId=4
+member 101 frame 52 46 materialId=1 sectionId=4
+member 102 frame 48 53 materialId=1 sectionId=1
+member 103 frame 49 54 materialId=1 sectionId=2
+member 104 frame 50 55 materialId=1 sectionId=1
+member 105 frame 48 50 materialId=1 sectionId=3
+member 106 frame 48 49 materialId=1 sectionId=3
+member 107 frame 50 49 materialId=1 sectionId=3
+member 108 truss 48 54 materialId=1 sectionId=3
+member 109 frame 53 56 materialId=1 sectionId=1
+member 110 frame 54 57 materialId=1 sectionId=2
+member 111 frame 55 58 materialId=1 sectionId=1
+member 112 frame 53 55 materialId=1 sectionId=3
+member 113 frame 53 54 materialId=1 sectionId=3
+member 114 frame 55 54 materialId=1 sectionId=3
+member 115 truss 55 57 materialId=1 sectionId=3
+member 116 frame 56 59 materialId=1 sectionId=1
+member 117 frame 57 60 materialId=1 sectionId=2
+member 118 frame 58 61 materialId=1 sectionId=1
+member 119 frame 56 58 materialId=1 sectionId=3
+member 120 frame 56 57 materialId=1 sectionId=3
+member 121 frame 58 57 materialId=1 sectionId=3
+member 122 truss 56 60 materialId=1 sectionId=3
+member 123 frame 62 57 materialId=1 sectionId=4
+member 124 frame 63 57 materialId=1 sectionId=4
+member 125 frame 59 64 materialId=1 sectionId=1
+member 126 frame 60 65 materialId=1 sectionId=2
+member 127 frame 61 66 materialId=1 sectionId=1
+member 128 frame 59 61 materialId=1 sectionId=3
+member 129 frame 59 60 materialId=1 sectionId=3
+member 130 frame 61 60 materialId=1 sectionId=3
+member 131 truss 61 65 materialId=1 sectionId=3
+member 132 frame 64 67 materialId=1 sectionId=1
+member 133 frame 65 68 materialId=1 sectionId=2
+member 134 frame 66 69 materialId=1 sectionId=1
+member 135 frame 64 66 materialId=1 sectionId=3
+member 136 frame 64 65 materialId=1 sectionId=3
+member 137 frame 66 65 materialId=1 sectionId=3
+member 138 truss 64 68 materialId=1 sectionId=3
+member 139 frame 67 70 materialId=1 sectionId=1
+member 140 frame 68 71 materialId=1 sectionId=2
+member 141 frame 69 72 materialId=1 sectionId=1
+member 142 frame 67 69 materialId=1 sectionId=3
+member 143 frame 67 68 materialId=1 sectionId=3
+member 144 frame 69 68 materialId=1 sectionId=3
+member 145 truss 69 71 materialId=1 sectionId=3
+member 146 frame 73 68 materialId=1 sectionId=4
+member 147 frame 74 68 materialId=1 sectionId=4
+member 148 frame 70 75 materialId=1 sectionId=1
+member 149 frame 71 76 materialId=1 sectionId=2
+member 150 frame 72 77 materialId=1 sectionId=1
+member 151 frame 70 72 materialId=1 sectionId=3
+member 152 frame 70 71 materialId=1 sectionId=3
+member 153 frame 72 71 materialId=1 sectionId=3
+member 154 truss 70 76 materialId=1 sectionId=3
+member 155 frame 75 78 materialId=1 sectionId=1
+member 156 frame 76 79 materialId=1 sectionId=2
+member 157 frame 77 80 materialId=1 sectionId=1
+member 158 frame 75 77 materialId=1 sectionId=3
+member 159 frame 75 76 materialId=1 sectionId=3
+member 160 frame 77 76 materialId=1 sectionId=3
+member 161 truss 77 79 materialId=1 sectionId=3
+member 162 frame 78 81 materialId=1 sectionId=1
+member 163 frame 79 82 materialId=1 sectionId=2
+member 164 frame 80 83 materialId=1 sectionId=1
+member 165 frame 78 80 materialId=1 sectionId=3
+member 166 frame 78 79 materialId=1 sectionId=3
+member 167 frame 80 79 materialId=1 sectionId=3
+member 168 truss 78 82 materialId=1 sectionId=3
+member 169 frame 84 79 materialId=1 sectionId=4
+member 170 frame 85 79 materialId=1 sectionId=4
+member 171 frame 81 86 materialId=1 sectionId=1
+member 172 frame 82 87 materialId=1 sectionId=2
+member 173 frame 83 88 materialId=1 sectionId=1
+member 174 frame 81 83 materialId=1 sectionId=3
+member 175 frame 81 82 materialId=1 sectionId=3
+member 176 frame 83 82 materialId=1 sectionId=3
+member 177 truss 83 87 materialId=1 sectionId=3
+member 178 frame 86 89 materialId=1 sectionId=1
+member 179 frame 87 90 materialId=1 sectionId=2
+member 180 frame 88 91 materialId=1 sectionId=1
+member 181 frame 86 88 materialId=1 sectionId=3
+member 182 frame 86 87 materialId=1 sectionId=3
+member 183 frame 88 87 materialId=1 sectionId=3
+member 184 truss 86 90 materialId=1 sectionId=3
+member 185 frame 89 92 materialId=1 sectionId=1
+member 186 frame 90 93 materialId=1 sectionId=2
+member 187 frame 91 94 materialId=1 sectionId=1
+member 188 frame 89 91 materialId=1 sectionId=3
+member 189 frame 89 90 materialId=1 sectionId=3
+member 190 frame 91 90 materialId=1 sectionId=3
+member 191 truss 91 93 materialId=1 sectionId=3
+member 192 frame 95 90 materialId=1 sectionId=4
+member 193 frame 96 90 materialId=1 sectionId=4
+member 194 frame 92 97 materialId=1 sectionId=1
+member 195 frame 93 98 materialId=1 sectionId=2
+member 196 frame 94 99 materialId=1 sectionId=1
+member 197 frame 92 94 materialId=1 sectionId=3
+member 198 frame 92 93 materialId=1 sectionId=3
+member 199 frame 94 93 materialId=1 sectionId=3
+member 200 truss 92 98 materialId=1 sectionId=3
+member 201 frame 97 100 materialId=1 sectionId=1
+member 202 frame 98 101 materialId=1 sectionId=2
+member 203 frame 99 102 materialId=1 sectionId=1
+member 204 frame 97 99 materialId=1 sectionId=3
+member 205 frame 97 98 materialId=1 sectionId=3
+member 206 frame 99 98 materialId=1 sectionId=3
+member 207 truss 99 101 materialId=1 sectionId=3
+member 208 frame 100 103 materialId=1 sectionId=1
+member 209 frame 101 104 materialId=1 sectionId=2
+member 210 frame 102 105 materialId=1 sectionId=1
+member 211 frame 100 102 materialId=1 sectionId=3
+member 212 frame 100 101 materialId=1 sectionId=3
+member 213 frame 102 101 materialId=1 sectionId=3
+member 214 truss 100 104 materialId=1 sectionId=3
+member 215 frame 106 101 materialId=1 sectionId=4
+member 216 frame 107 101 materialId=1 sectionId=4
+member 217 frame 103 108 materialId=1 sectionId=1
+member 218 frame 104 109 materialId=1 sectionId=2
+member 219 frame 105 110 materialId=1 sectionId=1
+member 220 frame 103 105 materialId=1 sectionId=3
+member 221 frame 103 104 materialId=1 sectionId=3
+member 222 frame 105 104 materialId=1 sectionId=3
+member 223 truss 105 109 materialId=1 sectionId=3
+member 224 frame 108 111 materialId=1 sectionId=1
+member 225 frame 109 112 materialId=1 sectionId=2
+member 226 frame 110 113 materialId=1 sectionId=1
+member 227 frame 108 110 materialId=1 sectionId=3
+member 228 frame 108 109 materialId=1 sectionId=3
+member 229 frame 110 109 materialId=1 sectionId=3
+member 230 truss 108 112 materialId=1 sectionId=3
+member 231 frame 111 114 materialId=1 sectionId=1
+member 232 frame 112 115 materialId=1 sectionId=2
+member 233 frame 113 116 materialId=1 sectionId=1
+member 234 frame 111 113 materialId=1 sectionId=3
+member 235 frame 111 112 materialId=1 sectionId=3
+member 236 frame 113 112 materialId=1 sectionId=3
+member 237 truss 113 115 materialId=1 sectionId=3
+member 238 frame 117 112 materialId=1 sectionId=4
+member 239 frame 118 112 materialId=1 sectionId=4
+member 240 frame 114 119 materialId=1 sectionId=1
+member 241 frame 115 120 materialId=1 sectionId=2
+member 242 frame 116 121 materialId=1 sectionId=1
+member 243 frame 114 116 materialId=1 sectionId=3
+member 244 frame 114 115 materialId=1 sectionId=3
+member 245 frame 116 115 materialId=1 sectionId=3
+member 246 truss 114 120 materialId=1 sectionId=3
+member 247 frame 119 122 materialId=1 sectionId=1
+member 248 frame 120 123 materialId=1 sectionId=2
+member 249 frame 121 124 materialId=1 sectionId=1
+member 250 frame 119 121 materialId=1 sectionId=3
+member 251 frame 119 120 materialId=1 sectionId=3
+member 252 frame 121 120 materialId=1 sectionId=3
+member 253 truss 121 123 materialId=1 sectionId=3
+member 254 frame 122 125 materialId=1 sectionId=1
+member 255 frame 123 126 materialId=1 sectionId=2
+member 256 frame 124 127 materialId=1 sectionId=1
+member 257 frame 122 124 materialId=1 sectionId=3
+member 258 frame 122 123 materialId=1 sectionId=3
+member 259 frame 124 123 materialId=1 sectionId=3
+member 260 truss 122 126 materialId=1 sectionId=3
+member 261 frame 128 123 materialId=1 sectionId=4
+member 262 frame 129 123 materialId=1 sectionId=4
+member 263 frame 125 130 materialId=1 sectionId=1
+member 264 frame 126 131 materialId=1 sectionId=2
+member 265 frame 127 132 materialId=1 sectionId=1
+member 266 frame 125 127 materialId=1 sectionId=3
+member 267 frame 125 126 materialId=1 sectionId=3
+member 268 frame 127 126 materialId=1 sectionId=3
+member 269 truss 127 131 materialId=1 sectionId=3
+member 270 frame 130 133 materialId=1 sectionId=1
+member 271 frame 131 134 materialId=1 sectionId=2
+member 272 frame 132 135 materialId=1 sectionId=1
+member 273 frame 130 132 materialId=1 sectionId=3
+member 274 frame 130 131 materialId=1 sectionId=3
+member 275 frame 132 131 materialId=1 sectionId=3
+member 276 truss 130 134 materialId=1 sectionId=3
+member 277 frame 133 136 materialId=1 sectionId=1
+member 278 frame 134 137 materialId=1 sectionId=2
+member 279 frame 135 138 materialId=1 sectionId=1
+member 280 frame 133 135 materialId=1 sectionId=3
+member 281 frame 133 134 materialId=1 sectionId=3
+member 282 frame 135 134 materialId=1 sectionId=3
+member 283 truss 135 137 materialId=1 sectionId=3
+member 284 frame 139 134 materialId=1 sectionId=4
+member 285 frame 140 134 materialId=1 sectionId=4
+member 286 frame 136 141 materialId=1 sectionId=1
+member 287 frame 137 142 materialId=1 sectionId=2
+member 288 frame 138 143 materialId=1 sectionId=1
+member 289 frame 136 138 materialId=1 sectionId=3
+member 290 frame 136 137 materialId=1 sectionId=3
+member 291 frame 138 137 materialId=1 sectionId=3
+member 292 truss 136 142 materialId=1 sectionId=3
+member 293 frame 141 144 materialId=1 sectionId=1
+member 294 frame 142 145 materialId=1 sectionId=2
+member 295 frame 143 146 materialId=1 sectionId=1
+member 296 frame 141 143 materialId=1 sectionId=3
+member 297 frame 141 142 materialId=1 sectionId=3
+member 298 frame 143 142 materialId=1 sectionId=3
+member 299 truss 143 145 materialId=1 sectionId=3
+member 300 frame 144 147 materialId=1 sectionId=1
+member 301 frame 145 148 materialId=1 sectionId=2
+member 302 frame 146 149 materialId=1 sectionId=1
+member 303 frame 144 146 materialId=1 sectionId=3
+member 304 frame 144 145 materialId=1 sectionId=3
+member 305 frame 146 145 materialId=1 sectionId=3
+member 306 truss 144 148 materialId=1 sectionId=3
+member 307 frame 150 145 materialId=1 sectionId=4
+member 308 frame 151 145 materialId=1 sectionId=4
+member 309 frame 147 152 materialId=1 sectionId=1
+member 310 frame 148 153 materialId=1 sectionId=2
+member 311 frame 149 154 materialId=1 sectionId=1
+member 312 frame 147 149 materialId=1 sectionId=3
+member 313 frame 147 148 materialId=1 sectionId=3
+member 314 frame 149 148 materialId=1 sectionId=3
+member 315 truss 149 153 materialId=1 sectionId=3
+member 316 frame 152 155 materialId=1 sectionId=1
+member 317 frame 153 156 materialId=1 sectionId=2
+member 318 frame 154 157 materialId=1 sectionId=1
+member 319 frame 152 154 materialId=1 sectionId=3
+member 320 frame 152 153 materialId=1 sectionId=3
+member 321 frame 154 153 materialId=1 sectionId=3
+member 322 truss 152 156 materialId=1 sectionId=3
+member 323 frame 155 158 materialId=1 sectionId=1
+member 324 frame 156 159 materialId=1 sectionId=2
+member 325 frame 157 160 materialId=1 sectionId=1
+member 326 frame 155 157 materialId=1 sectionId=3
+member 327 frame 155 156 materialId=1 sectionId=3
+member 328 frame 157 156 materialId=1 sectionId=3
+member 329 truss 157 159 materialId=1 sectionId=3
+member 330 frame 161 156 materialId=1 sectionId=4
+member 331 frame 162 156 materialId=1 sectionId=4
+member 332 frame 158 163 materialId=1 sectionId=1
+member 333 frame 159 164 materialId=1 sectionId=2
+member 334 frame 160 165 materialId=1 sectionId=1
+member 335 frame 158 160 materialId=1 sectionId=3
+member 336 frame 158 159 materialId=1 sectionId=3
+member 337 frame 160 159 materialId=1 sectionId=3
+member 338 truss 158 164 materialId=1 sectionId=3
+member 339 frame 163 166 materialId=1 sectionId=1
+member 340 frame 164 167 materialId=1 sectionId=2
+member 341 frame 165 168 materialId=1 sectionId=1
+member 342 frame 163 165 materialId=1 sectionId=3
+member 343 frame 163 164 materialId=1 sectionId=3
+member 344 frame 165 164 materialId=1 sectionId=3
+member 345 truss 165 167 materialId=1 sectionId=3
+member 346 frame 166 169 materialId=1 sectionId=1
+member 347 frame 167 170 materialId=1 sectionId=2
+member 348 frame 168 171 materialId=1 sectionId=1
+member 349 frame 166 168 materialId=1 sectionId=3
+member 350 frame 166 167 materialId=1 sectionId=3
+member 351 frame 168 167 materialId=1 sectionId=3
+member 352 truss 166 170 materialId=1 sectionId=3
+member 353 frame 172 167 materialId=1 sectionId=4
+member 354 frame 173 167 materialId=1 sectionId=4
+member 355 frame 169 174 materialId=1 sectionId=1
+member 356 frame 170 175 materialId=1 sectionId=2
+member 357 frame 171 176 materialId=1 sectionId=1
+member 358 frame 169 171 materialId=1 sectionId=3
+member 359 frame 169 170 materialId=1 sectionId=3
+member 360 frame 171 170 materialId=1 sectionId=3
+member 361 truss 171 175 materialId=1 sectionId=3
+member 362 frame 174 177 materialId=1 sectionId=1
+member 363 frame 175 178 materialId=1 sectionId=2
+member 364 frame 176 179 materialId=1 sectionId=1
+member 365 frame 174 176 materialId=1 sectionId=3
+member 366 frame 174 175 materialId=1 sectionId=3
+member 367 frame 176 175 materialId=1 sectionId=3
+member 368 truss 174 178 materialId=1 sectionId=3
+member 369 frame 177 180 materialId=1 sectionId=1
+member 370 frame 178 181 materialId=1 sectionId=2
+member 371 frame 179 182 materialId=1 sectionId=1
+member 372 frame 177 179 materialId=1 sectionId=3
+member 373 frame 177 178 materialId=1 sectionId=3
+member 374 frame 179 178 materialId=1 sectionId=3
+member 375 truss 179 181 materialId=1 sectionId=3
+member 376 frame 183 178 materialId=1 sectionId=4
+member 377 frame 184 178 materialId=1 sectionId=4
+member 378 frame 180 185 materialId=1 sectionId=1
+member 379 frame 181 186 materialId=1 sectionId=2
+member 380 frame 182 187 materialId=1 sectionId=1
+member 381 frame 180 182 materialId=1 sectionId=3
+member 382 frame 180 181 materialId=1 sectionId=3
+member 383 frame 182 181 materialId=1 sectionId=3
+member 384 truss 180 186 materialId=1 sectionId=3
+member 385 frame 185 188 materialId=1 sectionId=1
+member 386 frame 186 189 materialId=1 sectionId=2
+member 387 frame 187 190 materialId=1 sectionId=1
+member 388 frame 185 187 materialId=1 sectionId=3
+member 389 frame 185 186 materialId=1 sectionId=3
+member 390 frame 187 186 materialId=1 sectionId=3
+member 391 truss 187 189 materialId=1 sectionId=3
+member 392 frame 188 191 materialId=1 sectionId=1
+member 393 frame 189 192 materialId=1 sectionId=2
+member 394 frame 190 193 materialId=1 sectionId=1
+member 395 frame 188 190 materialId=1 sectionId=3
+member 396 frame 188 189 materialId=1 sectionId=3
+member 397 frame 190 189 materialId=1 sectionId=3
+member 398 truss 188 192 materialId=1 sectionId=3
+member 399 frame 194 189 materialId=1 sectionId=4
+member 400 frame 195 189 materialId=1 sectionId=4
+member 401 frame 191 196 materialId=1 sectionId=1
+member 402 frame 192 197 materialId=1 sectionId=2
+member 403 frame 193 198 materialId=1 sectionId=1
+member 404 frame 191 193 materialId=1 sectionId=3
+member 405 frame 191 192 materialId=1 sectionId=3
+member 406 frame 193 192 materialId=1 sectionId=3
+member 407 truss 193 197 materialId=1 sectionId=3
+member 408 frame 196 199 materialId=1 sectionId=1
+member 409 frame 197 200 materialId=1 sectionId=2
+member 410 frame 198 201 materialId=1 sectionId=1
+member 411 frame 196 198 materialId=1 sectionId=3
+member 412 frame 196 197 materialId=1 sectionId=3
+member 413 frame 198 197 materialId=1 sectionId=3
+member 414 truss 196 200 materialId=1 sectionId=3
+member 415 frame 199 202 materialId=1 sectionId=1
+member 416 frame 200 203 materialId=1 sectionId=2
+member 417 frame 201 204 materialId=1 sectionId=1
+member 418 frame 199 201 materialId=1 sectionId=3
+member 419 frame 199 200 materialId=1 sectionId=3
+member 420 frame 201 200 materialId=1 sectionId=3
+member 421 truss 201 203 materialId=1 sectionId=3
+member 422 frame 205 200 materialId=1 sectionId=4
+member 423 frame 206 200 materialId=1 sectionId=4
+member 424 frame 202 207 materialId=1 sectionId=1
+member 425 frame 203 208 materialId=1 sectionId=2
+member 426 frame 204 209 materialId=1 sectionId=1
+member 427 frame 202 204 materialId=1 sectionId=3
+member 428 frame 202 203 materialId=1 sectionId=3
+member 429 frame 204 203 materialId=1 sectionId=3
+member 430 truss 202 208 materialId=1 sectionId=3
+member 431 frame 207 210 materialId=1 sectionId=1
+member 432 frame 208 211 materialId=1 sectionId=2
+member 433 frame 209 212 materialId=1 sectionId=1
+member 434 frame 207 209 materialId=1 sectionId=3
+member 435 frame 207 208 materialId=1 sectionId=3
+member 436 frame 209 208 materialId=1 sectionId=3
+member 437 truss 209 211 materialId=1 sectionId=3
+member 438 frame 210 213 materialId=1 sectionId=1
+member 439 frame 211 214 materialId=1 sectionId=2
+member 440 frame 212 215 materialId=1 sectionId=1
+member 441 frame 210 212 materialId=1 sectionId=3
+member 442 frame 210 211 materialId=1 sectionId=3
+member 443 frame 212 211 materialId=1 sectionId=3
+member 444 truss 210 214 materialId=1 sectionId=3
+member 445 frame 216 211 materialId=1 sectionId=4
+member 446 frame 217 211 materialId=1 sectionId=4
+member 447 frame 213 218 materialId=1 sectionId=1
+member 448 frame 214 219 materialId=1 sectionId=2
+member 449 frame 215 220 materialId=1 sectionId=1
+member 450 frame 213 215 materialId=1 sectionId=3
+member 451 frame 213 214 materialId=1 sectionId=3
+member 452 frame 215 214 materialId=1 sectionId=3
+member 453 truss 215 219 materialId=1 sectionId=3
+member 454 frame 218 221 materialId=1 sectionId=1
+member 455 frame 219 222 materialId=1 sectionId=2
+member 456 frame 220 223 materialId=1 sectionId=1
+member 457 frame 218 220 materialId=1 sectionId=3
+member 458 frame 218 219 materialId=1 sectionId=3
+member 459 frame 220 219 materialId=1 sectionId=3
+member 460 truss 218 222 materialId=1 sectionId=3
+member 461 frame 221 224 materialId=1 sectionId=1
+member 462 frame 222 225 materialId=1 sectionId=2
+member 463 frame 223 226 materialId=1 sectionId=1
+member 464 frame 221 223 materialId=1 sectionId=3
+member 465 frame 221 222 materialId=1 sectionId=3
+member 466 frame 223 222 materialId=1 sectionId=3
+member 467 truss 223 225 materialId=1 sectionId=3
+member 468 frame 227 222 materialId=1 sectionId=4
+member 469 frame 228 222 materialId=1 sectionId=4
+member 470 frame 224 229 materialId=1 sectionId=1
+member 471 frame 225 230 materialId=1 sectionId=2
+member 472 frame 226 231 materialId=1 sectionId=1
+member 473 frame 224 226 materialId=1 sectionId=3
+member 474 frame 224 225 materialId=1 sectionId=3
+member 475 frame 226 225 materialId=1 sectionId=3
+member 476 truss 224 230 materialId=1 sectionId=3
+member 477 frame 229 232 materialId=1 sectionId=1
+member 478 frame 230 233 materialId=1 sectionId=2
+member 479 frame 231 234 materialId=1 sectionId=1
+member 480 frame 229 231 materialId=1 sectionId=3
+member 481 frame 229 230 materialId=1 sectionId=3
+member 482 frame 231 230 materialId=1 sectionId=3
+member 483 truss 231 233 materialId=1 sectionId=3
+member 484 frame 232 235 materialId=1 sectionId=1
+member 485 frame 233 236 materialId=1 sectionId=2
+member 486 frame 234 237 materialId=1 sectionId=1
+member 487 frame 232 234 materialId=1 sectionId=3
+member 488 frame 232 233 materialId=1 sectionId=3
+member 489 frame 234 233 materialId=1 sectionId=3
+member 490 truss 232 236 materialId=1 sectionId=3
+member 491 frame 238 233 materialId=1 sectionId=4
+member 492 frame 239 233 materialId=1 sectionId=4
+member 493 frame 235 240 materialId=1 sectionId=1
+member 494 frame 236 241 materialId=1 sectionId=2
+member 495 frame 237 242 materialId=1 sectionId=1
+member 496 frame 235 237 materialId=1 sectionId=3
+member 497 frame 235 236 materialId=1 sectionId=3
+member 498 frame 237 236 materialId=1 sectionId=3
+member 499 truss 237 241 materialId=1 sectionId=3
+member 500 frame 240 243 materialId=1 sectionId=1
+member 501 frame 241 244 materialId=1 sectionId=2
+member 502 frame 242 245 materialId=1 sectionId=1
+member 503 frame 240 242 materialId=1 sectionId=3
+member 504 frame 240 241 materialId=1 sectionId=3
+member 505 frame 242 241 materialId=1 sectionId=3
+member 506 truss 240 244 materialId=1 sectionId=3
+member 507 frame 243 246 materialId=1 sectionId=1
+member 508 frame 244 247 materialId=1 sectionId=2
+member 509 frame 245 248 materialId=1 sectionId=1
+member 510 frame 243 245 materialId=1 sectionId=3
+member 511 frame 243 244 materialId=1 sectionId=3
+member 512 frame 245 244 materialId=1 sectionId=3
+member 513 truss 245 247 materialId=1 sectionId=3
+member 514 frame 249 244 materialId=1 sectionId=4
+member 515 frame 250 244 materialId=1 sectionId=4
+member 516 frame 246 251 materialId=1 sectionId=1
+member 517 frame 247 252 materialId=1 sectionId=2
+member 518 frame 248 253 materialId=1 sectionId=1
+member 519 frame 246 248 materialId=1 sectionId=3
+member 520 frame 246 247 materialId=1 sectionId=3
+member 521 frame 248 247 materialId=1 sectionId=3
+member 522 truss 246 252 materialId=1 sectionId=3
+member 523 frame 251 254 materialId=1 sectionId=1
+member 524 frame 252 255 materialId=1 sectionId=2
+member 525 frame 253 256 materialId=1 sectionId=1
+member 526 frame 251 253 materialId=1 sectionId=3
+member 527 frame 251 252 materialId=1 sectionId=3
+member 528 frame 253 252 materialId=1 sectionId=3
+member 529 truss 253 255 materialId=1 sectionId=3
+member 530 frame 254 257 materialId=1 sectionId=1
+member 531 frame 255 258 materialId=1 sectionId=2
+member 532 frame 256 259 materialId=1 sectionId=1
+member 533 frame 254 256 materialId=1 sectionId=3
+member 534 frame 254 255 materialId=1 sectionId=3
+member 535 frame 256 255 materialId=1 sectionId=3
+member 536 truss 254 258 materialId=1 sectionId=3
+member 537 frame 260 255 materialId=1 sectionId=4
+member 538 frame 261 255 materialId=1 sectionId=4
+member 539 frame 257 262 materialId=1 sectionId=1
+member 540 frame 258 263 materialId=1 sectionId=2
+member 541 frame 259 264 materialId=1 sectionId=1
+member 542 frame 257 259 materialId=1 sectionId=3
+member 543 frame 257 258 materialId=1 sectionId=3
+member 544 frame 259 258 materialId=1 sectionId=3
+member 545 truss 259 263 materialId=1 sectionId=3
+member 546 frame 262 265 materialId=1 sectionId=1
+member 547 frame 263 266 materialId=1 sectionId=2
+member 548 frame 264 267 materialId=1 sectionId=1
+member 549 frame 262 264 materialId=1 sectionId=3
+member 550 frame 262 263 materialId=1 sectionId=3
+member 551 frame 264 263 materialId=1 sectionId=3
+member 552 truss 262 266 materialId=1 sectionId=3
+member 553 frame 265 268 materialId=1 sectionId=1
+member 554 frame 266 269 materialId=1 sectionId=2
+member 555 frame 267 270 materialId=1 sectionId=1
+member 556 frame 265 267 materialId=1 sectionId=3
+member 557 frame 265 266 materialId=1 sectionId=3
+member 558 frame 267 266 materialId=1 sectionId=3
+member 559 truss 267 269 materialId=1 sectionId=3
+member 560 frame 271 266 materialId=1 sectionId=4
+member 561 frame 272 266 materialId=1 sectionId=4
+member 562 frame 268 273 materialId=1 sectionId=1
+member 563 frame 269 274 materialId=1 sectionId=2
+member 564 frame 270 275 materialId=1 sectionId=1
+member 565 frame 268 270 materialId=1 sectionId=3
+member 566 frame 268 269 materialId=1 sectionId=3
+member 567 frame 270 269 materialId=1 sectionId=3
+member 568 truss 268 274 materialId=1 sectionId=3
+member 569 frame 273 276 materialId=1 sectionId=1
+member 570 frame 274 277 materialId=1 sectionId=2
+member 571 frame 275 278 materialId=1 sectionId=1
+member 572 frame 273 275 materialId=1 sectionId=3
+member 573 frame 273 274 materialId=1 sectionId=3
+member 574 frame 275 274 materialId=1 sectionId=3
+member 575 truss 275 277 materialId=1 sectionId=3
+member 576 frame 276 279 materialId=1 sectionId=1
+member 577 frame 277 280 materialId=1 sectionId=2
+member 578 frame 278 281 materialId=1 sectionId=1
+member 579 frame 276 278 materialId=1 sectionId=3
+member 580 frame 276 277 materialId=1 sectionId=3
+member 581 frame 278 277 materialId=1 sectionId=3
+member 582 truss 276 280 materialId=1 sectionId=3
+member 583 frame 282 277 materialId=1 sectionId=4
+member 584 frame 283 277 materialId=1 sectionId=4
+member 585 frame 279 284 materialId=1 sectionId=1
+member 586 frame 280 285 materialId=1 sectionId=2
+member 587 frame 281 286 materialId=1 sectionId=1
+member 588 frame 279 281 materialId=1 sectionId=3
+member 589 frame 279 280 materialId=1 sectionId=3
+member 590 frame 281 280 materialId=1 sectionId=3
+member 591 truss 281 285 materialId=1 sectionId=3
+member 592 frame 284 287 materialId=1 sectionId=1
+member 593 frame 285 288 materialId=1 sectionId=2
+member 594 frame 286 289 materialId=1 sectionId=1
+member 595 frame 284 286 materialId=1 sectionId=3
+member 596 frame 284 285 materialId=1 sectionId=3
+member 597 frame 286 285 materialId=1 sectionId=3
+member 598 truss 284 288 materialId=1 sectionId=3
+member 599 frame 287 290 materialId=1 sectionId=1
+member 600 frame 288 291 materialId=1 sectionId=2
+member 601 frame 289 292 materialId=1 sectionId=1
+member 602 frame 287 289 materialId=1 sectionId=3
+member 603 frame 287 288 materialId=1 sectionId=3
+member 604 frame 289 288 materialId=1 sectionId=3
+member 605 truss 289 291 materialId=1 sectionId=3
+member 606 frame 293 288 materialId=1 sectionId=4
+member 607 frame 294 288 materialId=1 sectionId=4
+member 608 frame 290 295 materialId=1 sectionId=1
+member 609 frame 291 296 materialId=1 sectionId=2
+member 610 frame 292 297 materialId=1 sectionId=1
+member 611 frame 290 292 materialId=1 sectionId=3
+member 612 frame 290 291 materialId=1 sectionId=3
+member 613 frame 292 291 materialId=1 sectionId=3
+member 614 truss 290 296 materialId=1 sectionId=3
+member 615 frame 295 298 materialId=1 sectionId=1
+member 616 frame 296 299 materialId=1 sectionId=2
+member 617 frame 297 300 materialId=1 sectionId=1
+member 618 frame 295 297 materialId=1 sectionId=3
+member 619 frame 295 296 materialId=1 sectionId=3
+member 620 frame 297 296 materialId=1 sectionId=3
+member 621 truss 297 299 materialId=1 sectionId=3
+member 622 frame 298 301 materialId=1 sectionId=1
+member 623 frame 299 302 materialId=1 sectionId=2
+member 624 frame 300 303 materialId=1 sectionId=1
+member 625 frame 298 300 materialId=1 sectionId=3
+member 626 frame 298 299 materialId=1 sectionId=3
+member 627 frame 300 299 materialId=1 sectionId=3
+member 628 truss 298 302 materialId=1 sectionId=3
+member 629 frame 304 299 materialId=1 sectionId=4
+member 630 frame 305 299 materialId=1 sectionId=4
+member 631 frame 301 306 materialId=1 sectionId=1
+member 632 frame 302 307 materialId=1 sectionId=2
+member 633 frame 303 308 materialId=1 sectionId=1
+member 634 frame 301 303 materialId=1 sectionId=3
+member 635 frame 301 302 materialId=1 sectionId=3
+member 636 frame 303 302 materialId=1 sectionId=3
+member 637 truss 303 307 materialId=1 sectionId=3
+member 638 frame 306 309 materialId=1 sectionId=1
+member 639 frame 307 310 materialId=1 sectionId=2
+member 640 frame 308 311 materialId=1 sectionId=1
+member 641 frame 306 308 materialId=1 sectionId=3
+member 642 frame 306 307 materialId=1 sectionId=3
+member 643 frame 308 307 materialId=1 sectionId=3
+member 644 truss 306 310 materialId=1 sectionId=3
+member 645 frame 309 312 materialId=1 sectionId=1
+member 646 frame 310 313 materialId=1 sectionId=2
+member 647 frame 311 314 materialId=1 sectionId=1
+member 648 frame 309 311 materialId=1 sectionId=3
+member 649 frame 309 310 materialId=1 sectionId=3
+member 650 frame 311 310 materialId=1 sectionId=3
+member 651 truss 311 313 materialId=1 sectionId=3
+member 652 frame 315 310 materialId=1 sectionId=4
+member 653 frame 316 310 materialId=1 sectionId=4
+member 654 frame 312 317 materialId=1 sectionId=1
+member 655 frame 313 318 materialId=1 sectionId=2
+member 656 frame 314 319 materialId=1 sectionId=1
+member 657 frame 312 314 materialId=1 sectionId=3
+member 658 frame 312 313 materialId=1 sectionId=3
+member 659 frame 314 313 materialId=1 sectionId=3
+member 660 truss 312 318 materialId=1 sectionId=3
+member 661 frame 317 320 materialId=1 sectionId=1
+member 662 frame 318 321 materialId=1 sectionId=2
+member 663 frame 319 322 materialId=1 sectionId=1
+member 664 frame 317 319 materialId=1 sectionId=3
+member 665 frame 317 318 materialId=1 sectionId=3
+member 666 frame 319 318 materialId=1 sectionId=3
+member 667 truss 319 321 materialId=1 sectionId=3
+member 668 frame 320 323 materialId=1 sectionId=1
+member 669 frame 321 324 materialId=1 sectionId=2
+member 670 frame 322 325 materialId=1 sectionId=1
+member 671 frame 320 322 materialId=1 sectionId=3
+member 672 frame 320 321 materialId=1 sectionId=3
+member 673 frame 322 321 materialId=1 sectionId=3
+member 674 truss 320 324 materialId=1 sectionId=3
+member 675 frame 326 321 materialId=1 sectionId=4
+member 676 frame 327 321 materialId=1 sectionId=4
+member 677 frame 323 328 materialId=1 sectionId=1
+member 678 frame 324 329 materialId=1 sectionId=2
+member 679 frame 325 330 materialId=1 sectionId=1
+member 680 frame 323 325 materialId=1 sectionId=3
+member 681 frame 323 324 materialId=1 sectionId=3
+member 682 frame 325 324 materialId=1 sectionId=3
+member 683 truss 325 329 materialId=1 sectionId=3
+member 684 frame 328 331 materialId=1 sectionId=1
+member 685 frame 329 332 materialId=1 sectionId=2
+member 686 frame 330 333 materialId=1 sectionId=1
+member 687 frame 328 330 materialId=1 sectionId=3
+member 688 frame 328 329 materialId=1 sectionId=3
+member 689 frame 330 329 materialId=1 sectionId=3
+member 690 truss 328 332 materialId=1 sectionId=3
+member 691 frame 331 334 materialId=1 sectionId=1
+member 692 frame 332 335 materialId=1 sectionId=2
+member 693 frame 333 336 materialId=1 sectionId=1
+member 694 frame 331 333 materialId=1 sectionId=3
+member 695 frame 331 332 materialId=1 sectionId=3
+member 696 frame 333 332 materialId=1 sectionId=3
+member 697 truss 333 335 materialId=1 sectionId=3
+member 698 frame 337 332 materialId=1 sectionId=4
+member 699 frame 338 332 materialId=1 sectionId=4
+member 700 frame 334 339 materialId=1 sectionId=1
+member 701 frame 335 340 materialId=1 sectionId=2
+member 702 frame 336 341 materialId=1 sectionId=1
+member 703 frame 334 336 materialId=1 sectionId=3
+member 704 frame 334 335 materialId=1 sectionId=3
+member 705 frame 336 335 materialId=1 sectionId=3
+member 706 truss 334 340 materialId=1 sectionId=3
+member 707 frame 339 342 materialId=1 sectionId=1
+member 708 frame 340 343 materialId=1 sectionId=2
+member 709 frame 341 344 materialId=1 sectionId=1
+member 710 frame 339 341 materialId=1 sectionId=3
+member 711 frame 339 340 materialId=1 sectionId=3
+member 712 frame 341 340 materialId=1 sectionId=3
+member 713 truss 341 343 materialId=1 sectionId=3
+member 714 frame 342 345 materialId=1 sectionId=1
+member 715 frame 343 346 materialId=1 sectionId=2
+member 716 frame 344 347 materialId=1 sectionId=1
+member 717 frame 342 344 materialId=1 sectionId=3
+member 718 frame 342 343 materialId=1 sectionId=3
+member 719 frame 344 343 materialId=1 sectionId=3
+member 720 truss 342 346 materialId=1 sectionId=3
+member 721 frame 348 343 materialId=1 sectionId=4
+member 722 frame 349 343 materialId=1 sectionId=4
+member 723 frame 345 350 materialId=1 sectionId=1
+member 724 frame 346 351 materialId=1 sectionId=2
+member 725 frame 347 352 materialId=1 sectionId=1
+member 726 frame 345 347 materialId=1 sectionId=3
+member 727 frame 345 346 materialId=1 sectionId=3
+member 728 frame 347 346 materialId=1 sectionId=3
+member 729 truss 347 351 materialId=1 sectionId=3
+member 730 frame 350 1 materialId=1 sectionId=1
+member 731 frame 351 3 materialId=1 sectionId=2
+member 732 frame 352 5 materialId=1 sectionId=1
+member 733 frame 350 352 materialId=1 sectionId=3
+member 734 frame 350 351 materialId=1 sectionId=3
+member 735 frame 352 351 materialId=1 sectionId=3
+member 736 truss 350 3 materialId=1 sectionId=3
+
+case 1 D "Peso propio"
+case 2 L "Tren en el valle (3 g)"
+case 3 L "Tren en la loma (−0,5 g)"
+case 4 L "Tren en la curva (1,5 g lateral)"
+support 1 7 fixed3d
+support 2 8 fixed3d
+support 3 18 fixed3d
+support 4 19 fixed3d
+support 5 29 fixed3d
+support 6 30 fixed3d
+support 7 40 fixed3d
+support 8 41 fixed3d
+support 9 51 fixed3d
+support 10 52 fixed3d
+support 11 62 fixed3d
+support 12 63 fixed3d
+support 13 73 fixed3d
+support 14 74 fixed3d
+support 15 84 fixed3d
+support 16 85 fixed3d
+support 17 95 fixed3d
+support 18 96 fixed3d
+support 19 106 fixed3d
+support 20 107 fixed3d
+support 21 117 fixed3d
+support 22 118 fixed3d
+support 23 128 fixed3d
+support 24 129 fixed3d
+support 25 139 fixed3d
+support 26 140 fixed3d
+support 27 150 fixed3d
+support 28 151 fixed3d
+support 29 161 fixed3d
+support 30 162 fixed3d
+support 31 172 fixed3d
+support 32 173 fixed3d
+support 33 183 fixed3d
+support 34 184 fixed3d
+support 35 194 fixed3d
+support 36 195 fixed3d
+support 37 205 fixed3d
+support 38 206 fixed3d
+support 39 216 fixed3d
+support 40 217 fixed3d
+support 41 227 fixed3d
+support 42 228 fixed3d
+support 43 238 fixed3d
+support 44 239 fixed3d
+support 45 249 fixed3d
+support 46 250 fixed3d
+support 47 260 fixed3d
+support 48 261 fixed3d
+support 49 271 fixed3d
+support 50 272 fixed3d
+support 51 282 fixed3d
+support 52 283 fixed3d
+support 53 293 fixed3d
+support 54 294 fixed3d
+support 55 304 fixed3d
+support 56 305 fixed3d
+support 57 315 fixed3d
+support 58 316 fixed3d
+support 59 326 fixed3d
+support 60 327 fixed3d
+support 61 337 fixed3d
+support 62 338 fixed3d
+support 63 348 fixed3d
+support 64 349 fixed3d
+combination 1 "1.4 D" 1*1.4
+combination 2 "1.2 D + 1.6 tren en valle" 1*1.2 2*1.6
+combination 3 "1.2 D + 1.6 tren en loma" 1*1.2 3*1.6
+combination 4 "1.2 D + 1.6 tren en curva" 1*1.2 4*1.6
+combination 5 "0.9 D + 1.6 tren en la loma" 1*0.9 3*1.6
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+
+load nodal3d 1 nodeId=287 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 2 nodeId=289 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 3 nodeId=290 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 4 nodeId=292 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 5 nodeId=295 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 6 nodeId=297 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 7 nodeId=298 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 8 nodeId=300 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 9 nodeId=301 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 10 nodeId=303 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 11 nodeId=9 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 12 nodeId=11 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 13 nodeId=12 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 14 nodeId=14 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 15 nodeId=15 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 16 nodeId=17 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 17 nodeId=20 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 18 nodeId=22 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 19 nodeId=23 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 20 nodeId=25 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
+load nodal3d 21 nodeId=169 fx=-7.838395012 fy=2.573337061 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 22 nodeId=171 fx=-7.838395012 fy=2.573337061 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 23 nodeId=174 fx=-8.142491644 fy=1.327527711 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 24 nodeId=176 fx=-8.142491644 fy=1.327527711 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 25 nodeId=177 fx=-8.249997239 fy=-0.006749513451 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 26 nodeId=179 fx=-8.249997239 fy=-0.006749513451 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 27 nodeId=180 fx=-8.140356766 fy=-1.340556495 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 28 nodeId=182 fx=-8.140356766 fy=-1.340556495 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 29 nodeId=185 fx=-7.834521257 fy=-2.585106705 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 30 nodeId=187 fx=-7.834521257 fy=-2.585106705 fz=-5.5 mx=0 my=0 mz=0 caseId=4

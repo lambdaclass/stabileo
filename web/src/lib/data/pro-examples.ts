@@ -391,6 +391,16 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-geiger-dome', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 160, members: 304 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-tensegrity-tower', source: 'code', group: 'towers', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 36, members: 117 }, selfWeight: 'all', combinations: 'own' }),
 
+  // ── Stadiums ──
+  entry({ id: 'pro-full-stadium', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagSteel', 'pro.tagWind'], stats: { nodes: 924, members: 1984 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-grandstand-truss-roof', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagWind', 'pro.tagPDelta'], stats: { nodes: 252, members: 611 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-racecourse-stand', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 328, members: 255, shells: 208 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-retractable-roof', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagPDelta'], stats: { nodes: 494, members: 1184 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-giant-wheel', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 361, members: 1056 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-roller-coaster', source: 'code', group: 'longspan', tags: ['pro.tagSteel'], stats: { nodes: 352, members: 736 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-velodrome', source: 'code', group: 'longspan', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 231, members: 430 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-arena-space-grid', source: 'recipe', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 849, members: 3128 }, selfWeight: 'all', combinations: 'regulation' }),
+
   // ── Sheds ──
   entry({ id: 'pro-shed-arch', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 308, members: 767 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-court-roof', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 252, members: 623 }, selfWeight: 'all', combinations: 'regulation' }),

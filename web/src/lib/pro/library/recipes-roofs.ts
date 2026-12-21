@@ -24,6 +24,11 @@ export const ROOF_RECIPES: Record<string, (o: RecipeOptions) => RecipeModel | nu
   }),
   'pro-space-grid-hangar': spaceGrid({ pattern: 'square', nx: 16, ny: 12, module: 3, depth: 3, height: 14, columns: edgeColumns(16, 12, 2, ['x0', 'x1', 'y1']), enclosed: true, door: true, profiles: { top: 'CHS 127x6.35', bottom: 'CHS 127x4.75', diagonal: 'CHS 101.6x4', column: 'HEB 400' } }),
   'pro-space-grid-triangle': spaceGrid({ pattern: 'triangle', nx: 12, ny: 12, module: 3, depth: 2.2, height: 9, columns: triangleEdgeColumns(12, 12), enclosed: true, profiles: TUBES }),
+  'pro-arena-space-grid': spaceGrid({
+    pattern: 'square', nx: 24, ny: 16, module: 4, depth: 4, height: 16, columns: edgeColumns(24, 16, 2, ['x0', 'x1', 'y0', 'y1'], 4), enclosed: true,
+    bracedBays: [[[0, 0], [8, 0]], [[88, 0], [96, 0]], [[0, 64], [8, 64]], [[88, 64], [96, 64]], [[0, 0], [0, 8]], [[0, 56], [0, 64]], [[96, 0], [96, 8]], [[96, 56], [96, 64]]],
+    profiles: { top: 'CHS 168.3x7.1', bottom: 'CHS 168.3x6.35', diagonal: 'CHS 127x4.75', column: 'CHS 406.4x12.7', bracing: 'CHS 219.1x7.95' },
+  }),
   'pro-space-grid-hexagon': spaceGrid({ pattern: 'hexagon', nx: 7, ny: 9, module: 2.5, depth: 2, height: 7, columns: [], enclosed: false, profiles: { ...TUBES, column: 'CHS 219.1x7.95' } }),
   'pro-barrel-vault-double': barrelVault({ span: 30, rise: 7.5, length: 42, springing: 4, nx: 14, ny: 14, layers: 2, depth: 1.5, profiles: { chord: 'CHS 101.6x4', post: 'CHS 88.9x4', diagonal: 'CHS 76.2x3.2' } }),
   'pro-barrel-vault-tied': barrelVault({ span: 24, rise: 4.8, length: 30, springing: 3.5, nx: 16, ny: 10, layers: 1, depth: 0, profiles: { chord: 'CHS 168.3x6.35', purlin: 'CHS 101.6x4', bracing: 'CHS 76.2x3.2', post: 'CHS 76.2x4.76' } }),

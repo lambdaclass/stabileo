@@ -77,6 +77,13 @@ export const PUBLISHED_CODE_FILES = {
   'pro-stadium-cable-ring': () => import('./pro-stadium-cable-ring.stabileo.txt?raw'),
   'pro-geiger-dome': () => import('./pro-geiger-dome.stabileo.txt?raw'),
   'pro-tensegrity-tower': () => import('./pro-tensegrity-tower.stabileo.txt?raw'),
+  'pro-full-stadium': () => import('./pro-full-stadium.stabileo.txt?raw'),
+  'pro-grandstand-truss-roof': () => import('./pro-grandstand-truss-roof.stabileo.txt?raw'),
+  'pro-racecourse-stand': () => import('./pro-racecourse-stand.stabileo.txt?raw'),
+  'pro-retractable-roof': () => import('./pro-retractable-roof.stabileo.txt?raw'),
+  'pro-giant-wheel': () => import('./pro-giant-wheel.stabileo.txt?raw'),
+  'pro-roller-coaster': () => import('./pro-roller-coaster.stabileo.txt?raw'),
+  'pro-velodrome': () => import('./pro-velodrome.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

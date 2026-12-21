@@ -155,6 +155,14 @@ export const BUILT: Readonly<Record<string, string>> = {
   'estadio-con-cubierta-de-anillo-de-cables': 'pro-stadium-cable-ring',
   'cupula-tensegrity-geiger': 'pro-geiger-dome',
   'torre-tensegrity': 'pro-tensegrity-tower',
+  'estadio-completo-con-cubierta-en-voladizo': 'pro-full-stadium',
+  'estadio-con-techo-retractil': 'pro-retractable-roof',
+  'techo-de-tribuna-en-voladizo-reticulado': 'pro-grandstand-truss-roof',
+  'tribuna-de-hipodromo-en-voladizo': 'pro-racecourse-stand',
+  'arena-cubierta-con-malla-espacial': 'pro-arena-space-grid',
+  'velodromo-con-cubierta-de-madera': 'pro-velodrome',
+  'rueda-gigante-de-rayos-de-cables': 'pro-giant-wheel',
+  'montana-rusa': 'pro-roller-coaster',
 };
 
 export interface LibraryVariant { slug: string; example: string; labelKey: string; featured: boolean }

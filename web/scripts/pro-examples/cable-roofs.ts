@@ -5,21 +5,21 @@ import { equilibriumMatrix, formFind, nullSpace, type FormBar } from './self-str
 
 /** Wind suction on the cable roofs, kPa: CIRSOC 102 gives no pressure coefficients for them. */
 export const CABLE_ROOF_SUCTION = 0.9;
-const STRAND = { e: 160000, nu: 0.3, rho: 78.5, alpha: 1.2e-5 };
+export const STRAND = { e: 160000, nu: 0.3, rho: 78.5, alpha: 1.2e-5 };
 const LR = { light: roofLiveLoad({ weight: 'light', atM2: 100, slopePercent: 5 }).lr, heavy: roofLiveLoad({ weight: 'heavy', atM2: 100, slopePercent: 5 }).lr };
 
 type P3 = [number, number, number];
 
-function strand(m: Model, a: number, bending: boolean): number {
+export function strand(m: Model, a: number, bending: boolean): number {
   const r = Math.sqrt(a / Math.PI);
   const i = bending ? (Math.PI * r ** 4) / 4 : 1e-9;
   return m.declared(`Cable ${Math.round(a * 1e4)} cm²`, { a, iy: i, iz: i, j: 2 * i });
 }
 
-const profileArea = (name: string) => profileToSectionFull(ALL_PROFILES.find((p) => p.name === name)!).a;
+export const profileArea = (name: string) => profileToSectionFull(ALL_PROFILES.find((p) => p.name === name)!).a;
 
 /** With several states of self-stress, the one nearest `target` (per class); scaled so class 0 carries `force`. */
-function classSelfStress(m: Model, bars: Array<[member: number, cls: number]>, classes: number, held: ReadonlySet<number>, force: number, target?: number[]): number[] {
+export function classSelfStress(m: Model, bars: Array<[member: number, cls: number]>, classes: number, held: ReadonlySet<number>, force: number, target?: number[]): number[] {
   const ids = [...m.nodes.keys()];
   const index = new Map(ids.map((id, k) => [id, k]));
   const pts = ids.map((id) => { const p = m.nodes.get(id)!; return [p.x, p.y, p.z] as [number, number, number]; });
@@ -42,7 +42,7 @@ function classSelfStress(m: Model, bars: Array<[member: number, cls: number]>, c
   return v.map((t) => (t * force) / v[0]!);
 }
 
-function solveDense(a: number[][], rhs: number[]): number[] {
+export function solveDense(a: number[][], rhs: number[]): number[] {
   const n = rhs.length, m = a.map((row, i) => [...row, rhs[i]!]);
   for (let c = 0; c < n; c++) {
     let p = c;
