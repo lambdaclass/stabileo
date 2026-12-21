@@ -119,6 +119,16 @@ defmodule StabileoUtils.FallbackController do
     })
   end
 
+  def call(conn, {:error, {:billing_top_up_not_allowed, reason}}) when is_binary(reason) do
+    conn
+    |> put_status(:conflict)
+    |> json(%{
+      error: "billing_top_up_not_allowed",
+      message: "A top-up is not available for this account now",
+      details: %{reason: reason}
+    })
+  end
+
   def call(conn, {:error, {:billing_provider_refused, detail}}) when is_binary(detail) do
     error(conn, :unprocessable_entity, "billing_provider_refused", detail)
   end

@@ -42,7 +42,8 @@ defmodule StabileoBilling.Controllers.BillingController do
           subscription: JSON.subscription(summary.subscription),
           credits: JSON.credits(summary.credits),
           live_credits: JSON.credits(summary.live_credits),
-          entitlements: summary.entitlements
+          entitlements: summary.entitlements,
+          top_up: Map.take(summary.top_up, [:allowed, :reason, :rule, :quota, :pending_decisions])
         }
       })
     end

@@ -26,7 +26,8 @@ defmodule StabileoBilling.Account do
       subscription: subscription,
       credits: Ledger.credits(account_id, mode),
       live_credits: if(mode == "test", do: Ledger.credits(account_id, "live")),
-      entitlements: entitlements(subscription)
+      entitlements: entitlements(subscription),
+      top_up: StabileoBilling.Eligibility.top_up(account_id, mode)
     }
   end
 
