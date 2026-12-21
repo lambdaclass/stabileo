@@ -2,7 +2,7 @@ import type { WallOpeningBox } from './wall-openings';
 import type { CouplingDiagonal, OpeningBars } from './wall-openings-row';
 import type { BeamRow } from './beam-row';
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
-import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
+import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlaneCombinations } from './wall-member';
 import { grownWallMesh } from './wall-curtain-layout';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap, type CompressionLapCode } from './column-row';
@@ -136,7 +136,7 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
   const r = a;
   const base = { length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy };
   const inPlane = d.combos.map((k) => (c.pier ? null : wallInPlane({ ...base, pu: k.pu, mu: k.mu, r })));
-  const outOf = d.combos.map((k) => wallOutOfPlane({ ...base, pu: k.pu, mu: k.mu, muV: k.muV, muH: k.muH, r }, k.global));
+  const outOf = wallOutOfPlaneCombinations({ ...base, r }, d.combos);
   const horizontal = (x: { category: string }) => x.category === 'Out-of-plane (horizontal bars)';
   const sh = d.combos.map((k) => checkWallInPlaneShear({ length: d.length, thickness: d.thickness, fc: c.mat.fc, pu: k.pu, vu: k.vu, rhoT, fy: c.mat.fy, edition: EDITION }));
   return {

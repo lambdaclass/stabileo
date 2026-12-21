@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { cirsoc201Engine } from '../../engine/codes/argentina/cirsoc201-engine';
-import { wallInPlane, wallOutOfPlane, wallVerticalBars } from '../wall-member';
+import { wallInPlane, wallOutOfPlane, wallOutOfPlaneCombinations, wallVerticalBars } from '../wall-member';
 import type { WallReinforcement } from '../../design-contract/reinforcement';
 
 const fc = 25, fy = 500, Es = 200000, ecu = 0.003, fcd = 0.85 * fc * 1000;
@@ -71,6 +71,52 @@ it('reuses strip capacities only at the same end forces and moment direction', (
     expect(capacity).toHaveBeenCalledTimes(2);
   } finally {
     capacity.mockRestore();
+  }
+});
+
+it('checks each load on one strip per trial, including both directions for an offset curtain', () => {
+  const loads = [
+    { pu: 0, mu: 0, muV: 0, muH: 1 },
+    { pu: 100, mu: 20, muV: 5, muH: -2 },
+    { pu: -50, mu: -30, muV: -4, muH: 0 },
+    { pu: 1e8, mu: 0, muV: 1, muH: 0 },
+  ];
+  for (const [curtains, thickness] of [[1, 0.08], [2, 0.2]] as const) {
+    const base = { length: 3, thickness, cover: 0.025, fc, fy, r: { ...r, curtains } };
+    const expected = loads.map((load) => wallOutOfPlane({ ...base, ...load }));
+    const kernel = cirsoc201Engine('Section').prototype;
+    const curve = vi.spyOn(kernel, 'curve'), free = vi.spyOn(kernel, 'free');
+    const capacity = vi.spyOn(kernel, 'momentCapacityAtAxial');
+    try {
+      expect(wallOutOfPlaneCombinations(base, [])).toEqual([]);
+      expect(wallOutOfPlaneCombinations(base, loads.slice(0, 1))).toStrictEqual(expected.slice(0, 1));
+      expect(curve).not.toHaveBeenCalled();
+      const checks = wallOutOfPlaneCombinations(base, loads);
+      expect(checks).toStrictEqual(expected);
+      expect(checks[3]![0]!.utilization).toBe(Infinity);
+      expect(curve).toHaveBeenCalledTimes(1);
+      expect(free).toHaveBeenCalledTimes(1);
+      // Signed moments in N·m, at both ends. The last load is outside the axial range.
+      expect(capacity.mock.calls.map((args) => args[1])).toEqual(curtains === 1
+        ? [5000, -5000, 5000, -5000, -4000, 4000, -4000, 4000]
+        : [5000, 5000, -4000, -4000]);
+    } finally {
+      capacity.mockRestore();
+      curve.mockRestore();
+      free.mockRestore();
+    }
+  }
+});
+
+it('releases the prepared strip if the engine rejects a later load', () => {
+  const base = { length: 3, thickness: 0.2, cover: 0.025, fc, fy, r };
+  const load = { pu: 100, mu: 20, muV: 5, muH: 0 };
+  const free = vi.spyOn(cirsoc201Engine('Section').prototype, 'free');
+  try {
+    expect(() => wallOutOfPlaneCombinations(base, [load, { ...load, muV: NaN }])).toThrow();
+    expect(free).toHaveBeenCalledTimes(1);
+  } finally {
+    free.mockRestore();
   }
 });
 
