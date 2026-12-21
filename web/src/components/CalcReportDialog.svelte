@@ -20,11 +20,12 @@
   import { reportProvenanceLines } from '../lib/export/provenance-attach';
   import type { ReportFormat } from '../lib/export/report-formats';
   import { accountGate } from '../lib/store/account-gate.svelte';
+  import { calcReportSeed, type CalcReportSeed } from '../lib/store/calc-report-seed.svelte';
 
   const FORMATS: ReportFormat[] = ['pdf', 'docx', 'html'];
   let format = $state<ReportFormat>('pdf');
 
-  let { open = $bindable(false) }: { open: boolean } = $props();
+  let { open = $bindable(false), seed = null }: { open: boolean; seed?: CalcReportSeed | null } = $props();
 
   let projectName = $state(modelStore.model.name || t('calcReport.defaultProject'));
   let engineerName = $state('');
@@ -56,6 +57,7 @@
   let figValues = $state(prefs.figures.values);
   let figLengths = $state(prefs.figures.lengths);
   let busy = $state(false);
+  let wasOpen = false;
   function savePrefs() {
     try { localStorage.setItem(KEY, JSON.stringify({ content: $state.snapshot(content), figures: { style: figStyle, values: figValues, lengths: figLengths } })); } catch { /* this session only */ }
   }
@@ -87,7 +89,18 @@
   // initializer above only sees the startup model. Re-seed the project name
   // from the current model each time the dialog opens (it remains editable).
   $effect(() => {
-    if (open) projectName = modelStore.model.name || t('calcReport.defaultProject');
+    if (open) {
+      wasOpen = true;
+      projectName = seed?.projectName || modelStore.model.name || t('calcReport.defaultProject');
+      if (seed) {
+        engineerName = seed.engineerName ?? '';
+        companyName = seed.companyName ?? '';
+        notes = seed.notes;
+      }
+    } else if (wasOpen) {
+      calcReportSeed.clear();
+      wasOpen = false;
+    }
   });
 
   const is3D = $derived(uiStore.is3DWorkspace);
