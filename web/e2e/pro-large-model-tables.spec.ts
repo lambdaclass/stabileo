@@ -35,8 +35,10 @@ test.describe('@slow PRO tables on a large model', () => {
     }
     // The loads list too: its rows in batches, a case select per row closed.
     await page.evaluate(() => window.__stabileoActions.openProTab('loads'));
-    await page.getByTestId('loads-view-list').click();
+    await expect(page.getByTestId('loads-view-list')).toBeVisible();
+    // Switched and counted in one evaluate, as `opened` does: a click from the runner lets frames pass.
     const list = await page.evaluate(async () => {
+      (document.querySelector('[data-testid="loads-view-list"]') as HTMLButtonElement).click();
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const panel = document.querySelector('[data-testid="load-list"]')!;
       return { rows: panel.querySelectorAll('[data-testid^="lt-table-"] tbody tr').length, options: panel.querySelectorAll('[data-testid^="lt-table-"] option').length };
