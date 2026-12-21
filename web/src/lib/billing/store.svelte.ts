@@ -16,6 +16,13 @@ import './i18n';
 
 export type BillingTab = 'plans' | 'account' | 'spend' | 'history';
 
+/** What the dialog says after the server answered a change to the renewal; never before it. */
+export type BillingNotice =
+  | { kind: 'canceled' | 'reactivated'; date: string | null; plan: string | null }
+  | { kind: 'pending' };
+
+const NOTICE_MS = 8000;
+
 export type CheckoutFlow =
   | { step: 'idle' }
   | { step: 'confirm'; product: BillingProduct; change: boolean }
@@ -42,6 +49,9 @@ class BillingStore {
   error = $state<unknown>(null);
   busy = $state(false);
   flow = $state<CheckoutFlow>({ step: 'idle' });
+  notice = $state<BillingNotice | null>(null);
+  blockedLink = $state<string | null>(null);
+  private noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private polls = 0;
   private accountTicket = 0;
@@ -74,6 +84,7 @@ class BillingStore {
 
   close(): void {
     this.open = false;
+    this.blockedLink = null;
     if (this.flow.step !== 'waiting') this.flow = { step: 'idle' };
   }
 
@@ -272,8 +283,45 @@ class BillingStore {
     }
   }
 
-  cancel = () => this.act(() => billingApi.cancel());
-  reactivate = () => this.act(() => billingApi.reactivate());
+  cancel = () => this.renewal(false);
+  reactivate = () => this.renewal(true);
+
+  /** Turns renewal off or back on. The notice comes only from the server's answer: an error shows the error, an answer that does not show the change yet says it is pending. */
+  async renewal(on: boolean): Promise<boolean> {
+    if (this.busy) return false;
+    this.busy = true;
+    this.dismissNotice();
+    let sub;
+    try {
+      sub = on ? await billingApi.reactivate() : await billingApi.cancel();
+      this.error = null;
+    } catch (e) {
+      this.error = e;
+      this.busy = false;
+      return false;
+    }
+    await this.refreshAccount().catch(() => undefined);
+    this.busy = false;
+    const done = sub.cancel_at_period_end === !on;
+    this.showNotice(done ? { kind: on ? 'reactivated' : 'canceled', date: sub.current_period_end, plan: this.planName(sub.plan) } : { kind: 'pending' });
+    return done;
+  }
+
+  private planName(key: string | null): string | null {
+    return (key && this.products.find((p) => p.key === key)?.name) || key;
+  }
+
+  showNotice(notice: BillingNotice, ms = NOTICE_MS): void {
+    this.dismissNotice();
+    this.notice = notice;
+    this.noticeTimer = setTimeout(() => this.dismissNotice(), ms);
+  }
+
+  dismissNotice(): void {
+    if (this.noticeTimer !== null) clearTimeout(this.noticeTimer);
+    this.noticeTimer = null;
+    this.notice = null;
+  }
 
   async updatePaymentMethod(): Promise<'opened' | 'simulated'> {
     const method = await billingApi.paymentMethod();
@@ -282,28 +330,22 @@ class BillingStore {
     return 'opened';
   }
 
-  async openPortal(win: Window = window): Promise<void> {
-    const tab = win.open('', '_blank');
-    try {
-      const { url } = await billingApi.portal();
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      }
-    } catch (e) {
-      tab?.close();
-      this.error = e;
-    }
-  }
+  openPortal = (win: Window = window) => this.openOutside(() => billingApi.portal(), win);
+  openReceipt = (id: string, win: Window = window) => this.openOutside(() => billingApi.receipt(id), win);
 
-  async openReceipt(id: string, win: Window = window): Promise<void> {
+  /** Opens the provider's page in a tab taken before the request, so the browser counts it as the click's; a blocked tab leaves the link to open by hand. */
+  private async openOutside(fetchUrl: () => Promise<{ url: string }>, win: Window): Promise<void> {
+    this.blockedLink = null;
     const tab = win.open('', '_blank');
     try {
-      const { url } = await billingApi.receipt(id);
+      const { url } = await fetchUrl();
       if (tab) {
         tab.opener = null;
         tab.location.href = url;
+      } else {
+        this.blockedLink = url;
       }
+      this.error = null;
     } catch (e) {
       tab?.close();
       this.error = e;

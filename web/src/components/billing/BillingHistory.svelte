@@ -17,6 +17,9 @@
   <h3 class="bl-h4">{t('billing.history.purchases')}</h3>
   {#if billingStore.transactions.length}
     <table class="bl-table">
+      <thead>
+        <tr><th scope="col">{t('billing.col.date')}</th><th scope="col">{t('billing.col.item')}</th><th scope="col" class="bl-num">{t('billing.col.amount')}</th><th scope="col" class="bl-num">{t('billing.col.receipt')}</th></tr>
+      </thead>
       <tbody>
         {#each billingStore.transactions as txn (txn.id)}
           <tr data-testid="billing-purchase">
@@ -35,6 +38,9 @@
   <h3 class="bl-h4">{t('billing.history.credits')}</h3>
   {#if billingStore.credits.length}
     <table class="bl-table">
+      <thead>
+        <tr><th scope="col">{t('billing.col.date')}</th><th scope="col">{t('billing.col.movement')}</th><th scope="col" class="bl-num">{t('billing.col.change')}</th><th scope="col" class="bl-num bl-hide-sm">{t('billing.col.balance')}</th></tr>
+      </thead>
       <tbody>
         {#each billingStore.credits as entry (entry.id)}
           <tr data-testid="billing-credit-entry">

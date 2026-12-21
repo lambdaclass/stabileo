@@ -52,3 +52,9 @@
 @media (max-width: 640px) {
   .bl-table .bl-hide-sm { display: none; }
 }
+.bl-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.bl-notice.info { padding: 8px 10px; border-left: 3px solid var(--st-hair-strong); color: var(--st-text-2); }
+.bl-notice-x { flex: none; width: 26px; height: 26px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: var(--st-radius); color: var(--st-text-2); font-size: 1rem; line-height: 1; cursor: pointer; }
+.bl-notice-x:hover, .bl-notice-x:focus-visible { border-color: var(--st-hair-strong); color: var(--st-text); }
+@media (pointer: coarse) { .bl-notice-x { width: 40px; height: 40px; } }
+.bl-table th.bl-num { text-align: right; }

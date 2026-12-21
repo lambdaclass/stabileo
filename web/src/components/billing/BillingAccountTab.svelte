@@ -19,7 +19,13 @@
   const d = (iso: string | null | undefined) => formatDate(iso, i18n.locale);
 
   async function cancel() {
-    if (!(await ask(tp('billing.cancelConfirm', { date: d(sub?.current_period_end) }), { danger: true }))) return;
+    const keep = !(await ask(tp('billing.cancelConfirm', { date: d(sub?.current_period_end) }), {
+      yes: t('billing.cancel'),
+      no: t('billing.keepRenewal'),
+      danger: true,
+      focusNo: true,
+    }));
+    if (keep) return;
     await billingStore.cancel();
   }
 

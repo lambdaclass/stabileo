@@ -2,7 +2,7 @@
   import './billing.css';
   import { t, tp, i18n } from '../../lib/i18n';
   import { billingStore } from '../../lib/billing/store.svelte';
-  import { formatMoney } from '../../lib/billing/format';
+  import { formatMoney, formatCredits } from '../../lib/billing/format';
   import type { BillingProduct } from '../../lib/api/billing';
   import InfoTip from '../InfoTip.svelte';
 
@@ -21,6 +21,15 @@
   }
 
   const n = (value: number) => value.toLocaleString(i18n.locale);
+  const topUp = $derived(account?.top_up ?? null);
+  const proName = $derived(billingStore.plans.find((p) => p.price && p.price.unit_amount > 0)?.name ?? 'Pro');
+  const topUpReason = $derived(
+    !topUp || topUp.allowed
+      ? null
+      : topUp.reason === 'included_credits_left'
+        ? tp('billing.topUp.includedLeft', { n: formatCredits(topUp.quota.left_micros, i18n.locale) })
+        : tp('billing.topUp.planRequired', { plan: proName }),
+  );
 </script>
 
 <div class="bl-grid" data-testid="billing-plans">
@@ -54,17 +63,18 @@
       <article class="bl-card" data-testid="billing-pack-{pack.key}">
         <h3 class="bl-h3">{tp('billing.creditsPack', { n: n(pack.price?.credits ?? 0) })}</h3>
         <div class="bl-price">{priceLine(pack)}</div>
-        {#if account}
+        {#if account && !topUpReason}
           <button class="bl-btn" onclick={() => billingStore.choose(pack)} data-testid="billing-buy-{pack.key}">{t('billing.buy')}</button>
         {/if}
       </article>
     {/each}
   </div>
+  {#if topUpReason}<p class="bl-msg info topup" data-testid="billing-topup-reason">{topUpReason}</p>{/if}
 {/if}
 
 {#if !account}<p class="bl-msg info signin">{t('billing.signIn')}</p>{/if}
 
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .signin { margin-top: 12px; }
+  .signin, .topup { margin-top: 12px; }
 </style>

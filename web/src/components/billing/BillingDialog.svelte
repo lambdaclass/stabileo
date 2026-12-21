@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { t } from '../../lib/i18n';
+  import { t, tp, i18n } from '../../lib/i18n';
+  import { formatDate } from '../../lib/billing/format';
   import { errorText } from '../../lib/api/error-text';
   import { billingStore, type BillingTab } from '../../lib/billing/store.svelte';
   import InfoTip from '../InfoTip.svelte';
@@ -10,6 +11,20 @@
   import BillingCheckout from './BillingCheckout.svelte';
 
   const tabs: BillingTab[] = ['plans', 'account', 'spend', 'history'];
+  const environment = $derived(
+    billingStore.config?.client?.provider === 'simulated'
+      ? t('billing.env.simulator')
+      : billingStore.config?.client?.provider === 'paddle'
+        ? t('billing.env.paddleSandbox')
+        : t('billing.sandbox'),
+  );
+  const noticeText = $derived.by(() => {
+    const n = billingStore.notice;
+    if (!n) return '';
+    if (n.kind === 'pending') return t('billing.changePending');
+    const params = { date: formatDate(n.date, i18n.locale), plan: n.plan ?? '' };
+    return tp(n.kind === 'canceled' ? 'billing.canceledToast' : 'billing.reactivatedToast', params);
+  });
   let panel = $state<HTMLDivElement | null>(null);
 
   $effect(() => {
@@ -57,12 +72,27 @@
         <h2 id="billing-title">{t('billing.open')}</h2>
         {#if billingStore.sandbox}
           <span class="bl-sandbox" data-testid="billing-sandbox">
-            {t('billing.sandbox')}
-            <InfoTip text={t('billing.sandboxTip')} label={t('billing.sandbox')} />
+            {environment}
+            <InfoTip text={t('billing.sandboxTip')} label={environment} />
           </span>
         {/if}
         <button class="bl-x" onclick={() => billingStore.close()} aria-label={t('billing.close')}>×</button>
       </header>
+
+      <div class="bl-notice-slot" role="status" aria-live="polite" data-testid="billing-notice-region">
+        {#if billingStore.notice}
+          <p class="bl-msg {billingStore.notice.kind === 'pending' ? 'info' : 'ok'} bl-notice" data-testid="billing-notice">
+            <span>{noticeText}</span>
+            <button class="bl-notice-x" onclick={() => billingStore.dismissNotice()} aria-label={t('billing.close')}>×</button>
+          </p>
+        {/if}
+        {#if billingStore.blockedLink}
+          <p class="bl-msg warn bl-notice" data-testid="billing-blocked">
+            <span>{t('billing.popupBlocked')} <a href={billingStore.blockedLink} target="_blank" rel="noopener noreferrer">{t('billing.openHere')}</a></span>
+            <button class="bl-notice-x" onclick={() => (billingStore.blockedLink = null)} aria-label={t('billing.close')}>×</button>
+          </p>
+        {/if}
+      </div>
 
       {#if billingStore.flow.step !== 'idle'}
         <BillingCheckout />
