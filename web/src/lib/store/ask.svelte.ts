@@ -1,4 +1,4 @@
-export interface Question { message: string; yes?: string; danger?: boolean }
+export interface Question { message: string; yes?: string; no?: string; danger?: boolean; focusNo?: boolean }
 
 let current = $state<(Question & { answer: (yes: boolean) => void }) | null>(null);
 
