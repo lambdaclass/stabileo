@@ -1,7 +1,9 @@
 mod adaptive;
 mod anderson;
+mod broyden;
 pub(super) mod incremental;
 mod line_search;
+mod newton_krylov;
 
 pub use super::arc_length::{
     solve_arc_length, solve_arc_length_from, solve_displacement_control,
