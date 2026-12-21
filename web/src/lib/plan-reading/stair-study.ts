@@ -96,6 +96,12 @@ function fits(layout: StairLayout | null, region: RegionItem, at: (p: Pt) => Pt)
   return mpArea(polygonClipping.difference(laid, [[ring(region.outline.map(at))]])) > GUESS_OUTSIDE ? null : layout;
 }
 
+/** How a stair is climbed as the reading lays it: its layout, unless one guessed from its outline runs out of it. */
+export function laidLayout(sheet: PlanSheet, region: RegionItem): StairLayout | null {
+  const k = sheet.scale.metresPerUnit;
+  return k ? fits(stairLayout(sheet, region), region, (p) => [p[0] * k, p[1] * k]) : null;
+}
+
 /** Whether two wells share enough to be one stairwell on two storeys: an indication, confirmed by `lands`. */
 function overlaps(a: readonly Pt[][], b: readonly Pt[][]): boolean {
   const shared = mpArea(polygonClipping.intersection(asMulti(a), asMulti(b)));

@@ -13521,7 +13521,7 @@ const it: Translations = {
   "ai.draft.editHint": "Rifà la bozza con questi valori, senza interpellare di nuovo l’IA e senza costi.",
   "ai.draft.updated": "Bozza aggiornata con i tuoi valori.",
   "ai.draft.refused": "{n} elementi non sono rimasti come li ha scritti l’IA: {list}. Controllali prima di applicare.",
-  "ai.draft.notAsAsked": "{n} elementi non sono risultati come richiesto: {list}. Correggili prima di applicare.",
+  "ai.draft.notAsAsked": "Non come richiesto ({n}): {list}. Correggi prima di applicare.",
   "ai.draft.reviewProven": "Dimostrato dal motore: {what}",
   "ai.draft.reviewSuspected": "Sospetto, da verificare: {what}",
   "ai.bld.slabsUnsized": "{n} campo/i di soletta mantengono lo spessore dato: i loro appoggi non dicono come lavorano.",

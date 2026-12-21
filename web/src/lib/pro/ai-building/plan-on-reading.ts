@@ -83,7 +83,7 @@ export function placeOnReading(s: PlanBuildingSpec, levels: readonly Level[], re
   refused.push(...plan.notes);
 
   const check = checkPlacedStairs(plan.stairs.filter((p) => !out.has(p.i)), plan.kept, built, plan.roof?.z ?? null, levels[0]?.z ?? null);
-  const problems = [...missing, ...check.problems];
+  const problems = [...plan.missing, ...missing, ...check.problems];
   for (const e of check.exits) {
     const p = plan.stairs.find((x) => x.i === e.stair)!;
     const line = exitLine(e, `${p.st.bottom}→${p.st.top}`);

@@ -26,7 +26,7 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
   import { area, bbox, centroid, dist } from '../../lib/plan-reading/geometry';
-  import { stairLayout } from '../../lib/plan-reading/stairs';
+  import { laidLayout } from '../../lib/plan-reading/stair-study';
   import type { PlanItem, PlanSheet, Pt, RegionItem, RegionKind } from '../../lib/plan-reading/types';
   import PlanStairMarks from './PlanStairMarks.svelte';
 
@@ -124,7 +124,7 @@
 
   // Zones over the rooms they lie in, so a stair or a shaft inside a room can be picked.
   const regions = $derived(sheet.items.filter((i): i is RegionItem => 'outline' in i).sort((a, b) => Number(a.kind !== 'room') - Number(b.kind !== 'room')));
-  const stairs = $derived(new Map(regions.flatMap((r) => { const l = r.kind === 'stair' ? stairLayout(sheet, r) : null; return l ? [[r.id, l] as const] : []; })));
+  const stairs = $derived(new Map(regions.flatMap((r) => { const l = r.kind === 'stair' ? laidLayout(sheet, r) : null; return l ? [[r.id, l] as const] : []; })));
   /** The outline of what was read, in view coordinates: the overall dimensions are drawn on it. */
   const readExtent = $derived.by(() => {
     const pts = sheet.items.flatMap((i) => (i.kind === 'wall' ? [toView(i.a), toView(i.b)] : []));

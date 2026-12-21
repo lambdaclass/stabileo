@@ -5,6 +5,7 @@ import '../../../store/index';
 import { draftBuilding } from '../draft';
 import { parsePlanBuildingSpec } from '../plan-spec';
 import { reviewDraft, reviewLines } from '../draft-review';
+import { flight, held, reading, ringBuilding, RING } from './reading-fixture';
 
 const C: Array<[number, number]> = [[0, 0], [6, 0], [6, 5], [0, 5]];
 const frame = (o: { columnsTo?: string; beamLevels?: string[]; extraBeams?: unknown[]; slabs?: unknown[] } = {}) => ({
@@ -84,4 +85,24 @@ describe('the compact review of a drafted building', () => {
     expect(r.items, 'no false positive on a sound regular frame').toEqual([]);
     expect(reviewLines(r).join('\n').length).toBe(0);
   });
+
+  it('raises nothing proven, and counts its suspicions, on the sound buildings drawn on a reading', () => {
+    const roof = { level: 'Techo', outline: RING, thickness: 0.12 };
+    const cases: Array<[string, Record<string, unknown>, ReturnType<typeof reading>]> = [
+      ['typical floor, two flights, closed roof', ringBuilding({ levels: [['PB', 0], ['P1', 3], ['P2', 6], ['Techo', 9]], slabs: ['P1', 'P2', 'Techo'].map((level) => ({ level, outline: RING, thickness: 0.12 })), stairs: [{ bottom: 'PB', top: 'P1' }, { bottom: 'P1', top: 'P2' }] }),
+        reading([['PB', 0], ['P1', 3], ['P2', 6]], [flight('PB', 0, 'P1'), flight('P1', 3, 'P2')], [held('P2', 'arrives', 'typical')])],
+      ['roof stair with its bulkhead', ringBuilding({ levels: [['PB', 0], ['Techo', 3], ['Casilla', 5.4]], slabs: [roof, { level: 'Casilla', outline: RING, thickness: 0.1 }], stairs: [{ bottom: 'PB', top: 'Techo' }] }),
+        reading([['PB', 0]], [flight('PB', 0, null)], [held('PB', 'asked')])],
+    ];
+    const found: Record<string, { proven: number; suspected: number; chars: number }> = {};
+    for (const [name, spec, r] of cases) {
+      modelStore.clear(); historyStore.clear();
+      draftBuilding(parsePlanBuildingSpec(spec), { reading: r });
+      const review = reviewDraft();
+      found[name] = { proven: review.items.filter((x) => x.proven).length, suspected: review.items.filter((x) => !x.proven).length, chars: reviewLines(review).join('\n').length };
+    }
+    console.log(`review on sound reading buildings: ${JSON.stringify(found)}`);
+    for (const f of Object.values(found)) expect(f.proven).toBe(0);
+  });
 });
+

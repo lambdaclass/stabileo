@@ -45,6 +45,8 @@ export interface StairPlan {
   kept: KeptWell[];
   refused: Array<{ i: number; why: string; where: string }>;
   notes: string[];
+  /** The reading's flights with none built for them: the building lacks a stair the reading has. */
+  missing: string[];
   /** The building's levels' height over the reading's floors, m. */
   offset: number;
   /** The level the reading's roof is, when one of the building's is. */
@@ -116,12 +118,12 @@ function onFlight(st: PlanStair, r: ReadStair): PlanStair {
   };
 }
 
-/** How much of the walking line stands on each well, longest first; a line stands on a well when half of it lies within `REACH` of it. */
-function standsOn<T>(path: readonly XY[], wells: ReadonlyArray<{ of: T; well: MultiPolygon }>): Array<{ of: T; inside: number }> {
+/** How much of the walking line stands on each well, longest first; a line stands on a well when half of it lies within `REACH` of it (`reach`, the well grown by it). */
+function standsOn<T>(path: readonly XY[], wells: ReadonlyArray<{ of: T; reach: MultiPolygon }>): Array<{ of: T; inside: number }> {
   const total = pathLength(path);
   if (total < 1e-9) return [];
   return wells
-    .map((w) => ({ of: w.of, inside: lengthInside(path, grown(w.well, REACH)) }))
+    .map((w) => ({ of: w.of, inside: lengthInside(path, w.reach) }))
     .filter((x) => x.inside * 2 >= total - 1e-9)
     .sort((a, b) => b.inside - a.inside);
 }
@@ -138,11 +140,12 @@ export function planStairsOnReading(s: PlanBuildingSpec, levels: readonly Level[
   const offset = verticalOffset(levels, reading.storeys);
   const where = (levels.map((l) => [l.name, levelInReading(l, reading, offset)] as const));
   const res = new Map(where);
-  const plan: StairPlan = { stairs: [], kept: [], refused: [], notes: [], offset, roof: levels.find((l) => res.get(l.name)!.kind === 'roof') ?? null };
+  const plan: StairPlan = { stairs: [], kept: [], refused: [], notes: [], missing: [], offset, roof: levels.find((l) => res.get(l.name)!.kind === 'roof') ?? null };
   if (Math.abs(offset) > 1e-9) plan.notes.push(`the levels stand ${f2(offset)} m above the reading's floors of the same name; heights were compared with that shift`);
-  const flights = reading.flights.map((f) => ({ of: f, well: wellOfRings(f.wellShape) }));
-  const held = reading.top.filter((t) => t.roof !== 'asked' && t.roof !== 'inferred').map((t) => ({ of: t, well: wellOfRings(t.well) }));
-  const unlaid = reading.unlaid.map((u) => ({ of: u, well: wellOfRings([u.outline]) }));
+  const reachOf = <T>(of: T, well: MultiPolygon) => ({ of, well, reach: grown(well, REACH) });
+  const flights = reading.flights.map((f) => reachOf(f, wellOfRings(f.wellShape)));
+  const held = reading.top.filter((t) => t.roof !== 'asked' && t.roof !== 'inferred').map((t) => reachOf(t, wellOfRings(t.well)));
+  const unlaid = reading.unlaid.map((u) => reachOf(u, wellOfRings([u.outline])));
   const used = new Set<string>();
 
   s.stairs.forEach((drawn, i) => {
@@ -188,7 +191,7 @@ export function planStairsOnReading(s: PlanBuildingSpec, levels: readonly Level[
     const level = levels.find((l) => sameStorey(res.get(l.name)!, f.toStorey));
     if (!level) continue;
     plan.kept.push({ flight: f, level, well: wellOfRings(f.wellShape) });
-    plan.notes.push(`the reading's stair from ${f.storey} to ${f.toStorey ?? 'the roof'} has no flight built (not written, or refused above): its well is kept open on ${level.name}, with no flight in it`);
+    plan.missing.push(`the reading's stair from ${f.storey} to ${f.toStorey ?? 'the roof'} has no flight built (not written, or refused above): its well is kept open on ${level.name}, with no flight in it`);
   }
   return plan;
 }

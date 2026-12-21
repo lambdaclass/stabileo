@@ -208,7 +208,7 @@ describe('the storeys a stair climbs, on a confirmed reading', () => {
     const r = build(ringBuilding({ levels, slabs: [{ level: 'P1', outline: RING, thickness: 0.12 }, { level: 'P2', outline: RING, thickness: 0.12 }], stairs: [{ bottom: 'PB', top: 'P1' }] }),
       reading([['PB', 0], ['P1', 3], ['P2', 6]], [flight('PB', 0, 'P1'), flight('P1', 3, 'P2')]));
     expect(covered(6, 1.2, 3)).toBe(false);
-    expect(notes(r)).toMatch(/the reading's stair from P1 to P2 has no flight built \(not written, or refused above\): its well is kept open on P2/);
+    expect(problems(r)).toMatch(/the reading's stair from P1 to P2 has no flight built \(not written, or refused above\): its well is kept open on P2/);
   });
 
   it('keeps a stair written where the reading draws none when no slab covers its arrival, and refuses it, cutting nothing, when one does', () => {
