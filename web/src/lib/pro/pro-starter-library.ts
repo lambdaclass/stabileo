@@ -79,8 +79,8 @@ export function seedProStarterLibrary(country = workingCountry()): boolean {
   const starter = starterFor(country);
   modelStore.batch(() => {
     modelStore.model.materials = new Map([[1, steelFor(starter)]]);
-    const concrete = concreteFor(starter, 2);
-    if (concrete) modelStore.model.materials = new Map([...modelStore.materials, [2, concrete]]);
+    const concrete = concreteFor(starter, 0);
+    if (concrete) { const { id: _id, ...fields } = concrete; modelStore.addMaterial(fields); }
     for (const [b, h] of STARTER_RECT_SECTIONS) {
       const props = computeSectionProperties('rect', { b, h });
       if (props) modelStore.addSection({ ...props, name: generateSectionName('rect', { b, h }) } as Omit<Section, 'id'>);

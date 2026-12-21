@@ -4153,12 +4153,12 @@ function createModelStore() {
       resetSwitchBackup();
     },
 
-    /** Replace model geometry data in-place (for simplified 2D model swap). No undo. */
     /** The steel a new model starts with, named in the reader's language. */
     defaultSteel(): Material {
       return steelInLanguage();
     },
 
+    /** Replace model geometry data in-place (for simplified 2D model swap). No undo. */
     replaceModelData(nodes: Map<number, any>, elements: Map<number, any>, supports: Map<number, any>, loads: any[], sections?: Map<number, Section>, constraints?: Constraint3D[]): void {
       model.nodes = nodes;
       model.elements = elements;

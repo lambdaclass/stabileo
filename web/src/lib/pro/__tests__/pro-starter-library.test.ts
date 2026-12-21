@@ -20,6 +20,9 @@ describe('PRO starter library', () => {
     expect(modelStore.materials.get(2)).toMatchObject({ e: 25743, fy: 30 });
     expect(seedProStarterLibrary('AR')).toBe(false);
     expect(modelStore.sections.size).toBe(3);
+    const added = modelStore.addMaterial({ name: 'mine', e: 1, nu: 0.2, rho: 1 });
+    expect(added).toBe(3);
+    expect(modelStore.materials.get(2)!.name).toBe('H-30');
   });
 
   it.each([

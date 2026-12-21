@@ -65,8 +65,11 @@
       setSelection(new Set([...selected, ...visibleOrder.slice(i, j + 1)]));
       return;
     }
+    const target = e.target as HTMLElement;
+    const box = target instanceof HTMLInputElement && target.type === 'checkbox';
+    if (!box && target.closest('input, select, textarea, button')) return;
     anchor = id;
-    if (e.metaKey || e.ctrlKey || (e.target as HTMLElement).tagName === 'INPUT') {
+    if (e.metaKey || e.ctrlKey || box) {
       const next = new Set(selected);
       if (next.has(id)) next.delete(id); else next.add(id);
       setSelection(next);
