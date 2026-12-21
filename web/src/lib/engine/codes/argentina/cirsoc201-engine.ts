@@ -75,7 +75,9 @@ export function memoizeNumericKernel(design: (input: Float64Array) => Float64Arr
   return memoizeNumericInput(design, width, answer => answer.slice());
 }
 
+export let cirsoc201EngineRevision = Symbol();
 export function registerCirsoc201Engine(value: Partial<Cirsoc201Engine> | null): void {
+  cirsoc201EngineRevision = Symbol();
   engine = value && { ...value, ...(value.basis ? { basis: memoizeNumericKernel(value.basis, 9) } : {}), ...(value.designBeam ? { designBeam: memoizeNumericKernel(value.designBeam, 15) } : {}) };
 }
 

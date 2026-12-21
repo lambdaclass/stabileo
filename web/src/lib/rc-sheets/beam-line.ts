@@ -1300,6 +1300,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     spanAdopted.forEach((sa, k) => { sa.stirrups = a.stirrups![k]!; });
     zones = zonesOf(); along = shearAlong(zones);
   }
+  trials?.forEach((trial, k) => trial.keep(spanAdopted[k]!));
   if (!adopted && initialHoops?.some((st, k) => {
     const final = a.stirrups![k]!;
     return final.dia !== st.dia || final.spacing !== st.spacing || final.legs !== st.legs;

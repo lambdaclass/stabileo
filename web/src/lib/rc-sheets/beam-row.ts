@@ -1,11 +1,13 @@
 import { canonicalExactJson } from '../provenance/exact-hash';
+import { i18n } from '../i18n';
 import { designMemo } from './design-memo';
 import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
 import { engineFlexureDesign, checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { phiMnOf, sectionQuery } from './beam-section-query';
 export { phiMnOf, sectionQuery } from './beam-section-query';
-import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { cirsoc201BeamKernelRevision, evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { cirsoc201EngineRevision } from '../engine/codes/argentina/cirsoc201-engine';
 import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
 import { crackControlMaxSpacing } from '../codes/cirsoc201/crack-control';
 import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
@@ -13,7 +15,7 @@ import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concur
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
 import { mainBarCoverMm } from '../codes/cirsoc201/cover';
-import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from './bars';
+import { barArea, beamAggregateMm, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from './bars';
 import type { Fmt } from './format';
 import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
@@ -111,7 +113,12 @@ export interface SupportPost { name: string; b: number; h: number }
 
 export interface BeamEnd { kind: 'column' | 'support' | 'beam' | 'free'; /** Half the holding member's extent along the beam, m: at a support with none of its own, the beam crossing it there. */ half: number; /** A column that stops at the joint: a frame corner, where the bars turn round it. */ corner?: boolean; /** Columns only above: the beam hangs from them, its end in tension. */ hanging?: boolean }
 
+const spanChecks = Symbol('spanChecks');
+type SpanInputs = { inputs: string; fmt: Fmt; engine: symbol; kernel: symbol };
+type SpanCheck = SpanInputs & ({ transverse: TransverseMemo } | { bars: string; row: BeamRow });
+
 export interface BeamContext extends TransverseList {
+  [spanChecks]?: WeakMap<BeamDemand, SpanCheck>;
   mat: Materials;
   /** m, clear cover to the stirrup. */
   cover: number;
@@ -287,7 +294,45 @@ function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStat
 
 type StationCheck = (a: BeamAdopted, p: BeamStationAction) => ReturnType<typeof stationCheck>;
 
-function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requirement, read: StationCheck): Evaluation {
+// The station envelope depends on the forces and the cage. The minimum steel
+// and the section requirements can change even when this cage is unchanged.
+function transverseEnvelope(d: BeamDemand, c: BeamContext, a: BeamAdopted, read: StationCheck) {
+  const sd = a.stirrups.dia;
+  const actions = d.combos.flatMap(k => k.stations ?? []).filter(p => p.shear).map(p => read(a, p));
+  const limitsOf = (sh: ReturnType<typeof stationCheck>['sh']) => transverseSpacingLimits(EDITION, { VsRequired: sh.Vs, bw: d.b, d: sh.d, fc: c.mat.fc, cover: c.cover, stirrupDiaMm: sd });
+  if (!actions.length) {
+    const shear = checkShear(paramsOf(d, c, sd), d.vu.value, d.nAtV, { edition: EDITION, AsTensionCm2: groupsArea(a.bottom) }, { legs: a.stirrups.legs, spacing: a.stirrups.spacing });
+    const { requiredLegs, alongMax } = limitsOf(shear);
+    return { shear, requiredLegs, alongMax };
+  }
+  // A station per combination can exceed the argument limit of Math.max(...).
+  let shear = actions[0]!.sh;
+  let requiredLegs = -Infinity, alongMax = Infinity, perLegRequired = -Infinity;
+  for (const r of actions) {
+    if (r.sh.ratio > shear.ratio) shear = r.sh;
+    const limits = limitsOf(r.sh);
+    requiredLegs = Math.max(requiredLegs, limits.requiredLegs);
+    alongMax = Math.min(alongMax, limits.alongMax);
+    perLegRequired = Math.max(perLegRequired, r.perLeg);
+  }
+  const active = actions.filter(r => !r.tor.neglect);
+  const pool = active.length ? active : actions;
+  const worst = pool.reduce((w, r) => r.tor.ratio > w.tor.ratio ? r : w);
+  let al = 0, alMin = 0;
+  for (const r of active) {
+    al = Math.max(al, r.tor.AlReq);
+    alMin = Math.max(alMin, checkTorsion2025({ b: d.b, h: d.h, d: r.sh.d, cover: c.cover, stirrupDiaMm: sd, fc: c.mat.fc, fy: c.mat.fy, fyt: c.mat.fy, demand: shearTorsion(r.p.v, r.tu, r.p.n) }).AlMin * 1e4);
+  }
+  const torsion = {
+    tor0: worst.original, tor: worst.tor, tuDesign: worst.tu, torSection: active.every(r => r.tor.status !== 'fail'), al, alMin,
+  };
+  return { shear, requiredLegs, alongMax, torsion, perLegRequired,
+    torsionSection: actions.every(r => r.tor.neglect || r.tor.status !== 'fail') };
+}
+
+type TransverseMemo = ReturnType<typeof designMemo<ReturnType<typeof transverseEnvelope>>>;
+
+function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requirement, read: StationCheck, transverse?: TransverseMemo): Evaluation {
   const sd = a.stirrups.dia;
   const flex = flexChecks(c, d, a);
   const fits = (face: 'top' | 'bottom') => SECTION_NAMES.every((s) => faceLayout(barsAt(a, s)[face], d.b, c.cover, sd).fits);
@@ -299,26 +344,17 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
     return { s, max: crackMax, ok: !used || (outer.length > 0 && s <= crackMax + 1e-6) };
   };
   const hogUsed = req.top > 0;
-  const actions = d.combos.flatMap(k => k.stations ?? []).filter(p => p.shear).map(p => read(a, p));
-  const governing = actions.reduce<typeof actions[number] | undefined>((w, x) => !w || x.sh.ratio > w.sh.ratio ? x : w, undefined);
-  const shear = governing?.sh ?? checkShear(paramsOf(d, c, sd), d.vu.value, d.nAtV, { edition: EDITION, AsTensionCm2: groupsArea(a.bottom) }, { legs: a.stirrups.legs, spacing: a.stirrups.spacing });
-  const limits = (actions.length ? actions.map(r => r.sh) : [shear]).map(sh => transverseSpacingLimits(EDITION, { VsRequired: sh.Vs, bw: d.b, d: sh.d, fc: c.mat.fc, cover: c.cover, stirrupDiaMm: sd }));
-  const requiredLegs = Math.max(...limits.map(l => l.requiredLegs));
+  const compute = () => transverseEnvelope(d, c, a, read);
+  const envelope = transverse ? transverse(canonicalExactJson(a), compute) : compute();
+  const { shear, requiredLegs, alongMax } = envelope;
   const supportedLegs = Math.min(...SECTION_NAMES.map(s => faceBars(barsAt(a, s).bottom, d.b, c.cover, sd).filter(b => b.row === 0).length));
   const ab = barArea(sd);
   const perLegProvided = a.stirrups.spacing > 0 ? ab / a.stirrups.spacing : 0;
   const legs = Math.max(1, a.stirrups.legs);
-  const t = { ...req.torsion(sd) };
-  if (actions.length) {
-    const active = actions.filter(r => !r.tor.neglect);
-    const pool = active.length ? active : actions;
-    const worst = pool.reduce((w, r) => r.tor.ratio > w.tor.ratio ? r : w);
-    Object.assign(t, { tor0: worst.original, tor: worst.tor, tuDesign: worst.tu, torSection: active.every(r => r.tor.status !== 'fail'), al: Math.max(0, ...active.map(r => r.tor.AlReq)),
-      alMin: Math.max(0, ...active.map(r => checkTorsion2025({ b: d.b, h: d.h, d: r.sh.d, cover: c.cover, stirrupDiaMm: sd, fc: c.mat.fc, fy: c.mat.fy, fyt: c.mat.fy, demand: shearTorsion(r.p.v, r.tu, r.p.n) }).AlMin * 1e4)) });
-  }
+  const t = { ...req.torsion(sd), ...envelope.torsion };
   const neglect = t.tor.neglect;
-  t.sMax = Math.min(...limits.map(l => l.alongMax), neglect ? Infinity : Math.min(hoopPerimeter(d, c, sd) / 8, 0.3), c.course && shear.Vs > 1e-6 ? critOf(c).beamStirrupSpacing : Infinity);
-  const perLegRequired = actions.length ? Math.max(...actions.map(r => r.perLeg)) : Math.max(shear.AvOverSReq ?? 0, shear.AvOverSMin) / legs + (neglect ? 0 : t.atOverS);
+  t.sMax = Math.min(alongMax, neglect ? Infinity : Math.min(hoopPerimeter(d, c, sd) / 8, 0.3), c.course && shear.Vs > 1e-6 ? critOf(c).beamStirrupSpacing : Infinity);
+  const perLegRequired = envelope.perLegRequired ?? (Math.max(shear.AvOverSReq ?? 0, shear.AvOverSMin) / legs + (neglect ? 0 : t.atOverS));
   const transverseMin = neglect ? 0 : t.transverseMin;
   const transverseProvided = a.stirrups.spacing > 0 ? legs * ab / a.stirrups.spacing : 0;
   const al = a.torsionLong;
@@ -332,7 +368,7 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
     al: neglect || alProvided >= Math.max(t.al, t.alMin) - 1e-6,
     alSpacing: neglect || alSpacing <= ACI_TORSION_GAP + 1e-6,
     alDia: neglect || (!!al && al.dia >= alDiaMin - 1e-6),
-    torsionSection: actions.length ? actions.every(r => r.tor.neglect || r.tor.status !== 'fail') : neglect || t.torSection,
+    torsionSection: envelope.torsionSection ?? (neglect || t.torSection),
   };
   const worstCrack = (face: 'top' | 'bottom', used: boolean) => SECTION_NAMES.map((s) => crack(barsAt(a, s)[face], used)).reduce((w, x) => (x.s > w.s ? x : w));
   const sagUsed = Math.max(d.start.pos.value, d.span.pos.value, d.end.pos.value, ...(d.env ?? []).map((e) => e.pos)) > 1e-6;
@@ -486,16 +522,73 @@ function placedMinimumRoute(d: BeamDemand, c: BeamContext, a: BeamAdopted): Mini
   return memberMinimumRoute(checks.map((s, i) => phiMnOf(answers?.[i]) >= s.mu));
 }
 
-type ProposalMemo = ReturnType<typeof designMemo<Evaluation>>;
+interface ProposalMemo {
+  evaluations?: ReturnType<typeof designMemo<Evaluation>>;
+  transverse?: TransverseMemo;
+}
 
 /** One span in one synchronous line design. Its forces and context stay fixed
  * while the line tries different bars and stirrups. Always check the trial itself. */
 export function beamSpanTrials(d: BeamDemand, given: BeamContext, fmt: Fmt) {
-  const proposals = designMemo<Evaluation>(32);
-  return (adopted: BeamAdopted) => buildBeamRow(d, given, adopted, fmt, proposals);
+  const proposals: ProposalMemo = { evaluations: designMemo<Evaluation>(32) };
+  const checks = given[spanChecks];
+  const candidates = checks && new Map<string, BeamRow>();
+  let inputs: SpanInputs | undefined;
+  const trial = (adopted: BeamAdopted) => {
+    if (checks && !inputs) {
+      inputs = spanInputs(d, given, fmt);
+      const prior = checks.get(d);
+      checks.delete(d);
+      if (prior && 'transverse' in prior && sameInputs(prior, inputs)) proposals.transverse = prior.transverse;
+    }
+    const row = buildBeamRow(d, given, adopted, fmt, proposals);
+    candidates?.set(canonicalExactJson(adopted), row);
+    return row;
+  };
+  // A later trial can be worse than the one the line keeps. Only carry the
+  // selected check past this synchronous search, and only if it was tried.
+  trial.keep = (adopted: BeamAdopted) => {
+    if (!inputs) return;
+    const bars = canonicalExactJson(adopted);
+    const row = candidates?.get(bars);
+    if (row) checks?.set(d, { ...inputs, bars, row });
+  };
+  return trial;
 }
 
+/** Scope proposal envelopes and selected span checks to one sheet run. The
+ * symbol survives code-specific context spreads and stays out of design keys. */
+export function beamSpanScope() {
+  const checks = new WeakMap<BeamDemand, SpanCheck>();
+  return (ctx: BeamContext): BeamContext => ({ ...ctx, [spanChecks]: checks });
+}
+
+// The generator can yield between the line and its spans. Snapshot the forces
+// and bars as well as the settings, including the ones outside BeamContext.
+const spanInputs = (d: BeamDemand, c: BeamContext, fmt: Fmt): SpanInputs => ({
+  inputs: canonicalExactJson([d, c, beamAggregateMm(), reinforcementSheets(), i18n.locale]),
+  fmt, engine: cirsoc201EngineRevision, kernel: cirsoc201BeamKernelRevision,
+});
+
+const sameInputs = (a: SpanInputs, b: SpanInputs) =>
+  a.fmt === b.fmt && a.engine === b.engine && a.kernel === b.kernel && a.inputs === b.inputs;
+
 export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+  const checks = given[spanChecks];
+  if (checks && !adopted && d.combos.some(k => k.stations?.some(p => p.shear))) {
+    const inputs = spanInputs(d, given, fmt);
+    const transverse = designMemo<ReturnType<typeof transverseEnvelope>>(MAX_ITERATIONS + 1);
+    const row = buildBeamRow(d, given, adopted, fmt, { transverse });
+    checks.set(d, { ...inputs, transverse });
+    return row;
+  }
+  if (checks && adopted) {
+    const prior = checks.get(d);
+    checks.delete(d);
+    if (prior && 'row' in prior && prior.bars === canonicalExactJson(adopted) && sameInputs(prior, spanInputs(d, given, fmt))) {
+      return { ...prior.row, adopted };
+    }
+  }
   return buildBeamRow(d, given, adopted, fmt);
 }
 
@@ -617,9 +710,9 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   // The adopted bars affect minimum steel through the effective depth. Match
   // every section requirement, even when rounding led to the same proposed bars.
   const evaluateProposal = () => {
-    const compute = () => evaluate(d, c, proposed, req, read);
-    return adopted && proposals
-      ? proposals(canonicalExactJson([proposed, minimumRoute, bottomReq, topReq, bySection]), compute)
+    const compute = () => evaluate(d, c, proposed, req, read, proposals?.transverse);
+    return adopted && proposals?.evaluations
+      ? proposals.evaluations(canonicalExactJson([proposed, minimumRoute, bottomReq, topReq, bySection]), compute)
       : compute();
   };
   let ev = evaluateProposal();

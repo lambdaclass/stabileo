@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
+import { describe, it, expect, vi } from 'vitest';
+import * as kernel from '../../engine/codes/argentina/cirsoc201-beam-kernel';
+import { beamRow, beamSpanScope, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
+import { rulesFor } from '../codes';
 import { CIRSOC_LINE, beamLine, splicePieces, type LineAdopted } from '../beam-line';
 import { barArea, groupsArea } from '../bars';
 import { makeFmt } from '../format';
@@ -28,6 +30,27 @@ function rows(o: { spans?: number; L?: number; w?: number; n?: number; end?: Bea
 }
 
 describe('a continuous beam line', () => {
+  it.each(['cirsoc201-2025', 'aci318-19'] as const)('%s reuses the matching span check once and still checks deflection', (code) => {
+    const rules = rulesFor(code);
+    const scope = beamSpanScope();
+    const data = rows({ spans: 2 });
+    const line = rules.beamLine(data, scope(ctx), undefined, fmt);
+    const d = data[0]!.demand, a = line.spanAdopted[0]!;
+    const expected = rules.beamRow(d, ctx, a, fmt);
+    expect(expected.verifications.some(v => v.label.startsWith('rcSheets.v.deflection'))).toBe(true);
+    const sections = vi.spyOn(kernel, 'evaluateBeamSections');
+    try {
+      const row = rules.beamRow(d, scope({ ...ctx }), a, fmt);
+      expect(row).toStrictEqual(expected);
+      expect(row.adopted).toBe(a);
+      expect(sections).not.toHaveBeenCalled();
+      expect(rules.beamRow(d, scope(ctx), a, fmt)).toStrictEqual(expected);
+      expect(sections).toHaveBeenCalled();
+    } finally {
+      sections.mockRestore();
+    }
+  });
+
   it('passes the adopted cage and formatter to a code-specific span verifier', () => {
     const spans = rows({ spans: 2 });
     const checked = new Set<string>();

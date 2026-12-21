@@ -53,7 +53,7 @@ import { sheetStoreys, swayParts } from './rc-sheets-sway';
 import { setBeamAggregate } from '../rc-sheets/bars';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
 import { CRITERIA, criteriaKey, criteriaOf, readCriteria, type CriterionId } from '../rc-sheets/criteria';
-import type { BeamDemand, BeamRow } from '../rc-sheets/beam-row';
+import { beamSpanScope, type BeamDemand, type BeamRow } from '../rc-sheets/beam-row';
 import { lineRowStatus, type LineAdopted, type LineLayout } from '../rc-sheets/beam-line';
 import type { ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import { stackOver } from '../rc-sheets/column-stack';
@@ -690,29 +690,42 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   };
   const defl = dd.designOptions?.deflection ? { deflection: dd.designOptions.deflection } : {};
   const beamCtx = (d: (typeof D.beams)[number]) => ({ mat: { fc: fcOfElements(groupOf(d.key)?.members.elements), fy }, cover: coverOf('beam', d.key), stirrupDia: dd.stirrupDiaMm, diameters: dd.longDiametersMm, ...ties, torsion: data.torsion, ...(seismic && lateralBeam(d.key) ? { seismic } : {}), ...(bentIn(d) ? { bentBars: true } : {}), ...coverTable, ...defl, criteria: crit });
-  const proposals: BeamRow[] = [];
+  // Design each line while its spans' station demands are still in the memo.
+  // Keep the line order of first appearance and emit the spans in demand order.
+  const byLine = new Map<number, BeamDemand[]>();
   for (const d of D.beams) {
-    const ctx = beamCtx(d);
-    proposals.push(cached(d, [code, ctx, undefined, dec, 'proposal'], () => rules.beamRow(d, ctx, undefined, fmt)));
-    yield step();
+    const g = d.line?.group ?? -1;
+    const spans = byLine.get(g);
+    if (spans) spans.push(d);
+    else byLine.set(g, [d]);
   }
-  const byLine = new Map<number, BeamRow[]>();
-  for (const r of proposals) { const g = r.demand.line?.group ?? -1; let l = byLine.get(g); if (!l) byLine.set(g, (l = [])); l.push(r); }
+  const spanScope = beamSpanScope();
   const line: LineLayout[] = [];
   const derived = new Map<string, BeamAdopted>();
   const edited = new Set(data.edited ?? []);
   const linesAdopted = new Set<number>();
-  forgetRedesigners();
-  for (const [g, rows] of byLine) {
+  const pendingLines: { g: number; ctx: ReturnType<typeof beamCtx>; sortedRows: BeamRow[] }[] = [];
+  for (const [g, spans] of byLine) {
+    const rows: BeamRow[] = [];
+    for (const d of spans) {
+      const ctx = beamCtx(d);
+      rows.push(cached(d, [code, ctx, undefined, dec, 'proposal'], () => rules.beamRow(d, spanScope(ctx), undefined, fmt)));
+      yield step();
+    }
     const first = rows[0]!;
     const ctx = beamCtx(first.demand);
     const own = adoptedNow[`line:${g}`] as LineAdopted | undefined;
     const la = own && ctx.seismic && !edited.has(`line:${g}`) && own.bent?.some((x) => x.count > 0) ? undefined : own;
     if (la) linesAdopted.add(g);
-    const layout = cachedLine(first.demand, [code, ctx, la, dec, rows.map((r) => r.key)], () => rules.beamLine(rows, ctx, la, fmt));
+    const layout = cachedLine(first.demand, [code, ctx, la, dec, rows.map((r) => r.key)], () => rules.beamLine(rows, spanScope(ctx), la, fmt));
     line.push(withMissingForces(layout, rows.flatMap((r) => r.demand.missing ?? []), Math.min(...rows.map((r) => r.demand.combos.length)), rows.flatMap((r) => r.demand.oblique ?? [])));
     const sortedRows = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
     sortedRows.forEach((r, k) => { const sa = layout.spanAdopted[k]; if (sa) derived.set(r.key, sa); });
+    pendingLines.push({ g, ctx, sortedRows });
+  }
+  // A run cancelled at a progress yield must not publish a partial set.
+  forgetRedesigners();
+  for (const { g, ctx, sortedRows } of pendingLines) {
     rowFc.set(`line:${g}`, ctx.mat.fc);
     lineRedesigners.set(g, (o) => {
       const ds = sortedRows.map((r) => ({ ...r.demand, ...(o.b ? { b: o.b } : {}), ...(o.h ? { h: o.h } : {}) }));
@@ -729,7 +742,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     rowFc.set(d.key, ctx.mat.fc);
     const own = adoptedNow[d.key] as BeamAdopted | undefined;
     const a = own ?? derived.get(d.key);
-    const row = withSpanLineCheck(withMissingForces(cached(d, [code, ctx, a, dec], () => rules.beamRow(d, ctx, a, fmt)), d.missing, d.combos.length, d.oblique), own, derived.get(d.key));
+    const checked = cached(d, [code, ctx, a, dec], () => rules.beamRow(d, own ? ctx : spanScope(ctx), a, fmt));
+    const row = withSpanLineCheck(withMissingForces(checked, d.missing, d.combos.length, d.oblique), own, derived.get(d.key));
     const lineAdopted = linesAdopted.has(d.line?.group ?? -1);
     beam.push(own ? row : { ...row, isAdopted: lineAdopted, proposed: derived.get(d.key) ?? row.proposed });
     yield step();
