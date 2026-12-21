@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { cirsoc201Engine } from '../../engine/codes/argentina/cirsoc201-engine';
-import { wallInPlane, wallOutOfPlane, wallOutOfPlaneCombinations, wallVerticalBars } from '../wall-member';
+import { wallInPlane, wallInPlaneCombinations, wallOutOfPlane, wallOutOfPlaneCombinations, wallVerticalBars } from '../wall-member';
 import type { WallReinforcement } from '../../design-contract/reinforcement';
 
 const fc = 25, fy = 500, Es = 200000, ecu = 0.003, fcd = 0.85 * fc * 1000;
@@ -52,6 +52,35 @@ describe('a wall, ADN 500, in the transition zone', () => {
     const res = wallInPlane({ length, thickness: t, cover: 0.025, fc, fy, pu: phi * N, mu, r });
     expect(res.phiMn).toBeCloseTo(phi * M, 0);
   });
+});
+
+it('shares one in-plane section across signed moments, axial limits and pure axial loads', () => {
+  const base = { length: 3, thickness: 0.2, cover: 0.025, fc, fy, r };
+  const loads = [
+    { pu: 600, mu: 100 }, { pu: -50, mu: -100 }, { pu: 600, mu: 0 },
+    { pu: -50, mu: -0 }, { pu: 1e8, mu: 50 }, { pu: -1e8, mu: 50 },
+  ];
+  const expected = loads.map((k) => wallInPlane({ ...base, ...k }));
+  const kernel = cirsoc201Engine('Section').prototype;
+  const curve = vi.spyOn(kernel, 'curve'), free = vi.spyOn(kernel, 'free');
+  const capacity = vi.spyOn(kernel, 'momentCapacityAtAxial');
+  try {
+    expect(wallInPlaneCombinations(base, [])).toEqual([]);
+    const checks = wallInPlaneCombinations(base, loads);
+    expect(checks).toStrictEqual(expected);
+    expect(checks[2]!.c).toBe(Infinity);
+    expect(checks[3]!.c).toBeUndefined();
+    expect(checks.slice(4).map((x) => x.utilization)).toEqual([Infinity, Infinity]);
+    expect(capacity.mock.calls.map((args) => args[2])).toEqual([100000, -100000]);
+    expect(curve).toHaveBeenCalledTimes(1);
+    expect(free).toHaveBeenCalledTimes(1);
+    expect(() => wallInPlaneCombinations(base, [...loads, { pu: 100, mu: NaN }])).toThrow();
+    expect(free).toHaveBeenCalledTimes(2);
+  } finally {
+    capacity.mockRestore();
+    curve.mockRestore();
+    free.mockRestore();
+  }
 });
 
 it('reuses strip capacities only at the same end forces and moment direction', () => {

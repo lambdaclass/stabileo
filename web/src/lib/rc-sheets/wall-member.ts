@@ -13,8 +13,8 @@ import { wallCurtainLayout, wallStripDepth } from './wall-curtain-layout';
 import type { CutForces } from './piers';
 import { wallMoment } from './wall-moment';
 import { wallTensileCapacity } from './wall-design';
-import { momentCapacityAtAxial, axialRange, axialRangePrepared } from '../engine/codes/argentina/cirsoc-flex-surface';
-import { prepareSection, type Bar, type PreparedSection } from '../engine/codes/argentina/cirsoc201-section';
+import { axialRangePrepared } from '../engine/codes/argentina/cirsoc-flex-surface';
+import { prepareSection, withSection, type Bar, type PreparedSection } from '../engine/codes/argentina/cirsoc201-section';
 import { CIRSOC201_DESIGN_EDITION, type Cirsoc201Edition } from '../engine/codes/argentina/cirsoc201-basis';
 import { computeFlexureCapacity } from '../engine/station-design-forces';
 
@@ -68,30 +68,44 @@ export function wallVerticalBars(length: number, thickness: number, cover: numbe
 
 export interface WallCheck { category: string; utilization: number; description: string; ok: boolean }
 
+interface WallSection { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; r: WallReinforcement }
+interface InPlaneLoad { pu: number; mu: number }
+interface InPlaneCheck extends WallCheck { phiMn: number; phiPn?: number; c?: number }
+
 /** In-plane P–M on the wall's own bars, at its axial load in its own direction. */
-export function wallInPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; r: WallReinforcement }): WallCheck & { phiMn: number; phiPn?: number; c?: number } {
+export function wallInPlane(o: WallSection & InPlaneLoad): InPlaneCheck {
+  return wallInPlaneCombinations(o, [o])[0]!;
+}
+
+export function wallInPlaneCombinations(o: WallSection, loads: readonly InPlaneLoad[]): InPlaneCheck[] {
+  if (!loads.length) return [];
   const bars = wallVerticalBars(o.length, o.thickness, o.cover, o.r);
   const outline = { kind: 'rect' as const, b: o.length, h: o.thickness };
   const mat = { fc: o.fc, fy: o.fy, edition: o.edition ?? CIRSOC201_DESIGN_EDITION };
-  const range = axialRange(outline, bars, mat);
-  let u: number, phiMn = 0, c: number | undefined;
-  const phiPn = o.pu < 0 ? wallTensileCapacity(bars.reduce((sum, bar) => sum + bar.area, 0), o.fy) : range.max;
-  if (o.mu === 0) {
-    u = phiPn > 0 ? Math.abs(o.pu) / phiPn : Infinity;
-    if (o.pu > 0) c = Number.POSITIVE_INFINITY;
-  }
-  else if (o.pu > range.max || o.pu < range.min) u = Infinity;
-  else {
-    // In-plane bending: the strain varies along the length, the section's x.
-    const cap = momentCapacityAtAxial(outline, bars, mat, o.pu, 1e-9, o.mu);
-    phiMn = cap?.phiMn ?? 0;
-    c = cap?.state.c;
-    u = phiMn > 1e-9 ? Math.abs(o.mu) / phiMn : Number.POSITIVE_INFINITY;
-  }
-  return {
-    category: 'In-plane P-M', utilization: u, ok: o.mu === 0 ? u <= 1 : u <= 1 + 1e-9, phiMn, ...(o.mu === 0 ? { phiPn } : {}), ...(c !== undefined && !Number.isNaN(c) ? { c } : {}),
-    description: `Pu = ${o.pu.toFixed(0)} kN, Mu = ${o.mu.toFixed(0)} kN·m, ${o.mu === 0 ? `φPn = ${phiPn.toFixed(0)} kN` : `φMn = ${phiMn.toFixed(0)} kN·m`} on ${bars.length} bars (strain compatibility)`,
-  };
+  return withSection(outline, bars, mat, (section) => {
+    const range = axialRangePrepared(section);
+    let tension: number | undefined;
+    return loads.map(({ pu, mu }) => {
+      let u: number, phiMn = 0, c: number | undefined;
+      const phiPn = pu < 0 ? (tension ??= wallTensileCapacity(bars.reduce((sum, bar) => sum + bar.area, 0), o.fy)) : range.max;
+      if (mu === 0) {
+        u = phiPn > 0 ? Math.abs(pu) / phiPn : Infinity;
+        if (pu > 0) c = Number.POSITIVE_INFINITY;
+      }
+      else if (pu > range.max || pu < range.min) u = Infinity;
+      else {
+        // In-plane bending: the strain varies along the length, the section's x.
+        const cap = section.momentCapacityAtAxial(pu, 1e-9, mu);
+        phiMn = cap?.phiMn ?? 0;
+        c = cap?.state.c;
+        u = phiMn > 1e-9 ? Math.abs(mu) / phiMn : Number.POSITIVE_INFINITY;
+      }
+      return {
+        category: 'In-plane P-M', utilization: u, ok: mu === 0 ? u <= 1 : u <= 1 + 1e-9, phiMn, ...(mu === 0 ? { phiPn } : {}), ...(c !== undefined && !Number.isNaN(c) ? { c } : {}),
+        description: `Pu = ${pu.toFixed(0)} kN, Mu = ${mu.toFixed(0)} kN·m, ${mu === 0 ? `φPn = ${phiPn.toFixed(0)} kN` : `φMn = ${phiMn.toFixed(0)} kN·m`} on ${bars.length} bars (strain compatibility)`,
+      };
+    });
+  });
 }
 
 /** The axial force per metre, kN/m, of the strips at the two ends of a wall under Pu and the in-plane Mu, distributed linearly over its length. */
@@ -100,16 +114,15 @@ export const wallEndStrips = (pu: number, mu: number, length: number): [number, 
   return [pu / L - spread, pu / L + spread];
 };
 
-interface WallStrip { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; r: WallReinforcement }
-interface StripLoad { pu: number; mu: number; muV: number; muH: number; global?: CutForces }
+interface StripLoad extends InPlaneLoad { muV: number; muH: number; global?: CutForces }
 
 /** Out of the plane, the vertical bars carry the axial force of the more critical end, the horizontals bend alone. */
-export function wallOutOfPlane(o: WallStrip & StripLoad, forces?: CutForces): WallCheck[] {
+export function wallOutOfPlane(o: WallSection & StripLoad, forces?: CutForces): WallCheck[] {
   return wallOutOfPlaneCombinations(o, [{ ...o, global: forces }])[0]!;
 }
 
 /** One metre strip per reinforcement trial. Its section is needed only at the first vertical demand. */
-export function wallOutOfPlaneCombinations(o: WallStrip, loads: readonly StripLoad[]): WallCheck[][] {
+export function wallOutOfPlaneCombinations(o: WallSection, loads: readonly StripLoad[]): WallCheck[][] {
   if (!loads.length) return [];
   const t = o.thickness;
   const centres = wallCurtainLayout(t, o.cover, o.r);
@@ -117,7 +130,7 @@ export function wallOutOfPlaneCombinations(o: WallStrip, loads: readonly StripLo
   const mat = { fc: o.fc, fy: o.fy, edition: o.edition ?? CIRSOC201_DESIGN_EDITION };
   const stripBars: Bar[] = [];
   let section: PreparedSection | undefined;
-  let range: ReturnType<typeof axialRange> | undefined;
+  let range: ReturnType<typeof axialRangePrepared> | undefined;
 
   const check = ({ pu, mu, muV, muH, global }: StripLoad) => {
     const out: WallCheck[] = [];

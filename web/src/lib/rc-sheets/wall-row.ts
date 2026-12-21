@@ -2,7 +2,7 @@ import type { WallOpeningBox } from './wall-openings';
 import type { CouplingDiagonal, OpeningBars } from './wall-openings-row';
 import type { BeamRow } from './beam-row';
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
-import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlaneCombinations } from './wall-member';
+import { wallBoundaryFits, wallEndStrips, wallInPlaneCombinations, wallOutOfPlaneCombinations } from './wall-member';
 import { grownWallMesh } from './wall-curtain-layout';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap, type CompressionLapCode } from './column-row';
@@ -118,6 +118,8 @@ export const wallLabel = (a: WallAdopted): string =>
   `${a.curtains}× V Ø${a.vertical.diameter} c/${Math.round(a.vertical.spacing * 1000) / 10} · H Ø${a.horizontal.diameter} c/${Math.round(a.horizontal.spacing * 1000) / 10}${a.boundary && a.boundary.count > 0 ? ` · ${a.boundary.count} Ø${a.boundary.diameter}` : ''}`;
 
 interface Eval {
+  reinforcement: WallAdopted;
+  neutralAxes(): readonly (number | undefined)[];
   pm: number[]; out: number[]; shear: number[];
   pmOk: boolean[]; outVOk: boolean[]; outHOk: boolean[]; shearOk: boolean[];
   rhoL: number; rhoT: number; rhoLMin: number; rhoTMin: number;
@@ -133,15 +135,18 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
   const shearSteel = d.combos.some(k => k.vu > PHI_WALL_SHEAR * wallConcreteShear(k.pu, acv, c.mat.fc));
   const s0 = maxWallSpacing(d.thickness, EDITION).spacing;
   const sMaxV = shearSteel ? Math.min(s0, d.length / 3) : s0, sMaxH = shearSteel ? Math.min(s0, d.length / 5) : s0;
-  const r = a;
-  const base = { length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy };
-  const inPlane = d.combos.map((k) => (c.pier ? null : wallInPlane({ ...base, pu: k.pu, mu: k.mu, r })));
-  const outOf = wallOutOfPlaneCombinations({ ...base, r }, d.combos);
+  const section = { length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, r: a };
+  const inPlane = c.pier ? undefined : wallInPlaneCombinations(section, d.combos);
+  // A pier checks P–M on its whole section. Its individual walls need their own axes only for seismic detailing.
+  let axes = c.seismic ? inPlane?.map((x) => x.c) : undefined;
+  const outOf = wallOutOfPlaneCombinations(section, d.combos);
   const horizontal = (x: { category: string }) => x.category === 'Out-of-plane (horizontal bars)';
   const sh = d.combos.map((k) => checkWallInPlaneShear({ length: d.length, thickness: d.thickness, fc: c.mat.fc, pu: k.pu, vu: k.vu, rhoT, fy: c.mat.fy, edition: EDITION }));
   return {
-    pm: inPlane.map((x) => x?.utilization ?? 0), out: outOf.map((xs) => Math.max(0, ...xs.map((x) => x.utilization))), shear: sh.map((x) => x.utilization),
-    pmOk: inPlane.map((x) => x?.ok ?? true), outVOk: outOf.map((xs) => xs.every((x) => horizontal(x) || x.ok)), outHOk: outOf.map((xs) => xs.every((x) => !horizontal(x) || x.ok)), shearOk: sh.map((x) => x.ok),
+    reinforcement: a,
+    neutralAxes: () => axes ??= wallInPlaneCombinations(section, d.combos).map((x) => x.c),
+    pm: inPlane?.map((x) => x.utilization) ?? d.combos.map(() => 0), out: outOf.map((xs) => Math.max(0, ...xs.map((x) => x.utilization))), shear: sh.map((x) => x.utilization),
+    pmOk: inPlane?.map((x) => x.ok) ?? d.combos.map(() => true), outVOk: outOf.map((xs) => xs.every((x) => horizontal(x) || x.ok)), outHOk: outOf.map((xs) => xs.every((x) => !horizontal(x) || x.ok)), shearOk: sh.map((x) => x.ok),
     rhoL, rhoT, rhoLMin: min.rhoL, rhoTMin: min.rhoT, sMaxV, sMaxH, shearSteel,
     phiVn: sh.map((x) => x.phiVn),
   };
@@ -202,10 +207,10 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     if (!all(e.shearOk) || !all(e.outHOk) || e.rhoT < e.rhoTMin - 1e-9) a = a.horizontal.spacing > 0.1 + 1e-9 ? { ...a, horizontal: { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'horizontal', nextWallBar(bars, a.horizontal.diameter));
     e = evaluate(d, c, a);
   }
-  const seisOf = (x: WallAdopted) => wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
+  const seisOf = (trial: Eval) => wallSeismic(d, c, trial.reinforcement, trial.neutralAxes(), fmt, wallTieRule(code));
   // Hoops the code spaces closer than the project allows: the thinnest of the bars they hold grows, so 6·db (8·db) lifts the spacing.
   for (let guard = 0; c.seismic && !adopted && guard < 8; guard++) {
-    if (!seisOf(a).underFloor?.byBars) break;
+    if (!seisOf(e).underFloor?.byBars) break;
     const ext = a.boundary && a.boundary.count > 0 ? a.boundary : null;
     const thinner = ext && ext.diameter < a.vertical.diameter ? 'boundary' : 'vertical';
     const grown = thinner === 'boundary'
@@ -223,7 +228,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const ipm = worst(ev.pm), iout = worst(ev.out), ish = worst(ev.shear);
   const gov = wallShearGoverning(d.combos, ev.shear, ev.phiVn);
 
-  const seis = c.seismic ? seisOf(ad) : null;
+  const seis = c.seismic ? seisOf(ev) : null;
   const verifications: CheckLine[] = [
     ...((d.baseElements ?? 2) < 2 ? [check(WALL_MESH_CHECK, false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
     ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
