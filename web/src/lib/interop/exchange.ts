@@ -110,7 +110,8 @@ export interface ExchangeModel {
   schema: typeof EXCHANGE_SCHEMA;
   version: typeof EXCHANGE_VERSION;
   name: string;
-  source?: { format: string; file?: string; units?: string; upAxis?: 'Y' | 'Z' };
+  /** `supports: 'absent'`: the source has no supports to give (a detailing model), so none it lacks are differences. */
+  source?: { format: string; file?: string; units?: string; upAxis?: 'Y' | 'Z'; supports?: 'absent' };
   nodes: XNode[];
   materials: XMaterial[];
   sections: XSection[];

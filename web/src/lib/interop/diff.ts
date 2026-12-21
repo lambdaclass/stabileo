@@ -174,7 +174,7 @@ export function diffModels(current: ExchangeModel, incoming: ExchangeModel, link
   }
 
   const curSupport = new Map(current.supports.map((s) => [Number(s.node), s]));
-  for (const n of incoming.nodes) {
+  for (const n of incoming.source?.supports === 'absent' ? [] : incoming.nodes) {
     const stb = matched.nodes.get(n.id);
     const want = incoming.supports.find((s) => s.node === n.id);
     const have = stb === undefined ? undefined : curSupport.get(stb);
