@@ -309,6 +309,65 @@ defmodule StabileoBilling.DecemberReplayTest do
 
       assert balance(a, "live") == credits(500)
     end
+
+    test "with renewal off, the period ends: Pro's credits end, the pack stays; a later refund of Pro never touches the pack",
+         %{account: a, pro: pro} do
+      order = order(a, pro, "subscription")
+      {:ok, _} = notify("subscription.created", sub_payload(), "evt_dec_sub_created")
+      deliver_observed(order)
+
+      ending = %{
+        "action" => "cancel",
+        "effective_at" => iso(elem(@period, 1)),
+        "resume_at" => nil
+      }
+
+      {:ok, _} =
+        at(
+          ~U[2026-12-21 05:00:00Z],
+          "subscription.updated",
+          sub_payload(scheduled: ending, updated_at: ~U[2026-12-21 05:00:00Z]),
+          "evt_dec_cancel"
+        )
+
+      end_at = elem(@period, 1)
+      Clock.set(DateTime.add(end_at, -1))
+      {:ok, _} = Ledger.expire_account(a.id, "test")
+      assert balance(a) == credits(1_500)
+
+      canceled =
+        sub(@sub, @customer,
+          price: "pri_dec_pro",
+          status: "canceled",
+          canceled_at: end_at,
+          updated_at: DateTime.add(end_at, 1)
+        )
+
+      {:ok, _} =
+        at(DateTime.add(end_at, 1), "subscription.canceled", canceled, "evt_dec_canceled")
+
+      {:ok, _} = Ledger.expire_account(a.id, "test")
+      assert balance(a) == credits(500)
+      assert Repo.get_by!(BillingSubscription, external_id: @sub).status == "canceled"
+
+      {:ok, _} =
+        at(
+          DateTime.add(end_at, 3_600),
+          "adjustment.created",
+          adjustment("adj_dec_pro_refund", @pro_txn,
+            amount: 2_000,
+            type: "full",
+            customer: @customer,
+            at: DateTime.add(end_at, 3_600)
+          ),
+          "evt_dec_pro_refund"
+        )
+
+      assert balance(a) == credits(500)
+      assert balance(a, "live") == credits(500)
+      assert Repo.get_by!(BillingTransaction, external_id: @pro_txn).refunded_amount == 2_000
+      SpendHelpers.conserved!(a)
+    end
   end
 
   describe "a simulator notification nothing local corresponds to" do
