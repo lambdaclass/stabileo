@@ -2,7 +2,7 @@
 
 Stabileo MCP Local runs as a program on your computer that your assistant starts and talks to over standard input and output (the MCP "stdio" transport). It needs Node.js 20 or later.
 
-> **Before publication.** The package is not on npm yet and the extension is not in any directory. Until it is, install from the two candidate files built by `npm run mcp:build && npm run mcp:package` in `web/` (see [PUBLISHING.md](PUBLISHING.md)): `stabileo-mcp-<version>.mcpb` for Claude Desktop, and `stabileo-mcp-<version>.tgz` for the rest (`npm install -g ./stabileo-mcp-<version>.tgz`, then use `stabileo-mcp` where the examples below say `npx -y @stabileo/mcp`).
+> **Before publication.** The package is not on npm yet and the extension is not in any directory. Until it is, install from the two candidate files of a candidate folder (see [PUBLISHING.md](PUBLISHING.md)), after `node verify.mjs <folder>` approves it: `stabileo-mcp-<version>.mcpb` for Claude Desktop, and `stabileo-mcp-<version>.tgz` for the rest (`npm install -g ./stabileo-mcp-<version>.tgz`, then use `stabileo-mcp` where the examples below say `npx -y @stabileo/mcp`).
 
 ## 1. Node.js
 
@@ -74,7 +74,7 @@ npx -y @stabileo/mcp --doctor
 ```
 
 ```
-Stabileo MCP Local 0.3.0-beta.5: installation check
+Stabileo MCP Local 0.3.0-beta.6: installation check
 ok   Node.js   24.22.2
 ok   Platform  darwin arm64
 ok   Engine    0.6.2 (df9ff6c35ead), WASM SHA-256 8afdf30db4396ef5…
@@ -87,7 +87,7 @@ A failed check says what to do. `--version` prints the server version, the engin
 
 ## Updating
 
-With `npx -y @stabileo/mcp`, the assistant gets the latest version the next time it starts the server. To stay on one version, write it: `@stabileo/mcp@0.3.0-beta.5`. With a global install: `npm install -g @stabileo/mcp@latest`.
+With `npx -y @stabileo/mcp`, the assistant gets the latest version the next time it starts the server. To stay on one version, write it: `@stabileo/mcp@0.3.0-beta.6`. With a global install: `npm install -g @stabileo/mcp@latest`.
 
 ## Uninstalling
 
