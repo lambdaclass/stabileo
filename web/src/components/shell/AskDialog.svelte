@@ -4,10 +4,11 @@
 
   let box = $state<HTMLDialogElement | null>(null);
   let yesButton = $state<HTMLButtonElement | null>(null);
+  let noButton = $state<HTMLButtonElement | null>(null);
   $effect(() => {
     if (!box || box.open) return;
     box.showModal();
-    yesButton?.focus();
+    (asked.current?.focusNo ? noButton : yesButton)?.focus();
   });
 </script>
 
@@ -19,7 +20,7 @@
   <dialog bind:this={box} aria-modal="true" aria-labelledby="ask-message" oncancel={(e) => { e.preventDefault(); q.answer(false); }} data-testid="ask-dialog">
     <p id="ask-message">{q.message}</p>
     <div class="actions">
-      <button type="button" onclick={() => q.answer(false)} data-testid="ask-no">{t('app.cancel')}</button>
+      <button type="button" bind:this={noButton} onclick={() => q.answer(false)} data-testid="ask-no">{q.no ?? t('app.cancel')}</button>
       <button type="button" class="yes" class:danger={q.danger} bind:this={yesButton} onclick={() => q.answer(true)} data-testid="ask-yes">{q.yes ?? t('common.continue')}</button>
     </div>
   </dialog>
