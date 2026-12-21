@@ -60,7 +60,7 @@ export type ExampleGroup =
 
 /** The order the groups are shown in: from what most projects are to the models that stress the app. */
 export const PRO_EXAMPLE_GROUP_ORDER: readonly ExampleGroup[] =
-  [...(unifiedPlates() ? ['rcBuildings', 'steelBuildings'] as const : ['firstSteps', 'buildings'] as const), 'cad', 'industrial', 'towers', 'longspan', 'foundations', 'shells', 'showcase'];
+  [...(unifiedPlates() ? ['rcBuildings', 'steelBuildings', 'buildings'] as const : ['firstSteps', 'buildings'] as const), 'cad', 'industrial', 'towers', 'longspan', 'foundations', 'shells', 'showcase'];
 
 /**
  * The self-weight an example gets: every member and shell, none (a model whose dead load already
@@ -400,6 +400,17 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-roller-coaster', source: 'code', group: 'longspan', tags: ['pro.tagSteel'], stats: { nodes: 352, members: 736 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-velodrome', source: 'code', group: 'longspan', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 231, members: 430 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-arena-space-grid', source: 'recipe', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 849, members: 3128 }, selfWeight: 'all', combinations: 'regulation' }),
+
+  // ── Timber and masonry ──
+  entry({ id: 'pro-timber-roof-truss', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 63, members: 131 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-glulam-portal', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 90, members: 211 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-glulam-arches', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 99, members: 202 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-timber-frame-house', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagWind'], stats: { nodes: 655, members: 1004, shells: 672 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-clt-tower', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagWind'], stats: { nodes: 412, members: 416, shells: 352 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-timber-gridshell', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagPDelta'], stats: { nodes: 247, members: 402 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-confined-masonry-house', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagSeismic'], stats: { nodes: 107, members: 48, shells: 96 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-bearing-masonry', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagSeismic'], stats: { nodes: 345, members: 126, shells: 396 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-catalan-vault', source: 'code', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 117, members: 0, shells: 96 }, selfWeight: 'all', combinations: 'own' }),
 
   // ── Sheds ──
   entry({ id: 'pro-shed-arch', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 308, members: 767 }, selfWeight: 'all', combinations: 'regulation' }),

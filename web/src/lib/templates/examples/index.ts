@@ -84,6 +84,15 @@ export const PUBLISHED_CODE_FILES = {
   'pro-giant-wheel': () => import('./pro-giant-wheel.stabileo.txt?raw'),
   'pro-roller-coaster': () => import('./pro-roller-coaster.stabileo.txt?raw'),
   'pro-velodrome': () => import('./pro-velodrome.stabileo.txt?raw'),
+  'pro-timber-roof-truss': () => import('./pro-timber-roof-truss.stabileo.txt?raw'),
+  'pro-glulam-portal': () => import('./pro-glulam-portal.stabileo.txt?raw'),
+  'pro-glulam-arches': () => import('./pro-glulam-arches.stabileo.txt?raw'),
+  'pro-timber-frame-house': () => import('./pro-timber-frame-house.stabileo.txt?raw'),
+  'pro-clt-tower': () => import('./pro-clt-tower.stabileo.txt?raw'),
+  'pro-timber-gridshell': () => import('./pro-timber-gridshell.stabileo.txt?raw'),
+  'pro-confined-masonry-house': () => import('./pro-confined-masonry-house.stabileo.txt?raw'),
+  'pro-bearing-masonry': () => import('./pro-bearing-masonry.stabileo.txt?raw'),
+  'pro-catalan-vault': () => import('./pro-catalan-vault.stabileo.txt?raw'),
 } as const;
 
 export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };

@@ -163,6 +163,15 @@ export const BUILT: Readonly<Record<string, string>> = {
   'velodromo-con-cubierta-de-madera': 'pro-velodrome',
   'rueda-gigante-de-rayos-de-cables': 'pro-giant-wheel',
   'montana-rusa': 'pro-roller-coaster',
+  'cabriada-de-madera-de-techo': 'pro-timber-roof-truss',
+  'portico-de-madera-laminada': 'pro-glulam-portal',
+  'arcos-laminados-de-gran-luz': 'pro-glulam-arches',
+  'vivienda-de-entramado-de-madera': 'pro-timber-frame-house',
+  'torre-de-madera-en-altura-clt': 'pro-clt-tower',
+  'gridshell-de-madera-laminada': 'pro-timber-gridshell',
+  'vivienda-de-mamposteria-encadenada': 'pro-confined-masonry-house',
+  'edificio-de-mamposteria-portante-de-tres-pisos': 'pro-bearing-masonry',
+  'boveda-tabicada-catalana': 'pro-catalan-vault',
 };
 
 export interface LibraryVariant { slug: string; example: string; labelKey: string; featured: boolean }
