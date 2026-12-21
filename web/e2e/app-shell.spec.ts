@@ -327,12 +327,14 @@ test.describe('@smoke examples and tutorials', () => {
     await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount())).toBeGreaterThan(0);
   });
 
-  test('File › View tutorials lists every walkthrough and links the YouTube channel', async ({ page }) => {
+  test('File › View tutorials lists every walkthrough, Basic and PRO in their tabs, and links the YouTube channel', async ({ page }) => {
     await openBasic(page);
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-tutorials').click();
     const dialog = page.getByTestId('tutorials-dialog');
-    await expect(dialog.locator('[data-testid^="demo-"]')).toHaveCount(13);
+    await expect(dialog.locator('[data-testid^="demo-"]')).toHaveCount(9);
+    await dialog.getByTestId('tutorials-tab-pro').click();
+    await expect(dialog.locator('[data-testid^="demo-"]')).toHaveCount(5);
     await expect(dialog.getByTestId('tutorials-youtube')).toHaveAttribute('href', 'https://www.youtube.com/@stabileoapp');
     await expect(dialog.getByTestId('tutorials-youtube')).toHaveAttribute('target', '_blank');
     const inside = () => page.evaluate(() => !!document.activeElement?.closest('[data-testid="tutorials-dialog"]'));

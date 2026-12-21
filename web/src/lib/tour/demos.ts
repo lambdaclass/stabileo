@@ -23,8 +23,12 @@
 
 import type { TourStep } from '../store/tour.svelte';
 import { tourStore } from '../store/tour.svelte';
+import { t, tp } from '../i18n';
+import { tutorialProgress } from './progress.svelte';
+import { requestTutorial } from './demo-helpers';
 
 export type DemoGroup = 'start' | 'basics' | 'advanced' | 'pro';
+export type DemoTab = 'basic' | 'pro';
 export type DemoMode = 'basico' | 'pro' | 'here';
 
 export interface Demo {
@@ -69,6 +73,7 @@ import { buildProBuilding } from './demos/pro-building';
 import { buildProLoads } from './demos/pro-loads';
 import { buildProAnalysis } from './demos/pro-analysis';
 
+/** In the order they are best taken: each tab of the menu lists its own in this order, and each one offers the next when it ends. */
 export const DEMOS: Demo[] = [
   {
     id: 'welcome',
@@ -87,15 +92,6 @@ export const DEMOS: Demo[] = [
     mode: 'basico',
     seconds: 80,
     build: buildBasics2D,
-  },
-  {
-    id: 'basics-3d',
-    titleKey: 'demo.basics3d.title',
-    descKey: 'demo.basics3d.desc',
-    group: 'basics',
-    mode: 'basico',
-    seconds: 75,
-    build: buildBasics3D,
   },
   {
     id: 'modelling-2d',
@@ -123,6 +119,15 @@ export const DEMOS: Demo[] = [
     mode: 'basico',
     seconds: 130,
     build: buildResults,
+  },
+  {
+    id: 'basics-3d',
+    titleKey: 'demo.basics3d.title',
+    descKey: 'demo.basics3d.desc',
+    group: 'basics',
+    mode: 'basico',
+    seconds: 75,
+    build: buildBasics3D,
   },
   {
     id: 'settings',
@@ -201,11 +206,44 @@ export function demoById(id: string): Demo | undefined {
   return DEMOS.find((d) => d.id === id);
 }
 
+/** The menu tab a walkthrough is listed under; the welcome sits above both. */
+export function demoTab(demo: Demo): DemoTab | null {
+  if (demo.group === 'start') return null;
+  return demo.group === 'pro' ? 'pro' : 'basic';
+}
+
+/** The one to take after `id`, in the same tab. */
+export function nextDemo(id: string): Demo | undefined {
+  const demo = demoById(id);
+  const tab = demo && demoTab(demo);
+  if (!tab) return undefined;
+  const list = DEMOS.filter((d) => demoTab(d) === tab);
+  return list[list.indexOf(demo) + 1];
+}
+
+/**
+ * The steps of a walkthrough as it runs: reaching the last card records it as done, and a last
+ * card with no choices of its own offers the next walkthrough of its tab.
+ */
+export function stepsOf(id: string): TourStep[] {
+  const demo = demoById(id);
+  if (!demo) return [];
+  const steps = demo.build();
+  const last = steps.at(-1);
+  if (!last) return steps;
+  const enter = last.onEnter;
+  last.onEnter = () => { tutorialProgress.markDone(id); enter?.(); };
+  const next = nextDemo(id);
+  if (next && !last.multiAction?.length) {
+    last.multiAction = [{ label: tp('demo.menu.nextUp', { name: t(next.titleKey) }), action: () => requestTutorial(next.id), advanceAfter: false }];
+  }
+  return steps;
+}
+
 /** Start a walkthrough by id. Unknown ids are ignored rather than throwing. */
 export function startDemo(id: string): void {
-  const demo = demoById(id);
-  if (!demo) return;
-  tourStore.start(demo.build());
+  const steps = stepsOf(id);
+  if (steps.length) tourStore.start(steps);
 }
 
 /** The demo `/demo` opens with, and the one the menu lists first. */

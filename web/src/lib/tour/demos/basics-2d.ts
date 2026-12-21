@@ -16,7 +16,7 @@
 import type { TourStep } from '../../store/tour.svelte';
 import { t, tp } from '../../i18n';
 import { examplesUi } from '../../store/examples-ui.svelte';
-import { ANCHORS, loadExample, solve, hasResults, setDimension, openPanel, count, TUTORIALS_PATH } from '../demo-helpers';
+import { ANCHORS, loadExample, solve, hasResults, setDimension, openPanel, TUTORIALS_PATH, menuPath } from '../demo-helpers';
 import { resultsStore } from '../../store';
 
 export function buildBasics2D(): TourStep[] {
@@ -47,17 +47,11 @@ export function buildBasics2D(): TourStep[] {
       id: 'examples',
       target: '[data-tour="examples-section"]',
       title: t('demo.basics2d.examplesTitle'),
-      description: t('demo.basics2d.examplesDesc'),
+      description: tp('demo.basics2d.examplesDesc', { path: menuPath('appShell.file', 'appShell.openExample') }),
       position: 'left',
-      allowInteraction: true,
       onEnter: () => examplesUi.open('examples', 'plane'),
-      /*
-       * Loads the portal frame on the way out — unless the reader already
-       * picked something, in which case theirs is kept. Overwriting a choice
-       * the tutorial just invited them to make is the rudest thing a
-       * walkthrough can do.
-       */
-      onExit: () => { examplesUi.close(); if (count.elements() === 0) void loadExample('portal-frame'); },
+      // A look at the shelf only: the cards after this one describe the portal-frame example, so that is what loads.
+      onExit: () => { examplesUi.close(); void loadExample('portal-frame'); },
     },
 
     {

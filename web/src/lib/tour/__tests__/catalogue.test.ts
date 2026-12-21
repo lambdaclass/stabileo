@@ -5,6 +5,8 @@ beforeAll(() => {
   vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
 });
 afterAll(() => { vi.unstubAllGlobals(); });
+// The first import builds the whole app's stores and dictionaries; under a loaded machine that alone outruns the default 5 s.
+beforeAll(async () => { await import('../demos'); }, 60_000);
 
 describe('the tutorials catalogue', () => {
   it('lists the welcome and four PRO walkthroughs, each where it runs', async () => {
@@ -14,6 +16,36 @@ describe('the tutorials catalogue', () => {
       ['pro-tour', 'pro', true], ['pro-building', 'pro', true], ['pro-loads', 'pro', true], ['pro-analysis', 'pro', true],
     ]);
     expect(DEMOS.filter((d) => d.group === 'basics' || d.group === 'advanced').every((d) => d.mode === 'basico')).toBe(true);
+  });
+
+  it('lists Basic in the order it is best learned, then PRO, each tab handing on to its next', async () => {
+    const { DEMOS, nextDemo, demoTab } = await import('../demos');
+    expect(DEMOS.filter((d) => demoTab(d) === 'basic').map((d) => d.id)).toEqual([
+      'basics-2d', 'modelling-2d', 'navigation', 'results', 'basics-3d', 'settings', 'kinematics', 'section-analysis',
+    ]);
+    expect(DEMOS.filter((d) => demoTab(d) === 'pro').map((d) => d.id)).toEqual(['pro-tour', 'pro-building', 'pro-loads', 'pro-analysis']);
+    expect(nextDemo('settings')?.id).toBe('kinematics');
+    expect(nextDemo('section-analysis')).toBeUndefined();
+    expect(nextDemo('pro-loads')?.id).toBe('pro-analysis');
+    expect(nextDemo('welcome')).toBeUndefined();
+  });
+
+  it('records a walkthrough as done on its last card, and offers the next one there unless the card has its own choices', async () => {
+    const { stepsOf } = await import('../demos');
+    const { tutorialProgress } = await import('../progress.svelte');
+    const { t } = await import('../../i18n');
+    const steps = stepsOf('basics-2d');
+    const last = steps.at(-1)!;
+    expect(last.multiAction?.map((m) => m.label)).toEqual([expect.stringContaining(t('demo.modelling.title'))]);
+    expect(tutorialProgress.has('basics-2d')).toBe(false);
+    steps[0].onEnter = undefined;
+    last.onEnter?.();
+    expect(tutorialProgress.has('basics-2d')).toBe(true);
+    expect(localStorage.getItem('stabileo-tutorials-done')).toBe('["basics-2d"]');
+
+    const welcome = stepsOf('welcome').at(-1)!;
+    expect(welcome.multiAction?.map((m) => m.label)).not.toContainEqual(expect.stringContaining(t('demo.menu.nextUp').split('{')[0]));
+    expect(stepsOf('section-analysis').at(-1)!.multiAction).toBeUndefined();
   });
 
   it('shows durations in whole minutes, never zero', async () => {

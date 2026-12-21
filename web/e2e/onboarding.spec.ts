@@ -12,14 +12,15 @@ type Page = import('@playwright/test').Page;
 
 const WELCOME_KEY = 'stabileo-welcome-pending';
 
-async function boot(page: Page, path: string, opts: { welcome?: boolean } = {}) {
-  await page.addInitScript(({ key, welcome }) => {
+async function boot(page: Page, path: string, opts: { welcome?: boolean; done?: string[] } = {}) {
+  await page.addInitScript(({ key, welcome, done }) => {
     if (sessionStorage.getItem('onboarding-boot')) return;
     sessionStorage.setItem('onboarding-boot', '1');
     localStorage.setItem('stabileo-lang', 'en');
     localStorage.setItem('stabileo-lang-manual', '1');
     if (welcome) localStorage.setItem(key, '1');
-  }, { key: WELCOME_KEY, welcome: !!opts.welcome });
+    if (done.length) localStorage.setItem('stabileo-tutorials-done', JSON.stringify(done));
+  }, { key: WELCOME_KEY, welcome: !!opts.welcome, done: opts.done ?? [] });
   await page.goto(`${path}?e2e=1`);
   await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
   await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 45_000 }).toBe(true);
@@ -128,18 +129,57 @@ test.describe('@slow the welcome, card by card', () => {
   });
 });
 
+async function openTutorials(page: Page) {
+  await page.getByTestId('tb-file').click();
+  await page.getByTestId('tb-tutorials').click();
+  return page.getByTestId('tutorials-dialog');
+}
+
+const listed = (dialog: import('@playwright/test').Locator) =>
+  dialog.locator('[data-testid^="demo-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.slice(5)));
+
 test.describe('@smoke the tutorials menu', () => {
-  test('lists the welcome and the PRO walkthroughs, PRO first while in PRO', async ({ page }) => {
+  test('opens on the tab of the mode in use, with Basic and PRO apart and in the order to take them', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await boot(page, '/app/pro');
-    await page.getByTestId('tb-file').click();
-    await page.getByTestId('tb-tutorials').click();
-    const dialog = page.getByTestId('tutorials-dialog');
-    for (const id of ['welcome', 'pro-tour', 'pro-building', 'pro-loads', 'pro-analysis']) {
-      await expect(dialog.getByTestId(`demo-${id}`)).toBeEnabled();
-    }
-    const order = await dialog.locator('[data-testid^="demo-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-    expect(order.indexOf('demo-pro-tour')).toBeLessThan(order.indexOf('demo-basics-2d'));
+    const dialog = await openTutorials(page);
+    await expect(dialog.getByTestId('tutorials-tab-pro')).toHaveAttribute('aria-selected', 'true');
+    expect(await listed(dialog)).toEqual(['welcome', 'pro-tour', 'pro-building', 'pro-loads', 'pro-analysis']);
+    await dialog.getByTestId('tutorials-tab-basic').click();
+    expect(await listed(dialog)).toEqual(['welcome', 'basics-2d', 'modelling-2d', 'navigation', 'results', 'basics-3d', 'settings', 'kinematics', 'section-analysis']);
+    await expect(dialog.getByTestId('tutorials-tab-basic')).toContainText('0 of 8');
+    await expect(dialog.getByTestId('tutorials-recommended')).toHaveCount(1);
+    await expect(dialog.getByTestId('demo-basics-2d').getByTestId('tutorials-recommended')).toBeVisible();
+  });
+
+  test('search reaches into every walkthrough\'s cards, across both tabs, and Enter starts the first', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await boot(page, '/app/basic');
+    const dialog = await openTutorials(page);
+    const search = dialog.getByTestId('tutorials-search');
+    await expect(search).toBeFocused();
+    await search.fill('slab');
+    expect(await listed(dialog)).toContain('pro-building');
+    await search.fill('zzqx');
+    await expect(dialog.getByTestId('tutorials-empty')).toBeVisible();
+    await search.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(dialog).toBeVisible();
+    await search.fill('kinematic');
+    expect((await listed(dialog))[0]).toBe('kinematics');
+    await search.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 20_000 }).toBe('welcome');
+  });
+
+  test('marks what was done and recommends what comes next', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await boot(page, '/app/basic', { done: ['basics-2d', 'modelling-2d'] });
+    const dialog = await openTutorials(page);
+    await expect(dialog.getByTestId('demo-basics-2d')).toHaveAttribute('data-done', 'true');
+    await expect(dialog.getByTestId('demo-navigation')).toHaveAttribute('data-done', 'false');
+    await expect(dialog.getByTestId('demo-navigation').getByTestId('tutorials-recommended')).toBeVisible();
+    await expect(dialog.getByTestId('tutorials-tab-basic')).toContainText('2 of 8');
   });
 
   test('on a phone the PRO walkthroughs say they need a computer', async ({ page }) => {
@@ -147,8 +187,61 @@ test.describe('@smoke the tutorials menu', () => {
     await boot(page, '/app/basic');
     await page.getByTestId('hdr-project').click();
     await page.getByTestId('tb-tutorials').click();
-    await expect(page.getByTestId('demo-pro-building')).toBeDisabled();
     await expect(page.getByTestId('demo-welcome')).toBeEnabled();
+    await page.getByTestId('tutorials-tab-pro').click();
+    await expect(page.getByTestId('demo-pro-building')).toBeDisabled();
+    await expect(page.getByTestId('demo-pro-building')).toContainText('On a computer');
+  });
+});
+
+test.describe('@smoke nothing starts by itself for someone who has seen it', () => {
+  // /demo rewrites the address on arrival, which drops ?e2e=1 and with it the test hooks: these two read the screen.
+  for (const [label, done, shown] of [['plays First steps to a browser that has not been through it', [], 1], ['does not replay it to one that has', ['basics-2d'], 0]] as const) {
+    test(`/demo ${label}`, async ({ page }) => {
+      await page.addInitScript((list) => {
+        if (sessionStorage.getItem('demo-boot')) return;
+        sessionStorage.setItem('demo-boot', '1');
+        localStorage.setItem('stabileo-lang', 'en');
+        localStorage.setItem('stabileo-lang-manual', '1');
+        if (list.length) localStorage.setItem('stabileo-tutorials-done', JSON.stringify(list));
+      }, [...done]);
+      await page.goto('/demo');
+      await expect(page.getByTestId('tb-file')).toBeVisible({ timeout: 45_000 });
+      if (shown) await expect(page.locator('.tour-card')).toBeVisible({ timeout: 20_000 });
+      else {
+        await page.waitForTimeout(4000);
+        await expect(page.locator('.tour-card')).toHaveCount(0);
+      }
+    });
+  }
+
+  test('the welcome is not shown again to a browser that has been through it', async ({ page }) => {
+    await boot(page, '/app/basic', { welcome: true, done: ['welcome'] });
+    await page.waitForTimeout(3000);
+    expect(await step(page)).toBeNull();
+  });
+});
+
+test.describe('@slow a finished walkthrough hands on to the next', () => {
+  test('Settings ends offering Kinematic analysis, and is marked done in the menu', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await boot(page, '/app/basic');
+    let dialog = await openTutorials(page);
+    await dialog.getByTestId('demo-settings').click();
+    await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 20_000 }).toBe('welcome');
+    for (let i = 0; i < 12 && (await step(page))?.id !== 'done'; i++) {
+      const id = (await step(page))?.id;
+      await page.waitForTimeout(700);
+      await page.locator('.tour-card .tour-next').click();
+      await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 15_000 }).not.toBe(id);
+    }
+    await page.locator('.tour-card .tour-more').filter({ hasText: 'Kinematic analysis' }).click();
+    await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 20_000 }).toBe('welcome');
+    await page.locator('.tour-card .tour-skip').click();
+    dialog = await openTutorials(page);
+    await expect(dialog.getByTestId('demo-settings')).toHaveAttribute('data-done', 'true');
+    await expect(dialog.getByTestId('demo-kinematics')).toHaveAttribute('data-done', 'false');
   });
 });
 
@@ -160,6 +253,7 @@ test.describe('@slow the PRO walkthroughs, card by card', () => {
       await boot(page, '/app/basic');
       await page.getByTestId('tb-file').click();
       await page.getByTestId('tb-tutorials').click();
+      await page.getByTestId('tutorials-tab-pro').click();
       await page.getByTestId(`demo-${id}`).click();
       await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 20_000 }).toBe('welcome');
       await expect(page).toHaveURL(/\/app\/pro/);
@@ -180,6 +274,7 @@ test.describe('@slow the PRO walkthroughs, card by card', () => {
     for (const leave of ['Escape', 'skip'] as const) {
       await page.getByTestId('tb-file').click();
       await page.getByTestId('tb-tutorials').click();
+      await page.getByTestId('tutorials-tab-pro').click();
       await page.getByTestId('demo-pro-loads').click();
       await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 20_000 }).toBe('welcome');
       for (let i = 0; i < 10 && (await step(page))?.id !== 'dead'; i++) {

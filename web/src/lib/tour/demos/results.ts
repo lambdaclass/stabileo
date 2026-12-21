@@ -122,14 +122,9 @@ export function buildResults(): TourStep[] {
       position: 'bottom',
       cardPosition: asideCard(),
       allowInteraction: true,
-      /*
-       * Switched on, like every other card here. It was the one result step
-       * that only POINTED at its command: the card described a utilisation
-       * map while a bending diagram stayed on screen, and a reader following
-       * along saw the words contradict the picture.
-       */
+      // Von Mises, which paints with any material: the utilisation needs fy, and the example's materials have none.
       onEnter: () => {
-        showStressMap('stressRatio');
+        showStressMap('vonMises');
         if (ANCHORS.needsCluster('stress')) openCluster('results');
         openPanel('results');
       },

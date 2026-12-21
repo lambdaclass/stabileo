@@ -49,7 +49,7 @@ export function buildWelcome(): TourStep[] {
       id: 'corner',
       target: '[data-tour="header-actions"]',
       title: t('demo.welcome.cornerTitle'),
-      description: t(phone ? 'demo.welcome.cornerDescPhone' : 'demo.welcome.cornerDesc'),
+      description: phone ? t('demo.welcome.cornerDescPhone') : tp('demo.welcome.cornerDesc', { contact: t('appShell.feedbackShort') }),
       position: 'bottom',
     },
     {

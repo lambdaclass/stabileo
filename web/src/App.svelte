@@ -445,6 +445,7 @@
   import { tourStore } from './lib/store/tour.svelte';
   import { startDemo, demoById, DEFAULT_DEMO } from './lib/tour/demos';
   import { welcome, whenNothingOpen } from './lib/onboarding/welcome.svelte';
+  import { tutorialProgress } from './lib/tour/progress.svelte';
   import { engineStatus } from './lib/store/engine-status.svelte';
   import { whatIf } from './lib/store/whatif.svelte';
   import { solveSharedView } from './lib/utils/solve-shared-view';
@@ -761,7 +762,7 @@
     if (uiStore.embedMode || uiStore.viewerMode || examLock.room || eduStore.isHandout) return;
     if (uiStore.appMode !== 'basico' && uiStore.appMode !== 'pro') return;
     return whenNothingOpen(() => {
-      if (!welcome.take()) return;
+      if (!welcome.take() || tutorialProgress.has('welcome')) return;
       examplesUi.close();
       startDemo('welcome');
     });
@@ -1281,12 +1282,8 @@
     if (isDemoRoute(location.pathname)) {
       history.replaceState(null, '', modeToPath(currentAppMode));
       syncRouteState();
-      /*
-       * `/demo` opens the shortest walkthrough rather than the old fourteen-step
-       * tour of everything. The rest are in Project → Tutorials, where someone
-       * who wants one can pick the question they actually have.
-       */
-      setTimeout(() => startDemo(DEFAULT_DEMO), 600);
+      // Only for a browser that has not been through it: an old bookmark must not replay it on every visit.
+      if (!tutorialProgress.has(DEFAULT_DEMO)) setTimeout(() => startDemo(DEFAULT_DEMO), 600);
     }
 
     // Check for URL hash (shared model link or embed). The link is untrusted

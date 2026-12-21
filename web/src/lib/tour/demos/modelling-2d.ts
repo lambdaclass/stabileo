@@ -39,7 +39,19 @@
 import type { TourStep } from '../../store/tour.svelte';
 import { t } from '../../i18n';
 import { ANCHORS, clearModel, solve, hasResults, setDimension, armTool, count, openPanel } from '../demo-helpers';
-import { resultsStore } from '../../store';
+import { resultsStore, uiStore } from '../../store';
+
+let supportWatch: ReturnType<typeof setInterval> | undefined;
+const stopSupportWatch = () => { clearInterval(supportWatch); supportWatch = undefined; };
+
+/** A pinned support first and a roller second: the simply supported beam the walkthrough promises, and the one its last card reasons about. */
+function watchSupports(): void {
+  stopSupportWatch();
+  uiStore.supportType = count.supports() >= 1 ? 'roller' : 'pinned';
+  supportWatch = setInterval(() => {
+    if (count.supports() >= 1 && uiStore.supportType === 'pinned') uiStore.supportType = 'roller';
+  }, 150);
+}
 
 export function buildModelling2D(): TourStep[] {
   return [
@@ -109,7 +121,9 @@ export function buildModelling2D(): TourStep[] {
       allowInteraction: true,
       // The tool AND its data tab: a reader who is drawing should see the rows
       // appear as they click, not the Project panel they opened the menu from.
-      onEnter: () => { armTool('support'); openPanel('data'); },
+      onEnter: () => { armTool('support'); openPanel('data'); watchSupports(); },
+      onExit: stopSupportWatch,
+      onEnd: stopSupportWatch,
       waitFor: () => count.supports() >= 2,
       autoAdvance: true,
     },
@@ -125,7 +139,7 @@ export function buildModelling2D(): TourStep[] {
       allowInteraction: true,
       // The tool AND its data tab: a reader who is drawing should see the rows
       // appear as they click, not the Project panel they opened the menu from.
-      onEnter: () => { armTool('load'); openPanel('data'); },
+      onEnter: () => { uiStore.loadType = 'distributed'; armTool('load'); openPanel('data'); },
       waitFor: () => count.loads() >= 1,
       autoAdvance: true,
     },
