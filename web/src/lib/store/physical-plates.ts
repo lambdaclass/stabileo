@@ -153,14 +153,14 @@ function featuresOf(
   const loops = plateLoops(e.group);
   const mine = new Set(loops.owned);
   const shared = sharedFeatures();
-  const { owned, shellNodes } = shared;
+  const { owned, shellNodes, detached } = shared;
   const box = plateBox(geo);
   const chains = nearPlate(shared.chains, shared.chainBoxes ??= pairBoxes(modelStore.nodes, shared.chains), box);
   const walls = nearPlate(shared.walls, shared.wallBoxes ??= pairBoxes(modelStore.nodes, shared.walls), box);
   const inMine = new Map<number, number>();
   const ids = shellIdsOf(e.group);
-  for (const q of ids.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
-  for (const p of ids.plates) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  for (const q of ids.quads) if (!detached.has(`q${q}`)) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  for (const p of ids.plates) if (!detached.has(`p${p}`)) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
   const neighbours = new Set<number>();
   for (const [n, c] of shellNodes) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
@@ -901,9 +901,11 @@ export function shellAreaLoads(): ShellAreaLoads {
   return out;
 }
 
-/** The uniform area loads on every shell of a slab plate's mesh, which become the plate's own when it is meshed again. */
+const LIFTED_KINDS = new Set(['slab', 'stair', 'ramp']);
+
+/** The uniform area loads on every shell of a slab's, a stair's or a ramp's mesh, which become the plate's own when it is meshed again. */
 export function liftableLoads(e: PlateEntry, byShell = shellAreaLoads()): ReturnType<typeof uniformLoads> {
-  return e.physical.kind === 'slab' ? uniformLoads(plateShellKeys(e.id), byShell) : { gone: [], cases: [] };
+  return LIFTED_KINDS.has(e.physical.kind) ? uniformLoads(plateShellKeys(e.id), byShell) : { gone: [], cases: [] };
 }
 
 interface PlanIndex {
@@ -1427,7 +1429,7 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
   const shells = [
     ...[...modelStore.quads.values()].map(shell => ({ key: `q${shell.id}`, nodes: shell.nodes })),
     ...[...modelStore.plates.values()].map(shell => ({ key: `p${shell.id}`, nodes: shell.nodes })),
-  ].filter(shell => !detached.has(shell.key));
+  ];
   const weld = weldTolerance();
   const index = planIndex();
   const conformed = new Set(conformedShells().flatMap((fn) => [...fn()]));
@@ -1439,8 +1441,8 @@ function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRep
       const owner = shellOwners.get(key) ?? (conformed.has(key) ? CONFORMED : undefined);
       if (owner !== undefined && specs.has(owner)) {
         meshedAgain.add(key);
-        for (const id of nodes) replaced.set(id, (replaced.get(id) ?? 0) + 1);
-      } else {
+        if (!detached.has(key)) for (const id of nodes) replaced.set(id, (replaced.get(id) ?? 0) + 1);
+      } else if (!detached.has(key)) {
         const points = nodes.map(v3);
         if (points.every((p): p is Vec3 => p !== null)) {
           const cells = untouched.get(owner) ?? [];
@@ -1574,6 +1576,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     }
     const oldOwned = new Set(plateLoops(e.group).owned);
     const preserve = placement ? new Set(placement.nodeIds.filter(n => !placement.newNodes.has(n))) : undefined;
+    const replacedQuads = shellIdsOf(e.group).quads;
     clear(e, p, byShell, preserve);
     const before = new Set(modelStore.nodes.keys());
     const fp = p.footprints;
@@ -1587,6 +1590,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     const edges = e.surface.edgeSupports ?? [];
     const supports = supportSides(edges, [...new Set(r.nodeIds)]);
     modelStore.setGroupMembers(p.id, { ...g.members, nodes: [...loops.outer, ...loops.holes.flat(), ...created], quads: r.quads, plates: r.plates });
+    for (const fn of meshReplaced()) fn(replacedQuads, r.quads);
     if (!placement && e.surface.curved) for (const q of r.quads) modelStore.setQuadCurved(q, true);
     if (!placement && e.surface.offset) {
       for (const q of r.quads) modelStore.setShellOffset('quad', q, e.surface.offset);
@@ -1887,6 +1891,9 @@ function preparationTargets(recognizePhysicalModel?: () => number): PlatePrepara
   }
   const ids = platesNeedingMesh({ coarse: meshBeforeAnalysis.value });
   if (!ids.length) return prepared(0, 0);
+  const resting = new Map(platesOnSlabs().flatMap((fn) => [...fn()]));
+  const blocked = ids.filter((id) => resting.has(id));
+  if (blocked.length) return { ok: false, reason: 'remeshBlocked', error: blocked.map((id) => tp('plates.analysisStairOnSlab', { stair: plateEntry(id)?.name ?? `#${id}`, slab: resting.get(id)! })).join(' ') };
   return meshBeforeAnalysis.value ? { ids } : unmeshedOrStale(ids);
 }
 
@@ -1912,6 +1919,20 @@ function afterPlateMeshes(): Array<() => number> {
 }
 /** `fn` returns how many meshes it made again. */
 export function onAfterPlateMeshes(fn: () => number): void { const list = afterPlateMeshes(); if (!list.includes(fn)) list.push(fn); }
+
+function platesOnSlabs(): Array<() => ReadonlyMap<number, string>> {
+  const holder = platesOnSlabs as unknown as { list?: Array<() => ReadonlyMap<number, string>> };
+  return (holder.list ??= []);
+}
+/** `fn` names the plates of stairs and ramps that rest on a slab without sharing its mesh, each with that slab: an analysis never meshes them to meet it, it stops and says so. */
+export function onPlatesOnSlabs(fn: () => ReadonlyMap<number, string>): void { const list = platesOnSlabs(); if (!list.includes(fn)) list.push(fn); }
+
+function meshReplaced(): Array<(before: readonly number[], after: readonly number[]) => void> {
+  const holder = meshReplaced as unknown as { list?: Array<(before: readonly number[], after: readonly number[]) => void> };
+  return (holder.list ??= []);
+}
+/** `fn` is told the quads of a plate's mesh and the quads of the mesh that took its place, inside the same undo step. */
+export function onPlateMeshReplaced(fn: (before: readonly number[], after: readonly number[]) => void): void { const list = meshReplaced(); if (!list.includes(fn)) list.push(fn); }
 
 /** The owner standing for shells a hook after the meshes makes meet them: no plate has a negative id. */
 const CONFORMED = -1;
@@ -1972,6 +1993,8 @@ function settleRound(targets: PlatePreparation | { ids: number[] }, report: Plat
   // A wall or a stair meets the meshes made before the joint between them is checked.
   const conformed = round < CONFORM_ROUNDS ? afterPlateMeshes().reduce((n, fn) => n + fn(), 0) : 0;
   if (conformed) return 'again';
+  // A plate the round's meshes put out of date (a stair whose edge they put nodes on) is meshed in the next one.
+  if (report && 'ids' in targets && round < CONFORM_ROUNDS && platesNeedingMesh({ coarse: false }).some((id) => !targets.ids.includes(id))) return 'again';
   if (report) return checkPreparedPlates({ ...report, plates: total.plates, cells: total.cells });
   const stale = !('ids' in targets) && targets.ok ? targets.stale : undefined;
   return prepared(total.plates, total.cells, stale);

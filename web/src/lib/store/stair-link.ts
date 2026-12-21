@@ -5,7 +5,8 @@
  * designed as the same stair, and the designed stair says which plate it is.
  */
 import { modelStore } from './model.svelte';
-import { saveStair, stairEntries, type StairEntry } from './stairs-pt';
+import { onPlateMeshReplaced } from './physical-plates';
+import { saveStairs, saveStair, stairEntries, type StairEntry } from './stairs-pt';
 import { findOccupancy } from '../codes/cirsoc101/live-loads';
 import type { StairSpec } from '../model/stair';
 
@@ -28,3 +29,17 @@ export function designStairFromFlight(spec: StairSpec, width: number, quads: rea
 export function stairPlates(e: StairEntry): number[] {
   return (e.analysisQuads ?? []).filter((id) => modelStore.quads.has(id));
 }
+
+/** A designed stair whose plate is meshed again names the new mesh's quads in place of the old ones. */
+export function followRemeshedStairs(before: readonly number[], after: readonly number[]): void {
+  const gone = new Set(before);
+  const entries = stairEntries();
+  if (!gone.size || !entries.some((e) => e.analysisQuads?.some((q) => gone.has(q)))) return;
+  saveStairs(entries.map((e) => {
+    if (!e.analysisQuads?.some((q) => gone.has(q))) return e;
+    const kept = e.analysisQuads.filter((q) => !gone.has(q));
+    return { ...e, analysisQuads: [...kept, ...after.filter((q) => !kept.includes(q))] };
+  }));
+}
+
+onPlateMeshReplaced(followRemeshedStairs);
