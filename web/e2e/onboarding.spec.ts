@@ -172,4 +172,29 @@ test.describe('@slow the PRO walkthroughs, card by card', () => {
       if (id === 'pro-tour' || id === 'pro-analysis') expect(seen).toContain('solve');
     });
   }
+
+  test('pro-loads: leaving it half-way closes the generator it opened', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await boot(page, '/app/basic');
+    for (const leave of ['Escape', 'skip'] as const) {
+      await page.getByTestId('tb-file').click();
+      await page.getByTestId('tb-tutorials').click();
+      await page.getByTestId('demo-pro-loads').click();
+      await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 20_000 }).toBe('welcome');
+      for (let i = 0; i < 10 && (await step(page))?.id !== 'dead'; i++) {
+        const id = (await step(page))?.id;
+        await page.waitForTimeout(700);
+        const action = page.locator('.tour-card .tour-action:not(.tour-more)');
+        if (await action.count() && !(await page.locator('.tour-card .tour-next').count())) await action.first().click();
+        else await page.locator('.tour-card .tour-next').click();
+        await expect.poll(async () => (await step(page))?.id ?? null, { timeout: 30_000 }).not.toBe(id);
+      }
+      await expect(page.getByTestId('al-cancel')).toBeVisible();
+      if (leave === 'Escape') await page.keyboard.press('Escape');
+      else await page.locator('.tour-card .tour-skip').click();
+      await expect.poll(() => step(page)).toBeNull();
+      await expect(page.getByTestId('al-cancel'), `left with ${leave}`).toHaveCount(0);
+    }
+  });
 });

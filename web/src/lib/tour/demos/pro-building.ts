@@ -1,15 +1,16 @@
-// Drawing steps are `optional`: a click that misses a crossing must not trap the reader on the card.
-
 import type { TourStep } from '../../store/tour.svelte';
 import { t, tp } from '../../i18n';
 import { SHOWN_PRO_EXAMPLES } from '../../pro/example-catalog';
 import { buildingUi, type BuildingTool } from '../../store/building-ui.svelte';
+import { planDraw } from '../../store/plan-draw.svelte';
 import { requestTutorial, menuPath } from '../demo-helpers';
 import { PRO, openStage, openProPanel, buildingProgress, hasResults3D } from '../pro-helpers';
 
 const FULL_EXAMPLE_NAME = () => SHOWN_PRO_EXAMPLES.find((e) => e.id === 'pro-rc-party-wall')?.nameKey ?? 'examples.titlePro';
 
+/** Each card starts from the building panel with nothing being drawn, as its text describes; the drawing cards wait for Next so the first column drawn does not move the card on. */
 function step(tool: BuildingTool): void {
+  if (planDraw.active) planDraw.stop();
   openProPanel('building');
   buildingUi.tool = tool;
 }
@@ -18,7 +19,7 @@ function press(selector: string): void {
   (document.querySelector(selector) as HTMLElement | null)?.click();
 }
 
-function drawStep(id: string, tool: BuildingTool, testid: string, done: () => boolean, modeKey?: string): TourStep {
+function drawStep(id: string, tool: BuildingTool, testid: string, modeKey?: string): TourStep {
   return {
     id,
     target: `[data-testid="${testid}"]`,
@@ -28,9 +29,6 @@ function drawStep(id: string, tool: BuildingTool, testid: string, done: () => bo
     allowInteraction: true,
     overlayOpacity: 0.2,
     onEnter: () => step(tool),
-    waitFor: done,
-    autoAdvance: true,
-    optional: true,
   };
 }
 
@@ -96,9 +94,9 @@ export function buildProBuilding(): TourStep[] {
         action: () => { press('[data-testid="grid-generate-x"]'); press('[data-testid="grid-generate-y"]'); },
       },
     },
-    drawStep('columns', 'columns', 'building-columns-draw', () => buildingProgress().columns, 'planDraw.mode.point'),
-    drawStep('beams', 'beams', 'building-beams-draw', () => buildingProgress().beams, 'planDraw.mode.axis'),
-    drawStep('slabs', 'slabs', 'building-slabs-draw', () => buildingProgress().slabs),
+    drawStep('columns', 'columns', 'building-columns-draw', 'planDraw.mode.point'),
+    drawStep('beams', 'beams', 'building-beams-draw', 'planDraw.mode.axis'),
+    drawStep('slabs', 'slabs', 'building-slabs-draw'),
     {
       id: 'stairs',
       target: PRO.buildingTab('stairs'),

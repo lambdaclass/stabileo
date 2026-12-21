@@ -444,7 +444,7 @@
   import ContextMenu from './components/ContextMenu.svelte';
   import { tourStore } from './lib/store/tour.svelte';
   import { startDemo, demoById, DEFAULT_DEMO } from './lib/tour/demos';
-  import { welcome } from './lib/onboarding/welcome.svelte';
+  import { welcome, whenNothingOpen } from './lib/onboarding/welcome.svelte';
   import { engineStatus } from './lib/store/engine-status.svelte';
   import { whatIf } from './lib/store/whatif.svelte';
   import { solveSharedView } from './lib/utils/solve-shared-view';
@@ -757,13 +757,13 @@
   }
 
   $effect(() => {
-    if (!welcome.pending || !engineStatus.ready || publicActive || tourStore.isActive || showAutosaveBanner) return;
+    if (!welcome.due || !engineStatus.ready || publicActive || tourStore.isActive || showAutosaveBanner || accountGate.open) return;
     if (uiStore.embedMode || uiStore.viewerMode || examLock.room || eduStore.isHandout) return;
     if (uiStore.appMode !== 'basico' && uiStore.appMode !== 'pro') return;
-    untrack(() => {
+    return whenNothingOpen(() => {
       if (!welcome.take()) return;
       examplesUi.close();
-      setTimeout(() => startDemo('welcome'), 700);
+      startDemo('welcome');
     });
   });
 

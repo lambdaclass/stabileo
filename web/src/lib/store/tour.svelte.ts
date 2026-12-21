@@ -16,6 +16,7 @@ export interface TourStep {
   waitFor?: () => boolean;     // Reactive condition — "Next" disabled until true
   onEnter?: () => void;        // Side-effect when step activates
   onExit?: () => void;         // Cleanup when leaving step
+  onEnd?: () => void;          // Cleanup when the walkthrough is closed on this step
   highlightPadding?: number;   // Extra px around target (default 8)
   allowInteraction?: boolean;  // Let user click through spotlight hole (default false)
   overlayOpacity?: number;     // SVG backdrop darkness 0-1 (default 0.6)
@@ -149,6 +150,7 @@ function createTourStore() {
 
     end() {
       _steps[_currentStepIndex]?.onExit?.();
+      _steps[_currentStepIndex]?.onEnd?.();
       _isActive = false;
       _currentStepIndex = 0;
       _steps = [];

@@ -65,7 +65,7 @@
   import { PlacementGhost } from '../lib/three/placement-ghost';
   import { placementStore } from '../lib/store/placement.svelte';
   import { editPreview } from '../lib/store/edit-preview.svelte';
-  import { snapToAxes } from '../lib/model/grid';
+  import { snapToAxes, axesExtent } from '../lib/model/grid';
   import { addSupportFromTool3D } from '../lib/store/support-tool-3d';
   import { resolveNodePlacement3D, memberParamOnRay, type NodePlacement3D } from '../lib/viewport/node-placement';
   import { toolStretch, loadedLength, loadedSegment } from '../lib/model/loads/load-stretch';
@@ -4388,17 +4388,20 @@
   }
   const OVERHEAD_TIP = 2e-6;
   const TOP_VIEW_TIP = 0.018;
+  type Box = { x0: number; x1: number; y0: number; y1: number };
+  const spanBoth = (a: Box | null, b: Box | null): Box | null =>
+    a && b ? { x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1) } : a ?? b;
   function framePlan() {
     if (!camera || !controls) return;
     let { center, maxDim } = _getModelBounds(modelStore.nodes);
-    // The plan frames the templates laid to draw over, with what is already drawn, close.
-    const laid = uiStore.analysisMode === 'pro' ? laidExtent(modelStore.underlays) : null;
+    // The plan frames what there is to draw over (the templates laid, the grid's axes) with what is already drawn, close.
+    const under = uiStore.analysisMode === 'pro' ? spanBoth(laidExtent(modelStore.underlays), axesExtent(modelStore.grid)) : null;
     let near = 1.8;
-    if (laid) {
+    if (under) {
       const h = modelStore.nodes.size ? maxDim / 2 : 0;
       const b = modelStore.nodes.size
-        ? { x0: Math.min(laid.x0, center.x - h), x1: Math.max(laid.x1, center.x + h), y0: Math.min(laid.y0, center.y - h), y1: Math.max(laid.y1, center.y + h) }
-        : laid;
+        ? { x0: Math.min(under.x0, center.x - h), x1: Math.max(under.x1, center.x + h), y0: Math.min(under.y0, center.y - h), y1: Math.max(under.y1, center.y + h) }
+        : under;
       center = new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0);
       maxDim = Math.max(b.x1 - b.x0, b.y1 - b.y0, 4);
       near = 1.45;

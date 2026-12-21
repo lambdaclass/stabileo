@@ -28,6 +28,7 @@ function section(id: 'regulations' | 'dead' | 'live' | 'wind' | 'seismic' | 'com
       openDialog();
       setTimeout(() => press(`[data-testid="al-nav-${id}"]`), 120);
     },
+    onEnd: () => press('[data-testid="al-cancel"]'),
   };
 }
 
