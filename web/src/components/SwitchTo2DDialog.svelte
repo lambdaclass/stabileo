@@ -42,6 +42,7 @@
   let mode = $state<Mode>('slice');
   let offsetText = $state('');
   let error = $state<string | null>(null);
+  let written = $state(false);
 
   /*
    * XZ first and selected by default: it is the structural convention — X
@@ -122,6 +123,7 @@
     if (!outcome.ok) {
       abandonView();
       error = outcome.error === PROJECTION_COLLAPSE_ERROR ? 'slice.allCollapse' : outcome.error;
+      written = outcome.written === true;
       return;
     }
     if (inNewTab) moveCutToNewTab('2D');
@@ -291,7 +293,7 @@
         {/if}
 
         {#if error}
-          <p class="s2d-error" data-testid="s2d-error">{error.startsWith('slice.') ? t(`switch2d.${error.replace('slice.', '')}`) : error}</p>
+          <p class="s2d-error" data-testid="s2d-error">{written ? error : t(`switch2d.${error.replace('slice.', '')}`)}</p>
         {/if}
       </section>
 

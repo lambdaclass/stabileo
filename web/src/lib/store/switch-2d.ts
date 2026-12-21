@@ -175,7 +175,8 @@ export interface SwitchStats {
   offset?: number;
 }
 
-export type SwitchOutcome = { ok: true; stats: SwitchStats } | { ok: false; error: string };
+/** `written`: `error` is the message of a constraint written wrong, which names its field, not a `slice.*` key. */
+export type SwitchOutcome = { ok: true; stats: SwitchStats } | { ok: false; error: string; written?: true };
 
 function planeSections(
   elements: Map<number, { sectionId: number; variableSection?: { sectionJ: number } }>,
@@ -275,14 +276,14 @@ function keepsInPlane(c: Constraint3D, plane: DrawPlane, inCut: ReadonlySet<numb
 }
 
 /** Only a constraint written wrong refuses the cut; what a plane model cannot carry is approximated or left out, and counted. */
-function cutBending(plane: DrawPlane, kept: Iterable<number>, landed: Iterable<number>, members: Iterable<number>): CutBending | { error: string } {
+function cutBending(plane: DrawPlane, kept: Iterable<number>, landed: Iterable<number>, members: Iterable<number>): CutBending | { error: string; written: true } {
   const inCut = new Set(kept);
   const inModel = new Set(landed);
   const reaching = constraintsReaching(inCut);
   try {
     constraintsInXZ(plane, reaching);
   } catch (error) {
-    if (error instanceof ModelInputError) return { error: error.message };
+    if (error instanceof ModelInputError) return { error: error.message, written: true };
     throw error;
   }
   const keptConstraints = reaching.filter((c) => keepsInPlane(c, plane, inCut, inModel));
@@ -308,7 +309,7 @@ export function projectOnto(plane: DrawPlane): SwitchOutcome {
   );
   if (!result.ok) return { ok: false, error: result.error };
   const bending = cutBending(plane, modelStore.nodes.keys(), result.model.nodes.keys(), result.model.elements.keys());
-  if ('error' in bending) return { ok: false, error: bending.error };
+  if ('error' in bending) return { ok: false, error: bending.error, written: true };
 
   takeBackup();
   land(result.model, plane, bending);
@@ -332,7 +333,7 @@ export function sliceAt(plane: DrawPlane, offset: number, tol = SLICE_TOL): Swit
   );
   if (!result.ok) return { ok: false, error: result.error };
   const bending = cutBending(plane, result.model.nodes.keys(), result.model.nodes.keys(), result.model.elements.keys());
-  if ('error' in bending) return { ok: false, error: bending.error };
+  if ('error' in bending) return { ok: false, error: bending.error, written: true };
 
   takeBackup();
   land(result.model, plane, bending);
