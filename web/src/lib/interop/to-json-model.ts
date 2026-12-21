@@ -1,5 +1,5 @@
 import type { JSONModel } from '../templates/load-fixture';
-import { DOFS, type ExchangeModel, type XSection, type XSupport } from './exchange';
+import { DOFS, type ExchangeModel, type XLoad, type XMaterial, type XSection, type XSupport } from './exchange';
 
 const SHAPE: Partial<Record<NonNullable<XSection['shape']>, string>> = {
   I: 'I', H: 'H', U: 'U', L: 'L', T: 'T', RHS: 'RHS', CHS: 'CHS', rect: 'rect', circle: 'CHS',
@@ -11,7 +11,7 @@ function numbering(ids: readonly string[]): Map<string, number> {
   return new Map(ids.map((id, k) => [id, asNumbers ? Number(id) : k + 1]));
 }
 
-function supportRow(id: number, node: number, s: XSupport): JSONModel['supports'][number] {
+export function supportRow(id: number, node: number, s: XSupport): JSONModel['supports'][number] {
   const all = DOFS.every((d) => s.fixed[d]);
   const pinned = s.fixed.tx && s.fixed.ty && s.fixed.tz && !s.fixed.rx && !s.fixed.ry && !s.fixed.rz;
   const springs = s.springs ?? {};
@@ -24,6 +24,70 @@ function supportRow(id: number, node: number, s: XSupport): JSONModel['supports'
     dofRestraints: { ...s.fixed }, dofFrame: 'global',
     ...Object.fromEntries(Object.entries(k).filter(([, v]) => v !== undefined && v !== 0)),
   };
+}
+
+export interface JsonIdMaps {
+  nodes: ReadonlyMap<string, number>;
+  members: ReadonlyMap<string, number>;
+  shells: ReadonlyMap<string, number>;
+  triangles: ReadonlySet<string>;
+}
+
+export function jsonMaterial(m: XMaterial, id: number): JSONModel['materials'][number] {
+  return {
+    id, name: m.name, e: m.e, nu: m.nu, rho: m.rho,
+    ...(m.fy ? { fy: m.fy } : {}), ...(m.fu ? { fu: m.fu } : {}), ...(m.fc ? { fc: m.fc } : {}), ...(m.alpha ? { alpha: m.alpha } : {}),
+    userDefined: true,
+  };
+}
+
+export function jsonSection(s: XSection, id: number): JSONModel['sections'][number] {
+  return {
+    id, name: s.name, a: s.a, iy: s.iy, iz: s.iz,
+    ...(s.j ? { j: s.j } : {}), ...(s.b ? { b: s.b } : {}), ...(s.h ? { h: s.h } : {}),
+    ...(s.tw ? { tw: s.tw } : {}), ...(s.tf ? { tf: s.tf } : {}), ...(s.t ? { t: s.t } : {}),
+    ...(s.shape && SHAPE[s.shape] ? { shape: SHAPE[s.shape] } : {}),
+    ...(s.catalogue ? {} : { declared: true }),
+    ...(s.composition ? { composition: { profileName: s.composition.profile, arrangement: s.composition.arrangement, gapMm: s.composition.gap * 1000 } } : {}),
+  };
+}
+
+/** One exchange load as the fixture's row in case `caseId`; null when its target is not in `ids`. */
+export function jsonLoad(l: XLoad, caseId: number, ids: JsonIdMaps): JSONModel['loads'][number] | null {
+  switch (l.kind) {
+    case 'nodal': {
+      const nodeId = ids.nodes.get(l.node);
+      return nodeId === undefined ? null : { type: 'nodal3d', data: { nodeId, fx: l.f[0], fy: l.f[1], fz: l.f[2], mx: l.m[0], my: l.m[1], mz: l.m[2], caseId } };
+    }
+    case 'memberLine': {
+      const elementId = ids.members.get(l.member);
+      return elementId === undefined ? null : { type: 'distributed3d', data: {
+        elementId, frame: l.frame,
+        qXI: l.q1[0], qXJ: l.q2[0], qYI: l.q1[1], qYJ: l.q2[1], qZI: l.q1[2], qZJ: l.q2[2],
+        ...(l.a !== undefined ? { a: l.a } : {}), ...(l.b !== undefined ? { b: l.b } : {}), caseId,
+      } };
+    }
+    case 'memberPoint': {
+      const elementId = ids.members.get(l.member);
+      return elementId === undefined ? null : { type: 'pointOnElement3d', data: {
+        elementId, a: l.a, frame: l.frame, px: l.p[0], py: l.p[1], pz: l.p[2],
+        ...(l.m ? { mx: l.m[0], my: l.m[1], mz: l.m[2] } : {}), caseId,
+      } };
+    }
+    case 'memberTemperature': {
+      const elementId = ids.members.get(l.member);
+      return elementId === undefined ? null : { type: 'thermal', data: {
+        elementId, dtUniform: l.dt, dtGradient: l.dtz ?? 0, ...(l.dty ? { dtGradientY: l.dty } : {}), caseId,
+      } };
+    }
+    case 'shellPressure': {
+      const quadId = ids.shells.get(l.shell);
+      return quadId === undefined ? null : { type: 'surface3d', data: {
+        quadId, ...(ids.triangles.has(l.shell) ? { on: 'plate' } : {}),
+        q: l.q, frame: l.frame, ...(l.dir ? { dir: l.dir } : {}), caseId,
+      } };
+    }
+  }
 }
 
 /**
@@ -64,36 +128,8 @@ export function toJSONModel(x: ExchangeModel): { json: JSONModel; ids: { nodes: 
   const loads: JSONModel['loads'] = [];
   for (const l of x.loads) {
     const caseId = cases.get(l.case);
-    if (caseId === undefined) continue;
-    switch (l.kind) {
-      case 'nodal':
-        loads.push({ type: 'nodal3d', data: { nodeId: nodes.get(l.node)!, fx: l.f[0], fy: l.f[1], fz: l.f[2], mx: l.m[0], my: l.m[1], mz: l.m[2], caseId } });
-        break;
-      case 'memberLine':
-        loads.push({ type: 'distributed3d', data: {
-          elementId: members.get(l.member)!, frame: l.frame,
-          qXI: l.q1[0], qXJ: l.q2[0], qYI: l.q1[1], qYJ: l.q2[1], qZI: l.q1[2], qZJ: l.q2[2],
-          ...(l.a !== undefined ? { a: l.a } : {}), ...(l.b !== undefined ? { b: l.b } : {}), caseId,
-        } });
-        break;
-      case 'memberPoint':
-        loads.push({ type: 'pointOnElement3d', data: {
-          elementId: members.get(l.member)!, a: l.a, frame: l.frame, px: l.p[0], py: l.p[1], pz: l.p[2],
-          ...(l.m ? { mx: l.m[0], my: l.m[1], mz: l.m[2] } : {}), caseId,
-        } });
-        break;
-      case 'memberTemperature':
-        loads.push({ type: 'thermal', data: {
-          elementId: members.get(l.member)!, dtUniform: l.dt, dtGradient: l.dtz ?? 0, ...(l.dty ? { dtGradientY: l.dty } : {}), caseId,
-        } });
-        break;
-      case 'shellPressure':
-        loads.push({ type: 'surface3d', data: {
-          quadId: shells.get(l.shell)!, ...(triangles.has(l.shell) ? { on: 'plate' } : {}),
-          q: l.q, frame: l.frame, ...(l.dir ? { dir: l.dir } : {}), caseId,
-        } });
-        break;
-    }
+    const row = caseId === undefined ? null : jsonLoad(l, caseId, { nodes, members, shells, triangles });
+    if (row) loads.push(row);
   }
 
   const selfWeight = x.loadCases.flatMap((c) => c.selfWeight ? [{
@@ -103,19 +139,8 @@ export function toJSONModel(x: ExchangeModel): { json: JSONModel; ids: { nodes: 
 
   const json: JSONModel = {
     name: x.name,
-    materials: x.materials.map((m) => ({
-      id: materials.get(m.id)!, name: m.name, e: m.e, nu: m.nu, rho: m.rho,
-      ...(m.fy ? { fy: m.fy } : {}), ...(m.fu ? { fu: m.fu } : {}), ...(m.fc ? { fc: m.fc } : {}), ...(m.alpha ? { alpha: m.alpha } : {}),
-      userDefined: true,
-    })),
-    sections: x.sections.map((s) => ({
-      id: sections.get(s.id)!, name: s.name, a: s.a, iy: s.iy, iz: s.iz,
-      ...(s.j ? { j: s.j } : {}), ...(s.b ? { b: s.b } : {}), ...(s.h ? { h: s.h } : {}),
-      ...(s.tw ? { tw: s.tw } : {}), ...(s.tf ? { tf: s.tf } : {}), ...(s.t ? { t: s.t } : {}),
-      ...(s.shape && SHAPE[s.shape] ? { shape: SHAPE[s.shape] } : {}),
-      ...(s.catalogue ? {} : { declared: true }),
-      ...(s.composition ? { composition: { profileName: s.composition.profile, arrangement: s.composition.arrangement, gapMm: s.composition.gap * 1000 } } : {}),
-    })),
+    materials: x.materials.map((m) => jsonMaterial(m, materials.get(m.id)!)),
+    sections: x.sections.map((sec) => jsonSection(sec, sections.get(sec.id)!)),
     nodes: x.nodes.map((n) => ({ id: nodes.get(n.id)!, x: n.x, y: n.y, z: n.z, ...(n.name ? { name: n.name } : {}) })),
     elements: x.members.map((m) => ({
       id: members.get(m.id)!, ...(m.name ? { name: m.name } : {}), type: m.kind,

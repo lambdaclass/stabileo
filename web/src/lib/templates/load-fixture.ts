@@ -266,29 +266,7 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
     }
   }
 
-  // Supports — separate spring stiffness keys from opts (settlements, angles, 3D DOF)
-  const springKeys = new Set(['kx', 'ky', 'kz', 'krx', 'kry', 'krz']);
-  for (const s of json.supports) {
-    const nodeId = nodeMap.get(s.nodeId)!;
-    const { id: _id, nodeId: _nid, type, dofLocalElementId: _reference, ...rest } = s;
-    const reference = fixtureSupportElement(s, id => elemMap.get(id));
-    if (reference !== undefined) rest.dofLocalElementId = reference;
-    const springs: Record<string, number> = {};
-    const opts: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(rest)) {
-      if (springKeys.has(k)) springs[k] = v as number;
-      else opts[k] = v;
-    }
-    const hasSpring = Object.keys(springs).length > 0 ? springs : undefined;
-    const hasOpts = Object.keys(opts).length > 0 ? opts : undefined;
-    const supportId = api.addSupport(nodeId, type, hasSpring, hasOpts);
-    const created = api.model.supports.get(supportId);
-    if (!created) throw new Error(`Fixture support ${supportId} was not stored.`);
-    for (const field of ['dofRestraints', 'dofFrame', 'dofLocalElementId']) {
-      if (!(field in rest)) delete (created as Record<string, unknown>)[field];
-    }
-    Object.assign(created, structuredClone(rest), { type });
-  }
+  for (const s of json.supports) replaySupport(s, api, nodeMap.get(s.nodeId)!, (id) => elemMap.get(id));
 
   const plateMap = new Map<number, number>();
   for (const p of json.plates) {
@@ -305,69 +283,7 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
     if (newId != null) quadMap.set(q.id, newId);
   }
 
-  // Loads
-  for (const load of json.loads) {
-    const d = load.data;
-    switch (load.type) {
-      case 'distributed': {
-        api.addDistributedLoad?.(
-          elemMap.get(d.elementId as number)!, d.qI as number, d.qJ as number,
-          d.angle as number | undefined, d.isGlobal as boolean | undefined, d.caseId as number | undefined,
-          d.a as number | undefined, d.b as number | undefined,
-        );
-        break;
-      }
-      case 'nodal': {
-        api.addNodalLoad?.(
-          nodeMap.get(d.nodeId as number)!,
-          d.fx as number,
-          d.fz as number,
-          d.my as number | undefined,
-          d.caseId as number | undefined,
-        );
-        break;
-      }
-      case 'pointOnElement': {
-        const { elementId, a, p, ...opts } = d;
-        api.addPointLoadOnElement?.(elemMap.get(elementId as number)!, a as number, p as number, opts);
-        break;
-      }
-      case 'thermal': {
-        api.addThermalLoad?.(elemMap.get(d.elementId as number)!, d.dtUniform as number, d.dtGradient as number,
-          d.caseId as number | undefined, d.dtGradientY !== undefined ? { dtGradientY: d.dtGradientY as number } : undefined);
-        break;
-      }
-      case 'distributed3d': {
-        api.addDistributedLoad3D?.(
-          elemMap.get(d.elementId as number)!, d.qYI as number, d.qYJ as number,
-          d.qZI as number, d.qZJ as number, d.a as number | undefined,
-          d.b as number | undefined, d.caseId as number | undefined,
-          { frame: d.frame as never, qXI: d.qXI as number | undefined, qXJ: d.qXJ as number | undefined },
-        );
-        break;
-      }
-      case 'nodal3d': {
-        api.addNodalLoad3D?.(
-          nodeMap.get(d.nodeId as number)!, d.fx as number, d.fy as number,
-          d.fz as number, d.mx as number, d.my as number, d.mz as number,
-          d.caseId as number | undefined,
-        );
-        break;
-      }
-      case 'pointOnElement3d': {
-        const { elementId, a, py, pz, caseId, px, mx, my, mz, frame } = d;
-        const extra = Object.fromEntries(Object.entries({ px, mx, my, mz, frame }).filter(([, v]) => v !== undefined));
-        api.addPointLoadOnElement3D?.(elemMap.get(elementId as number)!, a as number, py as number, pz as number, caseId as number | undefined, extra as never);
-        break;
-      }
-      case 'surface3d': {
-        const { id: _id, quadId, q, caseId, ...extra } = d;
-        const shells = extra.on === 'plate' ? plateMap : quadMap;
-        api.addSurfaceLoad3D?.(shells.get(quadId as number) ?? quadId as number, q as number, caseId as number | undefined, extra);
-        break;
-      }
-    }
-  }
+  for (const load of json.loads) replayLoad(load, api, { nodes: nodeMap, elements: elemMap, plates: plateMap, quads: quadMap });
 
   // Constraints
   for (const c of json.constraints) {
@@ -406,6 +322,102 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
   // Provenance passthrough (CAD-derived draft examples).
   if (json.provenance) {
     (api.model as { provenance?: unknown }).provenance = JSON.parse(JSON.stringify(json.provenance));
+  }
+}
+
+/** One support of a fixture through the loader, on `nodeId`; returns the support's id. */
+export function replaySupport(s: JSONModel['supports'][number], api: FixtureLoader, nodeId: number, elementFor: (id: number) => number | undefined): number {
+  const springKeys = new Set(['kx', 'ky', 'kz', 'krx', 'kry', 'krz']);
+  const { id: _id, nodeId: _nid, type, dofLocalElementId: _reference, ...rest } = s;
+  const reference = fixtureSupportElement(s, elementFor);
+  if (reference !== undefined) rest.dofLocalElementId = reference;
+  const springs: Record<string, number> = {};
+  const opts: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rest)) {
+    if (springKeys.has(k)) springs[k] = v as number;
+    else opts[k] = v;
+  }
+  const hasSpring = Object.keys(springs).length > 0 ? springs : undefined;
+  const hasOpts = Object.keys(opts).length > 0 ? opts : undefined;
+  const supportId = api.addSupport(nodeId, type, hasSpring, hasOpts);
+  const created = api.model.supports.get(supportId);
+  if (!created) throw new Error(`Fixture support ${supportId} was not stored.`);
+  for (const field of ['dofRestraints', 'dofFrame', 'dofLocalElementId']) {
+    if (!(field in rest)) delete (created as Record<string, unknown>)[field];
+  }
+  Object.assign(created, structuredClone(rest), { type });
+  return supportId;
+}
+
+export interface FixtureIdMaps {
+  nodes: ReadonlyMap<number, number>;
+  elements: ReadonlyMap<number, number>;
+  plates: ReadonlyMap<number, number>;
+  quads: ReadonlyMap<number, number>;
+}
+
+/** One load of a fixture through the loader, its node, member or shell id taken from `maps`. */
+export function replayLoad(load: JSONModel['loads'][number], api: FixtureLoader, maps: FixtureIdMaps): void {
+  const nodeMap = maps.nodes, elemMap = maps.elements, plateMap = maps.plates, quadMap = maps.quads;
+  const d = load.data;
+  switch (load.type) {
+    case 'distributed': {
+      api.addDistributedLoad?.(
+        elemMap.get(d.elementId as number)!, d.qI as number, d.qJ as number,
+        d.angle as number | undefined, d.isGlobal as boolean | undefined, d.caseId as number | undefined,
+        d.a as number | undefined, d.b as number | undefined,
+      );
+      break;
+    }
+    case 'nodal': {
+      api.addNodalLoad?.(
+        nodeMap.get(d.nodeId as number)!,
+        d.fx as number,
+        d.fz as number,
+        d.my as number | undefined,
+        d.caseId as number | undefined,
+      );
+      break;
+    }
+    case 'pointOnElement': {
+      const { elementId, a, p, ...opts } = d;
+      api.addPointLoadOnElement?.(elemMap.get(elementId as number)!, a as number, p as number, opts);
+      break;
+    }
+    case 'thermal': {
+      api.addThermalLoad?.(elemMap.get(d.elementId as number)!, d.dtUniform as number, d.dtGradient as number,
+        d.caseId as number | undefined, d.dtGradientY !== undefined ? { dtGradientY: d.dtGradientY as number } : undefined);
+      break;
+    }
+    case 'distributed3d': {
+      api.addDistributedLoad3D?.(
+        elemMap.get(d.elementId as number)!, d.qYI as number, d.qYJ as number,
+        d.qZI as number, d.qZJ as number, d.a as number | undefined,
+        d.b as number | undefined, d.caseId as number | undefined,
+        { frame: d.frame as never, qXI: d.qXI as number | undefined, qXJ: d.qXJ as number | undefined },
+      );
+      break;
+    }
+    case 'nodal3d': {
+      api.addNodalLoad3D?.(
+        nodeMap.get(d.nodeId as number)!, d.fx as number, d.fy as number,
+        d.fz as number, d.mx as number, d.my as number, d.mz as number,
+        d.caseId as number | undefined,
+      );
+      break;
+    }
+    case 'pointOnElement3d': {
+      const { elementId, a, py, pz, caseId, px, mx, my, mz, frame } = d;
+      const extra = Object.fromEntries(Object.entries({ px, mx, my, mz, frame }).filter(([, v]) => v !== undefined));
+      api.addPointLoadOnElement3D?.(elemMap.get(elementId as number)!, a as number, py as number, pz as number, caseId as number | undefined, extra as never);
+      break;
+    }
+    case 'surface3d': {
+      const { id: _id, quadId, q, caseId, ...extra } = d;
+      const shells = extra.on === 'plate' ? plateMap : quadMap;
+      api.addSurfaceLoad3D?.(shells.get(quadId as number) ?? quadId as number, q as number, caseId as number | undefined, extra);
+      break;
+    }
   }
 }
 

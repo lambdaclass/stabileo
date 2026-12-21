@@ -14,7 +14,7 @@ const CASE_TYPES: readonly XCaseType[] = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R
 
 const SHAPE: Record<string, XSection['shape']> = { I: 'I', H: 'H', U: 'U', C: 'U', L: 'L', T: 'T', RHS: 'RHS', CHS: 'CHS', rect: 'rect' };
 
-function section(s: Section): XSection {
+export function sectionToExchange(s: Section): XSection {
   const catalogue = !s.declared && !s.composition && profileNamed(s.name) ? profileNamed(s.name)!.name : undefined;
   return {
     id: String(s.id), name: s.name, ...(catalogue ? { catalogue } : {}),
@@ -63,7 +63,7 @@ export function exchangeFromModel(m: ModelLike, opts: { includeSelfWeight: boole
       ...(e.offset && (e.offset.i || e.offset.j) ? { offset: { frame: e.offset.frame, ...(e.offset.i ? { i: v(e.offset.i) } : {}), ...(e.offset.j ? { j: v(e.offset.j) } : {}) } } : {}),
     });
   }
-  for (const s of m.sections.values()) if (usedSections.has(s.id)) x.sections.push(section(s));
+  for (const s of m.sections.values()) if (usedSections.has(s.id)) x.sections.push(sectionToExchange(s));
   for (const p of [...m.plates.values(), ...m.quads.values()]) {
     if (p.offset) f.on('approximated', 'out.shellOffset', 'shell', String(p.id));
     x.shells.push({ id: `${p.nodes.length === 3 ? 'P' : 'Q'}${p.id}`, nodes: p.nodes.map(String), material: String(p.materialId), thickness: p.thickness });
