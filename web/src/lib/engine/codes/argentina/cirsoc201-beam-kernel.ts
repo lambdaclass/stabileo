@@ -11,15 +11,23 @@
  * answers `null`: the verifier reports the member as not verifiable, never with a capacity
  * this module made up.
  */
-import { memoizeNumericInput } from './cirsoc201-engine';
+import { memoizeNumericInput, numericInputHash, sameNumericInput } from './cirsoc201-engine';
 import type { RegulationEdition } from '../../../codes/regulation';
 
 export type Cirsoc201BeamKernel = (data: Float64Array) => Float64Array;
+
+// One continuous beam may try the same sequence of sections many times.
+// The key covers every packed input in order, including signed zero and NaN payloads.
+const MAX_BATCH_ROWS = 4096;
+type SavedBatch = { words: Uint32Array; output: Float64Array };
+type BatchCache = { entries: Map<number, SavedBatch>; rows: number };
+let batches = new WeakMap<object, BatchCache>();
 
 let kernel: Cirsoc201BeamKernel | null = null;
 let single: ((data: Float64Array) => BeamSectionAnswer) | null = null;
 export function registerCirsoc201BeamKernel(value: Cirsoc201BeamKernel | null): void {
   kernel = value;
+  batches = new WeakMap();
   single = value && memoizeNumericInput(data => unpackSections(value(data), 1)[0]!, IN, answer => ({ ...answer }));
 }
 export function cirsoc201BeamKernelAvailable(): boolean { return kernel !== null; }
@@ -55,13 +63,39 @@ export interface BeamSectionAnswer {
 const IN = 17;
 const OUT = 16;
 
-/** Evaluate many sections in one engine call. `null` when the engine is not available. */
-export function evaluateBeamSections(queries: readonly BeamSectionQuery[]): BeamSectionAnswer[] | null {
+/** Evaluate many sections in one engine call. `null` when the engine is not available.
+ * Pass a scope only to reuse exact batches within one design operation. */
+export function evaluateBeamSections(queries: readonly BeamSectionQuery[], scope?: object): BeamSectionAnswer[] | null {
   if (!kernel) return null;
   const data = new Float64Array(queries.length * IN);
   queries.forEach((q, i) => packSection(q, data, i * IN));
   if (queries.length === 1) return [single!(data)];
-  return unpackSections(kernel(data), queries.length);
+  if (!scope || queries.length === 0 || queries.length > MAX_BATCH_ROWS) return unpackSections(kernel(data), queries.length);
+
+  let cache = batches.get(scope);
+  if (!cache) {
+    cache = { entries: new Map(), rows: 0 };
+    batches.set(scope, cache);
+  }
+  const words = new Uint32Array(data.buffer);
+  const hash = numericInputHash(words);
+  const hit = cache.entries.get(hash);
+  if (hit && sameNumericInput(hit.words, words)) {
+    return unpackSections(hit.output, queries.length);
+  }
+
+  // The registered kernel can retain or mutate either buffer. Only publish a
+  // validated result, and unpack it afresh so callers never share answers.
+  const input = words.slice();
+  const output = kernel(data);
+  const answers = unpackSections(output, queries.length);
+  if (cache.rows + queries.length > MAX_BATCH_ROWS) {
+    cache.entries.clear();
+    cache.rows = 0;
+  }
+  cache.entries.set(hash, { words: input, output: output.slice() });
+  cache.rows += queries.length;
+  return answers;
 }
 
 function packSection(q: BeamSectionQuery, data: Float64Array, offset: number): void {

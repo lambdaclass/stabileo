@@ -46,7 +46,7 @@ export interface LineCode {
   lap(c: BeamContext, dia: number, top: boolean, h: number, spliceClass?: 'A' | 'B', layer?: BarLayer): number;
   minBottom(c: BeamContext, b: number, d: number): number;
   /** Design moment capacity of each section. */
-  moments(c: BeamContext, qs: readonly LineQuery[]): number[];
+  moments(c: BeamContext, qs: readonly LineQuery[], scope?: object): number[];
   /** Design shear capacity with the stirrups given, and the nominal one a cutoff rule reads. */
   shear(c: BeamContext, q: LineQuery, stirrups: Stirrups): { design: number; nominal: number };
   cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups?: { length: number; maxSpacing: number; minAvOverS: number } | null };
@@ -106,7 +106,7 @@ export const CIRSOC_LINE: LineCode = {
   hooked: (c, dia) => deriveHookedDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldhM,
   lap: (c, dia, top, h, spliceClass, layer) => deriveLap(cirsocDevelopment(c, dia, top, h, layer), { edition: EDITION, spliceClass }).lapM,
   minBottom: (c, b, d) => minFlexuralSteelCm2(c.mat.fc, c.mat.fy, b, d),
-  moments: (c, qs) => (evaluateBeamSections(qs.map((q) => kernelQuery(c, q))) ?? []).map(phiMnOf),
+  moments: (c, qs, scope) => (evaluateBeamSections(qs.map((q) => kernelQuery(c, q)), scope) ?? []).map(phiMnOf),
   shear: (c, q, st) => {
     const r = evaluateBeamSections([kernelQuery(c, q, st)])?.[0];
     return r && r.shearValid ? { design: r.phiVn / 1e3, nominal: r.phiVn / 0.75 / 1e3 } : { design: 0, nominal: 0 };
@@ -373,7 +373,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     return { bottom, top, supportTop, spanBottom, bent, stirrups: sorted.map((r) => r.proposed.stirrups) };
   };
 
-  const capQueries = (qs: LineQuery[]) => code.moments(c, qs);
+  const capacityScope = {};
+  const capQueries = (qs: LineQuery[]) => code.moments(c, qs, capacityScope);
   const query = (s: Span, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, nc = 0): LineQuery => ({ demand: s.row.demand, tension, compression, sd, sagging, nc });
   const axialOver = (s: Span, from: number, to: number) => Math.min(0, ...(s.row.demand.env ?? []).filter((e) => e.x >= from - 1e-6 && e.x <= to + 1e-6).map((e) => e.nV ?? 0));
   const faceS = line[0] ?? 0, faceE = total - (line[line.length - 1] ?? 0);

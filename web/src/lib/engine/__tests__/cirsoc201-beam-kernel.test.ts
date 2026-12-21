@@ -1,5 +1,5 @@
 /** The numeric boundary to the engine's CIRSOC 201 beam checker unpacks what Rust packs. */
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { evaluateBeamSection, evaluateBeamSections, cirsoc201BeamKernelAvailable, registerCirsoc201BeamKernel } from '../codes/argentina/cirsoc201-beam-kernel';
 import { cirsoc201_beam_batch } from '../../wasm/dedaliano_engine.js';
 
@@ -50,5 +50,69 @@ describe('cirsoc201 beam kernel adapter', () => {
     } finally {
       registerCirsoc201BeamKernel(cirsoc201_beam_batch);
     }
+  });
+});
+
+describe('section batches within a continuous beam', () => {
+  afterEach(() => registerCirsoc201BeamKernel(cirsoc201_beam_batch));
+
+  it('reuses only the same sequence in the same scope and keeps independent answers', () => {
+    const scope = {}, invalid = { ...q, As: 0 }, batch = [q, invalid];
+    const expected = evaluateBeamSections(batch)!;
+    const run = vi.fn(cirsoc201_beam_batch);
+    registerCirsoc201BeamKernel(run);
+    const first = evaluateBeamSections(batch, scope)!;
+    expect(first).toStrictEqual(expected);
+    expect(first[1]!.flexureValid).toBe(false);
+    first[0]!.phiMn = -1;
+    run.mock.calls[0]![0].fill(0);
+    run.mock.results[0]!.value.fill(0);
+    expect(evaluateBeamSections([{ ...q }, { ...invalid }], scope)).toStrictEqual(expected);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(evaluateBeamSections([invalid, q], scope)).toStrictEqual([...expected].reverse());
+    evaluateBeamSections(batch, {});
+    registerCirsoc201BeamKernel(run);
+    evaluateBeamSections(batch, scope);
+    expect(run).toHaveBeenCalledTimes(4);
+    registerCirsoc201BeamKernel(null);
+    expect(evaluateBeamSections(batch, scope)).toBeNull();
+  });
+
+  it('distinguishes colliding packed inputs and a change in the last field of the last row', () => {
+    const scope = {};
+    const run = vi.fn(cirsoc201_beam_batch);
+    registerCirsoc201BeamKernel(run);
+    // Flipping two zero sign bits leaves the hash unchanged.
+    const signed = { ...q, NuCompression: -0, hf: -0 };
+    evaluateBeamSections([q, q], scope);
+    evaluateBeamSections([q, signed], scope);
+    evaluateBeamSections([q, { ...signed, hf: 0.1 }], scope);
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it('never caches a failed or malformed response', () => {
+    const run = vi.fn(cirsoc201_beam_batch)
+      .mockImplementationOnce(() => { throw new Error('unavailable'); })
+      .mockReturnValueOnce(new Float64Array(31));
+    registerCirsoc201BeamKernel(run);
+    const scope = {}, ask = () => evaluateBeamSections([q, q], scope);
+    expect(ask).toThrow('unavailable');
+    expect(ask).toThrow('unexpected output length');
+    expect(ask()).toStrictEqual(ask());
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it('bounds storage by row count and bypasses oversized batches', () => {
+    const run = vi.fn((data: Float64Array) => new Float64Array(data.length / 17 * 16));
+    registerCirsoc201BeamKernel(run);
+    const scope = {}, batch = Array(4096).fill(q);
+    evaluateBeamSections(batch, scope);
+    evaluateBeamSections(batch, scope);
+    expect(run).toHaveBeenCalledTimes(1);
+    evaluateBeamSections([q, q], scope);
+    evaluateBeamSections(batch, scope);
+    evaluateBeamSections([...batch, q], scope);
+    evaluateBeamSections([...batch, q], scope);
+    expect(run).toHaveBeenCalledTimes(5);
   });
 });
