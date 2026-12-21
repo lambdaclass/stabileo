@@ -42,6 +42,14 @@ describe('the tools offered', () => {
     for (const name of ['create_model', 'edit_model', 'set_combinations', 'generate_structure', 'delete_model', 'undo', 'export_model', 'export_bundle', 'report', 'replay_bundle', 'import_model']) expect(ro.has(name), name).toBe(false);
   });
 
+  it('the instructions say how long a session lasts, how to keep a model before it ends, and what a crash leaves', () => {
+    expect(MCP_INSTRUCTIONS).toMatch(/models last only while this server runs/);
+    expect(MCP_INSTRUCTIONS).toMatch(/restarted, updated or removed, they are gone/);
+    expect(MCP_INSTRUCTIONS).toMatch(/export_model \(format ded\)/);
+    expect(MCP_INSTRUCTIONS).toMatch(/comes back on its own with what was confirmed/);
+    expect(MCP_INSTRUCTIONS).toMatch(/nothing comes back in the next session and its state folder may stay/);
+  });
+
   it('the instructions, guides and prompts name only tools that exist', () => {
     const names = new Set(mcpTools().map((t) => t.name));
     const texts = [MCP_INSTRUCTIONS, ...knowledgeResources().map((r) => r.read()), ...knowledgePrompts().map((p) => p.text({ span: '24 m', length: '60 m', model: 'm1', reported: 'x', structure: 'y' }))];

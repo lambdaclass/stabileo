@@ -6,7 +6,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, rmSync, realpathSync, readdirSync, existsSync, chmodSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const ctl = vi.hoisted(() => ({ full: false }));
 vi.mock('node:fs', async (importOriginal) => {
@@ -118,6 +120,31 @@ describe('a restart puts back exactly the confirmed session, and names what it c
     const r = await restoreSession(ws);
     expect(r!.attention).toEqual([]);
     expect(shape(ws)).toEqual([['m1', 'a', 0, 0], ['m2', 'b', 1, 1], ['m3', 'c', 0, 0]]);
+  });
+
+  it('field by field: snapshots, history and its changes, revisions, origins, self-weight, axes, accepted simplifications, differences, the current model and the next id', async () => {
+    const { call, ws } = session();
+    await call('create_model', beam('a'));
+    await call('edit_model', { add_nodal_loads: [{ node: 2, fz: -2 }] });
+    await call('edit_model', { add_nodal_loads: [{ node: 2, fx: 1 }] });
+    await call('set_combinations', { combinations: [{ name: '1.2D', factors: { D: 1.2 } }] });
+    await call('undo', {});
+    writeFileSync(join(root, 'pro.ded'), readFileSync(join(__dirname, '../../../../mcp/eval/fixtures/pro-diaphragm.ded')));
+    await call('import_model', { file: 'pro.ded', accept_simplifications: true });
+    await call('create_model', { ...beam('b'), name: 'b' });
+    await call('select_model', { model: 'm1' });
+    const fields = (w: any) => ({
+      current: w.current, sequence: w.sequence,
+      models: [...w.models.values()].map((m: any) => ({ id: m.id, name: m.name, snapshot: JSON.stringify(m.snapshot), history: m.history.map((h: any) => [h.change, JSON.stringify(h.snapshot)]), revision: m.revision, origin: JSON.stringify(m.origin), selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase, axes: m.axes, accepted: m.acceptedSimplifications ?? null, differences: JSON.stringify(m.differences ?? null) })),
+    });
+    const before = fields(ws);
+    expect(before.models.map((m) => m.id)).toEqual(['m1', 'm2', 'm3']);
+    expect(before.models[0].history.length).toBeGreaterThan(0);
+    expect(before.models[1].accepted?.length).toBeGreaterThan(0);
+    const back = new Workspace();
+    const r = await restoreSession(back);
+    expect(r!.attention).toEqual([]);
+    expect(fields(back)).toEqual(before);
   });
 
   it('session.json lost or damaged: its backup copy gives the confirmed session; a model deleted at the last call stays deleted', async () => {
