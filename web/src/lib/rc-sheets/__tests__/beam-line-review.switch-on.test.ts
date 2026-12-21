@@ -28,6 +28,22 @@ function rows(o: { spans?: number; L?: number; w?: number; n?: number; end?: Bea
 }
 
 describe('a continuous beam line', () => {
+  it('passes the adopted cage and formatter to a code-specific span verifier', () => {
+    const spans = rows({ spans: 2 });
+    const checked = new Set<string>();
+    const line = beamLine(spans, ctx, undefined, fmt, {
+      ...CIRSOC_LINE,
+      spanRow(d, c, a, format) {
+        expect(format).toBe(fmt);
+        expect(a.stirrups.dia).toBeGreaterThan(0);
+        checked.add(d.key);
+        return beamRow(d, c, a, format);
+      },
+    });
+    expect(checked).toEqual(new Set(spans.map(s => s.key)));
+    expect(line).toStrictEqual(beamLine(spans, ctx, undefined, fmt));
+  });
+
   it('known wrong result: #2670 reads each station\'s capacity with the axial force that comes with its moment', () => {
     const plain = beamLine(rows(), ctx, undefined, fmt);
     const pulled = beamLine(rows({ n: -300 }), ctx, plain.adopted, fmt);
