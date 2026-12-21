@@ -301,11 +301,24 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     await expect.poll(async () => JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).toContain('"stairEdit":{"reverse":true}');
     await card.getByTestId('plan-stair-reverse').click();
 
+    const roof = card.getByTestId('plan-stair-to-roof');
+    await expect(roof, 'on a one-storey plan nothing below reaches the stair, so it starts here and climbs on to the roof').toBeChecked();
+    await expect(card.getByTestId('plan-stair-roof-state')).toHaveText(/climbs to the roof, under a bulkhead/);
+    await roof.uncheck();
+    await expect(card.getByTestId('plan-stair-roof-state')).toHaveText(/ends at .*the roof covers it/);
+    await expect(card.getByTestId('plan-stair-rise')).toHaveCount(0);
+    await expect(card.getByTestId('plan-stair-arrives')).toBeVisible();
+    await expect.poll(async () => JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).toContain('"toRoof":false');
+    await roof.check();
+    await expect(card.getByTestId('plan-stair-rise')).toHaveCount(1);
+
     await page.getByTestId('plan-confirm').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     expect(asked).toHaveLength(1);
     const walk = /walking line (\S+) (\S+) (\S+) (\S+), width 1\.14; risers 9, 0, 9 \(18 of 0\.17 m for 3\.00 m\); landing_run 1\.32/.exec(asked[0]!);
     expect(walk, 'the request gives the stair as read').not.toBeNull();
+    expect(asked[0]!).toMatch(/the last flight from .+ on to the roof/);
+    expect(asked[0]!).toContain('a stair bulkhead covers it');
     await page.getByTestId('ai-apply').click();
     const turn = walk!.slice(2, 4).map((p) => p.split(',').map(Number));
     await expect.poll(async () => {

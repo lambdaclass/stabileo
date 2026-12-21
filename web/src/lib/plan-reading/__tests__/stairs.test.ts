@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layoutCirculation } from '../../model/building/circulation';
 import { stairLayout, stairRise, stairWalk, type StairLayout } from '../stairs';
-import { readStairs, structurePrompt } from '../to-structure';
+import { readStairs, roofStairs, structurePrompt } from '../to-structure';
 import type { PlanItem, PlanReading, PlanSheet, Pt, RegionItem } from '../types';
 
 const TREAD = 0.27;
@@ -163,9 +163,9 @@ describe('the stair handed to the AI with the confirmed reading', () => {
     levels: [{ id: 'l', name: 'Piso', elevationM: 0, heightM: 3, sheetId: 's', repeats: 2 }],
   });
 
-  it('gives its walking line, risers and landing in the reading\'s frame, once per storey whose plan shows it', () => {
+  it('gives its walking line, risers and landing in the reading\'s frame, once per storey whose plan shows it but the top one', () => {
     const stairs = readStairs(reading());
-    expect(stairs.map((s) => s.storey)).toEqual(['Piso 1', 'Piso 2']);
+    expect(stairs.map((s) => s.storey)).toEqual(['Piso 1']);
     const s = stairs[0]!;
     expect(s.shape).toBe('U');
     expect(s.risers).toEqual([9, null, 9]);
@@ -180,6 +180,30 @@ describe('the stair handed to the AI with the confirmed reading', () => {
     const p = structurePrompt(reading());
     expect(p).toContain('a U stair read from the steps drawn: walking line 0.81,1.48 0.81,4.30 2.13,4.30 2.13,1.48, width 1.14; risers 9, 0, 9 (18 of 0.17 m for 3.00 m); landing_run 1.32; landing');
     expect(p).toContain('never over a flight');
+  });
+
+  it('climbs from the top storey on to the roof only when the engineer says so, and the request says which', () => {
+    const r = reading();
+    r.levels[0]!.repeats = 3;
+    expect(structurePrompt(r)).toContain('climbs from Piso 1, Piso 2 to the level above each, none from the top storey');
+    expect(structurePrompt(r)).toContain('Roof at 9.00, closed over every stair well: no stair climbs to it.');
+    (r.sheets[0]!.items.find((i) => i.kind === 'stair') as RegionItem).stairEdit = { toRoof: true };
+    const stairs = readStairs(r);
+    expect(stairs.map((s) => [s.storey, s.elevationM, !!s.toRoof])).toEqual([['Piso 1', 0, false], ['Piso 2', 3, false], ['Piso 3', 6, true]]);
+    const p = structurePrompt(r);
+    expect(p).toContain('climbs from Piso 1, Piso 2, Piso 3 to the level above each, the last flight from Piso 3 on to the roof');
+    expect(p).toContain('a stair bulkhead covers it: a level 2.40 m above the roof');
+    expect(p).toContain('leaves its well open, so nobody climbing it meets a slab overhead');
+  });
+
+  it('takes a stair nothing below reaches on to the roof, as on a one-storey plan, unless the engineer says it stops', () => {
+    const r = reading();
+    r.levels[0]!.repeats = 1;
+    expect(readStairs(r).map((s) => [s.storey, !!s.toRoof])).toEqual([['Piso', true]]);
+    expect(roofStairs(r)).toEqual(new Set(['st']));
+    (r.sheets[0]!.items.find((i) => i.kind === 'stair') as RegionItem).stairEdit = { toRoof: false };
+    expect(readStairs(r)).toEqual([]);
+    expect(structurePrompt(r)).toContain('it climbs no further than the top storey; the roof closes over it.');
   });
 
   it('leaves the risers to the model when the steps drawn cannot climb the storey', () => {

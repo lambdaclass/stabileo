@@ -8,6 +8,8 @@
   let {
     sheet,
     floors = [],
+    topStorey = null,
+    roofStairs = new Set<string>(),
     selected,
     calibrating,
     onChange,
@@ -20,6 +22,8 @@
   }: {
     sheet: PlanSheet;
     floors?: Array<{ name: string; heightM: number }>;
+    topStorey?: string | null;
+    roofStairs?: Set<string>;
     selected: PlanItem[];
     calibrating: [Pt, Pt] | null;
     onChange: (id: string, change: Partial<PlanItem>) => void;
@@ -76,7 +80,7 @@
           </label>
         {/if}
         {#if one.kind === 'stair'}
-          <PlanStairCard {sheet} region={one} {floors} onEdit={(edit) => onChange(one.id, { stairEdit: edit })} />
+          <PlanStairCard {sheet} region={one} {floors} {topStorey} climbsToRoof={roofStairs.has(one.id)} onEdit={(edit) => onChange(one.id, { stairEdit: edit })} />
         {/if}
         {#if one.kind === 'room'}
           <label class="field"><span class="pk-label">{t('planRead.f.use')}</span>
