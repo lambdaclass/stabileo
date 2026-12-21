@@ -62,7 +62,7 @@ function start() {
   };
   s.supervised = () => /\[stabileo-mcp supervisor\] worker pid \d+/.test(err);
   s.workers = () => [...err.matchAll(/worker pid (\d+) \(generation (\d+)\)/g)].map((m) => ({ pid: Number(m[1]), generation: Number(m[2]) }));
-  s.state = () => err.match(/state folder (\S+)/)?.[1] ?? null;
+  s.state = () => err.match(/state folder (.+)$/m)?.[1] ?? null;
   return s;
 }
 const until = async (what, test, ms, s) => { const t = Date.now(); while (!test()) { if (Date.now() - t > ms) fail(`${what} did not happen within ${ms / 1000} s`, s); await new Promise((r) => setTimeout(r, 20)); } };
@@ -147,9 +147,10 @@ if (a.supervised()) {
   steps.push('worker killed and the session came back');
 
   const state = a.state();
+  if (!state) fail('the supervisor did not name its state folder in its log', a);
   const end = await a.close();
   if (end.code !== 0) fail(`the server ended with ${JSON.stringify(end)} when its input closed`, a);
-  if (state && existsSync(state)) fail(`the closed session left its state folder ${state}`, a);
+  if (existsSync(state)) fail(`the closed session left its state folder ${state}`, a);
   const ended = a.workers().map((w) => w.pid).filter((pid) => { try { process.kill(pid, 0); return true; } catch { return false; } });
   if (ended.length) fail(`workers still alive after the session closed: ${ended.join(', ')}`, a);
   steps.push('closed cleanly (exit 0, state folder removed, no worker left)');

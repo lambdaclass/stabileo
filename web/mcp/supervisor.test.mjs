@@ -328,7 +328,7 @@ test('two sessions at once: each keeps its own models, a cancellation in one lea
   rmSync(folder, { recursive: true, force: true });
 });
 
-const stateIn = (s) => s.stderr().match(/state folder (\S+)/)[1];
+const stateIn = (s) => s.stderr().match(/state folder (.+)$/m)[1];
 const tree = (p) => { const out = {}; const walk = (d, rel) => { for (const f of readdirSync(d).sort()) { const full = join(d, f); const r = rel ? `${rel}/${f}` : f; const st = lstatSync(full); if (st.isSymbolicLink()) out[r] = 'link'; else if (st.isDirectory()) walk(full, r); else out[r] = readFileSync(full, 'utf8'); } }; walk(p, ''); return out; };
 
 test('the tests work in a temporary folder of their own: every supervisor they start keeps its state inside it', { timeout: 30_000 }, async () => {
