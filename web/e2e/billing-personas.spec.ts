@@ -32,7 +32,7 @@ const PERSONAS: Persona[] = [
   { name: 'con recargas', plan: 'pro', subscription: sub('active'), credits: credits(400, 1500), held: 0, status: /Activo/, spend: /Disponible/ },
   { name: 'con reservas abiertas', plan: 'pro', subscription: sub('active'), credits: credits(1000, 0), held: 239, status: /Activo/, spend: /Reservado/ },
   { name: 'pago rechazado', plan: 'pro', subscription: sub('past_due'), credits: credits(200, 0), held: 0, status: /Pago pendiente/, spend: /Disponible/ },
-  { name: 'canceló', plan: 'pro', subscription: sub('active', { cancel_at_period_end: true }), credits: credits(600, 0), held: 0, status: /Se cancela el/, spend: /Disponible/ },
+  { name: 'canceló', plan: 'pro', subscription: sub('active', { cancel_at_period_end: true }), credits: credits(600, 0), held: 0, status: /Termina el/, spend: /Disponible/ },
 ];
 
 const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
