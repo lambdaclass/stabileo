@@ -83,7 +83,7 @@ describe('the loads of a floor cut round a confirmed stairwell, solved', () => {
   });
 
   it('counts the floor\'s live load and the stair\'s once each: the stair carries the well, the floor does not', async () => {
-    const placed = draftBuilding(parsePlanBuildingSpec(house({ stair: true })), { reading: slotted() }) as { problems: string[] };
+    const placed = draftBuilding(parsePlanBuildingSpec(house({ stair: true })), { reading: slotted() }) as unknown as { problems: string[] };
     expect(placed.problems).toEqual([]);
     expect(netArea(3)).toBeCloseTo(30 - 1.2 * 4, 6);
     const own = stairLoad(liveCaseId()!);

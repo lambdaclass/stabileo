@@ -45,6 +45,8 @@ interface ModelData {
   combinations?: ReadonlyArray<{ id: number; name: string; factors: ReadonlyArray<{ caseId: number; factor: number }> }>;
   /** Whether the project's self-weight enters some case (it counts as permanent load). */
   selfWeightCaseIds?: ReadonlyArray<number>;
+  /** The model's groups: a plate not yet meshed is one, its outline's nodes its members. */
+  groups?: ReadonlyMap<number, { members: { nodes?: readonly number[] }; data?: unknown }>;
 }
 
 function diag(
