@@ -88,4 +88,5 @@
   .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; align-items: end; }
   .form label { display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; color: var(--st-text-2); }
   .form .wide { grid-column: span 2; }
+  .form .ins-input, .form .ins-select { flex: none; width: 100%; box-sizing: border-box; }
 </style>
