@@ -34,7 +34,7 @@ function stack(family: LoadFamilyChoice): ProjectRegulations {
   return reg;
 }
 
-const FLOOR: Record<LoadFamilyChoice, string> = { cirsoc: 'vivienda', eurocode: 'ec-B', uk: 'uk-B1', us: 'offices', turkey: 'tr_office' };
+const FLOOR: Record<LoadFamilyChoice, string> = { cirsoc: 'vivienda', eurocode: 'ec-B', uk: 'uk-B1', us: 'offices', turkey: 'tr_office', ecuador: 'nec_offices', brazil: 'nbr_office', mexico: 'ntc_office', india: 'is_offices', colombia: 'nsr_offices', peru: 'pe_offices' };
 
 const plan = (family: LoadFamilyChoice, roof: LoadPlanInput['roof']) => buildLoadPlan({
   regulations: stack(family), model: frame(), dead: [{ labelKey: 'a', q: 2 }], occupancyKey: FLOOR[family], tributaryWidth: 1.5,
@@ -43,7 +43,7 @@ const plan = (family: LoadFamilyChoice, roof: LoadPlanInput['roof']) => buildLoa
 const lrOnBeams = (p: ReturnType<typeof plan>) => p.distributed.filter((d) => d.caseType === 'Lr').map((d) => -d.q);
 const cites = (p: ReturnType<typeof plan>, regulation: string, c: string) => p.refs.some((r) => r.regulation === regulation && r.clause.startsWith(c));
 
-it.each(['us', 'eurocode', 'uk', 'turkey'] as const)('known wrong result: #2670 %s does not report an unclassified roof as heavy', family => {
+it.each(['us', 'eurocode', 'uk', 'turkey', 'ecuador', 'brazil', 'mexico', 'india', 'colombia', 'peru'] as const)('known wrong result: #2670 %s does not report an unclassified roof as heavy', family => {
   const roof = { use: 'maintenance' as const, dead: 0, slopeDeg: 0 };
   const unspecified = plan(family, roof);
   const light = plan(family, { ...roof, weight: 'light' });
@@ -121,13 +121,22 @@ describe('EN 1991-1-1, category H', () => {
 });
 
 describe('TS 498', () => {
-  it('gives a maintenance roof no uniform imposed load, so the plan writes no Lr case', () => {
-    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 0 }).lr).toBe(0);
-    const p = plan('turkey', { use: 'maintenance', dead: 1, slopeDeg: 0 });
+  it('gives a maintenance roof steeper than 1/20 no uniform imposed load, so the plan writes no Lr case', () => {
+    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 30 }).lr).toBe(0);
+    const p = plan('turkey', { use: 'maintenance', dead: 1, slopeDeg: 15 });
     expect(p.blockedKeys).toEqual([]);
     expect(lrOnBeams(p)).toEqual([]);
     expect(p.cases.some((c) => c.type === 'Lr')).toBe(false);
     expect(p.derivation.some((d) => d.key === 'loads.tr.roofLive')).toBe(true);
+  });
+
+  it('loads a flat maintenance roof, up to 1/20, as the occasionally used roof of Çizelge 7: 2,0 kN/m²', () => {
+    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 5 }).lr).toBe(2);
+    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 5.1 }).lr).toBe(0);
+    const p = plan('turkey', { use: 'maintenance', dead: 1, slopeDeg: 0 });
+    expect(lrOnBeams(p).length).toBe(4);
+    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(2 * 1.5, 9);
+    expect(p.derivation.some((d) => d.key === 'loads.tr.roofLiveFlat')).toBe(true);
   });
 });
 

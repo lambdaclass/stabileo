@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Direncanakan",
         "none": "Belum tercakup",
         "map": "Lihat di peta",
-        "mapNote": "Setiap negara mengambil status terbaik dari apa yang dimilikinya. Sebuah bahasa mewarnai negara-negara tempat bahasa itu resmi. Standar EN diterapkan dengan nilai yang direkomendasikan; dari lampiran nasional, sejauh ini baru milik Inggris yang ada."
+        "mapNote": "Setiap negara mengambil status terbaik dari apa yang dimilikinya. Sebuah bahasa mewarnai negara-negara tempat bahasa itu resmi. Standar EN diterapkan dengan nilai yang direkomendasikan; dari lampiran nasional, sejauh ini baru milik Inggris yang ada.",
+        "verifiedShare": "Terverifikasi penuh: {n}",
+        "states": {
+          "verified": "Terverifikasi",
+          "partial": "Validasi tertunda",
+          "incomplete": "Cakupan sebagian",
+          "outdated": "Edisi sebelumnya"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Tersedia: apa yang sudah ada di stabileo.com. Dihitung dari katalog dan daftar standar program setiap kali situs diterbitkan.",
         "Segera hadir: apa yang sudah selesai dan sedang ditinjau sebelum diterbitkan.",
         "Direncanakan: apa yang didokumentasikan di peta jalan, dengan standar yang sudah diidentifikasi, dan belum memiliki versi yang sedang ditinjau.",
-        "Profil dihitung satu per satu, menurut negara atau wilayah standar yang mendefinisikannya. Material adalah mutu baja, aluminium, beton, dan kayu yang dibawa setiap wilayah."
+        "Profil dihitung satu per satu, menurut negara atau wilayah standar yang mendefinisikannya. Material adalah mutu baja, aluminium, beton, dan kayu yang dibawa setiap wilayah.",
+        "Terverifikasi berarti standar sudah dicocokkan dengan teks resminya dan dengan contoh perhitungan yang dipublikasikan; \"validasi tertunda\" berarti sudah diterapkan dan diuji, tetapi pencocokan itu belum selesai. Untuk profil dan material, verifikasi penuh menghitung yang sesuai dengan sumbernya: setiap profil, yang dibangun ulang dari dimensinya, cocok dengan luas dan momen inersia di tabelnya, dan setiap mutu dibaca langsung di standarnya."
       ]
     },
     {

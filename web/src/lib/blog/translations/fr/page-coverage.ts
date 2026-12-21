@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Prévu",
         "none": "Pas encore couvert",
         "map": "Voir sur la carte",
-        "mapNote": "Chaque pays prend le meilleur état de ce qu’il a. Une langue colore les pays où elle est officielle. Les normes EN sont appliquées avec les valeurs recommandées ; parmi les annexes nationales, seule celle du Royaume-Uni est disponible pour l’instant."
+        "mapNote": "Chaque pays prend le meilleur état de ce qu’il a. Une langue colore les pays où elle est officielle. Les normes EN sont appliquées avec les valeurs recommandées ; parmi les annexes nationales, seule celle du Royaume-Uni est disponible pour l’instant.",
+        "verifiedShare": "Vérification complète : {n}",
+        "states": {
+          "verified": "Vérifiée",
+          "partial": "Validation en cours",
+          "incomplete": "Couverture partielle",
+          "outdated": "Édition antérieure"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Disponible : ce qui est déjà sur stabileo.com. On le compte à partir des catalogues et des listes de normes du programme à chaque publication.",
         "En route : ce qui est terminé et en relecture avant d’être publié.",
         "Prévu : ce qui est documenté dans la feuille de route, avec la norme identifiée, et n’a pas encore de version en relecture.",
-        "Les profilés sont comptés un par un, selon le pays ou la région de la norme qui les définit. Les matériaux sont les nuances d’acier, d’aluminium, de béton et de bois que chaque région apporte."
+        "Les profilés sont comptés un par un, selon le pays ou la région de la norme qui les définit. Les matériaux sont les nuances d’acier, d’aluminium, de béton et de bois que chaque région apporte.",
+        "Vérifiée signifie que la norme a été confrontée à son texte officiel et à des exemples résolus publiés ; \"validation en cours\", qu'elle est implémentée et testée, mais que cette comparaison n'est pas encore terminée. Pour les profilés et les matériaux, la vérification complète compte ceux qui reproduisent leur source : chaque profilé, reconstruit à partir de ses dimensions, retrouve l'aire et les inerties de sa table, et chaque nuance a été lue dans sa norme."
       ]
     },
     {

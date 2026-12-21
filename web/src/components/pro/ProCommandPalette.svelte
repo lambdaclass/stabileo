@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../lib/utils/portal';
   import { editorActivity } from '../../lib/utils/editor-activity';
   const editorActive = editorActivity();
   /**
@@ -80,7 +81,7 @@
 
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-  <div class="cp-veil" onclick={() => (open = false)}>
+  <div use:portal class="cp-veil" onclick={() => (open = false)}>
     <div class="cp" role="dialog" aria-modal="true" aria-label={t('palette.title')} data-testid="command-palette" onclick={(e) => e.stopPropagation()}>
       <input bind:this={input} bind:value={query} oninput={() => (index = 0)} placeholder={t('palette.placeholder')} data-testid="palette-input" />
       <ul role="listbox">

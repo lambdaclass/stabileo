@@ -7,3 +7,4 @@ export { default as ProDrawBar } from './ProDrawBar.svelte';
 export { default as ProQuickEdit } from './ProQuickEdit.svelte';
 export { default as ProLinkedLayer } from './ProLinkedLayer.svelte';
 export { default as StoreyScopeBar } from './StoreyScopeBar.svelte';
+export { default as BomboneraComplete } from './BomboneraComplete.svelte';

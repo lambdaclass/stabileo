@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SRC = join(__dirname, '../../..');
-const SHELLS = ['ProPanel', 'RebarWorkspace', 'DesignDesk', 'BridgeWorkbench', 'ProRibbon', 'ProDrawBar', 'ProQuickEdit', 'ProLinkedLayer', 'StoreyScopeBar'];
+const SHELLS = ['ProPanel', 'RebarWorkspace', 'DesignDesk', 'BridgeWorkbench', 'ProRibbon', 'ProDrawBar', 'ProQuickEdit', 'ProLinkedLayer', 'StoreyScopeBar', 'BomboneraComplete'];
 
 describe('the PRO shell is loaded on demand', () => {
   beforeEach(() => { vi.resetModules(); });

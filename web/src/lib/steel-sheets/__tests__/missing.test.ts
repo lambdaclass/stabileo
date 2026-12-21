@@ -14,8 +14,9 @@ describe('what the sheet could not check for want of project data', () => {
       member([{ status: 'ok', derivationMessages: [{ key: 'c301.refuse.endsMissing' }] }]),
       member([], [{ key: 'c301.notEvaluated', params: { reason: { key: 'c301.refuse.endRefused', params: { end: '#4 I', reason: { key: 'steel.tc.refuse.pitchMissing' } } } } }]),
       member([], [{ key: 'c301.notEvaluated', params: { reason: { key: 'c301.refuse.endRefused', params: { end: '#9 I', reason: { key: 'steel.tc.refuse.tube' } } } } }]),
+      member([], [{ key: 'c301.notEvaluated', params: { reason: { key: 'c301.refuse.endRefused', params: { end: '#11 I', reason: { key: 'steel.tc.refuse.coldFormed' } } } } }]),
     ]);
-    expect(missingData(s)).toEqual({ joints: 3, angles: 1, firstOrder: 1 });
+    expect(missingData(s)).toEqual({ joints: 4, angles: 1, firstOrder: 1 });
   });
 
   it('has nothing to declare without a sheet', () => {

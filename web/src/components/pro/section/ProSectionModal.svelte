@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   /**
    * The PRO section selector: two divisions, one modal, one contract.
    *
@@ -337,7 +338,7 @@
 
 {#if open}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class="overlay" role="presentation" bind:this={overlayEl} onkeydown={keydown} onpaste={(e) => e.stopPropagation()} oncopy={(e) => e.stopPropagation()} oncut={(e) => e.stopPropagation()}>
+  <div use:portal class="overlay" role="presentation" bind:this={overlayEl} onkeydown={keydown} onpaste={(e) => e.stopPropagation()} oncopy={(e) => e.stopPropagation()} oncut={(e) => e.stopPropagation()}>
     <!-- The backdrop is a button so it has a name and is reachable, rather than a div that
          only a mouse can use. -->
     <button class="backdrop" type="button" aria-label={t('section.modal.close')} onclick={requestClose}></button>

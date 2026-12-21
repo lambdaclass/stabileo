@@ -64,7 +64,7 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
     }
     const allActing = serviceCombinations(family, { ...input, notActing: false }, context);
     expect(find(allActing, { D: 1 })).toBeUndefined();
-    expect(find(allActing, family === 'uk' ? { D: 1, L: 0.3 } : { D: 1, L: 0.3, S: 0.2 })).toBeDefined();
+    expect(find(allActing, { D: 1, L: 0.3, S: 0.2 })).toBeDefined();
   });
 
   it('service: characteristic 6.14b, frequent 6.15b, quasi-permanent 6.16b', () => {

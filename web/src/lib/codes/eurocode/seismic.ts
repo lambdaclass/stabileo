@@ -30,7 +30,7 @@ export const AVG_RATIO: Readonly<Record<1 | 2, number>> = { 1: 0.9, 2: 0.45 };
 export const AVG_THRESHOLD = 0.25;
 /** §3.2.2.5(6): the behaviour factor of the vertical component, at most 1,5. */
 export const Q_VERTICAL = 1.5;
-/** §4.3.3.5.2(4) with eq. 4.18–4.20: the other components at 0,30. */
+/** §4.3.3.5.2(4) with eqs. 4.20–4.22: the other components at 0,30. */
 export const COMPONENT_SHARE = 0.3;
 const HORIZONTAL_LEADS = 'EH';
 const VERTICAL_LEADS = '0.3EH';
@@ -205,7 +205,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
 }
 
 /**
- * The vertical component in the seismic combinations (§4.3.3.5.2(4), eq. 4.18–4.20): EEdz on the
+ * The vertical component in the seismic combinations (§4.3.3.5.2(4), eqs. 4.20–4.22): EEdz on the
  * permanent load as ± kv·G. With a horizontal component leading, D ± 0,30·kv; with the vertical
  * leading, the horizontal case at 0,30 and D ± kv.
  */
@@ -228,7 +228,7 @@ export function ecVertical(combinations: LoadCombinationSpec[], detail: SeismicP
       return { ...c, id: `${c.id}${v.tag}`, terms, label: combinationLabel(terms) };
     });
   });
-  sink.refs.push(EN1998_1('4.3.3.5.1', 'eq. 4.18–4.20'));
+  sink.refs.push(EN1998_1('4.3.3.5.2(4)', 'eqs. 4.20–4.22'));
   sink.derivation.push(msg('loads.ec.seismic.verticalCombos', { kv: round(ec.kv, 4), share: COMPONENT_SHARE, kv3: round(COMPONENT_SHARE * ec.kv, 4) }));
   return out;
 }

@@ -1,0 +1,58 @@
+{
+  "id": "cirsoc-compression-lap",
+  "date": "2026-12-12",
+  "prs": [
+    2678
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers",
+      "cirsoc201"
+    ]
+  },
+  "title": {
+    "en": "CIRSOC 201 compression laps",
+    "es": "Empalmes por compresión de CIRSOC 201",
+    "pt": "Emendas por compressão do CIRSOC 201",
+    "de": "Druckstöße nach CIRSOC 201",
+    "fr": "Recouvrements en compression selon le CIRSOC 201",
+    "tr": "CIRSOC 201 basınç bindirmeleri",
+    "zh": "CIRSOC 201 受压搭接",
+    "hu": "Nyomott toldások a CIRSOC 201 szerint",
+    "ar": "وصلات الضغط وفق CIRSOC 201",
+    "hi": "CIRSOC 201 के संपीड़न लैप",
+    "id": "Sambungan tekan CIRSOC 201",
+    "it": "Sovrapposizioni compresse secondo il CIRSOC 201",
+    "ja": "CIRSOC 201 の圧縮重ね継手",
+    "ko": "CIRSOC 201 압축 겹침 이음",
+    "ru": "Стыки сжатой арматуры по CIRSOC 201",
+    "nl": "Drukoverlappingen volgens CIRSOC 201",
+    "vi": "Mối nối chồng chịu nén theo CIRSOC 201",
+    "pl": "Zakłady prętów ściskanych według CIRSOC 201"
+  },
+  "explanation": {
+    "en": "Review column, wall and dowel laps in H-20 reinforcement sheets: CIRSOC 201-2025 no longer adds a third.",
+    "es": "Revise los empalmes de columnas, tabiques y pelos en planillas de H-20: CIRSOC 201-2025 ya no suma un tercio.",
+    "pt": "Revise as emendas de pilares, paredes e arranques nas planilhas de H-20: o CIRSOC 201-2025 não soma mais um terço.",
+    "de": "Stöße von Stützen, Wänden und Anschlussbewehrung in H-20-Bewehrungslisten prüfen: CIRSOC 201-2025 schlägt kein Drittel mehr auf.",
+    "fr": "Vérifiez les recouvrements des poteaux, voiles et attentes des fiches en H-20 : le CIRSOC 201-2025 n’ajoute plus un tiers.",
+    "tr": "H-20 donatı listelerinde kolon, perde ve filiz bindirmelerini kontrol edin: CIRSOC 201-2025 artık üçte bir eklemiyor.",
+    "zh": "请复核 H-20 配筋表中柱、墙和插筋的搭接：CIRSOC 201-2025 不再增加三分之一。",
+    "hu": "Ellenőrizze az oszlopok, falak és csatlakozó vasak toldásait a H-20 vasalási lapokon: a CIRSOC 201-2025 már nem ad hozzá egyharmadot.",
+    "ar": "راجع وصلات الأعمدة والجدران وأشاير التسليح في جداول H-20: لم يعد CIRSOC 201-2025 يضيف الثلث.",
+    "hi": "H-20 सरिया तालिकाओं में स्तंभ, दीवार और डॉवेल लैप जाँचें: CIRSOC 201-2025 अब एक-तिहाई नहीं जोड़ता।",
+    "id": "Periksa sambungan kolom, dinding, dan stek pada daftar tulangan H-20: CIRSOC 201-2025 tidak lagi menambah sepertiga.",
+    "it": "Verificare le sovrapposizioni di pilastri, pareti e riprese nelle distinte in H-20: il CIRSOC 201-2025 non aggiunge più un terzo.",
+    "ja": "H-20 の配筋表で柱・壁・差し筋の継手を確認してください。CIRSOC 201-2025 では 3 分の 1 の割増がなくなりました。",
+    "ko": "H-20 배근표의 기둥, 벽체, 다월 이음을 검토하세요. CIRSOC 201-2025는 더 이상 3분의 1을 더하지 않습니다.",
+    "ru": "Проверьте стыки колонн, стен и выпусков в ведомостях H-20: CIRSOC 201-2025 больше не добавляет треть.",
+    "nl": "Controleer de overlappingen van kolommen, wanden en stekken in H-20-wapeningsstaten: CIRSOC 201-2025 telt er geen derde meer bij op.",
+    "vi": "Kiểm tra mối nối của cột, vách và thép chờ trong bảng cốt thép H-20: CIRSOC 201-2025 không còn cộng thêm một phần ba.",
+    "pl": "Sprawdź zakłady słupów, ścian i prętów startowych w zestawieniach H-20: CIRSOC 201-2025 nie dodaje już jednej trzeciej."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-cirsoc-compression-lap.md",
+    "heading": "CIRSOC 201 compression laps"
+  }
+}
