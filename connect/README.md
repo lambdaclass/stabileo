@@ -11,6 +11,7 @@ changes the web app sends; every translation between programs lives in
 | `Stabileo.Connect.Protocol` | netstandard2.0, net8.0 | Messages, Revit and Tekla snapshot classes, the provider client the add-ins use |
 | `Stabileo.Connect.Core` | net10.0 | Local WebSocket server, pairing, origin check, provider relay, demo session, Tekla launcher |
 | `Stabileo.Connect.Staad` | net10.0 | STAAD.Pro through OpenSTAAD (COM): save, read the `.std`, back up, write, reopen |
+| `Stabileo.Connect.Idea` | net10.0 | IDEA StatiCa: the frame, its connections and each combination's end forces as an open model, with IDEA's own library |
 | `Stabileo.Connect.App` | net10.0-windows | The tray app users run |
 | `Stabileo.Connect.Cli` | net10.0 | The same server in a console, for development and demos on any OS |
 | `Stabileo.Connect.Revit` | net48 (2024), net8.0-windows (2025, 2026), net10.0-windows (2027) | Revit add-in: analytical model out, sections and member forces in |
@@ -64,6 +65,12 @@ Then the live link, by hand:
 - **Each program**: bring a real model, compare with what the program shows, change a section in
   Stabileo and send it; for Revit and Tekla also send the forces of a combination and look at
   Member Forces (Revit) and the End conditions tab (Tekla, values written in N and N·mm).
+
+- **IDEA StatiCa**: solve the combinations in Stabileo, Connect to programs, IDEA StatiCa, Send
+  changes. The open model and its results land in `Documents\Stabileo\IDEA StatiCa\<time>`; open
+  them from IDEA StatiCa (Checkbot, import an open model) and check a connection's members,
+  their orientation, and the forces of one combination against Stabileo's diagrams (signs
+  included).
 
 Reports that fail, and snapshots of models that read wrong (`Export to Stabileo` in Revit,
 `Stabileo.Connect.Tekla2026.exe --export file.json` for Tekla), are what to send back.
