@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../lib/utils/portal';
   import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   import { AUTO_LOAD_AUDIT_FEATURES, LOAD_AUDIT_FEATURES } from '../../lib/provenance/under-audit';
@@ -39,7 +40,7 @@
   import ProWindDynamics from './ProWindDynamics.svelte';
   import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from './auto-loads-memory';
   import { totalDeadPressure, uniformOccupancy } from '../../lib/engine/loads/load-plan';
-  import { deadComponent, planInputOf, roleSettingsOf } from './auto-loads-plan';
+  import { deadComponent, knownPartitionLoad, planInputOf, roleSettingsOf } from './auto-loads-plan';
   import QuantityInput from './loads/QuantityInput.svelte';
   import ProActionRegion from './loads/ProActionRegion.svelte';
   import ProfileChart from './loads/ProfileChart.svelte';
@@ -72,7 +73,7 @@
     type SeismicZone, type SiteClass, type DestinationGroup, type OccupancyProbability,
   } from '../../lib/codes/cirsoc103/spectrum';
   import { BEHAVIOUR_TABLE_2018, findBehaviour, R_ELASTIC } from '../../lib/codes/cirsoc103/behaviour';
-  import type { PeriodSystem, PlanRegularity } from '../../lib/codes/cirsoc103/static-method';
+  import type { HeightRegularity, PeriodSystem, PlanRegularity } from '../../lib/codes/cirsoc103/static-method';
 
   /** Which load the reader came in to define. */
   import type { AutoLoadFocus } from './auto-loads-sections';
@@ -128,7 +129,8 @@
    * partitions stays in the dead load (§3.1.4).
    */
   let partitionLive = $state(start.partitionLive);
-  const partitionAllowance = $derived(occupancyQ === null ? null : (loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0));
+  const partitionKnown = $derived(knownPartitionLoad(deadRows));
+  const partitionAllowance = $derived(occupancyQ === null ? null : (loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0, partitionKnown));
   /** The bound loads code is CIRSOC 101's: its Tabla 3.1 build-up, §4.3.2 minimum and K_LL labels are shown; another code's are not. */
   const usesForeignLoads = __PUBLIC_FEATURES__.proPlatesUnified ? () => !!loadsCode && loadsCode.family !== 'cirsoc' : undefined;
   const partitionInput = $derived(loadsCode?.partitionInput ?? { kind: 'minimum' as const, min: PARTITION_LIVE_MINIMUM_KNM2 });
@@ -197,6 +199,9 @@
   /** Tabla 6.2 row — a different classification, for the period only. */
   let periodSystem = $state<PeriodSystem>(start.periodSystem);
   let regularity = $state<PlanRegularity>(start.regularity);
+  let heightRegularity = $state<HeightRegularity | null>(start.heightRegularity);
+  let reentrantCorners = $state(start.reentrantCorners);
+  let nonOrthogonal = $state(start.nonOrthogonal);
   /** Tabla 3.3 — how much imposed load is present when the earthquake arrives. */
   let seismicOccupancy = $state<OccupancyProbability>(start.seismicOccupancy);
   let elasticDesign = $state(start.elasticDesign);
@@ -397,7 +402,7 @@
 
   /** Each non-CIRSOC code's own inputs, by adapter (`load-codes/registry.ts`). */
   let codeInputs = $state<Record<string, unknown>>({});
-  const codeAdapter = (role: 'wind' | 'snow' | 'seismic') => regulationsStore.binding(role)?.adapterId ?? '';
+  const codeAdapter = (role: 'basis' | 'wind' | 'snow' | 'seismic') => regulationsStore.binding(role)?.adapterId ?? '';
   const family = $derived(familyEditor?.familyOf(regulationsStore.roles) ?? 'cirsoc');
   function familyChanged(applied: boolean) {
     if (applied) restoreFromRoles();
@@ -412,7 +417,7 @@
       reductionElementKind, floorsSupported, deadRows, partitionLive, gravityMode, gravitySlab, ...(slabSpan === null ? {} : { slabSpanM: slabSpan }), gravitySpan, gravityLoadEveryPanel,
       roofCfg, livePatterns, special, enableWind, windV, windExposure, windEnclosure, windAltitude, windKzt, windKztSurveyed,
       windRoofSlope, windDyn, windDirs, windCaseSet, windService, windStructure, snowCfg, enableSeismic, seismicZone, siteClass,
-      destinationGroup, systemKey, periodSystem, regularity, seismicOccupancy, elasticDesign, seismicMethod, seismicDirectionX, seismicDirectionZ,
+      destinationGroup, systemKey, periodSystem, regularity, heightRegularity, reentrantCorners, nonOrthogonal, seismicOccupancy, elasticDesign, seismicMethod, seismicDirectionX, seismicDirectionZ,
     }) as AutoLoadsMemory;
   }
 
@@ -442,7 +447,7 @@
   function recordRoleConfiguration() {
     for (const [role, settings] of roleSettingsOf(memoryNow())) regulationsStore.configureRole(role, settings, true);
     if (!__PUBLIC_FEATURES__.proPlatesUnified) return;
-    for (const role of ['wind', 'snow', 'seismic'] as const) {
+    for (const role of ['basis', 'wind', 'snow', 'seismic'] as const) {
       const id = codeAdapter(role);
       if (CODE_INPUTS[id] && codeInputs[id] !== undefined) regulationsStore.configureRole(role, { codeInput: $state.snapshot(codeInputs[id]) }, true);
     }
@@ -460,7 +465,7 @@
   function restoreFromRoles() {
     if (__PUBLIC_FEATURES__.proPlatesUnified) {
       const ci: Record<string, unknown> = {};
-      for (const role of ['wind', 'snow', 'seismic'] as const) {
+      for (const role of ['basis', 'wind', 'snow', 'seismic'] as const) {
         const b = regulationsStore.binding(role);
         const saved = (b?.settings as { codeInput?: unknown } | undefined)?.codeInput;
         if (b?.adapterId && CODE_INPUTS[b.adapterId] && saved !== undefined) ci[b.adapterId] = JSON.parse(JSON.stringify(saved));
@@ -483,7 +488,8 @@
     snowCfg = m.snowCfg;
     enableSeismic = m.enableSeismic; seismicZone = m.seismicZone; siteClass = m.siteClass;
     destinationGroup = m.destinationGroup; systemKey = m.systemKey; periodSystem = m.periodSystem;
-    regularity = m.regularity; seismicOccupancy = m.seismicOccupancy; elasticDesign = m.elasticDesign;
+    regularity = m.regularity; heightRegularity = m.heightRegularity; reentrantCorners = m.reentrantCorners; nonOrthogonal = m.nonOrthogonal;
+    seismicOccupancy = m.seismicOccupancy; elasticDesign = m.elasticDesign;
     seismicMethod = m.seismicMethod; seismicDirectionX = m.seismicDirectionX; seismicDirectionZ = m.seismicDirectionZ;
     clearExisting = false;
     alsoUnmarked = false;
@@ -621,7 +627,7 @@
     // A family with no code bound for the role (UK has no seismic one) has no CIRSOC zone to show either.
     if (!id && family !== 'cirsoc') return null;
     if (!CODE_INPUTS[id]) return cirsoc();
-    const s = familyEditor.status(role, codeInputs[id]);
+    const s = familyEditor.status(role, codeInputs[id], codeInputs);
     if (!s) return null;
     return s.kind === 'speed' ? `${s.symbol} ${+toQ(s.value, 'speed').toFixed(1)} ${unitQ('speed')}` : `${s.symbol} ${+s.value.toFixed(3)}`;
   }
@@ -661,7 +667,7 @@
 
 {#if open}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="al-overlay" onkeydown={handleKeydown} onclick={onclose} role="dialog" aria-modal="true" aria-label={t('autoLoad.title')}>
+<div use:portal class="al-overlay" onkeydown={handleKeydown} onclick={onclose} role="dialog" aria-modal="true" aria-label={t('autoLoad.title')}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="al-dialog" onclick={(e) => e.stopPropagation()}>
     <div class="al-header">
@@ -875,7 +881,7 @@
                       </label>
                     {:else}
                       <label class="al-field"><span class="al-label">{!usesForeignLoads?.() ? t('autoLoad.live.partitionValue') : t('autoLoad.live.partitionValueCode')}</span>
-                        <QuantityInput bind:value={partitionLive.q} quantity="areaLoad" min={partitionInput.kind === 'minimum' ? partitionInput.min : 0} testid="al-partition-live-q" wrap="al-unit-field" />
+                        <QuantityInput bind:value={partitionLive.q} quantity="areaLoad" min={partitionInput.kind !== 'minimum' ? 0 : loadsCode?.partition ? partitionInput.min : Math.max(0, partitionInput.min - partitionKnown)} testid="al-partition-live-q" wrap="al-unit-field" />
                       </label>
                     {/if}
                   {/if}
@@ -1146,7 +1152,18 @@
                           <option value="irregular">{t('autoLoad.regIrregular')}</option>
                         </select>
                       </label>
+                      <label class="al-field"><span class="al-label">{t('autoLoad.heightRegularity')}</span>
+                        <select bind:value={heightRegularity} data-testid="al-height-regularity">
+                          <option value={null}>{t('autoLoad.heightRegUnstated')}</option>
+                          <option value="regular">{t('autoLoad.heightRegRegular')}</option>
+                          <option value="medium">{t('autoLoad.heightRegMedium')}</option>
+                          <option value="weakStorey">{t('autoLoad.heightRegWeakStorey')}</option>
+                          <option value="irregular">{t('autoLoad.heightRegIrregular')}</option>
+                        </select>
+                      </label>
                     </div>
+                    <label class="al-check"><input type="checkbox" bind:checked={reentrantCorners} data-testid="al-reentrant" /> {t('autoLoad.reentrantCorners')}</label>
+                    <label class="al-check"><input type="checkbox" bind:checked={nonOrthogonal} data-testid="al-non-orthogonal" /> {t('autoLoad.nonOrthogonal')}</label>
                     <label class="al-check"><input type="checkbox" bind:checked={elasticDesign} data-testid="al-elastic" /> {t('autoLoad.elasticDesign')}</label>
                     {#if effectiveR === null}
                       <p class="al-warn" data-testid="al-no-r">{t('autoLoad.rFormulaWarning')}</p>
@@ -1184,6 +1201,7 @@
               <span class="al-sec-code">{codeHead('basis', 'combinations')}</span>
             </div>
             <div class="al-pane-scroll">
+              {#if __PUBLIC_FEATURES__.proPlatesUnified && genCombos && comboSource === 'regulation' && CODE_INPUTS[codeAdapter('basis')]}<div class="al-pane-body">{@render codeInput('basis')}</div>{/if}
               <ProAutoLoadsCombos generate={genCombos} bind:source={comboSource} bind:set={comboSet} bind:bothSenses bind:patternsInCompanions />
             </div>
           {/if}
@@ -1222,23 +1240,26 @@
 </div>
 {/if}
 
-{#snippet codeInput(role: 'wind' | 'snow' | 'seismic')}
+{#snippet codeInput(role: 'basis' | 'wind' | 'snow' | 'seismic')}
   {@const id = codeAdapter(role)}
   {@const C = CODE_INPUTS[id]}
-  {#if C}<div data-testid={`al-code-input-${role}`}><C snowRoofKind={role === 'snow' ? snowCfg.roofKind : undefined} value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
+  {#if C}<div data-testid={`al-code-input-${role}`}><C snowRoofKind={role === 'snow' ? snowCfg.roofKind : undefined} codeInputs={codeInputs} value={codeInputs[id]} onchange={(v: unknown) => { codeInputs = { ...codeInputs, [id]: v }; plan = null; }} /></div>{/if}
 {/snippet}
 
 {#snippet bindHere(role: 'wind' | 'seismic')}
   <div class="al-row" data-testid={`al-bind-${role}`}>
-    <label class="al-field"><span class="al-label">{t('autoLoad.bindHere')}</span>
-      <select value="" onchange={(e) => bindRegulation(role, e.currentTarget.value)} data-testid={`al-bind-${role}-select`}>
-        <option value="">{t('regulations.none')}</option>
-        {#each roleSelectOptions(role, null).filter((o) => !o.noModule && (!familyEditor || o.option.adapterId === familyEditor.bindings[family][role])) as { option: o } (o.adapterId)}
-          <option value={o.adapterId}>{te(optionLabel(o))}</option>
-        {/each}
-      </select>
-    </label>
-    {#if familyEditor && !familyEditor.bindings[family][role]}<p class="al-hint" data-testid={`al-bind-${role}-none`}>{t(role === 'seismic' ? 'autoLoad.noFamilySeismic' : 'autoLoad.windNeedsRole')}</p>{/if}
+    {#if familyEditor && !familyEditor.bindings[family][role]}
+      <p class="al-hint" data-testid={`al-bind-${role}-none`}>{t(role === 'seismic' ? 'autoLoad.noFamilySeismic' : 'autoLoad.noFamilyWind')}</p>
+    {:else}
+      <label class="al-field"><span class="al-label">{t('autoLoad.bindHere')}</span>
+        <select value="" onchange={(e) => bindRegulation(role, e.currentTarget.value)} data-testid={`al-bind-${role}-select`}>
+          <option value="">{t('regulations.none')}</option>
+          {#each roleSelectOptions(role, null).filter((o) => !o.noModule && (!familyEditor || o.option.adapterId === familyEditor.bindings[family][role])) as { option: o } (o.adapterId)}
+            <option value={o.adapterId}>{te(optionLabel(o))}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
     <button class="al-link" data-testid={role === 'wind' ? 'al-goto-regulations-wind' : 'al-goto-regulations'}
             onclick={() => { proNav.openRegulations(); onclose(); }}>{t('autoLoad.openRegulations')}</button>
   </div>

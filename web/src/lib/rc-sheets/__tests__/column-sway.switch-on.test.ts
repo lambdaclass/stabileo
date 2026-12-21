@@ -65,7 +65,7 @@ describe('a column in a sway storey', () => {
     expect(cirsoc.checks.ratio).toBeGreaterThanOrEqual(aci.checks.ratio - 1e-9);
   });
 
-  it('reads a P-Delta solve\'s moments as they are and fails them where they pass 1.4 times the first-order ones (§6.2.6)', () => {
+  it('reads a P-Delta solve\'s moments as they are and fails them where they pass 1.4 times the first-order ones (§6.2.5.3)', () => {
     const second = { ...wind, mxTop: 100, mxBot: -112, first: { mxTop: 60, mxBot: -70, myTop: 5, myBot: -5 } };
     const r = columnRow(column({ cases: [second], sway: swaying(0.2, 3000, 30000, true) }), ctx, bars, fmt);
     expect(step(r, 'rcSheets.s.storeySecondOrder')).toBeDefined();
@@ -146,7 +146,7 @@ it.each([9.99, 10, 10.01, 20])('known wrong result: #2670 applies the complete f
   expect(r.myBot).toBeCloseTo(-7 + factor * 2, 9);
 });
 
-it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 enforces the stated closest spacing on adopted column ties under %s', code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const)('known wrong result: #2670 enforces the stated closest spacing on adopted column ties under %s', code => {
   const design = rulesFor(code).columnRow;
   const d = column({ sway: undefined });
   for (const [spacing, allowed] of [[0.079, false], [0.08, true], [0.081, true]] as const) {

@@ -3,14 +3,18 @@
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES, type SteelSheetCode } from '../../../lib/steel-sheets/codes';
   import { CIRSOC301_JS_ASSUMPTIONS } from '../../../lib/engine/design/adapters/cirsoc301-capabilities';
-  import { EC3 } from '../../../lib/engine/design/other-codes/steel-codes';
+  import { EC3, IS800_SHEET } from '../../../lib/engine/design/other-codes/steel-codes';
   import Tip from './Tip.svelte';
 
   let { compact = false, about = '' }: { compact?: boolean; about?: string } = $props();
   const AISC_ASSUMPTIONS = ['steelSheet.aisc.basis', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.slenderness', 'steelSheet.aisc.lv'];
+  const NSR_ASSUMPTIONS = ['steelSheet.nsr.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.nsr.slenderness', 'steelSheet.aisc.lv'];
   const assumes = $derived(
     steelSheets.code === 'cirsoc301-2018' ? CIRSOC301_JS_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'aisc360-22' ? AISC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
+      : steelSheets.code === 'nsr10-f2' ? NSR_ASSUMPTIONS.map((k) => t(k)).join(' · ')
+      : steelSheets.code === 'is800-2007' ? t(IS800_SHEET.coverageKey)
+      : steelSheets.code === 'nbr8800-2008' ? t('steelSheet.nbr8800.scope')
         : t(EC3.coverageKey),
   );
 </script>

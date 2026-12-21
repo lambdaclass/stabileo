@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   /**
    * The PRO material selector.
    *
@@ -242,7 +243,7 @@
 
 {#if open}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class="overlay" role="presentation" onkeydown={keydown}>
+  <div use:portal class="overlay" role="presentation" onkeydown={keydown}>
     <button class="backdrop" type="button" aria-label={t('material.modal.close')} onclick={onClose}></button>
     <div
       class="modal"

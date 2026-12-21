@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { computeDiagram3D, computeGlobalMax3D, evaluateDiagramAt, type Diagram3DKind } from '../diagrams-3d';
+import { extractForcesAtStation, prepareStationReader } from '../station-forces';
 import type { ElementForces3D } from '../types-3d';
 
 
@@ -141,6 +142,24 @@ it('refuses aliased normalized jumps across magnitude constituents and retains s
   }
 });
 
+it('reads both sides of a jump through successive force sets with the same element id', () => {
+  const read = prepareStationReader();
+  const a = { ...parabola(0.25, 'momentY'), pointLoadsZ: [{ a: 0.5, p: -7 }] };
+  const b = { ...empty(), nStart: 12, mxStart: -2, mxEnd: 3 };
+  const combined = { ...empty(), combined: { method: 'srss' as const, parts: [a, b] } };
+  const pieces = { ...empty(), length: 2, pieces: [
+    { x0: 0, x1: 1, sectionId: 1, forces: a },
+    { x0: 1, x1: 2, sectionId: 1, forces: b },
+  ] };
+  for (const forces of [a, b, combined, pieces, a]) {
+    for (const t of [0, 0.5, 0.25, 1, 0.5]) {
+      for (const right of [false, true]) {
+        expect(read(forces, { t, right })).toStrictEqual(extractForcesAtStation(forces, { t, right }));
+      }
+    }
+  }
+});
+
 it('#2226 refuses ambiguous point queries at either cut side, including across magnitude constituents', () => {
   const length = 3, a = 1.75, b = a + Number.EPSILON;
   const leaf = (pointLoadsX: ElementForces3D['pointLoadsX']) => ({ ...empty(), length, pointLoadsX });
@@ -148,11 +167,18 @@ it('#2226 refuses ambiguous point queries at either cut side, including across m
   const combined = (end: number): ElementForces3D => ({
     ...empty(), length, combined: { method: 'abs', parts: [leaf([{ a, p: -2 }]), leaf([{ a: end, p: 2 }])] },
   });
+  const read = prepareStationReader();
   for (const forces of [pulse(b), combined(b)]) {
+    // Aliased cuts invalidate the distance map even at the start of the element.
+    expect(() => extractForcesAtStation(forces, 0)).toThrow(/extrema/i);
+    expect(() => read(forces, 0)).toThrow(/extrema/i);
     for (const right of [false, true]) {
       expect.soft(() => evaluateDiagramAt(forces, 'axial', a / length, right)).toThrow(/extrema/i);
+      expect(() => read(forces, { t: a / length, right })).toThrow(/extrema/i);
     }
   }
+  const distinct = pulse(a + 2 * Number.EPSILON);
+  expect(read(distinct, 0)).toStrictEqual(extractForcesAtStation(distinct, 0));
   expect(evaluateDiagramAt(pulse(a + 2 * Number.EPSILON), 'axial', a / length, true)).toBe(2);
   expect(evaluateDiagramAt(pulse(a), 'axial', a / length, true)).toBe(0);
 });

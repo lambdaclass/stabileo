@@ -7,7 +7,7 @@
   import { provideEditorActivity } from './lib/utils/editor-activity';
   // First: the English entries, before anything here renders; Root.svelte awaits the reader's language before it loads this component.
   import './lib/i18n/app-dictionaries';
-  import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
+  import { followCountry, seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
   import type { Snippet } from 'svelte';
@@ -62,6 +62,7 @@
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
+  import BomboneraComplete from './components/pro/BomboneraComplete.svelte';
   import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
   import ContactMenu from './components/ContactMenu.svelte';
   import {
@@ -86,6 +87,8 @@
   import ExamplesDialog from './components/library/ExamplesDialog.svelte';
   import TutorialsDialog from './components/library/TutorialsDialog.svelte';
   import { examplesUi } from './lib/store/examples-ui.svelte';
+  import { defaultNamesNow, followLanguage } from './lib/store/default-names';
+  import InfoTip from './components/InfoTip.svelte';
   import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
   import ProjectSettingsDialog from './components/shell/ProjectSettingsDialog.svelte';
   import { projectSettings } from './lib/store/project-settings.svelte';
@@ -781,6 +784,18 @@
         basicDataTab = next.dataTab;
         basicPanel = next.panel;
       }
+    });
+  });
+
+  let languageSeen: string | null = null;
+  $effect(() => {
+    const names = defaultNamesNow();
+    const language = `${i18n.locale}|${i18n.variant}`;
+    untrack(() => {
+      const changed = languageSeen !== null && languageSeen !== language;
+      languageSeen = language;
+      followLanguage(names, !changed);
+      if (changed && uiStore.appMode === 'pro') followCountry();
     });
   });
 
@@ -1824,7 +1839,7 @@
       {#if !uiStore.isMobile && !eduStore.isHandout && (uiStore.appMode === 'basico' || uiStore.appMode === 'pro')}
         <TitleBarAside />
       {/if}
-      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={t('app.keyboardShortcuts')}>
+      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={uiStore.appMode === 'pro' ? t('help.guide.tab') : t('app.keyboardShortcuts')} data-testid="help-open">
         ?
       </button>
       {/if}
@@ -2197,7 +2212,7 @@
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
           <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onShow={() => { if (uiStore.isMobile) { basicPanel = null; uiStore.rightDrawerOpen = false; } }} />
         {/if}
-        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
+        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar /><BomboneraComplete />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
              viewport container because it points at the canvas it belongs to. -->
         <StressPickHint />
@@ -2234,6 +2249,12 @@
               </span>
               {#if (st.droppedLoads ?? 0) > 0}
                 <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
+              {/if}
+              {#if (st.approximatedMembers ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-approximated" data-count={st.approximatedMembers}>{tp('switch2d.approximated', { n: st.approximatedMembers ?? 0 })}<InfoTip text={t('switch2d.approximatedHint')} /></span>
+              {/if}
+              {#if (st.droppedConstraints ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-dropped-constraints" data-count={st.droppedConstraints}>{tp('switch2d.constraintsLeftOut', { n: st.droppedConstraints ?? 0 })}<InfoTip text={t('switch2d.constraintsLeftOutHint')} /></span>
               {/if}
             {/if}
             {#if viewBase.current}
@@ -3051,6 +3072,7 @@
   .vb-title { color: var(--st-text); font-weight: 600; white-space: nowrap; }
   .simplified-stats { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text-3); }
   .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
+  .cut-note { flex: none; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--st-warn); }
   .view-badge {
     padding: 1px 6px;
     border: 1px solid var(--st-hair-strong);

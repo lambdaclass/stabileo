@@ -5,7 +5,7 @@
  * The portal example: nodes 1-4 at the base, 5-8 on top; members 1-5, 2-6, 3-7, 4-8 (columns) and
  * 5-6, 7-8, 5-7, 6-8 (beams). The mat foundation for the slab loads.
  */
-import { test, expect, loadModel, detailedLoadCard } from './fixtures';
+import { test, expect, loadModel, detailedLoadCard, showLoadList, showLoadDefine } from './fixtures';
 import type { Page } from '@playwright/test';
 
 type Load = { type: string; data: Record<string, unknown> };
@@ -19,6 +19,7 @@ const supportOn = async (page: Page, node: number) => (await supports(page)).fin
 async function openCard(page: Page, what: 'support' | 'load') {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId(`pr-cmd-${what}s`).click();
+  if (what === 'load') await showLoadDefine(page);
   if (!(await page.getByTestId(`write-${what}-card`).isVisible())) await page.getByTestId(`write-${what}`).click();
   await expect(page.getByTestId(`write-${what}-card`)).toBeVisible();
   if (what === 'load') await detailedLoadCard(page);
@@ -382,10 +383,13 @@ test.describe('@smoke PRO — adding supports and loads', () => {
     expect((await rules()).length).toBe(n);
 
     // Listed with the loads, and removed there.
-    await page.getByTestId('lt-scope-all').click();
+    await showLoadList(page);
     await expect(page.getByTestId('sw-row')).toHaveCount(n);
     await page.getByTestId('sw-remove').last().click();
     await expect.poll(async () => (await rules()).length).toBe(n - 1);
+    await openCard(page, 'load');
+    await page.getByTestId('wl-kind').selectOption('selfWeight');
+    await target(page, 'ids', '999');
 
     // Back to a node kind: the whole model is not offered, and member numbers are not kept as node numbers.
     await page.getByTestId('wl-kind').selectOption('nodal');
@@ -418,13 +422,16 @@ test.describe('@smoke PRO — adding supports and loads', () => {
     await expect.poll(rules).toEqual([]);
 
     await openCard(page, 'load');
-    await expect(page.getByTestId('load-tables')).not.toContainText('Add the self-weight to the D cases');
+    await showLoadList(page);
+    await expect(page.getByTestId('load-list')).not.toContainText('Add the self-weight to the D cases');
     await expect(page.getByTestId('sw-row')).toHaveCount(0);
-    await expect(page.getByTestId('load-tables')).not.toContainText('with self-weight');
+    await expect(page.getByTestId('lt-totals')).not.toContainText('with self-weight');
 
+    await openCard(page, 'load');
     await page.getByTestId('wl-kind').selectOption('selfWeight');
     await page.getByTestId('wl-add').click();
+    await showLoadList(page);
     await expect(page.getByTestId('sw-row')).toHaveCount(1);
-    await expect(page.getByTestId('load-tables')).toContainText('with self-weight');
+    await expect(page.getByTestId('lt-totals')).toContainText('with self-weight');
   });
 });

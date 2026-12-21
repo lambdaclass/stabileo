@@ -88,6 +88,16 @@ describe('the plan the settings build', () => {
     expect([off.wind, off.snow, off.seismic, off.thermal]).toEqual([undefined, undefined, undefined, undefined]);
   });
 
+  it('passes the weight of the rows marked as partitions, and only theirs, as known partitions', () => {
+    const rows = [
+      { entryKey: null, thickness: 0, onBattens: false, q: 1.5, isPartition: false },
+      { entryKey: null, thickness: 0, onBattens: false, q: 0.4, isPartition: true },
+      { entryKey: null, thickness: 0, onBattens: false, q: 0.2, isPartition: true },
+    ];
+    expect(planInputOf({ ...everything(), deadRows: rows }, ctx()).partitionKnown).toBeCloseTo(0.6, 12);
+    expect(planInputOf(everything(), ctx()).partitionKnown).toBe(0);
+  });
+
   it('takes the preview\'s modal frequencies over the saved dynamics, and the project\'s combination rules only when chosen', () => {
     const modal = { n1Source: 'modal' as const, n1: { x: 1.2 }, beta: 0.02, rigidG: 'default' as const };
     const rules = [{ id: 'r', name: 'r', factors: [] }] as never;

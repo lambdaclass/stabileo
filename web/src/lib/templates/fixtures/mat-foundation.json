@@ -21,6 +21,17 @@
       "b": 0.2,
       "h": 0.6,
       "shape": "rect"
+    },
+    {
+      "id": 2,
+      "name": "RC Rib 500×600",
+      "a": 0.3,
+      "iy": 0.009,
+      "iz": 0.00625,
+      "j": 0.01240246,
+      "b": 0.5,
+      "h": 0.6,
+      "shape": "rect"
     }
   ],
   "nodes": [
@@ -704,7 +715,7 @@
       "nodeI": 28,
       "nodeJ": 29,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -714,7 +725,7 @@
       "nodeI": 29,
       "nodeJ": 30,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -724,7 +735,7 @@
       "nodeI": 30,
       "nodeJ": 31,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -734,7 +745,7 @@
       "nodeI": 31,
       "nodeJ": 32,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -744,7 +755,7 @@
       "nodeI": 32,
       "nodeJ": 33,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -754,7 +765,7 @@
       "nodeI": 33,
       "nodeJ": 34,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -764,7 +775,7 @@
       "nodeI": 34,
       "nodeJ": 35,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -774,7 +785,7 @@
       "nodeI": 35,
       "nodeJ": 36,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1384,7 +1395,7 @@
       "nodeI": 5,
       "nodeJ": 14,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1394,7 +1405,7 @@
       "nodeI": 14,
       "nodeJ": 23,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1404,7 +1415,7 @@
       "nodeI": 23,
       "nodeJ": 32,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1414,7 +1425,7 @@
       "nodeI": 32,
       "nodeJ": 41,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1424,7 +1435,7 @@
       "nodeI": 41,
       "nodeJ": 50,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1434,7 +1445,7 @@
       "nodeI": 50,
       "nodeJ": 59,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },
@@ -1444,7 +1455,7 @@
       "nodeI": 59,
       "nodeJ": 68,
       "materialId": 1,
-      "sectionId": 1,
+      "sectionId": 2,
       "hingeStart": false,
       "hingeEnd": false
     },

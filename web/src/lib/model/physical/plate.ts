@@ -431,6 +431,43 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
 
 const WALL_ON_MEMBER = 0.02;
 
+export type Box = [number, number, number, number, number, number];
+
+export function boxOf(points: Iterable<Vec3>, margin = 0): Box {
+  const b: Box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (const p of points) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k]!, p[k]!); b[k + 3] = Math.max(b[k + 3]!, p[k]!); }
+  for (let k = 0; k < 3; k++) { b[k] = b[k]! - margin; b[k + 3] = b[k + 3]! + margin; }
+  return b;
+}
+
+export const boxesMeet = (a: Box, b: Box) => a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5];
+
+export function nodeAt(nodes: PlateModel['nodes'], id: number): Vec3 {
+  const n = nodes.get(id);
+  return n ? [n.x, n.y, n.z ?? 0] : [NaN, NaN, NaN];
+}
+
+export function nodeInBox(nodes: PlateModel['nodes'], id: number, b: Box): boolean {
+  const n = nodes.get(id);
+  if (!n) return false;
+  const z = n.z ?? 0;
+  return n.x >= b[0] && n.x <= b[3] && n.y >= b[1] && n.y <= b[4] && z >= b[2] && z <= b[5];
+}
+
+export function pairBoxes(nodes: PlateModel['nodes'], pairs: ReadonlyArray<readonly [number, number]>): Box[] {
+  return pairs.map(([a, b]) => boxOf([nodeAt(nodes, a), nodeAt(nodes, b)]));
+}
+
+/** The plate's box with room for every tolerance `externalFeatures` reads: nothing outside it is on, in or across the plate. */
+export function plateBox(geo: PlateGeometry): Box {
+  return boxOf(geo.outer, 0.05);
+}
+
+/** The pairs whose box meets `box`, in the order they came: what `externalFeatures` reads gives the same features from them. */
+export function nearPlate<T>(pairs: readonly T[], boxes: readonly Box[], box: Box): T[] {
+  return pairs.filter((_, k) => boxesMeet(boxes[k]!, box));
+}
+
 function crossesInside(a: Vec3, b: Vec3, c: Vec3, d: Vec3, f: PlateFrame): boolean {
   const [p, q, r, s] = [a, b, c, d].map((x) => to2(f, x)) as [[number, number], [number, number], [number, number], [number, number]];
   const o = (u: [number, number], v: [number, number], w: [number, number]) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);

@@ -1,0 +1,329 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "nsr-10",
+    "role": "loads",
+    "title": "NSR-10 Título B",
+    "edition": "2010",
+    "revision": 1,
+    "country": "CO",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "nsr-10-b",
+        "title": "Reglamento Colombiano de Construcción Sismo Resistente NSR-10, Título B, Cargas (Decreto 926 de 2010): the copy published by the Instituto Distrital de Recreación y Deporte of Bogotá",
+        "edition": "2010",
+        "kind": "faithfulCopy",
+        "url": "https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/2titulo-b-nsr-100.pdf",
+        "work": "NSR-10 Título B"
+      }
+    ],
+    "notes": [
+      "Roofs, terraces and flat roofs take the load of the rest of the building (Tabla B.4.2.1-2, note 1): the floor rows serve them.",
+      "tags.storage marks the uses whose seismic mass takes 25 % of the live load (A.4.3, depósitos o bodegas)."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Tabla B.4.2.1-1",
+          "label": "cargas vivas mínimas uniformemente distribuidas"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "nsr_assemblyBalconies",
+          "label": "nsr.occ.assemblyBalconies",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_assemblyCorridors",
+          "label": "nsr.occ.assemblyCorridors",
+          "kind": "circulation",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_assemblyFixedSeats",
+          "label": "nsr.occ.assemblyFixedSeats",
+          "kind": "assembly",
+          "q": 3.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_gymnasiums",
+          "label": "nsr.occ.gymnasiums",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_lobbies",
+          "label": "nsr.occ.lobbies",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_assemblyMovableSeats",
+          "label": "nsr.occ.assemblyMovableSeats",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_recreation",
+          "label": "nsr.occ.recreation",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_platforms",
+          "label": "nsr.occ.platforms",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_stages",
+          "label": "nsr.occ.stages",
+          "kind": "assembly",
+          "q": 7.5,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_officeCorridors",
+          "label": "nsr.occ.officeCorridors",
+          "kind": "circulation",
+          "q": 3.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_offices",
+          "label": "nsr.occ.offices",
+          "kind": "office",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_officeRestaurants",
+          "label": "nsr.occ.officeRestaurants",
+          "kind": "office",
+          "q": 5.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_classrooms",
+          "label": "nsr.occ.classrooms",
+          "kind": "education",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_schoolCorridors",
+          "label": "nsr.occ.schoolCorridors",
+          "kind": "circulation",
+          "q": 5.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_readingRooms",
+          "label": "nsr.occ.readingRooms",
+          "kind": "education",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_stacks",
+          "label": "nsr.occ.stacks",
+          "kind": "storage",
+          "q": 7.0,
+          "status": "transcribed",
+          "tags": {
+            "storage": true
+          }
+        },
+        {
+          "key": "nsr_industryLight",
+          "label": "nsr.occ.industryLight",
+          "kind": "industrial",
+          "q": 5.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_industryHeavy",
+          "label": "nsr.occ.industryHeavy",
+          "kind": "industrial",
+          "q": 10.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_surgery",
+          "label": "nsr.occ.surgery",
+          "kind": "health",
+          "q": 4.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_hospitalRooms",
+          "label": "nsr.occ.hospitalRooms",
+          "kind": "health",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_hospitalCorridors",
+          "label": "nsr.occ.hospitalCorridors",
+          "kind": "circulation",
+          "q": 5.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_retail",
+          "label": "nsr.occ.retail",
+          "kind": "commercial",
+          "q": 5.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_wholesale",
+          "label": "nsr.occ.wholesale",
+          "kind": "commercial",
+          "q": 6.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_residentialBalconies",
+          "label": "nsr.occ.residentialBalconies",
+          "kind": "residential",
+          "q": 5.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_residentialRooms",
+          "label": "nsr.occ.residentialRooms",
+          "kind": "residential",
+          "q": 1.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_residentialStairs",
+          "label": "nsr.occ.residentialStairs",
+          "kind": "circulation",
+          "q": 3.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_storageLight",
+          "label": "nsr.occ.storageLight",
+          "kind": "storage",
+          "q": 6.0,
+          "status": "transcribed",
+          "tags": {
+            "storage": true
+          }
+        },
+        {
+          "key": "nsr_storageHeavy",
+          "label": "nsr.occ.storageHeavy",
+          "kind": "storage",
+          "q": 12.0,
+          "status": "transcribed",
+          "tags": {
+            "storage": true
+          }
+        },
+        {
+          "key": "nsr_garageCars",
+          "label": "nsr.occ.garageCars",
+          "kind": "parking",
+          "q": 2.5,
+          "assembly": "passengerGarage",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_garageTrucks",
+          "label": "nsr.occ.garageTrucks",
+          "kind": "parking",
+          "q": 5.0,
+          "assembly": "truckGarage",
+          "status": "transcribed",
+          "note": "Load vehicles up to 2000 kg."
+        },
+        {
+          "key": "nsr_grandstands",
+          "label": "nsr.occ.grandstands",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_stadiumStairs",
+          "label": "nsr.occ.stadiumStairs",
+          "kind": "circulation",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_roofGarden",
+          "label": "nsr.occ.roofGarden",
+          "kind": "roof",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "cite": {
+            "clause": "Tabla B.4.2.1-2",
+            "label": "cargas vivas mínimas en cubiertas"
+          },
+          "status": "transcribed"
+        },
+        {
+          "key": "nsr_roofLightFlat",
+          "label": "nsr.occ.roofLightFlat",
+          "kind": "roof",
+          "q": 0.5,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabla B.4.2.1-2",
+            "label": "cargas vivas mínimas en cubiertas"
+          },
+          "status": "transcribed",
+          "note": "Metal or timber roofs of 15° or less that cannot physically take more."
+        },
+        {
+          "key": "nsr_roofLightSteep",
+          "label": "nsr.occ.roofLightSteep",
+          "kind": "roof",
+          "q": 0.35,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabla B.4.2.1-2",
+            "label": "cargas vivas mínimas en cubiertas"
+          },
+          "status": "transcribed",
+          "note": "Metal or timber roofs steeper than 15° that cannot physically take more."
+        }
+      ]
+    }
+  }
+}

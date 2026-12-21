@@ -93,6 +93,8 @@ export function createTimelapseView() {
   const stepOf = new Map<string, BuildStep>();
   /** By physical plate: the turn of what is drawn over its shells, its outline and its steps. */
   const plateStep = new Map<number, BuildStep>();
+  /** By physical plate: the keys of its shells, whose showing its outline follows. */
+  const plateShells = new Map<number, string[]>();
   const shown = new Map<THREE.Object3D, boolean>();
   const touched = new Set<THREE.Object3D>();
   const mats = new Map<THREE.MeshStandardMaterial, MatSaved>();
@@ -146,8 +148,10 @@ export function createTimelapseView() {
 
   function planPlates(project2D: boolean): void {
     plateStep.clear();
+    plateShells.clear();
     for (const pl of physicalPlates()) {
       const keys = shellKeys(pl);
+      plateShells.set(pl.id, keys);
       const outline = plateLoops(pl.group).outer.map((id) => {
         const n = modelStore.nodes.get(id);
         return n ? projectNodeToScene(n, project2D) : null;
@@ -229,10 +233,12 @@ export function createTimelapseView() {
     });
   }
 
-  function place(obj: THREE.Object3D, step: BuildStep | null, tp: number, drop: number): void {
+  function place(obj: THREE.Object3D, step: BuildStep | null, tp: number, drop: number, shown?: boolean): void {
     touched.add(obj);
     // A piece with no turn is one no stage puts up: it is not part of what gets built.
-    const s = step ? growthAt(step, tp) : schedule?.partial ? 0 : 1;
+    const grown = step ? growthAt(step, tp) : schedule?.partial ? 0 : 1;
+    // An outline grows over all its shells' time, slower than the first of them: it shows with them.
+    const s = shown === undefined ? grown : shown ? Math.max(grown, 0.003) : 0;
     if (s <= 0.002) { obj.visible = false; return; }
     obj.visible = true;
     obj.matrixAutoUpdate = false;
@@ -288,8 +294,12 @@ export function createTimelapseView() {
     const tp = t - LEAD_S;
     const drop = Math.max(2, (sch.zMax - sch.zMin) * 0.4 + 1);
     for (const [id, g] of refs.elementGroups) place(g, stepOf.get(`e${id}`) ?? null, tp, drop);
+    for (const [key, g] of refs.shellGroups) if (key[0] !== 'O') place(g, stepOf.get(key) ?? null, tp, drop);
     for (const [key, g] of refs.shellGroups) {
-      place(g, (key[0] === 'O' ? plateStep.get(Number(key.slice(1))) : stepOf.get(key)) ?? null, tp, drop);
+      if (key[0] !== 'O') continue;
+      const id = Number(key.slice(1));
+      const keys = plateShells.get(id) ?? [];
+      place(g, plateStep.get(id) ?? null, tp, drop, keys.length ? keys.some((k) => refs.shellGroups.get(k)?.visible) : undefined);
     }
     for (const g of refs.shellsParent.children) {
       const flight = g.userData.stairSteps as number | undefined;
