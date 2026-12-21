@@ -5,18 +5,18 @@ import { CROWD, STRAND, classSelfStress, profileArea, strand } from './cable-roo
 
 /** Buenos Aires, V = 45 m/s, exposure B: the city wind the generated buildings use. */
 const CITY = { basicSpeed: 45, exposure: 'B', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', rigid: true, roofSlopeDeg: 0 } as const;
-const qAt = (z: number, open: boolean, L: number, B: number) => velocityPressure(z, { ...CITY, enclosure: open ? 'open' : 'enclosed', meanRoofHeight: z, L, B }) / 1000;
+export const qAt = (z: number, open: boolean, L: number, B: number) => velocityPressure(z, { ...CITY, enclosure: open ? 'open' : 'enclosed', meanRoofHeight: z, L, B }) / 1000;
 /** EN 14080 GL28h: E0,mean 12 600 MPa, mean density 460 kg/m³. */
-const GL28H = { e: 12600, nu: 0.3, rho: 4.6, alpha: 5e-6 };
+export const GL28H = { e: 12600, nu: 0.3, rho: 4.6, alpha: 5e-6 };
 
-type Combo = [string, Array<[number, number]>];
+export type Combo = [string, Array<[number, number]>];
 
-function combinations(m: Model, list: Combo[], pdelta: boolean, D: number) {
+export function combinations(m: Model, list: Combo[], pdelta: boolean, D: number) {
   for (const [name, terms] of list) m.combination(name, terms);
   m.setting('analysis', { selfWeight: [GRAVITY(D)], ...(pdelta ? { perCombination: 'pdelta' } : {}) });
 }
 
-function roofCombos(D: number, Lr: number, winds: Array<[number, string]>, L?: number): Combo[] {
+export function roofCombos(D: number, Lr: number, winds: Array<[number, string]>, L?: number): Combo[] {
   const crowd = (f: number): Array<[number, number]> => (L ? [[L, f]] : []);
   const list: Combo[] = [['1.4 D', [[D, 1.4]]]];
   if (L) list.push(['1.2 D + 1.6 L + 0.5 Lr', [[D, 1.2], [L, 1.6], [Lr, 0.5]]]);
@@ -251,7 +251,7 @@ function giantWheel(): Model {
   const wire = m.material('Cable de acero', STRAND);
   const chord = m.profile('CHS 323.8x11.1'), rimWeb = m.profile('CHS 168.3x7.1'), spindle = m.profile('CHS 1524x19.05'), leg = m.profile('CHS 1066.8x19.05');
   const hubRing = m.profile('CHS 609.6x15.87');
-  const spoke = strand(m, o.spoke, true);
+  const spoke = strand(m, o.spoke, false);
   const D = m.case('D', 'Peso propio y cápsulas');
   const P = m.case('D', 'Pretensado de los cables');
   const L = m.case('L', 'Pasajeros');
@@ -281,7 +281,7 @@ function giantWheel(): Model {
     for (const [side, y, cls] of [[1, o.hubHalf, 0], [-1, -o.hubHalf, 1]] as const) {
       const lead = (k + side * (k % 2 ? 4 : -4) + n) % n;
       held.add(hub(lead, y));
-      bar(m.member(hub(lead, y), rim(k, 'inner'), spoke, wire), cls + 2 * (k % 2), STRAND.e * 1000 * o.spoke);
+      bar(m.member(hub(lead, y), rim(k, 'inner'), spoke, wire, {}, 'truss'), cls + 2 * (k % 2), STRAND.e * 1000 * o.spoke);
       m.member(hub(k, y), hub(next, y), hubRing, steel);
     }
     if (k % 2 === 0) {
@@ -384,22 +384,21 @@ function rollerCoaster(): Model {
   return m;
 }
 
-export const VELODROME = { length: 132, width: 78, rise: 0.25, spacing: 6, segments: 10, springing: 3, deck: 0.5 };
+export interface ArchHall { length: number; width: number; rise: number; spacing: number; segments: number; springing: number; deck: number; oval: boolean; arch: [number, number]; purlin: [number, number] }
 
-function velodrome(): Model {
-  const o = VELODROME;
-  const m = new Model('Velódromo con cubierta de madera', [
-    `An oval hall ${o.length} × ${o.width} m roofed by glued-laminated arches every ${o.spacing} m, each spanning the oval's width at its station with a rise of`,
-    `a quarter of its span, pinned on a concrete ring. Purlins of glulam between the arches and steel bracing in the end bays.`,
-  ]);
+export const VELODROME: ArchHall = { length: 132, width: 78, rise: 0.25, spacing: 6, segments: 10, springing: 3, deck: 0.5, oval: true, arch: [0.24, 1.6], purlin: [0.14, 0.48] };
+
+export function glulamArchHall(o: ArchHall, title: string, header: string[]): Model {
+  const m = new Model(title, header);
   const wood = m.material('Madera laminada GL28h', GL28H);
   const steel = m.material('Acero F-24', STEEL);
-  const arch = m.rect('GL 240×1600', 0.24, 1.6), purlin = m.rect('GL 140×480', 0.14, 0.48), brace = m.profile('CHS 76.2x3.2');
+  const cm = (v: number) => Math.round(v * 100);
+  const arch = m.rect(`GL ${cm(o.arch[0]) * 10}×${cm(o.arch[1]) * 10}`, ...o.arch), purlin = m.rect(`GL ${cm(o.purlin[0]) * 10}×${cm(o.purlin[1]) * 10}`, ...o.purlin), brace = m.profile('CHS 76.2x3.2');
   const D = m.case('D', 'Peso propio y cubierta');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
   const Wy = m.case('W', 'Viento normal a los arcos');
-  const xs = range(o.length / o.spacing + 1).map((k) => k * o.spacing).filter((x) => x > 0 && x < o.length);
-  const half = (x: number) => (o.width / 2) * Math.sqrt(Math.max(0, 1 - ((x - o.length / 2) / (o.length / 2)) ** 2));
+  const xs = range(o.length / o.spacing + 1).map((k) => k * o.spacing).filter((x) => !o.oval || (x > 0 && x < o.length));
+  const half = (x: number) => (o.oval ? (o.width / 2) * Math.sqrt(Math.max(0, 1 - ((x - o.length / 2) / (o.length / 2)) ** 2)) : o.width / 2);
   const lr = roofLiveLoad({ weight: 'light', atM2: o.spacing * 8, slopePercent: 30 }).lr;
   const qh = qAt(o.springing + o.rise * o.width, false, o.width, o.length);
   const at = (x: number, k: number) => {
@@ -407,16 +406,16 @@ function velodrome(): Model {
     return m.node(x, y, o.springing + 4 * o.rise * 2 * b * u * (1 - u));
   };
   for (const x of xs) {
-    const span = 2 * half(x);
+    const span = 2 * half(x), trib = !o.oval && (x === 0 || x === o.length) ? o.spacing / 2 : o.spacing;
     for (let k = 0; k < o.segments; k++) {
       const [a, b] = [at(x, k), at(x, k + 1)];
       const el = m.member(a, b, arch, wood);
       const pa = m.nodes.get(a)!, pb = m.nodes.get(b)!;
       const dy = pb.y - pa.y, dz = pb.z - pa.z, len = Math.hypot(dy, dz);
-      m.global(el, D, { z: -o.deck * o.spacing * (dy / len) });
-      m.global(el, Lr, { z: -lr * o.spacing * (dy / len) });
+      m.global(el, D, { z: -o.deck * trib * (dy / len) });
+      m.global(el, Lr, { z: -lr * trib * (dy / len) });
       const xm = (pa.y + pb.y) / 2 + span / 2, cp = archedRoofCp(o.rise * span, span, xm);
-      const p = qh * G_RIGID * (cp.positive ?? cp.negative) * o.spacing;
+      const p = qh * G_RIGID * (cp.positive ?? cp.negative) * trib;
       m.global(el, Wy, { y: (p * dz) / len, z: (-p * dy) / len });
     }
     for (const k of [0, o.segments]) m.support(at(x, k), 'pinned3d');
@@ -432,6 +431,13 @@ function velodrome(): Model {
   return m;
 }
 
+function velodrome(): Model {
+  const o = VELODROME;
+  return glulamArchHall(o, 'Velódromo con cubierta de madera', [
+    `An oval hall ${o.length} × ${o.width} m roofed by glued-laminated arches every ${o.spacing} m, each spanning the oval's width at its station with a rise of`,
+    `a quarter of its span, pinned on a concrete ring. Purlins of glulam between the arches and steel bracing in the end bays.`,
+  ]);
+}
 
 export const BOWL = { frames: 28, a: 62, b: 42, depth: 28, raise: 15, reach: 24, tail: 6, roofZ: 26, root: 3.5, tip: 1, panel: 3, terraces: 4, cladding: 0.3 };
 
