@@ -393,6 +393,168 @@ defmodule StabileoBilling.DecemberReplayTest do
     end
   end
 
+  describe "the historical unexpected_transaction alert" do
+    setup %{account: a, pro: pro} do
+      order = order(a, pro, "subscription")
+      {:ok, _} = notify("subscription.created", sub_payload(), "evt_dec_sub_created")
+      deliver_observed(order)
+
+      {:ok, issue} =
+        StabileoBilling.Issues.open(
+          "paddle",
+          "test",
+          "unexpected_transaction",
+          "transaction",
+          @pro_txn,
+          a.id,
+          %{
+            price_id: "pri_dec_pro",
+            product: "pro",
+            kind: "credit_pack"
+          }
+        )
+
+      {:ok, issue: issue, order: order}
+    end
+
+    test "the preview proves it superseded and changes nothing; a manager closes it once, audited",
+         %{
+           account: a,
+           issue: issue
+         } do
+      {_v, viewer} = admin_token("viewer")
+
+      preview =
+        json_body(admin_request(:get, "/issues/#{issue.id}/evidence", %{}, viewer), 200)["data"]
+
+      assert preview["closable"] == true
+      assert Enum.all?(preview["checks"], & &1["ok"])
+
+      assert Enum.map(preview["checks"], & &1["check"]) ==
+               ~w(read_as_pack transaction_stored completed
+               subscription_first plan_price product_matches_issue subscription_named subscription_order
+               same_account granted_once_for_period no_other_open_issue)
+
+      assert preview["transaction"]["credits_granted_micros"] == credits(1_000)
+      assert Repo.reload!(issue).status == "open"
+
+      assert json_body(
+               admin_request(:post, "/issues/#{issue.id}/close-verified", %{}, viewer),
+               403
+             )["error"] ==
+               "finance_forbidden"
+
+      {admin, token} = admin_token("manager")
+
+      closed =
+        json_body(admin_request(:post, "/issues/#{issue.id}/close-verified", %{}, token), 200)[
+          "data"
+        ]
+
+      assert closed["status"] == "resolved"
+
+      assert closed["resolution_note"] =~
+               "txn_dec_pro completed as subscription_first of sub_dec_replay, 1000 credits"
+
+      saved = Repo.reload!(issue)
+      assert saved.status == "resolved" and saved.resolved_by_id == admin.id
+
+      audit =
+        Repo.get_by!(StabileoRepo.Schemas.AdminAction, action: "billing.issue_close_verified")
+
+      assert audit.target_id == issue.id and length(audit.details["checks"]) == 11
+      assert balance(a) == credits(1_000)
+
+      assert json_body(
+               admin_request(:post, "/issues/#{issue.id}/close-verified", %{}, token),
+               422
+             )["details"] ==
+               %{"status" => ["is already closed"]}
+    end
+
+    test "with another open issue on the same transaction it is not closable", %{
+      account: a,
+      issue: issue
+    } do
+      StabileoBilling.Issues.open(
+        "paddle",
+        "test",
+        "amount_mismatch",
+        "transaction",
+        @pro_txn,
+        a.id,
+        %{}
+      )
+
+      {:ok, preview} = StabileoBilling.IssueEvidence.preview(issue.id)
+      refute preview.closable
+
+      assert %{ok: false, value: ["amount_mismatch"]} =
+               Enum.find(preview.checks, &(&1.check == "no_other_open_issue"))
+
+      {admin, _} = admin_token("manager")
+
+      assert StabileoBilling.IssueEvidence.close(admin, issue.id) ==
+               {:error, {:validation, %{"issue" => ["is not provably superseded"]}}}
+
+      assert Repo.reload!(issue).status == "open"
+
+      assert Repo.get_by(StabileoRepo.Schemas.AdminAction, action: "billing.issue_close_verified") ==
+               nil
+    end
+
+    test "an issue of another kind, or a real pack mismatch, is never closable", %{account: a} do
+      {:ok, other} =
+        StabileoBilling.Issues.open("paddle", "test", "event_failed", "event", "evt_x", nil, %{})
+
+      refute elem(StabileoBilling.IssueEvidence.preview(other.id), 1).closable
+
+      order = order(a, price("credits_500"), "credit_pack")
+      {:ok, _} = notify("transaction.completed", pack_payload(order))
+
+      {:ok, pack_issue} =
+        StabileoBilling.Issues.open(
+          "paddle",
+          "test",
+          "unexpected_transaction",
+          "transaction",
+          @pack_txn,
+          a.id,
+          %{
+            price_id: "pri_dec_500",
+            product: "credits_500",
+            kind: "credit_pack"
+          }
+        )
+
+      {:ok, preview} = StabileoBilling.IssueEvidence.preview(pack_issue.id)
+      refute preview.closable
+      failed = for c <- preview.checks, not c.ok, do: c.check
+      assert "subscription_first" in failed and "plan_price" in failed
+    end
+
+    test "a purchase still in progress is not closable" do
+      {:ok, issue} =
+        StabileoBilling.Issues.open(
+          "paddle",
+          "test",
+          "unexpected_transaction",
+          "transaction",
+          "txn_dec_unknown",
+          nil,
+          %{
+            price_id: "pri_dec_pro",
+            product: "pro",
+            kind: "credit_pack"
+          }
+        )
+
+      {:ok, preview} = StabileoBilling.IssueEvidence.preview(issue.id)
+      refute preview.closable
+      assert %{ok: false} = Enum.find(preview.checks, &(&1.check == "transaction_stored"))
+    end
+  end
+
   defp assert_pro_settled(a) do
     row = Repo.get_by!(BillingTransaction, external_id: @pro_txn)
     assert row.status == "completed" and row.kind == "subscription_first"

@@ -9,6 +9,7 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
     Catalog,
     Events,
     Export,
+    IssueEvidence,
     Issues,
     JSON,
     Metrics,
@@ -159,6 +160,17 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
 
   defp retry_outcome({:ok, status}), do: to_string(status)
   defp retry_outcome({:error, _reason}), do: "failed"
+
+  def issue_evidence(conn, %{"id" => id}) do
+    with {:ok, evidence} <- IssueEvidence.preview(id), do: json(conn, %{data: evidence})
+  end
+
+  def close_verified_issue(conn, %{"id" => id}) do
+    with {:ok, %{issue: issue, evidence: evidence}} <- IssueEvidence.close(admin(conn), id) do
+      issue = StabileoRepo.Repo.preload(issue, [:account, :resolved_by])
+      json(conn, %{data: JSON.issue(issue) |> Map.put(:evidence, evidence)})
+    end
+  end
 
   def resolve_issue(conn, %{"id" => id} = params) do
     with {:ok, issue} <- Issues.resolve(admin(conn), id, params) do

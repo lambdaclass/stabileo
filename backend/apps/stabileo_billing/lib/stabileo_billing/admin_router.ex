@@ -41,6 +41,8 @@ defmodule StabileoBilling.AdminRouter do
     post("/events/:id/retry", BillingController, :retry_event)
     get("/issues", BillingController, :issues)
     post("/issues/:id/resolve", BillingController, :resolve_issue)
+    get("/issues/:id/evidence", BillingController, :issue_evidence)
+    post("/issues/:id/close-verified", BillingController, :close_verified_issue)
     post("/grants", BillingController, :grant)
     put("/policy", BillingController, :set_policy)
     get("/access", BillingController, :access)
