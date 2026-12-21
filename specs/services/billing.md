@@ -67,7 +67,7 @@ Admin: `/api/v1/admin/billing`, behind `StabileoAuth.Plugs.Authenticate, app: "a
 
 | Method | Path | Permission | Success |
 |--------|------|------------|---------|
-| `GET` | `/overview`, `/products`, `/subscriptions`, `/transactions`, `/adjustments`, `/orders`, `/events`, `/refund-requests`, `/issues`, `/issues/:id/evidence`, `/metrics`, `/ai-costs`, `/export`, `/audit`, `/access` | `viewer` | `200 {data}` or `{data, meta}`; `/export` is `text/csv` |
+| `GET` | `/overview`, `/products`, `/subscriptions`, `/transactions`, `/adjustments`, `/orders`, `/events`, `/refund-requests`, `/accounts/:id/ledger`, `/issues`, `/issues/:id/evidence`, `/metrics`, `/ai-costs`, `/export`, `/audit`, `/access` | `viewer` | `200 {data}` or `{data, meta}`; `/export` is `text/csv` |
 | `PUT` | `/enabled`, `/policy`, `/access/:email` | `manager` | `200 {data}` |
 | `POST` | `/products`, `/products/:id/prices`, `/prices/:id/activate`, `/prices/:id/withdraw`, `/prices/:id/link`, `/prices/:id/push`, `/subscriptions/:id/cancel`, `/transactions/:id/refunds`, `/refund-requests/:id/settle`, `/issues/:id/resolve`, `/issues/:id/close-verified`, `/events/:id/retry`, `/grants`, `/reconcile`, `/simulator/:action/:id`, `/simulator/flush` | `manager` | `200`, `201` or `202 {data}` |
 
