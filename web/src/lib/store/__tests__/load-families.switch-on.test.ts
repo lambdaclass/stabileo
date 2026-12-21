@@ -32,6 +32,7 @@ describe('choosing a family of load codes', () => {
       expect(validateStack(regulationsStore.roles).problems.filter((p) => p.severity === 'error')).toEqual([]);
       for (const [role, id] of Object.entries(FAMILY_STACKS[f])) expect(regulationsStore.binding(role as never).adapterId ?? null).toBe(id ?? null);
     }
+    regulationsStore.requestStack(FAMILY_STACKS.turkey); regulationsStore.applyPending('loadRegulation');
     expect(sheetCode()).toBe('ts500-2000');
     regulationsStore.requestStack(FAMILY_STACKS.uk); regulationsStore.applyPending('loadRegulation');
     expect(sheetCode()).toBe('bs-en1992-1-1');

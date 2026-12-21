@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   /**
    * Section-change approval.
    *
@@ -51,6 +52,7 @@
   }
 </script>
 
+<div use:portal>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="backdrop" role="presentation" onclick={onClose}></div>
 <div class="dialog" role="dialog" aria-modal="true" aria-label={t('design.advice.title')}
@@ -96,6 +98,7 @@
     <button class="btn btn-primary" onclick={apply} disabled={!verdict.ok}
             data-testid="advice-apply">{t('design.advice.apply')}</button>
   </div>
+</div>
 </div>
 
 <style>

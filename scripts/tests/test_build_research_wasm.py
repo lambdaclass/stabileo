@@ -69,7 +69,7 @@ class BuildResearchWasm(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=len(calls)) as pool:
             return list(pool.map(lambda call: self.launch(**call), calls))
 
-    def launch(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, seconds=0, nproc=None, first_fails_late=False, lose_pid_status=False, fail_status_write=False, corrupt_status=None, overlap=False, real_fetch=False, fail_fetch=None):
+    def launch(self, bundles, fail=(), target=None, jobs=None, cargo_jobs=None, binaryen_cores=None, seconds=0, nproc=None, first_fails_late=False, lose_pid_status=False, fail_status_write=False, corrupt_status=None, overlap=False, real_fetch=False, fail_fetch=None):
         with tempfile.TemporaryDirectory() as directory:
             record = pathlib.Path(directory) / 'record'
             fake = pathlib.Path(directory) / 'fake'
@@ -95,10 +95,13 @@ if [[ $1 == cargo ]]; then echo "fetch $*" >> {record}; {fetch_failure} exit 0; 
 shift
 target=
 jobs=${{CARGO_BUILD_JOBS-none}}
-while [[ $1 == *=* ]]; do [[ $1 == CARGO_TARGET_DIR=* ]] && target=${{1#*=}}; [[ $1 == CARGO_BUILD_JOBS=* ]] && jobs=${{1#*=}}; shift; done
+binaryen=${{BINARYEN_CORES-none}}
+while [[ $1 == *=* ]]; do [[ $1 == CARGO_TARGET_DIR=* ]] && target=${{1#*=}}; [[ $1 == CARGO_BUILD_JOBS=* ]] && jobs=${{1#*=}}; [[ $1 == BINARYEN_CORES=* ]] && binaryen=${{1#*=}}; shift; done
 jobs=${{jobs:-empty}}
+binaryen=${{binaryen:-empty}}
 echo "build $(date +%s.%N) $1 $target" >> {record}
 echo "jobs $1 $jobs" >> {record}
+echo "binaryen $1 $binaryen" >> {record}
 {late}
 {wait}
 echo "end $(date +%s.%N) $1" >> {record}
@@ -133,7 +136,7 @@ echo "built $1"
             if lose_pid_status:
                 env['BASH_FUNC_wait%%'] = LOSE_PID_STATUS
                 env['WAIT_STUB_RECORD'] = str(waits)
-            for name in ('CARGO_TARGET_DIR', 'RESEARCH_BUILD_JOBS', 'CARGO_BUILD_JOBS'):
+            for name in ('CARGO_TARGET_DIR', 'RESEARCH_BUILD_JOBS', 'CARGO_BUILD_JOBS', 'BINARYEN_CORES'):
                 env.pop(name, None)
             if target:
                 env['CARGO_TARGET_DIR'] = target
@@ -141,6 +144,8 @@ echo "built $1"
                 env['RESEARCH_BUILD_JOBS'] = jobs
             if cargo_jobs is not None:
                 env['CARGO_BUILD_JOBS'] = cargo_jobs
+            if binaryen_cores is not None:
+                env['BINARYEN_CORES'] = binaryen_cores
             result = subprocess.run([str(SCRIPT), *bundles], cwd=ROOT if real_fetch else self.stub_root, env=env, capture_output=True, text=True)
             lines = lambda path: path.read_text().splitlines() if path.exists() else []
             return types.SimpleNamespace(result=result, record=lines(record), outputs=lines(outputs), waits=lines(waits), moves=lines(moves),
@@ -267,13 +272,40 @@ exit 1
         started = [line.split()[2] for line in record if line.startswith('build ')]
         self.assertEqual(started, [paths[name] for name in parity.research_bundles(listed)])
 
-    def test_a_bound_splits_cargo_jobs_across_the_bundles_unless_they_are_given(self):
-        cases = (('8', '2', '4'), ('8', '3', '2'), ('1', '2', '1'), ('4', '64', '1'), ('4', '1', '4'))
-        runs = self.concurrently([dict(bundles=ALL[:2], jobs=jobs, nproc=nproc) for nproc, jobs, _ in cases]
-                                 + [dict(bundles=ALL[:2], jobs='2', cargo_jobs='3', nproc='8')])
-        for (nproc, jobs, expected), run in zip(cases, runs):
+    def test_a_bound_splits_cargo_and_binaryen_budgets_across_the_bundles(self):
+        nproc_cases = (('8', '2', '4'), ('8', '3', '2'), ('1', '2', '1'), ('4', '64', '1'), ('4', '1', '4'))
+        env_cases = (
+            # (nproc, jobs, cargo_jobs, binaryen_cores, expected_cargo, expected_binaryen)
+            ('64', '2', '4', '4', '2', '2'),
+            ('64', '2', '3', '3', '1', '1'),
+            ('64', '4', '4', '4', '1', '1'),
+            ('64', '2', '1', '1', '1', '1'),
+            ('8', '2', '6', None, '3', '4'),
+        )
+        runs = self.concurrently(
+            [dict(bundles=ALL[:2], jobs=jobs, nproc=nproc) for nproc, jobs, _ in nproc_cases]
+            + [dict(bundles=ALL[:2], jobs=jobs, cargo_jobs=cj, binaryen_cores=bc, nproc=nproc)
+               for nproc, jobs, cj, bc, _, _ in env_cases]
+        )
+        for (nproc, jobs, expected), run in zip(nproc_cases, runs[:len(nproc_cases)]):
+            self.assertEqual(run.result.returncode, 0, run.result.stderr)
             self.assertEqual({line.split()[2] for line in run.record if line.startswith('jobs ')}, {expected}, (nproc, jobs))
-        self.assertEqual({line.split()[2] for line in runs[-1].record if line.startswith('jobs ')}, {'3'})
+            self.assertEqual({line.split()[2] for line in run.record if line.startswith('binaryen ')}, {expected}, (nproc, jobs))
+        for (nproc, jobs, cj, bc, exp_cargo, exp_bin), run in zip(env_cases, runs[len(nproc_cases):]):
+            self.assertEqual(run.result.returncode, 0, run.result.stderr)
+            self.assertEqual({line.split()[2] for line in run.record if line.startswith('jobs ')}, {exp_cargo}, (nproc, jobs, cj, bc))
+            self.assertEqual({line.split()[2] for line in run.record if line.startswith('binaryen ')}, {exp_bin}, (nproc, jobs, cj, bc))
+
+    def test_an_invalid_cargo_or_binaryen_budget_is_refused_before_anything_builds(self):
+        for bad in ('0', '-1', '04', 'four'):
+            result, record = self.run_script(['shauer-2025'], jobs='2', cargo_jobs=bad)
+            self.assertEqual(result.returncode, 2, bad)
+            self.assertIn('CARGO_BUILD_JOBS', result.stderr)
+            self.assertEqual(record, [], bad)
+            result, record = self.run_script(['shauer-2025'], jobs='2', binaryen_cores=bad)
+            self.assertEqual(result.returncode, 2, bad)
+            self.assertIn('BINARYEN_CORES', result.stderr)
+            self.assertEqual(record, [], bad)
 
     def test_a_repeated_bundle_is_fetched_and_built_once(self):
         bounds = (None, '1', '2')
@@ -452,11 +484,12 @@ touch {directory}/done-$name
             self.assertIn('RESEARCH_BUILD_JOBS', result.stderr)
             self.assertEqual(record, [], jobs)
 
-    def test_ci_bounds_the_build_to_two_on_github_hosted_runners_only(self):
+    def test_ci_bounds_the_build_to_two_on_every_runner(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         env = step_env(workflow, 'build-research')
-        self.assertEqual(env.get('RESEARCH_BUILD_JOBS'), "${{ runner.environment == 'github-hosted' && '2' || '' }}")
+        self.assertEqual(env.get('RESEARCH_BUILD_JOBS'), '2')
         self.assertNotIn('CARGO_BUILD_JOBS', env)
+        self.assertNotIn('BINARYEN_CORES', env)
         self.assertEqual(parity.RESEARCH_BUILD_JOBS, 2)
         if yaml is not None:
             steps = [step for job in yaml.safe_load(workflow)['jobs'].values() for step in job.get('steps', [])]
@@ -464,7 +497,7 @@ touch {directory}/done-$name
 
     def test_the_ci_wiring_check_ignores_a_commented_out_bound(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
-        line = "          RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}\n"
+        line = "          RESEARCH_BUILD_JOBS: '2'\n"
         self.assertEqual(workflow.count(line), 1)
         for variant in ('#' + line[1:], '          # ' + line.lstrip(), ''):
             env = step_env(workflow.replace(line, variant), 'build-research')

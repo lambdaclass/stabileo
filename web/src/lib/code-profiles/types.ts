@@ -4,30 +4,56 @@ export type { Unit } from './units';
 
 export const PROFILE_SCHEMA_VERSION = 1;
 
-/** transcribed: one person read it from the code; checked: a second person re-read it from the text; toConfirm: not yet compared with the text. A value without a status is transcribed. */
+/** transcribed: read from one source; checked: confirmed in sources weighing CHECKED_WEIGHT or more, one of them official or legal; toConfirm: not yet compared with the text, or the sources disagree. A value without a status is transcribed. */
 export type Status = 'transcribed' | 'checked' | 'toConfirm';
 export const STATUSES: readonly Status[] = ['transcribed', 'checked', 'toConfirm'];
 
-/** `source` is the id of one of `meta.sources`; without it, the first one. `label` names the clause for a reader of the profile and is never rendered. */
-export interface Cite { clause: string; page?: string; source?: string; label?: string }
-export interface Val<T = number> { v: T; unit?: Unit; cite: Cite; status?: Status }
+/** `source` is the id of one of `meta.sources`, the code the clause belongs to; without it, the first one. `alsoIn` names the other sources where the same value was read. `label` names the clause for a reader of the profile and is never rendered. */
+export interface Cite { clause: string; page?: string; source?: string; alsoIn?: string[]; label?: string }
+/**
+ * What kind of provision a value is. obligation: the code requires it. permitted: one of the options the code allows.
+ * nationalChoice: a parameter each national annex fixes, here at its recommended value. criterion: Stabileo's own
+ * reading where the code is silent. recommendation: a commentary or note that does not bind. Absent: not classified yet.
+ * A value a profile takes from the profile it extends is inherited (`originOf`), whatever its kind.
+ */
+export type ProvisionKind = 'obligation' | 'permitted' | 'nationalChoice' | 'criterion' | 'recommendation';
+export const PROVISION_KINDS: readonly ProvisionKind[] = ['obligation', 'permitted', 'nationalChoice', 'criterion', 'recommendation'];
+
+export interface Val<T = number> { v: T; unit?: Unit; cite: Cite; status?: Status; provision?: ProvisionKind }
 export interface Table {
-  unit: Unit; cite: Cite; status?: Status; interp?: 'none' | 'linear' | 'step';
+  unit: Unit; cite: Cite; status?: Status; provision?: ProvisionKind; interp?: 'none' | 'linear' | 'step';
   axes: Array<{ name: string; values: Array<number | string> }>;
   values: number[] | number[][];
 }
 /** A table whose rows are named, so that a profile that extends another replaces single rows. */
-export interface KeyedTable { unit: Unit; cite: Cite; status?: Status; columns: string[]; rows: Record<string, number[]> }
+export interface KeyedTable { unit: Unit; cite: Cite; status?: Status; provision?: ProvisionKind; columns: string[]; rows: Record<string, number[]> }
 /** A formula of the closed catalog (`formulas.ts`), with its coefficients. */
-export interface Formula { f: string; k: Record<string, number>; cite: Cite; status?: Status }
+export interface Formula { f: string; k: Record<string, number>; cite: Cite; status?: Status; provision?: ProvisionKind }
 /** A procedure a programmer implements, registered by id. */
 export interface Hook { hook: string; params?: Record<string, unknown> }
 export interface Input {
   key: string; label: Record<string, string>; unit: Unit; cite: Cite; kind: 'number' | 'choice' | 'bool';
   options?: string[]; min?: number; max?: number; default?: number | string | boolean;
 }
-/** `id` is the regulation id the app cites the source by. */
-export interface Source { id: string; title: string; edition: string }
+/**
+ * Where a value was read. official: the issuing body's text. legal: a repository allowed to publish it.
+ * faithfulCopy: a third party's copy of the official text with its header, edition and licence visible.
+ * university, handbook: a course, textbook, manual, official commentary or worked example. thirdParty: anything
+ * of unclear provenance.
+ */
+export type SourceKind = 'official' | 'legal' | 'faithfulCopy' | 'university' | 'handbook' | 'thirdParty';
+export const SOURCE_WEIGHTS: Readonly<Record<SourceKind, number>> = { official: 3, legal: 2, faithfulCopy: 2, university: 2, handbook: 2, thirdParty: 1 };
+/** The kinds a cite's own source may have: the text of the code itself. */
+export const CODE_TEXT_KINDS: readonly SourceKind[] = ['official', 'legal', 'faithfulCopy'];
+/** A value is checked when the sources it was read in weigh this much, one of them official or legal. */
+export const CHECKED_WEIGHT = 6;
+
+/**
+ * `id` is the regulation id the app cites a code text by; any id for the other kinds. `work` is the text a source
+ * is an edition, a reproduction or a part of: sources of one work count once, at the weight of the strongest
+ * (METHOD.md, and the independence theorem of `lean/BuildingCodes/Method.lean`). Absent, the source is its own work.
+ */
+export interface Source { id: string; title: string; edition: string; kind: SourceKind; url?: string; work?: string }
 export type Role = 'loads' | 'rc' | 'steel' | 'timber';
 export type Maturity = 'draft' | 'provisional' | 'validated';
 export interface Meta {

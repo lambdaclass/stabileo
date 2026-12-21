@@ -42,3 +42,28 @@ describe('semi-rigid ends', () => {
     expect(d?.elementIds).toEqual([rafter]);
   });
 });
+
+describe('a member hinged at both ends', () => {
+  beforeEach(() => { modelStore.clear(); });
+  const m = () => ({ ...modelStore.model, loads: modelStore.loads as never });
+  const pinned = { my: true, mz: true, t: false };
+  const hinged = () => checkModel(m()).filter((x) => x.code === 'MODEL_DOUBLE_HINGE').flatMap((x) => x.elementIds ?? []);
+
+  it('is a simply supported beam between columns that hold its nodes, and says nothing', () => {
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 3), c = modelStore.addNode(6, 0, 0), d = modelStore.addNode(6, 0, 3);
+    modelStore.addElement(a, b, 'frame'); modelStore.addElement(c, d, 'frame');
+    const beam = modelStore.addElement(b, d, 'frame');
+    modelStore.updateElement(beam, { releaseI: pinned, releaseJ: pinned } as never);
+    modelStore.addSupport(a, 'fixed3d'); modelStore.addSupport(c, 'fixed3d');
+    expect(hinged()).toEqual([]);
+  });
+
+  it('is named where its node turns with nothing else to hold it', () => {
+    const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(3, 0, 3), c = modelStore.addNode(6, 0, 3);
+    const left = modelStore.addElement(a, b, 'frame'), right = modelStore.addElement(b, c, 'frame');
+    modelStore.updateElement(left, { releaseI: pinned, releaseJ: pinned } as never);
+    modelStore.updateElement(right, { releaseI: pinned, releaseJ: pinned } as never);
+    modelStore.addSupport(a, 'fixed3d'); modelStore.addSupport(c, 'fixed3d');
+    expect(hinged().sort()).toEqual([left, right].sort());
+  });
+});

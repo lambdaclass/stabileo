@@ -27,6 +27,7 @@ const overlay: Record<string, string> = {
   "loads.dead.cielo_termoacustico": "Falso techo termo-acústico de fibra de madera sobre elementos metálicos o madera",
   "loads.dead.cielo_yeso_aluminio": "Falso techo de plaquetas de yeso sobre armadura de aluminio",
   "loads.dead.group.ceiling": "Falsos techos",
+  "loads.nbr.occ.ceiling": "Falsos techos accesibles sólo para mantenimiento, sin depósito",
   "loads.occupancy.cielorraso_liviano": "Falsos techos — áreas de almacenamiento liviano",
   "loads.occupancy.cielorraso_mantenimiento": "Falsos techos — accesibles con fines de mantenimiento",
   "loads.occupancy.cielorraso_ocasional": "Falsos techos — áreas de almacenamiento ocasional",

@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { resultCaseName } from '../../lib/engine/settlement-case';
   import { engineGuarded } from '../../lib/store/engine-action';
@@ -32,7 +33,7 @@
   } from '../../lib/engine/result-tables';
   import { fmtQ, unitQ, toQ } from '../../lib/store/display-units.svelte';
 
-  let { kind, mode = $bindable('current') }: { kind: TableKind; mode?: TableMode } = $props();
+  let { kind, mode = $bindable('current'), hint }: { kind: TableKind; mode?: TableMode; hint?: string } = $props();
 
   /** Rows drawn at most; the exports always carry every row. */
   const ROW_CAP = 2000;
@@ -164,6 +165,7 @@
       onclick={() => (mode = m)} data-testid="tm-{kind}-{m}">{t(`tables.mode.${m}`)}</button>
   {/each}
   </div>
+  {#if hint}<InfoTip text={hint} testid="tm-{kind}-hint" />{/if}
   {#if canExport}
     <button class="pk-btn tm-csv" onclick={csv} data-testid="tm-csv">CSV</button>
     <button class="pk-btn tm-csv" onclick={xlsx} data-testid="tm-xlsx">Excel</button>
@@ -290,6 +292,7 @@
 <style>
   .tm-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
   .tm-tabs { flex: 0 1 auto; }
+  .tm-tabs button { white-space: nowrap; }
   .tm-tabs button:disabled { opacity: 0.35; cursor: not-allowed; }
   .tm-csv { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .tm-opts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; font-size: 0.62rem; color: var(--st-text-2); }

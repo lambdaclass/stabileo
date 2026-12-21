@@ -86,7 +86,7 @@ export interface RoleOption {
    */
   nameKey: string;
   /** Regulation family, for the compatibility rules. */
-  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'other';
+  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru' | 'other';
   maturity: Maturity;
   /**
    * Whether this option can be applied to a project at all.
@@ -128,6 +128,12 @@ export interface RoleOption {
    * declaration that the opposite is true.
    */
   experimental?: true;
+  /**
+   * The tools that implement the option, for a design role: the reinforcement or steel sheets, the member design
+   * desk. A concrete option the desk does not implement leaves `concreteDesignCode()` null, so the desk gates
+   * instead of designing to another code under this one's name.
+   */
+  tools?: { sheets?: true; memberDesign?: true };
 }
 
 /** True when binding this option means declaring an intention, not obtaining a result. */
@@ -145,9 +151,9 @@ export function optionIsAvailable(option: RoleOption): boolean {
   return isAvailable(availabilityOf(option));
 }
 
-function foreignLoadStatus(requiresConfig: boolean): Pick<RoleOption, 'maturity' | 'requiresConfig' | 'noteKey'> {
+function foreignLoadStatus(requiresConfig: boolean, benchmarked = false): Pick<RoleOption, 'maturity' | 'requiresConfig' | 'noteKey'> {
   return unifiedPlates()
-    ? { maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig }
+    ? { maturity: benchmarked ? 'VALIDATED' : 'IMPLEMENTED_PROVISIONAL', requiresConfig }
     : { maturity: 'UNSUPPORTED', requiresConfig: false, noteKey: 'regulations.note.notImplemented' };
 }
 
@@ -155,22 +161,50 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   {
     adapterId: 'en1991-1-3', role: 'snow', edition: 'EN 1991-1-3',
     nameKey: 'regulations.name.en1991_1_3', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   { adapterId: 'en1990-uk', role: 'basis', edition: 'BS EN 1990 + UK NA', nameKey: 'regulations.name.en1990Uk', family: 'eurocode', ...foreignLoadStatus(false) },
   { adapterId: 'en1991-1-1-uk', role: 'loads', edition: 'BS EN 1991-1-1 + UK NA', nameKey: 'regulations.name.en1991_1_1Uk', family: 'eurocode', ...foreignLoadStatus(true) },
   { adapterId: 'en1991-1-4-uk', role: 'wind', edition: 'BS EN 1991-1-4 + UK NA', nameKey: 'regulations.name.en1991_1_4Uk', family: 'eurocode', ...foreignLoadStatus(true) },
   { adapterId: 'en1991-1-3-uk', role: 'snow', edition: 'BS EN 1991-1-3 + UK NA', nameKey: 'regulations.name.en1991_1_3Uk', family: 'eurocode', ...foreignLoadStatus(true) },
-  { adapterId: 'asce7-22-basis', role: 'basis', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7', family: 'aci-aisc', ...foreignLoadStatus(false) },
-  { adapterId: 'asce7-22-loads', role: 'loads', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7', family: 'aci-aisc', ...foreignLoadStatus(true) },
-  { adapterId: 'asce7-22-wind', role: 'wind', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Wind', family: 'aci-aisc', ...foreignLoadStatus(true) },
-  { adapterId: 'asce7-22-snow', role: 'snow', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Snow', family: 'aci-aisc', ...foreignLoadStatus(true) },
-  { adapterId: 'asce7-22-seismic', role: 'seismic', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Seismic', family: 'aci-aisc', ...foreignLoadStatus(true) },
+  { adapterId: 'asce7-22-basis', role: 'basis', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7', family: 'aci-aisc', ...foreignLoadStatus(false, true) },
+  { adapterId: 'asce7-22-loads', role: 'loads', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7', family: 'aci-aisc', ...foreignLoadStatus(true, true) },
+  { adapterId: 'asce7-22-wind', role: 'wind', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Wind', family: 'aci-aisc', ...foreignLoadStatus(true, true) },
+  { adapterId: 'asce7-22-snow', role: 'snow', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Snow', family: 'aci-aisc', ...foreignLoadStatus(true, true) },
+  { adapterId: 'asce7-22-seismic', role: 'seismic', edition: 'ASCE/SEI 7-22', nameKey: 'regulations.name.asce7Seismic', family: 'aci-aisc', ...foreignLoadStatus(true, true) },
   { adapterId: 'ts500-2000-basis', role: 'basis', edition: 'TS 500:2000 + TBDY 2018', nameKey: 'regulations.name.trBasis', family: 'turkey', ...foreignLoadStatus(false) },
   { adapterId: 'ts498-1997-loads', role: 'loads', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498', family: 'turkey', ...foreignLoadStatus(true) },
   { adapterId: 'ts498-1997-wind', role: 'wind', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498Wind', family: 'turkey', ...foreignLoadStatus(true) },
   { adapterId: 'ts498-1997-snow', role: 'snow', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498Snow', family: 'turkey', ...foreignLoadStatus(true) },
-  { adapterId: 'tbdy2018', role: 'seismic', edition: 'TBDY 2018', nameKey: 'regulations.name.tbdy2018', family: 'turkey', ...foreignLoadStatus(true) },
+  { adapterId: 'tbdy2018', role: 'seismic', edition: 'TBDY 2018', nameKey: 'regulations.name.tbdy2018', family: 'turkey', ...foreignLoadStatus(true, true) },
+  { adapterId: 'nec15-basis', role: 'basis', edition: 'NEC-15', nameKey: 'regulations.name.necCg', family: 'ecuador', ...foreignLoadStatus(false) },
+  { adapterId: 'nec15-loads', role: 'loads', edition: 'NEC-15', nameKey: 'regulations.name.necCg', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-wind', role: 'wind', edition: 'NEC-15', nameKey: 'regulations.name.necCgWind', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-hail', role: 'snow', edition: 'NEC-15', nameKey: 'regulations.name.necCgHail', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-seismic', role: 'seismic', edition: 'NEC-15', nameKey: 'regulations.name.necDs', family: 'ecuador', ...foreignLoadStatus(true, true) },
+  { adapterId: 'nbr8681-basis', role: 'basis', edition: '2003', nameKey: 'regulations.name.nbr8681', family: 'brazil', ...foreignLoadStatus(false) },
+  { adapterId: 'nbr6120-loads', role: 'loads', edition: '2019', nameKey: 'regulations.name.nbr6120', family: 'brazil', ...foreignLoadStatus(true) },
+  { adapterId: 'nbr6123-wind', role: 'wind', edition: '2023', nameKey: 'regulations.name.nbr6123', family: 'brazil', ...foreignLoadStatus(true) },
+  { adapterId: 'ntc23-basis', role: 'basis', edition: '2023', nameKey: 'regulations.name.ntcCriterios', family: 'mexico', ...foreignLoadStatus(false) },
+  { adapterId: 'ntc23-loads', role: 'loads', edition: '2023', nameKey: 'regulations.name.ntcCriterios', family: 'mexico', ...foreignLoadStatus(true) },
+  { adapterId: 'ntc23-wind', role: 'wind', edition: '2023', nameKey: 'regulations.name.ntcViento', family: 'mexico', ...foreignLoadStatus(true) },
+  { adapterId: 'ntc23-hail', role: 'snow', edition: '2023', nameKey: 'regulations.name.ntcHail', family: 'mexico', ...foreignLoadStatus(true) },
+  { adapterId: 'ntc23-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.ntcSismo', family: 'mexico', ...foreignLoadStatus(true) },
+  { adapterId: 'is456-basis', role: 'basis', edition: '2000', nameKey: 'regulations.name.is456', family: 'india', ...foreignLoadStatus(false) },
+  { adapterId: 'is875-loads', role: 'loads', edition: '1987', nameKey: 'regulations.name.is875', family: 'india', ...foreignLoadStatus(true) },
+  { adapterId: 'is875-3-wind', role: 'wind', edition: '2015', nameKey: 'regulations.name.is875Wind', family: 'india', ...foreignLoadStatus(true) },
+  { adapterId: 'is1893-seismic', role: 'seismic', edition: '2016', nameKey: 'regulations.name.is1893', family: 'india', ...foreignLoadStatus(true) },
+  { adapterId: 'nsr10-basis', role: 'basis', edition: '2010', nameKey: 'regulations.name.nsr10', family: 'colombia', ...foreignLoadStatus(false) },
+  { adapterId: 'nsr10-loads', role: 'loads', edition: '2010', nameKey: 'regulations.name.nsr10', family: 'colombia', ...foreignLoadStatus(true) },
+  { adapterId: 'nsr10-wind', role: 'wind', edition: '2010', nameKey: 'regulations.name.nsr10Wind', family: 'colombia', ...foreignLoadStatus(true) },
+  { adapterId: 'nsr10-hail', role: 'snow', edition: '2010', nameKey: 'regulations.name.nsr10Hail', family: 'colombia', ...foreignLoadStatus(true) },
+  { adapterId: 'nsr10-seismic', role: 'seismic', edition: '2010', nameKey: 'regulations.name.nsr10Seismic', family: 'colombia', ...foreignLoadStatus(true, true) },
+  { adapterId: 'e060-basis', role: 'basis', edition: '2009', nameKey: 'regulations.name.e060', family: 'peru', ...foreignLoadStatus(false) },
+  { adapterId: 'e020-loads', role: 'loads', edition: '2006', nameKey: 'regulations.name.e020', family: 'peru', ...foreignLoadStatus(true) },
+  { adapterId: 'e020-wind', role: 'wind', edition: '2006', nameKey: 'regulations.name.e020Wind', family: 'peru', ...foreignLoadStatus(true) },
+  { adapterId: 'e020-snow', role: 'snow', edition: '2006', nameKey: 'regulations.name.e020Snow', family: 'peru', ...foreignLoadStatus(true) },
+  { adapterId: 'e030-seismic', role: 'seismic', edition: '2026', nameKey: 'regulations.name.e030', family: 'peru', ...foreignLoadStatus(true) },
+  { adapterId: 'nbr15421-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.nbr15421', family: 'brazil', ...foreignLoadStatus(true) },
 ];
 
 /**
@@ -197,7 +231,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'en1990', role: 'basis', edition: 'EN 1990:2002',
     nameKey: 'regulations.name.en1990', family: 'eurocode',
-    ...foreignLoadStatus(false),
+    ...foreignLoadStatus(false, true),
   },
   // ── imposed / permanent loads ──
   {
@@ -216,7 +250,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'en1991-1-1', role: 'loads', edition: 'EN 1991-1-1',
     nameKey: 'regulations.name.en1991_1_1', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   // ── wind ──
   {
@@ -235,13 +269,13 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'en1991-1-4', role: 'wind', edition: 'EN 1991-1-4',
     nameKey: 'regulations.name.en1991_1_4', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   // ── snow ──
   {
     adapterId: 'cirsoc104-2005', role: 'snow', regulation: 'cirsoc-104',
     edition: '2005', nameKey: 'regulations.name.cirsoc104', family: 'cirsoc',
-    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: true,
+    maturity: 'VALIDATED', requiresConfig: true,
   },
   // ── seismic: selected through the ROLE, never a hardcoded tab ──
   {
@@ -253,13 +287,13 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'inpres103-2018', role: 'seismic', regulation: 'inpres-cirsoc-103-i',
     edition: '2018', nameKey: 'regulations.name.inpres103', family: 'cirsoc',
-    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: true,
+    maturity: 'VALIDATED', requiresConfig: true,
     noteKey: 'regulations.note.seismicSuppliedEditions',
   },
   {
     adapterId: 'en1998-1', role: 'seismic', edition: 'EN 1998-1',
     nameKey: 'regulations.name.en1998_1', family: 'eurocode',
-    ...foreignLoadStatus(true),
+    ...foreignLoadStatus(true, true),
   },
   // ── the load families beside CIRSOC: Eurocode (recommended values), the UK National Annexes, ASCE 7, Türkiye ──
   ...(unifiedPlates() ? FOREIGN_LOAD_OPTIONS : []),
@@ -267,7 +301,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'cirsoc', role: 'concrete', regulation: 'cirsoc-201',
     edition: '2025', nameKey: 'regulations.name.cirsoc201', family: 'cirsoc',
-    maturity: 'VALIDATED', requiresConfig: false,
+    maturity: 'VALIDATED', requiresConfig: false, tools: { sheets: true, memberDesign: true },
   },
   {
     // RESERVED, not selectable. The official CIRSOC 201-2005 text is not supplied with
@@ -282,36 +316,85 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     noteKey: 'regulations.note.editionTextNotSupplied',
   },
   {
-    adapterId: 'eurocode', role: 'concrete', edition: 'EN 1992-1-1',
-    nameKey: 'regulations.name.en1992_1_1', family: 'eurocode',
-    maturity: 'UNSUPPORTED', requiresConfig: false,
-    noteKey: 'regulations.note.notImplemented',
+    adapterId: 'aci-aisc', role: 'concrete', edition: '2019',
+    nameKey: 'regulations.name.aci318', family: 'aci-aisc',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
   {
-    adapterId: 'aci-aisc', role: 'concrete', edition: 'ACI 318-19',
-    nameKey: 'regulations.name.aci318', family: 'aci-aisc',
-    maturity: 'UNSUPPORTED', requiresConfig: false,
-    noteKey: 'regulations.note.notImplemented',
+    adapterId: 'eurocode', role: 'concrete', edition: '2004',
+    nameKey: 'regulations.name.en1992_1_1', family: 'eurocode',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'bs-en1992-1-1', role: 'concrete', edition: 'NA 2005',
+    nameKey: 'regulations.name.en1992_1_1Uk', family: 'eurocode',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'ts500-2000', role: 'concrete', edition: '2000',
+    nameKey: 'regulations.name.ts500', family: 'turkey',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'is456-2000', role: 'concrete', edition: '2000',
+    nameKey: 'regulations.name.is456Concrete', family: 'india',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'nbr6118-2023', role: 'concrete', edition: '2023',
+    nameKey: 'regulations.name.nbr6118Concrete', family: 'brazil',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
   // ── steel: CIRSOC 301 now EXISTS in the surface, honestly unsupported ──
   {
-    // Bindable and EXPERIMENTAL. The official 2018 text IS supplied with this app —
-    // `docs/codes/CIRSOC/markdown/cirsoc-301-2018/` carries chapters B through L and eight
-    // appendices — so unlike CIRSOC 201-2005 the obstacle is not the source, it is that no
-    // adapter implements it. A project may therefore declare that it is designed to CIRSOC
-    // 301 and have that recorded, while the app continues to produce nothing from it.
+    // Bindable and EXPERIMENTAL, like every steel code: the steel sheets check to it as a module in testing, and
+    // `roleUsable` refuses it, so nothing else in the app produces results under it.
     adapterId: 'cirsoc301-2018', role: 'steel', regulation: 'cirsoc-301',
     edition: '2018', nameKey: 'regulations.name.cirsoc301', family: 'cirsoc',
-    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true,
-    noteKey: 'regulations.note.textAvailableNotImplemented',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
   },
   {
-    adapterId: 'eurocode3', role: 'steel', edition: 'EN 1993-1-1',
+    adapterId: 'aisc360-22', role: 'steel', edition: '2022',
+    nameKey: 'regulations.name.aisc360', family: 'aci-aisc',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'nsr10-f2', role: 'steel', edition: '2010',
+    nameKey: 'regulations.name.nsr10f', family: 'colombia',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'nbr8800-2008', role: 'steel', edition: '2008',
+    nameKey: 'regulations.name.nbr8800', family: 'brazil',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'is800-2007', role: 'steel', edition: '2007',
+    nameKey: 'regulations.name.is800', family: 'india',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'eurocode3', role: 'steel', edition: '2005',
     nameKey: 'regulations.name.en1993_1_1', family: 'eurocode',
-    maturity: 'UNSUPPORTED', requiresConfig: false,
-    noteKey: 'regulations.note.notImplemented',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
   },
   // ── masonry / timber ──
+  {
+    adapterId: 'inpres103-iii-2018', role: 'masonry', edition: '2018',
+    nameKey: 'regulations.name.inpres103iii', family: 'cirsoc',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false,
+  },
+  {
+    adapterId: 'cirsoc601-2016', role: 'timber', edition: '2016',
+    nameKey: 'regulations.name.cirsoc601', family: 'cirsoc',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false,
+  },
   {
     adapterId: 'masonry', role: 'masonry', edition: 'TMS 402-16',
     nameKey: 'regulations.name.tms402', family: 'other',

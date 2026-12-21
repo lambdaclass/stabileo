@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303It from './c303-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -1175,7 +1176,7 @@ const steelIt: Translations = {
   "steel.tc.results.steps": "Calcolo",
   "steel.tc.results.experimental": "Risultato sperimentale, non una certificazione: il verificatore CIRSOC 301 attende la revisione di un professionista.",
   "steel.tc.refuse.noShape": "La sezione non registra alcuna forma, quindi i suoi elementi sono ignoti.",
-  "steel.tc.refuse.tube": "Tubi: D.3 rimanda l’area netta efficace alla CIRSOC 302, che non è implementata.",
+  "steel.tc.refuse.tube": "Tubi: il CIRSOC 302 (2.1) copre una saldatura continua lungo tutto il perimetro; il tubo asolato su piastra di nodo e la coppia di piatti laterali non sono verificati.",
   "steel.tc.refuse.coldFormed": "Profilo formato a freddo: si applica la CIRSOC 303, non la 301.",
   "steel.tc.refuse.drawn": "Sezione disegnata o poligonale: le sue ali, l’anima o i suoi lati non si possono identificare.",
   "steel.tc.refuse.builtUp": "Sezione composta: sono coperte solo le coppie di angolari o di profili a C schiena contro schiena.",
@@ -1207,6 +1208,7 @@ const steelIt: Translations = {
   "steel.tc.calc.plateTable": "Piastra saldata lungo entrambi i bordi: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Ogni elemento collegato: Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "Tubo saldato lungo tutto il perimetro: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, saldatura continua sul perimetro)",
   "steel.tc.calc.transverse": "Solo saldature trasversali: Ae = A collegata = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm (Figura D.3.1), L = {L} mm",
   "steel.tc.calc.hole": "Foro: {hole} mm (Tabella J.3.3) + 2 mm = {dh} mm  (B.4.2.2)",
@@ -1781,6 +1783,7 @@ const steelIt: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} aste da confermare con il secondo ordine",
   "steelSheet.proposal.noneSlender": "Nessun profilo della famiglia rispetta la snellezza: KL/r = {klr} contro un limite di {limit} ({clause}). Lo cambia una lunghezza di libera inflessione più corta (vincolare un punto intermedio, collegare le croci dove si incrociano), un'asta che lavori solo a trazione, una famiglia con raggio d'inerzia maggiore (tubi) o coppie di angolari con le imbottiture dichiarate.",
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
+  ...c303It,
 };
 
 export default withA360(steelIt, 'it');

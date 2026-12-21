@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { asked } from '../lib/store/ask.svelte';
   import { tick } from 'svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { modelStore, uiStore } from '../lib/store';
@@ -61,8 +62,8 @@
     closePanel();
   }
 
-  function closeTab(id: string) {
-    tabManager.closeTab(id);
+  async function closeTab(id: string) {
+    await tabManager.closeTab(id);
     void focusActiveRow();
   }
 
@@ -106,12 +107,12 @@
   }
 
   function onWindowPointerDown(e: PointerEvent) {
-    if (open && root && !root.contains(e.target as Node)) closePanel(false);
+    if (open && !asked.current && root && !root.contains(e.target as Node)) closePanel(false);
   }
 
   function onFocusOut(e: FocusEvent) {
     const next = e.relatedTarget as Node | null;
-    if (open && next && root && !root.contains(next)) closePanel(false);
+    if (open && !asked.current && next && root && !root.contains(next)) closePanel(false);
   }
 
   $effect(() => {

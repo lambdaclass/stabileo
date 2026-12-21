@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import ProMassWeights from './ProMassWeights.svelte';
   import ProPointMasses from './ProPointMasses.svelte';
   import { plainNumber } from '../../../lib/utils/units';
@@ -62,7 +63,7 @@
 
 <div class="ms" data-testid="mass-source">
   <div class="ms-head">
-    <span class="ms-title">{t('pro.massSource.title')}</span>
+    <span class="ms-title">{t('pro.massSource.title')}<InfoTip text={t('pro.massSource.selfWeight')} /></span>
     <select class="ms-sel" value={mode} onchange={(e) => setMode((e.target as HTMLSelectElement).value)} data-testid="mass-source-mode">
       <option value="none">{t('pro.massSource.mode.none')}</option>
       {#each MASS_PRESETS as p (p.id)}<option value={p.id}>{t(p.labelKey)}</option>{/each}
@@ -70,7 +71,6 @@
       {#if source?.kind === 'preset' && !preset}<option value={source.presetId}>{source.presetId}</option>{/if}
     </select>
   </div>
-  <div class="ms-hint">{t('pro.massSource.selfWeight')}</div>
 
   {#if preset}
     <div class="ms-params">

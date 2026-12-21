@@ -390,7 +390,7 @@ export function classifyPair(
   const la = ctx.layerOf?.(a.id);
   const lb = ctx.layerOf?.(b.id);
   if (sharesMember(a, b) && la !== undefined && lb !== undefined && la !== lb) {
-    const layer = minClearBetweenLayers(ctx.edition);
+    const layer = minClearBetweenLayers(ctx.edition, ctx.maxAggregateSizeMm);
     return {
       pairClass: 'betweenLayerSpacing', requiredClear: layer.minClear, reportable: true,
       refs: layer.refs, labelKey: 'detailing.pairClass.betweenLayerSpacing',

@@ -40,6 +40,10 @@ import { translations as seed } from '../seed1988/strings';
 import { translations as cross } from '../cross1932/strings';
 import { translations as mander } from '../mander1988/strings';
 import { translations as ormondroyd } from '../ormondroyd1928/strings';
+import { translations as irvine } from '../irvine1974/strings';
+import { translations as fajfar } from '../fajfar2000/strings';
+import { translations as westergaard } from '../westergaard1933/strings';
+import { translations as bazantZhou } from '../bazantZhou2002/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
 import { translations as smebyDerKiureghian1985Strings } from '../smebyDerKiureghian1985/strings';
 import { translations as wangDerKiureghian2014Strings } from '../wangDerKiureghian2014/strings';
@@ -60,6 +64,7 @@ import { strings as plastic } from '../plastic-collapse/i18n';
 import { translations as riks } from '../riksCrisfield/article';
 import { shauerLocales } from '../shauer2025/locales';
 import { pastranaLocales } from '../pastrana2026/locales';
+import { translations as adielsWilliams } from '../adielsWilliams2025/i18n';
 import { strings as shell } from '../shell1985/i18n';
 import { translations as shellArticle } from '../shell1985/article';
 import { STABILEO_PAPER_CONTENT } from '../stabileo-papers/papers';
@@ -146,6 +151,10 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/benchmarks/cross-1932': [cross],
   '/research/benchmarks/mander-1988': [mander],
   '/research/benchmarks/ormondroyd-1928': [ormondroyd],
+  '/research/benchmarks/irvine-1974': [irvine],
+  '/research/benchmarks/fajfar-2000': [fajfar],
+  '/research/benchmarks/westergaard-1933': [westergaard],
+  '/research/case-studies/bazant-zhou-2002': [bazantZhou],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],
   '/research/benchmarks/smeby-der-kiureghian-1985': [smebyDerKiureghian1985Strings],
   '/research/benchmarks/wang-der-kiureghian-2014': [wangDerKiureghian2014Strings],
@@ -164,6 +173,7 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/benchmarks/navier-plate': [navier],
   '/research/benchmarks/newmark-1959': [newmark],
   '/research/form-finding/pastrana-2026': [either(STRINGS, pastranaLocales)],
+  '/research/form-finding/adiels-williams-2025': [adielsWilliams],
   '/research/benchmarks/plastic-collapse': [plastic],
   '/research/benchmarks/riks-crisfield': [riks],
   '/research/fracture/shauer-2025': [either(STRINGS, shauerLocales)],

@@ -32,7 +32,7 @@
  * computes `hideDecor = on && heavy`, so with `heavy === false` it hides NOTHING and
  * the row is just "orbit via OrbitControls, full detail". Whether a model is heavy is
  * `isHeavyModel`: `elements + shells + supports*8 > 3000` (>1200 in `sections` mode).
- * Of the models below only la-bombonera qualifies (2476 + 120 + 205*8 = 4236);
+ * Of the models below only la-bombonera qualifies (6872 + 5840 + 506*8 = 16760);
  * 3d-building scores 177 and 3d-tower 56, and their measured ratios are 1.01x and
  * 1.00x — nothing collapsed. Read the printed ratio, do not assume.
  *
@@ -237,13 +237,10 @@ interface ModelCase {
 }
 
 const MODELS: ModelCase[] = [
-  // 2476 elements collapse into ONE batched draw call; measured 7 total. CAUTION: that
-  // is at the camera the app boots with, (12, 8, 12) looking at the origin, which on a
-  // stadium this size sees almost nothing, because this spec never frames the model.
-  // Framed (zoom-to-fit), full detail is ~3300 calls: 205 support gizmos of 7 objects,
-  // 1005 node-label sprites, 514 load-value sprites, 240 shell objects. So this bound
-  // guards the boot framing, not element batching, and the "814 calls" failure it once
-  // reported came from the doubling render loop spinning the camera to a random angle.
+  // Its elements collapse into ONE batched draw call. CAUTION: that is at the camera the app
+  // boots with, (12, 8, 12) looking at the origin, which on a stadium this size sees almost
+  // nothing, because this spec never frames the model. So this bound guards the boot framing,
+  // not element batching.
   { name: 'la-bombonera', maxFullDetailCalls: 20 },
   // 24 elements, and every drawable object survives culling at this framing, so the
   // total is reproducibly 55 (28 supports + 12 load arrows + 12 node labels + 3).
