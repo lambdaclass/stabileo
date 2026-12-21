@@ -366,7 +366,10 @@ export interface BuildOptions {
   pro?: boolean;
 }
 
-export const aiTakesImages = (): boolean => aiKeys.active !== null;
+export const aiTakesImages = (): boolean => {
+  const provider = aiKeys.active?.provider;
+  return provider === 'anthropic' || provider === 'openai';
+};
 
 export interface SolverDiagnosticMsg {
   code: string;

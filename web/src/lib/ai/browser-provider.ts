@@ -12,7 +12,7 @@ import type {
 } from './client';
 import { uiStore } from '../store';
 import { axesStore } from '../axes/axes.svelte';
-import type { AiCredentials } from './keys.svelte';
+import { isOpenAICompatibleProvider, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
 import { is3DWorkspace } from '../utils/workspace';
 import {
@@ -46,6 +46,11 @@ import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type Ll
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'openai') return (await import('./providers/openai')).openaiProvider;
+  if (isOpenAICompatibleProvider(creds.provider)) {
+    return (await import('./providers/openai-compatible')).createOpenAICompatibleProvider({
+      baseUrl: creds.baseUrl ?? '', model: creds.model ?? '',
+    });
+  }
   return (await import('./providers/anthropic')).anthropicProvider;
 }
 
