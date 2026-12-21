@@ -8,6 +8,8 @@
 import { describe, it, expect } from 'vitest';
 import { storeyStability, swayK } from '../sway';
 import { computeLocalAxes3D } from '../../local-axes-3d';
+import { modelStore } from '../../../store';
+import { sheetStoreys } from '../../../store/rc-sheets-sway';
 
 const nodes = new Map([
   [1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 0, y: 0, z: 3 }],
@@ -57,6 +59,28 @@ describe('sway storeys', () => {
     expect(s.deltaS).toBeCloseTo(1 / (1 - 2000 / (0.75 * 2 * Pc)), 9);
   });
 
+  it('keeps each storey and combination separate, with the last reading per id and no fallback for missing joints', () => {
+    const stacked = new Map(nodes);
+    stacked.delete(3);
+    stacked.set(4, { id: 4, x: 0, y: 0, z: 6 });
+    const frame = new Map(elements);
+    frame.set(11, { ...frame.get(11)!, nodeI: 2 });
+    const lower: import('../../types-3d').AnalysisResults3D = results(0.012).get(1)!;
+    const upper: import('../../types-3d').AnalysisResults3D = results(0).get(1)!;
+    lower.displacements = lower.displacements.filter(d => d.nodeId !== 4);
+    upper.displacements.push({ ...upper.displacements[3]!, ux: 0.06 });
+    upper.elementForces.unshift({ ...upper.elementForces[1]!, nStart: 0, nEnd: 0 });
+    const perCombo = new Map([[1, lower], [2, upper]]);
+    const input = { nodes: stacked, elements: frame, sections, materials, columns: [10, 11], perCombo };
+    const seen: string[] = [];
+    const [a, b] = storeyStability({ ...input, onCombination: (id, combo) => seen.push(`${id}:${combo}`) });
+    expect(seen).toEqual(['10:1', '10:2', '11:2']);
+    expect(a).toMatchObject({ combo: '1', Q: run(0.012).Q, method: 'Q' });
+    expect(b).toMatchObject({ combo: '2', Q: run(0.06).Q, method: 'Pc' });
+    upper.displacements.pop();
+    expect(storeyStability(input)[1]).toMatchObject({ Q: 0, method: 'nonSway' });
+  });
+
   it('a storey whose load reaches 0,75·ΣPc is unstable', () => {
     const weak = new Map([[1, { iz: 1e-6, iy: 1e-6 }]]);
     const s = storeyStability({ nodes, elements, sections: weak, materials, columns: [10, 11], perCombo: results(0.06), psi: () => ({ psiA: 1, psiB: 1 }) })[0]!;
@@ -74,9 +98,7 @@ it.each([0.006, 0.012, 0.06])('known wrong result: #1928 the ordinary stability 
   expect(storey).not.toHaveProperty('byCombo');
 });
 
-it('sheet storeys keep each combination and use their specified effective length', async () => {
-  const { modelStore } = await import('../../../store');
-  const { sheetStoreys } = await import('../../../store/rc-sheets-sway');
+it('sheet storeys keep each combination and use their specified effective length', () => {
   modelStore.clear();
   const ids = [...nodes.values()].map(n => modelStore.addNode(n.x, n.y, n.z));
   const columns = [modelStore.addElement(ids[0]!, ids[1]!), modelStore.addElement(ids[2]!, ids[3]!)];
