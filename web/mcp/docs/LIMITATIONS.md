@@ -1,4 +1,4 @@
-# Engineering limitations of Stabileo MCP Local 0.3.0-beta.5
+# Engineering limitations of Stabileo MCP Local 0.3.0-beta.6
 
 Stabileo MCP Local computes the response of the model it is given. Whether that model represents the structure, and whether the structure satisfies a design code, is the engineer's judgement. This page says what the beta computes, how, and what it leaves out.
 

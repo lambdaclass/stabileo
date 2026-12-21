@@ -1,4 +1,4 @@
-# What a number from Stabileo MCP Local means (0.3.0-beta.5)
+# What a number from Stabileo MCP Local means (0.3.0-beta.6)
 
 Four separate questions, answered separately:
 
@@ -11,7 +11,7 @@ Four separate questions, answered separately:
 
 ## Validity
 
-A static result is not an equilibrium when the one-way (tension-only, compression-only, cable) iteration did not converge, or when a superposed combination leaves a one-way member or a lifting support with a sign it cannot take. Every tool that reads such a result says so (`valid: false` and the reason): `solve`, `member_results`, `node_results`, `verify_result` (verdict `not_comparable`), `compare_models`, `parametric_sweep` rows, the PDF report ("NO EQUILIBRIUM"), the viewer (a ⚠ next to the case and a warning in the legend) and bundles (`not_an_equilibrium` on replay). P-Delta gives no displacements and no B2 when it did not converge or there is no second-order equilibrium.
+A static result is not an equilibrium when the one-way (tension-only, compression-only, cable) iteration did not converge, or when a superposed combination leaves a one-way member or a lifting support with a sign it cannot take. Every tool that reads such a result says so (`valid: false` and the reason): `solve`, `member_results`, `node_results`, `verify_result` (verdict `not_comparable`), `compare_models`, `parametric_sweep` rows, the PDF report ("NO EQUILIBRIUM"), the viewer (a ⚠ next to the case and a warning in the legend) and bundles (`not_an_equilibrium` on replay). P-Delta gives no displacements and no B2 when it did not converge or there is no second-order equilibrium, and then says `converged: false` and `stable: false` where it applies: `converged: true` means a converged second-order solution exists.
 
 ## Evidence
 

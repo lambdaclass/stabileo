@@ -1,6 +1,23 @@
 # Changelog
 
-## 0.3.0-beta.5 (candidate for internal review, not published)
+## 0.3.0-beta.6 (candidate for internal review, not published)
+
+0.3.0-beta.5 with the corrections below (pull request #3026, on #2979). It supersedes 0.3.0-beta.5, which has no known data-safety defect: install beta.6 instead. No change to the engine, its numerical formulation, its certificates or the WASM sources.
+
+Answers
+- `pdelta` said `converged: true` above the critical load, next to `stable: false`, no displacement and "there is no converged second-order solution": the engine's iteration ends there on a structure it finds unstable. `converged` now means that a converged second-order solution exists.
+- The instructions the assistant gets also say what a crash leaves: a calculation process that stops brings the session back with what was confirmed; when the whole server stops abruptly nothing comes back in the next session and its state folder may stay.
+
+Candidates (what a person receives)
+- `verify.mjs` refuses every inconsistent folder before anything is installed: BUILD.json valid with the version and a full commit, naming exactly the two files; SHA256SUMS listing each once and nothing else; names, package, extension manifest and server.json of one version; the .tgz and the .mcpb carrying the same files with the same bytes (supervisor, worker, engine, viewer, assets, docs, notices); executables with their mode; no local path; the engine binary carrying the commit it was built at. `EXPECT_COMMIT`, `EXPECT_VERSION` and the expected SHA-256 anchor it from outside the folder; `--diagnose` lists the findings of any folder and never approves. Before, a folder without BUILD.json was approved with commit null.
+- `npm run mcp:build` records the commit and whether the checkout was clean; `mcp:stage` refuses a checkout with changes, another commit than the build's or `EXPECT_COMMIT`, and an engine of another commit whose sources differ, and ends only when `verify.mjs` approves the staged folder.
+- `smoke.mjs`, which the install matrix runs on both formats, also checks the tool catalogue against `docs/TOOLS.md` and the extension manifest, that stdout carries JSON-RPC only and that an error names what is wrong; behind the supervisor it cancels a calculation, kills the worker and requires the session back, closes cleanly (exit 0, state folder removed, no worker left) and opens the saved .ded in a new process with the same reaction.
+
+Tests
+- The supervisor against every step of a call (queued, started, writing, confirmed, half an answer written, answered) and every interruption (cancellation, time limit, memory limit, worker crash, client closing, supervisor killed): one outcome per call, files told equal files on disk, no process left; decoy folders and a second open session untouched. File effects checked against the folder's contents.
+- Engineering answers against oracles from outside the engine (closed forms that tell member ends apart, the bench's independent solver on five frames and trusses), relations any linear analysis keeps (equilibrium, scaling, translation, renumbering, units, symmetry, self-weight counted once), a session restored field by field, a model saved as .ded and bundle and opened in a new session, and a parameter sweep whose rows equal each variant run alone.
+
+## 0.3.0-beta.5 (candidate for internal review, not published; superseded by 0.3.0-beta.6)
 
 0.3.0-beta.4 with the corrections below (pull request #2979). It replaces 0.3.0-beta.4, which is withdrawn: do not install it. No change to the engine, its numerical formulation, its certificates or the WASM sources.
 
