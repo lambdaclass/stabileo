@@ -6,6 +6,7 @@ import { physicalGroups } from '../../../store/physical';
 import { draftBuilding } from '../draft';
 import { parsePlanBuildingSpec, planBuildingSummary } from '../plan-spec';
 import { outcomeFromToolCall } from '../../../ai/capabilities/build-model';
+import { modelChecks } from '../../diagnostics-list';
 import { toolDefinitions } from '../../../ai/capabilities/registry';
 import { addUnderlays } from '../../../store/underlays';
 import { flight, reading } from './reading-fixture';
@@ -47,6 +48,13 @@ describe('a building drafted by coordinates on the template', () => {
     expect(modelStore.grid?.levels.map((l) => l.name)).toEqual(['PB', 'P1', 'Roof']);
     historyStore.undo();
     expect(modelStore.elements.size).toBe(0);
+  });
+
+  it('takes the free corners of a balcony slab, not yet meshed, for the slab\'s own nodes rather than loose ones', () => {
+    draftBuilding(parsePlanBuildingSpec({ ...house, slabs: [{ level: 'P1', outline: [[6, 1], [7.5, 1], [7.5, 4], [6, 4]], thickness: 0.15 }] }));
+    expect(modelChecks().filter((d) => d.code === 'MODEL_DISCONNECTED_NODE')).toEqual([]);
+    const loose = modelStore.addNode(20, 20, 3);
+    expect(modelChecks().filter((d) => d.code === 'MODEL_DISCONNECTED_NODE').map((d) => d.nodeIds)).toEqual([[loose]]);
   });
 
   it('refuses a slab laid on another at the same level, naming it', () => {

@@ -256,6 +256,8 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     }
   }
   addConstraintConnectivity(connectedNodes, m.constraints);
+  // A plate drawn but not yet meshed holds its outline's nodes as group members only.
+  for (const [, g] of m.groups ?? []) if ((g.data as { surface?: unknown } | undefined)?.surface) for (const n of g.members.nodes ?? []) connectedNodes.add(n);
   for (const [id] of m.nodes) {
     if (!connectedNodes.has(id)) {
       // Skip if it has a support (reaction point)
