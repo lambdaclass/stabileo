@@ -298,4 +298,32 @@ describe('whether the top storey\'s stair climbs on to the roof, read from plans
     const shoelace = (pts: Pt[]) => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]!; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
     expect(f.wellShape.reduce((a, ring) => a + shoelace(ring), 0)).toBeCloseTo(2.46 * (4.84 - 1.33), 6);
   });
+
+  it('takes two stairs of the top plan apart: one asked on to the roof, the one beside it, side by side with it, arriving', () => {
+    const below = plan('A', 'a', WELL_BOX);
+    const top = plan('B', 'b', WELL_BOX, { aligned: true });
+    const beside: RegionItem = { id: 'b2', kind: 'stair', outline: box(2.46, 1.33, 4.92, 3.55), certainty: 'read', source: 'code', stairEdit: { toRoof: true } };
+    top.items.push(beside);
+    top.source.lines = [...(top.source.lines ?? []), ...treadsAt(2.46, 3.6, 1.36, 9), ...treadsAt(3.78, 4.92, 1.36, 9)];
+    const r: PlanReading = { version: 1, stage: 'confirmed', sheets: [below, top], levels: storeys(['A', 'B']) };
+    const intents = roofIntents(r);
+    expect(intents.get('B:b')).toMatchObject({ roof: 'arrives', why: 'below' });
+    expect(intents.get('B:b2')).toMatchObject({ roof: 'asked', why: 'edit' });
+    expect(readStairs(r).filter((f) => f.toRoof).map((f) => f.key)).toEqual(['B:b2']);
+  });
+
+  it('does not take a well beside the one below, touching it, for the same stairwell', () => {
+    const r: PlanReading = { version: 1, stage: 'confirmed', sheets: [plan('A', 'a', WELL_BOX), plan('B', 'b', box(2.46, 1.33, 4.92, 3.55), { aligned: true })], levels: storeys(['A', 'B']) };
+    expect(roofIntents(r).get('B:b')).toMatchObject({ roof: 'doubt', why: 'noneBelow' });
+  });
+
+  it('decides the same whatever order the sheets are listed in', () => {
+    const sheets = [plan('A', 'a', WELL_BOX), plan('B', 'b', WELL_BOX, { stair: false, aligned: true }), plan('C', 'c', WELL_BOX, { aligned: true })];
+    const one = studyStairs({ version: 1, stage: 'confirmed', sheets, levels: storeys(['A', 'B', 'C']) });
+    const other = studyStairs({ version: 1, stage: 'confirmed', sheets: [...sheets].reverse(), levels: storeys(['A', 'B', 'C']) });
+    expect(other.top).toEqual(one.top);
+    expect(other.flights.map((f) => f.key)).toEqual(one.flights.map((f) => f.key));
+    expect(other.gaps).toEqual(one.gaps);
+  });
 });
+

@@ -153,6 +153,7 @@ function variants(slab: Rect, hole: Rect) {
   const dense = (r: Ring): Ring => r.flatMap((p, i) => { const q = r[(i + 1) % r.length]!; return [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] as [number, number]]; });
   const moves: Array<[string, (p: [number, number]) => [number, number]]> = [
     ['as drawn', (p) => p], ['moved', (p) => [p[0] + 1234.5, p[1] - 987.25]], ['turned', (p) => [-p[1], p[0]]], ['mirrored', (p) => [-p[0], p[1]]],
+    ['at the far edge of the plan the AI may write in', (p) => [p[0] + 4990, p[1] - 4990]],
   ];
   return moves.flatMap(([name, f]) => [
     { name, slab: t(f)(box(slab)), hole: t(f)(box(hole)) },

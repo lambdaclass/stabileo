@@ -14,6 +14,8 @@ export const HEADROOM_REF = 2.0;
 const COVERED = 0.98;
 /** How far a bulkhead's beam may end from the column or wall that carries it down, m. */
 const ON_SUPPORT = 0.3;
+/** How far past a flight's head (and before its foot) a floor must be to step on to: past the reach a placed stair may be carried to its support, m. */
+const STEP_OFF = 0.5;
 
 const f2 = (v: number) => (Math.round(v * 100) / 100).toFixed(2);
 
@@ -72,7 +74,7 @@ function carriedDown(o: SlabOutline, roofZ: number): { carried: boolean; causes:
  * climbs through, a slab too low over its head, and for a stair on to the roof what covers it.
  * `problems` are what makes the building other than asked; they are errors, never notes.
  */
-export function checkPlacedStairs(stairs: readonly PlannedStair[], kept: readonly KeptWell[], built: ReadonlySet<number>, roofZ: number | null): { problems: string[]; exits: RoofExit[] } {
+export function checkPlacedStairs(stairs: readonly PlannedStair[], kept: readonly KeptWell[], built: ReadonlySet<number>, roofZ: number | null, baseZ: number | null = null): { problems: string[]; exits: RoofExit[] } {
   const problems: string[] = [];
   const exits: RoofExit[] = [];
   const slabs = slabOutlines().map((o) => ({ o, region: slabRegion(o) }));
@@ -89,10 +91,34 @@ export function checkPlacedStairs(stairs: readonly PlannedStair[], kept: readonl
       const clear = s.o.z - s.o.depth - p.top.z;
       if (clear < HEADROOM_REF - 1e-6 && area(intersection(s.region, p.well)) > NOISE_AREA) problems.push(`stair ${p.i + 1} (${p.st.bottom}→${p.st.top}): slab ${s.o.name} leaves ${f2(clear)} m clear over where it arrives, under the ${f2(HEADROOM_REF)} m of reference`);
     }
+    if (built.has(p.i)) problems.push(...stepOff(p, slabs, baseZ));
     if (p.toRoof && built.has(p.i) && roofZ !== null) exits.push(roofExit(p, slabs.filter((s) => s.o.z > roofZ + 1e-6), roofZ));
   }
   for (const k of kept) for (const s of over(k.well, k.level.z)) problems.push(`the well of the reading's stair from ${k.flight.storey}: slab ${s.o.name} still lies over it on ${k.level.name}`);
   return { problems, exits };
+}
+
+/** Whether there is floor to step off on to past the flight's head, and to step on from before its foot unless that is the foundation's level. */
+function stepOff(p: PlannedStair, slabs: ReadonlyArray<{ o: SlabOutline; region: MultiPolygon }>, baseZ: number | null): string[] {
+  const first = p.layout.flights[0], last = p.layout.flights[p.layout.flights.length - 1];
+  if (!first || !last) return [];
+  const along = (a: { x: number; y: number }, b: { x: number; y: number }, d: number) => { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: b.x + ((b.x - a.x) / L) * d, y: b.y + ((b.y - a.y) / L) * d }; };
+  const onFloor = (q: { x: number; y: number }, z: number) => slabs.some((s) => Math.abs(s.o.z - z) < 1e-6 && s.region.some((poly) => inside([q.x, q.y], poly)));
+  const out: string[] = [];
+  const head = along(last.a, last.b, STEP_OFF);
+  if (!onFloor(head, p.top.z)) out.push(`stair ${p.i + 1} (${p.st.bottom}→${p.st.top}): there is no floor on ${p.top.name} to step off on to at its head, ${f2(STEP_OFF)} m past it at ${f2(head.x)}, ${f2(head.y)}`);
+  const foot = along(first.b, first.a, STEP_OFF);
+  if ((baseZ === null || Math.abs(p.bottom.z - baseZ) > 1e-6) && !onFloor(foot, p.bottom.z)) out.push(`stair ${p.i + 1} (${p.st.bottom}→${p.st.top}): there is no floor on ${p.bottom.name} to step on from at its foot, ${f2(STEP_OFF)} m before it at ${f2(foot.x)}, ${f2(foot.y)}`);
+  return out;
+}
+
+function inside(p: [number, number], poly: ReadonlyArray<ReadonlyArray<readonly [number, number]>>): boolean {
+  let c = false;
+  for (const r of poly) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const a = r[i]!, b = r[j]!;
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
 }
 
 function roofExit(p: PlannedStair, above: ReadonlyArray<{ o: SlabOutline; region: MultiPolygon }>, roofZ: number): RoofExit {

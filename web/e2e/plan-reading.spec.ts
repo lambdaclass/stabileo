@@ -401,16 +401,31 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
       return { stairs: snap.groups.filter(([, g]) => g.data?.kind === 'stair').length, slabs: snap.groups.filter(([, g]) => g.data?.kind === 'slab').length };
     });
     await expect.poll(census).toEqual({ stairs: 2, slabs: 3 });
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('stabileo-camera-view', { detail: 'iso' })));
     const dir = process.env.STAIR_EVIDENCE_DIR;
-    const shot = async (name: string) => page.screenshot({ path: dir ? `${dir}/${name}` : test.info().outputPath(name) });
-    await shot('typical-floor-after-iso.png');
+    const shoot = async (when: string) => {
+      const skip = page.getByTestId('ai-build-show-all');
+      if (await skip.isVisible()) await skip.click();
+      await expect(page.getByTestId('ai-build-status')).toHaveCount(0);
+      for (const view of ['iso', 'front', 'top'] as const) {
+        await page.evaluate((v) => window.dispatchEvent(new CustomEvent('stabileo-camera-view', { detail: v })), view);
+        await page.waitForTimeout(400);
+        const name = `typical-floor-${when}-${view}.png`;
+        await page.screenshot({ path: dir ? `${dir}/${name}` : test.info().outputPath(name) });
+      }
+    };
+    await shoot('after');
 
     await page.getByTestId('ai-apply').click();
-    await page.evaluate((b) => window.__stabileo.applyPlanBuilding(b), building);
+    await page.evaluate((b) => { const { interpretation: _said, ...spec } = b as Record<string, unknown>; return window.__stabileo.applyPlanBuilding(spec); }, building);
     await expect.poll(census, { message: 'without the reading the same building is placed as written: the top flight runs into the roof slab, as before the fix' }).toEqual({ stairs: 3, slabs: 3 });
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('stabileo-camera-view', { detail: 'iso' })));
-    await shot('typical-floor-before-iso.png');
+    await shoot('before');
+
+    await page.getByTestId('ai-plan-open').click();
+    await page.getByTestId('plan-reopen').click();
+    const again = (await page.locator('[data-testid="plan-canvas"] polygon[data-kind="stair"]').boundingBox())!;
+    await page.mouse.click(again.x + again.width * 0.2, again.y + again.height * 0.5);
+    await expect(page.getByTestId('plan-stair-card').getByTestId('plan-stair-roof-why'), 'reopened, the reading still says the top stair arrives: nothing was written into it').toHaveAttribute('data-intent', 'arrives');
+    expect(JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).not.toContain('toRoof');
   });
   test('the layer checkboxes hide and show what they name over the drawing', async ({ pro: page }) => {
     await page.route('https://api.anthropic.com/**', (route) => route.abort());
