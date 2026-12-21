@@ -62,12 +62,13 @@ describe('the stair of the top storey and the roof, on a confirmed reading', () 
   const one = (top: ReturnType<typeof held>[], flights = [] as ReturnType<typeof flight>[]) => reading([['PB', 0]], flights, top);
   const roofSlab = { level: 'Techo', outline: RING, thickness: 0.12 };
 
-  for (const [name, slabs] of [['a closed roof', [roofSlab]], ['an open roof', []]] as const) {
+  const roofAroundWell = { level: 'Techo', outline: [[-0.12, -0.12], [2.58, -0.12], [2.58, 1.33], [-0.12, 1.33]], thickness: 0.12 };
+  for (const [name, slabs, area] of [['a closed roof', [roofSlab], RING_AREA], ['a roof the AI left open over the well', [roofAroundWell], 2.7 * 1.45], ['no roof slab', [], 0]] as const) {
     it(`builds no flight on to the roof when the engineer said it stops, with ${name}`, () => {
       const r = build(ringBuilding({ levels: [['PB', 0], ['Techo', 3]], slabs: [...slabs], stairs: [{ bottom: 'PB', top: 'Techo' }] }), one([held('PB', 'declined')]));
       expect(stairs()).toHaveLength(0);
       expect(notes(r)).toMatch(/stair 1 .*not built: the engineer said this stair climbs no further/);
-      expect(net(3)).toBeCloseTo(slabs.length ? RING_AREA : 0, 6);
+      expect(net(3)).toBeCloseTo(area, 6);
     });
   }
 
@@ -111,6 +112,26 @@ describe('the stair of the top storey and the roof, on a confirmed reading', () 
     expect(e.clearM!).toBeCloseTo(2.4 - 0.1, 6);
     expect(problems(r)).toBe('');
     expect(notes(r)).toMatch(/exit to the roof asked; bulkhead found over its whole well/);
+  });
+
+  it('does not take a bulkhead slab with an opening over the well for a cover', () => {
+    const cover: Array<[number, number]> = [[-0.12, -0.12], [2.58, -0.12], [2.58, 4.96], [1.5, 4.96], [1.5, 2], [1, 2], [1, 4.96], [-0.12, 4.96]];
+    const r = build(ringBuilding({
+      levels: [['PB', 0], ['Techo', 3], ['Casilla', 5.4]], stairs: [{ bottom: 'PB', top: 'Techo' }],
+      slabs: [roofSlab, { level: 'Casilla', outline: cover, thickness: 0.1 }],
+    }), one([held('PB', 'asked')], [flight('PB', 0, null)]));
+    expect((r as Placed).exits![0]).toMatchObject({ status: 'incomplete' });
+    expect((r as Placed).exits![0]!.share).toBeLessThan(0.98);
+  });
+
+  it('does not take a slab of another part of the building, high up but not over the well, for a cover', () => {
+    const r = build(ringBuilding({
+      levels: [['PB', 0], ['Techo', 3], ['Alto', 9]], stairs: [{ bottom: 'PB', top: 'Techo' }],
+      beams: [[[6, 0], [10, 0]], [[10, 0], [10, 4]], [[10, 4], [6, 4]], [[6, 4], [6, 0]]].map(([from, to]) => ({ level: 'Alto', from, to, b: 0.2, h: 0.4 })),
+      columns: [...RING.map((at) => ({ at, b: 0.24, h: 0.24, from: 'PB', to: 'Techo' })), ...[[6, 0], [10, 0], [10, 4], [6, 4]].map((at) => ({ at, b: 0.3, h: 0.3, from: 'PB', to: 'Alto' }))],
+      slabs: [roofSlab, { level: 'Alto', outline: [[6, 0], [10, 0], [10, 4], [6, 4]], thickness: 0.12 }],
+    }), one([held('PB', 'asked')], [flight('PB', 0, null)]));
+    expect((r as Placed).exits![0]).toMatchObject({ status: 'incomplete', share: 0, clearM: null });
   });
 
   it('does not take a slab with nothing under it for a bulkhead', () => {
@@ -166,6 +187,21 @@ describe('the storeys a stair climbs, on a confirmed reading', () => {
     const r = build(ringBuilding({ levels, stairs: [{ bottom: 'PB', top: 'P1' }, { bottom: 'PB', top: 'P1' }] }), reading([['PB', 0], ['P1', 3], ['P2', 6]], [flight('PB', 0, 'P1'), flight('P1', 3, 'P2')]));
     expect(stairs()).toHaveLength(1);
     expect(notes(r)).toMatch(/stair 2 .*already written once/);
+  });
+
+  it('refuses a stair that stands alike on two flights of the reading from its storey, whatever order they come in', () => {
+    const twin = flight('PB', 0, 'P1', { key: 's:twin', regionId: 'twin' });
+    for (const flights of [[flight('PB', 0, 'P1'), twin], [twin, flight('PB', 0, 'P1')]]) {
+      modelStore.clear(); historyStore.clear();
+      const r = build(ringBuilding({ levels: [['PB', 0], ['P1', 3]], stairs: [{ bottom: 'PB', top: 'P1' }] }), reading([['PB', 0], ['P1', 3]], flights));
+      expect(stairs()).toHaveLength(0);
+      expect(notes(r)).toMatch(/stands on two stairs of the reading climbing from PB alike/);
+    }
+  });
+
+  it('places the same stairs whatever order the AI writes them in', () => {
+    const order = (o: Array<{ bottom: string; top: string }>) => { modelStore.clear(); historyStore.clear(); build(ringBuilding({ levels, slabs: [{ level: 'P1', outline: RING, thickness: 0.12 }, { level: 'P2', outline: RING, thickness: 0.12 }], stairs: o }), reading([['PB', 0], ['P1', 3], ['P2', 6]], [flight('PB', 0, 'P1'), flight('P1', 3, 'P2')])); return { stairs: stairs().length, p1: +net(3).toFixed(4), p2: +net(6).toFixed(4) }; };
+    expect(order([{ bottom: 'PB', top: 'P1' }, { bottom: 'P1', top: 'P2' }])).toEqual(order([{ bottom: 'P1', top: 'P2' }, { bottom: 'PB', top: 'P1' }]));
   });
 
   it('keeps open the well of a flight of the reading the AI did not write, and says so', () => {
@@ -225,6 +261,24 @@ describe('the slabs over a stair, on a confirmed reading', () => {
     expect(net(3)).toBeCloseTo(9 * 11 - 2.46 * 3.51, 4);
     expect(covered(3, 1.2, 3)).toBe(false);
     expect(notes(r)).toMatch(/slab 1 .*cut around the stair well, which stays open: 8\.63 m² taken out/);
+  });
+
+  it('reports as an error a slab piece left round a well that cannot be placed, here because the AI wrote the slab twice', () => {
+    const r = build(ringBuilding({ levels: [['PB', 0], ['P1', 3]], slabs: [{ level: 'P1', outline: RING, thickness: 0.12 }, { level: 'P1', outline: RING, thickness: 0.12 }], stairs: [{ bottom: 'PB', top: 'P1' }] }), reading([['PB', 0], ['P1', 3]], [flight('PB', 0, 'P1')]));
+    expect(problems(r)).toMatch(/slab 2 .*the part of it left round the stair well could not be placed \(overlaps L\d+\)/);
+  });
+
+  it('reports as an error a flight of the reading that cannot be built, and keeps its well open', () => {
+    const r = build({ ...ringBuilding({ levels: [['PB', 0], ['P1', 3]], slabs: [{ level: 'P1', outline: RING, thickness: 0.12 }], stairs: [{ bottom: 'PB', top: 'P1', plates: false }] }), beams: [] }, reading([['PB', 0], ['P1', 3]], [flight('PB', 0, 'P1')]));
+    expect(problems(r)).toMatch(/stair 1 .*the reading's flight could not be built/);
+    expect(covered(3, 1.2, 3)).toBe(false);
+  });
+
+  it('keeps the slab system of a ribbed slab on the pieces cut round a well', () => {
+    build(ringBuilding({ levels: [['PB', 0], ['P1', 3]], slabs: [{ level: 'P1', outline: RING, thickness: 0.3, type: 'joist', direction: 90 }], stairs: [{ bottom: 'PB', top: 'P1' }] }), reading([['PB', 0], ['P1', 3]], [flight('PB', 0, 'P1')]));
+    const slabs = physicalGroups().filter((g) => g.physical.kind === 'slab');
+    expect(slabs.length).toBeGreaterThan(0);
+    expect(slabs.every((g) => g.physical.typology === 'joist' && Math.abs(((g.data as { spanAngle?: number }).spanAngle ?? 0) - 90) < 1e-6)).toBe(true);
   });
 
   it('refused by the parser, it leaves the model, its history, loads, groups and selection as they were', () => {

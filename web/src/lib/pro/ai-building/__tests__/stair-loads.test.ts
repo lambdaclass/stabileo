@@ -13,17 +13,18 @@ import { flight, reading } from './reading-fixture';
 /** A stairwell 2 × 1.5 m on the edge of a 6 × 4 m floor. */
 const HOLE: Pt[] = [[2, 2.5], [4, 2.5], [4, 4], [2, 4]];
 const CORNERS: Array<[number, number]> = [[0, 0], [6, 0], [6, 4], [0, 4]];
-/** A straight flight 1 m wide up a slot 1.2 × 4 m that reaches the edge beam of a 6 × 5 m floor, its head on that beam. */
+/** A straight flight 1 m wide up a slot 1.2 × 4 m in a 6 × 5 m floor, from the ground by the back wall to a beam across the floor at y = 1, where it steps off on to the floor in front. */
 const SLOT: Pt[] = [[2.4, 1], [3.6, 1], [3.6, 5], [2.4, 5]];
 const SLOT_CORNERS: Array<[number, number]> = [[0, 0], [6, 0], [6, 5], [0, 5]];
-const STAIR_PATH: Array<[number, number]> = [[3, 1.1], [3, 4.9]];
+const STAIR_PATH: Array<[number, number]> = [[3, 4.9], [3, 1.1]];
 
 function house(o: { stair?: boolean; plates?: boolean }) {
   const corners = o.stair ? SLOT_CORNERS : CORNERS;
+  const ring: Array<[number, number]> = o.stair ? [[0, 0], [6, 0], [6, 1], [6, 5], [0, 5], [0, 1]] : corners;
   return {
     levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }],
-    columns: corners.map((at) => ({ at, b: 0.3, h: 0.3, from: 'PB', to: 'P1' })),
-    beams: corners.map((from, k) => ({ level: 'P1', from, to: corners[(k + 1) % 4], b: 0.2, h: 0.5 })),
+    columns: ring.map((at) => ({ at, b: 0.3, h: 0.3, from: 'PB', to: 'P1' })),
+    beams: [...ring.map((from, k) => ({ level: 'P1', from, to: ring[(k + 1) % ring.length], b: 0.2, h: 0.5 })), ...(o.stair ? [{ level: 'P1', from: [0, 1], to: [6, 1], b: 0.2, h: 0.5 }] : [])],
     slabs: [{ level: 'P1', outline: corners, thickness: 0.15 }],
     stairs: o.stair ? [{ path: STAIR_PATH, width: 1, bottom: 'PB', top: 'P1', plates: o.plates ?? false }] : [],
     dead_load: 0, live_load: 2,
