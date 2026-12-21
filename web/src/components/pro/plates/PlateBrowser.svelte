@@ -94,7 +94,7 @@
             onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id, e.shiftKey || e.metaKey || e.ctrlKey); } }}
             data-testid="plate-row-{r.id}">
             <input type="checkbox" checked={selected.has(r.id)} onclick={(e) => { e.stopPropagation(); pick(r.id, true); }} aria-label={r.name} tabindex="-1" />
-            <span class="pb-name">{r.name}</span>
+            <span class="pb-name" title={r.name}>{r.name}</span>
             <span class="pb-kind">{t(r.wall ? 'plates.kind.wall' : 'plates.kind.slab')}</span>
             <span class="pb-num">{r.area === null ? '—' : `${fmtQ(r.area, 'planArea')} ${unitQ('planArea')}`}</span>
             <span class="pb-num">{thicknessText(r.thickness)}</span>
@@ -124,12 +124,12 @@
   .pb-all, .pb-mesh { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
   .pb-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); }
   .pb-level { position: sticky; top: 0; z-index: 1; padding: 3px 8px; background: var(--st-surface-3); color: var(--st-text-3); font-size: 0.66rem; }
-  .pb-row { user-select: none; display: grid; grid-template-columns: 16px 34px 56px 72px 48px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 8px; cursor: pointer; border-left: 2px solid transparent; }
+  .pb-row { user-select: none; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto auto minmax(0, max-content); gap: 8px; align-items: center; padding: 3px 8px; cursor: pointer; border-left: 2px solid transparent; }
   .pb-row:hover { background: var(--st-surface-3); }
   .pb-row.sel { background: var(--st-selected-bg, var(--st-surface-3)); border-left-color: var(--st-accent); }
   .pb-row:focus-visible { outline: 2px solid var(--st-focus); outline-offset: -2px; }
   .pb-row input { margin: 0; }
-  .pb-name { color: var(--st-text); font-weight: 600; }
+  .pb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text); font-weight: 600; }
   .pb-kind { color: var(--st-text-3); }
   .pb-num { font-family: var(--st-font-mono, monospace); text-align: right; white-space: nowrap; }
   .pb-state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

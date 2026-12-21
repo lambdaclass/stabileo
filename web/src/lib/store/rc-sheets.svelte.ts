@@ -43,7 +43,7 @@ import { concreteFc, memberCover, type DesignKind, type ProjectDesignData } from
 import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/lateral-system';
 import { beamDemands, columnDemands, levelGeometry, punchingDemands, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
 import { withFlangeJointSteps } from '../rc-sheets/flange-joint';
-import { atFloorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
+import { atFloorHeight, floorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
 import type { PunchingRow } from '../rc-sheets/punching-row';
 import { FOUNDATION_SYSTEMS, type FootingRow, type FoundationSystem } from '../rc-sheets/footing-types';
 import { layoutSummary, type FoundationLayout } from '../rc-sheets/footing-layouts';
@@ -56,6 +56,7 @@ import { setBeamAggregate } from '../rc-sheets/bars';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
 import { CRITERIA, criteriaKey, criteriaOf, readCriteria, type CriterionId } from '../rc-sheets/criteria';
 import type { BeamDemand, BeamRow } from '../rc-sheets/beam-row';
+import { cirsocShrinkFailsDeflection } from '../rc-sheets/deflection';
 import { lineRowStatus, type LineAdopted, type LineLayout } from '../rc-sheets/beam-line';
 import type { ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import { stackOver } from '../rc-sheets/column-stack';
@@ -223,9 +224,9 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   us: 'aci318-19',
   turkey: 'ts500-2000',
   ecuador: 'aci318-19',
-  brazil: 'aci318-19',
+  brazil: 'nbr6118-2023',
   mexico: 'aci318-19',
-  india: 'aci318-19',
+  india: 'is456-2000',
   colombia: 'aci318-19',
   peru: 'aci318-19',
 };
@@ -595,7 +596,11 @@ export function meshWallsForSheets(): number {
 /** What a row is designed again with besides its demand: another concrete, MPa, or other diameters allowed for its stirrups and ties, mm. */
 export interface RedesignWith { fc?: number; ties?: readonly number[] }
 /** A row designed again from its demand with other dimensions or concrete, its context as the last build had it; by row key. */
-export type Redesign = (demand: never, o?: RedesignWith) => SheetRow;
+export interface Redesign {
+  (demand: never, o?: RedesignWith): SheetRow;
+  /** A rejection that can be established before designing the trial reinforcement. */
+  rejectsShrink?: (demand: never) => boolean;
+}
 const redesigners = new Map<string, Redesign>();
 export const redesignerOf = (key: string): Redesign | undefined => redesigners.get(key);
 
@@ -668,11 +673,13 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     yield { phase: 'demands', done: 4, total: 5 };
     const punching = punchingDemands(input);
     const ribs = ribDemands(input, ribSystemsOf(input.groups));
-    const levels = [...new Set(slabs.map((d) => d.level ?? ''))].map((name) => {
-      const zs = slabs.filter((d) => (d.level ?? '') === name && d.bounds).map((d) => d.bounds!.z);
-      return levelGeometry(input, name, zs.length ? zs.reduce((a, z) => a + z, 0) / zs.length : 0);
-    });
-    attachService(input, beams, slabs, levels, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) ?? toppingOf(pg) : null; }, european, liveShare);
+    const levels = [...new Set(slabs.map((d) => d.level ?? ''))].map((name) =>
+      levelGeometry(input, name, floorHeight(slabs.flatMap((d) => ((d.level ?? '') === name && d.bounds ? [d.bounds] : []))) ?? 0));
+    const offFloor = [...new Map(slabs.flatMap((d) => {
+      const floor = levels.find((l) => l.level === (d.level ?? ''))?.z;
+      return d.bounds && floor !== undefined && Math.abs(d.bounds.z - floor) >= 0.005 ? [[`${d.level ?? ''}@${Math.round(d.bounds.z * 100)}`, [d.level ?? '', d.bounds.z] as const]] : [];
+    })).values()].map(([name, z]) => levelGeometry(input, name, z));
+    attachService(input, beams, slabs, [...levels, ...offFloor], (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) ?? toppingOf(pg) : null; }, european, liveShare);
     attachGravityShear(beams);
     dem = { beams, columns, slabs, levels, walls, punching, ribs, groupsRev, opts: optsKey };
     demandCache.set(key, dem);
@@ -757,7 +764,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const beam: BeamRow[] = [];
   for (const d of D.beams) {
     const ctx = beamCtx(d);
-    redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => withMissingForces(rules.beamRow(x, withRedesign(ctx, o), undefined, fmt), x.missing, x.combos.length, x.oblique)) as Redesign);
+    const redesign: Redesign = (x: typeof d, o) => withMissingForces(rules.beamRow(x, withRedesign(ctx, o), undefined, fmt), x.missing, x.combos.length, x.oblique);
+    if (code === 'cirsoc201-2025') redesign.rejectsShrink = (x: typeof d) => cirsocShrinkFailsDeflection(x, ctx.mat.fy, fmt);
+    redesigners.set(d.key, redesign);
     rowFc.set(d.key, ctx.mat.fc);
     const own = adoptedNow[d.key] as BeamAdopted | undefined;
     const a = own ?? derived.get(d.key);

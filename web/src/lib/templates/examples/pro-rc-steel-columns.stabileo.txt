@@ -107,9 +107,9 @@ member 44 frame 30 46 materialId=2 sectionId=3
 member 45 frame 2 6 materialId=2 sectionId=4
 member 46 frame 6 10 materialId=2 sectionId=4
 member 47 frame 10 14 materialId=2 sectionId=4
-member 48 frame 18 22 materialId=2 sectionId=4
-member 49 frame 22 26 materialId=2 sectionId=4
-member 50 frame 26 30 materialId=2 sectionId=4
+member 48 frame 18 22 materialId=2 sectionId=3
+member 49 frame 22 26 materialId=2 sectionId=3
+member 50 frame 26 30 materialId=2 sectionId=3
 member 51 frame 34 38 materialId=2 sectionId=4
 member 52 frame 38 42 materialId=2 sectionId=4
 member 53 frame 42 46 materialId=2 sectionId=4
@@ -124,9 +124,9 @@ member 61 frame 31 47 materialId=2 sectionId=3
 member 62 frame 3 7 materialId=2 sectionId=4
 member 63 frame 7 11 materialId=2 sectionId=4
 member 64 frame 11 15 materialId=2 sectionId=4
-member 65 frame 19 23 materialId=2 sectionId=4
-member 66 frame 23 27 materialId=2 sectionId=4
-member 67 frame 27 31 materialId=2 sectionId=4
+member 65 frame 19 23 materialId=2 sectionId=3
+member 66 frame 23 27 materialId=2 sectionId=3
+member 67 frame 27 31 materialId=2 sectionId=3
 member 68 frame 35 39 materialId=2 sectionId=4
 member 69 frame 39 43 materialId=2 sectionId=4
 member 70 frame 43 47 materialId=2 sectionId=4
@@ -141,9 +141,9 @@ member 78 frame 32 48 materialId=2 sectionId=3
 member 79 frame 4 8 materialId=2 sectionId=4
 member 80 frame 8 12 materialId=2 sectionId=4
 member 81 frame 12 16 materialId=2 sectionId=4
-member 82 frame 20 24 materialId=2 sectionId=4
-member 83 frame 24 28 materialId=2 sectionId=4
-member 84 frame 28 32 materialId=2 sectionId=4
+member 82 frame 20 24 materialId=2 sectionId=3
+member 83 frame 24 28 materialId=2 sectionId=3
+member 84 frame 28 32 materialId=2 sectionId=3
 member 85 frame 36 40 materialId=2 sectionId=4
 member 86 frame 40 44 materialId=2 sectionId=4
 member 87 frame 44 48 materialId=2 sectionId=4
@@ -181,4 +181,4 @@ group 17 physicalMember "Losa 1C–2D · Azotea" members={"nodes":[12,28,32,16]}
 group 18 physicalMember "Losa 2C–3D · Azotea" members={"nodes":[28,44,48,32]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":2,"thickness":0.14,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
 designData {"version":1,"placement":{"reference":"slabTop","edges":true}}
 regulations {"version":2,"roles":{"basis":{"role":"basis","adapterId":"cirsoc101-2025-basis","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"generateCombinations":true,"dialog":{"comboSet":"ultimate","comboSource":"regulation","bothSenses":true,"patternsInCompanions":false}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"loads":{"role":"loads","adapterId":"cirsoc101-2025-loads","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"occupancyKey":"vivienda","dead":[{"labelKey":"loads.dead.contrapiso_cemento","q":1.44},{"labelKey":"loads.dead.piso_baldosa_ceramica","q":0.28},{"labelKey":"loads.dead.cielo_acustico","q":0.05}],"tributaryWidth":3,"applyLiveReduction":true,"reductionElementKind":"interiorBeam","floorsSupported":1,"dialog":{"deadRows":[{"entryKey":"contrapiso_cemento","thickness":0.08,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"piso_baldosa_ceramica","thickness":0,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"cielo_acustico","thickness":0,"onBattens":false,"q":0,"isPartition":false}],"partitionLive":{"on":true,"q":0.75},"gravityMode":"panels","gravitySlab":"twoWay","gravitySpan":"x","gravityLoadEveryPanel":false,"roofCfg":{"enabled":false,"use":"maintenance","dead":null,"weight":null,"occupancyKey":"azotea_privada","slopeDeg":null},"livePatterns":"all","special":{"thermal":{"on":false,"dt":20,"grad":0},"soil":{"on":false,"gradeZ":0,"gamma":17.3,"k":0.5,"surcharge":0,"permanent":true,"sideOn":false,"sideX":0,"sideY":0},"fluid":{"on":false,"levelZ":3,"gamma":10,"insideOn":false,"insideX":0,"insideY":0}}}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"wind":{"role":"wind","adapterId":"cirsoc102-2025","nameKey":"regulations.name.cirsoc102","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"basicSpeed":45,"exposure":"B","enclosure":"enclosed","siteAltitudeM":0,"kzt":1,"kztSurveyed":false,"roofSlopeDeg":0,"dynamics":{"n1Source":"modal","beta":0.02,"rigidG":"default"},"dialog":{"windDirs":["+x","-x","+y","-y"],"windCaseSet":"all","windService":{"enabled":false,"v50":0,"mri":10},"windStructure":{"kind":"building","roof":"pitched","blocked":false,"towerSection":"square","round":false,"solidity":0.2,"diagonal":true,"members":"flat","clearance":2,"chimney":"roundRough","width":0,"diameter":0,"areaX":0,"areaY":0}}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"snow":{"role":"snow","adapterId":"cirsoc104-2005","nameKey":"regulations.name.cirsoc104","edition":"2005","maturity":"IMPLEMENTED_PROVISIONAL","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"seismic":{"role":"seismic","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"thermal":{"role":"thermal","adapterId":"cirsoc101-2025-thermal","nameKey":"regulations.name.cirsoc101Thermal","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"concrete":{"role":"concrete","adapterId":"cirsoc","nameKey":"regulations.name.cirsoc201","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"steel":{"role":"steel","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"masonry":{"role":"masonry","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"timber":{"role":"timber","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]}}}
-
+analysis {"perCombination":"pdelta"}

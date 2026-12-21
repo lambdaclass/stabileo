@@ -1,5 +1,7 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'exData.sec.role.conductor',
+  'exData.sec.role.diagrid',
   'loads.is.basis.title',
   'loads.ntc.hail.derivation.hs',
   'regulations.name.ntcCriterios',
@@ -37,6 +39,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
+  'regulations.name.is456Concrete',
+  'regulations.name.nbr6118Concrete',
+  'regulations.name.nbr8800',
   'regulations.name.aisc360',
   'account.name',
   'admin.ads.channel.google',
@@ -225,6 +230,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'edu.sketch.ordinate',
   'edu.sketch.power.linear',
   'exData.case.wind',
+  'loadCase.defaultWind',
   'exData.case.windMinusX',
   'exData.case.windPlusX',
   'exData.case.windPlusY',
@@ -701,4 +707,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.systemY',
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  'loadList.groupTarget',
+  'loadList.code',
 ];

@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'exData.sec.role.conductor',
+  'exData.sec.role.diagrid',
   'autoLoad.familyName.india',
   'loads.is.basis.title',
   'loads.ntc.hail.derivation.hs',
@@ -29,6 +31,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
+  'regulations.name.is456Concrete',
+  'regulations.name.nbr6118Concrete',
+  'regulations.name.nbr8800',
+  'steelSheet.country.IN',
   'regulations.name.aisc360',
   "admin.ads.acq.hours",
   "admin.ads.channel.google",

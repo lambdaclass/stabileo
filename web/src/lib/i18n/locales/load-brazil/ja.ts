@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "偶発ねじれ：力を床寸法の ±{e} % ずらす。",
   "loads.nbr.seismic.note.modalIgnored": "このバージョンでは、ダイアログのモーダル解析を NBR 15421 で用いません：力は等価水平力です。",
   "loads.nbr.seismic.note.notCovered": "鉛直成分、不整形、層間変形角と P-Δ の検討は生成しません：別途確認してください。",
+  "regulations.name.nbr8800": "ABNT NBR 8800（{edition}）",
+  "steelSheet.country.BR": "ブラジル",
+  "steelSheet.nbr8800.basis": "{clause}：NBR 8800:2008 はここで AISC 360-05 の規定を採る。計算過程は AISC 360（{aisc}）とその φ で書き、比は γa1 = 1.10、γa2 = 1.35 で読む（× {factor}）。",
+  "steelSheet.nbr8800.held": "{clause} は検定しない：NBR 8800:2008 はこの検定を AISC 360-22（{aisc}）と異なる形で書いており、その形はここでは実装していない。",
+  "steelSheet.nbr8800.scope": "NBR 8800:2008 の γa1 = 1.10、γa2 = 1.35（Tabela 3）で読む AISC 360-22 の検定：引張（5.2）、5.3.3 の χ による圧縮、1.50·W·fy の上限と表 G.1 の弱軸を含む曲げ（5.4.2、附属書 G）、5.4.3.1 のウェブのせん断、組合せ応力（5.5.1.2）。検定しないもの：圧縮を受ける細長板要素（附属書 F）、細長ウェブ（附属書 H）、非コンパクトフランジ。NBR 8800:2008 は未実装の 2024 年版に置き換えられている。",
 };
 
 export default messages;
