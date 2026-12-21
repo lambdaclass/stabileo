@@ -19,6 +19,10 @@ defmodule StabileoBilling.Validation do
   neither is asked for. A completed
   transaction missing a field that decides credits is `incomplete`: it is asked of the provider
   again, never guessed.
+
+  Before a transaction is completed it grants nothing, and what it still lacks (a subscription id,
+  a billing period) is expected: only a discrepancy that later data cannot resolve (an unknown
+  price, a different amount or currency, another owner) is raised that early.
   """
 
   alias StabileoBilling.Catalog
@@ -31,11 +35,18 @@ defmodule StabileoBilling.Validation do
           | {:issue, String.t(), map()}
           | {:incomplete, [atom()]}
           | {:not_ready, atom()}
+          | {:pending, atom()}
 
   @doc "`subscription` is Stabileo's row for the transaction's subscription, or nil."
   def check(provider, mode, txn, owner, subscription) do
     kind = kind(txn, owner.order)
 
+    provider
+    |> verdict(mode, txn, owner, subscription, kind)
+    |> provisional(txn)
+  end
+
+  defp verdict(provider, mode, txn, owner, subscription, kind) do
     with :ok <- complete(txn, kind),
          :ok <- subscription_known(kind, subscription, owner),
          {:ok, price, item} <- item(provider, mode, txn, kind, subscription),
@@ -58,6 +69,17 @@ defmodule StabileoBilling.Validation do
   def kind(%{origin: "subscription_update"}, _order), do: "subscription_change"
   def kind(%{origin: "subscription_payment_method_change"}, _order), do: "payment_method"
   def kind(_txn, _order), do: "other"
+
+  @final_issues ~w(unexpected_transaction order_mismatch ambiguous_items period_mismatch)
+
+  defp provisional(verdict, %{status: "completed"}), do: verdict
+  defp provisional({:incomplete, _fields}, _txn), do: {:pending, :incomplete}
+  defp provisional({:not_ready, why}, _txn), do: {:pending, why}
+
+  defp provisional({:issue, code, _details}, _txn) when code in @final_issues,
+    do: {:pending, :not_final}
+
+  defp provisional(verdict, _txn), do: verdict
 
   defp complete(%{status: "completed"} = txn, kind)
        when kind not in ["payment_method", "other"] do
