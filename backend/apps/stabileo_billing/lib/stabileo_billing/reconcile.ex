@@ -76,7 +76,7 @@ defmodule StabileoBilling.Reconcile do
 
   defp raise_stalled(provider, step, error) do
     Issues.open(provider.name(), provider.mode(), @stalled, "reconciliation", step, nil, %{
-      error: String.slice(error, 0, 500)
+      error: StabileoBilling.Redact.text(error, 500)
     })
   end
 
@@ -95,7 +95,8 @@ defmodule StabileoBilling.Reconcile do
        transactions:
          sweep_transactions(provider, pages, Keyword.get(opts, :lookback_s, @first_lookback_s)),
        subscriptions_checked: subscriptions(provider)
-     }}
+     }
+     |> Map.merge(Events.backlog(provider.name(), provider.mode()))}
   end
 
   @doc "Where each step stands, for the admin and the report."
@@ -122,6 +123,9 @@ defmodule StabileoBilling.Reconcile do
 
   defp read_events(provider, cursor, left, read, applied) do
     case provider.list_events(cursor.cursor, @event_page) do
+      {:ok, %{events: [], has_more: true}} ->
+        stalled(provider, cursor, :cursor_not_advancing, %{read: read, applied: applied})
+
       {:ok, %{events: events, has_more: more}} ->
         {recorded, newly, stopped} = record_events(provider, events)
 
@@ -142,10 +146,16 @@ defmodule StabileoBilling.Reconcile do
   end
 
   defp page_done(provider, cursor, left, recorded, more, stopped, read, applied) do
-    if stopped, do: warn_if_stuck(provider, cursor, inspect(stopped), recorded == [])
+    if stopped, do: warn_if_stuck(provider, cursor, StabileoBilling.Redact.reason(stopped), recorded == [])
 
     last = recorded |> List.last() |> then(&(&1 && &1["event_id"])) || cursor.cursor
 
+    if more and is_nil(stopped) and last == cursor.cursor,
+      do: stalled(provider, cursor, :cursor_not_advancing, %{read: read, applied: applied}),
+      else: page_saved(provider, cursor, left, {more, stopped, last}, read, applied)
+  end
+
+  defp page_saved(provider, cursor, left, {more, stopped, last}, read, applied) do
     cursor =
       save(cursor, %{
         cursor: last,
@@ -236,32 +246,37 @@ defmodule StabileoBilling.Reconcile do
       {:ok, %{items: items, has_more: more, next: next}} ->
         acc = Enum.reduce(items, acc, &recover_one(provider, &1, &2))
 
-        if more do
-          cursor =
-            save(cursor, %{
-              cursor: next,
-              complete: false,
-              pages: cursor.pages + 1,
-              last_error: nil,
-              retry_after: nil
-            })
+        cond do
+          more and (is_nil(next) or next == cursor.cursor) ->
+            stalled(provider, cursor, :cursor_not_advancing, acc)
 
-          read_transactions(provider, cursor, since, left - 1, acc)
-        else
-          watermark = DateTime.add(earliest(acc.latest, acc.unsettled), -@overlap_s)
+          more ->
+            cursor =
+              save(cursor, %{
+                cursor: next,
+                complete: false,
+                pages: cursor.pages + 1,
+                last_error: nil,
+                retry_after: nil
+              })
 
-          cursor =
-            save(cursor, %{
-              cursor: nil,
-              complete: true,
-              watermark: watermark,
-              pages: cursor.pages + 1,
-              last_error: nil,
-              retry_after: nil
-            })
+            read_transactions(provider, cursor, since, left - 1, acc)
 
-          recovered(provider, cursor.resource)
-          finish(cursor, Map.put(acc, :complete, true))
+          true ->
+            watermark = DateTime.add(earliest(acc.latest, acc.unsettled), -@overlap_s)
+
+            cursor =
+              save(cursor, %{
+                cursor: nil,
+                complete: true,
+                watermark: watermark,
+                pages: cursor.pages + 1,
+                last_error: nil,
+                retry_after: nil
+              })
+
+            recovered(provider, cursor.resource)
+            finish(cursor, Map.put(acc, :complete, true))
         end
 
       {:error, reason} ->
@@ -425,7 +440,7 @@ defmodule StabileoBilling.Reconcile do
     do: Map.merge(report, %{cursor: cursor.cursor, pages: cursor.pages})
 
   defp stalled(provider, cursor, reason, report) do
-    warn_if_stuck(provider, cursor, inspect(reason), true)
+    warn_if_stuck(provider, cursor, StabileoBilling.Redact.reason(reason), true)
 
     retry = with {:rate_limited, seconds} <- reason, do: DateTime.add(DateTime.utc_now(), seconds)
     retry = if match?(%DateTime{}, retry), do: retry, else: nil
