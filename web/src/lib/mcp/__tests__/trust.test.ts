@@ -109,7 +109,9 @@ describe('buckling and second order under a defined load state', () => {
     const { call } = session();
     await call('create_model', { ...column(), loads: [{ type: 'nodal3d', data: { nodeId: 11, fz: -5000, fx: 1, caseId: 1 } }] });
     const out = await call('pdelta', { case: 1, self_weight: false });
-    expect(out.stable === false || out.converged === false).toBe(true);
+    expect(out.stable).toBe(false);
+    expect(out.converged, 'no second-order solution exists, so none converged').toBe(false);
+    expect(out.verification.status).toBe('not_computed');
     expect(out.largest_displacement).toBeNull();
     expect(out.b2).toBeNull();
     expect(out.warning).toMatch(/not a second-order solution/);

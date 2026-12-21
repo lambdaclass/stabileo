@@ -350,7 +350,7 @@ export async function runPDelta(m: StoredModel, scope: Scope) {
   const mm = (d: Displacement3D) => ({ ux_mm: sig(d.ux * 1000), uy_mm: sig(d.uy * 1000), uz_mm: sig(d.uz * 1000), total_mm: sig(disp(d) * 1000) });
   const ok = solved;
   return {
-    model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), converged: !!r.converged, iterations: r.iterations ?? 0,
+    model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), converged: solved, iterations: r.iterations ?? 0,
     stable: amp.stable && r.isStable !== false, b2: ok && Number.isFinite(amp.b2) ? sig(amp.b2) : null,
     largest_displacement: ok && top ? { node: top.nodeId, second_order: mm(top), linear: topLinear ? mm(topLinear) : null } : null,
     verification,
