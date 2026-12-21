@@ -19808,6 +19808,7 @@ const fr: Translations = {
   "loadList.sortBy": "Trier",
   "loadList.ascending": "Croissant",
   "loadList.descending": "Décroissant",
+  "loadList.copyByHand": "Le navigateur n’a pas permis la copie : sélectionnez le code et copiez-le à la main.",
 };
 
 export default fr;

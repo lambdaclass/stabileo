@@ -19523,6 +19523,7 @@ const pl: Translations = {
   "loadList.sortBy": "Sortuj",
   "loadList.ascending": "Rosnąco",
   "loadList.descending": "Malejąco",
+  "loadList.copyByHand": "Przeglądarka nie pozwoliła skopiować: zaznacz kod i skopiuj go ręcznie.",
 };
 
 export default pl;

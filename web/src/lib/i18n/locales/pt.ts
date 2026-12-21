@@ -19613,5 +19613,6 @@ const pt: Translations = {
   "loadList.sortBy": "Ordenar",
   "loadList.ascending": "Crescente",
   "loadList.descending": "Decrescente",
+  "loadList.copyByHand": "O navegador não permitiu copiar: selecione o código e copie à mão.",
 };
 export default pt;

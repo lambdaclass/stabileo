@@ -19526,6 +19526,7 @@ const nl: Translations = {
   "loadList.sortBy": "Sorteren",
   "loadList.ascending": "Oplopend",
   "loadList.descending": "Aflopend",
+  "loadList.copyByHand": "De browser stond kopiëren niet toe: selecteer de code en kopieer die met de hand.",
 };
 
 export default nl;

@@ -19523,6 +19523,7 @@ const ko: Translations = {
   "loadList.sortBy": "정렬",
   "loadList.ascending": "오름차순",
   "loadList.descending": "내림차순",
+  "loadList.copyByHand": "브라우저가 복사를 허용하지 않았습니다. 코드를 선택해 직접 복사하세요.",
 };
 
 export default ko;

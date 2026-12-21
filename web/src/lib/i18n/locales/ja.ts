@@ -19523,6 +19523,7 @@ const ja: Translations = {
   "loadList.sortBy": "並べ替え",
   "loadList.ascending": "昇順",
   "loadList.descending": "降順",
+  "loadList.copyByHand": "ブラウザーがコピーを許可しませんでした。コードを選択して手動でコピーしてください。",
 };
 
 export default ja;

@@ -19523,6 +19523,7 @@ const vi: Translations = {
   "loadList.sortBy": "Sắp xếp",
   "loadList.ascending": "Tăng dần",
   "loadList.descending": "Giảm dần",
+  "loadList.copyByHand": "Trình duyệt không cho sao chép: hãy chọn mã và sao chép thủ công.",
 };
 
 export default vi;

@@ -19523,6 +19523,7 @@ const id: Translations = {
   "loadList.sortBy": "Urutkan",
   "loadList.ascending": "Naik",
   "loadList.descending": "Turun",
+  "loadList.copyByHand": "Peramban tidak mengizinkan menyalin: pilih kodenya dan salin secara manual.",
 };
 
 export default id;

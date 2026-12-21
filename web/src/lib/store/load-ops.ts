@@ -194,8 +194,13 @@ export function setMemberLoadFrame(loadId: number, to: LoadFrame): boolean {
 export function addLoadsFromCode(text: string): { ok: true; ids: number[] } | { ok: false; errors: CodeError[] } {
   const m = modelStore.model;
   const r = codeToLoads(text, {
-    has: (family, id) => family === 'node' ? m.nodes.has(id) : family === 'member' ? m.elements.has(id)
-      : family === 'quad' ? m.quads.has(id) : family === 'plate' ? m.plates.has(id) : m.loadCases.some((c) => c.id === id),
+    has: (family, id) => {
+      const known: Record<string, (id: number) => boolean> = {
+        node: (i) => m.nodes.has(i), member: (i) => m.elements.has(i), quad: (i) => m.quads.has(i),
+        plate: (i) => m.plates.has(i), case: (i) => m.loadCases.some((c) => c.id === i),
+      };
+      return Object.hasOwn(known, family) && known[family]!(id);
+    },
   });
   return r.ok ? { ok: true, ids: addLoads(r.loads) } : r;
 }

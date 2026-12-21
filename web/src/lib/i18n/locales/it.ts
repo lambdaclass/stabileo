@@ -19524,6 +19524,7 @@ const it: Translations = {
   "loadList.sortBy": "Ordina",
   "loadList.ascending": "Crescente",
   "loadList.descending": "Decrescente",
+  "loadList.copyByHand": "Il browser non ha permesso la copia: seleziona il codice e copialo a mano.",
 };
 
 export default it;

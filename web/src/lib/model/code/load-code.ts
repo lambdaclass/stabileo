@@ -11,7 +11,7 @@ export function loadsToCode(snap: ModelSnapshot, ids: ReadonlySet<number>, axes?
   return code.split('\n').filter((line) => /^(frame|load) /.test(line)).join('\n');
 }
 
-export interface ModelIds { has(family: 'node' | 'member' | 'quad' | 'plate' | 'case', id: number): boolean }
+export interface ModelIds { has(family: string, id: number): boolean }
 
 export type LoadsFromCode = { ok: true; loads: Load[] } | { ok: false; errors: CodeError[] };
 
@@ -20,7 +20,7 @@ export function codeToLoads(text: string, model: ModelIds): LoadsFromCode {
   const lines = text.split('\n');
   const headed = lines.some((l) => HEADER.test(l));
   const offset = headed ? 0 : 1;
-  const r = codeToModel(headed ? text : `stabileo-model 1\n${text}`, (fam, id) => model.has(fam as never, id));
+  const r = codeToModel(headed ? text : `stabileo-model 1\n${text}`, (fam, id) => model.has(fam, id));
   const errors: CodeError[] = [];
   lines.forEach((l, i) => {
     const kw = l.trim().split(/\s+/)[0] ?? '';

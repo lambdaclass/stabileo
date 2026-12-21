@@ -19537,6 +19537,7 @@ const zh: Translations = {
   "loadList.sortBy": "排序",
   "loadList.ascending": "升序",
   "loadList.descending": "降序",
+  "loadList.copyByHand": "浏览器不允许复制：请选中代码并手动复制。",
 };
 
 export default zh;

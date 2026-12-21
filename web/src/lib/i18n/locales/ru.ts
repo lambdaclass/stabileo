@@ -19525,6 +19525,7 @@ const ru: Translations = {
   "loadList.sortBy": "Сортировать",
   "loadList.ascending": "По возрастанию",
   "loadList.descending": "По убыванию",
+  "loadList.copyByHand": "Браузер не разрешил копирование: выделите код и скопируйте вручную.",
 };
 
 export default ru;

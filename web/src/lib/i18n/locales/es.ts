@@ -19960,5 +19960,6 @@ const es: Record<string, string> = {
   "loadList.sortBy": "Ordenar",
   "loadList.ascending": "Ascendente",
   "loadList.descending": "Descendente",
+  "loadList.copyByHand": "El navegador no dejó copiar: seleccioná el código y copialo a mano.",
 };
 export default es;

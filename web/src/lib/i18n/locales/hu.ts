@@ -19513,6 +19513,7 @@ const hu: Translations = {
   "loadList.sortBy": "Rendezés",
   "loadList.ascending": "Növekvő",
   "loadList.descending": "Csökkenő",
+  "loadList.copyByHand": "A böngésző nem engedte a másolást: jelöld ki a kódot és másold kézzel.",
 };
 
 export default hu;

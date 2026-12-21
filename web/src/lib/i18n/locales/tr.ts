@@ -19809,6 +19809,7 @@ const tr: Translations = {
   "loadList.sortBy": "Sırala",
   "loadList.ascending": "Artan",
   "loadList.descending": "Azalan",
+  "loadList.copyByHand": "Tarayıcı kopyalamaya izin vermedi: kodu seçip elle kopyalayın.",
 };
 
 export default tr;

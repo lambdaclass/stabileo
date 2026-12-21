@@ -26,8 +26,11 @@
   const byId = $derived(new Map(modelStore.loads.map((l) => [l.data.id, l])));
   const allRows = $derived(modelStore.loads.map(loadRow));
   const kindsPresent = $derived(LOAD_LIST_KINDS.filter((k) => allRows.some((r) => r.kind === k)));
-  const inScope = (caseId: number) => view.caseFilter === null || caseId === view.caseFilter;
-  const filtered = $derived(allRows.filter((r) => inScope(r.caseId) && (view.kindFilter === null || r.kind === view.kindFilter)));
+  /** A filter on a case deleted since, or a kind no load has any more, filters nothing. */
+  const caseFilter = $derived(view.caseFilter !== null && cases.some((c) => c.id === view.caseFilter) ? view.caseFilter : null);
+  const kindFilter = $derived(view.kindFilter !== null && kindsPresent.includes(view.kindFilter) ? view.kindFilter : null);
+  const inScope = (caseId: number) => caseFilter === null || caseId === caseFilter;
+  const filtered = $derived(allRows.filter((r) => inScope(r.caseId) && (kindFilter === null || r.kind === kindFilter)));
   const sorted = $derived(sortRows(filtered, view.sort, view.descending, caseOrder));
 
   /** Each group's loads, one table per kind, in the order the list sorts them. */
@@ -48,7 +51,8 @@
     return blocks.map((b) => b.tables.map((tb) => { const at = n; if (open(b.key)) n += tb.loads.length; return at; }));
   });
   const visibleOrder = $derived(blocks.flatMap((b) => (open(b.key) ? b.tables.flatMap((tb) => tb.loads.map((l) => l.data.id)) : [])));
-  const budget = progressiveLimit(() => visibleOrder.length, 40, 120);
+  // Thirty a frame: a distributed load's row is ten inputs, and a hundred took 50–80 ms a frame.
+  const budget = progressiveLimit(() => visibleOrder.length, 30, 30);
 
   const selected = $derived(new Set([...uiStore.selectedLoads].filter((id) => byId.has(id))));
   const shownIds = $derived(filtered.map((r) => r.id));
@@ -60,14 +64,14 @@
   }
   let anchor: number | null = null;
   function pick(id: number, e: MouseEvent) {
+    const target = e.target as HTMLElement;
+    const box = target instanceof HTMLInputElement && target.type === 'checkbox';
+    if (!box && target.closest('input, select, textarea, button')) return;
     if (e.shiftKey && anchor !== null) {
       const [i, j] = [visibleOrder.indexOf(anchor), visibleOrder.indexOf(id)].sort((a, b) => a - b);
       setSelection(new Set([...selected, ...visibleOrder.slice(i, j + 1)]));
       return;
     }
-    const target = e.target as HTMLElement;
-    const box = target instanceof HTMLInputElement && target.type === 'checkbox';
-    if (!box && target.closest('input, select, textarea, button')) return;
     anchor = id;
     if (e.metaKey || e.ctrlKey || box) {
       const next = new Set(selected);
@@ -76,9 +80,9 @@
     } else setSelection([id]);
   }
   function pickGroup(rows: LoadRow[]) {
-    const ids = rows.map((r) => r.id);
-    const all = ids.every((id) => selected.has(id));
-    setSelection(all ? [...selected].filter((id) => !ids.includes(id)) : new Set([...selected, ...ids]));
+    const ids = new Set(rows.map((r) => r.id));
+    const all = [...ids].every((id) => selected.has(id));
+    setSelection(all ? [...selected].filter((id) => !ids.has(id)) : new Set([...selected, ...ids]));
   }
   function toggle(key: string) {
     const next = new Set(collapsed);
@@ -115,7 +119,7 @@
   const factor = $derived(parseDecimal(factorText));
   const destination = $derived((toCase !== null && caseOf(toCase) ? toCase : null)
     ?? cases.find((c) => c.id !== uiStore.activeLoadCaseId)?.id ?? cases[0]?.id ?? 1);
-  const own = (ids: Iterable<number>) => [...ids].filter((id) => !allRows.find((r) => r.id === id)?.defined);
+  const own = (ids: Iterable<number>) => [...ids].filter((id) => { const l = byId.get(id); return !!l && (l.data as { fromDef?: number }).fromDef === undefined; });
   function del() {
     const mine = own(selected);
     if (mine.length < selected.size) uiStore.toast(t('floorLoad.readOnlyLoad'), 'info');
@@ -131,10 +135,11 @@
       await navigator.clipboard.writeText(code);
       uiStore.toast(tpn('loadList.copied', codeIds.size), 'success');
     } catch {
-      pasting = true;
-      pasteText = code;
+      unclipped = code;
     }
   }
+  /** Code the clipboard refused, shown to be copied by hand; never in the paste box, where Add would duplicate it. */
+  let unclipped = $state<string | null>(null);
   let pasting = $state(false);
   let pasteText = $state('');
   let pasteErrors = $state<CodeError[]>([]);
@@ -154,7 +159,7 @@
   }
 
   const SORTS: Array<[LoadSortKey, string]> = [['id', ''], ['case', 'loadList.colCase'], ['target', 'loadList.colTarget'], ['value', 'loadList.colValue']];
-  const totalsFor = $derived(view.caseFilter === null ? cases.map((c) => c.id) : [view.caseFilter]);
+  const totalsFor = $derived(caseFilter === null ? cases.map((c) => c.id) : [caseFilter]);
 </script>
 
 <section class="ll" data-testid="load-list">
@@ -173,11 +178,11 @@
         {#each SORTS as [k, key] (k)}<option value={k}>{key ? t(key) : '#'}</option>{/each}
       </select>
       <button type="button" class="ll-dir" onclick={() => (view.descending = !view.descending)} title={view.descending ? t('loadList.descending') : t('loadList.ascending')} aria-label={view.descending ? t('loadList.descending') : t('loadList.ascending')} data-testid="ll-sort-dir">{view.descending ? '▼' : '▲'}</button>
-      <select value={view.caseFilter === null ? '' : String(view.caseFilter)} onchange={(e) => (view.caseFilter = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} aria-label={t('loadList.colCase')} data-testid="ll-filter-case">
+      <select value={caseFilter === null ? '' : String(caseFilter)} onchange={(e) => (view.caseFilter = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} aria-label={t('loadList.colCase')} data-testid="ll-filter-case">
         <option value="">{t('loadList.allCases')}</option>
         {#each cases as c (c.id)}<option value={String(c.id)}>{caseTitle(c.id)}</option>{/each}
       </select>
-      <select value={view.kindFilter ?? ''} onchange={(e) => (view.kindFilter = (e.currentTarget.value || null) as LoadListKind | null)} aria-label={t('loadList.colKind')} data-testid="ll-filter-kind">
+      <select value={kindFilter ?? ''} onchange={(e) => (view.kindFilter = (e.currentTarget.value || null) as LoadListKind | null)} aria-label={t('loadList.colKind')} data-testid="ll-filter-kind">
         <option value="">{t('loadList.allKinds')}</option>
         {#each kindsPresent as k (k)}<option value={k}>{kindName(k)}</option>{/each}
       </select>
@@ -243,6 +248,12 @@
     <button type="button" class="pk-btn" class:on={pasting} onclick={() => { pasting = !pasting; pasteErrors = []; }} data-testid="ll-paste-code">{t('loadList.pasteCode')}</button>
     <button type="button" class="pk-btn" onclick={openCode} data-testid="ll-open-code">{t('loadList.openCode')} →</button>
   </div>
+  {#if unclipped !== null}
+    <div class="ll-paste">
+      <textarea readonly value={unclipped} rows="4" spellcheck="false" onfocus={(e) => e.currentTarget.select()} aria-label={t('loadList.copyByHand')} data-testid="ll-unclipped"></textarea>
+      <div class="ll-paste-actions"><span class="ll-hint">{t('loadList.copyByHand')}</span><button type="button" class="pk-btn" onclick={() => (unclipped = null)}>{t('ribbon.close')}</button></div>
+    </div>
+  {/if}
   {#if pasting}
     <div class="ll-paste">
       <textarea bind:value={pasteText} rows="5" spellcheck="false" placeholder={'load nodal3d 1 nodeId=4 fx=0 fy=0 fz=-10 mx=0 my=0 mz=0 caseId=1'} data-testid="ll-paste-text"></textarea>
@@ -293,4 +304,5 @@
   .ll-errors { margin: 0; padding-left: 1rem; color: var(--st-danger, #e06c6c); font-size: 0.72rem; }
   .ll-paste-actions { display: flex; gap: 6px; }
   .ll-go { border-color: var(--st-accent); color: var(--st-text); }
+  .ll-hint { flex: 1; color: var(--st-text-3); align-self: center; }
 </style>

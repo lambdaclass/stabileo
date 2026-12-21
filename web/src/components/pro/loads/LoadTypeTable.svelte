@@ -198,7 +198,7 @@
         {@render tail(l)}
       </tr>{/each}</tbody>
   {:else}
-    {@render head([t('loadList.colTarget')])}
+    {@render head([t('loadList.colKind')])}
     <tbody>{#each loads as l (l.data.id)}
       <tr class:selected={selected.has(l.data.id)} onclick={(e) => onpick(l.data.id, e)}>{@render lead(l)}<td>{l.type}</td>{@render tail(l)}</tr>
     {/each}</tbody>

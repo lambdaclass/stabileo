@@ -102,10 +102,12 @@
     plane = p;
     offsetText = '';
     error = null;
+    written = false;
   }
 
   function apply(inNewTab = false) {
     error = null;
+    written = false;
     if (!inNewTab) {
       keepEditedView();
       beginView();
@@ -134,6 +136,7 @@
   function close() {
     open = false;
     error = null;
+    written = false;
   }
 
   /** Format a distance the way the list and the field both read it. */
