@@ -60,10 +60,10 @@ export function writeIfcAnalysis(x: ExchangeModel, opts: { app?: string; time?: 
     const sp = supports.get(n.id);
     let cond = '$';
     if (sp) {
-      const t = (d: (typeof DOFS)[number], rot: boolean) => (sp.springs?.[d]
+      const restraint = (d: (typeof DOFS)[number], rot: boolean) => (sp.springs?.[d]
         ? `${rot ? 'IFCROTATIONALSTIFFNESSMEASURE' : 'IFCLINEARSTIFFNESSMEASURE'}(${real(sp.springs[d]! * KN)})`
         : `IFCBOOLEAN(${sp.fixed[d] ? '.T.' : '.F.'})`);
-      cond = s.add(`IFCBOUNDARYNODECONDITION(${str(`Support ${n.id}`)},${t('tx', false)},${t('ty', false)},${t('tz', false)},${t('rx', true)},${t('ry', true)},${t('rz', true)})`);
+      cond = s.add(`IFCBOUNDARYNODECONDITION(${str(`Support ${n.id}`)},${restraint('tx', false)},${restraint('ty', false)},${restraint('tz', false)},${restraint('rx', true)},${restraint('ry', true)},${restraint('rz', true)})`);
     }
     const c = s.add(`IFCSTRUCTURALPOINTCONNECTION(${g(`node:${n.id}`)},$,${str(n.name ?? n.id)},$,$,${placement},${shape},${cond},$)`);
     connection.set(n.id, c);
