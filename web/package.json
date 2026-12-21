@@ -43,7 +43,7 @@
     "build:only": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "prerender": "npx tsx scripts/prerender.ts",
     "test:mutation": "stryker run",
-    "mcp:build": "vite build -c mcp/vite.config.ts && node mcp/viewer/build.mjs && mkdir -p mcp/dist/wasm && cp src/lib/wasm/dedaliano_engine_bg.wasm mcp/dist/wasm/ && node mcp/dist/server.js --list-tools > mcp/dist/tools.json",
+    "mcp:build": "vite build -c mcp/vite.config.ts && node mcp/viewer/build.mjs && mkdir -p mcp/dist/wasm && cp src/lib/wasm/dedaliano_engine_bg.wasm mcp/dist/wasm/ && node mcp/dist/server.js --list-tools > mcp/dist/tools.json && node mcp/source.mjs record",
     "mcp:package": "node mcp/package.mjs",
     "mcp:smoke": "node mcp/smoke.mjs",
     "mcp:stage": "node mcp/stage.mjs"

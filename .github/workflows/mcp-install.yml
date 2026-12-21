@@ -23,6 +23,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      EXPECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     outputs:
       tgz_sha256: ${{ steps.hashes.outputs.tgz_sha256 }}
       mcpb_sha256: ${{ steps.hashes.outputs.mcpb_sha256 }}
@@ -53,6 +55,8 @@ jobs:
           nix develop --command .github/scripts/retry-infra.sh make web.deps NIX_RUN=
       - name: MCP tests
         run: nix develop --command bash -c "cd web && npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/"
+      - name: The candidate verifier refuses every inconsistent folder
+        run: nix develop --command node --test --test-reporter=spec web/mcp/verify.test.mjs
       - name: Build, package and stage the candidates
         run: |
           nix develop --command bash -c "cd web && npm run mcp:build && npm run mcp:package && (cd mcp/dist/package && npm pack --pack-destination ..) && npm run mcp:stage"
@@ -107,6 +111,7 @@ jobs:
     env:
       EXPECT_TGZ_SHA256: ${{ needs.build.outputs.tgz_sha256 }}
       EXPECT_MCPB_SHA256: ${{ needs.build.outputs.mcpb_sha256 }}
+      EXPECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
