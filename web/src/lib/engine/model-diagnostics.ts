@@ -45,6 +45,8 @@ interface ModelData {
   combinations?: ReadonlyArray<{ id: number; name: string; factors: ReadonlyArray<{ caseId: number; factor: number }> }>;
   /** Whether the project's self-weight enters some case (it counts as permanent load). */
   selfWeightCaseIds?: ReadonlyArray<number>;
+  /** The model's groups: a plate not yet meshed is one, its outline's nodes its members. */
+  groups?: ReadonlyMap<number, { members: { nodes?: readonly number[] }; data?: unknown }>;
 }
 
 function diag(
@@ -256,6 +258,8 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     }
   }
   addConstraintConnectivity(connectedNodes, m.constraints);
+  // A plate drawn but not yet meshed holds its outline's nodes as group members only.
+  for (const [, g] of m.groups ?? []) if ((g.data as { surface?: unknown } | undefined)?.surface) for (const n of g.members.nodes ?? []) connectedNodes.add(n);
   for (const [id] of m.nodes) {
     if (!connectedNodes.has(id)) {
       // Skip if it has a support (reaction point)
