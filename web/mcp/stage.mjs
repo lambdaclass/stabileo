@@ -13,7 +13,7 @@ import { check } from './source.mjs';
 const mcp = fileURLToPath(new URL('.', import.meta.url));
 const dist = join(mcp, 'dist');
 const out = join(dist, 'candidates');
-const stop = (m) => { console.error(`stage: ${m}`); process.exit(1); };
+const stop = (m) => { console.error(m.startsWith('stage:') ? m : `stage: ${m}`); process.exit(1); };
 
 let source;
 try { source = check('stage'); } catch (e) { stop(e.message); }
