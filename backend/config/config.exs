@@ -34,6 +34,7 @@ config :stabileo_marketing, Oban,
     {Oban.Plugins.Cron,
      crontab: [
        {"*/5 * * * *", StabileoAi.Workers.PendingPayments},
+       {"*/5 * * * *", StabileoAi.Workers.StaleRequests},
        {"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync, args: %{"scheduled" => true}}
      ]}
   ]

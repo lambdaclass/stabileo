@@ -12,11 +12,15 @@ defmodule StabileoAi.Controllers.ProxyController do
 
   action_fallback(StabileoUtils.FallbackController)
 
-  alias StabileoAi.{Requests, Upstream, Usage}
+  alias StabileoAi.{InFlight, Requests, Upstream, Usage}
 
   @own_account [401, 402]
 
   def chat(conn, _params) do
+    InFlight.run(conn.assigns.current_account.id, fn -> run(conn) end)
+  end
+
+  defp run(conn) do
     with {:ok, started} <- Requests.start(conn.assigns.current_account, conn.body_params) do
       started_at = System.monotonic_time(:millisecond)
 
@@ -42,6 +46,10 @@ defmodule StabileoAi.Controllers.ProxyController do
       settle(result, started.request, duration_ms)
     end
   end
+
+  # Stopped before OpenRouter named the generation, its cost could never be asked: read on until it does.
+  defp on_event(:stop, %{generation: nil} = state), do: %{state | client_open?: false}
+  defp on_event(:stop, state), do: {:halt, %{state | client_open?: false}}
 
   defp on_event({:status, status, _content_type}, state) when status in @own_account,
     do: %{state | status: status}
@@ -83,6 +91,9 @@ defmodule StabileoAi.Controllers.ProxyController do
   end
 
   # Reading on after the caller left would hold the account's one request until the answer ends.
+  defp forward(%{client_open?: false, generation: id} = state, _data) when is_binary(id),
+    do: {:halt, state}
+
   defp forward(state, data) do
     case chunk(state.conn, data) do
       {:ok, conn} -> %{state | conn: conn}
