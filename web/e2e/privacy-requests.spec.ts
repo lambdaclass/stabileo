@@ -45,7 +45,7 @@ async function signedInEditor(page: Page) {
     localStorage.setItem('stabileo-refresh-token', 'refresh-0');
     localStorage.setItem('stabileo-autosave-marker', 'kept');
     localStorage.setItem('stabileo-install-id', 'install-e2e-0001');
-    localStorage.setItem('stabileo-usage-consent', JSON.stringify({ choice: 'granted', at: '2026-12-01T00:00:00Z' }));
+    localStorage.setItem('stabileo-usage-consent', JSON.stringify({ choice: 'granted', version: '2026-12-22', at: '2026-12-22T00:00:00Z' }));
   });
   await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, terms_version: '2026-12-22', usage_telemetry_enabled: false, cloud_projects_enabled: true, google_login: true }));
   await page.route('**/api/v1/auth/refresh', (r) => json(r, 200, { access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900, account: ACCOUNT }));
@@ -88,11 +88,16 @@ test.describe('@smoke deleting the account from the profile', () => {
     await expect(dialog.getByTestId('delete-account-result')).toHaveAttribute('data-status', 'executed');
     await expect(dialog.getByTestId('delete-account-reference')).toHaveText('K7QM-2XWP-A9RT');
     expect(calls.reauthUrls[0]).toContain('purpose=reauth');
-    expect(calls.erasures).toEqual([{ reauth_code: 'reauth-code-1', verifier: expect.any(String), install_id: 'install-e2e-0001', confirm: true }]);
+    expect(calls.erasures).toEqual([{ reauth_code: 'reauth-code-1', verifier: expect.any(String), confirm: true }]);
     expect(calls.auth[0]).toBe('Bearer access-1');
 
-    const stored = await page.evaluate(() => ({ token: localStorage.getItem('stabileo-refresh-token'), install: localStorage.getItem('stabileo-install-id'), kept: localStorage.getItem('stabileo-autosave-marker') }));
-    expect(stored).toEqual({ token: null, install: null, kept: 'kept' });
+    const stored = await page.evaluate(() => ({
+      token: localStorage.getItem('stabileo-refresh-token'),
+      install: localStorage.getItem('stabileo-install-id'),
+      consent: localStorage.getItem('stabileo-usage-consent'),
+      kept: localStorage.getItem('stabileo-autosave-marker'),
+    }));
+    expect(stored).toEqual({ token: null, install: null, consent: null, kept: 'kept' });
 
     const download = page.waitForEvent('download');
     await dialog.getByTestId('delete-account-receipt').click();
@@ -148,9 +153,28 @@ test.describe('@smoke cancelling the service and withdrawing', () => {
     await expect(dialog.getByTestId('service-request-email')).toBeFocused();
     await dialog.getByTestId('service-request-email').fill('cliente@example.invalid');
     await dialog.getByTestId('service-request-name').fill('Cliente');
+    await dialog.getByTestId('service-request-contract').fill('Abbonamento PRO');
+    await dialog.getByTestId('service-request-details').fill('Recesso entro i quattordici giorni');
     await expect(dialog.getByTestId('service-request-submit')).toHaveText('Conferma recesso');
     await dialog.getByTestId('service-request-submit').click();
     await expect(dialog.getByTestId('service-request-done')).toBeVisible();
-    expect(posted[0].body).toEqual({ kind: 'withdrawal', email: 'cliente@example.invalid', name: 'Cliente', locale: 'it' });
+    expect(posted[0].body).toEqual({
+      kind: 'withdrawal',
+      email: 'cliente@example.invalid',
+      name: 'Cliente',
+      contract: 'Abbonamento PRO',
+      details: 'Recesso entro i quattordici giorni',
+      locale: 'it',
+    });
+
+    const download = page.waitForEvent('download');
+    await dialog.getByTestId('service-request-download').click();
+    const receipt = await (await download).createReadStream().then(async (stream) => {
+      let text = '';
+      for await (const chunk of stream) text += chunk.toString('utf8');
+      return text;
+    });
+    for (const sent of ['BAJA-2026-XYZ9', 'cliente@example.invalid', 'Cliente', 'Abbonamento PRO', 'Recesso entro i quattordici giorni', '12:00', 'Stabileo SAS']) expect(receipt).toContain(sent);
+    expect(receipt).toContain('Ti inviamo anche questa conferma');
   });
 });

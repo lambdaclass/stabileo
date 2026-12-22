@@ -529,6 +529,11 @@ e2e.web.timing:
 	$(NIX_RUN) bash -c 'cd web && npx playwright test --grep "@timing" --grep-invert "@flaky" $(FILE)'
 
 # --pass-with-no-tests: an empty quarantine is the goal, not an error.
+# The admin site's own specs (web/e2e-admin), on its own Vite server with the API answered in the test.
+.PHONY: e2e.web.admin
+e2e.web.admin:
+	$(NIX_RUN) bash -c 'cd web && $(PLAYWRIGHT_INSTALL) chromium && npx playwright test -c playwright.admin.config.ts $(FILE)'
+
 e2e.web.flaky:
 	$(NIX_RUN) bash -c 'cd web && npx playwright test --grep @flaky --retries=2 --pass-with-no-tests'
 

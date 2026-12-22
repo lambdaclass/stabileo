@@ -42,7 +42,8 @@
     "bench:collision-worker": "node scripts/bench-collision-worker.mjs",
     "build:only": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "prerender": "npx tsx scripts/prerender.ts",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:e2e:admin": "playwright test -c playwright.admin.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",

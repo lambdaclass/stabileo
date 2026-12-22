@@ -93,16 +93,25 @@
     if (ok) await after?.(value as T);
   }
 
+  // A refresh of the same request keeps what the operator was typing; another request starts clean.
   function show(detail: PrivacyRequestDetail) {
+    const same = selected?.id === detail.id;
     selected = detail;
-    impact = null;
-    typedReference = '';
-    verifyNote = '';
-    linkAccount = '';
-    review = Object.fromEntries(Object.keys(detail.review_options).map((code) => [code, { decision: detail.review_options[code][0] ?? '', basis: '', note: '', reference: '' }]));
-    tasksDraft = Object.fromEntries(detail.tasks.map((t) => [t.id, { status: t.status === 'pending' ? 'done' : t.status, evidence: t.evidence_kind ?? '', note: t.note ?? '' }]));
-    delivery = { kind: detail.receipt_sent_at || !detail.ack_due_at ? 'answer' : 'receipt', at: '', channel: 'email' };
-    closing = { code: detail.kind === 'erasure' && detail.results?.profile && (detail.results.profile as { action?: string }).action === 'not_found' ? 'no_account' : 'done', reason: '' };
+    if (!same) {
+      impact = null;
+      typedReference = '';
+      verifyNote = '';
+      linkAccount = '';
+      delivery = { kind: detail.receipt_sent_at || !detail.ack_due_at ? 'answer' : 'receipt', at: '', channel: 'email' };
+      const notFound = (detail.results?.profile as { action?: string } | undefined)?.action === 'not_found';
+      closing = { code: detail.kind === 'erasure' && notFound ? 'no_account' : 'done', reason: '' };
+    }
+    review = Object.fromEntries(
+      Object.keys(detail.review_options).map((code) => [code, (same && review[code]) || { decision: detail.review_options[code][0] ?? '', basis: '', note: '', reference: '' }]),
+    );
+    tasksDraft = Object.fromEntries(
+      detail.tasks.map((t) => [t.id, (same && t.status === 'pending' && tasksDraft[t.id]) || { status: t.status === 'pending' ? 'done' : t.status, evidence: t.evidence_kind ?? '', note: t.note ?? '' }]),
+    );
     void load();
   }
 
