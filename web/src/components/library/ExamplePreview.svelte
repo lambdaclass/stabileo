@@ -65,23 +65,20 @@
   .dense .xp-band { stroke-width: 0.6; }
   .xp-shell { fill: rgba(150, 178, 206, 0.16); stroke: none; }
   .xp-shell.dense { fill: rgba(150, 178, 206, 0.1); }
-  .xp-wall-x { fill: rgba(150, 178, 206, 0.3); }
-  .xp-wall-y { fill: rgba(150, 178, 206, 0.22); }
+  .xp-wall-x { fill: var(--st-text); fill-opacity: 0.2; }
+  .xp-wall-y { fill: var(--st-text); fill-opacity: 0.13; }
   .xp-outline { fill: none; stroke: rgba(170, 196, 222, 0.55); stroke-width: 0.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .xp-node { fill: var(--st-text); }
   .xp-support { fill: #8fa0b4; }
-  .xp-spring { fill: none; stroke: #8fa0b4; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .xp-spring { fill: none; stroke: var(--st-text); stroke-opacity: 0.55; stroke-width: 1; vector-effect: non-scaling-stroke; }
   .xp-support.fixed { fill: #cdd8e4; stroke: #46586c; stroke-width: 0.5; }
   :global(:root[data-theme='light']) .xp { background: #eef2f5; }
   :global(:root[data-theme='light']) .xp-member { filter: saturate(1.25) brightness(0.68); }
   :global(:root[data-theme='light']) .xp-band { stroke: #2c4257; filter: none; }
   :global(:root[data-theme='light']) .xp-shell { fill: rgba(44, 66, 87, 0.12); }
   :global(:root[data-theme='light']) .xp-shell.dense { fill: rgba(44, 66, 87, 0.08); }
-  :global(:root[data-theme='light']) .xp-wall-x { fill: rgba(44, 66, 87, 0.3); }
-  :global(:root[data-theme='light']) .xp-wall-y { fill: rgba(44, 66, 87, 0.2); }
   :global(:root[data-theme='light']) .xp-outline { stroke: rgba(44, 66, 87, 0.5); }
   :global(:root[data-theme='light']) .xp-node { fill: #2f3c48; }
   :global(:root[data-theme='light']) .xp-support { fill: #66737e; }
-  :global(:root[data-theme='light']) .xp-spring { stroke: #66737e; }
   :global(:root[data-theme='light']) .xp-support.fixed { fill: #3f4d59; stroke: #eef2f5; }
 </style>

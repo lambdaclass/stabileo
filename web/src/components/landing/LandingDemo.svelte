@@ -55,7 +55,7 @@
     border-radius: 16px;
     overflow: hidden;
     background: var(--card);
-    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.02);
+    box-shadow: 0 30px 70px -30px var(--lp-lift);
   }
   .demo-bar {
     display: flex;
