@@ -1,22 +1,56 @@
 defmodule StabileoPrivacy.Release do
   @moduledoc """
-  Operator tasks, run with `bin/stabileo eval`. Each one starts the repo itself.
+  Operator tasks, run with `bin/stabileo eval` while the service is stopped. Each one starts only
+  the repo: no endpoint, no Oban.
 
-  - `reapply_erasures/0`: after restoring a backup and before reopening the service.
-  - `neutralize_deleted_project_names/1`: projects deleted before names were cleared on delete;
-    `dry_run: true` (the default) only counts.
+  - `init_ledger/0`: once, when the ledger's place outside the database backups is ready.
+  - `check_ledger/0`: whether the ledger and the database agree.
+  - `reconcile_after_restore/0`: after restoring a backup and before reopening the service.
+  - `neutralize_deleted_project_names/1` and `neutralize_research_download_audit/1`: data kept
+    from before names were cleared on delete; `dry_run: true` (the default) only counts.
   """
 
   import Ecto.Query
 
-  alias StabileoPrivacy.Erasure
+  alias StabileoPrivacy.{Ledger, Restore}
   alias StabileoRepo.Repo
-  alias StabileoRepo.Schemas.Project
+  alias StabileoRepo.Schemas.{AdminAction, Project}
 
-  def reapply_erasures, do: with_repo(fn -> Erasure.reapply() end)
+  def init_ledger, do: Ledger.init()
+
+  @doc "`init_ledger/0` only where no erasure was ever recorded; what deploys call."
+  def init_ledger_if_fresh do
+    case with_repo(&init_if_fresh/0) do
+      {:error, reason} -> raise "privacy ledger: #{inspect(reason)}; see docs/privacy/restore.md"
+      result -> result
+    end
+  end
+
+  @doc false
+  def init_if_fresh do
+    erased? =
+      Repo.exists?(
+        from(r in StabileoRepo.Schemas.PrivacyRequest,
+          where: not is_nil(r.account_hash) and not is_nil(r.executed_at)
+        )
+      )
+
+    cond do
+      not Ledger.configured?() -> {:error, :ledger_unconfigured}
+      Ledger.exists?() -> :exists
+      erased? -> {:error, :ledger_missing}
+      true -> Ledger.init()
+    end
+  end
+
+  def check_ledger, do: with_repo(&Ledger.check/0)
+  def reconcile_after_restore, do: with_repo(&Restore.reconcile/0)
 
   def neutralize_deleted_project_names(opts \\ [dry_run: true]),
     do: with_repo(fn -> neutralize(opts) end)
+
+  def neutralize_research_download_audit(opts \\ [dry_run: true]),
+    do: with_repo(fn -> neutralize_downloads(opts) end)
 
   @doc false
   def neutralize(opts) do
@@ -35,6 +69,21 @@ defmodule StabileoPrivacy.Release do
           ]
         )
 
+      %{updated: count}
+    end
+  end
+
+  @doc false
+  def neutralize_downloads(opts) do
+    query =
+      from(a in AdminAction,
+        where: a.action == "project.research_download" and a.details != ^%{}
+      )
+
+    if Keyword.get(opts, :dry_run, true) do
+      %{would_update: Repo.aggregate(query, :count)}
+    else
+      {count, _} = Repo.update_all(query, set: [details: %{}])
       %{updated: count}
     end
   end

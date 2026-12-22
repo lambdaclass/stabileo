@@ -9,9 +9,12 @@ service_name: stabileo-backend
 backend_port: "{{ lookup('env', 'PORT') | default('4100', true) }}"
 nix_bin: /nix/var/nix/profiles/default/bin
 
+privacy_ledger_path: "{{ app_root }}/privacy-ledger/erasures.log"
+
 required_env:
   - SECRET_KEY_BASE
   - JWT_SECRET
+  - PRIVACY_LEDGER_KEY
   - DATABASE_URL
   - PHX_HOST
   - API_URL

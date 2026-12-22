@@ -107,6 +107,23 @@
       args:
         executable: /bin/bash
 
+    # Outside the database and its backups; it has to be backed up on its own (docs/privacy/restore.md).
+    - name: Create the privacy ledger's directory
+      file:
+        path: "{{ (lookup('env', 'PRIVACY_LEDGER_PATH') or privacy_ledger_path) | dirname }}"
+        state: directory
+        mode: '0700'
+
+    # Writes the first line only on a database that has never erased anything: a ledger that went
+    # missing later stops the service at boot instead of being recreated empty.
+    - name: Start the privacy ledger on a fresh database
+      shell: |
+        cd {{ tmp_dir }}
+        set -a && source .env && set +a
+        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.init_ledger_if_fresh()"
+      args:
+        executable: /bin/bash
+
     - name: Create releases directory
       file:
         path: "{{ releases_dir }}"

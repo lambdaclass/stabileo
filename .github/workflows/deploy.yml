@@ -43,13 +43,14 @@ jobs:
           NIX_SIGNING_KEY: ${{ secrets.NIX_SIGNING_KEY }}
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PRIVACY_LEDGER_KEY: ${{ secrets.PRIVACY_LEDGER_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PHX_HOST: ${{ vars.PHX_HOST }}
           API_URL: ${{ vars.API_URL }}
           ADMIN_FRONTEND_URL: ${{ vars.ADMIN_FRONTEND_URL }}
         run: >
           ./.github/scripts/require-env.sh DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
-          NIX_SIGNING_KEY SECRET_KEY_BASE JWT_SECRET DATABASE_URL PHX_HOST API_URL ADMIN_FRONTEND_URL
+          NIX_SIGNING_KEY SECRET_KEY_BASE JWT_SECRET PRIVACY_LEDGER_KEY DATABASE_URL PHX_HOST API_URL ADMIN_FRONTEND_URL
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -398,6 +399,8 @@ jobs:
           COMMIT: ${{ github.sha }}
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PRIVACY_LEDGER_KEY: ${{ secrets.PRIVACY_LEDGER_KEY }}
+          PRIVACY_LEDGER_PATH: ${{ vars.PRIVACY_LEDGER_PATH }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PHX_HOST: ${{ vars.PHX_HOST }}
           API_URL: ${{ vars.API_URL }}

@@ -98,4 +98,23 @@ if config_env() == :prod do
       |> StabileoUtils.fetch_env("")
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
+
+  ledger_key =
+    StabileoUtils.fetch_env!(
+      "PRIVACY_LEDGER_KEY",
+      "At least 32 bytes; signs the erasure ledger kept outside the database."
+    )
+
+  if byte_size(ledger_key) < 32, do: raise("PRIVACY_LEDGER_KEY must be at least 32 bytes")
+
+  config :stabileo_privacy,
+    gate: true,
+    ledger: [
+      path:
+        StabileoUtils.fetch_env!(
+          "PRIVACY_LEDGER_PATH",
+          "Where the erasure ledger lives: outside the database and its backups."
+        ),
+      key: ledger_key
+    ]
 end
