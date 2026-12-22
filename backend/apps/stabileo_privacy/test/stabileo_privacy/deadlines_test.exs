@@ -24,4 +24,15 @@ defmodule StabileoPrivacy.DeadlinesTest do
     refute Deadlines.business_day?(~D[2027-07-10])
     assert Deadlines.business_day?(~D[2027-07-12])
   end
+
+  test "cancellation and withdrawal get an acknowledgement due in 24 hours and the record in 72; the rest none" do
+    received = ~U[2027-03-05 13:40:00Z]
+
+    for kind <- ~w(cancellation withdrawal) do
+      assert Deadlines.ack_due(kind, received) == ~U[2027-03-06 13:40:00Z]
+      assert Deadlines.default_due(kind, received) == ~U[2027-03-08 13:40:00Z]
+    end
+
+    for kind <- ~w(erasure access objection), do: assert(Deadlines.ack_due(kind, received) == nil)
+  end
 end
