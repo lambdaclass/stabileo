@@ -70,6 +70,12 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
   'pro-bridge-pratt-through': [
     ["HEB 600", 'beam', 'secondary', "HEB 700"],
   ],
+  'pro-bridge-rail-continuous': [
+    ["CHS 609.6x15.87", 'column', 'column', "CHS 1066.8x11.1"],
+    ["HEB 500", 'beam', 'beam', "HEB 550"],
+    ["HEB 500", 'column', 'post', "HEM 1000"],
+    ["HEB 800", 'column', 'column', "HEB 1000"],
+  ],
   'pro-canopy-fuel': [
     ["IPE 270", 'beam', 'beam', "IPE 450"],
   ],
@@ -96,6 +102,22 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
     ["IPE 300", 'beam', 'beam', "IPE 360"],
     ["L 64x64x6.4", 'brace', 'bracing', "CHS 101.6x2.5"],
   ],
+  'pro-four-span-shed': [
+    ["L 127x127x9.5", 'brace', 'diagonal', "L 152x152x11.1"],
+    ["Pentaka C 200x80x30x2", 'beam', 'beam', "Pentaka C 220x80x30x2"],
+    ["Pentaka C 200x80x30x2", 'brace', 'bracing', "Pentaka C 200x100x30x2"],
+    ["Pentaka C 300x80x30x2", 'beam', 'beam', "Pentaka C 240x100x30x3.2"],
+    ["Pentaka C 300x80x30x2", 'beam', 'secondary', "Pentaka C 240x100x30x3.2"],
+  ],
+  'pro-full-stadium': [
+    ["CHS 168.3x7.1", 'brace', 'diagonal', "CHS 355.6x11.1"],
+    ["CHS 168.3x7.1", 'column', 'post', "CHS 219.1x7.95"],
+    ["CHS 219.1x12.7", 'brace', 'bracing', "CHS 355.6x7.95"],
+    ["CHS 273x11.1", 'beam', 'chordTop', "CHS 355.6x12.7"],
+    ["CHS 323.8x11.1", 'beam', 'chordBottom', "CHS 1219.2x15.87"],
+    ["CHS 76.2x3.2", 'brace', 'bracing', "CHS 323.8x7.95"],
+    ["IPE 300", 'beam', 'secondary', "CHS 457.2x12.7"],
+  ],
   'pro-gantry-crane': [
     ["L 102x102x9.5", 'brace', 'bracing', "CHS 168.3x4"],
   ],
@@ -104,6 +126,16 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
   ],
   'pro-geiger-dome': [
     ["CHS 273x11.1", 'column', 'column', "CHS 406.4x7.95"],
+  ],
+  'pro-giant-wheel': [
+    ["CHS 1066.8x19.05", 'column', 'column', "CHS 1828.8x15.87"],
+    ["CHS 1524x19.05", 'beam', 'beam', "CHS 1828.8x15.87"],
+    ["CHS 168.3x7.1", 'column', 'column', "CHS 219.1x4.76"],
+    ["CHS 323.8x11.1", 'beam', 'beam', "CHS 609.6x9.53"],
+    ["CHS 323.8x11.1", 'beam', 'secondary', "CHS 558.8x9.53"],
+    ["CHS 323.8x11.1", 'column', 'column', "CHS 558.8x9.53"],
+    ["CHS 609.6x15.87", 'beam', 'beam', "CHS 1066.8x11.1"],
+    ["CHS 609.6x15.87", 'column', 'column', "CHS 1066.8x11.1"],
   ],
   'pro-glulam-arches': [
     ["CHS 76.2x3.2", 'brace', 'bracing', "CHS 168.3x4"],
@@ -232,8 +264,19 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
     ["HEB 160", 'column', 'column', "HEB 200"],
     ["HEB 300", 'column', 'column', "HEB 340"],
   ],
+  'pro-steel-eccentric': [
+    ["HEB 160", 'column', 'column', "HEB 200"],
+    ["HEB 300", 'column', 'column', "HEB 360"],
+  ],
+  'pro-steel-moment-frames': [
+    ["HEB 400", 'column', 'column', "HEM 550"],
+  ],
   'pro-steel-silo': [
     ["L 70x70x7", 'brace', 'bracing', "L 127x127x9.5"],
+  ],
+  'pro-steel-tension-x': [
+    ["HEB 300", 'column', 'column', "HEM 650"],
+    ["L 100x100x10", 'brace', 'bracing', "CHS 273x11.1"],
   ],
   'pro-tensegrity-tower': [
     ["CHS 127x6.35", 'brace', 'bracing', "CHS 168.3x4"],
