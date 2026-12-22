@@ -61,12 +61,20 @@
     if (totals) {
       const sDenom = Math.max(1, totals.accounts);
       const rate = (n: number, denom: number) => (denom > 0 ? Math.min(100, Math.round((n / denom) * 100)) : 0);
+      const activatedPct = rate(totals.activated ?? 0, sDenom);
       const analyzedPct = rate(totals.analyzed, sDenom);
       const savedPct = rate(totals.saved, sDenom);
       const exportedPct = rate(totals.exported, sDenom);
       const retPct = rate(totals.returned, totals.return_eligible);
 
       out.push(
+        {
+          key: 'activated',
+          label: copy.stepActivated,
+          count: totals.activated ?? 0,
+          pct: activatedPct,
+          meta: totals.accounts > 0 ? `${activatedPct}%` : '—',
+        },
         {
           key: 'analyzed',
           label: copy.stepAnalyzed,

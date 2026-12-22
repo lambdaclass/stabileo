@@ -27,6 +27,7 @@ import { modelStore } from '../store';
 import { t, tp } from '../i18n';
 import { tutorialProgress } from './progress.svelte';
 import { requestTutorial } from './demo-helpers';
+import { tutorialEvents } from './tutorial-events';
 
 export type DemoGroup = 'start' | 'basics' | 'advanced' | 'pro';
 export type DemoTab = 'basic' | 'pro';
@@ -239,12 +240,22 @@ export function stepsOf(id: string): TourStep[] {
   const steps = demo.build();
   const last = steps.at(-1);
   if (!last) return steps;
-  for (const step of steps) {
+  let finished = false;
+  steps.forEach((step, at) => {
     const end = step.onEnd;
-    step.onEnd = () => { end?.(); closedAt = modelStore.modelVersion; };
-  }
+    step.onEnd = () => {
+      end?.();
+      closedAt = modelStore.modelVersion;
+      if (step !== last) tutorialEvents.left(id, at + 1, steps.length);
+    };
+  });
   const enter = last.onEnter;
-  last.onEnter = () => { tutorialProgress.markDone(id); enter?.(); };
+  last.onEnter = () => {
+    tutorialProgress.markDone(id);
+    if (!finished) tutorialEvents.finished(id, demo.group !== 'start');
+    finished = true;
+    enter?.();
+  };
   const next = nextDemo(id);
   if (next && !last.multiAction?.length) {
     last.multiAction = [{ label: tp('demo.menu.nextUp', { name: t(next.titleKey) }), action: () => requestTutorial(next.id), advanceAfter: false }];
@@ -255,7 +266,9 @@ export function stepsOf(id: string): TourStep[] {
 /** Start a walkthrough by id. Unknown ids are ignored rather than throwing. */
 export function startDemo(id: string): void {
   const steps = stepsOf(id);
-  if (steps.length) tourStore.start(steps);
+  if (!steps.length) return;
+  tutorialEvents.started(id);
+  tourStore.start(steps);
 }
 
 /** The demo `/demo` opens with, and the one the menu lists first. */

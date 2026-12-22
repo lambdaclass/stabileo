@@ -28,6 +28,7 @@ defmodule StabileoMarketing.Controllers.AdminTest do
                "x_conversions_access_token" => false,
                "x_sign_up_event_id" => nil,
                "x_first_save_event_id" => nil,
+               "x_activation_event_id" => nil,
                "meta_ad_spend_sync" => nil
              }
 
@@ -51,6 +52,30 @@ defmodule StabileoMarketing.Controllers.AdminTest do
       assert Enum.any?(data["triggers"], &(&1["trigger"] == "gate.save" and &1["accounts"] == 1))
       assert [%{"campaign" => "77", "channel" => "google", "accounts" => 1}] = data["campaigns"]
       assert length(data["daily"]) == 7
+    end
+
+    test "counts who activated, who finished a walkthrough, and how long activation took", %{token: token} do
+      signed = DateTime.utc_now() |> DateTime.add(-3 * 3600) |> DateTime.truncate(:second)
+      [solved, toured, idle] = for _ <- 1..3, do: Factory.insert(:account)
+      ids = Enum.map([solved, toured, idle], & &1.id)
+      Repo.update_all(from(a in StabileoRepo.Schemas.Account, where: a.id in ^ids), set: [inserted_at: signed])
+      for a <- [solved, toured, idle], do: Repo.insert!(%SignupSource{account_id: a.id, channel: "meta", paid: true, utm_campaign: "arranque"})
+
+      reach = fn account, kind, hours ->
+        Repo.insert!(%StabileoRepo.Schemas.AccountMilestone{account_id: account.id, kind: kind, occurred_at: DateTime.add(signed, hours * 3600)})
+      end
+
+      reach.(solved, "first_analysis", 1)
+      reach.(solved, "activation", 1)
+      reach.(toured, "first_tutorial", 2)
+      reach.(toured, "activation", 2)
+
+      data = admin_request(:get, "/acquisition", %{"days" => "7"}, token) |> json_body(200) |> Map.fetch!("data")
+
+      assert %{"accounts" => 3, "activated" => 2, "tutorial" => 1, "analyzed" => 1, "median_hours_to_activation" => 1.5} =
+               data["totals"]["ads"]
+
+      assert [%{"campaign" => "arranque", "activated" => 2}] = data["campaigns"]
     end
 
     test "422 for a bad period", %{token: token} do

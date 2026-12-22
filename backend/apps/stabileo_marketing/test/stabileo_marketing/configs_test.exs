@@ -17,7 +17,8 @@ defmodule StabileoMarketing.ConfigsTest do
              tiktok_pixel_id: nil,
              x_pixel_id: nil,
              x_sign_up_event_id: nil,
-             x_first_save_event_id: nil
+             x_first_save_event_id: nil,
+             x_activation_event_id: nil
            }
 
     assert Configs.meta_capi_access_token() == "EAAB-capi-token-0123456789"
@@ -42,7 +43,8 @@ defmodule StabileoMarketing.ConfigsTest do
              x_pixel_id: nil,
              x_conversions_access_token: false,
              x_sign_up_event_id: nil,
-             x_first_save_event_id: nil
+             x_first_save_event_id: nil,
+             x_activation_event_id: nil
            }
 
     refute Jason.encode!(view) =~ "EAAB"
@@ -56,19 +58,21 @@ defmodule StabileoMarketing.ConfigsTest do
       "x_pixel_id" => "oka17",
       "x_conversions_access_token" => "x-token-0123456789",
       "x_sign_up_event_id" => "ol288",
-      "x_first_save_event_id" => "tw-oka17-ol299"
+      "x_first_save_event_id" => "tw-oka17-ol299",
+      "x_activation_event_id" => "ol311"
     })
 
     assert %{
              tiktok_pixel_id: "CTESTPIXEL0123456789",
              x_pixel_id: "oka17",
              x_sign_up_event_id: "tw-oka17-ol288",
-             x_first_save_event_id: "tw-oka17-ol299"
+             x_first_save_event_id: "tw-oka17-ol299",
+             x_activation_event_id: "tw-oka17-ol311"
            } = Configs.public()
 
     view = Configs.admin_view()
     assert {view.tiktok_events_access_token, view.tiktok_test_event_code, view.x_conversions_access_token} == {true, "TEST123", true}
-    assert {view.x_sign_up_event_id, view.x_first_save_event_id} == {"tw-oka17-ol288", "tw-oka17-ol299"}
+    assert {view.x_sign_up_event_id, view.x_first_save_event_id, view.x_activation_event_id} == {"tw-oka17-ol288", "tw-oka17-ol299", "tw-oka17-ol311"}
     refute Jason.encode!(view) =~ "token-0123456789"
     refute Jason.encode!(Configs.public()) =~ "token-0123456789"
   end
@@ -78,6 +82,8 @@ defmodule StabileoMarketing.ConfigsTest do
     assert Configs.tiktok_pixel_id() == nil
     assert Configs.x_event_id(:sign_up) == nil
     assert Configs.x_event_id(:first_save) == nil
+
+    assert Configs.x_event_id(:return) == nil
 
     configure(%{"x_pixel_id" => "OKA17/..", "x_sign_up_event_id" => "ol288"})
     assert Configs.x_pixel_id() == nil
@@ -91,7 +97,8 @@ defmodule StabileoMarketing.ConfigsTest do
              tiktok_pixel_id: nil,
              x_pixel_id: nil,
              x_sign_up_event_id: nil,
-             x_first_save_event_id: nil
+             x_first_save_event_id: nil,
+             x_activation_event_id: nil
            }
 
     assert Configs.admin_view().meta_capi_access_token == false

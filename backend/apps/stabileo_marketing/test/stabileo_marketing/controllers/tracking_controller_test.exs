@@ -22,7 +22,8 @@ defmodule StabileoMarketing.Controllers.TrackingControllerTest do
                "tiktok_pixel_id" => "CTESTPIXEL0123456789",
                "x_pixel_id" => "oka17",
                "x_sign_up_event_id" => "tw-oka17-ol288",
-               "x_first_save_event_id" => nil
+               "x_first_save_event_id" => nil,
+               "x_activation_event_id" => nil
              }
            }
 
@@ -37,7 +38,8 @@ defmodule StabileoMarketing.Controllers.TrackingControllerTest do
                "tiktok_pixel_id" => nil,
                "x_pixel_id" => nil,
                "x_sign_up_event_id" => nil,
-               "x_first_save_event_id" => nil
+               "x_first_save_event_id" => nil,
+               "x_activation_event_id" => nil
              }
            }
   end

@@ -1,0 +1,17 @@
+### Added
+#### The first result is the conversion: Activation and ReturnVisit for Meta, TikTok and X, and the tutorials measured card by card (2026-12-21)
+
+An account activates when, within a week of signing up, it solves a model for the first time or
+finishes a tutorial (the welcome does not count). The browser's pixels and the server's conversion
+APIs report it once, as `Activation` with the same event id on both sides and `via` (`solve` or
+`tutorial`), so an ad set can be optimised for people who got a result rather than for sign-ups.
+`ReturnVisit` goes from the server to Meta and TikTok when the account comes back on another day of
+its first week. X gets `Activation` once `X_ACTIVATION_EVENT_ID` is set. Nothing is sent without
+advertising consent, as before.
+
+The admin site shows activated accounts, the hours to activation and the spend per activated account
+for every channel, campaign, ad set and ad, an Activated step in the growth funnel, and a Tutorials
+panel with the visits that started and finished each tutorial and the cards where it is most often
+left. The ads sign-up page now shares anonymous usage unless the person unticks it, as every other
+sign-up does; without it none of an account's activity, and no conversion after the sign-up, is
+recorded. The privacy policy and the usage-data page list the new events in their 16 languages.

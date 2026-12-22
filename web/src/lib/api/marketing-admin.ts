@@ -26,6 +26,7 @@ export interface MarketingSettings {
   x_conversions_access_token?: boolean;
   x_sign_up_event_id?: string | null;
   x_first_save_event_id?: string | null;
+  x_activation_event_id?: string | null;
   meta_ad_spend_sync?: SpendSync | null;
 }
 
@@ -69,9 +70,14 @@ export interface AcquisitionSummary {
   analyzed: number;
   saved: number;
   exported: number;
+  /** Finished a walkthrough. */
+  tutorial?: number;
+  /** Solved or finished a walkthrough within a week of signing up: the conversion the ads optimise for. */
+  activated?: number;
   return_eligible: number;
   returned: number;
   median_hours_to_save: number | null;
+  median_hours_to_activation?: number | null;
   spend?: Money[];
   impressions?: number | null;
   clicks?: number | null;
@@ -92,7 +98,7 @@ export interface Acquisition {
 
 export type LifecycleCategory = 'new' | 'active' | 'occasional' | 'dormant' | 'never_returned' | 'untracked';
 export const LIFECYCLE_CATEGORIES: LifecycleCategory[] = ['new', 'active', 'occasional', 'dormant', 'never_returned', 'untracked'];
-export type ActiveRequirement = 'first_analysis' | 'first_save' | 'first_export';
+export type ActiveRequirement = 'first_analysis' | 'first_save' | 'first_export' | 'activation';
 
 /**
  * Who counts as active: on at least `min_days` of the last `window` days; or, with `weeks`, on

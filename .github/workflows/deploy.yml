@@ -420,6 +420,7 @@ jobs:
           X_CONVERSIONS_ACCESS_TOKEN: ${{ secrets.X_CONVERSIONS_ACCESS_TOKEN }}
           X_SIGN_UP_EVENT_ID: ${{ vars.X_SIGN_UP_EVENT_ID }}
           X_FIRST_SAVE_EVENT_ID: ${{ vars.X_FIRST_SAVE_EVENT_ID }}
+          X_ACTIVATION_EVENT_ID: ${{ vars.X_ACTIVATION_EVENT_ID }}
           PORT: ${{ vars.PORT }}
           BIND_ADDRESS: ${{ vars.BIND_ADDRESS }}
           POOL_SIZE: ${{ vars.POOL_SIZE }}

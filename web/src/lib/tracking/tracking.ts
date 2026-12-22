@@ -15,11 +15,12 @@ export type TrackingIds = {
   x_pixel_id?: string | null;
   x_sign_up_event_id?: string | null;
   x_first_save_event_id?: string | null;
+  x_activation_event_id?: string | null;
 };
 
 type PixelCall = ['track' | 'trackCustom', string, Record<string, unknown>?, { eventID: string }?];
 type TikTokCall = [string, Record<string, unknown>?, { event_id: string }?];
-type XConversion = { event: 'sign_up' | 'first_save'; conversion_id: string };
+type XConversion = { event: 'sign_up' | 'first_save' | 'activation'; conversion_id: string };
 type Emission = { pixel: PixelCall; gtm: Record<string, unknown>; tiktok: TikTokCall; x?: XConversion };
 
 const RELAY = 'stbTrackingRelay';
@@ -143,7 +144,7 @@ async function send(e: Emission): Promise<void> {
     if (sharedModel()) return;
     loadAddressReaders(ids);
     if (ids.tiktok_pixel_id) window.ttq?.track(...e.tiktok);
-    const xEvent = e.x && (e.x.event === 'sign_up' ? ids.x_sign_up_event_id : ids.x_first_save_event_id);
+    const xEvent = e.x && { sign_up: ids.x_sign_up_event_id, first_save: ids.x_first_save_event_id, activation: ids.x_activation_event_id }[e.x.event];
     if (ids.x_pixel_id && e.x && xEvent) window.twq?.('event', xEvent, { conversion_id: e.x.conversion_id });
   });
 }
@@ -190,6 +191,18 @@ export const tracking = {
         gtm: { event: 'first_save', event_id: eventID },
         tiktok: ['FirstSave', {}, { event_id: eventID }],
         x: { event: 'first_save', conversion_id: eventID },
+      };
+    });
+  },
+  /** Same name, id and `via` as the server's Conversions API call, so each platform counts it once. */
+  activation(accountId: string, via: 'solve' | 'tutorial') {
+    return emitHashed(accountId, hash => {
+      const eventID = `activation-${hash}`;
+      return {
+        pixel: ['trackCustom', 'Activation', { via }, { eventID }],
+        gtm: { event: 'activation', event_id: eventID, via },
+        tiktok: ['Activation', { via }, { event_id: eventID }],
+        x: { event: 'activation', conversion_id: eventID },
       };
     });
   },

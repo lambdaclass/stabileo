@@ -48,6 +48,12 @@ describe('the tutorials catalogue', () => {
     expect(stepsOf('section-analysis').at(-1)!.multiAction).toBeUndefined();
   });
 
+  it('the admin site names every walkthrough as the menu does', async () => {
+    const { DEMOS } = await import('../demos');
+    const { DEMO_TITLE_KEYS } = await import('../demo-titles');
+    expect(DEMO_TITLE_KEYS).toEqual(Object.fromEntries(DEMOS.map((d) => [d.id, d.titleKey])));
+  });
+
   it('shows durations in whole minutes, never zero', async () => {
     const { menuMinutes } = await import('../demos');
     expect([menuMinutes(30), menuMinutes(60), menuMinutes(61), menuMinutes(240)]).toEqual([1, 1, 2, 4]);
