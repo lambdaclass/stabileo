@@ -113,6 +113,7 @@ defmodule StabileoMarketing.AdAccountsTest do
 
     assert report.totals.returned_week1 == %{count: 2, of: 4}
     assert report.totals.retained == %{count: 1, of: 3}
+    assert report.totals.so_far == %{returned_week1: 2, retained: 2}
   end
 
   test "staying is split by what the account did first, so activation can be checked against retention" do
@@ -193,6 +194,7 @@ defmodule StabileoMarketing.AdAccountsTest do
              accounts: 0,
              tracked: 0,
              retained: %{count: 0, of: 0},
+             so_far: %{returned_week1: 0, retained: 0},
              median_hours_to_first_result: nil
            } = report.totals
   end

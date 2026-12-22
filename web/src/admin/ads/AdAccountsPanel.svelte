@@ -6,6 +6,7 @@
   import { formatAgo } from '../format';
   import { channelLabel, count, percent } from './ads-format';
   import { adAccountsCopy, fill } from './ad-accounts-copy';
+  import { AD_LIST_ID, adView } from './ad-view.svelte';
   import { AD_VIEWS, CSV_HEADERS, NO_CAMPAIGN, campaignsOf, csvRows, filterAccounts, rate, stayed, viewCounts, week1, type AdView, type Standing } from './ad-accounts';
 
   const PAGE = 50;
@@ -15,19 +16,16 @@
   const c = $derived(adAccountsCopy(i18n.locale));
   const totals = $derived(data.totals);
 
-  let view = $state<AdView>('all');
   let campaign = $state('');
   let search = $state('');
   let shown = $state(PAGE);
 
   const counts = $derived(viewCounts(data.accounts));
   const campaigns = $derived(campaignsOf(data.accounts));
-  const rows = $derived(filterAccounts(data.accounts, { view, campaign, search }));
+  const rows = $derived(filterAccounts(data.accounts, { view: adView.value, campaign, search }));
   const visible = $derived(rows.slice(0, shown));
 
-  const ofTracked = (n: number) => (totals.tracked > 0 ? fill(c.ofTracked, { pct: percent(n / totals.tracked) }) : '');
   const shareText = (s: Share | undefined) => percent(rate(s));
-  const shareTitle = (s: Share | undefined) => (s ? fill(c.of, { count: s.count, of: s.of }) : '');
 
   function hours(h: number | null): string {
     if (h === null) return '—';
@@ -41,7 +39,7 @@
   }
 
   function choose(next: AdView) {
-    view = next;
+    adView.set(next);
     shown = PAGE;
   }
 
@@ -68,26 +66,12 @@
 </script>
 
 <div class="ins-panel" data-testid="ad-accounts">
-  <h2>{c.title}</h2>
+  <h2>{fill(c.title, { n: count(totals.accounts) })}</h2>
   <p class="aa-help">{c.help}</p>
 
   {#if totals.accounts === 0}
     <p class="ins-muted" data-testid="ad-accounts-empty">{c.empty}</p>
   {:else}
-    <dl class="aa-tiles" data-testid="ad-accounts-tiles">
-      <div class="aa-tile"><dt>{c.tiles.accounts}</dt><dd data-testid="aa-accounts">{count(totals.accounts)}</dd></div>
-      <div class="aa-tile ok"><dt>{c.tiles.solved}</dt><dd data-testid="aa-solved">{count(totals.outcomes.solved)}</dd><span>{ofTracked(totals.outcomes.solved)}</span></div>
-      <div class="aa-tile ok"><dt>{c.tiles.tutorial}</dt><dd data-testid="aa-tutorial">{count(totals.outcomes.tutorial)}</dd><span>{ofTracked(totals.outcomes.tutorial)}</span></div>
-      <div class="aa-tile"><dt>{c.tiles.none}</dt><dd data-testid="aa-none">{count(totals.outcomes.none)}</dd><span>{ofTracked(totals.outcomes.none)}</span></div>
-      <div class="aa-tile muted"><dt>{c.tiles.untracked}</dt><dd data-testid="aa-untracked">{count(totals.outcomes.untracked)}</dd></div>
-    </dl>
-    <dl class="aa-tiles aa-tiles-2">
-      <div class="aa-tile"><dt>{c.tiles.returned}</dt><dd data-testid="aa-returned" title={shareTitle(totals.returned_week1)}>{shareText(totals.returned_week1)}</dd><span>{shareTitle(totals.returned_week1)}</span></div>
-      <div class="aa-tile ok"><dt>{c.tiles.retained}</dt><dd data-testid="aa-retained" title={shareTitle(totals.retained)}>{shareText(totals.retained)}</dd><span>{shareTitle(totals.retained)}</span></div>
-      <div class="aa-tile"><dt>{c.tiles.activeNow}</dt><dd data-testid="aa-active">{count(totals.active_now)}</dd></div>
-      <div class="aa-tile"><dt>{c.tiles.firstResult}</dt><dd>{hours(totals.median_hours_to_first_result)}</dd></div>
-    </dl>
-
     <h3 class="aa-h3">{c.stayTitle}</h3>
     <p class="aa-sub">{c.stayHelp}</p>
     {#if totals.retained.of === 0}
@@ -135,14 +119,14 @@
       </table>
     </div>
 
-    <div class="aa-list-head">
+    <div class="aa-list-head" id={AD_LIST_ID}>
       <h3 class="aa-h3">{c.listTitle}</h3>
       <button type="button" class="ins-btn" onclick={exportCsv} disabled={rows.length === 0} data-testid="ad-accounts-csv">{c.exportCsv}</button>
     </div>
     <div class="aa-filters">
       <div class="aa-views" role="radiogroup" aria-label={c.listTitle}>
         {#each AD_VIEWS as v (v)}
-          <button type="button" role="radio" class="ins-btn" class:on={view === v} aria-checked={view === v} onclick={() => choose(v)} data-testid={`aa-view-${v}`}>
+          <button type="button" role="radio" class="ins-btn" class:on={adView.value === v} aria-checked={adView.value === v} onclick={() => choose(v)} data-testid={`aa-view-${v}`}>
             {c.views[v]} <span class="ins-muted">{counts[v]}</span>
           </button>
         {/each}
@@ -222,14 +206,7 @@
   .aa-help { margin: -6px 0 10px; font-size: 0.7rem; color: var(--st-text-2); max-width: 90ch; }
   .aa-sub { margin: -2px 0 8px; font-size: 0.7rem; color: var(--st-text-2); max-width: 90ch; }
   .aa-h3 { margin: 16px 0 6px; font-size: 0.8rem; }
-  .aa-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 0; background: var(--st-hair); border: 1px solid var(--st-hair); border-radius: var(--st-radius-lg); overflow: hidden; }
-  .aa-tiles-2 { margin-top: 8px; }
-  .aa-tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--st-surface); }
-  .aa-tile dt { font-size: 0.66rem; color: var(--st-text-2); }
-  .aa-tile dd { margin: 0; font-family: var(--st-display); font-size: 1.15rem; font-weight: 600; color: var(--st-text); font-variant-numeric: tabular-nums; }
-  .aa-tile span { font-size: 0.62rem; color: var(--st-text-2); }
-  .aa-tile.ok dd { color: var(--st-ok); }
-  .aa-tile.muted dd { color: var(--st-text-2); }
+  .aa-help + .aa-h3 { margin-top: 4px; }
   .aa-bars { display: grid; gap: 6px; max-width: 720px; }
   .aa-bar { display: grid; grid-template-columns: minmax(150px, 220px) 1fr 52px auto; align-items: center; gap: 10px; font-size: 0.74rem; }
   .aa-bar-track { height: 10px; border-radius: 5px; background: var(--st-surface-3); overflow: hidden; }
@@ -238,7 +215,7 @@
   .aa-bar-value { text-align: right; font-weight: 600; }
   .aa-bar-of { font-size: 0.66rem; white-space: nowrap; }
   .aa-heat { background: color-mix(in srgb, var(--st-ok) calc(var(--aa-heat) * 45%), transparent); }
-  .aa-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .aa-list-head { scroll-margin-top: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .aa-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
   .aa-views { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .aa-filters .ins-select { flex: 0 1 220px; }

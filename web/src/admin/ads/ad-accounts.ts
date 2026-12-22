@@ -1,7 +1,7 @@
 import type { AdAccount, AdOutcome, Share } from '../../lib/api/marketing-admin';
 
-export type AdView = 'all' | AdOutcome | 'retained' | 'lost';
-export const AD_VIEWS: AdView[] = ['all', 'solved', 'tutorial', 'none', 'untracked', 'retained', 'lost'];
+export type AdView = 'all' | 'first' | AdOutcome | 'returned' | 'retained' | 'lost';
+export const AD_VIEWS: AdView[] = ['all', 'first', 'solved', 'tutorial', 'none', 'untracked', 'returned', 'retained', 'lost'];
 
 export type Standing = 'yes' | 'no' | 'pending';
 
@@ -26,6 +26,8 @@ export function stayed(row: AdAccount): Standing {
 
 function inView(row: AdAccount, view: AdView): boolean {
   if (view === 'all') return true;
+  if (view === 'first') return row.outcome === 'solved' || row.outcome === 'tutorial';
+  if (view === 'returned') return row.returned_week1;
   if (view === 'retained') return row.retained;
   if (view === 'lost') return row.tracked && week1(row) === 'no' && !row.retained;
   return row.outcome === view;

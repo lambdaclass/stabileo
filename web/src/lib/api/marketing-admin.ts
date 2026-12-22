@@ -143,6 +143,8 @@ export interface AdAccountsSummary {
   active_now: number;
   returned_week1: Share;
   retained: Share;
+  /** Every account that already came back in week 1 or after it, whatever its age: what the list counts. */
+  so_far: { returned_week1: number; retained: number };
   retained_by_outcome: Record<Exclude<AdOutcome, 'untracked'>, Share>;
   median_hours_to_first_result: number | null;
 }

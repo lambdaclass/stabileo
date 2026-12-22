@@ -6,7 +6,7 @@
   import { adminErrorText } from './error-text';
   import AdsTree from './ads/AdsTree.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
-  import AdsKpis from './ads/AdsKpis.svelte';
+  import AdsFunnel from './ads/AdsFunnel.svelte';
   import AdAccountsPanel from './ads/AdAccountsPanel.svelte';
   import PeriodPicker from './PeriodPicker.svelte';
   import { acquisitionPeriod, type MetricsPeriod } from './admin-insights.svelte';
@@ -44,7 +44,7 @@
 
   {#if acquisition.data}
     <p class="ins-muted">{tp('admin.ads.period', { from: acquisition.data.period.from, to: acquisition.data.period.to })}</p>
-    <AdsKpis data={acquisition.data} />
+    <AdsFunnel data={acquisition.data} accounts={adAccounts.data?.totals ?? null} />
     {#if adAccounts.error}
       <div class="ins-banner" role="alert">{adminErrorText(adAccounts.error)}</div>
     {:else if adAccounts.data}

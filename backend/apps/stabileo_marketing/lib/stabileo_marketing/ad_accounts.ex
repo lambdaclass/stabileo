@@ -10,7 +10,8 @@ defmodule StabileoMarketing.AdAccounts do
 
   Coming back in the first week counts accounts whose day 7 has ended; `retained` (used the app
   on day 8 or later) counts accounts whose day 14 has ended; week `n` of a cohort counts
-  accounts whose day `7n` has ended.
+  accounts whose day `7n` has ended. `so_far` counts every account that already did either,
+  whatever its age, so it matches the list; the rates stay on the accounts old enough.
   """
 
   import Ecto.Query
@@ -130,6 +131,10 @@ defmodule StabileoMarketing.AdAccounts do
       active_now: Enum.count(rows, &(&1.category == "active")),
       returned_week1: share(known, & &1.week1_eligible, & &1.returned_week1),
       retained: share(known, & &1.retained_eligible, & &1.retained),
+      so_far: %{
+        returned_week1: Enum.count(known, & &1.returned_week1),
+        retained: Enum.count(known, & &1.retained)
+      },
       retained_by_outcome:
         Map.new(~w(solved tutorial none), fn kind ->
           {kind,

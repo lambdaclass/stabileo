@@ -202,6 +202,7 @@ defmodule StabileoMarketing.Controllers.AdminTest do
                "untracked" => 0
              }
 
+      assert data["totals"]["so_far"] == %{"returned_week1" => 0, "retained" => 0}
       assert data["organic"]["accounts"] == 1
     end
 

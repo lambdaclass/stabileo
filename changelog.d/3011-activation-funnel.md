@@ -16,9 +16,14 @@ left. The ads sign-up page now shares anonymous usage unless the person unticks 
 sign-up does; without it none of an account's activity, and no conversion after the sign-up, is
 recorded. The privacy policy and the usage-data page list the new events in their 16 languages.
 
-The Advertising page opens with the accounts the ads brought, one by one: who each is, the campaign,
+The Advertising page opens with one funnel from spend to the accounts that stay: spend, impressions
+and clicks from the ad platforms, then the same accounts in Stabileo (accounts, first result, back in
+week 1, stayed), with the rate between steps and what each step costs. A click on a Stabileo step
+shows its accounts in the list below, whose counts match the step's.
+
+Below it, the accounts the ads brought, one by one: who each is, the campaign,
 ad set and ad, whether it solved a model, only finished a tutorial or did neither, whether it came
 back in its first week and kept using Stabileo after it, and where it stands today, with filters,
-search, CSV export and a link to the account. Above the list, how many did each, who stays split by
+search, CSV export and a link to the account. Above the list, who stays split by
 what they did first (beside the accounts no ad brought), and each sign-up week's use in weeks 1 to 4.
 Accounts that share no usage data are counted apart and left out of every rate.
