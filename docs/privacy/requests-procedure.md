@@ -1,6 +1,6 @@
 # Handling a privacy or contract request
 
-For whoever answers `contact@stabileo.com`. It works today, before or after the privacy-requests change is deployed: before it, steps 4 to 7 are done by an operator with database access using the diagnostic and the release tasks named below; after it, the admin site's Privacy requests page does them.
+For whoever answers `contact@stabileo.com`. It works today, before or after the privacy-requests change is deployed: before it, steps 4 to 7 are done by an operator with database access, with the read-only diagnostic and, for an urgent erasure, `scripts/privacy/manual-erasure.sql`; after it, the admin site's Privacy requests page does them.
 
 Nothing in this procedure is a legal opinion. Where a step depends on which law applies, it says so; ask legal counsel when it is not clear (`docs/privacy/README.md`, Open points).
 
@@ -20,12 +20,12 @@ The clocks run independently: the GDPR month does not extend the Argentine five 
 
 - Look in the inbox, spam and quarantine. Keep the first message's date and time as the reception time.
 - One request per person and subject: later messages are added to the same request, not new ones.
-- On the admin site: Privacy requests → Register a request received by mail, with the kind, the original time, the reply address, and the account email exactly as registered (or its UUID) when it is known. Before the deploy, write the same facts in the restricted case file.
+- On the admin site: Privacy requests → Register a request received by mail, with the kind, the original time, the reply address, and the account email exactly as registered (or its UUID) when it is known. The reply address may be a representative's; the account address names whose data it is. An id and an address that name different accounts are refused: resolve it before registering. If the account turns up later, link it from the request. Before the deploy, write the same facts in the restricted case file.
 - Keep the original message with its headers in the mailbox. Do not copy it into the repository, issues, chats or tickets.
 
 ## 2. Acknowledge receipt (the same day)
 
-Answer from `contact@stabileo.com`, in the requester's language, with the reference. Do not say whether an account exists. Use the templates below.
+Answer from `contact@stabileo.com`, in the requester's language, with the reference. Do not say whether an account exists. Use the templates below. For a cancellation or a withdrawal, the acknowledgement carries what the person sent, with the date and time (the public form's receipt has the same content), and is due within 24 hours. Record it on the request as "Acknowledgement sent", with the time it left and the channel: the admin site shows it late until then.
 
 ## 3. Verify only as much as needed
 
@@ -50,33 +50,48 @@ Read the result:
 - `accounts_matched` 2: the id and the address name different accounts. Stop and resolve by hand.
 - `blocker_*` or an admin account: remove the admin access first, by a different admin.
 - `review_*` rows: data that also belongs to other people; they are not deleted by the address alone.
-- `conversion_jobs_*_completed` or `executing`: a send to an advertising platform already happened or is happening; it becomes an external task.
+- `conversion_jobs_<platform>_completed`: the platform accepted the account's hashed identifiers; it becomes a notification task. `executing`: a send is in flight and may or may not reach the platform; the request settles it once the worker finishes.
+- `conversion_jobs_mixed`: jobs that also carry other accounts; only this account's events are removed.
+- `review_conversion_jobs_conflict`: an event matched only by the email hash, or by it while naming another account. An address can belong to two accounts at different times, so it waits for a decision and is never treated as this person's by the address alone.
 
 ## 5. Stop optional uses
 
-Restrict the request on the admin site (or, before the deploy, disable the account and force logout from the users page). Restriction disables the account, revokes sessions, records the optional consents as withdrawn and cancels waiting advertising conversions. Note it: a teacher's open exams stop being visible to students.
+Restrict the request on the admin site (or, before the deploy, disable the account and force logout from the users page). Restriction disables the account, revokes sessions, records the optional consents as withdrawn and cancels waiting advertising conversions; every conversion worker also refuses to send anything about a restricted account. Students who already started one of a teacher's open exams can finish it; nobody can start a new one.
 
 ## 6. Execute
 
-On the admin site: Execute, typing the reference. One transaction: what is shared with other people is kept for review; the rest is deleted or redacted. Before the deploy there is no safe manual equivalent: do not run hand-written `DELETE`s; restrict, keep the clock, and execute right after the deploy.
+On the admin site: Execute, typing the reference. One transaction: what is shared with other people is kept, each reason under its own review; the rest is deleted or redacted. Other people's exam submissions are never deleted with an account: the account can only be pseudonymized, and the database itself refuses the delete.
 
-## 7. External tasks and review
+Before the deploy, for an urgent erasure, an authorized operator with database access uses the tested script, never hand-written `DELETE`s:
 
-Each task has a system and an action. Close it only with evidence (what was checked, when, the answer). Never send the person's data to a provider that did not receive it.
+```sh
+psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> -f scripts/privacy/manual-erasure.sql
+psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> -v confirm=<the same uuid> -f scripts/privacy/manual-erasure.sql
+```
+
+The first run only reports and rolls back. The script refuses and changes nothing when an admin allowlist entry, other people's exam attempts, the account's attempts on other exams, comments or research forms sharing the address, a conversion matched only by the address, or a send in flight is involved; those wait for the release. Keep the printed `ledger_account_hash` in the case file: after the release, `bin/stabileo eval 'StabileoPrivacy.Release.import_manual_erasure("<reference>", "<hash>", ~U[<when it ran>])'` opens the request and records it in the ledger, so a restored backup is cleaned too.
+
+## 7. External tasks and reviews
+
+Each task is one obligation to check, with a system and an action. `verify` means: find out whether the person's data is there, and act if it is. `notify` appears only where Stabileo knows a provider accepted the person's data. Close a task as done with a kind of evidence (provider's confirmation, checked in the system, records reviewed, message sent) or as not applicable with its reason (system not used, no data found, outside the request), always with a note of what was checked, when and the answer. Never send the person's data to a provider that did not receive it.
 
 | System | What to do |
 |--------|------------|
-| Meta, TikTok, X | A completed or executing conversion means hashed identifiers were sent. Use each platform's data deletion or support channel where one exists; record the answer or that none exists. |
+| Meta, TikTok, X | `notify`: a conversion was accepted; use the platform's deletion or support channel where one exists and record the answer or that none exists. `verify`: Oban may have pruned older jobs; check the sign-up source and the platform's tools before closing as not applicable. |
+| Conversions being sent | Jobs that were executing when the request ran. The daily retention settles them: `accepted` turns the platform's task into a notification, `not_sent` needs nothing. |
 | Google (GTM, Analytics, Ads) | Only if the person accepted advertising cookies in a browser; the server has no record of browser sends. Note what can and cannot be done. |
+| AI provider | Whether the person used the assistant, and what the provider in production keeps. |
 | Research copies | Find and delete any downloaded copy of the person's projects (admin downloads are in the audit log). |
 | Mailbox | Keep only what the request needs; delete other messages of the person when they are not needed. |
-| Backups | Confirm how long backups live. After any restore, run `bin/stabileo eval 'StabileoPrivacy.Release.reapply_erasures()'` before reopening the service. |
+| Backups | Confirm how long backups live and that the erasure ledger is kept apart from them (`docs/privacy/restore.md`). |
 | Server logs | Caddy and journald keep IP addresses; record their real retention. |
-| Review | Ask the course or institution before deciding on other students' attempts; record the decision and its reason. |
+| One review per reason | Decide each with its own basis, after asking the course or institution where other people's work is involved. A decision never closes another review. |
+
+A verified erasure with no account behind it: link the account if it turns up; otherwise "Investigate without an account" opens one task per system above, and the request closes as `no_account` once each is checked and the answer is recorded.
 
 ## 8. Answer and close
 
-Write the closing answer only from what the request page and the tasks show. Send it, then record "Answer or receipt sent on". Close the request when every task is done or not applicable. The contact address and notes are purged 30 days after closure; the reference, dates, kind and results stay as the record.
+Write the closing answer only from what the request page and the tasks show. Send it, then record "Answer sent" with the time it left and the channel. A request closes only with a typed outcome and the answer recorded; an erasure also needs every task closed, and once restricted it can only close as done. After closure nothing can be added to a request. The contact address, notes and every free text are purged 30 days after closure; the reference, dates, kind, outcome and typed reasons stay as the record.
 
 ## Templates
 
