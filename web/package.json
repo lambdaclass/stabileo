@@ -68,6 +68,7 @@
     "lz-string": "^1.5.0",
     "openai": "^7.47.0",
     "polygon-clipping": "^0.15.7",
+    "rhino3dm": "8.35.0",
     "robust-predicates": "^3.0.3",
     "three": "^0.186.1",
     "three-mesh-bvh": "^0.9.17",

@@ -194,3 +194,100 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
       .toMatchObject({ nodes: 4, elements: 3, supports: 2, combinations: 1 });
   });
 });
+
+test('Rhino reads a 3dm locally and requires a preview after each layer edit', async ({ pro: page }) => {
+  const r = await (await import('rhino3dm')).default();
+  const doc = new r.File3dm();
+  doc.settings().modelUnitSystem = r.UnitSystem.Millimeters;
+  const a = new r.ObjectAttributes();
+  a.layerIndex = doc.layers().addLayer('Roof', { r: 50, g: 120, b: 180, a: 255 });
+  doc.objects().addLine([0, 0, 0], [5000, 0, 0], a);
+  await page.getByTestId('pr-project').click();
+  await page.getByTestId('pp-interop-import').click();
+  await page.getByTestId('interop-format-rhino').click();
+  const file = page.getByTestId('interop-file');
+  const open = page.getByTestId('interop-open');
+  await file.setInputFiles({ name: 'roof.3dm', mimeType: 'application/octet-stream', buffer: Buffer.from(doc.toByteArray()) });
+  const layer = page.getByTestId('interop-dialog').locator('form').filter({ hasText: 'Roof' });
+  await expect(layer).toBeVisible();
+  await expect(open).toBeDisabled();
+  await layer.getByPlaceholder('IPE 300').fill('IPE 30');
+  await layer.getByPlaceholder('S355').fill('S355');
+  await page.getByTestId('rhino-review').click();
+  await expect(page.getByTestId('interop-level-blocking')).toBeVisible();
+  await expect(open).toBeDisabled();
+  await layer.getByPlaceholder('IPE 300').fill('IPE 300');
+  await page.getByTestId('rhino-review').click();
+  await expect(open).toBeEnabled();
+  await layer.getByPlaceholder('IPE 300').fill('HEB 200');
+  await expect(open).toBeDisabled();
+  await page.getByTestId('rhino-review').click();
+  await open.click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.modelCensus())).toMatchObject({ nodes: 2, elements: 1, supports: 0 });
+  expect(await page.evaluate(() => window.__stabileo.sectionNames())).toEqual(['HEB 200']);
+});
+
+test('Rhino previews the mesh size and thickness before opening a concrete slab', async ({ pro: page }) => {
+  const r = await (await import('rhino3dm')).default();
+  const doc = new r.File3dm();
+  doc.settings().modelUnitSystem = r.UnitSystem.Millimeters;
+  const a = new r.ObjectAttributes();
+  a.layerIndex = doc.layers().addLayer('Floor', { r: 80, g: 120, b: 200, a: 255 });
+  doc.objects().addSurface(r.NurbsSurface.createRuledSurface(
+    new r.LineCurve([0, 0, 0], [2000, 0, 0]), new r.LineCurve([0, 1000, 0], [2000, 1000, 0]),
+  ), a);
+
+  await page.getByTestId('pr-project').click();
+  const open = page.getByTestId('interop-open');
+  const preview = async () => {
+    await page.getByTestId('pp-interop-import').click();
+    await page.getByTestId('interop-format-rhino').click();
+    await page.getByTestId('interop-file').setInputFiles({
+      name: 'floor.3dm', mimeType: 'application/octet-stream', buffer: Buffer.from(doc.toByteArray()),
+    });
+    const form = page.getByTestId('interop-dialog').locator('form').filter({ hasText: 'Floor' });
+    await expect(open).toBeDisabled();
+    await form.getByPlaceholder('H-30').fill('H-30');
+    await form.getByPlaceholder('0.18').fill('0.18');
+    await page.getByTestId('rhino-review').click();
+  };
+  await preview();
+  await expect(open).toBeEnabled();
+  await page.getByTestId('rhino-mesh-size').fill('1');
+  await expect(open).toBeDisabled();
+  await page.getByTestId('rhino-review').click();
+  await open.click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.shellCount())).toBe(2);
+  expect(await page.evaluate(() => window.__stabileo.modelCensus())).toMatchObject({ nodes: 6, elements: 0, materials: 1 });
+  await preview();
+  await expect(page.getByTestId('rhino-replace-mesh')).toBeVisible();
+  await expect(page.getByTestId('interop-update')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.__stabileo.shellCount())).toBe(2);
+});
+
+test('Rhino leaves the inside of a trimmed 3dm face empty', async ({ pro: page }) => {
+  const r = await (await import('rhino3dm')).default();
+  const doc = new r.File3dm();
+  doc.settings().modelUnitSystem = r.UnitSystem.Millimeters;
+  const a = new r.ObjectAttributes();
+  a.layerIndex = doc.layers().addLayer('Floor', { r: 80, g: 120, b: 200, a: 255 });
+  a.setUserString('stabileo.material', 'H-30');
+  a.setUserString('stabileo.thicknessM', '0.18');
+  const ring = (points: number[][]) => new r.PolylineCurve([...points, points[0]!].map(p => [...p, 0]));
+  const ext = r.Extrusion.create(ring([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]), 1000, true);
+  expect(ext.addInnerProfile(ring([[1000, 1000], [1000, 3000], [3000, 3000], [3000, 1000]]))).toBe(true);
+  const faces = ext.toBrep(true).faces();
+  doc.objects().addBrep(faces.get(faces.count - 1).duplicateFace(false), a);
+  await page.getByTestId('pr-project').click();
+  await page.getByTestId('pp-interop-import').click();
+  await page.getByTestId('interop-format-rhino').click();
+  await page.getByTestId('interop-file').setInputFiles({
+    name: 'opening.3dm', mimeType: 'application/octet-stream', buffer: Buffer.from(doc.toByteArray()),
+  });
+  await page.getByTestId('rhino-mesh-size').fill('1');
+  await page.getByTestId('rhino-review').click();
+  await page.getByTestId('interop-open').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.shellCount())).toBe(12);
+  expect(await page.evaluate(() => window.__stabileo.modelCensus())).toMatchObject({ nodes: 24, elements: 0 });
+});

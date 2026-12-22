@@ -17,6 +17,8 @@ export interface XMaterial {
   id: string;
   name: string;
   kind: MaterialKind;
+  /** Present only when a reader resolved an explicit grade in Stabileo's catalogue. */
+  gradeId?: string;
   e: number;
   nu: number;
   rho: number;

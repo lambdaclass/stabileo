@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 
+// The ESM build has the same factory as the package's CommonJS entry.
+declare module 'rhino3dm/rhino3dm.module.js' {
+  export { default } from 'rhino3dm';
+}
+
 /** The public pages' share of the dictionaries (vite.config.ts, `publicI18nPlugin`). */
 declare module 'virtual:public-i18n' {
   export const en: Record<string, string>;

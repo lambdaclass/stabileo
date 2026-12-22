@@ -24,7 +24,7 @@ export const placeId = (p: Vec3) => `@${p.map((c) => Math.round(c * 1000)).join(
  * gives it its id), and a line with a node strictly inside it is cut there, as an analytical
  * model connects a beam framing into a girder's span.
  */
-export function buildFrame(lines: readonly RawLine[], points: readonly RawPoint[], tol = 1e-3): Frame {
+export function buildFrame(lines: readonly RawLine[], points: readonly RawPoint[], tol = 1e-3, maxPieces = Infinity): Frame {
   const cell = Math.max(tol * 4, 1e-6);
   const key = (p: Vec3) => p.map((c) => Math.floor(c / cell)).join(',');
   const buckets = new Map<string, XNode[]>();
@@ -54,7 +54,10 @@ export function buildFrame(lines: readonly RawLine[], points: readonly RawPoint[
   const grid = new Map<string, XNode[]>();
   for (const n of nodes) {
     const k = [n.x, n.y, n.z].map((c) => Math.floor(c / big)).join(',');
-    grid.set(k, [...(grid.get(k) ?? []), n]);
+    // A dense imported slab can put thousands of nodes in one cubic metre.
+    const bucket = grid.get(k);
+    if (bucket) bucket.push(n);
+    else grid.set(k, [n]);
   }
   const inside = (l: RawLine): Array<{ n: XNode; t: number }> => {
     const d = sub(l.end, l.start), len = norm(d);
@@ -91,6 +94,9 @@ export function buildFrame(lines: readonly RawLine[], points: readonly RawPoint[
       list.push({ id: '', i: stops[k].n.id, j: stops[k + 1].n.id, from: stops[k].t, to: stops[k + 1].t });
     }
     list.forEach((p, k) => { p.id = list.length === 1 ? l.id : `${l.id}#${k + 1}`; });
+    // Overlapping lines can produce a quadratic number of pieces from a small drawing.
+    maxPieces -= list.length;
+    if (maxPieces < 0) throw new RangeError('Too many member segments');
     pieces.set(l.id, list);
   }
   const byId = new Map(lines.map((l) => [l.id, l]));

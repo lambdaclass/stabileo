@@ -1,7 +1,8 @@
+import type { ReadOutcome } from './apply';
 import type { ExchangeModel } from './exchange';
 import type { ExchangeReport } from './report';
 
-export type FormatId = 'staad' | 'sap2000' | 'etabs' | 'saf' | 'ifc' | 'revit' | 'tekla';
+export type FormatId = 'staad' | 'sap2000' | 'etabs' | 'saf' | 'ifc' | 'revit' | 'tekla' | 'rhino';
 
 export interface InteropFormat {
   id: FormatId;
@@ -10,7 +11,7 @@ export interface InteropFormat {
   extensions: string[];
   /** The programs that write and read it, by their makers' names. */
   programs?: string;
-  read?: (file: { name: string; bytes: Uint8Array }) => Promise<{ model: ExchangeModel; report: ExchangeReport }>;
+  read?: (file: { name: string; bytes: Uint8Array }) => Promise<ReadOutcome>;
   write?: (model: ExchangeModel) => Promise<{ data: Uint8Array | string; mime: string; extension: string; report: ExchangeReport }>;
 }
 
@@ -63,6 +64,10 @@ export const FORMATS: InteropFormat[] = [
       const data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
       return { data, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', extension: '.xlsx', report };
     },
+  },
+  {
+    id: 'rhino', label: 'Rhino', extensions: ['.3dm'], programs: 'Rhino · Grasshopper',
+    read: async ({ name, bytes }) => (await import('./rhino/read')).readRhino(bytes, name),
   },
   {
     id: 'ifc', label: 'IFC 4', extensions: ['.ifc'], programs: 'Structural Analysis View',

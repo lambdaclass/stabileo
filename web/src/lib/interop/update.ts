@@ -1,5 +1,5 @@
 import { modelStore, uiStore } from '../store';
-import type { LoadCaseType, Release } from '../store/model.svelte';
+import type { LoadCaseType, Material, Release } from '../store/model.svelte';
 import { loadFixture, replayLoad, replaySupport, type FixtureLoader } from '../templates/load-fixture';
 import { jsonLoad, jsonMaterial, jsonSection, memberLengths, supportRow, toJSONModel } from './to-json-model';
 import { exchangeFromModel, sectionToExchange } from './from-model';
@@ -131,6 +131,8 @@ export interface ApplyOutcome {
  */
 export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted: ReadonlySet<string>, target: LinkTarget): ApplyOutcome {
   const api = modelStore.fixtureApi() as unknown as Api;
+  if (diff.replaceMesh) return { applied: 0, skipped: diff.changes.filter(c => accepted.has(c.key)), unplacedAreas: unplacedAreaLoads(target) };
+  const rhino = incoming.source?.format === 'rhino';
   const take = new Set(accepted);
   const byKey = new Map(diff.changes.map((c) => [c.key, c]));
   const inNode = new Map(incoming.nodes.map((n) => [n.id, n]));
@@ -202,7 +204,22 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
       members.set(c.ext, id);
       applied++;
     }
-    for (const c of [...of('shell', 'add'), ...of('shell', 'change')]) {
+    const shellChanges = of('shell', 'change');
+    if (rhino && shellChanges.length) {
+      // Keep shell ids, local loads and offsets when only the properties changed.
+      const edits = shellChanges.map(c => {
+        const s = inShell.get(c.ext)!;
+        return { id: c.stb!, data: { thickness: s.thickness, materialId: materialFor(s.material) } };
+      });
+      modelStore.bulkShells(() => {
+        for (const { id, data } of edits) {
+          if (id < 0) modelStore.updatePlate(-id, data);
+          else modelStore.updateQuad(id, data);
+        }
+      });
+      applied += edits.length;
+    }
+    for (const c of [...of('shell', 'add'), ...(rhino ? [] : shellChanges)]) {
       const s = inShell.get(c.ext)!;
       const ns = s.nodes.map((n) => nodes.get(n));
       if (ns.some((n) => n === undefined)) { skipped.push(c); continue; }
@@ -247,7 +264,7 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
         if ((d.caseId ?? 1) !== caseId || typeof d.fromDef === 'number') return false;
         if (typeof d.nodeId === 'number') return ownNodes.has(d.nodeId);
         if (typeof d.elementId === 'number') return ownMembers.has(d.elementId);
-        if (typeof d.quadId === 'number') return ownShells.has(d.on === 'plate' ? -d.quadId : d.quadId);
+        if (typeof d.quadId === 'number') return !rhino && ownShells.has(d.on === 'plate' ? -d.quadId : d.quadId);
         return false;
       }).map((l) => (l.data as { id: number }).id);
       modelStore.removeLoads(stale);
@@ -279,7 +296,15 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
       applied++;
     }
     for (const c of of('combination', 'remove')) { modelStore.removeCombination(c.stb!); combos.delete(c.ext); applied++; }
-    for (const c of of('case', 'remove')) { modelStore.removeLoadCase(c.stb!); cases.delete(c.ext); applied++; }
+    for (const c of of('case', 'remove')) {
+      if (rhino && modelStore.loads.some(l => l.type === 'surface3d' && (l.data.caseId ?? 1) === c.stb)) {
+        skipped.push(c);
+        continue;
+      }
+      modelStore.removeLoadCase(c.stb!);
+      cases.delete(c.ext);
+      applied++;
+    }
 
     refreshAreaMembers(target);
     const loadsChanged = new Set(diff.changes.filter((c) => c.kind === 'loads').map((c) => c.ext));
@@ -318,8 +343,9 @@ function removeShell(stb: number): void {
   if (stb < 0) modelStore.removePlate(-stb); else modelStore.removeQuad(stb);
 }
 
-function materialAsExchange(m: { name: string; e: number; nu: number; rho: number }): XMaterial {
-  return { id: '', name: m.name, kind: kindOfMaterial(m as never), e: m.e, nu: m.nu, rho: m.rho };
+function materialAsExchange(m: Material): XMaterial {
+  const { name, e, nu, rho, gradeId, fy, fu, fc } = m;
+  return { id: '', name, kind: kindOfMaterial(m), e, nu, rho, gradeId, fy, fu, fc };
 }
 
 function setSelfWeight(caseId: number, sw: ExchangeModel['loadCases'][number]['selfWeight'], members: ReadonlyMap<string, number>): void {
