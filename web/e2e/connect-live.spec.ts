@@ -7,6 +7,8 @@
  * dialog, the socket and the model that lands.
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect, bootPro } from './fixtures';
 import { fakeConnect, type FakeConnect } from './fake-connect';
 
@@ -87,6 +89,45 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     await page.getByTestId('connect-bring-rvt-1').click();
     await page.getByTestId('connect-apply').click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.sectionNames())).toContain('IPE 360');
+  });
+
+  test('brings a running ETABS model and sends a section back to its frame by label', async ({ page }) => {
+    test.setTimeout(120_000);
+    const etabs = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/csi-etabs.json'), 'utf8'));
+    const session = { id: 'etabs-1', program: 'etabs' as const, programVersion: '21.1.0', document: { title: 'tower.EDB', path: 'C:\\models\\tower.EDB' }, can: { read: true, write: ['sections'] } };
+    const fake: FakeConnect = fakeConnect({ sessions: [session], snapshots: { 'etabs-1': { format: 'csi', data: etabs } } });
+    await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:47821\/stabileo$/, (ws) => {
+      ws.onMessage((m) => fake.receive(String(m), (out) => ws.send(out)));
+    });
+    await bootPro(page);
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('pp-interop-connect').click();
+    await page.getByTestId('connect-code').fill('123456');
+    await page.getByTestId('connect-pair-go').click();
+    await expect(page.getByTestId('connect-session-etabs-1')).toContainText('tower.EDB');
+
+    await page.getByTestId('connect-bring-etabs-1').click();
+    await expect(page.getByTestId('connect-counts')).toContainText('plates');
+    await page.getByTestId('connect-open').click();
+    await expect
+      .poll(() => page.evaluate(() => window.__stabileo.modelCensus()), { timeout: 30_000 })
+      .toMatchObject({ combinations: 2 });
+    expect((await page.evaluate(() => window.__stabileo.modelCensus())).elements).toBeGreaterThan(4);
+
+    const changed = structuredClone(etabs);
+    for (const r of changed.tables['FRAME SECTION ASSIGNMENTS']) if (r.Frame === 'B1@Story1') r.AnalSect = 'W1';
+    fake.setSnapshot('etabs-1', { format: 'csi', data: changed });
+    await page.getByTestId('connect-bring-etabs-1').click();
+    await expect(page.getByTestId('interop-diff')).toBeVisible();
+    await page.getByTestId('connect-back').click();
+
+    await page.getByTestId('connect-send-etabs-1').click();
+    await expect(page.getByTestId('connect-send-count')).toContainText('1');
+    await page.getByTestId('connect-send-go').click();
+    await expect.poll(() => fake.writes.length).toBe(1);
+    const sent = fake.writes[0]!.changes as { format: string; data: { sections: Array<{ frame: string; name: string; shape: string }> } };
+    expect(sent.format).toBe('csi');
+    expect(sent.data.sections).toEqual([expect.objectContaining({ frame: 'B1@Story1', name: 'B1' })]);
   });
 
   test('says when Stabileo Connect is not running, and how to go on without it', async ({ page }) => {

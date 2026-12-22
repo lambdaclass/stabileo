@@ -84,7 +84,7 @@ function base(): Omit<TeklaSnapshot, 'analysis'> {
       part(GUID.b, 'beam', [3, 0, 4], [3, 5, 4], 'IPE300'),
       part(GUID.c3, 'column', [3, 5, 0], [3, 5, 4], 'HEB300', c3Roll),
     ],
-    plates: [{ id: 'ID-SLAB', profile: '200', material: 'C30/37', outline: [[0, 0, 4], [6, 0, 4], [6, 5, 4]], thickness: 0.2 }],
+    plates: [{ id: 'ID-PLATE', profile: 'PL20', material: 'S355', outline: [[0, 0, 4], [0.4, 0, 4], [0.4, 0.3, 4]], thickness: 0.02 }],
     materials: [{ name: 'S355JR', type: 'STEEL', e: 210000, nu: 0.3, density: 78.5 }],
     loadGroups: [
       { id: 'G1', name: 'DEAD', type: 'EUROCODE_PERMANENT_LOAD' },

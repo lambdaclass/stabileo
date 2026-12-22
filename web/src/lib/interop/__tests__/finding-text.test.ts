@@ -12,14 +12,14 @@ function sources(dir: string): string[] {
 }
 
 describe('every finding an interop reader or writer reports has words', () => {
-  const codes = new Set(sources(ROOT).flatMap((s) => [...s.matchAll(/'((?:rhino|staad|staadOut|staadPatch|out|saf|safOut|ifc|ifcOut|revit|revitOut|tekla|teklaOut|ideaOut|interop)\.[a-zA-Z]+)'/g)].map((m) => m[1]!)));
+  const codes = new Set(sources(ROOT).flatMap((s) => [...s.matchAll(/'((?:rhino|staad|staadOut|staadPatch|out|saf|safOut|ifc|ifcOut|revit|revitOut|tekla|teklaOut|ideaOut|csi|csiOut|etabs|etabsOut|interop)\.[a-zA-Z]+)'/g)].map((m) => m[1]!)));
 
   it('finds the codes in the sources', () => {
     expect(codes.size).toBeGreaterThan(30);
   });
 
   for (const code of codes) {
-    if (code.startsWith('interop.f.') || code === 'staad.std' || code === 'interop.singleCaseCombinations' || !/^(rhino|staad|staadOut|staadPatch|out|saf|safOut|ifc|ifcOut|revit|revitOut|tekla|teklaOut|ideaOut|interop)\./.test(code)) continue;
+    if (code.startsWith('interop.f.') || code === 'staad.std' || code === 'interop.singleCaseCombinations' || !/^(rhino|staad|staadOut|staadPatch|out|saf|safOut|ifc|ifcOut|revit|revitOut|tekla|teklaOut|ideaOut|csi|csiOut|etabs|etabsOut|interop)\./.test(code)) continue;
     it(code, () => {
       expect(FINDING_CODES).toContain(code);
       expect(en[findingKey(code)]).toBeTypeOf('string');

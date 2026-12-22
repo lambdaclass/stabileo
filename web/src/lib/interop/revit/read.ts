@@ -2,6 +2,7 @@ import { emptyExchange, type Dof, type ExchangeModel, type MaterialKind, type Ve
 import { Findings, countsOf, type ExchangeReport } from '../report';
 import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, tubeSection } from '../sections';
 import { rollFor, sub, unit, dot, cross } from '../axes';
+import { meshPanels, meshPoints, panelShells, areaLoadOnPanels, type XPanel } from '../panels';
 import { buildFrame, pieceAt, splitAlong, type FramePiece } from '../frame-builder';
 import { isHorizontal } from '../area-loads';
 import { sanitizeRevit } from './validate';
@@ -98,7 +99,17 @@ export function readRevit(raw: RevitSnapshot): { model: ExchangeModel; report: E
     if (m.curved) f.on('approximated', 'revit.curved', 'member', m.id);
     return true;
   });
-  const frame = buildFrame(usable.map((m) => ({ id: m.id, start: m.start, end: m.end })), snap.nodes.map((n) => ({ id: n.id, at: n.at })));
+  const lines = usable.map((m) => ({ id: m.id, start: m.start, end: m.end }));
+  const panels: XPanel[] = snap.panels.flatMap((p) => {
+    if (!materials.has(p.material) || !(p.thickness > 0) || p.outline.length < 3) { f.on('approximated', 'revit.panel', 'shell', p.id); return []; }
+    return [{ id: p.id, outline: p.outline, openings: p.openings, thickness: p.thickness, material: p.material }];
+  });
+  const meshed = meshPanels(panels, lines, [...snap.nodes.map((n) => n.at), ...snap.supports.flatMap((s) => (s.kind === 'point' && s.at ? [s.at] : []))]);
+  for (const id of meshed.refused) f.on('approximated', 'revit.panelRefused', 'shell', id);
+  for (const id of meshed.loose) f.on('approximated', 'revit.panelLoose', 'shell', id);
+  const frame = buildFrame(lines, [...snap.nodes.map((n) => ({ id: n.id, at: n.at })), ...meshPoints(meshed.meshes)]);
+  const shells = panelShells(meshed.meshes, frame.nodeAt);
+  const nodeAt = new Map(frame.nodes.map((n) => [n.id, [n.x, n.y, n.z] as Vec3]));
   const usedNodes = new Set<string>();
   const usedSections = new Set<string>(), usedMaterials = new Set<string>();
   for (const m of usable) {
@@ -120,7 +131,12 @@ export function readRevit(raw: RevitSnapshot): { model: ExchangeModel; report: E
     });
     usedSections.add(m.section); usedMaterials.add(m.material);
   }
-  for (const p of snap.panels) f.on('approximated', 'revit.panel', 'shell', p.id);
+  for (const list of shells.values()) for (const sh of list) {
+    x.shells.push(sh);
+    for (const n of sh.nodes) usedNodes.add(n);
+    usedMaterials.add(sh.material);
+  }
+  if (shells.size) f.approximated('interop.panelsMeshed', { count: shells.size, elements: [...shells.values()].reduce((s, l) => s + l.length, 0) });
   for (const id of usedSections) x.sections.push(sections.get(id)!);
   for (const id of usedMaterials) { const { defaulted: _d, ...m } = materials.get(id)!; x.materials.push(m); }
 
@@ -150,10 +166,20 @@ export function readRevit(raw: RevitSnapshot): { model: ExchangeModel; report: E
   const caseIds = new Set(snap.loadCases.map((c) => c.id));
   for (const l of snap.loads) {
     if (!caseIds.has(l.case)) { f.on('skipped', 'revit.loadNoCase', 'load', l.id); continue; }
-    for (const out of revitLoad(l, frame, f)) {
+    const onPanel = l.kind === 'area' && l.orient !== 'host' ? areaOnPanel(l) : null;
+    for (const out of onPanel ?? revitLoad(l, frame, f)) {
       x.loads.push(out);
       if (out.kind === 'nodal') usedNodes.add(out.node);
     }
+  }
+
+  function areaOnPanel(l: RevitLoad): XLoad[] | null {
+    const toGlobal = (v: Vec3) => (l.orient === 'workplane' && l.plane ? inPlane(v, l.plane) : v);
+    const forces = l.forces.map(toGlobal);
+    const mean: Vec3 = [0, 1, 2].map((k) => forces.reduce((s, v) => s + v[k]!, 0) / Math.max(1, forces.length)) as Vec3;
+    const out = areaLoadOnPanels(l.case, l.outline ?? l.points, mean, meshed.meshes, shells, (n) => nodeAt.get(n)!);
+    if (out && forces.some((v) => v.some((c, k) => Math.abs(c - mean[k]!) > 1e-9))) f.on('approximated', 'revit.areaVarying', 'load', l.id);
+    return out;
   }
 
   const combos = new Map(snap.combinations.map((c) => [c.id, c]));

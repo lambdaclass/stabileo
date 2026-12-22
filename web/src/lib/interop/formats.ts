@@ -2,7 +2,7 @@ import type { ReadOutcome } from './apply';
 import type { ExchangeModel } from './exchange';
 import type { ExchangeReport } from './report';
 
-export type FormatId = 'staad' | 'saf' | 'ifc' | 'revit' | 'tekla' | 'rhino';
+export type FormatId = 'staad' | 'sap2000' | 'etabs' | 'saf' | 'ifc' | 'revit' | 'tekla' | 'rhino';
 
 export interface InteropFormat {
   id: FormatId;
@@ -17,6 +17,11 @@ export interface InteropFormat {
 
 const decode = (bytes: Uint8Array) => new TextDecoder('utf-8').decode(bytes);
 
+/** UTF-8 when the bytes are, else Windows-1252, as SAP2000 and ETABS write on a Windows set to a Western locale. */
+export function decodeText(bytes: Uint8Array): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
+
 export const FORMATS: InteropFormat[] = [
   {
     id: 'staad', label: 'STAAD.Pro', extensions: ['.std'],
@@ -24,6 +29,22 @@ export const FORMATS: InteropFormat[] = [
     write: async (model) => {
       const { text, report } = (await import('./staad/write')).writeStaad(model);
       return { data: text, mime: 'text/plain', extension: '.std', report };
+    },
+  },
+  {
+    id: 'sap2000', label: 'SAP2000', extensions: ['.s2k', '.$2k'], programs: 'SAP2000 · CSiBridge',
+    read: async ({ name, bytes }) => (await import('./csi/read')).readSap2000(decodeText(bytes), name),
+    write: async (model) => {
+      const { text, report } = (await import('./csi/write')).writeS2k(model);
+      return { data: text, mime: 'text/plain', extension: '.s2k', report };
+    },
+  },
+  {
+    id: 'etabs', label: 'ETABS', extensions: ['.e2k', '.$et'],
+    read: async ({ name, bytes }) => (await import('./etabs/read')).readEtabs(decodeText(bytes), name),
+    write: async (model) => {
+      const { text, report } = (await import('./etabs/write')).writeE2k(model);
+      return { data: text, mime: 'text/plain', extension: '.e2k', report };
     },
   },
   {

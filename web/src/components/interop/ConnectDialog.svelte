@@ -14,7 +14,7 @@
 
   let { open = $bindable(false) }: { open: boolean } = $props();
 
-  const PROGRAM: Record<Program, string> = { staad: 'STAAD.Pro', revit: 'Revit', tekla: 'Tekla Structures', demo: 'Demo', idea: 'IDEA StatiCa' };
+  const PROGRAM: Record<Program, string> = { staad: 'STAAD.Pro', revit: 'Revit', tekla: 'Tekla Structures', demo: 'Demo', idea: 'IDEA StatiCa', sap2000: 'SAP2000', etabs: 'ETABS' };
 
   type View = 'search' | 'absent' | 'pair' | 'sessions' | 'read' | 'diff' | 'send';
   let view = $state<View>('search');

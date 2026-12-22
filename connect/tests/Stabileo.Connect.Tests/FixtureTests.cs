@@ -35,6 +35,12 @@ public class FixtureTests
     }
 
     [Fact]
+    public void An_ETABS_model_read_through_the_API_is_the_fixture_the_web_app_reads()
+    {
+        Matches("csi-etabs.json", CsiTests.Etabs());
+    }
+
+    [Fact]
     public void An_IDEA_request_is_the_fixture_the_web_app_writes_against()
     {
         Matches("idea-portal.json", IdeaTests.Portal());

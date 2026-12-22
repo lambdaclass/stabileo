@@ -47,7 +47,7 @@ function panel(v: unknown): RevitPanel | null {
   if (!isObject(v)) return null;
   const id = str(v.id);
   if (!id) return null;
-  return { id, role: v.role === 'floor' || v.role === 'wall' ? v.role : 'panel', outline: vecs(v.outline) ?? [], openings: [], thickness: num(v.thickness) ?? 0, material: str(v.material) ?? '' };
+  return { id, role: v.role === 'floor' || v.role === 'wall' ? v.role : 'panel', outline: vecs(v.outline) ?? [], openings: Array.isArray(v.openings) ? v.openings.flatMap((o) => { const loop = vecs(o); return loop && loop.length >= 3 ? [loop] : []; }) : [], thickness: num(v.thickness) ?? 0, material: str(v.material) ?? '' };
 }
 
 function support(v: unknown): RevitSupport | null {

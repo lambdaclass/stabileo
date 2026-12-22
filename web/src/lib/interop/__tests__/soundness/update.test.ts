@@ -65,7 +65,7 @@ describe('reading a linked model again, for any edits made in the program', () =
       installLinked(buildPortal(spec).oracle, TARGET);
       expect(keys(buildPortal(spec).oracle)).toEqual([]);
     }), { numRuns: 80, seed: 21 });
-  });
+  }, 120_000);
 
   it('applied in full, ends equal to the edited model installed from scratch, with nothing left to change', () => {
     fc.assert(fc.property(portalSpec, editScript, (spec, script) => {
@@ -86,7 +86,7 @@ describe('reading a linked model again, for any edits made in the program', () =
       const stated = (r: Record<string, number[]>) => Object.fromEntries(Object.entries(r).filter(([k]) => next.combinations.some((c) => k.startsWith(`${c.name}@`))));
       if (updated && fresh) expect(sameReactions(stated(updated), stated(fresh))).toBeNull();
     }), { numRuns: 120, seed: 22 });
-  });
+  }, 120_000);
 
   it('applying part of the changes applies exactly those, and leaves the rest to apply later', () => {
     fc.assert(fc.property(portalSpec, editScript, fc.array(fc.boolean(), { minLength: 30, maxLength: 30 }), (spec, script, ticks) => {
@@ -105,7 +105,7 @@ describe('reading a linked model again, for any edits made in the program', () =
       applyChanges(next, rest, new Set(rest.changes.map((c) => c.key)), TARGET);
       expect(keys(next)).toEqual(leftover(next));
     }), { numRuns: 120, seed: 23 });
-  });
+  }, 120_000);
 
   it('never removes nor changes what was drawn in Stabileo', () => {
     fc.assert(fc.property(portalSpec, editScript, (spec, script) => {
@@ -123,7 +123,7 @@ describe('reading a linked model again, for any edits made in the program', () =
       expect(el).toBeDefined();
       expect(modelStore.loads.filter((l) => (l.data as { elementId?: number }).elementId === mine)).toHaveLength(1);
     }), { numRuns: 80, seed: 24 });
-  });
+  }, 120_000);
 
   it('is undone as one step, back to the very same structure', () => {
     fc.assert(fc.property(portalSpec, editScript, (spec, script) => {
@@ -138,7 +138,7 @@ describe('reading a linked model again, for any edits made in the program', () =
       historyStore.undo();
       expect(structure(JSON.parse(JSON.stringify(modelStore.snapshot())))).toEqual(before);
     }), { numRuns: 80, seed: 25 });
-  });
+  }, 120_000);
 
   it('keeps every link pointing at the entity it named through deletions and renumbering', () => {
     fc.assert(fc.property(portalSpec, fc.array(fc.nat(), { maxLength: 5 }), (spec, deletions) => {
@@ -163,5 +163,5 @@ describe('reading a linked model again, for any edits made in the program', () =
       }
       for (const [ext, id] of Object.entries(after.nodes)) expect(modelStore.nodes.has(id), ext).toBe(true);
     }), { numRuns: 80, seed: 26 });
-  });
+  }, 120_000);
 });

@@ -94,3 +94,14 @@ function round(v: number, digits = 0): number {
   const k = 10 ** digits;
   return Math.round(v * k) / k;
 }
+
+/** A section made of rectangles, centred at (y, z) with sides `w` along y and `h` along z: thin-walled J as the sum of b·t³/3. */
+export function rectanglesSection(id: string, name: string, shape: XShape, parts: ReadonlyArray<{ y: number; z: number; w: number; h: number }>, dims: { b: number; h: number; tw?: number; tf?: number; t?: number }): XSection {
+  const a = parts.reduce((s, p) => s + p.w * p.h, 0);
+  const yc = parts.reduce((s, p) => s + p.w * p.h * p.y, 0) / a;
+  const zc = parts.reduce((s, p) => s + p.w * p.h * p.z, 0) / a;
+  const iy = parts.reduce((s, p) => s + (p.w * p.h ** 3) / 12 + p.w * p.h * (p.z - zc) ** 2, 0);
+  const iz = parts.reduce((s, p) => s + (p.h * p.w ** 3) / 12 + p.w * p.h * (p.y - yc) ** 2, 0);
+  const j = parts.reduce((s, p) => s + (Math.max(p.w, p.h) * Math.min(p.w, p.h) ** 3) / 3, 0);
+  return { id, name, shape, a, iy, iz, j, ...dims };
+}

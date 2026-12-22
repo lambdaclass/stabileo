@@ -9,10 +9,13 @@ namespace Stabileo.Connect.Protocol
         public const string Revit = "revit";
         public const string Tekla = "tekla";
         public const string Demo = "demo";
+        public const string Sap2000 = "sap2000";
+        public const string Etabs = "etabs";
     }
 
     public static class Formats
     {
+        public const string Csi = "csi";
         public const string StaadStd = "staad.std";
         public const string Revit = "revit";
         public const string Tekla = "tekla";

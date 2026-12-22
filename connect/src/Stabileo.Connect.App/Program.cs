@@ -9,6 +9,7 @@ using Stabileo.Connect.Core;
 using Stabileo.Connect.Protocol;
 using Stabileo.Connect.Staad;
 using Stabileo.Connect.Idea;
+using Stabileo.Connect.Csi;
 
 namespace Stabileo.Connect.App;
 
@@ -25,6 +26,8 @@ internal static class Program
         var pairing = new Pairing(new FileTokenStore(Path.Combine(Endpoint.Folder, "tokens.txt")));
         var server = new ConnectServer(new ConnectOptions { ProviderSecret = ProviderSecret.Create(), Pairing = pairing, Version = Application.ProductVersion });
         server.Add(new StaadAdapter(new ComOpenStaad()));
+        server.Add(new CsiAdapter(new ComCsiProgram(Programs.Sap2000)));
+        server.Add(new CsiAdapter(new ComCsiProgram(Programs.Etabs)));
         server.Add(new DemoAdapter());
         server.Add(new IdeaAdapter());
         int port;
@@ -43,7 +46,7 @@ internal static class Program
         menu.Items.Add(sessions);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(autostart);
-        menu.Items.Add(new ToolStripMenuItem("Run self-test (STAAD.Pro, Tekla)", null, (_, _) => SelfTests(launcher)));
+        menu.Items.Add(new ToolStripMenuItem("Run self-test (STAAD.Pro, SAP2000, ETABS, Tekla)", null, (_, _) => SelfTests(launcher)));
         menu.Items.Add(new ToolStripMenuItem("Open Stabileo", null, (_, _) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://stabileo.com/app") { UseShellExecute = true })));
         menu.Items.Add(new ToolStripMenuItem("Quit", null, (_, _) => Application.Exit()));
         using var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = $"Stabileo Connect · {port}", ContextMenuStrip = menu, Visible = true };
@@ -76,6 +79,14 @@ internal static class Program
             lines.Add($"STAAD.Pro: {r.Summary()}\n{path}");
         }
         else lines.Add("STAAD.Pro: not open with a model, skipped.");
+        foreach (var (key, name, progId) in new[] { (Programs.Sap2000, "SAP2000", "CSI.SAP2000.API.SapObject"), (Programs.Etabs, "ETABS", "CSI.ETABS.API.ETABSObject") })
+        {
+            if (Type.GetTypeFromProgID(progId) == null) { lines.Add($"{name}: not installed, skipped."); continue; }
+            var r = CsiSelfTest.Run(new ComCsiProgram(key), Path.Combine(Path.GetTempPath(), "StabileoSelfTest"));
+            var path = Path.Combine(folder, $"{key}-selftest-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            File.WriteAllText(path, Json.Serialize(r));
+            lines.Add($"{name}: {r.Summary()}\n{path}");
+        }
         foreach (var (version, exe) in launcher.Bridges())
         {
             var path = Path.Combine(folder, $"tekla-{version}-selftest-{DateTime.Now:yyyyMMdd-HHmmss}.json");

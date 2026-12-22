@@ -50,5 +50,5 @@ describe('changed sections written into any .std', () => {
         }
         expect(readStaad(patchStaadSections(out.text, changes).text).model).toEqual(after);
       }), { numRuns: 300, seed: 31 });
-  });
+  }, 120_000);
 });

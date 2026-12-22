@@ -41,6 +41,8 @@ jobs:
         run: for v in 2024 2025 2026 2027; do dotnet build src/Stabileo.Connect.Revit -c Release -p:RevitVersion="$v"; done
       - name: Tekla bridge, Tekla 2024 to 2026
         run: for v in 2024 2025 2026; do dotnet build src/Stabileo.Connect.Tekla -c Release -p:TeklaVersion="$v"; done
+      - name: SAP2000 and ETABS link
+        run: dotnet build src/Stabileo.Connect.Csi -c Release
       - name: IDEA StatiCa exporter
         run: dotnet build src/Stabileo.Connect.Idea -c Release
       - name: Windows app

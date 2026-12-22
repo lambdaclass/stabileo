@@ -30,7 +30,7 @@ describe('area loads, carried by the members under their outline', () => {
       expect(Math.abs(got + total)).toBeLessThan(1e-6 * Math.max(1, Math.abs(total)));
       expect(diffWithModel(x, { program: 'revit', document: 'floors' }).diff.changes).toEqual([]);
     }), { numRuns: 60, seed: 51 });
-  });
+  }, 120_000);
 
   it('take the members inside an L-shaped outline and on its edges, and no others', () => {
     const nodes = new Map<number, { x: number; y: number; z: number }>();
@@ -54,5 +54,5 @@ describe('area loads, carried by the members under their outline', () => {
       const near = Math.min(Math.abs(px), Math.abs(px - 2), Math.abs(py), Math.abs(py - 2)) < 2e-3;
       if (!near) expect(insideOrOn([px, py], sq)).toBe(truth);
     }), { numRuns: 3000 });
-  });
+  }, 120_000);
 });

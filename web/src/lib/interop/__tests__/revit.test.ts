@@ -83,7 +83,7 @@ function snapshot(): RevitSnapshot {
       member('B', [3, 0, 4], [3, 5, 4], 'sec-ipe300', 0, { releaseStart: [false, false, false, false, true, false] }),
       member('C3', [3, 5, 0], [3, 5, 4], 'sec-heb300', c3Roll, { role: 'column' }),
     ],
-    panels: [{ id: 'slab-1', role: 'floor', outline: [[0, 0, 4], [6, 0, 4], [6, 5, 4], [0, 5, 4]], openings: [], thickness: 0.2, material: 'mat-c30' }],
+    panels: [],
     sections: [
       { id: 'sec-heb300', family: 'HE', type: 'HEB300', key: 'HEB300', shape: 'IWideFlange' },
       { id: 'sec-ipe400', family: 'IPE', type: 'IPE400', key: 'IPE400', shape: 'IWideFlange' },
