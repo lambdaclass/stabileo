@@ -1267,7 +1267,8 @@ const body: PostBody = {
           "Een heropend Basic-project zonder opgeslagen tekenvlak kon in het verkeerde vlak worden doorgerekend. Bevestig het bedoelde vlak, de belastingrichtingen en de opleggingen en voer de getroffen analyses, combinaties en ontwerptoetsingen opnieuw uit.",
           "Hoog",
           "Volgende release na 0.6.4"
-        ]
+        ],
+        ["SA-2026-133", "Controleer opnieuw de wapening van balken met normaalkracht, ook bij T- en L-doorsneden. Onvoldoende ductiliteit kon onopgemerkt blijven.", "Hoog", "Volgende release na 0.6.4"]
       ]
     },
     {
