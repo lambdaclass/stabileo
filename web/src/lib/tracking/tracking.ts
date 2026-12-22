@@ -74,7 +74,7 @@ export function startTracking(fetchIds: () => Promise<TrackingIds | null> = fetc
     ready = Promise.resolve(null);
     return ready;
   }
-  safe(() => void noteArrival());
+  if (!sensitiveAddress()) safe(() => void noteArrival());
   ready = fetchIds().then((ids) => {
     if (!ids || (!ids.meta_pixel_id && !ids.gtm_container_id && !ids.tiktok_pixel_id && !ids.x_pixel_id)) return null;
     (window as unknown as Record<string, unknown>)[RELAY] = (e: Emission) => void send(e);
@@ -89,7 +89,19 @@ function pageLocation(): string {
   return `${location.origin}${location.pathname}${location.search}`;
 }
 
+let deferred: TrackingIds | null = null;
+
+/**
+ * On an address no tracker may see, nothing starts, reads or stores the visit: the consented
+ * load waits until the person moves to an ordinary address, in this page or by navigation.
+ */
 function load(ids: TrackingIds): void {
+  if (sensitiveAddress()) {
+    deferred = ids;
+    watchAddress();
+    return;
+  }
+  deferred = null;
   if (loaded) {
     if (!adConsent.granted) return;
     safe(() => void captureVisit());
@@ -102,10 +114,9 @@ function load(ids: TrackingIds): void {
   safe(() => {
     if (ids.meta_pixel_id) {
       loadPixel(ids.meta_pixel_id);
-      // The pixel reports location.href, and a shared model lives in its fragment.
-      if (!sharedModel()) window.fbq?.('track', 'PageView');
+      window.fbq?.('track', 'PageView');
     }
-    if (ids.gtm_container_id && !sharedModel()) {
+    if (ids.gtm_container_id) {
       loadGtm(ids.gtm_container_id);
       window.dataLayer?.push({ event: 'page_view', page_path: location.pathname, page_location: pageLocation(), ...utms() });
     }
@@ -113,7 +124,27 @@ function load(ids: TrackingIds): void {
   safe(() => loadAddressReaders(ids));
 }
 
-/** Both report location.href as they start, so each waits for an address without a shared model. */
+let watching = false;
+
+function watchAddress(): void {
+  if (watching || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  watching = true;
+  const check = () => {
+    if (deferred && !sensitiveAddress() && adConsent.granted) load(deferred);
+  };
+  window.addEventListener('popstate', check);
+  window.addEventListener('hashchange', check);
+  if (typeof history === 'undefined') return;
+  for (const method of ['pushState', 'replaceState'] as const) {
+    const original = history[method].bind(history);
+    history[method] = ((...args: Parameters<History['pushState']>) => {
+      original(...args);
+      queueMicrotask(check);
+    }) as History['pushState'];
+  }
+}
+
+/** Both report location.href as they start, so each waits for an ordinary address. */
 function loadAddressReaders(ids: TrackingIds): void {
   if (sharedModel()) return;
   if (ids.tiktok_pixel_id && !window.ttq) loadTikTok(ids.tiktok_pixel_id).page();
@@ -147,6 +178,7 @@ function utms(): Record<string, string> {
 
 async function send(e: Emission): Promise<void> {
   const ids = await (ready ?? Promise.resolve(null));
+  if (!loaded && deferred && adConsent.granted && !sensitiveAddress()) load(deferred);
   if (!ids || !loaded || !adConsent.granted) return;
   safe(() => {
     if (ids.meta_pixel_id && !sharedModel()) window.fbq?.(...e.pixel);
@@ -212,4 +244,6 @@ export function resetTrackingForTests(): void {
   session = Symbol();
   ready = null;
   loaded = false;
+  deferred = null;
+  watching = false;
 }

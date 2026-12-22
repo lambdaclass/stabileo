@@ -8,12 +8,15 @@ const { adConsent } = await import('../ad-consent.svelte');
 
 type Win = Record<string, unknown> & { fbq?: { queue: unknown[] }; dataLayer?: Record<string, unknown>[] };
 
-function stubBrowser({ webdriver = false, framed = false, hash = '' } = {}) {
+function stubBrowser({ webdriver = false, framed = false, hash = '', pathname = '/es/register/', search = '?utm_campaign=c1' } = {}) {
   const scripts: string[] = [];
+  const listeners = new Map<string, (() => void)[]>();
   const win: Win = {};
   win.top = framed ? {} : win;
   win.self = win;
-  win.location = { search: '?utm_campaign=c1', pathname: '/es/register/', hostname: 'stabileo.com', protocol: 'https:', origin: 'https://stabileo.com', hash };
+  win.addEventListener = (type: string, fn: () => void) => listeners.set(type, [...(listeners.get(type) ?? []), fn]);
+  win.dispatch = (type: string) => (listeners.get(type) ?? []).forEach((fn) => fn());
+  win.location = { search, pathname, hostname: 'stabileo.com', protocol: 'https:', origin: 'https://stabileo.com', hash };
   const document = {
     cookie: '',
     referrer: '',
@@ -75,15 +78,31 @@ describe('tracking', () => {
     expect(document.cookie).toBe('');
   });
 
-  it('never sends the fragment, where a shared model lives: GTM is not started and the pixel tracks no page', async () => {
-    const { win, scripts } = stubBrowser({ hash: '#data=MODEL' });
-    await startConsented();
+  for (const [label, address] of [
+    ['a shared model in the fragment', { hash: '#data=MODEL' }],
+    ['an exam room, with a campaign in the query', { pathname: '/app/exam/ABCD2345', search: '?utm_campaign=c1' }],
+    ['a sign-in code in the query', { search: '?code=secret&attempt=x' }],
+  ] as const) {
+    it(`on ${label}: no SDK starts, no script loads, the visit is not read or kept; an ordinary address loads them`, async () => {
+      const { win, scripts } = stubBrowser(address);
+      await startConsented();
+      await tracking.completeRegistration('acc-9');
+      await new Promise((r) => setTimeout(r, 0));
 
-    expect(win.fbq!.queue).toEqual([['set', 'autoConfig', false, '123456789'], ['init', '123456789']]);
-    expect(scripts).not.toContain('https://www.googletagmanager.com/gtm.js?id=GTM-ABC123');
-    expect(JSON.stringify(win.dataLayer ?? [])).not.toContain('MODEL');
-    expect(JSON.stringify(win.dataLayer ?? [])).not.toContain('page_view');
-  });
+      expect(win.fbq).toBeUndefined();
+      expect(scripts).toEqual([]);
+      expect(win.dataLayer).toBeUndefined();
+      expect(document.cookie).toBe('');
+
+      Object.assign(win.location as object, { hash: '', pathname: '/es/', search: '' });
+      (win.dispatch as (t: string) => void)('hashchange');
+
+      expect(scripts).toEqual(['https://connect.facebook.net/en_US/fbevents.js', 'https://www.googletagmanager.com/gtm.js?id=GTM-ABC123']);
+      expect(win.fbq!.queue).toContainEqual(['track', 'PageView']);
+      expect(document.cookie).not.toContain('ABCD2345');
+      expect(document.cookie).not.toContain('secret');
+    });
+  }
 
   it('loads the pixel with its automatic events off, GTM, and a page view in each', async () => {
     const { win, scripts } = stubBrowser();

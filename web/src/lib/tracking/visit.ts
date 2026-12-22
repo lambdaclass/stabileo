@@ -9,6 +9,11 @@ export type Visit = Partial<Record<(typeof PARAMS)[number] | 'referrer' | 'landi
 
 const bareHost = (host: string) => host.toLowerCase().replace(/^www\./, '');
 
+/** An exam room's path is its access code: never kept as a landing or a sign-up page. */
+export function privatePath(pathname: string): boolean {
+  return /^\/app\/exam(\/|$)/.test(pathname);
+}
+
 export function externalHost(referrer: string, ownHost: string): string | undefined {
   try {
     const host = bareHost(new URL(referrer).hostname);
@@ -32,7 +37,7 @@ export function visitFrom(search: string, referrer: string, loc: { hostname: str
   const host = externalHost(referrer, loc.hostname);
   if (host) visit.referrer = host;
   if (Object.keys(visit).length === 0) return visit;
-  visit.landing = loc.pathname.slice(0, MAX_LENGTH);
+  if (!privatePath(loc.pathname)) visit.landing = loc.pathname.slice(0, MAX_LENGTH);
   visit.first_seen = now.toISOString();
   return visit;
 }
@@ -78,7 +83,11 @@ export function captureVisit(win: Pick<Window, 'location'> & { document: Pick<Do
 /** Without advertising consent only what in the app asked for the account goes: no campaign, click id, referrer or page. */
 export function signupSource(trigger: string, consented: boolean, doc: Pick<Document, 'cookie'> = document, path = location.pathname): Record<string, string> {
   if (!consented) return { trigger: trigger.slice(0, 64) };
-  return { ...readVisit(doc), trigger: trigger.slice(0, 64), page: path.slice(0, 256) };
+  const visit = readVisit(doc);
+  if (visit.landing && privatePath(visit.landing)) delete visit.landing;
+  return privatePath(path)
+    ? { ...visit, trigger: trigger.slice(0, 64) }
+    : { ...visit, trigger: trigger.slice(0, 64), page: path.slice(0, 256) };
 }
 
 /** A refusal drops what the arrival's address said, so a later consent on the same page cannot pick it up either. */
