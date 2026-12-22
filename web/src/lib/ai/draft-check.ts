@@ -39,7 +39,8 @@ export function draftFindings(building = false): DraftFinding[] {
   if (building && wrong.length) left.unshift({ severity: 'error', text: tp('ai.draft.notAsAsked', { n: wrong.length, list: wrong.join('; ') }), count: wrong.length, elementIds: [], nodeIds: [] });
   if (building && __PUBLIC_FEATURES__.planReading) left.unshift(...reviewFindings());
   const checks = groupDiagnostics(serious).map((g): DraftFinding => ({
-    severity: g.first.severity as DraftFinding['severity'],
+    // A stair's load that does not reach the structure is no draft done, however the solver ends.
+    severity: g.first.code === 'MODEL_STAIR_LOAD_LOST' ? 'error' : g.first.severity as DraftFinding['severity'],
     text: text(g.first.message),
     count: g.items.length,
     elementIds: [...new Set(g.items.flatMap((d) => d.elementIds ?? []))],

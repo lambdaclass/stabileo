@@ -8,6 +8,7 @@
  */
 import { circulationJoined } from './stair-join';
 import { asLoadsEnds, circulationParts, endsCarried, storedCirculations } from './circulation-on-plan';
+import { endTransfers, transferHolds } from './stair-transfer';
 import { onPlatesOnSlabs } from '../../store/physical-plates';
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
@@ -24,7 +25,8 @@ import { slabSupportsAt, type SlabRest, type SlabSupport } from './slab-support'
 export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
   | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending' | 'stairOnSlab'
-  | 'slabOnNothing' | 'slabJoistsLoose' | 'slabCantilever' | 'slabOnColumns' | 'stairFootLost' | 'stairHeadLost';
+  | 'slabOnNothing' | 'slabJoistsLoose' | 'slabCantilever' | 'slabOnColumns' | 'stairFootLost' | 'stairHeadLost'
+  | 'stairFootChanged' | 'stairHeadChanged' | 'stairLoadsUntraced';
 export interface BuildingIssue {
   kind: IssueKind;
   /** Whether it stops a sound model (`error`), is worth a look (`warn`), or only says how something was read (`info`). */
@@ -36,8 +38,10 @@ export interface BuildingIssue {
   group?: number;
   /** The slab it meets. */
   slab?: string;
-  /** How many: a slab's free sides; the percentage of a stair's end whose reaction rests on nothing. */
+  /** How many: a slab's free sides; the percentage of a stair's end whose reaction rests on nothing, or that its loads carry. */
   n?: number;
+  /** A stair's live load as it keeps it, kN/m²: what laying it out again would use. */
+  live?: number;
   at?: { x: number; y: number; z: number };
 }
 
@@ -190,18 +194,32 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
  * older projects from the model as it is.
  */
 function stairsAsLoads(levels: readonly Level[], out: BuildingIssue[]) {
+  const m = { loads: modelStore.loads, elements: modelStore.elements, nodes: modelStore.nodes, groups: modelStore.model.groups };
   for (const c of storedCirculations()) {
     const a = c.circulation.asLoads;
     if (!a) continue;
     const ends = a.ends ?? asLoadsEnds({ ...c.circulation, kinds: c.circulation.kinds ?? [], riserTarget: c.circulation.riserTarget ?? 0.175, maxSlope: c.circulation.maxSlope ?? 0.08 }, c.layout);
     if (!ends) continue;
     const name = modelStore.model.groups.get(c.id)?.name ?? '';
+    const at = (k: number) => { const l = levelOf(levels, k ? c.circulation.zTo : c.circulation.zFrom); return l ? { level: l } : {}; };
     ends.forEach((e, k) => {
       if (endsCarried([e])) return;
       const lost = Math.round(100 * (1 - ('covered' in e ? e.covered : 0)));
-      const z = k ? c.circulation.zTo : c.circulation.zFrom;
-      out.push({ kind: k ? 'stairHeadLost' : 'stairFootLost', severity: 'error', name, group: c.id, elements: [], n: lost, ...(levelOf(levels, z) ? { level: levelOf(levels, z)! } : {}) });
+      out.push({ kind: k ? 'stairHeadLost' : 'stairFootLost', severity: 'error', name, group: c.id, elements: [], n: lost, ...at(k) });
     });
+    // Where it should rest is not that it does: the loads at each end are read from the model as it is.
+    const transfers = endTransfers(a, m);
+    if (transfers) {
+      for (const t of transfers) {
+        if (ends[t.end]?.on === 'nothing' || transferHolds(t)) continue;
+        out.push({ kind: t.end ? 'stairHeadChanged' : 'stairFootChanged', severity: 'error', name, group: c.id, elements: [], n: Math.round(100 * t.share), live: a.live, ...at(t.end) });
+      }
+      continue;
+    }
+    // A stair of an older project: no mark on its loads, no reactions kept. Its loads are gone, or never were.
+    const listed = a.loads.filter((id) => modelStore.loads.some((l) => l.data.id === id)).length;
+    const wanted = ends.some((e) => e.on === 'beam' || e.on === 'slab' || ('covered' in e && e.covered > 0));
+    if (a.loads.length ? listed < a.loads.length : wanted && !(a.zones?.length)) out.push({ kind: 'stairLoadsUntraced', severity: 'error', name, group: c.id, elements: [], live: a.live, ...at(1) });
   }
 }
 
