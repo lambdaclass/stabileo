@@ -324,6 +324,7 @@ defmodule StabileoPrivacy.Requests do
   @doc "Registers, restricts and executes a profile erasure. Answers the request at the stage it reached."
   def erase_from_profile(%Account{} = account, opts) do
     with {:ok, request} <- create_profile_erasure(account),
+         {:ok, request} <- verified_by_reauth(request),
          {:ok, request} <- Erasure.restrict(request, actor_id: nil) do
       case Erasure.execute(request, install_id: opts[:install_id]) do
         {:ok, executed} ->
@@ -338,6 +339,18 @@ defmodule StabileoPrivacy.Requests do
       end
     end
   end
+
+  defp verified_by_reauth(%PrivacyRequest{status: "received"} = request) do
+    request
+    |> Ecto.Changeset.change(
+      status: "verified",
+      verification_method: "google_reauth",
+      verified_at: now()
+    )
+    |> Repo.update()
+  end
+
+  defp verified_by_reauth(request), do: {:ok, request}
 
   @doc "Forgets contact addresses and notes of requests closed more than `days` ago."
   def purge_identifiers(days) do

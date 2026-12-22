@@ -152,7 +152,7 @@ defmodule StabileoPrivacy.Erasure do
       cond do
         is_nil(account) -> :ok
         decision == "erase" -> account |> lock_owned() |> delete_account()
-        true -> pseudonymize(account, request.reference)
+        true -> account |> pseudonymize(request.reference) |> remember()
       end
 
       results =
@@ -188,9 +188,24 @@ defmodule StabileoPrivacy.Erasure do
 
   defp reapply_one(id) do
     match?(
-      {:ok, _},
-      Repo.transaction(fn -> lock_account(id) |> lock_owned() |> delete_account() end)
+      {:ok, :done},
+      Repo.transaction(fn -> id |> lock_account() |> lock_owned() |> erase_again() end)
     )
+  end
+
+  defp erase_again(%Account{email: email} = account) do
+    cond do
+      String.ends_with?(email, "@erased.invalid") ->
+        :kept
+
+      Impact.row_blocked?(Impact.compute(account)) ->
+        pseudonymize(account, String.upcase(binary_part(Ecto.UUID.generate(), 0, 8)))
+        :done
+
+      true ->
+        delete_account(account)
+        :done
+    end
   end
 
   defp erase_separable(account) do
@@ -246,6 +261,11 @@ defmodule StabileoPrivacy.Erasure do
 
   defp delete_account(account) do
     Repo.delete!(account)
+    remember(account)
+    :ok
+  end
+
+  defp remember(account) do
     expires = DateTime.add(now(), Features.privacy_backup_retention_days() * 86_400)
 
     Repo.insert_all(

@@ -178,4 +178,29 @@ defmodule StabileoPrivacy.Controllers.ErasureControllerTest do
 
     assert body["data"]["status"] == "executed"
   end
+
+  test "a mail request already registered for the account is verified by the re-authentication and carried out",
+       %{account: account, token: token} do
+    {:ok, registered} =
+      StabileoPrivacy.Requests.register(%{
+        "kind" => "erasure",
+        "account_id" => account.id,
+        "contact_email" => account.email
+      })
+
+    assert registered.status == "received"
+
+    body =
+      request(
+        :post,
+        "/erasure",
+        %{"reauth_code" => reauth_code(account), "verifier" => @verifier, "confirm" => true},
+        token
+      )
+      |> json_body(200)
+
+    assert body["data"]["reference"] == registered.reference
+    assert body["data"]["status"] == "executed"
+    assert Repo.get!(PrivacyRequest, registered.id).verification_method == "google_reauth"
+  end
 end

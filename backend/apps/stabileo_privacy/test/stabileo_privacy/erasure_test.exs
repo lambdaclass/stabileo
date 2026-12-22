@@ -246,13 +246,13 @@ defmodule StabileoPrivacy.ErasureTest do
       assert Enum.any?(Tasks.list(request.id), &(&1.system == "review"))
     end
 
-    test "never matches a Gmail alias, a dotted variant or a similar address" do
-      account = Fixtures.google_account(email: "ada.lovelace@gmail.com")
+    test "never matches a dotted or + alias or the same name at another domain" do
+      account = Fixtures.google_account(email: "ada.lovelace@example.invalid")
 
       lookalikes = [
-        "adalovelace@gmail.com",
-        "ada.lovelace+x@gmail.com",
-        "ada.lovelace@googlemail.com"
+        "adalovelace@example.invalid",
+        "ada.lovelace+x@example.invalid",
+        "ada.lovelace@other.invalid"
       ]
 
       rows =
@@ -263,7 +263,7 @@ defmodule StabileoPrivacy.ErasureTest do
 
       for row <- rows, do: assert(Repo.get(Feedback, row.id))
       refute "feedback_same_email" in request.review_reasons
-      assert {:ok, nil} == match_by_email("adalovelace@gmail.com")
+      assert {:ok, nil} == match_by_email("adalovelace@example.invalid")
     end
 
     test "deletes inactive allowlist rows of the address so a future sign-up regains no privilege" do
@@ -459,6 +459,25 @@ defmodule StabileoPrivacy.ErasureTest do
       assert Erasure.reapply() == 1
       assert Repo.get(Account, account.id) == nil
       assert Erasure.reapply() == 0
+    end
+
+    test "a restored backup of a pseudonymized teacher is pseudonymized again, keeping the students' attempts" do
+      teacher = Fixtures.google_account()
+      student = Fixtures.google_account()
+      attempt = Fixtures.attempt(Fixtures.assignment(teacher), student)
+      request = erase(teacher)
+      {:ok, _} = Erasure.resolve_review(request, "pseudonymize", "Grades kept by the course")
+      assert Erasure.reapply() == 0
+
+      Repo.update_all(from(a in Account, where: a.id == ^teacher.id),
+        set: [email: teacher.email, name: teacher.name, google_subject: teacher.google_subject]
+      )
+
+      assert Erasure.reapply() == 1
+      restored = Repo.get!(Account, teacher.id)
+      assert String.ends_with?(restored.email, "@erased.invalid")
+      assert restored.google_subject == nil
+      assert Repo.get(AssignmentAttempt, attempt.id)
     end
 
     test "retention forgets the contact address of closed requests and removes empty pseudonymized accounts" do
