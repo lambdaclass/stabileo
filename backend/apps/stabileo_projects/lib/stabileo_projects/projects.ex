@@ -114,15 +114,22 @@ defmodule StabileoProjects.Projects do
 
   def decoded_content(%Project{content: gzip}), do: Content.encode(gzip)
 
-  @doc "A project's content for research: only while its owner's latest research decision is a yes."
+  @doc """
+  A project's content for research: only while research downloads are enabled and its owner's
+  latest research decision is a yes.
+  """
   def research_content(id) do
-    with {:ok, uuid} <- Ecto.UUID.cast(id),
+    with true <-
+           StabileoRepo.Features.research_downloads_enabled?() ||
+             {:error, :research_downloads_suspended},
+         {:ok, uuid} <- Ecto.UUID.cast(id),
          %Project{is_active: true} = project <- Repo.get(Project, uuid),
          true <-
            MapSet.member?(Consents.research_granted([project.account_id]), project.account_id) do
       {:ok, project}
     else
       false -> {:error, :research_not_allowed}
+      {:error, :research_downloads_suspended} -> {:error, :research_downloads_suspended}
       _ -> {:error, :not_found}
     end
   end

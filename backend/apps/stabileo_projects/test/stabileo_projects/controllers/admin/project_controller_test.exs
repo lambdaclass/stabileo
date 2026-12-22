@@ -58,7 +58,21 @@ defmodule StabileoProjects.Controllers.Admin.ProjectControllerTest do
           {k, p}
         end)
 
+      {:ok, _} = Features.set_research_downloads_enabled(true)
       %{projects: projects, gzip: gzip}
+    end
+
+    test "suspended unless research downloads are enabled, even for a consenting owner", %{
+      token: token,
+      projects: projects
+    } do
+      {:ok, _} = Features.set_research_downloads_enabled(false)
+      body = admin_request(:get, "/#{projects.yes.id}/content", %{}, token) |> json_body(403)
+      assert body["error"] == "research_downloads_suspended"
+
+      refute StabileoRepo.Repo.get_by(StabileoRepo.Schemas.AdminAction,
+               action: "project.research_download"
+             )
     end
 
     test "research=true lists only projects whose owner says yes now", %{
@@ -76,12 +90,16 @@ defmodule StabileoProjects.Controllers.Admin.ProjectControllerTest do
     } do
       body = admin_request(:get, "/#{projects.yes.id}/content", %{}, token) |> json_body(200)
       assert body["data"]["content"] == gzip
-      assert body["data"]["name"] == "P yes"
+      refute Map.has_key?(body["data"], "name")
+      refute Map.has_key?(body["data"], "owner")
 
-      assert StabileoRepo.Repo.get_by!(StabileoRepo.Schemas.AdminAction,
-               action: "project.research_download"
-             ).target_id ==
-               projects.yes.id
+      row =
+        StabileoRepo.Repo.get_by!(StabileoRepo.Schemas.AdminAction,
+          action: "project.research_download"
+        )
+
+      assert row.target_id == projects.yes.id
+      assert row.details == %{}
     end
 
     test "403 when the owner never said yes or took it back, 404 for an unknown project", %{

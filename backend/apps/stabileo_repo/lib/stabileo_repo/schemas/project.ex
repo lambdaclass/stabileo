@@ -62,9 +62,22 @@ defmodule StabileoRepo.Schemas.Project do
     |> optimistic_lock(:revision)
   end
 
+  @deleted_name "deleted"
+
+  def deleted_name, do: @deleted_name
+
+  @doc "A deleted project keeps no name, content or figures that could tell what it was."
   def purge_changeset(project) do
     project
-    |> change(is_active: false, content: nil, content_bytes: 0)
+    |> change(
+      is_active: false,
+      name: @deleted_name,
+      content: nil,
+      content_bytes: 0,
+      node_count: nil,
+      element_count: nil,
+      app_version: nil
+    )
     |> optimistic_lock(:revision)
   end
 
