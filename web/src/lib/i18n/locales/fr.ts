@@ -19868,6 +19868,9 @@ const fr: Translations = {
   'interop.f.outStrength': "Le matériau {name} n'avait pas de résistance : une valeur typique de son type est sortie.",
   'interop.f.outAreaLoadEtabs': "{count} charges surfaciques sont sorties comme planchers membranes sans poids qui les transmettent aux poutres autour.",
   'interop.f.outSprings': "Les appuis élastiques ont été laissés de côté : ajoutez-les dans le programme.",
+  'interop.f.panelsMeshed': "{count} dalles, voiles ou plaques ont été pris comme coques maillées en {elements} éléments qui suivent les barres de leur plan ; ils portent leur poids propre.",
+  'interop.f.panelRefused': "Une dalle, un voile ou une plaque impossible à mailler (non plan ou replié) a été pris sans maillage ou comme les charges qu'il porte.",
+  'interop.f.panelLoose': "Une dalle, un voile ou une plaque reposant sur la structure en moins de trois points non alignés a été pris sans maillage ou comme ses charges, pour ne pas flotter.",
 };
 
 export default fr;

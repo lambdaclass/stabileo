@@ -20031,5 +20031,8 @@ const en: Record<string, string> = {
   'interop.f.outStrength': "Material {name} had no strength: a typical one for its kind went out.",
   'interop.f.outAreaLoadEtabs': "{count} area loads went out as weightless membrane floors that pass them to the beams around.",
   'interop.f.outSprings': "Spring supports were left out: add them in the program.",
+  'interop.f.panelsMeshed': "{count} floors, walls or plates came in as shells meshed into {elements} elements that follow the members in their plane; they carry their own weight.",
+  'interop.f.panelRefused': "A floor, wall or plate that could not be meshed (it is not flat, or folds) came in unmeshed or as the loads it carries.",
+  'interop.f.panelLoose': "A floor, wall or plate that rests on the frame at fewer than three points out of a line came in unmeshed or as the loads it carries, so as not to float.",
 };
 export default en;

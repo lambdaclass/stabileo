@@ -98,8 +98,8 @@ export async function outgoingFor(incoming: Incoming, opts: SendOptions): Promis
       const { definedSections } = await import('../csi/assemble');
       const { SI_UNITS } = await import('../csi/units');
       const defined = definedSections(snapshotTables(incoming.snapshot.data as never), SI_UNITS);
-      const changes = opts.sections ? csiChanges(incoming.model, current, link, defined) : { schema: 'stabileo.csi.changes' as const, version: 1 as const, sections: [] };
-      return { changes: { format: 'csi', data: changes }, count: changes.sections.length, findings: [] };
+      const out = opts.sections ? csiChanges(incoming.model, current, link, defined) : { changes: { schema: 'stabileo.csi.changes' as const, version: 1 as const, sections: [] }, findings: [] };
+      return { changes: { format: 'csi', data: out.changes }, count: out.changes.sections.length, findings: out.findings };
     }
     case 'staad.std': {
       const sections = staadSectionChanges(incoming.model, current, link);

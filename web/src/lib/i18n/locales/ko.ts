@@ -19583,6 +19583,9 @@ const ko: Translations = {
   'interop.f.outStrength': "재료 {name}에 강도가 없어 종류별 대표값을 내보냈습니다.",
   'interop.f.outAreaLoadEtabs': "{count}개 면하중은 주변 보로 전달하는 무게 없는 멤브레인 바닥으로 내보냈습니다.",
   'interop.f.outSprings': "스프링 지점은 제외했습니다. 프로그램에서 추가하세요.",
+  'interop.f.panelsMeshed': "바닥·벽·판 {count}개를 면내 부재를 따르는 요소 {elements}개의 쉘로 가져왔습니다. 자중을 포함합니다.",
+  'interop.f.panelRefused': "분할할 수 없는(평면이 아니거나 꺾인) 바닥·벽·판은 분할 없이 또는 지지하는 하중으로 가져왔습니다.",
+  'interop.f.panelLoose': "일직선이 아닌 3점 미만으로 골조에 얹힌 바닥·벽·판은 떠 있지 않도록 분할 없이 또는 하중으로 가져왔습니다.",
 };
 
 export default ko;

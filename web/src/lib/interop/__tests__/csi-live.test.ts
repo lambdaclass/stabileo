@@ -9,6 +9,7 @@ import { checkExchange } from '../exchange-check';
 import { stabileoAxes, sub, unit } from '../axes';
 import type { Vec3 } from '../exchange';
 import { findLink } from '../link';
+import { polygonArea } from '../panels';
 import { catalogueProfile, catalogueSection } from '../sections';
 
 const snapshot = JSON.parse(readFileSync(join(import.meta.dirname, '../../../../../connect/fixtures/csi-etabs.json'), 'utf8')) as CsiSnapshot;
@@ -19,7 +20,8 @@ describe('a running ETABS, as Stabileo Connect reads it', () => {
     expect(isCsiSnapshot(snapshot)).toBe(true);
     const x = (await read()).model;
     expect(checkExchange(x)).toEqual([]);
-    expect(x.members.map((m) => m.id).sort()).toEqual(['B1@Story1', 'C1@Story1', 'C2@Story1', 'C3@Story1']);
+    expect([...new Set(x.members.map((m) => m.id.replace(/#\d+$/, '')))].sort()).toEqual(['B1@Story1', 'C1@Story1', 'C2@Story1', 'C3@Story1']);
+    expect(x.members.filter((m) => m.id.startsWith('B1@Story1#')).length).toBeGreaterThan(1);
     expect(x.sections.find((s) => s.id === 'W1')!.catalogue).toBe('AISC W14x90');
     const b1 = x.sections.find((s) => s.id === 'B1')!;
     expect(b1.iy).toBeCloseTo(0.35 * 3.125e-3, 12);
@@ -34,16 +36,26 @@ describe('a running ETABS, as Stabileo Connect reads it', () => {
     expect(ez.map((v) => Math.round(v * 1e9) / 1e9 + 0)).toEqual([0, 1, 0]);
   });
 
-  it('brings loads, the floor as its area load, the wall as a shell, and nested combinations', async () => {
+  it('brings loads, the slab floor meshed with its pressure, the wall, and nested combinations', async () => {
     const r = await read();
     const x = r.model;
-    expect(x.loads.find((l) => l.kind === 'area')).toMatchObject({ case: 'Live', f: [0, 0, -2.5] });
-    expect(x.shells.map((s) => s.id)).toEqual(['W1@Story1']);
-    expect(x.loads.find((l) => l.kind === 'shellPressure')).toMatchObject({ shell: 'W1@Story1', frame: 'global', q: 0.8, dir: [0, 1, 0] });
-    expect(x.loads.find((l) => l.kind === 'memberPoint')).toMatchObject({ member: 'B1@Story1', a: 3, p: [0, 0, -20] });
+    const at = new Map(x.nodes.map((n) => [n.id, [n.x, n.y, n.z] as Vec3]));
+    const area = (id: string) => { const pts = x.shells.find((s) => s.id === id)!.nodes.map((n) => at.get(n)!); return polygonArea(pts); };
+    const slab = x.loads.filter((l) => l.kind === 'shellPressure' && l.shell.startsWith('F1@Story1#'));
+    expect(slab.length).toBeGreaterThan(4);
+    expect(slab.reduce((s, l) => s + (l.kind === 'shellPressure' ? l.q * area(l.shell) : 0), 0)).toBeCloseTo(2.5 * 30, 6);
+    expect(slab.every((l) => l.kind === 'shellPressure' && l.frame === 'global' && l.dir?.[2] === -1)).toBe(true);
+    expect(x.loads.some((l) => l.kind === 'area')).toBe(false);
+    const wall = x.loads.filter((l) => l.kind === 'shellPressure' && l.shell.startsWith('W1@Story1'));
+    expect(wall.length).toBeGreaterThan(0);
+    expect(wall.reduce((s, l) => s + (l.kind === 'shellPressure' ? l.q * area(l.shell) : 0), 0)).toBeCloseTo(0.8 * 15, 6);
+    const point = x.loads.find((l) => l.kind === 'memberPoint')!;
+    expect(point.kind === 'memberPoint' && point.member.startsWith('B1@Story1')).toBe(true);
+    expect(point).toMatchObject({ p: [0, 0, -20] });
     expect(x.combinations.find((c) => c.name === 'ULS-W')!.factors).toEqual([{ case: 'Dead', factor: 1.2 }, { case: 'Live', factor: 1.6 }, { case: 'Wind', factor: 0.5 }]);
     expect(x.supports.find((s) => s.node === '3@Base')!.springs).toEqual({ tz: 5000 });
-    expect(r.report.findings.map((f) => f.code)).toContain('etabs.floorAsLoads');
+    expect(r.report.findings.map((f) => f.code)).toContain('interop.panelsMeshed');
+    expect(r.report.findings.map((f) => f.code)).not.toContain('etabs.floorAsLoads');
   });
 
   it('leaves out rows that are not objects of text, and refuses what is not a snapshot', async () => {
@@ -62,7 +74,7 @@ describe('a running ETABS, as Stabileo Connect reads it', () => {
     const s = catalogueSection('x', p);
     const ipe = modelStore.addSection({ name: 'IPE 400', a: s.a, iy: s.iy, iz: s.iz, j: s.j, b: s.b, h: s.h, tw: s.tw, tf: s.tf, shape: 'I', profileName: 'IPE 400' } as never);
     const linkGroup = findLink(modelStore.model, 'etabs', 'C:\\models\\tower.EDB')!;
-    modelStore.updateElementSection(linkGroup.link.members['B1@Story1']!, ipe);
+    for (const [id, stb] of Object.entries(linkGroup.link.members)) if (id.startsWith('B1@Story1')) modelStore.updateElementSection(stb, ipe);
     const out = await outgoingFor(incoming, { sections: true });
     const changes = out.changes.data as CsiChanges;
     expect(out.changes.format).toBe('csi');

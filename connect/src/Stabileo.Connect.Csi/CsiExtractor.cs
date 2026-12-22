@@ -158,11 +158,12 @@ public static class CsiExtractor
             for (var k = 0; k < pts.Count; k++) row[$"Joint{k + 1}"] = pointId[pts[k]];
             T("CONNECTIVITY - AREA").Add(row);
             var prop = Safe(() => api.AreaProperty(a), "None");
-            var floor = etabs && Safe(() => api.AreaIsFloor(a), false);
+            var isFloor = etabs && Safe(() => api.AreaIsFloor(a), false);
             var ap = prop == "None" ? null : Safe(() => api.AreaProp(prop), null);
             var oneWay = ap?.Kind == "Deck";
-            T("AREA SECTION ASSIGNMENTS").Add(floor ? new() { ["Area"] = id, ["Section"] = "None", ["Floor"] = "Yes" } : new() { ["Area"] = id, ["Section"] = prop });
-            if (!floor && ap != null && areaProps.Add(prop))
+            var floor = isFloor && (ap == null || ap.Kind is "Deck" or "Membrane");
+            T("AREA SECTION ASSIGNMENTS").Add(isFloor ? new() { ["Area"] = id, ["Section"] = ap == null ? "None" : prop, ["Floor"] = "Yes" } : new() { ["Area"] = id, ["Section"] = prop });
+            if (ap != null && areaProps.Add(prop))
                 T("AREA SECTION PROPERTIES").Add(new() { ["Section"] = prop, ["Material"] = ap.Material, ["AreaType"] = ap.Kind == "None" ? "None" : "Shell", ["Type"] = ap.Kind, ["Thickness"] = F(ap.Thickness) });
             foreach (var l in Safe(() => api.AreaUniform(a), Array.Empty<CsiAreaLoad>()))
             {

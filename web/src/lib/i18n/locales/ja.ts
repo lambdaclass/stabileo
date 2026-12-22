@@ -19583,6 +19583,9 @@ const ja: Translations = {
   'interop.f.outStrength': "材料 {name} に強度がないため、種類に応じた代表値を出力しました。",
   'interop.f.outAreaLoadEtabs': "{count} 件の面荷重は、周囲の梁へ伝える重量ゼロのメンブレン床として出力しました。",
   'interop.f.outSprings': "ばね支点は出力していません。プログラムで追加してください。",
+  'interop.f.panelsMeshed': "{count} 枚の床・壁・プレートを、面内の部材に沿う {elements} 要素のシェルとして取り込みました。自重を含みます。",
+  'interop.f.panelRefused': "メッシュ分割できない（平面でない、折れている）床・壁・プレートは、分割せずに、または負担する荷重として取り込みました。",
+  'interop.f.panelLoose': "一直線上にない3点未満でしか骨組に載らない床・壁・プレートは、浮かないよう分割せずに、または荷重として取り込みました。",
 };
 
 export default ja;

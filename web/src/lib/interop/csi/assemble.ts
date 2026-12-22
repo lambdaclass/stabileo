@@ -3,6 +3,7 @@ import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSectio
 import { DOFS, emptyExchange, type Dof, type ExchangeModel, type MaterialKind, type XCaseType, type XLoad, type XMaterial, type XRelease, type XSection, type XShape, type Vec3 } from '../exchange';
 import { Findings, countsOf, type ExchangeReport } from '../report';
 import { rows, type CsiRow, type CsiTables } from './tables';
+import { meshIntoModel, newellNormal, type PanelLoad, type XPanel } from '../panels';
 import type { CsiUnits } from './units';
 
 export type CsiProgram = 'sap2000' | 'etabs';
@@ -265,6 +266,8 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
   const meshed = new Set(rows(t, 'AREA AUTO MESH ASSIGNMENTS').filter((r) => r.MeshType && !/^no/i.test(r.MeshType)).map((r) => r.Area!));
   const shells = new Set<string>();
   const loadOnly = new Map<string, Vec3[]>();
+  const panels = new Map<string, XPanel>();
+  const shellRows = new Map<string, { joints: string[]; material: string; thickness: number }>();
   for (const [id, joints] of areaConn) {
     const pts = joints.map((j) => coords.get(j));
     if (pts.some((p) => !p)) { f.on('skipped', code('unknownJoint'), 'shell', id); continue; }
@@ -272,29 +275,30 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
     const secName = as?.Section ?? '';
     const sec = areaSections.get(secName);
     const type = `${sec?.AreaType ?? ''} ${sec?.Type ?? ''}`.toLowerCase();
-    if (yes(as, 'Floor')) f.on('approximated', 'etabs.floorAsLoads', 'shell', id);
-    if (!sec || /none/.test(type) || secName.toLowerCase() === 'none') {
-      if (!sec && secName.toLowerCase() !== 'none') f.on('skipped', code('areaNoSection'), 'shell', id);
+    const floor = yes(as, 'Floor');
+    if (!sec || /none/.test(type) || secName.toLowerCase() === 'none' || (floor && /deck|membrane/.test(type))) {
+      if (floor) f.on('approximated', 'etabs.floorAsLoads', 'shell', id);
+      else if (!sec && secName.toLowerCase() !== 'none') f.on('skipped', code('areaNoSection'), 'shell', id);
       loadOnly.set(id, pts as Vec3[]);
       continue;
     }
     if (!/shell|plate|membrane/.test(type)) { f.on('skipped', code('areaKind'), 'shell', id, { kind: sec.AreaType ?? '' }); continue; }
-    if (joints.length < 3 || joints.length > 4) { f.on('skipped', code('areaJoints'), 'shell', id, { count: joints.length }); continue; }
     const th = (num(sec, 'Thickness') ?? num(sec, 'BendThick') ?? 0) * L;
     if (!(th > 0)) { f.on('skipped', code('noThickness'), 'shell', id); continue; }
     if (/membrane/.test(type)) f.on('approximated', code('membrane'), 'shell', id);
     else if (/plate/.test(type)) f.on('approximated', code('plate'), 'shell', id);
     else if (/layer|nonlinear/.test(type)) f.on('approximated', code('layered'), 'shell', id);
-    const edge = Math.max(...pts.map((p, k) => norm(sub(pts[(k + 1) % pts.length]!, p!))));
-    if (meshed.has(id) || (o.program === 'etabs' && edge > 2)) f.on('approximated', code('areaMesh'), 'shell', id);
     const matId = as?.MatProp && as.MatProp !== 'Default' ? as.MatProp : sec.Material;
     const mat = material(matId) ?? material('Default')!;
+    if (o.program === 'etabs' || meshed.has(id)) {
+      panels.set(id, { id, outline: pts as Vec3[], thickness: th, material: mat.id });
+      shellRows.set(id, { joints, material: mat.id, thickness: th });
+      continue;
+    }
+    if (joints.length < 3 || joints.length > 4) { f.on('skipped', code('areaJoints'), 'shell', id, { count: joints.length }); continue; }
     shells.add(id);
     x.shells.push({ id, nodes: joints, material: mat.id, thickness: th });
   }
-
-  const usedMaterials = new Set([...x.members.map((m) => m.material), ...x.shells.map((s) => s.material)]);
-  x.materials = [...materials.values()].filter((m) => usedMaterials.has(m.id));
 
   const jointAxes = new Set(rows(t, 'JOINT LOCAL AXES ASSIGNMENTS 1 - TYPICAL').filter((r) => ['AngleA', 'AngleB', 'AngleC'].some((k) => (num(r, k) ?? 0) !== 0)).map((r) => r.Joint!));
   const supports = new Map<string, { fixed: Record<Dof, boolean>; springs?: Partial<Record<Dof, number>> }>();
@@ -391,6 +395,8 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
   if (pdelta) x.analysis = { pdelta: true, combinations: 'solveEach' };
 
   const loads: XLoad[] = [];
+  const panelLoads: PanelLoad[] = [];
+  const normalOfPanel = (id: string): Vec3 => { const n = newellNormal(panels.get(id)!.outline); const k = norm(n) || 1; return [n[0] / k, n[1] / k, n[2] / k]; };
   const caseOk = (pat: string | undefined, at: string) => {
     if (pat && patternNames.has(pat)) return true;
     f.on('skipped', code('loadNoCase'), 'load', at);
@@ -458,6 +464,11 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
     if (!q) continue;
     const d = csiDirection(r.Dir ?? 'Gravity', r.CoordSys ?? 'GLOBAL');
     if (!d || d.frame === 'projected') { f.on('skipped', code('loadSystem'), 'load', r.Area); continue; }
+    if (panels.has(r.Area)) {
+      if (d.frame === 'local' && r.Dir?.trim() !== '3') { f.on('skipped', code('areaInPlane'), 'load', r.Area); continue; }
+      panelLoads.push({ case: r.LoadPat!, panel: r.Area, frame: 'global', q, dir: d.frame === 'local' ? normalOfPanel(r.Area) : d.v });
+      continue;
+    }
     if (!shells.has(r.Area)) {
       if (loadOnly.has(r.Area)) toArea(r.Area, r.LoadPat!, d, q, false);
       continue;
@@ -480,14 +491,29 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
     toArea(r.Area, r.LoadPat!, d, q, /one/i.test(r.DistType ?? ''));
   }
   for (const r of rows(t, 'AREA LOADS - SURFACE PRESSURE')) {
-    if (!r.Area || !shells.has(r.Area) || !caseOk(r.LoadPat, r.Area)) continue;
+    if (!r.Area || !(shells.has(r.Area) || panels.has(r.Area)) || !caseOk(r.LoadPat, r.Area)) continue;
     const p = (num(r, 'Pressure') ?? 0) * F / (L * L);
     const face = (r.Face ?? '').toLowerCase();
     if (!p) continue;
     if (face !== 'top' && face !== 'bottom') { f.on('skipped', code('edgePressure'), 'load', r.Area); continue; }
-    loads.push({ kind: 'shellPressure', case: r.LoadPat!, shell: r.Area, frame: 'local', q: face === 'top' ? -p : p });
+    if (panels.has(r.Area)) panelLoads.push({ case: r.LoadPat!, panel: r.Area, frame: 'global', q: face === 'top' ? -p : p, dir: normalOfPanel(r.Area) });
+    else loads.push({ kind: 'shellPressure', case: r.LoadPat!, shell: r.Area, frame: 'local', q: face === 'top' ? -p : p });
   }
   x.loads = loads;
+
+  if (panels.size) {
+    const r = meshIntoModel(x, [...panels.values()], panelLoads);
+    if (r.meshed.size) f.approximated('interop.panelsMeshed', { count: r.meshed.size, elements: [...r.meshed.values()].reduce((s, l) => s + l.length, 0) });
+    for (const id of [...r.refused, ...r.loose]) {
+      const row = shellRows.get(id)!;
+      if (row.joints.length > 4) { f.on('skipped', code('areaJoints'), 'shell', id, { count: row.joints.length }); continue; }
+      f.on('approximated', code(r.refused.includes(id) ? 'panelRefused' : 'panelLoose'), 'shell', id);
+      x.shells.push({ id, nodes: row.joints, material: row.material, thickness: row.thickness });
+      for (const l of panelLoads) if (l.panel === id) x.loads.push({ kind: 'shellPressure', case: l.case, shell: id, frame: 'global', q: l.q, ...(l.dir ? { dir: l.dir } : {}) });
+    }
+  }
+  const usedMaterials = new Set([...x.members.map((m) => m.material), ...x.shells.map((s) => s.material)]);
+  x.materials = [...materials.values()].filter((m) => usedMaterials.has(m.id));
 
   const used = new Set([...x.members.flatMap((m) => [m.i, m.j]), ...x.shells.flatMap((s) => s.nodes), ...x.supports.map((s) => s.node), ...loads.flatMap((l) => (l.kind === 'nodal' ? [l.node] : []))]);
   const unused = x.nodes.filter((n) => !used.has(n.id)).length;

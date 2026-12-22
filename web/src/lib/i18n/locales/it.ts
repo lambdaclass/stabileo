@@ -19584,6 +19584,9 @@ const it: Translations = {
   'interop.f.outStrength': "Il materiale {name} non aveva resistenza: è uscita una tipica del suo tipo.",
   'interop.f.outAreaLoadEtabs': "{count} carichi di superficie sono usciti come solai membrana senza peso che li passano alle travi attorno.",
   'interop.f.outSprings': "Gli appoggi elastici sono stati esclusi: aggiungili nel programma.",
+  'interop.f.panelsMeshed': "{count} solai, pareti o piastre sono entrati come gusci meshati in {elements} elementi che seguono le aste nel loro piano; portano il proprio peso.",
+  'interop.f.panelRefused': "Un solaio, parete o piastra che non si poteva meshare (non piano o ripiegato) è entrato senza mesh o come i carichi che porta.",
+  'interop.f.panelLoose': "Un solaio, parete o piastra appoggiato alla struttura in meno di tre punti non allineati è entrato senza mesh o come i suoi carichi, per non restare libero.",
 };
 
 export default it;

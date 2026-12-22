@@ -19583,6 +19583,9 @@ const pl: Translations = {
   'interop.f.outStrength': "Materiał {name} nie miał wytrzymałości: zapisano typową dla jego rodzaju.",
   'interop.f.outAreaLoadEtabs': "{count} obciążeń powierzchniowych zapisano jako nieważkie stropy membranowe przekazujące je na belki wokół.",
   'interop.f.outSprings': "Pominięto podpory sprężyste: dodaj je w programie.",
+  'interop.f.panelsMeshed': "{count} stropów, ścian lub płyt przyjęto jako powłoki podzielone na {elements} elementów, zgodne z prętami w ich płaszczyźnie; przenoszą swój ciężar własny.",
+  'interop.f.panelRefused': "Strop, ścianę lub płytę, której nie dało się podzielić (nie jest płaska lub się łamie), przyjęto bez siatki lub jako przenoszone obciążenia.",
+  'interop.f.panelLoose': "Strop, ścianę lub płytę opartą na konstrukcji w mniej niż trzech niewspółliniowych punktach przyjęto bez siatki lub jako jej obciążenia, by nie wisiała luzem.",
 };
 
 export default pl;

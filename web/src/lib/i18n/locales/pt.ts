@@ -19673,5 +19673,8 @@ const pt: Translations = {
   'interop.f.outStrength': "O material {name} não tinha resistência: saiu uma típica do seu tipo.",
   'interop.f.outAreaLoadEtabs': "{count} cargas de superfície saíram como lajes membrana sem peso que as passam às vigas ao redor.",
   'interop.f.outSprings': "Os apoios elásticos ficaram de fora: adicione-os no programa.",
+  'interop.f.panelsMeshed': "{count} lajes, paredes ou placas entraram como cascas malhadas em {elements} elementos que seguem as barras do seu plano; levam o seu peso próprio.",
+  'interop.f.panelRefused': "Uma laje, parede ou placa que não pôde ser malhada (não é plana ou dobra) entrou sem malha ou como as cargas que leva.",
+  'interop.f.panelLoose': "Uma laje, parede ou placa que se apoia na estrutura em menos de três pontos não alinhados entrou sem malha ou como as cargas que leva, para não ficar solta.",
 };
 export default pt;

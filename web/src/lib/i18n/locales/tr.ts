@@ -19869,6 +19869,9 @@ const tr: Translations = {
   'interop.f.outStrength': "{name} malzemesinin dayanımı yoktu: türü için tipik bir değer yazıldı.",
   'interop.f.outAreaLoadEtabs': "{count} alan yükü, çevredeki kirişlere aktaran ağırlıksız membran döşeme olarak yazıldı.",
   'interop.f.outSprings': "Yay mesnetler yazılmadı: programda ekleyin.",
+  'interop.f.panelsMeshed': "{count} döşeme, perde veya plak, düzlemlerindeki çubukları izleyen {elements} elemanlı kabuk olarak alındı; öz ağırlıklarını taşırlar.",
+  'interop.f.panelRefused': "Ağ örülemeyen (düz olmayan veya katlanan) bir döşeme, perde veya plak ağsız ya da taşıdığı yükler olarak alındı.",
+  'interop.f.panelLoose': "Taşıyıcı sisteme doğrusal olmayan üçten az noktada oturan bir döşeme, perde veya plak, boşta kalmaması için ağsız ya da yükleri olarak alındı.",
 };
 
 export default tr;

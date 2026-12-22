@@ -19573,6 +19573,9 @@ const hu: Translations = {
   'interop.f.outStrength': "A(z) {name} anyagnak nem volt szilárdsága: a fajtájára jellemző érték került ki.",
   'interop.f.outAreaLoadEtabs': "{count} felületi teher súlytalan membránfödémként került ki, amely a környező gerendákra adja át.",
   'interop.f.outSprings': "A rugalmas támaszok kimaradtak: adja hozzá őket a programban.",
+  'interop.f.panelsMeshed': "{count} födém, fal vagy lemez a síkjukban lévő rudakat követő, {elements} elemre hálózott héjként került át; saját súlyukat viselik.",
+  'interop.f.panelRefused': "Egy nem hálózható (nem sík vagy megtört) födém, fal vagy lemez hálózás nélkül vagy a terheiként került át.",
+  'interop.f.panelLoose': "Egy a szerkezetre háromnál kevesebb, nem egy egyenesbe eső pontban támaszkodó födém, fal vagy lemez hálózás nélkül vagy a terheiként került át, hogy ne lebegjen.",
 };
 
 export default hu;

@@ -424,14 +424,16 @@ describe('a frame with a slab through the writers and back', () => {
     expect(diff).toBeNull();
   }, 60_000);
 
-  it('ETABS writes the slab as a floor, which comes back as the loads it carries', () => {
+  it('ETABS writes the slab as a floor, which comes back meshed as ETABS meshes it, in equilibrium with the same loads', () => {
     const x = slab();
     const text = writeE2k(x).text;
     expect(text).toMatch(/AREA "S1"\s+FLOOR\s+4/);
     expect(text).toMatch(/SHELLPROP\s+"SLAB\d+"\s+PROPTYPE\s+"Slab"/);
     const back = guarded(readEtabs(text, 'slab.e2k'));
-    expect(back.model.shells).toHaveLength(0);
-    expect(back.model.loads.some((l) => l.kind === 'area')).toBe(true);
+    expect(back.model.shells.length).toBeGreaterThan(4);
+    expect(back.model.shells.every((q) => q.id.startsWith('S1@Story1#'))).toBe(true);
+    const total = (r: Record<string, number[]>) => Object.entries(r).filter(([k]) => k.startsWith('ULS@')).reduce((s, [, v]) => s + v[2]!, 0);
+    expect(total(solveReactions(back.model))).toBeCloseTo(total(solveReactions(x)), 6);
     const noSlab = { ...x, shells: [], loads: x.loads.filter((l) => l.kind !== 'shellPressure') };
     const back2 = guarded(readEtabs(writeE2k(noSlab).text, 'frame.e2k'));
     expect(sameReactions(solveReactions(back2.model), solveReactions(noSlab))).toBeNull();

@@ -9,6 +9,7 @@ namespace Stabileo.Connect.Tests;
 public sealed class FakeCsi : ICsiModel
 {
     public bool Etabs { get; init; } = true;
+    public bool DeckFloor { get; init; }
     public int CurrentUnits = 3;
     public readonly Dictionary<string, string> Assigned = new() { ["F1"] = "W1", ["F2"] = "W1", ["F3"] = "B1", ["F4"] = "W1" };
     public readonly List<string> Defined = new();
@@ -84,7 +85,7 @@ public sealed class FakeCsi : ICsiModel
     public string AreaProperty(string area) => area == "A1" ? "Slab1" : "Wall1";
     public CsiLabel? AreaLabel(string area) => Etabs ? new CsiLabel(area == "A1" ? "F1" : "W1", "Story1") : null;
     public bool AreaIsFloor(string area) => area == "A1";
-    public CsiAreaProp? AreaProp(string prop) => prop == "Slab1" ? new CsiAreaProp("Shell-Thin", "4000Psi", 0.2) : new CsiAreaProp("Shell-Thin", "4000Psi", 0.25);
+    public CsiAreaProp? AreaProp(string prop) => prop == "Slab1" ? (DeckFloor ? new CsiAreaProp("Deck", "", 0) : new CsiAreaProp("Shell-Thin", "4000Psi", 0.2)) : new CsiAreaProp("Shell-Thin", "4000Psi", 0.25);
     public IReadOnlyList<CsiAreaLoad> AreaUniform(string area) => area == "A1" ? new[] { new CsiAreaLoad("Live", "GLOBAL", 10, 2.5, 0) } : new[] { new CsiAreaLoad("Wind", "GLOBAL", 5, 0.8, 0) };
     public IReadOnlyList<CsiAreaLoad> AreaUniformToFrame(string area) => Array.Empty<CsiAreaLoad>();
 
@@ -149,11 +150,14 @@ public class CsiTests
     }
 
     [Fact]
-    public void An_ETABS_floor_goes_as_the_load_it_carries_and_a_wall_as_a_shell()
+    public void An_ETABS_slab_floor_goes_with_its_slab_a_deck_floor_as_the_load_it_carries_and_a_wall_as_a_shell()
     {
         var t = Etabs().Tables;
-        Assert.Contains(t["AREA SECTION ASSIGNMENTS"], (r) => r["Area"] == "F1@Story1" && r["Section"] == "None" && r["Floor"] == "Yes");
-        Assert.Contains(t["AREA LOADS - UNIFORM TO FRAME"], (r) => r["Area"] == "F1@Story1" && r["Dir"] == "Gravity" && r["DistType"] == "Two way");
+        Assert.Contains(t["AREA SECTION ASSIGNMENTS"], (r) => r["Area"] == "F1@Story1" && r["Section"] == "Slab1" && r["Floor"] == "Yes");
+        Assert.Contains(t["AREA LOADS - UNIFORM"], (r) => r["Area"] == "F1@Story1" && r["Dir"] == "Gravity");
+        var deck = CsiExtractor.Extract(new FakeCsi { DeckFloor = true }, Programs.Etabs).Tables;
+        Assert.Contains(deck["AREA SECTION ASSIGNMENTS"], (r) => r["Area"] == "F1@Story1" && r["Section"] == "Slab1" && r["Floor"] == "Yes");
+        Assert.Contains(deck["AREA LOADS - UNIFORM TO FRAME"], (r) => r["Area"] == "F1@Story1" && r["Dir"] == "Gravity" && r["DistType"] == "One way");
         Assert.Contains(t["AREA SECTION PROPERTIES"], (r) => r["Section"] == "Wall1" && r["Thickness"] == "0.25");
         Assert.Contains(t["AREA LOADS - UNIFORM"], (r) => r["Area"] == "W1@Story1" && r["Dir"] == "Y");
     }

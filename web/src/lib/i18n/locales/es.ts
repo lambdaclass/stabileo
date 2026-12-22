@@ -20020,5 +20020,8 @@ const es: Record<string, string> = {
   'interop.f.outStrength': "El material {name} no tenía resistencia: salió una típica de su tipo.",
   'interop.f.outAreaLoadEtabs': "{count} cargas de superficie salieron como losas membrana sin peso que las pasan a las vigas de alrededor.",
   'interop.f.outSprings': "Se dejaron afuera los apoyos elásticos: agregalos en el programa.",
+  'interop.f.panelsMeshed': "{count} losas, muros o placas entraron como cáscaras malladas en {elements} elementos que siguen a las barras de su plano; llevan su peso propio.",
+  'interop.f.panelRefused': "Una losa, muro o placa que no se pudo mallar (no es plana o se pliega) entró sin mallar o como las cargas que lleva.",
+  'interop.f.panelLoose': "Una losa, muro o placa que apoya en la estructura en menos de tres puntos no alineados entró sin mallar o como las cargas que lleva, para no quedar suelta.",
 };
 export default es;

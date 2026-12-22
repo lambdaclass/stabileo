@@ -332,7 +332,7 @@
     "AREA SECTION ASSIGNMENTS": [
       {
         "Area": "F1@Story1",
-        "Section": "None",
+        "Section": "Slab1",
         "Floor": "Yes"
       },
       {
@@ -340,17 +340,14 @@
         "Section": "Wall1"
       }
     ],
-    "AREA LOADS - UNIFORM TO FRAME": [
-      {
-        "Area": "F1@Story1",
-        "LoadPat": "Live",
-        "CoordSys": "GLOBAL",
-        "Dir": "Gravity",
-        "UnifLoad": "2.5",
-        "DistType": "Two way"
-      }
-    ],
     "AREA SECTION PROPERTIES": [
+      {
+        "Section": "Slab1",
+        "Material": "4000Psi",
+        "AreaType": "Shell",
+        "Type": "Shell-Thin",
+        "Thickness": "0.2"
+      },
       {
         "Section": "Wall1",
         "Material": "4000Psi",
@@ -360,6 +357,13 @@
       }
     ],
     "AREA LOADS - UNIFORM": [
+      {
+        "Area": "F1@Story1",
+        "LoadPat": "Live",
+        "CoordSys": "GLOBAL",
+        "Dir": "Gravity",
+        "UnifLoad": "2.5"
+      },
       {
         "Area": "W1@Story1",
         "LoadPat": "Wind",

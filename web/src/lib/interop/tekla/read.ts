@@ -3,6 +3,7 @@ import { Findings, countsOf, type ExchangeReport } from '../report';
 import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, tubeSection } from '../sections';
 import { cross, dot, rollFor, sub, unit } from '../axes';
 import { buildFrame, pieceAt, splitAlong, type Frame, type FramePiece } from '../frame-builder';
+import { areaLoadOnPanels, meshPanels, meshPoints, panelShells, polygonArea, type MeshedPanels, type XPanel } from '../panels';
 import { areaLoad } from '../revit/read';
 import { sanitizeTekla } from './validate';
 import { TEKLA_SCHEMA, type TeklaEnd, type TeklaLoad, type TeklaPart, type TeklaSnapshot } from './snapshot';
@@ -93,6 +94,9 @@ function endRelease(e: TeklaEnd, f: Findings, part: string): XRelease | undefine
 
 const FRAMED = new Set(['beam', 'column', 'polybeam']);
 
+/** Plates smaller than this (m²) are details, gussets and end plates, never meshed as shells. */
+const TEKLA_PANEL_AREA = 2;
+
 /** A Tekla model, physical or with its analysis model, as Stabileo's exchange model. */
 export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: ExchangeReport } {
   const f = new Findings();
@@ -114,7 +118,12 @@ export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: E
     if (p.kind === 'polybeam') f.on('approximated', 'tekla.polybeam', 'member', p.id);
     parts.set(p.id, p);
   }
-  for (const p of snap.plates) f.on('approximated', 'tekla.plate', 'shell', p.id);
+  const panels: XPanel[] = snap.plates.flatMap((p) => {
+    if (!(p.thickness > 0) || p.outline.length < 3 || polygonArea(p.outline) < TEKLA_PANEL_AREA) { f.on('approximated', 'tekla.plate', 'shell', p.id); return []; }
+    const name = p.material.trim() || 'UNNAMED';
+    if (!materials.has(name)) materials.set(name, material(name, '', snap));
+    return [{ id: p.id, outline: p.outline, thickness: p.thickness, material: name }];
+  });
   for (const m of materials.values()) if (m.defaulted) f.on('approximated', 'tekla.materialDefaults', 'member', m.name, { name: m.name });
 
   const usedNodes = new Set<string>(), usedSections = new Set<string>(), usedMaterials = new Set<string>();
@@ -134,6 +143,7 @@ export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: E
   };
 
   let frame: Frame;
+  let meshed: MeshedPanels = { meshes: [], refused: [], loose: [] };
   if (snap.analysis) {
     const a = snap.analysis;
     const at = new Map(a.nodes.map((n) => [n.id, n.at]));
@@ -143,7 +153,9 @@ export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: E
       seenBars.add(m.part);
       return true;
     });
-    frame = buildFrame(bars.map((m) => ({ id: m.part, start: at.get(m.nodes[0])!, end: at.get(m.nodes[m.nodes.length - 1])! })), a.nodes.map((n) => ({ id: n.id, at: n.at })));
+    const lines = bars.map((m) => ({ id: m.part, start: at.get(m.nodes[0])!, end: at.get(m.nodes[m.nodes.length - 1])! }));
+    meshed = meshPanels(panels, lines, a.nodes.map((n) => n.at));
+    frame = buildFrame(lines, [...a.nodes.map((n) => ({ id: n.id, at: n.at })), ...meshPoints(meshed.meshes)]);
     for (const m of bars) {
       const p = parts.get(m.part)!;
       const pieces = frame.pieces.get(m.part)!;
@@ -163,13 +175,25 @@ export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: E
     for (const p of parts.values()) if (!bars.some((b) => b.part === p.id)) f.on('skipped', 'tekla.notInAnalysis', 'member', p.id);
   } else {
     const list = [...parts.values()];
-    frame = buildFrame(list.map((p) => ({ id: p.id, start: p.start, end: p.end })), [], TEKLA_SNAP);
+    const lines = list.map((p) => ({ id: p.id, start: p.start, end: p.end }));
+    meshed = meshPanels(panels, lines, []);
+    frame = buildFrame(lines, meshPoints(meshed.meshes), TEKLA_SNAP);
     for (const p of list) {
       const ex = unit(sub(p.end, p.start));
       for (const piece of frame.pieces.get(p.id)!) push(p, piece, ex);
     }
     if (list.length) f.approximated('tekla.noSupports');
   }
+  for (const id of meshed.refused) f.on('approximated', 'tekla.panelRefused', 'shell', id);
+  for (const id of meshed.loose) f.on('approximated', 'tekla.panelLoose', 'shell', id);
+  const shells = panelShells(meshed.meshes, frame.nodeAt);
+  for (const list of shells.values()) for (const sh of list) {
+    x.shells.push(sh);
+    for (const n of sh.nodes) usedNodes.add(n);
+    usedMaterials.add(sh.material);
+  }
+  if (shells.size) f.approximated('interop.panelsMeshed', { count: shells.size, elements: [...shells.values()].reduce((s, l) => s + l.length, 0) });
+  const nodeAt = new Map(frame.nodes.map((n) => [n.id, [n.x, n.y, n.z] as Vec3]));
   for (const id of usedSections) x.sections.push(sections.get(id)!);
   for (const id of usedMaterials) { const { defaulted: _d, ...m } = materials.get(id)!; x.materials.push(m); }
 
@@ -184,10 +208,17 @@ export function readTekla(raw: TeklaSnapshot): { model: ExchangeModel; report: E
   const groups = new Set(snap.loadGroups.map((g) => g.id));
   for (const l of snap.loads) {
     if (!groups.has(l.group)) { f.on('skipped', 'tekla.loadNoGroup', 'load', l.id); continue; }
-    for (const out of teklaLoad(l, frame, f)) {
+    const onPanel = l.kind === 'area' || l.kind === 'uniform' ? areaOnPanel(l) : null;
+    for (const out of onPanel ?? teklaLoad(l, frame, f)) {
       x.loads.push(out);
       if (out.kind === 'nodal') usedNodes.add(out.node);
     }
+  }
+  function areaOnPanel(l: TeklaLoad): XLoad[] | null {
+    const mean: Vec3 = [0, 1, 2].map((k) => l.forces.reduce((s, v) => s + v[k]!, 0) / Math.max(1, l.forces.length)) as Vec3;
+    const out = areaLoadOnPanels(l.group, l.points, mean, meshed.meshes, shells, (n) => nodeAt.get(n)!);
+    if (out && l.forces.some((v) => v.some((c, k) => Math.abs(c - mean[k]!) > 1e-9))) f.on('approximated', 'tekla.areaVarying', 'load', l.id);
+    return out;
   }
   for (const c of snap.analysis?.combinations ?? []) {
     const factors = c.factors.filter((q) => groups.has(q.group)).map((q) => ({ case: q.group, factor: q.factor }));

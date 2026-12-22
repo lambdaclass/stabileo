@@ -19583,6 +19583,9 @@ const id: Translations = {
   'interop.f.outStrength': "Material {name} tidak punya kekuatan: ditulis nilai tipikal jenisnya.",
   'interop.f.outAreaLoadEtabs': "{count} beban bidang ditulis sebagai lantai membran tanpa berat yang meneruskannya ke balok sekitar.",
   'interop.f.outSprings': "Tumpuan pegas ditinggalkan: tambahkan di program.",
+  'interop.f.panelsMeshed': "{count} pelat lantai, dinding, atau pelat masuk sebagai cangkang dengan {elements} elemen yang mengikuti batang di bidangnya; membawa berat sendirinya.",
+  'interop.f.panelRefused': "Pelat lantai, dinding, atau pelat yang tidak bisa di-mesh (tidak datar atau terlipat) masuk tanpa mesh atau sebagai beban yang dipikulnya.",
+  'interop.f.panelLoose': "Pelat lantai, dinding, atau pelat yang bertumpu pada struktur di kurang dari tiga titik tak segaris masuk tanpa mesh atau sebagai bebannya, agar tidak melayang.",
 };
 
 export default id;

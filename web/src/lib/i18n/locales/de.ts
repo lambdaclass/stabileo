@@ -19868,6 +19868,9 @@ const de: Translations = {
   'interop.f.outStrength': "Werkstoff {name} hatte keine Festigkeit: Es wurde ein typischer Wert seiner Art ausgegeben.",
   'interop.f.outAreaLoadEtabs': "{count} Flächenlasten wurden als gewichtslose Membrandecken ausgegeben, die sie an die umgebenden Träger weitergeben.",
   'interop.f.outSprings': "Federlager wurden weggelassen: Fügen Sie sie im Programm hinzu.",
+  'interop.f.panelsMeshed': "{count} Decken, Wände oder Platten wurden als Schalen mit {elements} Elementen übernommen, die den Stäben in ihrer Ebene folgen; sie tragen ihr Eigengewicht.",
+  'interop.f.panelRefused': "Eine Decke, Wand oder Platte, die nicht vernetzt werden konnte (nicht eben oder gefaltet), wurde unvernetzt oder als ihre Lasten übernommen.",
+  'interop.f.panelLoose': "Eine Decke, Wand oder Platte, die an weniger als drei nicht fluchtenden Punkten auf dem Tragwerk liegt, wurde unvernetzt oder als ihre Lasten übernommen, damit sie nicht schwebt.",
 };
 
 export default de;

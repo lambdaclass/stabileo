@@ -19583,6 +19583,9 @@ const vi: Translations = {
   'interop.f.outStrength': "Vật liệu {name} không có cường độ: đã xuất giá trị điển hình cho loại đó.",
   'interop.f.outAreaLoadEtabs': "{count} tải phân bố mặt được xuất thành sàn màng không trọng lượng truyền tải sang các dầm xung quanh.",
   'interop.f.outSprings': "Gối lò xo bị bỏ qua: hãy thêm trong chương trình.",
+  'interop.f.panelsMeshed': "{count} sàn, vách hoặc tấm được lấy là vỏ chia thành {elements} phần tử theo các thanh trong mặt phẳng; có kể trọng lượng bản thân.",
+  'interop.f.panelRefused': "Một sàn, vách hoặc tấm không chia lưới được (không phẳng hoặc gấp khúc) được lấy không chia lưới hoặc thành tải nó mang.",
+  'interop.f.panelLoose': "Một sàn, vách hoặc tấm tựa lên kết cấu ở ít hơn ba điểm không thẳng hàng được lấy không chia lưới hoặc thành tải của nó, để không bị treo lơ lửng.",
 };
 
 export default vi;

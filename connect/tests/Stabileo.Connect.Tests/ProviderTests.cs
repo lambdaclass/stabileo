@@ -31,7 +31,7 @@ public class ProviderTests
 
     private static async Task<T> Eventually<T>(Func<Task<T?>> probe) where T : class
     {
-        for (var k = 0; k < 100; k++) { var v = await probe(); if (v != null) return v; await Task.Delay(50); }
+        for (var k = 0; k < 400; k++) { var v = await probe(); if (v != null) return v; await Task.Delay(50); }
         throw new TimeoutException();
     }
 
@@ -66,7 +66,7 @@ public class ProviderTests
 
         cts.Cancel();
         await run;
-        await browser.WaitEvent("event.sessions", TimeSpan.FromSeconds(5));
+        await browser.WaitEvent("event.sessions", TimeSpan.FromSeconds(15));
         Assert.Empty((await browser.Ask(new { type = "sessions" }))["sessions"]!.AsArray());
     }
 

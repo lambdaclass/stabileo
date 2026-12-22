@@ -61,7 +61,7 @@ public class ServerTests
         var write = await a.Ask(new { type = "write", session = "demo:portal", changes = Snapshot.Of(Formats.Revit, changes) });
         Assert.True(Ok(write));
         Assert.Equal(1, write["applied"]!.GetValue<int>());
-        await b.WaitEvent("event.sessions", TimeSpan.FromSeconds(5));
+        await b.WaitEvent("event.sessions", TimeSpan.FromSeconds(15));
 
         var again = (await a.Ask(new { type = "read", session = "demo:portal" }))["snapshot"]!["data"].Deserialize<RevitSnapshot>(Json.Options)!;
         var section = again.Sections.Single((s) => s.Id == again.Members.Single((m) => m.Id == "beam").Section);

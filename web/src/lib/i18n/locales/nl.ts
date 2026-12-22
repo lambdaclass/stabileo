@@ -19586,6 +19586,9 @@ const nl: Translations = {
   'interop.f.outStrength': "Materiaal {name} had geen sterkte: een typische waarde voor zijn soort is geschreven.",
   'interop.f.outAreaLoadEtabs': "{count} vlakbelastingen zijn geschreven als gewichtloze membraanvloeren die ze aan de liggers eromheen doorgeven.",
   'interop.f.outSprings': "Verende steunpunten zijn weggelaten: voeg ze toe in het programma.",
+  'interop.f.panelsMeshed': "{count} vloeren, wanden of platen zijn als schalen met {elements} elementen overgenomen die de staven in hun vlak volgen; ze dragen hun eigen gewicht.",
+  'interop.f.panelRefused': "Een vloer, wand of plaat die niet te meshen was (niet vlak of gevouwen) is ongemesht of als zijn belastingen overgenomen.",
+  'interop.f.panelLoose': "Een vloer, wand of plaat die op minder dan drie niet-collineaire punten op de constructie rust, is ongemesht of als zijn belastingen overgenomen, zodat hij niet zweeft.",
 };
 
 export default nl;

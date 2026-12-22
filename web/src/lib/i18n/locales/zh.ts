@@ -19597,6 +19597,9 @@ const zh: Translations = {
   'interop.f.outStrength': "材料 {name} 无强度：已按其类别导出典型值。",
   'interop.f.outAreaLoadEtabs': "{count} 个面荷载以无重膜楼板导出，并传递给周边梁。",
   'interop.f.outSprings': "未导出弹簧支座：请在程序中添加。",
+  'interop.f.panelsMeshed': "{count} 个楼板、墙或板以沿其平面内杆件划分的 {elements} 个壳单元导入，计入自重。",
+  'interop.f.panelRefused': "无法划分网格（不平或折叠）的楼板、墙或板按未划分或其承受的荷载导入。",
+  'interop.f.panelLoose': "与结构接触少于三个不共线点的楼板、墙或板按未划分或其荷载导入，以免悬空。",
 };
 
 export default zh;

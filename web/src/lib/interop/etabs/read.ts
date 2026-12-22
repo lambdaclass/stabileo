@@ -70,7 +70,8 @@ export interface E2kRead {
  * An ETABS `.e2k` as SAP2000's tables. Objects are placed by story: a point is plan X and Y and
  * how far below its story it sits; a beam lies on the story it is assigned to, a column or
  * brace runs from its first point on the story `n` below up to its second on the assigned one,
- * each vertex of an area `n` stories below. Each placed object is `label@story`.
+ * each vertex of an area `n` stories below. Each placed object is `label@story`. A floor keeps its
+ * slab, marked `Floor=Yes`; one of deck or membrane only carries its loads to the beams.
  */
 export function e2kTables(text: string): E2kRead {
   const f = new Findings();
@@ -209,14 +210,16 @@ export function e2kTables(text: string): E2kRead {
     add('FRAME SECTION PROPERTIES 01 - GENERAL', row);
   }
   const oneWay = new Map<string, boolean>();
+  const carriesOnly = new Set<string>();
   for (const [name, p] of shellProps) {
     const kind = (p.PROPTYPE ?? '').toLowerCase();
     const model = (p.MODELINGTYPE ?? '').toLowerCase();
     const thick = p.SLABTHICKNESS ?? p.WALLTHICKNESS ?? p.THICKNESS ?? p.DECKSLABDEPTH;
     oneWay.set(name, kind === 'deck' || /^yes$/i.test(p.ONEWAYLOADDIST ?? ''));
+    if (kind === 'deck' || model === 'membrane') carriesOnly.add(name);
     add('AREA SECTION PROPERTIES', {
       Section: name, Material: p.MATERIAL ?? p.CONCMATERIAL ?? '', AreaType: 'Shell',
-      Type: model === 'shellthick' ? 'Shell-Thick' : model === 'membrane' ? 'Membrane' : model === 'layered' ? 'Shell-Layered' : 'Shell-Thin',
+      Type: kind === 'deck' ? 'Deck' : model === 'shellthick' ? 'Shell-Thick' : model === 'membrane' ? 'Membrane' : model === 'layered' ? 'Shell-Layered' : 'Shell-Thin',
       ...(thick ? { Thickness: thick } : {}),
     });
   }
@@ -259,9 +262,8 @@ export function e2kTables(text: string): E2kRead {
     add('CONNECTIVITY - AREA', { Area: id, ...Object.fromEntries(js.map((j, k) => [`Joint${k + 1}`, j!])) });
     const sec = a.p.SECTION ?? '';
     if (ar.type === 'FLOOR') {
-      floorWay.set(id, oneWay.get(sec) ?? false);
-      add('AREA SECTION ASSIGNMENTS', { Area: id, Section: 'None' });
-      f.on('approximated', 'etabs.floorAsLoads', 'shell', id);
+      if (carriesOnly.has(sec) || !shellProps.has(sec)) floorWay.set(id, oneWay.get(sec) ?? false);
+      add('AREA SECTION ASSIGNMENTS', { Area: id, Section: sec || 'None', Floor: 'Yes' });
     } else add('AREA SECTION ASSIGNMENTS', { Area: id, Section: sec });
   }
 
