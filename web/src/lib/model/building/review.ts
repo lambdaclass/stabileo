@@ -26,7 +26,7 @@ export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
   | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending' | 'stairOnSlab'
   | 'slabOnNothing' | 'slabJoistsLoose' | 'slabCantilever' | 'slabOnColumns' | 'stairFootLost' | 'stairHeadLost'
-  | 'stairFootChanged' | 'stairHeadChanged' | 'stairLoadsUntraced';
+  | 'stairFootChanged' | 'stairHeadChanged' | 'stairLoadsUntraced' | 'stairLoadsMoved';
 export interface BuildingIssue {
   kind: IssueKind;
   /** Whether it stops a sound model (`error`), is worth a look (`warn`), or only says how something was read (`info`). */
@@ -219,7 +219,9 @@ function stairsAsLoads(levels: readonly Level[], out: BuildingIssue[]) {
     // A stair of an older project: no mark on its loads, no reactions kept. Its loads are gone, or never were.
     const listed = a.loads.filter((id) => modelStore.loads.some((l) => l.data.id === id)).length;
     const wanted = ends.some((e) => e.on === 'beam' || e.on === 'slab' || ('covered' in e && e.covered > 0));
-    if (a.loads.length ? listed < a.loads.length : wanted && !(a.zones?.length)) out.push({ kind: 'stairLoadsUntraced', severity: 'error', name, group: c.id, elements: [], live: a.live, ...at(1) });
+    // None ever placed can be placed now; placed and since cut or changed, they cannot be told from others, so placing more would double them.
+    if (!a.loads.length && wanted && !(a.zones?.length)) out.push({ kind: 'stairLoadsUntraced', severity: 'error', name, group: c.id, elements: [], live: a.live, ...at(1) });
+    else if (a.loads.length && listed < a.loads.length) out.push({ kind: 'stairLoadsMoved', severity: 'error', name, group: c.id, elements: [], ...at(1) });
   }
 }
 

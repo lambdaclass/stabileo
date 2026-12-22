@@ -19464,6 +19464,7 @@ const pt: Translations = {
   "building.review.stairFootChanged": "{name} está como cargas sobre seus apoios e as cargas do seu arranque levam {n} % da sua reação: foram retiradas, movidas ou duplicadas depois de colocá-la. Coloque-as de novo (mantém {live} kN/m²).",
   "building.review.stairHeadChanged": "{name} está como cargas sobre seus apoios e as cargas da sua chegada levam {n} % da sua reação: foram retiradas, movidas ou duplicadas depois de colocá-la. Coloque-as de novo (mantém {live} kN/m²).",
   "building.review.stairLoadsUntraced": "{name} está como cargas sobre seus apoios desde uma versão anterior e suas cargas não estão no modelo: a análise pode não tê-las. Coloque-as de novo com a sobrecarga que mantém ({live} kN/m²), ou confira antes esse valor.",
+  "building.review.stairLoadsMoved": "{name} está como cargas sobre seus apoios desde uma versão anterior e as cargas que colocou foram divididas ou alteradas depois: já não se distinguem de outras cargas dessas vigas. Confira as cargas das vigas sob suas extremidades antes de ler os resultados; para que suas cargas sejam colocadas e mantidas, apague-a e desenhe-a de novo.",
   "building.review.stairRelay": "Colocar suas cargas de novo",
   "diag.model.stairLoadLost": "Uma escada colocada como cargas sobre seus apoios não põe sobre a estrutura o que deve em uma de suas extremidades (cargas retiradas, duplicadas ou sobre nada): a análise não tem a escada como ela é.",
   "check.stair.model": "Hipóteses iguais ao lance do modelo",

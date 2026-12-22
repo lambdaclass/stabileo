@@ -19811,6 +19811,7 @@ const es: Record<string, string> = {
   "building.review.stairFootChanged": "{name} está como cargas sobre sus apoyos y las cargas de su arranque llevan el {n} % de su reacción: se quitaron, movieron o duplicaron después de colocarla. Volvé a colocarlas (conserva {live} kN/m²).",
   "building.review.stairHeadChanged": "{name} está como cargas sobre sus apoyos y las cargas de su llegada llevan el {n} % de su reacción: se quitaron, movieron o duplicaron después de colocarla. Volvé a colocarlas (conserva {live} kN/m²).",
   "building.review.stairLoadsUntraced": "{name} está como cargas sobre sus apoyos desde una versión anterior y sus cargas no están en el modelo: el análisis puede no tenerlas. Volvé a colocarlas con la sobrecarga que conserva ({live} kN/m²), o revisá antes ese valor.",
+  "building.review.stairLoadsMoved": "{name} está como cargas sobre sus apoyos desde una versión anterior y las cargas que colocó se partieron o cambiaron después: ya no se distinguen de otras cargas de esas vigas. Revisá las cargas de las vigas bajo sus extremos antes de leer los resultados; para que sus cargas se coloquen y se conserven, borrala y dibujala de nuevo.",
   "building.review.stairRelay": "Volver a colocar sus cargas",
   "diag.model.stairLoadLost": "Una escalera puesta como cargas sobre sus apoyos no pone sobre la estructura lo que debe en uno de sus extremos (cargas quitadas, duplicadas o sobre nada): el análisis no tiene la escalera como es.",
   "check.stair.model": "Hipótesis iguales al tramo del modelo",

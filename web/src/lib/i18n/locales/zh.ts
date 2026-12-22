@@ -19388,6 +19388,7 @@ const zh: Translations = {
   "building.review.stairFootChanged": "{name} 作为荷载施加在其支座上，但其起步端的荷载只承担反力的 {n} %：放置后已被删除、移动或重复。请重新放置（保留 {live} kN/m²）。",
   "building.review.stairHeadChanged": "{name} 作为荷载施加在其支座上，但其到达端的荷载只承担反力的 {n} %：放置后已被删除、移动或重复。请重新放置（保留 {live} kN/m²）。",
   "building.review.stairLoadsUntraced": "{name} 自旧版本起作为荷载施加在其支座上，但其荷载不在模型中：分析可能缺少这些荷载。请用其保留的活荷载（{live} kN/m²）重新放置，或先核对该值。",
+  "building.review.stairLoadsMoved": "{name} 自旧版本起作为荷载施加在其支座上，其放置的荷载此后已被分割或修改：已无法与这些梁上的其他荷载区分。阅读结果前请检查其两端下方梁上的荷载；若要放置并保留其荷载，请删除后重新绘制。",
   "building.review.stairRelay": "重新放置其荷载",
   "diag.model.stairLoadLost": "作为荷载施加在支座上的楼梯在其一端没有向结构传递应传递的荷载（荷载被删除、重复或无支承）：分析中的楼梯与实际不符。",
   "check.stair.model": "假定与模型梯段一致",
