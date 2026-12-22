@@ -685,7 +685,7 @@
   @media (min-width: 45rem) and (min-height: 32rem) {
     .ca-nav {
       position: sticky;
-      top: 3.625rem;
+      top: var(--lp-nav-h, 3.625rem);
       z-index: 20;
     }
   }

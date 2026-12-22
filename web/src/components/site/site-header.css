@@ -139,10 +139,26 @@
   background: var(--lp-slate-2);
 }
 
+/* The consumer row: "BOTÓN DE BAJA DE SERVICIO" and "BOTÓN DE ARREPENTIMIENTO" (Disposición 954/2025)
+   are visible on every public page's first screen. The row's height is part of --lp-nav-h. */
+.site-header.with-consumer { height: calc(3.625rem + 1.5rem); }
+:root:has(.site-header.with-consumer) { --lp-nav-h: calc(3.625rem + 1.5rem); }
+.site-header .consumer-row {
+  max-width: var(--lp-max);
+  margin: 0 auto;
+  padding: 0 var(--lp-gut);
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border-top: 1px solid rgba(143, 163, 179, 0.1);
+  color: var(--lp-on-ground);
+}
+
 @media (max-width: 1080px) {
   .site-header .nav-links {
     display: none;
-    max-height: calc(100dvh - 3.625rem);
+    max-height: calc(100dvh - var(--lp-nav-h));
     overflow-y: auto;
     position: absolute;
     top: 100%;

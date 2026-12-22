@@ -1,0 +1,155 @@
+import { BUILD_FEATURES, ACCOUNTS_SKIP_REASON } from './build-features';
+import { test, expect } from './fixtures';
+import type { Page, Route } from '@playwright/test';
+
+test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON);
+
+const ACCOUNT = {
+  id: '6f1c2c0e-0000-4000-8000-000000000009',
+  email: 'ada@example.invalid',
+  name: 'Ada Example',
+  company: null,
+  job_title: null,
+  country: null,
+  locale: 'es',
+  email_verified_at: null,
+  inserted_at: '2026-10-27T12:00:00Z',
+  sign_in_method: 'google',
+  consents: { terms: { version: '2026-12-22', accepted_at: '2026-12-22T12:00:00Z' }, terms_current: true, usage_analytics: false, usage_analytics_decided: true, model_research: false },
+};
+
+const IMPACT = {
+  account: { exists: true, active: true, admin: false, google: true },
+  categories: [
+    { key: 'profile', count: 1, action: 'delete' },
+    { key: 'projects_active', count: 2, action: 'delete' },
+    { key: 'sessions', count: 1, action: 'delete' },
+  ],
+  blockers: [], reviews: [], external: [], warnings: [],
+};
+
+const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+const body = (route: Route) => (route.request().postData() ? JSON.parse(route.request().postData()!) : undefined);
+
+async function signedInEditor(page: Page) {
+  const calls = { reauthUrls: [] as string[], erasures: [] as Record<string, unknown>[], auth: [] as (string | undefined)[] };
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    if (sessionStorage.getItem('booted')) return;
+    sessionStorage.setItem('booted', '1');
+    localStorage.clear();
+    localStorage.setItem('stabileo-start-card', 'off');
+    localStorage.setItem('stabileo-lang', 'es');
+    localStorage.setItem('stabileo-lang-manual', '1');
+    localStorage.setItem('stabileo-feature-accounts', '1');
+    localStorage.setItem('stabileo-refresh-token', 'refresh-0');
+    localStorage.setItem('stabileo-autosave-marker', 'kept');
+    localStorage.setItem('stabileo-install-id', 'install-e2e-0001');
+  });
+  await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, terms_version: '2026-12-22', usage_telemetry_enabled: false, cloud_projects_enabled: true, google_login: true }));
+  await page.route('**/api/v1/auth/refresh', (r) => json(r, 200, { access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900, account: ACCOUNT }));
+  await page.route('**/api/v1/projects**', (r) => json(r, 200, { data: [], meta: { total: 0, used: 0, limit: 100, offset: 0, max_projects: 3, max_bytes: 1 } }));
+  await page.route('**/api/v1/privacy/erasure/impact**', (r) => json(r, 200, { data: IMPACT }));
+  await page.context().route(/\/api\/v1\/auth\/google(\?|$)/, (r) => {
+    const url = new URL(r.request().url());
+    calls.reauthUrls.push(url.search);
+    const attempt = url.searchParams.get('attempt') ?? '';
+    return r.fulfill({ status: 302, headers: { location: `/oauth-callback.html?code=reauth-code-1&attempt=${attempt}` } });
+  });
+  await page.route('**/api/v1/privacy/erasure', (r) => {
+    calls.erasures.push(body(r));
+    calls.auth.push(r.request().headers().authorization);
+    return json(r, 200, { data: { reference: 'K7QM-2XWP-A9RT', kind: 'erasure', status: 'executed', received_at: '2026-12-22T15:00:00Z', executed_at: '2026-12-22T15:00:01Z', results: {}, review_reasons: [], pending: ['backups', 'mailbox', 'server_logs'] } });
+  });
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 45_000 });
+  return calls;
+}
+
+test.describe('@smoke deleting the account from the profile', () => {
+  test('shows what goes, asks for an explicit confirmation and a fresh Google confirmation, then forgets the account here', async ({ page }) => {
+    const calls = await signedInEditor(page);
+    await page.getByTestId('account-button').click();
+    await page.getByTestId('profile-delete-account').click();
+
+    const dialog = page.getByTestId('delete-account-dialog');
+    await expect(dialog.getByTestId('delete-account-counts')).toContainText('2');
+    await expect(dialog.getByTestId('delete-account-confirm')).toBeDisabled();
+
+    await dialog.getByTestId('delete-account-cancel').click();
+    await expect(dialog).toHaveCount(0);
+    expect(calls.erasures).toEqual([]);
+
+    await page.getByTestId('profile-delete-account').click();
+    await dialog.getByTestId('delete-account-understood').check();
+    await dialog.getByTestId('delete-account-confirm').click();
+
+    await expect(dialog.getByTestId('delete-account-result')).toHaveAttribute('data-status', 'executed');
+    await expect(dialog.getByTestId('delete-account-reference')).toHaveText('K7QM-2XWP-A9RT');
+    expect(calls.reauthUrls[0]).toContain('purpose=reauth');
+    expect(calls.erasures).toEqual([{ reauth_code: 'reauth-code-1', verifier: expect.any(String), install_id: 'install-e2e-0001', confirm: true }]);
+    expect(calls.auth[0]).toBe('Bearer access-1');
+
+    const stored = await page.evaluate(() => ({ token: localStorage.getItem('stabileo-refresh-token'), install: localStorage.getItem('stabileo-install-id'), kept: localStorage.getItem('stabileo-autosave-marker') }));
+    expect(stored).toEqual({ token: null, install: null, kept: 'kept' });
+
+    const download = page.waitForEvent('download');
+    await dialog.getByTestId('delete-account-receipt').click();
+    expect((await download).suggestedFilename()).toBe('stabileo-K7QM-2XWP-A9RT.txt');
+  });
+});
+
+async function landing(page: Page, path: string) {
+  const posted: { body: Record<string, unknown>; auth: string | undefined }[] = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    localStorage.setItem('stabileo-feature-accounts', '1');
+  });
+  await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, google_login: true }));
+  await page.route('**/api/v1/privacy/requests', (r) => {
+    posted.push({ body: body(r), auth: r.request().headers().authorization });
+    return json(r, 201, { data: { reference: 'BAJA-2026-XYZ9', kind: body(r).kind, received_at: '2026-12-22T15:00:00Z' } });
+  });
+  await page.goto(path);
+  return posted;
+}
+
+test.describe('@smoke cancelling the service and withdrawing', () => {
+  test('both buttons are on the first screen, need no account, and answer at once with a code to keep', async ({ page }) => {
+    const posted = await landing(page, '/es/');
+    const cancel = page.getByTestId('consumer-cancel-service');
+    await expect(cancel).toBeInViewport();
+    await expect(cancel).toHaveText('BOTÓN DE BAJA DE SERVICIO');
+    await expect(page.getByTestId('consumer-withdraw')).toHaveText('BOTÓN DE ARREPENTIMIENTO');
+
+    await cancel.click();
+    const dialog = page.getByTestId('service-request-dialog');
+    await expect(dialog).toHaveAttribute('data-kind', 'cancellation');
+    await dialog.getByTestId('service-request-email').fill('client@example.invalid');
+    await dialog.getByTestId('service-request-submit').click();
+
+    await expect(dialog.getByTestId('service-request-reference')).toHaveText('BAJA-2026-XYZ9');
+    expect(posted).toEqual([{ body: { kind: 'cancellation', email: 'client@example.invalid', locale: 'es' }, auth: undefined }]);
+    const download = page.waitForEvent('download');
+    await dialog.getByTestId('service-request-download').click();
+    expect((await download).suggestedFilename()).toBe('stabileo-BAJA-2026-XYZ9.txt');
+  });
+
+  test('on a phone too, and the Italian withdrawal function reads as the law names it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    const posted = await landing(page, '/it/');
+    const withdraw = page.getByTestId('consumer-withdraw');
+    await expect(withdraw).toBeInViewport();
+    await expect(withdraw).toHaveText('Recedere dal contratto qui');
+
+    await withdraw.press('Enter');
+    const dialog = page.getByTestId('service-request-dialog');
+    await expect(dialog.getByTestId('service-request-email')).toBeFocused();
+    await dialog.getByTestId('service-request-email').fill('cliente@example.invalid');
+    await dialog.getByTestId('service-request-name').fill('Cliente');
+    await expect(dialog.getByTestId('service-request-submit')).toHaveText('Conferma recesso');
+    await dialog.getByTestId('service-request-submit').click();
+    await expect(dialog.getByTestId('service-request-done')).toBeVisible();
+    expect(posted[0].body).toEqual({ kind: 'withdrawal', email: 'cliente@example.invalid', name: 'Cliente', locale: 'it' });
+  });
+});
