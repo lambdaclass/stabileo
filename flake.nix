@@ -27,6 +27,13 @@
 
         # The one toolchain, shared with rustup and every CI job (scripts/check-pins.sh).
         rustToolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+
+        # A compiler invocation can restart the server after it idles out. Every launch
+        # needs a temporary directory that survives the current 'nix develop' shell.
+        runnerSccache = pkgs.writeShellScriptBin "sccache" ''
+          export TMPDIR="''${RUNNER_TEMP:-$SCCACHE_DIR}"
+          exec ${pkgs.sccache}/bin/sccache "$@"
+        '';
       in
       {
         devShells.default = pkgs.mkShell {
@@ -93,7 +100,9 @@
               # CI runner users share localhost: on sccache's default TCP port a job compiles through another user's server, which cannot read its files.
               export SCCACHE_DIR="''${SCCACHE_DIR:-$HOME/.cache/sccache-$RUNNER_NAME}"
               mkdir -p -m 700 "$SCCACHE_DIR"
-              export SCCACHE_SERVER_UDS="''${SCCACHE_SERVER_UDS:-$SCCACHE_DIR/server.sock}"
+              # An older server on server.sock can still answer with a deleted TMPDIR.
+              export SCCACHE_SERVER_UDS="''${SCCACHE_SERVER_UDS:-$SCCACHE_DIR/ci.sock}"
+              export PATH="${runnerSccache}/bin:$PATH"
               if [ "''${RUSTC_WRAPPER:-}" = sccache ] && ! { sccache --zero-stats || { sccache --start-server && sccache --zero-stats; }; } >/dev/null 2>&1; then
                 echo "sccache did not answer at $SCCACHE_SERVER_UDS; building without it" >&2
                 unset RUSTC_WRAPPER
