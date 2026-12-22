@@ -91,7 +91,7 @@ export function expectOnly(id: string, r: SanityReport | null): void {
   expect(of('warning'), summary(r)).toEqual((JUSTIFIED_WARNINGS[id] ?? []).slice().sort());
 }
 
-/* In one file the examples outran a CI shard's 45 minutes: the steel buildings each take minutes. */
+/* In one file the examples outran a CI shard's 45 minutes: a steel building takes over 10 minutes on CI. */
 const PARTS = 5;
 const HEAVY = [['pro-steel-chevron'], ['pro-steel-eccentric'], ['pro-steel-moment-frames'], ['pro-composite-beams'], ['pro-steel-building-slabs', 'pro-rc-steel-columns']];
 
@@ -113,6 +113,6 @@ export function checkExamples(ids: string[]): void {
       await yieldToEventLoop();
       expect(outcome, outcome.ok ? undefined : outcome.error).toMatchObject({ ok: true, combinationsLeftOut: null });
       expectOnly(id, review());
-    }, 600_000);
+    }, 1_800_000);
   });
 }
