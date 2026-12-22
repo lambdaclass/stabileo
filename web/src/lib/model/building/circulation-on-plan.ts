@@ -14,6 +14,7 @@ import { createUseZone, deadCaseId, liveCaseId } from '../../store/use-zones';
 import { addFloorLoadDef, removeFloorLoadDef, removeLoadZone } from '../../store/defined-loads';
 import { sortedLevels } from '../grid';
 import type { FloorLoadDef } from '../loads/floor-definitions';
+import { endMark, type AsLoadsRecord } from './stair-transfer';
 import { declare, nextName } from './declare';
 import { flightCorners3, layoutCirculation, type CirculationLayout, type CirculationSpec } from './circulation';
 import { framesLevel, type P2, nodeZ } from './draw-on-plan';
@@ -35,7 +36,7 @@ export type StoredCirculation = Pick<CirculationSpec, 'path' | 'kinds' | 'width'
    * (`zones`, each loaded by the definitions `defs`), and what each end, foot and head, rests on.
    * Projects from before `ends` say nothing of it: their ends are read as they are now (`asLoadsEnds`).
    */
-  asLoads?: { loads: number[]; live: number; waist: number; ends?: [CirculationEnd, CirculationEnd]; zones?: number[]; defs?: number[] };
+  asLoads?: { loads: number[]; live: number; waist: number; ends?: [CirculationEnd, CirculationEnd]; zones?: number[]; defs?: number[] } & Pick<AsLoadsRecord, 'tag' | 'expected' | 'cases' | 'strips' | 'materialId'>;
   /** What its landings rest on besides the flights (`landing-rest.ts`); absent, nothing. */
   landing?: LandingRest;
   /** Its live load as plates, kN/m² of plan; written whenever it is placed, 0 included. Absent only in older projects, where its plates' loads say it (`circulationLive`). */
@@ -393,6 +394,9 @@ export function placeCirculationAsLoads(drawn: CirculationSpec, drawnLayout: Cir
   const ends = walkEnds(spec, layout);
   const values = [{ g: r.g.foot, q: r.q.foot }, { g: r.g.head, q: r.q.head }];
   const loadIds: number[] = [], zones: number[] = [], defs: number[] = [];
+  const strips: Array<{ end: 0 | 1; zone: number; defs: number[] }> = [];
+  const uid = o.uid ?? newUid(), tag = `circulation:${uid}`;
+  const W = spec.width;
   modelStore.batch(() => {
     const kind = layout.flights.some((f) => f.kind === 'stairs') ? 'stair' : 'ramp';
     const name = nextName(kind === 'stair' ? 'E' : 'R')();
@@ -407,15 +411,21 @@ export function placeCirculationAsLoads(drawn: CirculationSpec, drawnLayout: Cir
         const zg = modelStore.model.groups.get(zone);
         if (zg) modelStore.setGroupData(zone, { ...(zg.data ?? {}), internal: true });
         zones.push(zone);
-        for (const [caseId, w] of byCase) defs.push(addFloorLoadDef(`${name} · ${k ? 'head' : 'foot'}`, { caseId, q: w / STRIP, target: { by: 'zone', zoneId: zone }, distribution: 'slab' } as FloorLoadDef));
+        const mine = byCase.map(([caseId, w]) => addFloorLoadDef(`${name} · ${k ? 'head' : 'foot'}`, { caseId, q: w / STRIP, target: { by: 'zone', zoneId: zone }, distribution: 'slab' } as FloorLoadDef));
+        defs.push(...mine);
+        strips.push({ end: k as 0 | 1, zone, defs: mine });
         out.supported[k] = true;
         return;
       }
-      for (const run of plan.runs) for (const [caseId, w] of byCase) loadIds.push(modelStore.addDistributedLoad3D(run.id, 0, 0, -w, -w, run.a, run.b, caseId, { frame: 'global' }));
+      // Each line load carries the stair's mark and its end: it survives the beam cut by a mesh, and is taken out with the stair.
+      for (const run of plan.runs) for (const [caseId, w] of byCase) loadIds.push(modelStore.addDistributedLoad3D(run.id, 0, 0, -w, -w, run.a, run.b, caseId, { frame: 'global', generatedBy: endMark(tag, k as 0 | 1) }));
       out.supported[k] = plan.end.on === 'beam' || plan.end.on === 'ground';
     });
     out.groupId = declare(name, {}, {
-      kind, provenance: 'declared', circulation: { ...stored(spec), uid: o.uid ?? newUid(), asLoads: { loads: loadIds, live: o.live, waist: o.waist, ends: out.ends, ...(zones.length ? { zones, defs } : {}) } },
+      kind, provenance: 'declared', circulation: { ...stored(spec), uid, asLoads: {
+        loads: loadIds, live: o.live, waist: o.waist, materialId: o.materialId, ends: out.ends, tag, cases: [dead, live ?? dead],
+        expected: values.map((v) => [v.g * W, v.q * W]), ...(zones.length ? { zones, defs, strips } : {}),
+      } },
     } as never);
   });
   out.loads = loadIds.length + defs.length;
@@ -494,6 +504,19 @@ export function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[num
   return ids;
 }
 
+/** The nodes among `candidates` that nothing holds any more (a member, a shell, a support, a nodal load, a group's outline) taken out. */
+export function dropUnusedNodes(candidates: Iterable<number>): void {
+  const used = new Set<number>();
+  for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
+  for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
+  for (const p of modelStore.plates.values()) for (const n of p.nodes) used.add(n);
+  for (const s of modelStore.supports.values()) used.add(s.nodeId);
+  for (const l of modelStore.loads) { const n = (l.data as { nodeId?: number }).nodeId; if (n !== undefined) used.add(n); }
+  // A plate drawn but not yet meshed holds its outline's nodes as group members only.
+  for (const other of modelStore.model.groups.values()) for (const n of other.members.nodes ?? []) used.add(n);
+  for (const n of candidates) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
+}
+
 /**
  * Delete a stair or ramp, every part of it PRO made a plate (`circulationParts`): its plates (and
  * the nodes only they used), or the loads, strips and definitions it was placed as, and the
@@ -511,9 +534,17 @@ export function deleteCirculation(groupId: number, opts: { keepDesigns?: boolean
     for (const part of parts) {
       const d = part.data as { circulation?: StoredCirculation } | undefined;
       const a = d?.circulation?.asLoads;
-      for (const id of a?.loads ?? []) modelStore.removeLoad(id);
+      // Its loads by their mark, whatever ids cutting the beams gave them; an older stair's by the ids it kept.
+      const marked = a?.tag ? `${a.tag}:` : null;
+      const gone = new Set(a?.loads ?? []);
+      for (const l of modelStore.loads) if (marked && (l.data as { generatedBy?: string }).generatedBy?.startsWith(marked)) gone.add(l.data.id);
+      for (const id of gone) modelStore.removeLoad(id);
       for (const id of a?.defs ?? []) if (modelStore.model.groups.has(id)) removeFloorLoadDef(id);
-      for (const id of a?.zones ?? []) if (modelStore.model.groups.has(id)) removeLoadZone(id);
+      for (const id of a?.zones ?? []) if (modelStore.model.groups.has(id)) {
+        // The strip's corners were made for it: they go with it unless something else holds them.
+        for (const n of modelStore.model.groups.get(id)!.members.nodes ?? []) nodes.add(n);
+        removeLoadZone(id);
+      }
       for (const def of [...modelStore.model.groups.values()]) {
         const t = def.kind === 'floorLoad' ? (def.data as unknown as FloorLoadDef | undefined)?.target : undefined;
         if (t?.by === 'group' && t.groupId === part.id) removeFloorLoadDef(def.id);
@@ -522,14 +553,7 @@ export function deleteCirculation(groupId: number, opts: { keepDesigns?: boolean
       modelStore.removeGroup(part.id);
       for (const q of part.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
     }
-    const used = new Set<number>();
-    for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
-    for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
-    for (const p of modelStore.plates.values()) for (const n of p.nodes) used.add(n);
-    for (const s of modelStore.supports.values()) used.add(s.nodeId);
-    // A plate drawn but not yet meshed holds its outline's nodes as group members only.
-    for (const other of modelStore.model.groups.values()) for (const n of other.members.nodes ?? []) used.add(n);
-    for (const n of nodes) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
+    dropUnusedNodes(nodes);
     if (!opts.keepDesigns) detachDesigns(uid, parts.flatMap((p) => p.members.quads ?? []));
   });
   return true;

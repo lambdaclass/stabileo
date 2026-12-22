@@ -209,7 +209,7 @@ export function editCirculationWhy(id: number, c: CirculationEdit, fallbackMater
   const layout = layoutCirculation(spec);
   if (!layout.flights.length) return { refused: 'layout' };
   const waist = c.waist ?? firstQuad?.thickness ?? s.asLoads?.waist ?? 0.15;
-  const materialId = c.materialId ?? firstQuad?.materialId ?? fallbackMaterial;
+  const materialId = c.materialId ?? firstQuad?.materialId ?? s.asLoads?.materialId ?? fallbackMaterial;
   const asLoads = c.asLoads ?? !!s.asLoads;
   const live = c.live ?? circulationLive(st);
   if (asLoads && !s.asLoads) {
