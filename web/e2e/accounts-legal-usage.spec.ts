@@ -221,7 +221,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: false })]);
   });
 
-  test('nothing is sent before the notice is answered, and sharing sends what was held under a stable id', async ({ page }) => {
+  test('nothing is sent or kept before the notice is answered; after a yes only what follows goes, under a stable id', async ({ page }) => {
     const backend = await boot(page);
     const flush = () =>
       page.evaluate(() => {
@@ -247,6 +247,12 @@ test.describe('accounts, legal and anonymous usage', () => {
     await page.getByTestId('usage-notice-share').click();
     await expect(page.getByTestId('usage-notice')).toHaveCount(0);
     await flush();
+    await page.waitForTimeout(500);
+    expect(backend.events).toEqual([]);
+
+    await solvePortal(page);
+    await page.getByTestId('rb-cmd-momentY').click();
+    await flush();
     await expect.poll(() => backend.events.length).toBeGreaterThan(0);
     const first = backend.events[0];
     expect(first.install_id).toBe(await page.evaluate(() => localStorage.getItem('stabileo-install-id')));
@@ -254,7 +260,6 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(events.map((e) => e.name)).toEqual(expect.arrayContaining(['diagram.show', 'solve']));
     expect(events.find((e) => e.name === 'solve')!.props).toMatchObject({ outcome: 'ok', dim3: false, elements: '1-10' });
     expect(JSON.stringify(backend.events)).not.toMatch(/Portal Frame|"nodes"|"x"|coordinates/);
-    expect(events.find((e) => e.name === 'example.open')?.props).toEqual({ example: 'portal-frame' });
 
     await page.reload();
     await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 45_000 });
