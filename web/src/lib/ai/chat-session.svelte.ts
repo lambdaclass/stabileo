@@ -107,6 +107,8 @@ export class AiChatSession {
   handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
   /** The confirmed plan reading this conversation was asked to build from: its buildings keep to it until the conversation changes or a drawing of another kind comes in. */
   reading: ConfirmedReading | null = null;
+  /** The tab the reading was confirmed in: another project never builds on it. */
+  readingTab: string | null = null;
 
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopWatching: (() => void) | null = null;
@@ -172,6 +174,7 @@ export class AiChatSession {
     this.justApplied = false;
     this.lastSolverDiagnostics = [];
     this.reading = null;
+    this.readingTab = null;
     this.comparedModels.clear();
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
   }

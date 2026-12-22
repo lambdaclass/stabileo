@@ -13331,6 +13331,7 @@ const ko: Translations = {
   'ai.buildFailed': "모델 작성에 실패했습니다",
   'ai.canBuild': "작성할 수 있는 것: 보, 캔틸레버, 연속보, 문형 라멘, 트러스, 3D 골조. 구조물을 설명해 보십시오. 예: \"단순보, 6m, 10 kN/m\".",
   'ai.appliedWithIssues': "모델을 적용하고 해석했습니다. 문제 {n}건이 발견되었습니다.",
+  "ai.appliedIncomplete": "모델을 적용하고 해석했지만 요청한 건물이 아닙니다: 초안에 {n}개의 문제가 있습니다. 결과를 읽기 전에 고치십시오.",
   'ai.applied': "모델을 적용하고 해석했습니다.",
   'ai.draftDiscarded': "초안을 폐기했습니다.",
   'ai.fixRequest': "해석기 문제 수정",

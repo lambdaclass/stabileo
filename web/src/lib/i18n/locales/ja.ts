@@ -13332,6 +13332,7 @@ const ja: Translations = {
   'ai.buildFailed': "モデルの作成に失敗しました",
   'ai.canBuild': "作成できるもの: 梁、片持梁、連続梁、門型ラーメン、トラス、3D ラーメン。構造物を説明してみてください。たとえば「単純梁、6m、10 kN/m」。",
   'ai.appliedWithIssues': "モデルを適用して解析しました。問題が {n} 件見つかりました。",
+  "ai.appliedIncomplete": "モデルを適用して解析しましたが、依頼された建物ではありません：下書きに {n} 件の問題があります。結果を読む前に修正してください。",
   'ai.applied': "モデルを適用して解析しました。",
   'ai.draftDiscarded': "下書きを破棄しました。",
   'ai.fixRequest': "ソルバーの問題を修正して",

@@ -13398,6 +13398,7 @@ const fr: Translations = {
   'ai.buildFailed': 'Impossible de construire le modèle',
   'ai.canBuild': 'Je peux construire : poutres, consoles, poutres continues, portiques, treillis et portiques 3D. Essayez de décrire une structure, par ex. « poutre sur deux appuis simples, 6m, 10 kN/m ».',
   'ai.appliedWithIssues': 'Modèle appliqué et calculé. {n} problème(s) trouvé(s).',
+  "ai.appliedIncomplete": "Modèle appliqué et résolu, mais ce n'est pas le bâtiment demandé : {n} problème(s), listés dans le brouillon. Corrigez-les avant de lire ses résultats.",
   'ai.applied': 'Modèle appliqué et calculé.',
   'ai.draftDiscarded': 'Brouillon abandonné.',
   'ai.fixRequest': 'Corrige les problèmes du solveur',

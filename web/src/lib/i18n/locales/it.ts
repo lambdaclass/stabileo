@@ -13512,6 +13512,7 @@ const it: Translations = {
   'ai.buildFailed': "Costruzione del modello non riuscita",
   'ai.canBuild': "Posso costruire: travi, mensole, travi continue, telai a portale, travature reticolari e telai 3D. Prova a descrivere una struttura, per esempio “trave su appoggi semplici, 6 m, 10 kN/m”.",
   'ai.appliedWithIssues': "Modello applicato e risolto. Trovati {n} problemi.",
+  "ai.appliedIncomplete": "Modello applicato e risolto, ma non è l'edificio richiesto: {n} problema/i, elencati nella bozza. Correggili prima di leggerne i risultati.",
   'ai.applied': "Modello applicato e risolto.",
   'ai.draftDiscarded': "Bozza scartata.",
   'ai.fixRequest': "Correggi i problemi del solutore",
