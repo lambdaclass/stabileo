@@ -62,6 +62,7 @@ describe('the quantities read on each mesh', () => {
     expect(quantityOf(peaked, 'platePeak')).toBe(0.07);
     expect(quantityOf(r, 'welds')).toBeNull();
     expect(quantityOf(result({ limit: { factor: 4, reached: false } }), 'limit')).toBeNull();
+    expect(quantityOf(result({ limit: { factor: 4, reached: true, lost: true } }), 'limit')).toBeNull();
   });
 });
 
@@ -74,6 +75,7 @@ describe('the evidence of a result', () => {
     expect(evidenceOf(result(), 1e-4, false, { ...settled, study: null } as unknown as QuantityStudy).concerns).toEqual(['mesh']);
     expect(evidenceOf(result({ balance: { forceError: 1e-2, momentError: 0, turn: 0, passes: false } }), 1e-4, false, settled).concerns).toEqual(['balance']);
     expect(evidenceOf(result({ balance: undefined }), 1e-4, false, settled).concerns).toEqual(['balance']);
+    expect(evidenceOf(result(), 1e-4, false, settled, false).concerns).toEqual(['leftOut']);
     expect(evidenceOf(result({ residuals: [1e-6, 3e-4] }), 1e-4, false, settled).concerns).toEqual(['residual']);
     expect(evidenceOf(result({ residuals: [] }), 1e-4, false, settled).concerns).toEqual(['residual']);
     expect(evidenceOf(result({ loadFactor: 0.8 }), 1e-4, false, settled).concerns).toEqual(['short']);

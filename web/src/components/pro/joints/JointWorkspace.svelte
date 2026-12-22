@@ -17,6 +17,7 @@
   import { carrierOf, defaultConnection, heldBy, type Connection } from '../../../lib/joint-study/connections';
   import { connectionParts } from '../../../lib/joint-study/focus';
   import { explainFailure, governingCase, jointBadge, jointRunShare } from '../../../lib/joint-study/run';
+  import { isWhole } from '../../../lib/joint-study/verification';
   import { partLabel } from '../../../lib/connection/fe/labels';
   import { carriersOf, fitConnection, settleChords } from '../../../lib/joint-study/propose';
   import { jointFeJson } from '../../../lib/connection/fe/kernel';
@@ -417,7 +418,7 @@
                 {:else if side === 'stability' && stabilityRun}
                   <JointStability run={stabilityRun} stale={!stabilityFresh} {caseName} picked={mode} onpick={(p) => (mode = p)} applicable={!!study.source} onapply={() => { const done = jointStudies.applyStiffness(study.id); if (done === 'applied') uiStore.toast(t('jointStudy.stiffness.applied'), 'success'); else if (done === 'notAligned') uiStore.toast(t('jointStudy.stiffness.notAligned'), 'error'); }} />
                 {:else if side === 'results' && active}
-                  <JointEvidence result={active} tolerance={build && 'input' in build ? build.input.options?.control?.tolerance ?? 1e-4 : 1e-4} geometric={!!study.analyses?.geometric} mesh={meshRun} fresh={meshFresh} onverify={() => jointStudies.verifyMesh(study.id, active.id)} />
+                  <JointEvidence result={active} tolerance={build && 'input' in build ? build.input.options?.control?.tolerance ?? 1e-4 : 1e-4} geometric={!!study.analyses?.geometric} mesh={meshRun} fresh={meshFresh} whole={isWhole(study)} onverify={() => jointStudies.verifyMesh(study.id, active.id)} />
                   <JointResults result={active} seconds={fresh?.seconds ?? 0} onpart={partFocus} name={memberName} />
                 {:else}
                   <ForcesEditor {study} bearing={build && 'input' in build && build.input.bearing ? Number(build.input.bearing.slice(1)) : null} onpick={(id) => (forcesCase = id)} onchange={(cases) => update({ cases })} {...(study.source ? { onrefresh: () => jointStudies.refresh(study.id) } : {})} />

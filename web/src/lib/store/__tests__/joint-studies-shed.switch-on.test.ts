@@ -1,6 +1,6 @@
 /**
- * Every joint of the simple shed example, a portal of I columns with a roof truss of angles,
- * purlins and bracing, taken as a study: each is laid out and assembled by the engine, or refused
+ * Every joint of a rolled steel shed, portals of I columns with a roof truss of angles,
+ * channel purlins and bracing, taken as a study: each is laid out and assembled by the engine, or refused
  * with a reason the reader is told. The joints of the first frame, which the others repeat, are
  * analysed under their first combination and no analysis breaks.
  */
@@ -13,12 +13,13 @@ import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { jointStudies, modelJoints } from '../joint-studies.svelte';
 import { analyzeJointFe } from '../../connection/fe/kernel';
-import { PRO_EXAMPLES } from '../../data/pro-examples';
+import { deserializeProjectOrThrow } from '../file';
+import shed from '../../../__tests__/fixtures/rolled-shed.json';
 
 beforeAll(async () => {
   await initSolver();
   uiStore.analysisMode = 'pro';
-  await PRO_EXAMPLES.find((e) => e.id === 'pro-simple-shed')!.load();
+  expect(deserializeProjectOrThrow(JSON.stringify(shed))).toBe(true);
   const all = modelStore.solve3D(false, false, true);
   if (!all || typeof all === 'string') throw new Error(String(all));
   resultsStore.setResults3D(all);
@@ -27,7 +28,7 @@ beforeAll(async () => {
   resultsStore.activeView = 'single';
 }, 300_000);
 
-describe('the joints of the simple shed', () => {
+describe('the joints of the rolled shed', () => {
   it('are laid out and analysed, or refused with a reason', () => {
     const ids = jointStudies.addFromModel(modelJoints(), (n) => `N${n}`);
     expect(ids).toHaveLength(80);

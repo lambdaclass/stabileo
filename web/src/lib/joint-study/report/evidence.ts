@@ -21,10 +21,10 @@ function value(key: QuantityKey, v: number, c: RenderContext): string {
   return key === 'turn' ? `${c.fmt(1000 * v, 2)} mrad` : c.fmt(v, key === 'limit' ? 2 : 3);
 }
 
-export function evidenceSection(result: FeCaseResult, tolerance: number, geometric: boolean, mesh: MeshStudyData | null, c: RenderContext): string {
+export function evidenceSection(result: FeCaseResult, tolerance: number, geometric: boolean, mesh: MeshStudyData | null, whole: boolean, c: RenderContext): string {
   const own = mesh && mesh.caseId === result.id ? mesh : null;
   const utilization = own?.quantities.find((q) => q.key === 'utilization') ?? null;
-  const e = evidenceOf(result, tolerance, geometric, utilization);
+  const e = evidenceOf(result, tolerance, geometric, utilization, whole);
   const rows: string[][] = [];
   if (e.balance) rows.push([esc(c.tr('jointStudy.evidence.balance')), esc(c.tr('jointStudy.evidence.balanceValue', { force: sci(e.balance.force), moment: sci(e.balance.moment) })) + (geometric ? ` · ${c.fmt(1000 * e.balance.turn, 1)} mrad` : '')]);
   if (e.residual) rows.push([esc(c.tr('jointStudy.evidence.residual')), esc(c.tr('jointStudy.evidence.residualValue', { largest: sci(e.residual.largest), tolerance: sci(e.residual.tolerance), steps: result.analysis.steps.length }))]);

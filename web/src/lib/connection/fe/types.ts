@@ -300,7 +300,7 @@ export interface FeCaseResult {
   /** Whether every rule of detailing holds; apart from `passes`, which is about strength. */
   detailingPasses: boolean;
   /** The multiple of the combination's forces at which the joint reaches a limit; not reached when it carried `factor` times them, the most looked for. */
-  limit?: { factor: number; reached: boolean } | null;
+  limit?: { factor: number; reached: boolean; lost?: boolean } | null;
   unbalancedForce: Vec3;
   unbalancedMoment: Vec3;
 }

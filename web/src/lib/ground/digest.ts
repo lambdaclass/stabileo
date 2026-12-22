@@ -57,7 +57,7 @@ function footingCase(study: FootingStudy, plan: Extract<GroundPlan, { kind: 'foo
     safety: safetyOf(stageOf(result, one.safety)),
     safetyLong: safetyOf(stageOf(result, one.safetyLong)),
     limitFactor: limit?.ran ? limit.reached * LIMIT_UP_TO : null,
-    limitFound: !!limit?.ran && !limit.completed,
+    limitFound: !!limit?.ran && !limit.completed && !limit.exhausted,
   };
 }
 

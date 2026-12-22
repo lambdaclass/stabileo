@@ -23,7 +23,7 @@ const unmade = (s: FeSection): FeSection => { const c = { ...s }; delete c.make;
 
 describe('how a section is made', () => {
   it('gives a rolled profile its tabulated root radius, or the one its standard fixes, and a cold-formed tube its bends', () => {
-    for (const [name, r] of [['IPE 300', 0.015], ['L 76.2x76.2x9.5', 0.009]] as const) {
+    for (const [name, r] of [['IPE 300', 0.015], ['L 76x76x9.5', 0.01]] as const) {
       expect(profileSection(name)!.make).toBe('rolled');
       expect(profileSection(name)!.r, `${name}, as tabulated`).toBeCloseTo(r, 12);
     }
@@ -62,12 +62,12 @@ describe('the sketch of a section in the report', () => {
   const area = (pts: [number, number][]) => Math.abs(pts.reduce((sum, p, i) => { const q = pts[(i + 1) % pts.length]!; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
 
   it('is the section in one piece, as rolled, to its tabulated area', () => {
-    for (const [name, cm2] of [['IPE 300', 53.8], ['L 76.2x76.2x9.5', 13.64], ['L 50.8x50.8x7.9', 7.49]] as const) {
+    for (const [name, cm2] of [['IPE 300', 53.8], ['L 76x76x9.5', 13.64], ['L 51x51x7.9', 7.49]] as const) {
       const outline = sectionOutline(profileSection(name)!)!;
       expect(outline.inner).toBeUndefined();
       expect(area(outline.outer) / 100, `${name}, mm² to cm²`).toBeCloseTo(cm2, 0);
     }
-    expect(sectionSvg(profileSection('L 76.2x76.2x9.5')!)).toContain('t 9.5 · r 9');
+    expect(sectionSvg(profileSection('L 76x76x9.5')!)).toContain('t 9.5 · r 10');
   });
 
   it('draws a cold-formed tube with its bends, and a section of unknown make square', () => {

@@ -26,6 +26,15 @@ pub struct Limit {
     /// False when the connection carried `factor` times its loads, the most that was looked
     /// for, without reaching a limit.
     pub reached: bool,
+    /// The limit is where equilibrium was lost, not where `used` reached one.
+    pub lost: bool,
+}
+
+impl Limit {
+    fn stopped(factor: f64, stop: Stop) -> Self {
+        let lost = matches!(stop, Stop::Collapse | Stop::StepTooSmall);
+        Self { factor, reached: lost, lost }
+    }
 }
 
 /// Mesh the connection, apply its loads in steps and report what each part carries. When the
@@ -33,6 +42,16 @@ pub struct Limit {
 /// fraction of the loads reached.
 pub fn analyze(input: &ConnectionInput) -> Result<ConnectionResult, String> {
     Ok(run(input, None::<(f64, fn(&ConnectionResult) -> f64)>, &mut |_| {})?.0)
+}
+
+/// As `analyze`, refusing a connection that was not brought to all its loads.
+pub fn analyze_carried(input: &ConnectionInput) -> Result<ConnectionResult, String> {
+    let result = analyze(input)?;
+    if result.stop == Stop::Completed {
+        return Ok(result);
+    }
+    let why = result.failure.as_deref().unwrap_or("the steps allowed ran out");
+    Err(format!("The connection was brought to {:.1} % of its loads, not to all of them: {why}", 100.0 * result.load_factor))
 }
 
 /// As `analyze`, telling the multiple of the loads carried as each step is found. With `up_to`
@@ -125,10 +144,10 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
     let Some((up_to, mut used)) = limit else { return Ok((ConnectionResult { imperfection, ..result::collect(input, &built, &model, &outcome, history) }, None)) };
     let result = ConnectionResult { imperfection, ..result::collect(input, &built, &model, &outcome, Vec::new()) };
     if let Some(factor) = crossed {
-        return Ok((ConnectionResult { history, ..result }, Some(Limit { factor, reached: true })));
+        return Ok((ConnectionResult { history, ..result }, Some(Limit { factor, reached: true, lost: false })));
     }
     if outcome.stop != Stop::Completed {
-        return Ok((ConnectionResult { history, ..result }, Some(Limit { factor: outcome.load_factor, reached: true })));
+        return Ok((ConnectionResult { history, ..result }, Some(Limit::stopped(outcome.load_factor, outcome.stop))));
     }
     let beyond = Loading {
         base: built.loading.base.iter().zip(&built.loading.reference).map(|(b, r)| b + r).collect(),
@@ -149,9 +168,8 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
         crossed.is_none()
     })?;
     let limit = match (crossed, further.stop) {
-        (Some(factor), _) => Limit { factor, reached: true },
-        (None, Stop::Completed) => Limit { factor: up_to, reached: false },
-        (None, _) => Limit { factor: multiple(further.load_factor), reached: true },
+        (Some(factor), _) => Limit { factor, reached: true, lost: false },
+        (None, stop) => Limit::stopped(multiple(further.load_factor), stop),
     };
     Ok((ConnectionResult { history, ..result }, Some(limit)))
 }
@@ -182,7 +200,7 @@ pub fn buckle(input: &ConnectionInput, count: usize) -> Result<(ConnectionResult
     let outcome = solve_while(&mut model, &built.reduction, &built.loading, &elastic.options.control, |_, _| true)?;
     let state = result::collect(&elastic, &built, &model, &outcome, Vec::new());
     if outcome.stop != Stop::Completed {
-        return Err(format!("The connection does not carry its loads elastically ({} of them), so its buckling under them cannot be found", (100.0 * outcome.load_factor).round()));
+        return Err(format!("The connection does not carry its loads elastically ({} % of them), so its buckling under them cannot be found", (100.0 * outcome.load_factor).round()));
     }
     let modes = buckling_modes(&mut model, &built.reduction, count)?;
     let kept = model.u.clone();

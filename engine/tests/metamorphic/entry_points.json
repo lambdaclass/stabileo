@@ -47,7 +47,7 @@
       "planes": {"metamorphic": "pr_2d", "analysis": "linear (load session)"},
       "prepared": {"metamorphic": "pr_3d", "analysis": "linear (load session)"}
     }},
-    "analyze_connection": {"scope": "solve", "calls": "connection::analyze", "invariances": {
+    "analyze_connection": {"scope": "solve", "calls": "connection::analyze_carried", "invariances": {
       "units": {"exempt": "the input is in metres and kilonewtons by contract: the tolerance for parts that touch and the default element sizes are lengths"},
       "relabel": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::renaming_and_reordering_the_parts_changes_nothing"},
       "reversal": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::a_bolt_listed_from_its_other_end_changes_nothing"},
@@ -490,6 +490,7 @@
       "prepared": {"exempt": "the public plastic limit entry has no separate prepared variant; its internal self-stress solve uses a prepared linear system"}
     }},
     "preview_joint": {"scope": "utility"},
+    "progress": {"scope": "utility"},
     "grid_convergence": {"scope": "utility"},
     "buckle_joint": {"scope": "solve", "calls": "joint::buckle_joint", "invariances": {
       "units": {"exempt": "the input is in metres and kilonewtons by contract: the tolerance for parts that touch and the default element sizes are lengths"},

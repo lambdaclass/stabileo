@@ -49,7 +49,7 @@ fn assert_same(a: &Summary, b: &Summary, tolerance: f64) {
 }
 
 fn base() -> Summary {
-    summary(&connection::analyze(&joint()).unwrap(), &["b0", "b1"], &["lower", "upper"], "fixed", "pulled")
+    summary(&connection::analyze_carried(&joint()).unwrap(), &["b0", "b1"], &["lower", "upper"], "fixed", "pulled")
 }
 
 fn moved(input: &ConnectionInput, map: impl Fn([f64; 3]) -> [f64; 3], shift: [f64; 3]) -> ConnectionInput {
@@ -82,13 +82,13 @@ fn turning_the_connection_in_space_changes_nothing() {
         let q = [c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]];
         [q[0], c2 * q[1] - s2 * q[2], s2 * q[1] + c2 * q[2]]
     };
-    let turned = connection::analyze(&moved(&joint(), turn, [3.0, -2.0, 5.0])).unwrap();
+    let turned = connection::analyze_carried(&moved(&joint(), turn, [3.0, -2.0, 5.0])).unwrap();
     assert_same(&base(), &summary(&turned, &["b0", "b1"], &["lower", "upper"], "fixed", "pulled"), 1e-5);
 }
 
 #[test]
 fn the_mirror_image_carries_the_mirrored_forces() {
-    let mirrored = connection::analyze(&moved(&joint(), |p| [p[0], -p[1], p[2]], [0.0; 3])).unwrap();
+    let mirrored = connection::analyze_carried(&moved(&joint(), |p| [p[0], -p[1], p[2]], [0.0; 3])).unwrap();
     assert_same(&base(), &summary(&mirrored, &["b0", "b1"], &["lower", "upper"], "fixed", "pulled"), 1e-6);
 }
 
@@ -111,7 +111,7 @@ fn renaming_and_reordering_the_parts_changes_nothing() {
         end.plates.iter_mut().for_each(rename);
     }
     rename(&mut input.loads[0].end);
-    let renamed = connection::analyze(&input).unwrap();
+    let renamed = connection::analyze_carried(&input).unwrap();
     assert_same(&base(), &summary(&renamed, &["part-b0", "part-b1"], &["part-lower", "part-upper"], "part-fixed", "part-pulled"), 1e-6);
 }
 
@@ -128,6 +128,17 @@ fn a_bolt_listed_from_its_other_end_changes_nothing() {
     for plate in input.plates.iter_mut() {
         plate.outline.reverse();
     }
-    let reversed = connection::analyze(&input).unwrap();
+    let reversed = connection::analyze_carried(&input).unwrap();
     assert_same(&base(), &summary(&reversed, &["b0", "b1"], &["lower", "upper"], "fixed", "pulled"), 1e-6);
+}
+
+#[test]
+fn a_connection_not_brought_to_all_its_loads_is_refused_as_a_result() {
+    let mut input = joint();
+    input.options.control.max_steps = 1;
+    let reached = connection::analyze(&input).unwrap().load_factor;
+    assert!(reached < 1.0);
+    let refusal = connection::analyze_carried(&input).unwrap_err();
+    assert!(refusal.contains(&format!("{:.1} %", 100.0 * reached)), "{refusal}");
+    assert_eq!(connection::analyze_carried(&joint()).unwrap().load_factor, 1.0);
 }

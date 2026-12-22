@@ -55,7 +55,7 @@ fn a_strip_loaded_beyond_prandtls_pressure_stops_where_the_ground_gives_way() {
     let load = json!({ "id": "strip", "kind": "line", "from": [0.0, 6.0], "to": [1.0, 6.0], "start": [0.0, -asked] });
     let result = run(strip(load.clone(), json!({ "id": "loaded", "kind": "plastic", "regions": ["clay"], "loads": [{ "id": "strip" }] }), 0.7, 2));
     let loaded = stage(&result, "loaded");
-    assert!(!loaded.completed && loaded.message.as_ref().is_some_and(|m| m.contains("%")));
+    assert!(!loaded.completed && !loaded.exhausted && loaded.message.as_ref().is_some_and(|m| m.contains("%")));
     assert!(loaded.reached * asked > 0.97 * limit && loaded.reached * asked < 1.06 * limit, "{} against {limit}", loaded.reached * asked);
 
     let mut model = strip(load, json!({ "id": "loaded", "kind": "plastic", "regions": ["clay"], "loads": [{ "id": "strip" }] }), 0.7, 2);
@@ -65,6 +65,16 @@ fn a_strip_loaded_beyond_prandtls_pressure_stops_where_the_ground_gives_way() {
     let after = stage(&result, "after");
     assert!(!after.ran && after.message.as_ref().is_some_and(|m| m.contains("\"loaded\"")), "a stage that starts from one that failed is not analysed");
     assert!(stage(&result, "safety").ran, "one that starts from a stage that held is");
+}
+
+#[test]
+fn steps_that_run_out_are_not_told_as_the_ground_giving_way() {
+    let load = json!({ "id": "strip", "kind": "line", "from": [0.0, 6.0], "to": [1.0, 6.0], "start": [0.0, -8.0 * C] });
+    let mut model = strip(load, json!({ "id": "loaded", "kind": "plastic", "regions": ["clay"], "loads": [{ "id": "strip" }] }), 0.7, 2);
+    model["options"] = json!({ "control": { "maxSteps": 1 } });
+    let result = run(model);
+    let loaded = stage(&result, "loaded");
+    assert!(!loaded.completed && loaded.exhausted && loaded.reached < 1.0, "{:?}", loaded.message);
 }
 
 fn slope(material: Value, outline: Value, size: f64) -> Value {

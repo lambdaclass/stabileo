@@ -10,7 +10,7 @@
   import type { MeshRun } from '../../../lib/store/joint-studies.svelte';
   import { evidenceOf, type QuantityKey } from '../../../lib/joint-study/verification';
 
-  let { result, tolerance, geometric, mesh, fresh, onverify }: {
+  let { result, tolerance, geometric, mesh, fresh, whole, onverify }: {
     result: FeCaseResult;
     tolerance: number;
     geometric: boolean;
@@ -18,12 +18,14 @@
     mesh: MeshRun | null;
     /** Whether that study is of the joint as it stands. */
     fresh: boolean;
+    /** Whether every member of the joint is in the analysis. */
+    whole: boolean;
     onverify: () => void;
   } = $props();
 
   const own = $derived(mesh && fresh && mesh.caseId === result.id ? mesh : null);
   const utilization = $derived(own?.status === 'done' ? own.quantities.find((q) => q.key === 'utilization') ?? null : null);
-  const evidence = $derived(evidenceOf(result, tolerance, geometric, utilization));
+  const evidence = $derived(evidenceOf(result, tolerance, geometric, utilization, whole));
   const sci = (x: number) => (x === 0 ? '0' : x.toExponential(1));
   const percent = (x: number | null) => (x === null ? '—' : `${(100 * x).toFixed(x < 0.01 ? 2 : 1)} %`);
   const value = (key: QuantityKey, v: number) => (key === 'turn' ? `${(1000 * v).toFixed(2)} mrad` : v.toFixed(key === 'limit' ? 2 : 3));

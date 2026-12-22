@@ -34,7 +34,7 @@
     </span>
   </div>
   {#if verdict !== 'short'}<div class="jr-meter" aria-hidden="true"><span style:width="{100 * used}%" data-state={verdict}></span></div>{/if}
-  {#if result.limit}<p class="jr-limit" data-testid="joint-fe-limit">{tp(result.limit.reached ? 'jointFe.limit.reached' : 'jointFe.limit.beyond', { factor: fmt(result.limit.factor) })}</p>{/if}
+  {#if result.limit}<p class="jr-limit" data-testid="joint-fe-limit">{tp(result.limit.lost ? 'jointFe.limit.lost' : result.limit.reached ? 'jointFe.limit.reached' : 'jointFe.limit.beyond', { factor: fmt(result.limit.factor) })}</p>{/if}
   {#if unbalanced.force > 0.5 || unbalanced.moment > 0.5}<p class="jr-note" data-testid="joint-fe-unbalanced">{tp('jointFe.unbalanced', { force: fmt(unbalanced.force), moment: fmt(unbalanced.moment) })}</p>{/if}
 
   <table data-testid="joint-fe-checks">

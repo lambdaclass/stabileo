@@ -91,6 +91,7 @@ export interface SoilStageResult {
   kind: SoilStageKind;
   ran: boolean;
   completed: boolean;
+  exhausted?: boolean;
   reached: number;
   message: string | null;
   steps: number;

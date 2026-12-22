@@ -529,6 +529,24 @@ fn the_limit_of_a_joint_is_a_multiple_of_its_forces_that_scales_with_them() {
 }
 
 #[test]
+fn a_limit_is_told_apart_from_equilibrium_lost_and_from_steps_run_out() {
+    let pulled = |edit: &dyn Fn(&mut JointInput)| {
+        let mut input = welded_joint(frame_forces([0.0, 0.0, -10.0], [0.0, 0.0, 0.0]));
+        input.limit_up_to = Some(10.0);
+        edit(&mut input);
+        analyze_joint(&input).unwrap().cases.remove(0)
+    };
+    let checked = pulled(&|_| {}).limit.unwrap();
+    assert!(checked.reached && !checked.lost, "{checked:?}");
+    let lost = pulled(&|input| input.options.strain_limit = 1e6).limit.unwrap();
+    assert!(lost.reached && lost.lost && lost.factor > checked.factor, "{lost:?} against {checked:?}");
+    let short = pulled(&|input| input.options.control.max_steps = 2);
+    let limit = short.limit.unwrap();
+    assert!(!limit.reached && !limit.lost, "{limit:?}");
+    assert!(!short.passes || short.analysis.load_factor == 1.0);
+}
+
+#[test]
 fn the_analysis_of_a_joint_tells_the_multiple_of_the_forces_it_has_carried() {
     let mut input = welded_joint(reference_forces().map(|f| f.map(|v| 0.3 * v)));
     input.limit_up_to = Some(2.0);

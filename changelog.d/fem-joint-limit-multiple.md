@@ -1,0 +1,4 @@
+### Added
+#### The multiple of its forces at which a joint reaches its limit (2026-12-07)
+
+`limitUpTo` on `analyze_joint` goes on, after the state under each combination's forces, with the same forces growing, and reports the multiple at which the first check that decides reaches its limit or the joint stops carrying them (`limit` on each case; `reached: false` when the joint carried the most that was looked for). The plastic strain of a plate or a weld rises steeply once it yields, so its share of the strain limit says little of the load that is left and moves with the mesh; the multiple does not. The state reported is still the one under the forces given. `fem::connection::analyze_to_limit` does the same for a connection with any measure of how much of its limit a state has used, and `fem::solve::solve_while` lets a caller watching the steps stop the solution.

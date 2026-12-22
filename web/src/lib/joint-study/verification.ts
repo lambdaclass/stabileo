@@ -66,7 +66,7 @@ const GROUP: Partial<Record<QuantityKey, FeCheck['kind'][]>> = {
 /** A quantity of one analysis, or null where it has none (no bolts, no limit looked for). */
 export function quantityOf(result: FeCaseResult, key: QuantityKey): number | null {
   if (key === 'utilization') return result.utilization;
-  if (key === 'limit') return result.limit?.reached ? result.limit.factor : null;
+  if (key === 'limit') return result.limit?.reached && !result.limit.lost ? result.limit.factor : null;
   if (key === 'platePeak') {
     const peak = Math.max(0, ...result.analysis.plates.map((p) => p.maxPlasticStrain));
     return peak > 0 ? peak : null;
@@ -118,7 +118,10 @@ export function studyQuantities(results: FeCaseResult[]): QuantityStudy[] {
 
 export const SETTLED: FeGridVerdict[] = ['verified', 'bounded', 'insensitive'];
 
-export type Concern = 'balance' | 'residual' | 'short' | 'mesh' | 'meshNotStudied' | 'turn';
+/** Whether the analysis builds every member of a joint. */
+export const isWhole = (study: { members: readonly { section?: unknown }[] }): boolean => study.members.every((m) => !!m.section);
+
+export type Concern = 'balance' | 'residual' | 'short' | 'mesh' | 'meshNotStudied' | 'turn' | 'leftOut';
 
 export interface Evidence {
   state: 'verified' | 'diagnostic';
@@ -127,9 +130,10 @@ export interface Evidence {
   residual: { largest: number; tolerance: number } | null;
 }
 
-/** Whether a joint's result is verified, and why not. `mesh` is the study of its utilization, when one was run. */
-export function evidenceOf(result: FeCaseResult, tolerance: number, geometric: boolean, mesh: QuantityStudy | null): Evidence {
+/** Whether a joint's result is verified, and why not. `mesh` is the study of its utilization, when one was run; `whole` is false when a member of the joint has a section the analysis leaves out. */
+export function evidenceOf(result: FeCaseResult, tolerance: number, geometric: boolean, mesh: QuantityStudy | null, whole = true): Evidence {
   const concerns: Concern[] = [];
+  if (!whole) concerns.push('leftOut');
   const b = result.analysis.balance;
   if (!b?.passes) concerns.push('balance');
   const residuals = result.analysis.steps.map((s) => s.residual).filter((r): r is number => typeof r === 'number');

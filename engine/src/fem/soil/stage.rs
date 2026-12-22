@@ -96,6 +96,8 @@ pub(crate) struct Safety {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Run {
     pub completed: bool,
+    /// The steps allowed ran out before all was applied: `reached` says nothing of what the ground can take.
+    pub exhausted: bool,
     pub reached: f64,
     pub steps: usize,
     pub iterations: usize,
@@ -485,6 +487,7 @@ pub(crate) fn plastic(site: &Site, input: &SoilInput, waters: &Waters, stage: &s
             advance(step.load_factor.clamp(0.0, 1.0));
         })?;
         run.completed = outcome.completed();
+        run.exhausted = outcome.stop == Stop::StepLimit;
         run.reached = outcome.load_factor;
         run.steps = outcome.steps.len();
         run.iterations = outcome.iterations;

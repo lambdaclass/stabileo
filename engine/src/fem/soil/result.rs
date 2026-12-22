@@ -133,6 +133,8 @@ pub struct StageResult {
     /// False when the stage it starts from did not complete.
     pub ran: bool,
     pub completed: bool,
+    /// The steps allowed ran out before all was applied, so `reached` is not a limit of the ground.
+    pub exhausted: bool,
     /// Fraction reached of what the stage applies.
     pub reached: f64,
     pub message: Option<String>,
@@ -318,6 +320,7 @@ impl Collector {
             kind: stage.kind,
             ran: true,
             completed: run.completed,
+            exhausted: run.exhausted,
             reached: run.reached,
             message: run.message,
             steps: run.steps,
@@ -359,6 +362,7 @@ impl Collector {
             kind: stage.kind,
             ran: false,
             completed: false,
+            exhausted: false,
             reached: 0.0,
             message: Some(why),
             steps: 0,

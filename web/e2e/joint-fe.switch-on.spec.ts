@@ -9,6 +9,7 @@
  * meet, is taken from the list of the solved model and drawn whole; the gusset of its ridge is
  * trimmed at a corner.
  */
+import { readFileSync } from 'node:fs';
 import type { Release } from '../src/lib/store/model.svelte';
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, bootPro, solveModel, withCrashGuard } from './fixtures';
@@ -38,6 +39,12 @@ if (BUILD_FEATURES.proJointFe) {
       nextId: { node: 4, material: 2, section: 2, element: 3, support: 2, load: 2, loadCase: 2, combination: 2 },
     },
   });
+
+  const loadRolledShed = async (page: import('@playwright/test').Page) => {
+    const file = JSON.parse(readFileSync(new URL('../src/__tests__/fixtures/rolled-shed.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+    expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), file)).toBe(true);
+    await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
+  };
 
   const openJoints = async (page: import('@playwright/test').Page) => {
     await page.getByTestId('pr-stage-analyse').click();
@@ -166,16 +173,12 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke the joint at the top of a column of the simple shed is taken from the solved model and drawn whole', async ({ page }) => {
+  test('@smoke the joint at the top of a column of a rolled shed is taken from the solved model and drawn whole', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await bootPro(page);
-    await page.getByTestId('pr-project').click();
-    await page.getByTestId('tb-file').click();
-    await page.getByTestId('tb-open-example').click();
-    await page.getByTestId('pp-gallery').locator('[data-example="pro-simple-shed"] .pp-ex').click();
-    await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
+    await loadRolledShed(page);
     await solveModel(page);
     await openJoints(page);
     await page.getByTestId('joint-panel-pick').click();
@@ -193,16 +196,12 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke the ridge of the simple shed seats each purlin of its pair on its own chord and is seen from the front', async ({ page }) => {
+  test('@smoke the ridge of a rolled shed seats each purlin of its pair on its own chord and is seen from the front', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await bootPro(page);
-    await page.getByTestId('pr-project').click();
-    await page.getByTestId('tb-file').click();
-    await page.getByTestId('tb-open-example').click();
-    await page.getByTestId('pp-gallery').locator('[data-example="pro-simple-shed"] .pp-ex').click();
-    await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
+    await loadRolledShed(page);
     await solveModel(page);
     await openJoints(page);
     await page.getByTestId('joint-panel-pick').click();

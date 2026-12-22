@@ -5,7 +5,7 @@
    * factor of safety of a slope. Then every stage with how far it got.
    */
   import { t, tp } from '../../../lib/i18n';
-  import { LIMIT_UP_TO, type GroundPlan } from '../../../lib/ground/build';
+  import type { GroundPlan } from '../../../lib/ground/build';
   import { digestExcavation, digestFooting, digestSlope, type SafetyDigest } from '../../../lib/ground/digest';
   import type { SoilResult } from '../../../lib/ground/engine-types';
   import type { GroundStudy } from '../../../lib/ground/study';
@@ -48,7 +48,7 @@
           {#if one.safetyLong}<dt>{t('ground.result.safetyLong')}</dt><dd>{safety(one.safetyLong)}</dd>{/if}
           {#if one.limitFactor !== null}
             <dt title={t('ground.result.limitHelp')}>{t('ground.result.limit')}</dt>
-            <dd data-testid="ground-limit">{one.limitFound ? one.limitFactor.toFixed(2) : `> ${LIMIT_UP_TO}`}</dd>
+            <dd data-testid="ground-limit">{one.limitFound ? one.limitFactor.toFixed(2) : `> ${Number(one.limitFactor.toFixed(2))}`}</dd>
           {/if}
           {#if one.subgradeModulus !== null}
             <dt>{t('ground.result.subgrade')}</dt>
@@ -66,7 +66,7 @@
                 <tr><td>{t(`ground.theories.${estimate.theory}`)}</td><td>{estimate.ultimate.toFixed(0)}</td><td>{estimate.loadFactor.toFixed(2)}</td></tr>
               {/each}
               {#if one.limitFactor !== null}
-                <tr class="gr-fe"><td>{t('ground.theories.fe')}</td><td>—</td><td>{one.limitFound ? one.limitFactor.toFixed(2) : `> ${LIMIT_UP_TO}`}</td></tr>
+                <tr class="gr-fe"><td>{t('ground.theories.fe')}</td><td>—</td><td>{one.limitFound ? one.limitFactor.toFixed(2) : `> ${Number(one.limitFactor.toFixed(2))}`}</td></tr>
               {/if}
             </tbody>
           </table>
