@@ -1,9 +1,9 @@
 import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
 import { engineFlexureDesign, checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
-import { phiMnOf, sectionQuery } from './beam-section-query';
+import { phiMnOf, sectionQueries, sectionQuery } from './beam-section-query';
 export { phiMnOf, sectionQuery } from './beam-section-query';
-import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { evaluateBeamSection, evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
 import { crackControlMaxSpacing } from '../codes/cirsoc201/crack-control';
 import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
@@ -212,13 +212,18 @@ function flexChecks(c: BeamContext, d: BeamDemand, a: BeamAdopted): FlexureCheck
     items.push({ section: s, sign: 'pos', mu: e.pos.value, nc: e.nPos }, { section: s, sign: 'neg', mu: e.neg.value, nc: e.nNeg });
   }
   if (d.negAny.value > Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value) + 1e-6) items.push({ section: peakSection(d, d.negAny.source?.x) ?? 'span', sign: 'neg', mu: d.negAny.value, nc: d.nNegAny });
-  const answers = evaluateBeamSections(items.map((i) => { const g = barsAt(a, i.section); return i.sign === 'pos' ? sectionQuery(c, d, g.bottom, g.top, sd, i.nc, undefined, true) : sectionQuery(c, d, g.top, g.bottom, sd, i.nc); })) ?? [];
+  const query = sectionQueries(c, d);
+  const queries = items.map((i) => {
+    const g = barsAt(a, i.section);
+    return i.sign === 'pos' ? query(g.bottom, g.top, sd, i.nc, undefined, true) : query(g.top, g.bottom, sd, i.nc);
+  });
+  const answers = evaluateBeamSections(queries) ?? [];
   return items.map((i, k) => {
     const r = answers[k];
     const phiMn = phiMnOf(r);
     const epsT = r?.epsilonT ?? 0, epsTMin = r?.epsilonTMin ?? 0;
     const ductile = !(i.mu > 1e-6) || epsT >= epsTMin - 1e-9;
-    const depth = d.h - faceLayout(i.sign === 'pos' ? barsAt(a, i.section).bottom : barsAt(a, i.section).top, d.b, c.cover, sd).centroidFromFace;
+    const depth = queries[k]!.d;
     const active = i.mu > 1e-6 || Math.abs(i.nc) > 1e-6;
     return { ...i, phiMn, epsT, epsTMin, d: depth, ductile, ok: !active || (!!r?.flexureValid && phiMn >= i.mu - 1e-6 && ductile) };
   });
@@ -262,12 +267,12 @@ const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number) => {
   return sec ? barsAt(a, sec) : a.stations?.find(s => Math.abs(s.x - x) < 1e-9) ?? a;
 };
 
-function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction) {
+function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction, query: ReturnType<typeof sectionQueries>) {
   const bars = barsAtX(d, a, p.x);
   const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
   const st = a.stirrups, params = paramsOf(d, c, st.dia);
-  const q = sectionQuery(c, d, tension, comp, st.dia, p.n, st, sag);
-  const result = evaluateBeamSections([q])?.[0];
+  const q = query(tension, comp, st.dia, p.n, st, sag);
+  const result = evaluateBeamSection(q) ?? undefined;
   const capacity = phiMnOf(result);
   const active = p.m !== 0 || p.n !== 0;
   const flex = active && (!result?.flexureValid || (p.m !== 0 && result.epsilonT < result.epsilonTMin - 1e-9)) ? Infinity : ratioOf(Math.abs(p.m), capacity);
@@ -501,14 +506,20 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   const c = beamContext(given);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
-  const stationCache = new WeakMap<BeamAdopted, Map<BeamStationAction, ReturnType<typeof stationCheck>>>();
+  const stationCache = new WeakMap<BeamAdopted, {
+    query: ReturnType<typeof sectionQueries>;
+    checks: Map<BeamStationAction, ReturnType<typeof stationCheck>>;
+  }>();
   const read: StationCheck = (cage, action) => {
     let cache = stationCache.get(cage);
-    if (!cache) { cache = new Map(); stationCache.set(cage, cache); }
-    const cached = cache.get(action);
+    if (!cache) {
+      cache = { query: sectionQueries(c, d), checks: new Map() };
+      stationCache.set(cage, cache);
+    }
+    const cached = cache.checks.get(action);
     if (cached) return cached;
-    const result = stationCheck(d, c, cage, action);
-    cache.set(action, result);
+    const result = stationCheck(d, c, cage, action, cache.query);
+    cache.checks.set(action, result);
     return result;
   };
 
@@ -715,11 +726,18 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
   const p = paramsOf(d, c, sd);
   const S = barsAt(a, 'start'), M = barsAt(a, 'span'), E = barsAt(a, 'end');
   const qs: BeamSectionQuery[] = [];
-  for (const k of d.combos) {
-    qs.push(sectionQuery(c, d, M.bottom, M.top, sd, k.nSpan, undefined, true), sectionQuery(c, d, S.top, S.bottom, sd, k.nStart), sectionQuery(c, d, E.top, E.bottom, sd, k.nEnd),
-      sectionQuery(c, d, S.bottom, S.top, sd, k.nStart, undefined, true), sectionQuery(c, d, E.bottom, E.top, sd, k.nEnd, undefined, true), sectionQuery(c, d, M.top, M.bottom, sd, k.nSpan));
-  }
-  const ans = evaluateBeamSections(qs) ?? [];
+  // Station combinations are verified below with their concurrent loads and bars.
+  // Only summaries read the six capacities at the named sections.
+  let query: ReturnType<typeof sectionQueries> | undefined;
+  const offsets = d.combos.map((k) => {
+    if (k.stations) return undefined;
+    query ??= sectionQueries(c, d);
+    const offset = qs.length;
+    qs.push(query(M.bottom, M.top, sd, k.nSpan, undefined, true), query(S.top, S.bottom, sd, k.nStart), query(E.top, E.bottom, sd, k.nEnd),
+      query(S.bottom, S.top, sd, k.nStart, undefined, true), query(E.bottom, E.top, sd, k.nEnd, undefined, true), query(M.top, M.bottom, sd, k.nSpan));
+    return offset;
+  });
+  const ans = qs.length ? evaluateBeamSections(qs) ?? [] : [];
   const cap = (i: number) => phiMnOf(ans[i]);
   const legs = Math.max(1, a.stirrups.legs);
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
@@ -732,9 +750,9 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
       return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(worst?.p.v ?? 0, 1), fmt(worst?.p.t ?? 0, 1), fmt(worst?.p.n ?? 0, 1)],
         ratio, ok: ratio <= 1 + 1e-6, short: { bottom: checked.some(r => r.p.m >= 0 && r.flex > 1), top: checked.some(r => r.p.m < 0 && r.flex > 1), stirrups: checked.some(r => r.stir > 1) } };
     }
-    if (ambiguousSummary(k)) return { combo: k.combo, values: [k.mStart, k.mSpan, k.mEnd, k.v, k.t, k.nV].map(v => fmt(v, 1)),
+    const o = offsets[i];
+    if (o === undefined || ambiguousSummary(k)) return { combo: k.combo, values: [k.mStart, k.mSpan, k.mEnd, k.v, k.t, k.nV].map(v => fmt(v, 1)),
       ratio: Infinity, ok: false, short: { bottom: false, top: false, stirrups: false } };
-    const o = i * 6;
     const mRatio = (m: number, iPos: number, iNeg: number) => (m >= 0 ? ratioOf(m, cap(iPos)) : ratioOf(-m, cap(iNeg)));
     const posAt = { start: o + 3, span: o, end: o + 4 }, negAt = { start: o + 1, span: o + 5, end: o + 2 };
     const sp = peakSection(d, k.xPos) ?? 'span', sn = peakSection(d, k.xNeg);
