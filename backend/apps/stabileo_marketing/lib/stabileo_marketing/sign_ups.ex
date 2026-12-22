@@ -23,14 +23,20 @@ defmodule StabileoMarketing.SignUps do
   end
 
   defp record(account, attrs, metadata) do
-    source = Map.get(attrs, "source")
+    attribution = Map.get(attrs, "attribution")
+    source = consented_source(Map.get(attrs, "source"), Conversions.advertising_consent?(attribution))
     _ = SignupSources.record(account, source)
 
     Conversions.enqueue_sign_up(
       account,
-      Map.get(attrs, "attribution"),
+      attribution,
       if(is_map(source), do: source["page"]),
       metadata
     )
   end
+
+  @doc "Without advertising consent only what in the app asked for the account is kept: no campaign, click id, referrer or page."
+  def consented_source(source, true), do: source
+  def consented_source(%{} = source, false), do: Map.take(source, ["trigger"])
+  def consented_source(_source, false), do: nil
 end
