@@ -362,21 +362,36 @@ export function topBarAt(slabs: readonly SlabRow[], level: string | undefined, a
 }
 
 export function designSets(): { sets: DemandSet[]; basis: SheetRows['basis']; dead: AnalysisResults3D[] } {
+  const { withSway, basis, dead } = designSetInputs();
+  return { sets: withSway(), basis, dead };
+}
+
+// Only the column demands and storey checks need the lateral and first-order sums.
+// Edits that reuse those demands still need the original sets for footings and stairs.
+function designSetInputs() {
   const combos = modelStore.combinations;
   const deadIds = modelStore.model.loadCases.filter((c) => isDeadCase(c.type) && resultsStore.perCase3D.has(c.id)).map((c) => c.id);
   const dead = deadIds.map((id) => resultsStore.perCase3D.get(id)!);
   const solved = activePerCombo3D();
   const quake = seismicCaseIds();
   if (solved.size) {
-    const sets = [...solved].map(([id, result]) => {
+    const rows = [...solved].map(([id, result]) => {
       const c = combos.find((x) => x.id === id);
       const factors = c?.factors ?? [];
-      return { name: c?.name ?? `#${id}`, result, deadFactors: deadIds.map((d) => factors.filter((f) => f.caseId === d).reduce((s, f) => s + f.factor, 0)), seismic: factors.some((f) => quake.has(f.caseId) && f.factor !== 0), ...swayParts(factors, result) };
+      const set = {
+        name: c?.name ?? `#${id}`, result,
+        deadFactors: deadIds.map((d) => factors.filter((f) => f.caseId === d).reduce((s, f) => s + f.factor, 0)),
+        seismic: factors.some((f) => quake.has(f.caseId) && f.factor !== 0),
+      };
+      return { set, factors };
     });
-    return { sets, basis: 'combinations', dead };
+    const withSway = () => rows.map(({ set, factors }) => ({ ...set, ...swayParts(factors, set.result) }));
+    return { sets: rows.map(({ set }) => set), basis: 'combinations' as const, dead, withSway };
   }
   const r = activeResultSet3D();
-  return r ? { sets: [{ name: '—', result: r }], basis: 'single', dead: [] } : { sets: [], basis: 'none', dead: [] };
+  const sets: DemandSet[] = r ? [{ name: '—', result: r }] : [];
+  const basis: SheetRows['basis'] = r ? 'single' : 'none';
+  return { sets, basis, dead: [], withSway: () => sets };
 }
 
 /** Whether a member takes the slab as its flange: every one, or those of the beams the design data lists. */
@@ -611,7 +626,7 @@ export function buildSheetRows(fmt: Fmt = makeFmt(',')): SheetRows {
  * (`rc-sheets-view.svelte.ts`). The rows are those of `buildSheetRows`.
  */
 export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgress, SheetRows, void> {
-  const { sets, basis, dead } = designSets();
+  const { sets, basis, dead, withSway } = designSetInputs();
   const code = sheetCode();
   const rules = rulesFor(code);
   const codeName = SHEET_CODES[code].name;
@@ -628,7 +643,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const optsKey = JSON.stringify({ ...opts, european, liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
   let dem = demandCache.get(key);
   if (!dem || dem.groupsRev !== groupsRev || dem.opts !== optsKey) {
-    const input = demandInput(sets, dead, opts);
+    const input = demandInput(withSway(), dead, opts);
     const byGroup = new Map(physicalGroups().map((g) => [g.id, g]));
     yield { phase: 'demands', done: 0, total: 5 };
     const beams = beamDemands(input);
