@@ -16,6 +16,11 @@ defmodule StabileoAssignments.AttemptsConcurrencyTest do
 
     on_exit(fn ->
       Sandbox.mode(Repo, :auto)
+
+      Repo.delete_all(
+        from(t in AssignmentAttempt, where: t.account_id in ^[owner.id, student.id])
+      )
+
       Repo.delete_all(from(a in Account, where: a.id in ^[owner.id, student.id]))
       SystemSettings.delete("assignments_enabled")
       Sandbox.mode(Repo, :manual)

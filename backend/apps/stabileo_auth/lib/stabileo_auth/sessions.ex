@@ -7,13 +7,25 @@ defmodule StabileoAuth.Sessions do
   import Ecto.Query
 
   alias StabileoAuth.Tokens
-  alias StabileoRepo.Repo
+  alias StabileoRepo.{AccountLock, Repo}
   alias StabileoRepo.Schemas.{Account, Session}
 
+  @doc "Opens a session only while the account can still sign in, checked under `AccountLock`."
   def create_session(%Account{} = account, metadata \\ %{}, ttl \\ Tokens.refresh_token_ttl()) do
-    %Session{}
-    |> Session.changeset(session_attrs(account.id, metadata, ttl))
-    |> Repo.insert()
+    Repo.transaction(fn ->
+      writable!(account.id)
+
+      case %Session{}
+           |> Session.changeset(session_attrs(account.id, metadata, ttl))
+           |> Repo.insert() do
+        {:ok, session} -> session
+        {:error, changeset} -> Repo.rollback(changeset)
+      end
+    end)
+  end
+
+  defp writable!(account_id) do
+    with {:error, _reason} <- AccountLock.share(account_id), do: Repo.rollback(:account_disabled)
   end
 
   def get_session(id) do
@@ -37,6 +49,8 @@ defmodule StabileoAuth.Sessions do
   @doc "Revokes `old_session` and opens a new one, atomically."
   def rotate_session(%Session{} = old_session, metadata \\ %{}, ttl \\ Tokens.refresh_token_ttl()) do
     Repo.transaction(fn ->
+      writable!(old_session.account_id)
+
       # Without the row lock two concurrent refreshes of one token both mint a session.
       locked =
         Session

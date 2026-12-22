@@ -327,8 +327,9 @@ defmodule StabileoAuth.UserOAuthTest do
     end
 
     test "a disabled account is refused before anything about it changes" do
-      account = Factory.insert(:account, email: "person@gmail.com", is_active: false)
+      account = Factory.insert(:account, email: "person@gmail.com")
       {:ok, earlier} = Sessions.create_session(account)
+      account = account |> Ecto.Changeset.change(is_active: false) |> Repo.update!()
 
       assert {:error, :account_disabled} = UserOAuth.sign_in(google(), @attempt)
 

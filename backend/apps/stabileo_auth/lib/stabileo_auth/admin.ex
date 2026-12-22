@@ -110,15 +110,19 @@ defmodule StabileoAuth.Admin do
     end)
   end
 
-  @doc "Refused while an erasure of the account is open, so a restricted account cannot come back."
+  @doc """
+  Refused while an erasure of the account is open and for an account an erasure restricted, so it
+  cannot come back. Under the account's lock, the same an erasure takes.
+  """
   def enable(%Account{} = account) do
-    if erasure_open?(account.id) do
-      {:error, :erasure_in_progress}
-    else
-      with {:ok, updated} <- account |> Ecto.Changeset.change(is_active: true) |> Repo.update() do
-        {:ok, with_sessions(updated)}
-      end
-    end
+    Repo.transaction(fn ->
+      locked = StabileoRepo.AccountLock.exclusive(account.id) || Repo.rollback(:not_found)
+
+      if locked.restricted_at || erasure_open?(account.id),
+        do: Repo.rollback(:erasure_in_progress)
+
+      locked |> Ecto.Changeset.change(is_active: true) |> Repo.update!() |> with_sessions()
+    end)
   end
 
   defp erasure_open?(account_id) do
