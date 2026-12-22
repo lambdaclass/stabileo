@@ -5,6 +5,7 @@ defmodule StabileoAi.Upstream.Httpc do
 
   @request_timeout :timer.minutes(15)
   @idle_timeout :timer.minutes(5)
+  @stop StabileoAi.InFlight.stop_message()
 
   @impl true
   def post(url, headers, body, acc, fun) do
@@ -38,6 +39,9 @@ defmodule StabileoAi.Upstream.Httpc do
 
       {:http, {^ref, {:error, reason}}} ->
         {:error, reason, acc}
+
+      @stop ->
+        continue(ref, fun.(:stop, acc), fun)
     after
       @idle_timeout ->
         :httpc.cancel_request(ref)

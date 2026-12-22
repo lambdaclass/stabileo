@@ -7,7 +7,7 @@ defmodule StabileoAi.Workers.GenerationCost do
 
   use Oban.Worker,
     queue: :ai_costs,
-    max_attempts: 8,
+    max_attempts: 14,
     unique: [keys: [:request_id], period: :infinity, states: :incomplete]
 
   require Logger

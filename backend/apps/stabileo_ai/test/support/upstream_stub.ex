@@ -2,7 +2,8 @@ defmodule StabileoAi.UpstreamStub do
   @moduledoc """
   `StabileoAi.Upstream` for tests. `stub/1` sets the answer for the calling
   process: `{:ok, status, content_type, parts}`, `{:cut, status, content_type,
-  parts, reason}` for a body that breaks off, or `{:error, reason}`. Requests are
+  parts, reason}` for a body that breaks off, `{:held, status, content_type, parts}` for one that
+  sends those parts and then nothing until the caller is asked to stop, or `{:error, reason}`. Requests are
   read back with `requests/0`.
   """
 
@@ -29,11 +30,32 @@ defmodule StabileoAi.UpstreamStub do
       {:cut, status, content_type, parts, reason} ->
         {:error, reason, deliver(status, content_type, parts, acc, fun)}
 
+      {:held, status, content_type, parts} ->
+        {:ok, status |> deliver(content_type, parts, acc, fun) |> hold(fun)}
+
       {:error, reason} ->
         {:error, reason, acc}
 
       nil ->
         {:error, :unstubbed, acc}
+    end
+  end
+
+  defp hold(acc, fun) do
+    stop = StabileoAi.InFlight.stop_message()
+
+    receive do
+      ^stop ->
+        case fun.(:stop, acc) do
+          {:halt, acc} -> acc
+          acc -> hold(acc, fun)
+        end
+
+      {:part, part} ->
+        case fun.({:data, part}, acc) do
+          {:halt, acc} -> acc
+          acc -> hold(acc, fun)
+        end
     end
   end
 

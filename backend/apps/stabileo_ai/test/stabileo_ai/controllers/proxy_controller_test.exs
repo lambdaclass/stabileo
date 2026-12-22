@@ -1,10 +1,11 @@
 defmodule StabileoAi.Controllers.ProxyControllerTest do
   use StabileoAi.ConnCase, async: false
+  use Oban.Testing, repo: StabileoRepo.Repo
 
   import Ecto.Query
   import ExUnit.CaptureLog
 
-  alias StabileoAi.{Ledger, UpstreamStub}
+  alias StabileoAi.{InFlight, Ledger, Requests, UpstreamStub}
   alias StabileoRepo.Features
   alias StabileoRepo.Schemas.{AiLedgerEntry, AiRequest}
 
@@ -326,6 +327,65 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
     assert row.charged_micros == 0
     assert row.cost_status == "missing"
     assert {:ok, _next} = StabileoAi.Requests.start(account, @chat)
+  end
+
+  describe "a release while the answer still streams" do
+    defp stream_held(account, token, parts) do
+      task =
+        Task.async(fn ->
+          UpstreamStub.stub({:held, 200, "text/event-stream", parts})
+          capture_log(fn -> request(:post, @path, Map.put(@chat, "stream", true), token) end)
+        end)
+
+      wait_until(fn -> Repo.exists?(from(r in AiRequest, where: r.account_id == ^account.id)) end)
+      task
+    end
+
+    defp wait_until(ready?, tries \\ 200) do
+      cond do
+        ready?.() -> :ok
+        tries == 0 -> flunk("never became ready")
+        true -> Process.sleep(10) && wait_until(ready?, tries - 1)
+      end
+    end
+
+    test "stops the running call before the next one may start", %{account: account, token: token} do
+      task = stream_held(account, token, Enum.take(@stream, 2))
+      wait_until(fn -> request_row(account).provider_request_id == "gen-7" end)
+
+      capture_log(fn -> assert {:ok, 1} = Requests.release(account.id) end)
+
+      refute InFlight.running?(account.id)
+      Task.await(task)
+      row = request_row(account)
+      assert row.status == "cancelled"
+      assert row.cost_status == "pending"
+
+      assert_enqueued(
+        worker: StabileoAi.Workers.GenerationCost,
+        args: %{"request_id" => row.id}
+      )
+
+      assert {:ok, next} = Requests.start(account, @chat)
+      assert next.request.id != row.id
+    end
+
+    test "keeps the account's one place while the call cannot stop yet, and stops it once its generation is named",
+         %{account: account, token: token} do
+      task = stream_held(account, token, Enum.take(@stream, 1))
+
+      assert {:ok, 0} = Requests.release(account.id, 100)
+
+      assert request_row(account).status == "started"
+      assert {:error, :ai_request_in_flight} = Requests.start(account, @chat)
+
+      send(task.pid, {:part, Enum.at(@stream, 1)})
+      Task.await(task)
+      row = request_row(account)
+      assert row.status == "cancelled"
+      assert row.provider_request_id == "gen-7"
+      assert row.cost_status == "pending"
+    end
   end
 
   test "a second request while one is in flight answers 409", %{account: account, token: token} do

@@ -192,4 +192,31 @@ defmodule StabileoAi.GenerationCostTest do
     assert released.cost_status == "pending"
     assert_enqueued(worker: GenerationCost, args: %{"request_id" => released.id})
   end
+
+  test "the sweep closes what a stopped server left started and asks its cost, with nobody back",
+       %{
+         account: account
+       } do
+    {:ok, started} = Requests.start(account, @chat)
+    :ok = Requests.note_generation(started.request, "gen-left")
+
+    assert :ok = perform_job(StabileoAi.Workers.StaleRequests, %{})
+    assert row(account).status == "started"
+
+    long_ago = DateTime.utc_now() |> DateTime.add(-21 * 60) |> DateTime.truncate(:second)
+    Repo.update_all(StabileoRepo.Schemas.AiRequest, set: [inserted_at: long_ago])
+
+    capture_log(fn -> assert :ok = perform_job(StabileoAi.Workers.StaleRequests, %{}) end)
+
+    left = row(account)
+    assert left.status == "failed"
+    assert left.cost_status == "pending"
+    assert_enqueued(worker: GenerationCost, args: %{"request_id" => left.id})
+  end
+
+  test "asks for the cost over more than four hours before giving up" do
+    attempts = GenerationCost.new(%{}).changes.max_attempts
+    waits = Enum.map(1..(attempts - 1), &GenerationCost.backoff(%Oban.Job{attempt: &1}))
+    assert Enum.sum(waits) > 4 * 3600
+  end
 end
