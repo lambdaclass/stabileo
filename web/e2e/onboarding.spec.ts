@@ -222,7 +222,7 @@ test.describe('@smoke nothing starts by itself for someone who has seen it', () 
   });
 });
 
-test.describe('@smoke a walkthrough never takes the reader\'s model', () => {
+test.describe('@slow a walkthrough never takes the reader\'s model', () => {
   test('one started over a model of their own opens in a new tab, and the next reuses that tab', async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
