@@ -5,14 +5,34 @@
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
   import { privacyCopy, fill } from './privacy-copy';
-  import { adminPrivacyApi, type PrivacyKind, type PrivacyRequestDetail, type PrivacyRequestRow, type PrivacyTask } from './privacy-api';
+  import {
+    adminPrivacyApi,
+    type ClosingCode,
+    type DeliveryChannel,
+    type PrivacyKind,
+    type PrivacyRequestDetail,
+    type PrivacyRequestRow,
+    type PrivacyTask,
+    type TaskStatus,
+  } from './privacy-api';
   import type { ErasureImpact } from '../lib/api/privacy';
 
   const copy = $derived(privacyCopy(i18n.locale));
   const KINDS: PrivacyKind[] = ['erasure', 'access', 'objection', 'cancellation', 'withdrawal'];
+  const PAGE = 50;
+  const CLOSED = ['closed', 'rejected', 'cancelled'];
+  const EVIDENCE: Record<TaskStatus, string[]> = {
+    pending: [],
+    done: ['provider_confirmation', 'system_check', 'records_checked', 'message_sent'],
+    not_applicable: ['system_not_used', 'no_data_found', 'outside_scope'],
+    failed: [],
+  };
+  const CHANNELS: DeliveryChannel[] = ['email', 'profile', 'form', 'post', 'other'];
+  const CODES: ClosingCode[] = ['done', 'no_account', 'unverified', 'duplicate', 'withdrawn_by_requester', 'out_of_scope', 'other'];
 
   let filter = $state<'open' | 'overdue' | 'all'>('open');
   let kindFilter = $state<PrivacyKind | ''>('');
+  let offset = $state(0);
   let rows = $state<PrivacyRequestRow[]>([]);
   let total = $state(0);
   let error = $state<string | null>(null);
@@ -25,18 +45,18 @@
   let form = $state({ kind: 'erasure' as PrivacyKind, received_at: '', contact_email: '', account_email: '', account_id: '', notes: '' });
   let verifyMethod = $state('registered_mailbox');
   let verifyNote = $state('');
+  let linkAccount = $state('');
   let typedReference = $state('');
-  let reviewReason = $state('');
-  let closeReason = $state('');
-  let receiptSentAt = $state('');
-  let taskNotes = $state<Record<string, string>>({});
+  let review = $state<Record<string, { decision: string; basis: string; note: string; reference: string }>>({});
+  let tasksDraft = $state<Record<string, { status: TaskStatus; evidence: string; note: string }>>({});
+  let delivery = $state({ kind: 'receipt' as 'receipt' | 'answer', at: '', channel: 'email' as DeliveryChannel });
+  let closing = $state({ code: 'done' as ClosingCode, reason: '' });
 
   async function load() {
-    error = null;
     try {
-      const params: Record<string, string> = filter === 'open' ? { status: 'open' } : filter === 'overdue' ? { overdue: 'true' } : {};
+      const params: Record<string, string | number> = filter === 'open' ? { status: 'open' } : filter === 'overdue' ? { overdue: 'true' } : {};
       if (kindFilter) params.kind = kindFilter;
-      const page = await adminAuth.call(() => adminPrivacyApi.list({ ...params, limit: 100 }));
+      const page = await adminAuth.call(() => adminPrivacyApi.list({ ...params, limit: PAGE, offset }));
       rows = page.data;
       total = page.meta.total;
     } catch (e) {
@@ -44,18 +64,33 @@
     }
   }
 
-  async function run<T>(call: () => Promise<T>, after?: (value: T) => void) {
+  function refilter(next: () => void) {
+    next();
+    offset = 0;
+    void load();
+  }
+
+  function page(delta: number) {
+    offset = Math.max(0, offset + delta * PAGE);
+    void load();
+  }
+
+  // One action at a time; what it answers is shown and the list refreshed after `busy` is released.
+  async function run<T>(call: () => Promise<T>, after?: (value: T) => void | Promise<void>) {
     if (busy) return;
     busy = true;
     error = null;
+    let value: T | undefined;
+    let ok = false;
     try {
-      const value = await adminAuth.call(call);
-      after?.(value);
+      value = await adminAuth.call(call);
+      ok = true;
     } catch (e) {
       error = adminErrorText(e);
     } finally {
       busy = false;
     }
+    if (ok) await after?.(value as T);
   }
 
   function show(detail: PrivacyRequestDetail) {
@@ -63,12 +98,15 @@
     impact = null;
     typedReference = '';
     verifyNote = '';
-    reviewReason = '';
-    closeReason = '';
-    receiptSentAt = '';
-    taskNotes = Object.fromEntries(detail.tasks.map((task) => [task.id, task.note ?? '']));
+    linkAccount = '';
+    review = Object.fromEntries(Object.keys(detail.review_options).map((code) => [code, { decision: detail.review_options[code][0] ?? '', basis: '', note: '', reference: '' }]));
+    tasksDraft = Object.fromEntries(detail.tasks.map((t) => [t.id, { status: t.status === 'pending' ? 'done' : t.status, evidence: t.evidence_kind ?? '', note: t.note ?? '' }]));
+    delivery = { kind: detail.receipt_sent_at || !detail.ack_due_at ? 'answer' : 'receipt', at: '', channel: 'email' };
+    closing = { code: detail.kind === 'erasure' && detail.results?.profile && (detail.results.profile as { action?: string }).action === 'not_found' ? 'no_account' : 'done', reason: '' };
     void load();
   }
+
+  const refresh = () => (selected ? adminPrivacyApi.get(selected.id).then(show) : Promise.resolve());
 
   function open(row: PrivacyRequestRow) {
     void run(() => adminPrivacyApi.get(row.id), show);
@@ -92,14 +130,28 @@
     });
   }
 
-  function saveTask(task: PrivacyTask, status: PrivacyTask['status']) {
-    void run(() => adminPrivacyApi.updateTask(task.id, status, taskNotes[task.id] ?? ''), () => {
-      if (selected) void run(() => adminPrivacyApi.get(selected!.id), show);
-    });
+  function saveTask(task: PrivacyTask) {
+    const draft = tasksDraft[task.id];
+    void run(() => adminPrivacyApi.updateTask(task.id, draft.status, EVIDENCE[draft.status].length ? draft.evidence : null, draft.note), refresh);
+  }
+
+  function decide(r: PrivacyRequestDetail, code: string) {
+    const d = review[code];
+    void run(() => adminPrivacyApi.review(r.id, { code, decision: d.decision, basis: d.basis, note: d.note.trim() || undefined, confirm_reference: d.reference }), show);
   }
 
   const dt = (iso: string | null) => (iso ? formatDateTime(iso) : '—');
-  const reachable = (s: string) => ['received', 'verified', 'restricted', 'needs_review', 'executed'].includes(s);
+  const isOpen = (s: string) => !CLOSED.includes(s);
+  const authTime = (r: PrivacyRequestDetail) => {
+    const at = r.verification?.auth_time;
+    return typeof at === 'number' ? formatDateTime(new Date(at * 1000).toISOString()) : null;
+  };
+  const taskReady = (task: PrivacyTask) => {
+    const d = tasksDraft[task.id];
+    if (!d) return false;
+    const noted = d.note.trim().length >= 10;
+    return d.status === 'failed' ? noted : EVIDENCE[d.status].includes(d.evidence) && noted;
+  };
 
   onMount(() => {
     const params = new URLSearchParams(location.search);
@@ -124,13 +176,13 @@
 
   <div class="ins-toolbar" role="group">
     {#each ['open', 'overdue', 'all'] as const as f (f)}
-      <button type="button" class="ins-btn" class:active={filter === f} aria-pressed={filter === f} onclick={() => { filter = f; void load(); }} data-testid="privacy-filter-{f}">
+      <button type="button" class="ins-btn" class:active={filter === f} aria-pressed={filter === f} onclick={() => refilter(() => (filter = f))} data-testid="privacy-filter-{f}">
         {f === 'open' ? copy.filterOpen : f === 'overdue' ? copy.filterOverdue : copy.filterAll}
       </button>
     {/each}
     <label>
       <span class="ins-muted">{copy.filterKind}</span>
-      <select class="ins-input" bind:value={kindFilter} onchange={() => void load()} data-testid="privacy-filter-kind">
+      <select class="ins-input" bind:value={kindFilter} onchange={() => refilter(() => {})} data-testid="privacy-filter-kind">
         <option value="">{copy.allKinds}</option>
         {#each KINDS as k (k)}<option value={k}>{copy.kinds[k]}</option>{/each}
       </select>
@@ -177,9 +229,12 @@
             <td><button type="button" class="privacy-ref" onclick={() => open(row)} data-testid="privacy-row">{row.reference}</button></td>
             <td>{copy.kinds[row.kind] ?? row.kind}</td>
             <td>{copy.channels[row.channel] ?? row.channel}</td>
-            <td>{copy.statuses[row.status] ?? row.status}</td>
+            <td>{copy.statuses[row.status] ?? row.status}{#if row.pending_tasks > 0 && isOpen(row.status)} · <span class="ins-muted" data-testid="privacy-pending-tasks">{fill(copy.pendingTasks, { count: row.pending_tasks })}</span>{/if}</td>
             <td>{dt(row.received_at)}</td>
-            <td>{dt(row.due_at)} {#if row.overdue}<span class="ins-tag privacy-overdue">{copy.overdue}</span>{/if}</td>
+            <td>
+              {dt(row.due_at)}
+              {#each row.late as l (l)}<span class="ins-tag privacy-overdue" data-testid="privacy-late">{copy.late[l] ?? l}</span>{/each}
+            </td>
           </tr>
         {:else}
           <tr><td colspan="6" class="ins-muted">{copy.empty}</td></tr>
@@ -187,21 +242,33 @@
       </tbody>
     </table>
   </div>
+  {#if total > PAGE}
+    <div class="privacy-pager" data-testid="privacy-pager">
+      <button type="button" class="ins-btn" disabled={offset === 0} onclick={() => page(-1)} data-testid="privacy-page-prev">{copy.pagePrev}</button>
+      <span class="ins-muted" data-testid="privacy-page-range">{fill(copy.pageRange, { from: offset + 1, to: Math.min(offset + PAGE, total), total })}</span>
+      <button type="button" class="ins-btn" disabled={offset + PAGE >= total} onclick={() => page(1)} data-testid="privacy-page-next">{copy.pageNext}</button>
+    </div>
+  {/if}
 
   {#if selected}
     {@const r = selected}
     <article class="ins-panel privacy-detail" data-testid="privacy-detail" data-status={r.status}>
       <div class="privacy-detail-head">
-        <h2 class="ins-mono">{r.reference}</h2>
+        <h2 class="ins-mono" data-testid="privacy-reference">{r.reference}</h2>
         <button type="button" class="ins-btn" onclick={() => (selected = null)}>{copy.close}</button>
       </div>
-      <p><strong>{copy.kinds[r.kind]}</strong> · {copy.channels[r.channel]} · {copy.statuses[r.status]}</p>
+      <p><strong>{copy.kinds[r.kind]}</strong> · {copy.channels[r.channel]} · <span data-testid="privacy-status">{copy.statuses[r.status]}</span>{#if r.closing_code} · {copy.closedAs} {copy.closingCodes[r.closing_code]}{/if}</p>
       <p>{copy.detailMatch}: <span data-testid="privacy-match">{copy.match[r.match.status]}</span>{#if r.match.account_id} <span class="ins-mono">{r.match.account_id}</span>{/if}</p>
       {#if r.contact_email}<p>{copy.formContact}: <span class="ins-mono">{r.contact_email}</span></p>{/if}
+      {#if r.subject_email && r.subject_email !== r.contact_email}<p>{copy.subject}: <span class="ins-mono">{r.subject_email}</span></p>{/if}
       {#if r.open_duplicates > 0}<p class="ins-notice">{fill(copy.duplicates, { count: r.open_duplicates })}</p>{/if}
       {#if r.identifiers_purged_at}<p class="ins-muted">{fill(copy.identifiersPurged, { date: dt(r.identifiers_purged_at) })}</p>{/if}
-      <p class="ins-muted">{copy.stageTimes}: {copy.colReceived} {dt(r.received_at)} · {copy.colDue} {dt(r.due_at)}{#if r.verified_at} · {copy.statuses.verified} {dt(r.verified_at)}{/if}{#if r.restricted_at} · {copy.statuses.restricted} {dt(r.restricted_at)}{/if}{#if r.executed_at} · {copy.statuses.executed} {dt(r.executed_at)}{/if}{#if r.closed_at} · {copy.statuses.closed} {dt(r.closed_at)}{/if}</p>
-      {#if r.verification_method}<p>{copy.verifiedBy}: {copy.methods[r.verification_method] ?? r.verification_method}</p>{/if}
+      <p class="ins-muted" data-testid="privacy-milestones">
+        {copy.colReceived} {dt(r.received_at)}{#if r.ack_due_at} · {copy.ackDue} {dt(r.ack_due_at)}{/if} · {copy.answerDue} {dt(r.due_at)}{#if r.review_due_at} · {copy.reviewDue} {dt(r.review_due_at)}{/if}
+      </p>
+      {#if r.late.length}<p>{#each r.late as l (l)}<span class="ins-tag privacy-overdue">{copy.late[l] ?? l}</span>{/each}</p>{/if}
+      <p class="ins-muted">{copy.stageTimes}:{#if r.verified_at} {copy.statuses.verified} {dt(r.verified_at)}{/if}{#if r.restricted_at} · {copy.statuses.restricted} {dt(r.restricted_at)}{/if}{#if r.executed_at} · {copy.statuses.executed} {dt(r.executed_at)}{/if}{#if r.closed_at} · {copy.statuses.closed} {dt(r.closed_at)}{/if}</p>
+      {#if r.verification_method}<p>{copy.verifiedBy}: {copy.methods[r.verification_method] ?? r.verification_method}{#if authTime(r)} · {copy.authTime} {authTime(r)}{/if}</p>{/if}
       {#if r.notes}<pre class="privacy-notes">{r.notes}</pre>{/if}
 
       {#if r.status === 'received'}
@@ -216,11 +283,28 @@
         </section>
       {/if}
 
+      {#if !r.account_id && ['received', 'verified'].includes(r.status)}
+        <section class="privacy-step" data-testid="privacy-link">
+          <h3>{copy.linkTitle}</h3>
+          <p class="ins-muted">{copy.linkBody}</p>
+          <input class="ins-input ins-mono" bind:value={linkAccount} placeholder={copy.formAccountId} data-testid="privacy-link-account" />
+          <button type="button" class="ins-btn" disabled={busy || !linkAccount.trim()} onclick={() => run(() => adminPrivacyApi.link(r.id, linkAccount.includes('@') ? { account_email: linkAccount.trim() } : { account_id: linkAccount.trim() }), show)} data-testid="privacy-link-submit">{copy.linkSubmit}</button>
+        </section>
+      {/if}
+
+      {#if r.kind === 'erasure' && !r.account_id && r.status === 'verified'}
+        <section class="privacy-step" data-testid="privacy-no-account">
+          <h3>{copy.noAccountTitle}</h3>
+          <p class="ins-muted">{copy.noAccountBody}</p>
+          <button type="button" class="ins-btn" disabled={busy} onclick={() => run(() => adminPrivacyApi.withoutAccount(r.id), show)} data-testid="privacy-no-account-submit">{copy.noAccountSubmit}</button>
+        </section>
+      {/if}
+
       {#if r.kind === 'erasure' && r.match.account_id && ['received', 'verified', 'restricted'].includes(r.status)}
         <section class="privacy-step" data-testid="privacy-impact">
           <h3>{copy.impactTitle}</h3>
           {#if !impact}
-            <button type="button" class="ins-btn" disabled={busy} onclick={() => run(() => adminPrivacyApi.impact(r.id), (v) => (impact = v))} data-testid="privacy-impact-load">{copy.impactLoad}</button>
+            <button type="button" class="ins-btn" disabled={busy} onclick={() => run(() => adminPrivacyApi.impact(r.id), (v) => { impact = v; })} data-testid="privacy-impact-load">{copy.impactLoad}</button>
           {:else}
             <table class="ins-table">
               <tbody>
@@ -236,7 +320,7 @@
         </section>
       {/if}
 
-      {#if r.kind === 'erasure' && r.status === 'verified'}
+      {#if r.kind === 'erasure' && r.status === 'verified' && r.account_id}
         <section class="privacy-step">
           <h3>{copy.restrictTitle}</h3>
           <p class="ins-muted">{copy.restrictBody}</p>
@@ -253,16 +337,34 @@
         </section>
       {/if}
 
-      {#if r.status === 'needs_review'}
+      {#if r.review_reasons.length}
         <section class="privacy-step" data-testid="privacy-review">
           <h3>{copy.reviewTitle}</h3>
-          {#each r.review_reasons as rv (rv)}<p class="ins-notice">{copy.reviews[rv] ?? rv}</p>{/each}
           <p class="ins-muted">{copy.reviewBody}</p>
-          <label>{copy.reviewReason}<textarea class="ins-input" rows="2" bind:value={reviewReason} data-testid="privacy-review-reason"></textarea></label>
-          <div class="privacy-actions">
-            <button type="button" class="ins-btn" disabled={busy || !reviewReason.trim()} onclick={() => run(() => adminPrivacyApi.review(r.id, 'pseudonymize', reviewReason), show)} data-testid="privacy-review-pseudonymize">{copy.reviewPseudonymize}</button>
-            <button type="button" class="ins-btn privacy-danger" disabled={busy || !reviewReason.trim()} onclick={() => run(() => adminPrivacyApi.review(r.id, 'erase', reviewReason), show)} data-testid="privacy-review-erase">{copy.reviewErase}</button>
-          </div>
+          {#each r.review_reasons as code (code)}
+            {@const decided = r.results.review?.[code]}
+            <div class="privacy-review-item" data-code={code} data-testid="privacy-review-{code}">
+              <p class="ins-notice">{copy.reviews[code] ?? code}</p>
+              {#if decided}
+                <p data-testid="privacy-review-decided">{copy.reviewDecided}: {copy.decisions[decided.decision] ?? decided.decision} · {copy.bases[decided.basis] ?? decided.basis}</p>
+              {:else if review[code]}
+                <label>{copy.reviewTitle}
+                  <select class="ins-input" bind:value={review[code].decision} data-testid="privacy-review-decision">
+                    {#each r.review_options[code] ?? [] as d (d)}<option value={d}>{copy.decisions[d] ?? d}</option>{/each}
+                  </select>
+                </label>
+                <label>{copy.basisLabel}
+                  <select class="ins-input" bind:value={review[code].basis} data-testid="privacy-review-basis">
+                    <option value="" disabled>—</option>
+                    {#each r.bases as b (b)}<option value={b}>{copy.bases[b] ?? b}</option>{/each}
+                  </select>
+                </label>
+                <label>{copy.reviewNote}<input class="ins-input" bind:value={review[code].note} data-testid="privacy-review-note" /></label>
+                <label>{copy.executeTypeReference}<input class="ins-input ins-mono" bind:value={review[code].reference} autocomplete="off" data-testid="privacy-review-reference" /></label>
+                <button type="button" class="ins-btn" disabled={busy || !review[code].basis || review[code].reference.trim().toUpperCase() !== r.reference} onclick={() => decide(r, code)} data-testid="privacy-review-submit">{copy.reviewSubmit}</button>
+              {/if}
+            </div>
+          {/each}
         </section>
       {/if}
 
@@ -271,8 +373,9 @@
           <h3>{copy.resultsTitle}</h3>
           <table class="ins-table" data-testid="privacy-results">
             <tbody>
-              {#each Object.entries(r.results) as [key, v] (key)}
-                <tr><td>{copy.categories[key] ?? key}</td><td class="ins-mono">{v.count}</td><td>{copy.actions[v.action] ?? v.action}{#if v.reason} · {v.reason}{/if}</td></tr>
+              {#each Object.entries(r.results).filter(([key, v]) => key !== 'review' && v && typeof v === 'object' && 'action' in v) as [key, v] (key)}
+                {@const item = v as { count: number; action: string }}
+                <tr><td>{copy.categories[key] ?? key}</td><td class="ins-mono">{item.count}</td><td>{copy.actions[item.action] ?? item.action}</td></tr>
               {/each}
             </tbody>
           </table>
@@ -283,32 +386,59 @@
         <section class="privacy-step" data-testid="privacy-tasks">
           <h3>{copy.tasksTitle}</h3>
           {#each r.tasks as task (task.id)}
-            <div class="privacy-task" data-system={task.system} data-status={task.status}>
-              <p><strong>{copy.systems[task.system] ?? task.system}</strong> · {copy.taskActions[task.action] ?? task.action} · {copy.taskStatuses[task.status]}{#if Object.keys(task.details).length} · <span class="ins-mono">{JSON.stringify(task.details)}</span>{/if}</p>
-              <label>{copy.taskNote}<input class="ins-input" bind:value={taskNotes[task.id]} data-testid="privacy-task-note" /></label>
-              <div class="privacy-actions">
-                {#each ['done', 'not_applicable', 'failed'] as const as s (s)}
-                  <button type="button" class="ins-btn" disabled={busy || task.status === s} onclick={() => saveTask(task, s)} data-testid="privacy-task-{s}">{copy.taskStatuses[s]}</button>
-                {/each}
-              </div>
+            {@const draft = tasksDraft[task.id]}
+            <div class="privacy-task" data-system={task.system} data-status={task.status} data-testid="privacy-task">
+              <p><strong>{copy.systems[task.system] ?? task.system}</strong> · {copy.taskActions[task.action] ?? task.action} · <span data-testid="privacy-task-status">{copy.taskStatuses[task.status]}</span>{#if task.evidence_kind} · {copy.evidence[task.evidence_kind] ?? task.evidence_kind}{/if}{#if Object.keys(task.details).length} · <span class="ins-mono">{JSON.stringify(task.details)}</span>{/if}</p>
+              {#if task.action !== 'decide' && isOpen(r.status) && draft}
+                <div class="privacy-task-form">
+                  <select class="ins-input" bind:value={draft.status} data-testid="privacy-task-status-select">
+                    {#each ['done', 'not_applicable', 'failed', 'pending'] as const as s (s)}<option value={s}>{copy.taskStatuses[s]}</option>{/each}
+                  </select>
+                  {#if EVIDENCE[draft.status].length}
+                    <select class="ins-input" bind:value={draft.evidence} data-testid="privacy-task-evidence">
+                      <option value="" disabled>{copy.evidenceLabel}</option>
+                      {#each EVIDENCE[draft.status] as ev (ev)}<option value={ev}>{copy.evidence[ev] ?? ev}</option>{/each}
+                    </select>
+                  {/if}
+                  <input class="ins-input" bind:value={draft.note} placeholder={copy.taskNote} data-testid="privacy-task-note" />
+                  <button type="button" class="ins-btn" disabled={busy || (draft.status !== 'pending' && !taskReady(task))} onclick={() => saveTask(task)} data-testid="privacy-task-save">{copy.taskSave}</button>
+                </div>
+                <span class="ins-muted">{copy.taskNoteHint}</span>
+              {/if}
             </div>
           {/each}
         </section>
       {/if}
 
-      {#if reachable(r.status)}
-        <section class="privacy-step">
-          <label>{copy.receiptSent}<input class="ins-input" type="datetime-local" bind:value={receiptSentAt} data-testid="privacy-receipt-sent" /></label>
-          <span class="ins-muted">{copy.receiptSentHint}{#if r.receipt_sent_at} ({dt(r.receipt_sent_at)}){/if}</span>
-          <button type="button" class="ins-btn" disabled={busy || !receiptSentAt} onclick={() => run(() => adminPrivacyApi.update(r.id, { receipt_sent_at: new Date(receiptSentAt).toISOString() }), show)}>{copy.receiptSentSave}</button>
+      {#if isOpen(r.status)}
+        <section class="privacy-step" data-testid="privacy-delivery">
+          <h3>{copy.deliveryTitle}</h3>
+          <p class="ins-muted">{copy.deliveryHint}</p>
+          <p>
+            {copy.deliveryReceipt}: {r.receipt_sent_at ? `${dt(r.receipt_sent_at)} · ${copy.deliveryChannels[r.receipt_channel ?? 'other']}` : '—'}
+            · {copy.deliveryAnswer}: <span data-testid="privacy-answered">{r.answered_at ? `${dt(r.answered_at)} · ${copy.deliveryChannels[r.answer_channel ?? 'other']}` : '—'}</span>
+          </p>
+          <div class="privacy-task-form">
+            <select class="ins-input" bind:value={delivery.kind} data-testid="privacy-delivery-kind">
+              <option value="receipt">{copy.deliveryReceipt}</option>
+              <option value="answer">{copy.deliveryAnswer}</option>
+            </select>
+            <input class="ins-input" type="datetime-local" bind:value={delivery.at} aria-label={copy.deliveryAt} data-testid="privacy-delivery-at" />
+            <select class="ins-input" bind:value={delivery.channel} aria-label={copy.deliveryChannel} data-testid="privacy-delivery-channel">
+              {#each CHANNELS as c (c)}<option value={c}>{copy.deliveryChannels[c]}</option>{/each}
+            </select>
+            <button type="button" class="ins-btn" disabled={busy || !delivery.at} onclick={() => run(() => adminPrivacyApi.delivery(r.id, delivery.kind, new Date(delivery.at).toISOString(), delivery.channel), show)} data-testid="privacy-delivery-save">{copy.receiptSentSave}</button>
+          </div>
         </section>
-        <section class="privacy-step">
+        <section class="privacy-step" data-testid="privacy-close">
           <h3>{copy.closeTitle}</h3>
-          <label>{copy.closeReason}<input class="ins-input" bind:value={closeReason} data-testid="privacy-close-reason" /></label>
-          <div class="privacy-actions">
-            {#each Object.entries(copy.closeAs) as [status, label] (status)}
-              <button type="button" class="ins-btn" disabled={busy || !closeReason.trim()} onclick={() => run(() => adminPrivacyApi.update(r.id, { status, reason: closeReason }), show)} data-testid="privacy-close-{status}">{label}</button>
-            {/each}
+          <p class="ins-muted">{copy.closeHint}</p>
+          <div class="privacy-task-form">
+            <select class="ins-input" bind:value={closing.code} aria-label={copy.closeCode} data-testid="privacy-close-code">
+              {#each CODES as c (c)}<option value={c}>{copy.closingCodes[c]}</option>{/each}
+            </select>
+            <input class="ins-input" bind:value={closing.reason} placeholder={copy.closeReason} data-testid="privacy-close-reason" />
+            <button type="button" class="ins-btn" disabled={busy || !r.answered_at} onclick={() => run(() => adminPrivacyApi.close(r.id, closing.code, closing.reason.trim() || undefined), show)} data-testid="privacy-close-submit">{copy.closeSubmit}</button>
           </div>
         </section>
       {/if}
@@ -323,6 +453,10 @@
   .privacy-detail-head { display: flex; justify-content: space-between; align-items: center; }
   .privacy-step { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--adm-hair, rgb(127 127 127 / 0.2)); }
   .privacy-task { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+  .privacy-task-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .privacy-task-form .ins-input { flex: 1 1 10rem; }
+  .privacy-review-item { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+  .privacy-pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 8px 0; }
   .privacy-ref { padding: 0; background: none; border: none; color: inherit; font: inherit; font-family: var(--st-mono, monospace); cursor: pointer; text-decoration: underline; }
   .privacy-overdue { color: #b3261e; }
   .privacy-danger { border-color: #b3261e; color: #b3261e; }

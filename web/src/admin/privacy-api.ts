@@ -4,17 +4,28 @@ import type { ErasureImpact } from '../lib/api/privacy';
 
 export type PrivacyKind = 'erasure' | 'access' | 'objection' | 'cancellation' | 'withdrawal';
 export type PrivacyStatus = 'received' | 'verified' | 'restricted' | 'needs_review' | 'executed' | 'closed' | 'rejected' | 'cancelled';
+export type TaskStatus = 'pending' | 'done' | 'not_applicable' | 'failed';
+export type DeliveryChannel = 'email' | 'profile' | 'form' | 'post' | 'other';
+export type ClosingCode = 'done' | 'no_account' | 'unverified' | 'duplicate' | 'withdrawn_by_requester' | 'out_of_scope' | 'other';
 
 export interface PrivacyTask {
   id: string;
   system: string;
   action: string;
-  status: 'pending' | 'done' | 'not_applicable' | 'failed';
+  status: TaskStatus;
   details: Record<string, unknown>;
   due_at: string | null;
   completed_at: string | null;
   completed_by_id: string | null;
+  evidence_kind: string | null;
   note: string | null;
+}
+
+export interface ReviewDecision {
+  decision: string;
+  basis: string;
+  note?: string | null;
+  decided_at?: string;
 }
 
 export interface PrivacyRequestRow {
@@ -24,21 +35,30 @@ export interface PrivacyRequestRow {
   channel: 'profile' | 'email' | 'admin' | 'form';
   status: PrivacyStatus;
   received_at: string;
+  ack_due_at: string | null;
   due_at: string | null;
   overdue: boolean;
+  late: ('acknowledgement' | 'answer' | 'review' | 'tasks')[];
+  pending_tasks: number;
   contact_email: string | null;
+  subject_email: string | null;
   locale: string | null;
   account_id: string | null;
   verification_method: string | null;
+  verification: Record<string, unknown>;
   verified_at: string | null;
   restricted_at: string | null;
   executed_at: string | null;
   closed_at: string | null;
+  closing_code: ClosingCode | null;
   closing_reason: string | null;
   receipt_sent_at: string | null;
+  receipt_channel: DeliveryChannel | null;
+  answered_at: string | null;
+  answer_channel: DeliveryChannel | null;
   review_reasons: string[];
   review_due_at: string | null;
-  results: Record<string, { count: number; action: string; reason?: string }>;
+  results: Record<string, unknown> & { review?: Record<string, ReviewDecision> };
   notes: string | null;
   assignee_id: string | null;
   identifiers_purged_at: string | null;
@@ -50,6 +70,8 @@ export interface PrivacyRequestDetail extends PrivacyRequestRow {
   tasks: PrivacyTask[];
   match: { status: 'none' | 'one' | 'disabled'; account_id?: string };
   open_duplicates: number;
+  review_options: Record<string, string[]>;
+  bases: string[];
 }
 
 export interface RegisterInput {
@@ -67,6 +89,7 @@ export interface RegisterInput {
 const BASE = `${ADMIN_BASE}/privacy`;
 const one = async <T>(p: Promise<{ data: T }>): Promise<T> => (await p).data;
 const id = (v: string) => encodeURIComponent(v);
+const post = <T>(path: string, body?: unknown) => one<T>(request('POST', `${BASE}${path}`, { body, auth: true }));
 
 export const adminPrivacyApi = {
   list(params: ListParams = {}): Promise<Page<PrivacyRequestRow>> {
@@ -76,7 +99,7 @@ export const adminPrivacyApi = {
     return one(request('GET', `${BASE}/requests/${id(requestId)}`, { auth: true }));
   },
   register(input: RegisterInput): Promise<PrivacyRequestDetail> {
-    return one(request('POST', `${BASE}/requests`, { body: input, auth: true }));
+    return post('/requests', input);
   },
   update(requestId: string, patch: Record<string, unknown>): Promise<PrivacyRequestDetail> {
     return one(request('PUT', `${BASE}/requests/${id(requestId)}`, { body: patch, auth: true }));
@@ -85,18 +108,30 @@ export const adminPrivacyApi = {
     return one(request('GET', `${BASE}/requests/${id(requestId)}/impact`, { auth: true }));
   },
   verify(requestId: string, method: string, note: string): Promise<PrivacyRequestDetail> {
-    return one(request('POST', `${BASE}/requests/${id(requestId)}/verify`, { body: { method, note }, auth: true }));
+    return post(`/requests/${id(requestId)}/verify`, { method, note });
+  },
+  link(requestId: string, account: { account_id?: string; account_email?: string }): Promise<PrivacyRequestDetail> {
+    return post(`/requests/${id(requestId)}/link`, account);
+  },
+  withoutAccount(requestId: string): Promise<PrivacyRequestDetail> {
+    return post(`/requests/${id(requestId)}/no-account`);
   },
   restrict(requestId: string): Promise<PrivacyRequestDetail> {
-    return one(request('POST', `${BASE}/requests/${id(requestId)}/restrict`, { auth: true }));
+    return post(`/requests/${id(requestId)}/restrict`);
   },
   execute(requestId: string, confirmReference: string): Promise<PrivacyRequestDetail> {
-    return one(request('POST', `${BASE}/requests/${id(requestId)}/execute`, { body: { confirm_reference: confirmReference }, auth: true }));
+    return post(`/requests/${id(requestId)}/execute`, { confirm_reference: confirmReference });
   },
-  review(requestId: string, decision: 'erase' | 'pseudonymize', reason: string): Promise<PrivacyRequestDetail> {
-    return one(request('POST', `${BASE}/requests/${id(requestId)}/review`, { body: { decision, reason }, auth: true }));
+  review(requestId: string, input: { code: string; decision: string; basis: string; note?: string; confirm_reference: string }): Promise<PrivacyRequestDetail> {
+    return post(`/requests/${id(requestId)}/review`, input);
   },
-  updateTask(taskId: string, status: PrivacyTask['status'], note: string): Promise<PrivacyTask> {
-    return one(request('PUT', `${BASE}/tasks/${id(taskId)}`, { body: { status, note }, auth: true }));
+  delivery(requestId: string, kind: 'receipt' | 'answer', at: string, channel: DeliveryChannel): Promise<PrivacyRequestDetail> {
+    return post(`/requests/${id(requestId)}/deliveries`, { kind, at, channel });
+  },
+  close(requestId: string, code: ClosingCode, reason?: string): Promise<PrivacyRequestDetail> {
+    return post(`/requests/${id(requestId)}/close`, { code, reason });
+  },
+  updateTask(taskId: string, status: TaskStatus, evidenceKind: string | null, note: string): Promise<PrivacyTask> {
+    return one(request('PUT', `${BASE}/tasks/${id(taskId)}`, { body: { status, evidence_kind: evidenceKind, note }, auth: true }));
   },
 };

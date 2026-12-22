@@ -81,6 +81,44 @@ export interface PrivacyCopy {
   dueEdit: string;
   identifiersPurged: string;
   manageErasure: string;
+  pendingTasks: string;
+  late: Record<string, string>;
+  pagePrev: string;
+  pageNext: string;
+  pageRange: string;
+  subject: string;
+  ackDue: string;
+  answerDue: string;
+  reviewDue: string;
+  authTime: string;
+  linkTitle: string;
+  linkBody: string;
+  linkSubmit: string;
+  noAccountTitle: string;
+  noAccountBody: string;
+  noAccountSubmit: string;
+  decisions: Record<string, string>;
+  basisLabel: string;
+  bases: Record<string, string>;
+  reviewNote: string;
+  reviewSubmit: string;
+  reviewDecided: string;
+  evidenceLabel: string;
+  evidence: Record<string, string>;
+  taskNoteHint: string;
+  deliveryTitle: string;
+  deliveryHint: string;
+  deliveryReceipt: string;
+  deliveryAnswer: string;
+  deliveryAt: string;
+  deliveryChannel: string;
+  deliveryChannels: Record<string, string>;
+  deliveryRecorded: string;
+  closeCode: string;
+  closingCodes: Record<string, string>;
+  closeHint: string;
+  closeSubmit: string;
+  closedAs: string;
 }
 
 const EN: PrivacyCopy = {
@@ -138,18 +176,18 @@ const EN: PrivacyCopy = {
     assignments: 'Own assignments without other students', assignments_with_other_students: 'Assignments with other students', other_students_attempts: 'Other students’ attempts',
     own_attempts_in_other_assignments: 'Own attempts on others’ assignments', feedback_same_email_other_sender: 'Comments from others with the same address',
     research_forms_same_email: 'Research forms with the same address', audit_entries: 'Audit rows naming the account', allowlist_inactive: 'Removed admin allowlist rows',
-    conversion_jobs: 'Advertising conversion jobs', conversion_jobs_shared: 'Conversion jobs shared with others', usage_events_this_browser: 'Usage events of the requesting browser',
+    conversion_jobs: 'Advertising conversion jobs', conversion_jobs_mixed: 'Conversion jobs that also carry other accounts', conversion_jobs_conflict: 'Conversions matched only by the address', conversions: 'Advertising conversions',
   },
-  actions: { delete: 'deleted', review: 'review', redact: 'redacted', cancel_or_redact: 'cancelled or scrubbed', not_linkable: 'not linkable', deleted: 'deleted', kept_for_review: 'kept for review', not_found: 'not found', erase: 'erased', pseudonymize: 'pseudonymized' },
+  actions: { delete: 'deleted', review: 'review', redact: 'redacted', cancel_or_redact: 'cancelled or scrubbed', remove_own_events: 'only this account’s events removed', deleted: 'deleted', kept_for_review: 'kept for review', not_found: 'not found', pseudonymized: 'pseudonymized' },
   blockers: { admin_account: 'The account is an admin: remove it from the allowlist first.', admin_access: 'An active allowlist row names this address.', self: 'You cannot erase your own account.' },
   reviews: {
-    third_party_attempts: 'Other students have attempts on this account’s assignments. Deleting would delete their work.',
-    attempts_in_other_assignments: 'The account has attempts on other teachers’ assignments.',
+    third_party_attempts: 'Other students have attempts on this account’s exams. They are never deleted with it: the account can only be pseudonymized.',
+    attempts_in_other_assignments: 'The account has attempts on other teachers’ exams.',
     feedback_same_email: 'Comments from other senders share the address. They are not deleted by address.',
     research_form_same_email: 'Public research forms share the address. They are not deleted by address.',
-    shared_conversion_job: 'A conversion job carries this account and others. It is left untouched.',
+    conversion_identity_conflict: 'A conversion matches only the address, or the address with another account. An address can belong to two accounts over time.',
   },
-  warnings: { open_assignments_hidden_when_restricted: 'Restricting hides this account’s open assignments from students.' },
+  warnings: { open_assignments_continue_for_started_attempts: 'Students who already started this account’s open exams can finish them; nobody can start a new one once it is restricted.' },
   restrictTitle: 'Restrict',
   restrictBody: 'Disables the account, revokes every session, withdraws optional consents and cancels waiting advertising conversions. The account cannot be re-enabled while the request is open.',
   restrictSubmit: 'Restrict now',
@@ -158,13 +196,13 @@ const EN: PrivacyCopy = {
   executeTypeReference: 'Type the reference to confirm',
   executeSubmit: 'Erase',
   reviewTitle: 'Review',
-  reviewBody: 'Decide only after asking the course or institution concerned. Nothing is transferred to another teacher.',
+  reviewBody: 'One decision per reason, each with its basis. Decide only after asking the course or institution concerned. The account goes when the last one is decided.',
   reviewReason: 'Reason and who was consulted',
   reviewErase: 'Erase all, including the shared data',
   reviewPseudonymize: 'Pseudonymize and keep until the assignments’ retention',
   resultsTitle: 'Results',
   tasksTitle: 'External tasks',
-  systems: { meta: 'Meta', tiktok: 'TikTok', x: 'X', google_ads: 'Google', research_copies: 'Research copies', mailbox: 'Mailbox', backups: 'Backups', server_logs: 'Server logs', ai_provider: 'AI provider', review: 'Review' },
+  systems: { meta: 'Meta', tiktok: 'TikTok', x: 'X', google_ads: 'Google', research_copies: 'Research copies', mailbox: 'Mailbox', backups: 'Backups', server_logs: 'Server logs', ai_provider: 'AI provider', conversions_in_flight: 'Conversions being sent', third_party_attempts: 'Review: other students’ attempts', attempts_in_other_assignments: 'Review: own attempts elsewhere', feedback_same_email: 'Review: comments with the address', research_form_same_email: 'Review: research forms', conversion_identity_conflict: 'Review: conversions by address' },
   taskActions: { notify: 'notify', verify: 'verify', delete: 'delete', decide: 'decide' },
   taskStatuses: { pending: 'Pending', done: 'Done', not_applicable: 'Not applicable', failed: 'Failed' },
   taskNote: 'Evidence (what was checked, when, answer)',
@@ -178,6 +216,53 @@ const EN: PrivacyCopy = {
   dueEdit: 'Due date',
   identifiersPurged: 'Contact address and notes were purged on {date}.',
   manageErasure: 'Manage erasure',
+  pendingTasks: '{count} open tasks',
+  late: { acknowledgement: 'acknowledgement late', answer: 'answer late', review: 'review late', tasks: 'tasks late' },
+  pagePrev: 'Previous',
+  pageNext: 'Next',
+  pageRange: '{from}–{to} of {total}',
+  subject: 'Address named as the account’s',
+  ackDue: 'Acknowledgement due',
+  answerDue: 'Answer due',
+  reviewDue: 'Review due',
+  authTime: 'Google sign-in time',
+  linkTitle: 'Link the account',
+  linkBody: 'When the request named no account, or the account was found later. The account’s address must match the one the request named.',
+  linkSubmit: 'Link',
+  noAccountTitle: 'No account found',
+  noAccountBody: 'Opens a task for each system that could still hold the person’s data. Close each with what was checked, record the answer, and close as “no account”.',
+  noAccountSubmit: 'Investigate without an account',
+  decisions: { erase: 'Erase', keep: 'Keep', pseudonymize: 'Pseudonymize the account, keep the exams', scrub: 'Remove the events' },
+  basisLabel: 'Basis',
+  bases: {
+    same_person_confirmed: 'Same person, confirmed', different_person: 'A different person', academic_record: 'Academic record of other people',
+    legal_obligation: 'Legal obligation', third_party_rights: 'Other people’s rights', no_evidence: 'No evidence either way', other: 'Other (explain in the note)',
+  },
+  reviewNote: 'Note (purged after closure)',
+  reviewSubmit: 'Record the decision',
+  reviewDecided: 'Decided',
+  evidenceLabel: 'Evidence',
+  evidence: {
+    provider_confirmation: 'Provider’s confirmation', system_check: 'Checked in the system', records_checked: 'Records reviewed', message_sent: 'Message sent',
+    decision_recorded: 'Decision recorded', system_not_used: 'The system is not used', no_data_found: 'No data of the person found', outside_scope: 'Outside the request',
+  },
+  taskNoteHint: 'At least ten characters: what was checked, when and the answer.',
+  deliveryTitle: 'Acknowledgement and answer',
+  deliveryHint: 'Record each one only after sending it, with the time it left. Nothing is sent from here.',
+  deliveryReceipt: 'Acknowledgement sent',
+  deliveryAnswer: 'Answer sent',
+  deliveryAt: 'Sent on',
+  deliveryChannel: 'Through',
+  deliveryChannels: { email: 'Email', profile: 'Profile', form: 'Form', post: 'Post', other: 'Other' },
+  deliveryRecorded: 'recorded',
+  closeCode: 'Outcome',
+  closingCodes: {
+    done: 'Done', no_account: 'No account', unverified: 'Identity not verified', duplicate: 'Duplicate',
+    withdrawn_by_requester: 'Withdrawn by the person', out_of_scope: 'Outside the law that applies', other: 'Other',
+  },
+  closeHint: 'Needs the answer recorded. An erasure also needs every task closed, and once restricted it can only close as done.',
+  closeSubmit: 'Close the request',
+  closedAs: 'Closed as',
 };
 
 const ES: PrivacyCopy = {
@@ -236,18 +321,18 @@ const ES: PrivacyCopy = {
     assignments: 'Tareas propias sin otros alumnos', assignments_with_other_students: 'Tareas con otros alumnos', other_students_attempts: 'Entregas de otros alumnos',
     own_attempts_in_other_assignments: 'Entregas propias en tareas de otros', feedback_same_email_other_sender: 'Comentarios de otros con la misma dirección',
     research_forms_same_email: 'Formularios de investigación con la misma dirección', audit_entries: 'Filas de auditoría que nombran la cuenta', allowlist_inactive: 'Filas quitadas de la lista de admins',
-    conversion_jobs: 'Trabajos de conversión publicitaria', conversion_jobs_shared: 'Trabajos de conversión compartidos', usage_events_this_browser: 'Eventos de uso del navegador que pidió',
+    conversion_jobs: 'Trabajos de conversión publicitaria', conversion_jobs_mixed: 'Trabajos de conversión que también llevan otras cuentas', conversion_jobs_conflict: 'Conversiones que solo coinciden por la dirección', conversions: 'Conversiones publicitarias',
   },
-  actions: { delete: 'se borra', review: 'revisión', redact: 'se redacta', cancel_or_redact: 'se cancela o se limpia', not_linkable: 'no vinculable', deleted: 'borrado', kept_for_review: 'guardado para revisión', not_found: 'no encontrado', erase: 'borrado', pseudonymize: 'seudonimizado' },
+  actions: { delete: 'se borra', review: 'revisión', redact: 'se redacta', cancel_or_redact: 'se cancela o se limpia', remove_own_events: 'se quitan solo los eventos de esta cuenta', deleted: 'borrado', kept_for_review: 'guardado para revisión', not_found: 'no encontrado', pseudonymized: 'seudonimizado' },
   blockers: { admin_account: 'La cuenta es de un admin: sacala primero de la lista de acceso.', admin_access: 'Una fila activa de la lista de admins nombra esta dirección.', self: 'No podés suprimir tu propia cuenta.' },
   reviews: {
-    third_party_attempts: 'Otros alumnos tienen entregas en tareas de esta cuenta. Borrarlas borraría su trabajo.',
-    attempts_in_other_assignments: 'La cuenta tiene entregas en tareas de otros docentes.',
+    third_party_attempts: 'Otros alumnos tienen entregas en exámenes de esta cuenta. Nunca se borran con ella: la cuenta solo puede seudonimizarse.',
+    attempts_in_other_assignments: 'La cuenta tiene entregas en exámenes de otros docentes.',
     feedback_same_email: 'Comentarios de otros remitentes comparten la dirección. No se borran por dirección.',
     research_form_same_email: 'Formularios públicos de investigación comparten la dirección. No se borran por dirección.',
-    shared_conversion_job: 'Un trabajo de conversión lleva esta cuenta y otras. No se toca.',
+    conversion_identity_conflict: 'Una conversión coincide solo por la dirección, o por la dirección con otra cuenta. Una dirección puede ser de dos cuentas en distintos momentos.',
   },
-  warnings: { open_assignments_hidden_when_restricted: 'Restringir oculta a los alumnos las tareas abiertas de esta cuenta.' },
+  warnings: { open_assignments_continue_for_started_attempts: 'Quien ya empezó un examen abierto de esta cuenta puede terminarlo; una vez restringida, nadie puede empezar uno nuevo.' },
   restrictTitle: 'Restringir',
   restrictBody: 'Deshabilita la cuenta, revoca todas las sesiones, retira los consentimientos opcionales y cancela las conversiones publicitarias en espera. Mientras la solicitud esté abierta, la cuenta no se puede reactivar.',
   restrictSubmit: 'Restringir ahora',
@@ -256,13 +341,13 @@ const ES: PrivacyCopy = {
   executeTypeReference: 'Escribí el código para confirmar',
   executeSubmit: 'Suprimir',
   reviewTitle: 'Revisión',
-  reviewBody: 'Decidí recién después de consultar a la cátedra o institución afectada. Nada se transfiere a otro docente.',
+  reviewBody: 'Una decisión por motivo, cada una con su fundamento. Decidí recién después de consultar a la cátedra o institución afectada. La cuenta se va cuando se decide la última.',
   reviewReason: 'Motivo y a quién se consultó',
   reviewErase: 'Borrar todo, también lo compartido',
   reviewPseudonymize: 'Seudonimizar y conservar hasta la retención de las tareas',
   resultsTitle: 'Resultados',
   tasksTitle: 'Tareas externas',
-  systems: { ...EN.systems, research_copies: 'Copias de investigación', mailbox: 'Casilla de correo', backups: 'Backups', server_logs: 'Logs del servidor', ai_provider: 'Proveedor de IA', review: 'Revisión' },
+  systems: { ...EN.systems, research_copies: 'Copias de investigación', mailbox: 'Casilla de correo', backups: 'Backups', server_logs: 'Logs del servidor', ai_provider: 'Proveedor de IA', conversions_in_flight: 'Conversiones en envío', third_party_attempts: 'Revisión: entregas de otros alumnos', attempts_in_other_assignments: 'Revisión: entregas propias en otros exámenes', feedback_same_email: 'Revisión: comentarios con la dirección', research_form_same_email: 'Revisión: formularios de investigación', conversion_identity_conflict: 'Revisión: conversiones por dirección' },
   taskActions: { notify: 'avisar', verify: 'verificar', delete: 'borrar', decide: 'decidir' },
   taskStatuses: { pending: 'Pendiente', done: 'Hecha', not_applicable: 'No corresponde', failed: 'Falló' },
   taskNote: 'Evidencia (qué se revisó, cuándo, respuesta)',
@@ -276,6 +361,53 @@ const ES: PrivacyCopy = {
   dueEdit: 'Vencimiento',
   identifiersPurged: 'La dirección de contacto y las notas se borraron el {date}.',
   manageErasure: 'Gestionar supresión',
+  pendingTasks: '{count} tareas abiertas',
+  late: { acknowledgement: 'constancia vencida', answer: 'respuesta vencida', review: 'revisión vencida', tasks: 'tareas vencidas' },
+  pagePrev: 'Anterior',
+  pageNext: 'Siguiente',
+  pageRange: '{from}–{to} de {total}',
+  subject: 'Dirección indicada como la de la cuenta',
+  ackDue: 'Constancia vence',
+  answerDue: 'Respuesta vence',
+  reviewDue: 'Revisión vence',
+  authTime: 'Hora del ingreso con Google',
+  linkTitle: 'Vincular la cuenta',
+  linkBody: 'Cuando la solicitud no nombró una cuenta, o la cuenta apareció después. La dirección de la cuenta tiene que coincidir con la que nombró la solicitud.',
+  linkSubmit: 'Vincular',
+  noAccountTitle: 'No se encontró cuenta',
+  noAccountBody: 'Abre una tarea por cada sistema que todavía pueda tener datos de la persona. Cerrá cada una con lo que revisaste, registrá la respuesta y cerrá como «sin cuenta».',
+  noAccountSubmit: 'Investigar sin cuenta',
+  decisions: { erase: 'Borrar', keep: 'Conservar', pseudonymize: 'Seudonimizar la cuenta y conservar los exámenes', scrub: 'Quitar los eventos' },
+  basisLabel: 'Fundamento',
+  bases: {
+    same_person_confirmed: 'Misma persona, confirmado', different_person: 'Otra persona', academic_record: 'Registro académico de otras personas',
+    legal_obligation: 'Obligación legal', third_party_rights: 'Derechos de otras personas', no_evidence: 'Sin evidencia en ningún sentido', other: 'Otro (explicalo en la nota)',
+  },
+  reviewNote: 'Nota (se borra al cerrar)',
+  reviewSubmit: 'Registrar la decisión',
+  reviewDecided: 'Decidido',
+  evidenceLabel: 'Evidencia',
+  evidence: {
+    provider_confirmation: 'Confirmación del proveedor', system_check: 'Revisado en el sistema', records_checked: 'Registros revisados', message_sent: 'Mensaje enviado',
+    decision_recorded: 'Decisión registrada', system_not_used: 'El sistema no se usa', no_data_found: 'No hay datos de la persona', outside_scope: 'Fuera del pedido',
+  },
+  taskNoteHint: 'Al menos diez caracteres: qué se revisó, cuándo y la respuesta.',
+  deliveryTitle: 'Constancia y respuesta',
+  deliveryHint: 'Registrá cada una recién después de enviarla, con la hora en que salió. Desde acá no se envía nada.',
+  deliveryReceipt: 'Constancia enviada',
+  deliveryAnswer: 'Respuesta enviada',
+  deliveryAt: 'Enviada el',
+  deliveryChannel: 'Por',
+  deliveryChannels: { email: 'Email', profile: 'Perfil', form: 'Formulario', post: 'Correo postal', other: 'Otro' },
+  deliveryRecorded: 'registrada',
+  closeCode: 'Resultado',
+  closingCodes: {
+    done: 'Resuelta', no_account: 'Sin cuenta', unverified: 'Identidad no verificada', duplicate: 'Duplicada',
+    withdrawn_by_requester: 'Desistida por la persona', out_of_scope: 'Fuera de la ley aplicable', other: 'Otro',
+  },
+  closeHint: 'Necesita la respuesta registrada. Una supresión además necesita todas las tareas cerradas y, una vez restringida, solo puede cerrarse como resuelta.',
+  closeSubmit: 'Cerrar la solicitud',
+  closedAs: 'Cerrada como',
 };
 
 const PT: PrivacyCopy = {
@@ -354,6 +486,53 @@ const PT: PrivacyCopy = {
   dueEdit: 'Prazo',
   identifiersPurged: 'O endereço de contato e as notas foram apagados em {date}.',
   manageErasure: 'Gerenciar exclusão',
+  pendingTasks: '{count} tarefas abertas',
+  late: { acknowledgement: 'comprovante vencido', answer: 'resposta vencida', review: 'revisão vencida', tasks: 'tarefas vencidas' },
+  pagePrev: 'Anterior',
+  pageNext: 'Próxima',
+  pageRange: '{from}–{to} de {total}',
+  subject: 'Endereço indicado como o da conta',
+  ackDue: 'Comprovante vence',
+  answerDue: 'Resposta vence',
+  reviewDue: 'Revisão vence',
+  authTime: 'Hora do acesso com o Google',
+  linkTitle: 'Vincular a conta',
+  linkBody: 'Quando a solicitação não indicou uma conta, ou a conta apareceu depois. O endereço da conta precisa coincidir com o indicado na solicitação.',
+  linkSubmit: 'Vincular',
+  noAccountTitle: 'Nenhuma conta encontrada',
+  noAccountBody: 'Abre uma tarefa para cada sistema que ainda possa ter dados da pessoa. Encerre cada uma com o que foi verificado, registre a resposta e encerre como “sem conta”.',
+  noAccountSubmit: 'Investigar sem conta',
+  decisions: { erase: 'Apagar', keep: 'Manter', pseudonymize: 'Pseudonimizar a conta e manter as provas', scrub: 'Remover os eventos' },
+  basisLabel: 'Fundamento',
+  bases: {
+    same_person_confirmed: 'Mesma pessoa, confirmado', different_person: 'Outra pessoa', academic_record: 'Registro acadêmico de outras pessoas',
+    legal_obligation: 'Obrigação legal', third_party_rights: 'Direitos de outras pessoas', no_evidence: 'Sem evidência em nenhum sentido', other: 'Outro (explique na nota)',
+  },
+  reviewNote: 'Nota (apagada ao encerrar)',
+  reviewSubmit: 'Registrar a decisão',
+  reviewDecided: 'Decidido',
+  evidenceLabel: 'Evidência',
+  evidence: {
+    provider_confirmation: 'Confirmação do fornecedor', system_check: 'Verificado no sistema', records_checked: 'Registros revisados', message_sent: 'Mensagem enviada',
+    decision_recorded: 'Decisão registrada', system_not_used: 'O sistema não é usado', no_data_found: 'Nenhum dado da pessoa', outside_scope: 'Fora do pedido',
+  },
+  taskNoteHint: 'Pelo menos dez caracteres: o que foi verificado, quando e a resposta.',
+  deliveryTitle: 'Comprovante e resposta',
+  deliveryHint: 'Registre cada um só depois de enviar, com a hora em que saiu. Nada é enviado daqui.',
+  deliveryReceipt: 'Comprovante enviado',
+  deliveryAnswer: 'Resposta enviada',
+  deliveryAt: 'Enviado em',
+  deliveryChannel: 'Por',
+  deliveryChannels: { email: 'E-mail', profile: 'Perfil', form: 'Formulário', post: 'Correio', other: 'Outro' },
+  deliveryRecorded: 'registrado',
+  closeCode: 'Resultado',
+  closingCodes: {
+    done: 'Resolvida', no_account: 'Sem conta', unverified: 'Identidade não verificada', duplicate: 'Duplicada',
+    withdrawn_by_requester: 'Desistência da pessoa', out_of_scope: 'Fora da lei aplicável', other: 'Outro',
+  },
+  closeHint: 'Precisa da resposta registrada. Uma exclusão também precisa de todas as tarefas encerradas e, depois de restrita, só pode ser encerrada como resolvida.',
+  closeSubmit: 'Encerrar a solicitação',
+  closedAs: 'Encerrada como',
 };
 
 const BY_LOCALE: Record<string, PrivacyCopy> = { en: EN, es: ES, pt: PT };
