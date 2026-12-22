@@ -44,6 +44,7 @@ config :stabileo_auth, :google_oauth,
 config :stabileo_utils, rate_limit: false
 
 config :stabileo_insights, retention: false
+config :stabileo_privacy, retention: false
 
 config :stabileo_assignments, retention: false
 

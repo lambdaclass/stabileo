@@ -9,7 +9,7 @@ defmodule StabileoAuth.Admin do
   alias StabileoAuth.{Accounts, AdminAccess, Geo, Institutions, Sessions}
   alias StabileoAuth.Geo.Cities
   alias StabileoRepo.{Listing, Repo}
-  alias StabileoRepo.Schemas.{Account, Project}
+  alias StabileoRepo.Schemas.{Account, PrivacyRequest, Project}
 
   @sortable [:inserted_at, :last_sign_in_at, :last_active_at, :email, :name]
   @max_days 3650
@@ -110,10 +110,25 @@ defmodule StabileoAuth.Admin do
     end)
   end
 
+  @doc "Refused while an erasure of the account is open, so a restricted account cannot come back."
   def enable(%Account{} = account) do
-    with {:ok, updated} <- account |> Ecto.Changeset.change(is_active: true) |> Repo.update() do
-      {:ok, with_sessions(updated)}
+    if erasure_open?(account.id) do
+      {:error, :erasure_in_progress}
+    else
+      with {:ok, updated} <- account |> Ecto.Changeset.change(is_active: true) |> Repo.update() do
+        {:ok, with_sessions(updated)}
+      end
     end
+  end
+
+  defp erasure_open?(account_id) do
+    Repo.exists?(
+      from(r in PrivacyRequest,
+        where:
+          r.account_id == ^account_id and r.kind == "erasure" and
+            r.status in ^PrivacyRequest.open_statuses()
+      )
+    )
   end
 
   def force_logout(%Account{} = account) do

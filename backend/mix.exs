@@ -43,6 +43,7 @@ defmodule Stabileo.MixProject do
           stabileo_insights: :permanent,
           stabileo_marketing: :permanent,
           stabileo_assignments: :permanent,
+          stabileo_privacy: :permanent,
           stabileo_web: :permanent
         ],
         include_executables_for: [:unix],

@@ -33,6 +33,7 @@ defmodule StabileoWeb.MixProject do
       {:stabileo_auth, in_umbrella: true},
       {:stabileo_projects, in_umbrella: true},
       {:stabileo_insights, in_umbrella: true},
+      {:stabileo_privacy, in_umbrella: true},
       {:stabileo_marketing, in_umbrella: true},
       {:stabileo_assignments, in_umbrella: true},
       {:phoenix, "~> 1.7"},

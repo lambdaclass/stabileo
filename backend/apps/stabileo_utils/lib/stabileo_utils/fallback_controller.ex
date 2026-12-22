@@ -103,6 +103,39 @@ defmodule StabileoUtils.FallbackController do
     )
   end
 
+  @privacy_conflicts %{
+    erasure_in_progress: "An erasure of this account is in progress",
+    invalid_transition: "The request cannot move to that state from where it is",
+    not_verified: "The request has not been verified",
+    not_restricted: "The request has not been restricted",
+    not_in_review: "The request is not waiting for a review",
+    no_account: "The request names no account",
+    tasks_pending: "The request still has open tasks",
+    erasure_already_open: "An erasure of this account is already open"
+  }
+
+  def call(conn, {:error, reason}) when is_map_key(@privacy_conflicts, reason) do
+    error(conn, :conflict, to_string(reason), Map.fetch!(@privacy_conflicts, reason))
+  end
+
+  def call(conn, {:error, :reauth_required}) do
+    error(conn, :forbidden, "reauth_required", "Sign in with Google again to confirm")
+  end
+
+  def call(conn, {:error, :research_downloads_suspended}) do
+    error(conn, :forbidden, "research_downloads_suspended", "Research downloads are suspended")
+  end
+
+  def call(conn, {:error, {:blocked, blockers}}) when is_list(blockers) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{
+      error: "blocked",
+      message: "The erasure is blocked",
+      details: %{blockers: blockers}
+    })
+  end
+
   def call(conn, {:error, %Ecto.Changeset{} = changeset}) do
     conn
     |> put_status(:unprocessable_entity)
