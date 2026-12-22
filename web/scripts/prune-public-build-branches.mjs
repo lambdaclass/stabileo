@@ -13,7 +13,7 @@ export function prunePublicBuildBranches(content, features) {
     for (const child of children(node)) componentNames(child);
   }
   function value(node, flags) {
-    const key = /^__PUBLIC_FEATURES__\.(accounts|research|tools|diagramGame|globalAxes|proPlatesUnified|proRcSheets)$/.exec(content.slice(node.start, node.end));
+    const key = /^__PUBLIC_FEATURES__\.(accounts|research|tools|diagramGame|globalAxes|proPlatesUnified|proRcSheets|billing)$/.exec(content.slice(node.start, node.end));
     if (key) {
       flags?.add(key[1]);
       return features[key[1]];
@@ -60,7 +60,7 @@ export function prunePublicBuildBranches(content, features) {
       const condition = value(node.test, flags);
       if (condition !== unknown) {
         const nodes = (condition ? node.consequent : node.alternate)?.nodes ?? [];
-        const featureGuard = flags.has('proPlatesUnified') || flags.has('proRcSheets');
+        const featureGuard = flags.has('proPlatesUnified') || flags.has('proRcSheets') || flags.has('billing');
         const inactive = condition ? node.alternate : node.consequent;
         if (featureGuard && inactive) componentNames(inactive);
         if (!nodes.length) remove(node.start, node.end);
@@ -96,14 +96,14 @@ export function prunePublicBuildBranches(content, features) {
     const flags = new Set();
     const condition = value(expression.test, flags);
     if (condition === unknown || !flags.size || [...flags].some(key =>
-      !['proPlatesUnified', 'proRcSheets'].includes(key) || typeof features[key] !== 'boolean')) return null;
+      !['proPlatesUnified', 'proRcSheets', 'billing'].includes(key) || typeof features[key] !== 'boolean')) return null;
     return condition ? expression.consequent : expression.alternate;
   }
   function scriptChoices(node, parent) {
     if (parent?.type === 'BlockStatement' && node.type === 'IfStatement' && !node.alternate
       && node.consequent.type === 'BlockStatement' && node.consequent.body.every(statement => statement.type === 'ExpressionStatement')) {
       const flags = new Set();
-      if (value(node.test, flags) === false && flags.size && [...flags].every(key => ['proPlatesUnified', 'proRcSheets'].includes(key))) {
+      if (value(node.test, flags) === false && flags.size && [...flags].every(key => ['proPlatesUnified', 'proRcSheets', 'billing'].includes(key))) {
         changes.push([node.start, node.end, ';']);
         return;
       }

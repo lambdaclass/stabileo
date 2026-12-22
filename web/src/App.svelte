@@ -2408,6 +2408,7 @@
     {/if}
   {/if}
   {#if __PUBLIC_FEATURES__.accounts && accountsEnabled}<AccountGateDialog /><FeedbackDialog />{/if}
+  {#if __PUBLIC_FEATURES__.billing && accountsEnabled}{#await import('./components/billing/BillingRoot.svelte') then { default: BillingRoot }}<BillingRoot />{/await}{/if}
   {#if downgradeTo}
     <ProToBasicDialog target={downgradeTo} onView={viewInBasic} onCopy={copyToBasic} onStay={() => (downgradeTo = null)} />
   {/if}

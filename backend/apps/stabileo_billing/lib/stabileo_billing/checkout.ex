@@ -2,7 +2,9 @@ defmodule StabileoBilling.Checkout do
   @moduledoc """
   Opening a checkout and asking how it went. The order is written, under a lock on the account,
   before the person leaves for the provider's page; the same open order is handed back when the
-  person asks again for the same price, so two tabs or a double click open one checkout. Whether it
+  person asks again for the same price, so two tabs or a double click open one checkout. Opening a
+  plan's checkout first cancels at the provider the account's other unpaid ones, so an old tab
+  cannot pay for a second subscription. Whether an order
   was paid is only ever asked of the provider: the browser's return proves nothing.
   """
 
@@ -33,8 +35,18 @@ defmodule StabileoBilling.Checkout do
 
   defp open(account, provider, price, external_price) do
     case Repo.transaction(fn -> open_locked(account, provider, price, external_price) end) do
-      {:ok, order} -> {:ok, order, provider.client_config()}
-      error -> error
+      {:ok, {:ok, order}} ->
+        {:ok, order, provider.client_config()}
+
+      {:ok, {:error, {:already_paid, order}}} ->
+        sync(order)
+        {:error, :billing_already_subscribed}
+
+      {:ok, error} ->
+        error
+
+      error ->
+        error
     end
   end
 
@@ -42,11 +54,7 @@ defmodule StabileoBilling.Checkout do
     lock_account(account.id)
 
     with :ok <- allowed(account, provider, price),
-         {:ok, order} <- reuse_or_open(account, provider, price, external_price) do
-      order
-    else
-      {:error, reason} -> Repo.rollback(reason)
-    end
+         do: reuse_or_open(account, provider, price, external_price)
   end
 
   defp on_sale(%{is_active: true, product: %{is_active: true}}), do: :ok
@@ -103,7 +111,54 @@ defmodule StabileoBilling.Checkout do
         )
       )
 
-    if open, do: {:ok, open}, else: open_order(account, provider, price, external_price)
+    with nil <- open,
+         :ok <- retire_unpaid(account, provider, price) do
+      open_order(account, provider, price, external_price)
+    else
+      %BillingOrder{} = order -> {:ok, order}
+      error -> error
+    end
+  end
+
+  defp retire_unpaid(account, provider, %{product: %{kind: "plan"}}) do
+    from(o in BillingOrder,
+      where:
+        o.account_id == ^account.id and o.provider == ^provider.name() and
+          o.mode == ^provider.mode() and o.kind == "subscription" and
+          o.status in ["open", "expired"] and not is_nil(o.external_id),
+      order_by: o.inserted_at
+    )
+    |> Repo.all()
+    |> Enum.reduce_while(:ok, fn order, :ok ->
+      case retire(provider, order) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp retire_unpaid(_account, _provider, _price), do: :ok
+
+  defp retire(provider, order) do
+    with {:error, reason} <- provider.cancel_transaction(order.external_id),
+         {:ok, %{"status" => status}} when status != "canceled" <-
+           provider.get_transaction(order.external_id) do
+      if status in ["paid", "completed"] do
+        {:error, {:already_paid, order}}
+      else
+        Logger.error("billing order #{order.id}: checkout not canceled: #{inspect(reason)}")
+        {:error, :billing_provider_error}
+      end
+    else
+      {:ok, _canceled} -> mark_canceled(order)
+      {:error, {:http_error, 404, _body}} -> mark_canceled(order)
+      {:error, _reason} -> {:error, :billing_provider_error}
+    end
+  end
+
+  defp mark_canceled(order) do
+    order |> BillingOrder.update_changeset(%{status: "canceled"}) |> Repo.update!()
+    :ok
   end
 
   defp open_order(account, provider, price, external_price) do
@@ -133,12 +188,14 @@ defmodule StabileoBilling.Checkout do
 
         {:error, reason} ->
           Logger.error("billing order #{order.id}: checkout not created: #{inspect(reason)}")
+          Repo.delete!(order)
           {:error, :billing_provider_error}
       end
     end
   end
 
-  defp lock_account(account_id) do
+  @doc "Serializes an account's checkouts and subscription changes until the transaction ends."
+  def lock_account(account_id) do
     Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["billing:" <> account_id])
   end
 
@@ -157,8 +214,8 @@ defmodule StabileoBilling.Checkout do
   end
 
   @doc "Applies the provider's current state of an order's transaction. Errors are logged and left for later."
-  def sync(%BillingOrder{status: "open", external_id: external_id} = order)
-      when is_binary(external_id) do
+  def sync(%BillingOrder{status: status, external_id: external_id} = order)
+      when status in ["open", "expired"] and is_binary(external_id) do
     with {:ok, module} <- StabileoBilling.module_for(order.provider),
          {:ok, raw} <- module.get_transaction(external_id),
          {:ok, txn} <- Payload.transaction(raw),

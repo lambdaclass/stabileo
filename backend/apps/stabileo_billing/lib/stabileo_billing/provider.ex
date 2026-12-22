@@ -21,6 +21,7 @@ defmodule StabileoBilling.Provider do
               order_id: String.t(),
               account_id: String.t()
             }) :: {:ok, %{external_id: String.t(), url: String.t()}} | {:error, term()}
+  @callback cancel_transaction(String.t()) :: {:ok, entity()} | {:error, term()}
   @callback get_transaction(String.t()) :: {:ok, entity()} | {:error, term()}
   @type page :: %{items: [entity()], has_more: boolean(), next: String.t() | nil}
 

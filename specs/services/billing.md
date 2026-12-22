@@ -89,14 +89,14 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 - `billing_transactions`: one per provider, mode and id (unique); applying inserts with `ON CONFLICT DO NOTHING` and locks the row
 - `ai_credit_lots`: one per mode, `source_type` and `source_id` (partial unique index): a pack's transaction or a subscription's period grants once, whichever notification or caller comes first. All lot changes happen under the account's `ai_balances` row lock
 - `ai_ledger_entries`: one entry per source, external id and kind (existing index), so one refund per adjustment and one expiry per lot
-- `billing_orders`: opened under a transaction-scoped advisory lock on the account; an open order for the same price younger than 30 minutes is reused. Test: four concurrent checkouts open one order
-- `billing_subscriptions`: a snapshot is applied only if `updated_at` is not older than the one kept; two live subscriptions for one account are allowed (the provider is the truth) and raised as `duplicate_subscription`
+- `billing_orders`: opened under a transaction-scoped advisory lock on the account; an open order for the same price younger than 30 minutes is reused. A new checkout for a plan first cancels the account's other unpaid plan checkouts at the provider, and is refused if one was already paid. Test: four concurrent checkouts open one order
+- `billing_subscriptions`: a snapshot is applied only if `updated_at` is not older than the one kept; two live subscriptions for one account are both kept (the provider is the truth); under the account's billing lock the older active one stays, the other is raised as `duplicate_subscription` and canceled at once at the provider by `Workers.CancelDuplicate`, and staff refund its payment
 - `billing_issues`: at most one open per kind and id (partial unique index); `Issues.open/7` inserts with `ON CONFLICT DO NOTHING`
 - `billing_customers`, `billing_provider_prices`, `billing_products`, `billing_prices`: unique indexes as listed; no other invariant
 
 - Periods: a subscription period's credits are one lot keyed `provider:subscription:start:end` (unix seconds), plus one lot per plan change (`…:change:<transaction>`). A period ends only the lots of periods that started before it. A renewal that arrives late, for a period that a later known period has replaced, ends at once: it never ends later credits, and its own are never usable. Test: all 120 orders of five deliveries end in the same state
 - Plan changes: the period is owed the largest of what each prefix of its changes gives, assuming the plan it ends on runs to the period's end, and never less than its first plan. This total does not depend on the order the changes are applied in; a change before its period's own transaction waits
-- Reconciliation: `billing_sync_cursors`, one per provider, mode and resource (unique). A cursor moves only after its page is applied and is complete only when the provider said there is no more
+- Reconciliation: `billing_sync_cursors`, one per provider, mode and resource (unique). A cursor moves only after its page is applied and is complete only when the provider said there is no more. A step that fails twice in a row without progress opens `reconciliation_stalled`, which closes itself once the step completes
 
 ## Validation before crediting
 
@@ -104,8 +104,8 @@ The role sits on the admin's allowlist row and is read on every request. A manag
 
 | Origin | Kind | Items | Also |
 |---|---|---|---|
-| `web`/`api`, with a subscription | `subscription_first` | one recurring plan version, quantity 1, its unit price and currency | Stabileo's order for that price; a period of about the price's interval |
-| `web`/`api`, no subscription | `credit_pack` | one pack version, quantity 1, its unit price and currency | Stabileo's order for that price |
+| `web`/`api`, with a subscription or an order for a plan | `subscription_first` | one recurring plan version, quantity 1, its unit price and currency | Stabileo's order for that price; a period of about the price's interval |
+| `web`/`api`, neither | `credit_pack` | one pack version, quantity 1, its unit price and currency | Stabileo's order for that price |
 | `subscription_recurring` | `subscription_renewal` | one recurring plan version, quantity 1, its unit price and currency | a known subscription of the same account; a period |
 | `subscription_update` | `subscription_change` | the plan version among them; with several, the subscription's own | a period |
 | `subscription_payment_method_change` | `payment_method` | any | never credits |
@@ -202,7 +202,7 @@ Round 2 adds:
     - `lot_then_balance` (default) also takes from later purchases and can leave a debt that the next purchase pays.
     - `lot_only` takes only what is left of the refunded purchase, so spent credits are lost to Stabileo.
   - **Credits that expired unused** (`refund_expired`):
-    - `skip` (provisional default) leaves them out of what a refund takes back.
+    - `skip` (default) leaves them out of what a refund takes back.
     - `include` takes them from what is left, and can leave a debt.
   - **A reversed chargeback** opens `chargeback_reversed` and restores nothing by itself. Staff decide whether to grant the credits back.
 - A paused subscription keeps the current period's credits until their end. Ending them at the pause is not built.

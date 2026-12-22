@@ -5,8 +5,8 @@ defmodule StabileoBilling.Validation do
 
   | Origin | Subscription | Kind | Items |
   |---|---|---|---|
-  | `web`, `api` | yes | `subscription_first` | exactly one, a recurring plan version, quantity 1, its unit price and currency |
-  | `web`, `api` | no | `credit_pack` | exactly one, a credit pack version, quantity 1, its unit price and currency |
+  | `web`, `api` | yes, or its order is for a plan | `subscription_first` | exactly one, a recurring plan version, quantity 1, its unit price and currency |
+  | `web`, `api` | no, and its order is not for a plan | `credit_pack` | exactly one, a credit pack version, quantity 1, its unit price and currency |
   | `subscription_recurring` | yes | `subscription_renewal` | exactly one, a recurring plan version, quantity 1, its unit price and currency |
   | `subscription_update` | yes | `subscription_change` | the one plan version among them; with several, the subscription's own; amounts prorated |
   | `subscription_payment_method_change` | yes | `payment_method` | any; never worth credits |
@@ -14,7 +14,9 @@ defmodule StabileoBilling.Validation do
 
   A first purchase or a pack must carry the order Stabileo opened for it, for that price, and be
   the very transaction that order opened at the provider. A
-  subscription's transaction needs its billing period, of about the price's interval. A completed
+  subscription's transaction needs its billing period, of about the price's interval. The provider
+  may name the subscription and its period only once the transaction completes, so before that
+  neither is asked for. A completed
   transaction missing a field that decides credits is `incomplete`: it is asked of the provider
   again, never guessed.
   """
@@ -32,7 +34,7 @@ defmodule StabileoBilling.Validation do
 
   @doc "`subscription` is Stabileo's row for the transaction's subscription, or nil."
   def check(provider, mode, txn, owner, subscription) do
-    kind = kind(txn)
+    kind = kind(txn, owner.order)
 
     with :ok <- complete(txn, kind),
          :ok <- subscription_known(kind, subscription, owner),
@@ -44,15 +46,18 @@ defmodule StabileoBilling.Validation do
     end
   end
 
-  def kind(%{origin: origin, subscription_id: sub})
+  def kind(%{origin: origin, subscription_id: sub}, _order)
       when origin in ["web", "api"] and is_binary(sub),
       do: "subscription_first"
 
-  def kind(%{origin: origin}) when origin in ["web", "api"], do: "credit_pack"
-  def kind(%{origin: "subscription_recurring"}), do: "subscription_renewal"
-  def kind(%{origin: "subscription_update"}), do: "subscription_change"
-  def kind(%{origin: "subscription_payment_method_change"}), do: "payment_method"
-  def kind(_txn), do: "other"
+  def kind(%{origin: origin}, %{kind: "subscription"}) when origin in ["web", "api"],
+    do: "subscription_first"
+
+  def kind(%{origin: origin}, _order) when origin in ["web", "api"], do: "credit_pack"
+  def kind(%{origin: "subscription_recurring"}, _order), do: "subscription_renewal"
+  def kind(%{origin: "subscription_update"}, _order), do: "subscription_change"
+  def kind(%{origin: "subscription_payment_method_change"}, _order), do: "payment_method"
+  def kind(_txn, _order), do: "other"
 
   defp complete(%{status: "completed"} = txn, kind)
        when kind not in ["payment_method", "other"] do
@@ -183,6 +188,9 @@ defmodule StabileoBilling.Validation do
 
   defp period(kind, txn, price) when kind in ["subscription_first", "subscription_renewal"] do
     cond do
+      kind == "subscription_first" and txn.status != "completed" ->
+        :ok
+
       is_nil(txn.period_start) or is_nil(txn.period_end) ->
         {:incomplete, [:billing_period]}
 
