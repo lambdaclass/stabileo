@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 vergrößert außerdem die statische Exzentrizität um 1,5: die Berechnung liefert sie, gesondert nachweisen.",
   "loads.is.seismic.note.modalIgnored": "Die angeforderte Modalanalyse wird nicht verwendet: dieser Plan wendet das statische Ersatzverfahren an (7.6).",
   "loads.is.seismic.note.notCovered": "Unregelmäßigkeiten (Tabellen 5 und 6), die vertikale Komponente (6.3.3), die 30 % in der anderen Richtung bei nicht orthogonalen Systemen (6.3.2.2) und der Nachweis der Stockwerksverschiebung (7.11.1) werden nicht erzeugt: gesondert nachweisen.",
+  "regulations.name.is800": "IS 800 ({edition}), Grenzzustände",
+  "steelSheet.country.IN": "Indien",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007 folgt hier EN 1993-1-1; der Rechengang ist mit deren Ausdrücken und Nummerierung ({ec3}) geschrieben, mit γm0 = 1,10 und γm1 = 1,25 nach IS 800 (Tabelle 5).",
+  "steelSheet.is800.scope": "Der Nachweis nach EN 1993-1-1 mit den Teilsicherheitsbeiwerten der IS 800 (γm0 = 1,10, γm1 = 1,25, Tabelle 5) und αLT nach 8.2.2: Zug (6), Druck mit den Kurven der Tabelle 10 (7.1.2), Biegung und Biegedrillknicken (8.2), Querkraft (8.4), kombinierte Beanspruchung (9.2, 9.3). Die Querschnittsklassen und die Grenze für Schubbeulen des Stegs nach EN 1993-1-1, strenger als Tabelle 2 und 8.4.2, bleiben.",
 };
 
 export default messages;

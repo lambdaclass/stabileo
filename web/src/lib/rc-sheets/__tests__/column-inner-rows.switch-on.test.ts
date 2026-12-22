@@ -12,7 +12,9 @@ import { SHEET_CODES, type ColumnAdopted, type SheetCode } from '../types';
 const fmt = makeFmt('.');
 const CODES = Object.keys(SHEET_CODES) as SheetCode[];
 const aciClear = (dia: number) => Math.max((1.5 * dia) / 1000, 0.04);
-const codeClear = (code: SheetCode) => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? ec2MinClear : aciClear);
+const isClear = (dia: number) => Math.max(dia / 1000, 0.025);
+const nbrClear = (dia: number) => Math.max(dia / 1000, 0.02);
+const codeClear = (code: SheetCode) => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? ec2MinClear : code === 'is456-2000' ? isClear : code === 'nbr6118-2023' ? nbrClear : aciClear);
 
 /** The smallest clear spacing between two bars less what `min` asks of the larger, m; and every bar inside the tie. */
 function geometry(d: { b: number; h: number }, a: ColumnAdopted, cover: number, min: (dia: number) => number) {
@@ -217,9 +219,14 @@ it.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3, 3, t
 it.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
   const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, diameters: [16, 32], tieDia: 10 };
   const cage = { corner: 32, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 10, tieSpacing: 0.15 };
-  const euro = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
-  const minimum = euro ? 0.032 : 0.048;
-  for (const [pitch, passes] of [[euro ? 0.060 : 0.076, true], [euro ? 0.050 : 0.065, false]] as const) {
+  const barClear = ([
+    'en1992-1-1',
+    'bs-en1992-1-1',
+    'is456-2000',
+    'nbr6118-2023',
+  ] as readonly string[]).includes(code);
+  const minimum = barClear ? 0.032 : 0.048;
+  for (const [pitch, passes] of [[barClear ? 0.060 : 0.076, true], [barClear ? 0.050 : 0.065, false]] as const) {
     const d = demand(2 * (0.03 + 0.01 + 0.016 + pitch), 0.6, 200, 0, 0);
     expect(Math.hypot(pitch, 0.008) - 0.024 >= minimum).toBe(passes);
     const row = rulesFor(code).columnRow(d, ctx, cage, fmt, {});

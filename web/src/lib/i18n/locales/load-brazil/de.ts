@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Zufällige Torsion: Kräfte um ±{e} % der Geschossabmessung verschoben.",
   "loads.nbr.seismic.note.modalIgnored": "Die Modalanalyse des Dialogs wird in dieser Version mit der NBR 15421 nicht verwendet: Die Kräfte sind die Ersatzhorizontalkräfte.",
   "loads.nbr.seismic.note.notCovered": "Vertikalkomponente, Unregelmäßigkeiten, Drift- und P-Δ-Nachweise werden nicht erzeugt: gesondert nachweisen.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brasilien",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 übernimmt hier die Regel der AISC 360-05; der Rechengang ist mit AISC 360 ({aisc}) und deren φ geschrieben, das Verhältnis wird mit γa1 = 1,10 und γa2 = 1,35 gelesen (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} wird nicht nachgewiesen: NBR 8800:2008 schreibt diesen Nachweis anders als AISC 360-22 ({aisc}), und die eigene Fassung ist hier nicht umgesetzt.",
+  "steelSheet.nbr8800.scope": "Der Nachweis nach AISC 360-22, gelesen mit γa1 = 1,10 und γa2 = 1,35 der NBR 8800:2008 (Tabela 3): Zug (5.2), Druck mit χ nach 5.3.3, Biegung (5.4.2, Anhang G) mit der Grenze 1,50·W·fy und der schwachen Achse nach Tabela G.1, Stegquerkraft nach 5.4.3.1, kombinierte Beanspruchung (5.5.1.2). Nicht nachgewiesen: schlanke gedrückte Teile (Anhang F), schlanke Stege (Anhang H) und nicht kompakte Gurte. NBR 8800:2008 ist durch die Ausgabe 2024 ersetzt, die noch nicht umgesetzt ist.",
 };
 
 export default messages;

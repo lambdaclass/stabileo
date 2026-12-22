@@ -158,7 +158,7 @@ describe('a plane model keeps the meaning of the constraints of a space model st
     ['an eccentric connection offset out of a Y–Z frame', 'yz', (b, d) => ({ type: 'eccentricConnection', masterNode: b, slaveNode: d, offsetX: 0.5, offsetY: 5, offsetZ: 0 }) as Constraint3D],
   ];
   for (const [what, plane, tie] of coupled) {
-    it(`${what} is refused: a plane model cannot keep it`, () => {
+    it(`${what} is left out of the plane model and counted: a plane model cannot keep it`, () => {
       const { b, d } = plane === 'yz' ? columnsInYZ() : columnsInXZ();
       modelStore.addElement(b, d, 'frame');
       const free = modelStore.solve3D(false, false, true);
@@ -170,9 +170,15 @@ describe('a plane model keeps the meaning of the constraints of a space model st
       const sway = (r: typeof tied) => inPlane3D(plane, r.displacements.find((x) => x.nodeId === b)!)[0];
       expect(Math.abs(sway(tied) - sway(free))).toBeGreaterThan(1e-3 * Math.abs(sway(free)));
       for (const take of [() => sliceAt(plane, 0), () => projectOnto(plane)]) {
-        expect(take()).toEqual({ ok: false, error: 'slice.constraintsCoupled' });
-        expect(uiStore.simplified2DMode).toBe(false);
+        const outcome = take();
+        if (!outcome.ok) throw new Error(outcome.error);
+        expect(outcome.stats.droppedConstraints).toBe(1);
+        expect(modelStore.constraints).toEqual([]);
+        expect(uiStore.simplified2DMode).toBe(true);
+        restore3D();
+        expect(modelStore.constraints).toEqual([constraint]);
       }
+      // Solved on a plane without cutting, the space model's constraint is still refused, not dropped.
       const field = constraint.type === 'linearMPC' ? 'terms' : 'offsetX';
       const refusal = `${t('svc.constraintsCoupled')} constraints[0].${field}`;
       expect(modelStore.solve(false, plane)).toBe(refusal);
@@ -184,17 +190,19 @@ describe('a plane model keeps the meaning of the constraints of a space model st
     ['a sway tie', (b: number, far: number) => ({ type: 'equalDOF', masterNode: b, slaveNode: far, dofs: [1] })],
     ['an MPC', (b: number, far: number) => ({ type: 'linearMPC', terms: [{ nodeId: b, dof: 1, coefficient: 1 }, { nodeId: far, dof: 1, coefficient: -1 }] })],
   ] as Array<[string, (b: number, far: number) => Constraint3D]>) {
-    it(`${what} from the cut to a node left out of it refuses the cut`, () => {
+    it(`${what} from the cut to a node left out of it is left out with that node, and counted`, () => {
       const { b } = columnsInYZ();
       const ground = modelStore.addNode(5, 0, 0), far = modelStore.addNode(5, 0, 3);
       modelStore.addElement(ground, far, 'frame');
       modelStore.addSupport(ground, 'fixed3d');
       modelStore.addConstraint(tie(b, far));
       const before = modelStore.constraints.length;
-      expect(sliceAt('yz', 0)).toEqual({ ok: false, error: 'slice.constraintsCrossCut' });
-      expect(uiStore.simplified2DMode).toBe(false);
+      const outcome = sliceAt('yz', 0);
+      if (!outcome.ok) throw new Error(outcome.error);
+      expect(outcome.stats.droppedConstraints).toBe(1);
+      expect(modelStore.constraints).toEqual([]);
+      restore3D();
       expect(modelStore.constraints).toHaveLength(before);
-      expect(t('switch2d.constraintsCrossCut')).not.toBe('switch2d.constraintsCrossCut');
     });
   }
 
@@ -203,15 +211,18 @@ describe('a plane model keeps the meaning of the constraints of a space model st
     ['a translational rigid link', (b: number, far: number) => ({ type: 'rigidLink', masterNode: b, slaveNode: far })],
     ['a floor diaphragm', (b: number, far: number) => ({ type: 'diaphragm', masterNode: b, slaveNodes: [far], plane: 'XY' })],
   ] as Array<[string, (b: number, far: number) => Constraint3D]>) {
-    it(`${what} between parallel Y–Z frames at different depths is refused: its arm turns rz into sway`, () => {
+    it(`${what} between parallel Y–Z frames at different depths is left out of the projection: its arm turns rz into sway`, () => {
       const { b } = columnsInYZ();
       const ground = modelStore.addNode(2, 2, 0), far = modelStore.addNode(2, 2, 3);
       modelStore.addElement(ground, far, 'frame');
       modelStore.addSupport(ground, 'fixed3d');
       modelStore.addConstraint(tie(b, far));
-      expect(projectOnto('yz')).toEqual({ ok: false, error: 'slice.constraintsCoupled' });
-      expect(uiStore.simplified2DMode).toBe(false);
       expect(modelStore.solve(false, 'yz')).toBe(t('svc.constraintsCoupled'));
+      const outcome = projectOnto('yz');
+      if (!outcome.ok) throw new Error(outcome.error);
+      expect(outcome.stats.droppedConstraints).toBe(1);
+      expect(modelStore.constraints).toEqual([]);
+      expect(uiStore.simplified2DMode).toBe(true);
     });
   }
 
@@ -232,16 +243,16 @@ describe('a plane model keeps the meaning of the constraints of a space model st
     expect(turn(far)).toBeCloseTo(turn(b), 12);
   });
 
-  it('a projection that merges a constrained node into another is refused: the 2D model would keep a link to a node it no longer has', () => {
+  it('a projection that merges a constrained node into another leaves the link out: the 2D model no longer has the node it holds', () => {
     const { b } = columnsInYZ();
     const ground = modelStore.addNode(2, 0, 0), far = modelStore.addNode(2, 0, 3);
     modelStore.addElement(ground, far, 'frame');
     modelStore.addSupport(ground, 'fixed3d');
     modelStore.addConstraint({ type: 'rigidLink', masterNode: b, slaveNode: far, dofs: [3] } as Constraint3D);
-    const before = modelStore.constraints.length;
-    expect(projectOnto('yz')).toEqual({ ok: false, error: 'slice.constraintsCrossCut' });
-    expect(uiStore.simplified2DMode).toBe(false);
-    expect(modelStore.constraints).toHaveLength(before);
+    const outcome = projectOnto('yz');
+    if (!outcome.ok) throw new Error(outcome.error);
+    expect(outcome.stats.droppedConstraints).toBe(1);
+    expect(modelStore.constraints).toEqual([]);
   });
 
   it('a slice leaves behind a coupling tie on another frame and solves', () => {
@@ -354,12 +365,31 @@ describe('a cut bends each member about the axis the space model bends it about 
     expect(r2.displacements.find((x) => x.nodeId === b)!.ux).toBeCloseTo(ux3, 9);
   });
 
-  it('a channel that would have to be turned in the plane model is refused, its sign of turn being unknown there', () => {
-    const { columns } = portalInYZ(0);
+  it('a channel that would have to be turned over in the plane model is cut with the inertia it bends with there, under a section of the plane, and counted', () => {
+    const { b, d, columns } = portalInYZ(0);
     const sid = modelStore.addSection({ name: 'UPN 200', shape: 'U', a: 0.00322, iy: 1.91e-5, iz: 1.48e-6, j: 1.1e-7, b: 0.075, h: 0.2, tw: 0.0085, tf: 0.0115 } as never);
     for (const id of columns) modelStore.elements.get(id)!.sectionId = sid;
+    const sectionsBefore = [...modelStore.sections.keys()];
     expect(membersBentOffAxis('yz', columns, modelStore.elements, modelStore.nodes, modelStore.sections)).toEqual(columns);
-    expect(sliceAt('yz', 0)).toEqual({ ok: false, error: 'slice.sectionAxis' });
+    const [ub3, ud3] = swayOfBothHeads3D(b, d);
+    const outcome = sliceAt('yz', 0);
+    if (!outcome.ok) throw new Error(outcome.error);
+    expect(outcome.stats.approximatedMembers).toBe(2);
+    const channel = modelStore.sections.get(sid)!;
+    for (const id of columns) {
+      const s = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)!;
+      expect(s.id).not.toBe(sid);
+      expect(s.name).toBe('UPN 200 (YZ)');
+      expect(effectiveBendingInertia(s)).toBeCloseTo(spaceBendingInertias(channel).iz, 15);
+    }
+    // Its principal axes lie along the plane: held or free, it bends as in space (to the shear
+    // area a properties-only section takes, 1e-8 of the sway here).
+    const [ub2, ud2] = swayOfBothHeads2D(b, d);
+    expect(ub2).toBeCloseTo(ub3, 7);
+    expect(ud2).toBeCloseTo(ud3, 7);
+    restore3D();
+    expect([...modelStore.sections.keys()]).toEqual(sectionsBefore);
+    for (const id of columns) expect(modelStore.elements.get(id)!.sectionId).toBe(sid);
   });
 
   it('the same portal with its columns turned to bend about the strong axis is cut, and agrees with 3D', () => {
@@ -462,7 +492,7 @@ describe('a cut bends each member about the axis the space model bends it about 
     expect(guard()).toEqual([]);
   });
 
-  it('a column whose section is turned 30° couples in-plane and out-of-plane bending, so even an X–Z cut is refused', () => {
+  it('a column whose section is turned 30° couples in-plane and out-of-plane bending: an X–Z cut holds it in the plane, with the inertia it bends with there', () => {
     const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 3);
     const column = modelStore.addElement(a, b, 'frame');
     modelStore.addSupport(a, 'fixed3d');
@@ -474,7 +504,19 @@ describe('a cut bends each member about the axis the space model bends it about 
     const head = r3.displacements.find((x) => x.nodeId === b)!;
     expect(Math.abs(head.uy)).toBeGreaterThan(0.05 * Math.abs(head.ux));
     expect(membersBentOffAxis('xz', [column], modelStore.elements, modelStore.nodes, modelStore.sections)).toEqual([column]);
-    expect(sliceAt('xz', 0)).toEqual({ ok: false, error: 'slice.sectionAxis' });
+    const outcome = sliceAt('xz', 0);
+    if (!outcome.ok) throw new Error(outcome.error);
+    expect(outcome.stats.approximatedMembers).toBe(1);
+    // Held in the plane, the head moves as a cantilever of Iy·cos²30° + Iz·sin²30°: stiffer than the space column, which also sways out of it.
+    const held = 9.8e-5 * Math.cos(Math.PI / 6) ** 2 + 4.51e-6 * Math.sin(Math.PI / 6) ** 2;
+    const s = modelStore.sections.get(modelStore.elements.get(column)!.sectionId)!;
+    expect(effectiveBendingInertia(s)).toBeCloseTo(held, 15);
+    uiStore.analysisMode = '2d';
+    const r2 = modelStore.solve(false);
+    if (!r2 || typeof r2 === 'string') throw new Error(`2D: ${String(r2)}`);
+    const e = modelStore.materials.get(modelStore.elements.get(column)!.materialId)!.e * 1000;
+    expect(r2.displacements.find((x) => x.nodeId === b)!.ux).toBeCloseTo((10 * 27) / (3 * e * held), 6);
+    expect(Math.abs(r2.displacements.find((x) => x.nodeId === b)!.ux)).toBeLessThan(Math.abs(head.ux));
   });
 
   it('a nearly aligned, strongly anisotropic section is judged by its stiffness, not by the size of its coupling', () => {

@@ -16,6 +16,8 @@ import { uiStore } from './ui.svelte';
 import { editLeavesNothing, scaledLoad } from '../model/loads/load-magnitudes';
 import { reframedMemberLoad, type LoadFrame } from '../model/loads/load-frame';
 import { isDefinedLoad } from '../model/loads/floor-definitions';
+import { codeToLoads } from '../model/code/load-code';
+import type { CodeError } from '../model/code/format';
 
 /** The loads with these ids, in model order. */
 function picked(ids: Iterable<number>): Load[] {
@@ -186,4 +188,19 @@ export function setMemberLoadFrame(loadId: number, to: LoadFrame): boolean {
   if (now === to) return false;
   const edit = reframedMemberLoad(load, modelStore.model as never, to, uiStore.axisConvention3D === 'leftHand');
   return edit ? modelStore.updateLoad(loadId, edit) : false;
+}
+
+/** The loads of model-code `load` lines added under new ids, in one undo step; or why none was. */
+export function addLoadsFromCode(text: string): { ok: true; ids: number[] } | { ok: false; errors: CodeError[] } {
+  const m = modelStore.model;
+  const r = codeToLoads(text, {
+    has: (family, id) => {
+      const known: Record<string, (id: number) => boolean> = {
+        node: (i) => m.nodes.has(i), member: (i) => m.elements.has(i), quad: (i) => m.quads.has(i),
+        plate: (i) => m.plates.has(i), case: (i) => m.loadCases.some((c) => c.id === i),
+      };
+      return Object.hasOwn(known, family) && known[family]!(id);
+    },
+  });
+  return r.ok ? { ok: true, ids: addLoads(r.loads) } : r;
 }

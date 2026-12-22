@@ -33,6 +33,8 @@ describe('the code and edition pickers of a role', () => {
       ['EN 1992-1-1', 'eurocode', true],
       ['BS EN 1992-1-1 + UK NA', 'bs-en1992-1-1', true],
       ['TS 500', 'ts500-2000', true],
+      ['IS 456', 'is456-2000', true],
+      ['ABNT NBR 6118', 'nbr6118-2023', true],
     ]);
   });
 

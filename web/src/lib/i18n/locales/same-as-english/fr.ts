@@ -23,6 +23,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.cirsoc601',
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
+  'regulations.name.is456Concrete',
+  'regulations.name.nbr6118Concrete',
+  'regulations.name.nbr8800',
   'regulations.name.aisc360',
   'quickLoad.direction',
   'admin.ads.acq.hours',
@@ -939,4 +942,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'interop.diff.field.kind',
   'interop.diff.field.roll',
   'interop.diff.field.type',
+  'help.guide.tab',
+  'loadList.groupKind',
+  'loadList.colKind',
+  'loadList.code',
 ];

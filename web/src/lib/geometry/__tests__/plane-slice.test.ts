@@ -227,8 +227,9 @@ describe('tolerance', () => {
     const moved = NODES.map((n) => (n.id === 2 ? { ...n, y: 0.05 } : n));
     const r = sliceModelAtPlane('xz', 0, moved, ELEMENTS, SUPPORTS, LOADS, MATERIALS, SECTIONS);
     if (!r.ok) throw new Error(r.error);
-    // Node 2 is out, so the rafter and the right column go with it.
-    expect(r.model.nodes.size).toBe(3);
+    // Node 2 is out, so the rafter and the right column go with it, and the right column's foot,
+    // which no member of the cut reaches any more, with them.
+    expect(r.model.nodes.size).toBe(2);
     expect([...r.model.elements.keys()]).toEqual([10]);
   });
 

@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Skręcanie przypadkowe: siły przesunięte o ±{e} % wymiaru kondygnacji.",
   "loads.nbr.seismic.note.modalIgnored": "Analiza modalna z okna dialogowego nie jest w tej wersji używana z NBR 15421: siły są równoważnymi siłami poziomymi.",
   "loads.nbr.seismic.note.notCovered": "Nie generuje się składowej pionowej, nieregularności, kontroli przemieszczeń międzykondygnacyjnych ani efektów P-Δ: sprawdź je osobno.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brazylia",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 przejmuje tu przepis AISC 360-05; obliczenia zapisano według AISC 360 ({aisc}) i jej φ, a stosunek odczytano z γa1 = 1,10 i γa2 = 1,35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} nie jest sprawdzane: NBR 8800:2008 zapisuje to sprawdzenie inaczej niż AISC 360-22 ({aisc}), a jej własna wersja nie jest tu zaimplementowana.",
+  "steelSheet.nbr8800.scope": "Sprawdzenie AISC 360-22 odczytane z γa1 = 1,10 i γa2 = 1,35 według NBR 8800:2008 (Tabela 3): rozciąganie (5.2), ściskanie z χ z 5.3.3, zginanie (5.4.2, załącznik G) z ograniczeniem 1,50·W·fy i osią słabą z tablicy G.1, ścinanie środnika według 5.4.3.1, siły złożone (5.5.1.2). Niesprawdzane: smukłe elementy ściskane (załącznik F), smukłe środniki (załącznik H) i niezwarte pasy. NBR 8800:2008 zastąpiono wydaniem z 2024 roku, jeszcze niezaimplementowanym.",
 };
 
 export default messages;

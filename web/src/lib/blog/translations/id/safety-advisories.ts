@@ -1267,7 +1267,8 @@ const body: PostBody = {
           "Proyek Basic yang dibuka kembali tanpa bidang gambar tersimpan dapat dihitung pada bidang yang salah. Pastikan bidang, arah beban, dan kekangan yang dimaksud, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain yang terdampak.",
           "Tinggi",
           "Rilis berikutnya setelah 0.6.4"
-        ]
+        ],
+        ["SA-2026-133", "Periksa kembali tulangan balok dengan gaya aksial, termasuk penampang T dan L. Kekurangan daktilitas bisa luput dari pemeriksaan.", "Tinggi", "Rilis berikutnya setelah 0.6.4"]
       ]
     },
     {

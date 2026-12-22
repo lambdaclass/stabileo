@@ -1267,7 +1267,8 @@ const body: PostBody = {
           "Ponownie otwarte projekty Basic bez zapisanej płaszczyzny rysowania mogły być obliczane w niewłaściwej płaszczyźnie. Potwierdź zamierzoną płaszczyznę, kierunki obciążeń i więzi, a następnie uruchom ponownie analizy, kombinacje i sprawdzenia wymiarowania, których to dotyczy.",
           "Wysoka",
           "Kolejne wydanie po 0.6.4"
-        ]
+        ],
+        ["SA-2026-133", "Sprawdź ponownie zbrojenie belek obciążonych siłą osiową, także o przekroju T i L. Niedostateczna ciągliwość mogła pozostać niezauważona.", "Wysoka", "Kolejne wydanie po 0.6.4"]
       ]
     },
     {
