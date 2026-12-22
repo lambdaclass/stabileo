@@ -5,9 +5,9 @@ import { DEFAULT_RIBS, seatSlabSystem } from '../../model/building/slab-systems'
 import { patchGroupData } from '../../model/building/declare';
 import { HOLLOW_CORE_WIDTH } from '../../model/building/slab-catalogue';
 import type { CirculationLayout, CirculationSpec } from '../../model/building/circulation';
-import { placeCirculation, placeCirculationAsLoads } from '../../model/building/circulation-on-plan';
-import { circulationCarried } from '../../model/building/review';
-import { editCirculation } from '../../model/building/element-edits';
+import { endsCarried, placeCirculation, placeCirculationAsLoads, storedCirculations, type CirculationEnd } from '../../model/building/circulation-on-plan';
+import { circulationCarried, circulationsOnSlabs } from '../../model/building/review';
+import { editCirculationWhy } from '../../model/building/element-edits';
 import { slabOutlines } from '../../model/building/slab-outlines';
 import polygonClipping, { type Ring } from 'polygon-clipping';
 import type { PlanSlab, PlanStair, XY } from './plan-spec';
@@ -52,18 +52,56 @@ export function placeSlab(sl: PlanSlab, level: Level, corners: P2[], materialId:
   return null;
 }
 
-/** A stair placed from its spec and layout, as plates or as loads; what placing it noted, and whether it stands. */
-export function placeStair(st: PlanStair, spec: CirculationSpec, layout: CirculationLayout, materialId: number, liveLoad: number): { placed: boolean; notes: string[] } {
-  const notes: string[] = [];
+const share = (e: CirculationEnd) => `${Math.round(100 * (1 - ('covered' in e ? e.covered : 0)))} %`;
+
+/** What an end of a stair put as loads rests on, as said in a note: where its reaction goes. */
+export function endLine(e: CirculationEnd, end: 'foot' | 'head'): string {
+  switch (e.on) {
+    case 'beam': return `its ${end} on the beam under it`;
+    case 'slab': return `its ${end} on slab ${e.slab}`;
+    case 'ground': return e.covered > 0 ? `its ${end} partly on a beam, the rest into the ground` : `its ${end} into the ground`;
+    case 'nothing': return `its ${end} on nothing for ${share(e)} of its width${e.slab ? ` (it is at the edge of slab ${e.slab}, which has no room to take it there)` : ''}`;
+  }
+}
+
+/** Why an end of a stair cannot be put as loads, and what would let it. */
+function lostLine(e: CirculationEnd, end: 'foot' | 'head', slab: string | null): string {
+  return `put as loads, ${endLine(e, end)}: no beam runs under it${e.on === 'nothing' && e.slab ? '' : ' and no slab takes it'}. Draw a beam under its ${end}${slab ? `, or join it to slab ${slab} in the review` : ''}`;
+}
+
+/**
+ * A stair placed from its spec and layout, as plates or as loads; what placing it noted, whether
+ * it stands, and `problems`: where the model is other than the stair asks, so the draft is not
+ * called done. As plates and carried by nothing it shares nodes with, it is put as loads only if
+ * each end's reaction then goes somewhere (a beam under all its width, a slab, the ground); else
+ * it stays as plates, which the review stops at, saying which end and what would carry it. As
+ * loads from the start, an end whose reaction would go on nothing is kept, with that said, so the
+ * model can be solved to look at but is never taken as complete.
+ */
+export function placeStair(st: PlanStair, spec: CirculationSpec, layout: CirculationLayout, materialId: number, liveLoad: number): { placed: boolean; notes: string[]; problems: string[] } {
+  const notes: string[] = [], problems: string[] = [];
   const live = Math.max(liveLoad, STAIR_LIVE);
   const plates = st.plates ? placeCirculation(spec, layout, { materialId, waist: 0.15, live, landing: st.landing }) : null;
-  let placed = plates ? plates.created > 0 : placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live }).loads > 0;
+  let placed = !!plates && plates.created > 0;
+  if (!plates) {
+    const r = placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live });
+    placed = r.groupId !== undefined;
+    if (placed) {
+      (['foot', 'head'] as const).forEach((end, k) => { if (!endsCarried([r.ends[k]])) problems.push(lostLine(r.ends[k], end, null)); });
+      if (!problems.length) notes.push(`put as loads: ${endLine(r.ends[0], 'foot')}, ${endLine(r.ends[1], 'head')}`);
+    }
+  }
   if (plates?.groupId !== undefined && !circulationCarried(plates.groupId)) {
-    placed = editCirculation(plates.groupId, { asLoads: true }, materialId) !== null;
-    if (placed) notes.push('put on its supports as loads: its head rests on no beam or wall');
+    const slab = circulationsOnSlabs().find((c) => c.group === plates.groupId)?.slab ?? null;
+    const r = editCirculationWhy(plates.groupId, { asLoads: true }, materialId);
+    if ('id' in r) {
+      const ends = storedCirculations().find((c) => c.id === r.id)?.circulation.asLoads?.ends;
+      notes.push(`put on its supports as loads: as plates it shares no node with what carries its head${ends ? `; ${endLine(ends[0], 'foot')}, ${endLine(ends[1], 'head')}` : ''}`);
+    } else if (r.refused === 'transfer') {
+      (['foot', 'head'] as const).forEach((end, k) => { if (!endsCarried([r.ends[k]])) problems.push(`${lostLine(r.ends[k], end, slab)}; it stays as plates${slab ? ` resting on slab ${slab} without sharing its mesh, which the analysis stops at until it is joined or carried` : ' that land on nothing, which the review stops at'}`); });
+    } else problems.push('it stays as plates, which nothing carries at its head: it could not be laid out again as loads');
   }
   if (!placed) notes.push('layout');
   for (const why of plates?.landing?.refused ?? []) notes.push(`landing left free (${why})`);
-  return { placed, notes };
+  return { placed, notes, problems };
 }
-
