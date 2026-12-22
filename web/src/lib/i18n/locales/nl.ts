@@ -15458,7 +15458,7 @@ const nl: Translations = {
   "jointStudy.evidence.reason.mesh": "De η van de verbinding hangt nog van het net af, of het gebruikte net wijkt meer dan 3 % af van de geëxtrapoleerde waarde: kies een fijnere kwaliteit.",
   "jointStudy.evidence.reason.meshNotStudied": "De netstudie ontbreekt.",
   "jointStudy.evidence.reason.turn": "Rotaties boven 0,05 rad: de analyse met matige rotaties zit aan de grens van haar geldigheid.",
-  "jointStudy.evidence.reason.leftOut": "Een staaf van de verbinding heeft een doorsnede die de analyse niet kan opbouwen: ze is weggelaten, met de krachten die ze aanvoert.",
+  "jointStudy.evidence.reason.leftOut": "Een staaf van de verbinding is buiten de analyse gelaten, met de krachten die ze aanvoert: ze is nergens mee verbonden, of haar doorsnede kan niet worden opgebouwd.",
   "jointStudy.analyses.imperfection": "Beginimperfectie (GMNIA)",
   "jointStudy.analyses.corotational.hint": "Elk plaatelement wordt bij het draaien in zijn eigen assenstelsel gevolgd: het blijft onvervormd en in momentevenwicht, hoe ver het ook draait. Uiteinden, bouten en lassen koppelen de platen nog als voor kleine rotaties; de verbinding als geheel wint er alleen bij zolang die weinig draaien.",
   "jointStudy.analyses.corotational": "Elke plaat in zijn eigen assenstelsel volgen (corotationeel)",

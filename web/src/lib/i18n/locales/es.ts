@@ -16205,7 +16205,7 @@ const es: Record<string, string> = {
   'jointStudy.evidence.reason.mesh': 'η de la unión todavía depende de la malla, o la malla en uso se aleja más de 3 % del valor extrapolado: usá una calidad más fina.',
   'jointStudy.evidence.reason.meshNotStudied': 'Falta el estudio de malla.',
   'jointStudy.evidence.reason.turn': 'Los giros superan 0,05 rad: el análisis con rotaciones moderadas queda al límite de su validez.',
-  'jointStudy.evidence.reason.leftOut': "Una barra de la unión tiene una sección que el análisis no puede armar: quedó afuera, junto con los esfuerzos que trae.",
+  'jointStudy.evidence.reason.leftOut': "Una barra de la unión quedó fuera del análisis, junto con los esfuerzos que trae: no se une a nada, o su sección no se puede armar.",
   'jointStudy.analyses.imperfection': 'Imperfección inicial (GMNIA)',
   'jointStudy.analyses.corotational.hint': 'Cada elemento de chapa se sigue en su propio marco a medida que gira: queda sin deformar y en equilibrio de momentos por mucho que gire. Los extremos, bulones y soldaduras siguen atando las chapas como para giros chicos, así que la unión entera gana con esto mientras ellos giren poco.',
   'jointStudy.analyses.corotational': 'Seguir cada chapa en su marco (corrotacional)',

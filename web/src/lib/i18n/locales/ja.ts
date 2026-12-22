@@ -20353,7 +20353,7 @@ const ja: Translations = {
   'jointStudy.evidence.reason.mesh': "接合部の η がまだメッシュに依存しているか、使用中のメッシュが外挿値から 3 % 以上離れています。より細かい品質を使ってください。",
   'jointStudy.evidence.reason.meshNotStudied': "メッシュは未検討です。",
   'jointStudy.evidence.reason.turn': "回転角が 0.05 rad を超えています。中程度回転の解析は適用範囲の限界にあります。",
-  'jointStudy.evidence.reason.leftOut': "接合部の部材の一つは解析で組み立てられない断面のため、その部材が伝える力とともに除外されました。",
+  'jointStudy.evidence.reason.leftOut': "接合部の部材の一つが、その部材が伝える力とともに解析から除外されました。どこにも接合されていないか、断面を組み立てられません。",
   'jointStudy.analyses.imperfection': "初期不整（GMNIA）",
   'jointStudy.analyses.imperfection.hint': "完全に平らなプレートは座屈しないことがあります。プレートは座屈モードの形状の初期不整を持たせて開始します。",
   'jointStudy.imperfection.mode': "モード",

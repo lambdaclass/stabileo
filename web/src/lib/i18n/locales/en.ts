@@ -16216,7 +16216,7 @@ const en: Record<string, string> = {
   'jointStudy.evidence.reason.mesh': 'The joint\'s η still depends on the mesh, or the mesh in use is more than 3 % from the extrapolated value: use a finer quality.',
   'jointStudy.evidence.reason.meshNotStudied': 'The mesh has not been studied.',
   'jointStudy.evidence.reason.turn': 'Turns exceed 0.05 rad: the moderate-rotation analysis is at the edge of its validity.',
-  'jointStudy.evidence.reason.leftOut': "A member of the joint has a section the analysis cannot build: it was left out, with the forces it brings.",
+  'jointStudy.evidence.reason.leftOut': "A member of the joint was left out of the analysis, with the forces it brings: nothing joins it, or its section cannot be built.",
   'jointStudy.analyses.imperfection': 'Initial imperfection (GMNIA)',
   'jointStudy.analyses.corotational.hint': 'Each plate element is followed in its own frame as it turns: it stays unstrained and balanced in moment however far it turns. Ends, bolts and welds still tie the plates as for small turns, so the joint as a whole gains from it only while those turn little.',
   'jointStudy.analyses.corotational': 'Follow each plate in its own frame (corotational)',

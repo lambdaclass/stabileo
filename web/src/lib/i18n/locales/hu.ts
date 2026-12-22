@@ -14782,7 +14782,7 @@ const hu: Translations = {
   "jointStudy.evidence.reason.mesh": "A kapcsolat η értéke még függ a hálótól, vagy a használt háló több mint 3 %-kal eltér az extrapolált értéktől: válasszon finomabb minőséget.",
   "jointStudy.evidence.reason.meshNotStudied": "Hiányzik a hálóvizsgálat.",
   "jointStudy.evidence.reason.turn": "Az elfordulások meghaladják a 0,05 rad-t: a mérsékelt elfordulású számítás érvényessége határán van.",
-  "jointStudy.evidence.reason.leftOut": "A csomópont egyik rúdjának szelvényét a vizsgálat nem tudja felépíteni: kimaradt a hozzá tartozó igénybevételekkel együtt.",
+  "jointStudy.evidence.reason.leftOut": "A csomópont egyik rúdja kimaradt a vizsgálatból a hozzá tartozó igénybevételekkel együtt: semmihez sem kapcsolódik, vagy a szelvénye nem építhető fel.",
   "jointStudy.analyses.imperfection": "Kezdeti imperfekció (GMNIA)",
   "jointStudy.analyses.corotational.hint": "Minden lemezelemet forgás közben a saját rendszerében követünk: bármekkora a forgás, alakváltozás nélkül és nyomatéki egyensúlyban marad. A végek, csavarok és varratok továbbra is kis elfordulásra kötik a lemezeket, ezért a kapcsolat egésze csak addig nyer vele, amíg ezek keveset fordulnak.",
   "jointStudy.analyses.corotational": "Minden lemez követése a saját rendszerében (korotációs)",

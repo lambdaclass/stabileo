@@ -20353,7 +20353,7 @@ const id: Translations = {
   'jointStudy.evidence.reason.mesh': "η sambungan masih bergantung pada mesh, atau mesh yang dipakai berselisih lebih dari 3 % dari nilai ekstrapolasi: gunakan kualitas yang lebih halus.",
   'jointStudy.evidence.reason.meshNotStudied': "Mesh belum dipelajari.",
   'jointStudy.evidence.reason.turn': "Rotasi melebihi 0,05 rad: analisis rotasi sedang berada di batas validitasnya.",
-  'jointStudy.evidence.reason.leftOut': "Salah satu batang sambungan memiliki penampang yang tidak dapat dibangun oleh analisis: batang itu ditinggalkan beserta gaya yang dibawanya.",
+  'jointStudy.evidence.reason.leftOut': "Salah satu batang sambungan tidak ikut dalam analisis, beserta gaya yang dibawanya: tidak tersambung ke apa pun, atau penampangnya tidak dapat dibangun.",
   'jointStudy.analyses.imperfection': "Imperfeksi awal (GMNIA)",
   'jointStudy.analyses.imperfection.hint': "Pelat yang benar-benar datar mungkin tidak pernah tertekuk: pelat dimulai dengan penyimpangan berbentuk ragam tekuk.",
   'jointStudy.imperfection.mode': "Ragam",

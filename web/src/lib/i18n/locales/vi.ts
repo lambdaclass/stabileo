@@ -20353,7 +20353,7 @@ const vi: Translations = {
   'jointStudy.evidence.reason.mesh': "η của mối nối vẫn phụ thuộc vào lưới, hoặc lưới đang dùng lệch hơn 3 % so với giá trị ngoại suy: hãy dùng chất lượng mịn hơn.",
   'jointStudy.evidence.reason.meshNotStudied': "Lưới chưa được nghiên cứu.",
   'jointStudy.evidence.reason.turn': "Góc xoay vượt 0,05 rad: phân tích góc xoay vừa phải đang ở giới hạn hiệu lực của nó.",
-  'jointStudy.evidence.reason.leftOut': "Một thanh của mối nối có tiết diện mà phân tích không dựng được: thanh đó bị bỏ ra cùng với các lực nó truyền vào.",
+  'jointStudy.evidence.reason.leftOut': "Một thanh của mối nối bị bỏ ra khỏi phân tích cùng với các lực nó truyền vào: thanh không nối với gì, hoặc không dựng được tiết diện của nó.",
   'jointStudy.analyses.imperfection': "Khuyết tật ban đầu (GMNIA)",
   'jointStudy.analyses.imperfection.hint': "Một bản phẳng tuyệt đối có thể không bao giờ mất ổn định: các bản bắt đầu với độ lệch theo hình dạng của một dạng mất ổn định.",
   'jointStudy.imperfection.mode': "Dạng",

@@ -15387,7 +15387,7 @@ const fr: Translations = {
   'jointStudy.evidence.reason.mesh': 'Le η de l\'assemblage dépend encore du maillage, ou le maillage utilisé s\'écarte de plus de 3 % de la valeur extrapolée : utilisez une qualité plus fine.',
   'jointStudy.evidence.reason.meshNotStudied': 'L\'étude de maillage manque.',
   'jointStudy.evidence.reason.turn': 'Les rotations dépassent 0,05 rad : l\'analyse à rotations modérées est à la limite de sa validité.',
-  'jointStudy.evidence.reason.leftOut': "Une barre de l’assemblage a une section que l’analyse ne peut pas construire : elle a été laissée de côté, avec les efforts qu’elle apporte.",
+  'jointStudy.evidence.reason.leftOut': "Une barre de l’assemblage a été laissée hors de l’analyse, avec les efforts qu’elle apporte : rien ne l’attache, ou sa section ne peut pas être construite.",
   'jointStudy.analyses.imperfection': 'Imperfection initiale (GMNIA)',
   'jointStudy.analyses.corotational.hint': 'Chaque élément de tôle est suivi dans son propre repère quand il tourne : il reste non déformé et en équilibre de moments quelle que soit la rotation. Les extrémités, boulons et soudures lient encore les tôles comme pour de petites rotations ; l\'assemblage entier n\'en profite que tant qu\'ils tournent peu.',
   'jointStudy.analyses.corotational': 'Suivre chaque tôle dans son propre repère (corotationnel)',

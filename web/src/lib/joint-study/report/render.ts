@@ -72,6 +72,8 @@ export interface StudyReportData {
   input: FeJointInput | null;
   blocked?: string;
   geometry: FeJointGeometry | null;
+  /** The members the analysis leaves out, joined to nothing. */
+  left?: number[];
   /** One result per combination of the study, in its order, when its analysis is of the joint as it stands. */
   cases: (FeCaseResult | null)[];
   seconds?: number;
@@ -264,7 +266,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
     : verdictOf(worst) === 'short' ? c.tr('jointReport.verdict.short', { share: Math.round(100 * worst.analysis.loadFactor) })
     : c.tr(worst.passes ? 'jointReport.verdict.ok' : 'jointReport.verdict.fails', { eta: c.fmt(worst.utilization, 2), name: study.cases[d.cases.indexOf(worst)]?.name ?? '' });
   out.push(`<p class="verdict ${!worst ? '' : worst.passes && verdictOf(worst) === 'ok' ? 's-ok' : 's-fail'}">${esc(verdict)}</p>`);
-  if (worst && !isWhole(study)) out.push(`<p class="s-fail">${esc(c.tr('jointStudy.evidence.reason.leftOut'))}</p>`);
+  if (worst && !isWhole(study, d.left ?? [])) out.push(`<p class="s-fail">${esc(c.tr('jointStudy.evidence.reason.leftOut'))}</p>`);
   if (worst?.limit) out.push(`<p>${esc(c.tr(worst.limit.lost ? 'jointFe.limit.lost' : worst.limit.reached ? 'jointReport.limit.reached' : 'jointReport.limit.notReached', { factor: c.fmt(worst.limit.factor, 2) }))}</p>`);
 
   if (o.kind === 'summary') {
@@ -295,7 +297,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
       out.push(unbalanced(result, c));
       const a = result.analysis;
       out.push(`<p class="muted">${esc(c.tr('jointReport.analysis', { factor: c.fmt(a.loadFactor, 2), steps: a.steps.length, elements: a.size.elements, equations: a.size.equations }))}${d.input?.options?.geometric ? ` ${esc(c.tr('jointReport.gmna'))}` : ''}${a.failure ? ` ${esc(a.failure)}` : ''}</p>`);
-      if (o.evidence) out.push(evidenceSection(result, d.input?.options?.control?.tolerance ?? 1e-4, !!d.input?.options?.geometric, d.mesh ?? null, isWhole(study), c));
+      if (o.evidence) out.push(evidenceSection(result, d.input?.options?.control?.tolerance ?? 1e-4, !!d.input?.options?.geometric, d.mesh ?? null, isWhole(study, d.left ?? []), c));
       out.push(`<h4>${esc(c.tr('jointReport.summaryOfChecks'))}</h4>${checksSummary(result, label, c)}`);
       if (result.checks.some((x) => isDetailing(x.kind))) out.push(`<p class="${result.detailingPasses ? 's-ok' : 's-fail'}">${esc(c.tr(result.detailingPasses ? 'jointReport.detailing.ok' : 'jointReport.detailing.broken', { n: result.checks.filter((x) => isDetailing(x.kind) && x.ratio > 1 + 1e-9).length }))}</p>`);
       if (d.geometry) {

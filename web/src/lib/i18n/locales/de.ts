@@ -15387,7 +15387,7 @@ const de: Translations = {
   'jointStudy.evidence.reason.mesh': 'Das η des Anschlusses hängt noch vom Netz ab, oder das verwendete Netz weicht mehr als 3 % vom extrapolierten Wert ab: feinere Qualität wählen.',
   'jointStudy.evidence.reason.meshNotStudied': 'Die Netzstudie fehlt.',
   'jointStudy.evidence.reason.turn': 'Die Verdrehungen überschreiten 0,05 rad: die Berechnung mit mäßigen Rotationen ist an der Grenze ihrer Gültigkeit.',
-  'jointStudy.evidence.reason.leftOut': "Ein Stab des Anschlusses hat einen Querschnitt, den die Berechnung nicht abbilden kann: Er wurde mitsamt seinen Schnittgrößen weggelassen.",
+  'jointStudy.evidence.reason.leftOut': "Ein Stab des Anschlusses wurde mitsamt seinen Schnittgrößen aus der Berechnung weggelassen: Er ist mit nichts verbunden, oder sein Querschnitt lässt sich nicht abbilden.",
   'jointStudy.analyses.imperfection': 'Anfangsimperfektion (GMNIA)',
   'jointStudy.analyses.corotational.hint': 'Jedes Blechelement wird beim Drehen im eigenen Bezugssystem verfolgt: es bleibt unverzerrt und im Momentengleichgewicht, wie weit es sich auch dreht. Enden, Schrauben und Nähte koppeln die Bleche weiter wie für kleine Drehungen; der Anschluss als Ganzes profitiert nur, solange diese sich wenig drehen.',
   'jointStudy.analyses.corotational': 'Jedes Blech im eigenen Bezugssystem verfolgen (korotational)',

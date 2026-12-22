@@ -15858,7 +15858,7 @@ const pt: Translations = {
   'jointStudy.evidence.reason.mesh': 'O η da ligação ainda depende da malha, ou a malha em uso se afasta mais de 3 % do valor extrapolado: use uma qualidade mais fina.',
   'jointStudy.evidence.reason.meshNotStudied': 'Falta o estudo de malha.',
   'jointStudy.evidence.reason.turn': 'Os giros superam 0,05 rad: a análise com rotações moderadas fica no limite da validade.',
-  'jointStudy.evidence.reason.leftOut': "Uma barra da ligação tem uma seção que a análise não consegue montar: ficou de fora, com os esforços que traz.",
+  'jointStudy.evidence.reason.leftOut': "Uma barra da ligação ficou fora da análise, com os esforços que traz: não se liga a nada, ou sua seção não pode ser montada.",
   'jointStudy.analyses.imperfection': 'Imperfeição inicial (GMNIA)',
   'jointStudy.analyses.corotational.hint': 'Cada elemento de chapa é seguido em seu próprio referencial enquanto gira: fica sem deformação e em equilíbrio de momentos por mais que gire. Extremos, parafusos e soldas ainda ligam as chapas como para giros pequenos, então a ligação inteira ganha com isso só enquanto eles giram pouco.',
   'jointStudy.analyses.corotational': 'Seguir cada chapa em seu referencial (corrotacional)',

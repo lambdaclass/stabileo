@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evidenceOf, meshFactors, meshSize, meshStudyInputs, quantityOf, type QuantityStudy } from '../verification';
+import { evidenceOf, isWhole, meshFactors, meshSize, meshStudyInputs, quantityOf, type QuantityStudy } from '../verification';
 import type { FeCaseResult, FeJointInput } from '../../connection/fe/types';
 
 const input = { cases: [{ id: 'a', forces: [] }, { id: 'b', forces: [] }], options: { meshFactor: 1.2, control: { tolerance: 1e-4 } } } as unknown as FeJointInput;
@@ -76,6 +76,9 @@ describe('the evidence of a result', () => {
     expect(evidenceOf(result({ balance: { forceError: 1e-2, momentError: 0, turn: 0, passes: false } }), 1e-4, false, settled).concerns).toEqual(['balance']);
     expect(evidenceOf(result({ balance: undefined }), 1e-4, false, settled).concerns).toEqual(['balance']);
     expect(evidenceOf(result(), 1e-4, false, settled, false).concerns).toEqual(['leftOut']);
+    expect(isWhole({ members: [{ section: {} }, { section: {} }] }, [])).toBe(true);
+    expect(isWhole({ members: [{ section: {} }, { section: null }] }, [])).toBe(false);
+    expect(isWhole({ members: [{ section: {} }, { section: {} }] }, [2])).toBe(false);
     expect(evidenceOf(result({ residuals: [1e-6, 3e-4] }), 1e-4, false, settled).concerns).toEqual(['residual']);
     expect(evidenceOf(result({ residuals: [] }), 1e-4, false, settled).concerns).toEqual(['residual']);
     expect(evidenceOf(result({ loadFactor: 0.8 }), 1e-4, false, settled).concerns).toEqual(['short']);

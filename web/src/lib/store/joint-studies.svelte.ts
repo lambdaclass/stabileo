@@ -6,6 +6,7 @@
  * has got, and is not stored.
  */
 import { modelStore } from './model.svelte';
+import { engineStatus } from './engine-status.svelte';
 import { resultsStore } from './results.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints, typologyContext } from './joint-typology';
@@ -278,6 +279,7 @@ export const jointStudies = {
   },
 
   build(id: number): JointBuild | null {
+    void engineStatus.ready;
     const study = this.get(id);
     return study ? buildJoint(study) : null;
   },

@@ -4,6 +4,7 @@
  * told apart from the study it was made for by the model it analysed.
  */
 import { modelStore } from './model.svelte';
+import { engineStatus } from './engine-status.svelte';
 import { collectNodeReactions } from './detailing-footing-inputs';
 import { findProfile } from '../model/geotechnical';
 import { PoolUnavailableError, groundInWorker } from '../engine/solver-pool';
@@ -169,6 +170,7 @@ export const groundStudies = {
   },
 
   build(id: number): GroundBuild | null {
+    void engineStatus.ready;
     const study = this.get(id);
     return study ? buildGround(study) : null;
   },

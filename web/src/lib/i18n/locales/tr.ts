@@ -15397,7 +15397,7 @@ const tr: Translations = {
   'jointStudy.evidence.reason.mesh': 'Birleşimin η değeri hâlâ ağa bağlı ya da kullanılan ağ ekstrapole değerden %3\'ten fazla uzak: daha ince bir kalite kullanın.',
   'jointStudy.evidence.reason.meshNotStudied': 'Ağ çalışması eksik.',
   'jointStudy.evidence.reason.turn': 'Dönmeler 0,05 rad\'ı aşıyor: orta dönmeli analiz geçerliliğinin sınırında.',
-  'jointStudy.evidence.reason.leftOut': "Birleşimin bir çubuğunun kesitini analiz kuramıyor: çubuk, getirdiği kuvvetlerle birlikte dışarıda bırakıldı.",
+  'jointStudy.evidence.reason.leftOut': "Birleşimin bir çubuğu, getirdiği kuvvetlerle birlikte analizin dışında kaldı: hiçbir şeye bağlı değil ya da kesiti kurulamıyor.",
   'jointStudy.analyses.imperfection': 'Başlangıç kusuru (GMNIA)',
   'jointStudy.analyses.corotational.hint': 'Her levha elemanı dönerken kendi çerçevesinde izlenir: ne kadar dönerse dönsün şekil değiştirmez ve moment dengesinde kalır. Uçlar, cıvatalar ve kaynaklar levhaları hâlâ küçük dönmeler için bağlar; birleşimin bütünü bundan ancak bunlar az döndükçe yararlanır.',
   'jointStudy.analyses.corotational': 'Her levhayı kendi çerçevesinde izle (korotasyonel)',

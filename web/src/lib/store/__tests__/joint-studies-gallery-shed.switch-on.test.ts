@@ -33,7 +33,10 @@ describe('the joints of the gallery shed, whose purlins and girts are lipped cha
       const study = jointStudies.get(id)!;
       const built = jointStudies.build(id)!;
       expect('input' in built, `N${study.source!.nodeId}: ${JSON.stringify(built).slice(0, 200)}`).toBe(true);
-      expect(isWhole(study), `N${study.source!.nodeId}`).toBe(!reached.has(study.source!.nodeId));
+      if (!('input' in built)) continue;
+      const whole = isWhole(study, built.left);
+      if (reached.has(study.source!.nodeId)) expect(whole, `N${study.source!.nodeId}`).toBe(false);
+      else expect(whole, `N${study.source!.nodeId}`).toBe(built.left.length === 0);
     }
   }, 300_000);
 });

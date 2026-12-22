@@ -20353,7 +20353,7 @@ const ko: Translations = {
   'jointStudy.evidence.reason.mesh': "접합부의 η가 아직 메쉬에 의존하거나, 사용 중인 메쉬가 외삽값과 3 % 넘게 차이 납니다. 더 세밀한 품질을 사용하십시오.",
   'jointStudy.evidence.reason.meshNotStudied': "메쉬를 검토하지 않았습니다.",
   'jointStudy.evidence.reason.turn': "회전이 0.05 rad를 넘습니다. 중간 회전 해석의 유효 범위 경계에 있습니다.",
-  'jointStudy.evidence.reason.leftOut': "접합부의 한 부재는 해석이 구성할 수 없는 단면이어서, 그 부재가 전달하는 힘과 함께 제외되었습니다.",
+  'jointStudy.evidence.reason.leftOut': "접합부의 한 부재가 전달하는 힘과 함께 해석에서 제외되었습니다. 어디에도 접합되지 않았거나 단면을 구성할 수 없습니다.",
   'jointStudy.analyses.imperfection': "초기 결함(GMNIA)",
   'jointStudy.analyses.imperfection.hint': "완전히 평평한 플레이트는 좌굴하지 않을 수 있습니다. 플레이트는 좌굴 모드 형상의 초기 결함을 가지고 시작합니다.",
   'jointStudy.imperfection.mode': "모드",

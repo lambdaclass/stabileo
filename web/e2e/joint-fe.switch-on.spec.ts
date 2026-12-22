@@ -99,6 +99,25 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke a joint opened before the engine is loaded is laid out when it arrives', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\.wasm(\?|$)/, async (route) => { await held; await route.continue(); });
+    await page.addInitScript(() => {
+      localStorage.setItem('stabileo-lang', 'en');
+      localStorage.setItem('stabileo-lang-manual', '1');
+      localStorage.setItem('stabileo-start-card', 'off');
+    });
+    await page.goto('/app/pro?e2e=1');
+    await openJoints(page);
+    await page.getByTestId('joint-panel-new-beamColumnWeb').click();
+    const run = page.getByTestId('joint-workspace').getByTestId('joint-fe-run');
+    await expect(run).toBeDisabled();
+    release();
+    await expect(run).toBeEnabled({ timeout: 60_000 });
+    await expect(page.getByTestId('joint-workspace').getByTestId('joint-fe-view')).toBeVisible();
+  });
+
   test('@smoke a joint made from scratch has its clip angles welded instead of bolted and is analysed with forces typed', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];

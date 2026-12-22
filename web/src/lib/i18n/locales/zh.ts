@@ -15758,7 +15758,7 @@ const zh: Translations = {
   "jointStudy.evidence.reason.mesh": "节点 η 仍取决于网格，或当前网格与外推值相差超过 3%：请使用更细的质量。",
   "jointStudy.evidence.reason.meshNotStudied": "缺少网格研究。",
   "jointStudy.evidence.reason.turn": "转角超过 0.05 rad：中等转角分析处于其适用范围的边缘。",
-  "jointStudy.evidence.reason.leftOut": "节点中有一根杆件的截面无法由分析建立：该杆件及其传来的内力已被排除。",
+  "jointStudy.evidence.reason.leftOut": "节点中有一根杆件及其传来的内力未计入分析：该杆件未与任何构件连接，或其截面无法建立。",
   "jointStudy.analyses.imperfection": "初始缺陷（GMNIA）",
   "jointStudy.analyses.corotational.hint": "每个板单元在转动时于其自身坐标系中跟随：无论转多大都不产生应变并保持弯矩平衡。端部、螺栓和焊缝仍按小转动连接各板，因此只有在它们转动较小时整个节点才受益。",
   "jointStudy.analyses.corotational": "在各板自身坐标系中跟随（共旋）",

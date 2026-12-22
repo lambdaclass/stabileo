@@ -34,7 +34,7 @@ export function studyData(id: number): StudyReportData | null {
   const stability = jointStudies.stabilityCurrent(id) ? jointStudies.stabilityOf(id) : null;
   const mesh = jointStudies.meshCurrent(id) ? jointStudies.meshOf(id) : null;
   return {
-    study, input: build.input, geometry, cases: current && run ? run.cases : study.cases.map(() => null), ...(current && run ? { seconds: run.seconds } : {}),
+    study, input: build.input, geometry, left: build.left, cases: current && run ? run.cases : study.cases.map(() => null), ...(current && run ? { seconds: run.seconds } : {}),
     ...(stability && stability.status === 'done' && (stability.buckling || stability.stiffness) ? { stability: { buckling: stability.buckling, stiffness: stability.stiffness } } : {}),
     ...(mesh && mesh.status === 'done' ? { mesh: { caseId: mesh.caseId, meshes: mesh.meshes, quantities: mesh.quantities } } : {}),
   };

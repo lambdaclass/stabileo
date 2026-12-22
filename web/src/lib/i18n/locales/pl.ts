@@ -20353,7 +20353,7 @@ const pl: Translations = {
   'jointStudy.evidence.reason.mesh': "η węzła nadal zależy od siatki albo używana siatka odbiega o więcej niż 3 % od wartości ekstrapolowanej: użyj gęstszej jakości.",
   'jointStudy.evidence.reason.meshNotStudied': "Siatki nie zbadano.",
   'jointStudy.evidence.reason.turn': "Obroty przekraczają 0,05 rad: analiza umiarkowanych obrotów jest na granicy swojej ważności.",
-  'jointStudy.evidence.reason.leftOut': "Jeden z prętów węzła ma przekrój, którego analiza nie potrafi zbudować: pominięto go wraz z siłami, które przenosi.",
+  'jointStudy.evidence.reason.leftOut': "Jeden z prętów węzła pominięto w analizie wraz z siłami, które przenosi: z niczym się nie łączy albo jego przekroju nie da się zbudować.",
   'jointStudy.analyses.imperfection': "Imperfekcja wstępna (GMNIA)",
   'jointStudy.analyses.imperfection.hint': "Idealnie płaska blacha może nigdy się nie wyboczyć: blachy startują z odchyłką o kształcie postaci wyboczenia.",
   'jointStudy.imperfection.mode': "Postać",

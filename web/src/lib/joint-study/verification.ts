@@ -118,8 +118,8 @@ export function studyQuantities(results: FeCaseResult[]): QuantityStudy[] {
 
 export const SETTLED: FeGridVerdict[] = ['verified', 'bounded', 'insensitive'];
 
-/** Whether the analysis builds every member of a joint. */
-export const isWhole = (study: { members: readonly { section?: unknown }[] }): boolean => study.members.every((m) => !!m.section);
+/** Whether every member of a joint is in its analysis: none without a section it can build, none of those `left` with nothing joining them. */
+export const isWhole = (study: { members: readonly { section?: unknown }[] }, left: readonly number[]): boolean => !left.length && study.members.every((m) => !!m.section);
 
 export type Concern = 'balance' | 'residual' | 'short' | 'mesh' | 'meshNotStudied' | 'turn' | 'leftOut';
 
@@ -130,7 +130,7 @@ export interface Evidence {
   residual: { largest: number; tolerance: number } | null;
 }
 
-/** Whether a joint's result is verified, and why not. `mesh` is the study of its utilization, when one was run; `whole` is false when a member of the joint has a section the analysis leaves out. */
+/** Whether a joint's result is verified, and why not. `mesh` is the study of its utilization, when one was run; `whole` is false when the analysis leaves a member of the joint out. */
 export function evidenceOf(result: FeCaseResult, tolerance: number, geometric: boolean, mesh: QuantityStudy | null, whole = true): Evidence {
   const concerns: Concern[] = [];
   if (!whole) concerns.push('leftOut');
