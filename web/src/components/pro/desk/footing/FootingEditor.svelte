@@ -19,6 +19,7 @@
   import FootingGeometryFields from '../../design/FootingGeometryFields.svelte';
   import FootingPressureMap from './FootingPressureMap.svelte';
   import FootingDrawing from './FootingDrawing.svelte';
+  import StudyFootingButton from '../../ground/StudyFootingButton.svelte';
 
   const footings = $derived([...modelStore.model.footings.values()].sort((a, b) => a.id - b.id));
   let sel = $state<number | null>(null);
@@ -98,13 +99,6 @@
     ];
   });
   const fmtU = (u: number) => (Number.isFinite(u) ? u.toFixed(2) : '∞');
-  /** A ground study of this footing, opened in the ground workspace. */
-  async function groundStudy(id: number) {
-    if (!__PUBLIC_FEATURES__.proGroundFe) return;
-    const [{ groundStudies, studyOfFootingId }, { groundView }] = await Promise.all([import('../../../../lib/store/ground-studies.svelte'), import('../../../../lib/store/ground-view.svelte')]);
-    const study = studyOfFootingId(id) ?? groundStudies.addForFooting(id, t('ground.layer.first'));
-    if (study !== null) groundView.show(study);
-  }
 </script>
 
 <div class="fe" data-testid="footing-desk-editor">
@@ -135,11 +129,7 @@
               <button onclick={() => size('reinforce')} data-testid="fdn-size-rebar">{t('fdnEd.mode.reinforce')}</button>
               <label><input type="checkbox" bind:checked={all} /> {t('fdnEd.allFootings')}</label>
             </div>
-            {#if __PUBLIC_FEATURES__.proGroundFe}
-              <div class="fe-row">
-                <button onclick={() => groundStudy(f.id)} title={t('ground.fromFooting.hint')} data-testid="fdn-ground-study">{t('ground.fromFooting.button')}</button>
-              </div>
-            {/if}
+            {#if __PUBLIC_FEATURES__.proGroundFe}<StudyFootingButton footingId={f.id} />{/if}
             {#if note}<p class="fe-hint" role="status" data-testid="fdn-size-note">{note}</p>{/if}
             {#if overlaps.pairs.length > 0}
               <p class="fe-warn" data-testid="fdn-overlaps">{tp('fdnEd.overlaps', { n: overlaps.pairs.length, list: overlaps.pairs.map((p) => `${modelStore.model.footings.get(p.a)?.name}–${modelStore.model.footings.get(p.b)?.name}`).join(', ') })}
