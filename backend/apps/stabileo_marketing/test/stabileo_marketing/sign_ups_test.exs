@@ -208,12 +208,12 @@ defmodule StabileoMarketing.SignUpsTest do
 
   test "with advertising consent the campaign is kept" do
     assert {:ok, _} =
-             sign_up("ads7@gmail.com", %{
+             sign_up("ads7@example.invalid", %{
                "source" => %{"utm_source" => "ig", "utm_medium" => "paid", "utm_campaign" => "c1"},
                "attribution" => %{"consent" => true}
              })
 
-    account = Repo.get_by!(Account, email: "ads7@gmail.com")
+    account = Repo.get_by!(Account, email: "ads7@example.invalid")
     assert Repo.get_by!(SignupSource, account_id: account.id).utm_campaign == "c1"
   end
 
@@ -253,7 +253,7 @@ defmodule StabileoMarketing.SignUpsTest do
   test "a pixel id that is not a number is treated as not configured" do
     configure(%{"meta_pixel_id" => "123/../../me", "meta_capi_access_token" => "EAAB-token-0123456789"})
     assert StabileoMarketing.Conversions.credentials() == {:error, :not_configured}
-    assert {:ok, _} = sign_up("ads7@gmail.com", %{"attribution" => %{"consent" => true}})
+    assert {:ok, _} = sign_up("ads7@example.invalid", %{"attribution" => %{"consent" => true}})
     assert all_enqueued(worker: MetaConversionSender) == []
   end
 end

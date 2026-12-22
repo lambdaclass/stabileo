@@ -11,7 +11,7 @@ defmodule StabileoRepo.Schemas.PrivacyRequestTest do
           reference: "ABCD-EFGH-JKMN",
           kind: "erasure",
           channel: "email",
-          received_at: ~U[2026-12-18 10:00:00Z]
+          received_at: ~U[2027-03-05 10:00:00Z]
         },
         extra
       )

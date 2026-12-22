@@ -56,10 +56,15 @@ defmodule StabileoPrivacy.ErasureDiagnosticTest do
     refute Enum.any?(Map.values(by_id), &(&1 =~ "@"))
   end
 
-  test "an unknown address, a Gmail alias or a near match finds nothing" do
-    Fixtures.google_account(email: "ada.lovelace@gmail.com")
+  test "an unknown address, a dotted or + alias or another domain finds nothing" do
+    Fixtures.google_account(email: "ada.lovelace@example.invalid")
 
-    for email <- ["adalovelace@gmail.com", "ada.lovelace+x@gmail.com", "nobody@example.invalid"] do
+    for email <- [
+          "adalovelace@example.invalid",
+          "ada.lovelace+x@example.invalid",
+          "ada.lovelace@other.invalid",
+          "nobody@example.invalid"
+        ] do
       result = diagnose(nil, email)
       assert result["accounts_matched"] == "0"
       assert result["account_id"] == "-"

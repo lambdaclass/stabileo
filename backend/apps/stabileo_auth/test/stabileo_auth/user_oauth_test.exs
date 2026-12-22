@@ -110,7 +110,7 @@ defmodule StabileoAuth.UserOAuthTest do
 
       {:ok, payload} =
         UserOAuth.register(
-          signup_token(google(%{"sub" => "g-third", "email" => "third@gmail.com"})),
+          signup_token(google(%{"sub" => "g-third", "email" => "third@example.invalid"})),
           %{"accept_terms" => true, "usage_analytics" => true}
         )
 
@@ -488,7 +488,7 @@ defmodule StabileoAuth.UserOAuthTest do
   describe "re-authentication" do
     setup do
       account =
-        Factory.insert(:account, email: "reauth@gmail.com")
+        Factory.insert(:account, email: "reauth@example.invalid")
         |> Ecto.Changeset.change(google_subject: "g-reauth", password_hash: nil)
         |> Repo.update!()
 
@@ -500,7 +500,7 @@ defmodule StabileoAuth.UserOAuthTest do
         Map.merge(
           %{
             "sub" => "g-reauth",
-            "email" => "reauth@gmail.com",
+            "email" => "reauth@example.invalid",
             "email_verified" => true,
             "given_name" => "Changed"
           },
