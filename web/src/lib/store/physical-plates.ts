@@ -1906,11 +1906,19 @@ function preparationTargets(recognizePhysicalModel?: () => number): PlatePrepara
 export function preparePlatesForAnalysis(recognizePhysicalModel?: () => number): PlatePreparation {
   for (const fn of beforePlateAnalysis()) fn();
   const total = { plates: 0, cells: 0 };
-  for (let round = 0; ; round++) {
-    const targets = preparationTargets(round ? undefined : recognizePhysicalModel);
-    const report = 'ids' in targets ? applyMeshingRun(meshingRun(withPlateIndex(modelStore.model, () => planPlateMeshesNow(targets.ids)), true)) : null;
-    const next = settleRound(targets, report, total, round);
-    if (next !== 'again') return next;
+  let before: ReturnType<typeof modelStore.snapshot> | null = null;
+  try {
+    for (let round = 0; ; round++) {
+      const targets = preparationTargets(round ? undefined : recognizePhysicalModel);
+      if ('ids' in targets) before ??= modelStore.snapshot();
+      const report = 'ids' in targets ? applyMeshingRun(meshingRun(withPlateIndex(modelStore.model, () => planPlateMeshesNow(targets.ids)), true)) : null;
+      const next = settleRound(targets, report, total, round);
+      if (next !== 'again') return next;
+    }
+  } catch (e) {
+    // A mesh that throws half way leaves the model as it was before the analysis, not half meshed.
+    if (before) modelStore.restore(before);
+    throw e;
   }
 }
 
@@ -1955,11 +1963,13 @@ export async function preparePlatesForAnalysisAsync(recognizePhysicalModel?: () 
   while (meshProgress.now) await nextFrame();
   for (const fn of beforePlateAnalysis()) fn();
   const total = { plates: 0, cells: 0 };
+  let before: ReturnType<typeof modelStore.snapshot> | null = null;
   try {
     for (let round = 0; ; round++) {
       const targets = preparationTargets(round ? undefined : recognizePhysicalModel);
       let report: PlateMeshReport | null = null;
       if ('ids' in targets) {
+        before ??= modelStore.snapshot();
         const plans = await planPlateMeshes(targets.ids, undefined, { onProgress: (done, n) => setMeshProgress('planning', done, n) });
         if (!plans) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
         const run = await meshingRunAsync(plans, true, 120);
@@ -1969,6 +1979,9 @@ export async function preparePlatesForAnalysisAsync(recognizePhysicalModel?: () 
       const next = settleRound(targets, report, total, round);
       if (next !== 'again') return next;
     }
+  } catch (e) {
+    if (before) modelStore.restore(before);
+    throw e;
   } finally {
     endMeshProgress();
   }
@@ -1990,8 +2003,9 @@ function settleRound(targets: PlatePreparation | { ids: number[] }, report: Plat
   // A wall or a stair meets the meshes made before the joint between them is checked.
   const conformed = round < CONFORM_ROUNDS ? afterPlateMeshes().reduce((n, fn) => n + fn(), 0) : 0;
   if (conformed) return 'again';
-  // A plate the round's meshes put out of date (a stair whose edge they put nodes on) is meshed in the next one.
-  if (report && 'ids' in targets && round < CONFORM_ROUNDS && platesNeedingMesh({ coarse: false }).some((id) => !targets.ids.includes(id))) return 'again';
+  // A plate the round's meshes put out of date (a stair whose edge they put nodes on) is meshed in the next one, while each round changes what is left.
+  const left = report && 'ids' in targets ? platesNeedingMesh({ coarse: false }) : [];
+  if (left.length && round < CONFORM_ROUNDS && !(left.length === (targets as { ids: number[] }).ids.length && left.every((id) => (targets as { ids: number[] }).ids.includes(id)))) return 'again';
   if (report) return checkPreparedPlates({ ...report, plates: total.plates, cells: total.cells });
   const stale = !('ids' in targets) && targets.ok ? targets.stale : undefined;
   return prepared(total.plates, total.cells, stale);
