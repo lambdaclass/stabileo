@@ -12,9 +12,9 @@ defmodule StabileoPrivacy.Release do
 
   import Ecto.Query
 
-  alias StabileoPrivacy.{Ledger, Restore}
+  alias StabileoPrivacy.{Ledger, Restore, Tasks}
   alias StabileoRepo.Repo
-  alias StabileoRepo.Schemas.{AdminAction, Project}
+  alias StabileoRepo.Schemas.{AdminAction, PrivacyRequest, Project}
 
   def init_ledger, do: Ledger.init()
 
@@ -44,6 +44,47 @@ defmodule StabileoPrivacy.Release do
   end
 
   def check_ledger, do: with_repo(&Ledger.check/0)
+
+  @doc """
+  Records an erasure made by hand with `scripts/privacy/manual-erasure.sql` before this release:
+  its request reference, the `ledger_account_hash` the script printed and when it ran. Opens the
+  request as executed, with a task per system to check, and appends it to the ledger.
+  """
+  def import_manual_erasure(reference, account_hash, %DateTime{} = erased_at),
+    do: with_repo(fn -> import_manual(reference, account_hash, erased_at) end)
+
+  @doc false
+  def import_manual(reference, account_hash, erased_at) do
+    cond do
+      not (is_binary(account_hash) and account_hash =~ ~r/\A[0-9a-f]{64}\z/) ->
+        {:error, :invalid_hash}
+
+      not (is_binary(reference) and reference =~ ~r/\A[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\z/) ->
+        {:error, :invalid_reference}
+
+      Repo.exists?(from(r in PrivacyRequest, where: r.reference == ^reference)) ->
+        {:error, :exists}
+
+      true ->
+        erased_at = DateTime.truncate(erased_at, :second)
+
+        request =
+          Repo.insert!(%PrivacyRequest{
+            reference: reference,
+            kind: "erasure",
+            channel: "email",
+            status: "executed",
+            received_at: erased_at,
+            executed_at: erased_at,
+            account_hash: account_hash,
+            results: %{"profile" => %{"count" => 1, "action" => "deleted"}, "manual" => true}
+          })
+
+        Tasks.create_without_account(request)
+        with :ok <- Ledger.record(request), do: {:ok, request}
+    end
+  end
+
   def reconcile_after_restore, do: with_repo(&Restore.reconcile/0)
 
   def neutralize_deleted_project_names(opts \\ [dry_run: true]),

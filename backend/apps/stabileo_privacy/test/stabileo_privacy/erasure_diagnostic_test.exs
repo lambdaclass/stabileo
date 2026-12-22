@@ -51,9 +51,21 @@ defmodule StabileoPrivacy.ErasureDiagnosticTest do
     assert by_id["review_other_students_attempts"] == "1"
     assert by_id["review_assignments_with_other_students"] == "1"
     assert by_id["conversion_jobs_meta_completed"] == "1"
-    assert by_id["review_conversion_jobs_shared"] == "1"
+    assert by_id["conversion_jobs_mixed"] == "1"
+    assert by_id["review_conversion_jobs_conflict"] == "0"
     assert by_email["review_feedback_same_email_other_sender"] == "1"
     refute Enum.any?(Map.values(by_id), &(&1 =~ "@"))
+  end
+
+  test "a job matched only by the address, naming an earlier account, is a conflict as in the erasure" do
+    first = Fixtures.google_account(email: "reused-diag@example.invalid")
+    Fixtures.meta_job(first, "completed")
+    Repo.delete!(first)
+    second = Fixtures.google_account(email: "reused-diag@example.invalid")
+
+    result = diagnose(second.id, nil)
+    assert result["review_conversion_jobs_conflict"] == "1"
+    refute Map.has_key?(result, "conversion_jobs_meta_completed")
   end
 
   test "an unknown address, a dotted or + alias or another domain finds nothing" do

@@ -55,32 +55,47 @@ own_projects AS (
 own_feedback AS (
   SELECT f.id FROM feedback f JOIN one o ON f.account_id = o.id
 ),
-jobs AS (
-  SELECT j.state,
+job_events AS (
+  SELECT j.id, j.state, j.worker, e,
          CASE j.worker
            WHEN 'StabileoMarketing.Workers.MetaConversionSender' THEN 'meta'
            WHEN 'StabileoMarketing.Workers.TikTokConversionSender' THEN 'tiktok'
            ELSE 'x'
-         END AS platform,
-         (SELECT count(*) FROM jsonb_array_elements(COALESCE(j.args -> 'events', j.args -> 'conversions', '[]'::jsonb)) e) AS events,
-         (SELECT count(*)
-          FROM jsonb_array_elements(COALESCE(j.args -> 'events', j.args -> 'conversions', '[]'::jsonb)) e, hashes h
-          WHERE (j.worker = 'StabileoMarketing.Workers.MetaConversionSender'
-                 AND (e ->> 'event_id' IN (h.id_hash, 'first_save-' || h.id_hash)
-                      OR e -> 'user_data' ->> 'external_id' = h.id_hash
-                      OR e -> 'user_data' ->> 'em' = h.email_hash))
-             OR (j.worker = 'StabileoMarketing.Workers.TikTokConversionSender'
-                 AND (e ->> 'event_id' IN (h.id_hash, 'first_save-' || h.id_hash)
-                      OR e -> 'user' ->> 'external_id' = h.id_hash
-                      OR e -> 'user' ->> 'email' = h.email_hash))
-             OR (j.worker = 'StabileoMarketing.Workers.XConversionSender'
-                 AND (e ->> 'conversion_id' IN (h.id_hash, 'first_save-' || h.id_hash)
-                      OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(e -> 'identifiers', '[]'::jsonb)) i
-                                 WHERE i ->> 'hashed_email' = h.email_hash)))) AS matched
-  FROM oban_jobs j
+         END AS platform
+  FROM oban_jobs j,
+       jsonb_array_elements(CASE j.worker
+                              WHEN 'StabileoMarketing.Workers.XConversionSender' THEN COALESCE(j.args -> 'conversions', '[]'::jsonb)
+                              ELSE COALESCE(j.args -> 'events', '[]'::jsonb)
+                            END) e
   WHERE j.worker IN ('StabileoMarketing.Workers.MetaConversionSender',
                      'StabileoMarketing.Workers.TikTokConversionSender',
                      'StabileoMarketing.Workers.XConversionSender')
+),
+-- An event is the account's when an identifier derived from its id names it; the email hash
+-- alone, or with another account's id, is a conflict for review. Same rules as
+-- StabileoPrivacy.ConversionJobs.
+classified AS (
+  SELECT ev.id, ev.state, ev.platform,
+         CASE
+           WHEN ev.worker = 'StabileoMarketing.Workers.XConversionSender'
+                AND ev.e ->> 'conversion_id' IN (h.id_hash, 'first_save-' || h.id_hash) THEN 'own'
+           WHEN ev.worker <> 'StabileoMarketing.Workers.XConversionSender'
+                AND (ev.e ->> 'event_id' IN (h.id_hash, 'first_save-' || h.id_hash)
+                     OR COALESCE(ev.e -> 'user_data', ev.e -> 'user') ->> 'external_id' = h.id_hash) THEN 'own'
+           WHEN COALESCE(ev.e -> 'user_data' ->> 'em', ev.e -> 'user' ->> 'email') = h.email_hash THEN 'conflict'
+           WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(ev.e -> 'identifiers', '[]'::jsonb)) i
+                        WHERE i ->> 'hashed_email' = h.email_hash) THEN 'conflict'
+           ELSE 'none'
+         END AS kind
+  FROM job_events ev, hashes h
+),
+jobs AS (
+  SELECT id, state, platform,
+         count(*) FILTER (WHERE kind = 'own') AS own,
+         count(*) FILTER (WHERE kind = 'conflict') AS conflict,
+         count(*) AS events
+  FROM classified
+  GROUP BY id, state, platform
 ),
 rows (category, value) AS (
   SELECT 'accounts_matched', (SELECT count(*) FROM target)::text
@@ -125,8 +140,9 @@ rows (category, value) AS (
      WHERE a.action = 'project.research_download' AND a.target_type = 'project'
        AND a.target_id IN (SELECT id::text FROM own_projects))::text
   UNION ALL SELECT 'conversion_jobs_' || platform || '_' || state::text, count(*)::text
-    FROM jobs WHERE matched > 0 AND matched = events GROUP BY platform, state
-  UNION ALL SELECT 'review_conversion_jobs_shared', (SELECT count(*) FROM jobs WHERE matched > 0 AND matched < events)::text
+    FROM jobs WHERE conflict = 0 AND own = events GROUP BY platform, state
+  UNION ALL SELECT 'conversion_jobs_mixed', (SELECT count(*) FROM jobs WHERE conflict = 0 AND own > 0 AND own < events)::text
+  UNION ALL SELECT 'review_conversion_jobs_conflict', (SELECT count(*) FROM jobs WHERE conflict > 0)::text
 )
 SELECT category, COALESCE(value, '-') AS value FROM rows ORDER BY category;
 
