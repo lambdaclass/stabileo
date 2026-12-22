@@ -484,7 +484,7 @@ fn a_stub_that_keeps_its_direction_takes_a_moment_at_its_far_end_that_is_not_the
     let held = analyze_joint(&input).unwrap();
     let (free, held) = (&free.cases[0], &held.cases[0]);
     assert_eq!(held.analysis.load_factor, 1.0, "{:?}", held.analysis.failure);
-    let end = |case: &CaseResult| case.analysis.ends.iter().find(|e| e.id == "beam").unwrap().clone();
+    let end = |case: &JointCaseResult| case.analysis.ends.iter().find(|e| e.id == "beam").unwrap().clone();
     let size = |v: &[f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
     assert!(size(&end(free).rotation) > 1e-5 && size(&end(free).reaction_moment) == 0.0);
     assert!(size(&end(held).rotation) < 1e-12, "the far end does not turn: {:?}", end(held).rotation);
@@ -813,7 +813,7 @@ fn a_joint_stopped_at_its_limit_reports_the_forces_of_the_state_it_stopped_in() 
 }
 
 /// The plates' area over their elements, squared rooted: the size of a mesh of plates.
-fn mesh_size(case: &CaseResult) -> f64 {
+fn mesh_size(case: &JointCaseResult) -> f64 {
     let (mut area, mut count) = (0.0, 0usize);
     for p in &case.analysis.plates {
         for q in &p.quads {
@@ -830,7 +830,7 @@ fn mesh_size(case: &CaseResult) -> f64 {
 
 /// The welded joint on meshes from coarse to fine (each plate meshed by the factor, as the app
 /// meshes it), with the multiple of its forces at its limit looked for.
-fn on_meshes(make: fn([[f64; 6]; 3]) -> JointInput, factors: &[f64]) -> Vec<CaseResult> {
+fn on_meshes(make: fn([[f64; 6]; 3]) -> JointInput, factors: &[f64]) -> Vec<JointCaseResult> {
     factors
         .iter()
         .map(|&factor| {
@@ -843,7 +843,7 @@ fn on_meshes(make: fn([[f64; 6]; 3]) -> JointInput, factors: &[f64]) -> Vec<Case
         .collect()
 }
 
-fn study(cases: &[CaseResult], quantity: impl Fn(&CaseResult) -> f64) -> GridConvergence {
+fn study(cases: &[JointCaseResult], quantity: impl Fn(&JointCaseResult) -> f64) -> GridConvergence {
     grid_convergence(&GridStudyInput { grids: cases.iter().map(|c| GridValue { size: mesh_size(c), value: quantity(c) }).collect(), formal_order: None, safety_factor: 1.25, limit: 0.03 }).unwrap()
 }
 

@@ -155,7 +155,7 @@ fn an_end_held_in_some_directions_keeps_their_loads_off_the_joint() {
     }
     let free = analyze_joint(&build(None, 8.0)).unwrap();
     let f = &free.cases[0];
-    let stressed = |c: &CaseResult| c.analysis.plates.iter().map(|p| p.max_stress).fold(0.0, f64::max);
+    let stressed = |c: &JointCaseResult| c.analysis.plates.iter().map(|p| p.max_stress).fold(0.0, f64::max);
     assert!(stressed(f) > 1.02 * stressed(b), "free, the same sideways load bends the joint: {} against {}", stressed(f), stressed(b));
     let end = a.analysis.ends.iter().find(|e| e.id == "beam").unwrap();
     assert!(end.displacement[1].abs() < 1e-12 && end.rotation[0].abs() < 1e-12 && end.rotation[2].abs() < 1e-12, "the held directions do not move: {:?} {:?}", end.displacement, end.rotation);

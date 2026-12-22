@@ -179,7 +179,7 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
 /// translation one.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct BucklingResult {
+pub struct ConnectionBuckling {
     pub factor: f64,
     pub plates: Vec<Vec<[f64; 3]>>,
 }
@@ -188,7 +188,7 @@ pub struct BucklingResult {
 /// (linear buckling analysis): the connection is analysed to its loads, contacts and all, and
 /// buckling is looked for from the state it reaches. With the state reached, whose plates carry
 /// the stresses the modes are found from.
-pub fn buckle(input: &ConnectionInput, count: usize) -> Result<(ConnectionResult, Vec<BucklingResult>), String> {
+pub fn buckle(input: &ConnectionInput, count: usize) -> Result<(ConnectionResult, Vec<ConnectionBuckling>), String> {
     let mut elastic = input.clone();
     for steel in &mut elastic.steels {
         steel.yield_stress = 1e12;
@@ -208,7 +208,7 @@ pub fn buckle(input: &ConnectionInput, count: usize) -> Result<(ConnectionResult
     for mode in modes {
         model.u.copy_from_slice(&mode.shape);
         let shaped = result::collect(&elastic, &built, &model, &outcome, Vec::new());
-        out.push(BucklingResult { factor: mode.factor, plates: shaped.plates.iter().map(|p| p.displacement.clone()).collect() });
+        out.push(ConnectionBuckling { factor: mode.factor, plates: shaped.plates.iter().map(|p| p.displacement.clone()).collect() });
     }
     model.u = kept;
     Ok((state, out))

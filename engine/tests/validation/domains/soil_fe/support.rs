@@ -1,4 +1,4 @@
-use dedaliano_engine::fem::soil::result::{SoilResult, StageResult};
+use dedaliano_engine::fem::soil::result::{SoilResult, SoilStageResult};
 use dedaliano_engine::fem::soil::{analyze, SoilInput};
 use serde_json::{json, Value};
 
@@ -27,13 +27,13 @@ pub fn block(id: &str, material: &str, x: [f64; 2], y: [f64; 2]) -> Value {
     json!({ "id": id, "material": material, "outline": [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]] })
 }
 
-pub fn stage<'a>(result: &'a SoilResult, id: &str) -> &'a StageResult {
+pub fn stage<'a>(result: &'a SoilResult, id: &str) -> &'a SoilStageResult {
     result.stages.iter().find(|s| s.id == id).expect("the stage is in the result")
 }
 
 /// A field at a point: read on the triangle that holds it, among those that are there and of
 /// the region asked when one is.
-pub fn field_at(result: &SoilResult, stage: &StageResult, field: &[f32], at: [f64; 2], region: Option<u32>) -> f64 {
+pub fn field_at(result: &SoilResult, stage: &SoilStageResult, field: &[f32], at: [f64; 2], region: Option<u32>) -> f64 {
     for (t, corners) in result.mesh.triangles.iter().enumerate() {
         if !stage.active[t] || region.is_some_and(|r| result.mesh.regions[t] != r) {
             continue;
@@ -50,7 +50,7 @@ pub fn field_at(result: &SoilResult, stage: &StageResult, field: &[f32], at: [f6
 }
 
 /// The displacement of the node nearest to a point among those at its height.
-pub fn displacement(result: &SoilResult, stage: &StageResult, at: [f64; 2]) -> [f64; 2] {
+pub fn displacement(result: &SoilResult, stage: &SoilStageResult, at: [f64; 2]) -> [f64; 2] {
     let level: Vec<usize> = (0..result.mesh.nodes.len()).filter(|&n| (result.mesh.nodes[n][1] - at[1]).abs() < 1e-9).collect();
     let nearest = level.into_iter().min_by(|&a, &b| (result.mesh.nodes[a][0] - at[0]).abs().total_cmp(&(result.mesh.nodes[b][0] - at[0]).abs())).expect("a node at that height");
     stage.displacements[nearest].map(|v| v as f64)

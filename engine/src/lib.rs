@@ -1361,11 +1361,7 @@ pub fn analyze_joint(json: &str, watcher: Option<ProgressWatcher>) -> Result<Str
     let input: fem::connection::joint::JointInput = serde_json::from_str(json)
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
     let result = match watcher {
-        Some(watcher) => fem::connection::joint::analyze_joint_watched(&input, &mut |at| {
-            if let Ok(json) = serde_json::to_string(at) {
-                watcher.progress(&json);
-            }
-        }),
+        Some(watcher) => fem::connection::joint::analyze_joint_watched(&input, &mut |at| watcher.tell(at)),
         None => fem::connection::joint::analyze_joint(&input),
     };
     to_json(&result.map_err(|e| JsValue::from_str(&e))?)
@@ -1412,11 +1408,7 @@ pub fn analyze_soil(json: &str, watcher: Option<ProgressWatcher>) -> Result<Stri
     let input: fem::soil::SoilInput = serde_json::from_str(json)
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
     let result = match watcher {
-        Some(watcher) => fem::soil::analyze_watched(&input, &mut |at| {
-            if let Ok(json) = serde_json::to_string(at) {
-                watcher.progress(&json);
-            }
-        }),
+        Some(watcher) => fem::soil::analyze_watched(&input, &mut |at| watcher.tell(at)),
         None => fem::soil::analyze(&input),
     };
     to_json(&result.map_err(|e| JsValue::from_str(&e))?)
@@ -1429,6 +1421,14 @@ extern "C" {
 
     #[wasm_bindgen(structural, method)]
     fn progress(this: &ProgressWatcher, json: &str);
+}
+
+impl ProgressWatcher {
+    fn tell(&self, at: &impl serde::Serialize) {
+        if let Ok(json) = serde_json::to_string(at) {
+            self.progress(&json);
+        }
+    }
 }
 
 /// The mesh of a ground model with its plates, anchors and fixities, for drawing it. JSON

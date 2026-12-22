@@ -436,7 +436,7 @@ impl CheckKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CaseResult {
+pub struct JointCaseResult {
     pub id: String,
     pub analysis: ConnectionResult,
     pub checks: Vec<Check>,
@@ -461,7 +461,7 @@ pub struct CaseResult {
 #[serde(rename_all = "camelCase")]
 pub struct JointResult {
     pub geometry: JointGeometry,
-    pub cases: Vec<CaseResult>,
+    pub cases: Vec<JointCaseResult>,
 }
 
 struct Assembly {
@@ -1552,7 +1552,7 @@ fn loaded(input: &JointInput, assembly: &Assembly, case: &CaseInput, bearing: Op
 pub struct CaseBuckling {
     pub id: String,
     pub analysis: ConnectionResult,
-    pub modes: Vec<super::BucklingResult>,
+    pub modes: Vec<super::ConnectionBuckling>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -1626,7 +1626,7 @@ pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProg
             let axes = &connection.ends[index].axes;
             (std::array::from_fn(|a| dot(&axes[a], &taken.0)), std::array::from_fn(|a| dot(&axes[a], &taken.1)))
         });
-        cases.push(CaseResult {
+        cases.push(JointCaseResult {
             limit,
             id: case.id.clone(),
             passes: carried && worst <= 1.0 + 1e-9,

@@ -127,7 +127,7 @@ pub struct SafetyResult {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct StageResult {
+pub struct SoilStageResult {
     pub id: String,
     pub kind: StageKind,
     /// False when the stage it starts from did not complete.
@@ -160,7 +160,7 @@ pub struct StageResult {
 #[serde(rename_all = "camelCase")]
 pub struct SoilResult {
     pub mesh: MeshResult,
-    pub stages: Vec<StageResult>,
+    pub stages: Vec<SoilStageResult>,
 }
 
 pub(crate) fn mesh(site: &Site, input: &SoilInput) -> MeshResult {
@@ -278,7 +278,7 @@ impl Collector {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn stage(&self, site: &Site, input: &SoilInput, waters: &Waters, stage: &StageInput, config: &Config, state: &State, run: Run) -> StageResult {
+    pub fn stage(&self, site: &Site, input: &SoilInput, waters: &Waters, stage: &StageInput, config: &Config, state: &State, run: Run) -> SoilStageResult {
         let anywhere = (f64::NEG_INFINITY, f64::INFINITY);
         let n = site.triangles.len();
         let mut raw: [Vec<Option<[f64; 3]>>; 8] = std::array::from_fn(|_| vec![None; n]);
@@ -315,7 +315,7 @@ impl Collector {
         };
         let displacement = |node: usize| [Dof::Ux, Dof::Uy].map(|dof| site.dofs.get(node, dof).map_or(0.0, |d| state.u[d as usize]));
         let around = if site.kind == PlaneKind::Axisymmetric { std::f64::consts::TAU } else { 1.0 };
-        StageResult {
+        SoilStageResult {
             id: stage.id.clone(),
             kind: stage.kind,
             ran: true,
@@ -355,9 +355,9 @@ impl Collector {
         }
     }
 
-    pub fn skipped(&self, site: &Site, input: &SoilInput, stage: &StageInput, why: String) -> StageResult {
+    pub fn skipped(&self, site: &Site, input: &SoilInput, stage: &StageInput, why: String) -> SoilStageResult {
         let n = site.triangles.len();
-        StageResult {
+        SoilStageResult {
             id: stage.id.clone(),
             kind: stage.kind,
             ran: false,

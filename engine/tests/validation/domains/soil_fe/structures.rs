@@ -6,7 +6,7 @@
 //!     P·L³/(3EI) + P·L/(GA).
 
 use super::support::*;
-use dedaliano_engine::fem::soil::result::StageResult;
+use dedaliano_engine::fem::soil::result::SoilStageResult;
 use serde_json::{json, Value};
 
 fn soft_ground_with_a_cantilever(extra: Value) -> Value {
@@ -28,7 +28,7 @@ fn soft_ground_with_a_cantilever(extra: Value) -> Value {
     model
 }
 
-fn beam_ends(stage: &StageResult) -> (f64, f64, f64, f64) {
+fn beam_ends(stage: &SoilStageResult) -> (f64, f64, f64, f64) {
     let beams = &stage.plates[0].beams;
     (beams[0].start.moment, beams[0].start.shear, beams[beams.len() - 1].end.moment, beams[beams.len() - 1].end.axial)
 }
@@ -141,7 +141,7 @@ fn a_propped_excavation_runs_stage_by_stage_with_the_prop_picking_up_load() {
     let (propped, deep) = (stage(&result, "propped"), stage(&result, "second dig"));
     assert!(close(propped.anchors[0].force, -60.0, 1e-9), "{}", propped.anchors[0].force);
     assert!(deep.anchors[0].force < propped.anchors[0].force - 20.0, "the prop takes more as the pit deepens: {} then {}", propped.anchors[0].force, deep.anchors[0].force);
-    let largest = |s: &StageResult| s.plates[0].beams.iter().fold(0.0_f64, |m, b| m.max(b.start.moment.abs()).max(b.end.moment.abs()));
+    let largest = |s: &SoilStageResult| s.plates[0].beams.iter().fold(0.0_f64, |m, b| m.max(b.start.moment.abs()).max(b.end.moment.abs()));
     assert!(largest(deep) > largest(stage(&result, "first dig")) && largest(deep) > 20.0, "{}", largest(deep));
     let free_end = &deep.plates[0].beams[deep.plates[0].beams.len() - 1].end;
     assert!(free_end.moment.abs() < 0.05 * largest(deep), "no moment at the toe of the wall");
