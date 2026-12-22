@@ -240,6 +240,7 @@ const overlay: Record<string, string> = {
   "help.diagramAxialColors": "Axial colours",
   "help.diagramColorMap": "Colour map",
   "ifc.storeysAsLevels": "The file’s {n} storeys as levels",
+  "interop.f.storyMissing": "Objects placed on a storey or point that is not defined were left out.",
   "joint.typ.unresolved.unrecognized": "The members at this joint match no typology of the catalogue.",
   "kin.diagInvalidData": "The model cannot be analysed because it has invalid data.",
   "kinematic.empty": "Draw at least 2 nodes and 1 member to analyse.",

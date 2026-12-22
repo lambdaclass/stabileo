@@ -225,6 +225,7 @@ const overlay: Record<string, string> = {
   "help.diagramAxialColors": "Axial colours",
   "help.diagramColorMap": "Colour map",
   "ifc.storeysAsLevels": "The file’s {n} storeys as levels",
+  "interop.f.storyMissing": "Objects placed on a storey or point that is not defined were left out.",
   "joint.typ.unresolved.unrecognized": "The members at this joint match no typology of the catalogue.",
   "landing.secDesc": "A section travels along the beam of a frame. Beside it, the 20 × 50 cm rectangular section with its hatched normal stress diagram, blue in compression and red in tension. The section kern NC is fixed by the geometry. The neutral axis EN and centre of pressure CP shift as the bending moment changes along the beam.",
   "loadPlan.blocked.seismicAmbiguousStory": "Static seismic loads cannot be generated because a brace joint or roof junction has no floor framing or diaphragm to establish its storey.",

@@ -7,6 +7,7 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const vec = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every(finite);
 const LENGTH_TOLERANCE = 1e-6;
 const DIMENSIONS = ['b', 'h', 'tw', 'tf', 't'] as const;
+const CASE_TYPES = new Set<unknown>(['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R', 'other']);
 const RELEASE_KEYS = ['t', 'my', 'mz'];
 
 /** Whether a section's shape has the dimensions its geometry needs, and they fit together. */
@@ -57,6 +58,7 @@ export function checkExchange(x: ExchangeModel): Problem[] {
   for (const n of x.nodes) if (![n.x, n.y, n.z].every(finite) || (n.name !== undefined && typeof n.name !== 'string')) bad('node.coordinates', n.id);
   if (typeof x.name !== 'string') bad('model.name', '');
   for (const c of x.loadCases) if (typeof c.name !== 'string') bad('case.name', c.id);
+  for (const c of x.loadCases) if (!CASE_TYPES.has(c.type)) bad('case.type', c.id);
   for (const c of x.combinations) if (typeof c.name !== 'string') bad('combination.name', c.id);
   const materials = unique(x.materials, 'material');
   for (const m of x.materials) {
@@ -73,6 +75,7 @@ export function checkExchange(x: ExchangeModel): Problem[] {
     if (s.j !== undefined && (!finite(s.j) || s.j < 0)) bad('section.j', s.id);
     for (const k of DIMENSIONS) if (s[k] !== undefined && !(finite(s[k]) && s[k]! > 0)) bad(`section.${k}`, s.id);
     if (typeof s.name !== 'string') bad('section.name', s.id);
+    if (s.catalogue !== undefined && typeof s.catalogue !== 'string') bad('section.catalogue', s.id);
     if (!shapeHolds(s)) bad('section.shape', s.id);
     if (s.composition && !(typeof s.composition.profile === 'string' && typeof s.composition.arrangement === 'string' && finite(s.composition.gap) && s.composition.gap >= 0)) bad('section.composition', s.id);
   }
@@ -201,6 +204,7 @@ export function repairExchange(input: ExchangeModel): { model: ExchangeModel; re
   x.sections = ids(list<ExchangeModel['sections'][number]>(input.sections), '#sec').flatMap((s) => {
     if (!(['a', 'iy', 'iz'] as const).every((k) => finite(s[k]) && s[k] > 0)) { fix(); return []; }
     const out = { ...s, name: typeof s.name === 'string' ? s.name : (fix(), s.id) };
+    if (out.catalogue !== undefined && typeof out.catalogue !== 'string') { fix(); delete out.catalogue; }
     if (out.j !== undefined && (!finite(out.j) || out.j < 0)) { fix(); delete out.j; }
     for (const k of DIMENSIONS) if (out[k] !== undefined && !(finite(out[k]) && out[k]! > 0)) { fix(); delete out[k]; }
     if (!shapeHolds(out)) { fix(); out.shape = 'generic'; for (const k of DIMENSIONS) delete out[k]; }
@@ -247,7 +251,8 @@ export function repairExchange(input: ExchangeModel): { model: ExchangeModel; re
   x.supports = [...supports.values()];
   const memberIds = new Set(x.members.map((m) => m.id));
   x.loadCases = ids(list<ExchangeModel['loadCases'][number]>(input.loadCases), '#lc').map((raw) => {
-    const c = typeof raw.name === 'string' ? raw : (fix(), { ...raw, name: raw.id });
+    const named = typeof raw.name === 'string' ? raw : (fix(), { ...raw, name: raw.id });
+    const c = CASE_TYPES.has(named.type) ? named : (fix(), { ...named, type: 'other' as const });
     if (!c.selfWeight) return c;
     if (!finite(c.selfWeight.factor) || !['X', 'Y', 'Z'].includes(c.selfWeight.axis)) { fix(); const { selfWeight: _s, ...rest } = c; return rest; }
     if (c.selfWeight.members?.some((m) => !memberIds.has(m))) { fix(); return { ...c, selfWeight: { ...c.selfWeight, members: c.selfWeight.members.filter((m) => memberIds.has(m)) } }; }
