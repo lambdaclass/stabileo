@@ -54,7 +54,7 @@ const RESULTS = [
 
 test.describe('@smoke second opinion', () => {
   test('a SAP2000 model and its results: every family agrees, and a row leads back to the member', async ({ pro: page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(45_000);
     const dir = mkdtempSync(join(tmpdir(), 'stabileo-so-'));
     const model = join(dir, 'column.s2k'), results = join(dir, 'Results.txt');
     writeFileSync(model, S2K);

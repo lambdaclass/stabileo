@@ -79,7 +79,7 @@ END TABLE DATA
 
 test.describe('@smoke SAP2000 and ETABS in and out', () => {
   test('an .s2k file opens, goes out as .e2k and .s2k, and the .e2k opens as the same frame', async ({ pro: page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(45_000);
     const dir = mkdtempSync(join(tmpdir(), 'stabileo-csi-'));
     const path = join(dir, 'portal.s2k');
     writeFileSync(path, S2K);
@@ -129,7 +129,7 @@ test.describe('@smoke SAP2000 and ETABS in and out', () => {
 
 test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
   test('a .std file is read, reported, opened and written back', async ({ pro: page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(45_000);
     const path = join(mkdtempSync(join(tmpdir(), 'stabileo-std-')), 'portal.std');
     writeFileSync(path, STD);
 

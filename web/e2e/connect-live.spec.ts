@@ -44,7 +44,7 @@ const SESSION = { id: 'rvt-1', program: 'revit' as const, programVersion: '2026'
 
 test.describe('@smoke live link with Revit through Stabileo Connect', () => {
   test('pairs, brings the model, updates it with only what changed, and sends a section back', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(45_000);
     const fake: FakeConnect = fakeConnect({ sessions: [SESSION], snapshots: { 'rvt-1': { format: 'revit', data: portal() } } });
     await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:47821\/stabileo$/, (ws) => {
       ws.onMessage((m) => fake.receive(String(m), (out) => ws.send(out)));
@@ -93,7 +93,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
   });
 
   test('brings a running ETABS model and sends a section back to its frame by label', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(45_000);
     const etabs = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/csi-etabs.json'), 'utf8'));
     const session = { id: 'etabs-1', program: 'etabs' as const, programVersion: '21.1.0', document: { title: 'tower.EDB', path: 'C:\\models\\tower.EDB' }, can: { read: true, write: ['sections'] } };
     const fake: FakeConnect = fakeConnect({ sessions: [session], snapshots: { 'etabs-1': { format: 'csi', data: etabs } } });
@@ -132,7 +132,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
   });
 
   test('brings a running ETABS model\'s results into the second opinion, or says it has not been analysed', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(45_000);
     const etabs = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/csi-etabs.json'), 'utf8'));
     const results = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/csi-results-etabs.json'), 'utf8'));
     const session = { id: 'etabs-1', program: 'etabs' as const, programVersion: '21.1.0', document: { title: 'tower.EDB', path: 'C:\\models\\tower.EDB' }, can: { read: true, write: ['sections'], results: true } };
@@ -166,7 +166,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
   });
 
   test('brings IDEA StatiCa\'s checks of the connections back, failing ones first', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(45_000);
     const checks = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/idea-checks.json'), 'utf8'));
     const session = { id: 'export', program: 'idea' as const, programVersion: 'API', document: { title: 'Portal.ideaCon', path: checks.file }, can: { read: true, write: ['connections'] } };
     const fake: FakeConnect = fakeConnect({ sessions: [session], snapshots: { export: { format: 'idea', data: checks } } });

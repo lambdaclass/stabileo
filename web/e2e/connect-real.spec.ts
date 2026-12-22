@@ -10,7 +10,7 @@ import { pressLink } from './interop-links';
 test.skip(process.env.STABILEO_CONNECT_DEMO !== '1', 'needs `make connect.demo` running');
 
 test('@smoke the app pairs with the real Stabileo Connect, brings its demo model and sends a section back', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(45_000);
   await bootPro(page);
   await page.getByTestId('pr-project').click();
   await pressLink(page, 'pp-interop-connect');
