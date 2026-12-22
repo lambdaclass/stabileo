@@ -15353,6 +15353,7 @@ const hu: Translations = {
   "post.singleSolve": "A megoldás",
   "post.balanced": "Az egyensúly {n} tehereseten ellenőrizve: a terhek és a támaszerők egyeznek (legnagyobb eltérés: {residual}).",
   "post.balancedOne": "Az egyensúly 1 tehereseten ellenőrizve: a terhek és a támaszerők egyeznek (eltérés: {residual}).",
+  "post.forcesOnly": "A deformált referenciaállapotra növekményként megoldva: {names}. Az ellenőrzés az erőket zárja; a deformálatlan geometriára vett nyomatékaik nem részei.",
   "post.pdeltaConverged": "P-Delta: {n} iteráció alatt konvergált; B2 = {b2}.",
   "post.pdeltaNotConverged": "P-Delta: {n} iteráció alatt nem konvergált; a másodrendű eredmények nem véglegesek (B2 = {b2}).",
   "post.pdeltaUnstable": "P-Delta: a szerkezet ezeknél a terheknél instabil ({n} iteráció).",

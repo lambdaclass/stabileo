@@ -15633,6 +15633,7 @@ const vi: Translations = {
   'post.singleSolve': "Phép giải",
   'post.balanced': "Đã kiểm tra cân bằng trong {n} trường hợp: tải trọng và phản lực khớp nhau (chênh lệch lớn nhất {residual}).",
   'post.balancedOne': "Đã kiểm tra cân bằng trong 1 trường hợp: tải trọng và phản lực khớp nhau (chênh lệch {residual}).",
+  'post.forcesOnly': 'Giải dưới dạng gia số trên trạng thái tham chiếu đã biến dạng: {names}. Phép kiểm tra khép kín lực; mô men của chúng quanh hình học chưa biến dạng không thuộc phép kiểm tra.',
   'post.pdeltaConverged': "P-Delta: hội tụ sau {n} vòng lặp; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: không hội tụ sau {n} vòng lặp; kết quả bậc hai chưa phải kết quả cuối (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: kết cấu mất ổn định dưới các tải trọng này ({n} vòng lặp).",

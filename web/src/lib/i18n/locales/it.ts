@@ -15844,6 +15844,7 @@ const it: Translations = {
   'post.singleSolve': "Il calcolo",
   'post.balanced': "Equilibrio verificato in {n} casi: carichi e reazioni concordano (differenza massima {residual}).",
   'post.balancedOne': "Equilibrio verificato in 1 caso: carichi e reazioni concordano (differenza {residual}).",
+  'post.forcesOnly': 'Risolti come incremento sullo stato deformato di riferimento: {names}. La verifica chiude le loro forze; i loro momenti rispetto alla geometria indeformata non ne fanno parte.',
   'post.pdeltaConverged': "P-Delta: convergenza in {n} iterazioni; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: nessuna convergenza in {n} iterazioni; i risultati del secondo ordine non sono definitivi (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: la struttura è instabile con questi carichi ({n} iterazioni).",

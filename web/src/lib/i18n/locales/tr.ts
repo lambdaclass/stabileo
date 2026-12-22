@@ -16526,6 +16526,7 @@ const tr: Translations = {
   'post.singleSolve': "Çözüm",
   'post.balanced': "{n} durumda denge kontrol edildi: yükler ve tepkiler uyuşuyor (en büyük fark {residual}).",
   'post.balancedOne': "1 durumda denge kontrol edildi: yükler ve tepkiler uyuşuyor (fark {residual}).",
+  'post.forcesOnly': 'Şekil değiştirmiş referans durum üzerinde artım olarak çözüldü: {names}. Kontrol kuvvetlerini kapatır; şekil değiştirmemiş geometriye göre momentleri kontrole dahil değildir.',
   'post.pdeltaConverged': "P-Delta: {n} iterasyonda yakınsadı; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: {n} iterasyonda yakınsamadı; ikinci mertebe sonuçlar kesin değil (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: yapı bu yükler altında kararsız ({n} iterasyon).",

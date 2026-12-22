@@ -16185,6 +16185,7 @@ const zh: Translations = {
   "post.singleSolve": "本次求解",
   "post.balanced": "已在 {n} 个工况中检查平衡：荷载与反力一致（最大差值 {residual}）。",
   "post.balancedOne": "已在 1 个工况中检查平衡：荷载与反力一致（差值 {residual}）。",
+  "post.forcesOnly": "作为变形参考状态上的增量求解：{names}。检查闭合其力；其对未变形几何的力矩不在检查之内。",
   "post.pdeltaConverged": "P-Δ：经 {n} 次迭代收敛；B2 = {b2}。",
   "post.pdeltaNotConverged": "P-Δ：{n} 次迭代内未收敛；二阶结果不是最终结果（B2 = {b2}）。",
   "post.pdeltaUnstable": "P-Δ：在这些荷载下结构失稳（{n} 次迭代）。",

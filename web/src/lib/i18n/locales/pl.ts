@@ -15632,6 +15632,7 @@ const pl: Translations = {
   'post.singleSolve': "Obliczenie",
   'post.balanced': "Równowagę sprawdzono w przypadkach: {n}; obciążenia i reakcje są zgodne (największa różnica {residual}).",
   'post.balancedOne': "Równowagę sprawdzono w 1 przypadku: obciążenia i reakcje są zgodne (różnica {residual}).",
+  'post.forcesOnly': 'Rozwiązane jako przyrost na odkształconym stanie odniesienia: {names}. Sprawdzenie zamyka ich siły; ich momenty względem nieodkształconej geometrii nie są jego częścią.',
   'post.pdeltaConverged': "P-Delta: zbieżność po iteracjach: {n}; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: brak zbieżności po iteracjach: {n}; wyniki II rzędu nie są ostateczne (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: konstrukcja jest niestateczna pod tymi obciążeniami (iteracje: {n}).",

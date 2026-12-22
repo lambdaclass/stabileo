@@ -16329,6 +16329,7 @@ const pt: Translations = {
   'post.singleSolve': "O cálculo",
   'post.balanced': "Equilíbrio verificado em {n} casos: cargas e reações coincidem (diferença máxima {residual}).",
   'post.balancedOne': "Equilíbrio verificado em 1 caso: cargas e reações coincidem (diferença {residual}).",
+  'post.forcesOnly': 'Resolvidos como incremento sobre o estado deformado de referência: {names}. A verificação fecha suas forças; seus momentos em relação à geometria indeformada não fazem parte dela.',
   'post.pdeltaConverged': "P-Delta: convergiu em {n} iterações; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: não convergiu em {n} iterações; os resultados de segunda ordem não são finais (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: a estrutura é instável sob estas cargas ({n} iterações).",

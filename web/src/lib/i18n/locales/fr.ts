@@ -16525,6 +16525,7 @@ const fr: Translations = {
   'post.singleSolve': "Le calcul",
   'post.balanced': "Équilibre vérifié dans {n} cas : charges et réactions concordent (écart maximal {residual}).",
   'post.balancedOne': "Équilibre vérifié dans 1 cas : charges et réactions concordent (écart {residual}).",
+  'post.forcesOnly': 'Résolus comme incrément sur l\'état déformé de référence : {names}. La vérification boucle leurs forces ; leurs moments par rapport à la géométrie non déformée n\'en font pas partie.',
   'post.pdeltaConverged': "P-Delta : convergé en {n} itérations ; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta : n'a pas convergé en {n} itérations ; les résultats du second ordre ne sont pas définitifs (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta : la structure est instable sous ces charges ({n} itérations).",

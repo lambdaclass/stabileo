@@ -15735,6 +15735,7 @@ const ja: Translations = {
   'post.singleSolve': "解析",
   'post.balanced': "{n} 件のケースでつり合いを検証しました: 荷重と反力が一致しています（最大の差 {residual}）。",
   'post.balancedOne': "1 件のケースでつり合いを検証しました: 荷重と反力が一致しています（差 {residual}）。",
+  'post.forcesOnly': '変形した基準状態への増分として解析：{names}。確認は力の釣り合いを閉じます。未変形形状まわりのモーメントは対象外です。',
   'post.pdeltaConverged': "P-Delta: {n} 回の反復で収束しました。B2 = {b2}。",
   'post.pdeltaNotConverged': "P-Delta: {n} 回の反復で収束しませんでした。二次解析の結果は確定していません（B2 = {b2}）。",
   'post.pdeltaUnstable': "P-Delta: この荷重のもとで構造は不安定です（{n} 回の反復）。",

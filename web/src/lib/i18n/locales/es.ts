@@ -16676,6 +16676,7 @@ const es: Record<string, string> = {
   'post.singleSolve': "El cálculo",
   'post.balanced': "Equilibrio verificado en {n} casos: cargas y reacciones coinciden (diferencia máxima {residual}).",
   'post.balancedOne': "Equilibrio verificado en 1 caso: cargas y reacciones coinciden (diferencia {residual}).",
+  'post.forcesOnly': 'Resueltos como incremento sobre el estado deformado de referencia: {names}. La verificación cierra sus fuerzas; sus momentos respecto de la geometría sin deformar no son parte de ella.',
   'post.pdeltaConverged': "P-Delta: convergió en {n} iteraciones; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: no convergió en {n} iteraciones; los resultados de segundo orden no son finales (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: la estructura es inestable bajo estas cargas ({n} iteraciones).",

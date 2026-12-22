@@ -16687,6 +16687,7 @@ const en: Record<string, string> = {
   'post.singleSolve': "The solve",
   'post.balanced': "Equilibrium checked in {n} cases: loads and reactions agree (largest difference {residual}).",
   'post.balancedOne': "Equilibrium checked in 1 case: loads and reactions agree (difference {residual}).",
+  'post.forcesOnly': 'Solved as an increment on the deformed reference state: {names}. The check closes their forces; their moments about the undeformed geometry are not part of it.',
   'post.pdeltaConverged': "P-Delta: converged in {n} iterations; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: did not converge in {n} iterations; the second-order results are not final (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: the structure is unstable under these loads ({n} iterations).",

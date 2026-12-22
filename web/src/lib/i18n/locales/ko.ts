@@ -15734,6 +15734,7 @@ const ko: Translations = {
   'post.singleSolve': "해석 실행",
   'post.balanced': "{n}개 케이스에서 평형을 검토했습니다: 하중과 반력이 일치합니다 (최대 차이 {residual}).",
   'post.balancedOne': "1개 케이스에서 평형을 검토했습니다: 하중과 반력이 일치합니다 (차이 {residual}).",
+  'post.forcesOnly': '변형된 기준 상태 위의 증분으로 해석됨: {names}. 검토는 힘의 평형을 닫으며, 변형 전 형상에 대한 모멘트는 포함하지 않습니다.',
   'post.pdeltaConverged': "P-Delta: {n}회 반복에서 수렴했습니다. B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: {n}회 반복에서 수렴하지 않았습니다. 2차 해석 결과는 최종값이 아닙니다 (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: 이 하중에서 구조물이 불안정합니다 ({n}회 반복).",

@@ -15735,6 +15735,7 @@ const nl: Translations = {
   "post.singleSolve": "De berekening",
   "post.balanced": "Evenwicht gecontroleerd in {n} gevallen: belastingen en reacties komen overeen (grootste verschil {residual}).",
   "post.balancedOne": "Evenwicht gecontroleerd in 1 geval: belastingen en reacties komen overeen (verschil {residual}).",
+  "post.forcesOnly": "Opgelost als toename op de vervormde referentietoestand: {names}. De controle sluit hun krachten; hun momenten om de onvervormde geometrie vallen erbuiten.",
   "post.pdeltaConverged": "P-Delta: geconvergeerd in {n} iteraties; B2 = {b2}.",
   "post.pdeltaNotConverged": "P-Delta: niet geconvergeerd in {n} iteraties; de tweede-orderesultaten zijn niet definitief (B2 = {b2}).",
   "post.pdeltaUnstable": "P-Delta: de constructie is instabiel onder deze belastingen ({n} iteraties).",

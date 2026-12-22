@@ -15735,6 +15735,7 @@ const id: Translations = {
   'post.singleSolve': "Perhitungan",
   'post.balanced': "Keseimbangan diperiksa pada {n} kasus: beban dan reaksi sesuai (selisih terbesar {residual}).",
   'post.balancedOne': "Keseimbangan diperiksa pada 1 kasus: beban dan reaksi sesuai (selisih {residual}).",
+  'post.forcesOnly': 'Diselesaikan sebagai pertambahan pada keadaan acuan yang terdeformasi: {names}. Pemeriksaan menutup gayanya; momennya terhadap geometri tak terdeformasi tidak termasuk.',
   'post.pdeltaConverged': "P-Delta: konvergen dalam {n} iterasi; B2 = {b2}.",
   'post.pdeltaNotConverged': "P-Delta: tidak konvergen dalam {n} iterasi; hasil orde kedua belum final (B2 = {b2}).",
   'post.pdeltaUnstable': "P-Delta: struktur tidak stabil di bawah beban ini ({n} iterasi).",
