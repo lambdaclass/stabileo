@@ -19,6 +19,7 @@
   import { DERIVED_FIELDS } from '../../lib/model/code/coverage';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { untrack } from 'svelte';
+  import { codeFocus } from '../../lib/store/loads-panel-view.svelte';
 
   const mod = typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl';
   const axes = () => (axesStore.frame.identity ? undefined : axesStore.choice);
@@ -39,6 +40,17 @@
   const lineCount = $derived.by(() => { let n = 1, i = -1; while ((i = text.indexOf('\n', i + 1)) !== -1) n++; return n; });
 
   $effect(() => { void axesStore.choice; untrack(() => { if (!dirty) write(); }); });
+
+  $effect(() => {
+    if (!area || !codeFocus.loads) return;
+    codeFocus.loads = false;
+    const at = text.search(/^load /m);
+    if (at < 0) return;
+    area.focus();
+    area.setSelectionRange(at, at);
+    const lineHeight = parseFloat(getComputedStyle(area).lineHeight) || 16;
+    area.scrollTop = Math.max(0, text.slice(0, at).split('\n').length - 2) * lineHeight;
+  });
 
   function write() {
     text = modelToCode(modelStore.snapshot(), axes());

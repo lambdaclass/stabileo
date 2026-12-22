@@ -14,6 +14,7 @@ import { barArea, roundDown } from './bars';
 import { barClearance, columnLayout, growColumn, rowClear } from './column-layout';
 import { tieDiaFor, tieSpacingLimit, type ColumnDemand } from './column-row';
 import { inwardOf } from './column-stack';
+import { wallMoment } from './wall-moment';
 import { wallVerticalBars } from './wall-member';
 import { insideConvex, overlapArea, wallCorners, type P, type Pier, type PierWall } from './piers';
 import { allowedTie, tieDiametersOf, type ColumnAdopted, type Materials, type TransverseList, type WallAdopted } from './types';
@@ -153,18 +154,20 @@ export function pierDowelPlaces(legs: readonly (LegBars & { key?: string })[], z
 }
 
 /** Demand over capacity of each combination on the whole section: the axial limits, then φMn along the demand's own moment direction at its axial load. */
-export function checkPier(pier: Pick<Pier, 'outline' | 'centroid'>, bars: readonly Bar[], mat: Materials, combos: readonly PierCombo[]): PierCheck {
+export function checkPier(pier: Pick<Pier, 'outline' | 'centroid'>, bars: readonly Bar[], mat: Materials, combos: readonly PierCombo[], column?: ColumnDemand): PierCheck {
   const shift = (p: P) => ({ x: p.x - pier.centroid.x, y: p.y - pier.centroid.y });
   const outline = { kind: 'polygon' as const, outer: pier.outline.outer.map(shift), holes: pier.outline.holes.map((h) => h.map(shift)) };
-  const ratios = withSection(outline, bars, { fc: mat.fc, fy: mat.fy, edition: CIRSOC201_DESIGN_EDITION }, (s) => {
+  const material = { fc: mat.fc, fy: mat.fy, edition: CIRSOC201_DESIGN_EDITION };
+  const ratios = withSection(outline, bars, material, (s) => {
     const info = s.info();
+    const capacity = wallMoment(column, outline, bars, material, (n, mx, my) => s.momentCapacityAtAxial(n, mx, my));
     return combos.map((k) => {
       if (k.n > info.phiPnMax) return k.n / Math.max(info.phiPnMax, 1e-9);
       if (k.n < info.phiPntMax) return k.n / Math.min(info.phiPntMax, -1e-9);
       const m = Math.hypot(k.mx, k.my);
       if (m < 1e-6) return k.n > 0 ? k.n / Math.max(info.phiPnMax, 1e-9) : k.n / Math.min(info.phiPntMax, -1e-9);
-      const cap = s.momentCapacityAtAxial(k.n, k.mx, k.my);
-      return cap && cap.phiMn > 1e-9 ? m / cap.phiMn : Number.POSITIVE_INFINITY;
+      const phiMn = capacity(k.n, k.mx, k.my);
+      return phiMn !== undefined && phiMn > 1e-9 ? m / phiMn : Number.POSITIVE_INFINITY;
     });
   });
   const worst = ratios.reduce((w, x, i) => (x > ratios[w]! ? i : w), 0);
