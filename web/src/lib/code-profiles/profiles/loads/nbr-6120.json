@@ -1,0 +1,825 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "nbr-6120",
+    "role": "loads",
+    "title": "ABNT NBR 6120",
+    "edition": "2019",
+    "revision": 2,
+    "country": "BR",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "nbr-6120-2019",
+        "title": "ABNT NBR 6120:2019 Ações para o cálculo de estruturas de edificações (versão corrigida 12.11.2019): the text itself, read table by table; the profile carries its values and clause references only",
+        "edition": "2019",
+        "kind": "official",
+        "work": "NBR 6120:2019"
+      },
+      {
+        "id": "nbr-6120",
+        "title": "ABNT NBR 6120 Ações para o cálculo de estruturas de edificações: the text of revision draft R09 of 21-jun-2017 (ABNT/CB-002, \"não tem valor normativo\"), as published by a PUC Goiás lecturer.",
+        "edition": "2019",
+        "kind": "faithfulCopy",
+        "url": "https://professor.pucgoias.edu.br/SiteDocente/admin/arquivosUpload/14280/material/NBR%206120%5B2017%5D%20-%20REVIS%C3%83O.pdf",
+        "work": "NBR 6120 draft R09"
+      },
+      {
+        "id": "unesp-lajes",
+        "title": "P. S. S. Bastos, Lajes de concreto, UNESP Bauru (Oct 2023), Tabela 3: part of NBR 6120:2019 Tabela 10",
+        "edition": "2019",
+        "kind": "university",
+        "work": "Bastos, Lajes de concreto"
+      },
+      {
+        "id": "eesc-costa",
+        "title": "L. G. L. Costa, Modelos probabilísticos para cargas variáveis brasileiras, EESC-USP master thesis (2023), Tabela 2.3: NBR 6120:2019 values for six uses",
+        "edition": "2019",
+        "kind": "university",
+        "url": "https://producaocientifica.eesc.usp.br/producao/2023ME_LuisGustavoLopesCosta.pdf",
+        "work": "Costa, EESC 2023"
+      }
+    ],
+    "notes": [
+      "Every row was read in the 2019 text (Tabela 10, Tabela 13, Tabela 17). A row a second source also gives is checked; a row only the 2019 text and the 2017 draft give is transcribed.",
+      "tags.psi is the row of NBR 6118:2023 Tabela 11.2 and NBR 8800:2024 Tabela 2 the use falls in: restricted (0.5/0.4/0.3), public (0.7/0.6/0.4), storage (0.8/0.7/0.6). NBR 8800:2024 lists roofs in the storage row.",
+      "noReduction follows NBR 6120:2019 §6.12 and footnote a of Tabela 10: schools, laboratories, X-ray and operating rooms, the common areas of hotels, restaurants, shops, supermarkets and libraries are not reduced.",
+      "Tabela 10 gives no value for production areas (see 6.8, case by case): the floor of an industry takes at least the industrial row of Tabela 17, 20 kN/m² with 15 kN on 10 cm × 10 cm.",
+      "Library stacks take 6 kN/m² up to 2.2 m of shelving plus 2 kN/m² a metre above (footnote l); general storage 7.5 kN/m² up to 2.5 m of stock plus 3 kN/m² a metre above (footnote p): the rows give the base value."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Tabela 10",
+          "label": "valores característicos nominais das cargas variáveis"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "nbr_resRooms",
+          "label": "nbr.occ.resRooms",
+          "kind": "residential",
+          "q": 1.5,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_resService",
+          "label": "nbr.occ.resService",
+          "kind": "residential",
+          "q": 2,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_resCommon",
+          "label": "nbr.occ.resCommon",
+          "kind": "residential",
+          "q": 3,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_resCorridor",
+          "label": "nbr.occ.resCorridor",
+          "kind": "circulation",
+          "q": 3,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_resStorage",
+          "label": "nbr.occ.resStorage",
+          "kind": "storage",
+          "q": 3,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "storage",
+            "storage": true
+          }
+        },
+        {
+          "key": "nbr_resSportsCourt",
+          "label": "nbr.occ.sportsCourt",
+          "kind": "assembly",
+          "q": 5,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "public"
+          }
+        },
+        {
+          "key": "nbr_attic",
+          "label": "nbr.occ.attic",
+          "kind": "residential",
+          "q": 2,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          },
+          "noReduction": true
+        },
+        {
+          "key": "nbr_ceiling",
+          "label": "nbr.occ.ceiling",
+          "kind": "other",
+          "q": 0.1,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_balconyRes",
+          "label": "nbr.occ.balconyRes",
+          "kind": "residential",
+          "q": 2.5,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_balconyCom",
+          "label": "nbr.occ.balconyCom",
+          "kind": "commercial",
+          "q": 3,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "public"
+          }
+        },
+        {
+          "key": "nbr_balconyPublic",
+          "label": "nbr.occ.balconyPublic",
+          "kind": "assembly",
+          "q": 4,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "unesp-lajes"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "public"
+          }
+        },
+        {
+          "key": "nbr_office",
+          "label": "nbr.occ.office",
+          "kind": "office",
+          "q": 2.5,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "eesc-costa"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "public"
+          }
+        },
+        {
+          "key": "nbr_officeFiles",
+          "label": "nbr.occ.officeFiles",
+          "kind": "storage",
+          "q": 5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage",
+            "storage": true
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_callCenter",
+          "label": "nbr.occ.callCenter",
+          "kind": "office",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_corridorCommon",
+          "label": "nbr.occ.corridorCommon",
+          "kind": "circulation",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_classroom",
+          "label": "nbr.occ.classroom",
+          "kind": "education",
+          "q": 3,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "eesc-costa"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true
+        },
+        {
+          "key": "nbr_schoolCorridor",
+          "label": "nbr.occ.schoolCorridor",
+          "kind": "circulation",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_laboratory",
+          "label": "nbr.occ.laboratory",
+          "kind": "education",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_hospitalWards",
+          "label": "nbr.occ.hospitalWards",
+          "kind": "health",
+          "q": 2,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "eesc-costa"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_hospitalOperating",
+          "label": "nbr.occ.hospitalOperating",
+          "kind": "health",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_hospitalCorridor",
+          "label": "nbr.occ.hospitalCorridor",
+          "kind": "circulation",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_hotelRooms",
+          "label": "nbr.occ.hotelRooms",
+          "kind": "residential",
+          "q": 1.5,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "eesc-costa"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "restricted"
+          }
+        },
+        {
+          "key": "nbr_hotelCommon",
+          "label": "nbr.occ.hotelCommon",
+          "kind": "commercial",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_restaurant",
+          "label": "nbr.occ.restaurant",
+          "kind": "commercial",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_store",
+          "label": "nbr.occ.store",
+          "kind": "commercial",
+          "q": 4,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120",
+              "eesc-costa"
+            ]
+          },
+          "status": "checked",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true
+        },
+        {
+          "key": "nbr_supermarket",
+          "label": "nbr.occ.supermarket",
+          "kind": "commercial",
+          "q": 8,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_assemblyFixed",
+          "label": "nbr.occ.assemblyFixed",
+          "kind": "assembly",
+          "q": 4,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_assemblyMovable",
+          "label": "nbr.occ.assemblyMovable",
+          "kind": "assembly",
+          "q": 5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_stage",
+          "label": "nbr.occ.stage",
+          "kind": "assembly",
+          "q": 5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_gym",
+          "label": "nbr.occ.gym",
+          "kind": "assembly",
+          "q": 5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_libraryReading",
+          "label": "nbr.occ.libraryReading",
+          "kind": "education",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_libraryShelves",
+          "label": "nbr.occ.libraryShelves",
+          "kind": "education",
+          "q": 4,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage"
+          },
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_libraryStacks",
+          "label": "nbr.occ.libraryStacks",
+          "kind": "storage",
+          "q": 6,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage",
+            "storage": true
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_industryHeavy",
+          "label": "nbr.occ.industryHeavy",
+          "kind": "industrial",
+          "q": 20,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "Q": 15,
+          "cite": {
+            "clause": "Tabela 17"
+          }
+        },
+        {
+          "key": "nbr_storage",
+          "label": "nbr.occ.storage",
+          "kind": "storage",
+          "q": 7.5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage",
+            "storage": true
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_garageI",
+          "label": "nbr.occ.garageI",
+          "kind": "parking",
+          "q": 3,
+          "Q": 12,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 13",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          },
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage",
+            "storage": true
+          }
+        },
+        {
+          "key": "nbr_garageII",
+          "label": "nbr.occ.garageII",
+          "kind": "parking",
+          "q": 5,
+          "Q": 60,
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabela 13",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          },
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage",
+            "storage": true
+          }
+        },
+        {
+          "key": "nbr_stairsPrivate",
+          "label": "nbr.occ.stairsPrivate",
+          "kind": "circulation",
+          "q": 2.5,
+          "status": "transcribed",
+          "tags": {
+            "psi": "restricted"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_stairsPublic",
+          "label": "nbr.occ.stairsPublic",
+          "kind": "circulation",
+          "q": 3,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_technical",
+          "label": "nbr.occ.technical",
+          "kind": "other",
+          "q": 3,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "public"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_roofAccess",
+          "label": "nbr.occ.roofAccess",
+          "kind": "roof",
+          "q": 1,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_roofSolar",
+          "label": "nbr.occ.roofSolar",
+          "kind": "roof",
+          "q": 1.5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_gardenAccess",
+          "label": "nbr.occ.gardenAccess",
+          "kind": "roof",
+          "q": 3,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        },
+        {
+          "key": "nbr_gardenNoAccess",
+          "label": "nbr.occ.gardenNoAccess",
+          "kind": "roof",
+          "q": 1,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "psi": "storage"
+          },
+          "cite": {
+            "clause": "Tabela 10",
+            "alsoIn": [
+              "nbr-6120"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

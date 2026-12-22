@@ -1,6 +1,6 @@
 /**
  * Fire resistance against hand values: the standard fire, the steel reduction factors of
- * EN 1993-1-2 Table 3.1 and the critical temperature (the in-repo reference values), section
+ * EN 1993-1-2 Table 3.1 and the critical temperature against Table 4.1, section
  * factors of an HEB 200, unprotected and protected heating, a concrete member against the
  * project's table, and a timber section after 30 minutes of charring on three faces.
  */
@@ -18,16 +18,17 @@ describe('standard fire and steel properties', () => {
     expect(iso834(120)).toBeCloseTo(1049.0, 1);
   });
 
-  it('ky and kE interpolated in Table 3.1; θcr where ky = μ0', () => {
+  it('ky and kE interpolated in Table 3.1; θcr by (4.22) against Table 4.1', () => {
     expect(ky(400)).toBe(1);
     expect(ky(450)).toBeCloseTo(0.89, 12);
     expect(ky(550)).toBeCloseTo(0.625, 12);
     expect(kE(550)).toBeCloseTo(0.455, 12);
     expect(kE(950)).toBeCloseTo(0.05625, 12);
-    expect(criticalTemperature(0.6)).toBeCloseTo(558.06, 2);
-    expect(criticalTemperature(1.2)).toBe(400);
-    expect(criticalTemperature(0.01)).toBe(1100);
-    expect(ky(criticalTemperature(0.3))).toBeCloseTo(0.3, 12);
+    for (const [mu0, table41] of [[0.3, 664], [0.4, 620], [0.5, 585], [0.8, 496]] as const) {
+      expect(Math.abs(criticalTemperature(mu0) - table41)).toBeLessThan(1);
+    }
+    expect(criticalTemperature(1.2)).toBe(criticalTemperature(1));
+    expect(criticalTemperature(0.001)).toBe(criticalTemperature(0.013));
   });
 
   it('specific heat of steel at the edges of its branches', () => {
@@ -72,7 +73,7 @@ describe('steel temperature', () => {
   it('rows: θa(R) against θcr', () => {
     const rows = steelFireRows({ amv: 200, mu0: 0.6, rMinutes: 30 });
     expect(rows[0]!.titleKey).toBe('check.fire.utilization');
-    expect(rows[1]!.capacity).toBeCloseTo(558.065, 3);
+    expect(rows[1]!.capacity).toBeCloseTo(554.279, 3);
     expect(rows[1]!.status).toBe('fail');
     const ok = steelFireRows({ amv: 200, mu0: 0.6, rMinutes: 30, protection: { lambdaP: 0.12, dp: 0.025, cp: 1200, rhoP: 300 } });
     expect(ok[1]!.clause).toBe('4.2.5.2');

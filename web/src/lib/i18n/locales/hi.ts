@@ -2646,6 +2646,7 @@ const hi: Translations = {
   'diag.verifFailBiaxial': 'द्विअक्षीय सत्यापन असफल',
   'diag.verifWarnBiaxial': 'द्विअक्षीय सत्यापन सीमा के निकट',
   'diag.verifWarnSlender': 'उच्च आघूर्ण प्रवर्धन वाला पतला स्तंभ',
+  'diag.verifFailSlender': 'द्वितीय-क्रम आघूर्ण प्रथम-क्रम के 1.4 गुना से अधिक है (§6.2.5.3): स्तंभ को कड़ा करें या उसे ब्रेस करें',
   'diag.verifSteelFailTension': 'स्टील तन्यता सत्यापन असफल',
   'diag.verifSteelWarnTension': 'स्टील तन्यता सत्यापन सीमा के निकट',
   'diag.verifSteelFailCompression': 'स्टील संपीड़न सत्यापन असफल',

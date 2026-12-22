@@ -441,13 +441,18 @@ test.describe('blog', () => {
     await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Spanish');
     await expect(page.locator('[data-area="concrete"] [data-state="available"]')).toContainText('ACI 318-19');
     await expect(page.locator('[data-area="steel"] [data-state="available"]')).toContainText('CIRSOC 301-2018');
-    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections$/);
+    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections · Fully verified: [\d,]+$/);
+    await expect(page.locator('[data-area="concrete"] [data-state="available"] li', { hasText: 'CIRSOC 201-2025' }).locator('.coverage-chip-state')).toHaveText('Verified');
+    await expect(page.locator('[data-area="concrete"] [data-state="available"] li', { hasText: 'ACI 318-19' }).locator('.coverage-chip-state')).toHaveText('Validation pending');
 
     const map = page.locator('[data-testid="coverage-map"]');
     await expect(map.locator('path[data-country="AR"]')).toHaveAttribute('fill', 'var(--cov-available)');
     await expect(map.locator('path[data-country="NG"]')).not.toHaveAttribute('fill', 'var(--wm-empty)');
-    await page.locator('[data-area-option="concrete"]').click();
-    await expect(page.locator('[data-area-option="concrete"]')).toHaveAttribute('aria-checked', 'true');
+    const concrete = page.locator('[data-area-option="concrete"]');
+    await expect(async () => {
+      await concrete.click();
+      await expect(concrete).toHaveAttribute('aria-checked', 'true', { timeout: 1_000 });
+    }).toPass();
     await expect(map.locator('path[data-country="FR"]')).toHaveAttribute('fill', 'var(--cov-available)');
     await expect(map.locator('path[data-country="NG"]')).toHaveAttribute('fill', 'var(--wm-empty)');
 

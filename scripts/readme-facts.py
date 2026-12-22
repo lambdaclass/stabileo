@@ -134,14 +134,14 @@ def block(f, lang):
         lines = [
             f"- **{thousands(f['tests'], lang)}** tests que comparan el motor con fuentes publicadas: benchmarks como NAFEMS y MacNeal–Harder, manuales de verificación, problemas de libro y la respuesta de otros programas ([`{VALIDATION}`]({VALIDATION})).",
             f"- **{f['runnable']}** papers y benchmarks clásicos reproducidos en [Stabileo Research](https://stabileo.com/es/research/), que corren en el navegador; **{f['figures']}** de ellos comparados figura por figura con el paper publicado. El catálogo tiene **{f['catalogued']}** papers ([`research/papers.yaml`](research/papers.yaml)).",
-            f"- **{f['examples']}** ejemplos listos para calcular en PRO, desde un primer pórtico plano hasta una torre de {thousands(f['largest'], lang)} barras.",
+            f"- **{f['examples']}** ejemplos listos para calcular en PRO, desde un primer pórtico plano hasta un estadio de {thousands(f['largest'], lang)} barras.",
             f"- La interfaz en **{len(f['languages'])}** idiomas: {names}.",
         ]
     else:
         lines = [
             f"- **{thousands(f['tests'], lang)}** tests that check the engine against published sources: benchmarks such as NAFEMS and MacNeal–Harder, verification manuals, textbook problems and other programs' answers ([`{VALIDATION}`]({VALIDATION})).",
             f"- **{f['runnable']}** papers and classic benchmarks reproduced in [Stabileo Research](https://stabileo.com/en/research/), runnable in the browser; **{f['figures']}** of them compared figure by figure with the published paper. The catalogue holds **{f['catalogued']}** papers ([`research/papers.yaml`](research/papers.yaml)).",
-            f"- **{f['examples']}** ready-to-solve examples in PRO, from a first plane frame to a tower of {thousands(f['largest'], lang)} members.",
+            f"- **{f['examples']}** ready-to-solve examples in PRO, from a first plane frame to a stadium of {thousands(f['largest'], lang)} members.",
             f"- The interface in **{len(f['languages'])}** languages: {names}.",
         ]
     return '\n'.join([START, *lines, END])

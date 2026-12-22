@@ -65,20 +65,25 @@ describe('CIRSOC 201-2025 §25.2.3 — column longitudinal bars', () => {
 });
 
 describe('edition isolation', () => {
-  it('omits the aggregate term entirely under 2005', () => {
-    // 2005 does not carry (4/3)d_agg in its spacing clause. Applying it would be using
-    // a 2025 rule on a project the user asked to be designed to 2005.
+  it('reads 2005 with its own aggregate term, 1,33·d_agg (§7.6.1, §7.6.3)', () => {
     const r = minClearSpacingInLayer('2005', { barDiameterMm: 16, maxAggregateSizeMm: 40 });
-    expect(r.minClear).toBeCloseTo(0.025, 6);
-    expect(r.terms.aggregateTermMm).toBeNull();
-    expect(r.refs[0].clause).toBe('7.6.1');
-    expect(r.refs[0].edition).toBe('2005');
+    expect(r.minClear).toBeCloseTo(0.0532, 9);
+    expect([r.governedBy, r.terms.aggregateTermMm]).toEqual(['aggregate', expect.closeTo(53.2, 9)]);
+    expect(r.refs[0]).toMatchObject({ clause: '7.6.1', edition: '2005' });
+    expect(minClearSpacingInLayer('2005', { barDiameterMm: 16, maxAggregateSizeMm: 15 }).minClear).toBeCloseTo(0.025, 9);
   });
 
-  it('keeps 1.5 d_b for 2005 columns', () => {
-    const r = minClearSpacingColumn('2005', { barDiameterMm: 32, maxAggregateSizeMm: 40 });
+  it('keeps 1.5 d_b for 2005 columns where the aggregate is small', () => {
+    const r = minClearSpacingColumn('2005', { barDiameterMm: 32, maxAggregateSizeMm: 25 });
     expect(r.minClear).toBeCloseTo(0.048, 6);
     expect(r.refs[0].clause).toBe('7.6.3');
+    expect(minClearSpacingColumn('2005', { barDiameterMm: 32, maxAggregateSizeMm: 40 }).minClear).toBeCloseTo(0.0532, 9);
+  });
+
+  it('keeps 1,33·d_agg between 2005 layers (§7.6.2) and 25 mm alone in 2025 (§25.2.2)', () => {
+    expect(minClearBetweenLayers('2005', 25).minClear).toBeCloseTo(0.03325, 9);
+    expect(minClearBetweenLayers('2005').minClear).toBeCloseTo(0.025, 9);
+    expect(minClearBetweenLayers('2025', 40).minClear).toBeCloseTo(0.025, 9);
   });
 
   it('never cites a 2025 clause under 2005, or the reverse', () => {

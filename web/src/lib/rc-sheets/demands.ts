@@ -1,5 +1,5 @@
 import { computeDiagram3D } from '../engine/diagrams-3d';
-import { buildCriticalStations, extractForcesAtStation, type StationForces } from '../engine/station-forces';
+import { buildCriticalStations, extractForcesAtStation, prepareStationReader, type StationForces } from '../engine/station-forces';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel } from '../engine/shell-results';
 import { woodArmer } from '../engine/wood-armer';
@@ -99,6 +99,7 @@ function direction(m: DemandInput, e: El): [number, number, number] {
   return [v[0] / l, v[1] / l, v[2] / l];
 }
 const FRAMED_SQUARE = 1e-3;
+const FRAMED_SKEW = Math.sin((10 * Math.PI) / 180);
 const isVertical = (m: DemandInput, e: El) => Math.abs(direction(m, e)[2]) > VERTICAL;
 export const lengthOf = (m: DemandInput, e: El) => {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
@@ -184,6 +185,7 @@ type Reading = (m: DemandInput, e: El, f: StationForces) => StationForces;
 
 export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled): Station[] {
   const by = forcesOf(set);
+  const extract = prepareStationReader();
   const out: Station[] = [];
   let offset = 0;
   for (const { e, forward } of run) {
@@ -191,10 +193,10 @@ export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean
     const ef: ElementForces3D | undefined = by.get(e.id);
     if (ef) for (const t of designStations(ef)) {
       const x = offset + (forward ? t : 1 - t) * L;
-      const left = read(m, e, extractForcesAtStation(ef, t));
+      const left = read(m, e, extract(ef, t));
       out.push({ x, s: left });
       if (t < 1) {
-        const right = read(m, e, extractForcesAtStation(ef, { t, right: true }));
+        const right = read(m, e, extract(ef, { t, right: true }));
         if (right.n !== left.n || right.my !== left.my || right.mz !== left.mz || right.vz !== left.vz || right.vy !== left.vy || right.torsion !== left.torsion) out.push({ x, s: right });
       }
     }
@@ -278,7 +280,7 @@ function spanStations(L: number, extra: readonly number[]): number[] {
   return [...byKey.values()].sort((p, q) => p - q);
 }
 
-function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading = unrolled): StationForces | undefined {
+function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading, extract: typeof extractForcesAtStation): StationForces | undefined {
   const by = forcesOf(set);
   let offset = 0;
   for (const { e, forward } of run) {
@@ -287,7 +289,7 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
       const ef = by.get(e.id);
       if (!ef || L <= 0) return undefined;
       const local = Math.min(1, Math.max(0, (x - offset) / L));
-      const f = read(m, e, extractForcesAtStation(ef, forward ? local : 1 - local));
+      const f = read(m, e, extract(ef, forward ? local : 1 - local));
       // Along the line read backwards a member's shear changes sign; its bending moment does not.
       return forward ? f : { ...f, vy: -f.vy, vz: -f.vz };
     }
@@ -444,7 +446,8 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const list = stations[i]!;
         const by = forcesOf(set);
         if (!list.length || span.some(({ e }) => !by.has(e.id))) { missing.push(set.name); return; }
-        const at = (x: number) => forcesAt(m, span, set, x, bending)!;
+        const extract = prepareStationReader();
+        const at = (x: number) => forcesAt(m, span, set, x, bending, extract)!;
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
           if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }
@@ -757,10 +760,62 @@ export function shearAtCritical(samples: ReadonlyArray<{ dist: number; q: number
   return Math.max(far, q1 + ((q2 - q1) * (d - x1)) / Math.max(x2 - x1, 1e-9));
 }
 
-/** Half the width of the beam along each edge of a panel's extent, m: where its face, not its axis, stands. */
+type WallStrip = { a: Pt; c: Pt; z0: number; z1: number; half: number };
+const wallStripMemo = new WeakMap<object, WallStrip[]>();
+
+/** Every vertical shell as its horizontal run, height range and half thickness. */
+function wallStrips(m: DemandInput): WallStrip[] {
+  const hit = wallStripMemo.get(m.shells);
+  if (hit) return hit;
+  const out: WallStrip[] = [];
+  for (const map of [m.shells.quads, m.shells.plates]) for (const sh of map?.values() ?? []) {
+    const p = sh.nodes.map((n) => m.nodes.get(n)).filter((q): q is Pt => !!q);
+    if (p.length < 3) continue;
+    const zs = p.map(zOf), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+    const dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
+    if (z1 - z0 < 1e-6 || Math.min(dx, dy) > 1e-3 || Math.max(dx, dy) < 1e-6) continue;
+    out.push({ a: { ...p[0]!, x: Math.min(...xs), y: Math.min(...ys) }, c: { ...p[0]!, x: Math.max(...xs), y: Math.max(...ys) }, z0, z1, half: sh.thickness / 2 });
+  }
+  wallStripMemo.set(m.shells, out);
+  return out;
+}
+
+/**
+ * The largest shear averaged over a window `width` wide along one cut, kN/m: what a design strip
+ * of that width carries (§8.4.1.5's column strip, a quarter of the shorter span each side). Cells
+ * are their centre along the cut, their width and |q|; a cut narrower than the window is averaged whole.
+ */
+export function stripShear(cells: ReadonlyArray<{ at: number; w: number; q: number }>, width: number): number {
+  const span = [...cells].map((c) => ({ lo: c.at - c.w / 2, hi: c.at + c.w / 2, q: c.q })).sort((p, q) => p.lo - q.lo);
+  if (!span.length) return 0;
+  const total = span.reduce((s, c) => s + (c.hi - c.lo), 0);
+  if (!(width > 0) || total <= width + 1e-9) return span.reduce((s, c) => s + c.q * (c.hi - c.lo), 0) / Math.max(total, 1e-12);
+  let best = 0;
+  for (const start of [...span.map((c) => c.lo), ...span.map((c) => c.hi - width)]) {
+    const lo = Math.min(Math.max(start, span[0]!.lo), span[span.length - 1]!.hi - width), hi = lo + width;
+    let sum = 0, covered = 0;
+    for (const c of span) { const o = Math.min(hi, c.hi) - Math.max(lo, c.lo); if (o > 0) { sum += c.q * o; covered += o; } }
+    if (covered > 1e-9) best = Math.max(best, sum / covered);
+  }
+  return best;
+}
+
+/** Half the width of the beam or wall along each edge of a panel's extent, m: where its face, not its axis, stands. */
 function edgeFaces(m: DemandInput, b: { x0: number; x1: number; y0: number; y1: number; z: number }): { x0: number; x1: number; y0: number; y1: number } {
   const out = { x0: 0, x1: 0, y0: 0, y1: 0 };
   const on = (v: number, w: number) => Math.abs(v - w) < 0.02;
+  for (const w of wallStrips(m)) {
+    if (w.z0 > b.z + 1e-6 || w.z1 < b.z - 1e-6) continue;
+    if (on(w.a.x, w.c.x) && w.c.y > b.y0 + 1e-6 && w.a.y < b.y1 - 1e-6) {
+      if (on(w.a.x, b.x0)) out.x0 = Math.max(out.x0, w.half);
+      if (on(w.a.x, b.x1)) out.x1 = Math.max(out.x1, w.half);
+    }
+    if (on(w.a.y, w.c.y) && w.c.x > b.x0 + 1e-6 && w.a.x < b.x1 - 1e-6) {
+      if (on(w.a.y, b.y0)) out.y0 = Math.max(out.y0, w.half);
+      if (on(w.a.y, b.y1)) out.y1 = Math.max(out.y1, w.half);
+    }
+  }
   for (const e of m.elements.values()) {
     if (isVertical(m, e) || e.type === 'truss') continue;
     const a = m.nodes.get(e.nodeI), c = m.nodes.get(e.nodeJ);
@@ -840,11 +895,25 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         const sh = row.global.shear;
         if (sh && !nearColumn.has(key)) { shears.push({ key, q: sh }); c.qx = Math.max(c.qx, Math.abs(sh[0])); c.qy = Math.max(c.qy, Math.abs(sh[1])); }
       }
-      const wide = wideBeamShear(shears, boxOf, posts);
-      const along = (axis: 'x' | 'y', comp: 0 | 1) => shearAtCritical(shears.flatMap((r) => { const ct = centre.get(r.key); return ct ? [{ dist: fromFace(ct, axis), q: Math.abs(r.q[comp]!) }] : []; }), dSlab);
-      if (wide || shears.length) {
-        c.qx = wide?.qx ?? (shears.length ? along('x', 0) : c.qx);
-        c.qy = wide?.qy ?? (shears.length ? along('y', 1) : c.qy);
+      // A shell within an edge beam's or wall's width carries that support's shear, not the slab's: the slab's section starts at its face.
+      const underSupport = (ct: { x: number; y: number }) => ct.x < ext.x0 + faces.x0 - 1e-9 || ct.x > ext.x1 - faces.x1 + 1e-9 || ct.y < ext.y0 + faces.y0 - 1e-9 || ct.y > ext.y1 - faces.y1 + 1e-9;
+      const slabShears = shears.filter((r) => { const ct = centre.get(r.key); return !ct || !underSupport(ct); });
+      const wide = wideBeamShear(slabShears, boxOf, posts);
+      const strip = 0.5 * Math.min(ext.x1 - ext.x0, ext.y1 - ext.y0);
+      const along = (axis: 'x' | 'y', comp: 0 | 1) => {
+        const cuts = new Map<number, { dist: number; cells: Array<{ at: number; w: number; q: number }> }>();
+        for (const r of slabShears) {
+          const ct = centre.get(r.key), box = boxOf.get(r.key);
+          if (!ct || !box) continue;
+          const k = Math.round(ct[axis] * 1000) / 1000;
+          const cut = cuts.get(k) ?? cuts.set(k, { dist: fromFace(ct, axis), cells: [] }).get(k)!;
+          cut.cells.push(axis === 'y' ? { at: ct.x, w: box.x1 - box.x0, q: Math.abs(r.q[comp]!) } : { at: ct.y, w: box.y1 - box.y0, q: Math.abs(r.q[comp]!) });
+        }
+        return shearAtCritical([...cuts.values()].map((c) => ({ dist: c.dist, q: stripShear(c.cells, strip) })), dSlab);
+      };
+      if (wide || slabShears.length) {
+        c.qx = wide?.qx ?? (slabShears.length ? along('x', 0) : c.qx);
+        c.qy = wide?.qy ?? (slabShears.length ? along('y', 1) : c.qy);
       }
       if (read.size < keys.size || (!shears.length && !ribbed)) { missing.push(set.name); continue; }
       for (const f of SLAB_FACE_KEYS) if (c[f] > best[f].value) best[f] = { value: c[f], source: { combo: set.name } };
@@ -923,7 +992,7 @@ export function levelGeometry(m: DemandInput, level: string, z: number): LevelGe
     const w: PlanBeam = { x1: sorted[0]!.x, y1: sorted[0]!.y, x2: sorted[sorted.length - 1]!.x, y2: sorted[sorted.length - 1]!.y, b: shells[0]!.thickness, kind: 'wall' };
     if (!beams.some((o) => o.kind === 'wall' && Math.hypot(o.x1 - w.x1, o.y1 - w.y1) + Math.hypot(o.x2 - w.x2, o.y2 - w.y2) < 0.05)) beams.push(w);
   }
-  return { level, beams, columns };
+  return { level, beams, columns, z };
 }
 
 export function wallDemands(m: DemandInput): WallDemand[] {
@@ -1117,9 +1186,16 @@ type PunchingShell = { kind: 'quad' | 'plate'; id: number };
 type SheetPunchingDemand = PunchingDemand & { slab: readonly PunchingShell[] };
 
 /** Level frame beams reach the joint along two perpendicular directions: they, not the slab around the column, take its load. */
-function framedBothWays(m: DemandInput, at: readonly El[]): boolean {
-  const plan = at.filter((o) => o.type !== 'truss').map((o) => direction(m, o)).filter((v) => Math.abs(v[2]) <= FRAMED_SQUARE && Math.hypot(v[0], v[1]) > 0);
-  return plan.some((u, i) => plan.slice(i + 1).some((v) => Math.abs(u[0] * v[0] + u[1] * v[1]) <= FRAMED_SQUARE * Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1])));
+/**
+ * Whether two members square to each other within 10° lie in the slab's plane at the joint, `normal`
+ * the slab's: an inclined tier is framed by its rakers and ring beams as a floor by its beams, and
+ * a stand's radial frames by ring beams a few degrees off square.
+ */
+function framedBothWays(m: DemandInput, at: readonly El[], normal: readonly number[]): boolean {
+  const len = (v: readonly number[]) => Math.hypot(v[0]!, v[1]!, v[2]!);
+  const dot = (u: readonly number[], v: readonly number[]) => u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+  const inPlane = at.filter((o) => o.type !== 'truss').map((o) => direction(m, o)).filter((v) => len(v) > 0 && Math.abs(dot(v, normal)) <= FRAMED_SQUARE * len(v) * len(normal));
+  return inPlane.some((u, i) => inPlane.slice(i + 1).some((v) => Math.abs(dot(u, v)) <= FRAMED_SKEW * len(u) * len(v)));
 }
 
 /** The column standing on the joint, whatever group it was drawn in. */
@@ -1145,7 +1221,7 @@ function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above:
 
 export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
   const inc = incidence(m);
-  type Shell = PunchingShell & { nodes: readonly number[]; thickness: number };
+  type Shell = PunchingShell & { nodes: readonly number[]; thickness: number; normal: readonly number[] };
   const shellsAt = new Map<number, Shell[]>();
   for (const [kind, map] of [['quad', m.shells.quads], ['plate', m.shells.plates]] as const) {
     for (const sh of map?.values() ?? []) {
@@ -1153,7 +1229,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       if (pts.length < 3) continue;
       const ax = shellLocalAxes(kind, pts);
       if (!ax || Math.abs(ax.ez[2]) < VERTICAL) continue;
-      const shell = { ...sh, kind };
+      const shell = { ...sh, kind, normal: ax.ez };
       for (const n of sh.nodes) {
         const local = shellsAt.get(n) ?? [];
         if (!shellsAt.has(n)) shellsAt.set(n, local);
@@ -1185,7 +1261,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       const node = r.forward ? r.e.nodeJ : r.e.nodeI;
       const shells = shellsAt.get(node);
       if (!shells?.length) return;
-      if (framedBothWays(m, inc.get(node) ?? [])) return;
+      if (shells.some((sh) => framedBothWays(m, inc.get(node) ?? [], sh.normal))) return;
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
       const sec = m.sections.get(r.e.sectionId);
       const p = m.nodes.get(node)!;

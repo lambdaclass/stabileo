@@ -300,6 +300,11 @@ function allTranslations(key: string): Set<string> {
 	return s;
 }
 
+/** Includes the key itself: a name given before its dictionary was registered. */
+export function isTranslationOf(key: string, name: string): boolean {
+	return name === key || allTranslations(key).has(name);
+}
+
 /** Returns true if `name` matches any locale's default structure name, or the untranslated key an older save may carry. */
 export function isDefaultName(name: string): boolean {
 	return name === 'tabBar.newStructure' || allTranslations('tabBar.newStructure').has(name);
@@ -314,6 +319,10 @@ export const i18n = {
 	},
 	get variant() {
 		return _variant;
+	},
+	/** The variant the reader chose for the active language, if they ever chose one; detection does not count. */
+	get chosenVariant(): string {
+		return storedVariants()[_locale] ?? '';
 	},
 	set variant(v: string) {
 		setVariant(v);

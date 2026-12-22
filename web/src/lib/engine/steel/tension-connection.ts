@@ -149,7 +149,7 @@ export interface TensionSectionInput {
   drawn?: unknown;
 }
 
-export type GeometryKind = 'I' | 'U' | 'T' | 'L' | 'plate' | 'rod';
+export type GeometryKind = 'I' | 'U' | 'T' | 'L' | 'plate' | 'rod' | 'tube';
 
 export type TensionGeometry = { kind: GeometryKind; options: ConnectedElements[] };
 
@@ -165,7 +165,7 @@ export interface Refusal {
   message: string;
 }
 
-export type Clause = 'D.3(1)' | 'D.3.1' | 'D.3.3' | 'D.3.4' | 'D.3.5' | 'D.3(2)(a)' | 'J.3.6';
+export type Clause = 'D.3(1)' | 'D.3.1' | 'D.3.3' | 'D.3.4' | 'D.3.5' | 'D.3(2)(a)' | 'J.3.6' | '302:2.1(1)(a)';
 
 /** An, U, Ae at one end, with the steps that produced them. Areas m². */
 export interface EndNetArea {
@@ -191,6 +191,7 @@ type EngineEvent =
   | { step: 'plateTable'; L: number; w: number; U: number }
   | { step: 'aeAg'; Ag: number; U: number; Ae: number; clause: 'D.3.3' | 'D.3.5' }
   | { step: 'all'; Ae: number }
+  | { step: 'tubePerimeter'; Ae: number }
   | { step: 'transverse'; Aconn: number; Ae: number }
   | { step: 'xBarWeld'; xBar: number; L: number }
   | { step: 'u'; xBar: number; L: number; raw: number; U: number }
@@ -246,7 +247,7 @@ function refusalMessage(why: EngineRefusal, s: TensionSectionInput, end?: EndCon
     case 'builtUp': return why.variant === 'pair' ? 'par espalda con espalda: solo angulos o canales' : `barra armada «${comp?.arrangement}»: solo se describen pares espalda con espalda`;
     case 'builtUpPart': return `perfil componente «${comp?.profileName}» no encontrado en el catalogo`;
     case 'noShape': return 'la seccion no registra su forma: no se sabe que elementos tiene';
-    case 'tube': return 'tubos: D.3 remite el area neta efectiva al Reglamento CIRSOC 302';
+    case 'tube': return 'tubos: CIRSOC 302 (2.1) resuelve la soldadura continua en todo el perimetro; la chapa de nudo con tubo ranurado y las chapas laterales no se verifican';
     case 'coldFormed': return 'perfil conformado en frio: corresponde el Reglamento CIRSOC 303';
     case 'dimensions':
       switch (why.variant) {
@@ -297,6 +298,8 @@ function render(ev: EngineEvent): [string, EngineMessage] {
         : [`  Ae = Ag·U = ${mm2(ev.Ag)}·${f3(ev.U)} = ${mm2(ev.Ae)} mm²  (D.3(2)(b), D.3.3)`, msg('steel.tc.calc.aeAg', { Ag: r0(ev.Ag), U: r3(ev.U), Ae: r0(ev.Ae), clause: 'D.3.3' })];
     case 'all':
       return [`  Todos los elementos unidos: Ae = An = ${mm2(ev.Ae)} mm²  (D.3(1))`, msg('steel.tc.calc.all', { Ae: r0(ev.Ae) })];
+    case 'tubePerimeter':
+      return [`  Tubo soldado en todo su perimetro: A = Ag, U = 1, Ae = ${mm2(ev.Ae)} mm²  (CIRSOC 302, 2.1(1)(a))`, msg('steel.tc.calc.tubePerimeter', { Ae: r0(ev.Ae) })];
     case 'transverse':
       return [`  Solo cordones transversales: Ae = A unida = ${mm2(ev.Aconn)} mm², U = 1  (D.3(2)(c), D.3.4)`, msg('steel.tc.calc.transverse', { Ae: r0(ev.Ae) })];
     case 'xBarWeld':

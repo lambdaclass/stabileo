@@ -29,7 +29,7 @@
   .hidden-chip {
     position: absolute;
     left: 50%;
-    bottom: 12px;
+    bottom: var(--view-dock-clear, 12px);
     transform: translateX(-50%);
     z-index: 20;
     display: flex;

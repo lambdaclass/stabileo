@@ -170,17 +170,17 @@ describe('stack compatibility', () => {
     const r = complete();
     r.concrete = { ...bindRole('concrete', 'eurocode'), configComplete: true, state: 'applied' };
     const v = validateStack(r);
-    // Eurocode concrete is UNSUPPORTED here, so it errors on maturity — the family mix
-    // itself is only a warning.
+    // The reinforcement sheets design to EN 1992-1-1, so binding it is no error: the family mix is a warning.
+    expect(v.ok).toBe(true);
     expect(v.problems.some((p) => p.key === 'regulations.problem.materialFamilyDiffers')).toBe(true);
     expect(v.problems.find((p) => p.key === 'regulations.problem.materialFamilyDiffers')!.severity)
       .toBe('warning');
   });
 
   it('REFUSES an unsupported adapter, because there is nothing behind it', () => {
-    // Eurocode 3 is unsupported and NOT declared experimental: binding it is asking for a
-    // result that cannot arrive, and that is an error.
-    const r = withRole(complete(), 'steel', 'eurocode3');
+    // NDS is unsupported and NOT declared experimental: binding it is asking for a result that cannot arrive, and
+    // that is an error. (EN 1993-1-1 used to be the example; the steel sheets now check to it.)
+    const r = withRole(complete(), 'timber', 'nds');
     const v = validateStack(r);
     expect(v.ok).toBe(false);
     expect(v.problems.some((p) => p.key === 'regulations.problem.unsupportedAdapter')).toBe(true);

@@ -51,6 +51,10 @@ export interface LineCode {
   shear(c: BeamContext, q: LineQuery, stirrups: Stirrups): { design: number; nominal: number };
   cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups?: { length: number; maxSpacing: number; minAvOverS: number } | null };
   stirrupMax(c: BeamContext, b: number, d: number, stirrupDia: number): number;
+  /** The bottom steel a simple end support anchors for its shear, cm²; 0,75·Vu/fy (the course's rule) when the code gives none here. */
+  endAnchorArea?(c: BeamContext, vu: number, row: BeamRow): number;
+  /** How far a bar runs past the point where the envelope no longer needs it, m; max(d; 12·db) (§9.7.3.3) when the code gives none here. */
+  cutExtension?(c: BeamContext, dia: number, top: boolean, h: number, d: number): number;
   /** Inside diameter a longitudinal bar is bent on, m; 6 bar diameters when the code gives none here. */
   mandrel?(dia: number): number;
   /** Straight leg past a 90° hook's bend, m; 12 bar diameters (Table 25.3.1) when the code gives none here. */
@@ -290,10 +294,10 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const simpleEnd = (e: BeamEnd | undefined) => !!e && (e.kind === 'support' || e.kind === 'beam');
   const endShear = (k: number, atStart: boolean) => { const env = spans[k]?.row.demand.env ?? []; return (atStart ? env[0] : env[env.length - 1])?.v ?? spans[k]?.row.demand.vu.value ?? 0; };
   const perimeter = sorted.some((r) => r.demand.perimeter !== false);
-  /** The bottom run's area the supports ask, cm²: a quarter of each span's into the supports, a third at a simple one and the 0.75·Vu/fy the course anchors there. */
+  /** The bottom run's area the supports ask, cm²: a quarter of each span's into the supports, a third at a simple one and the shear's anchorage there (`endAnchorArea`). */
   const bottomRunNeed = () => {
     const last = spans.length - 1;
-    const at = (e: BeamEnd | undefined, k: number, atStart: boolean) => (simpleEnd(e) ? Math.max(sorted[k]!.req.bottom / 3, (0.75 * endShear(k, atStart) * 10) / c.mat.fy) : 0);
+    const at = (e: BeamEnd | undefined, k: number, atStart: boolean) => (simpleEnd(e) ? Math.max(sorted[k]!.req.bottom / 3, code.endAnchorArea?.(c, Math.abs(endShear(k, atStart)), sorted[k]!) ?? (0.75 * endShear(k, atStart) * 10) / c.mat.fy) : 0);
     return Math.max(0.25 * Math.max(...sorted.map((r) => r.req.bottom)), spans.length ? at(endStart, 0, true) : 0, spans.length ? at(endEnd, last, false) : 0);
   };
 
@@ -422,7 +426,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   let joinTops = false;
   const certifyCut = (a: LineAdopted, st: Stirrups, local: (x: number) => { top: BarGroup[]; bottom: BarGroup[] }, k: number, x: number, face: 'top' | 'bottom', dia: number, towardEnd: boolean) => {
     const s = spans[k]!, env = s.row.demand.env ?? [];
-    const adjacent = cutoffStations(env, x), ext = Math.max(s.d, 12 * dia / 1000);
+    const adjacent = cutoffStations(env, x), ext = code.cutExtension?.(c, dia, face === 'top', s.h, s.d) ?? Math.max(s.d, 12 * dia / 1000);
     if (!adjacent.length) return { legality: 'illegal' as const, ok: false };
     const capacity = (e: typeof adjacent[number]) => Math.min(...(['top', 'bottom'] as const).map(f =>
       code.shear(c, query(s, local(e.x)[f], local(e.x)[f === 'top' ? 'bottom' : 'top'], st.dia, f === 'bottom', e.nV ?? 0), st).design));
@@ -539,6 +543,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const contCap = (sign: 'pos' | 'neg') => spans.map((s, k) => capQueries((s.row.demand.env ?? []).map((e) => (sign === 'pos' ? query(s, [a.bottom], [a.top], sdOf(k), true, e.nPos ?? 0) : query(s, [a.top], [a.bottom], sdOf(k), false, e.nNeg ?? 0)))));
     const capPos = contCap('pos'), capNeg = contCap('neg');
     const stOf = (k: number) => a.stirrups?.[k] ?? spans[k]!.row.proposed.stirrups;
+    const extOf = (s: { d: number; h: number }, dia: number, top: boolean) => code.cutExtension?.(c, dia, top, s.h, s.d) ?? Math.max(s.d, 12 * dia / 1000);
     const legality = (k: number, x: number, face: 'top' | 'bottom', dia: number, towardEnd: boolean) =>
       certifyCut(a, stOf(k), () => ({ top: [a.top], bottom: [a.bottom] }), k, x, face, dia, towardEnd);
     const cuts: Array<{ face: 'top' | 'bottom'; x: number; legality: CutoffLegality; bar: number }> = [];
@@ -550,7 +555,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const ld = dev(c, g.dia, true, hMax, { count: g.count + a.top.count, width: bMin });
       const reach = (k: number, fromStart: boolean): { dist: number; cut?: Cut } => {
         const s = spans[k]!, env = s.row.demand.env ?? [];
-        const ext = Math.max(s.d, 12 * g.dia / 1000);
+        const ext = extOf(s, g.dia, true);
         const ordered = env.map((e, i) => ({ ...e, i, dist: fromStart ? e.x : s.L - e.x })).sort((p, q) => p.dist - q.dist);
         let need = 0, inflection = s.L;
         for (const e of ordered) if (e.neg <= 1e-6) { inflection = e.dist; break; }
@@ -576,7 +581,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const t = tops[j];
       if (!t) continue;
       let j1 = j;
-      for (let n = tops[j1 + 1]; joinTops && n && n.g.dia === t.g.dia && n.from - tops[j1]!.to < Math.max(spans[j1]!.d, 12 * t.g.dia / 1000) - 1e-6; n = tops[j1 + 1]) j1++;
+      for (let n = tops[j1 + 1]; joinTops && n && n.g.dia === t.g.dia && n.from - tops[j1]!.to < extOf(spans[j1]!, t.g.dia, true) - 1e-6; n = tops[j1 + 1]) j1++;
       if (j1 === j) { addTop(t.g, t.from, t.to, [j === 0, j === lastSupport], t.cuts); continue; }
       const chain = tops.slice(j, j1 + 1) as Array<NonNullable<(typeof tops)[number]>>;
       const n = Math.min(...chain.map((x) => x.g.count));
@@ -591,7 +596,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const env = s.row.demand.env ?? [];
       const over = env.map((e, i) => ({ e, i })).filter(({ e, i }) => e.pos > (capPos[k]![i] ?? 0) + 1e-6);
       const ld = dev(c, g.dia, false, s.h, { count: g.count + a.bottom.count, width: s.b });
-      const ext = Math.max(s.d, 12 * g.dia / 1000);
+      const ext = extOf(s, g.dia, false);
       const xStar = s.row.demand.span.x;
       const xa = over.length ? Math.min(...over.map((o) => o.e.x)) : xStar, xb = over.length ? Math.max(...over.map((o) => o.e.x)) : xStar;
       let from = Math.max(0, Math.floor(Math.min(xa - ext, xStar - ld) / 0.05 + 1e-9) * 0.05), to = Math.min(s.L, step(Math.max(xb + ext, xStar + ld)));
@@ -609,7 +614,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const yLow = hMax - s.h + inner, yHigh = hMax - inner;
       const run = (yHigh - yLow) / Math.tan((BEND_ANGLE * Math.PI) / 180);
       const env = s.row.demand.env ?? [];
-      const ext = Math.max(s.d, 12 * g.dia / 1000);
+      const ext = extOf(s, g.dia, false);
       const bendAt = (fromStart: boolean) => {
         const half = env.map((e, i) => ({ e, i, dist: fromStart ? e.x : s.L - e.x })).filter((o) => o.dist <= s.L / 2 + 1e-9);
         const posNeed = Math.min(s.L / 2, ...half.filter((o) => o.e.pos > (capPos[k]![o.i] ?? 0) + 1e-6).map((o) => o.dist));

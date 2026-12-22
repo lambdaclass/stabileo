@@ -12,6 +12,7 @@ export const Z_MIN_M = 15 * FT;
 export const KD_BUILDING = 0.85;
 export const G_RIGID = 0.85;
 export const MIN_WALL_KNM2 = 16 * PSF;
+export const MIN_ROOF_KNM2 = 8 * PSF;
 
 export const REF = {
   kz: A7('26.10.1', 'velocity pressure exposure coefficient'),

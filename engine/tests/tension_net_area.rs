@@ -194,6 +194,24 @@ fn channel_by_its_web_from_the_back_of_the_web() {
 }
 
 #[test]
+fn a_tube_welded_all_round_takes_its_gross_area() {
+    // CIRSOC 302-2005 §2.1(1)(a): a weld continuous around the perimeter, A = Ag and U = 1.
+    let chs = NetAreaSection { shape: Some("CHS".into()), a: Some(46.1e-4), h: Some(0.1683), b: Some(0.1683), t: Some(0.0071), ..Default::default() };
+    for weld in [WeldLayout::Transverse, WeldLayout::LongitudinalAndTransverse] {
+        let r = ok(&chs, &welded(Connected::All, weld, None));
+        close(r.ae, 46.1e-4, 1e-12);
+        close(r.u, 1.0, 0.0);
+        assert_eq!(r.clause, "302:2.1(1)(a)");
+    }
+    let rhs = NetAreaSection { shape: Some("RHS".into()), ..chs.clone() };
+    close(ok(&rhs, &welded(Connected::All, WeldLayout::Transverse, None)).ae, 46.1e-4, 1e-12);
+    // A slotted tube on a gusset or a pair of side plates needs the slot and the weld: refused.
+    assert_eq!(code(&chs, &welded(Connected::All, WeldLayout::Longitudinal, Some(150.0))), "tube");
+    assert_eq!(code(&chs, &bolted(Connected::All, 18.0, 2.0, 1.0, Some(50.0))), "tube");
+    assert!(matches!(geometry_answer(&chs), Ok(GeometryAnswer::Kind { kind: GeometryKind::Tube, options: [Connected::All] })));
+}
+
+#[test]
 fn refusals_by_name() {
     let b = bolted(Connected::All, 18.0, 2.0, 1.0, Some(50.0));
     let f = bolted(Connected::Flanges, 18.0, 2.0, 1.0, Some(50.0));
@@ -265,7 +283,7 @@ fn the_geometry_op_names_the_kind_and_its_connected_elements() {
     let p = geometry_answer(&plate(0.01, 0.2, 0.002)).unwrap();
     assert_eq!(serde_json::to_value(p).unwrap(), serde_json::json!({"kind": "plate", "options": ["all"]}));
     let r = geometry_answer(&NetAreaSection { shape: Some("CHS".into()), ..Default::default() }).unwrap();
-    assert_eq!(serde_json::to_value(r).unwrap(), serde_json::json!({"refused": {"code": "tube"}}));
+    assert_eq!(serde_json::to_value(r).unwrap(), serde_json::json!({"kind": "tube", "options": ["all"]}));
 }
 
 fn staggered_plate(lines: f64, pitch: f64, s: f64, g: f64) -> (NetAreaSection, EndConnection) {

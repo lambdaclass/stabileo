@@ -50,8 +50,16 @@ const showsFlags = typeof navigator === 'undefined' || !/Windows/.test(navigator
 
 /** Flag and country name; Windows draws no flag emoji, so there the region code stands in for it. */
 export function variantLabel(variant: LanguageVariant, displayLocale: string): string {
-  const mark = showsFlags ? flagEmoji(variant.region) : variant.region;
-  return `${mark} ${regionName(variant.region, displayLocale)}`;
+  return regionLabel(variant.region, displayLocale);
+}
+
+/** The flag, or the region code where flags are not drawn, and the country's name. */
+export function regionLabel(region: string, displayLocale: string): string {
+  return `${regionMark(region)} ${regionName(region, displayLocale)}`;
+}
+
+export function regionMark(region: string): string {
+  return showsFlags ? flagEmoji(region) : region;
 }
 
 /** The country's name in `displayLocale`, falling back to the region code where Intl has no names. */

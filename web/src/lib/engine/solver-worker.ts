@@ -31,6 +31,8 @@ let solve_pdelta_3d: ((json: string, maxIter: number, tol: number) => string) | 
 let certify_linear_2d: ((input: any) => any) | null = null;
 let certify_linear_3d: ((input: any) => any) | null = null;
 let ready = false;
+/** The engine's linear memory: it grows to the largest job and never shrinks, so the pool reads it to know what a job costs. */
+let wasmMemory: WebAssembly.Memory | null = null;
 const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSession>>();
 /** The module's exports, for the named `certify` jobs. */
 let wasmExports: Record<string, unknown> = {};
@@ -47,7 +49,7 @@ function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
     const raw = solveFn(finiteObjectWire(msg.input));
     /* Finished as the main thread finishes it (`solve-finish.ts`). */
     const result = msg.type === 'solve3d' ? finishSolve3D(raw, msg.input) : raw;
-    self.postMessage({ type: 'result', id: msg.id, result });
+    self.postMessage({ type: 'result', id: msg.id, result, wasmBytes: wasmMemory?.buffer.byteLength });
   } catch (err: any) {
     // Engine errors cross the boundary as plain strings (JsValue::from_str),
     // which have no .message — fall back to String() so they are not lost.
@@ -72,7 +74,8 @@ self.onmessage = async (e: MessageEvent) => {
       const bridgeExports = wasm as { compute_influence_matrix_3d?: BridgeEngine['influenceMatrix3D']; solve_multi_case_3d?: BridgeEngine['multiCase3D'] };
       bridgeEngine = { influenceMatrix3D: bridgeExports.compute_influence_matrix_3d, multiCase3D: bridgeExports.solve_multi_case_3d };
 
-      wasm.initSync({ module: msg.wasmModule });
+      const instance = wasm.initSync({ module: msg.wasmModule }) as { memory?: WebAssembly.Memory } | undefined;
+      wasmMemory = instance?.memory ?? null;
       ready = true;
       self.postMessage({ type: 'ready' });
     } catch (err: any) {

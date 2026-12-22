@@ -19,7 +19,7 @@ export interface PlanBeam { x1: number; y1: number; x2: number; y2: number; b: n
 
 export interface PlanColumn { x: number; y: number; b: number; h: number }
 
-export interface LevelGeometry { level: string; beams: PlanBeam[]; columns: PlanColumn[] }
+export interface LevelGeometry { level: string; beams: PlanBeam[]; columns: PlanColumn[]; z?: number }
 
 /**
  * The rules a level's slab bars are laid out by: the code's development and lap lengths, and how far
@@ -188,12 +188,18 @@ function subtract(from: number, to: number, cuts: Array<[number, number]>): Arra
 interface Panel { key: string; name: string; rect: PlanRect; h: number; row: SlabRow }
 
 /** The panels of a level at its floor's height, the one most of its area is at: a landing between floors is a panel of its own, not of the floor's plan. */
-export function atFloorHeight<R extends Pick<SlabRow, 'demand'>>(rows: readonly R[]): R[] {
+/** A level's floor height, m: the height most of its slab area lies at, so a stair landing a level holds does not pull it. */
+export function floorHeight(bounds: ReadonlyArray<{ x0: number; x1: number; y0: number; y1: number; z: number }>): number | null {
   const area = new Map<number, number>();
-  for (const r of rows) { const b = r.demand.bounds; if (b) area.set(Math.round(b.z * 100), (area.get(Math.round(b.z * 100)) ?? 0) + (b.x1 - b.x0) * (b.y1 - b.y0)); }
-  if (area.size < 2) return [...rows];
-  const floor = [...area].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
-  return rows.filter((r) => !r.demand.bounds || Math.round(r.demand.bounds.z * 100) === floor);
+  for (const b of bounds) area.set(Math.round(b.z * 100), (area.get(Math.round(b.z * 100)) ?? 0) + (b.x1 - b.x0) * (b.y1 - b.y0));
+  return area.size ? [...area].reduce((a, b) => (b[1] > a[1] ? b : a))[0] / 100 : null;
+}
+
+export function atFloorHeight<R extends Pick<SlabRow, 'demand'>>(rows: readonly R[]): R[] {
+  const bounds = rows.flatMap((r) => (r.demand.bounds ? [r.demand.bounds] : []));
+  if (new Set(bounds.map((b) => Math.round(b.z * 100))).size < 2) return [...rows];
+  const floor = floorHeight(bounds)!;
+  return rows.filter((r) => !r.demand.bounds || Math.abs(r.demand.bounds.z - floor) < 0.005);
 }
 
 export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeometry, c: SlabPlanContext, code: SlabPlanCode = CIRSOC_SLAB_PLAN): LevelPlan {

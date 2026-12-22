@@ -260,6 +260,8 @@ function toCompact(snapshot: ModelSnapshot, meta?: ShareMeta): Record<string, un
   // read as solved with the oldest version and raise the re-check notice.
   if (snapshot.solvedWith) c.sw = snapshot.solvedWith;
   if (snapshot.coverDefaults) c.cd = snapshot.coverDefaults;
+  // The project's codes: a link without them opened on the reader's country's.
+  if (snapshot.regulations) c.rgl = snapshot.regulations;
 
   // Nodes: [[id, x, y, z?], ...]  (z omitted when undefined/0 in 2D)
   c.n = snapshot.nodes.map(([, v]) => {
@@ -490,6 +492,7 @@ function fromCompact(c: Record<string, unknown>): DecodedCompactSnapshot {
     localAxisConvention: c.lx as ModelSnapshot['localAxisConvention'],
     ...(c.cd === 'table' ? { coverDefaults: 'table' as const } : {}),
     ...(c.sw && typeof c.sw === 'object' ? { solvedWith: c.sw as ModelSnapshot['solvedWith'] } : {}),
+    ...(c.rgl && typeof c.rgl === 'object' ? { regulations: c.rgl as ModelSnapshot['regulations'] } : {}),
 
     // Nodes
     nodes: (c.n as number[][]).map(a => [a[0], { id: a[0], x: a[1], y: a[2], ...(a[3] !== undefined ? { z: a[3] } : {}) }]),
