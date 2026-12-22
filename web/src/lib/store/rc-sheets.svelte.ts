@@ -573,7 +573,10 @@ const redesigners = new Map<string, Redesign>();
 export const redesignerOf = (key: string): Redesign | undefined => redesigners.get(key);
 
 /** A physical beam designed again whole, every span with another width, depth or concrete: its line and the spans as the line lays them out; by line group. */
-export type LineRedesign = (o: RedesignWith & { b?: number; h?: number }) => { line: LineLayout; spans: BeamRow[]; status: RowStatus };
+export interface LineRedesign {
+  (o: RedesignWith & { b?: number; h?: number }): { line: LineLayout; spans: BeamRow[]; status: RowStatus };
+  requiresDepthChange?: boolean;
+}
 const lineRedesigners = new Map<number, LineRedesign>();
 export const lineRedesignerOf = (group: number): LineRedesign | undefined => lineRedesigners.get(group);
 
@@ -721,13 +724,19 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     const sortedRows = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
     sortedRows.forEach((r, k) => { const sa = layout.spanAdopted[k]; if (sa) derived.set(r.key, sa); });
     rowFc.set(`line:${g}`, ctx.mat.fc);
-    lineRedesigners.set(g, (o) => {
+    const redesign: LineRedesign = (o) => {
       const ds = sortedRows.map((r) => ({ ...r.demand, ...(o.b ? { b: o.b } : {}), ...(o.h ? { h: o.h } : {}) }));
       const props = ds.map((d) => rules.beamRow(d, withRedesign(beamCtx(d), o), undefined, fmt));
       const lay = withMissingForces(rules.beamLine(props, withRedesign(ctx, o), undefined, fmt), ds.flatMap((d) => d.missing ?? []), Math.min(...ds.map((d) => d.combos.length)), ds.flatMap((d) => d.oblique ?? []));
       const spans = ds.map((d, k) => withMissingForces(rules.beamRow(d, withRedesign(beamCtx(d), o), lay.spanAdopted[k], fmt), d.missing, d.combos.length, d.oblique));
       return { line: lay, spans, status: lineRowStatus(lay, spans) };
-    });
+    };
+    // CIRSOC's lineFit requires equal depths. Only a section trial replaces h in these demands.
+    if (code === 'cirsoc201-2025' && sortedRows.some((r) => r.demand.h !== first.demand.h)
+      && sortedRows.every((r) => Number.isFinite(r.demand.h) && r.demand.h > 0)) {
+      redesign.requiresDepthChange = true;
+    }
+    lineRedesigners.set(g, redesign);
   }
   const beam: BeamRow[] = [];
   for (const d of D.beams) {
