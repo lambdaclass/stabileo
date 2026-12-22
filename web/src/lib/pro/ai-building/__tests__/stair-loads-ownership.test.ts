@@ -210,6 +210,19 @@ describe('a stair as loads from an older version', () => {
     expect((await solve()).L, 'its head now on the floor round the slot, at the 3 kN/m² it kept').toBeCloseTo(FLOOR + 3 * 3.9 / 2, 6);
   });
 
+  it('placed with its loads and then meshed, which cut them: said to be no longer told from others, and not offered to place more, which would double them', async () => {
+    draft();
+    const id = stairId();
+    const g = modelStore.model.groups.get(id)!;
+    const c = (g.data as { circulation: { asLoads: Record<string, unknown> } }).circulation;
+    const { tag: _t, expected: _e, cases: _c, strips: _s, ...old } = c.asLoads;
+    modelStore.setGroupData(id, { ...(g.data as object), circulation: { ...c, asLoads: old } });
+    for (const l of modelStore.loads) delete (l.data as { generatedBy?: string }).generatedBy;
+    expect(issues()).toEqual([]);
+    await solve();
+    expect(issues().map((i) => i[0])).toEqual(['stairLoadsMoved']);
+  });
+
   it('placed with its loads, all still in the model, is taken as it is: no warning', async () => {
     draft();
     const id = stairId();

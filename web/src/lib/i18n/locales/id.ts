@@ -16471,6 +16471,7 @@ const id: Translations = {
   "building.review.stairFootChanged": "{name} dijadikan beban pada tumpuannya, dan beban di kakinya memikul {n} % reaksinya: beban itu dihapus, dipindah, atau digandakan setelah ditempatkan. Tempatkan lagi (beban hidup {live} kN/m² tetap).",
   "building.review.stairHeadChanged": "{name} dijadikan beban pada tumpuannya, dan beban di kepalanya memikul {n} % reaksinya: beban itu dihapus, dipindah, atau digandakan setelah ditempatkan. Tempatkan lagi (beban hidup {live} kN/m² tetap).",
   "building.review.stairLoadsUntraced": "{name} dijadikan beban pada tumpuannya sejak versi lama, dan bebannya tidak ada di model: analisis mungkin tidak memilikinya. Tempatkan lagi dengan beban hidup yang disimpannya ({live} kN/m²), atau periksa dulu nilai itu.",
+  "building.review.stairLoadsMoved": "{name} dijadikan beban pada tumpuannya sejak versi lama, dan beban yang ditempatkannya telah dipotong atau diubah sejak itu: tidak lagi bisa dibedakan dari beban lain pada balok tersebut. Periksa beban balok di bawah ujung-ujungnya sebelum membaca hasil; agar bebannya ditempatkan dan dipertahankan, hapus lalu gambar ulang.",
   "building.review.stairRelay": "Tempatkan bebannya lagi",
   "diag.model.stairLoadLost": "Tangga yang dijadikan beban pada tumpuannya tidak memberi struktur apa yang seharusnya di salah satu ujungnya (beban dihapus, digandakan, atau di atas kekosongan): analisis tidak memiliki tangga sebagaimana adanya.",
   "check.stair.model": "Asumsi sama dengan bentang tangga model",

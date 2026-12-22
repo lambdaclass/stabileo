@@ -16471,6 +16471,7 @@ const ko: Translations = {
   "building.review.stairFootChanged": "{name}은(는) 하중으로 지점에 올려져 있지만 하단의 하중은 반력의 {n} %만 전달합니다: 배치 후 삭제, 이동 또는 중복되었습니다. 다시 배치하십시오({live} kN/m² 유지).",
   "building.review.stairHeadChanged": "{name}은(는) 하중으로 지점에 올려져 있지만 상단의 하중은 반력의 {n} %만 전달합니다: 배치 후 삭제, 이동 또는 중복되었습니다. 다시 배치하십시오({live} kN/m² 유지).",
   "building.review.stairLoadsUntraced": "{name}은(는) 이전 버전부터 하중으로 지점에 올려져 있지만 그 하중이 모델에 없습니다: 해석에 빠져 있을 수 있습니다. 유지한 활하중({live} kN/m²)으로 다시 배치하거나 먼저 그 값을 확인하십시오.",
+  "building.review.stairLoadsMoved": "{name}은(는) 이전 버전부터 하중으로 지점에 올려져 있으며, 배치한 하중이 이후 분할되거나 변경되어 그 보의 다른 하중과 구별할 수 없습니다. 결과를 읽기 전에 양 끝 아래 보의 하중을 확인하십시오. 하중이 배치되고 유지되게 하려면 삭제한 뒤 다시 그리십시오.",
   "building.review.stairRelay": "하중 다시 배치",
   "diag.model.stairLoadLost": "하중으로 지점에 올린 계단이 한쪽 끝에서 구조에 전달해야 할 것을 전달하지 않습니다(하중 삭제, 중복 또는 지지 없음): 해석의 계단은 실제와 다릅니다.",
   "check.stair.model": "모델의 계단과 같은 가정",
