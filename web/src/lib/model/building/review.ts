@@ -7,6 +7,7 @@
  * it is about so the list can take the reader there.
  */
 import { circulationJoined } from './stair-join';
+import { asLoadsEnds, circulationParts, endsCarried, storedCirculations } from './circulation-on-plan';
 import { onPlatesOnSlabs } from '../../store/physical-plates';
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
@@ -23,7 +24,7 @@ import { slabSupportsAt, type SlabRest, type SlabSupport } from './slab-support'
 export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
   | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending' | 'stairOnSlab'
-  | 'slabOnNothing' | 'slabJoistsLoose' | 'slabCantilever' | 'slabOnColumns';
+  | 'slabOnNothing' | 'slabJoistsLoose' | 'slabCantilever' | 'slabOnColumns' | 'stairFootLost' | 'stairHeadLost';
 export interface BuildingIssue {
   kind: IssueKind;
   /** Whether it stops a sound model (`error`), is worth a look (`warn`), or only says how something was read (`info`). */
@@ -35,7 +36,7 @@ export interface BuildingIssue {
   group?: number;
   /** The slab it meets. */
   slab?: string;
-  /** How many: a slab's free sides. */
+  /** How many: a slab's free sides; the percentage of a stair's end whose reaction rests on nothing. */
   n?: number;
   at?: { x: number; y: number; z: number };
 }
@@ -83,6 +84,7 @@ export function buildingIssues(): BuildingIssue[] {
   beamsTogether(levels, out);
   panelsAndSlabs(levels, out);
   columnsAndStairs(levels, deg, out);
+  stairsAsLoads(levels, out);
   offTemplate(levels, out);
   const hasAxes = (modelStore.grid?.axes.length ?? 0) > 0;
   if (!hasAxes) {
@@ -163,6 +165,7 @@ function panelsAndSlabs(levels: readonly Level[], out: BuildingIssue[]) {
 
 /** Columns whose top is on no level, and stairs or ramps that land on nothing at their head. */
 function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, out: BuildingIssue[]) {
+  const told = new Set<string>();
   for (const g of physicalGroups()) {
     if (g.physical.kind === 'column') {
       const zs = (g.members.elements ?? []).flatMap((id) => { const e = modelStore.elements.get(id); return e ? [e.nodeI, e.nodeJ] : []; }).map((n) => modelStore.nodes.get(n)?.z ?? 0);
@@ -170,8 +173,35 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
       if (zs.length && levels.length && !levels.some((l) => Math.abs(l.z - top) < 0.05)) out.push({ kind: 'columnShort', severity: 'warn', name: g.name, elements: g.members.elements ?? [], ...(levelOf(levels, Math.min(...zs)) ? { level: levelOf(levels, Math.min(...zs))! } : {}) });
     }
     const rest = circulationRest(g, deg);
-    if (rest?.on === 'slab') out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: rest.slab.name, group: g.id, elements: [], ...(levelOf(levels, rest.slab.z) ? { level: levelOf(levels, rest.slab.z)! } : {}) });
-    else if (rest?.on === 'nothing') out.push({ kind: 'circulationLoose', severity: 'error', name: g.name, group: g.id, elements: [], ...(levelOf(levels, rest.top) ? { level: levelOf(levels, rest.top)! } : {}) });
+    if (rest === null) continue;
+    // A stair PRO made several plates of is said once, by its own name, for each thing wrong with it.
+    const parts = circulationParts(g.id), stair = parts[0] ?? g.id, name = modelStore.model.groups.get(stair)?.name ?? g.name;
+    const said = `${stair}:${rest.on}`;
+    if (rest.on !== 'carried' && told.has(said)) continue;
+    told.add(said);
+    if (rest.on === 'slab') out.push({ kind: 'stairOnSlab', severity: 'error', name, slab: rest.slab.name, group: stair, elements: [], ...(levelOf(levels, rest.slab.z) ? { level: levelOf(levels, rest.slab.z)! } : {}) });
+    else if (rest.on === 'nothing') out.push({ kind: 'circulationLoose', severity: 'error', name, group: stair, elements: [], ...(levelOf(levels, rest.top) ? { level: levelOf(levels, rest.top)! } : {}) });
+  }
+}
+
+/**
+ * Stairs and ramps put as loads an end of which has its reaction, or a share of it, on nothing:
+ * the model the analysis solves lacks that load. Read from what placing them found (`ends`), or in
+ * older projects from the model as it is.
+ */
+function stairsAsLoads(levels: readonly Level[], out: BuildingIssue[]) {
+  for (const c of storedCirculations()) {
+    const a = c.circulation.asLoads;
+    if (!a) continue;
+    const ends = a.ends ?? asLoadsEnds({ ...c.circulation, kinds: c.circulation.kinds ?? [], riserTarget: c.circulation.riserTarget ?? 0.175, maxSlope: c.circulation.maxSlope ?? 0.08 }, c.layout);
+    if (!ends) continue;
+    const name = modelStore.model.groups.get(c.id)?.name ?? '';
+    ends.forEach((e, k) => {
+      if (endsCarried([e])) return;
+      const lost = Math.round(100 * (1 - ('covered' in e ? e.covered : 0)));
+      const z = k ? c.circulation.zTo : c.circulation.zFrom;
+      out.push({ kind: k ? 'stairHeadLost' : 'stairFootLost', severity: 'error', name, group: c.id, elements: [], n: lost, ...(levelOf(levels, z) ? { level: levelOf(levels, z)! } : {}) });
+    });
   }
 }
 

@@ -7,6 +7,7 @@
  * share nodes and load passes between them. One undo step.
  */
 
+import { noteShellsReplaced } from '../../store/shells-replaced';
 import { modelStore } from '../../store/model.svelte';
 import { shellShapeAt } from '../../engine/shell-load-integration';
 import type { SurfaceLoad3D, ThermalLoadQuad3D } from '../../store/model.svelte';
@@ -125,6 +126,7 @@ export function meshQuad(quadId: number, o: { density: MeshDensity; splitBeams: 
     modelStore.removeQuad(quadId);
     const r = applyMesh(regionMeshInput(corners, o.density), { materialId, thickness, splitBeams: o.splitBeams, ...(o.splitAt ? { splitAt: o.splitAt } : {}) }, planned.mesh)!;
     out = { newNodes: r.newNodes, quadCount: r.quads.length, quads: r.quads, splitCount: r.splitCount, carriedLoads: surface.length + thermal.length };
+    noteShellsReplaced([quadId], r.quads);
     for (const q of r.quads) {
       if (offset) modelStore.setShellOffset('quad', q, offset);
       if (curved) modelStore.setQuadCurved(q, true);

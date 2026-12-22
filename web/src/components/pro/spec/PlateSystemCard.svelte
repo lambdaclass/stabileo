@@ -8,7 +8,7 @@
   import { uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
-  import { editSlab, editCirculation, type CirculationEdit } from '../../../lib/model/building/element-edits';
+  import { editSlab, editCirculationWhy, type CirculationEdit } from '../../../lib/model/building/element-edits';
   import { editSlope, setPlateType, slopeOfGroup, typesFor, type PlateElement } from '../../../lib/model/building/plate-types';
   import SlabSystemFields from '../building/SlabSystemFields.svelte';
   import WallSystemFields from '../building/WallSystemFields.svelte';
@@ -29,7 +29,8 @@
     if (!editSlope(el.id, patch)) uiStore.toast(t('spec.plateSystem.refused.slope'), 'error');
   }
   function circulation(c: CirculationEdit) {
-    if (editCirculation(el.id, c, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
+    const r = editCirculationWhy(el.id, c, buildingUi.material('slab'));
+    if (!('id' in r)) uiStore.toast(r.refused === 'transfer' ? tp('building.elements.refused.stairTransfer', { name: el.name }) : t('building.elements.refused.stair'), 'error');
   }
 </script>
 

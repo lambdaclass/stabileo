@@ -1,7 +1,7 @@
 import { modelStore } from '../../store/model.svelte';
 import { CUT_TOL, splitAtNodes } from '../edit/cut-members';
 import { setWallOpenings, wallStorey } from '../building/wall-on-plan';
-import { editCirculation } from '../building/element-edits';
+import { editCirculationWhy } from '../building/element-edits';
 import type { JointFinding, P3 } from './find';
 
 type End = 'nodeI' | 'nodeJ';
@@ -86,7 +86,8 @@ function fixOne(f: JointFinding, stair: StairChoice): string | null {
   if (x.kind === 'stairOnSlab') {
     const g = modelStore.model.groups.get(x.group);
     const material = modelStore.quads.get(g?.members.quads?.[0] ?? -1)?.materialId ?? 1;
-    return editCirculation(x.group, stair === 'join' ? { joined: true } : { asLoads: true }, material) === null ? 'joints.failed.gone' : null;
+    const r = editCirculationWhy(x.group, stair === 'join' ? { joined: true } : { asLoads: true }, material);
+    return 'id' in r ? null : r.refused === 'transfer' ? 'building.elements.refused.stairTransfer' : 'joints.failed.gone';
   }
   if (x.kind === 'nodeOnBar') {
     const nodes = x.nodes.filter((n) => modelStore.nodes.has(n));

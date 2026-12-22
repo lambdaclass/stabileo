@@ -488,6 +488,19 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   // ─── A T section under a slab modelled too ──────
   out.push(...flangeTwiceWarnings(m));
 
+  // A stair put on its supports as loads one end of which has its reaction, or a share of it, on
+  // nothing (no beam under it, no slab to take it, above the ground): the model solved lacks it.
+  for (const [, g] of m.groups ?? []) {
+    const d = g.data as { kind?: string; circulation?: { asLoads?: { ends?: ReadonlyArray<{ on: string; covered?: number }> } } } | undefined;
+    const ends = d?.circulation?.asLoads?.ends;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !ends) continue;
+    ends.forEach((e, k) => {
+      if (e.on !== 'nothing') return;
+      out.push(diag('warning', 'MODEL_STAIR_LOAD_LOST', 'diag.model.stairLoadLost', {
+        details: { stair: (g as { name?: string }).name ?? '', end: k ? 'head' : 'foot', lost: `${Math.round(100 * (1 - (e.covered ?? 0)))} %` },
+      }));
+    });
+  }
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { noteShellsReplaced, onShellsReplaced } from './shells-replaced';
 import { physicalFootprintGrid } from '../model/building/physical-footprint-grid';
 import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
 import { scenarioSurfaceIntentOf } from '../engine/accounting-source';
@@ -1585,7 +1586,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     const edges = e.surface.edgeSupports ?? [];
     const supports = supportSides(edges, [...new Set(r.nodeIds)]);
     modelStore.setGroupMembers(p.id, { ...g.members, nodes: [...loops.outer, ...loops.holes.flat(), ...created], quads: r.quads, plates: r.plates });
-    for (const fn of meshReplaced()) fn(replacedQuads, r.quads);
+    noteShellsReplaced(replacedQuads, r.quads);
     if (!placement && e.surface.curved) for (const q of r.quads) modelStore.setQuadCurved(q, true);
     if (!placement && e.surface.offset) {
       for (const q of r.quads) modelStore.setShellOffset('quad', q, e.surface.offset);
@@ -1922,12 +1923,8 @@ function platesOnSlabs(): Array<() => ReadonlyMap<number, string>> {
 /** `fn` names the plates of stairs and ramps that rest on a slab without sharing its mesh, each with that slab: an analysis never meshes them to meet it, it stops and says so. */
 export function onPlatesOnSlabs(fn: () => ReadonlyMap<number, string>): void { const list = platesOnSlabs(); if (!list.includes(fn)) list.push(fn); }
 
-function meshReplaced(): Array<(before: readonly number[], after: readonly number[]) => void> {
-  const holder = meshReplaced as unknown as { list?: Array<(before: readonly number[], after: readonly number[]) => void> };
-  return (holder.list ??= []);
-}
-/** `fn` is told the quads of a plate's mesh and the quads of the mesh that took its place, inside the same undo step. */
-export function onPlateMeshReplaced(fn: (before: readonly number[], after: readonly number[]) => void): void { const list = meshReplaced(); if (!list.includes(fn)) list.push(fn); }
+/** `fn` is told the quads of a plate's mesh and the quads of the mesh that took its place, inside the same undo step (`shells-replaced.ts`). */
+export const onPlateMeshReplaced = onShellsReplaced;
 
 /** The owner standing for shells a hook after the meshes makes meet them: no plate has a negative id. */
 const CONFORMED = -1;

@@ -11,7 +11,7 @@
   import { findOccupancy } from '../../../../lib/codes/cirsoc101/live-loads';
   import SteelMemberSheet from '../steel/SteelMemberSheet.svelte';
   import StairFlightFields from '../../stairs/StairFlightFields.svelte';
-  import { stairPlates } from '../../../../lib/store/stair-link';
+  import { stairHypotheses, stairLinks, stairPlates } from '../../../../lib/store/stair-link';
   import { uiStore } from '../../../../lib/store';
   import StairFlightBuilder from './StairFlightBuilder.svelte';
 
@@ -59,6 +59,9 @@
       landingBottom: num(form.landingBottom) ?? 0, landingTop: num(form.landingTop) ?? 0, ...(num(form.landingThickness) ? { landingThickness: cm('landingThickness') } : {}),
       ends: form.ends === 'simple' ? 'simple' : 'monolithic', finishes: num(form.finishes)!, live: num(form.live)!, ...(prev?.supports ? { supports: prev.supports } : {}),
       ...(prev?.analysisQuads ? { analysisQuads: prev.analysisQuads } : {}),
+      ...(prev?.flightOf ? { flightOf: prev.flightOf } : {}), ...(prev?.detached ? { detached: prev.detached } : {}),
+      // A live load typed apart from the flight's is the engineer's: kept when the flight is laid out again.
+      ...(prev?.liveEdited || (prev && num(form.live) !== prev.live) ? { liveEdited: true as const } : {}),
     };
     saveStair(e);
     selected = id;
@@ -76,7 +79,7 @@
     const s = (k: 'foot' | 'head') => (sup[k] ? { elementId: Number(sup[k]), a: num(sup[`${k}A`]) ?? 0 } : undefined);
     const foot = s('foot'), head = s('head');
     const n = applyStairReactions(current.entry.id, { ...(foot ? { foot } : {}), ...(head ? { head } : {}) });
-    note = tp('stair.ui.applied', { n });
+    note = n < 0 ? t('stair.ui.inModel') : tp('stair.ui.applied', { n });
   }
 </script>
 
@@ -123,6 +126,14 @@
   {#if current}
     {@const d = current.design}
     {@const plates = stairPlates(current.entry)}
+    {@const link = stairLinks().get(current.entry.id) ?? 'free'}
+    {@const differs = stairHypotheses(current.entry) ?? []}
+    {#if link === 'detached' || link === 'lost' || link === 'duplicate'}<p class="muted warn" data-testid="stair-link-{link}">{t(`stair.ui.link.${link}`)}</p>{/if}
+    {#if differs.length}
+      <div class="muted" data-testid="stair-hypotheses"><span class:warn={differs.some((h) => h.effect !== 'safe')}>{t(differs.some((h) => h.effect !== 'safe') ? 'stair.ui.differsUnsafe' : 'stair.ui.differsSafe')}</span>
+        <ul>{#each differs as h (h.what)}<li data-testid="stair-hypothesis-{h.what}">{h.what}: {+h.sheet.toFixed(3)} / {+h.model.toFixed(3)} {h.unit}</li>{/each}</ul>
+      </div>
+    {/if}
     <p class="muted" data-testid="stair-analysis">{plates.length
       ? tp('stair.ui.modelled', { n: plates.length })
       : t('stair.ui.notModelled')}
@@ -157,6 +168,8 @@
 <style>
   .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.72rem; overflow: auto; }
   .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+  .warn { color: var(--st-warn); }
+  .muted ul { margin: 0.15rem 0 0; padding-left: 1rem; }
   .sf-sec { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .sf-sec summary { cursor: pointer; font-weight: 600; }
   .sf-t { width: 100%; border-collapse: collapse; }
