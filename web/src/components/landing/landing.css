@@ -372,7 +372,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lp-accent);
+  color: var(--accent-text);
 }
 
 .landing .hero-community-map::after { content: ' →'; }
@@ -1482,7 +1482,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--lp-accent);
+  color: var(--accent-text);
 }
 
 .landing .hf-item {

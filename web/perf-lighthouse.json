@@ -34,7 +34,7 @@
       },
       "/app/basic": {
         "performance": 46,
-        "accessibility": 74,
+        "accessibility": 80,
         "best-practices": 100,
         "seo": 66,
         "margin": {
@@ -43,7 +43,7 @@
       },
       "/app/pro": {
         "performance": 46,
-        "accessibility": 74,
+        "accessibility": 80,
         "best-practices": 100,
         "seo": 66,
         "margin": {
@@ -72,13 +72,13 @@
       },
       "/app/basic": {
         "performance": 43,
-        "accessibility": 76,
+        "accessibility": 81,
         "best-practices": 100,
         "seo": 66
       },
       "/app/pro": {
         "performance": 40,
-        "accessibility": 78,
+        "accessibility": 88,
         "best-practices": 100,
         "seo": 66
       }
