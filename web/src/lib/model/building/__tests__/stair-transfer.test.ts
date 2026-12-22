@@ -173,7 +173,7 @@ describe('a stair put on its supports as loads, end by end', () => {
     expect(r.ends[1]).toEqual({ on: 'nothing', covered: 0.5 });
     expect(lineLoads().get(LIVE)).toBeCloseTo(expectedPerMetre(spec, 7).live * spec.width / 2, 9);
     expect(issues('stairHeadLost').map((i) => [i.n, i.severity])).toEqual([[50, 'error']]);
-    expect(lostWarnings().map((d) => d.details)).toEqual([expect.objectContaining({ end: 'head', lost: '50 %' })]);
+    expect(lostWarnings().map((d) => d.details)).toEqual([expect.objectContaining({ end: 'head', carried: '50 %' })]);
   });
 
   it('no beam but a slab at the head: a strip of the slab takes it, all of it', () => {

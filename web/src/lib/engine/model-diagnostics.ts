@@ -9,6 +9,7 @@ import type { Node, Element, Section, Material, Support, Plate, Quad } from '../
 import type { Constraint3D, ConnectorElement } from './types-3d';
 import { addConstraintConnectivity } from './constraint-connectivity';
 import { weldTolerance } from '../model/weld-tolerance';
+import { endTransfers, transferHolds, type AsLoadsRecord } from '../model/building/stair-transfer';
 import { concreteStrengthConflict } from './steel/material-family';
 import { catalogueGradeFamily } from './steel/grade-family';
 import { semiRigidNotAligned } from './expand-semi-rigid-3d';
@@ -490,18 +491,29 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   // ─── A T section under a slab modelled too ──────
   out.push(...flangeTwiceWarnings(m));
 
-  // A stair put on its supports as loads one end of which has its reaction, or a share of it, on
-  // nothing (no beam under it, no slab to take it, above the ground): the model solved lacks it.
+  // A stair put on its supports as loads whose ends do not put on the structure what they should: an
+  // end on nothing, loads taken off or doubled, or, in an older project, none ever placed at its head.
+  const stairModel = { loads: m.loads as never, elements: m.elements, nodes: m.nodes, groups: (m.groups ?? new Map()) as never };
   for (const [, g] of m.groups ?? []) {
-    const d = g.data as { kind?: string; circulation?: { asLoads?: { ends?: ReadonlyArray<{ on: string; covered?: number }> } } } | undefined;
-    const ends = d?.circulation?.asLoads?.ends;
-    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !ends) continue;
-    ends.forEach((e, k) => {
-      if (e.on !== 'nothing') return;
-      out.push(diag('warning', 'MODEL_STAIR_LOAD_LOST', 'diag.model.stairLoadLost', {
-        details: { stair: (g as { name?: string }).name ?? '', end: k ? 'head' : 'foot', lost: `${Math.round(100 * (1 - (e.covered ?? 0)))} %` },
-      }));
-    });
+    const d = g.data as { kind?: string; circulation?: { asLoads?: AsLoadsRecord } } | undefined;
+    const a = d?.circulation?.asLoads;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !a) continue;
+    const stair = (g as { name?: string }).name ?? '';
+    const say = (end: number, carried: number) => out.push(diag('warning', 'MODEL_STAIR_LOAD_LOST', 'diag.model.stairLoadLost', {
+      details: { stair, end: end ? 'head' : 'foot', carried: `${Math.round(100 * carried)} %` },
+    }));
+    const transfers = endTransfers(a, stairModel);
+    if (transfers) {
+      for (const t of transfers) {
+        const e = a.ends?.[t.end];
+        if (e?.on === 'nothing') say(t.end, e.covered ?? 0);
+        else if (!transferHolds(t)) say(t.end, t.share);
+      }
+      continue;
+    }
+    a.ends?.forEach((e, k) => { if (e.on === 'nothing') say(k, e.covered ?? 0); });
+    const present = a.loads.filter((id) => m.loads.some((l) => (l.data as { id?: number }).id === id)).length;
+    if ((a.loads.length && present < a.loads.length) || (!a.loads.length && !(a.zones?.length) && a.ends?.[1]?.on !== 'nothing')) say(1, a.loads.length ? present / a.loads.length : 0);
   }
   return out;
 }
