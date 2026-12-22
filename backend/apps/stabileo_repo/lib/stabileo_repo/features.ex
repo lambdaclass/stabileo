@@ -14,6 +14,10 @@ defmodule StabileoRepo.Features do
   @editor_requires_account "editor_requires_account"
   @cloud_projects_limit "cloud_projects_limit"
   @cloud_projects_limit_range 1..100
+  @research_downloads "research_downloads_enabled"
+  @identifier_retention "privacy_identifier_retention_days"
+  @backup_retention "privacy_backup_retention_days"
+  @retention_range 1..3650
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -118,5 +122,53 @@ defmodule StabileoRepo.Features do
       %{"value" => n},
       "How many cloud projects one account may keep"
     )
+  end
+
+  @doc "Off when unset: what the research option promises is not checked on a downloaded project."
+  def research_downloads_enabled? do
+    SystemSettings.get_flag(@research_downloads, false) == true
+  rescue
+    _ -> false
+  end
+
+  def set_research_downloads_enabled(enabled) when is_boolean(enabled) do
+    SystemSettings.set_flag(
+      @research_downloads,
+      enabled,
+      "Admins may download the content of projects whose owners allow research"
+    )
+  end
+
+  @doc "Days a closed privacy request keeps its contact address and notes; 30 when unset."
+  def privacy_identifier_retention_days, do: days_setting(@identifier_retention, 30)
+
+  @doc "Days an erased account stays in `erased_accounts`; must cover the backups' real retention. 35 when unset."
+  def privacy_backup_retention_days, do: days_setting(@backup_retention, 35)
+
+  def retention_range, do: @retention_range
+
+  def set_privacy_identifier_retention_days(n) when is_integer(n) and n in @retention_range,
+    do:
+      SystemSettings.set(
+        @identifier_retention,
+        %{"value" => n},
+        "Days a closed privacy request keeps its contact address"
+      )
+
+  def set_privacy_backup_retention_days(n) when is_integer(n) and n in @retention_range,
+    do:
+      SystemSettings.set(
+        @backup_retention,
+        %{"value" => n},
+        "Days an erased account is remembered to erase it again after a restore"
+      )
+
+  defp days_setting(key, default) do
+    case SystemSettings.get(key) do
+      %{"value" => n} when is_integer(n) and n in @retention_range -> n
+      _ -> default
+    end
+  rescue
+    _ -> default
   end
 end
