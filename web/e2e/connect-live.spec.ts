@@ -130,6 +130,40 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     expect(sent.data.sections).toEqual([expect.objectContaining({ frame: 'B1@Story1', name: 'B1' })]);
   });
 
+  test('brings a running ETABS model\'s results into the second opinion, or says it has not been analysed', async ({ page }) => {
+    test.setTimeout(120_000);
+    const etabs = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/csi-etabs.json'), 'utf8'));
+    const results = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/csi-results-etabs.json'), 'utf8'));
+    const session = { id: 'etabs-1', program: 'etabs' as const, programVersion: '21.1.0', document: { title: 'tower.EDB', path: 'C:\\models\\tower.EDB' }, can: { read: true, write: ['sections'], results: true } };
+    const given: Record<string, { format: string; data: unknown } | 'noResults'> = { 'etabs-1': 'noResults' };
+    const fake: FakeConnect = fakeConnect({ sessions: [session], snapshots: { 'etabs-1': { format: 'csi', data: etabs } }, results: given });
+    await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:47821\/stabileo$/, (ws) => {
+      ws.onMessage((m) => fake.receive(String(m), (out) => ws.send(out)));
+    });
+    await bootPro(page);
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('pp-interop-connect').click();
+    await page.getByTestId('connect-code').fill('123456');
+    await page.getByTestId('connect-pair-go').click();
+    await expect(page.getByTestId('connect-results-etabs-1')).toBeDisabled();
+
+    await page.getByTestId('connect-bring-etabs-1').click();
+    await page.getByTestId('connect-open').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.modelCensus()), { timeout: 30_000 }).toMatchObject({ combinations: 2 });
+
+    await page.getByTestId('connect-results-etabs-1').click();
+    await expect(page.getByTestId('connect-error')).toContainText('ETABS');
+    given['etabs-1'] = { format: 'csi.results', data: results };
+    await page.getByTestId('connect-results-etabs-1').click();
+    await expect(page.getByTestId('second-opinion-workspace')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('so-file')).toContainText('tower.EDB');
+    await expect(page.getByTestId('so-summary')).toBeVisible();
+    await expect(page.getByTestId('so-unmatched')).toHaveCount(0);
+    await expect(page.getByTestId('so-card-drifts')).not.toHaveClass(/v-none/);
+    await page.getByTestId('so-tab-modes').click();
+    await expect(page.getByTestId('so-modes')).toContainText('0.42');
+  });
+
   test('brings IDEA StatiCa\'s checks of the connections back, failing ones first', async ({ page }) => {
     test.setTimeout(120_000);
     const checks = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/idea-checks.json'), 'utf8'));

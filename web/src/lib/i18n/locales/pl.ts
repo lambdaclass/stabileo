@@ -19668,6 +19668,11 @@ const pl: Translations = {
   'interop.f.massNoElements': "Źródło masy {name} nie liczy ciężaru własnego elementów; Stabileo liczy go zawsze.",
   'interop.f.massLateralOnly': "Źródło masy {name} ma tylko masę poziomą; Stabileo przyjmuje masę we wszystkich trzech kierunkach.",
   'interop.f.constraintKind': "Więź {name} nie jest sztywną tarczą i nie została narzucona.",
+  'interop.connect.bringResults': "Pobierz wyniki",
+  'interop.connect.readingResults': "Odczyt wyników z {program}…",
+  'interop.connect.noResults': "{program} nie obliczył jeszcze modelu: uruchom analizę i pobierz wyniki ponownie.",
+  'interop.connect.resultsNeedModel': "Najpierw pobierz model, aby wyniki zostały z nim porównane.",
+  'secondOpinion.liveHelp': "Przy otwartym SAP2000 lub ETABS możesz też pobrać je na żywo: Stabileo Connect › Pobierz wyniki.",
 };
 
 export default pl;

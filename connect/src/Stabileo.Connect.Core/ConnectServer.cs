@@ -193,8 +193,15 @@ public sealed class ConnectServer : IAsyncDisposable
             case "read":
             {
                 var (adapter, local) = Resolve(m);
+                var what = Text(m, "what") ?? "model";
+                if (what != "model" && what != "results") throw new ConnectException(ErrorCodes.Protocol, $"unknown what: {what}");
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 cts.CancelAfter(_o.WorkTimeout);
+                if (what == "results")
+                {
+                    if (adapter is not IResultsSource results) throw new ConnectException(ErrorCodes.Protocol, "this program gives no results");
+                    return new Dictionary<string, object?> { ["snapshot"] = await results.ReadResults(local, cts.Token) };
+                }
                 return new Dictionary<string, object?> { ["snapshot"] = await adapter.Read(local, cts.Token) };
             }
             case "write":

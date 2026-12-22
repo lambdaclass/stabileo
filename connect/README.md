@@ -82,7 +82,10 @@ Then the live link, by hand:
   Stabileo, Send changes, and check the frame's section in the program (defined as a new
   section when the program had none of that name). Also export the model from Stabileo as
   `.s2k` and `.e2k` and import it (SAP2000: File, Import, SAP2000 .s2k; ETABS: File, Import,
-  ETABS .e2k), and send back any import error message.
+  ETABS .e2k), and send back any import error message. Then run the analysis in the program and,
+  with the model brought, press Bring results: the second opinion opens with every family
+  compared. Send back a screenshot of the summary and the CSV it downloads, and say whether a
+  model not yet analysed asked for the analysis instead.
 
 - **IDEA StatiCa**: solve the combinations in Stabileo, Connect to programs, IDEA StatiCa, Send
   changes. The open model, its results and, with IDEA installed, a connection project

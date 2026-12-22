@@ -19670,6 +19670,11 @@ const ru: Translations = {
   'interop.f.massNoElements': "Источник массы {name} не учитывает собственный вес элементов; Stabileo учитывает его всегда.",
   'interop.f.massLateralOnly': "В источнике массы {name} только горизонтальная масса; Stabileo задаёт массу во всех трёх направлениях.",
   'interop.f.constraintKind': "Связь {name} не является жёсткой диафрагмой и не наложена.",
+  'interop.connect.bringResults': "Получить результаты",
+  'interop.connect.readingResults': "Чтение результатов {program}…",
+  'interop.connect.noResults': "{program} ещё не рассчитал модель: выполните расчёт и получите результаты снова.",
+  'interop.connect.resultsNeedModel': "Сначала получите модель, чтобы результаты сравнивались с ней.",
+  'secondOpinion.liveHelp': "При открытом SAP2000 или ETABS их можно получить и напрямую: Stabileo Connect › Получить результаты.",
 };
 
 export default ru;

@@ -1,6 +1,6 @@
 import { decodeText } from '../formats';
 import { SI_UNITS } from '../csi/units';
-import { tablesFromSheets, tablesFromText, type ResultTables } from './tables';
+import { tablesFromSheets, tablesFromSnapshot, tablesFromText, type ResultTables } from './tables';
 import { csiResults } from './csi-results';
 import { resultCounts, type XResults } from './results';
 import { linkFor, runSecondOpinion, type RunOutcome } from './run';
@@ -36,6 +36,8 @@ type Phase = 'idle' | 'reading' | 'comparing';
  * model with them. A comparison is of the model as it was when it ran: a change since makes it stale.
  */
 class SecondOpinionState {
+  /** Whether the workspace is on screen: Connect opens it with the results it brought. */
+  open = $state(false);
   results = $state<XResults | null>(null);
   file = $state('');
   opinion = $state<SecondOpinion | null>(null);
@@ -99,3 +101,9 @@ class SecondOpinionState {
 }
 
 export const secondOpinion = new SecondOpinionState();
+
+/** A live session's results snapshot as the second opinion reads them; null when it is not one. */
+export function resultsFromSnapshot(data: unknown, program: CsiProgram): XResults | null {
+  const read = tablesFromSnapshot(data);
+  return read ? csiResults(read, program, SI_UNITS) : null;
+}

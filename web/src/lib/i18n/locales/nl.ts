@@ -19671,6 +19671,11 @@ const nl: Translations = {
   'interop.f.massNoElements': "Massabron {name} telt het eigen gewicht van de elementen niet; Stabileo telt het altijd.",
   'interop.f.massLateralOnly': "Massabron {name} heeft alleen horizontale massa; Stabileo zet de massa in alle drie richtingen.",
   'interop.f.constraintKind': "Koppeling {name} is geen stijve schijf en is niet opgelegd.",
+  'interop.connect.bringResults': "Resultaten ophalen",
+  'interop.connect.readingResults': "Resultaten van {program} lezen…",
+  'interop.connect.noResults': "{program} heeft het model nog niet doorgerekend: voer de analyse uit en haal de resultaten opnieuw op.",
+  'interop.connect.resultsNeedModel': "Haal eerst het model op, zodat de resultaten ermee worden vergeleken.",
+  'secondOpinion.liveHelp': "Met SAP2000 of ETABS geopend kunt u ze ook live ophalen: Stabileo Connect › Resultaten ophalen.",
 };
 
 export default nl;

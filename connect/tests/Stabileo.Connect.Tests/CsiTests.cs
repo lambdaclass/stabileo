@@ -89,6 +89,24 @@ public sealed class FakeCsi : ICsiModel
     public IReadOnlyList<CsiAreaLoad> AreaUniform(string area) => area == "A1" ? new[] { new CsiAreaLoad("Live", "GLOBAL", 10, 2.5, 0) } : new[] { new CsiAreaLoad("Wind", "GLOBAL", 5, 0.8, 0) };
     public IReadOnlyList<CsiAreaLoad> AreaUniformToFrame(string area) => Array.Empty<CsiAreaLoad>();
 
+    public IReadOnlyList<CsiStory> Stories() => Etabs ? new[] { new CsiStory("Base", 0), new CsiStory("Story1", 3) } : Array.Empty<CsiStory>();
+    public IReadOnlyList<(string Name, bool SemiRigid)> Diaphragms() => new[] { ("D1", false), ("D2", true) };
+    public IReadOnlyList<string> PointDiaphragms(string point) => !Etabs && P[point].Story == "Story1" ? new[] { "D1" } : Array.Empty<string>();
+    public string? AreaDiaphragm(string area) => Etabs && area == "A1" ? "D1" : null;
+    public CsiMassSource? MassSource() => new("MsSrc1", true, false, true, new[] { new CsiItem("Load pattern", "Live", 0.25) });
+
+    public bool Analysed { get; init; } = true;
+    public readonly List<string> Selected = new();
+    public IReadOnlyList<(string Case, bool Done)> CaseStatus() => Cases().Select((c) => (c, Analysed && c != "Live")).ToList();
+    public void SelectOutput(IReadOnlyList<string> cases, IReadOnlyList<string> combos) { Selected.Clear(); Selected.AddRange(cases); Selected.AddRange(combos); }
+    private bool On(string c) => Selected.Contains(c);
+    public IReadOnlyList<CsiNodeResult> JointDisplacements() { Si(); return On("Wind") ? new[] { new CsiNodeResult("3", "Wind", "", new[] { 0.012, 0, -0.001, 0, 0.002, 0 }) } : Array.Empty<CsiNodeResult>(); }
+    public IReadOnlyList<CsiNodeResult> JointReactions() { Si(); return On("Dead") ? new[] { new CsiNodeResult("1", "Dead", "", new[] { 0, 0, 48.0, 0, 0, 0 }), new CsiNodeResult("1", "ULS", "", new[] { 0, 0, 57.6, 0, 0, 0 }) } : Array.Empty<CsiNodeResult>(); }
+    public IReadOnlyList<CsiFrameResult> FrameForces() { Si(); return On("Dead") ? new[] { new CsiFrameResult("F3", 0, "Dead", "", new[] { 0, -24.0, 0, 0, 0, -12 }), new CsiFrameResult("F3", 3, "Dead", "", new[] { 0, 0, 0, 0, 0, 24.0 }) } : Array.Empty<CsiFrameResult>(); }
+    public IReadOnlyList<CsiBaseResult> BaseReactions() { Si(); return On("Dead") ? new[] { new CsiBaseResult("Dead", "", new[] { 0, 0, 96.0, 0, -288, 0 }, new double[3]) } : Array.Empty<CsiBaseResult>(); }
+    public IReadOnlyList<CsiModeResult> ModalRatios() => On("Modal") && Selected.Count == 1 ? new[] { new CsiModeResult("Modal", 1, 0.42, new[] { 0.81, 0.0, 0, 0.01 }), new CsiModeResult("Modal", 2, 0.31, new[] { 0.0, 0.79, 0, 0.02 }) } : Array.Empty<CsiModeResult>();
+    public IReadOnlyList<CsiDriftResult> StoryDrifts() => Etabs && On("Wind") ? new[] { new CsiDriftResult("Story1", "Wind", "", "X", 0.004, "2") } : Array.Empty<CsiDriftResult>();
+
     public void Unlock() => Locked = false;
     public string? FrameByLabel(string label, string story) => Fr.FirstOrDefault((f) => f.Value.Label == label && f.Value.Story == story).Key;
     public bool DefineSection(CsiSectionChange s, string material) { if (CurrentUnits != CsiExtractor.KnMC || Locked) return false; Defined.Add(s.Name); return true; }
@@ -116,6 +134,23 @@ public class CsiTests
         Assert.Equal(CsiExtractor.KnMC, api.UnitsSeenWhileReading);
         Assert.Equal("KN, m, C", s.Units);
         Assert.Equal("21.1.0", s.ProgramVersion);
+    }
+
+    [Fact]
+    public void Stories_rigid_floors_mass_source_and_shear_areas_come_with_the_model()
+    {
+        var t = Etabs().Tables;
+        Assert.Equal(new[] { "Base:0", "Story1:3" }, t["STORY DEFINITIONS"].Select((r) => $"{r["Story"]}:{r["Elevation"]}"));
+        Assert.Equal(new[] { "1@Story1", "2@Story1", "4@Story1", "3@Story1" }, t["JOINT CONSTRAINT ASSIGNMENTS"].Select((r) => r["Joint"]));
+        Assert.All(t["JOINT CONSTRAINT ASSIGNMENTS"], (r) => Assert.Equal("D1@Story1", r["Constraint"]));
+        Assert.Equal("Z", t["CONSTRAINT DEFINITIONS - DIAPHRAGM"].Single()["Axis"]);
+        var mass = t["MASS SOURCE"].Single();
+        Assert.Equal(("Yes", "Yes", "Live", "0.25"), (mass["Elements"], mass["Loads"], mass["LoadPat"], mass["Multiplier"]));
+        var w = t["FRAME SECTION PROPERTIES 01 - GENERAL"].Single((r) => r["SectionName"] == "W1");
+        Assert.Equal(("0.005", "0.009"), (w["AS2"], w["AS3"]));
+        var sap = CsiExtractor.Extract(new FakeCsi { Etabs = false }, Programs.Sap2000).Tables;
+        Assert.False(sap.ContainsKey("STORY DEFINITIONS"));
+        Assert.All(sap["JOINT CONSTRAINT ASSIGNMENTS"], (r) => Assert.Equal("D1", r["Constraint"]));
     }
 
     [Fact]
@@ -202,7 +237,7 @@ public class CsiTests
         Assert.False(s.Tables.ContainsKey("FRAME LOADS - DISTRIBUTED"));
     }
 
-    private sealed class ThrowingCsi : ICsiModel
+    internal sealed class ThrowingCsi : ICsiModel
     {
         private readonly FakeCsi _f = new() { Etabs = false };
         public string ModelPath() => _f.ModelPath(); public string Version() => throw new InvalidOperationException(); public int Units() => _f.Units(); public void SetUnits(int u) => _f.SetUnits(u);
@@ -217,10 +252,16 @@ public class CsiTests
         public double[] FramePropModifiers(string p) => Array.Empty<double>(); public string? FramePropInFile(string p) => null; public double[]? FramePropDimensions(string p, int t) => null;
         public IReadOnlyList<string> Materials() => throw new InvalidOperationException(); public int MaterialType(string m) => 0; public double[] MaterialIsotropic(string m) => Array.Empty<double>(); public double MaterialWeight(string m) => 0; public double[]? MaterialSteel(string m) => null; public double? MaterialConcrete(string m) => null;
         public IReadOnlyList<string> Patterns() => throw new InvalidOperationException(); public int PatternType(string p) => 0; public double PatternSelfWeight(string p) => 0;
-        public IReadOnlyList<string> Cases() => throw new InvalidOperationException(); public int CaseType(string c) => 0; public IReadOnlyList<CsiItem> CaseLoads(string c, int t) => Array.Empty<CsiItem>();
+        public IReadOnlyList<string> Cases() => throw new InvalidOperationException(); public int CaseType(string c) => 1; public IReadOnlyList<CsiItem> CaseLoads(string c, int t) => Array.Empty<CsiItem>();
         public IReadOnlyList<string> Combos() => throw new InvalidOperationException(); public int ComboType(string c) => 0; public IReadOnlyList<CsiItem> ComboItems(string c) => Array.Empty<CsiItem>();
         public IReadOnlyList<string> Areas() => throw new InvalidOperationException(); public IReadOnlyList<string> AreaPoints(string a) => Array.Empty<string>(); public string AreaProperty(string a) => ""; public CsiLabel? AreaLabel(string a) => null; public bool AreaIsFloor(string a) => false;
         public CsiAreaProp? AreaProp(string p) => null; public IReadOnlyList<CsiAreaLoad> AreaUniform(string a) => Array.Empty<CsiAreaLoad>(); public IReadOnlyList<CsiAreaLoad> AreaUniformToFrame(string a) => Array.Empty<CsiAreaLoad>();
         public void Unlock() { } public string? FrameByLabel(string l, string s) => null; public bool DefineSection(CsiSectionChange s, string m) => false; public bool SetFrameSection(string f, string p) => false; public void Refresh() { }
+        public IReadOnlyList<CsiStory> Stories() => throw new InvalidOperationException(); public IReadOnlyList<(string Name, bool SemiRigid)> Diaphragms() => throw new InvalidOperationException();
+        public IReadOnlyList<string> PointDiaphragms(string p) => throw new InvalidOperationException(); public string? AreaDiaphragm(string a) => throw new InvalidOperationException(); public CsiMassSource? MassSource() => throw new InvalidOperationException();
+        public IReadOnlyList<(string Case, bool Done)> CaseStatus() => new[] { ("Dead", true) }; public void SelectOutput(IReadOnlyList<string> c, IReadOnlyList<string> k) { }
+        public IReadOnlyList<CsiNodeResult> JointDisplacements() => throw new InvalidOperationException(); public IReadOnlyList<CsiNodeResult> JointReactions() => new[] { new CsiNodeResult("1", "Dead", "", new double[] { 0, 0, 1, 0, 0, 0 }) };
+        public IReadOnlyList<CsiFrameResult> FrameForces() => throw new InvalidOperationException(); public IReadOnlyList<CsiBaseResult> BaseReactions() => throw new InvalidOperationException();
+        public IReadOnlyList<CsiModeResult> ModalRatios() => throw new InvalidOperationException(); public IReadOnlyList<CsiDriftResult> StoryDrifts() => throw new InvalidOperationException();
     }
 }

@@ -19668,6 +19668,11 @@ const vi: Translations = {
   'interop.f.massNoElements': "Nguồn khối lượng {name} không tính trọng lượng bản thân của phần tử; Stabileo luôn tính.",
   'interop.f.massLateralOnly': "Nguồn khối lượng {name} chỉ có khối lượng ngang; Stabileo đặt khối lượng theo cả ba phương.",
   'interop.f.constraintKind': "Ràng buộc {name} không phải sàn cứng tuyệt đối và không được áp dụng.",
+  'interop.connect.bringResults': "Lấy kết quả",
+  'interop.connect.readingResults': "Đang đọc kết quả của {program}…",
+  'interop.connect.noResults': "{program} chưa phân tích mô hình: hãy chạy phân tích rồi lấy lại kết quả.",
+  'interop.connect.resultsNeedModel': "Hãy lấy mô hình trước, để kết quả được so sánh với nó.",
+  'secondOpinion.liveHelp': "Khi SAP2000 hoặc ETABS đang mở, bạn cũng có thể lấy trực tiếp: Stabileo Connect › Lấy kết quả.",
 };
 
 export default vi;

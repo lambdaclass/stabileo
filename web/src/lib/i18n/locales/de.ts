@@ -19953,6 +19953,11 @@ const de: Translations = {
   'interop.f.massNoElements': "Die Massenquelle {name} zählt das Eigengewicht der Elemente nicht; Stabileo zählt es immer.",
   'interop.f.massLateralOnly': "Die Massenquelle {name} hat nur horizontale Masse; Stabileo setzt die Masse in allen drei Richtungen an.",
   'interop.f.constraintKind': "Die Zwangsbedingung {name} ist keine starre Scheibe und wurde nicht angesetzt.",
+  'interop.connect.bringResults': "Ergebnisse übernehmen",
+  'interop.connect.readingResults': "Ergebnisse aus {program} werden gelesen…",
+  'interop.connect.noResults': "{program} hat das Modell noch nicht berechnet: führen Sie die Berechnung aus und übernehmen Sie die Ergebnisse erneut.",
+  'interop.connect.resultsNeedModel': "Übernehmen Sie zuerst das Modell, damit die Ergebnisse damit verglichen werden.",
+  'secondOpinion.liveHelp': "Bei geöffnetem SAP2000 oder ETABS können Sie sie auch live übernehmen: Stabileo Connect › Ergebnisse übernehmen.",
 };
 
 export default de;

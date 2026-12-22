@@ -19668,6 +19668,11 @@ const ko: Translations = {
   'interop.f.massNoElements': "질량원 {name}은(는) 요소의 자중을 세지 않습니다. Stabileo는 항상 셉니다.",
   'interop.f.massLateralOnly': "질량원 {name}에는 수평 질량만 있습니다. Stabileo는 세 방향 모두에 질량을 둡니다.",
   'interop.f.constraintKind': "구속 {name}은(는) 강성 격막이 아니므로 적용하지 않았습니다.",
+  'interop.connect.bringResults': "결과 가져오기",
+  'interop.connect.readingResults': "{program} 결과를 읽는 중…",
+  'interop.connect.noResults': "{program}이(가) 아직 모델을 해석하지 않았습니다. 해석을 실행한 뒤 결과를 다시 가져오세요.",
+  'interop.connect.resultsNeedModel': "먼저 모델을 가져오세요. 결과는 그 모델과 비교됩니다.",
+  'secondOpinion.liveHelp': "SAP2000이나 ETABS가 열려 있으면 실시간으로 가져올 수도 있습니다: Stabileo Connect › 결과 가져오기.",
 };
 
 export default ko;

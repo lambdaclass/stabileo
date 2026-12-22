@@ -20116,5 +20116,10 @@ const en: Record<string, string> = {
   'interop.f.massNoElements': "Mass source {name} does not count the elements' self-weight; Stabileo always counts it.",
   'interop.f.massLateralOnly': "Mass source {name} has lateral mass only; Stabileo puts mass in all three directions.",
   'interop.f.constraintKind': "Constraint {name} is not a rigid diaphragm and was not imposed.",
+  'interop.connect.bringResults': "Bring results",
+  'interop.connect.readingResults': "Reading {program}'s results…",
+  'interop.connect.noResults': "{program} has not analysed the model yet: run the analysis and bring the results again.",
+  'interop.connect.resultsNeedModel': "Bring the model first, so the results are compared with it.",
+  'secondOpinion.liveHelp': "With SAP2000 or ETABS open, you can also bring them live: Stabileo Connect › Bring results.",
 };
 export default en;

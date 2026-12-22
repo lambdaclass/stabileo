@@ -143,6 +143,20 @@ export function tablesFromSheets(sheets: ReadonlyArray<{ name: string; rows: unk
   return { tables, units: null };
 }
 
+/** The results Stabileo Connect reads from a running SAP2000 or ETABS: the program's result tables, in `units`; null when the data is not that. */
+export function tablesFromSnapshot(data: unknown): ResultTables | null {
+  const s = data as { schema?: unknown; units?: unknown; tables?: unknown };
+  if (!s || typeof s !== 'object' || s.schema !== 'stabileo.csi.results' || !s.tables || typeof s.tables !== 'object' || Array.isArray(s.tables)) return null;
+  const tables = new Map<string, ResultTable>();
+  for (const [name, rows] of Object.entries(s.tables as Record<string, unknown>)) {
+    if (!Array.isArray(rows)) continue;
+    const clean = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object' && !Array.isArray(r))
+      .map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === 'string' || typeof v === 'number').map(([k, v]) => [key(k), String(v)])));
+    put(tables, tableName(name), clean, {});
+  }
+  return { tables, units: typeof s.units === 'string' ? parseCurrUnits(s.units) : null };
+}
+
 /** Whichever way the text was exported. */
 export function tablesFromText(text: string): ResultTables {
   if (/^\s*TABLE:\s*"/im.test(text)) return tablesFromS2k(text);

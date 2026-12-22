@@ -12,6 +12,12 @@ public interface IAdapter : ISessionSource
     event Action? Changed;
 }
 
+/// <summary>An adapter whose program also gives its analysis results, asked for with a `read` of `what: "results"`.</summary>
+public interface IResultsSource
+{
+    Task<Snapshot> ReadResults(string session, CancellationToken ct);
+}
+
 public sealed class OriginPolicy
 {
     public static readonly string[] Production = { "https://stabileo.com", "https://www.stabileo.com", "https://staging.stabileo.com" };

@@ -61,10 +61,14 @@
         "tf": "0.018",
         "tw": "0.0112",
         "Area": "0.0171",
+        "AS2": "0.005",
+        "AS3": "0.009",
         "TorsConst": "1.69E-06",
         "I22": "0.000151",
         "I33": "0.000416",
         "AMod": "1",
+        "A2Mod": "1",
+        "A3Mod": "1",
         "JMod": "1",
         "I2Mod": "1",
         "I3Mod": "1",
@@ -78,10 +82,14 @@
         "t3": "0.5",
         "t2": "0.3",
         "Area": "0.15",
+        "AS2": "0.125",
+        "AS3": "0.125",
         "TorsConst": "0.00235",
         "I22": "0.001125",
         "I33": "0.003125",
         "AMod": "1",
+        "A2Mod": "1",
+        "A3Mod": "1",
         "JMod": "1",
         "I2Mod": "1",
         "I3Mod": "0.35"
@@ -453,6 +461,57 @@
         "CaseType": "Linear Static",
         "CaseName": "Wind",
         "ScaleFactor": "0.5"
+      }
+    ],
+    "STORY DEFINITIONS": [
+      {
+        "Story": "Base",
+        "Elevation": "0"
+      },
+      {
+        "Story": "Story1",
+        "Elevation": "3"
+      }
+    ],
+    "CONSTRAINT DEFINITIONS - DIAPHRAGM": [
+      {
+        "Name": "D1@Story1",
+        "CoordSys": "GLOBAL",
+        "Axis": "Z",
+        "MultiLevel": "No"
+      }
+    ],
+    "JOINT CONSTRAINT ASSIGNMENTS": [
+      {
+        "Joint": "1@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      },
+      {
+        "Joint": "2@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      },
+      {
+        "Joint": "4@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      },
+      {
+        "Joint": "3@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      }
+    ],
+    "MASS SOURCE": [
+      {
+        "MassSource": "MsSrc1",
+        "Elements": "Yes",
+        "Masses": "No",
+        "Loads": "Yes",
+        "IsDefault": "Yes",
+        "LoadPat": "Live",
+        "Multiplier": "0.25"
       }
     ]
   }

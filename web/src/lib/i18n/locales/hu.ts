@@ -19658,6 +19658,11 @@ const hu: Translations = {
   'interop.f.massNoElements': "A(z) {name} tömegforrás nem számolja az elemek önsúlyát; a Stabileo mindig számolja.",
   'interop.f.massLateralOnly': "A(z) {name} tömegforrásban csak vízszintes tömeg van; a Stabileo mindhárom irányban figyelembe veszi a tömeget.",
   'interop.f.constraintKind': "A(z) {name} kényszer nem merev tárcsa, ezért nem írta elő.",
+  'interop.connect.bringResults': "Eredmények áthozása",
+  'interop.connect.readingResults': "A(z) {program} eredményeinek olvasása…",
+  'interop.connect.noResults': "A(z) {program} még nem számította ki a modellt: futtassa a számítást, majd hozza át újra az eredményeket.",
+  'interop.connect.resultsNeedModel': "Előbb hozza át a modellt, hogy az eredményeket azzal vesse össze.",
+  'secondOpinion.liveHelp': "Megnyitott SAP2000 vagy ETABS mellett élőben is áthozhatja őket: Stabileo Connect › Eredmények áthozása.",
 };
 
 export default hu;

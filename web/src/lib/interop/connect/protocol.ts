@@ -19,10 +19,11 @@ export interface Session {
   program: Program;
   programVersion: string;
   document: { title: string; path: string };
-  can: { read: boolean; write: WriteKind[] };
+  /** `results`: a read can ask for the program's analysis results (SAP2000, ETABS). */
+  can: { read: boolean; write: WriteKind[]; results?: boolean };
 }
 
-export type SnapshotFormat = 'staad.std' | 'revit' | 'tekla' | 'idea' | 'csi';
+export type SnapshotFormat = 'staad.std' | 'revit' | 'tekla' | 'idea' | 'csi' | 'csi.results';
 
 export interface Snapshot {
   format: SnapshotFormat;
@@ -36,7 +37,7 @@ export type Request =
   | { type: 'hello'; client: 'stabileo-web'; version: string; token?: string }
   | { type: 'pair'; code: string }
   | { type: 'sessions' }
-  | { type: 'read'; session: string }
+  | { type: 'read'; session: string; what?: 'model' | 'results' }
   | { type: 'write'; session: string; changes: Snapshot };
 
 export interface Responses {
@@ -47,7 +48,7 @@ export interface Responses {
   write: { applied: number; report: WriteReportItem[] };
 }
 
-export type ErrorCode = 'unpaired' | 'badCode' | 'tooManyTries' | 'noSession' | 'busy' | 'program' | 'timeout' | 'protocol';
+export type ErrorCode = 'unpaired' | 'badCode' | 'tooManyTries' | 'noSession' | 'busy' | 'program' | 'timeout' | 'protocol' | 'noResults';
 
 export type Envelope =
   | ({ v: number; id: string } & Request)

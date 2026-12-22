@@ -19,7 +19,7 @@ describe('every finding an interop reader or writer reports has words', () => {
   });
 
   for (const code of codes) {
-    if (code.startsWith('interop.f.') || code === 'staad.std' || code === 'interop.singleCaseCombinations' || !/^(staad|staadOut|staadPatch|out|saf|safOut|ifc|ifcOut|revit|revitOut|tekla|teklaOut|ideaOut|csi|csiOut|etabs|etabsOut|interop)\./.test(code)) continue;
+    if (code.startsWith('interop.f.') || code === 'staad.std' || code === 'csi.results' || code === 'interop.singleCaseCombinations' || !/^(staad|staadOut|staadPatch|out|saf|safOut|ifc|ifcOut|revit|revitOut|tekla|teklaOut|ideaOut|csi|csiOut|etabs|etabsOut|interop)\./.test(code)) continue;
     it(code, () => {
       expect(FINDING_CODES).toContain(code);
       expect(en[findingKey(code)]).toBeTypeOf('string');

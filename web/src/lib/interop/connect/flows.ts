@@ -46,6 +46,8 @@ async function readRaw(snapshot: Snapshot, program: Program, document: string): 
     }
     case 'idea':
       throw new Error('IDEA StatiCa sends nothing back');
+    case 'csi.results':
+      throw new Error('results are not a model: they go to the second opinion');
   }
 }
 
@@ -117,6 +119,8 @@ export async function outgoingFor(incoming: Incoming, opts: SendOptions): Promis
       const out = teklaChanges({ snapshot: incoming.snapshot.data as never, current, link, profiles: opts.sections, forces: forcesOf(opts.combination) });
       return { changes: { format: 'tekla', data: out.changes }, count: out.changes.parts.length, findings: out.findings };
     }
+    case 'csi.results':
+      throw new Error('results go to the second opinion, not back to the program');
   }
 }
 

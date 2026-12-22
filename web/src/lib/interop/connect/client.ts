@@ -104,7 +104,9 @@ export class ConnectClient {
 
   async sessions(): Promise<Session[]> { return (await this.request({ type: 'sessions' })).sessions; }
 
-  async read(session: string): Promise<Snapshot> { return (await this.request({ type: 'read', session }, this.o.workMs)).snapshot; }
+  async read(session: string, what: 'model' | 'results' = 'model'): Promise<Snapshot> {
+    return (await this.request({ type: 'read', session, ...(what === 'results' ? { what } : {}) }, this.o.workMs)).snapshot;
+  }
 
   async write(session: string, changes: Snapshot): Promise<Responses['write']> { return this.request({ type: 'write', session, changes }, this.o.workMs); }
 

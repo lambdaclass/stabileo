@@ -16,6 +16,7 @@ namespace Stabileo.Connect.Protocol
     public static class Formats
     {
         public const string Csi = "csi";
+        public const string CsiResults = "csi.results";
         public const string StaadStd = "staad.std";
         public const string Revit = "revit";
         public const string Tekla = "tekla";
@@ -31,6 +32,7 @@ namespace Stabileo.Connect.Protocol
         public const string Program = "program";
         public const string Timeout = "timeout";
         public const string Protocol = "protocol";
+        public const string NoResults = "noResults";
     }
 
     public sealed class SessionDocument
@@ -43,6 +45,8 @@ namespace Stabileo.Connect.Protocol
     {
         public bool Read { get; set; } = true;
         public List<string> Write { get; set; } = new List<string>();
+        /// <summary>Whether a read can ask for the program's analysis results instead of its model.</summary>
+        public bool Results { get; set; }
     }
 
     public sealed class Session

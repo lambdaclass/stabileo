@@ -19668,6 +19668,11 @@ const ja: Translations = {
   'interop.f.massNoElements': "質量ソース {name} は要素の自重を数えていません。Stabileo は常に数えます。",
   'interop.f.massLateralOnly': "質量ソース {name} は水平質量のみです。Stabileo は質量を三方向すべてに置きます。",
   'interop.f.constraintKind': "拘束 {name} は剛床ではないため設定しませんでした。",
+  'interop.connect.bringResults': "結果を取り込む",
+  'interop.connect.readingResults': "{program} の結果を読み込み中…",
+  'interop.connect.noResults': "{program} はまだモデルを解析していません。解析を実行してから、もう一度結果を取り込んでください。",
+  'interop.connect.resultsNeedModel': "まずモデルを取り込んでください。結果はそのモデルと比較されます。",
+  'secondOpinion.liveHelp': "SAP2000 または ETABS が開いていれば、ライブで取り込むこともできます：Stabileo Connect › 結果を取り込む。",
 };
 
 export default ja;

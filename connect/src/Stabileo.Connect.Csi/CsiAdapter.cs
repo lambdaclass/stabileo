@@ -16,7 +16,7 @@ public interface ICsiProgram
     ICsiModel? Attach();
 }
 
-public sealed class CsiAdapter : IAdapter, IDisposable
+public sealed class CsiAdapter : IAdapter, IResultsSource, IDisposable
 {
     private readonly ICsiProgram _program;
     private readonly Timer? _poll;
@@ -62,7 +62,7 @@ public sealed class CsiAdapter : IAdapter, IDisposable
             {
                 Id = "1", Program = _program.Key, ProgramVersion = version,
                 Document = new SessionDocument { Title = string.IsNullOrEmpty(path) ? $"{Name} (unsaved)" : path.Split('\\', '/').Last(), Path = path },
-                Can = new SessionCan { Read = true, Write = new List<string> { "sections" } },
+                Can = new SessionCan { Read = true, Write = new List<string> { "sections" }, Results = true },
             },
         };
     }
@@ -81,6 +81,18 @@ public sealed class CsiAdapter : IAdapter, IDisposable
             var m = Model(session);
             try { return Snapshot.Of(Formats.Csi, CsiExtractor.Extract(m, _program.Key)); }
             catch (Exception e) when (e is not ConnectException) { throw new ConnectException(ErrorCodes.Program, $"{Name} did not give its model: {e.Message}"); }
+        }
+        finally { _busy.Release(); }
+    }
+
+    public async Task<Snapshot> ReadResults(string session, CancellationToken ct)
+    {
+        await _busy.WaitAsync(ct);
+        try
+        {
+            var m = Model(session);
+            try { return Snapshot.Of(Formats.CsiResults, CsiResultsReader.Read(m, _program.Key)); }
+            catch (Exception e) when (e is not ConnectException) { throw new ConnectException(ErrorCodes.Program, $"{Name} did not give its results: {e.Message}"); }
         }
         finally { _busy.Release(); }
     }

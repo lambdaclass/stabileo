@@ -109,6 +109,25 @@
     } catch (err) { fail(err); } finally { busy = ''; }
   }
 
+  async function bringResults(s: Session) {
+    if (!client || (s.program !== 'sap2000' && s.program !== 'etabs')) return;
+    session = s; error = '';
+    busy = tp('interop.connect.readingResults', { program: PROGRAM[s.program] });
+    try {
+      const snap = await client.read(s.id, 'results');
+      const { secondOpinion, resultsFromSnapshot, linkedProgram } = await import('../../lib/interop/second-opinion/state.svelte');
+      const results = resultsFromSnapshot(snap.data, s.program);
+      if (!results) throw new Error(`${PROGRAM[s.program]} sent no results`);
+      secondOpinion.take(results, `${PROGRAM[s.program]}: ${s.document.title}`);
+      if (linkedProgram()?.program === s.program) await secondOpinion.compare();
+      secondOpinion.open = true;
+      open = false;
+    } catch (err) {
+      if (err instanceof ConnectError && err.code === 'noResults') error = tp('interop.connect.noResults', { program: PROGRAM[s.program] });
+      else fail(err);
+    } finally { busy = ''; }
+  }
+
   async function bring(s: Session) {
     if (s.program === 'idea') return bringChecks(s);
     session = s;
@@ -217,6 +236,9 @@
             <div class="cx-actions">
               <button type="button" onclick={() => bring(s)} disabled={!!busy || !s.can.read} data-testid={`connect-bring-${s.id}`}>{t(s.program === 'idea' ? 'interop.connect.bringChecks' : linked(s) ? 'interop.connect.update' : 'interop.connect.bring')}</button>
               <button type="button" onclick={() => prepareSend(s)} disabled={!!busy || !s.can.write.length || (!linked(s) && s.program !== 'idea')} data-testid={`connect-send-${s.id}`}>{t('interop.connect.send')}</button>
+              {#if s.can.results}
+                <button type="button" onclick={() => bringResults(s)} disabled={!!busy || !linked(s)} title={linked(s) ? '' : t('interop.connect.resultsNeedModel')} data-testid={`connect-results-${s.id}`}>{t('interop.connect.bringResults')}</button>
+              {/if}
             </div>
           </li>
         {/each}

@@ -19682,6 +19682,11 @@ const zh: Translations = {
   'interop.f.massNoElements': "质量源 {name} 未计入单元自重；Stabileo 始终计入。",
   'interop.f.massLateralOnly': "质量源 {name} 只有水平质量；Stabileo 在三个方向都计入质量。",
   'interop.f.constraintKind': "约束 {name} 不是刚性隔板，未施加。",
+  'interop.connect.bringResults': "获取结果",
+  'interop.connect.readingResults': "正在读取 {program} 的结果…",
+  'interop.connect.noResults': "{program} 尚未分析该模型：请运行分析后再次获取结果。",
+  'interop.connect.resultsNeedModel': "请先引入模型，结果将与该模型比较。",
+  'secondOpinion.liveHelp': "打开 SAP2000 或 ETABS 时，也可以实时获取：Stabileo Connect › 获取结果。",
 };
 
 export default zh;

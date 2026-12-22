@@ -23,6 +23,7 @@
   import InteropDialog from '../interop/InteropDialog.svelte';
   import ConnectDialog from '../interop/ConnectDialog.svelte';
   import SecondOpinionWorkspace from '../interop/SecondOpinionWorkspace.svelte';
+  import { secondOpinion } from '../../lib/interop/second-opinion/state.svelte';
   import type { DrawingFormat } from './export/DrawingFormatRow.svelte';
   import type { ViewFormat } from '../../lib/export/view-export';
   import { MAX_URL_SAFE } from '../../lib/utils/url-sharing';
@@ -86,7 +87,6 @@
   let interopImport = $state(false);
   let interopExport = $state(false);
   let interopConnect = $state(false);
-  let secondOpinionOpen = $state(false);
 
   /**
    * What the user is holding: the document, its size, and where the autosave is keeping it.
@@ -368,7 +368,7 @@
           <button class="pp-btn" onclick={() => (interopConnect = true)} data-testid="pp-interop-connect">{t('interop.connect.button')}</button>
         </HelpTip>
         <HelpTip text={t('secondOpinion.tip')}>
-          <button class="pp-btn" onclick={() => (secondOpinionOpen = true)} data-testid="pp-second-opinion">{t('secondOpinion.button')}</button>
+          <button class="pp-btn" onclick={() => (secondOpinion.open = true)} data-testid="pp-second-opinion">{t('secondOpinion.button')}</button>
         </HelpTip>
       </div>
     </div>
@@ -480,7 +480,7 @@
   <InteropDialog bind:open={interopImport} mode="import" />
   <InteropDialog bind:open={interopExport} mode="export" />
   {#if interopConnect}<ConnectDialog bind:open={interopConnect} />{/if}
-  {#if secondOpinionOpen}<SecondOpinionWorkspace onclose={() => (secondOpinionOpen = false)} />{/if}
+  {#if secondOpinion.open}<SecondOpinionWorkspace onclose={() => (secondOpinion.open = false)} />{/if}
 </div>
 </div>
 

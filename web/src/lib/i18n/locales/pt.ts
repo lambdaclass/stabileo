@@ -19758,5 +19758,10 @@ const pt: Translations = {
   'interop.f.massNoElements': "A fonte de massa {name} não conta o peso próprio dos elementos; o Stabileo sempre o conta.",
   'interop.f.massLateralOnly': "A fonte de massa {name} só tem massa lateral; o Stabileo põe a massa nas três direções.",
   'interop.f.constraintKind': "A restrição {name} não é um diafragma rígido e não foi imposta.",
+  'interop.connect.bringResults': "Trazer resultados",
+  'interop.connect.readingResults': "Lendo os resultados do {program}…",
+  'interop.connect.noResults': "O {program} ainda não analisou o modelo: rode a análise e traga os resultados de novo.",
+  'interop.connect.resultsNeedModel': "Traga primeiro o modelo, para que os resultados sejam comparados com ele.",
+  'secondOpinion.liveHelp': "Com o SAP2000 ou ETABS aberto, você também pode trazê-los ao vivo: Stabileo Connect › Trazer resultados.",
 };
 export default pt;

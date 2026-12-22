@@ -74,6 +74,20 @@ describe('the app finding and pairing Stabileo Connect', () => {
     await expect(c.pair('123456')).rejects.toMatchObject({ code: 'tooManyTries' });
   });
 
+  it('asks for the program\'s results with a read of what: results, and says when the model has none', async () => {
+    const fake = fakeConnect({
+      sessions: [SESSION, { ...SESSION, id: 's2' }], snapshots: { s1: { format: 'csi', data: {} }, s2: { format: 'csi', data: {} } },
+      results: { s1: { format: 'csi.results', data: { schema: 'stabileo.csi.results' } }, s2: 'noResults' }, tokens: ['t'],
+    });
+    const store = new Store();
+    store.setItem(TOKEN_KEY, 't');
+    const c = new ConnectClient({ WebSocket: sockets({ 47821: fake }, []) as never, probeMs: 50, storage: store });
+    await c.connect();
+    expect((await c.read('s1')).format).toBe('csi');
+    expect((await c.read('s1', 'results')).format).toBe('csi.results');
+    await expect(c.read('s2', 'results')).rejects.toMatchObject({ code: 'noResults' });
+  });
+
   it('sends a write and returns what Connect applied', async () => {
     const fake = fakeConnect({ sessions: [SESSION], snapshots: { s1: { format: 'revit', data: {} } }, tokens: ['t'] });
     const store = new Store();

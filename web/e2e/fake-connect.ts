@@ -9,13 +9,15 @@ export interface FakeSession {
   program: 'staad' | 'revit' | 'tekla' | 'demo' | 'sap2000' | 'etabs' | 'idea';
   programVersion: string;
   document: { title: string; path: string };
-  can: { read: boolean; write: string[] };
+  can: { read: boolean; write: string[]; results?: boolean };
 }
 
 export interface FakeConnectOptions {
   code?: string;
   sessions: FakeSession[];
   snapshots: Record<string, { format: string; data: unknown }>;
+  /** What a read of `what: "results"` gives, by session; `noResults` when the program has not analysed the model. */
+  results?: Record<string, { format: string; data: unknown } | 'noResults'>;
   tokens?: string[];
 }
 
@@ -61,7 +63,12 @@ export function fakeConnect(o: FakeConnectOptions): FakeConnect {
         case 'sessions': return ok({ sessions: o.sessions });
         case 'read': {
           const s = snapshots[String(msg.session)];
-          return s ? ok({ snapshot: s }) : fail('noSession', 'no such session');
+          if (!s) return fail('noSession', 'no such session');
+          if (msg.what === undefined || msg.what === 'model') return ok({ snapshot: s });
+          if (msg.what !== 'results') return fail('protocol', `unknown what: ${String(msg.what)}`);
+          const r = o.results?.[String(msg.session)];
+          if (r === 'noResults') return fail('noResults', 'the model has not been analysed');
+          return r ? ok({ snapshot: r }) : fail('protocol', 'this program gives no results');
         }
         case 'write': {
           if (!snapshots[String(msg.session)]) return fail('noSession', 'no such session');

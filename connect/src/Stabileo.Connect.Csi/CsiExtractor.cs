@@ -87,8 +87,8 @@ public static class CsiExtractor
                 string[] keys = { "t3", "t2", "tf", "tw" };
                 for (var k = 0; k < Math.Min(d.Length, 4); k++) if (d[k] > 0) row[keys[k]] = F(d[k]);
             }
-            if (props is { Length: >= 6 }) { row["Area"] = F(props[0]); row["TorsConst"] = F(props[3]); row["I22"] = F(props[4]); row["I33"] = F(props[5]); }
-            if (Safe(() => api.FramePropModifiers(p), null) is { Length: >= 6 } mod) { row["AMod"] = F(mod[0]); row["JMod"] = F(mod[3]); row["I2Mod"] = F(mod[4]); row["I3Mod"] = F(mod[5]); }
+            if (props is { Length: >= 6 }) { row["Area"] = F(props[0]); row["AS2"] = F(props[1]); row["AS3"] = F(props[2]); row["TorsConst"] = F(props[3]); row["I22"] = F(props[4]); row["I33"] = F(props[5]); }
+            if (Safe(() => api.FramePropModifiers(p), null) is { Length: >= 6 } mod) { row["AMod"] = F(mod[0]); row["A2Mod"] = F(mod[1]); row["A3Mod"] = F(mod[2]); row["JMod"] = F(mod[3]); row["I2Mod"] = F(mod[4]); row["I3Mod"] = F(mod[5]); }
             if (Safe(() => api.FramePropInFile(p), null) is { Length: > 0 } inFile) { row["FromFile"] = "Yes"; row["SectInFile"] = inFile; }
             T("FRAME SECTION PROPERTIES 01 - GENERAL").Add(row);
         }
@@ -196,6 +196,36 @@ public static class CsiExtractor
                 first = false;
                 T("COMBINATION DEFINITIONS").Add(row);
             }
+        }
+
+        foreach (var story in Safe(api.Stories, Array.Empty<CsiStory>()))
+            T("STORY DEFINITIONS").Add(new() { ["Story"] = story.Name, ["Elevation"] = F(story.Elevation) });
+
+        var rigid = Safe(api.Diaphragms, Array.Empty<(string Name, bool SemiRigid)>()).Where((d) => !d.SemiRigid).Select((d) => d.Name).ToHashSet();
+        var held = new List<(string Joint, string Diaphragm)>();
+        foreach (var (p, id) in pointId)
+            foreach (var d in Safe(() => api.PointDiaphragms(p), Array.Empty<string>()))
+                if (rigid.Contains(d)) held.Add((id, d));
+        foreach (var a in Safe(api.Areas, Array.Empty<string>()))
+        {
+            var d = Safe(() => api.AreaDiaphragm(a), null);
+            if (d == null || !rigid.Contains(d)) continue;
+            foreach (var p in Safe(() => api.AreaPoints(a), Array.Empty<string>()))
+                if (pointId.TryGetValue(p, out var id)) held.Add((id, d));
+        }
+        var named = new HashSet<string>();
+        foreach (var (joint, d) in held.Distinct())
+        {
+            var name = etabs ? $"{d}@{joint[(joint.LastIndexOf('@') + 1)..]}" : d;
+            if (named.Add(name)) T("CONSTRAINT DEFINITIONS - DIAPHRAGM").Add(new() { ["Name"] = name, ["CoordSys"] = "GLOBAL", ["Axis"] = "Z", ["MultiLevel"] = "No" });
+            T("JOINT CONSTRAINT ASSIGNMENTS").Add(new() { ["Joint"] = joint, ["Constraint"] = name, ["Type"] = "Diaphragm" });
+        }
+
+        if (Safe(api.MassSource, null) is { } mass)
+        {
+            var head = new Dictionary<string, string> { ["MassSource"] = mass.Name, ["Elements"] = Yes(mass.Elements), ["Masses"] = Yes(mass.Masses), ["Loads"] = Yes(mass.Loads), ["IsDefault"] = "Yes" };
+            if (!mass.Loads || mass.Patterns.Count == 0) T("MASS SOURCE").Add(head);
+            else foreach (var l in mass.Patterns) T("MASS SOURCE").Add(new Dictionary<string, string>(head) { ["LoadPat"] = l.Name, ["Multiplier"] = F(l.Factor) });
         }
         return snap;
     }

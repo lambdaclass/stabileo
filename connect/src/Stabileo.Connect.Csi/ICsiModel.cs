@@ -11,6 +11,13 @@ public sealed record CsiTempLoad(string Pattern, int Type, double Value);
 public sealed record CsiAreaLoad(string Pattern, string CoordSys, int Dir, double Value, int DistType);
 public sealed record CsiItem(string Type, string Name, double Factor);
 public sealed record CsiAreaProp(string Kind, string Material, double Thickness);
+public sealed record CsiStory(string Name, double Elevation);
+public sealed record CsiMassSource(string Name, bool Elements, bool Masses, bool Loads, IReadOnlyList<CsiItem> Patterns);
+public sealed record CsiNodeResult(string Point, string Case, string StepType, double[] Values);
+public sealed record CsiFrameResult(string Frame, double Station, string Case, string StepType, double[] Values);
+public sealed record CsiBaseResult(string Case, string StepType, double[] Values, double[] At);
+public sealed record CsiModeResult(string Case, double Mode, double Period, double[] Ratios);
+public sealed record CsiDriftResult(string Story, string Case, string StepType, string Direction, double Drift, string Label);
 
 /// <summary>
 /// The calls of CSI's API (one for SAP2000 and ETABS) the link makes, in the units set with
@@ -78,6 +85,29 @@ public interface ICsiModel
     CsiAreaProp? AreaProp(string prop);
     IReadOnlyList<CsiAreaLoad> AreaUniform(string area);
     IReadOnlyList<CsiAreaLoad> AreaUniformToFrame(string area);
+
+    /// <summary>ETABS's stories with the base, bottom to top; none in SAP2000.</summary>
+    IReadOnlyList<CsiStory> Stories();
+    /// <summary>The diaphragms the model defines and whether each is semi-rigid.</summary>
+    IReadOnlyList<(string Name, bool SemiRigid)> Diaphragms();
+    /// <summary>The diaphragm a point is assigned to directly (ETABS) or the diaphragm constraints it has (SAP2000); none when it has none.</summary>
+    IReadOnlyList<string> PointDiaphragms(string point);
+    /// <summary>The diaphragm an ETABS area gives its points; null in SAP2000 or when it gives none.</summary>
+    string? AreaDiaphragm(string area);
+    /// <summary>The mass source the analysis uses; null when the program does not say.</summary>
+    CsiMassSource? MassSource();
+
+    /// <summary>Each load case and whether its analysis has run to the end (CSI's status 4).</summary>
+    IReadOnlyList<(string Case, bool Done)> CaseStatus();
+    void SelectOutput(IReadOnlyList<string> cases, IReadOnlyList<string> combos);
+    IReadOnlyList<CsiNodeResult> JointDisplacements();
+    IReadOnlyList<CsiNodeResult> JointReactions();
+    IReadOnlyList<CsiFrameResult> FrameForces();
+    IReadOnlyList<CsiBaseResult> BaseReactions();
+    /// <summary>Period and the UX, UY, UZ, RZ mass shares of each mode of the cases selected.</summary>
+    IReadOnlyList<CsiModeResult> ModalRatios();
+    /// <summary>ETABS's story drifts; none in SAP2000.</summary>
+    IReadOnlyList<CsiDriftResult> StoryDrifts();
 
     void Unlock();
     string? FrameByLabel(string label, string story);

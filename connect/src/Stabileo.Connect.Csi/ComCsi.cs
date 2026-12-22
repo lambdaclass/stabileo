@@ -281,6 +281,119 @@ public sealed class ComCsi : ICsiModel
         return Enumerable.Range(0, n).Select((k) => new CsiItem(type[k] == 1 ? "Response Combo" : "Linear Static", name[k], sf[k])).ToList();
     }
 
+    public IReadOnlyList<CsiStory> Stories()
+    {
+        if (!_etabs) return Array.Empty<CsiStory>();
+        var r = Ref(Of("Story"), "GetStories_2", 0, 0.0, 0, Array.Empty<string>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<bool>(), Array.Empty<string>(), Array.Empty<bool>(), Array.Empty<double>(), Array.Empty<int>());
+        var n = I(r[1]); var name = Strings(r[2]); var elev = Doubles(r[3]);
+        return new[] { new CsiStory("Base", D(r[0])) }.Concat(Enumerable.Range(0, n).Select((k) => new CsiStory(name[k], elev[k]))).OrderBy((s) => s.Elevation).ToList();
+    }
+
+    public IReadOnlyList<(string Name, bool SemiRigid)> Diaphragms()
+    {
+        if (_etabs)
+        {
+            var names = Strings(Ref(Of("Diaphragm"), "GetNameList", 0, 0, Array.Empty<string>())[1]);
+            return names.Select((d) => (d, Convert.ToBoolean(Ref(Of("Diaphragm"), "GetDiaphragm", 1, d, false)[1] ?? false))).ToList();
+        }
+        var all = Strings(Ref(Of("ConstraintDef"), "GetNameList", 0, 0, Array.Empty<string>())[1]);
+        return all.Where((c) => I(Ref(Of("ConstraintDef"), "GetConstraintType", 1, c, 0)[1]) == 2 && I(Ref(Of("ConstraintDef"), "GetDiaphragm", 1, c, 0, "")[1]) is 3 or 4).Select((c) => (c, false)).ToList();
+    }
+
+    public IReadOnlyList<string> PointDiaphragms(string point)
+    {
+        if (_etabs)
+        {
+            var r = Ref(Of("PointObj"), "GetDiaphragm", 1, point, 0, "");
+            return I(r[1]) == 3 && r[2] is string d && d.Length > 0 ? new[] { d } : Array.Empty<string>();
+        }
+        var c = Ref(Of("PointObj"), "GetConstraint", 1, point, 0, Array.Empty<string>(), Array.Empty<string>(), 0);
+        return Strings(c[3]);
+    }
+
+    public string? AreaDiaphragm(string area)
+    {
+        if (!_etabs) return null;
+        var d = Ref(Of("AreaObj"), "GetDiaphragm", 1, area, "")[1] as string;
+        return string.IsNullOrEmpty(d) || d == "None" ? null : d;
+    }
+
+    public CsiMassSource? MassSource()
+    {
+        var mass = Of("SourceMass");
+        var name = Ref(mass, "GetDefault", 0, "")[0] as string ?? "";
+        var r = Ref(mass, "GetMassSource", 1, name, false, false, false, false, 0, Array.Empty<string>(), Array.Empty<double>());
+        var n = I(r[5]); var pat = Strings(r[6]); var sf = Doubles(r[7]);
+        return new CsiMassSource(name, Convert.ToBoolean(r[1]), Convert.ToBoolean(r[2]), Convert.ToBoolean(r[3]), Enumerable.Range(0, n).Select((k) => new CsiItem("Load pattern", pat[k], sf[k])).ToList());
+    }
+
+    private object Results => Of("Results");
+
+    public IReadOnlyList<(string Case, bool Done)> CaseStatus()
+    {
+        var r = Ref(Of("Analyze"), "GetCaseStatus", 0, 0, Array.Empty<string>(), Array.Empty<int>());
+        var n = I(r[0]); var name = Strings(r[1]); var status = Ints(r[2]);
+        return Enumerable.Range(0, n).Select((k) => (name[k], status[k] == 4)).ToList();
+    }
+
+    public void SelectOutput(IReadOnlyList<string> cases, IReadOnlyList<string> combos)
+    {
+        var setup = Get(Results, "Setup");
+        Call(setup, "DeselectAllCasesAndCombosForOutput", Array.Empty<object?>());
+        foreach (var c in cases) Call(setup, "SetCaseSelectedForOutput", new object?[] { c, true });
+        foreach (var c in combos) Call(setup, "SetComboSelectedForOutput", new object?[] { c, true });
+    }
+
+    private IReadOnlyList<CsiNodeResult> NodeResults(string fn)
+    {
+        var r = Ref(Results, fn, 2, "All", 2, 0, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<double>(),
+            Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>());
+        var n = I(r[2]); var obj = Strings(r[3]); var lc = Strings(r[5]); var st = Strings(r[6]);
+        var v = Enumerable.Range(8, 6).Select((k) => Doubles(r[k])).ToArray();
+        return Enumerable.Range(0, n).Select((k) => new CsiNodeResult(obj[k], lc[k], st[k], v.Select((a) => a[k]).ToArray())).ToList();
+    }
+
+    public IReadOnlyList<CsiNodeResult> JointDisplacements() => NodeResults("JointDispl");
+    public IReadOnlyList<CsiNodeResult> JointReactions() => NodeResults("JointReact");
+
+    public IReadOnlyList<CsiFrameResult> FrameForces()
+    {
+        var r = Ref(Results, "FrameForce", 2, "All", 2, 0, Array.Empty<string>(), Array.Empty<double>(), Array.Empty<string>(), Array.Empty<double>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<double>(),
+            Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>());
+        var n = I(r[2]); var obj = Strings(r[3]); var sta = Doubles(r[4]); var lc = Strings(r[7]); var st = Strings(r[8]);
+        var v = Enumerable.Range(10, 6).Select((k) => Doubles(r[k])).ToArray();
+        return Enumerable.Range(0, n).Select((k) => new CsiFrameResult(obj[k], sta[k], lc[k], st[k], v.Select((a) => a[k]).ToArray())).ToList();
+    }
+
+    public IReadOnlyList<CsiBaseResult> BaseReactions()
+    {
+        var r = Ref(Results, "BaseReact", 0, 0, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<double>(),
+            Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), 0.0, 0.0, 0.0);
+        var n = I(r[0]); var lc = Strings(r[1]); var st = Strings(r[2]);
+        var v = Enumerable.Range(4, 6).Select((k) => Doubles(r[k])).ToArray();
+        var at = new[] { D(r[10]), D(r[11]), D(r[12]) };
+        return Enumerable.Range(0, n).Select((k) => new CsiBaseResult(lc[k], st[k], v.Select((a) => a[k]).ToArray(), at)).ToList();
+    }
+
+    public IReadOnlyList<CsiModeResult> ModalRatios()
+    {
+        var r = Ref(Results, "ModalParticipatingMassRatios", 0, 0, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<double>(), Array.Empty<double>(),
+            Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(),
+            Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>());
+        var n = I(r[0]); var lc = Strings(r[1]); var mode = Doubles(r[3]); var period = Doubles(r[4]);
+        var ux = Doubles(r[5]); var uy = Doubles(r[6]); var uz = Doubles(r[7]); var rz = Doubles(r[13]);
+        return Enumerable.Range(0, n).Select((k) => new CsiModeResult(lc[k], mode[k], period[k], new[] { ux[k], uy[k], uz[k], rz[k] })).ToList();
+    }
+
+    public IReadOnlyList<CsiDriftResult> StoryDrifts()
+    {
+        if (!_etabs) return Array.Empty<CsiDriftResult>();
+        var r = Ref(Results, "StoryDrifts", 0, 0, Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<double>(),
+            Array.Empty<string>(), Array.Empty<double>(), Array.Empty<string>(), Array.Empty<double>(), Array.Empty<double>(), Array.Empty<double>());
+        var n = I(r[0]); var story = Strings(r[1]); var lc = Strings(r[2]); var st = Strings(r[3]); var dir = Strings(r[5]); var drift = Doubles(r[6]); var label = Strings(r[7]);
+        return Enumerable.Range(0, n).Select((k) => new CsiDriftResult(story[k], lc[k], st[k], dir[k], drift[k], label[k])).ToList();
+    }
+
     public IReadOnlyList<string> Areas() => Names("AreaObj");
     public IReadOnlyList<string> AreaPoints(string area) => Strings(Ref(Of("AreaObj"), "GetPoints", 1, area, 0, Array.Empty<string>())[2]);
     public string AreaProperty(string area) => Ref(Of("AreaObj"), "GetProperty", 1, area, "")[1] as string ?? "None";

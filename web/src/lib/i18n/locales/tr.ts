@@ -19954,6 +19954,11 @@ const tr: Translations = {
   'interop.f.massNoElements': "{name} kütle kaynağı elemanların öz ağırlığını saymıyor; Stabileo her zaman sayar.",
   'interop.f.massLateralOnly': "{name} kütle kaynağında yalnızca yatay kütle var; Stabileo kütleyi üç doğrultuda da koyar.",
   'interop.f.constraintKind': "{name} bağı rijit diyafram değil ve uygulanmadı.",
+  'interop.connect.bringResults': "Sonuçları getir",
+  'interop.connect.readingResults': "{program} sonuçları okunuyor…",
+  'interop.connect.noResults': "{program} modeli henüz çözmedi: analizi çalıştırın ve sonuçları yeniden getirin.",
+  'interop.connect.resultsNeedModel': "Önce modeli getirin; sonuçlar onunla karşılaştırılsın.",
+  'secondOpinion.liveHelp': "SAP2000 veya ETABS açıkken sonuçları canlı da getirebilirsiniz: Stabileo Connect › Sonuçları getir.",
 };
 
 export default tr;

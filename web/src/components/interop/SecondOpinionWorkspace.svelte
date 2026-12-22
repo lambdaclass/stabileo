@@ -102,6 +102,7 @@
       {#if !secondOpinion.results}
         <p class="sow-intro" data-testid="so-intro">{tp('secondOpinion.intro', { program: programName })}</p>
         <p class="sow-note">{t('secondOpinion.exportHelp')}</p>
+        <p class="sow-note">{t('secondOpinion.liveHelp')}</p>
       {/if}
       {#if secondOpinion.phase === 'reading'}<p class="sow-note" role="status">{t('secondOpinion.reading')}</p>{/if}
       {#if secondOpinion.phase === 'comparing'}<p class="sow-note" role="status" data-testid="so-comparing">{t('secondOpinion.comparing')}</p>{/if}

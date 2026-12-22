@@ -41,6 +41,12 @@ public class FixtureTests
     }
 
     [Fact]
+    public void ETABS_results_read_through_the_API_are_the_fixture_the_web_app_reads()
+    {
+        Matches("csi-results-etabs.json", Stabileo.Connect.Csi.CsiResultsReader.Read(new FakeCsi(), Programs.Etabs));
+    }
+
+    [Fact]
     public async Task IDEA_checks_are_the_fixture_the_web_app_reads()
     {
         Matches("idea-checks.json", await new FakeIdea().Check(@"C:\Users\eng\Documents\Stabileo\IDEA StatiCa\20261221-090000\Portal.ideaCon", CancellationToken.None));

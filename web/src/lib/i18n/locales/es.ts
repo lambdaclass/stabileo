@@ -20105,5 +20105,10 @@ const es: Record<string, string> = {
   'interop.f.massNoElements': "La fuente de masa {name} no cuenta el peso propio de los elementos; Stabileo siempre lo cuenta.",
   'interop.f.massLateralOnly': "La fuente de masa {name} solo tiene masa lateral; Stabileo pone la masa en las tres direcciones.",
   'interop.f.constraintKind': "La restricción {name} no es un diafragma rígido y no se impuso.",
+  'interop.connect.bringResults': "Traer resultados",
+  'interop.connect.readingResults': "Leyendo los resultados de {program}…",
+  'interop.connect.noResults': "{program} todavía no analizó el modelo: corré el análisis y volvé a traer los resultados.",
+  'interop.connect.resultsNeedModel': "Primero traé el modelo, así los resultados se comparan con él.",
+  'secondOpinion.liveHelp': "Con SAP2000 o ETABS abierto, también podés traerlos en vivo: Stabileo Connect › Traer resultados.",
 };
 export default es;

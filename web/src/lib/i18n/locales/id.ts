@@ -19668,6 +19668,11 @@ const id: Translations = {
   'interop.f.massNoElements': "Sumber massa {name} tidak menghitung berat sendiri elemen; Stabileo selalu menghitungnya.",
   'interop.f.massLateralOnly': "Sumber massa {name} hanya memiliki massa lateral; Stabileo menempatkan massa di ketiga arah.",
   'interop.f.constraintKind': "Kekangan {name} bukan diafragma kaku dan tidak diterapkan.",
+  'interop.connect.bringResults': "Ambil hasil",
+  'interop.connect.readingResults': "Membaca hasil {program}…",
+  'interop.connect.noResults': "{program} belum menganalisis model: jalankan analisis lalu ambil hasilnya lagi.",
+  'interop.connect.resultsNeedModel': "Ambil dulu modelnya, agar hasil dibandingkan dengannya.",
+  'secondOpinion.liveHelp': "Saat SAP2000 atau ETABS terbuka, Anda juga bisa mengambilnya langsung: Stabileo Connect › Ambil hasil.",
 };
 
 export default id;

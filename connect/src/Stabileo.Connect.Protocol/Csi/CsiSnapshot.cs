@@ -16,6 +16,17 @@ namespace Stabileo.Connect.Protocol.Csi
         public Dictionary<string, List<Dictionary<string, string>>> Tables { get; set; } = new Dictionary<string, List<Dictionary<string, string>>>();
     }
 
+    /// <summary>
+    /// The program's analysis results as its own result tables (Joint Displacements, Joint Reactions,
+    /// Element Forces, Base Reactions, Modal Participating Mass Ratios, Story Drifts), in kN, m and
+    /// radians, objects named as the model snapshot names them: the web app's second opinion
+    /// (web/src/lib/interop/second-opinion/csi-results.ts) reads them as it reads an export.
+    /// </summary>
+    public static class CsiResultsSchema
+    {
+        public const string Name = "stabileo.csi.results";
+    }
+
     public sealed class CsiChanges
     {
         public string Schema { get; set; } = "stabileo.csi.changes";

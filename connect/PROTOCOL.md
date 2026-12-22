@@ -46,7 +46,7 @@ run as the same Windows user by sending the secret Connect writes at start to
 | `hello` | `client: "stabileo-web"`, `version`, `token?` | `connect: { version, os }`, `paired` |
 | `pair` | `code` | `token` |
 | `sessions` | | `sessions: Session[]` |
-| `read` | `session` | `snapshot: Snapshot` |
+| `read` | `session`, `what?: 'model' \| 'results'` | `snapshot: Snapshot` |
 | `write` | `session`, `changes: Snapshot` | `applied`, `report: WriteReportItem[]` |
 
 Before `paired` is true only `hello` and `pair` are answered; anything else gets `unpaired`.
@@ -57,9 +57,9 @@ Connect sends `event.sessions` with the full list whenever a program opens or cl
 Session = {
   id: string; program: 'staad' | 'revit' | 'tekla' | 'demo'; programVersion: string;
   document: { title: string; path: string };
-  can: { read: boolean; write: Array<'std' | 'sections' | 'forces' | 'profiles'> };
+  can: { read: boolean; write: Array<'std' | 'sections' | 'forces' | 'profiles'>; results?: boolean };
 }
-Snapshot = { format: 'staad.std' | 'revit' | 'tekla' | 'csi' | 'idea'; data: unknown }
+Snapshot = { format: 'staad.std' | 'revit' | 'tekla' | 'csi' | 'csi.results' | 'idea'; data: unknown }
 WriteReportItem = { level: 'applied' | 'skipped' | 'failed'; code: string; at?: string; params?: object }
 ```
 
@@ -78,9 +78,16 @@ WriteReportItem = { level: 'applied' | 'skipped' | 'failed'; code: string; at?: 
 - **SAP2000 and ETABS** (`csi`): `read` sends `CsiSnapshot` (`csi/snapshot.ts`): the open model
   as SAP2000's tables (the rows of an `.s2k` file), read through CSI's API in kN, m and °C with the
   user's units put back after. Objects are their unique names in SAP2000 and `label@story` in
-  ETABS, as `.e2k` files name them. `write` receives `CsiChanges`: each frame's new section by
-  name, defined from its shape and dimensions (or properties) when the program has none of that
-  name, then assigned.
+  ETABS, as `.e2k` files name them; the tables also carry ETABS's stories, rigid diaphragms, the
+  default mass source and each section's shear areas. `write` receives `CsiChanges`: each frame's
+  new section by name, defined from its shape and dimensions (or properties) when the program has
+  none of that name, then assigned. A `read` with `what: "results"` (the session says
+  `can.results`) sends the analysis results the open model has as a `CsiSnapshot` of schema
+  `stabileo.csi.results`, format `csi.results`: the program's own result tables (Joint
+  Displacements, Joint Reactions, Element Forces, Base Reactions, Modal Participating Mass Ratios,
+  ETABS's Story Drifts) for the linear static cases and linear-add combinations that have run and
+  the first modal case that has, objects named as in the model. A model not analysed answers
+  `noResults`.
 - **IDEA StatiCa** (`idea`): `write` receives an `IdeaRequest`, saves the open model and its
   results and, with IDEA installed, a connection project made from them through IDEA's
   connection service. `read` (offered once such a project exists) opens the newest project,
