@@ -12,13 +12,10 @@ export interface AdAccountsCopy {
     stages: Record<FunnelStageKey, string>;
     cost: Partial<Record<FunnelStageKey, string>>;
     link: Partial<Record<FunnelStageKey, string>>;
-    share: Partial<Record<FunnelStageKey, string>>;
-    solved: string;
-    tutorialOnly: string;
+    split: string;
+    criterion: string;
+    editCriterion: string;
     open: string;
-    median: string;
-    untracked: string;
-    activeNow: string;
   };
   stayTitle: string;
   stayHelp: string;
@@ -53,23 +50,20 @@ const ES: AdAccountsCopy = {
   help: 'Las mismas cuentas que «Cuentas» en el embudo: quién se queda según lo que hizo al llegar, cómo sigue cada semana de alta y cada una con su anuncio. Los porcentajes dejan afuera a las cuentas sin datos de uso, porque de ellas no se sabe qué hicieron.',
   funnel: {
     title: 'De la publicidad a las cuentas que se quedan',
-    help: 'Gasto, impresiones y clics son los que informan las plataformas de anuncios. Desde Cuentas son esas mismas cuentas en Stabileo. El primer resultado se calcula sobre las cuentas con datos de uso; volver y quedarse, sobre las que ya cumplieron 7 y 14 días. Los costos con ≈ reparten el gasto según esas proporciones. Tocá una etapa de Stabileo para ver sus cuentas en la lista.',
+    help: 'Gasto, impresiones y clics los informan las plataformas de anuncios. Desde Cuentas son esas mismas cuentas en Stabileo, y cada etapa está dentro de la anterior: el porcentaje entre dos cuadros es uno dividido el otro. Las cuentas recientes todavía no tuvieron tiempo de volver o de quedarse. Tocá una etapa de Stabileo para ver sus cuentas en la lista.',
     lanes: { ads: 'En los anuncios', stabileo: 'En Stabileo' },
-    stages: { spend: 'Gasto', impressions: 'Impresiones', clicks: 'Clics', accounts: 'Cuentas', first: 'Primer resultado', week1: 'Volvieron en la 1.ª semana', stayed: 'Se quedaron' },
-    cost: { impressions: '{v} cada mil', clicks: '{v} por clic', accounts: '{v} por cuenta', first: '≈ {v} por cada una', stayed: '≈ {v} por cada una' },
-    link: { clicks: 'de las impresiones', accounts: 'de los clics' },
-    share: { first: '{pct} de las que tienen datos ({count} de {of})', week1: '{pct} de las que cumplieron 7 días ({count} de {of})', stayed: '{pct} de las que cumplieron 14 días ({count} de {of})' },
-    solved: 'Resolvieron un modelo: {n}',
-    tutorialOnly: 'Solo un tutorial: {n}',
+    stages: { spend: 'Gasto', impressions: 'Impresiones', clicks: 'Clics', accounts: 'Cuentas', first: 'Primer resultado', week1: 'Volvieron la 1.ª semana', stayed: 'Se quedaron' },
+    cost: { impressions: '{v} cada mil', clicks: '{v} por clic', accounts: '{v} por cuenta', first: '{v} por cuenta', week1: '{v} por cuenta', stayed: '{v} por cuenta' },
+    link: { clicks: 'De las impresiones', accounts: 'De los clics', first: 'De las cuentas: resolvieron un modelo o terminaron un tutorial', week1: 'De las que tuvieron un primer resultado: volvieron entre el día 1 y el 7', stayed: 'De las que volvieron la 1.ª semana: quedaron activas según el criterio del admin' },
+    split: 'Resolvieron {solved} · tutorial {tutorial}',
+    criterion: 'Activas: {rule}',
+    editCriterion: 'Cambiar el criterio de activas',
     open: 'Ver estas cuentas en la lista',
-    median: 'Mediana: {time} después del alta',
-    untracked: 'Sin datos de uso: {n}',
-    activeNow: 'Activas hoy: {n}',
   },
   stayTitle: 'Quién se queda',
-  stayHelp: 'Qué parte siguió usando Stabileo después de su primera semana, según lo que hizo al llegar. Cuentan las cuentas que ya cumplieron 14 días.',
+  stayHelp: 'Qué parte quedó activa después de su primera semana ({rule}, contando desde el día 8), según lo que hizo al llegar. Cuentan las cuentas que ya cumplieron {days} días.',
   stayOrganic: 'Sin anuncio, para comparar',
-  stayEmpty: 'Todavía ninguna cuenta del período cumplió 14 días.',
+  stayEmpty: 'Todavía ninguna cuenta del período cumplió {days} días.',
   cohortsTitle: 'Por semana de alta',
   cohortsHelp: 'Qué parte de cada camada usó Stabileo en cada semana después del alta. Una semana se cuenta para las cuentas a las que ya se les terminó.',
   cohortCols: { week: 'Semana del', accounts: 'Cuentas', tracked: 'Con datos', firstResult: 'Primer resultado', weekN: 'Sem. {n}' },
@@ -99,23 +93,20 @@ const EN: AdAccountsCopy = {
   help: 'The same accounts as “Accounts” in the funnel: who stays by what it did on arrival, how each sign-up week carries on, and each one with its ad. Rates leave out the accounts that share no usage data, since what they did is unknown.',
   funnel: {
     title: 'From the ads to the accounts that stay',
-    help: 'Spend, impressions and clicks are the ad platforms\' own figures. From Accounts on, the same accounts in Stabileo. The first result is a share of the accounts with usage data; coming back and staying, of those at least 7 and 14 days old. Costs marked ≈ split the spend by those shares. Click a Stabileo stage to see its accounts in the list.',
+    help: 'Spend, impressions and clicks come from the ad platforms. From Accounts on, the same accounts in Stabileo, each step inside the one before: the share between two boxes is one over the other. Recent accounts have not had time to come back or stay yet. Click a Stabileo step to see its accounts in the list.',
     lanes: { ads: 'In the ads', stabileo: 'In Stabileo' },
-    stages: { spend: 'Spend', impressions: 'Impressions', clicks: 'Clicks', accounts: 'Accounts', first: 'First result', week1: 'Came back in week 1', stayed: 'Stayed' },
-    cost: { impressions: '{v} per thousand', clicks: '{v} per click', accounts: '{v} per account', first: '≈ {v} each', stayed: '≈ {v} each' },
-    link: { clicks: 'of impressions', accounts: 'of clicks' },
-    share: { first: '{pct} of those with data ({count} of {of})', week1: '{pct} of those 7 days old ({count} of {of})', stayed: '{pct} of those 14 days old ({count} of {of})' },
-    solved: 'Solved a model: {n}',
-    tutorialOnly: 'Only a tutorial: {n}',
+    stages: { spend: 'Spend', impressions: 'Impressions', clicks: 'Clicks', accounts: 'Accounts', first: 'First result', week1: 'Back in week 1', stayed: 'Stayed' },
+    cost: { impressions: '{v} per thousand', clicks: '{v} per click', accounts: '{v} per account', first: '{v} per account', week1: '{v} per account', stayed: '{v} per account' },
+    link: { clicks: 'Of impressions', accounts: 'Of clicks', first: 'Of accounts: solved a model or finished a tutorial', week1: 'Of those with a first result: came back on days 1 to 7', stayed: 'Of those back in week 1: stayed active by the admin’s definition' },
+    split: 'Solved {solved} · tutorial {tutorial}',
+    criterion: 'Active: {rule}',
+    editCriterion: 'Change the active definition',
     open: 'See these accounts in the list',
-    median: 'Median: {time} after signing up',
-    untracked: 'No usage data: {n}',
-    activeNow: 'Active today: {n}',
   },
   stayTitle: 'Who stays',
-  stayHelp: 'The share that kept using Stabileo after its first week, by what it did on arrival. Accounts at least 14 days old count.',
+  stayHelp: 'The share still active after its first week ({rule}, counted from day 8), by what it did on arrival. Accounts at least {days} days old count.',
   stayOrganic: 'Without an ad, to compare',
-  stayEmpty: 'No account in the period is 14 days old yet.',
+  stayEmpty: 'No account in the period is {days} days old yet.',
   cohortsTitle: 'By sign-up week',
   cohortsHelp: 'The share of each cohort that used Stabileo in each week after signing up. A week counts for the accounts it has ended for.',
   cohortCols: { week: 'Week of', accounts: 'Accounts', tracked: 'With data', firstResult: 'First result', weekN: 'Wk {n}' },
@@ -145,23 +136,20 @@ const PT: AdAccountsCopy = {
   help: 'As mesmas contas de «Contas» no funil: quem fica segundo o que fez ao chegar, como segue cada semana de cadastro e cada uma com seu anúncio. As porcentagens deixam de fora as contas sem dados de uso, porque não se sabe o que fizeram.',
   funnel: {
     title: 'Dos anúncios às contas que ficam',
-    help: 'Gasto, impressões e cliques são os números das plataformas de anúncios. A partir de Contas, são essas mesmas contas no Stabileo. O primeiro resultado é calculado sobre as contas com dados de uso; voltar e ficar, sobre as que já completaram 7 e 14 dias. Os custos com ≈ dividem o gasto segundo essas proporções. Clique numa etapa do Stabileo para ver as contas na lista.',
+    help: 'Gasto, impressões e cliques vêm das plataformas de anúncios. A partir de Contas, são essas mesmas contas no Stabileo, cada etapa dentro da anterior: a porcentagem entre dois quadros é um dividido pelo outro. As contas recentes ainda não tiveram tempo de voltar ou de ficar. Clique numa etapa do Stabileo para ver as contas na lista.',
     lanes: { ads: 'Nos anúncios', stabileo: 'No Stabileo' },
     stages: { spend: 'Gasto', impressions: 'Impressões', clicks: 'Cliques', accounts: 'Contas', first: 'Primeiro resultado', week1: 'Voltaram na 1ª semana', stayed: 'Ficaram' },
-    cost: { impressions: '{v} por mil', clicks: '{v} por clique', accounts: '{v} por conta', first: '≈ {v} cada uma', stayed: '≈ {v} cada uma' },
-    link: { clicks: 'das impressões', accounts: 'dos cliques' },
-    share: { first: '{pct} das que têm dados ({count} de {of})', week1: '{pct} das que completaram 7 dias ({count} de {of})', stayed: '{pct} das que completaram 14 dias ({count} de {of})' },
-    solved: 'Resolveram um modelo: {n}',
-    tutorialOnly: 'Só um tutorial: {n}',
+    cost: { impressions: '{v} por mil', clicks: '{v} por clique', accounts: '{v} por conta', first: '{v} por conta', week1: '{v} por conta', stayed: '{v} por conta' },
+    link: { clicks: 'Das impressões', accounts: 'Dos cliques', first: 'Das contas: resolveram um modelo ou concluíram um tutorial', week1: 'Das que tiveram um primeiro resultado: voltaram entre o dia 1 e o 7', stayed: 'Das que voltaram na 1ª semana: ficaram ativas segundo o critério do admin' },
+    split: 'Resolveram {solved} · tutorial {tutorial}',
+    criterion: 'Ativas: {rule}',
+    editCriterion: 'Mudar o critério de ativas',
     open: 'Ver estas contas na lista',
-    median: 'Mediana: {time} após o cadastro',
-    untracked: 'Sem dados de uso: {n}',
-    activeNow: 'Ativas hoje: {n}',
   },
   stayTitle: 'Quem fica',
-  stayHelp: 'A parte que continuou usando o Stabileo depois da primeira semana, segundo o que fez ao chegar. Contam as contas com pelo menos 14 dias.',
+  stayHelp: 'A parte que ficou ativa depois da primeira semana ({rule}, contando a partir do dia 8), segundo o que fez ao chegar. Contam as contas com pelo menos {days} dias.',
   stayOrganic: 'Sem anúncio, para comparar',
-  stayEmpty: 'Nenhuma conta do período completou 14 dias ainda.',
+  stayEmpty: 'Nenhuma conta do período completou {days} dias ainda.',
   cohortsTitle: 'Por semana de cadastro',
   cohortsHelp: 'A parte de cada turma que usou o Stabileo em cada semana depois do cadastro. Uma semana conta para as contas em que ela já terminou.',
   cohortCols: { week: 'Semana de', accounts: 'Contas', tracked: 'Com dados', firstResult: 'Primeiro resultado', weekN: 'Sem. {n}' },

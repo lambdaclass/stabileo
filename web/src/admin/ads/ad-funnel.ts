@@ -1,6 +1,6 @@
-import type { AcquisitionSummary, AdAccountsSummary, Money, Share } from '../../lib/api/marketing-admin';
-import { costEach, costPer, count, money, percent, ratio } from './ads-format';
-import { rate, type AdView } from './ad-accounts';
+import type { AcquisitionSummary, AdAccountsSummary, Money } from '../../lib/api/marketing-admin';
+import { costEach, count, money, percent, ratio } from './ads-format';
+import type { AdView } from './ad-accounts';
 
 export type FunnelStageKey = 'spend' | 'impressions' | 'clicks' | 'accounts' | 'first' | 'week1' | 'stayed';
 export type FunnelLane = 'ads' | 'stabileo';
@@ -10,55 +10,36 @@ export interface FunnelStage {
   lane: FunnelLane;
   value: string;
   ok?: boolean;
-  share?: { pct: string; count: number; of: number };
+  /** The share of the stage before that reached this one: exactly this value over that one. */
   link?: string;
-  cost?: { value: string; estimated: boolean };
+  cost?: string;
   view?: AdView;
 }
 
 type AdsTotals = Pick<AcquisitionSummary, 'accounts'> & { spend?: Money[]; impressions?: number | null; clicks?: number | null };
 
-function shareOf(s: Share): FunnelStage['share'] {
-  return { pct: percent(rate(s)), count: s.count, of: s.of };
-}
-
-function perAccountAt(spend: Money[] | undefined, accounts: number, r: number | null): string {
-  if (r === null) return '—';
-  return costPer(spend, accounts * r);
-}
-
 /**
- * Every stage reads the same paid accounts: the ads' own figures down to clicks, then what those accounts did.
- * A Stabileo stage counts what its list view counts; its share stays on the accounts old enough to have done it.
+ * Every stage reads the same paid accounts: the ads' own figures down to clicks, then what those accounts did,
+ * each Stabileo step inside the one before, so the share between two stages is one number over the other.
  */
 export function funnelStages(ads: AdsTotals, accounts: AdAccountsSummary | null): FunnelStage[] {
   const spend = ads.spend;
   const n = accounts?.accounts ?? ads.accounts;
-  const firstCount = accounts ? accounts.outcomes.solved + accounts.outcomes.tutorial : null;
-  const firstShare: Share | null = accounts && firstCount !== null ? { count: firstCount, of: accounts.tracked } : null;
+  const chain = accounts?.so_far ?? null;
   const thousand = ads.impressions ? ads.impressions / 1000 : null;
+  const later = (value: number | undefined, before: number | null | undefined) => ({
+    value: count(value),
+    link: percent(ratio(value, before)),
+    cost: costEach(spend, value),
+  });
 
   return [
     { key: 'spend', lane: 'ads', value: money(spend) },
-    { key: 'impressions', lane: 'ads', value: count(ads.impressions), cost: { value: costEach(spend, thousand), estimated: false } },
-    { key: 'clicks', lane: 'ads', value: count(ads.clicks), link: percent(ratio(ads.clicks, ads.impressions)), cost: { value: costEach(spend, ads.clicks), estimated: false } },
-    { key: 'accounts', lane: 'stabileo', view: 'all', value: count(n), link: percent(ratio(n, ads.clicks)), cost: { value: costEach(spend, n), estimated: false } },
-    {
-      key: 'first', lane: 'stabileo', ok: true, view: 'first',
-      value: firstCount === null ? '—' : count(firstCount),
-      share: firstShare ? shareOf(firstShare) : undefined,
-      cost: firstShare ? { value: perAccountAt(spend, n, rate(firstShare)), estimated: true } : undefined,
-    },
-    {
-      key: 'week1', lane: 'stabileo', view: 'returned',
-      value: accounts ? count(accounts.so_far.returned_week1) : '—',
-      share: accounts ? shareOf(accounts.returned_week1) : undefined,
-    },
-    {
-      key: 'stayed', lane: 'stabileo', ok: true, view: 'retained',
-      value: accounts ? count(accounts.so_far.retained) : '—',
-      share: accounts ? shareOf(accounts.retained) : undefined,
-      cost: accounts ? { value: perAccountAt(spend, n, rate(accounts.retained)), estimated: true } : undefined,
-    },
+    { key: 'impressions', lane: 'ads', value: count(ads.impressions), cost: costEach(spend, thousand) },
+    { key: 'clicks', lane: 'ads', ...later(ads.clicks ?? undefined, ads.impressions) },
+    { key: 'accounts', lane: 'stabileo', view: 'all', ...later(n, ads.clicks) },
+    { key: 'first', lane: 'stabileo', view: 'first', ok: true, ...later(chain?.first_result, n) },
+    { key: 'week1', lane: 'stabileo', view: 'returned', ...later(chain?.returned_week1, chain?.first_result) },
+    { key: 'stayed', lane: 'stabileo', view: 'retained', ok: true, ...later(chain?.retained, chain?.returned_week1) },
   ];
 }

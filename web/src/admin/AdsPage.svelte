@@ -44,7 +44,7 @@
 
   {#if acquisition.data}
     <p class="ins-muted">{tp('admin.ads.period', { from: acquisition.data.period.from, to: acquisition.data.period.to })}</p>
-    <AdsFunnel data={acquisition.data} accounts={adAccounts.data?.totals ?? null} />
+    <AdsFunnel data={acquisition.data} report={adAccounts.data} />
     {#if adAccounts.error}
       <div class="ins-banner" role="alert">{adminErrorText(adAccounts.error)}</div>
     {:else if adAccounts.data}

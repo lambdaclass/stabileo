@@ -178,11 +178,11 @@ defmodule StabileoMarketing.Controllers.AdminTest do
         |> json_body(200)
         |> Map.fetch!("data")
 
-      assert Map.keys(data) |> Enum.sort() == ~w(accounts cohorts organic period totals truncated)
+      assert Map.keys(data) |> Enum.sort() == ~w(accounts cohorts organic period retention totals truncated)
       assert [row] = data["accounts"]
 
       assert Map.keys(row) |> Enum.sort() ==
-               ~w(activated ad ad_set age campaign category channel cohort days_active email exported_at hours_to_first_result id last_active_on name outcome retained retained_eligible returned_week1 saved_at signed_up_at solved_at tracked tutorial_at week1_eligible)
+               ~w(activated ad ad_set age campaign category channel cohort days_active email exported_at hours_to_first_result id last_active_on name outcome retained retained_eligible retained_on returned_week1 saved_at signed_up_at solved_at tracked tutorial_at week1_eligible)
 
       assert %{
                "id" => id,
@@ -202,7 +202,8 @@ defmodule StabileoMarketing.Controllers.AdminTest do
                "untracked" => 0
              }
 
-      assert data["totals"]["so_far"] == %{"returned_week1" => 0, "retained" => 0}
+      assert data["totals"]["so_far"] == %{"first_result" => 1, "returned_week1" => 0, "retained" => 0}
+      assert %{"judged_after" => _, "definition" => %{"min_days" => _}} = data["retention"]
       assert data["organic"]["accounts"] == 1
     end
 

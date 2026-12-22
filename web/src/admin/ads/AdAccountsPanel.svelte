@@ -7,6 +7,8 @@
   import { channelLabel, count, percent } from './ads-format';
   import { adAccountsCopy, fill } from './ad-accounts-copy';
   import { AD_LIST_ID, adView } from './ad-view.svelte';
+  import { fromApi } from '../active-definition.svelte';
+  import { definitionRule } from '../definition-copy';
   import { AD_VIEWS, CSV_HEADERS, NO_CAMPAIGN, campaignsOf, csvRows, filterAccounts, rate, stayed, viewCounts, week1, type AdView, type Standing } from './ad-accounts';
 
   const PAGE = 50;
@@ -15,6 +17,7 @@
 
   const c = $derived(adAccountsCopy(i18n.locale));
   const totals = $derived(data.totals);
+  const retention = $derived({ rule: definitionRule(fromApi(data.retention.definition)), days: data.retention.judged_after });
 
   let campaign = $state('');
   let search = $state('');
@@ -73,9 +76,9 @@
     <p class="ins-muted" data-testid="ad-accounts-empty">{c.empty}</p>
   {:else}
     <h3 class="aa-h3">{c.stayTitle}</h3>
-    <p class="aa-sub">{c.stayHelp}</p>
+    <p class="aa-sub">{fill(c.stayHelp, retention)}</p>
     {#if totals.retained.of === 0}
-      <p class="ins-muted">{c.stayEmpty}</p>
+      <p class="ins-muted">{fill(c.stayEmpty, retention)}</p>
     {:else}
       <div class="aa-bars" data-testid="ad-accounts-stay">
         {#each stay as s (s.key)}

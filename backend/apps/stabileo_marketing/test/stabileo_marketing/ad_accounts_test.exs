@@ -90,36 +90,116 @@ defmodule StabileoMarketing.AdAccountsTest do
            } = report.totals
   end
 
-  test "coming back counts once day 7 has ended, staying once day 14 has, and both leave untracked accounts out" do
+  test "coming back counts once day 7 has ended, staying once the definition could have been met a week before, and both leave untracked accounts out" do
     back = account(20)
     used(back, 3)
     used(back, 10)
+    used(back, 12)
     once = account(20)
     used(once, 2)
     gone = account(20)
     young = account(10)
+    used(young, 8)
     used(young, 9)
     account(20, %{}, false)
 
     report = report()
 
-    assert %{returned_week1: true, retained: true, days_active: 2} = row(report, back)
-    assert %{returned_week1: true, retained: false} = row(report, once)
+    assert report.retention == %{definition: @definition, judged_after: 15}
+    assert %{returned_week1: true, retained: true, days_active: 3} = row(report, back)
+    assert row(report, back).retained_on == back.inserted_at |> Days.local_date() |> Date.add(12)
+    assert %{returned_week1: true, retained: false, retained_on: nil} = row(report, once)
     assert %{returned_week1: false, retained: false, last_active_on: nil} = row(report, gone)
     assert %{retained: true, retained_eligible: false, week1_eligible: true} = row(report, young)
 
     assert row(report, back).last_active_on ==
-             back.inserted_at |> Days.local_date() |> Date.add(10)
+             back.inserted_at |> Days.local_date() |> Date.add(12)
 
     assert report.totals.returned_week1 == %{count: 2, of: 4}
     assert report.totals.retained == %{count: 1, of: 3}
-    assert report.totals.so_far == %{returned_week1: 2, retained: 2}
+  end
+
+  test "staying is the admin's definition of an active account, met from day 8 on with the days from day 8 only" do
+    arrival_only = account(30)
+    used(arrival_only, 6)
+    used(arrival_only, 8)
+    spread = account(30)
+    used(spread, 9)
+    used(spread, 20)
+    steady = account(30)
+    used(steady, 15)
+    used(steady, 18)
+
+    report = report()
+
+    refute row(report, arrival_only).retained
+    refute row(report, spread).retained
+    assert row(report, steady).retained
+    assert row(report, steady).retained_on == steady.inserted_at |> Days.local_date() |> Date.add(18)
+
+    loose = %{@definition | min_days: 1}
+    today = Days.today()
+    looser = AdAccounts.report(Date.range(Date.add(today, -40), today), today, loose)
+    assert Enum.all?([arrival_only, spread, steady], &row(looser, &1).retained)
+    assert looser.retention.judged_after == 14
+  end
+
+  test "a weekly habit or a required milestone in the definition holds for staying too" do
+    weekly = %{min_days: 1, window: 14, weeks: 2, min_weeks: 2, require: nil}
+    early = account(14)
+    used(early, 8)
+    used(early, 14)
+    later = account(20)
+    used(later, 8)
+    used(later, 14)
+    today = Days.today()
+    report = AdAccounts.report(Date.range(Date.add(today, -40), today), today, weekly)
+
+    refute row(report, early).retained
+    assert row(report, later).retained
+    assert row(report, later).retained_on == later.inserted_at |> Days.local_date() |> Date.add(15)
+    assert report.retention.judged_after == 21
+
+    needs_save = %{@definition | require: "first_save"}
+    saver = account(30)
+    used(saver, 10)
+    used(saver, 12)
+    reach(saver, "first_save", 11 * 24)
+    no_saver = account(30)
+    used(no_saver, 10)
+    used(no_saver, 12)
+    report = AdAccounts.report(Date.range(Date.add(today, -40), today), today, needs_save)
+
+    assert row(report, saver).retained
+    refute row(report, no_saver).retained
+  end
+
+  test "the funnel counts each step inside the one before, whatever the account's age" do
+    solver = account(30)
+    reach(solver, "first_analysis", 1)
+    used(solver, 3)
+    used(solver, 10)
+    used(solver, 12)
+    toured = account(4)
+    reach(toured, "first_tutorial", 1)
+    used(toured, 2)
+    quiet_solver = account(30)
+    reach(quiet_solver, "first_analysis", 1)
+    used(quiet_solver, 10)
+    used(quiet_solver, 12)
+    idle = account(30)
+    used(idle, 3)
+    used(idle, 10)
+    used(idle, 12)
+
+    assert report().totals.so_far == %{first_result: 3, returned_week1: 2, retained: 1}
   end
 
   test "staying is split by what the account did first, so activation can be checked against retention" do
     solver = account(30)
     reach(solver, "first_analysis", 1)
     used(solver, 12)
+    used(solver, 14)
     other_solver = account(30)
     reach(other_solver, "first_analysis", 1)
     idle = account(30)
@@ -194,7 +274,7 @@ defmodule StabileoMarketing.AdAccountsTest do
              accounts: 0,
              tracked: 0,
              retained: %{count: 0, of: 0},
-             so_far: %{returned_week1: 0, retained: 0},
+             so_far: %{first_result: 0, returned_week1: 0, retained: 0},
              median_hours_to_first_result: nil
            } = report.totals
   end

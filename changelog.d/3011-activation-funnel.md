@@ -18,8 +18,9 @@ recorded. The privacy policy and the usage-data page list the new events in thei
 
 The Advertising page opens with one funnel from spend to the accounts that stay: spend, impressions
 and clicks from the ad platforms, then the same accounts in Stabileo (accounts, first result, back in
-week 1, stayed), with the rate between steps and what each step costs. A click on a Stabileo step
-shows its accounts in the list below, whose counts match the step's.
+week 1, stayed), each step inside the one before, with the share between every two steps and what
+each costs. Staying is the admin's definition of an active account, met after the first week. A
+click on a Stabileo step shows its accounts in the list below, whose counts match the step's.
 
 Below it, the accounts the ads brought, one by one: who each is, the campaign,
 ad set and ad, whether it solved a model, only finished a tutorial or did neither, whether it came

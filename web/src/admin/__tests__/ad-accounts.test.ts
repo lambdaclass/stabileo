@@ -11,7 +11,7 @@ beforeAll(async () => {
 const account = (over: Partial<AdAccount>): AdAccount => ({
   id: 'a', name: null, email: 'a@x.com', signed_up_at: '2026-12-01T15:00:00Z', channel: 'meta', campaign: 'Arranque', ad_set: 'Estudiantes', ad: 'Video A',
   tracked: true, outcome: 'none', solved_at: null, tutorial_at: null, saved_at: null, exported_at: null, activated: false, hours_to_first_result: null,
-  returned_week1: false, week1_eligible: true, retained: false, retained_eligible: true, days_active: 1, last_active_on: '2026-12-01',
+  returned_week1: false, week1_eligible: true, retained: false, retained_on: null, retained_eligible: true, days_active: 1, last_active_on: '2026-12-01',
   category: 'never_returned', cohort: '2026-11-30', age: 21, ...over,
 });
 
@@ -52,6 +52,7 @@ describe('ad accounts, the logic', () => {
 
   it('counts every view and lists the campaigns', () => {
     expect(viewCounts(ROWS)).toEqual({ all: 5, first: 2, solved: 1, tutorial: 1, none: 2, untracked: 1, returned: 2, retained: 1, lost: 1 });
+    expect(filterAccounts([account({ outcome: 'none', returned_week1: true, retained: true })], { view: 'retained', campaign: '', search: '' })).toEqual([]);
     expect(campaignsOf(ROWS)).toEqual({ names: ['Arranque'], unnamed: true });
     expect(rate({ count: 1, of: 4 })).toBe(0.25);
     expect(rate({ count: 0, of: 0 })).toBeNull();
@@ -68,16 +69,17 @@ describe('ad accounts, the logic', () => {
 
 const summary = (over: Partial<AdAccountsSummary> = {}): AdAccountsSummary => ({
   accounts: 0, tracked: 0, outcomes: { solved: 0, tutorial: 0, none: 0, untracked: 0 }, saved: 0, activated: 0, active_now: 0,
-  returned_week1: { count: 0, of: 0 }, retained: { count: 0, of: 0 }, so_far: { returned_week1: 0, retained: 0 },
+  returned_week1: { count: 0, of: 0 }, retained: { count: 0, of: 0 }, so_far: { first_result: 0, returned_week1: 0, retained: 0 },
   retained_by_outcome: { solved: { count: 0, of: 0 }, tutorial: { count: 0, of: 0 }, none: { count: 0, of: 0 } },
   median_hours_to_first_result: null, ...over,
 });
 
 const DATA: AdAccounts = {
   period: { from: '2026-11-22', to: '2026-12-21' },
+  retention: { definition: { min_days: 2, window: 30, weeks: null, min_weeks: null, require: null }, judged_after: 15 },
   totals: summary({
     accounts: 5, tracked: 4, outcomes: { solved: 1, tutorial: 1, none: 2, untracked: 1 }, activated: 1, active_now: 1,
-    returned_week1: { count: 2, of: 3 }, retained: { count: 1, of: 3 }, so_far: { returned_week1: 2, retained: 1 },
+    returned_week1: { count: 2, of: 3 }, retained: { count: 1, of: 3 }, so_far: { first_result: 2, returned_week1: 2, retained: 1 },
     retained_by_outcome: { solved: { count: 1, of: 1 }, tutorial: { count: 0, of: 1 }, none: { count: 0, of: 1 } }, median_hours_to_first_result: 1.5,
   }),
   organic: summary({ accounts: 10, retained: { count: 1, of: 4 } }),
@@ -106,11 +108,11 @@ describe('ad accounts, the panel', () => {
     expect(body).toContain('Sin campaña');
   });
 
-  it('says so when no ad brought an account, and when no account is 14 days old yet', async () => {
+  it('says so when no ad brought an account, and when no account is old enough to be judged yet', async () => {
     const { default: Panel } = await import('../ads/AdAccountsPanel.svelte');
     expect(render(Panel, { props: { data: { ...DATA, totals: summary(), accounts: [], cohorts: [] } } }).body).toContain('Ninguna cuenta llegó por publicidad');
     const young = render(Panel, { props: { data: { ...DATA, totals: { ...DATA.totals, retained: { count: 0, of: 0 } } } } }).body;
-    expect(young).toContain('Todavía ninguna cuenta del período cumplió 14 días.');
+    expect(young).toContain('Todavía ninguna cuenta del período cumplió 15 días.');
   });
 
   it('speaks English and Portuguese too', async () => {
@@ -126,63 +128,62 @@ describe('ad accounts, the panel', () => {
 
 describe('the ads funnel, spend to the accounts that stay', () => {
   const ADS = { accounts: 5, paid: 5, analyzed: 1, saved: 0, exported: 0, return_eligible: 3, returned: 2, median_hours_to_save: null, spend: [{ amount: '50', currency: 'USD' }], impressions: 20000, clicks: 250 };
+  const CHAIN = { ...DATA.totals, so_far: { first_result: 4, returned_week1: 2, retained: 1 } };
 
-  it('reads the same accounts from the ads down to who stayed, with what each step costs', async () => {
+  it('puts between two stages exactly one over the other, and what each costs', async () => {
     const { funnelStages } = await import('../ads/ad-funnel');
-    const stages = Object.fromEntries(funnelStages(ADS, DATA.totals).map((s) => [s.key, s]));
-    expect(Object.keys(stages)).toEqual(['spend', 'impressions', 'clicks', 'accounts', 'first', 'week1', 'stayed']);
-    expect(stages.clicks.link).toMatch(/^1[,.]3[\s\u00a0]?%$/);
-    expect(stages.accounts.link).toMatch(/^2[\s\u00a0]?%$/);
-    expect(stages.accounts.value).toBe('5');
-    expect(stages.accounts.cost?.value).toMatch(/10[,.]00/);
-    expect(stages.clicks.cost?.value).toMatch(/0[,.]20/);
-    expect(stages.impressions.cost?.value).toMatch(/2[,.]50/);
-    expect(stages.first.value).toBe('2');
-    expect(stages.first.share).toEqual({ pct: expect.stringMatching(/^50/), count: 2, of: 4 });
-    expect(stages.first.cost).toEqual({ value: expect.stringMatching(/20[,.]00/), estimated: true });
-    expect(stages.week1.share).toMatchObject({ count: 2, of: 3 });
-    expect(stages.stayed.share).toMatchObject({ count: 1, of: 3 });
-    expect([stages.accounts.view, stages.first.view, stages.week1.view, stages.stayed.view, stages.clicks.view]).toEqual(['all', 'first', 'returned', 'retained', undefined]);
-    expect(stages.stayed.cost?.value).toMatch(/30[,.]00/);
+    const s = Object.fromEntries(funnelStages(ADS, CHAIN).map((x) => [x.key, x]));
+    expect(Object.keys(s)).toEqual(['spend', 'impressions', 'clicks', 'accounts', 'first', 'week1', 'stayed']);
+    expect([s.spend.link, s.impressions.link]).toEqual([undefined, undefined]);
+    expect(s.clicks.link).toMatch(/^1[,.]3[\s\u00a0]?%$/);
+    expect(s.accounts.link).toMatch(/^2[\s\u00a0]?%$/);
+    expect(s.first.link).toMatch(/^80[\s\u00a0]?%$/);
+    expect(s.week1.link).toMatch(/^50[\s\u00a0]?%$/);
+    expect(s.stayed.link).toMatch(/^50[\s\u00a0]?%$/);
+    expect([s.first.value, s.week1.value, s.stayed.value]).toEqual(['4', '2', '1']);
+    expect(s.impressions.cost).toMatch(/2[,.]50/);
+    expect(s.clicks.cost).toMatch(/0[,.]20/);
+    expect(s.accounts.cost).toMatch(/10[,.]00/);
+    expect(s.first.cost).toMatch(/12[,.]50/);
+    expect(s.stayed.cost).toMatch(/50[,.]00/);
+    expect([s.accounts.view, s.first.view, s.week1.view, s.stayed.view, s.clicks.view]).toEqual(['all', 'first', 'returned', 'retained', undefined]);
   });
 
   it('takes the account count from the ads until the accounts have loaded, and costs nothing it cannot know', async () => {
     const { funnelStages } = await import('../ads/ad-funnel');
-    const early = Object.fromEntries(funnelStages(ADS, null).map((s) => [s.key, s]));
+    const early = Object.fromEntries(funnelStages(ADS, null).map((x) => [x.key, x]));
     expect(early.accounts.value).toBe('5');
-    expect([early.first.value, early.week1.value, early.stayed.value]).toEqual(['—', '—', '—']);
-    expect(early.stayed.cost).toBeUndefined();
-    const young = Object.fromEntries(funnelStages(ADS, { ...DATA.totals, retained: { count: 0, of: 0 } }).map((s) => [s.key, s]));
-    expect(young.stayed.cost?.value).toBe('—');
-    const noSpend = Object.fromEntries(funnelStages({ ...ADS, spend: [], impressions: null, clicks: null }, DATA.totals).map((s) => [s.key, s]));
-    expect([noSpend.spend.value, noSpend.clicks.value, noSpend.accounts.link, noSpend.accounts.cost?.value]).toEqual(['—', '—', '—', '—']);
+    expect([early.first.value, early.week1.value, early.stayed.value, early.stayed.link, early.stayed.cost]).toEqual(['—', '—', '—', '—', '—']);
+    const noSpend = Object.fromEntries(funnelStages({ ...ADS, spend: [], impressions: null, clicks: null }, CHAIN).map((x) => [x.key, x]));
+    expect([noSpend.spend.value, noSpend.clicks.value, noSpend.accounts.link, noSpend.accounts.cost]).toEqual(['—', '—', '—', '—']);
   });
 
-  it('draws one row from the ads into Stabileo', async () => {
+  it('shows each card with its number, the share from the stage before, its cost, and only the line that matters', async () => {
     const { default: Funnel } = await import('../ads/AdsFunnel.svelte');
-    const body = render(Funnel, { props: { data: { period: DATA.period, totals: { ...ADS, ads: ADS }, channels: [], triggers: [], campaigns: [], daily: [] }, accounts: DATA.totals } }).body;
+    const body = render(Funnel, { props: { data: { period: DATA.period, totals: { ...ADS, ads: ADS }, channels: [], triggers: [], campaigns: [], daily: [] }, report: { ...DATA, totals: CHAIN } } }).body;
     expect(body).toContain('De la publicidad a las cuentas que se quedan');
     expect(body).toContain('En los anuncios');
     expect(body).toContain('En Stabileo');
     expect(body).toMatch(/data-testid="fn-value-stayed"[^>]*>1</);
-    expect(body).toContain('Resolvieron un modelo: 1');
-    expect(body).toContain('Solo un tutorial: 1');
-    expect(body).toContain('33 % de las que cumplieron 14 días (1 de 3)'.replace(' %', '\u00a0%'));
-    expect(body).toMatch(/<button[^>]*data-testid="fn-stayed"/);
-    expect(body).not.toMatch(/<button[^>]*data-testid="fn-clicks"/);
-    expect(body).toContain('Sin datos de uso: 1');
-    expect(body).toContain('Activas hoy: 1');
-    expect(body).toMatch(/≈ [^<]*30[,.]00[^<]* por cada una/);
+    expect(body).toMatch(/data-testid="fn-link-week1"[^>]*>50[\s\u00a0]?%</);
+    expect(body).toContain('Resolvieron 1 · tutorial 1');
+    expect(body).toMatch(/data-testid="fn-criterion"[^>]*>Activas: al menos 2 días/);
+    expect(body).not.toMatch(/Sin datos de uso|Activas hoy|Mediana|≈/);
+    expect(body).toMatch(/<button[^>]*data-testid="fn-open-stayed"/);
+    expect(body).not.toContain('fn-open-clicks');
   });
 });
 
 describe('a funnel stage and its list view count the same accounts', () => {
-  it('counts every account that already came back, while the rate waits for the old enough', async () => {
-    const { funnelStages } = await import('../ads/ad-funnel');
-    const totals = { ...DATA.totals, so_far: { returned_week1: 3, retained: 2 } };
-    const byKey = Object.fromEntries(funnelStages({ accounts: 5 }, totals).map((s) => [s.key, s]));
-    expect([byKey.week1.value, byKey.stayed.value]).toEqual(['3', '2']);
-    expect([byKey.week1.share?.count, byKey.week1.share?.of, byKey.stayed.share?.count, byKey.stayed.share?.of]).toEqual([2, 3, 1, 3]);
+  it('a step of the list is inside the one before, as in the funnel', () => {
+    const rows = [
+      account({ id: 'a', outcome: 'solved', returned_week1: true, retained: true }),
+      account({ id: 'b', outcome: 'tutorial', returned_week1: true }),
+      account({ id: 'c', outcome: 'solved' }),
+      account({ id: 'd', outcome: 'none', returned_week1: true, retained: true }),
+    ];
+    const counts = viewCounts(rows);
+    expect([counts.first, counts.returned, counts.retained]).toEqual([3, 2, 1]);
   });
 
   it('a click on a stage picks its view for the list', async () => {
@@ -190,5 +191,16 @@ describe('a funnel stage and its list view count the same accounts', () => {
     adView.show('retained');
     expect(adView.value).toBe('retained');
     adView.set('all');
+  });
+});
+
+describe('staying follows the admin\'s active definition', () => {
+  it('says which definition and from which day the accounts are judged', async () => {
+    const { default: Panel } = await import('../ads/AdAccountsPanel.svelte');
+    const body = render(Panel, { props: { data: DATA } }).body;
+    expect(body).toMatch(/quedó activa después de su primera semana \(al menos 2 días[^)]*, contando desde el día 8\)/);
+    expect(body).toContain('que ya cumplieron 15 días');
+    const weekly = render(Panel, { props: { data: { ...DATA, retention: { definition: { min_days: 1, window: 28, weeks: 4, min_weeks: 2, require: null }, judged_after: 21 }, totals: { ...DATA.totals, retained: { count: 0, of: 0 } } } } }).body;
+    expect(weekly).toContain('Todavía ninguna cuenta del período cumplió 21 días.');
   });
 });

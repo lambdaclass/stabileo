@@ -124,8 +124,9 @@ export interface AdAccount {
   hours_to_first_result: number | null;
   returned_week1: boolean;
   week1_eligible: boolean;
-  /** Used the app on day 8 or later. */
+  /** Met the admin's definition of an active account from day 8 on, counting only the days from day 8. */
   retained: boolean;
+  retained_on: string | null;
   retained_eligible: boolean;
   days_active: number;
   last_active_on: string | null;
@@ -143,8 +144,8 @@ export interface AdAccountsSummary {
   active_now: number;
   returned_week1: Share;
   retained: Share;
-  /** Every account that already came back in week 1 or after it, whatever its age: what the list counts. */
-  so_far: { returned_week1: number; retained: number };
+  /** The funnel, each step inside the one before, whatever the account's age: what the list views count. */
+  so_far: { first_result: number; returned_week1: number; retained: number };
   retained_by_outcome: Record<Exclude<AdOutcome, 'untracked'>, Share>;
   median_hours_to_first_result: number | null;
 }
@@ -161,6 +162,8 @@ export interface AdCohort {
 
 export interface AdAccounts {
   period: { from: string; to: string };
+  /** The definition staying was measured with, and the day after sign-up from which an account is judged. */
+  retention: { definition: SavedActiveDefinition; judged_after: number };
   totals: AdAccountsSummary;
   organic: AdAccountsSummary;
   cohorts: AdCohort[];

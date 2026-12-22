@@ -24,11 +24,14 @@ export function stayed(row: AdAccount): Standing {
   return row.retained_eligible ? 'no' : 'pending';
 }
 
+const firstResult = (row: AdAccount) => row.outcome === 'solved' || row.outcome === 'tutorial';
+
+/** `first`, `returned` and `retained` are the funnel's steps, each inside the one before. */
 function inView(row: AdAccount, view: AdView): boolean {
   if (view === 'all') return true;
-  if (view === 'first') return row.outcome === 'solved' || row.outcome === 'tutorial';
-  if (view === 'returned') return row.returned_week1;
-  if (view === 'retained') return row.retained;
+  if (view === 'first') return firstResult(row);
+  if (view === 'returned') return firstResult(row) && row.returned_week1;
+  if (view === 'retained') return firstResult(row) && row.returned_week1 && row.retained;
   if (view === 'lost') return row.tracked && week1(row) === 'no' && !row.retained;
   return row.outcome === view;
 }

@@ -8,9 +8,16 @@ defmodule StabileoMarketing.AdAccounts do
   it shares no usage data and reached nothing, since nothing it did was kept. Rates leave the
   untracked accounts out, so a campaign whose sign-ups refused usage data does not look worse.
 
-  Coming back in the first week counts accounts whose day 7 has ended; `retained` (used the app
-  on day 8 or later) counts accounts whose day 14 has ended; week `n` of a cohort counts
-  accounts whose day `7n` has ended. `so_far` counts every account that already did either,
+  `retained` is the admin's definition of an active account (`StabileoMarketing.ActiveDefinition`)
+  met on day 8 or later, counting only the days of use from day 8 on, so the week of arrival alone
+  never meets it; `retained_on` is the first day it did.
+
+  Coming back in the first week counts accounts whose day 7 has ended; `retained` counts accounts
+  whose day `judged_after` has ended (`retention`): a week past the first day on which the
+  definition could be met; week `n` of a cohort counts accounts whose day `7n` has ended.
+
+  `so_far` is the funnel, each step inside the one before and counted whatever the account's
+  age: a first result, then back in week 1, then retained. `so_far` counts every account that already did either,
   whatever its age, so it matches the list; the rates stay on the accounts old enough.
   """
 
@@ -55,6 +62,7 @@ defmodule StabileoMarketing.AdAccounts do
     milestones = milestones(ids)
     days = days(ids)
     categories = if ids == [], do: %{}, else: Lifecycle.categories_on(today, definition, ids)
+    judged_after = judged_after(definition)
 
     rows =
       Enum.map(accounts, fn account ->
@@ -63,7 +71,9 @@ defmodule StabileoMarketing.AdAccounts do
           tracked: consents |> Map.fetch!(account.id) |> Map.fetch!(:usage_analytics) == true,
           reached: Map.get(milestones, account.id, %{}),
           days: Map.get(days, account.id, []),
-          category: Map.get(categories, account.id)
+          category: Map.get(categories, account.id),
+          definition: definition,
+          judged_after: judged_after
         })
       end)
 
@@ -71,6 +81,7 @@ defmodule StabileoMarketing.AdAccounts do
 
     %{
       period: %{from: range.first, to: range.last},
+      retention: %{definition: definition, judged_after: judged_after},
       totals: summary(paid),
       organic: summary(organic),
       cohorts: cohorts(paid),
@@ -84,6 +95,14 @@ defmodule StabileoMarketing.AdAccounts do
     age = Date.diff(today, signup)
     after_signup = seen.days |> Enum.map(&Date.diff(&1, signup)) |> Enum.filter(&(&1 > 0))
     solved = reached["first_analysis"]
+
+    retained_on =
+      Lifecycle.first_active_from(
+        %{days: seen.days, milestones: Map.new(reached, fn {kind, at} -> {kind, Days.local_date(at)} end)},
+        seen.definition,
+        Date.add(signup, 8),
+        seen.today
+      )
     tutorial = reached["first_tutorial"]
 
     Map.merge(account, %{
@@ -98,8 +117,9 @@ defmodule StabileoMarketing.AdAccounts do
       hours_to_first_result: hours(account.at, earliest(solved, tutorial)),
       returned_week1: Enum.any?(after_signup, &(&1 in 1..7)),
       week1_eligible: age > 7,
-      retained: Enum.any?(after_signup, &(&1 >= 8)),
-      retained_eligible: age > 14,
+      retained: retained_on != nil,
+      retained_on: retained_on,
+      retained_eligible: age > seen.judged_after,
       days_active: length(seen.days),
       last_active_on: Enum.max(seen.days, Date, fn -> nil end),
       category: seen.category,
@@ -108,6 +128,10 @@ defmodule StabileoMarketing.AdAccounts do
       age: age
     })
   end
+
+  defp first_result?(row), do: row.outcome in ["solved", "tutorial"]
+
+  defp judged_after(definition), do: 13 + Lifecycle.earliest_span(definition)
 
   defp outcome(solved, _tutorial, _tracked) when not is_nil(solved), do: "solved"
   defp outcome(nil, tutorial, _tracked) when not is_nil(tutorial), do: "tutorial"
@@ -132,8 +156,9 @@ defmodule StabileoMarketing.AdAccounts do
       returned_week1: share(known, & &1.week1_eligible, & &1.returned_week1),
       retained: share(known, & &1.retained_eligible, & &1.retained),
       so_far: %{
-        returned_week1: Enum.count(known, & &1.returned_week1),
-        retained: Enum.count(known, & &1.retained)
+        first_result: Enum.count(known, &first_result?/1),
+        returned_week1: Enum.count(known, &(first_result?(&1) and &1.returned_week1)),
+        retained: Enum.count(known, &(first_result?(&1) and &1.returned_week1 and &1.retained))
       },
       retained_by_outcome:
         Map.new(~w(solved tutorial none), fn kind ->
