@@ -13110,6 +13110,7 @@ const id: Translations = {
   'ai.buildFailed': "Gagal membangun model",
   'ai.canBuild': "Saya dapat membangun: balok, kantilever, balok menerus, portal, rangka batang, dan portal 3D. Coba deskripsikan sebuah struktur, misalnya \"balok sederhana, 6m, 10 kN/m\".",
   'ai.appliedWithIssues': "Model diterapkan dan dihitung. Ditemukan {n} masalah.",
+  "ai.appliedIncomplete": "Model diterapkan dan diselesaikan, tetapi bukan bangunan yang diminta: {n} masalah, tercantum dalam draf. Perbaiki sebelum membaca hasilnya.",
   'ai.applied': "Model diterapkan dan dihitung.",
   'ai.draftDiscarded': "Draf dibuang.",
   'ai.fixRequest': "Perbaiki masalah solver",

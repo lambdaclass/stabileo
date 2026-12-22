@@ -13184,6 +13184,7 @@ const de: Translations = {
   'ai.buildFailed': 'Modell konnte nicht erstellt werden',
   'ai.canBuild': 'Ich kann erstellen: Balken, Kragarme, Durchlaufträger, Portalrahmen, Fachwerke und 3D-Rahmen. Beschreiben Sie ein Tragwerk, z. B. „Einfeldträger, 6 m, 10 kN/m“.',
   'ai.appliedWithIssues': 'Modell übernommen und berechnet. {n} Problem(e) gefunden.',
+  "ai.appliedIncomplete": "Modell übernommen und berechnet, aber es ist nicht das verlangte Gebäude: {n} Problem(e), im Entwurf aufgeführt. Beheben Sie sie, bevor Sie die Ergebnisse lesen.",
   'ai.applied': 'Modell übernommen und berechnet.',
   'ai.draftDiscarded': 'Entwurf verworfen.',
   'ai.fixRequest': 'Probleme des Gleichungslösers beheben',

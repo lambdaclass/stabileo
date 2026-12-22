@@ -9,7 +9,7 @@ import { seniorReviewWithSheet } from '../../review/senior-review';
 import { outcomeFromToolCall, type ToolOutcome } from '../capabilities/build-model';
 import { compactSnapshotForAi, normalizeSnapshotReleases } from '../build-model';
 import { placeGenerated } from '../generated-place';
-import { draftBuilding } from '../../pro/ai-building/draft';
+import { draftBuilding, type BuildingPlaced } from '../../pro/ai-building/draft';
 import { placeBridge } from '../bridge-place';
 import { applySystemSpec } from '../knowledge/system-apply';
 import { knowledgeFor } from '../knowledge/alternatives';
@@ -43,9 +43,21 @@ export interface RunResult {
   toolCallChars: number;
   errors: string[];
   score: BenchScore | null;
+  /**
+   * Apart from the score, which stays comparable with earlier runs: whether every call was a valid
+   * tool call, whether a model was placed, whether it solved, and whether it is all that was asked
+   * (`scope`: for a building, what placing it left out or got other than asked).
+   */
+  valid: boolean;
+  placed: boolean;
+  solved: boolean | null;
+  scope: { complete: boolean; missing: string[] };
 }
 
-function place(o: ToolOutcome): boolean {
+/** What placing a building left out of what it asked for, and where its model is other than asked (problems). */
+type Left = { missing: string[] };
+
+function place(o: ToolOutcome, left: Left): boolean {
   if (o.kind === 'snapshot') {
     historyStore.pushState();
     resultsStore.clear();
@@ -53,7 +65,18 @@ function place(o: ToolOutcome): boolean {
     return true;
   }
   if (o.kind === 'generated') { placeGenerated(o.spec, '2026-01-01T00:00:00Z'); return true; }
-  if (o.kind === 'building') { draftBuilding(o.spec); return true; }
+  if (o.kind === 'building') {
+    const r = draftBuilding(o.spec) as BuildingPlaced & { refused?: string[]; problems?: string[] };
+    left.missing.push(...(r.problems ?? []));
+    if ('kind' in o.spec && o.spec.kind === 'plan') {
+      // A column, beam or wall placing noted was refused or made other than asked (a partition nothing carries kept load-bearing).
+      left.missing.push(...(r.refused ?? []).filter((x) => /^(column|beam|wall) \d/.test(x)));
+      // A slab cut in pieces is more slabs, not fewer: fewer is one missing.
+      const asked = o.spec.slabs.length;
+      if (r.slabs < asked) left.missing.push(`${asked - r.slabs} of ${asked} slabs not placed: ${(r.refused ?? []).filter((x) => x.startsWith('slab ')).join('; ')}`);
+    }
+    return true;
+  }
   if (o.kind === 'bridge') { placeBridge(o.spec); return true; }
   if (o.kind === 'system') { applySystemSpec(o.spec); return true; }
   if (o.kind === 'brief') { placeGenerated(knowledgeFor(o.brief).alternatives[0]!.spec, '2026-01-01T00:00:00Z'); return true; }
@@ -69,12 +92,13 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
   const pro = run.mode === 'pro';
   const errors: string[] = [];
   let placed = false;
+  const left: Left = { missing: [] };
   for (const call of run.calls) {
     try {
       const current = modelStore.nodes.size ? compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>) : undefined;
       const o = outcomeFromToolCall(call.name, call.input, current ? { ...current, analysisMode: is3DWorkspace(run.mode) ? '3d' : '2d' } : undefined, pro);
       if (!o) { errors.push(`${call.name}: not a tool`); continue; }
-      placed = place(o) || placed;
+      placed = place(o, left) || placed;
     } catch (e) {
       errors.push(`${call.name}: ${(e as Error).message}`);
     }
@@ -85,6 +109,8 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     outputTokens: run.calls.reduce((s, c) => s + (c.outputTokens ?? 0), 0),
     toolCallChars: run.calls.reduce((s, c) => s + JSON.stringify(c.input).length, 0),
     errors, score: null,
+    valid: errors.length === 0, placed, solved: null,
+    scope: { complete: placed && !left.missing.length, missing: left.missing },
   };
   if (!placed) return result;
   const evidence: Parameters<typeof scoreModel>[1] = {};
@@ -94,6 +120,7 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     evidence.mechanismModes = kin ? kin.mechanismModes : null;
     const solved = await runGlobalSolve().catch(() => ({ ok: false as const, error: '' }));
     evidence.solved = solved.ok;
+    result.solved = solved.ok;
     evidence.review = solved.ok ? await seniorReviewWithSheet({ startingProfiles: true }).catch(() => null) : null;
   }
   result.score = scoreModel(benchModelFromStore(), evidence, run.expect);

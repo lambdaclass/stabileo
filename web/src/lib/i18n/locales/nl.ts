@@ -13138,6 +13138,7 @@ const nl: Translations = {
   "ai.buildFailed": "Model bouwen mislukt",
   "ai.canBuild": "Ik kan bouwen: liggers, consoles, doorlopende liggers, portalen, vakwerken en 3D-raamwerken. Probeer een constructie te beschrijven, bijvoorbeeld \"ligger op twee steunpunten, 6m, 10 kN/m\".",
   "ai.appliedWithIssues": "Model toegepast en berekend. {n} probleem/problemen gevonden.",
+  "ai.appliedIncomplete": "Model toegepast en berekend, maar het is niet het gevraagde gebouw: {n} probleem/problemen, vermeld in het concept. Los ze op voordat u de resultaten leest.",
   "ai.applied": "Model toegepast en berekend.",
   "ai.draftDiscarded": "Concept verworpen.",
   "ai.fixRequest": "Los de solverproblemen op",

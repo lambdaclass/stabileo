@@ -13008,6 +13008,7 @@ const vi: Translations = {
   'ai.buildFailed': "Dựng mô hình thất bại",
   'ai.canBuild': "Tôi có thể dựng: dầm, công xôn, dầm liên tục, khung cổng, giàn và khung 3D. Hãy thử mô tả một kết cấu, ví dụ \"dầm đơn giản, 6m, 10 kN/m\".",
   'ai.appliedWithIssues': "Đã áp dụng và tính mô hình. Phát hiện {n} vấn đề.",
+  "ai.appliedIncomplete": "Mô hình đã được áp dụng và giải, nhưng không phải tòa nhà được yêu cầu: {n} vấn đề, liệt kê trong bản nháp. Hãy sửa chúng trước khi đọc kết quả.",
   'ai.applied': "Đã áp dụng và tính mô hình.",
   'ai.draftDiscarded': "Đã bỏ bản nháp.",
   'ai.fixRequest': "Sửa các vấn đề của bộ giải",

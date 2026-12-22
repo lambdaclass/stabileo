@@ -13580,6 +13580,7 @@ const zh: Translations = {
   "ai.buildFailed": "构建模型失败",
   "ai.canBuild": "我可以构建：梁、悬臂梁、连续梁、门式刚架、桁架和 3D 框架。请尝试描述一个结构，例如“简支梁，6m，10 kN/m”。",
   "ai.appliedWithIssues": "模型已应用并求解。发现 {n} 个问题。",
+  "ai.appliedIncomplete": "模型已应用并求解，但并非所要求的建筑：草稿中列出 {n} 个问题。请在阅读结果前先修正。",
   "ai.applied": "模型已应用并求解。",
   "ai.draftDiscarded": "草稿已丢弃。",
   "ai.fixRequest": "修复求解器问题",

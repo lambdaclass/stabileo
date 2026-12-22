@@ -12597,6 +12597,7 @@ const hu: Translations = {
   "ai.buildFailed": "A modell felépítése nem sikerült",
   "ai.canBuild": "Fel tudok építeni: gerendákat, konzolokat, folytatólagos gerendákat, portálkereteket, rácsos tartókat és 3D kereteket. Próbáljon leírni egy szerkezetet, például: \"kéttámaszú gerenda, 6 m, 10 kN/m\".",
   "ai.appliedWithIssues": "A modell alkalmazva és megoldva. {n} probléma található.",
+  "ai.appliedIncomplete": "A modell alkalmazva és kiszámítva, de nem a kért épület: {n} probléma, a vázlatban felsorolva. Javítsa ki őket, mielőtt az eredményeit olvassa.",
   "ai.applied": "A modell alkalmazva és megoldva.",
   "ai.draftDiscarded": "A vázlat elvetve.",
   "ai.fixRequest": "A megoldó problémáinak javítása",

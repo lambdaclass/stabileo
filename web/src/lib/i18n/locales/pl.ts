@@ -13007,6 +13007,7 @@ const pl: Translations = {
   'ai.buildFailed': "Nie udało się zbudować modelu",
   'ai.canBuild': "Mogę zbudować: belki, wsporniki, belki ciągłe, ramy portalowe, kratownice i ramy 3D. Spróbuj opisać konstrukcję, np. \"belka swobodnie podparta, 6 m, 10 kN/m\".",
   'ai.appliedWithIssues': "Model zastosowano i obliczono. Znalezione problemy: {n}.",
+  "ai.appliedIncomplete": "Model zastosowany i obliczony, ale to nie jest żądany budynek: {n} problem(y), wymienione w szkicu. Popraw je, zanim odczytasz wyniki.",
   'ai.applied': "Model zastosowano i obliczono.",
   'ai.draftDiscarded': "Odrzucono szkic.",
   'ai.fixRequest': "Napraw problemy solwera",

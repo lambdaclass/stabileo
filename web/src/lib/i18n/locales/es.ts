@@ -14011,6 +14011,7 @@ const es: Record<string, string> = {
   'ai.buildFailed': 'No se pudo armar el modelo',
   'ai.canBuild': 'Puedo armar vigas, voladizos, vigas continuas, pórticos, reticulados y pórticos 3D. Probá describir una estructura, por ejemplo "viga simplemente apoyada, 6 m, 10 kN/m".',
   'ai.appliedWithIssues': 'Modelo aplicado y resuelto. Se encontraron {n} problema(s).',
+  "ai.appliedIncomplete": "Modelo aplicado y resuelto, pero no es el edificio pedido: {n} problema(s), listados en el borrador. Corregilos antes de leer sus resultados.",
   'ai.applied': 'Modelo aplicado y resuelto.',
   'ai.draftDiscarded': 'Borrador descartado.',
   'ai.fixRequest': 'Corregí los problemas del solver',

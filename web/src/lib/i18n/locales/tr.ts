@@ -13194,6 +13194,7 @@ const tr: Translations = {
   'ai.buildFailed': 'Model oluşturulamadı',
   'ai.canBuild': 'Şunları oluşturabilirim: kirişler, konsollar, sürekli kirişler, portal çerçeveler, kafes kirişler ve 3B çerçeveler. Bir yapı tanımlamayı deneyin, örneğin “basit mesnetli kiriş, 6m, 10 kN/m”.',
   'ai.appliedWithIssues': 'Model uygulandı ve çözüldü. {n} sorun bulundu.',
+  "ai.appliedIncomplete": "Model uygulandı ve çözüldü, ancak istenen bina değil: taslakta listelenen {n} sorun var. Sonuçları okumadan önce bunları düzeltin.",
   'ai.applied': 'Model uygulandı ve çözüldü.',
   'ai.draftDiscarded': 'Taslak atıldı.',
   'ai.fixRequest': 'Çözücü sorunlarını düzelt',

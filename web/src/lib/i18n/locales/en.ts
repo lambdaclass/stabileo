@@ -14022,6 +14022,7 @@ const en: Record<string, string> = {
   'ai.buildFailed': 'Failed to build model',
   'ai.canBuild': 'I can build: beams, cantilevers, continuous beams, portal frames, trusses, and 3D frames. Try describing a structure, e.g. "simply supported beam, 6m, 10 kN/m".',
   'ai.appliedWithIssues': 'Model applied and solved. {n} issue(s) found.',
+  "ai.appliedIncomplete": "Model applied and solved, but it is not the building asked for: {n} problem(s), listed in the draft. Fix them before reading its results.",
   'ai.applied': 'Model applied and solved.',
   'ai.draftDiscarded': 'Draft discarded.',
   'ai.fixRequest': 'Fix the solver issues',

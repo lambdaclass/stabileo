@@ -13664,6 +13664,7 @@ const pt: Translations = {
   'ai.buildFailed': 'Não foi possível montar o modelo',
   'ai.canBuild': 'Posso montar vigas, balanços, vigas contínuas, pórticos, treliças e pórticos 3D. Tente descrever uma estrutura, por exemplo "viga simplesmente apoiada, 6 m, 10 kN/m".',
   'ai.appliedWithIssues': 'Modelo aplicado e resolvido. {n} problema(s) encontrado(s).',
+  "ai.appliedIncomplete": "Modelo aplicado e resolvido, mas não é o edifício pedido: {n} problema(s), listados no rascunho. Corrija-os antes de ler seus resultados.",
   'ai.applied': 'Modelo aplicado e resolvido.',
   'ai.draftDiscarded': 'Rascunho descartado.',
   'ai.fixRequest': 'Corrija os problemas do solver',

@@ -52,6 +52,7 @@
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, noteRefused } from '../lib/ai/draft-check';
+  import { appliedOutcome } from '../lib/ai/applied-outcome';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
   import { assistantBrief } from '../lib/ai/handoff';
@@ -232,7 +233,7 @@
       ...(ask.reading.length && !corrected.length ? [t('ai.ask.readingOk')] : corrected),
       ...ask.questions.map((q, k) => `${q.question} ${answer.choices[k]}`),
     ].join(' · ');
-    void handleBuildSend({ text: shown, prompt: askAnswerPrompt(ask, answer) });
+    void handleBuildSend({ text: shown, prompt: askAnswerPrompt(ask, answer), keepReading: true });
   }
 
   /** Takes the draft being corrected off the canvas, as the corrected one is about to take its place. */
@@ -256,7 +257,7 @@
 
   function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
     return placeDraft(() => {
-      const placed = draftBuilding(spec, { reading: chat.reading });
+      const placed = draftBuilding(spec, { reading: chat.reading && chat.readingTab === tabManager.activeTabId ? chat.reading : null });
       noteRefused('refused' in placed ? (placed.refused as string[]) : [], 'problems' in placed ? (placed.problems as string[]) : []);
     });
   }
@@ -466,7 +467,7 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask' } = {}) {
+  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; keepReading?: boolean } = {}) {
     if (chat.buildLoading || tray.pending > 0 || modelBusy) return;
     const images = tray.items;
     const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
@@ -526,7 +527,8 @@
       const ctx = withModel ? { ...buildModelContext(modelStore), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
-      if (images.length) chat.reading = null;
+      // A confirmed reading goes with the request it came with, its answers and its corrections only.
+      if (images.length || (!correcting && !opts.keepReading)) chat.reading = null;
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(chat.history);
@@ -718,9 +720,8 @@
 
   async function applyDraft() {
     finishReplay();
-    const drafted = chat.messages[chat.pendingIndex];
-    settleDraft(drafted, 'applied');
-    aiTelemetry.applied();
+    const pendingAt = chat.pendingIndex;
+    const drafted = chat.messages[pendingAt];
     if (drafted?.draft) {
       modelStore.model.provenance = aiProvenance({
         assistant: assistantName(drafted.meta?.modelUsed ?? ''),
@@ -731,7 +732,6 @@
         atIso: new Date().toISOString(),
       });
     }
-    chat.pendingIndex = -1;
     const asDrafted = $state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot;
 
     // Model is already on canvas — just solve
@@ -741,10 +741,13 @@
       // Asked here, where the draft was applied: an experimental crane or a solve past the budget.
       solved = await solveAsking();
     } catch (e: any) {
-      // The draft stays pending, so it can still be applied again or cancelled.
+      // The draft stays pending, as it was, so it can still be applied again or cancelled.
       chat.buildError = e?.message || t('ai.fixFailed');
       return;
     }
+    settleDraft(drafted, 'applied');
+    aiTelemetry.applied();
+    chat.pendingIndex = -1;
     chat.selfWeightBeforeDraft = null;
     restoreDraftView();
     chat.pendingDraft = null;
@@ -756,17 +759,14 @@
     const is3D = is3DMode;
     // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
     const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
-    const solverDiags = (results as any)?.solverDiagnostics ?? [];
-    chat.lastSolverDiagnostics = solverDiags
-      .filter((d: any) => d.severity === 'error' || d.severity === 'warning')
-      .map((d: any) => ({ code: d.code, severity: d.severity, message: d.message }));
+    const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
+    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [] });
+    chat.lastSolverDiagnostics = outcome.diagnostics;
 
     chat.messages.push({
       role: 'system',
-      tone: !results || chat.lastSolverDiagnostics.length > 0 ? 'warning' : 'success',
-      text: !results ? t('ai.appliedNotSolved')
-        : chat.lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: chat.lastSolverDiagnostics.length })
-        : t('ai.applied'),
+      tone: outcome.tone,
+      text: tp(outcome.key, { n: outcome.n }),
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
@@ -1018,10 +1018,11 @@
     if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || chat.buildLoading || modelBusy || !aiEnabled) return;
     const p = planHandoff.take()!;
     chat.reading = p.reading;
+    chat.readingTab = tabManager.activeTabId;
     chat.planFiles = [];
     tray.take();
     if (chat.pendingDraft) handleCancel();
-    void handleBuildSend({ text: p.shown, prompt: p.prompt, intent: 'build' });
+    void handleBuildSend({ text: p.shown, prompt: p.prompt, intent: 'build', keepReading: true });
   });
 
   function handleCancel() {
