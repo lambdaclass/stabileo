@@ -75,9 +75,15 @@ export function captureVisit(win: Pick<Window, 'location'> & { document: Pick<Do
   return visit;
 }
 
+/** Without advertising consent only what in the app asked for the account goes: no campaign, click id, referrer or page. */
 export function signupSource(trigger: string, consented: boolean, doc: Pick<Document, 'cookie'> = document, path = location.pathname): Record<string, string> {
-  const visit = consented ? readVisit(doc) : arrival;
-  return { ...visit, trigger: trigger.slice(0, 64), page: path.slice(0, 256) };
+  if (!consented) return { trigger: trigger.slice(0, 64) };
+  return { ...readVisit(doc), trigger: trigger.slice(0, 64), page: path.slice(0, 256) };
+}
+
+/** A refusal drops what the arrival's address said, so a later consent on the same page cannot pick it up either. */
+export function forgetArrival(): void {
+  arrival = {};
 }
 
 const AD_COOKIE = /^(stb_visit|_fbp|_fbc|_ga\w*|_gid|_gcl_\w+|_ttp|tto?clid|ttcsid\w*|_tt_enable_cookie|_twclid|_twpid|_twsid)$/;

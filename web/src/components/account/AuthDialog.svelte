@@ -27,6 +27,7 @@
 
   let acceptTerms = $state(false);
   let allowResearch = $state(false);
+  let shareUsage = $state(false);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let fields = $state<Record<string, string>>({});
@@ -39,6 +40,7 @@
       step = { kind: 'start' };
       acceptTerms = false;
       allowResearch = false;
+      shareUsage = false;
       error = null;
       fields = {};
     });
@@ -90,7 +92,7 @@
     busy = true;
     error = null;
     fields = {};
-    const usage = usageConsent.choice !== 'denied';
+    const usage = shareUsage;
     try {
       const account = await authStore.completeGoogleSignup({
         signup_token: step.token,
@@ -147,6 +149,10 @@
             </span>
           </label>
           {#if fields.accept_terms}<span class="acc-field-err">{fields.accept_terms}</span>{/if}
+          <label class="acc-check">
+            <input type="checkbox" bind:checked={shareUsage} data-testid="auth-share-usage" />
+            <span>{t('usage.registerOptIn')}</span>
+          </label>
           <label class="acc-check">
             <input type="checkbox" bind:checked={allowResearch} data-testid="auth-allow-research" />
             <span>{t('account.researchToggle')}</span>

@@ -105,7 +105,7 @@ function load(ids: TrackingIds): void {
       // The pixel reports location.href, and a shared model lives in its fragment.
       if (!sharedModel()) window.fbq?.('track', 'PageView');
     }
-    if (ids.gtm_container_id) {
+    if (ids.gtm_container_id && !sharedModel()) {
       loadGtm(ids.gtm_container_id);
       window.dataLayer?.push({ event: 'page_view', page_path: location.pathname, page_location: pageLocation(), ...utms() });
     }
@@ -125,7 +125,20 @@ export async function hashedId(id: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const sharedModel = (): boolean => /^#(data=|embed=|code=)/.test(location.hash);
+/**
+ * An address no tracker may see: a shared model in the fragment, an exam room (its path is the
+ * access code), or a query carrying a sign-in code, token or verifier. The pixels and GTM read the
+ * address themselves, so on these they are neither started nor told anything.
+ */
+export function sensitiveAddress(loc: Pick<Location, 'pathname' | 'search' | 'hash'> = location): boolean {
+  return (
+    /^#(data=|embed=|code=|ded=)/.test(loc.hash) ||
+    /^\/app\/exam(\/|$)/.test(loc.pathname) ||
+    /[?&](code|attempt|token|signup_token|refresh_token|verifier|reauth_code)=/.test(loc.search)
+  );
+}
+
+const sharedModel = (): boolean => sensitiveAddress();
 
 function utms(): Record<string, string> {
   const visit = readVisit();
@@ -137,7 +150,7 @@ async function send(e: Emission): Promise<void> {
   if (!ids || !loaded || !adConsent.granted) return;
   safe(() => {
     if (ids.meta_pixel_id && !sharedModel()) window.fbq?.(...e.pixel);
-    if (ids.gtm_container_id) window.dataLayer?.push({ ...e.gtm, ...utms() });
+    if (ids.gtm_container_id && !sharedModel()) window.dataLayer?.push({ ...e.gtm, ...utms() });
   });
   safe(() => {
     if (sharedModel()) return;

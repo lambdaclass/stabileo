@@ -75,13 +75,14 @@ describe('tracking', () => {
     expect(document.cookie).toBe('');
   });
 
-  it('never sends the fragment, where a shared model lives', async () => {
-    const { win } = stubBrowser({ hash: '#data=MODEL' });
+  it('never sends the fragment, where a shared model lives: GTM is not started and the pixel tracks no page', async () => {
+    const { win, scripts } = stubBrowser({ hash: '#data=MODEL' });
     await startConsented();
 
     expect(win.fbq!.queue).toEqual([['set', 'autoConfig', false, '123456789'], ['init', '123456789']]);
-    expect(win.dataLayer!.at(-1)).toMatchObject({ event: 'page_view', page_location: 'https://stabileo.com/es/register/?utm_campaign=c1' });
-    expect(JSON.stringify(win.dataLayer)).not.toContain('MODEL');
+    expect(scripts).not.toContain('https://www.googletagmanager.com/gtm.js?id=GTM-ABC123');
+    expect(JSON.stringify(win.dataLayer ?? [])).not.toContain('MODEL');
+    expect(JSON.stringify(win.dataLayer ?? [])).not.toContain('page_view');
   });
 
   it('loads the pixel with its automatic events off, GTM, and a page view in each', async () => {

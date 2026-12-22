@@ -101,8 +101,7 @@
     if (busy || step.kind !== 'terms' || !accept) return;
     busy = true;
     error = null;
-    const askedUsage = !usageConsent.decided;
-    const usage = askedUsage ? shareUsage : usageConsent.granted;
+    const usage = shareUsage;
     try {
       const account = await authStore.completeGoogleSignup({
         signup_token: step.token,
@@ -114,7 +113,7 @@
         attribution: adAttribution(),
       });
       await tracking.completeRegistration(account.id);
-      if (askedUsage) usageConsent.set(usage ? 'granted' : 'denied');
+      if (usage) usageConsent.set('granted');
       step = { kind: 'idle' };
       toEditor();
     } catch (err) {
@@ -253,12 +252,10 @@
           <a href={legalHref(PRIVACY_PATH, publicI18n.locale)} target="_blank" rel="noopener noreferrer">{t('legal.privacyLink')}</a>
         </span>
       </label>
-      {#if !usageConsent.decided}
-        <label class="rg-check">
-          <input type="checkbox" bind:checked={shareUsage} data-testid="register-share-usage" />
-          <span>{t('register.shareUsage')}</span>
-        </label>
-      {/if}
+      <label class="rg-check">
+        <input type="checkbox" bind:checked={shareUsage} data-testid="register-share-usage" />
+        <span>{t('register.shareUsage')}</span>
+      </label>
       <label class="rg-check">
         <input type="checkbox" bind:checked={allowResearch} data-testid="register-allow-research" />
         <span>{t('register.allowResearch')}</span>

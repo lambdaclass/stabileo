@@ -187,14 +187,15 @@ async function solvePortal(page: Page) {
 }
 
 test.describe('accounts, legal and anonymous usage', () => {
-  test('sign-up is with Google only, requires only the terms, and starts usage on and research use off', async ({ page }) => {
+  test('sign-up is with Google only, requires only the terms, and starts usage and research use off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('account-button').click();
     await continueWithGoogle(page);
     await expect(page.getByTestId('auth-submit')).toBeDisabled();
 
     await expect(page.getByTestId('auth-usage-note')).toBeVisible();
-    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(2);
+    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(3);
+    await expect(page.getByTestId('auth-share-usage')).not.toBeChecked();
     await expect(page.getByTestId('auth-allow-research')).not.toBeChecked();
     await page.getByTestId('auth-accept-terms').check();
     await page.getByTestId('auth-submit').click();
@@ -202,9 +203,9 @@ test.describe('accounts, legal and anonymous usage', () => {
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
     expect(backend.googleOpened).toBe(1);
     expect(backend.register).toEqual([
-      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: false, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
+      { signup_token: 'signup-1', accept_terms: true, usage_analytics: false, model_research: false, locale: 'es', source: { trigger: 'account_button' }, attribution: {} },
     ]);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBe('granted');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBeUndefined();
     await expect(page.getByTestId('account-button')).toContainText('Ada Lovelace');
   });
 
