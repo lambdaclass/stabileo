@@ -11,7 +11,7 @@ import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule } from './seismic';
-import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
+import { beamContext, beamSpanTrials, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
@@ -78,7 +78,7 @@ export interface LineCode {
    */
   alongFallback?: { clause: string };
   /** A span designed with the bars the line gives it, as the code's rows verify them. Absent: the spans are not read back. */
-  spanRow?(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt): BeamRow;
+  spanRow?(d: BeamDemand, c: BeamContext, fmt: Fmt): (a: BeamAdopted) => BeamRow;
   /** ldh of a hooked bar ending in a column of a special moment frame, where the code gives one for its joints. */
   jointHooked?(c: BeamContext, dia: number): number;
   text: {
@@ -112,7 +112,7 @@ export const CIRSOC_LINE: LineCode = {
     return r && r.shearValid ? { design: r.phiVn / 1e3, nominal: r.phiVn / 0.75 / 1e3 } : { design: 0, nominal: 0 };
   },
   cutoff: (input) => evaluateCutoff({ ...input, fy: shearFy(input.fy), edition: EDITION }),
-  spanRow: beamRow,
+  spanRow: beamSpanTrials,
   mandrel: (dia) => minMandrelDiameter(dia, 'longitudinal').value,
   straightAtSupport: { factor: 1.3, into: 0.15 },
   hook180Extension: (dia) => Math.max(4 * dia / 1000, 0.065),
@@ -851,10 +851,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
    * run; 0 where the line's runs already hold that much or the span is ductile.
    */
   const spanRows = new Map<string, BeamRow>();
+  const trials = spans.map((s) => code.spanRow?.(s.row.demand, given, fmt));
   const spanRowOf = (k: number, sa: BeamAdopted): BeamRow => {
     const key = `${k}|${JSON.stringify(sa)}`;
     let row = spanRows.get(key);
-    if (!row) { row = code.spanRow!(spans[k]!.row.demand, given, sa, fmt); spanRows.set(key, row); }
+    if (!row) { row = trials[k]!(sa); spanRows.set(key, row); }
     return row;
   };
   const minimumShort = (sa: BeamAdopted[]): { top: number; bottom: number } => spans.reduce((m, _, k) => {

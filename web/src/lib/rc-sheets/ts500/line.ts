@@ -26,7 +26,7 @@ export const TS500_LINE: LineCode = {
   development: (c, dia, top, h) => lbOf(ts500Mat(c.mat), dia, topOf(c, dia, top, h)),
   hooked: (c, dia) => lbOf(ts500Mat(c.mat), dia, false),
   alongBar: true,
-  spanRow: ts500BeamRow,
+  spanRow: (d, c, fmt) => (a) => ts500BeamRow(d, c, a, fmt),
   lap: (c, dia, top, h) => lapOf(ts500Mat(c.mat), dia, topOf(c, dia, top, h), 1),
   minBottom: (c, b, d) => rhoMinBeam(ts500Mat(c.mat)) * b * d * 1e4,
   moments: (c, qs) => { const t = ts500Mat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, q.nc ?? 0)); },
