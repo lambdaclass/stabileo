@@ -263,7 +263,7 @@ describe('any building of bays with slabs and walls, through Revit', () => {
         snap.members = members;
         snap.panels = panels;
         snap.loads = loads;
-        snap.supports = xs.flatMap((x) => ys.map((y) => fixed(`bc${x}_${y}`, [x, y, 0])));
+        snap.supports = xs.flatMap((x) => ys.map((y) => fixed(`bc${x}_${y}`, [x, y, 0]))) as never;
         const { model: x, report } = readRevit(snap);
         expect(checkExchange(x)).toEqual([]);
         expect(report.findings.filter((f) => /panelRefused/.test(f.code))).toEqual([]);
