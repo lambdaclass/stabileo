@@ -3,7 +3,21 @@ defmodule StabileoMarketing.Workers.XConversionSenderTest do
 
   alias StabileoMarketing.Workers.XConversionSender
 
-  @conversion %{"event_id" => "tw-oka17-ol288", "conversion_id" => "acc-1", "conversion_time" => "2026-12-10T12:34:56.000Z"}
+  @account_id "5b1c7a2e-0000-4000-8000-000000000001"
+  @account_hash :crypto.hash(:sha256, @account_id) |> Base.encode16(case: :lower)
+
+  setup do
+    account = StabileoRepo.Factory.insert(:account, email: "sender@example.invalid")
+
+    StabileoRepo.Repo.update_all(
+      Ecto.Query.from(a in StabileoRepo.Schemas.Account, where: a.id == ^account.id),
+      set: [id: @account_id]
+    )
+
+    :ok
+  end
+
+  @conversion %{"event_id" => "tw-oka17-ol288", "conversion_id" => @account_hash, "conversion_time" => "2026-12-10T12:34:56.000Z"}
   @settings %{"x_pixel_id" => "oka17", "x_conversions_access_token" => "x-token-0123456789"}
 
   test "posts the conversions to the pixel's endpoint with the token in the header" do

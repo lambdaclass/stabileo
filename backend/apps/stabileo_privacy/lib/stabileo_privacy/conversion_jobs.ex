@@ -1,8 +1,13 @@
 defmodule StabileoPrivacy.ConversionJobs do
   @moduledoc """
-  The advertising conversion jobs that carry one account, matched by exact fields of each
-  worker's own argument shape. A job is the account's only when every event in it is; a job
-  that mixes accounts is reported apart and never touched.
+  The advertising conversion jobs that carry one account, read event by event with each worker's
+  own argument shape. An event is the account's when an identifier derived from the account id
+  names it. An event that only shares the email hash, or shares it while naming another account,
+  is a conflict and waits for a review: an address can belong to two accounts at different times.
+
+  Every write is conditional on the state the job was read in, so a job a worker took in between
+  is reported as in flight and never rewritten under it. Executing a job is not delivering it:
+  the request keeps the job ids and settles them once the worker is done.
   """
 
   import Ecto.Query
@@ -14,6 +19,7 @@ defmodule StabileoPrivacy.ConversionJobs do
   @x "StabileoMarketing.Workers.XConversionSender"
   @workers [@meta, @tiktok, @x]
   @waiting ~w(available scheduled retryable)
+  @finished ~w(completed discarded cancelled)
   @redacted %{"redacted" => "privacy"}
 
   def platform(@meta), do: "meta"
@@ -31,33 +37,31 @@ defmodule StabileoPrivacy.ConversionJobs do
     }
   end
 
-  @doc "`%{own: [job], shared: [job]}` for the account, any state."
+  @doc """
+  `%{own: [job], mixed: [job], conflict: [job]}` for the account, any state. `own` jobs carry only
+  the account's events, `mixed` ones also other accounts' events, `conflict` ones at least one event
+  matched by the email hash alone.
+  """
   def find(account_id, email) do
     ids = identifiers(account_id, email)
 
-    jobs =
-      from(j in Oban.Job,
-        where: j.worker in ^@workers,
-        where: ^candidate_filter(ids),
-        select: %{id: j.id, worker: j.worker, state: j.state, args: j.args}
-      )
-      |> Repo.all()
-
-    Enum.reduce(jobs, %{own: [], shared: []}, fn job, acc ->
+    from(j in Oban.Job,
+      where: j.worker in ^@workers,
+      where: ^candidate_filter(ids),
+      select: %{id: j.id, worker: j.worker, state: j.state, args: j.args}
+    )
+    |> Repo.all()
+    |> Enum.reduce(%{own: [], mixed: [], conflict: []}, fn job, acc ->
       case ownership(job, ids) do
-        :own -> %{acc | own: [job | acc.own]}
-        :shared -> %{acc | shared: [job | acc.shared]}
         :none -> acc
+        kind -> Map.update!(acc, kind, &[job | &1])
       end
     end)
   end
 
-  @doc "Counts by platform and state: `%{\"meta\" => %{\"available\" => 1}}`."
-  def summary(%{own: own, shared: shared}) do
-    %{
-      own: count_by(own),
-      shared: length(shared)
-    }
+  @doc "Counts by platform and state for own jobs, and how many jobs are mixed or in conflict."
+  def summary(%{own: own, mixed: mixed, conflict: conflict}) do
+    %{own: count_by(own), mixed: length(mixed), conflict: length(conflict)}
   end
 
   defp count_by(jobs) do
@@ -72,43 +76,148 @@ defmodule StabileoPrivacy.ConversionJobs do
   end
 
   @doc """
-  Cancels the account's waiting jobs and replaces the args and errors of every own job that is
-  not executing. Answers what was done per platform, for the request's tasks.
+  Cancels the account's waiting jobs, removes its events from mixed jobs and replaces the args and
+  errors of its finished ones. Conflicts are left for the review. Answers, per platform, what was
+  cancelled, what a provider had already accepted, and which job ids were executing.
   """
   def cancel_and_scrub(account_id, email) do
-    %{own: own, shared: shared} = find(account_id, email)
+    %{own: own, mixed: mixed, conflict: conflict} = found = find(account_id, email)
+    hook(:read, found)
+    ids = identifiers(account_id, email)
     now = DateTime.utc_now()
 
-    {executing, rest} = Enum.split_with(own, &(&1.state == "executing"))
-    {waiting, finished} = Enum.split_with(rest, &(&1.state in @waiting))
+    {waiting, rest} = Enum.split_with(own, &(&1.state in @waiting))
+    {finished, executing} = Enum.split_with(rest, &(&1.state in @finished))
 
-    update_jobs(waiting, state: "cancelled", cancelled_at: now, args: @redacted, errors: [])
-    update_jobs(finished, args: @redacted, errors: [])
+    cancelled =
+      conditional(waiting, @waiting,
+        state: "cancelled",
+        cancelled_at: now,
+        args: @redacted,
+        errors: [],
+        meta: %{}
+      )
+
+    scrubbed = conditional(finished, @finished, args: @redacted, errors: [], meta: %{})
+
+    moved = (waiting -- cancelled) ++ (finished -- scrubbed)
+    {isolated, mixed_in_flight} = isolate(mixed, ids)
+
+    in_flight = executing ++ moved ++ mixed_in_flight
 
     %{
-      cancelled: by_platform(waiting),
-      completed: by_platform(Enum.filter(finished, &(&1.state == "completed"))),
-      discarded: by_platform(Enum.filter(finished, &(&1.state == "discarded"))),
-      executing: by_platform(executing),
-      scrubbed: length(waiting) + length(finished),
-      shared: length(shared)
+      cancelled: by_platform(cancelled),
+      completed: by_platform(Enum.filter(scrubbed, &(&1.state == "completed"))),
+      discarded: by_platform(Enum.filter(scrubbed, &(&1.state == "discarded"))),
+      in_flight: Enum.map(in_flight, &%{"id" => &1.id, "platform" => platform(&1.worker)}),
+      mixed: length(isolated),
+      conflict: length(conflict)
     }
   end
 
-  @doc "Only cancels waiting jobs, leaving their args: restriction stops sends before the erasure runs."
+  @doc "Restriction stops sends before the erasure runs: only cancels waiting own jobs, keeping their args."
   def cancel_waiting(account_id, email) do
     %{own: own} = find(account_id, email)
     waiting = Enum.filter(own, &(&1.state in @waiting))
-    update_jobs(waiting, state: "cancelled", cancelled_at: DateTime.utc_now())
-    length(waiting)
+    length(conditional(waiting, @waiting, state: "cancelled", cancelled_at: DateTime.utc_now()))
   end
 
-  defp update_jobs([], _set), do: :ok
+  @doc "After a review decided to scrub them: removes the email-matched events from conflicting jobs."
+  def scrub_conflicts(account_id, email) do
+    %{conflict: conflict} = find(account_id, email)
+    ids = identifiers(account_id, email)
 
-  defp update_jobs(jobs, set) do
+    Enum.reduce(conflict, %{scrubbed: 0, in_flight: []}, fn job, acc ->
+      remaining = Enum.filter(events(job), &(event_kind(job.worker, &1, ids) == :none))
+
+      if write_events(job, remaining) do
+        %{acc | scrubbed: acc.scrubbed + 1}
+      else
+        flying = %{"id" => job.id, "platform" => platform(job.worker)}
+        %{acc | in_flight: [flying | acc.in_flight]}
+      end
+    end)
+  end
+
+  @doc """
+  Settles jobs that were executing when the request ran: answers each one's outcome and replaces
+  the args of those that finished. `accepted` means the provider answered 2xx, which is as much as
+  Stabileo can know about a delivery; `pruned` means Oban already deleted the row.
+  """
+  def settle(job_ids) when is_list(job_ids) do
+    jobs =
+      Repo.all(
+        from(j in Oban.Job,
+          where: j.id in ^job_ids,
+          select: %{id: j.id, state: j.state, worker: j.worker}
+        )
+      )
+
+    conditional(Enum.filter(jobs, &(&1.state in @finished)), @finished,
+      args: @redacted,
+      errors: [],
+      meta: %{}
+    )
+
+    outcomes = Map.new(jobs, &{to_string(&1.id), outcome(&1.state)})
+
+    Enum.reduce(job_ids, outcomes, fn id, acc -> Map.put_new(acc, to_string(id), "pruned") end)
+  end
+
+  defp outcome("completed"), do: "accepted"
+  defp outcome(state) when state in ~w(cancelled discarded), do: "not_sent"
+  defp outcome(_state), do: "pending"
+
+  defp isolate(mixed, ids) do
+    Enum.reduce(mixed, {[], []}, fn job, {done, flying} ->
+      remaining = Enum.reject(events(job), &(event_kind(job.worker, &1, ids) == :own))
+
+      if write_events(job, remaining),
+        do: {[job | done], flying},
+        else: {done, [job | flying]}
+    end)
+  end
+
+  defp write_events(%{state: state} = job, remaining) do
+    cond do
+      state in @waiting -> conditional([job], @waiting, rewrite(job, remaining, true)) != []
+      state in @finished -> conditional([job], @finished, rewrite(job, remaining, false)) != []
+      true -> false
+    end
+  end
+
+  defp rewrite(_job, [], waiting?) do
+    base = [args: @redacted, errors: [], meta: %{}]
+    if waiting?, do: [state: "cancelled", cancelled_at: DateTime.utc_now()] ++ base, else: base
+  end
+
+  defp rewrite(job, remaining, _waiting?) do
+    key = if job.worker == @x, do: "conversions", else: "events"
+    [args: Map.put(job.args, key, remaining), errors: []]
+  end
+
+  # Only the jobs still in one of `states` are written; the rest moved under us.
+  defp conditional([], _states, _set), do: []
+
+  defp conditional(jobs, states, set) do
     ids = Enum.map(jobs, & &1.id)
-    Repo.update_all(from(j in Oban.Job, where: j.id in ^ids), set: set)
-    :ok
+
+    {_count, written} =
+      Repo.update_all(
+        from(j in Oban.Job, where: j.id in ^ids and j.state in ^states, select: j.id),
+        set: set
+      )
+
+    written = MapSet.new(written)
+    Enum.filter(jobs, &MapSet.member?(written, &1.id))
+  end
+
+  # Tests set `config :stabileo_privacy, :conversion_jobs_hook, fun` to move a job between the read and the write.
+  defp hook(stage, found) do
+    case Application.get_env(:stabileo_privacy, :conversion_jobs_hook) do
+      fun when is_function(fun, 2) -> fun.(stage, found)
+      _ -> :ok
+    end
   end
 
   defp by_platform(jobs), do: Enum.frequencies_by(jobs, &platform(&1.worker))
@@ -126,59 +235,59 @@ defmodule StabileoPrivacy.ConversionJobs do
     )
   end
 
-  defp ownership(%{worker: @meta, args: %{"events" => events}}, ids) when is_list(events),
-    do: classify(events, &meta_event?(&1, ids))
+  defp events(%{worker: @x, args: %{"conversions" => list}}) when is_list(list), do: list
 
-  defp ownership(%{worker: @tiktok, args: %{"events" => events}}, ids) when is_list(events),
-    do: classify(events, &tiktok_event?(&1, ids))
+  defp events(%{worker: worker, args: %{"events" => list}}) when worker != @x and is_list(list),
+    do: list
 
-  defp ownership(%{worker: @x, args: %{"conversions" => conversions}}, ids)
-       when is_list(conversions),
-       do: classify(conversions, &x_conversion?(&1, ids))
+  defp events(_job), do: []
 
-  defp ownership(_job, _ids), do: :none
-
-  defp classify([], _match?), do: :none
-
-  defp classify(events, match?) do
-    matches = Enum.count(events, match?)
+  defp ownership(job, ids) do
+    kinds = Enum.map(events(job), &event_kind(job.worker, &1, ids))
 
     cond do
-      matches == 0 -> :none
-      matches == length(events) -> :own
-      true -> :shared
+      Enum.all?(kinds, &(&1 == :none)) -> :none
+      :conflict in kinds -> :conflict
+      Enum.all?(kinds, &(&1 == :own)) -> :own
+      true -> :mixed
     end
   end
 
-  defp meta_event?(%{} = event, ids) do
-    user = event["user_data"] || %{}
+  @doc false
+  def event_kind(worker, %{} = event, ids) do
+    {account_ids, emails} = event_identifiers(worker, event)
 
-    event["event_id"] in ids.event_ids or user["external_id"] == ids.external_id or
-      email?(user["em"], ids)
+    cond do
+      Enum.any?(account_ids, &(&1 in [ids.external_id | ids.event_ids])) -> :own
+      is_binary(ids.email) and ids.email in emails -> :conflict
+      true -> :none
+    end
   end
 
-  defp meta_event?(_event, _ids), do: false
+  def event_kind(_worker, _event, _ids), do: :none
 
-  defp tiktok_event?(%{} = event, ids) do
-    user = event["user"] || %{}
-
-    event["event_id"] in ids.event_ids or user["external_id"] == ids.external_id or
-      email?(user["email"], ids)
+  @doc false
+  def event_identifiers(@meta, event) do
+    user = map(event["user_data"])
+    {compact([event["event_id"], user["external_id"]]), compact([user["em"]])}
   end
 
-  defp tiktok_event?(_event, _ids), do: false
-
-  defp x_conversion?(%{} = conversion, ids) do
-    identifiers = List.wrap(conversion["identifiers"])
-
-    conversion["conversion_id"] in ids.event_ids or
-      Enum.any?(identifiers, &(is_map(&1) and email?(&1["hashed_email"], ids)))
+  def event_identifiers(@tiktok, event) do
+    user = map(event["user"])
+    {compact([event["event_id"], user["external_id"]]), compact([user["email"]])}
   end
 
-  defp x_conversion?(_conversion, _ids), do: false
+  def event_identifiers(@x, event) do
+    emails = event["identifiers"] |> List.wrap() |> Enum.map(&map(&1)["hashed_email"])
+    {compact([event["conversion_id"]]), compact(emails)}
+  end
 
-  defp email?(value, %{email: email}) when is_binary(email), do: value == email
-  defp email?(_value, _ids), do: false
+  def event_identifiers(_worker, _event), do: {[], []}
+
+  defp map(%{} = value), do: value
+  defp map(_value), do: %{}
+
+  defp compact(values), do: Enum.filter(values, &is_binary/1)
 
   defp hash(value), do: :crypto.hash(:sha256, value) |> Base.encode16(case: :lower)
 end

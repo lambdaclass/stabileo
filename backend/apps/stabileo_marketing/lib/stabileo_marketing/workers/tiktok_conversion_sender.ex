@@ -7,7 +7,7 @@ defmodule StabileoMarketing.Workers.TikTokConversionSender do
 
   use Oban.Worker, queue: :ad_conversions, max_attempts: 5
 
-  alias StabileoMarketing.{Configs, Conversions, HttpClient}
+  alias StabileoMarketing.{Configs, Conversions, HttpClient, Suppression}
 
   @endpoint "https://business-api.tiktok.com/open_api/v1.3/event/track/"
   @accepted [0, 20_001]
@@ -15,6 +15,13 @@ defmodule StabileoMarketing.Workers.TikTokConversionSender do
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"events" => events}}) do
+    case Suppression.sendable(:tiktok, events) do
+      [] -> {:cancel, :privacy_suppressed}
+      sendable -> send_configured(sendable)
+    end
+  end
+
+  defp send_configured(events) do
     case Conversions.tiktok_credentials() do
       {:ok, pixel_id, token} -> send_events(pixel_id, token, events)
       {:error, :not_configured} -> {:cancel, :not_configured}
