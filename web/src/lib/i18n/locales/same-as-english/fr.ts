@@ -946,4 +946,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loadList.groupKind',
   'loadList.colKind',
   'loadList.code',
+  'secondOpinion.col.theirs',
+  'secondOpinion.col.ours',
+  'secondOpinion.col.theirsPeriod',
+  'secondOpinion.col.oursPeriod',
+  'secondOpinion.program.sap2000',
+  'secondOpinion.program.etabs',
+  'secondOpinion.tab.modes',
+  'secondOpinion.col.mode',
+  'secondOpinion.col.direction',
 ];

@@ -10,6 +10,7 @@ import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from './fixtures';
+import { pressLink } from './interop-links';
 
 const STD = `STAAD SPACE
 UNIT METER KN
@@ -84,7 +85,7 @@ test.describe('@smoke SAP2000 and ETABS in and out', () => {
     writeFileSync(path, S2K);
 
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-interop-import').click();
+    await pressLink(page, 'pp-interop-import');
     await page.getByTestId('interop-format-sap2000').click();
     await page.getByTestId('interop-file').setInputFiles(path);
     await expect(page.getByTestId('interop-counts')).toContainText('4');
@@ -94,7 +95,7 @@ test.describe('@smoke SAP2000 and ETABS in and out', () => {
       .toMatchObject({ nodes: 4, elements: 3, supports: 2, loadCases: 2, combinations: 1 });
     expect(await page.evaluate(() => window.__stabileo.sectionNames().sort())).toEqual(['HEB 200', 'IPE 300']);
 
-    await page.getByTestId('pp-interop-export').click();
+    await pressLink(page, 'pp-interop-export');
     const e2kDownload = page.waitForEvent('download');
     await page.getByTestId('interop-export-etabs').click();
     const e2k = await e2kDownload;
@@ -106,7 +107,7 @@ test.describe('@smoke SAP2000 and ETABS in and out', () => {
     expect(text).toMatch(/LINE\s+"\S+"\s+COLUMN/);
     await page.keyboard.press('Escape');
 
-    await page.getByTestId('pp-interop-export').click();
+    await pressLink(page, 'pp-interop-export');
     const s2kDownload = page.waitForEvent('download');
     await page.getByTestId('interop-export-sap2000').click();
     const s2k = await s2kDownload;
@@ -114,7 +115,7 @@ test.describe('@smoke SAP2000 and ETABS in and out', () => {
     expect(readFileSync((await s2k.path())!, 'utf8')).toContain('TABLE:  "CONNECTIVITY - FRAME"');
     await page.keyboard.press('Escape');
 
-    await page.getByTestId('pp-interop-import').click();
+    await pressLink(page, 'pp-interop-import');
     await page.getByTestId('interop-format-etabs').click();
     await page.getByTestId('interop-file').setInputFiles(e2kPath);
     await expect(page.getByTestId('interop-open')).toBeEnabled();
@@ -133,7 +134,7 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
     writeFileSync(path, STD);
 
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-interop-import').click();
+    await pressLink(page, 'pp-interop-import');
     await expect(page.getByTestId('interop-dialog')).toBeVisible();
     await page.getByTestId('interop-file').setInputFiles(path);
     await expect(page.getByTestId('interop-counts')).toContainText('4');
@@ -145,7 +146,7 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
       .toMatchObject({ nodes: 4, elements: 3, supports: 2, loadCases: 2, combinations: 1 });
     expect(await page.evaluate(() => window.__stabileo.sectionNames().sort())).toEqual(['HEB 200', 'IPE 300']);
 
-    await page.getByTestId('pp-interop-export').click();
+    await pressLink(page, 'pp-interop-export');
     const download = page.waitForEvent('download');
     await page.getByTestId('interop-export-staad').click();
     const file = await download;
@@ -156,7 +157,7 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
     expect(text).toContain('LOAD COMB');
     await page.keyboard.press('Escape');
 
-    await page.getByTestId('pp-interop-export').click();
+    await pressLink(page, 'pp-interop-export');
     const safDownload = page.waitForEvent('download');
     await page.getByTestId('interop-export-saf').click();
     const saf = await safDownload;
@@ -165,7 +166,7 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
     await saf.saveAs(safPath);
     await page.keyboard.press('Escape');
 
-    await page.getByTestId('pp-interop-import').click();
+    await pressLink(page, 'pp-interop-import');
     await page.getByTestId('interop-format-saf').click();
     await page.getByTestId('interop-file').setInputFiles(safPath);
     await expect(page.getByTestId('interop-open')).toBeEnabled();
@@ -175,7 +176,7 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
       .toMatchObject({ nodes: 4, elements: 3, supports: 2, combinations: 1 });
     expect(await page.evaluate(() => window.__stabileo.sectionNames().sort())).toEqual(['HEB 200', 'IPE 300']);
 
-    await page.getByTestId('pp-interop-export').click();
+    await pressLink(page, 'pp-interop-export');
     const ifcDownload = page.waitForEvent('download');
     await page.getByTestId('interop-export-ifc').click();
     const ifc = await ifcDownload;
@@ -184,7 +185,7 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
     expect(readFileSync(ifcPath, 'utf8')).toContain('IFCSTRUCTURALANALYSISMODEL');
     await page.keyboard.press('Escape');
 
-    await page.getByTestId('pp-interop-import').click();
+    await pressLink(page, 'pp-interop-import');
     await page.getByTestId('interop-format-ifc').click();
     await page.getByTestId('interop-file').setInputFiles(ifcPath);
     await expect(page.getByTestId('interop-open')).toBeEnabled();

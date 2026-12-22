@@ -710,4 +710,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'interop.connect.code',
   'loadList.groupTarget',
   'loadList.code',
+  'interop.links.beta',
+  'interop.links.live',
+  'secondOpinion.col.theirs',
+  'secondOpinion.col.ours',
+  'secondOpinion.col.theirsPeriod',
+  'secondOpinion.col.oursPeriod',
+  'secondOpinion.program.sap2000',
+  'secondOpinion.program.etabs',
+  'secondOpinion.col.mode',
 ];

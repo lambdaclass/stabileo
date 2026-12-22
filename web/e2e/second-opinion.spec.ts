@@ -9,6 +9,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from './fixtures';
+import { pressLink } from './interop-links';
 
 const E = 210e6, I33 = 1e-4, H = 3, P = 10;
 
@@ -60,17 +61,17 @@ test.describe('@smoke second opinion', () => {
     writeFileSync(results, RESULTS);
 
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-second-opinion').click();
+    await pressLink(page, 'pp-second-opinion');
     await expect(page.getByTestId('so-no-model')).toBeVisible();
     await page.getByTestId('so-close').click();
 
-    await page.getByTestId('pp-interop-import').click();
+    await pressLink(page, 'pp-interop-import');
     await page.getByTestId('interop-format-sap2000').click();
     await page.getByTestId('interop-file').setInputFiles(model);
     await page.getByTestId('interop-open').click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.modelCensus()), { timeout: 30_000 }).toMatchObject({ nodes: 2, elements: 1 });
 
-    await page.getByTestId('pp-second-opinion').click();
+    await pressLink(page, 'pp-second-opinion');
     await expect(page.getByTestId('so-model')).toContainText('column.s2k');
     await page.getByTestId('so-file-input').setInputFiles(results);
     await expect(page.getByTestId('so-summary')).toBeVisible({ timeout: 30_000 });

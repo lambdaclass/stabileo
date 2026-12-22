@@ -475,4 +475,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
   'interop.program',
+  'interop.links.beta',
+  'secondOpinion.col.theirs',
+  'secondOpinion.col.ours',
+  'secondOpinion.col.theirsPeriod',
+  'secondOpinion.col.oursPeriod',
+  'secondOpinion.program.sap2000',
+  'secondOpinion.program.etabs',
 ];

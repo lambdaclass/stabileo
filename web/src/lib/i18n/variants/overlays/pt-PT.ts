@@ -319,6 +319,7 @@ const overlay: Record<string, string> = {
   "interop.f.unknownItem": "Refere-se a um nó, uma barra ou uma carga que não está no ficheiro.",
   "interop.failed": "Não foi possível ler o ficheiro: {error}",
   "interop.importIntro": "Escolha o programa e o ficheiro. O Stabileo lê aqui, no navegador, e lista o que não conseguiu trazer antes de substituir qualquer coisa.",
+  "interop.links.files": "Por ficheiro",
   "joint.typ.assume.concrete": "O projeto não declara betão: a pressão e o arrancamento são calculados com fck = 25 MPa.",
   "joint.typ.check.base.bearing": "Pressão sobre o betão",
   "joint.typ.check.base.breakout": "Arrancamento do betão",

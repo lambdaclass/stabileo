@@ -24,6 +24,8 @@
   import ConnectDialog from '../interop/ConnectDialog.svelte';
   import SecondOpinionWorkspace from '../interop/SecondOpinionWorkspace.svelte';
   import { secondOpinion } from '../../lib/interop/second-opinion/state.svelte';
+  import { readLinks } from '../../lib/interop/link';
+  import { FORMATS } from '../../lib/interop/formats';
   import type { DrawingFormat } from './export/DrawingFormatRow.svelte';
   import type { ViewFormat } from '../../lib/export/view-export';
   import { MAX_URL_SAFE } from '../../lib/utils/url-sharing';
@@ -87,6 +89,13 @@
   let interopImport = $state(false);
   let interopExport = $state(false);
   let interopConnect = $state(false);
+  const LINK_PROGRAMS = [...FORMATS.map((f) => f.label), 'IDEA StatiCa'].join(' · ');
+  const linked = $derived.by(() => {
+    void modelStore.modelVersion;
+    const last = readLinks(modelStore.model as never).map((l) => l.link).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+    if (!last) return null;
+    return { program: FORMATS.find((f) => f.id === last.program)?.label ?? (last.program === 'idea' ? 'IDEA StatiCa' : last.program), document: last.document };
+  });
 
   /**
    * What the user is holding: the document, its size, and where the autosave is keeping it.
@@ -358,20 +367,6 @@
         </HelpTip>
       </div>
     </div>
-    <div class="pp-group">
-      <span class="pp-group-label">{t('interop.group')}</span>
-      <div class="pp-grid pp-io">
-        <HelpTip text={t('interop.importTip')}>
-          <button class="pp-btn" onclick={() => (interopImport = true)} data-testid="pp-interop-import">{t('interop.importButton')}</button>
-        </HelpTip>
-        <HelpTip text={t('interop.connect.tip')}>
-          <button class="pp-btn" onclick={() => (interopConnect = true)} data-testid="pp-interop-connect">{t('interop.connect.button')}</button>
-        </HelpTip>
-        <HelpTip text={t('secondOpinion.tip')}>
-          <button class="pp-btn" onclick={() => (secondOpinion.open = true)} data-testid="pp-second-opinion">{t('secondOpinion.button')}</button>
-        </HelpTip>
-      </div>
-    </div>
 
     <span class="pp-sub">{t('project.export')}</span>
     <div class="pp-group">
@@ -390,14 +385,46 @@
         <HelpTip text={t('proExport.ifcTip')}>
           <button class="pp-btn" data-testid="pp-export-ifc" onclick={exportIfc}>{t('proExport.ifcBtn')}</button>
         </HelpTip>
-        <HelpTip text={t('interop.exportTip')}>
-          <button class="pp-btn" data-testid="pp-interop-export" onclick={() => (interopExport = true)}>{t('interop.exportButton')}</button>
-        </HelpTip>
       </div>
       <button class="pp-link" title={t('provenance.reproduce.intro')} onclick={() => window.dispatchEvent(new Event('stabileo-reproduce'))}
               data-testid="pp-reproduce">{t('provenance.reproduce.link')}</button>
     </div>
   </section>
+
+  <details class="pp-card pp-links" data-testid="pp-links">
+    <summary data-testid="pp-links-summary">
+      <span class="pp-heading pp-links-title">{t('interop.links.title')}</span>
+      <span class="pp-beta">{t('interop.links.beta')}</span>
+      <span class="pp-links-sum">{linked ? tp('interop.links.linked', { program: linked.program, document: linked.document }) : LINK_PROGRAMS}</span>
+    </summary>
+    <span class="pp-sub">{t('interop.links.files')}</span>
+    <div class="pp-group">
+      <div class="pp-grid pp-io pp-io-stack">
+        <HelpTip text={t('interop.importTip')}>
+          <button class="pp-btn" onclick={() => (interopImport = true)} data-testid="pp-interop-import">{t('interop.importButton')}</button>
+        </HelpTip>
+        <HelpTip text={t('interop.exportTip')}>
+          <button class="pp-btn" data-testid="pp-interop-export" onclick={() => (interopExport = true)}>{t('interop.exportButton')}</button>
+        </HelpTip>
+      </div>
+    </div>
+    <span class="pp-sub">{t('interop.links.live')}</span>
+    <div class="pp-group">
+      <div class="pp-grid pp-io pp-io-stack">
+        <HelpTip text={t('interop.connect.tip')}>
+          <button class="pp-btn" onclick={() => (interopConnect = true)} data-testid="pp-interop-connect">{t('interop.connect.button')}</button>
+        </HelpTip>
+      </div>
+    </div>
+    <span class="pp-sub">{t('interop.links.compare')}</span>
+    <div class="pp-group">
+      <div class="pp-grid pp-io pp-io-stack">
+        <HelpTip text={t('secondOpinion.tip')}>
+          <button class="pp-btn" onclick={() => (secondOpinion.open = true)} data-testid="pp-second-opinion">{t('secondOpinion.button')}</button>
+        </HelpTip>
+      </div>
+    </div>
+  </details>
 
   <!--
     "Documento abierto" is gone.
@@ -612,6 +639,35 @@
   .pp-save-opt strong { display: block; color: var(--st-text); }
   .pp-save-opt em { display: block; font-style: normal; color: var(--st-text-3); }
   .pp-save-actions { justify-content: flex-end; }
+
+  .pp-links > summary {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.45rem;
+    cursor: pointer;
+    list-style-position: outside;
+  }
+  .pp-links[open] > summary { margin-bottom: 0.2rem; }
+  .pp-links-title { margin: 0; }
+  .pp-beta {
+    padding: 0 0.3rem;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 3px;
+    font-family: var(--st-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--st-text-3);
+  }
+  .pp-links-sum {
+    flex-basis: 100%;
+    font-size: 0.68rem;
+    color: var(--st-text-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   .pp-card {
     display: flex;

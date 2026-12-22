@@ -5,6 +5,7 @@
  */
 
 import { test, expect, bootPro } from './fixtures';
+import { pressLink } from './interop-links';
 
 test.skip(process.env.STABILEO_CONNECT_DEMO !== '1', 'needs `make connect.demo` running');
 
@@ -12,7 +13,7 @@ test('@smoke the app pairs with the real Stabileo Connect, brings its demo model
   test.setTimeout(120_000);
   await bootPro(page);
   await page.getByTestId('pr-project').click();
-  await page.getByTestId('pp-interop-connect').click();
+  await pressLink(page, 'pp-interop-connect');
   await page.getByTestId('connect-code').fill('123456');
   await page.getByTestId('connect-pair-go').click();
   await expect(page.getByTestId('connect-session-demo:portal')).toContainText('Demo portal');

@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, bootPro } from './fixtures';
+import { pressLink } from './interop-links';
 import { fakeConnect, type FakeConnect } from './fake-connect';
 
 function portal(beam = 'sec-ipe300') {
@@ -51,7 +52,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     await bootPro(page);
 
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-interop-connect').click();
+    await pressLink(page, 'pp-interop-connect');
     await expect(page.getByTestId('connect-dialog')).toBeVisible();
 
     await page.getByTestId('connect-code').fill('000000');
@@ -101,7 +102,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     });
     await bootPro(page);
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-interop-connect').click();
+    await pressLink(page, 'pp-interop-connect');
     await page.getByTestId('connect-code').fill('123456');
     await page.getByTestId('connect-pair-go').click();
     await expect(page.getByTestId('connect-session-etabs-1')).toContainText('tower.EDB');
@@ -142,7 +143,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     });
     await bootPro(page);
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-interop-connect').click();
+    await pressLink(page, 'pp-interop-connect');
     await page.getByTestId('connect-code').fill('123456');
     await page.getByTestId('connect-pair-go').click();
     await expect(page.getByTestId('connect-results-etabs-1')).toBeDisabled();
@@ -174,7 +175,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     });
     await bootPro(page);
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-interop-connect').click();
+    await pressLink(page, 'pp-interop-connect');
     await page.getByTestId('connect-code').fill('123456');
     await page.getByTestId('connect-pair-go').click();
     await page.getByTestId('connect-bring-export').click();
@@ -187,7 +188,7 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     for (const port of [47821, 47822, 47823]) await page.routeWebSocket(`ws://127.0.0.1:${port}/stabileo`, (ws) => ws.close());
     await bootPro(page);
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-interop-connect').click();
+    await pressLink(page, 'pp-interop-connect');
     await expect(page.getByTestId('connect-absent')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('connect-retry')).toBeEnabled();
   });
