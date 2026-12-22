@@ -73,6 +73,7 @@ public sealed class Pairing
 
     public string Pair(string code)
     {
+        string token;
         lock (_gate)
         {
             if (Locked) throw new ConnectException(ErrorCodes.TooManyTries, "too many wrong codes");
@@ -82,11 +83,13 @@ public sealed class Pairing
                 if (++_tries >= MaxTries) Locked = true;
                 throw new ConnectException(ErrorCodes.BadCode, "wrong code");
             }
-            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
             _tokens.Add(Hash(token));
             _tries = 0;
-            return token;
+            Code = _draw();
         }
+        CodeChanged?.Invoke(Code);
+        return token;
     }
 
     public void NewCode()

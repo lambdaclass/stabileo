@@ -39,6 +39,19 @@ public class PairingTests
     }
 
     [Fact]
+    public void A_code_pairs_once_and_a_new_one_is_drawn_and_shown()
+    {
+        var codes = new Queue<string>(new[] { "111111", "222222" });
+        var p = new Pairing(new MemoryTokenStore(), () => codes.Dequeue());
+        string? shown = null;
+        p.CodeChanged += (c) => shown = c;
+        Assert.NotEmpty(p.Pair("111111"));
+        Assert.Equal("222222", p.Code);
+        Assert.Equal("222222", shown);
+        Assert.Equal(ErrorCodes.BadCode, Assert.Throws<ConnectException>(() => p.Pair("111111")).Code);
+    }
+
+    [Fact]
     public void Tokens_survive_a_restart_in_the_file_store()
     {
         var path = Path.Combine(Path.GetTempPath(), $"stb-tokens-{Guid.NewGuid():N}.txt");

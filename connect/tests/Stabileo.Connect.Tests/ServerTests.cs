@@ -85,4 +85,55 @@ public class ServerTests
         using var c = await h.PairedBrowser();
         Assert.True(Ok(await c.Ask(new { type = "sessions" })));
     }
+
+    [Fact]
+    public async Task Drops_a_large_message_before_hello_and_still_answers_a_normal_one()
+    {
+        await using var h = await Harness.Start(new DemoAdapter());
+        using var c = await h.Browser();
+        await c.SendRaw($"{{\"v\":1,\"id\":\"big\",\"type\":\"hello\",\"client\":\"stabileo-web\",\"pad\":\"{new string('x', 100_000)}\"}}");
+        Assert.True(Ok(await c.Ask(new { type = "hello", client = "stabileo-web", version = "test" })));
+        Assert.DoesNotContain(c.Events, (e) => e["re"]?.GetValue<string>() == "big");
+    }
+
+    [Fact]
+    public async Task A_provider_says_hello_once()
+    {
+        await using var h = await Harness.Start();
+        var ws = new ClientWebSocket();
+        ws.Options.AddSubProtocol(Endpoint.Subprotocol);
+        await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{h.Port}{Endpoint.Path}"), CancellationToken.None);
+        using var p = new Client(ws);
+        Assert.True(Ok(await p.Ask(new { type = "hello", client = "provider", program = "revit", version = "x", secret = h.Secret })));
+        Assert.Equal(ErrorCodes.Protocol, Code(await p.Ask(new { type = "hello", client = "provider", program = "revit", version = "x", secret = h.Secret })));
+    }
+
+    [Fact]
+    public async Task A_tab_that_says_hello_again_without_its_token_stops_getting_session_events()
+    {
+        await using var h = await Harness.Start(new DemoAdapter());
+        using var a = await h.PairedBrowser();
+        using var b = await h.PairedBrowser();
+        Assert.False((await a.Ask(new { type = "hello", client = "stabileo-web", version = "test" }))["paired"]!.GetValue<bool>());
+        var changes = new RevitChanges { Members = { new RevitMemberChange { Id = "beam", Section = new RevitSectionChange { Name = "IPE 360", Catalogue = "IPE 360" } } } };
+        Assert.True(Ok(await b.Ask(new { type = "write", session = "demo:portal", changes = Snapshot.Of(Formats.Revit, changes) })));
+        await b.WaitEvent("event.sessions", TimeSpan.FromSeconds(15));
+        Assert.Equal(ErrorCodes.Unpaired, Code(await a.Ask(new { type = "sessions" })));
+        Assert.DoesNotContain(a.Events, (e) => e["type"]?.GetValue<string>() == "event.sessions");
+    }
+
+    [Fact]
+    public async Task A_provider_that_does_not_answer_gives_a_timeout()
+    {
+        await using var h = await Harness.Start(TimeSpan.FromMilliseconds(500));
+        var ws = new ClientWebSocket();
+        ws.Options.AddSubProtocol(Endpoint.Subprotocol);
+        await ws.ConnectAsync(new Uri($"ws://127.0.0.1:{h.Port}{Endpoint.Path}"), CancellationToken.None);
+        using var p = new Client(ws);
+        Assert.True(Ok(await p.Ask(new { type = "hello", client = "provider", program = "revit", version = "x", secret = h.Secret })));
+        Assert.True(Ok(await p.Ask(new { type = "provider.sessions", sessions = new[] { new { id = "doc", document = new { title = "A", path = "" } } } })));
+        using var c = await h.PairedBrowser();
+        var id = (await c.Ask(new { type = "sessions" }))["sessions"]!.AsArray().Single()!["id"]!.GetValue<string>();
+        Assert.Equal(ErrorCodes.Timeout, Code(await c.Ask(new { type = "read", session = id })));
+    }
 }

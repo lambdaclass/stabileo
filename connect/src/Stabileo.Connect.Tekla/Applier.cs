@@ -13,15 +13,21 @@ namespace Stabileo.Connect.Tekla
         public static WriteResult Apply(Model model, TeklaChanges changes)
         {
             var result = new WriteResult();
-            foreach (var change in changes.Parts)
+            try
             {
-                if (!(model.SelectModelObject(new Identifier(new Guid(change.Id))) is Part part)) { result.Report.Add(WriteReportItem.Skipped("noPart", change.Id)); continue; }
-                var touched = false;
-                if (change.Profile != null) touched |= SetProfile(part, change.Profile, result);
-                if (change.EndForces != null) touched |= SetForces(part, change.EndForces, result);
-                if (touched) result.Applied++;
+                foreach (var change in changes.Parts)
+                {
+                    if (!Guid.TryParse(change.Id, out var guid) || !(model.SelectModelObject(new Identifier(guid)) is Part part)) { result.Report.Add(WriteReportItem.Skipped("noPart", change.Id)); continue; }
+                    var touched = false;
+                    if (change.Profile != null) touched |= SetProfile(part, change.Profile, result);
+                    if (change.EndForces != null) touched |= SetForces(part, change.EndForces, result);
+                    if (touched) result.Applied++;
+                }
             }
-            if (result.Applied > 0) model.CommitChanges("Stabileo: changes from Stabileo");
+            finally
+            {
+                if (result.Applied > 0) model.CommitChanges("Stabileo: changes from Stabileo");
+            }
             return result;
         }
 

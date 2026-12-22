@@ -94,6 +94,8 @@ public sealed class StaadAdapter : IAdapter, IDisposable
         try
         {
             var file = File(session);
+            try { _staad.Save(); }
+            catch (Exception e) { throw new ConnectException(ErrorCodes.Program, $"STAAD.Pro could not save the model before writing: {e.Message}"); }
             var original = await System.IO.File.ReadAllBytesAsync(file, ct);
             var backup = $"{file}.{_now():yyyyMMdd-HHmmss}.bak";
             await System.IO.File.WriteAllBytesAsync(backup, original, ct);

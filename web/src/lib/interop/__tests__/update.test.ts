@@ -168,6 +168,18 @@ describe('a model read from a program, then read again', () => {
     expect(onOwn).toHaveLength(1);
   });
 
+  it('gives back the model it replaced with one undo', () => {
+    const n1 = modelStore.addNode(0, 0, 0), n2 = modelStore.addNode(5, 0, 0);
+    modelStore.addElement(n1, n2);
+    historyStore.clear();
+    const model = () => { const { solvedWith: _s, ...rest } = JSON.parse(JSON.stringify(modelStore.snapshot())); return rest; };
+    const before = model();
+    installLinked(fresh(), TARGET);
+    expect(model()).not.toEqual(before);
+    historyStore.undo();
+    expect(model()).toEqual(before);
+  });
+
   it('is one undo step', () => {
     installLinked(fresh(), TARGET);
     historyStore.clear();

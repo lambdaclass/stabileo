@@ -24,7 +24,7 @@ internal static class Program
         if (!first) return;
         ApplicationConfiguration.Initialize();
         var pairing = new Pairing(new FileTokenStore(Path.Combine(Endpoint.Folder, "tokens.txt")));
-        var server = new ConnectServer(new ConnectOptions { ProviderSecret = ProviderSecret.Create(), Pairing = pairing, Version = Application.ProductVersion });
+        var server = new ConnectServer(new ConnectOptions { Origins = new OriginPolicy(localDev: false), ProviderSecret = ProviderSecret.Create(), Pairing = pairing, Version = Application.ProductVersion });
         server.Add(new StaadAdapter(new ComOpenStaad()));
         server.Add(new CsiAdapter(new ComCsiProgram(Programs.Sap2000)));
         server.Add(new CsiAdapter(new ComCsiProgram(Programs.Etabs)));
@@ -49,6 +49,7 @@ internal static class Program
         menu.Items.Add(new ToolStripMenuItem("Run self-test (STAAD.Pro, SAP2000, ETABS, Tekla, IDEA StatiCa)", null, (_, _) => SelfTests(launcher)));
         menu.Items.Add(new ToolStripMenuItem("Open Stabileo", null, (_, _) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://stabileo.com/app") { UseShellExecute = true })));
         menu.Items.Add(new ToolStripMenuItem("Quit", null, (_, _) => Application.Exit()));
+        _ = menu.Handle;
         using var icon = new NotifyIcon { Icon = SystemIcons.Application, Text = $"Stabileo Connect · {port}", ContextMenuStrip = menu, Visible = true };
         icon.ShowBalloonTip(8000, "Stabileo Connect", $"Running. Pairing code for the browser: {pairing.Code}", ToolTipIcon.Info);
         icon.DoubleClick += (_, _) => MessageBox.Show($"Pairing code: {pairing.Code}\n\nIn Stabileo: Project > Connect to programs.", "Stabileo Connect");

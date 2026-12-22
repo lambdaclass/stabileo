@@ -115,7 +115,7 @@ public sealed class ConnectServer : IAsyncDisposable
     {
         while (peer.Socket.State == WebSocketState.Open)
         {
-            var (closed, doc) = await peer.Receive(ct);
+            var (closed, doc) = await peer.Receive(peer.Paired || peer.Provider != null ? Peer.MaxMessage : Peer.MaxBeforeHello, ct);
             if (closed) return;
             if (doc == null) continue;
             using (doc)
@@ -158,6 +158,7 @@ public sealed class ConnectServer : IAsyncDisposable
             if (client == "provider")
             {
                 if (peer.Browser) throw new ConnectException(ErrorCodes.Protocol, "a page cannot be a provider");
+                if (peer.Provider != null) throw new ConnectException(ErrorCodes.Protocol, "a provider says hello once");
                 var secret = Text(m, "secret") ?? "";
                 if (!CryptoEquals(secret, _o.ProviderSecret)) throw new ConnectException(ErrorCodes.Unpaired, "wrong secret");
                 var program = Text(m, "program") ?? "";
@@ -168,7 +169,7 @@ public sealed class ConnectServer : IAsyncDisposable
             if (!peer.Browser) throw new ConnectException(ErrorCodes.Protocol, "a browser sends its origin");
             var token = Text(m, "token");
             peer.Paired = _o.Pairing.Knows(token);
-            if (peer.Paired) _browsers[peer] = 0;
+            if (peer.Paired) _browsers[peer] = 0; else _browsers.TryRemove(peer, out _);
             return new Dictionary<string, object?> { ["connect"] = new Dictionary<string, string> { ["version"] = _o.Version, ["os"] = RuntimeInformation.OSDescription }, ["paired"] = peer.Paired };
         }
         if (type == "provider.sessions" && peer.Provider != null)
@@ -233,7 +234,7 @@ public sealed class ConnectServer : IAsyncDisposable
 
     private void Broadcast()
     {
-        SessionsChanged?.Invoke();
+        try { SessionsChanged?.Invoke(); } catch (Exception) { }
         var message = new Dictionary<string, object?> { ["v"] = Json.Version, ["type"] = "event.sessions", ["sessions"] = Sessions() };
         foreach (var b in _browsers.Keys) _ = b.Send(message);
     }
@@ -260,12 +261,14 @@ internal sealed class Peer
         await _send.WaitAsync();
         try { if (Socket.State == WebSocketState.Open) await Socket.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None); }
         catch (WebSocketException) { }
+        catch (ObjectDisposedException) { }
         finally { _send.Release(); }
     }
 
     public const long MaxMessage = 256L * 1024 * 1024;
+    public const long MaxBeforeHello = 64L * 1024;
 
-    public async Task<(bool Closed, JsonDocument? Doc)> Receive(CancellationToken ct)
+    public async Task<(bool Closed, JsonDocument? Doc)> Receive(long max, CancellationToken ct)
     {
         var buffer = new byte[64 * 1024];
         using var ms = new MemoryStream();
@@ -274,7 +277,7 @@ internal sealed class Peer
         {
             var r = await Socket.ReceiveAsync(buffer, ct);
             if (r.MessageType == WebSocketMessageType.Close) return (true, null);
-            if (!tooLarge && ms.Length + r.Count <= MaxMessage) ms.Write(buffer, 0, r.Count); else tooLarge = true;
+            if (!tooLarge && ms.Length + r.Count <= max) ms.Write(buffer, 0, r.Count); else tooLarge = true;
             if (r.EndOfMessage) break;
         }
         if (tooLarge || ms.Length == 0) return (false, null);
@@ -325,7 +328,13 @@ internal sealed class ProviderAdapter : IAdapter
         _pending[id] = tcs;
         await _peer.Send(request);
         using var reg = ct.Register(() => { if (_pending.TryRemove(id, out var t)) t.TrySetCanceled(); });
-        var m = await tcs.Task.WaitAsync(_timeout, ct);
+        JsonElement m;
+        try { m = await tcs.Task.WaitAsync(_timeout, ct); }
+        catch (TimeoutException)
+        {
+            _pending.TryRemove(id, out _);
+            throw new ConnectException(ErrorCodes.Timeout, $"{Program} did not answer in time");
+        }
         if (m.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True) return m;
         var err = m.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.Object ? e : default;
         throw new ConnectException(err.ValueKind == JsonValueKind.Object ? ConnectServer.Text(err, "code") ?? ErrorCodes.Program : ErrorCodes.Program,

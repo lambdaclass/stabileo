@@ -466,8 +466,10 @@ public sealed class ComCsi : ICsiModel
 
     private static object? General(object p, CsiSectionChange s, string material)
     {
+        if (!(s.Area > 0 && s.I33 > 0 && s.I22 > 0) || !double.IsFinite(s.J)) return null;
         var t3 = s.T3 ?? Math.Sqrt(12 * s.I33 / s.Area);
         var t2 = s.T2 ?? Math.Sqrt(12 * s.I22 / s.Area);
+        if (!(t3 > 0 && t2 > 0) || !double.IsFinite(t3) || !double.IsFinite(t2)) return null;
         var s33 = s.I33 / (t3 / 2); var s22 = s.I22 / (t2 / 2);
         return Call(p, "SetGeneral", new object?[] { s.Name, material, t3, t2, s.Area, 0.0, 0.0, s.J, s.I22, s.I33, s22, s33, 1.12 * s22, 1.12 * s33, Math.Sqrt(s.I22 / s.Area), Math.Sqrt(s.I33 / s.Area) });
     }

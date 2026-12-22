@@ -17,11 +17,13 @@ public sealed class Harness : IAsyncDisposable
 
     private Harness(ConnectServer server, Pairing pairing) { Server = server; Pairing = pairing; }
 
-    public static async Task<Harness> Start(params IAdapter[] adapters)
+    public static Task<Harness> Start(params IAdapter[] adapters) => Start(TimeSpan.FromSeconds(10), adapters);
+
+    public static async Task<Harness> Start(TimeSpan workTimeout, params IAdapter[] adapters)
     {
         var first = Interlocked.Add(ref _base, 3) + Environment.ProcessId % 200 * 3;
         var pairing = new Pairing(new MemoryTokenStore(), () => "123456");
-        var server = new ConnectServer(new ConnectOptions { Ports = new[] { first, first + 1, first + 2 }, ProviderSecret = "test-secret", Pairing = pairing, WorkTimeout = TimeSpan.FromSeconds(10) });
+        var server = new ConnectServer(new ConnectOptions { Ports = new[] { first, first + 1, first + 2 }, ProviderSecret = "test-secret", Pairing = pairing, WorkTimeout = workTimeout });
         foreach (var a in adapters) server.Add(a);
         var h = new Harness(server, pairing);
         h.Port = await server.StartAsync();

@@ -37,7 +37,7 @@ stops (`tooManyTries`) until the user asks Connect for a new code.
 
 **Providers** (the Revit add-in and the Tekla bridge) connect without an `Origin` and prove they
 run as the same Windows user by sending the secret Connect writes at start to
-`%LOCALAPPDATA%\Stabileo\Connect\provider.key` (readable only by that user).
+`%LOCALAPPDATA%\Stabileo\Connect\provider.key`, under the user profile's own permissions.
 
 ## Browser messages
 
