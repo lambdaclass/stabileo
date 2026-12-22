@@ -432,7 +432,7 @@ export function beamSpansUnder(edge: { a: P2; b: P2 }, z: number): Array<{ id: n
   if (W < 1e-6) return [];
   const u = { x: (edge.b.x - edge.a.x) / W, y: (edge.b.y - edge.a.y) / W };
   const mid = { x: (edge.a.x + edge.b.x) / 2, y: (edge.a.y + edge.b.y) / 2 };
-  const found: Array<{ id: number; off: number; t0: number; k: number; s0: number; s1: number }> = [];
+  const found: Array<{ id: number; off: number; t0: number; k: number; len: number; ni: P2; d: P2; s0: number; s1: number }> = [];
   for (const e of modelStore.elements.values()) {
     const ni = modelStore.nodes.get(e.nodeI), nj = modelStore.nodes.get(e.nodeJ);
     if (!framesLevel(e) || !ni || !nj || Math.abs((ni.z ?? 0) - z) > 1e-6 || Math.abs((nj.z ?? 0) - z) > 1e-6) continue;
@@ -446,7 +446,7 @@ export function beamSpansUnder(edge: { a: P2; b: P2 }, z: number): Array<{ id: n
     // Along the beam a point of the edge at s is at t0 + k·s: the stretch of the edge over the beam.
     const t0 = (edge.a.x - ni.x) * d.x + (edge.a.y - ni.y) * d.y;
     const lo = Math.max(0, Math.min((0 - t0) / k, (len - t0) / k)), hi = Math.min(W, Math.max((0 - t0) / k, (len - t0) / k));
-    if (hi - lo >= 1e-3) found.push({ id: e.id, off, t0, k, s0: lo, s1: hi });
+    if (hi - lo >= 1e-3) found.push({ id: e.id, off, t0, k, len, ni: { x: ni.x, y: ni.y }, d, s0: lo, s1: hi });
   }
   if (!found.length) return [];
   const nearest = Math.min(...found.map((f) => f.off));
@@ -462,9 +462,15 @@ export function beamSpansUnder(edge: { a: P2; b: P2 }, z: number): Array<{ id: n
     if (last && last.id === by.id && Math.abs(last.s1 - s0) < 1e-9) { last.s1 = s1; continue; }
     out.push({ id: by.id, a: 0, b: 0, s0, s1 });
   }
+  // Where along the beam: the edge's own ends projected on it, a beam's end as itself, so one beam under a whole edge is loaded exactly as it always was.
+  const along = (f: (typeof found)[number], s: number): number => {
+    const p = s <= 1e-12 ? edge.a : s >= W - 1e-12 ? edge.b : { x: edge.a.x + u.x * s, y: edge.a.y + u.y * s };
+    const t = (p.x - f.ni.x) * f.d.x + (p.y - f.ni.y) * f.d.y;
+    return Math.abs(t) < 1e-9 ? 0 : Math.abs(t - f.len) < 1e-9 ? f.len : Math.max(0, Math.min(f.len, t));
+  };
   for (const r of out) {
     const f = found.find((x) => x.id === r.id)!;
-    const ta = f.t0 + f.k * r.s0, tb = f.t0 + f.k * r.s1;
+    const ta = along(f, r.s0), tb = along(f, r.s1);
     r.a = Math.min(ta, tb); r.b = Math.max(ta, tb);
   }
   return out;

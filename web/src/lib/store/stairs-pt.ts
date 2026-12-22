@@ -57,9 +57,13 @@ export function concreteOf(): { fc: number; density: number } {
 export interface StairCheck { entry: StairEntry; design: StairDesign; rows: CheckRow[]; status: CheckRow['status'] }
 
 type ModelRows = (entries: readonly StairEntry[]) => Map<string, CheckRow[]>;
-const modelRowsHook: { fn?: ModelRows; inModel?: (e: StairEntry) => boolean } = {};
+/** Kept on a function, which exists from the module's start: `stair-link.ts` registers while this module may still be loading (an import cycle). */
+function modelRowsHook(): { fn?: ModelRows; inModel?: (e: StairEntry) => boolean } {
+  const holder = modelRowsHook as unknown as { hook?: { fn?: ModelRows; inModel?: (e: StairEntry) => boolean } };
+  return (holder.hook ??= {});
+}
 /** `fn` gives each designed stair the rows that say how it stands with the model it was designed from (`stair-link.ts`). */
-export function onStairModelRows(fn: ModelRows, inModel: (e: StairEntry) => boolean): void { modelRowsHook.fn = fn; modelRowsHook.inModel = inModel; }
+export function onStairModelRows(fn: ModelRows, inModel: (e: StairEntry) => boolean): void { const h = modelRowsHook(); h.fn = fn; h.inModel = inModel; }
 
 /**
  * Every designed stair, checked: its design's rows and, for a stair designed from a flight of the
@@ -70,7 +74,7 @@ export function onStairModelRows(fn: ModelRows, inModel: (e: StairEntry) => bool
 export function stairChecks(): StairCheck[] {
   const dd = designData(), c = concreteOf();
   const entries = stairEntries();
-  const extra = modelRowsHook.fn?.(entries) ?? new Map<string, CheckRow[]>();
+  const extra = modelRowsHook().fn?.(entries) ?? new Map<string, CheckRow[]>();
   return entries.map((entry) => {
     const design = stairDesign(entry, { fc: c.fc, fy: dd.rebarFy, cover: dd.covers.slab, barDia: entry.barDia ?? 12, distDia: entry.distDia ?? 8, density: c.density });
     const rows = [...design.rows, ...(extra.get(entry.id) ?? [])];
@@ -87,7 +91,7 @@ export function applyStairReactions(id: string, supports: { foot?: StairSupport;
   const chk = stairChecks().find((s) => s.entry.id === id);
   if (!chk) return 0;
   // A stair the model already carries, as plates or as loads, would be loaded twice: refused, -1.
-  if (modelRowsHook.inModel?.(chk.entry)) return -1;
+  if (modelRowsHook().inModel?.(chk.entry)) return -1;
   const tag = independentLoadMark('stair', id);
   const caseOf = (types: string[]) => modelStore.model.loadCases.find((c) => types.includes(c.type))?.id;
   const dead = caseOf(['D', '']) ?? 1, live = caseOf(['L']);

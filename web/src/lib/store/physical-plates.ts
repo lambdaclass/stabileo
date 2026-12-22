@@ -1932,7 +1932,7 @@ function platesOnSlabs(): Array<() => ReadonlyMap<number, string>> {
 export function onPlatesOnSlabs(fn: () => ReadonlyMap<number, string>): void { const list = platesOnSlabs(); if (!list.includes(fn)) list.push(fn); }
 
 /** `fn` is told the quads of a plate's mesh and the quads of the mesh that took its place, inside the same undo step (`shells-replaced.ts`). */
-export const onPlateMeshReplaced = onShellsReplaced;
+export function onPlateMeshReplaced(fn: (before: readonly number[], after: readonly number[]) => void): void { onShellsReplaced(fn); }
 
 /** The owner standing for shells a hook after the meshes makes meet them: no plate has a negative id. */
 const CONFORMED = -1;

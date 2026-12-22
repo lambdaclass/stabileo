@@ -7,7 +7,7 @@
  * starts from the flight's own loads.
  */
 import { modelStore } from './model.svelte';
-import { onPlateMeshReplaced } from './physical-plates';
+import { onShellsReplaced } from './shells-replaced';
 import { concreteOf, onStairModelRows, saveStairs, saveStair, stairEntries, type StairEntry } from './stairs-pt';
 import type { CheckRow } from '../design-contract';
 import type { StairSpec } from '../model/stair';
@@ -254,4 +254,4 @@ function carriedByModel(e: StairEntry): boolean {
 }
 
 onStairModelRows(modelRows, carriedByModel);
-onPlateMeshReplaced(followRemeshedStairs);
+onShellsReplaced(followRemeshedStairs);
