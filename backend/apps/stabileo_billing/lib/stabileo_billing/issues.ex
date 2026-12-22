@@ -20,6 +20,25 @@ defmodule StabileoBilling.Issues do
     |> Repo.insert(on_conflict: :nothing)
   end
 
+  @doc "Closes an issue about a condition that has since cleared by itself."
+  def clear(provider, mode, kind, external_id) do
+    from(i in BillingIssue,
+      where:
+        i.provider == ^provider and i.mode == ^mode and i.kind == ^kind and
+          i.external_id == ^external_id and i.status == "open"
+    )
+    |> Repo.update_all(
+      set: [
+        status: "resolved",
+        resolution_note: "Recovered without intervention",
+        resolved_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      ]
+    )
+
+    :ok
+  end
+
   def list(params) do
     from(i in BillingIssue, preload: [:account, :resolved_by])
     |> where([i], i.mode == ^(params["mode"] || StabileoBilling.mode()))

@@ -17,8 +17,8 @@ defmodule StabileoBilling.Fulfillment do
   import Ecto.Query
 
   alias StabileoAi.{CreditPolicy, Ledger}
-  alias StabileoBilling.{Catalog, Faults, Issues, Periods, Validation}
-  alias StabileoBilling.Workers.EnrichTransaction
+  alias StabileoBilling.{Catalog, Checkout, Faults, Issues, Periods, Validation}
+  alias StabileoBilling.Workers.{CancelDuplicate, EnrichTransaction}
   alias StabileoRepo.Repo
 
   alias StabileoRepo.Schemas.{
@@ -112,11 +112,11 @@ defmodule StabileoBilling.Fulfillment do
     txn
     |> amounts()
     |> Map.merge(links(provider, mode, txn, owner, subscription))
-    |> Map.merge(matched(txn, verdict, row))
+    |> Map.merge(matched(txn, owner, verdict, row))
     |> then(&if(is_nil(&1.country), do: Map.delete(&1, :country), else: &1))
   end
 
-  defp matched(_txn, {:ok, v}, row) do
+  defp matched(_txn, _owner, {:ok, v}, row) do
     %{
       kind: v.kind,
       price_id: (v.price && v.price.id) || row.price_id,
@@ -124,7 +124,7 @@ defmodule StabileoBilling.Fulfillment do
     }
   end
 
-  defp matched(txn, _verdict, _row), do: %{kind: Validation.kind(txn)}
+  defp matched(txn, owner, _verdict, _row), do: %{kind: Validation.kind(txn, owner.order)}
 
   defp links(provider, mode, txn, owner, subscription) do
     %{
@@ -505,7 +505,8 @@ defmodule StabileoBilling.Fulfillment do
   defp earliest(nil, other), do: other
   defp earliest(at, other), do: Enum.min([at, other], DateTime)
 
-  defp close_order(%BillingOrder{status: "open"} = order, %BillingTransaction{status: "completed"}) do
+  defp close_order(%BillingOrder{status: status} = order, %BillingTransaction{status: "completed"})
+       when status in ["open", "expired"] do
     order
     |> BillingOrder.update_changeset(%{status: "completed", completed_at: now()})
     |> Repo.update!()
@@ -548,6 +549,8 @@ defmodule StabileoBilling.Fulfillment do
   defp stale?(sub, existing), do: not newer?(sub.updated_at, existing.provider_updated_at)
 
   defp save_subscription(provider, mode, sub, existing, account_id) do
+    Checkout.lock_account(account_id)
+
     before =
       existing &&
         Map.take(existing, [:status, :current_period_end])
@@ -623,30 +626,50 @@ defmodule StabileoBilling.Fulfillment do
     end
   end
 
-  defp duplicate_check(%BillingSubscription{status: status} = saved) do
-    if status in BillingSubscription.live_statuses() do
-      others =
-        Repo.all(
-          from(s in BillingSubscription,
-            where:
-              s.account_id == ^saved.account_id and s.mode == ^saved.mode and s.id != ^saved.id and
-                s.status in ^BillingSubscription.live_statuses(),
-            select: s.external_id
-          )
-        )
-
-      if others != [],
-        do:
-          Issues.open(
-            saved.provider,
-            saved.mode,
-            "duplicate_subscription",
-            "subscription",
-            saved.external_id,
-            saved.account_id,
-            %{others: others}
-          )
+  defp duplicate_check(%BillingSubscription{} = saved) do
+    case live_subscriptions(saved.account_id, saved.mode) do
+      [kept | [_ | _] = duplicates] -> Enum.each(duplicates, &cancel_duplicate(&1, kept))
+      _ -> :ok
     end
+  end
+
+  defp cancel_duplicate(duplicate, kept) do
+    Issues.open(
+      duplicate.provider,
+      duplicate.mode,
+      "duplicate_subscription",
+      "subscription",
+      duplicate.external_id,
+      duplicate.account_id,
+      %{
+        kept: kept.external_id,
+        action: "canceled automatically; refund its payment"
+      }
+    )
+
+    CancelDuplicate.enqueue(duplicate)
+  end
+
+  @doc "Whether another live subscription of the same account is the one to keep."
+  def duplicate?(%BillingSubscription{id: id} = sub) do
+    ids = sub.account_id |> live_subscriptions(sub.mode) |> Enum.map(& &1.id)
+    id in Enum.drop(ids, 1)
+  end
+
+  defp live_subscriptions(account_id, mode) do
+    Repo.all(
+      from(s in BillingSubscription,
+        where:
+          s.account_id == ^account_id and s.mode == ^mode and
+            s.status in ^BillingSubscription.live_statuses(),
+        order_by: [
+          asc: s.status not in ["active", "trialing"],
+          asc: coalesce(s.started_at, s.inserted_at),
+          asc: s.inserted_at,
+          asc: s.external_id
+        ]
+      )
+    )
   end
 
   defp link_order(provider, mode, order_id, saved) do

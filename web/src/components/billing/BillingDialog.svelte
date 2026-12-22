@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '../../lib/i18n';
   import { errorText } from '../../lib/api/error-text';
-  import { billingStore, type BillingTab } from '../../lib/billing/store.svelte';
+  import { billingStore } from '../../lib/billing/store.svelte';
   import InfoTip from '../InfoTip.svelte';
   import BillingPlans from './BillingPlans.svelte';
   import BillingAccountTab from './BillingAccountTab.svelte';
@@ -9,7 +9,7 @@
   import BillingHistory from './BillingHistory.svelte';
   import BillingCheckout from './BillingCheckout.svelte';
 
-  const tabs: BillingTab[] = ['plans', 'account', 'spend', 'history'];
+  const tabs = $derived(billingStore.tabs);
   let panel = $state<HTMLDivElement | null>(null);
 
   $effect(() => {

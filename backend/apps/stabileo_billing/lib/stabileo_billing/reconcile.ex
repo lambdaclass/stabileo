@@ -10,6 +10,10 @@ defmodule StabileoBilling.Reconcile do
      older than the event log or was never notified; a completed one that granted nothing is applied.
   3. **Subscriptions.** Each live subscription is read again and its state applied.
 
+  A step that fails twice in a row without moving forward raises `reconciliation_stalled` for staff,
+  as does a run that breaks or a provider that is not configured while billing is on. The issue
+  closes itself once the step completes.
+
   A step moves its cursor only over what was recorded: an event is recorded once it is stored (a
   stored event is retried until applied) or, if unreadable, raised as an issue; a failure to store
   one stops the run before it. A transaction that could not be applied is raised as an issue and
@@ -26,7 +30,7 @@ defmodule StabileoBilling.Reconcile do
 
   alias StabileoBilling.{Checkout, Events, Fulfillment, Issues}
   alias StabileoBilling.Paddle.Payload
-  alias StabileoRepo.Repo
+  alias StabileoRepo.{Features, Repo}
   alias StabileoRepo.Schemas.{BillingSubscription, BillingSyncCursor, BillingTransaction}
 
   @event_page 200
@@ -34,12 +38,50 @@ defmodule StabileoBilling.Reconcile do
   @first_lookback_s 30 * 86_400
   @overlap_s 300
 
+  @stalled "reconciliation_stalled"
+
   def run(opts \\ []) do
     case StabileoBilling.provider() do
-      nil -> {:ok, %{skipped: true}}
-      provider -> run(provider, opts)
+      nil -> {:ok, unconfigured()}
+      provider -> run_reported(provider, opts)
     end
   end
+
+  defp unconfigured do
+    if Features.billing_enabled?() do
+      Issues.open(
+        StabileoBilling.provider_name() || "none",
+        StabileoBilling.mode(),
+        @stalled,
+        "reconciliation",
+        "provider",
+        nil,
+        %{error: "billing is on and its provider is not configured"}
+      )
+    end
+
+    %{skipped: true}
+  end
+
+  defp run_reported(provider, opts) do
+    result = run(provider, opts)
+    recovered(provider, "run")
+    recovered(provider, "provider")
+    result
+  rescue
+    exception ->
+      raise_stalled(provider, "run", Exception.message(exception))
+      reraise exception, __STACKTRACE__
+  end
+
+  defp raise_stalled(provider, step, error) do
+    Issues.open(provider.name(), provider.mode(), @stalled, "reconciliation", step, nil, %{
+      error: String.slice(error, 0, 500)
+    })
+  end
+
+  defp recovered(provider, step),
+    do: Issues.clear(provider.name(), provider.mode(), @stalled, step)
 
   def run(provider, opts) when is_atom(provider) do
     pages = Keyword.get(opts, :max_pages, @default_pages)
@@ -100,6 +142,8 @@ defmodule StabileoBilling.Reconcile do
   end
 
   defp page_done(provider, cursor, left, recorded, more, stopped, read, applied) do
+    if stopped, do: warn_if_stuck(provider, cursor, inspect(stopped), recorded == [])
+
     last = recorded |> List.last() |> then(&(&1 && &1["event_id"])) || cursor.cursor
 
     cursor =
@@ -119,8 +163,13 @@ defmodule StabileoBilling.Reconcile do
         read_events(provider, cursor, left - 1, read, applied)
 
       true ->
+        recovered(provider, cursor.resource)
         finish(cursor, %{read: read, applied: applied, complete: true})
     end
+  end
+
+  defp warn_if_stuck(provider, %{last_error: previous} = cursor, error, no_progress?) do
+    if previous && no_progress?, do: raise_stalled(provider, cursor.resource, error)
   end
 
   defp record_events(provider, events) do
@@ -206,6 +255,7 @@ defmodule StabileoBilling.Reconcile do
               retry_after: nil
             })
 
+          recovered(provider, cursor.resource)
           finish(cursor, Map.put(acc, :complete, true))
         end
 
@@ -293,8 +343,20 @@ defmodule StabileoBilling.Reconcile do
         )
       )
 
-    Enum.each(local, &check_subscription(provider, &1))
+    unread = Enum.flat_map(local, &check_subscription(provider, &1))
+    record_subscriptions(provider, cursor(provider, "subscriptions"), unread)
     length(local)
+  end
+
+  defp record_subscriptions(provider, cursor, []) do
+    save(cursor, %{complete: true, last_error: nil})
+    recovered(provider, cursor.resource)
+  end
+
+  defp record_subscriptions(provider, cursor, unread) do
+    error = "not read: " <> Enum.join(unread, ", ")
+    warn_if_stuck(provider, cursor, error, true)
+    save(cursor, %{complete: false, last_error: String.slice(error, 0, 500)})
   end
 
   defp check_subscription(provider, sub) do
@@ -305,11 +367,14 @@ defmodule StabileoBilling.Reconcile do
              Fulfillment.apply_subscription(provider.name(), provider.mode(), remote)
            end) do
       drift(provider, sub, saved, remote)
+      []
     else
       error ->
         Logger.warning(
           "billing reconciliation: subscription #{sub.external_id}: #{inspect(error)}"
         )
+
+        [sub.external_id]
     end
   end
 
@@ -355,6 +420,8 @@ defmodule StabileoBilling.Reconcile do
     do: Map.merge(report, %{cursor: cursor.cursor, pages: cursor.pages})
 
   defp stalled(provider, cursor, reason, report) do
+    warn_if_stuck(provider, cursor, inspect(reason), true)
+
     retry = with {:rate_limited, seconds} <- reason, do: DateTime.add(DateTime.utc_now(), seconds)
     retry = if match?(%DateTime{}, retry), do: retry, else: nil
 

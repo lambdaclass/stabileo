@@ -99,6 +99,16 @@ defmodule StabileoBilling.Providers.Simulated do
   end
 
   @impl true
+  def cancel_transaction(id) do
+    with {:ok, txn} <- fetch("transaction", id),
+         true <- txn["status"] in ["draft", "ready"] || {:error, :not_cancelable} do
+      canceled = txn |> Map.put("status", "canceled") |> touch()
+      put("transaction", id, canceled)
+      {:ok, canceled}
+    end
+  end
+
+  @impl true
   def get_transaction(id) do
     with {:ok, txn} <- fetch("transaction", id),
          do: {:ok, Map.put_new(txn, "address", %{"country_code" => "US"})}

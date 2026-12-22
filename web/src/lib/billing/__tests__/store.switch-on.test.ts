@@ -152,6 +152,27 @@ describe('billing store', () => {
     expect(billingStore.tab).toBe('account');
   });
 
+  it('spending limits are offered in the sandbox only, and a link to them in live opens the plans', async () => {
+    await billingStore.load();
+    expect(billingStore.tabs).toEqual(['plans', 'account', 'spend', 'history']);
+
+    api.config.mockResolvedValue({ enabled: true, mode: 'live', sandbox: false, client: { provider: 'paddle', environment: 'live', client_token: 'live_abc' } });
+    await billingStore.handleLanding({ search: '?billing=spend', pathname: '/app', hash: '' } as Location, { state: null, replaceState: vi.fn() } as unknown as History);
+    expect(billingStore.tabs).toEqual(['plans', 'account', 'history']);
+    expect(billingStore.tab).toBe('plans');
+  });
+
+  it('a checkout canceled at the provider closes, without the simulator\'s cards', async () => {
+    api.config.mockResolvedValue({ enabled: true, mode: 'live', sandbox: false, client: { provider: 'paddle', environment: 'live', client_token: 'live_abc' } });
+    await billingStore.load();
+    billingStore.choose(pro);
+    api.checkout.mockResolvedValue({ order: order('open'), client: { provider: 'paddle', environment: 'live', client_token: 'live_abc' } });
+    await billingStore.confirm();
+    api.refresh.mockResolvedValue(order('canceled'));
+    await billingStore.check();
+    expect(billingStore.flow.step).toBe('closed');
+  });
+
   it('nothing is offered when the deployment has billing off', async () => {
     api.config.mockResolvedValue({ enabled: false, mode: 'test', sandbox: true, client: null });
     await billingStore.load();

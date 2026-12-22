@@ -103,6 +103,10 @@ defmodule StabileoBilling.Providers.Paddle do
   end
 
   @impl true
+  def cancel_transaction(id),
+    do: call(:patch, "/transactions/#{escape(id)}", %{status: "canceled"})
+
+  @impl true
   def get_transaction(id), do: call(:get, "/transactions/#{escape(id)}?include=address")
 
   @impl true

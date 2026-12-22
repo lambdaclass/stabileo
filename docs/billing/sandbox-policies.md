@@ -5,7 +5,7 @@ The test mode (Paddle Sandbox and the simulator) runs these provisional rules. T
 | Rule | Sandbox | Live default |
 |---|---|---|
 | `refund_reach` | `lot_only` | `lot_then_balance` |
-| `refund_expired` | `skip` | `include` |
+| `refund_expired` | `skip` | same |
 | Credit packs at a renewal | kept (packs never end with a period) | same |
 | A pause | the period's credits last until their original end | same |
 | A reversed chargeback | raises `chargeback_reversed`; credits come back only when staff restore them | same |

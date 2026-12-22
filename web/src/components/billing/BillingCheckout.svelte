@@ -87,6 +87,9 @@
     <div class="bl-actions">
       <button class="bl-btn primary" onclick={() => { billingStore.back(); billingStore.tab = 'account'; }}>{t('billing.tab.account')}</button>
     </div>
+  {:else if flow.step === 'closed'}
+    <p class="bl-msg err" role="alert" data-testid="billing-closed">{t('billing.status.canceled')}</p>
+    <div class="bl-actions"><button class="bl-btn" onclick={() => billingStore.back()}>{t('billing.back')}</button></div>
   {:else if flow.step === 'error'}
     <p class="bl-msg err" role="alert">{errorText(flow.error) || t('billing.error')}</p>
     <div class="bl-actions"><button class="bl-btn" onclick={() => billingStore.back()}>{t('billing.back')}</button></div>

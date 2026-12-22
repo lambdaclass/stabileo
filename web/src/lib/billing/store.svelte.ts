@@ -24,6 +24,7 @@ export type CheckoutFlow =
   | { step: 'waiting'; product: BillingProduct; order: BillingOrder }
   | { step: 'done'; product: BillingProduct; order: BillingOrder }
   | { step: 'declined'; product: BillingProduct; order: BillingOrder }
+  | { step: 'closed'; product: BillingProduct; order: BillingOrder }
   | { step: 'pending'; product: BillingProduct; order: BillingOrder }
   | { step: 'error'; product: BillingProduct; error: unknown };
 
@@ -56,6 +57,10 @@ class BillingStore {
 
   get sandbox(): boolean {
     return this.config?.sandbox !== false;
+  }
+
+  get tabs(): BillingTab[] {
+    return this.sandbox ? ['plans', 'account', 'spend', 'history'] : ['plans', 'account', 'history'];
   }
 
   get plans(): BillingProduct[] {
@@ -225,7 +230,7 @@ class BillingStore {
         await this.refreshAccount();
       } else if (fresh.status === 'canceled' || fresh.status === 'expired') {
         this.stopPolling();
-        this.flow = { step: 'declined', product, order: fresh };
+        this.flow = { step: 'closed', product, order: fresh };
       }
     } catch {
       return;
@@ -328,7 +333,7 @@ class BillingStore {
       await openPaddleCheckout({ token: this.config.client.client_token, environment: this.config.client.environment, transactionId: ptxn, onCompleted: () => void this.refreshAccount() });
       return;
     }
-    this.show(tab === 'account' || tab === 'history' || tab === 'spend' ? tab : 'plans');
+    this.show(this.tabs.find((known) => known === tab) ?? 'plans');
   }
 }
 

@@ -236,6 +236,12 @@ defmodule StabileoBilling.RefundsTest do
       assert Repo.get_by!(BillingTransaction, external_id: "txn_old").credits_reversed_micros == 0
     end
 
+    test "live and test both start by leaving expired credits out of a refund" do
+      assert CreditPolicy.defaults("live")["refund_expired"] == "skip"
+      assert CreditPolicy.defaults("test")["refund_expired"] == "skip"
+      assert CreditPolicy.defaults("live")["refund_reach"] == "lot_then_balance"
+    end
+
     test "with refund_expired include and lot_then_balance, credits that expired unused are taken from what is left",
          %{account: account, pro: pro, pack: pack} do
       {:ok, _} =

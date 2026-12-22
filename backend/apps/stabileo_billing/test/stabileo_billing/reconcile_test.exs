@@ -12,7 +12,7 @@ defmodule StabileoBilling.ReconcileTest do
   alias StabileoAi.Ledger
   alias StabileoBilling.{HttpStub, Reconcile}
   alias StabileoBilling.Providers.Paddle
-  alias StabileoRepo.Schemas.{AiLedgerEntry, BillingSyncCursor, BillingTransaction}
+  alias StabileoRepo.Schemas.{AiLedgerEntry, BillingIssue, BillingSyncCursor, BillingTransaction}
 
   setup do
     use_provider("paddle")
@@ -263,6 +263,69 @@ defmodule StabileoBilling.ReconcileTest do
       message -> [message | flush()]
     after
       0 -> []
+    end
+  end
+
+  describe "a check that keeps failing" do
+    defp stalled(status \\ "open") do
+      Repo.all(
+        from(i in BillingIssue,
+          where: i.kind == "reconciliation_stalled" and i.status == ^status,
+          order_by: i.external_id
+        )
+      )
+    end
+
+    test "is raised on the second failure in a row, once, and closes itself when it recovers" do
+      HttpStub.put(fn _, _, _ -> {:ok, 503, %{}} end)
+
+      {:ok, _} = Reconcile.run()
+      assert stalled() == []
+
+      for _ <- 1..2, do: {:ok, _} = Reconcile.run()
+      assert [events, transactions] = stalled()
+      assert events.external_id == "events" and transactions.external_id == "transactions"
+      assert events.details["error"] =~ "503"
+
+      serve([])
+      {:ok, _} = Reconcile.run()
+      assert stalled() == []
+
+      assert [%{resolution_note: "Recovered without intervention", resolved_by_id: nil}, _] =
+               stalled("resolved")
+    end
+
+    test "names the subscriptions that cannot be read" do
+      notify(
+        "subscription.created",
+        sub("sub_gone", "ctm_r", price: "pri_x", period: {days(-1), days(29)})
+      )
+
+      HttpStub.put(fn
+        :get, "/subscriptions/" <> _, _ -> {:ok, 404, %{}}
+        :get, _, _ -> {:ok, 200, page([], %{})}
+      end)
+
+      for _ <- 1..2, do: {:ok, _} = Reconcile.run()
+      assert [%{external_id: "subscriptions", details: %{"error" => error}}] = stalled()
+      assert error =~ "sub_gone"
+    end
+
+    test "billing on with a provider that is not configured is raised" do
+      use_provider(nil)
+      assert {:ok, %{skipped: true}} = Reconcile.run()
+      assert [%{external_id: "provider"}] = stalled()
+
+      {:ok, _} = StabileoRepo.Features.set_billing_enabled(false)
+      Repo.delete_all(BillingIssue)
+      assert {:ok, %{skipped: true}} = Reconcile.run()
+      assert stalled() == []
+    end
+
+    test "a run that breaks is raised and still fails" do
+      HttpStub.put(fn _, _, _ -> raise "boom" end)
+      assert_raise RuntimeError, "boom", fn -> Reconcile.run() end
+      assert [%{external_id: "run", details: %{"error" => "boom"}}] = stalled()
     end
   end
 end
