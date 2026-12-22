@@ -30,6 +30,7 @@ defmodule StabileoAuth.AccountJSON do
       terms: consents.terms,
       terms_current: Consents.terms_current?(consents),
       usage_analytics: consents.usage_analytics,
+      usage_analytics_decided: consents.usage_analytics_decided,
       model_research: consents.model_research
     }
   end

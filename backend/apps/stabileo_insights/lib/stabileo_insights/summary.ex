@@ -380,9 +380,12 @@ defmodule StabileoInsights.Summary do
         order_by: [asc: c.account_id, asc: c.kind, desc: c.revision]
       )
 
+    usage_version = StabileoAuth.Consents.usage_version()
+
     counts =
       from(l in subquery(latest),
         where: l.granted,
+        where: l.kind != "usage_analytics" or l.version >= ^usage_version,
         group_by: l.kind,
         select: {l.kind, count(l.id)}
       )
