@@ -1225,7 +1225,6 @@ const steelFr: Translations = {
   'steel.tc.weld.transverse': 'Transversales seules',
   'steel.tc.weld.longitudinalAndTransverse': 'Longitudinales et transversales',
   'steel.tc.weld.perimeter': "Sur tout le périmètre du tube",
-  'steel.tc.calc.tubePerimeter': "Tube soudé sur tout son périmètre : la charge atteint tous les éléments de la section, U = 1 (AISC 360 tableau D3.1 cas 1) ; à vérifier dans le détail",
   'steel.tc.weldLength': 'Longueur des cordons longitudinaux L (mm, la plus courte)',
   'steel.tc.weldNoHoles': 'Une extrémité soudée est considérée sans trous. Si elle a aussi des trous, décrivez-la comme boulonnée.',
   'steel.tc.apply': 'Appliquer à {n} barre(s)',

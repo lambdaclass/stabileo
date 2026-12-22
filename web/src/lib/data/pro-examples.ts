@@ -29,6 +29,7 @@
 
 import { unifiedPlates } from '../features';
 import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { t } from '../i18n';
 import { windCaseReversible } from '../store/wind-reversal';

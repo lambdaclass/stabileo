@@ -1168,7 +1168,6 @@ const steelPl: Translations = {
   "steel.tc.weld.transverse": "Tylko poprzeczne",
   "steel.tc.weld.longitudinalAndTransverse": "Podłużne i poprzeczne",
   "steel.tc.weld.perimeter": "Na całym obwodzie rury",
-  "steel.tc.calc.tubePerimeter": "Rura spawana na całym obwodzie: obciążenie dochodzi do wszystkich elementów przekroju, U = 1 (AISC 360 tabela D3.1 przypadek 1); do sprawdzenia w detalu",
   "steel.tc.weldLength": "Długość spoiny podłużnej L (mm, najkrótsza)",
   "steel.tc.weldNoHoles": "Koniec spawany przyjmuje się bez otworów. Jeśli ma także otwory, opisz go jako śrubowy.",
   "steel.tc.apply": "Zastosuj do prętów: {n}",

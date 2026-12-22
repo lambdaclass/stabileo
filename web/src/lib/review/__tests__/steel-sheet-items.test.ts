@@ -49,7 +49,7 @@ describe('the steel items read from a steel sheet', () => {
       group('IPE 200', [1], 0.7, 'ok'),
       held('IPE 270', [2, 3], 'c301.refuse.firstOrderMoments'),
       held('L 50x50x5', [4], 'c301.refuse.e5Condition'),
-      held('CHS 60', [5], 'c301.refuse.tube'),
+      held('C 100x50x15x2', [5], 'c301.refuse.coldFormed'),
     ], { ok: 1, fail: 0, incomplete: 4, skipped: 0 });
     const { items } = steelSheetItems(s, false, []);
     expect(items.find((i) => i.key === 'steel-second-order')).toMatchObject({ status: 'pending', elementIds: [2, 3] });

@@ -135,14 +135,15 @@ export function generatedLoadCodes(spec: Pick<GeneratedSpec, 'generator' | 'site
   return basis;
 }
 
-/** What a project designs to, which replacing its model keeps: the steel sheet's code and settings, the foreign codes, the editions. */
+/** What a project designs to, which replacing its model keeps: the regulations bound to it, the steel sheet's code and settings, the foreign codes, the editions. */
 function projectChoices(): () => void {
   const d = modelStore.model.designData;
   const steelSheets = d?.steelSheets, foreignCodes = d?.foreignCodes;
-  const codeSettings = modelStore.model.codeSettings;
+  const { codeSettings, regulations } = modelStore.model;
   return () => {
     if (steelSheets || foreignCodes) patchOwnDesignData({ ...(steelSheets ? { steelSheets } : {}), ...(foreignCodes ? { foreignCodes } : {}) });
     if (codeSettings) modelStore.model.codeSettings = codeSettings;
+    if (regulations) modelStore.model.regulations = regulations;
   };
 }
 

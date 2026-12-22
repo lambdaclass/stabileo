@@ -1168,7 +1168,6 @@ const steelVi: Translations = {
   "steel.tc.weld.transverse": "Chỉ ngang",
   "steel.tc.weld.longitudinalAndTransverse": "Dọc và ngang",
   "steel.tc.weld.perimeter": "Quanh toàn bộ chu vi ống",
-  "steel.tc.calc.tubePerimeter": "Ống hàn quanh toàn bộ chu vi: tải truyền tới mọi phần của tiết diện, U = 1 (AISC 360 Bảng D3.1 trường hợp 1); cần kiểm tra trong chi tiết",
   "steel.tc.weldLength": "Chiều dài đường hàn dọc L (mm, đường ngắn nhất)",
   "steel.tc.weldNoHoles": "Đầu hàn được xem là không có lỗ. Nếu nó cũng có lỗ, hãy mô tả nó là liên kết bu lông.",
   "steel.tc.apply": "Áp dụng cho {n} thanh",

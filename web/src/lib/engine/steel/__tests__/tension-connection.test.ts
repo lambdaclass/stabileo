@@ -234,11 +234,11 @@ describe('a tube declared welded all around its end', () => {
   const perimeter: EndConnection = { kind: 'welded', connected: 'all', weld: 'perimeter' };
   const RHS = { shape: 'RHS', h: 0.06, b: 0.06, t: 0.003, a: 6.61e-4 };
 
-  it('takes Ae = Ag with U = 1 and says it is a hypothesis of the detail', () => {
+  it('takes Ae = Ag with U = 1 by CIRSOC 302 2.1(1)(a)', () => {
     const r = ok(endNetArea(RHS, perimeter));
-    expect(r).toMatchObject({ Ag: 6.61e-4, An: 6.61e-4, U: 1, Ae: 6.61e-4, clause: 'D.3(1)' });
-    expect(r.messages.map((m) => m.key)).toEqual(['steel.tc.calc.connection', 'steel.tc.calc.weldNoHoles', 'steel.tc.calc.tubePerimeter', 'steel.tc.calc.all']);
-    expect(r.steps.join('\n')).toMatch(/AISC 360 Tabla D3.1 caso 1\); a verificar en el detalle/);
+    expect(r).toMatchObject({ Ag: 6.61e-4, An: 6.61e-4, U: 1, Ae: 6.61e-4, clause: '302:2.1(1)(a)' });
+    expect(r.messages.map((m) => m.key)).toEqual(['steel.tc.calc.connection', 'steel.tc.calc.tubePerimeter']);
+    expect(r.steps.join('\n')).toMatch(/CIRSOC 302, 2\.1\(1\)\(a\)/);
     const m = memberNetArea({ shape: 'CHS', h: 0.05, t: 0.003, a: 4.43e-4 }, [{ elementId: 4, end: 'i', connection: perimeter }, { elementId: 4, end: 'j', connection: perimeter }]);
     expect('Ae' in m && m.Ae).toBe(4.43e-4);
   });

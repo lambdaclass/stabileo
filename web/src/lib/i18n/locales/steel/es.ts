@@ -1247,7 +1247,6 @@ const steelEs: Record<string, string> = {
   'steel.tc.weld.transverse': 'Solo transversales',
   'steel.tc.weld.longitudinalAndTransverse': 'Longitudinales y transversales',
   'steel.tc.weld.perimeter': "En todo el perímetro del tubo",
-  'steel.tc.calc.tubePerimeter': "Tubo soldado en todo su perímetro: la carga llega a todos los elementos de la sección, U = 1 (AISC 360 Tabla D3.1 caso 1); a verificar en el detalle",
   'steel.tc.weldLength': 'Longitud de los cordones longitudinales L (mm, la menor)',
   'steel.tc.weldNoHoles': 'Un extremo soldado se toma sin agujeros. Si además tiene agujeros, describilo como abulonado.',
   'steel.tc.apply': 'Aplicar a {n} barra(s)',

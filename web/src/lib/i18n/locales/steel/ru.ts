@@ -1164,7 +1164,6 @@ const steelRu: Translations = {
   "steel.tc.weld.transverse": "Только поперечные",
   "steel.tc.weld.longitudinalAndTransverse": "Продольные и поперечные",
   "steel.tc.weld.perimeter": "По всему периметру трубы",
-  "steel.tc.calc.tubePerimeter": "Труба, приваренная по всему периметру: нагрузка доходит до всех элементов сечения, U = 1 (AISC 360 табл. D3.1 случай 1); проверить в узле",
   "steel.tc.weldLength": "Длина продольного шва L (mm, наименьшая)",
   "steel.tc.weldNoHoles": "Сварной конец принимается без отверстий. Если в нём есть и отверстия, опишите его как болтовой.",
   "steel.tc.apply": "Применить к стержням: {n}",

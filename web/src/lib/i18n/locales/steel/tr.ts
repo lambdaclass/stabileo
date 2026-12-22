@@ -1225,7 +1225,6 @@ const steelTr: Translations = {
   'steel.tc.weld.transverse': 'Yalnızca enine',
   'steel.tc.weld.longitudinalAndTransverse': 'Boyuna ve enine',
   'steel.tc.weld.perimeter': "Borunun tüm çevresi boyunca",
-  'steel.tc.calc.tubePerimeter': "Tüm çevresi kaynaklı boru: yük kesitin tüm elemanlarına ulaşır, U = 1 (AISC 360 Tablo D3.1 durum 1); detayda doğrulanmalı",
   'steel.tc.weldLength': 'Boyuna kaynak boyu L (mm, en kısası)',
   'steel.tc.weldNoHoles': 'Kaynaklı bir uç deliksiz kabul edilir. Delikleri de varsa bulonlu olarak tanımlayın.',
   'steel.tc.apply': '{n} çubuğa uygula',

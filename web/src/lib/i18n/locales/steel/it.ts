@@ -1170,7 +1170,6 @@ const steelIt: Translations = {
   "steel.tc.weld.transverse": "Solo trasversali",
   "steel.tc.weld.longitudinalAndTransverse": "Longitudinali e trasversali",
   "steel.tc.weld.perimeter": "Su tutto il perimetro del tubo",
-  "steel.tc.calc.tubePerimeter": "Tubo saldato su tutto il perimetro: il carico raggiunge tutti gli elementi della sezione, U = 1 (AISC 360 tabella D3.1 caso 1); da verificare nel dettaglio",
   "steel.tc.weldLength": "Lunghezza della saldatura longitudinale L (mm, la più corta)",
   "steel.tc.weldNoHoles": "Il modello di estremo saldato presuppone una sezione senza fori. Un collegamento saldato con fori richiede una verifica indipendente: i fori non sono specificabili separatamente dal tipo di collegamento.",
   "steel.tc.apply": "Applica a {n} aste",

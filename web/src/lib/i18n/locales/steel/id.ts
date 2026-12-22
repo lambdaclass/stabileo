@@ -1168,7 +1168,6 @@ const steelId: Translations = {
   "steel.tc.weld.transverse": "Hanya melintang",
   "steel.tc.weld.longitudinalAndTransverse": "Memanjang dan melintang",
   "steel.tc.weld.perimeter": "Di seluruh keliling pipa",
-  "steel.tc.calc.tubePerimeter": "Pipa dilas di seluruh keliling: beban mencapai semua elemen penampang, U = 1 (AISC 360 Tabel D3.1 kasus 1); diperiksa pada detail",
   "steel.tc.weldLength": "Panjang las memanjang L (mm, yang terpendek)",
   "steel.tc.weldNoHoles": "Ujung yang dilas dianggap tanpa lubang. Jika juga memiliki lubang, jelaskan sebagai dibaut.",
   "steel.tc.apply": "Terapkan ke {n} batang",

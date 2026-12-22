@@ -1166,7 +1166,6 @@ const steelNl: Translations = {
   "steel.tc.weld.transverse": "Alleen dwars",
   "steel.tc.weld.longitudinalAndTransverse": "In de lengterichting en dwars",
   "steel.tc.weld.perimeter": "Rondom de buis",
-  "steel.tc.calc.tubePerimeter": "Buis rondom gelast: de last bereikt alle delen van de doorsnede, U = 1 (AISC 360 tabel D3.1 geval 1); in het detail te controleren",
   "steel.tc.weldLength": "Lengte van de las in de lengterichting L (mm, de kortste)",
   "steel.tc.weldNoHoles": "Een gelast uiteinde wordt zonder gaten genomen. Een gelaste verbinding met gaten wordt niet ondersteund. Controleer de nettodoorsnede afzonderlijk.",
   "steel.tc.apply": "Toepassen op {n} staaf/staven",

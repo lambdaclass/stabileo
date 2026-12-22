@@ -51,6 +51,7 @@ describe('a drafted shed under another family of codes', () => {
     const counts: number[] = [];
     for (const [service_class, operation, impact, powered] of runs) {
       modelStore.clear();
+      family('us');
       placeGenerated(parseShed({ ...SHED, crane: { ...CRANE, operation, ...(service_class ? { service_class } : {}) } }).spec, '2026-12-17T10:00:00Z');
       expect(heaviest()).toBeCloseTo(80 * (1 + impact), 6);
       const t = sums();
@@ -69,6 +70,7 @@ describe('a drafted shed under another family of codes', () => {
     const names = modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
     modelStore.clear();
+    family('us');
     placeGenerated(parseShed({ ...SHED, crane: { ...CRANE, service_class: 'C' } }).spec, '2026-12-17T10:00:00Z');
     expect(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').length).toBeGreaterThan(0);
     expect(regulationsStore.binding('basis').adapterId).toBe('asce7-22-basis');
