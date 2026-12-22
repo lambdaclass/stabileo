@@ -71,7 +71,7 @@ function roofCases(m: Model, half = false, pretension = true, live = false, lr =
   };
 }
 
-function roofCombinations(m: Model, c: Cases) {
+function roofCombinations(m: Model, c: Cases, onPretension = false) {
   const P: Array<[number, number]> = c.P ? [[c.P, 1]] : [], tag = c.P ? ' + P' : '';
   const Lr = (f: number): Array<[number, number]> => [[c.Lr, f], ...(c.otherHalf ? [[c.otherHalf, f]] as Array<[number, number]> : [])];
   m.combination(`1.4 D${tag}`, [[c.D, 1.4], ...P]);
@@ -84,8 +84,8 @@ function roofCombinations(m: Model, c: Cases) {
     if (c.otherHalf) m.combination(`1.2 D + 1.6 Lr/2${tag}`, [[c.D, 1.2], [c.Lr, 1.6], ...P]);
   }
   m.combination(`0.9 D + 1.0 W${tag}`, [[c.D, 0.9], [c.W, 1], ...P]);
-  m.combination(c.L ? `D + L + Lr${tag}` : `D + Lr${tag}`, [[c.D, 1], ...(c.L ? [[c.L, 1]] as Array<[number, number]> : []), ...Lr(1), ...P]);
-  m.setting('analysis', { selfWeight: [GRAVITY(c.D)], perCombination: 'pdelta' });
+  m.combination(c.L ? `D + L + Lr${tag}` : `D + Lr${tag}`, [[c.D, 1], ...(c.L ? [[c.L, 1]] as Array<[number, number]> : []), ...Lr(1), ...P], true);
+  m.setting('analysis', { selfWeight: [GRAVITY(c.D)], perCombination: 'pdelta', ...(onPretension && c.P ? { referenceCases: [c.D, c.P] } : {}) });
 }
 
 function roofNode(m: Model, c: Cases, node: number, area: number, cladding: number) {
@@ -295,7 +295,7 @@ export const STADIUM_RING: WheelSpec = {
   stands: { front: [66, 1], bays: 5, terraces: 4, crowd: CROWD },
 };
 
-export const HANGING = { span: 60, width: 48, sag: 6, s: 2, edge: 15, bay: 6, back: 12, cladding: 1.8, beam: 'IPE 200', brace: 'CHS 76.2x3.2', area: 1.4e-3, backstay: 2.5e-3 };
+export const HANGING = { span: 60, width: 48, sag: 6, s: 3, edge: 15, bay: 6, back: 12, cladding: 1.8, beam: 'IPE 200', brace: 'CHS 76.2x3.2', area: 2.1e-3, backstay: 2.5e-3 };
 
 function hangingRoof(): Model {
   const o = HANGING;
@@ -346,7 +346,7 @@ function hangingRoof(): Model {
       m.strain(el, c.P!, -(H * share * Math.hypot(o.back, o.edge)) / o.back / (STRAND.e * 1000 * o.backstay));
     }
   }
-  roofCombinations(m, c);
+  roofCombinations(m, c, true);
   return m;
 }
 
@@ -467,7 +467,7 @@ function tensegrityTower(): Model {
   m.combination('1.2 D + 1.0 W + P', [[D, 1.2], [W, 1], [P, 1]]);
   m.combination('0.9 D + 1.0 W + P', [[D, 0.9], [W, 1], [P, 1]]);
   m.combination('D + W + P', [[D, 1], [W, 1], [P, 1]]);
-  m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
+  m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta', referenceCases: [P] });
   if (process.env.DEBUG_SS) console.log('tower forces', found.forces.map((f) => (f * scale).toFixed(0)).join(' '), 'residual', found.residual);
   return m;
 }

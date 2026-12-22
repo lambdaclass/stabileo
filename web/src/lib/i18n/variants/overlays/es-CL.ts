@@ -19,6 +19,7 @@ const overlay: Record<string, string> = {
   "exData.case.selfWeightTilesCeiling": "Peso propio, tejas y cielo falso",
   "exData.mat.blockMasonry": "Albañilería de bloques de hormigón",
   "exData.mat.brickMasonry": "Albañilería de ladrillo macizo",
+  "landing.libColMad": "Madera y albañilería",
   "library.card.mamposteria": "Albañilería",
   "library.col.mad": "Madera y albañilería",
   "library.mat.masonry": "Albañilería",

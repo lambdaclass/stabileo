@@ -100,7 +100,8 @@ export interface Lanes { bands: Array<[number, number]>; wheels: number[][] }
 export const TWO_LANES: Lanes = { bands: [[-3.6, -0.6], [0.6, 3.6]], wheels: [[-3.0, -1.2], [1.2, 3.0]] };
 export const ROAD_Y = [-4, -3.6, -3.0, -1.2, -0.6, 0, 0.6, 1.2, 3.0, 3.6, 4];
 
-export interface DeckSpec { length: number; dx: number; ys: number[]; z: number; slab: number; floorBeams: number[]; floorSpan: [number, number]; stringers: number[]; stringerOffset?: number; plateOnly?: boolean }
+/** `composite`: the slab on steel stringers, which work with it; the concrete sheets leave such a deck to its own rules. */
+export interface DeckSpec { length: number; dx: number; ys: number[]; z: number; slab: number; floorBeams: number[]; floorSpan: [number, number]; stringers: number[]; stringerOffset?: number; plateOnly?: boolean; composite?: boolean }
 export interface Panel { id: number; key: string; x: number; y: number; w: number }
 
 /**
@@ -116,7 +117,7 @@ export function deck(m: Model, s: DeckSpec, mats: { concrete: number; steel: num
     const nodes = [m.node(x0, y0, s.z), m.node(x1, y0, s.z), m.node(x1, y1, s.z), m.node(x0, y1, s.z)];
     const surface = { loops: [4], materialId: mats.concrete, thickness: s.slab, mesh, edgeSupports: [] };
     const key = `${i}.${j}`;
-    const id = m.group('physicalMember', `Losa ${key}`, { nodes }, { kind: 'slab', typology: 'solid', provenance: 'declared', surface });
+    const id = m.group('physicalMember', `Losa ${key}`, { nodes }, { kind: 'slab', typology: s.composite ? 'composite' : 'solid', provenance: 'declared', surface });
     panels.push({ id, key, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: y1 - y0 });
   }
   if (s.plateOnly) return panels;
@@ -190,8 +191,8 @@ export function combinations(m: Model, DC: number, DW: number, live: number[], f
   const PS: Array<[number, number]> = ps ? [[ps, 1]] : [];
   const tag = ps ? ' + PS' : '';
   live.forEach((L, k) => m.combination(`1.25 DC + 1.50 DW + ${factor.toFixed(2)} LL${k + 1}${tag}`, [[DC, 1.25], [DW, 1.5], [L, factor], ...PS]));
-  live.forEach((L, k) => m.combination(`DC + DW + LL${k + 1}${tag}`, [[DC, 1], [DW, 1], [L, 1], ...PS]));
-  if (ps) live.forEach((L, k) => m.combination(`DC + DW + 0.80 LL${k + 1} + PS`, [[DC, 1], [DW, 1], [L, 0.8], ...PS]));
+  live.forEach((L, k) => m.combination(`DC + DW + LL${k + 1}${tag}`, [[DC, 1], [DW, 1], [L, 1], ...PS], true));
+  if (ps) live.forEach((L, k) => m.combination(`DC + DW + 0.80 LL${k + 1} + PS`, [[DC, 1], [DW, 1], [L, 0.8], ...PS], true));
 }
 
 export interface TrussSections { post: string; top: string; bottom: string; vertical: string; diagonal: string; floorBeam: string; stringer: string; strut: string; brace: string }
@@ -208,7 +209,7 @@ export function trussBridge(m: Model, plane: Plane, o: { width: number; kind: 't
   const b = o.width / 2, zDeck = o.kind === 'through' ? plane.bottom[0]![1] : Math.max(...plane.top.map(([, z]) => z));
   const deckChord = o.kind === 'through' ? plane.bottom : plane.top;
   const d = o.deck ?? { ys: ROAD_Y, stringers: [-3.0, -1.2, 1.2, 3.0], slab: 0.2 };
-  const panels = deck(m, { length: o.length, dx: o.dx, ys: d.ys, z: zDeck, slab: d.slab, floorBeams: deckChord.map(([x]) => x), floorSpan: [-b, b], stringers: d.stringers }, { concrete: hc, steel }, { stringer: sec.stringer, floorBeam: sec.floorBeam });
+  const panels = deck(m, { length: o.length, dx: o.dx, ys: d.ys, z: zDeck, slab: d.slab, floorBeams: deckChord.map(([x]) => x), floorSpan: [-b, b], stringers: d.stringers, composite: true }, { concrete: hc, steel }, { stringer: sec.stringer, floorBeam: sec.floorBeam });
   const P = (x: number, y: number, z: number): Vec => ({ x, y, z });
   for (const y of [-b, b]) for (const pts of plane.members) for (const [x, z] of pts.slice(0, 2) as XZ[]) m.node(x, y, z);
   for (const y of [-b, b]) for (const [a, c, role] of plane.members) m.line(P(a[0], y, a[1]), P(c[0], y, c[1]), sec[role], steel, 1);
@@ -227,6 +228,6 @@ export function trussBridge(m: Model, plane: Plane, o: { width: number; kind: 't
   return { panels, zDeck };
 }
 
-export function bridgeSettings(m: Model, DC: number, pdelta = false) {
+export function bridgeSettings(m: Model, DC: number, pdelta = true) {
   m.setting('analysis', { selfWeight: [GRAVITY(DC)], ...(pdelta ? { perCombination: 'pdelta' } : {}) });
 }

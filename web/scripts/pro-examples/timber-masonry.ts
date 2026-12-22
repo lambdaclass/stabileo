@@ -8,7 +8,7 @@ const C24 = { e: 11000, nu: 0.3, rho: 4.1, alpha: 5e-6, fy: 24, gradeId: 'en338-
 /** EN 12369-1 OSB/3: in-plane E 3 800 MPa, 550 kg/m³. */
 const OSB3 = { e: 3800, nu: 0.3, rho: 5.4, alpha: 5e-6 };
 /** Cross-laminated timber as an isotropic plate: example values. */
-const CLT = { e: 6000, nu: 0.3, rho: 4.2, alpha: 5e-6 };
+const CLT = { e: 6000, nu: 0.3, rho: 4.2, alpha: 5e-6, gradeId: 'en338-c24' };
 /** Masonry stiffness and weight: example values, the catalogue has no masonry. */
 const BRICK = { e: 1800, nu: 0.25, rho: 17, alpha: 6e-6 };
 const BLOCK = { e: 4000, nu: 0.25, rho: 15, alpha: 9e-6 };
@@ -69,7 +69,7 @@ function timberRoofTruss(): Model {
       m.member(a, b, batten, wood, {}, 'truss');
     });
   }
-  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag])), false, D);
+  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag])), D, false);
   return m;
 }
 
@@ -120,7 +120,7 @@ function glulamPortal(): Model {
       }
     }
   }
-  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag])), false, D);
+  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag])), D);
   return m;
 }
 
@@ -183,7 +183,7 @@ function timberFrameHouse(): Model {
       m.surface(q, roofLevel ? Lr : L, roofLevel ? lr : o.live);
     }));
   }
-  combinations(m, roofCombos(D, Lr, [[Wx, 'Wx'], [Wy, 'Wy']], L), false, D);
+  combinations(m, roofCombos(D, Lr, [[Wx, 'Wx'], [Wy, 'Wy']], L), D, false);
   return m;
 }
 
@@ -243,7 +243,7 @@ function cltTower(): Model {
       });
     }
   }
-  combinations(m, roofCombos(D, Lr, [[Wx, 'Wx'], [Wy, 'Wy']], L), false, D);
+  combinations(m, roofCombos(D, Lr, [[Wx, 'Wx'], [Wy, 'Wy']], L), D, false);
   return m;
 }
 
@@ -283,7 +283,7 @@ function timberGridshell(): Model {
     m.nodal(at(i, j), D, { fz: -o.cover * o.step * o.step });
     m.nodal(at(i, j), Lr, { fz: -lr * o.step * o.step });
   }
-  combinations(m, roofCombos(D, Lr, []), true, D);
+  combinations(m, roofCombos(D, Lr, []), D);
   return m;
 }
 
@@ -308,17 +308,20 @@ function solveDenseLocal(a: number[][], rhs: number[]): number[] {
 }
 
 /** Masonry walls on gridlines, as shells, each wall split into panels by the plan grid and into `rows` up a storey. */
+/** The walls as shells, each wall line of each storey declared a masonry wall: the concrete sheets leave it to its own rules. */
 function masonryWalls(m: Model, mat: number, t: number, walls: Array<Array<[number, number]>>, levels: number[], rows: number): number {
   let weight = 0;
-  for (const pts of walls) for (const [k, z1] of levels.slice(1).entries()) {
+  for (const [w, pts] of walls.entries()) for (const [k, z1] of levels.slice(1).entries()) {
     const z0 = levels[k]!, zs = range(rows + 1).map((r) => z0 + ((z1 - z0) * r) / rows);
+    const quads: number[] = [];
     pts.slice(1).forEach(([x, y], i) => {
       const [px, py] = pts[i]!;
       for (let r = 1; r <= rows; r++) {
-        m.quad([m.node(px, py, zs[r - 1]!), m.node(x, y, zs[r - 1]!), m.node(x, y, zs[r]!), m.node(px, py, zs[r]!)], mat, t);
+        quads.push(m.quad([m.node(px, py, zs[r - 1]!), m.node(x, y, zs[r - 1]!), m.node(x, y, zs[r]!), m.node(px, py, zs[r]!)], mat, t));
         weight += Math.hypot(x - px, y - py) * (zs[r]! - zs[r - 1]!) * t;
       }
     });
+    m.group('physicalMember', `Muro ${w + 1} · piso ${k + 1}`, { quads }, { kind: 'wall', typology: 'masonry', provenance: 'declared' });
   }
   return weight;
 }
@@ -355,7 +358,7 @@ function seismicCombos(D: number, L: number | undefined, Lr: number, E: [number,
     list.push([`1.2 D${L ? ' + 0.5 L' : ''} ${s} 1.0 ${tag}`, [[D, 1.2], ...l(0.5), [e, sign]]]);
     list.push([`0.9 D ${s} 1.0 ${tag}`, [[D, 0.9], [e, sign]]]);
   }
-  list.push([L ? 'D + L + Lr' : 'D + Lr', [[D, 1], ...l(1), [Lr, 1]]]);
+  list.push([L ? 'D + L + Lr' : 'D + Lr', [[D, 1], ...l(1), [Lr, 1]], 'service']);
   return list;
 }
 
@@ -387,7 +390,7 @@ function confinedMasonryHouse(): Model {
   const area = slab(m, conc, o.slab, o.xs, o.ys, o.storey, [[D, o.finish], [Lr, lr]]);
   const W = wallVolume * BRICK.rho / 2 + area * (o.slab * 25 + o.finish);
   seismicFloors(m, E, o.xs, o.ys, levels, [W]);
-  combinations(m, seismicCombos(D, undefined, Lr, E), false, D);
+  combinations(m, seismicCombos(D, undefined, Lr, E), D, false);
   return m;
 }
 
@@ -401,7 +404,7 @@ function bearingMasonry(): Model {
   ]);
   const block = m.material('Mampostería de bloques de hormigón', BLOCK);
   const conc = m.material('Hormigón H-25', concrete(25));
-  const ring = m.rect('V 19×20', 0.19, 0.2);
+  const ring = m.rect('V 19×25', 0.19, 0.25);
   const D = m.case('D', 'Peso propio y terminaciones');
   const L = m.case('L', 'Sobrecarga de uso');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
@@ -419,7 +422,7 @@ function bearingMasonry(): Model {
     weights.push((volume / o.storeys) * BLOCK.rho * (roof ? 0.5 : 1) + area * (o.slab * 25 + o.finish + (roof ? 0 : 0.25 * o.live)));
   }
   seismicFloors(m, E, o.xs, o.ys, levels, weights);
-  combinations(m, seismicCombos(D, L, Lr, E), false, D);
+  combinations(m, seismicCombos(D, L, Lr, E), D, false);
   return m;
 }
 
@@ -451,7 +454,7 @@ function catalanVault(): Model {
     ['1.2 D + 1.6 L', [[D, 1.2], [L1, 1.6], [L2, 1.6]]],
     ['1.2 D + 1.6 L/2', [[D, 1.2], [L1, 1.6]]],
     ['D + L', [[D, 1], [L1, 1], [L2, 1]]],
-  ], false, D);
+  ], D, false);
   return m;
 }
 

@@ -12,8 +12,8 @@ import { BENCHMARK_RECIPES } from './benchmarks';
 import { towerCrane } from './crane';
 
 export interface RecipeOptions { contents: boolean; names: VesselNames & { dead: string; roofLive?: string; windX?: string; windXSuction?: string; windY?: string; live?: string; pallets?: string; stored?: string; pipes?: string; friction?: string; crane?: string; wind?: string; compare?: string }; preview?: boolean }
-/** `combineEach`: each of the fragment's cases is solved as a combination of its own, at 1.0. */
-export interface RecipePiece { fragment: Fragment; at: Affine[]; combineEach?: boolean }
+/** `combineEach`: each of the fragment's cases is solved as a combination of its own, at 1.0. `secondOrder`: every combination with P-Delta. */
+export interface RecipePiece { fragment: Fragment; at: Affine[]; combineEach?: boolean; secondOrder?: boolean }
 export type RecipeModel = RecipePiece[];
 
 const HERE = [translation([0, 0, 0])];

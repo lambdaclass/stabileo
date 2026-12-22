@@ -3,6 +3,8 @@ export interface PreviewSource {
   elements: { nodeI: number; nodeJ: number }[];
   supports: { nodeId: number; type?: string }[];
   shells: number[][];
+  /** Footings and pile caps, drawn as their block under the column and their piles. */
+  footings?: { nodeId: number; B: number; L: number; thickness: number; rotationDeg?: number; piles?: { count: number; spacing: number; length: number } }[];
 }
 
 /** Members by role, as the PRO generator previews colour them (`ROLE_COLOUR`). */
@@ -16,12 +18,17 @@ export interface ExamplePreview {
   c: string;
   b: string;
   d: string;
-  /** Shells, filled as one surface, without the mesh between them. */
+  /** Shells, filled as one surface, without the mesh between them: those lying flat. */
   s: string;
+  /** Shells standing across X and across Y, shaded apart so a wall reads against a slab. */
+  sx?: string;
+  sy?: string;
   /** The shells' outer edges (edges no two shells share): slab and wall outlines, openings. */
   o?: string;
   /** Supports as flat [x, y, fixed, …] (fixed is 1 or 0); empty when there are too many to draw. */
   p: number[];
+  /** Soil springs as flat [x, y, …]: the ground a wall or a pile is bedded in, drawn as ticks. */
+  k?: number[];
   /** Nodes as flat [x, y, …]; empty on models too dense for dots to read. */
   n: number[];
   /** A dense model's members in one colour, back to front in three depth bands (then c, b, d are empty). */
@@ -38,6 +45,7 @@ const DENSE_SEGMENTS = 320;
 const MIN_DENSE_SEGMENT = 1.2;
 const MAX_SHELLS = 4000;
 const MAX_SUPPORTS = 28;
+const MAX_SPRINGS = 60;
 const MAX_NODES = 40;
 /** A member within this angle of the vertical is a column, and of the horizontal a beam. */
 const ROLE_DEGREES = 15;
@@ -72,13 +80,53 @@ function thin<T>(items: T[], max: number): T[] {
 
 const r1 = (v: number) => Math.round(v);
 
+/** A shell by the axis its normal lies along: flat, or standing across X or across Y. */
+function faceOf(pts: { x: number; y: number; z: number }[]): 's' | 'sx' | 'sy' {
+  let nx = 0, ny = 0, nz = 0;
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length]!;
+    nx += (a.y - b.y) * (a.z + b.z); ny += (a.z - b.z) * (a.x + b.x); nz += (a.x - b.x) * (a.y + b.y);
+  });
+  const [ax, ay, az] = [Math.abs(nx), Math.abs(ny), Math.abs(nz)];
+  return az >= ax && az >= ay ? 's' : ax >= ay ? 'sx' : 'sy';
+}
+
+/** Each footing as the block under its node and its piles below, in nodes numbered below zero so no model's id is taken. */
+function footingSolids(footings: NonNullable<PreviewSource['footings']>, world: Map<number, { x: number; y: number; z: number }>): { shells: number[][]; elements: PreviewSource['elements'] } {
+  const shells: number[][] = [], elements: PreviewSource['elements'] = [];
+  let next = -1;
+  const add = (x: number, y: number, z: number) => { const id = next--; world.set(id, { x, y, z }); return id; };
+  for (const f of footings) {
+    const at = world.get(f.nodeId);
+    if (!at || !(f.B > 0) || !(f.L > 0) || !(f.thickness > 0)) continue;
+    const r = ((f.rotationDeg ?? 0) * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+    const place = (u: number, v: number): [number, number] => [at.x + u * c - v * s, at.y + u * s + v * c];
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => place((u! * f.B) / 2, (v! * f.L) / 2));
+    const top = corners.map(([x, y]) => add(x, y, at.z)), bottom = corners.map(([x, y]) => add(x, y, at.z - f.thickness));
+    shells.push(top, bottom, ...top.map((t, i) => [t, top[(i + 1) % 4]!, bottom[(i + 1) % 4]!, bottom[i]!]));
+    const p = f.piles;
+    if (!p || p.count < 1 || !(p.length > 0)) continue;
+    const across = Math.ceil(Math.sqrt(p.count)), rows = Math.ceil(p.count / across);
+    for (let k = 0; k < p.count; k++) {
+      const [x, y] = place(((k % across) - (across - 1) / 2) * p.spacing, (Math.floor(k / across) - (rows - 1) / 2) * p.spacing);
+      elements.push({ nodeI: add(x, y, at.z - f.thickness), nodeJ: add(x, y, at.z - f.thickness - p.length) });
+    }
+  }
+  return { shells, elements };
+}
+
 /** `denseAbove`: how many members a model may have and still be drawn by role (a building's frame reads better coloured). */
 export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = DENSE_SEGMENTS): ExamplePreview {
   const empty: ExamplePreview = { w: PREVIEW_W, h: PREVIEW_H, c: '', b: '', d: '', s: '', p: [], n: [] };
   const world = new Map<number, { x: number; y: number; z: number }>();
   for (const n of src.nodes) world.set(n.id, { x: n.x, y: n.y, z: n.z ?? 0 });
+  const { shells: footingShells, elements: footingMembers } = footingSolids(src.footings ?? [], world);
+  src = { ...src, elements: [...src.elements, ...footingMembers], shells: [...src.shells, ...footingShells] };
+  const ys = [...world.values()].map((v) => v.y);
+  // A strip model (a wall a metre wide, drawn in its own plane) reads as a section, not as a line in isometric.
+  const inPlane = !planar && ys.length > 1 && Math.max(...ys) - Math.min(...ys) < 1e-9;
   const at = new Map<number, Projected>();
-  for (const [id, v] of world) at.set(id, project(v.x, v.y, v.z, planar));
+  for (const [id, v] of world) at.set(id, inPlane ? project(v.x, v.z, 0, true) : project(v.x, v.y, v.z, planar));
   if (at.size === 0) return empty;
 
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -125,13 +173,13 @@ export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = D
     ? [draw(kept.slice(0, third)), draw(kept.slice(third, 2 * third)), draw(kept.slice(2 * third))]
     : undefined;
 
-  const rings: { pts: [number, number][]; depth: number }[] = [];
+  const rings: { pts: [number, number][]; depth: number; face: 's' | 'sx' | 'sy' }[] = [];
   const edgeUse = new Map<string, { n: number; a: [number, number]; b: [number, number] }>();
   for (const ring of src.shells) {
     const pts = ring.map(q);
     if (pts.length < 3 || pts.some((v) => v === null)) continue;
     const depth = ring.reduce((d, id) => d + (at.get(id)?.depth ?? 0), 0) / ring.length;
-    rings.push({ pts: pts as [number, number][], depth });
+    rings.push({ pts: pts as [number, number][], depth, face: planar ? 's' : faceOf(ring.map((id) => world.get(id)!)) });
     ring.forEach((id, i) => {
       const j = ring[(i + 1) % ring.length];
       const k = id < j ? `${id}-${j}` : `${j}-${id}`;
@@ -141,14 +189,18 @@ export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = D
     });
   }
   rings.sort((s, t) => s.depth - t.depth);
-  const shells = thin(rings, MAX_SHELLS)
+  const keptRings = thin(rings, MAX_SHELLS);
+  const shellPath = (face: 's' | 'sx' | 'sy') => keptRings.filter((r) => r.face === face)
     .map((r) => `M${r.pts.map((v) => `${v[0]} ${v[1]}`).join('L')}Z`).join('');
+  const shells = shellPath('s'), shellsX = shellPath('sx'), shellsY = shellPath('sy');
   const outline = [...edgeUse.values()].filter((e) => e.n === 1 && (e.a[0] !== e.b[0] || e.a[1] !== e.b[1]))
     .map((e) => `M${e.a[0]} ${e.a[1]}l${r1(e.b[0] - e.a[0])} ${r1(e.b[1] - e.a[1])}`).join('');
 
   const seenP = new Set<string>();
   const p: number[] = [];
+  const springs: number[] = [];
   for (const s of src.supports) {
+    if (s.type?.startsWith('spring')) { const v = q(s.nodeId); if (v) springs.push(v[0], v[1]); continue; }
     const v = q(s.nodeId);
     if (!v || seenP.has(`${v[0]},${v[1]}`)) continue;
     seenP.add(`${v[0]},${v[1]}`);
@@ -156,7 +208,8 @@ export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = D
   }
 
   const n: number[] = [];
-  if (at.size <= MAX_NODES) for (const id of at.keys()) { const v = q(id)!; n.push(v[0], v[1]); }
+  const own = [...at.keys()].filter((id) => id > 0);
+  if (own.length <= MAX_NODES) for (const id of own) { const v = q(id)!; n.push(v[0], v[1]); }
 
   return {
     w: PREVIEW_W, h: PREVIEW_H,
@@ -164,6 +217,9 @@ export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = D
     s: shells,
     p: p.length / 3 <= MAX_SUPPORTS ? p : [],
     n,
+    ...(springs.length && springs.length / 2 <= MAX_SPRINGS ? { k: springs } : {}),
+    ...(shellsX ? { sx: shellsX } : {}),
+    ...(shellsY ? { sy: shellsY } : {}),
     ...(outline ? { o: outline } : {}),
     ...(bands ? { z: bands } : {}),
   };

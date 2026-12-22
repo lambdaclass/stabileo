@@ -20,7 +20,7 @@ export interface ShedRecipe {
 
 export interface ShedNames { dead: string; roofLive: string; windX: string; windXSuction: string; windY: string }
 
-const F24 = { name: 'Acero F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 240, gradeId: 'iram-f24' };
+const F24 = { name: 'Acero F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 240, fu: 370, gradeId: 'iram-f24' };
 const EPS = 1e-6;
 
 export function shedRecipe(r: ShedRecipe, names: ShedNames): RecipeModel | null {

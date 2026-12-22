@@ -1,7 +1,7 @@
 stabileo-model 1
 # Four levels of parking on bays of 7.5 × 6 m in Buenos Aires, with a straight ramp 15 m long between
-# each level and the next, an 18.7 % slope: the ramp is a sloped slab carried by the columns at its
-# corners, the middle ones meeting it halfway up; the floors around it are flat slabs at the ramp. Its loads are written in the model: the slabs' weight, 1.5 kN/m² of finishes and the
+# each level and the next, an 18.7 % slope: the ramp is a sloped slab on sloped beams along its edges
+# and a beam across it halfway up, on the middle columns; the floors around it are flat slabs at the ramp. Its loads are written in the model: the slabs' weight, 1.5 kN/m² of finishes and the
 # CIRSOC 101 Tabla 4.1 live load for cars, 2.0 kN/m²; the generator would rightly stop at §4.10.1,
 # the concentrated wheel loads, which are checked on the slab locally.
 name "Cochera de cuatro niveles con rampas"
@@ -311,6 +311,21 @@ member 188 frame 83 88 materialId=1 sectionId=2
 member 189 frame 93 98 materialId=1 sectionId=2
 member 190 frame 98 103 materialId=1 sectionId=2
 member 191 frame 103 108 materialId=1 sectionId=2
+member 192 frame 11 32 materialId=1 sectionId=2
+member 193 frame 16 41 materialId=1 sectionId=2
+member 194 frame 32 60 materialId=1 sectionId=2
+member 195 frame 41 65 materialId=1 sectionId=2
+member 196 frame 32 41 materialId=1 sectionId=2
+member 197 frame 12 34 materialId=1 sectionId=2
+member 198 frame 17 43 materialId=1 sectionId=2
+member 199 frame 34 61 materialId=1 sectionId=2
+member 200 frame 43 66 materialId=1 sectionId=2
+member 201 frame 34 43 materialId=1 sectionId=2
+member 202 frame 13 36 materialId=1 sectionId=2
+member 203 frame 18 45 materialId=1 sectionId=2
+member 204 frame 36 62 materialId=1 sectionId=2
+member 205 frame 45 67 materialId=1 sectionId=2
+member 206 frame 36 45 materialId=1 sectionId=2
 
 grid {"axes":[{"id":"ax-x1","name":"1","axis":"x","at":0},{"id":"ax-x2","name":"2","axis":"x","at":7.5},{"id":"ax-x3","name":"3","axis":"x","at":15},{"id":"ax-x4","name":"4","axis":"x","at":22.5},{"id":"ax-x5","name":"5","axis":"x","at":30},{"id":"ax-y1","name":"A","axis":"y","at":0},{"id":"ax-y2","name":"B","axis":"y","at":6},{"id":"ax-y3","name":"C","axis":"y","at":12},{"id":"ax-y4","name":"D","axis":"y","at":18}],"levels":[{"id":"lv-0","name":"PB","z":0},{"id":"lv-1","name":"1º piso","z":2.8},{"id":"lv-2","name":"2º piso","z":5.6},{"id":"lv-3","name":"3º piso","z":8.4},{"id":"lv-4","name":"Azotea","z":11.2}]}
 case 1 D "Cargas permanentes"

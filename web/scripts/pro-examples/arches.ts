@@ -28,11 +28,7 @@ export function sectionByName(m: Model, name: string): number {
   if (rc) return m.rect(name, Number(rc[2]) / 100, Number(rc[3]) / 100);
   const box = /^□ (\d+)×(\d+)×(\d+)$/.exec(name);
   if (!box) return m.profile(name);
-  const [h, b, t] = [Number(box[1]) / 1000, Number(box[2]) / 1000, Number(box[3]) / 1000];
-  const a = 2 * t * (b + h - 2 * t);
-  const iy = (b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12, iz = (h * b ** 3 - (h - 2 * t) * (b - 2 * t) ** 3) / 12;
-  const j = (4 * ((b - t) * (h - t)) ** 2 * t) / (2 * (b - t + h - t));
-  return m.declared(name, { a, iy, iz, j });
+  return m.box(name, Number(box[1]) / 1000, Number(box[2]) / 1000, Number(box[3]) / 1000);
 }
 
 export function archBridge(m: Model, a: ArchSpec): { panels: Panel[]; DC: number } {
@@ -50,7 +46,7 @@ export function archBridge(m: Model, a: ArchSpec): { panels: Panel[]; DC: number
   const girderY = a.oneSide ? 0 : a.deck === 'top' ? 3.0 : b;
   for (const side of a.oneSide ? [1] : [-1, 1]) m.line(P(0, side * girderY, a.zDeck), P(L, side * girderY, a.zDeck), sec.girder, matOf('girder'), Math.round(L / dx));
   const ends = a.deck === 'top' ? [] : [0, L];
-  const panels = deck(m, { length: L, dx, ys: ROAD_Y, z: a.zDeck, slab: 0.2, floorBeams: xs.filter((x) => !ends.includes(x)), floorSpan: [-b, b], stringers: a.deck === 'top' ? [-1.2, 1.2] : [-3.0, -1.2, 1.2, 3.0] }, { concrete: hc, steel: matOf('floorBeam') }, { stringer: sec.stringer, floorBeam: sec.floorBeam });
+  const panels = deck(m, { length: L, dx, ys: ROAD_Y, z: a.zDeck, slab: 0.2, composite: !a.concrete, floorBeams: xs.filter((x) => !ends.includes(x)), floorSpan: [-b, b], stringers: a.deck === 'top' ? [-1.2, 1.2] : [-3.0, -1.2, 1.2, 3.0] }, { concrete: hc, steel: matOf('floorBeam') }, { stringer: sec.stringer, floorBeam: sec.floorBeam });
   for (const x of ends) m.line(P(x, -b, a.zDeck), P(x, b, a.zDeck), sec.girder, matOf('girder'), 1);
   for (const side of sides) for (let i = 1; i <= a.n; i++) {
     const [x0, x1] = [xs[i - 1]!, xs[i]!];

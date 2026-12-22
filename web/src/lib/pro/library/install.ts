@@ -22,6 +22,7 @@ export function stageRecipe(id: string, contents: boolean): () => void {
       if (placed) modelStore.addCombination(placed.name, [{ caseId: placed.id, factor: 1 }]);
     }
     modelStore.refreshCanonicalSections();
+    if (pieces.some((p) => p.secondOrder)) modelStore.adoptAnalysis({ perCombination: 'pdelta' });
     platesForPlacedShells(quads, plates);
     uiStore.useNative3DPresentation();
   };

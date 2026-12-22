@@ -722,7 +722,7 @@ support 59 244 pinned3d
 support 60 247 pinned3d
 combination 1 "1.4 D" 1*1.4
 combination 2 "1.2 D + 1.6 Lr" 1*1.2 2*1.6
-combination 3 "D + Lr" 1*1 2*1
+combination 3 "D + Lr" 1*1 2*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
 analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 
 load nodal3d 1 nodeId=3 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1

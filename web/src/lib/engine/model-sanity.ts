@@ -81,7 +81,7 @@ const KIND: Record<string, string> = {
 };
 const KIND_OF_CATEGORY: Record<string, string> = {
   permanent: 'dead', imposed: 'live', roofImposed: 'roof_live', snow: 'snow', wind: 'wind', serviceWind: 'wind',
-  seismic: 'seismic', thermal: 'temperature',
+  seismic: 'seismic', thermal: 'temperature', other: 'other',
 };
 
 /** The nodes a constraint ties together, whatever its kind: every node id it names. */

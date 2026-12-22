@@ -19,7 +19,7 @@ import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
-import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
+import { candidateSection, membersFor, profileFields, steelDemandsWithheld } from '../store/steel-optimise.svelte';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
@@ -289,7 +289,9 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
         const v = byId.get(id);
         out.set(id, v ? steelMember(v, spec) : memberOf(id, [], ['steelSheet.reason.noCheck']));
       }
-      if (cold.length) {
+      const withheld = cold.length ? steelDemandsWithheld() : null;
+      if (withheld) for (const id of cold) out.set(id, memberOf(id, [], [withheld]));
+      else if (cold.length) {
         const { members, materialOf } = membersFor(cold);
         const amplified = amplifiedNow();
         for (const m of members) {

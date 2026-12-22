@@ -160,7 +160,7 @@ support 5 1 pinned3d
 support 6 14 pinned3d
 support 7 39 pinned3d
 support 8 52 pinned3d
-analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 
 load distributed3d 1 elementId=25 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
 load distributed3d 2 elementId=25 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2

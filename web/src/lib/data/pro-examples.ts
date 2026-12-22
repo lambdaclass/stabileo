@@ -44,7 +44,8 @@ import { stageCodeFile, GENERATED_BUILDING_FILES, PUBLISHED_CODE_FILES } from '.
 import { getFixture } from '../templates/fixture-index';
 import { EngineMessageError, msg } from '../codes/message';
 import { flushSync, tick } from 'svelte';
-import { PRO_EXAMPLE_FIXES, declareSteelGrades } from './pro-example-fixes';
+import { PRO_EXAMPLE_FIXES, declareSteelGrades, declareSteelJoints } from './pro-example-fixes';
+import { applyLibrarySizes } from '../pro/library/sizes';
 import { localiseExampleNames } from './example-names';
 import { sheetPlacement } from '../store/sheet-placement';
 import { designData } from '../store/design-data';
@@ -219,6 +220,8 @@ function finishExample(ex: ProExample, generate: typeof generateExampleLoads | u
     PRO_EXAMPLE_FIXES[ex.id]?.();
     if (sheetPlacement && designData().placement) sheetPlacement.applyPlacement();
     declareSteelGrades();
+    declareSteelJoints();
+    applyLibrarySizes(ex.id);
     // After the fixes and grades, which read the names as written; before the combinations,
     // which are named from the cases.
     localiseExampleNames(ex.nameKey);
@@ -284,19 +287,19 @@ export const unifiedBuildingExamples = (): readonly ProExample[] => !GENERATED_B
   // ── Steel buildings ──
   entry({ id: 'pro-plane-frame-seismic', source: 'code', group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagSeismic'], stats: { nodes: 20, members: 28 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-twin-towers', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-twin-towers'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 216, members: 460, plates: 94 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
-  entry({ id: 'pro-flat-slab-drops', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-flat-slab-drops'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 244, members: 48, plates: 147 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
+  entry({ id: 'pro-flat-slab-drops', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-flat-slab-drops'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 244, members: 156, plates: 147 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-ribbed-slab', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-ribbed-slab'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 198, members: 328, plates: 120 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-waffle-slab', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-waffle-slab'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 891, members: 1698, plates: 800 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-precast-joists', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-precast-joists'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 198, members: 328, plates: 120 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-composite-beams', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-composite-beams'], group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 102, members: 177, plates: 54 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
-  entry({ id: 'pro-car-park', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-car-park'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagFloorLoads'], stats: { nodes: 108, members: 191, plates: 48 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-corner-chamfer', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-corner-chamfer'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagSeismic'], stats: { nodes: 172, members: 240, plates: 102 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
+  entry({ id: 'pro-car-park', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-car-park'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagFloorLoads'], stats: { nodes: 108, members: 206, plates: 48 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-corner-chamfer', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-corner-chamfer'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagSeismic'], stats: { nodes: 160, members: 240, plates: 90 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-steel-chevron', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-steel-chevron'], group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagSeismic'], stats: { nodes: 187, members: 270, plates: 120 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-steel-moment-frames', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-steel-moment-frames'], group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagSeismic'], stats: { nodes: 72, members: 145, plates: 30 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-steel-eccentric', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-steel-eccentric'], group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagSeismic'], stats: { nodes: 162, members: 255, plates: 100 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-steel-tension-x', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-steel-tension-x'], group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagSeismic'], stats: { nodes: 72, members: 185, plates: 30 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-helical-stair', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-helical-stair'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagStair'], stats: { nodes: 50, members: 0, plates: 48 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
-  entry({ id: 'pro-cantilever-stair', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-cantilever-stair'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagStair'], stats: { nodes: 166, members: 0, plates: 132 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
+  entry({ id: 'pro-cantilever-stair', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-cantilever-stair'], group: 'rcBuildings', tags: ['pro.tagRC', 'pro.tagStair'], stats: { nodes: 166, members: 0, shells: 121, plates: 11 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }),
   entry({ id: 'pro-steel-stair', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-steel-stair'], group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagStair'], stats: { nodes: 56, members: 80, plates: 0 }, selfWeight: 'all', combinations: 'regulation' }),
   { ...entry({ id: 'pro-steel-building-slabs', source: 'code', codeFile: GENERATED_BUILDING_FILES['pro-steel-building-slabs'], group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagShells'], stats: { nodes: 99, members: 153, plates: 48 }, selfWeight: 'all', combinations: 'own', loads: 'generator' }), descKey: 'ex.pro-steel-building-slabs.generatedDesc' },
   entry({ id: 'torre-irregular-con-retiros', source: 'fixture', group: 'steelBuildings', tags: ['pro.tagSteel', 'pro.tagDrift'], stats: { nodes: 556, members: 1420 }, selfWeight: 'all', combinations: 'regulation' }),
@@ -390,7 +393,7 @@ const CATALOGUE: readonly ProExample[] = [
 
   // ── Cables ──
   entry({ id: 'pro-cable-net-saddle', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 513, members: 952 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'pro-hanging-roof', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 811, members: 1590 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-hanging-roof', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 393, members: 752 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-cable-wheel', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 684, members: 2484 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-stadium-cable-ring', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 1392, members: 3984 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-geiger-dome', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 160, members: 304 }, selfWeight: 'all', combinations: 'own' }),
@@ -400,8 +403,8 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-full-stadium', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagSteel', 'pro.tagWind'], stats: { nodes: 924, members: 1984 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-grandstand-truss-roof', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagWind', 'pro.tagPDelta'], stats: { nodes: 252, members: 611 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-racecourse-stand', source: 'code', group: 'longspan', tags: ['pro.tagRC', 'pro.tagWind'], stats: { nodes: 328, members: 255, shells: 208 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'pro-retractable-roof', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagPDelta'], stats: { nodes: 494, members: 1184 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'pro-giant-wheel', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 361, members: 1056 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-retractable-roof', source: 'code', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagPDelta'], stats: { nodes: 494, members: 1188 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-giant-wheel', source: 'code', group: 'longspan', tags: ['pro.tagCables', 'pro.tagPDelta'], stats: { nodes: 363, members: 1058 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-roller-coaster', source: 'code', group: 'longspan', tags: ['pro.tagSteel'], stats: { nodes: 352, members: 736 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-velodrome', source: 'code', group: 'longspan', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 231, members: 430 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-arena-space-grid', source: 'recipe', group: 'longspan', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 849, members: 3128 }, selfWeight: 'all', combinations: 'regulation' }),
@@ -413,14 +416,14 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-timber-frame-house', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagWind'], stats: { nodes: 655, members: 1004, shells: 672 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-clt-tower', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagWind'], stats: { nodes: 412, members: 416, shells: 352 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-timber-gridshell', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagPDelta'], stats: { nodes: 247, members: 402 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'pro-confined-masonry-house', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagSeismic'], stats: { nodes: 107, members: 48, shells: 96 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'pro-bearing-masonry', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagSeismic'], stats: { nodes: 345, members: 126, shells: 396 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-confined-masonry-house', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagSeismic'], stats: { nodes: 107, members: 48, shells: 96, plates: 5 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-bearing-masonry', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagSeismic'], stats: { nodes: 345, members: 126, shells: 396, plates: 18 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-catalan-vault', source: 'code', group: 'shells', tags: ['pro.tagShells'], stats: { nodes: 117, members: 0, shells: 96 }, selfWeight: 'all', combinations: 'own' }),
 
   entry({ id: 'pro-clad-rack', source: 'code', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 792, members: 2391 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-rect-tank', source: 'code', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 246, members: 0, shells: 236 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-skybridge', source: 'code', group: 'buildings', tags: ['pro.tagRC', 'pro.tagSteel'], stats: { nodes: 157, members: 315, shells: 20 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'pro-folded-plates', source: 'code', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 199, members: 32, shells: 160 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-folded-plates', source: 'code', group: 'shells', tags: ['pro.tagRC', 'pro.tagShells'], stats: { nodes: 199, members: 32, shells: 160, plates: 10 }, selfWeight: 'all', combinations: 'own' }),
 
   // ── Sheds ──
   entry({ id: 'pro-shed-arch', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 308, members: 767 }, selfWeight: 'all', combinations: 'regulation' }),

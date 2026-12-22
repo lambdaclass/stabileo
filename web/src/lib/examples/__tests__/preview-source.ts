@@ -10,6 +10,7 @@ type Raw = {
   quads?: { nodes: number[] }[];
   plates?: { nodes: number[] }[];
   surfaces?: number[][];
+  footings?: PreviewSource['footings'];
 };
 
 type Group = { kind?: string; members?: { nodes?: number[] }; data?: { surface?: unknown } };
@@ -26,7 +27,7 @@ export async function sourceOf(id: string, code: boolean, text?: () => Promise<{
     const parsed = codeToModel(text ? (await text()).default : await codeExampleText(id as CodeExampleId));
     if (!parsed.snapshot) throw new Error(`${id} does not parse`);
     const s = parsed.snapshot as Record<string, unknown>;
-    raw = { nodes: values(s.nodes), elements: values(s.elements), supports: values(s.supports), quads: values(s.quads), plates: values(s.plates), surfaces: physicalSurfaces(s.groups) };
+    raw = { nodes: values(s.nodes), elements: values(s.elements), supports: values(s.supports), quads: values(s.quads), plates: values(s.plates), surfaces: physicalSurfaces(s.groups), footings: values(s.footings) };
   } else {
     const loader = getFixture(id);
     if (!loader) throw new Error(`${id} has no fixture`);
@@ -38,6 +39,7 @@ export async function sourceOf(id: string, code: boolean, text?: () => Promise<{
     elements: raw.elements,
     supports: raw.supports ?? [],
     shells: [...[...(raw.quads ?? []), ...(raw.plates ?? [])].map((q) => q.nodes), ...(raw.surfaces ?? [])],
+    ...(raw.footings?.length ? { footings: values(raw.footings) } : {}),
   };
 }
 

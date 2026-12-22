@@ -237,7 +237,7 @@ node 229 126 9.748388297 8.199140425
 node 230 126 12.99785106 5.924516489
 node 231 126 16.24731383 3
 
-material 1 name="Madera laminada GL28h" e=12600 nu=0.3 rho=4.6 alpha=0.000005
+material 1 name="Madera laminada GL28h" e=12600 nu=0.3 rho=4.6 alpha=0.000005 gradeId="en14080-gl28h"
 material 2 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
 section 1 name="GL 240×1600" shape="rect" b=0.24 h=1.6 a=0.384 iy=0.08192 iz=0.0018432 j=0.006676099793
 section 2 name="GL 140×480" shape="rect" b=0.14 h=0.48 a=0.0672 iy=0.00129024 iz=0.00010976 j=0.0003584150516
@@ -722,8 +722,8 @@ combination 1 "1.4 D" 1*1.4
 combination 2 "1.2 D + 1.6 Lr" 1*1.2 2*1.6
 combination 3 "1.2 D + 1.0 W + 0.5 Lr" 1*1.2 3*1 2*0.5
 combination 4 "0.9 D + 1.0 W" 1*0.9 3*1
-combination 5 "D + Lr" 1*1 2*1
-analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+combination 5 "D + Lr" 1*1 2*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 
 load distributed3d 1 elementId=1 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-2.22988244 qZJ=-2.22988244 frame="global" caseId=1
 load distributed3d 2 elementId=1 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.324550169 qZJ=-1.324550169 frame="global" caseId=2

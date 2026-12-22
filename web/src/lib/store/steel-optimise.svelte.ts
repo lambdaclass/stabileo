@@ -107,7 +107,9 @@ const byName = new Map(ALL_PROFILES.map((p) => [p.name, p]));
  * one is not, whatever its name.
  */
 export function catalogueProfileOf(sec: { name: string; profileFamily?: string; composition?: unknown; declared?: boolean; drawn?: unknown; built?: unknown } | undefined): SteelProfile | null {
-  if (!sec || sec.composition || sec.declared || sec.drawn || sec.built) return null;
+  if (!sec || sec.declared || sec.drawn || sec.built) return null;
+  const c = sec.composition as { profileName?: string; arrangement?: string; gapMm?: number } | undefined;
+  if (c && !(c.arrangement === 'single' && !c.gapMm && c.profileName === sec.name)) return null;
   const p = byName.get(sec.name);
   return p && (!sec.profileFamily || sec.profileFamily === p.family) ? p : null;
 }

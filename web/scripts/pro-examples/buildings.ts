@@ -38,6 +38,9 @@ export class Building {
     });
   }
 
+  /** Every combination solved with P-Delta, which CIRSOC 301 needs for the moments of a frame that sways. */
+  secondOrder(): void { this.m.setting('analysis', { perCombination: 'pdelta' }); }
+
   z(k: number): number { return this.levels[k]!.z; }
   node(p: Pt): number { return this.m.node(...p); }
 
@@ -79,7 +82,7 @@ export class Building {
    * and void is set out on, so a side two plates share has the same ends on both, and their meshes
    * the same nodes along it; named by its bay between axes.
    */
-  slab(k: number, t: number, mat: number, region: Box, voids: Box[] = []): number[] {
+  slab(k: number, t: number, mat: number, region: Box, voids: Box[] = [], typology = 'solid'): number[] {
     const ids: number[] = [];
     const X = this.ax.x, Y = this.ax.y, z = this.z(k);
     const bayOf = (axes: Axis[], v: number) => axes.findIndex((a, i) => i + 1 < axes.length && v > a.at && v < axes[i + 1]!.at);
@@ -93,7 +96,7 @@ export class Building {
       count.set(key, n + 1);
       const cells = xs.slice(1).filter((x, q) => bayOf(X, (xs[q]! + x) / 2) === bx).length * ys.slice(1).filter((y, q) => bayOf(Y, (ys[q]! + y) / 2) === by).length;
       const name = `Losa ${X[bx]!.name}${Y[by]!.name}–${X[bx + 1]!.name}${Y[by + 1]!.name}${cells > 1 ? String.fromCharCode(97 + n) : ''} · ${this.levels[k]!.name}`;
-      ids.push(this.plate(name, [[c.x0, c.y0, z], [c.x1, c.y0, z], [c.x1, c.y1, z], [c.x0, c.y1, z]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, mat, t));
+      ids.push(this.plate(name, [[c.x0, c.y0, z], [c.x1, c.y0, z], [c.x1, c.y1, z], [c.x0, c.y1, z]], { kind: 'slab', typology, levelFrom: `lv-${k}` }, mat, t));
     }
     return ids;
   }
@@ -236,6 +239,7 @@ function steelColumns(): string {
   const bx = b.m.rect('Viga 25×60', 0.25, 0.6), by = b.m.rect('Viga 20×50', 0.2, 0.5);
   for (const x of [0, 7, 14]) for (const y of [0, 6, 12, 18]) b.column(x, y, 0, 3, (k) => (k < 2 ? low : up), steel);
   for (let k = 1; k <= 3; k++) { b.axisBeams(k, bx, by, hc); b.slab(k, 0.14, hc, { x0: 0, x1: 14, y0: 0, y1: 18 }); }
+  b.secondOrder();
   b.flushOnLevels();
   return b.text({ ...CITY_WIND });
 }
@@ -348,6 +352,7 @@ function steelBuildingSlabs(): string {
       b.plate(`Losa ${x0}–${x1} × ${y0}–${y1} · ${levels[k]!.name}`, [[x0!, y0!, z], [x1!, y0!, z], [x1!, y1!, z], [x0!, y1!, z]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, hc, 0.12);
     }
   }
+  b.secondOrder();
   b.flushOnLevels();
   return b.text({ ...CITY_WIND });
 }

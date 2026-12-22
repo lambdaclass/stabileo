@@ -13,7 +13,7 @@ export function iSection(m: Model, name: string, h: number, b: number, tw: numbe
   const iy = (B * H ** 3 - (B - W) * (H - 2 * F) ** 3) / 12;
   const iz = (2 * F * B ** 3 + (H - 2 * F) * W ** 3) / 12;
   const j = (2 * B * F ** 3 + (H - 2 * F) * W ** 3) / 3;
-  return m.declared(name, { a, iy, iz, j });
+  return m.shaped(name, { shape: 'I', a, iy, iz, j, h: H, b: B, tw: W, tf: F });
 }
 
 export interface GirderBridge {
@@ -40,7 +40,7 @@ export function girderBridge(m: Model, g: GirderBridge) {
   const diaphragms = [...new Set([...supports, ...spans.flatMap(([a, b]) => [a + (b - a) / 4, (a + b) / 2, a + (3 * (b - a)) / 4])])]
     .map((x) => Math.round(x / g.dx) * g.dx).sort((a, b) => a - b);
   const sec = g.section(m), dia = sectionByName(m, g.diaphragm);
-  const panels = deck(m, { length: L, dx: g.dx, ys: ROAD_Y, z: 0, slab: 0.2, floorBeams: diaphragms, floorSpan: [g.girders[0]!, g.girders[g.girders.length - 1]!], stringers: g.girders, stringerOffset: g.below }, { concrete: hc, steel: girderMat }, { stringer: sec, floorBeam: dia });
+  const panels = deck(m, { length: L, dx: g.dx, ys: ROAD_Y, z: 0, slab: 0.2, composite: true, floorBeams: diaphragms, floorSpan: [g.girders[0]!, g.girders[g.girders.length - 1]!], stringers: g.girders, stringerOffset: g.below }, { concrete: hc, steel: girderMat }, { stringer: sec, floorBeam: dia });
   supports.forEach((x, k) => {
     for (const y of g.girders) m.bearing(m.node(x, y, 0), { tx: k === 0, ty: y === g.girders[1] });
   });

@@ -165,14 +165,14 @@ export function cantileverWall(): Model {
 
 export function counterfortWall(): Model {
   const m = new Model('Muro con contrafuertes', [
-    'A 12 m long retaining wall 7 m high and 25 cm thick, held every 3 m by counterforts 30 cm thick on the fill side,', 'on a base 4.5 m wide and 60 cm thick. Rankine active pressure, Ka = 1/3, fill 18 kN/m3 with 10 kPa on it, the base on',
+    'A 12 m long retaining wall 7 m high and 30 cm thick, held every 3 m by counterforts 30 cm thick on the fill side,', 'on a base 4.5 m wide and 80 cm thick. Rankine active pressure, Ka = 1/3, fill 18 kN/m3 with 10 kPa on it, the base on',
     'soil springs of 30 000 kN/m3, sideways 0.3 of that. Soil values are examples.',
   ]);
   const hc = m.material('Hormigón H-25', concrete(25));
   const { D, H, L } = retainingCases(m);
   const h = 7, heelTo = 3.5, { ka, gamma, surcharge } = RANKINE;
-  const wall = sheet(m, [0, 0, 0], [0, 12, 0], [0, 0, h], 12, 7, hc, 0.25);
-  const base = sheet(m, [-1, 0, 0], [heelTo + 1, 0, 0], [0, 12, 0], 9, 12, hc, 0.6);
+  const wall = sheet(m, [0, 0, 0], [0, 12, 0], [0, 0, h], 12, 7, hc, 0.3);
+  const base = sheet(m, [-1, 0, 0], [heelTo + 1, 0, 0], [0, 12, 0], 9, 12, hc, 0.8);
   ground(m, base, 30000, 0.3);
   for (const y of [3, 6, 9]) {
     for (let i = 0; i < 7; i++) for (let k = 0; k < 7; k++) {

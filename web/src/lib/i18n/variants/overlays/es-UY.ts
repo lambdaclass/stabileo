@@ -11,6 +11,7 @@ const overlay: Record<string, string> = {
   "ex.pro-confined-masonry-house.desc": "Vivienda de una planta de 9 × 7,2 m con muros de ladrillo macizo de 18 cm encadenados por columnas de hormigón armado de 20 × 20 cm en las esquinas, los cruces de muros y a no más de 4,5 m, y una viga de encadenado de 20 × 25 cm en todo el perímetro bajo una losa de techo de 12 cm. La albañilería lleva E = 1800 MPa y 17 kN/m³, valores de ejemplo. Terminaciones de 1,5 kN/m², sobrecarga de cubierta pesada (0,95 kN/m²) y sismo por el método estático con un coeficiente de 0,15 tomado como valor de ejemplo, en las dos direcciones y en los dos sentidos.",
   "exData.mat.blockMasonry": "Albañilería de bloques de hormigón",
   "exData.mat.brickMasonry": "Albañilería de ladrillo macizo",
+  "landing.libColMad": "Madera y albañilería",
   "library.card.mamposteria": "Albañilería",
   "library.col.mad": "Madera y albañilería",
   "library.mat.masonry": "Albañilería",

@@ -97,7 +97,7 @@ describe('timber classes carry a whole property set', () => {
 
   it('the class number IS the characteristic bending strength', () => {
     for (const w of TIMBER) {
-      const digits = Number(w.designation.slice(1));
+      const digits = Number(/\d+/.exec(w.designation)![0]);
       expect(w.fmk, w.designation).toBe(digits);
     }
   });

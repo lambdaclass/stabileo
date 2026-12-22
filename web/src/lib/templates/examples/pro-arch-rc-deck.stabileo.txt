@@ -458,9 +458,9 @@ node 447 80 3 0
 material 1 name="Acero F-36" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=360 fu=520 gradeId="iram-f36"
 material 2 name="Hormigón H-35" e=27806 nu=0.2 rho=25 alpha=0.00001 fy=35
 section 1 name="V 100×140" shape="rect" b=1 h=1.4 a=1.4 iy=0.2286666667 iz=0.1166666667 j=0.2612220603
-section 2 name="C 60×60" shape="rect" b=0.6 h=0.6 a=0.36 iy=0.0108 iz=0.0108 j=0.018252
-section 3 name="V 50×120" shape="rect" b=0.5 h=1.2 a=0.6 iy=0.072 iz=0.0125 j=0.03690796652
-section 4 name="V 40×100" shape="rect" b=0.4 h=1 a=0.4 iy=0.03333333333 iz=0.005333333333 j=0.01596880213
+section 2 name="C 70×70" shape="rect" b=0.7 h=0.7 a=0.49 iy=0.02000833333 iz=0.02000833333 j=0.03381408333
+section 3 name="V 50×90" shape="rect" b=0.5 h=0.9 a=0.45 iy=0.030375 iz=0.009375 j=0.02447919048
+section 4 name="V 40×90" shape="rect" b=0.4 h=0.9 a=0.36 iy=0.0243 iz=0.0048 j=0.01384148026
 section 5 name="V 40×80" shape="rect" b=0.4 h=0.8 a=0.32 iy=0.01706666667 iz=0.004266666667 j=0.01171866667
 section 6 name="CHS 168.3x7.1" profileFamily="CHS" shape="CHS" a=0.003596 iy=0.0000117018 iz=0.0000117018 j=0.0000234035 b=0.1683 h=0.1683 t=0.0071
 member 1 frame 1 2 materialId=2 sectionId=3
@@ -1655,11 +1655,11 @@ combination 1 "1.25 DC + 1.50 DW + 1.75 LL1" 1*1.25 2*1.5 3*1.75
 combination 2 "1.25 DC + 1.50 DW + 1.75 LL2" 1*1.25 2*1.5 4*1.75
 combination 3 "1.25 DC + 1.50 DW + 1.75 LL3" 1*1.25 2*1.5 5*1.75
 combination 4 "1.25 DC + 1.50 DW + 1.75 LL4" 1*1.25 2*1.5 6*1.75
-combination 5 "DC + DW + LL1" 1*1 2*1 3*1
-combination 6 "DC + DW + LL2" 1*1 2*1 4*1
-combination 7 "DC + DW + LL3" 1*1 2*1 5*1
-combination 8 "DC + DW + LL4" 1*1 2*1 6*1
-analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+combination 5 "DC + DW + LL1" 1*1 2*1 3*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+combination 6 "DC + DW + LL2" 1*1 2*1 4*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+combination 7 "DC + DW + LL3" 1*1 2*1 5*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+combination 8 "DC + DW + LL4" 1*1 2*1 6*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 
 load nodal3d 1 nodeId=29 fx=0 fy=0 fz=-42.427 mx=0 my=0 mz=0 caseId=3
 load nodal3d 2 nodeId=30 fx=0 fy=0 fz=-53.998 mx=0 my=0 mz=0 caseId=3

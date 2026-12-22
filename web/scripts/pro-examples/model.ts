@@ -67,6 +67,29 @@ export class Model {
   }
 
   /** A section given by its properties alone (a cable, a bar). */
+  /** A welded box, h deep and b wide with walls t thick, as the steel checkers read a rectangular tube. */
+  box(name: string, h: number, b: number, t: number): number {
+    if (this.sections.has(name)) return this.sections.get(name)!;
+    const a = 2 * t * (b + h - 2 * t);
+    const iy = (b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12, iz = (h * b ** 3 - (h - 2 * t) * (b - 2 * t) ** 3) / 12;
+    const j = (4 * ((b - t) * (h - t)) ** 2 * t) / (2 * (b - t + h - t));
+    const id = ++this.n.section;
+    this.sections.set(name, id);
+    this.areas.set(id, a);
+    this.body.push(`section ${id} ${fmt({ name, shape: 'RHS', a, iy, iz, j, b, h, t, tw: t, tf: t })}`);
+    return id;
+  }
+
+  /** A welded section given by its plates, which the steel checkers read by its shape. */
+  shaped(name: string, p: { shape: string; a: number; iy: number; iz: number; j: number; h: number; b: number; tw: number; tf: number }): number {
+    if (this.sections.has(name)) return this.sections.get(name)!;
+    const id = ++this.n.section;
+    this.sections.set(name, id);
+    this.areas.set(id, p.a);
+    this.body.push(`section ${id} ${fmt({ name, ...p })}`);
+    return id;
+  }
+
   declared(name: string, p: { a: number; iy: number; iz: number; j: number }): number {
     if (this.sections.has(name)) return this.sections.get(name)!;
     const id = ++this.n.section;
@@ -158,14 +181,16 @@ export class Model {
     this.tail.push(`support ${++this.n.support} ${node} custom3d ${fmt({ dofRestraints, dofFrame: 'global' })}`);
   }
 
-  case(type: string, name: string): number {
+  case(type: string, name: string, fields: Record<string, string> = {}): number {
     const id = ++this.n.case;
-    this.tail.push(`case ${id} ${type} ${JSON.stringify(name)}`);
+    this.tail.push(`case ${id} ${type} ${JSON.stringify(name)}${Object.entries(fields).map(([k, v]) => ` ${k}=${JSON.stringify(v)}`).join('')}`);
     return id;
   }
 
-  combination(name: string, terms: Array<[number, number]>): void {
-    this.tail.push(`combination ${++this.n.combination} ${JSON.stringify(name)} ${terms.map(([c, f]) => `${c}*${r(f)}`).join(' ')}`);
+  /** `service`: a service combination, which the concrete sheets read deflections from. */
+  combination(name: string, terms: Array<[number, number]>, service = false): void {
+    const origin = service ? ` origin=${JSON.stringify(SERVICE_ORIGIN)}` : '';
+    this.tail.push(`combination ${++this.n.combination} ${JSON.stringify(name)} ${terms.map(([c, f]) => `${c}*${r(f)}`).join(' ')}${origin}`);
   }
 
   nodal(node: number, caseId: number, f: Partial<Record<'fx' | 'fy' | 'fz' | 'mx' | 'my' | 'mz', number>>): void {
@@ -244,6 +269,8 @@ export class Model {
 }
 
 // The grade declared, so steel design can check the members (IRAM-IAS U 500-503: F-24 is 240 MPa).
+export const SERVICE_ORIGIN = { code: 'project', family: 'cirsoc', edition: '', rule: 'service', purpose: 'service' };
+
 export const STEEL = { e: 200000, nu: 0.3, rho: 77, alpha: 1.2e-5, fy: 240, fu: 370, gradeId: 'iram-f24' };
 export const concrete = (fc: number) => ({ e: Math.round(4700 * Math.sqrt(fc)), nu: 0.2, rho: 25, alpha: 1e-5, fy: fc });
 export const GRAVITY = (caseId: number) => ({ caseId, direction: 'Z', factor: -1 });

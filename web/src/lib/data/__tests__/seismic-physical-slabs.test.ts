@@ -17,15 +17,19 @@ const open = (id: string) => openAsThePage(() => PRO_EXAMPLES.find((e) => e.id =
 const caseNamed = (name: string) => modelStore.loadCases.find((c) => c.name === name)!.id;
 
 describe('earthquake on physical slabs', () => {
-  it('loads the corner building\'s triangular slabs, meshes them without distorted quads and calculates', async () => {
+  it('loads the corner building\'s chamfered slabs, meshes them without distorted quads and calculates', async () => {
     await open('pro-corner-chamfer');
     const x = caseNamed('Seismic X');
     const along = [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad' && (g.data as { caseId?: number }).caseId === x);
     expect(along.length).toBeGreaterThan(0);
     expect(along.every((g) => JSON.stringify((g.data as { dir?: number[] }).dir) === '[1,0,0]')).toBe(true);
-    const corners = new Map([...modelStore.model.groups.values()].map((g) => [g.id, g.members.nodes?.length ?? 0]));
-    const loaded = along.map((g) => corners.get((g.data as { target: { groupId: number } }).target.groupId)!);
-    expect(loaded.filter((n) => n === 3), 'the chamfer\'s triangular tips, two on each of six floors').toHaveLength(12);
+    const skewed = (nodes: number[]) => nodes.some((id, k) => {
+      const a = modelStore.nodes.get(id)!, b = modelStore.nodes.get(nodes[(k + 1) % nodes.length]!)!;
+      return Math.abs(a.x - b.x) > 1e-9 && Math.abs(a.y - b.y) > 1e-9;
+    });
+    const outlines = new Map([...modelStore.model.groups.values()].map((g) => [g.id, g.members.nodes ?? []]));
+    const loaded = along.map((g) => outlines.get((g.data as { target: { groupId: number } }).target.groupId)!);
+    expect(loaded.filter(skewed), 'the chamfer\'s cantilevers, cut on the bias, two on each of six floors').toHaveLength(12);
     await calculates('pro-corner-chamfer');
     const at = (id: number) => { const n = modelStore.nodes.get(id)!; return [n.x, n.y, n.z ?? 0] as [number, number, number]; };
     expect([...modelStore.quads.values()].filter((q) => mitc4Distorted(q.nodes.map(at))).map((q) => q.id)).toEqual([]);

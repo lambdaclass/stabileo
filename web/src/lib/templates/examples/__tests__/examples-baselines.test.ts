@@ -9,7 +9,8 @@
  * least) or 1e-9 of the largest of its kind in the same case, the roundoff a component with
  * nothing applied gathers beside 10⁵ kN: a larger residual is a load or a reaction the model
  * lost. Forces close always. Moments close in the undeformed geometry only for a linear result
- * without shells: a second-order equilibrium holds in the deformed one (P·Δ), and the shells'
+ * without shells: a second-order equilibrium holds in the deformed one (P·Δ), a case solved on the
+ * reference cases' state included, and the shells'
  * drilling stabilisation carries a small share of the moment about their normals to ground (M14
  * in the engine's list).
  * `STABILEO_UPDATE_BASELINES=1` re-records after a deliberate change.
@@ -57,12 +58,14 @@ describe.each(Object.keys(CODE_EXAMPLES).filter((id) => !(id in (GENERATED_BUILD
     const at = (k: string) => head!.indexOf(k);
     const shells = modelStore.quads.size + modelStore.plates.size > 0;
     const secondOrder = modelStore.analysis?.perCombination === 'pdelta';
+    const references = new Set(modelStore.analysis?.referenceCases ?? []);
+    const onReference = new Set(references.size ? modelStore.loadCases.filter((c) => !references.has(c.id)).map((c) => c.name) : []);
     const largest = new Map<string, number>();
     const kindOf = (row: (typeof rows)[number]) => `${row[at('sourceName')]}:${String(row[at('component')]).startsWith('m') ? 'm' : 'f'}`;
     for (const row of rows) largest.set(kindOf(row), Math.max(largest.get(kindOf(row)) ?? 0, Math.abs(row[at('applied')] as number)));
     for (const row of rows) {
       const moment = String(row[at('component')]).startsWith('m');
-      if (moment && (shells || (secondOrder && row[at('source')] === 'combination'))) continue;
+      if (moment && (shells || (secondOrder && (row[at('source')] === 'combination' || onReference.has(String(row[at('sourceName')])))))) continue;
       const applied = Math.abs(row[at('applied')] as number), residual = Math.abs(row[at('residual')] as number);
       const tolerance = Math.max(1e-6 * Math.max(1, applied), 1e-9 * largest.get(kindOf(row))!);
       expect(residual, `${row[at('sourceName')]} ${row[at('component')]}`).toBeLessThanOrEqual(tolerance);

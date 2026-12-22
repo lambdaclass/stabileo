@@ -268,7 +268,7 @@ export const BRIDGES: Record<string, () => string> = {
   'pro-girder-continuous': girders('Puente continuo de tres vanos', ['A steel girder bridge continuous over 30, 40 and 30 m: four welded I girders 1.8 m deep under a 20 cm composite slab,', 'with diaphragms at the supports and quarters.'],
     { spans: [30, 40, 30], girders: [-3, -1.2, 1.2, 3], dx: 2.5, below: 1.05, steel: true, diaphragm: 'HEB 300', section: (m) => iSection(m, 'I 1800×500×16×40', 1800, 500, 16, 40) }),
   'pro-arch-rc-deck': arch('Arco de tablero superior de H.A.', 'An 80 m reinforced concrete arch, 16 m rise, fixed at its springings, the deck on columns every 5 m.',
-    { span: 80, rise: 16, n: 16, deck: 'top', zDeck: 18, ribY: 3, concrete: true, springing: 'fixed', secs: { rib: 'V 100×140', post: 'C 60×60', girder: 'V 50×120', floorBeam: 'V 40×100', stringer: 'V 40×100', strut: 'V 40×80', brace: 'CHS 168.3x7.1' } }),
+    { span: 80, rise: 16, n: 16, deck: 'top', zDeck: 18, ribY: 3, concrete: true, springing: 'fixed', secs: { rib: 'V 100×140', post: 'C 70×70', girder: 'V 50×90', floorBeam: 'V 40×90', stringer: 'V 40×90', strut: 'V 40×80', brace: 'CHS 168.3x7.1' } }),
   'pro-arch-bowstring': arch('Arco atirantado de tablero inferior (bowstring)', 'An 80 m steel tied arch, 16 m rise, the deck hung from vertical hangers every 5 m and its edge girders the ties.',
     { span: 80, rise: 16, n: 16, deck: 'through', zDeck: 0, ribY: 4.6, springing: 'pinned', secs: TIED }),
   'pro-arch-network': arch('Arco Nielsen con péndolas en red (network arch)', 'An 80 m steel tied arch, 16 m rise, its inclined hangers crossing in a network.',

@@ -1,6 +1,6 @@
 stabileo-model 1
 # A closed steel track 1.2 m gauge: two tubular rails and a spine tube braced into a triangle every station, on bents of two
-# tubes every 3 stations. A 5-car train (11 kN a car) in three places: a valley at 3 g, a crest at -0.5 g and a curve at 1.5 g sideways.
+# tubes every 3 stations. A 5-car train (11 kN a car) in three places, its weight and the ride's acceleration as two cases each: a valley at 3 g, a crest at -0.5 g and a curve at 1.5 g sideways.
 name "Montaña rusa"
 mode pro
 axes zUpStrongAxis
@@ -1101,9 +1101,12 @@ member 735 frame 352 351 materialId=1 sectionId=3
 member 736 truss 350 3 materialId=1 sectionId=3
 
 case 1 D "Peso propio"
-case 2 L "Tren en el valle (3 g)"
-case 3 L "Tren en la loma (−0,5 g)"
-case 4 L "Tren en la curva (1,5 g lateral)"
+case 2 L "Peso del tren en el valle"
+case 3 L "Aceleración del tren en el valle (+2 g)" category="other"
+case 4 L "Peso del tren en la loma"
+case 5 L "Aceleración del tren en la loma (−1,5 g)" category="other"
+case 6 L "Peso del tren en la curva"
+case 7 L "Aceleración del tren en la curva (1,5 g lateral)" category="other"
 support 1 7 fixed3d
 support 2 8 fixed3d
 support 3 18 fixed3d
@@ -1169,39 +1172,69 @@ support 62 338 fixed3d
 support 63 348 fixed3d
 support 64 349 fixed3d
 combination 1 "1.4 D" 1*1.4
-combination 2 "1.2 D + 1.6 tren en valle" 1*1.2 2*1.6
-combination 3 "1.2 D + 1.6 tren en loma" 1*1.2 3*1.6
-combination 4 "1.2 D + 1.6 tren en curva" 1*1.2 4*1.6
-combination 5 "0.9 D + 1.6 tren en la loma" 1*0.9 3*1.6
-analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+combination 2 "1.2 D + 1.6 tren en valle" 1*1.2 2*1.6 3*1.6
+combination 3 "1.2 D + 1.6 tren en loma" 1*1.2 4*1.6 5*1.6
+combination 4 "1.2 D + 1.6 tren en curva" 1*1.2 6*1.6 7*1.6
+combination 5 "0.9 D + 1.6 tren en la loma" 1*0.9 4*1.6 5*1.6
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 
-load nodal3d 1 nodeId=287 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 2 nodeId=289 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 3 nodeId=290 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 4 nodeId=292 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 5 nodeId=295 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 6 nodeId=297 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 7 nodeId=298 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 8 nodeId=300 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 9 nodeId=301 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 10 nodeId=303 fx=0 fy=0 fz=-16.5 mx=0 my=0 mz=0 caseId=2
-load nodal3d 11 nodeId=9 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 12 nodeId=11 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 13 nodeId=12 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 14 nodeId=14 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 15 nodeId=15 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 16 nodeId=17 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 17 nodeId=20 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 18 nodeId=22 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 19 nodeId=23 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 20 nodeId=25 fx=0 fy=0 fz=2.75 mx=0 my=0 mz=0 caseId=3
-load nodal3d 21 nodeId=169 fx=-7.838395012 fy=2.573337061 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 22 nodeId=171 fx=-7.838395012 fy=2.573337061 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 23 nodeId=174 fx=-8.142491644 fy=1.327527711 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 24 nodeId=176 fx=-8.142491644 fy=1.327527711 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 25 nodeId=177 fx=-8.249997239 fy=-0.006749513451 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 26 nodeId=179 fx=-8.249997239 fy=-0.006749513451 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 27 nodeId=180 fx=-8.140356766 fy=-1.340556495 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 28 nodeId=182 fx=-8.140356766 fy=-1.340556495 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 29 nodeId=185 fx=-7.834521257 fy=-2.585106705 fz=-5.5 mx=0 my=0 mz=0 caseId=4
-load nodal3d 30 nodeId=187 fx=-7.834521257 fy=-2.585106705 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 1 nodeId=287 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 2 nodeId=289 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 3 nodeId=290 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 4 nodeId=292 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 5 nodeId=295 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 6 nodeId=297 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 7 nodeId=298 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 8 nodeId=300 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 9 nodeId=301 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 10 nodeId=303 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=2
+load nodal3d 11 nodeId=9 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 12 nodeId=11 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 13 nodeId=12 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 14 nodeId=14 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 15 nodeId=15 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 16 nodeId=17 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 17 nodeId=20 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 18 nodeId=22 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 19 nodeId=23 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 20 nodeId=25 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=4
+load nodal3d 21 nodeId=169 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 22 nodeId=171 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 23 nodeId=174 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 24 nodeId=176 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 25 nodeId=177 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 26 nodeId=179 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 27 nodeId=180 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 28 nodeId=182 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 29 nodeId=185 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 30 nodeId=187 fx=0 fy=0 fz=-5.5 mx=0 my=0 mz=0 caseId=6
+load nodal3d 31 nodeId=287 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 32 nodeId=289 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 33 nodeId=290 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 34 nodeId=292 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 35 nodeId=295 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 36 nodeId=297 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 37 nodeId=298 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 38 nodeId=300 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 39 nodeId=301 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 40 nodeId=303 fx=0 fy=0 fz=-11 mx=0 my=0 mz=0 caseId=3
+load nodal3d 41 nodeId=9 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 42 nodeId=11 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 43 nodeId=12 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 44 nodeId=14 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 45 nodeId=15 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 46 nodeId=17 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 47 nodeId=20 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 48 nodeId=22 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 49 nodeId=23 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 50 nodeId=25 fx=0 fy=0 fz=8.25 mx=0 my=0 mz=0 caseId=5
+load nodal3d 51 nodeId=169 fx=-7.838395012 fy=2.573337061 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 52 nodeId=171 fx=-7.838395012 fy=2.573337061 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 53 nodeId=174 fx=-8.142491644 fy=1.327527711 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 54 nodeId=176 fx=-8.142491644 fy=1.327527711 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 55 nodeId=177 fx=-8.249997239 fy=-0.006749513451 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 56 nodeId=179 fx=-8.249997239 fy=-0.006749513451 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 57 nodeId=180 fx=-8.140356766 fy=-1.340556495 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 58 nodeId=182 fx=-8.140356766 fy=-1.340556495 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 59 nodeId=185 fx=-7.834521257 fy=-2.585106705 fz=0 mx=0 my=0 mz=0 caseId=7
+load nodal3d 60 nodeId=187 fx=-7.834521257 fy=-2.585106705 fz=0 mx=0 my=0 mz=0 caseId=7

@@ -67,6 +67,9 @@ const summary = (r: SanityReport | null) => (r?.findings ?? []).map((f) => `${f.
  * AASHTO LRFD 3.11.6.4 counts as live load (LS) beside the bearings' vertical reactions. The
  * machine foundation's live case is the machine's unbalanced force, a machinery live load (ASCE 7
  * 4.6) that pushes sideways as much as down.
+ *
+ * The timber frame house is a light-frame building: studs, joists and a tiled roof weigh about a
+ * third of a concrete floor, so its gravity cases fall below the band concrete and steel buildings set.
  */
 const JUSTIFIED_WARNINGS: Record<string, string[]> = {
   'pro-two-crane-shed': ['weight_per_area_low'],
@@ -74,6 +77,7 @@ const JUSTIFIED_WARNINGS: Record<string, string[]> = {
   'pro-aircraft-hangar': ['weight_per_area_low'],
   'pro-bridge-abutment': ['gravity_case_horizontal'],
   'pro-machine-foundation': ['gravity_case_horizontal'],
+  'pro-timber-frame-house': ['weight_per_area_low'],
 };
 
 /*

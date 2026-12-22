@@ -64,7 +64,7 @@ function cladRack(): Model {
       m.nodal(at(x, y, H), id, { fz: -qh * (G_RIGID * cp - 0.18) * tx * ty });
     }
   }
-  combinations(m, roofCombos(D, Lr, [[Wy, 'Wy'], [Wx, 'Wx']], L), false, D);
+  combinations(m, roofCombos(D, Lr, [[Wy, 'Wy'], [Wx, 'Wx']], L), D, false);
   return m;
 }
 
@@ -114,7 +114,7 @@ function rectangularTank(): Model {
   combinations(m, [
     ['1.4 D', [[D, 1.4]]],
     ...cases.flatMap((c, k): Combo[] => [[`1.4 D + 1.4 F${k + 1}`, [[D, 1.4], [c, 1.4]]], [`D + F${k + 1}`, [[D, 1], [c, 1]]]]),
-  ], false, D);
+  ], D, false);
   return m;
 }
 
@@ -135,11 +135,14 @@ function foldedPlates(): Model {
   const xs = range(o.pieces + 1).map((k) => (k * o.span) / o.pieces);
   const at = (x: number, k: number) => m.node(x, ys[k]!, zOf(k));
   const lr = roofLiveLoad({ weight: 'heavy', atM2: o.span * o.width / 2, slopePercent: 0 }).lr;
+  const plates: number[][] = ys.slice(1).map(() => []);
   xs.slice(1).forEach((x, i) => ys.slice(1).forEach((_, k) => {
     const q = m.quad([at(xs[i]!, k), at(x, k), at(x, k + 1), at(xs[i]!, k + 1)], conc, o.thickness);
     m.surface(q, D, o.roofing);
     m.surface(q, Lr, lr);
+    plates[k]!.push(q);
   }));
+  plates.forEach((quads, k) => m.group('physicalMember', `Placa ${k + 1}`, { quads }, { kind: 'slab', typology: 'solid', provenance: 'declared' }));
   for (const x of [0, o.span]) {
     ys.slice(1).forEach((_, k) => m.member(at(x, k), at(x, k + 1), diaphragm, conc));
     ys.forEach((y, k) => {
@@ -149,7 +152,7 @@ function foldedPlates(): Model {
       m.member(base, at(x, k), col, conc);
     });
   }
-  combinations(m, roofCombos(D, Lr, []), false, D);
+  combinations(m, roofCombos(D, Lr, []), D, false);
   return m;
 }
 
@@ -219,7 +222,7 @@ function skybridge(): Model {
     ['1.2 D + 1.6 L + 1.6 Lp', [[D, 1.2], [L, 1.6], [PL, 1.6]]],
     ['1.2 D + 1.6 L + 1.6 Lp/2', [[D, 1.2], [L, 1.6], [PH, 1.6]]],
     ['D + L + Lp', [[D, 1], [L, 1], [PL, 1]]],
-  ], false, D);
+  ], D);
   return m;
 }
 

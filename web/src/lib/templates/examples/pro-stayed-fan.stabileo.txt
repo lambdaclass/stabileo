@@ -510,11 +510,11 @@ combination 1 "1.25 DC + 1.50 DW + 1.75 LL1" 1*1.25 2*1.5 3*1.75
 combination 2 "1.25 DC + 1.50 DW + 1.75 LL2" 1*1.25 2*1.5 4*1.75
 combination 3 "1.25 DC + 1.50 DW + 1.75 LL3" 1*1.25 2*1.5 5*1.75
 combination 4 "1.25 DC + 1.50 DW + 1.75 LL4" 1*1.25 2*1.5 6*1.75
-combination 5 "DC + DW + LL1" 1*1 2*1 3*1
-combination 6 "DC + DW + LL2" 1*1 2*1 4*1
-combination 7 "DC + DW + LL3" 1*1 2*1 5*1
-combination 8 "DC + DW + LL4" 1*1 2*1 6*1
-analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+combination 5 "DC + DW + LL1" 1*1 2*1 3*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+combination 6 "DC + DW + LL2" 1*1 2*1 4*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+combination 7 "DC + DW + LL3" 1*1 2*1 5*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+combination 8 "DC + DW + LL4" 1*1 2*1 6*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 support 7 86 fixed3d
 support 8 95 fixed3d
 support 9 144 fixed3d

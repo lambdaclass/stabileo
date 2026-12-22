@@ -6,7 +6,7 @@ import { defaultProfileSpec } from '../../section/profile-spec';
 import type { Fragment } from '../../model/edit/fragment';
 import type { Load, LoadCase } from '../../store/model.svelte';
 
-const F24 = { name: 'Acero F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 240, gradeId: 'iram-f24' };
+const F24 = { name: 'Acero F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 240, fu: 370, gradeId: 'iram-f24' };
 
 type Q = { x?: number; y?: number; z?: number };
 

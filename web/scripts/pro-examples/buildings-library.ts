@@ -23,16 +23,14 @@ function cornerBuilding(): string {
     'accidental torsion, and the wind for V = 47.8 m/s (CIRSOC 102-2025, Table 1.5-1, risk category II).',
   ], { x: axes(g, '1'), y: axes(g, 'A') }, levels);
   const hc = b.m.material('Hormigón H-25', H25);
-  const col = b.m.rect('Col 30×40', 0.3, 0.4), beam = b.m.rect('Viga 20×45', 0.2, 0.45);
+  const col = b.m.rect('Col 40×40', 0.4, 0.4), beam = b.m.rect('Viga 25×55', 0.25, 0.55);
   for (const x of g) for (const y of g) b.column(x, y, 0, 6, () => col, hc);
   for (let k = 1; k <= 6; k++) {
     const z = b.z(k), slab = { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, lv = levels[k]!.name;
     b.axisBeams(k, beam, beam, hc);
     b.slab(k, 0.12, hc, { x0: 1.5, x1: 13.5, y0: 1.5, y1: 13.5 });
-    b.plate(`Voladizo ochava A · ${lv}`, [[3, 0, z], [5.5, 0, z], [5.5, 1.5, z], [3, 1.5, z]], slab, hc, 0.12);
-    b.plate(`Punta de ochava A · ${lv}`, [[3, 0, z], [3, 1.5, z], [1.5, 1.5, z]], slab, hc, 0.12);
-    b.plate(`Voladizo ochava B · ${lv}`, [[0, 3, z], [1.5, 3, z], [1.5, 5.5, z], [0, 5.5, z]], slab, hc, 0.12);
-    b.plate(`Punta de ochava B · ${lv}`, [[0, 3, z], [1.5, 1.5, z], [1.5, 3, z]], slab, hc, 0.12);
+    b.plate(`Voladizo ochava A · ${lv}`, [[1.5, 1.5, z], [3, 0, z], [5.5, 0, z], [5.5, 1.5, z]], slab, hc, 0.12);
+    b.plate(`Voladizo ochava B · ${lv}`, [[1.5, 1.5, z], [1.5, 5.5, z], [0, 5.5, z], [0, 3, z]], slab, hc, 0.12);
     for (let i = 1; i < 3; i++) {
       b.plate(`Voladizo calle A${i} · ${lv}`, [[g[i]!, 0, z], [g[i + 1]!, 0, z], [g[i + 1]!, 1.5, z], [g[i]!, 1.5, z]], slab, hc, 0.12);
       b.plate(`Voladizo calle B${i} · ${lv}`, [[0, g[i]!, z], [1.5, g[i]!, z], [1.5, g[i + 1]!, z], [0, g[i + 1]!, z]], slab, hc, 0.12);
@@ -67,6 +65,7 @@ function steelChevron(): string {
       b.m.member(b.node([x, 7, z0]), b.node([x, 3.5, z1]), brace, steel, pinned);
     }
   }
+  b.secondOrder();
   return b.text({ ...MENDOZA('otherSteelOrConcrete'), systemKey: 'steel_braced_concentric_special', periodSystem: 'other' } as GeneratorSettings);
 }
 
@@ -105,6 +104,7 @@ function steelSystem(kind: 'moment' | 'eccentric' | 'tension'): string {
   }
   const system = { moment: 'steel_moment_special', eccentric: 'steel_braced_eccentric', tension: 'steel_braced_concentric_ordinary' }[kind];
   const period = { moment: 'steelMomentFrame', eccentric: 'steelEccentricOrBRB', tension: 'other' }[kind];
+  b.secondOrder();
   return b.text({ ...MENDOZA(kind === 'moment' ? 'steelMomentFrame' : 'otherSteelOrConcrete'), systemKey: system, periodSystem: period } as GeneratorSettings);
 }
 
@@ -136,13 +136,14 @@ function flatSlabDrops(): string {
   const xs = [0, 7, 14, 21], drop = 1.2;
   const cuts = xs.flatMap((x) => [x - drop, x + drop]).filter((v) => v > 0 && v < 21);
   const b = new Building('Losa sin vigas con ábacos', [
-    'Three storeys of flat slab on columns 7 m apart, in Buenos Aires: a 22 cm slab with no beams,',
-    'thickened to 35 cm in a drop panel 2.4 m square over every column. The moments gather in the',
+    'Three storeys of flat slab on columns 7 m apart, in Buenos Aires: a 22 cm slab with no beams inside',
+    'and edge beams round it, thickened to 35 cm in a drop panel 2.4 m square over every column. The moments gather in the',
     'column strips, and the drop panels take the peak over the columns.',
   ], { x: axes(xs, '1'), y: axes(xs, 'A') }, levels, { x: cuts, y: cuts }, 1.2);
   const hc = b.m.material('Hormigón H-30', H25);
-  const col = b.m.rect('Col 45×45', 0.45, 0.45);
+  const col = b.m.rect('Col 45×45', 0.45, 0.45), edge = b.m.rect('Viga 30×60', 0.3, 0.6);
   for (const x of xs) for (const y of xs) b.column(x, y, 0, 3, () => col, hc);
+  for (let k = 1; k <= 3; k++) b.axisBeams(k, edge, edge, hc, (_axis, at) => at !== 0 && at !== 21);
   const grid = [0, ...cuts, 21].sort((a, c) => a - c);
   const near = (v: number) => xs.some((x) => Math.abs(v - x) < drop + 1e-6);
   for (let k = 1; k <= 3; k++) {
@@ -220,9 +221,10 @@ function compositeBeams(): string {
   for (let k = 1; k <= 3; k++) {
     b.axisBeams(k, girder, girder, steel, () => false, off(-(0.5 / 2 + 0.06)));
     for (const x of [3, 6, 12, 15, 21, 24]) b.beamY(k, x, 0, 16, secondary, steel, off(-(0.3 / 2 + 0.06)));
-    b.slab(k, 0.12, hc, { x0: 0, x1: 27, y0: 0, y1: 16 });
+    b.slab(k, 0.12, hc, { x0: 0, x1: 27, y0: 0, y1: 16 }, [], 'composite');
   }
   b.flushOnLevels();
+  b.secondOrder();
   return b.text(BA('steelMomentFrame'));
 }
 
@@ -232,8 +234,8 @@ function carPark(): string {
   const xs = [0, 7.5, 15, 22.5, 30], ys = [0, 6, 12, 18];
   const b = new Building('Cochera de cuatro niveles con rampas', [
     'Four levels of parking on bays of 7.5 × 6 m in Buenos Aires, with a straight ramp 15 m long between',
-    'each level and the next, an 18.7 % slope: the ramp is a sloped slab carried by the columns at its',
-    'corners, the middle ones meeting it halfway up; the floors around it are flat slabs at the ramp. Its loads are written in the model: the slabs\' weight, 1.5 kN/m² of finishes and the',
+    'each level and the next, an 18.7 % slope: the ramp is a sloped slab on sloped beams along its edges',
+    'and a beam across it halfway up, on the middle columns; the floors around it are flat slabs at the ramp. Its loads are written in the model: the slabs\' weight, 1.5 kN/m² of finishes and the',
     'CIRSOC 101 Tabla 4.1 live load for cars, 2.0 kN/m²; the generator would rightly stop at §4.10.1,',
     'the concentrated wheel loads, which are checked on the slab locally.',
   ], { x: axes(xs, '1'), y: axes(ys, 'A') }, levels, {}, 1.5);
@@ -260,7 +262,9 @@ function carPark(): string {
     for (const [x0, x1, za, zb] of [[0, 7.5, z0, zm], [7.5, 15, zm, z1]] as const) {
       const id = b.plate(`Rampa ${k + 1} · ${x0}–${x1}`, [[x0, 12, za], [x1, 12, zb], [x1, 18, zb], [x0, 18, za]], slabData(k), hc, 0.2);
       load(id, `Rampa ${k + 1} · ${x0}–${x1}`, 2.0);
+      for (const y of [12, 18]) b.m.member(b.node([x0, y, za]), b.node([x1, y, zb]), beam, hc);
     }
+    b.m.member(b.node([7.5, 12, zm]), b.node([7.5, 18, zm]), beam, hc);
   }
   b.m.setting('analysis', { selfWeight: [{ caseId: D, direction: 'Z', factor: -1 }] });
   return b.m.text();
@@ -291,15 +295,17 @@ function cantileverStair(): string {
   const levels = storeys([['PB', 0], ['Entrepiso', +(steps * rise).toFixed(3)]]);
   const b = new Building('Escalera en ménsula desde tabique', [
     `A stair of ${steps} risers of 17.5 cm on 28 cm treads cantilevered 1 m from a 15 cm concrete wall, with`,
-    'no stringer: each tread a slab fixed along the wall, the wall cut at every tread so their edges',
-    'meet. The wall bends out of its plane at every step. The stair\'s live load from the load generator.',
+    'no stringer: each tread a slab fixed along the wall, the wall one shell a tread wide and a riser high',
+    'so their edges meet. The wall bends out of its plane at every step. The stair\'s live load from the load generator.',
   ], { x: axes([0, steps * tread], '1'), y: axes([0, width], 'A') }, levels);
   const hc = b.m.material('Hormigón H-25', H25);
   const xs = Array.from({ length: steps + 1 }, (_, i) => +(i * tread).toFixed(3)), zs = Array.from({ length: steps + 1 }, (_, i) => +(i * rise).toFixed(3));
-  const wall = { kind: 'wall', typology: 'concrete', levelFrom: 'lv-0', levelTo: 'lv-1' };
+  const quads: number[] = [];
   for (let i = 1; i <= steps; i++) for (let j = 1; j <= steps; j++) {
-    b.plate(`Tabique ${i}·${j}`, [[xs[i - 1]!, 0, zs[j - 1]!], [xs[i]!, 0, zs[j - 1]!], [xs[i]!, 0, zs[j]!], [xs[i - 1]!, 0, zs[j]!]], wall, hc, 0.15, j === 1);
+    quads.push(b.m.quad([b.node([xs[i - 1]!, 0, zs[j - 1]!]), b.node([xs[i]!, 0, zs[j - 1]!]), b.node([xs[i]!, 0, zs[j]!]), b.node([xs[i - 1]!, 0, zs[j]!])], hc, 0.15));
   }
+  for (const x of xs) b.m.support(b.node([x, 0, 0]), 'fixed3d');
+  b.m.group('physicalMember', 'Tabique', { quads }, { kind: 'wall', typology: 'concrete', levelFrom: 'lv-0', levelTo: 'lv-1', provenance: 'declared' });
   const step = { kind: 'slab', typology: 'solid', liveOccupancy: 'escalera_otros', levelFrom: 'lv-0' };
   for (let i = 1; i <= steps; i++) {
     const z = zs[i]!;
@@ -335,7 +341,7 @@ function steelStair(): string {
   for (const y of [0, 1.1, 2.4, 3.5]) b.m.support(b.node([run + 1.2, y, half]), 'fixed3d');
   for (const y of [0, 1.1]) b.m.support(b.node([0, y, 0]), 'pinned3d');
   for (const y of [2.4, 3.5]) b.m.support(b.node([0, y, 3.2]), 'pinned3d');
-  b.m.setting('analysis', { selfWeight: [{ caseId: D, direction: 'Z', factor: -1 }] });
+  b.m.setting('analysis', { selfWeight: [{ caseId: D, direction: 'Z', factor: -1 }], perCombination: 'pdelta' });
   return b.m.text();
 }
 

@@ -227,12 +227,12 @@ export function contentsPressure(c: VesselContents, z: number): number {
 function preset(kind: VesselMaterial): Omit<Material, 'id'> {
   const name = kind === 'concrete' ? 'H-30' : 'F-24';
   const found = getMaterialPresets().find((m) => m.name === name && m.category === (kind === 'concrete' ? 'hormigon' : 'acero'));
-  const base = found ?? (kind === 'concrete' ? { name, e: 25743, nu: 0.2, rho: 25, fy: 30 } : { name, e: 200000, nu: 0.3, rho: 78.5, fy: 240 });
+  const base = found ?? (kind === 'concrete' ? { name, e: 25743, nu: 0.2, rho: 25, fy: 30 } : { name, e: 200000, nu: 0.3, rho: 78.5, fy: 240, fu: 370 });
   const { category: _c, region: _r, verification: _v, standard: _s, ...rest } = base as typeof base & Record<string, unknown>;
   return rest as Omit<Material, 'id'>;
 }
 
-const LEG_STEEL = { name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 240, gradeId: 'iram-f24' };
+const LEG_STEEL = { name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 240, fu: 370, gradeId: 'iram-f24' };
 
 const keyOf = (p: Vec3, tol: number) => p.map((c) => Math.round(c / tol)).join(',');
 

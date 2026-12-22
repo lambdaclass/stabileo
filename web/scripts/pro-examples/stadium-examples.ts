@@ -7,12 +7,13 @@ import { CROWD, STRAND, classSelfStress, profileArea, strand } from './cable-roo
 const CITY = { basicSpeed: 45, exposure: 'B', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', rigid: true, roofSlopeDeg: 0 } as const;
 export const qAt = (z: number, open: boolean, L: number, B: number) => velocityPressure(z, { ...CITY, enclosure: open ? 'open' : 'enclosed', meanRoofHeight: z, L, B }) / 1000;
 /** EN 14080 GL28h: E0,mean 12 600 MPa, mean density 460 kg/m³. */
-export const GL28H = { e: 12600, nu: 0.3, rho: 4.6, alpha: 5e-6 };
+export const GL28H = { e: 12600, nu: 0.3, rho: 4.6, alpha: 5e-6, gradeId: 'en14080-gl28h' };
 
-export type Combo = [string, Array<[number, number]>];
+export type Combo = [string, Array<[number, number]>, ('service')?];
 
-export function combinations(m: Model, list: Combo[], pdelta: boolean, D: number) {
-  for (const [name, terms] of list) m.combination(name, terms);
+/** `pdelta`: every combination by P-Delta, which the steel sheets need of a frame that sways; a timber or masonry example has no sheet that reads it. */
+export function combinations(m: Model, list: Combo[], D: number, pdelta = true) {
+  for (const [name, terms, kind] of list) m.combination(name, terms, kind === 'service');
   m.setting('analysis', { selfWeight: [GRAVITY(D)], ...(pdelta ? { perCombination: 'pdelta' } : {}) });
 }
 
@@ -25,7 +26,7 @@ export function roofCombos(D: number, Lr: number, winds: Array<[number, string]>
     list.push([`1.2 D + 1.0 ${tag}${L ? ' + 1.0 L' : ''} + 0.5 Lr`, [[D, 1.2], [w, 1], ...crowd(1), [Lr, 0.5]]]);
     list.push([`0.9 D + 1.0 ${tag}`, [[D, 0.9], [w, 1]]]);
   }
-  list.push([L ? 'D + L + Lr' : 'D + Lr', [[D, 1], ...crowd(1), [Lr, 1]]]);
+  list.push([L ? 'D + L + Lr' : 'D + Lr', [[D, 1], ...crowd(1), [Lr, 1]], 'service']);
   return list;
 }
 
@@ -85,7 +86,7 @@ function grandstandTrussRoof(): Model {
       }
     });
   }
-  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag])), true, D);
+  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag])), D);
   return m;
 }
 
@@ -139,7 +140,7 @@ function racecourseStand(): Model {
     m.surface(q, Lr, lr);
     for (const w of winds) m.surface(q, w.id, qh * G_RIGID * w.cn((x + xs[i]!) / 2));
   }));
-  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag]), L), false, D);
+  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag]), L), D);
   return m;
 }
 
@@ -179,7 +180,8 @@ function retractableRoof(): Model {
     for (const x of [x0, 0, o.span, x1]) {
       const base = m.node(x, y, 0);
       m.support(base, 'fixed3d');
-      m.member(base, B(x), tower, steel);
+      const seat = x >= 0 && x <= o.span ? [m.node(x, y, o.chord - 3)] : [];
+      [base, ...seat, B(x)].slice(1).forEach((top, k, tops) => m.member(k ? tops[k - 1]! : base, top, tower, steel));
     }
     const bogies = (from: number, to: number) => xs.filter((x) => x >= from - 1e-9 && x <= to + 1e-9);
     const load = (caseId: number, spans: Array<[number, number]>, q: number) => {
@@ -235,17 +237,17 @@ function retractableRoof(): Model {
     ['1.2 (D + P abiertos) + 1.6 Lr', [[D, 1.2], [Po, 1.2], [Lo, 1.6]]],
     ['D + P cerrados + Lr', [[D, 1], [Pc, 1], [Lc, 1]]],
     ['D + P abiertos + Lr', [[D, 1], [Po, 1], [Lo, 1]]],
-  ], true, D);
+  ], D);
   return m;
 }
 
-export const EYE = { radius: 60, hubZ: 70, rimDepth: 4, rimWidth: 6, nodes: 64, hubHalf: 15, hubRadius: 3, legY: 45, legX: 22, backLeg: 45, capsule: 100, riders: 20, spoke: 1.2e-3, prestress: 250, pressure: 0.9, cf: 1.2, capsuleArea: 30 };
+export const EYE = { radius: 60, hubZ: 70, rimDepth: 4, rimWidth: 6, nodes: 64, hubHalf: 15, hubRadius: 3, legY: 45, legX: 22, backLeg: 45, journal: 2, capsule: 100, riders: 20, spoke: 1.2e-3, prestress: 250, pressure: 0.9, cf: 1.2, capsuleArea: 30 };
 
 function giantWheel(): Model {
   const o = EYE;
   const m = new Model('Rueda gigante de rayos de cables', [
     `A ${o.radius * 2} m wheel: a triangular rim truss held by ${o.nodes * 2} spoke cables from a ${o.hubHalf * 2} m spindle, dished front and back and`,
-    `crossing at the hub so the rim cannot turn on it. Each end of the spindle sits on a tripod. ${o.nodes / 2} capsules of ${o.capsule} kN on the rim.`,
+    `crossing at the hub so the rim cannot turn on it. The spindle runs ${o.journal} m past each hub plate to a bearing on a tripod. ${o.nodes / 2} capsules of ${o.capsule} kN on the rim.`,
   ]);
   const steel = m.material('Acero F-24', STEEL);
   const wire = m.material('Cable de acero', STRAND);
@@ -298,9 +300,11 @@ function giantWheel(): Model {
   const axis = (y: number) => m.node(0, y, o.hubZ);
   for (const y of [-o.hubHalf, o.hubHalf]) {
     for (let k = 0; k < n; k += 8) m.member(axis(y), hub(k, y), hubRing, steel);
-    for (const base of [m.node(-o.legX, y + Math.sign(y) * (o.legY - o.hubHalf), 0), m.node(o.legX, y + Math.sign(y) * (o.legY - o.hubHalf), 0), m.node(o.backLeg, y, 0)]) {
+    const bearing = y + Math.sign(y) * o.journal;
+    m.member(axis(y), axis(bearing), spindle, steel);
+    for (const base of [m.node(-o.legX, y + Math.sign(y) * (o.legY - o.hubHalf), 0), m.node(o.legX, y + Math.sign(y) * (o.legY - o.hubHalf), 0), m.node(o.backLeg, bearing, 0)]) {
       m.support(base, 'fixed3d');
-      m.member(base, axis(y), leg, steel);
+      m.member(base, axis(bearing), leg, steel);
     }
   }
   m.member(axis(-o.hubHalf), axis(0), spindle, steel);
@@ -318,7 +322,7 @@ function giantWheel(): Model {
     ['1.2 D + 1.0 W + 1.0 L + P', [[D, 1.2], [W, 1], [L, 1], [P, 1]]],
     ['0.9 D + 1.0 W + P', [[D, 0.9], [W, 1], [P, 1]]],
     ['D + L + P', [[D, 1], [L, 1], [P, 1]]],
-  ], true, D);
+  ], D);
   return m;
 }
 
@@ -328,14 +332,17 @@ function rollerCoaster(): Model {
   const o = COASTER;
   const m = new Model('Montaña rusa', [
     `A closed steel track ${o.gauge} m gauge: two tubular rails and a spine tube braced into a triangle every station, on bents of two`,
-    `tubes every ${o.bent} stations. A ${o.cars}-car train (${o.car} kN a car) in three places: a valley at 3 g, a crest at -0.5 g and a curve at 1.5 g sideways.`,
+    `tubes every ${o.bent} stations. A ${o.cars}-car train (${o.car} kN a car) in three places, its weight and the ride's acceleration as two cases each: a valley at 3 g, a crest at -0.5 g and a curve at 1.5 g sideways.`,
   ]);
   const steel = m.material('Acero F-24', STEEL);
   const rail = m.profile('CHS 168.3x7.1'), spineSec = m.profile('CHS 406.4x11.1'), tie = m.profile('CHS 88.9x5.5'), legSec = m.profile('CHS 323.8x11.1');
   const D = m.case('D', 'Peso propio');
-  const valley = m.case('L', 'Tren en el valle (3 g)');
-  const crest = m.case('L', 'Tren en la loma (−0,5 g)');
-  const curve = m.case('L', 'Tren en la curva (1,5 g lateral)');
+  const places = [['valle', 'el valle', '+2 g'], ['loma', 'la loma', '−1,5 g'], ['curva', 'la curva', '1,5 g lateral']].map(([place, at, g]) => ({
+    weight: m.case('L', `Peso del tren en ${at}`),
+    ride: m.case('L', `Aceleración del tren en ${at} (${g})`, { category: 'other' }),
+    place,
+  }));
+  const [valley, crest, curve] = places;
   const path = (s: number): [number, number, number] => {
     const t = (2 * Math.PI * s) / o.stations;
     return [55 * Math.cos(t), 22 * Math.sin(t), 14 + 9 * Math.sin(2 * t + 0.6) + 3 * Math.cos(3 * t)];
@@ -373,14 +380,15 @@ function rollerCoaster(): Model {
   };
   const lowest = range(o.stations).reduce((a, s) => (path(s)[2] < path(a)[2] ? s : a), 0);
   const highest = range(o.stations).reduce((a, s) => (path(s)[2] > path(a)[2] ? s : a), 0);
-  train(valley, lowest - 2, () => ({ fz: -3 }));
-  train(crest, highest - 2, () => ({ fz: 0.5 }));
-  train(curve, o.stations / 2 - 2, () => ({ fz: -1, lateral: -1.5 }));
+  for (const [p, at] of [[valley!, lowest - 2], [crest!, highest - 2], [curve!, o.stations / 2 - 2]] as const) train(p.weight, at, () => ({ fz: -1 }));
+  train(valley!.ride, lowest - 2, () => ({ fz: -2 }));
+  train(crest!.ride, highest - 2, () => ({ fz: 1.5 }));
+  train(curve!.ride, o.stations / 2 - 2, () => ({ lateral: -1.5 }));
   combinations(m, [
     ['1.4 D', [[D, 1.4]]],
-    ...[[valley, 'valle'], [crest, 'loma'], [curve, 'curva']].map(([c, name]): Combo => [`1.2 D + 1.6 tren en ${name}`, [[D, 1.2], [c as number, 1.6]]]),
-    ['0.9 D + 1.6 tren en la loma', [[D, 0.9], [crest, 1.6]]],
-  ], false, D);
+    ...places.map((p): Combo => [`1.2 D + 1.6 tren en ${p.place}`, [[D, 1.2], [p.weight, 1.6], [p.ride, 1.6]]]),
+    ['0.9 D + 1.6 tren en la loma', [[D, 0.9], [crest!.weight, 1.6], [crest!.ride, 1.6]]],
+  ], D);
   return m;
 }
 
@@ -427,7 +435,7 @@ export function glulamArchHall(o: ArchHall, title: string, header: string[]): Mo
       m.member(at(x, k), at(xs[i]!, k + 1), brace, steel, {}, 'truss');
     }
   });
-  combinations(m, roofCombos(D, Lr, [[Wy, 'W']]), false, D);
+  combinations(m, roofCombos(D, Lr, [[Wy, 'W']]), D);
   return m;
 }
 
@@ -505,7 +513,7 @@ function fullStadium(): Model {
       }
     });
   }
-  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag]), L), true, D);
+  combinations(m, roofCombos(D, Lr, winds.map((w) => [w.id, w.tag]), L), D);
   return m;
 }
 

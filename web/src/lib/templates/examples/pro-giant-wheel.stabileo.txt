@@ -1,6 +1,6 @@
 stabileo-model 1
 # A 120 m wheel: a triangular rim truss held by 128 spoke cables from a 30 m spindle, dished front and back and
-# crossing at the hub so the rim cannot turn on it. Each end of the spindle sits on a tripod. 32 capsules of 100 kN on the rim.
+# crossing at the hub so the rim cannot turn on it. The spindle runs 2 m past each hub plate to a bearing on a tripod. 32 capsules of 100 kN on the rim.
 name "Rueda gigante de rayos de cables"
 mode pro
 axes zUpStrongAxis
@@ -358,14 +358,16 @@ node 350 -10.92505803 0 15.0760243
 node 351 -5.488959858 0 14.26965531
 node 352 -12.40774448 0 7.622056171
 node 353 0 -15 70
-node 354 -22 -45 0
-node 355 22 -45 0
-node 356 45 -15 0
-node 357 0 15 70
-node 358 -22 45 0
-node 359 22 45 0
-node 360 45 15 0
-node 361 0 0 70
+node 354 0 -17 70
+node 355 -22 -45 0
+node 356 22 -45 0
+node 357 45 -17 0
+node 358 0 15 70
+node 359 0 17 70
+node 360 -22 45 0
+node 361 22 45 0
+node 362 45 17 0
+node 363 0 0 70
 
 material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
 material 2 name="Cable de acero" e=160000 nu=0.3 rho=78.5 alpha=0.000012
@@ -1407,41 +1409,43 @@ member 1029 frame 353 172 materialId=1 sectionId=5
 member 1030 frame 353 216 materialId=1 sectionId=5
 member 1031 frame 353 260 materialId=1 sectionId=5
 member 1032 frame 353 304 materialId=1 sectionId=5
-member 1033 frame 354 353 materialId=1 sectionId=4
-member 1034 frame 355 353 materialId=1 sectionId=4
-member 1035 frame 356 353 materialId=1 sectionId=4
-member 1036 frame 357 8 materialId=1 sectionId=5
-member 1037 frame 357 58 materialId=1 sectionId=5
-member 1038 frame 357 102 materialId=1 sectionId=5
-member 1039 frame 357 146 materialId=1 sectionId=5
-member 1040 frame 357 190 materialId=1 sectionId=5
-member 1041 frame 357 234 materialId=1 sectionId=5
-member 1042 frame 357 278 materialId=1 sectionId=5
-member 1043 frame 357 322 materialId=1 sectionId=5
-member 1044 frame 358 357 materialId=1 sectionId=4
-member 1045 frame 359 357 materialId=1 sectionId=4
-member 1046 frame 360 357 materialId=1 sectionId=4
-member 1047 frame 353 361 materialId=1 sectionId=3
-member 1048 frame 361 357 materialId=1 sectionId=3
-member 1049 frame 11 8 materialId=1 sectionId=5
-member 1050 frame 40 58 materialId=1 sectionId=5
-member 1051 frame 84 102 materialId=1 sectionId=5
-member 1052 frame 128 146 materialId=1 sectionId=5
-member 1053 frame 172 190 materialId=1 sectionId=5
-member 1054 frame 216 234 materialId=1 sectionId=5
-member 1055 frame 260 278 materialId=1 sectionId=5
-member 1056 frame 304 322 materialId=1 sectionId=5
+member 1033 frame 353 354 materialId=1 sectionId=3
+member 1034 frame 355 354 materialId=1 sectionId=4
+member 1035 frame 356 354 materialId=1 sectionId=4
+member 1036 frame 357 354 materialId=1 sectionId=4
+member 1037 frame 358 8 materialId=1 sectionId=5
+member 1038 frame 358 58 materialId=1 sectionId=5
+member 1039 frame 358 102 materialId=1 sectionId=5
+member 1040 frame 358 146 materialId=1 sectionId=5
+member 1041 frame 358 190 materialId=1 sectionId=5
+member 1042 frame 358 234 materialId=1 sectionId=5
+member 1043 frame 358 278 materialId=1 sectionId=5
+member 1044 frame 358 322 materialId=1 sectionId=5
+member 1045 frame 358 359 materialId=1 sectionId=3
+member 1046 frame 360 359 materialId=1 sectionId=4
+member 1047 frame 361 359 materialId=1 sectionId=4
+member 1048 frame 362 359 materialId=1 sectionId=4
+member 1049 frame 353 363 materialId=1 sectionId=3
+member 1050 frame 363 358 materialId=1 sectionId=3
+member 1051 frame 11 8 materialId=1 sectionId=5
+member 1052 frame 40 58 materialId=1 sectionId=5
+member 1053 frame 84 102 materialId=1 sectionId=5
+member 1054 frame 128 146 materialId=1 sectionId=5
+member 1055 frame 172 190 materialId=1 sectionId=5
+member 1056 frame 216 234 materialId=1 sectionId=5
+member 1057 frame 260 278 materialId=1 sectionId=5
+member 1058 frame 304 322 materialId=1 sectionId=5
 
 case 1 D "Peso propio y cápsulas"
 case 2 D "Pretensado de los cables"
 case 3 L "Pasajeros"
 case 4 W "Viento sobre la rueda"
-support 1 354 fixed3d
-support 2 355 fixed3d
-support 3 356 fixed3d
-support 4 358 fixed3d
-support 5 359 fixed3d
-support 6 360 fixed3d
+support 1 355 fixed3d
+support 2 356 fixed3d
+support 3 357 fixed3d
+support 4 360 fixed3d
+support 5 361 fixed3d
+support 6 362 fixed3d
 combination 1 "1.4 D + P" 1*1.4 2*1
 combination 2 "1.2 D + 1.6 L + P" 1*1.2 3*1.6 2*1
 combination 3 "1.2 D + 1.0 W + 1.0 L + P" 1*1.2 4*1 3*1 2*1

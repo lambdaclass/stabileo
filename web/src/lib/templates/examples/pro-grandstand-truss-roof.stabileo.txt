@@ -912,7 +912,7 @@ combination 7 "1.2 D + 1.0 WaA + 0.5 Lr" 1*1.2 5*1 2*0.5
 combination 8 "0.9 D + 1.0 WaA" 1*0.9 5*1
 combination 9 "1.2 D + 1.0 WaB + 0.5 Lr" 1*1.2 6*1 2*0.5
 combination 10 "0.9 D + 1.0 WaB" 1*0.9 6*1
-combination 11 "D + Lr" 1*1 2*1
+combination 11 "D + Lr" 1*1 2*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
 analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 
 load distributed3d 1 elementId=52 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.45 qZJ=-0.45 frame="global" caseId=1

@@ -266,6 +266,11 @@ case 1 D "Peso propio y terminaciones"
 case 2 Lr "Sobrecarga de cubierta"
 case 3 E "Sismo X"
 case 4 E "Sismo Y"
+group 1 physicalMember "Muro 1 · piso 1" members={"quads":[1,2,3,4,5,6,7,8,9,10,11,12]} data={"kind":"wall","typology":"masonry","provenance":"declared"}
+group 2 physicalMember "Muro 2 · piso 1" members={"quads":[13,14,15,16,17,18,19,20,21,22,23,24]} data={"kind":"wall","typology":"masonry","provenance":"declared"}
+group 3 physicalMember "Muro 3 · piso 1" members={"quads":[25,26,27,28,29,30,31,32,33,34,35,36]} data={"kind":"wall","typology":"masonry","provenance":"declared"}
+group 4 physicalMember "Muro 4 · piso 1" members={"quads":[37,38,39,40,41,42,43,44,45,46,47,48]} data={"kind":"wall","typology":"masonry","provenance":"declared"}
+group 5 physicalMember "Muro 5 · piso 1" members={"quads":[49,50,51,52,53,54,55,56,57,58,59,60]} data={"kind":"wall","typology":"masonry","provenance":"declared"}
 support 1 1 fixed3d
 support 2 2 fixed3d
 support 3 7 fixed3d
@@ -305,7 +310,7 @@ combination 7 "1.2 D + 1.0 Ey" 1*1.2 4*1
 combination 8 "0.9 D + 1.0 Ey" 1*0.9 4*1
 combination 9 "1.2 D − 1.0 Ey" 1*1.2 4*-1
 combination 10 "0.9 D − 1.0 Ey" 1*0.9 4*-1
-combination 11 "D + Lr" 1*1 2*1
+combination 11 "D + Lr" 1*1 2*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
 analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
 
 load surface3d 1 quadId=61 q=1.5 caseId=1
