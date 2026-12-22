@@ -1,4 +1,5 @@
-import { INSTALL_ID_AT_KEY, INSTALL_ID_KEY } from '../telemetry/usage';
+import { INSTALL_ID_AT_KEY, INSTALL_ID_KEY, resetUsage } from '../telemetry/usage';
+import { usageConsent } from '../telemetry/consent.svelte';
 import { OAUTH_STORAGE_KEY } from '../auth/google-popup';
 
 export const ACCOUNT_CHANNEL = 'stabileo-account';
@@ -12,6 +13,8 @@ export const REFRESH_TOKEN_KEY = 'stabileo-refresh-token';
 export const ACCOUNT_KEYS = [REFRESH_TOKEN_KEY, OAUTH_STORAGE_KEY, INSTALL_ID_KEY, INSTALL_ID_AT_KEY] as const;
 
 export function forgetAccountStorage(storage: Pick<Storage, 'removeItem'> | null = safeStorage()): void {
+  resetUsage();
+  usageConsent.forget();
   if (!storage) return;
   for (const key of ACCOUNT_KEYS) {
     try {
@@ -46,16 +49,6 @@ export function onErasureElsewhere(listener: (account: string) => void): () => v
     return () => {};
   }
   return () => channel?.close();
-}
-
-/** The usage id this browser made for itself, which the erasure may name so its events go too. */
-export function ownInstallId(storage: Pick<Storage, 'getItem'> | null = safeStorage()): string | null {
-  try {
-    const id = storage?.getItem(INSTALL_ID_KEY) ?? null;
-    return id && /^[A-Za-z0-9-]{8,64}$/.test(id) ? id : null;
-  } catch {
-    return null;
-  }
 }
 
 function safeStorage(): Storage | null {

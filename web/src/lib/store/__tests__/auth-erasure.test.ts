@@ -60,7 +60,7 @@ describe('erasing the account from the profile', () => {
     expect(seen.filter((s) => s.route.includes('exchange'))).toHaveLength(1);
   });
 
-  it('sends the code, its verifier, the confirmation and this browser usage id, then forgets the account here', async () => {
+  it('sends the code, its verifier and the confirmation, never a browser id, then forgets the account here', async () => {
     const { authStore } = await signedIn();
     const receipt = { reference: 'ABCD-EFGH-JKMN', kind: 'erasure', status: 'executed', received_at: 'x', executed_at: 'x', results: {}, review_reasons: [], pending: ['backups'] };
     routes.set('POST /api/v1/privacy/erasure', [() => json(200, { data: receipt })]);
@@ -68,7 +68,7 @@ describe('erasing the account from the profile', () => {
     const answer = await authStore.eraseAccount({ code: 'r', verifier: 'rv' });
 
     expect(answer.reference).toBe('ABCD-EFGH-JKMN');
-    expect(seen.at(-1)).toEqual({ route: 'POST /api/v1/privacy/erasure', body: { reauth_code: 'r', verifier: 'rv', install_id: 'install-0001', confirm: true } });
+    expect(seen.at(-1)).toEqual({ route: 'POST /api/v1/privacy/erasure', body: { reauth_code: 'r', verifier: 'rv', confirm: true } });
     expect(authStore.account).toBeNull();
     expect(authStore.isAuthenticated).toBe(false);
     expect(storage.has('stabileo-refresh-token')).toBe(false);
@@ -88,11 +88,17 @@ describe('erasing the account from the profile', () => {
 describe('usage choices between account and browser', () => {
   const base = { terms: null, terms_current: true, model_research: false };
 
-  it('an account that never decided turns nothing off in this browser', async () => {
-    storage.set('stabileo-usage-consent', '{"choice":"granted"}');
+  it('an account that never decided keeps an explicit, current yes of this browser', async () => {
+    storage.set('stabileo-usage-consent', JSON.stringify({ choice: 'granted', version: '2026-12-22' }));
     const { usageConsent } = await signedIn({ ...base, usage_analytics: false, usage_analytics_decided: false });
     expect(usageConsent.choice).toBe('granted');
     expect(seen.some((s) => s.route.includes('/consents'))).toBe(false);
+  });
+
+  it('a yes the old sign-up stored by default is no answer, whatever the account says', async () => {
+    storage.set('stabileo-usage-consent', '{"choice":"granted"}');
+    const { usageConsent } = await signedIn({ ...base, usage_analytics: false, usage_analytics_decided: false });
+    expect(usageConsent.choice).toBe('undecided');
   });
 
   it('an explicit no on the account turns this browser off', async () => {

@@ -4,7 +4,7 @@ import { openGooglePopup, type PendingPopup, type PopupCode } from '../auth/goog
 import { accounts } from '../features';
 import { usageConsent } from '../telemetry/consent.svelte';
 import { privacyApi, type ErasureReceipt } from '../api/privacy';
-import { REFRESH_TOKEN_KEY, announceErasure, forgetAccountStorage, onErasureElsewhere, ownInstallId } from '../privacy/forget-account';
+import { REFRESH_TOKEN_KEY, announceErasure, forgetAccountStorage, onErasureElsewhere } from '../privacy/forget-account';
 
 export type AuthStatus = 'anonymous' | 'loading' | 'authenticated';
 
@@ -209,7 +209,7 @@ export const authStore = {
   async eraseAccount(code: PopupCode): Promise<ErasureReceipt> {
     const id = account?.id;
     const receipt = await authenticated(() =>
-      privacyApi.erase({ reauth_code: code.code, verifier: code.verifier, install_id: ownInstallId() }),
+      privacyApi.erase({ reauth_code: code.code, verifier: code.verifier }),
     );
     if (id) {
       clearSession(null);

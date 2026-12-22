@@ -5,7 +5,6 @@
   import { errorText } from '../../lib/api/error-text';
   import { ApiError } from '../../lib/api/client';
   import { GoogleSignInError } from '../../lib/auth/google-popup';
-  import { ownInstallId } from '../../lib/privacy/forget-account';
   import { receiptText, downloadText } from '../../lib/privacy/receipt';
   import { t, tp, i18n } from '../../lib/i18n';
 
@@ -33,7 +32,7 @@
       error = null;
       email = authStore.account?.email ?? '';
       step = { kind: 'loading' };
-      privacyApi.impact(ownInstallId()).then(
+      privacyApi.impact().then(
         (impact) => { if (open) step = { kind: 'review', impact }; },
         (e) => { if (open) step = { kind: 'failed', message: errorText(e) }; },
       );

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ACCOUNT_KEYS, REFRESH_TOKEN_KEY, forgetAccountStorage, ownInstallId, announceErasure, onErasureElsewhere } from '../forget-account';
+import { ACCOUNT_KEYS, REFRESH_TOKEN_KEY, forgetAccountStorage, announceErasure, onErasureElsewhere } from '../forget-account';
 import { INSTALL_ID_KEY } from '../../telemetry/usage';
 
 function memoryStorage(entries: Record<string, string>) {
@@ -33,12 +33,6 @@ describe('forgetting an erased account in this browser', () => {
 
     for (const key of ACCOUNT_KEYS) expect(storage.map.has(key), key).toBe(false);
     expect(Object.fromEntries(storage.map)).toEqual(kept);
-  });
-
-  it('names the browser usage id only when it has the stored shape', () => {
-    expect(ownInstallId(memoryStorage({ [INSTALL_ID_KEY]: 'install-0001' }))).toBe('install-0001');
-    expect(ownInstallId(memoryStorage({ [INSTALL_ID_KEY]: 'bad id with spaces' }))).toBeNull();
-    expect(ownInstallId(memoryStorage({}))).toBeNull();
   });
 
   it('tells the other tabs which account was erased', () => {

@@ -46,12 +46,11 @@ export interface ServiceRequestReceipt {
 const BASE = '/api/v1/privacy';
 
 export const privacyApi = {
-  async impact(installId: string | null): Promise<ErasureImpact> {
-    const query = installId ? `?install_id=${encodeURIComponent(installId)}` : '';
-    return (await request<{ data: ErasureImpact }>('GET', `${BASE}/erasure/impact${query}`, { auth: true })).data;
+  async impact(): Promise<ErasureImpact> {
+    return (await request<{ data: ErasureImpact }>('GET', `${BASE}/erasure/impact`, { auth: true })).data;
   },
 
-  async erase(input: { reauth_code: string; verifier: string; install_id: string | null }): Promise<ErasureReceipt> {
+  async erase(input: { reauth_code: string; verifier: string }): Promise<ErasureReceipt> {
     const body = { ...input, confirm: true };
     return (await request<{ data: ErasureReceipt }>('POST', `${BASE}/erasure`, { body, auth: true })).data;
   },
