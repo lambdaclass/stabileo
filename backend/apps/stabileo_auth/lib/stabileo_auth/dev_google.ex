@@ -37,6 +37,7 @@ defmodule StabileoAuth.DevGoogle do
            "sub" => "dev-" <> email,
            "email" => email,
            "email_verified" => true,
+           "auth_time" => System.os_time(:second),
            "name" => blank_to(person["name"], email),
            "hd" => domain
          },

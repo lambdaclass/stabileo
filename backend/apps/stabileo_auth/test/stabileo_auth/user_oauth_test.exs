@@ -556,5 +556,32 @@ defmodule StabileoAuth.UserOAuthTest do
       assert {:error, :reauth_required} =
                UserOAuth.verify_reauth(sign_in_code, @verifier, "erasure")
     end
+
+    test "carries Google's auth_time and a hash of the code; an expired code is refused" do
+      {:ok, code} =
+        UserOAuth.reauth(reauth_user(%{"auth_time" => 1_800_000_000}), @attempt, "erasure")
+
+      assert {:ok, reauth} = UserOAuth.verify_reauth(code, @verifier, "erasure")
+      assert reauth.auth_time == 1_800_000_000
+      assert reauth.code_hash == :crypto.hash(:sha256, code) |> Base.encode16(case: :lower)
+
+      signer = Joken.Signer.create("HS256", Application.fetch_env!(:stabileo_auth, :jwt_secret))
+
+      expired =
+        Joken.generate_and_sign!(
+          %{},
+          %{
+            "type" => "user_oauth_reauth",
+            "purpose" => "erasure",
+            "attempt" => @attempt,
+            "account_id" => Ecto.UUID.generate(),
+            "sub" => "g-reauth",
+            "exp" => System.os_time(:second) - 1
+          },
+          signer
+        )
+
+      assert {:error, :reauth_required} = UserOAuth.verify_reauth(expired, @verifier, "erasure")
+    end
   end
 end

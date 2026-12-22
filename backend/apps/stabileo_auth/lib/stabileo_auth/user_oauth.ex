@@ -55,7 +55,8 @@ defmodule StabileoAuth.UserOAuth do
            "account_id" => account.id,
            "sub" => user["sub"],
            "attempt" => attempt,
-           "purpose" => purpose
+           "purpose" => purpose,
+           "auth_time" => if(is_integer(user["auth_time"]), do: user["auth_time"])
          },
          @reauth_ttl
        )}
@@ -65,11 +66,21 @@ defmodule StabileoAuth.UserOAuth do
     end
   end
 
-  @doc "The account a re-authentication code names, when the verifier is its attempt's and the purpose matches."
+  @doc """
+  The account a re-authentication code names, when the verifier is its attempt's and the purpose
+  matches. Checking spends nothing: the action it confirms spends `code_hash` once, in its own
+  transaction. `auth_time` is when Google says the person last signed in, when Google said it.
+  """
   def verify_reauth(code, verifier, purpose) do
     with {:ok, %{"type" => @reauth_code, "purpose" => ^purpose} = claims} <- verify(code),
          :ok <- same_attempt(claims, verifier) do
-      {:ok, %{account_id: claims["account_id"], sub: claims["sub"]}}
+      {:ok,
+       %{
+         account_id: claims["account_id"],
+         sub: claims["sub"],
+         auth_time: claims["auth_time"],
+         code_hash: :crypto.hash(:sha256, code) |> Base.encode16(case: :lower)
+       }}
     else
       _ -> {:error, :reauth_required}
     end

@@ -19,7 +19,10 @@ defmodule StabileoAuth.Controllers.GoogleController do
 
     with true <- UserOAuth.valid_attempt?(attempt) || :invalid_state,
          true <- GoogleOAuth.app_configured?(),
-         {:ok, %{url: url, session_params: session_params}} <- GoogleOAuth.authorize_url(:app) do
+         {:ok, %{url: url, session_params: session_params}} <-
+           GoogleOAuth.authorize_url(
+             if(params["purpose"] == "reauth", do: :app_reauth, else: :app)
+           ) do
       conn
       |> put_session(@session_key, session_params)
       |> put_session(@attempt_key, attempt)
@@ -50,13 +53,18 @@ defmodule StabileoAuth.Controllers.GoogleController do
         to_app(conn, attempt, error: "invalid_state")
 
       true ->
-        with {:ok, user} <- GoogleOAuth.callback(params, session_params, :app),
-             {:ok, code} <- complete(user, attempt, purpose, conn) do
-          to_app(conn, attempt, code: code)
-        else
+        case answer(params, session_params, attempt, purpose, conn) do
+          {:ok, code} -> to_app(conn, attempt, code: code)
           {:error, reason} -> to_app(conn, attempt, error: oauth_error(reason))
         end
     end
+  end
+
+  defp answer(params, session_params, attempt, purpose, conn) do
+    kind = if purpose, do: :app_reauth, else: :app
+
+    with {:ok, user} <- GoogleOAuth.callback(params, session_params, kind),
+         do: complete(user, attempt, purpose, conn)
   end
 
   defp complete(user, attempt, nil, conn), do: UserOAuth.sign_in(user, attempt, metadata(conn))
