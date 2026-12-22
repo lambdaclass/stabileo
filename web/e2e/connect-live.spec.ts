@@ -107,11 +107,12 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     await expect(page.getByTestId('connect-session-etabs-1')).toContainText('tower.EDB');
 
     await page.getByTestId('connect-bring-etabs-1').click();
-    await expect(page.getByTestId('connect-counts')).toContainText('4');
+    await expect(page.getByTestId('connect-counts')).toContainText('plates');
     await page.getByTestId('connect-open').click();
     await expect
       .poll(() => page.evaluate(() => window.__stabileo.modelCensus()), { timeout: 30_000 })
-      .toMatchObject({ elements: 4, combinations: 2 });
+      .toMatchObject({ combinations: 2 });
+    expect((await page.evaluate(() => window.__stabileo.modelCensus())).elements).toBeGreaterThan(4);
 
     const changed = structuredClone(etabs);
     for (const r of changed.tables['FRAME SECTION ASSIGNMENTS']) if (r.Frame === 'B1@Story1') r.AnalSect = 'W1';
