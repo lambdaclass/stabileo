@@ -5,7 +5,7 @@ import { needsOf } from './footing-needs';
 import { designPunchingFix } from './footing-punching';
 import { proposeLayer } from './footing-mesh';
 import { minThickness, preferredDiameters, type FootingRowCode } from './footing-design';
-import { analyseGroup, extraPositions, groupBearing, groupRoom, groupThicknessHolds, heldAcross, placeMembers, strappedAcross, type GroupAnalysis } from './footing-group';
+import { analyseGroup, BandTrials, extraPositions, groupBearing, groupRoom, groupThicknessHolds, heldAcross, placeMembers, strappedAcross, type GroupAnalysis } from './footing-group';
 import type { FootingAdopted, FootingContext, FootingDowels, FootingGroup, FootingMesh, GroupExtra, PunchingFix } from './footing-types';
 
 /** The most a group's plan grows for its bars' anchorage, m: a hook needs well under it. */
@@ -40,7 +40,7 @@ const down25 = (v: number) => Math.floor(v / 0.025 + 1e-9) * 0.025;
  * never under the minimum steel shared by both faces (§8.6.1.1, §13.3.4.4) nor under what most
  * strips ask, and bars added over the band of each strip that asks for more.
  */
-export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<FootingAdopted, 'x' | 'y'>, code: FootingRowCode): Pick<FootingAdopted, 'x' | 'y' | 'tops' | 'extra'> {
+export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<FootingAdopted, 'x' | 'y'>, code: FootingRowCode, trials = new BandTrials()): Pick<FootingAdopted, 'x' | 'y' | 'tops' | 'extra'> {
   const pick = (k: Axis) => preferredDiameters(c, k);
   const room = groupRoom(placeMembers(g, size), size, c.cover);
   const fits = (dia: number) => !code.anchorage || code.anchorage.ldh({ fc: c.fc, fy: c.fy }, dia) <= room + 1e-9;
@@ -62,7 +62,7 @@ export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<
   const first = (k: Axis): FootingMesh => ({ dia: pick(k)[0] ?? 12, spacing: 0.2 });
   let bars: Pick<FootingAdopted, 'x' | 'y' | 'tops' | 'extra'> = { x: { dia: bottomPick('x')[0] ?? 12, spacing: 0.2 }, y: { dia: bottomPick('y')[0] ?? 12, spacing: 0.2 }, ...(g.kind === 'mat' ? { tops: { x: first('x'), y: first('y') } } : {}) };
   for (let k = 0; k < 3; k++) {
-    const r = analyseGroup(g, c, { ...size, ...bars }, code);
+    const r = analyseGroup(g, c, { ...size, ...bars }, code, trials);
     const full = (dir: Axis) => (dir === 'x' ? size.L : size.B);
     const min = (dir: Axis) => prov.AsMin * full(dir);
     const own = (dir: Axis) => r.strips.filter((s) => s.dir === dir);
@@ -76,7 +76,7 @@ export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<
     const base = { x, y, ...(tops.x || tops.y ? { tops } : {}) };
     const extra: GroupExtra[] = [];
     if (g.kind === 'mat') {
-      const probe = analyseGroup(g, c, { ...size, ...base }, code);
+      const probe = analyseGroup(g, c, { ...size, ...base }, code, trials);
       for (const s of probe.strips) for (const face of ['bottom', 'top'] as const) {
         const req = face === 'bottom' ? s.asBottom : s.asTop, has = face === 'bottom' ? s.asBottomProvided : s.asTopProvided;
         if (req > has + 1e-6) { const e = band(s.dir, face, s.at - s.width / 2, s.at + s.width / 2, req - has, r.sMax); if (e) extra.push(e); }
@@ -169,8 +169,9 @@ export function proposeGroup(g: FootingGroup, c: FootingContext, code: FootingRo
       blocked = true;
     }
     if (code.bearingOnly) return { adopted: { ...size, ...noBars }, reached: !blocked, ...(blocked ? needsOf(s, k) : {}) };
-    const a = { ...size, ...proposeGroupBars(g, c, size, code) };
-    const r = analyseGroup(g, c, a, code);
+    const trials = new BandTrials();
+    const a = { ...size, ...proposeGroupBars(g, c, size, code, trials) };
+    const r = analyseGroup(g, c, a, code, trials);
     if (!groupThicknessHolds(r, false)) h += STEP_H;
     else if (!r.anchorage.ok && anchorGrowth > 0 && grow(['x', 'y'])) { anchorGrowth--; continue; }
     else {
