@@ -1,5 +1,5 @@
 import { generateMesh, MAX_MESH_CELLS, type MeshOutput, type SideSpec } from '../model/edit/mesher';
-import { rectGrid } from '../model/edit/rect-grid';
+import { rectGrid, type RectGridInput } from '../model/edit/rect-grid';
 import { frameAlong, type GridFrame } from '../model/edit/grid-mesh';
 import { axisStations, linesAlong, type AxisLines } from '../model/edit/tartan';
 import { mitc4Distorted } from '../model/physical/plate';
@@ -142,6 +142,47 @@ function hangingAt(meshes: readonly PanelMesh[]): number {
   return -1;
 }
 
+type PanelConstraints = {
+  frame: GridFrame | null;
+  lines?: RectGridInput['lines'];
+  fixedPoints?: Vec3[];
+  fixedSegments?: Array<[Vec3, Vec3]>;
+  maxCells?: number;
+};
+
+/** Mesh one face, independently of how the reader establishes its supports.
+ * Readers supply their own grid stations. Only prepare the more expensive
+ * constraints if the grid fails. Without a fallback, require that exact grid. */
+export function meshPanel(
+  panel: XPanel, size: number, constraints: PanelConstraints,
+  prepareFallback?: () => { sides?: SideSpec[]; fixedPoints?: Vec3[] } | null,
+): MeshOutput | null {
+  const { frame, lines, fixedPoints, fixedSegments, maxCells = MAX_MESH_CELLS } = constraints;
+  const holes = (panel.openings ?? []).filter(o => o.length >= 3);
+  const distorted = (m: MeshOutput) => m.cells.some(c => c.length === 4 && mitc4Distorted(c.map(i => m.points[i]!)));
+  try {
+    let mesh = frame && rectGrid({
+      frame, outer: panel.outline, holes, a: size, b: size, element: 'quad',
+      maxCells, fixedPoints, fixedSegments, lines,
+    });
+    if (!mesh) {
+      const extra = prepareFallback?.();
+      if (!extra) return null;
+      const input = {
+        outer: { kind: 'polygon' as const, points: panel.outline },
+        holes: holes.map(points => ({ kind: 'polygon' as const, points })),
+        size, fixedPoints, fixedSegments, ...extra,
+      };
+      mesh = generateMesh({ ...input, element: 'quad' });
+      if (mesh && distorted(mesh)) mesh = generateMesh({ ...input, element: 'tri' });
+    }
+    if (!mesh || !mesh.cells.length || mesh.cells.length > maxCells || distorted(mesh)) return null;
+    return mesh;
+  } catch {
+    return null;
+  }
+}
+
 function meshOne(panel: XPanel, lines: readonly RawLine[], anchors: readonly Vec3[], neighbours: readonly Vec3[], h: number, grid: AxisLines): PanelMesh | 'refused' | 'loose' {
   const lo = [0, 1, 2].map((k) => Math.min(...panel.outline.map((p) => p[k]!)) - PANEL_TOL);
   const hi = [0, 1, 2].map((k) => Math.max(...panel.outline.map((p) => p[k]!)) + PANEL_TOL);
@@ -150,28 +191,15 @@ function meshOne(panel: XPanel, lines: readonly RawLine[], anchors: readonly Vec
   const pts = anchors.filter(near);
   const fixedPoints = [...pts, ...segs.flatMap((l) => [l.start, l.end])];
   const fixedSegments = segs.map((l) => [l.start, l.end] as [Vec3, Vec3]);
-  const holes = (panel.openings ?? []).filter((o) => o.length >= 3);
-  let mesh: MeshOutput | null = null;
   const frame = panelFrame(panel);
-  try {
-    if (frame) {
-      mesh = rectGrid({
-        frame, outer: panel.outline, holes, a: h, b: h, element: 'quad', maxCells: MAX_MESH_CELLS, fixedPoints, fixedSegments,
-        lines: { u: linesAlong(grid, frame.o, frame.u), v: linesAlong(grid, frame.o, frame.v) },
-      });
-    }
-    if (!mesh) {
-      const near2 = neighbours.filter(near);
-      const input = {
-        outer: { kind: 'polygon' as const, points: panel.outline }, holes: holes.map((o) => ({ kind: 'polygon' as const, points: o })),
-        size: h, sides: panel.outline.map((a, k) => sideStations(a, panel.outline[(k + 1) % panel.outline.length]!, near2, h)), fixedPoints, fixedSegments,
-      };
-      mesh = generateMesh({ ...input, element: 'quad' });
-      if (mesh && mesh.cells.some((c) => c.length === 4 && mitc4Distorted(c.map((i) => mesh!.points[i]!)))) mesh = generateMesh({ ...input, element: 'tri' });
-    }
-  } catch { mesh = null; }
-  if (!mesh || !mesh.cells.length || mesh.cells.length > MAX_MESH_CELLS) return 'refused';
-  if (mesh.cells.some((c) => c.length === 4 && mitc4Distorted(c.map((i) => mesh!.points[i]!)))) return 'refused';
+  const mesh = meshPanel(panel, h, {
+    frame, fixedPoints, fixedSegments,
+    lines: frame ? { u: linesAlong(grid, frame.o, frame.u), v: linesAlong(grid, frame.o, frame.v) } : undefined,
+  }, () => {
+    const near2 = neighbours.filter(near);
+    return { sides: panel.outline.map((a, k) => sideStations(a, panel.outline[(k + 1) % panel.outline.length]!, near2, h)) };
+  });
+  if (!mesh) return 'refused';
   const shared = mesh.points.filter((p) => pts.some((a) => norm(sub(a, p)) <= PANEL_TOL) || segs.some((l) => onSegment(p, l.start, l.end)));
   if (!holds(shared)) return 'loose';
   return { panel, points: mesh.points, cells: mesh.cells };
@@ -373,9 +401,9 @@ export function meshIntoModel(x: ExchangeModel, panels: readonly XPanel[], loads
 }
 
 /** The mesh points of every meshed panel, as points a frame must have nodes at. */
-export function meshPoints(meshes: readonly PanelMesh[]): Array<{ id: string; at: Vec3 }> {
+export function meshPoints(meshes: readonly PanelMesh[], pointId = placeId): Array<{ id: string; at: Vec3 }> {
   const seen = new Map<string, Vec3>();
-  for (const m of meshes) for (const p of m.points) seen.set(placeId(p), p);
+  for (const m of meshes) for (const p of m.points) seen.set(pointId(p), p);
   return [...seen].map(([id, at]) => ({ id, at }));
 }
 

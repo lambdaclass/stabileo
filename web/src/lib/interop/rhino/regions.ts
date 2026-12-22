@@ -1,13 +1,12 @@
 import polygonClipping, { type Polygon } from 'polygon-clipping';
 import { boxOf, boxesMeet, frameOfLoop, insidePlate, plateArea, type PlateGeometry } from '../../model/physical/plate';
-import { rectGrid } from '../../model/edit/rect-grid';
-import { generateMesh, MAX_MESH_CELLS, MAX_MESH_POINTS, meshArea, type MeshOutput } from '../../model/edit/mesher';
+import { meshPanel, type PanelMesh, type XPanel } from '../panels';
+import { MAX_MESH_CELLS, MAX_MESH_POINTS, meshArea, type MeshOutput } from '../../model/edit/mesher';
 import { meshStations, stationIndex } from '../../model/edit/mesh-stations';
 import { cross, dot, norm, sub } from '../axes';
 import type { Vec3 } from '../exchange';
 import type { RawLine, RawPoint } from '../frame-builder';
 import { onSegment, sides, type Segment } from './boundary';
-import type { Panel } from './panels';
 
 const EPS = 1e-6;
 const MAX_PAIR_WORK = 2_000_000;
@@ -125,28 +124,25 @@ function crossingJoints(g: Region) {
   return true;
 }
 
-function meshRegion(g: Region, size: number, remaining: number): MeshOutput | null {
-  const { outer, holes, frame, joints: fixedPoints, spans: fixedSegments } = g;
+function meshRegion(panel: XPanel, g: Region, size: number, remaining: number): MeshOutput | null {
+  const { frame, joints: fixedPoints, spans: fixedSegments } = g;
   // Both grid stations and constrained edges allocate divisions before producing cells.
   const divisions = [...g.edges, ...fixedSegments].reduce((n, [p, q]) => n + Math.ceil(norm(sub(q, p)) / size), 0);
   if (divisions > MAX_MESH_POINTS || fixedPoints.length > MAX_MESH_POINTS) return null;
-  const grid = rectGrid({ frame, outer, holes, fixedPoints, fixedSegments, a: size, b: size, element: 'quad', maxCells: remaining });
-  if (grid) return grid;
-  if (size < 1e-3 || divisions > MAX_CONSTRAINTS || !crossingJoints(g)) return null;
-  if (divisions + fixedPoints.length > MAX_CONSTRAINTS) return null;
-  return generateMesh({
-    outer: { kind: 'polygon', points: outer }, holes: holes.map(points => ({ kind: 'polygon', points })),
-    size, element: 'quad', fixedPoints, fixedSegments,
+  return meshPanel(panel, size, { frame, fixedPoints, fixedSegments, maxCells: remaining }, () => {
+    if (size < 1e-3 || divisions > MAX_CONSTRAINTS || !crossingJoints(g)) return null;
+    if (divisions + fixedPoints.length > MAX_CONSTRAINTS) return null;
+    return { fixedPoints: g.joints };
   });
 }
 
-export function meshRegions(panels: Panel[], lines: RawLine[], points: RawPoint[], size: number): MeshOutput[] | null {
+export function meshRegions(panels: XPanel[], lines: RawLine[], points: RawPoint[], size: number): PanelMesh[] | null {
   const regions: Region[] = [];
   const meshes: MeshOutput[] = [];
-  const vertices = panels.reduce((n, p) => n + p.points.length + p.holes.reduce((k, h) => k + h.length, 0), 0);
+  const vertices = panels.reduce((n, p) => n + p.outline.length + (p.openings ?? []).reduce((k, h) => k + h.length, 0), 0);
   if (vertices * (vertices + points.length + lines.length) > MAX_PAIR_WORK) return null;
   let cutWork = 0;
-  for (const { points: outer, holes } of panels) {
+  for (const { outline: outer, openings: holes = [] } of panels) {
     const frame = frameOfLoop(outer);
     if (!frame) return null;
     const g: Region = { frame, outer, holes, edges: [outer, ...holes].flatMap(sides), joints: [], spans: [] };
@@ -166,8 +162,8 @@ export function meshRegions(panels: Panel[], lines: RawLine[], points: RawPoint[
     regions.push(g);
   }
   let cells = 0, nodes = 0;
-  for (const g of regions) {
-    const mesh = meshRegion(g, size, MAX_MESH_CELLS - cells);
+  for (const [i, g] of regions.entries()) {
+    const mesh = meshRegion(panels[i]!, g, size, MAX_MESH_CELLS - cells);
     if (!mesh) return null;
     cells += mesh.cells.length;
     nodes += mesh.points.length;
@@ -201,5 +197,5 @@ export function meshRegions(panels: Panel[], lines: RawLine[], points: RawPoint[
     if (work > 10_000_000 || !required.every(span => covers(span, edges))) return null;
     meshes[i] = mesh;
   }
-  return meshes;
+  return meshes.map(({ points, cells }, i) => ({ panel: panels[i]!, points, cells }));
 }

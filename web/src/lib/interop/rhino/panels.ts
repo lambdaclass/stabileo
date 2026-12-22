@@ -1,34 +1,25 @@
-import { rectGrid } from '../../model/edit/rect-grid';
+import { meshPanel, type PanelMesh, type XPanel } from '../panels';
 import { axisStations } from '../../model/edit/tartan';
 import { meshRegions } from './regions';
-import { MAX_MESH_CELLS, MAX_MESH_POINTS, type MeshOutput } from '../../model/edit/mesher';
+import { MAX_MESH_CELLS, MAX_MESH_POINTS } from '../../model/edit/mesher';
 import { cross, dot, norm, sub, unit } from '../axes';
 import type { Vec3 } from '../exchange';
 import type { RawLine, RawPoint } from '../frame-builder';
-import { vec3 } from '../sanitize';
-
-export interface Panel {
-  id: string;
-  points: Vec3[];
-  holes: Vec3[][];
-  thickness: number;
-  material: string;
-}
 
 const EPS = 1e-6;
 const MAX_WORK = 2_000_000;
 
 // Keep the original structured grid and cell order for rectangular buildings.
-function rectangle(panel: Panel) {
-  if (panel.holes.length || panel.points.length !== 4) return false;
-  const [a, b, c, d] = panel.points;
+function rectangle(panel: XPanel) {
+  if (panel.openings?.length || panel.outline.length !== 4) return false;
+  const [a, b, c, d] = panel.outline;
   const u = sub(b!, a!), v = sub(d!, a!);
   return Math.abs(dot(u, v)) <= 1e-7 * Math.min(norm(u), norm(v)) && norm(sub(sub(c!, d!), u)) <= 1e-7;
 }
 
-function plane(panel: Panel) {
-  const o = panel.points[0]!;
-  const a = sub(panel.points[1]!, o), b = sub(panel.points[3]!, o);
+function plane(panel: XPanel) {
+  const o = panel.outline[0]!;
+  const a = sub(panel.outline[1]!, o), b = sub(panel.outline[3]!, o);
   const u = unit(a), n = unit(cross(a, b)), v = cross(n, u);
   return { panel, frame: { o, u, v, n }, w: norm(a), h: norm(b) };
 }
@@ -49,17 +40,14 @@ function stations(forced: Vec3[], o: Vec3, dir: Vec3, length: number, size: numb
 
 /** A common orthogonal grid (possibly rotated) for slabs, walls and beams.
  * Pass every mesh point to buildFrame before splitting any member. */
-export function meshPanels(panels: Panel[], lines: RawLine[], points: RawPoint[], size: number) {
+export function meshRhinoPanels(panels: XPanel[], lines: RawLine[], points: RawPoint[], size: number): PanelMesh[] | null {
   if (!Number.isFinite(size) || size <= 0 || panels.length * (4 * panels.length + lines.length + points.length) > MAX_WORK) return null;
-  const general = () => {
-    const meshes = meshRegions(panels, lines, points, size);
-    return meshes ? collect(panels, meshes) : null;
-  };
+  const general = () => meshRegions(panels, lines, points, size);
   if (panels.some(p => !rectangle(p))) return general();
   const planes = panels.map(plane);
   const first = planes[0]!.frame;
   const axes = [first.u, first.v, first.n];
-  const forced = panels.flatMap(p => p.points);
+  const forced = panels.flatMap(p => p.outline);
   const joints = new Set<Vec3>();
   for (const { frame: { o, u, v, n }, w, h } of planes) {
     if (Math.ceil(w / size - 1e-9) * Math.ceil(h / size - 1e-9) > MAX_MESH_CELLS
@@ -91,36 +79,16 @@ export function meshPanels(panels: Panel[], lines: RawLine[], points: RawPoint[]
   }
   for (const joint of joints) forced.push(joint);
 
-  const meshes: MeshOutput[] = [];
+  const meshes: PanelMesh[] = [];
   let cellCount = 0, nodeCount = 0;
   for (const { panel, frame, w, h } of planes) {
     const u = stations(forced, frame.o, frame.u, w, size), v = stations(forced, frame.o, frame.v, h, size);
     if (!u || !v) return null;
-    const mesh = rectGrid({
-      frame, outer: panel.points, holes: [], a: size, b: size, element: 'quad',
-      lines: { u, v }, maxCells: MAX_MESH_CELLS - cellCount,
-    });
+    const mesh = meshPanel(panel, size, { frame, lines: { u, v }, maxCells: MAX_MESH_CELLS - cellCount });
     if (!mesh || mesh.points.length + nodeCount > MAX_MESH_POINTS) return null;
-    meshes.push(mesh);
+    meshes.push({ panel, points: mesh.points, cells: mesh.cells });
     cellCount += mesh.cells.length;
     nodeCount += mesh.points.length;
   }
-  return collect(panels, meshes);
-}
-
-function collect(panels: Panel[], meshes: MeshOutput[]) {
-  const nodes: RawPoint[] = [];
-  const cells: Array<{ id: string; material: string; thickness: number; corners: Vec3[] }> = [];
-  for (const [i, mesh] of meshes.entries()) {
-    const panel = panels[i]!;
-    for (const at of mesh.points) {
-      if (!vec3(at)) return null;
-      nodes.push({ id: 'mesh:' + at.map(x => Math.round(x * 1e6)).join(','), at });
-    }
-    mesh.cells.forEach((cell, k) => cells.push({
-      id: panel.id + '/' + k, material: panel.material, thickness: panel.thickness,
-      corners: cell.map(index => mesh.points[index]!),
-    }));
-  }
-  return { nodes, cells };
+  return meshes;
 }

@@ -1,6 +1,8 @@
 import { CONCRETE } from '../../data/non-metal-grades';
 import { validCells } from '../../model/edit/mesh-apply';
-import { meshPanels, type Panel } from './panels';
+import { meshRhinoPanels } from './panels';
+import { meshPoints, panelShells, type XPanel } from '../panels';
+import { mitc4Distorted } from '../../model/physical/plate';
 import { HOT_ROLLED } from '../../data/structural-grades';
 import type { ReadOutcome } from '../apply';
 import { ALL_FIXED, PINNED, emptyExchange, type XCaseType, type XMember } from '../exchange';
@@ -72,7 +74,7 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
   for (const row of layers.values()) if (row.ignore && !row.tagged) f.skipped('interop.f.notSupported', { what: row.layer });
   const lines: (RawLine & Pick<XMember, 'name' | 'section' | 'material' | 'kind' | 'roll'>)[] = [];
   const points: (RawPoint & Pick<Item, 'tags' | 'layer'>)[] = [];
-  const panels: Panel[] = [];
+  const panels: XPanel[] = [];
   const sections = new Set<string>(), materials = new Set<string>();
   for (const { id, layer, points: vertices, tags, surface, holes } of drawing.items) {
     if (vertices.length === 1) {
@@ -99,7 +101,7 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
         const { id, designation: name, e, nu, rho, fck } = grade;
         x.materials.push({ id, gradeId: id, name, kind: 'concrete', e, nu, rho, fy: fck, fc: fck });
       }
-      panels.push({ id, points: vertices, holes: holes ?? [], thickness, material: grade.id });
+      panels.push({ id, outline: vertices, openings: holes, thickness, material: grade.id });
       continue;
     }
     const profile = tags.profile ?? row?.profile ?? '';
@@ -133,27 +135,38 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
   if (f.blocked) return outcome();
 
   // A point on a span is an explicit joint. Do not join two lines just because they cross.
-  const mesh = panels.length ? meshPanels(panels, lines, points, meshSize ?? NaN) : { nodes: [], cells: [] };
-  if (!mesh) {
+  const meshes = panels.length ? meshRhinoPanels(panels, lines, points, meshSize ?? NaN) : [];
+  if (!meshes || meshes.some(m => m.points.some(p => !vec3(p)))) {
     f.blocking('rhino.mesh');
     return outcome();
   }
-  const frame = buildFrame(lines, [...points, ...mesh.nodes], 1e-6, 40000);
+  // Keep the original micron-based node ids and zero-based cell ids for linked 3DM files.
+  const meshNodes = meshPoints(meshes, p => 'mesh:' + p.map(x => Math.round(x * 1e6)).join(','));
+  const frame = buildFrame(lines, [...points, ...meshNodes], 1e-6, 40000);
   const byId = new Map(frame.nodes.map(n => [n.id, n]));
   const used = new Set<string>(), edges = new Set<string>(), faces = new Set<string>();
-  for (const { corners, ...shell } of mesh.cells) {
-    const nodes = corners.map(p => frame.nodeAt(p)!);
-    // Validate the final welded coordinates, including triangle/quad transitions.
-    const valid = validCells(nodes.map((_, k) => k), k => byId.get(nodes[k]!)!);
-    if (new Set(nodes).size !== nodes.length || valid.length !== 1) {
-      f.on('blocking', 'rhino.mesh', 'shell', shell.id);
-      continue;
+  const shells = panelShells(meshes, frame.nodeAt);
+  for (const { panel, cells } of meshes) {
+    const list = shells.get(panel.id);
+    // A dropped or collapsed cell would change the area and shift subsequent linked ids.
+    if (!list || list.length !== cells.length) {
+      f.on('blocking', 'rhino.mesh', 'shell', panel.id);
+      return outcome();
     }
-    const key = [...nodes].sort().join('|');
-    if (faces.has(key)) f.on('blocking', 'rhino.overlap', 'shell', shell.id);
-    faces.add(key);
-    for (const node of nodes) used.add(node);
-    x.shells.push({ ...shell, nodes });
+    for (const [k, shell] of list.entries()) {
+      const id = panel.id + '/' + k;
+      const corners = shell.nodes.map(node => byId.get(node)!);
+      const valid = validCells(corners.map((_, i) => i), i => corners[i]!);
+      if (valid.length !== 1 || mitc4Distorted(corners.map(n => [n.x, n.y, n.z]))) {
+        f.on('blocking', 'rhino.mesh', 'shell', id);
+        return outcome();
+      }
+      const key = [...shell.nodes].sort().join('|');
+      if (faces.has(key)) f.on('blocking', 'rhino.overlap', 'shell', id);
+      faces.add(key);
+      for (const node of shell.nodes) used.add(node);
+      x.shells.push({ ...shell, id });
+    }
   }
   for (const line of lines) {
     const pieces = frame.pieces.get(line.id)!;

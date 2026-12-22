@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import rhino3dm from 'rhino3dm';
+import { meshPanels } from '../panels';
 import { boundary, sides } from '../rhino/boundary';
 import { decode3dm } from '../rhino/decode';
 import { readDrawing } from '../rhino/read';
@@ -345,6 +346,40 @@ describe('Rhino trimmed faces', () => {
     expect(sameReactions(imported, reference)).toBeNull();
   });
 
+  it('builds the same connected slab with a diagonal as the other panel readers, retaining Rhino ids', () => {
+    const { table, attr, decode } = drawing();
+    table.addBrep(trimmed(floor), attr(concrete));
+    table.addLine([0, 0, 1], [6, 4, 1], attr(steel));
+    for (const [x, y] of floor) table.addPoint([x!, y!, 1], attr({ support: 'fixed' }));
+    const raw = decode();
+    const { model, report } = readDrawing(raw, target.document).mapping!.resolve([], 1);
+    expect(report.findings).toEqual([]);
+    const face = raw.items[0]!, axis = raw.items[1]!;
+    const shared = meshPanels(
+      [{ id: face.id, outline: face.points, thickness: 0.18, material: 'cirsoc-h30' }],
+      [{ id: axis.id, start: axis.points[0]!, end: axis.points[1]! }],
+      face.points, () => 1,
+    );
+    expect(shared.meshes).toHaveLength(1);
+    const mesh = shared.meshes[0]!;
+    const xyz = new Map(model.nodes.map(n => [n.id, [n.x, n.y, n.z]]));
+    expect(model.shells.map(s => s.nodes.map(id => xyz.get(id)))).toEqual(mesh.cells.map(c => c.map(i => mesh.points[i])));
+    expect(model.shells.every((s, k) => s.id === face.id + '/' + k)).toBe(true);
+    expect(model.nodes.some(n => n.id === 'mesh:1000000,0,1000000')).toBe(true);
+  });
+
+  it('keeps distinct Rhino joints that fall in one millimetre bucket', () => {
+    const { table, attr, decode } = drawing();
+    table.addBrep(trimmed(floor), attr(concrete));
+    table.addPoint([1, 1, 1], attr({ support: 'fixed' }));
+    table.addPoint([1.0003, 1, 1], attr({ support: 'fixed' }));
+    const { model, report } = readDrawing(decode(), target.document).mapping!.resolve([], 1);
+    expect(report.findings).toEqual([]);
+    expect(model.supports).toHaveLength(2);
+    expect(model.supports[0]!.node).not.toBe(model.supports[1]!.node);
+    expect(model.shells.some(s => s.nodes.includes('mesh:1000000,0,1000000') && s.nodes.includes('mesh:1000300,0,1000000'))).toBe(true);
+  });
+
   it('follows a diagonal beam right up to both edges of a void and solves the frame and slab together', () => {
     const { table, attr, decode } = drawing();
     table.addBrep(trimmed(floor, [opening]), attr(concrete));
@@ -355,6 +390,9 @@ describe('Rhino trimmed faces', () => {
     expect(report.findings.map(f => f.code)).toEqual(['interop.singleCaseCombinations']);
     const nodes = new Map(model.nodes.map(n => [n.id, n]));
     const edges = new Set(model.shells.flatMap(s => s.nodes.map((a, k, ns) => [a, ns[(k + 1) % ns.length]].sort().join('/'))));
+    // The quad subdivision of this constrained mesh fails the MITC4 distortion check.
+    expect(model.shells.length).toBeGreaterThan(0);
+    expect(model.shells.every(s => s.nodes.length === 3)).toBe(true);
     const free = model.members.filter(m => !edges.has([m.i, m.j].sort().join('/')));
     expect(model.members.length).toBeGreaterThan(2);
     expect(free).toHaveLength(1);
