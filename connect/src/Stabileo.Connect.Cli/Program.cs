@@ -8,11 +8,21 @@ using Stabileo.Connect.Core;
 using Stabileo.Connect.Protocol;
 using Stabileo.Connect.Staad;
 using Stabileo.Connect.Idea;
+using Stabileo.Connect.Csi;
 
 if (args.Contains("--selftest-staad"))
 {
     if (!OperatingSystem.IsWindows()) { Console.Error.WriteLine("STAAD.Pro runs on Windows only."); return 2; }
     var r = StaadSelfTest.Run(new ComOpenStaad(), Path.Combine(Path.GetTempPath(), "StabileoSelfTest"));
+    Console.WriteLine(r.Summary());
+    Console.WriteLine(Json.Serialize(r));
+    return r.Ok ? 0 : 1;
+}
+foreach (var program in new[] { Programs.Sap2000, Programs.Etabs })
+{
+    if (!args.Contains($"--selftest-{program}")) continue;
+    if (!OperatingSystem.IsWindows()) { Console.Error.WriteLine("SAP2000 and ETABS run on Windows only."); return 2; }
+    var r = CsiSelfTest.Run(new ComCsiProgram(program), Path.Combine(Path.GetTempPath(), "StabileoSelfTest"));
     Console.WriteLine(r.Summary());
     Console.WriteLine(Json.Serialize(r));
     return r.Ok ? 0 : 1;
@@ -24,7 +34,12 @@ var pairing = new Pairing(tokens, code == null ? null : () => code);
 var server = new ConnectServer(new ConnectOptions { ProviderSecret = ProviderSecret.Create(), Pairing = pairing });
 if (demo) server.Add(new DemoAdapter());
 server.Add(new IdeaAdapter());
-if (OperatingSystem.IsWindows()) server.Add(new StaadAdapter(new ComOpenStaad()));
+if (OperatingSystem.IsWindows())
+{
+    server.Add(new StaadAdapter(new ComOpenStaad()));
+    server.Add(new CsiAdapter(new ComCsiProgram(Programs.Sap2000)));
+    server.Add(new CsiAdapter(new ComCsiProgram(Programs.Etabs)));
+}
 var port = await server.StartAsync();
 Console.WriteLine($"Stabileo Connect on 127.0.0.1:{port}. Pairing code: {pairing.Code}");
 pairing.CodeChanged += (c) => Console.WriteLine($"New pairing code: {c}");

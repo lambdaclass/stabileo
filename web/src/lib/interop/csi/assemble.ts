@@ -272,6 +272,7 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
     const secName = as?.Section ?? '';
     const sec = areaSections.get(secName);
     const type = `${sec?.AreaType ?? ''} ${sec?.Type ?? ''}`.toLowerCase();
+    if (yes(as, 'Floor')) f.on('approximated', 'etabs.floorAsLoads', 'shell', id);
     if (!sec || /none/.test(type) || secName.toLowerCase() === 'none') {
       if (!sec && secName.toLowerCase() !== 'none') f.on('skipped', code('areaNoSection'), 'shell', id);
       loadOnly.set(id, pts as Vec3[]);
@@ -494,6 +495,12 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
   x.nodes = x.nodes.filter((n) => used.has(n.id));
 
   return { model: x, report: { format: o.program, findings: f.list, counts: countsOf(x) } };
+}
+
+/** Every frame section the tables define, used or not: what a program already has to assign. */
+export function definedSections(t: CsiTables, units: CsiUnits): XSection[] {
+  const f = new Findings();
+  return rows(t, 'FRAME SECTION PROPERTIES 01 - GENERAL').flatMap((r) => (r.SectionName ? [frameSection(r.SectionName, r, units.L, f, (c) => c)] : [])).filter((s): s is XSection => !!s);
 }
 
 function modified(s: XSection & { material?: string }, k: number[]): XSection & { material?: string } {

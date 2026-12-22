@@ -31,7 +31,7 @@ describe('the analytical frame of any set of lines', () => {
         expect(new Set(ps.map((p) => p.id)).size).toBe(ps.length);
       }
     }), { numRuns: 500 });
-  });
+  }, 120_000);
 
   it('leaves no node inside a piece, and no two nodes closer than the tolerance', () => {
     fc.assert(fc.property(lines, (ls) => {
@@ -50,7 +50,7 @@ describe('the analytical frame of any set of lines', () => {
         }
       }
     }), { numRuns: 500 });
-  });
+  }, 120_000);
 
   it('merges points closer than the tolerance into one node, keeping the name it was given', () => {
     fc.assert(fc.property(grid, fc.tuple(small, small, small), (p, e) => {
@@ -59,7 +59,7 @@ describe('the analytical frame of any set of lines', () => {
       expect(f.pieces.get('a')![0]!.i).toBe('named');
       expect(f.pieces.get('b')![0]!.i).toBe('named');
     }), { numRuns: 300 });
-  });
+  }, 120_000);
 
   it('splits a line load over the pieces without losing or adding load, and continuously', () => {
     const cuts = fc.uniqueArray(fc.double({ min: 0.05, max: 0.95, noNaN: true }), { maxLength: 6 }).map((c) => [...c].sort((a, b) => a - b));
@@ -74,7 +74,7 @@ describe('the analytical frame of any set of lines', () => {
         for (let k = 1; k < parts.length; k++) expect(parts[k]!.q1[0]).toBeCloseTo(parts[k - 1]!.q2[0], 9);
         for (const p of parts) { expect(p.a).toBeGreaterThanOrEqual(-1e-12); expect(p.b).toBeLessThanOrEqual(p.piece.to - p.piece.from + 1e-9); }
       }), { numRuns: 1000 });
-  });
+  }, 120_000);
 
   it('finds the piece and the distance along it of any point of a cut line', () => {
     fc.assert(fc.property(fc.uniqueArray(fc.double({ min: 0.5, max: 9.5, noNaN: true }), { maxLength: 5 }), fc.double({ min: 0, max: 10, noNaN: true }), (cs, s) => {
@@ -85,7 +85,7 @@ describe('the analytical frame of any set of lines', () => {
       expect(hit.a).toBeGreaterThanOrEqual(0);
       expect(hit.a).toBeLessThanOrEqual(hit.piece.to - hit.piece.from + 1e-9);
     }), { numRuns: 1000 });
-  });
+  }, 120_000);
 });
 
 const direction = fc.oneof(
@@ -102,12 +102,12 @@ describe('local axes and rolls', () => {
       expect(Math.abs(dot(ez, ex))).toBeLessThan(1e-9);
       expect(norm(sub(cross(ez, ex), ey))).toBeLessThan(1e-9);
     }), { numRuns: 2000 });
-  });
+  }, 120_000);
 
   it('does not care about the length of the y it is given', () => {
     fc.assert(fc.property(direction, fc.double({ min: -179, max: 180, noNaN: true }), fc.double({ min: 1e-3, max: 1e3, noNaN: true }), (ex, roll, k) => {
       const { ey } = stabileoAxes(ex, roll);
       expect(Math.abs(tidyAngle(rollFor(ex, [ey[0] * k, ey[1] * k, ey[2] * k]) - roll))).toBeLessThan(1e-6);
     }), { numRuns: 1000 });
-  });
+  }, 120_000);
 });

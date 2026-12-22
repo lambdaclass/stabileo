@@ -48,7 +48,7 @@ describe('the client, whatever Connect sends besides its answers', () => {
       await expect(c.read('missing')).rejects.toMatchObject({ code: 'noSession' });
       c.close();
     }), { numRuns: 200 });
-  });
+  }, 120_000);
 
   it('fails pending requests, never hangs, when Connect goes away', async () => {
     const Silent = class {

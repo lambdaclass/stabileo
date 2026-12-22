@@ -59,7 +59,7 @@ Session = {
   document: { title: string; path: string };
   can: { read: boolean; write: Array<'std' | 'sections' | 'forces' | 'profiles'> };
 }
-Snapshot = { format: 'staad.std' | 'revit' | 'tekla'; data: unknown }
+Snapshot = { format: 'staad.std' | 'revit' | 'tekla' | 'csi' | 'idea'; data: unknown }
 WriteReportItem = { level: 'applied' | 'skipped' | 'failed'; code: string; at?: string; params?: object }
 ```
 
@@ -74,6 +74,15 @@ WriteReportItem = { level: 'applied' | 'skipped' | 'failed'; code: string; at?: 
 - **Tekla Structures** (`tekla`): `read` sends `TeklaSnapshot` (`tekla/snapshot.ts`); `write`
   receives `TeklaChanges` and changes profiles and the End conditions attributes
   (`shear1/2`, `axial1/2`, `moment1/2`), committed as one undoable step.
+
+- **SAP2000 and ETABS** (`csi`): `read` sends `CsiSnapshot` (`csi/snapshot.ts`): the open model
+  as SAP2000's tables (the rows of an `.s2k` file), read through CSI's API in kN, m and °C with the
+  user's units put back after. Objects are their unique names in SAP2000 and `label@story` in
+  ETABS, as `.e2k` files name them. `write` receives `CsiChanges`: each frame's new section by
+  name, defined from its shape and dimensions (or properties) when the program has none of that
+  name, then assigned.
+- **IDEA StatiCa** (`idea`): no `read`; `write` receives an `IdeaRequest` and saves the open
+  model and its results for IDEA StatiCa to open.
 
 The snapshot types in `web/src/lib/interop/*/snapshot.ts` are the reference; the C# classes in
 `Stabileo.Connect.Protocol` mirror them, and `fixtures/` holds files both sides' tests read.

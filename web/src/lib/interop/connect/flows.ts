@@ -37,6 +37,13 @@ async function readRaw(snapshot: Snapshot, program: Program, document: string): 
       if (!m.isTeklaSnapshot(snapshot.data)) throw new Error('not a Tekla snapshot');
       return { program, document, snapshot, ...m.readTekla(snapshot.data) };
     }
+    case 'csi': {
+      const m = await import('../csi/snapshot');
+      if (!m.isCsiSnapshot(snapshot.data)) throw new Error('not a SAP2000 or ETABS snapshot');
+      const { assembleCsi } = await import('../csi/assemble');
+      const { SI_UNITS } = await import('../csi/units');
+      return { program, document, snapshot, ...assembleCsi(m.snapshotTables(snapshot.data), { program: snapshot.data.program, file: document, units: SI_UNITS }) };
+    }
     case 'idea':
       throw new Error('IDEA StatiCa sends nothing back');
   }
@@ -85,6 +92,15 @@ export async function outgoingFor(incoming: Incoming, opts: SendOptions): Promis
   switch (incoming.snapshot.format) {
     case 'idea':
       return ideaOutgoing();
+    case 'csi': {
+      const { csiChanges } = await import('../csi/changes');
+      const { snapshotTables } = await import('../csi/snapshot');
+      const { definedSections } = await import('../csi/assemble');
+      const { SI_UNITS } = await import('../csi/units');
+      const defined = definedSections(snapshotTables(incoming.snapshot.data as never), SI_UNITS);
+      const changes = opts.sections ? csiChanges(incoming.model, current, link, defined) : { schema: 'stabileo.csi.changes' as const, version: 1 as const, sections: [] };
+      return { changes: { format: 'csi', data: changes }, count: changes.sections.length, findings: [] };
+    }
     case 'staad.std': {
       const sections = staadSectionChanges(incoming.model, current, link);
       const { patchStaadSections } = await import('../staad/patch');

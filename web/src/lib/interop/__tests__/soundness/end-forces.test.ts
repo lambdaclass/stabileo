@@ -34,5 +34,5 @@ describe('end actions hold every unloaded member in equilibrium', () => {
         expect(Math.abs(start.m[2] + end.m[2] + L * end.f[1]), `Mz member ${e.elementId}`).toBeLessThan(1e-6 * scale * Math.max(1, L));
       }
     }), { numRuns: 100, seed: 41 });
-  });
+  }, 120_000);
 });

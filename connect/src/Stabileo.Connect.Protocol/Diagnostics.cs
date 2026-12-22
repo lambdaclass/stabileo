@@ -76,6 +76,28 @@ namespace Stabileo.Connect.Protocol
         public double ChangedProfileHeight { get; set; }
     }
 
+    public sealed class CsiObservations
+    {
+        public double[] Joint { get; set; } = new double[3];
+        public double I33 { get; set; }
+        public double I22 { get; set; }
+        public double Angle { get; set; }
+        public bool[] ReleaseJ { get; set; } = new bool[6];
+        public bool[] Restraint { get; set; } = new bool[6];
+        public string LoadDir { get; set; } = "";
+        public double LoadValue { get; set; }
+        public double SelfWeight { get; set; }
+        public string PatternType { get; set; } = "";
+        public double ComboFactor { get; set; }
+        public string FrameId { get; set; } = "";
+        public string SectionAfterWrite { get; set; } = "";
+        public int UnitsBefore { get; set; }
+        public int UnitsAfter { get; set; }
+        public int FileFrames { get; set; } = -1;
+        public int FileFramesExpected { get; set; }
+        public string FileError { get; set; } = "";
+    }
+
     public sealed class StaadObservations
     {
         public bool CurrentFileWorks { get; set; }
@@ -120,6 +142,26 @@ namespace Stabileo.Connect.Protocol
             C("End conditions attributes take the forces", o.UdasWritten && Math.Abs(o.UdaReadBack - 12345) < 1e-6, "written and read back 12345", o.UdasWritten ? $"read back {o.UdaReadBack}" : "not written", "Applier.SetForces: the attribute names"),
             C("a profile change takes", Math.Abs(o.ChangedProfileHeight - 0.36) < 1e-6, "IPE360: 0.36 m high", $"{o.ChangedProfileHeight:0.###} m", "Applier.SetProfile: the catalogue spelling"),
         };
+
+        public static List<Check> Csi(CsiObservations o, bool etabs)
+        {
+            var list = new List<Check>
+            {
+                C("coordinates come in kN, m: a joint at (6, 0, 3)", Vectors.Near(o.Joint, new[] { 6.0, 0, 3 }), "(6; 0; 3)", Vectors.Show(o.Joint), "ComCsi.Coord or CsiExtractor's SetUnits(6)"),
+                C("I33 is about local 3, the strong axis of a section 0.5 deep along local 2", Math.Abs(o.I33 - 0.003125) < 1e-9 && Math.Abs(o.I22 - 0.001125) < 1e-9, "I33 0.003125, I22 0.001125", $"I33 {o.I33}, I22 {o.I22}", "ComCsi.FramePropProperties: the order of GetSectProps's results"),
+                C("a frame's local axes angle is read", Math.Abs(o.Angle - 30) < 1e-9, "30", o.Angle.ToString(System.Globalization.CultureInfo.InvariantCulture), "ComCsi.FrameAxes: GetLocalAxes"),
+                C("releases are read in the order U1 U2 U3 R1 R2 R3", o.ReleaseJ.Length == 6 && o.ReleaseJ[5] && !o.ReleaseJ.Take(5).Any((b) => b), "only M3 at J", string.Join(",", o.ReleaseJ), "ComCsi.FrameReleases and CsiExtractor's ReleaseKey"),
+                C("restraints are read", o.Restraint.Length == 6 && o.Restraint.All((b) => b), "all six", string.Join(",", o.Restraint), "ComCsi.Restraint: GetRestraint"),
+                C("a gravity line load reads as direction 10, 10 kN/m", o.LoadDir == "Gravity" && Math.Abs(o.LoadValue - 10) < 1e-9, "Gravity 10", $"{o.LoadDir} {o.LoadValue}", "ComCsi.FrameDistributed: GetLoadDistributed's arguments, or CsiExtractor's Dir table"),
+                C("load patterns give their type and self-weight", o.PatternType == "Dead" && Math.Abs(o.SelfWeight - 1) < 1e-9, "Dead, 1", $"{o.PatternType}, {o.SelfWeight}", "ComCsi.PatternType and PatternSelfWeight"),
+                C("combinations give their cases and factors", Math.Abs(o.ComboFactor - 1.2) < 1e-9, "1.2", o.ComboFactor.ToString(System.Globalization.CultureInfo.InvariantCulture), "ComCsi.ComboItems: GetCaseList"),
+                C("a section sent from Stabileo is defined and assigned", o.SectionAfterWrite == "STB_TEST", "STB_TEST", o.SectionAfterWrite, "ComCsi.DefineSection or SetFrameSection"),
+                C("the engineer's units are put back", o.UnitsBefore == o.UnitsAfter, o.UnitsBefore.ToString(System.Globalization.CultureInfo.InvariantCulture), o.UnitsAfter.ToString(System.Globalization.CultureInfo.InvariantCulture), "CsiExtractor.Extract: SetUnits in finally"),
+                C(etabs ? "ETABS opens an .e2k Stabileo wrote" : "SAP2000 opens an .s2k Stabileo wrote", o.FileFrames == o.FileFramesExpected, $"{o.FileFramesExpected} frames", o.FileFrames < 0 ? $"not opened: {o.FileError}" : $"{o.FileFrames} frames", etabs ? "web/src/lib/interop/etabs/write.ts, against the syntax ETABS reports" : "web/src/lib/interop/csi/write.ts, against the table SAP2000 reports"),
+            };
+            if (etabs) list.Add(C("ETABS objects are named label@story", o.FrameId.Contains('@'), "label@story", o.FrameId, "ComCsi.FrameLabel: GetLabelFromName"));
+            return list;
+        }
 
         public static List<Check> Staad(StaadObservations o) => new List<Check>
         {

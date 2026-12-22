@@ -6,7 +6,7 @@
 
 export interface FakeSession {
   id: string;
-  program: 'staad' | 'revit' | 'tekla' | 'demo';
+  program: 'staad' | 'revit' | 'tekla' | 'demo' | 'sap2000' | 'etabs';
   programVersion: string;
   document: { title: string; path: string };
   can: { read: boolean; write: string[] };
