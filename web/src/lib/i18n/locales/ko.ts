@@ -19576,7 +19576,7 @@ const ko: Translations = {
   "legal.request.sending": "보내는 중…",
   "legal.request.done": "요청을 받았습니다. 이것이 식별 코드입니다. 보관하거나 확인서를 내려받으세요.",
   "legal.request.code": "코드:",
-  "legal.request.receiptNote": "표시된 날짜와 시간에 접수되었습니다. 본인 확인이 필요하거나 결과를 알릴 때 입력한 주소로 연락합니다.",
+  "legal.request.receiptNote": "표시된 날짜와 시간에 접수되었습니다. 이 접수 확인서를 보내신 내용과 함께 입력한 주소로도 보내 드립니다. 본인 확인이 필요하거나 결과를 알릴 때도 그 주소로 연락합니다.",
   "legal.request.download": "확인서 내려받기",
   "legal.request.close": "닫기",
   "legal.request.err": "요청을 등록하지 못했습니다. 다시 시도하거나 contact@stabileo.com으로 연락해 주세요.",

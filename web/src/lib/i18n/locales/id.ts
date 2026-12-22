@@ -19576,7 +19576,7 @@ const id: Translations = {
   "legal.request.sending": "Mengirim…",
   "legal.request.done": "Kami telah menerima permintaan Anda. Ini kode identifikasi Anda: simpan atau unduh buktinya.",
   "legal.request.code": "Kode:",
-  "legal.request.receiptNote": "Diterima pada tanggal dan jam yang tertera. Kami akan menulis ke alamat yang Anda berikan jika perlu memastikan ini Anda, dan untuk menyampaikan hasilnya.",
+  "legal.request.receiptNote": "Diterima pada tanggal dan jam yang tertera. Kami juga mengirim tanda terima ini, beserta yang Anda kirim, ke alamat yang Anda berikan; kami menulis ke sana jika perlu memastikan ini Anda, dan untuk menyampaikan hasilnya.",
   "legal.request.download": "Unduh bukti",
   "legal.request.close": "Tutup",
   "legal.request.err": "Kami tidak dapat mencatat permintaan. Coba lagi atau tulis ke contact@stabileo.com.",

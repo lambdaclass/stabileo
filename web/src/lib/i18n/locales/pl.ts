@@ -19576,7 +19576,7 @@ const pl: Translations = {
   "legal.request.sending": "Wysyłanie…",
   "legal.request.done": "Otrzymaliśmy Twoje zgłoszenie. To Twój kod identyfikacyjny: zachowaj go lub pobierz potwierdzenie.",
   "legal.request.code": "Kod:",
-  "legal.request.receiptNote": "Przyjęto w podanym dniu i godzinie. Napiszemy na podany adres, jeśli będziemy musieli potwierdzić, że to Ty, oraz z wynikiem.",
+  "legal.request.receiptNote": "Przyjęto w podanym dniu i godzinie. To potwierdzenie wraz z przesłanymi danymi wyślemy też na podany adres; tam napiszemy również, jeśli będziemy musieli potwierdzić, że to Ty, oraz z wynikiem.",
   "legal.request.download": "Pobierz potwierdzenie",
   "legal.request.close": "Zamknij",
   "legal.request.err": "Nie udało się zarejestrować zgłoszenia. Spróbuj ponownie lub napisz na contact@stabileo.com.",

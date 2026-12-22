@@ -19566,7 +19566,7 @@ const hu: Translations = {
   "legal.request.sending": "Küldés…",
   "legal.request.done": "Megkaptuk a kérésedet. Ez az azonosító kódod: őrizd meg, vagy töltsd le az igazolást.",
   "legal.request.code": "Kód:",
-  "legal.request.receiptNote": "A feltüntetett időpontban érkezett. Írunk a megadott címre, ha meg kell erősítenünk, hogy te vagy az, és az eredménnyel is.",
+  "legal.request.receiptNote": "A feltüntetett időpontban érkezett. Ezt a visszaigazolást a beküldött adatokkal együtt a megadott címre is elküldjük; ott írunk akkor is, ha meg kell erősítenünk, hogy te vagy az, és az eredménnyel is.",
   "legal.request.download": "Igazolás letöltése",
   "legal.request.close": "Bezárás",
   "legal.request.err": "Nem sikerült rögzíteni a kérést. Próbáld újra, vagy írj a contact@stabileo.com címre.",

@@ -20024,7 +20024,7 @@ const en: Record<string, string> = {
   "legal.request.sending": "Sending…",
   "legal.request.done": "We received your request. This is your identification code: keep it or download the receipt.",
   "legal.request.code": "Code:",
-  "legal.request.receiptNote": "Received on the date and time shown. We will write to the address you gave if we need to confirm it is you, and with the outcome.",
+  "legal.request.receiptNote": "Received on the date and time shown. We also send this acknowledgement, with what you sent, to the address you gave; we write there too if we need to confirm it is you, and with the outcome.",
   "legal.request.download": "Download receipt",
   "legal.request.close": "Close",
   "legal.request.err": "We could not register the request. Try again, or write to contact@stabileo.com.",

@@ -51,7 +51,16 @@
     }
   }
 
+  // Everything the person sent goes in the receipt, with the moment it arrived.
   function download(r: ServiceRequestReceipt) {
+    const sent = [
+      [t('legal.request.name'), name.trim()],
+      [t('legal.request.contract'), contract.trim()],
+      [t('legal.request.details'), details.trim()],
+    ]
+      .filter(([, value]) => value)
+      .map(([label, value]) => `${label}: ${value}`);
+
     downloadText(
       `stabileo-${r.reference}.txt`,
       receiptText({
@@ -60,7 +69,7 @@
         receivedAt: r.received_at,
         email: email.trim(),
         locale: publicI18n.locale,
-        extra: [t('legal.request.receiptNote')],
+        extra: [...sent, '', t('legal.request.receiptNote')],
       }),
     );
   }

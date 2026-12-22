@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Sie können den Dienst kündigen oder einen Vertrag widerrufen, mit den Schaltflächen „Dienst kündigen“ und „Vertrag hier widerrufen“ oben auf jeder Seite, ohne sich anzumelden. Sie erhalten sofort einen Code, und wir bestätigen das Ergebnis schriftlich. Weder Kündigung noch Widerruf löschen Ihre Daten, und die Löschung Ihrer Daten zu verlangen, ist kein Verzicht auf irgendein Recht."
+      "t": "Sie können den Dienst kündigen oder einen Vertrag widerrufen, mit den Schaltflächen „Dienst kündigen“ und „Vertrag hier widerrufen“ unter der oberen Leiste jeder öffentlichen Seite und im Kontaktmenü des Editors, ohne sich anzumelden. Sie erhalten sofort einen Code, und wir bestätigen das Ergebnis schriftlich. Weder Kündigung noch Widerruf löschen Ihre Daten, und die Löschung Ihrer Daten zu verlangen, ist kein Verzicht auf irgendein Recht."
     },
     {
       "k": "h",

@@ -4,7 +4,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Milyen használati adatokat küld a Stabileo",
   "description": "A Stabileo által küldött névtelen használati adatok teljes listája, amit soha nem küld el, és a küldés kikapcsolása.",
   "eyebrow": "Adatvédelem",
-  "lead": "A Stabileo csak akkor küld használati adatokat, ha a megosztást választod: amíg nem válaszolsz, semmit sem küldünk. Bármikor módosíthatod a Beállításokban vagy a profilodban. Megmutatják, mely eszközöket használják és melyek hibásak, hogy eldönthessük, mit javítsunk először. Ez a teljes lista arról, amit elküldünk.",
+  "lead": "A Stabileo csak akkor küld használati adatokat, ha a megosztást választja: amíg nem válaszol, semmit sem küldünk. Bármikor módosíthatja a Beállításokban vagy a profiljában. Megmutatják, mely eszközöket használják és melyek hibásak, hogy eldönthessük, mit javítsunk először. Ez a teljes lista arról, amit elküldünk.",
   "blocks": [
     {
       "k": "h",
@@ -18,7 +18,7 @@ const body: StandingPage['i18n']['en'] = {
         "A megnyitott példák, a használt haladó számítások és lépésről lépésre bemutatott módszerek.",
         "Exportálások a formátumukkal.",
         "A mód (Alap vagy PRO), az alkalmazás verziója és a nyelv.",
-        "Egy véletlen azonosító ehhez a látogatáshoz és egy ehhez a böngészőhöz, amelyet a különböző böngészők megszámlálására tárolunk benne, és tizenhárom havonta megújítunk. Egyik sincs a fiókodhoz kapcsolva."
+        "Egy véletlen azonosító ehhez a látogatáshoz és egy ehhez a böngészőhöz, amelyet a különböző böngészők megszámlálására tárolunk benne, és tizenhárom havonta megújítunk. Egyik sincs a fiókjához kapcsolva."
       ]
     },
     {

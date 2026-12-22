@@ -19666,7 +19666,7 @@ const pt: Translations = {
   "legal.request.sending": "Enviando…",
   "legal.request.done": "Recebemos seu pedido. Este é o seu código de identificação: guarde-o ou baixe o comprovante.",
   "legal.request.code": "Código:",
-  "legal.request.receiptNote": "Recebido na data e hora indicadas. Escrevemos para o endereço informado se precisarmos confirmar que é você, e com o resultado.",
+  "legal.request.receiptNote": "Recebido na data e hora indicadas. Também enviamos este comprovante, com o que você mandou, para o endereço informado; escrevemos ali se precisarmos confirmar que é você, e com o resultado.",
   "legal.request.download": "Baixar comprovante",
   "legal.request.close": "Fechar",
   "legal.request.err": "Não conseguimos registrar o pedido. Tente de novo ou escreva para contact@stabileo.com.",

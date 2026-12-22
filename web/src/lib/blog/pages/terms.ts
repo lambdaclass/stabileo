@@ -98,7 +98,7 @@ export const termsPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Podés pedir la baja del servicio o arrepentirte de una contratación con el «BOTÓN DE BAJA DE SERVICIO» y el «BOTÓN DE ARREPENTIMIENTO», arriba de cada página, sin iniciar sesión. Te damos un código al instante y te confirmamos el resultado por escrito. Ni la baja ni el arrepentimiento borran tus datos, y pedir la supresión de tus datos no es renunciar a ningún derecho."
+          "t": "Podés pedir la baja del servicio o arrepentirte de una contratación con el «BOTÓN DE BAJA DE SERVICIO» y el «BOTÓN DE ARREPENTIMIENTO», debajo de la barra superior de cada página pública y en el menú de contacto del editor, sin iniciar sesión. Te damos un código al instante y te confirmamos el resultado por escrito. Ni la baja ni el arrepentimiento borran tus datos, y pedir la supresión de tus datos no es renunciar a ningún derecho."
         },
         {
           "k": "h",
@@ -221,7 +221,7 @@ export const termsPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "You can cancel the service or withdraw from a contract with the “Cancel the service” and “Withdraw from contract here” buttons at the top of every page, without signing in. We give you a code at once and confirm the outcome in writing. Neither cancelling nor withdrawing deletes your data, and asking for the erasure of your data does not waive any right."
+          "t": "You can cancel the service or withdraw from a contract with the “Cancel the service” and “Withdraw from contract here” buttons below the top bar of every public page and in the editor’s contact menu, without signing in. We give you a code at once and confirm the outcome in writing. Neither cancelling nor withdrawing deletes your data, and asking for the erasure of your data does not waive any right."
         },
         {
           "k": "h",
@@ -344,7 +344,7 @@ export const termsPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Você pode cancelar o serviço ou desistir de uma contratação com os botões “Cancelar o serviço” e “Desistir do contrato aqui”, no alto de cada página, sem entrar. Damos um código na hora e confirmamos o resultado por escrito. Nem o cancelamento nem a desistência excluem seus dados, e pedir a exclusão dos seus dados não é renunciar a nenhum direito."
+          "t": "Você pode cancelar o serviço ou desistir de uma contratação com os botões “Cancelar o serviço” e “Desistir do contrato aqui”, abaixo da barra superior de cada página pública e no menu de contato do editor, sem entrar. Damos um código na hora e confirmamos o resultado por escrito. Nem o cancelamento nem a desistência excluem seus dados, e pedir a exclusão dos seus dados não é renunciar a nenhum direito."
         },
         {
           "k": "h",

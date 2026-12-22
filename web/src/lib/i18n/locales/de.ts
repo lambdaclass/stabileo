@@ -19861,7 +19861,7 @@ const de: Translations = {
   "legal.request.sending": "Wird gesendet…",
   "legal.request.done": "Wir haben Ihre Anfrage erhalten. Das ist Ihr Identifikationscode: Bewahren Sie ihn auf oder laden Sie die Bestätigung herunter.",
   "legal.request.code": "Code:",
-  "legal.request.receiptNote": "Eingegangen zum angegebenen Datum und zur angegebenen Uhrzeit. Wir schreiben an die angegebene Adresse, falls wir bestätigen müssen, dass Sie es sind, und mit dem Ergebnis.",
+  "legal.request.receiptNote": "Eingegangen zum angegebenen Datum und zur angegebenen Uhrzeit. Wir senden diese Bestätigung mit Ihren Angaben auch an die angegebene Adresse und schreiben Ihnen dort, falls wir bestätigen müssen, dass Sie es sind, sowie mit dem Ergebnis.",
   "legal.request.download": "Bestätigung herunterladen",
   "legal.request.close": "Schließen",
   "legal.request.err": "Wir konnten die Anfrage nicht erfassen. Versuchen Sie es erneut oder schreiben Sie an contact@stabileo.com.",

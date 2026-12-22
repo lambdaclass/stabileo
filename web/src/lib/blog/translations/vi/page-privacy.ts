@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Sự đồng ý: những gì bạn đã chấp nhận và thời điểm, kèm địa chỉ IP và trình duyệt bạn đã dùng.",
         "Dự án trên đám mây: những dự án bạn chọn lưu từ tài khoản. Nếu bạn bật khi tạo tài khoản hoặc trong hồ sơ, chúng tôi có thể dùng chúng để cải thiện Stabileo; hiện chúng tôi không xem xét chúng cho mục đích đó, và bạn có thể tắt bất cứ lúc nào. Chúng tôi không khẳng định chúng đã được ẩn danh: một dự án có thể chứa tên công trình, khách hàng hoặc người.",
         "Phản hồi: những gì bạn viết cho chúng tôi từ hồ sơ của mình và, nếu bạn đính kèm, mô hình đang mở.",
-        "Dữ liệu sử dụng: bạn dùng những công cụ nào, không gồm nội dung mô hình. Chỉ khi bạn chọn: không gửi gì cho đến khi bạn đồng ý, và ô đánh dấu khi đăng ký mặc định không chọn. Khi có tài khoản, cùng sự cho phép đó cho chúng tôi ghi lại hoạt động của tài khoản (lần tính, lưu và xuất đầu tiên, và những ngày bạn dùng). Bạn có thể đổi bất cứ lúc nào trong Cài đặt hoặc hồ sơ.",
+        "Dữ liệu sử dụng: bạn dùng những công cụ nào, không gồm nội dung mô hình. Chỉ khi bạn chọn: không gửi gì cho đến khi bạn đồng ý, và ô đánh dấu khi đăng ký mặc định không chọn. Khi có tài khoản, cùng sự cho phép đó cho chúng tôi ghi lại hoạt động của tài khoản (lần tính, lưu và xuất đầu tiên, và những ngày bạn dùng). Bạn có thể đổi bất cứ lúc nào trong Cài đặt hoặc hồ sơ. Sự đồng ý mà các biểu mẫu đăng ký trước đây lưu theo mặc định không được tính là câu trả lời: chúng tôi sẽ hỏi lại bạn.",
         "Yêu cầu: khi bạn yêu cầu truy cập, xóa, phản đối, hủy dịch vụ hoặc rút khỏi hợp đồng, chúng tôi lưu loại yêu cầu, ngày, kênh, mã chúng tôi cấp, địa chỉ liên hệ của bạn và những gì chúng tôi đã làm."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "Dữ liệu sử dụng ẩn danh, tối đa mười ba tháng.",
         "Hồ sơ đồng ý, chừng nào tài khoản còn tồn tại, làm bằng chứng.",
         "Nguồn gốc và hoạt động của tài khoản, chừng nào tài khoản còn tồn tại.",
-        "Các yêu cầu, cùng mã, ngày, loại, kết quả và lý do của những gì không bị xóa, làm bằng chứng rằng chúng tôi đã xử lý. Địa chỉ liên hệ và ghi chú được xóa 30 ngày sau khi đóng yêu cầu.",
-        "Khi bạn xóa tài khoản, một giá trị băm của mã định danh tài khoản, chỉ trong thời gian còn có thể tồn tại bản sao lưu chứa nó, để xóa lại nếu có bản sao lưu được khôi phục."
+        "Các yêu cầu, gồm mã, ngày, loại, kết quả, thời điểm và cách chúng tôi trả lời, cùng lý do đã chuẩn hóa cho những gì không bị xóa, làm bằng chứng rằng chúng tôi đã xử lý. Địa chỉ liên hệ, ghi chú và mọi văn bản tự do được xóa 30 ngày sau khi đóng yêu cầu.",
+        "Khi bạn xóa tài khoản, mã yêu cầu và giá trị băm của mã định danh tài khoản được lưu riêng khỏi cơ sở dữ liệu, để chúng tôi có thể xóa lại nếu có lúc khôi phục bản sao lưu."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bạn có thể yêu cầu truy cập dữ liệu và bản sao, chỉnh sửa, xóa và phản đối một việc sử dụng, cũng như rút lại các sự đồng ý. Để xóa tài khoản và dữ liệu, hãy dùng “Xóa tài khoản và dữ liệu của tôi” trong hồ sơ, chức năng này yêu cầu xác nhận bằng Google; với mọi việc khác, hoặc nếu bạn không đăng nhập được, hãy viết cho contact@stabileo.com. Để bảo vệ dữ liệu, chúng tôi có thể đề nghị bạn xác nhận yêu cầu từ địa chỉ của tài khoản; chúng tôi không yêu cầu giấy tờ tùy thân trừ khi có nghi ngờ hợp lý. Theo Luật 25.326 của Argentina, chúng tôi trả lời yêu cầu truy cập trong mười ngày theo lịch và thực hiện việc chỉnh sửa hoặc xóa hợp lệ trong năm ngày làm việc. Việc truy cập miễn phí với khoảng cách không dưới sáu tháng, trừ khi chứng minh được lợi ích chính đáng (điều 14 khoản 3 Luật 25.326). Nếu có điều gì không thể xóa ngay, vì nó cũng thuộc về người khác hoặc vì luật buộc phải lưu giữ, chúng tôi sẽ cho bạn biết đó là gì, vì sao và đến khi nào."
+      "t": "Bạn có thể yêu cầu truy cập dữ liệu và bản sao, chỉnh sửa, xóa và phản đối một việc sử dụng, cũng như rút lại các sự đồng ý. Để xóa tài khoản và dữ liệu, hãy dùng “Xóa tài khoản và dữ liệu của tôi” trong hồ sơ, chức năng này yêu cầu xác nhận bằng Google; với mọi việc khác, hoặc nếu bạn không đăng nhập được, hãy viết cho contact@stabileo.com. Để bảo vệ dữ liệu, chúng tôi có thể đề nghị bạn xác nhận yêu cầu từ địa chỉ của tài khoản; chúng tôi không yêu cầu giấy tờ tùy thân trừ khi có nghi ngờ hợp lý. Theo Luật 25.326 của Argentina, chúng tôi trả lời yêu cầu truy cập trong mười ngày theo lịch và thực hiện việc chỉnh sửa hoặc xóa hợp lệ trong năm ngày làm việc. Việc truy cập miễn phí với khoảng cách không dưới sáu tháng, trừ khi chứng minh được lợi ích chính đáng (điều 14 khoản 3 Luật 25.326). Nếu có điều gì không thể xóa ngay, vì nó cũng thuộc về người khác hoặc vì luật buộc phải lưu giữ, chúng tôi sẽ cho bạn biết đó là gì, vì sao và đến khi nào. Bài nộp của người khác trong các bài thi của bạn không bao giờ bị xóa cùng tài khoản: khi đó tài khoản được bí danh hóa và các bài thi được giữ đến hết thời hạn lưu trữ. Dữ liệu sử dụng ẩn danh không gắn với tài khoản của bạn; khi bạn xóa tài khoản, trình duyệt này quên mã định danh của nó."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Ở đầu mỗi trang có nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây”. Bạn không cần đăng nhập hay tạo tài khoản: bạn để lại email, nhận mã ngay và chúng tôi có thể viết để xác nhận đó là bạn. Hủy dịch vụ hoặc rút khỏi hợp đồng không xóa dữ liệu của bạn; việc đó thuộc yêu cầu xóa."
+      "t": "Bên dưới thanh trên cùng của mỗi trang công khai, và trong menu liên hệ của trình soạn thảo, có nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây”. Bạn không cần đăng nhập hay tạo tài khoản: bạn để lại email, nhận mã ngay và chúng tôi có thể viết để xác nhận đó là bạn. Hủy dịch vụ hoặc rút khỏi hợp đồng không xóa dữ liệu của bạn; việc đó thuộc yêu cầu xóa. Biên nhận gồm nội dung bạn gửi, kèm ngày giờ, và chúng tôi cũng gửi nó đến địa chỉ đó."
     },
     {
       "k": "h",

@@ -19862,7 +19862,7 @@ const tr: Translations = {
   "legal.request.sending": "Gönderiliyor…",
   "legal.request.done": "Talebinizi aldık. Bu sizin kimlik kodunuz: saklayın veya makbuzu indirin.",
   "legal.request.code": "Kod:",
-  "legal.request.receiptNote": "Belirtilen tarih ve saatte alındı. Siz olduğunuzu doğrulamamız gerekirse ve sonucu bildirmek için verdiğiniz adrese yazarız.",
+  "legal.request.receiptNote": "Belirtilen tarih ve saatte alındı. Bu alındı belgesini gönderdiklerinizle birlikte verdiğiniz adrese de göndeririz; siz olduğunuzu doğrulamamız gerekirse ve sonucu bildirmek için de oraya yazarız.",
   "legal.request.download": "Makbuzu indir",
   "legal.request.close": "Kapat",
   "legal.request.err": "Talebi kaydedemedik. Tekrar deneyin veya contact@stabileo.com adresine yazın.",

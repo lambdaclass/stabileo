@@ -19590,7 +19590,7 @@ const zh: Translations = {
   "legal.request.sending": "正在发送…",
   "legal.request.done": "我们已收到您的申请。这是您的识别编号：请妥善保存或下载回执。",
   "legal.request.code": "编号：",
-  "legal.request.receiptNote": "已于所示日期和时间收到。如需确认是您本人，以及告知结果时，我们会写信到您提供的地址。",
+  "legal.request.receiptNote": "已于所示日期和时间收到。我们也会将这份回执连同您提交的内容发送到您提供的地址；如需确认是您本人以及告知结果，我们也会写信到该地址。",
   "legal.request.download": "下载回执",
   "legal.request.close": "关闭",
   "legal.request.err": "无法登记该申请。请重试，或写信至 contact@stabileo.com。",

@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Toestemmingen: wat je hebt geaccepteerd en wanneer, met het IP-adres en de browser die je hebt gebruikt.",
         "Cloudprojecten: de projecten die je vanuit je account opslaat. Als je het aanzet bij het maken van je account of in je profiel, mogen we ze gebruiken om Stabileo te verbeteren; voorlopig bekijken we ze daarvoor niet, en je kunt het altijd uitzetten. We beweren niet dat ze geanonimiseerd zijn: een project kan namen van bouwwerken, klanten of personen bevatten.",
         "Feedback: wat je ons schrijft vanuit je profiel en, als je het bijvoegt, het geopende model.",
-        "Gebruiksgegevens: welke tools je gebruikt, zonder de inhoud van je modellen. Alleen als jij het kiest: er wordt niets verstuurd voordat je akkoord gaat, en het vakje bij het aanmelden staat uit. Met een account laat dezelfde toestemming ons de activiteit van je account vastleggen (je eerste berekening, opslag en export, en de dagen waarop je het gebruikt). Je wijzigt het altijd in Instellingen of in je profiel.",
+        "Gebruiksgegevens: welke tools je gebruikt, zonder de inhoud van je modellen. Alleen als jij het kiest: er wordt niets verstuurd voordat je akkoord gaat, en het vakje bij het aanmelden staat uit. Met een account laat dezelfde toestemming ons de activiteit van je account vastleggen (je eerste berekening, opslag en export, en de dagen waarop je het gebruikt). Je wijzigt het altijd in Instellingen of in je profiel. Een toestemming die eerdere aanmeldformulieren standaard opsloegen, telt niet als antwoord: we vragen het je opnieuw.",
         "Verzoeken: als je om inzage, verwijdering, bezwaar, opzegging van de dienst of herroeping vraagt, bewaren we het soort verzoek, de datum, het kanaal, de code die we je geven, je contactadres en wat we hebben gedaan."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "Anonieme gebruiksgegevens, tot dertien maanden.",
         "Toestemmingsregistraties, zolang het account bestaat, als bewijs.",
         "De herkomst en activiteit van het account, zolang het account bestaat.",
-        "Verzoeken, met hun code, data, soort, uitkomst en de redenen voor wat niet is verwijderd, als bewijs dat we ze hebben afgehandeld. Het contactadres en de notities worden 30 dagen na het sluiten van het verzoek verwijderd.",
-        "Als je je account verwijdert, een hash van de account-ID, alleen zolang er back-ups kunnen bestaan waarin het staat, zodat we het opnieuw kunnen verwijderen als ooit een back-up wordt teruggezet."
+        "Verzoeken, met hun code, data, soort, uitkomst, wanneer en hoe we antwoordden en de vastgelegde redenen voor wat niet is verwijderd, als bewijs dat we ze behandelden. Het contactadres, de notities en alle vrije tekst worden 30 dagen na het sluiten van het verzoek verwijderd.",
+        "Als je je account verwijdert, de code van het verzoek en een hash van de account-ID, apart van de database bewaard, zodat we het opnieuw kunnen verwijderen als ooit een back-up wordt teruggezet."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Je kunt vragen om inzage in je gegevens en een kopie, rectificatie, verwijdering en bezwaar tegen een gebruik, en je toestemmingen intrekken. Om je account en je gegevens te verwijderen gebruik je “Mijn account en mijn gegevens verwijderen” in je profiel, dat om bevestiging met Google vraagt; voor al het andere, of als je niet kunt inloggen, schrijf je naar contact@stabileo.com. Om je gegevens te beschermen kunnen we je vragen het verzoek te bevestigen vanaf het adres van je account; we vragen geen identiteitsbewijs tenzij er redelijke twijfel is. Volgens de Argentijnse wet 25.326 beantwoorden we een inzageverzoek binnen tien kalenderdagen en voeren we een terechte rectificatie of verwijdering binnen vijf werkdagen uit. Inzage is gratis met tussenpozen van ten minste zes maanden, tenzij een rechtmatig belang wordt aangetoond (artikel 14, lid 3, van wet 25.326). Als iets niet meteen kan worden verwijderd, omdat het ook van iemand anders is of omdat de wet bewaring verplicht, vertellen we je wat het is, waarom en tot wanneer."
+      "t": "Je kunt vragen om inzage in je gegevens en een kopie, rectificatie, verwijdering en bezwaar tegen een gebruik, en je toestemmingen intrekken. Om je account en je gegevens te verwijderen gebruik je “Mijn account en mijn gegevens verwijderen” in je profiel, dat om bevestiging met Google vraagt; voor al het andere, of als je niet kunt inloggen, schrijf je naar contact@stabileo.com. Om je gegevens te beschermen kunnen we je vragen het verzoek te bevestigen vanaf het adres van je account; we vragen geen identiteitsbewijs tenzij er redelijke twijfel is. Volgens de Argentijnse wet 25.326 beantwoorden we een inzageverzoek binnen tien kalenderdagen en voeren we een terechte rectificatie of verwijdering binnen vijf werkdagen uit. Inzage is gratis met tussenpozen van ten minste zes maanden, tenzij een rechtmatig belang wordt aangetoond (artikel 14, lid 3, van wet 25.326). Als iets niet meteen kan worden verwijderd, omdat het ook van iemand anders is of omdat de wet bewaring verplicht, vertellen we je wat het is, waarom en tot wanneer. Inzendingen van anderen bij jouw examens worden nooit met je account verwijderd: in dat geval wordt het account gepseudonimiseerd en blijven de examens bewaard tot hun bewaartermijn afloopt. Anonieme gebruiksgegevens zijn niet aan je account gekoppeld; als je het verwijdert, vergeet deze browser zijn ID."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bovenaan elke pagina staan de knoppen “Dienst opzeggen” en “Hier herroepen”. Je hoeft niet in te loggen of een account te maken: je laat je e-mailadres achter, je krijgt meteen een code en we kunnen je schrijven om te bevestigen dat jij het bent. Opzeggen of herroepen verwijdert je gegevens niet; daarvoor is er verwijdering."
+      "t": "Onder de bovenbalk van elke openbare pagina, en in het contactmenu van de editor, staan de knoppen “Dienst opzeggen” en “Hier herroepen”. Je hoeft niet in te loggen of een account te maken: je laat je e-mailadres achter, je krijgt meteen een code en we kunnen je schrijven om te bevestigen dat jij het bent. Opzeggen of herroepen verwijdert je gegevens niet; daarvoor is er verwijdering. De bevestiging bevat wat je verstuurde, met datum en tijd, en we sturen haar ook naar dat adres."
     },
     {
       "k": "h",

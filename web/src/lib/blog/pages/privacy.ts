@@ -31,7 +31,7 @@ export const privacyPage: StandingPage = {
             "Consentimientos: qué aceptaste y cuándo, con la IP y el navegador desde los que lo hiciste.",
             "Proyectos en la nube: los que elegís guardar desde tu cuenta. Si lo activás al crear la cuenta o desde tu perfil, podemos usarlos para mejorar Stabileo; por ahora no los revisamos con ese fin, y lo podés apagar cuando quieras. No decimos que estén anonimizados: un proyecto puede contener nombres de obras, clientes o personas.",
             "Comentarios: lo que nos escribís desde tu perfil y, si lo adjuntás, el modelo abierto.",
-            "Datos de uso: qué herramientas usás, sin el contenido de tus modelos. Solo si lo elegís: no se envía nada hasta que aceptes, y la casilla al crear la cuenta empieza desmarcada. Con cuenta, ese mismo permiso nos deja registrar la actividad de tu cuenta (tu primer cálculo, guardado y exportación, y los días en que la usás). Lo cambiás cuando quieras en Configuración o en tu perfil.",
+            "Datos de uso: qué herramientas usás, sin el contenido de tus modelos. Solo si lo elegís: no se envía nada hasta que aceptes, y la casilla al crear la cuenta empieza desmarcada. Con cuenta, ese mismo permiso nos deja registrar la actividad de tu cuenta (tu primer cálculo, guardado y exportación, y los días en que la usás). Lo cambiás cuando quieras en Configuración o en tu perfil. Una aceptación que versiones anteriores del alta guardaban por defecto no cuenta como respuesta: te volvemos a preguntar.",
             "Solicitudes: cuando nos pedís acceso, supresión, oposición, la baja del servicio o el arrepentimiento, guardamos el tipo de pedido, la fecha, el canal, el código que te damos, tu dirección de contacto y lo que hicimos."
           ]
         },
@@ -91,8 +91,8 @@ export const privacyPage: StandingPage = {
             "Los datos de uso anónimo, hasta trece meses.",
             "Los registros de consentimiento, mientras exista la cuenta, como constancia.",
             "El origen de la cuenta y su actividad, mientras exista la cuenta.",
-            "Las solicitudes, con su código, fechas, tipo, resultado y los motivos de lo que no se borró, como constancia de que las atendimos. La dirección de contacto y las notas se borran 30 días después de cerrar la solicitud.",
-            "Cuando eliminás tu cuenta, un hash del identificador de la cuenta, solo mientras puedan existir copias de seguridad que la contengan, para volver a borrarla si alguna vez se restaura una copia."
+            "Las solicitudes, con su código, fechas, tipo, resultado, cuándo y cómo te respondimos y los motivos tipificados de lo que no se borró, como constancia de que las atendimos. La dirección de contacto, las notas y todo texto libre se borran 30 días después de cerrar la solicitud.",
+            "Cuando eliminás tu cuenta, el código de la solicitud y un hash del identificador de la cuenta, guardados aparte de la base de datos, para volver a borrarla si alguna vez se restaura una copia de seguridad."
           ]
         },
         {
@@ -101,7 +101,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Podés pedir acceso a tus datos y una copia, su rectificación, su supresión y la oposición a un uso, y retirar tus consentimientos. Para eliminar tu cuenta y tus datos usá «Eliminar mi cuenta y mis datos» en tu perfil, que te pide confirmar con Google; para todo lo demás, o si no podés entrar, escribinos a contact@stabileo.com. Para proteger tus datos podemos pedirte que confirmes el pedido desde la dirección de tu cuenta; no pedimos documentos de identidad salvo que haya una duda razonable. Según la Ley 25.326, respondemos un pedido de acceso dentro de los diez días corridos y hacemos una rectificación o supresión que corresponda dentro de los cinco días hábiles. El acceso es gratuito a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo (artículo 14, inciso 3, de la Ley 25.326). Si algo no se puede borrar enseguida, porque también es de otra persona o porque la ley obliga a conservarlo, te decimos qué es, por qué y hasta cuándo."
+          "t": "Podés pedir acceso a tus datos y una copia, su rectificación, su supresión y la oposición a un uso, y retirar tus consentimientos. Para eliminar tu cuenta y tus datos usá «Eliminar mi cuenta y mis datos» en tu perfil, que te pide confirmar con Google; para todo lo demás, o si no podés entrar, escribinos a contact@stabileo.com. Para proteger tus datos podemos pedirte que confirmes el pedido desde la dirección de tu cuenta; no pedimos documentos de identidad salvo que haya una duda razonable. Según la Ley 25.326, respondemos un pedido de acceso dentro de los diez días corridos y hacemos una rectificación o supresión que corresponda dentro de los cinco días hábiles. El acceso es gratuito a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo (artículo 14, inciso 3, de la Ley 25.326). Si algo no se puede borrar enseguida, porque también es de otra persona o porque la ley obliga a conservarlo, te decimos qué es, por qué y hasta cuándo. Las entregas de otras personas en tus exámenes nunca se borran con tu cuenta: en ese caso la cuenta queda seudonimizada y los exámenes se conservan hasta su plazo. Los datos de uso anónimo no están vinculados a tu cuenta; al eliminarla, este navegador olvida su identificador."
         },
         {
           "k": "p",
@@ -113,7 +113,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Arriba de cada página están el «BOTÓN DE BAJA DE SERVICIO» y el «BOTÓN DE ARREPENTIMIENTO». No hace falta iniciar sesión ni crear una cuenta: dejás tu email, te damos un código al instante y podemos escribirte para confirmar que sos vos. Pedir la baja o arrepentirte no borra tus datos; para eso está la supresión."
+          "t": "Debajo de la barra superior de cada página pública, y en el menú de contacto del editor, están el «BOTÓN DE BAJA DE SERVICIO» y el «BOTÓN DE ARREPENTIMIENTO». No hace falta iniciar sesión ni crear una cuenta: dejás tu email, te damos un código al instante y podemos escribirte para confirmar que sos vos. Pedir la baja o arrepentirte no borra tus datos; para eso está la supresión. El comprobante incluye lo que enviaste, con la fecha y la hora, y también te lo mandamos a esa dirección."
         },
         {
           "k": "h",
@@ -179,7 +179,7 @@ export const privacyPage: StandingPage = {
             "Consents: what you accepted and when, with the IP address and browser you used.",
             "Cloud projects: the ones you choose to save from your account. If you turn it on when you create the account or from your profile, we may use them to improve Stabileo; for now we do not review them for that purpose, and you can turn it off at any time. We do not claim they are anonymized: a project can contain names of works, clients or people.",
             "Feedback: what you write to us from your profile and, if you attach it, the open model.",
-            "Usage data: which tools you use, without the content of your models. Only if you choose it: nothing is sent until you agree, and the box at sign-up starts unticked. With an account, the same permission lets us record your account’s activity (your first analysis, save and export, and the days you use it). You can change it at any time in Settings or in your profile.",
+            "Usage data: which tools you use, without the content of your models. Only if you choose it: nothing is sent until you agree, and the box at sign-up starts unticked. With an account, the same permission lets us record your account’s activity (your first analysis, save and export, and the days you use it). You can change it at any time in Settings or in your profile. A yes that earlier sign-up forms stored by default does not count as an answer: we ask you again.",
             "Requests: when you ask for access, erasure, objection, cancelling the service or withdrawal, we keep the kind of request, the date, the channel, the code we give you, your contact address and what we did."
           ]
         },
@@ -239,8 +239,8 @@ export const privacyPage: StandingPage = {
             "Anonymous usage data, for up to thirteen months.",
             "Consent records, for as long as the account exists, as proof.",
             "The account's source and activity, for as long as the account exists.",
-            "Requests, with their code, dates, kind, outcome and the reasons for anything not deleted, as a record that we handled them. The contact address and notes are deleted 30 days after the request is closed.",
-            "When you delete your account, a hash of the account’s identifier, only while backups that contain it may exist, so we can delete it again if a backup is ever restored."
+            "Requests, with their code, dates, kind, outcome, when and how we answered, and the typed reasons for anything not deleted, as a record that we handled them. The contact address, the notes and any free text are deleted 30 days after the request is closed.",
+            "When you delete your account, the request’s code and a hash of the account’s identifier, kept apart from the database, so we can delete it again if a backup is ever restored."
           ]
         },
         {
@@ -249,7 +249,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "You can ask for access to your data and a copy, its rectification, its erasure and objection to a use, and withdraw your consents. To delete your account and your data, use “Delete my account and my data” in your profile, which asks you to confirm with Google; for anything else, or if you cannot sign in, write to contact@stabileo.com. To protect your data we may ask you to confirm the request from your account’s address; we do not ask for identity documents unless there is reasonable doubt. Under Argentina’s Law 25,326, we answer an access request within ten calendar days and carry out a due rectification or erasure within five business days. Access is free at intervals of no less than six months, unless a legitimate interest is shown (article 14, paragraph 3, of Law 25,326). If something cannot be deleted at once, because it also belongs to someone else or because the law requires us to keep it, we tell you what it is, why and until when."
+          "t": "You can ask for access to your data and a copy, its rectification, its erasure and objection to a use, and withdraw your consents. To delete your account and your data, use “Delete my account and my data” in your profile, which asks you to confirm with Google; for anything else, or if you cannot sign in, write to contact@stabileo.com. To protect your data we may ask you to confirm the request from your account’s address; we do not ask for identity documents unless there is reasonable doubt. Under Argentina’s Law 25,326, we answer an access request within ten calendar days and carry out a due rectification or erasure within five business days. Access is free at intervals of no less than six months, unless a legitimate interest is shown (article 14, paragraph 3, of Law 25,326). If something cannot be deleted at once, because it also belongs to someone else or because the law requires us to keep it, we tell you what it is, why and until when. Other people’s submissions on your exams are never deleted with your account: the account is pseudonymized instead and the exams are kept until their retention ends. Anonymous usage data is not linked to your account; when you delete it, this browser forgets its identifier."
         },
         {
           "k": "p",
@@ -261,7 +261,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "At the top of every page are the “Cancel the service” and “Withdraw from contract here” buttons. You do not need to sign in or create an account: you leave your email, we give you a code at once, and we may write to you to confirm it is you. Cancelling or withdrawing does not delete your data; erasure does that."
+          "t": "Below the top bar of every public page, and in the editor’s contact menu, are the “Cancel the service” and “Withdraw from contract here” buttons. You do not need to sign in or create an account: you leave your email, we give you a code at once, and we may write to you to confirm it is you. Cancelling or withdrawing does not delete your data; erasure does that. The receipt includes what you sent, with the date and time, and we also send it to that address."
         },
         {
           "k": "h",
@@ -327,7 +327,7 @@ export const privacyPage: StandingPage = {
             "Consentimentos: o que você aceitou e quando, com o IP e o navegador usados.",
             "Projetos na nuvem: os que você escolhe salvar pela sua conta. Se você ativar ao criar a conta ou no seu perfil, podemos usá-los para melhorar o Stabileo; por enquanto não os revisamos com esse fim, e você pode desligar quando quiser. Não afirmamos que estejam anonimizados: um projeto pode conter nomes de obras, clientes ou pessoas.",
             "Comentários: o que você nos escreve pelo seu perfil e, se anexar, o modelo aberto.",
-            "Dados de uso: quais ferramentas você usa, sem o conteúdo dos seus modelos. Só se você escolher: nada é enviado até você aceitar, e a caixa ao criar a conta começa desmarcada. Com conta, essa mesma permissão nos deixa registrar a atividade da sua conta (seu primeiro cálculo, salvamento e exportação, e os dias em que você a usa). Você muda quando quiser em Configurações ou no seu perfil.",
+            "Dados de uso: quais ferramentas você usa, sem o conteúdo dos seus modelos. Só se você escolher: nada é enviado até você aceitar, e a caixa ao criar a conta começa desmarcada. Com conta, essa mesma permissão nos deixa registrar a atividade da sua conta (seu primeiro cálculo, salvamento e exportação, e os dias em que você a usa). Você muda quando quiser em Configurações ou no seu perfil. Uma aceitação que versões anteriores do cadastro guardavam por padrão não conta como resposta: perguntamos de novo.",
             "Solicitações: quando você nos pede acesso, exclusão, oposição, o cancelamento do serviço ou o arrependimento, guardamos o tipo de pedido, a data, o canal, o código que damos, seu endereço de contato e o que fizemos."
           ]
         },
@@ -387,8 +387,8 @@ export const privacyPage: StandingPage = {
             "Os dados de uso anônimo, por até treze meses.",
             "Os registros de consentimento, enquanto a conta existir, como comprovante.",
             "A origem da conta e a sua atividade, enquanto a conta existir.",
-            "As solicitações, com código, datas, tipo, resultado e os motivos do que não foi excluído, como comprovante de que as atendemos. O endereço de contato e as notas são apagados 30 dias depois de encerrar a solicitação.",
-            "Quando você exclui sua conta, um hash do identificador da conta, só enquanto puderem existir cópias de segurança que a contenham, para excluí-la de novo se alguma cópia for restaurada."
+            "As solicitações, com o código, as datas, o tipo, o resultado, quando e como respondemos e os motivos tipificados do que não foi apagado, como prova de que as atendemos. O endereço de contato, as notas e todo texto livre são apagados 30 dias depois de encerrar a solicitação.",
+            "Quando você exclui sua conta, o código da solicitação e um hash do identificador da conta, guardados fora do banco de dados, para apagá-la de novo se algum dia uma cópia de segurança for restaurada."
           ]
         },
         {
@@ -397,7 +397,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Você pode pedir acesso aos seus dados e uma cópia, a retificação, a exclusão e a oposição a um uso, e retirar seus consentimentos. Para excluir sua conta e seus dados, use “Excluir minha conta e meus dados” no seu perfil, que pede confirmação com o Google; para todo o resto, ou se não conseguir entrar, escreva para contact@stabileo.com. Para proteger seus dados podemos pedir que você confirme o pedido a partir do endereço da sua conta; não pedimos documentos de identidade salvo dúvida razoável. Pela Lei 25.326 da Argentina, respondemos a um pedido de acesso em até dez dias corridos e fazemos uma retificação ou exclusão cabível em até cinco dias úteis. O acesso é gratuito em intervalos não inferiores a seis meses, salvo comprovação de interesse legítimo (artigo 14, inciso 3, da Lei 25.326). Se algo não puder ser apagado na hora, por também ser de outra pessoa ou porque a lei obriga a guardá-lo, dizemos o que é, por quê e até quando."
+          "t": "Você pode pedir acesso aos seus dados e uma cópia, a retificação, a exclusão e a oposição a um uso, e retirar seus consentimentos. Para excluir sua conta e seus dados, use “Excluir minha conta e meus dados” no seu perfil, que pede confirmação com o Google; para todo o resto, ou se não conseguir entrar, escreva para contact@stabileo.com. Para proteger seus dados podemos pedir que você confirme o pedido a partir do endereço da sua conta; não pedimos documentos de identidade salvo dúvida razoável. Pela Lei 25.326 da Argentina, respondemos a um pedido de acesso em até dez dias corridos e fazemos uma retificação ou exclusão cabível em até cinco dias úteis. O acesso é gratuito em intervalos não inferiores a seis meses, salvo comprovação de interesse legítimo (artigo 14, inciso 3, da Lei 25.326). Se algo não puder ser apagado na hora, por também ser de outra pessoa ou porque a lei obriga a guardá-lo, dizemos o que é, por quê e até quando. As entregas de outras pessoas nas suas provas nunca são apagadas com a sua conta: nesse caso a conta é pseudonimizada e as provas são mantidas até o fim do prazo. Os dados de uso anônimo não estão vinculados à sua conta; ao excluí-la, este navegador esquece o identificador."
         },
         {
           "k": "p",
@@ -409,7 +409,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "No alto de cada página estão os botões “Cancelar o serviço” e “Desistir do contrato aqui”. Não é preciso entrar nem criar uma conta: você deixa seu e-mail, damos um código na hora e podemos escrever para confirmar que é você. Cancelar ou desistir não exclui seus dados; para isso existe a exclusão."
+          "t": "Abaixo da barra superior de cada página pública, e no menu de contato do editor, estão os botões “Cancelar o serviço” e “Desistir do contrato aqui”. Não é preciso entrar nem criar uma conta: você deixa seu e-mail, damos um código na hora e podemos escrever para confirmar que é você. Cancelar ou desistir não exclui seus dados; para isso existe a exclusão. O comprovante inclui o que você enviou, com a data e a hora, e também o enviamos para esse endereço."
         },
         {
           "k": "h",

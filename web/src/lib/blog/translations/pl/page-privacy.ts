@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Zgody: co i kiedy zaakceptowano, wraz z adresem IP i przeglądarką, których użyto.",
         "Projekty w chmurze: te, które zapisujesz ze swojego konta. Jeśli włączysz to przy zakładaniu konta lub w profilu, możemy ich używać do ulepszania Stabileo; na razie nie przeglądamy ich w tym celu, a opcję możesz w każdej chwili wyłączyć. Nie twierdzimy, że są zanonimizowane: projekt może zawierać nazwy obiektów, klientów lub osób.",
         "Opinie: to, co do nas piszesz ze swojego profilu, oraz, jeśli go dołączysz, otwarty model.",
-        "Dane o użyciu: z jakich narzędzi korzystasz, bez treści Twoich modeli. Tylko jeśli to wybierzesz: nic nie jest wysyłane, dopóki się nie zgodzisz, a pole przy rejestracji jest domyślnie odznaczone. Przy koncie ta sama zgoda pozwala nam zapisywać aktywność konta (pierwsze obliczenie, zapis i eksport oraz dni korzystania). Możesz to zmienić w każdej chwili w Ustawieniach lub w profilu.",
+        "Dane o użyciu: z jakich narzędzi korzystasz, bez treści Twoich modeli. Tylko jeśli to wybierzesz: nic nie jest wysyłane, dopóki się nie zgodzisz, a pole przy rejestracji jest domyślnie odznaczone. Przy koncie ta sama zgoda pozwala nam zapisywać aktywność konta (pierwsze obliczenie, zapis i eksport oraz dni korzystania). Możesz to zmienić w każdej chwili w Ustawieniach lub w profilu. Zgoda, którą wcześniejsze formularze rejestracji zapisywały domyślnie, nie liczy się jako odpowiedź: zapytamy ponownie.",
         "Zgłoszenia: gdy prosisz o dostęp, usunięcie, sprzeciw, rezygnację z usługi lub odstąpienie od umowy, zapisujemy rodzaj zgłoszenia, datę, kanał, nadany kod, Twój adres kontaktowy i to, co zrobiliśmy."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "Anonimowe dane o użytkowaniu: do trzynastu miesięcy.",
         "Rejestry zgód: przez cały czas istnienia konta, jako dowód.",
         "Źródło i aktywność konta: przez cały czas istnienia konta.",
-        "Zgłoszenia — z kodem, datami, rodzajem, wynikiem i powodami tego, czego nie usunięto — jako dowód ich obsługi. Adres kontaktowy i notatki są usuwane 30 dni po zamknięciu zgłoszenia.",
-        "Po usunięciu konta — skrót (hash) identyfikatora konta, tylko dopóki mogą istnieć kopie zapasowe, które je zawierają, aby usunąć je ponownie, gdyby kopię kiedyś przywrócono."
+        "Wnioski — z kodem, datami, rodzajem, wynikiem, informacją, kiedy i jak odpowiedzieliśmy, oraz ustandaryzowanymi przyczynami tego, czego nie usunięto — jako dowód, że je obsłużyliśmy. Adres kontaktowy, notatki i każdy tekst swobodny usuwamy 30 dni po zamknięciu wniosku.",
+        "Gdy usuniesz konto — kod wniosku i skrót (hash) identyfikatora konta, przechowywane osobno od bazy danych, abyśmy mogli usunąć je ponownie, jeśli kiedykolwiek przywrócimy kopię zapasową."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Możesz zażądać dostępu do swoich danych i ich kopii, ich sprostowania, usunięcia oraz wnieść sprzeciw wobec wykorzystania, a także wycofać zgody. Aby usunąć konto i dane, użyj „Usuń moje konto i moje dane” w profilu, co wymaga potwierdzenia przez Google; w pozostałych sprawach lub gdy nie możesz się zalogować, napisz na contact@stabileo.com. Dla ochrony Twoich danych możemy poprosić o potwierdzenie zgłoszenia z adresu konta; nie żądamy dokumentów tożsamości, chyba że istnieje uzasadniona wątpliwość. Zgodnie z argentyńską ustawą 25.326 odpowiadamy na wniosek o dostęp w ciągu dziesięciu dni kalendarzowych, a należne sprostowanie lub usunięcie wykonujemy w ciągu pięciu dni roboczych. Dostęp jest bezpłatny w odstępach nie krótszych niż sześć miesięcy, chyba że wykazano uzasadniony interes (art. 14 ust. 3 ustawy 25.326). Jeśli czegoś nie można usunąć od razu, bo należy także do innej osoby lub prawo wymaga przechowania, powiemy Ci, co to jest, dlaczego i do kiedy."
+      "t": "Możesz zażądać dostępu do swoich danych i ich kopii, ich sprostowania, usunięcia oraz wnieść sprzeciw wobec wykorzystania, a także wycofać zgody. Aby usunąć konto i dane, użyj „Usuń moje konto i moje dane” w profilu, co wymaga potwierdzenia przez Google; w pozostałych sprawach lub gdy nie możesz się zalogować, napisz na contact@stabileo.com. Dla ochrony Twoich danych możemy poprosić o potwierdzenie zgłoszenia z adresu konta; nie żądamy dokumentów tożsamości, chyba że istnieje uzasadniona wątpliwość. Zgodnie z argentyńską ustawą 25.326 odpowiadamy na wniosek o dostęp w ciągu dziesięciu dni kalendarzowych, a należne sprostowanie lub usunięcie wykonujemy w ciągu pięciu dni roboczych. Dostęp jest bezpłatny w odstępach nie krótszych niż sześć miesięcy, chyba że wykazano uzasadniony interes (art. 14 ust. 3 ustawy 25.326). Jeśli czegoś nie można usunąć od razu, bo należy także do innej osoby lub prawo wymaga przechowania, powiemy Ci, co to jest, dlaczego i do kiedy. Prace innych osób w Twoich egzaminach nigdy nie są usuwane razem z kontem: wtedy konto jest pseudonimizowane, a egzaminy przechowywane do końca okresu przechowywania. Anonimowe dane o użytkowaniu nie są powiązane z kontem; gdy je usuniesz, ta przeglądarka zapomina swój identyfikator."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Na górze każdej strony znajdują się przyciski „Zrezygnuj z usługi” i „Odstąp od umowy tutaj”. Nie musisz się logować ani zakładać konta: zostawiasz adres e-mail, od razu dostajesz kod, a my możemy napisać, aby potwierdzić, że to Ty. Rezygnacja ani odstąpienie nie usuwają Twoich danych; do tego służy usunięcie danych."
+      "t": "Pod górnym paskiem każdej publicznej strony oraz w menu kontaktu edytora znajdują się przyciski „Zrezygnuj z usługi” i „Odstąp od umowy tutaj”. Nie musisz się logować ani zakładać konta: zostawiasz adres e-mail, od razu dostajesz kod, a my możemy napisać, aby potwierdzić, że to Ty. Rezygnacja ani odstąpienie nie usuwają Twoich danych; do tego służy usunięcie danych. Potwierdzenie zawiera przesłane dane wraz z datą i godziną; wysyłamy je też na ten adres."
     },
     {
       "k": "h",

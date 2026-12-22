@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Consensi: che cosa hai accettato e quando, con l’indirizzo IP e il browser che hai usato.",
         "Progetti nel cloud: quelli che scegli di salvare dal tuo account. Se lo attivi quando crei l’account o dal tuo profilo, possiamo usarli per migliorare Stabileo; per ora non li esaminiamo a questo scopo, e puoi disattivarlo quando vuoi. Non affermiamo che siano anonimizzati: un progetto può contenere nomi di opere, clienti o persone.",
         "Commenti: ciò che ci scrivi dal tuo profilo e, se lo allegi, il modello aperto.",
-        "Condivisione dei dati d’uso: quali strumenti usi, senza il contenuto dei tuoi modelli. Solo se lo scegli: non viene inviato nulla finché non accetti, e la casella alla registrazione parte non selezionata. Puoi cambiarlo quando vuoi in Impostazioni o nel tuo profilo. La stessa scelta associa al tuo account la prima analisi, il primo salvataggio, la prima esportazione e i giorni di attività, senza includere i dati dei modelli.",
+        "Condivisione dei dati d’uso: quali strumenti usi, senza il contenuto dei tuoi modelli. Solo se lo scegli: non viene inviato nulla finché non accetti, e la casella alla registrazione parte non selezionata. Puoi cambiarlo quando vuoi in Impostazioni o nel tuo profilo. La stessa scelta associa al tuo account la prima analisi, il primo salvataggio, la prima esportazione e i giorni di attività, senza includere i dati dei modelli. Un consenso che le versioni precedenti della registrazione salvavano per impostazione predefinita non vale come risposta: te lo chiediamo di nuovo.",
         "Richieste: quando ci chiedi accesso, cancellazione, opposizione, la disdetta del servizio o il recesso, conserviamo il tipo di richiesta, la data, il canale, il codice che ti diamo, il tuo indirizzo di contatto e ciò che abbiamo fatto."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "I dati di utilizzo anonimi, fino a tredici mesi.",
         "Le registrazioni dei consensi, finché esiste l’account, come prova.",
         "L’origine e l’attività dell’account, finché esiste l’account.",
-        "Le richieste, con codice, date, tipo, esito e motivi di ciò che non è stato eliminato, come prova di averle gestite. L’indirizzo di contatto e le note vengono eliminati 30 giorni dopo la chiusura della richiesta.",
-        "Quando elimini il tuo account, un hash dell’identificativo dell’account, solo finché possono esistere backup che lo contengono, per eliminarlo di nuovo se un backup venisse ripristinato."
+        "Le richieste, con il codice, le date, il tipo, l’esito, quando e come abbiamo risposto e i motivi codificati di ciò che non è stato cancellato, come prova di averle gestite. L’indirizzo di contatto, le note e ogni testo libero vengono cancellati 30 giorni dopo la chiusura della richiesta.",
+        "Quando elimini il tuo account, il codice della richiesta e un hash dell’identificativo dell’account, conservati separatamente dal database, per poterlo cancellare di nuovo se un backup venisse mai ripristinato."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Puoi chiedere l’accesso ai tuoi dati e una copia, la rettifica, la cancellazione e l’opposizione a un uso, e revocare i tuoi consensi. Per eliminare il tuo account e i tuoi dati usa «Elimina il mio account e i miei dati» nel tuo profilo, che ti chiede di confermare con Google; per tutto il resto, o se non riesci ad accedere, scrivi a contact@stabileo.com. Per proteggere i tuoi dati possiamo chiederti di confermare la richiesta dall’indirizzo del tuo account; non chiediamo documenti d’identità salvo dubbi ragionevoli. Secondo la legge argentina 25.326 rispondiamo a una richiesta di accesso entro dieci giorni di calendario ed eseguiamo una rettifica o cancellazione dovuta entro cinque giorni lavorativi. L’accesso è gratuito a intervalli non inferiori a sei mesi, salvo che si dimostri un interesse legittimo (articolo 14, comma 3, della legge 25.326). Se qualcosa non può essere eliminato subito, perché appartiene anche a un’altra persona o perché la legge impone di conservarlo, ti diciamo cos’è, perché e fino a quando."
+      "t": "Puoi chiedere l’accesso ai tuoi dati e una copia, la rettifica, la cancellazione e l’opposizione a un uso, e revocare i tuoi consensi. Per eliminare il tuo account e i tuoi dati usa «Elimina il mio account e i miei dati» nel tuo profilo, che ti chiede di confermare con Google; per tutto il resto, o se non riesci ad accedere, scrivi a contact@stabileo.com. Per proteggere i tuoi dati possiamo chiederti di confermare la richiesta dall’indirizzo del tuo account; non chiediamo documenti d’identità salvo dubbi ragionevoli. Secondo la legge argentina 25.326 rispondiamo a una richiesta di accesso entro dieci giorni di calendario ed eseguiamo una rettifica o cancellazione dovuta entro cinque giorni lavorativi. L’accesso è gratuito a intervalli non inferiori a sei mesi, salvo che si dimostri un interesse legittimo (articolo 14, comma 3, della legge 25.326). Se qualcosa non può essere eliminato subito, perché appartiene anche a un’altra persona o perché la legge impone di conservarlo, ti diciamo cos’è, perché e fino a quando. Le consegne di altre persone ai tuoi esami non vengono mai cancellate con il tuo account: in quel caso l’account viene pseudonimizzato e gli esami sono conservati fino alla fine del loro periodo di conservazione. I dati d’uso anonimi non sono collegati al tuo account; quando lo elimini, questo browser dimentica il suo identificativo."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "In cima a ogni pagina ci sono i pulsanti «Disdici il servizio» e «Recedere dal contratto qui». Non serve accedere né creare un account: lasci la tua e-mail, ti diamo subito un codice e possiamo scriverti per confermare che sei tu. Disdire o recedere non elimina i tuoi dati; a questo serve la cancellazione."
+      "t": "Sotto la barra superiore di ogni pagina pubblica, e nel menu contatti dell’editor, ci sono i pulsanti «Disdici il servizio» e «Recedere dal contratto qui». Non serve accedere né creare un account: lasci la tua e-mail, ti diamo subito un codice e possiamo scriverti per confermare che sei tu. Disdire o recedere non elimina i tuoi dati; a questo serve la cancellazione. La conferma riporta quanto hai trasmesso, con data e ora, e te la inviamo anche a quell’indirizzo."
     },
     {
       "k": "h",

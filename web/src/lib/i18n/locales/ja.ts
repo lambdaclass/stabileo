@@ -19576,7 +19576,7 @@ const ja: Translations = {
   "legal.request.sending": "送信中…",
   "legal.request.done": "申請を受け付けました。これが識別コードです。保管するか、控えをダウンロードしてください。",
   "legal.request.code": "コード:",
-  "legal.request.receiptNote": "表示の日時に受け付けました。ご本人確認が必要な場合と結果のお知らせは、入力されたアドレスにご連絡します。",
+  "legal.request.receiptNote": "表示の日時に受け付けました。この受付確認は、送信内容とともに入力されたアドレスにもお送りします。ご本人確認が必要な場合と結果のお知らせも、そのアドレスにご連絡します。",
   "legal.request.download": "控えをダウンロード",
   "legal.request.close": "閉じる",
   "legal.request.err": "申請を登録できませんでした。もう一度お試しいただくか、contact@stabileo.com にご連絡ください。",

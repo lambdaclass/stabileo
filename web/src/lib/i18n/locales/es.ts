@@ -20013,7 +20013,7 @@ const es: Record<string, string> = {
   "legal.request.sending": "Enviando…",
   "legal.request.done": "Recibimos tu pedido. Este es tu código de identificación: guardalo o descargá el comprobante.",
   "legal.request.code": "Código:",
-  "legal.request.receiptNote": "Recibido en la fecha y hora indicadas. Te escribimos a la dirección que diste si necesitamos confirmar que sos vos, y con el resultado.",
+  "legal.request.receiptNote": "Recibido en la fecha y hora indicadas. También te mandamos este comprobante, con lo que enviaste, a la dirección que diste; ahí te escribimos si necesitamos confirmar que sos vos, y con el resultado.",
   "legal.request.download": "Descargar comprobante",
   "legal.request.close": "Cerrar",
   "legal.request.err": "No pudimos registrar el pedido. Probá de nuevo o escribinos a contact@stabileo.com.",

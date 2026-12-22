@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Consentements : ce que vous avez accepté et à quel moment, avec l'adresse IP et le navigateur utilisés.",
         "Projets dans le cloud : ceux que vous choisissez d’enregistrer depuis votre compte. Si vous l’activez à la création du compte ou depuis votre profil, nous pouvons les utiliser pour améliorer Stabileo ; pour l’instant nous ne les examinons pas à cette fin, et vous pouvez le désactiver à tout moment. Nous n’affirmons pas qu’ils sont anonymisés : un projet peut contenir des noms d’ouvrages, de clients ou de personnes.",
         "Commentaires : ce que vous nous écrivez depuis votre profil et, si vous le joignez, le modèle ouvert.",
-        "Données d’usage : les outils que vous utilisez, sans le contenu de vos modèles. Seulement si vous le choisissez : rien n’est envoyé tant que vous n’acceptez pas, et la case à l’inscription est décochée. Avec un compte, cette même autorisation nous permet d’enregistrer l’activité de votre compte (votre premier calcul, enregistrement et export, et les jours où vous l’utilisez). Vous pouvez la modifier à tout moment dans les Paramètres ou dans votre profil.",
+        "Données d’usage : les outils que vous utilisez, sans le contenu de vos modèles. Seulement si vous le choisissez : rien n’est envoyé tant que vous n’acceptez pas, et la case à l’inscription est décochée. Avec un compte, cette même autorisation nous permet d’enregistrer l’activité de votre compte (votre premier calcul, enregistrement et export, et les jours où vous l’utilisez). Vous pouvez la modifier à tout moment dans les Paramètres ou dans votre profil. Un accord que d’anciennes versions de l’inscription enregistraient par défaut ne vaut pas réponse : nous vous redemandons.",
         "Demandes : lorsque vous demandez l’accès, l’effacement, l’opposition, la résiliation du service ou la rétractation, nous conservons le type de demande, la date, le canal, le code que nous vous donnons, votre adresse de contact et ce que nous avons fait."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "Les données d'usage anonymes, jusqu'à treize mois.",
         "Les justificatifs de consentement, tant que le compte existe, à titre de preuve.",
         "L’origine du compte et son activité, tant que le compte existe.",
-        "Les demandes, avec leur code, leurs dates, leur type, leur résultat et les raisons de ce qui n’a pas été supprimé, comme preuve que nous les avons traitées. L’adresse de contact et les notes sont supprimées 30 jours après la clôture de la demande.",
-        "Lorsque vous supprimez votre compte, une empreinte (hash) de l’identifiant du compte, seulement tant que des sauvegardes le contenant peuvent exister, afin de le supprimer à nouveau si une sauvegarde est restaurée."
+        "Les demandes, avec leur code, leurs dates, leur type, leur résultat, quand et comment nous avons répondu et les motifs codifiés de ce qui n’a pas été effacé, comme preuve que nous les avons traitées. L’adresse de contact, les notes et tout texte libre sont effacés 30 jours après la clôture de la demande.",
+        "Quand vous supprimez votre compte, le code de la demande et un hachage de l’identifiant du compte, conservés hors de la base de données, pour pouvoir l’effacer de nouveau si une sauvegarde est un jour restaurée."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Vous pouvez demander l’accès à vos données et une copie, leur rectification, leur effacement et vous opposer à une utilisation, et retirer vos consentements. Pour supprimer votre compte et vos données, utilisez « Supprimer mon compte et mes données » dans votre profil, qui vous demande de confirmer avec Google ; pour tout le reste, ou si vous ne pouvez pas vous connecter, écrivez à contact@stabileo.com. Pour protéger vos données, nous pouvons vous demander de confirmer la demande depuis l’adresse de votre compte ; nous ne demandons pas de pièce d’identité sauf doute raisonnable. Selon la loi argentine 25.326, nous répondons à une demande d’accès dans un délai de dix jours calendaires et procédons à une rectification ou à un effacement justifié dans un délai de cinq jours ouvrables. L’accès est gratuit à intervalles d’au moins six mois, sauf intérêt légitime démontré (article 14, alinéa 3, de la loi 25.326). Si quelque chose ne peut pas être supprimé immédiatement, parce qu’il appartient aussi à une autre personne ou parce que la loi oblige à le conserver, nous vous disons ce que c’est, pourquoi et jusqu’à quand."
+      "t": "Vous pouvez demander l’accès à vos données et une copie, leur rectification, leur effacement et vous opposer à une utilisation, et retirer vos consentements. Pour supprimer votre compte et vos données, utilisez « Supprimer mon compte et mes données » dans votre profil, qui vous demande de confirmer avec Google ; pour tout le reste, ou si vous ne pouvez pas vous connecter, écrivez à contact@stabileo.com. Pour protéger vos données, nous pouvons vous demander de confirmer la demande depuis l’adresse de votre compte ; nous ne demandons pas de pièce d’identité sauf doute raisonnable. Selon la loi argentine 25.326, nous répondons à une demande d’accès dans un délai de dix jours calendaires et procédons à une rectification ou à un effacement justifié dans un délai de cinq jours ouvrables. L’accès est gratuit à intervalles d’au moins six mois, sauf intérêt légitime démontré (article 14, alinéa 3, de la loi 25.326). Si quelque chose ne peut pas être supprimé immédiatement, parce qu’il appartient aussi à une autre personne ou parce que la loi oblige à le conserver, nous vous disons ce que c’est, pourquoi et jusqu’à quand. Les copies d’autres personnes à vos examens ne sont jamais effacées avec votre compte : dans ce cas, le compte est pseudonymisé et les examens sont conservés jusqu’à la fin de leur durée de conservation. Les données d’usage anonymes ne sont pas liées à votre compte ; quand vous le supprimez, ce navigateur oublie son identifiant."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "En haut de chaque page se trouvent les boutons « Résilier le service » et « Se rétracter du contrat ici ». Inutile de vous connecter ou de créer un compte : vous laissez votre e-mail, nous vous donnons un code immédiatement et pouvons vous écrire pour confirmer que c’est bien vous. Résilier ou se rétracter ne supprime pas vos données ; c’est le rôle de l’effacement."
+      "t": "Sous la barre supérieure de chaque page publique, et dans le menu de contact de l’éditeur, se trouvent les boutons « Résilier le service » et « Se rétracter du contrat ici ». Inutile de vous connecter ou de créer un compte : vous laissez votre e-mail, nous vous donnons un code immédiatement et pouvons vous écrire pour confirmer que c’est bien vous. Résilier ou se rétracter ne supprime pas vos données ; c’est le rôle de l’effacement. L’accusé de réception reprend ce que vous avez transmis, avec la date et l’heure, et nous l’envoyons aussi à cette adresse."
     },
     {
       "k": "h",

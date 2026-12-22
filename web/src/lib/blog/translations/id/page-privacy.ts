@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Persetujuan: apa yang Anda setujui dan kapan, beserta alamat IP dan peramban yang Anda gunakan.",
         "Proyek di cloud: yang Anda pilih untuk disimpan dari akun Anda. Jika Anda mengaktifkannya saat membuat akun atau dari profil, kami dapat menggunakannya untuk meningkatkan Stabileo; untuk saat ini kami tidak meninjaunya untuk tujuan itu, dan Anda dapat mematikannya kapan saja. Kami tidak mengklaim proyek itu dianonimkan: sebuah proyek bisa memuat nama bangunan, klien, atau orang.",
         "Umpan balik: apa yang Anda tulis kepada kami dari profil Anda dan, jika Anda melampirkannya, model yang terbuka.",
-        "Data penggunaan: alat yang Anda gunakan, tanpa isi model Anda. Hanya jika Anda memilihnya: tidak ada yang dikirim sampai Anda setuju, dan kotak saat mendaftar awalnya tidak dicentang. Dengan akun, izin yang sama memungkinkan kami mencatat aktivitas akun Anda (perhitungan, penyimpanan, dan ekspor pertama, serta hari-hari Anda menggunakannya). Anda dapat mengubahnya kapan saja di Pengaturan atau profil Anda.",
+        "Data penggunaan: alat yang Anda gunakan, tanpa isi model Anda. Hanya jika Anda memilihnya: tidak ada yang dikirim sampai Anda setuju, dan kotak saat mendaftar awalnya tidak dicentang. Dengan akun, izin yang sama memungkinkan kami mencatat aktivitas akun Anda (perhitungan, penyimpanan, dan ekspor pertama, serta hari-hari Anda menggunakannya). Anda dapat mengubahnya kapan saja di Pengaturan atau profil Anda. Persetujuan yang disimpan secara bawaan oleh formulir pendaftaran versi lama tidak dihitung sebagai jawaban: kami akan bertanya lagi.",
         "Permintaan: saat Anda meminta akses, penghapusan, keberatan, pembatalan layanan, atau penarikan diri, kami menyimpan jenis permintaan, tanggal, saluran, kode yang kami berikan, alamat kontak Anda, dan apa yang kami lakukan."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "Data penggunaan anonim, hingga tiga belas bulan.",
         "Catatan persetujuan, selama akun ada, sebagai bukti.",
         "Sumber dan aktivitas akun, selama akun ada.",
-        "Permintaan, beserta kode, tanggal, jenis, hasil, dan alasan untuk apa pun yang tidak dihapus, sebagai catatan bahwa kami telah menanganinya. Alamat kontak dan catatan dihapus 30 hari setelah permintaan ditutup.",
-        "Saat Anda menghapus akun, hash dari pengenal akun, hanya selama cadangan yang memuatnya mungkin masih ada, agar kami dapat menghapusnya lagi jika suatu cadangan dipulihkan."
+        "Permintaan, beserta kode, tanggal, jenis, hasil, kapan dan bagaimana kami menjawab, serta alasan baku untuk apa pun yang tidak dihapus, sebagai bukti bahwa kami menanganinya. Alamat kontak, catatan, dan semua teks bebas dihapus 30 hari setelah permintaan ditutup.",
+        "Saat Anda menghapus akun, kode permintaan dan hash dari pengenal akun, disimpan terpisah dari basis data, agar kami dapat menghapusnya lagi jika suatu saat cadangan dipulihkan."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Anda dapat meminta akses ke data Anda dan salinannya, perbaikan, penghapusan, dan keberatan atas suatu penggunaan, serta menarik persetujuan Anda. Untuk menghapus akun dan data Anda, gunakan “Hapus akun dan data saya” di profil Anda, yang meminta konfirmasi dengan Google; untuk hal lain, atau jika Anda tidak bisa masuk, tulis ke contact@stabileo.com. Untuk melindungi data Anda, kami dapat meminta Anda mengonfirmasi permintaan dari alamat akun Anda; kami tidak meminta dokumen identitas kecuali ada keraguan yang wajar. Menurut Undang-Undang Argentina 25.326, kami menjawab permintaan akses dalam sepuluh hari kalender dan melakukan perbaikan atau penghapusan yang semestinya dalam lima hari kerja. Akses gratis dengan selang waktu tidak kurang dari enam bulan, kecuali dibuktikan adanya kepentingan yang sah (pasal 14 ayat 3 Undang-Undang 25.326). Jika sesuatu tidak dapat segera dihapus, karena juga milik orang lain atau karena hukum mewajibkan penyimpanannya, kami memberi tahu Anda apa itu, mengapa, dan sampai kapan."
+      "t": "Anda dapat meminta akses ke data Anda dan salinannya, perbaikan, penghapusan, dan keberatan atas suatu penggunaan, serta menarik persetujuan Anda. Untuk menghapus akun dan data Anda, gunakan “Hapus akun dan data saya” di profil Anda, yang meminta konfirmasi dengan Google; untuk hal lain, atau jika Anda tidak bisa masuk, tulis ke contact@stabileo.com. Untuk melindungi data Anda, kami dapat meminta Anda mengonfirmasi permintaan dari alamat akun Anda; kami tidak meminta dokumen identitas kecuali ada keraguan yang wajar. Menurut Undang-Undang Argentina 25.326, kami menjawab permintaan akses dalam sepuluh hari kalender dan melakukan perbaikan atau penghapusan yang semestinya dalam lima hari kerja. Akses gratis dengan selang waktu tidak kurang dari enam bulan, kecuali dibuktikan adanya kepentingan yang sah (pasal 14 ayat 3 Undang-Undang 25.326). Jika sesuatu tidak dapat segera dihapus, karena juga milik orang lain atau karena hukum mewajibkan penyimpanannya, kami memberi tahu Anda apa itu, mengapa, dan sampai kapan. Jawaban orang lain pada ujian Anda tidak pernah dihapus bersama akun Anda: dalam hal itu akun dipseudonimkan dan ujian disimpan sampai masa retensinya berakhir. Data penggunaan anonim tidak terkait dengan akun Anda; saat Anda menghapusnya, peramban ini melupakan pengenalnya."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Di bagian atas setiap halaman ada tombol “Batalkan layanan” dan “Tarik diri dari kontrak di sini”. Anda tidak perlu masuk atau membuat akun: Anda meninggalkan email, kami langsung memberi kode, dan kami dapat menulis untuk memastikan ini Anda. Membatalkan atau menarik diri tidak menghapus data Anda; untuk itu ada penghapusan."
+      "t": "Di bawah bilah atas setiap halaman publik, dan di menu kontak editor, ada tombol “Batalkan layanan” dan “Tarik diri dari kontrak di sini”. Anda tidak perlu masuk atau membuat akun: Anda meninggalkan email, kami langsung memberi kode, dan kami dapat menulis untuk memastikan ini Anda. Membatalkan atau menarik diri tidak menghapus data Anda; untuk itu ada penghapusan. Tanda terima memuat yang Anda kirim, beserta tanggal dan jamnya, dan kami juga mengirimkannya ke alamat itu."
     },
     {
       "k": "h",

@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Einwilligungen: was Sie wann akzeptiert haben, mit der IP-Adresse und dem Browser, die Sie dabei verwendet haben.",
         "Cloud-Projekte: die Sie über Ihr Konto speichern. Wenn Sie es bei der Kontoerstellung oder in Ihrem Profil einschalten, dürfen wir sie zur Verbesserung von Stabileo verwenden; derzeit prüfen wir sie dafür nicht, und Sie können es jederzeit ausschalten. Wir behaupten nicht, dass sie anonymisiert sind: Ein Projekt kann Namen von Bauwerken, Kunden oder Personen enthalten.",
         "Feedback: was Sie uns aus Ihrem Profil schreiben und, wenn Sie es anhängen, das geöffnete Modell.",
-        "Nutzungsdaten: welche Werkzeuge Sie verwenden, ohne den Inhalt Ihrer Modelle. Nur wenn Sie es wählen: Bis Sie zustimmen, wird nichts gesendet, und das Kästchen bei der Registrierung ist nicht angehakt. Mit Konto erlaubt uns dieselbe Einwilligung, die Aktivität Ihres Kontos zu erfassen (Ihre erste Berechnung, Speicherung und Exportierung sowie die Tage, an denen Sie es nutzen). Sie können das jederzeit in den Einstellungen oder in Ihrem Profil ändern.",
+        "Nutzungsdaten: welche Werkzeuge Sie verwenden, ohne den Inhalt Ihrer Modelle. Nur wenn Sie es wählen: Bis Sie zustimmen, wird nichts gesendet, und das Kästchen bei der Registrierung ist nicht angehakt. Mit Konto erlaubt uns dieselbe Einwilligung, die Aktivität Ihres Kontos zu erfassen (Ihre erste Berechnung, Speicherung und Exportierung sowie die Tage, an denen Sie es nutzen). Sie können das jederzeit in den Einstellungen oder in Ihrem Profil ändern. Eine Zustimmung, die frühere Registrierungsformulare standardmäßig speicherten, gilt nicht als Antwort: Wir fragen Sie erneut.",
         "Anfragen: Wenn Sie Auskunft, Löschung, Widerspruch, die Kündigung des Dienstes oder den Widerruf verlangen, speichern wir die Art der Anfrage, das Datum, den Kanal, den Code, den wir Ihnen geben, Ihre Kontaktadresse und was wir getan haben."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "Anonyme Nutzungsdaten, bis zu dreizehn Monate.",
         "Einwilligungsnachweise, solange das Konto besteht, als Beleg.",
         "Herkunft und Aktivität des Kontos, solange das Konto besteht.",
-        "Anfragen mit Code, Daten, Art, Ergebnis und den Gründen für nicht Gelöschtes, als Nachweis, dass wir sie bearbeitet haben. Kontaktadresse und Notizen werden 30 Tage nach Abschluss der Anfrage gelöscht.",
-        "Wenn Sie Ihr Konto löschen, einen Hash der Konto-Kennung, nur solange Sicherungen existieren können, die es enthalten, damit wir es erneut löschen können, falls eine Sicherung wiederhergestellt wird."
+        "Anfragen mit Code, Daten, Art, Ergebnis, wann und wie wir geantwortet haben und den festgelegten Gründen für alles, was nicht gelöscht wurde, als Nachweis, dass wir sie bearbeitet haben. Kontaktadresse, Notizen und jeder Freitext werden 30 Tage nach Abschluss der Anfrage gelöscht.",
+        "Wenn Sie Ihr Konto löschen, den Code der Anfrage und einen Hash der Kontokennung, getrennt von der Datenbank aufbewahrt, damit wir es erneut löschen können, falls jemals eine Sicherung wiederhergestellt wird."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Sie können Auskunft über Ihre Daten und eine Kopie, deren Berichtigung, Löschung und Widerspruch gegen eine Nutzung verlangen sowie Ihre Einwilligungen widerrufen. Um Ihr Konto und Ihre Daten zu löschen, nutzen Sie „Mein Konto und meine Daten löschen“ in Ihrem Profil, das eine Bestätigung mit Google verlangt; für alles andere, oder wenn Sie sich nicht anmelden können, schreiben Sie an contact@stabileo.com. Zum Schutz Ihrer Daten können wir Sie bitten, die Anfrage von der Adresse Ihres Kontos aus zu bestätigen; Ausweisdokumente verlangen wir nur bei begründeten Zweifeln. Nach dem argentinischen Gesetz 25.326 beantworten wir eine Auskunftsanfrage innerhalb von zehn Kalendertagen und führen eine berechtigte Berichtigung oder Löschung innerhalb von fünf Werktagen durch. Die Auskunft ist in Abständen von mindestens sechs Monaten kostenlos, sofern kein berechtigtes Interesse nachgewiesen wird (Artikel 14 Absatz 3 des Gesetzes 25.326). Kann etwas nicht sofort gelöscht werden, weil es auch einer anderen Person gehört oder weil das Gesetz die Aufbewahrung verlangt, sagen wir Ihnen, was es ist, warum und bis wann."
+      "t": "Sie können Auskunft über Ihre Daten und eine Kopie, deren Berichtigung, Löschung und Widerspruch gegen eine Nutzung verlangen sowie Ihre Einwilligungen widerrufen. Um Ihr Konto und Ihre Daten zu löschen, nutzen Sie „Mein Konto und meine Daten löschen“ in Ihrem Profil, das eine Bestätigung mit Google verlangt; für alles andere, oder wenn Sie sich nicht anmelden können, schreiben Sie an contact@stabileo.com. Zum Schutz Ihrer Daten können wir Sie bitten, die Anfrage von der Adresse Ihres Kontos aus zu bestätigen; Ausweisdokumente verlangen wir nur bei begründeten Zweifeln. Nach dem argentinischen Gesetz 25.326 beantworten wir eine Auskunftsanfrage innerhalb von zehn Kalendertagen und führen eine berechtigte Berichtigung oder Löschung innerhalb von fünf Werktagen durch. Die Auskunft ist in Abständen von mindestens sechs Monaten kostenlos, sofern kein berechtigtes Interesse nachgewiesen wird (Artikel 14 Absatz 3 des Gesetzes 25.326). Kann etwas nicht sofort gelöscht werden, weil es auch einer anderen Person gehört oder weil das Gesetz die Aufbewahrung verlangt, sagen wir Ihnen, was es ist, warum und bis wann. Abgaben anderer Personen zu Ihren Prüfungen werden nie mit Ihrem Konto gelöscht: In diesem Fall wird das Konto pseudonymisiert und die Prüfungen bleiben bis zum Ende ihrer Aufbewahrungsfrist erhalten. Anonyme Nutzungsdaten sind nicht mit Ihrem Konto verknüpft; wenn Sie es löschen, vergisst dieser Browser seine Kennung."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Oben auf jeder Seite finden Sie die Schaltflächen „Dienst kündigen“ und „Vertrag hier widerrufen“. Sie müssen sich weder anmelden noch ein Konto erstellen: Sie hinterlassen Ihre E-Mail-Adresse, erhalten sofort einen Code, und wir können Ihnen schreiben, um zu bestätigen, dass Sie es sind. Kündigung oder Widerruf löschen Ihre Daten nicht; dafür gibt es die Löschung."
+      "t": "Unter der oberen Leiste jeder öffentlichen Seite und im Kontaktmenü des Editors finden Sie die Schaltflächen „Dienst kündigen“ und „Vertrag hier widerrufen“. Sie müssen sich weder anmelden noch ein Konto erstellen: Sie hinterlassen Ihre E-Mail-Adresse, erhalten sofort einen Code, und wir können Ihnen schreiben, um zu bestätigen, dass Sie es sind. Kündigung oder Widerruf löschen Ihre Daten nicht; dafür gibt es die Löschung. Die Bestätigung enthält Ihre Angaben mit Datum und Uhrzeit, und wir senden sie auch an diese Adresse."
     },
     {
       "k": "h",

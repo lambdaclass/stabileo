@@ -19579,7 +19579,7 @@ const nl: Translations = {
   "legal.request.sending": "Bezig met versturen…",
   "legal.request.done": "We hebben je verzoek ontvangen. Dit is je identificatiecode: bewaar hem of download de bevestiging.",
   "legal.request.code": "Code:",
-  "legal.request.receiptNote": "Ontvangen op de aangegeven datum en tijd. We schrijven naar het opgegeven adres als we moeten bevestigen dat jij het bent, en met de uitkomst.",
+  "legal.request.receiptNote": "Ontvangen op de aangegeven datum en tijd. We sturen deze bevestiging, met wat je verstuurde, ook naar het opgegeven adres; daar schrijven we ook als we moeten bevestigen dat jij het bent, en met de uitkomst.",
   "legal.request.download": "Bevestiging downloaden",
   "legal.request.close": "Sluiten",
   "legal.request.err": "We konden het verzoek niet registreren. Probeer het opnieuw of schrijf naar contact@stabileo.com.",

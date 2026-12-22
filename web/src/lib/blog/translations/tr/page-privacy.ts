@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Onaylar: neyi ve ne zaman kabul ettiğiniz, kullandığınız IP adresi ve tarayıcıyla birlikte.",
         "Buluttaki projeler: hesabınızdan kaydetmeyi seçtikleriniz. Hesap oluştururken veya profilinizden açarsanız Stabileo’yu geliştirmek için kullanabiliriz; şimdilik bu amaçla incelemiyoruz ve istediğiniz zaman kapatabilirsiniz. Anonimleştirildiklerini iddia etmiyoruz: bir proje yapı, müşteri veya kişi adları içerebilir.",
         "Geri bildirim: profilinizden bize yazdıklarınız ve eklerseniz açık model.",
-        "Kullanım verisi: hangi araçları kullandığınız, modellerinizin içeriği olmadan. Yalnızca siz seçerseniz: kabul edene kadar hiçbir şey gönderilmez ve kayıttaki kutu işaretsiz başlar. Hesapla, aynı izin hesabınızın etkinliğini (ilk hesaplamanız, kaydınız ve dışa aktarmanız ile kullandığınız günler) kaydetmemize olanak verir. Ayarlar’dan veya profilinizden istediğiniz zaman değiştirebilirsiniz.",
+        "Kullanım verisi: hangi araçları kullandığınız, modellerinizin içeriği olmadan. Yalnızca siz seçerseniz: kabul edene kadar hiçbir şey gönderilmez ve kayıttaki kutu işaretsiz başlar. Hesapla, aynı izin hesabınızın etkinliğini (ilk hesaplamanız, kaydınız ve dışa aktarmanız ile kullandığınız günler) kaydetmemize olanak verir. Ayarlar’dan veya profilinizden istediğiniz zaman değiştirebilirsiniz. Önceki kayıt formlarının varsayılan olarak kaydettiği bir onay yanıt sayılmaz: size yeniden sorarız.",
         "Talepler: erişim, silme, itiraz, hizmetin iptali veya cayma talep ettiğinizde talebin türünü, tarihini, kanalını, size verdiğimiz kodu, iletişim adresinizi ve ne yaptığımızı saklarız."
       ]
     },
@@ -87,8 +87,8 @@ const body: StandingPage['i18n']['en'] = {
         "Anonim kullanım verileri, en fazla on üç ay.",
         "Onay kayıtları, kanıt olarak hesap var olduğu sürece.",
         "Hesabın kaynağı ve etkinliği, hesap var olduğu sürece.",
-        "Talepler; kodu, tarihleri, türü, sonucu ve silinmeyenlerin gerekçeleriyle birlikte, onları ele aldığımızın kaydı olarak. İletişim adresi ve notlar, talep kapatıldıktan 30 gün sonra silinir.",
-        "Hesabınızı sildiğinizde, hesap kimliğinin bir özeti (hash), yalnızca onu içeren yedekler var olabildiği sürece; bir yedek geri yüklenirse hesabı yeniden silebilmek için."
+        "Talepler; kodu, tarihleri, türü, sonucu, ne zaman ve nasıl yanıt verdiğimiz ve silinmeyen her şeyin tanımlı gerekçeleriyle, onları ele aldığımızın kaydı olarak. İletişim adresi, notlar ve her türlü serbest metin talep kapandıktan 30 gün sonra silinir.",
+        "Hesabınızı sildiğinizde, talebin kodu ve hesap kimliğinin bir hash’i, bir yedek geri yüklenirse hesabı yeniden silebilmek için veritabanından ayrı tutulur."
       ]
     },
     {
@@ -97,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Verilerinize erişim ve bir kopyasını, düzeltilmesini, silinmesini ve bir kullanıma itiraz etmeyi isteyebilir, onaylarınızı geri çekebilirsiniz. Hesabınızı ve verilerinizi silmek için profilinizde Google ile onay isteyen “Hesabımı ve verilerimi sil” seçeneğini kullanın; diğer her şey için veya giriş yapamıyorsanız contact@stabileo.com adresine yazın. Verilerinizi korumak için talebi hesabınızın adresinden onaylamanızı isteyebiliriz; makul bir şüphe olmadıkça kimlik belgesi istemeyiz. Arjantin’in 25.326 sayılı Kanunu’na göre erişim taleplerini on takvim günü içinde yanıtlar, gerekli düzeltme veya silmeyi beş iş günü içinde yaparız. Meşru bir menfaat gösterilmedikçe erişim, altı aydan kısa olmayan aralıklarla ücretsizdir (25.326 sayılı Kanun, madde 14, fıkra 3). Bir şey başka birine de ait olduğu veya kanun saklamayı zorunlu kıldığı için hemen silinemiyorsa, ne olduğunu, nedenini ve ne zamana kadar saklanacağını size bildiririz."
+      "t": "Verilerinize erişim ve bir kopyasını, düzeltilmesini, silinmesini ve bir kullanıma itiraz etmeyi isteyebilir, onaylarınızı geri çekebilirsiniz. Hesabınızı ve verilerinizi silmek için profilinizde Google ile onay isteyen “Hesabımı ve verilerimi sil” seçeneğini kullanın; diğer her şey için veya giriş yapamıyorsanız contact@stabileo.com adresine yazın. Verilerinizi korumak için talebi hesabınızın adresinden onaylamanızı isteyebiliriz; makul bir şüphe olmadıkça kimlik belgesi istemeyiz. Arjantin’in 25.326 sayılı Kanunu’na göre erişim taleplerini on takvim günü içinde yanıtlar, gerekli düzeltme veya silmeyi beş iş günü içinde yaparız. Meşru bir menfaat gösterilmedikçe erişim, altı aydan kısa olmayan aralıklarla ücretsizdir (25.326 sayılı Kanun, madde 14, fıkra 3). Bir şey başka birine de ait olduğu veya kanun saklamayı zorunlu kıldığı için hemen silinemiyorsa, ne olduğunu, nedenini ve ne zamana kadar saklanacağını size bildiririz. Başkalarının sınavlarınıza verdiği yanıtlar hesabınızla birlikte asla silinmez: bu durumda hesap takma adlı hâle getirilir ve sınavlar saklama süreleri dolana kadar tutulur. Anonim kullanım verisi hesabınıza bağlı değildir; hesabı sildiğinizde bu tarayıcı kendi kimliğini unutur."
     },
     {
       "k": "p",
@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Her sayfanın üstünde “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleri bulunur. Giriş yapmanız veya hesap oluşturmanız gerekmez: e-postanızı bırakırsınız, size hemen bir kod veririz ve siz olduğunuzu doğrulamak için size yazabiliriz. İptal veya cayma verilerinizi silmez; bunun için silme talebi vardır."
+      "t": "Herkese açık her sayfanın üst çubuğunun altında ve düzenleyicinin iletişim menüsünde “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleri bulunur. Giriş yapmanız veya hesap oluşturmanız gerekmez: e-postanızı bırakırsınız, size hemen bir kod veririz ve siz olduğunuzu doğrulamak için size yazabiliriz. İptal veya cayma verilerinizi silmez; bunun için silme talebi vardır. Alındı belgesi gönderdiklerinizi tarih ve saatiyle birlikte içerir; onu o adrese de göndeririz."
     },
     {
       "k": "h",

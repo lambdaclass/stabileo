@@ -19861,7 +19861,7 @@ const fr: Translations = {
   "legal.request.sending": "Envoi…",
   "legal.request.done": "Nous avons reçu votre demande. Voici votre code d’identification : conservez-le ou téléchargez le justificatif.",
   "legal.request.code": "Code :",
-  "legal.request.receiptNote": "Reçue à la date et à l’heure indiquées. Nous vous écrivons à l’adresse indiquée si nous devons confirmer que c’est bien vous, et pour vous communiquer le résultat.",
+  "legal.request.receiptNote": "Reçue à la date et à l’heure indiquées. Nous envoyons aussi cet accusé de réception, avec ce que vous avez transmis, à l’adresse indiquée ; nous vous y écrivons si nous devons confirmer que c’est bien vous, et pour le résultat.",
   "legal.request.download": "Télécharger le justificatif",
   "legal.request.close": "Fermer",
   "legal.request.err": "Nous n’avons pas pu enregistrer la demande. Réessayez ou écrivez à contact@stabileo.com.",

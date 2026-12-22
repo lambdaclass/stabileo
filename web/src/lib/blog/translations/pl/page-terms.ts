@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Możesz zrezygnować z usługi lub odstąpić od umowy przyciskami „Zrezygnuj z usługi” i „Odstąp od umowy tutaj” u góry każdej strony, bez logowania. Od razu dostajesz kod, a wynik potwierdzamy na piśmie. Ani rezygnacja, ani odstąpienie nie usuwają Twoich danych, a żądanie usunięcia danych nie oznacza zrzeczenia się jakiegokolwiek prawa."
+      "t": "Możesz zrezygnować z usługi lub odstąpić od umowy przyciskami „Zrezygnuj z usługi” i „Odstąp od umowy tutaj” pod górnym paskiem każdej publicznej strony i w menu kontaktu edytora, bez logowania. Od razu dostajesz kod, a wynik potwierdzamy na piśmie. Ani rezygnacja, ani odstąpienie nie usuwają Twoich danych, a żądanie usunięcia danych nie oznacza zrzeczenia się jakiegokolwiek prawa."
     },
     {
       "k": "h",

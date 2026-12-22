@@ -19576,7 +19576,7 @@ const vi: Translations = {
   "legal.request.sending": "Đang gửi…",
   "legal.request.done": "Chúng tôi đã nhận yêu cầu của bạn. Đây là mã định danh của bạn: hãy giữ lại hoặc tải biên nhận.",
   "legal.request.code": "Mã:",
-  "legal.request.receiptNote": "Đã nhận vào ngày giờ ghi bên trên. Chúng tôi sẽ viết đến địa chỉ bạn cung cấp nếu cần xác nhận đó là bạn, và để báo kết quả.",
+  "legal.request.receiptNote": "Đã nhận vào ngày giờ ghi bên trên. Chúng tôi cũng gửi xác nhận này, kèm nội dung bạn đã gửi, đến địa chỉ bạn cung cấp; chúng tôi viết đến đó nếu cần xác nhận đó là bạn, và để báo kết quả.",
   "legal.request.download": "Tải biên nhận",
   "legal.request.close": "Đóng",
   "legal.request.err": "Chúng tôi không ghi nhận được yêu cầu. Hãy thử lại hoặc viết cho contact@stabileo.com.",

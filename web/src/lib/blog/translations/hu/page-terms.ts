@@ -41,7 +41,7 @@ const body: StandingPage['i18n']['en'] = {
         "A megadott adatoknak valósnak kell lenniük, és a fiók személyes.",
         "Google-fiókjával jelentkezik be: gondoskodik annak biztonságáról, és jelzi nekünk, ha jogosulatlan hozzáférésre gyanakszik.",
         "Felfüggeszthetjük a szolgáltatás vagy mások károsítására használt, illetve e feltételeket megsértő fiókot.",
-        "A fiókodat és adataidat bármikor törölheted a profilodban a „Fiókom és adataim törlése” lehetőséggel, vagy a contact@stabileo.com címre írva. Ehhez nem kell új feltételeket elfogadnod."
+        "A fiókját és adatait bármikor törölheti a profiljában a „Fiókom és adataim törlése” lehetőséggel, vagy a contact@stabileo.com címre írva. Ehhez nem kell új feltételeket elfogadnia."
       ]
     },
     {
@@ -62,7 +62,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Az általad készített modellek és projektek a tieid. Ha a felhőbe mented őket, megőrizzük, hogy a fiókodból megnyithasd, és bármikor törölheted őket. Mentett projektjeidet csak akkor használhatjuk a Stabileo fejlesztésére, ha bekapcsolod: alapból ki van kapcsolva, és a fiók létrehozásakor vagy bármikor a profilod Adatvédelem részében kapcsolhatod be, ugyanott ki is. Egyelőre ilyen célból nem nézzük át őket. Ha egy projekt bizalmas vagy egy ügyfélé, a te dolgod kikapcsolva hagyni. A cégek egyedi moduljait soha nem érinti."
+      "t": "Az Ön által készített modellek és projektek az Önéi. Ha a felhőbe menti őket, megőrizzük, hogy a fiókjából megnyithassa, és bármikor törölheti őket. Mentett projektjeit csak akkor használhatjuk a Stabileo fejlesztésére, ha bekapcsolja: alapból ki van kapcsolva, és a fiók létrehozásakor vagy bármikor a profilja Adatvédelem részében kapcsolhatja be, ugyanott ki is. Egyelőre ilyen célból nem nézzük át őket. Ha egy projekt bizalmas vagy egy ügyfélé, az Ön dolga kikapcsolva hagyni. A cégek egyedi moduljait soha nem érinti."
     },
     {
       "k": "h",
@@ -70,7 +70,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "A használati adatok megosztása önkéntes, és nem része e feltételek elfogadásának: csak akkor küldjük, ha te választod, a fiók létrehozásakor vagy később a profilodban vagy a Beállításokban, és bármikor kikapcsolhatod. Azt tartalmazza, milyen eszközöket használnak, hogyan érnek véget a számítások és az alkalmazás verzióját, a modelljeid tartalmát soha. A teljes lista a „Milyen használati adatokat küld a Stabileo” oldalon, a kezelés az Adatvédelmi tájékoztatóban található."
+      "t": "A használati adatok megosztása önkéntes, és nem része e feltételek elfogadásának: csak akkor küldjük, ha Ön választja, a fiók létrehozásakor vagy később a profiljában vagy a Beállításokban, és bármikor kikapcsolhatja. Azt tartalmazza, milyen eszközöket használnak, hogyan érnek véget a számítások és az alkalmazás verzióját, a modelljei tartalmát soha. A teljes lista a „Milyen használati adatokat küld a Stabileo” oldalon, a kezelés az Adatvédelmi tájékoztatóban található."
     },
     {
       "k": "h",
@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Ma nem kérünk díjat a stabileo.com használatáért: a fő program ingyenes és nyílt forráskódú (AGPL-3.0). Az árak oldal fizetős modulokat és szolgáltatásokat jelez előre; mielőtt bármelyikért díjat kérnénk, közzétesszük feltételeiket és árukat, és kérjük, hogy fogadd el őket. A Stabileót úgy, ahogy van, mindenféle garancia nélkül nyújtjuk. A törvény által megengedett mértékben a Stabileo SAS nem felel az eredmények szükséges szakmai felülvizsgálat nélküli használatából eredő károkért, sem azoknak az adatoknak az elvesztéséért, amelyekről nem készítettél mentést. Mindez nem korlátozza az argentin 24.240. sz. fogyasztóvédelmi törvény vagy az országod fogyasztóvédelmi szabályai által biztosított jogaidat, ha azok alkalmazandók."
+      "t": "Ma nem kérünk díjat a stabileo.com használatáért: a fő program ingyenes és nyílt forráskódú (AGPL-3.0). Az árak oldal fizetős modulokat és szolgáltatásokat jelez előre; mielőtt bármelyikért díjat kérnénk, közzétesszük feltételeiket és árukat, és kérjük, hogy fogadja el őket. A Stabileót úgy, ahogy van, mindenféle garancia nélkül nyújtjuk. A törvény által megengedett mértékben a Stabileo SAS nem felel az eredmények szükséges szakmai felülvizsgálat nélküli használatából eredő károkért, sem azoknak az adatoknak az elvesztéséért, amelyekről nem készített mentést. Mindez nem korlátozza az argentin 24.240. sz. fogyasztóvédelmi törvény vagy az országa fogyasztóvédelmi szabályai által biztosított jogait, ha azok alkalmazandók."
     },
     {
       "k": "h",
@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "A szolgáltatást lemondhatod, vagy elállhatsz egy szerződéstől a minden oldal tetején lévő „Szolgáltatás lemondása” és „Elállás a szerződéstől itt” gombbal, bejelentkezés nélkül. Azonnal adunk egy kódot, és írásban megerősítjük az eredményt. Sem a lemondás, sem az elállás nem törli az adataidat, és az adataid törlésének kérése nem jelent lemondást semmilyen jogról."
+      "t": "A szolgáltatást lemondhatja, vagy elállhat egy szerződéstől a minden nyilvános oldal felső sávja alatt és a szerkesztő kapcsolatfelvételi menüjében lévő „Szolgáltatás lemondása” és „Elállás a szerződéstől itt” gombbal, bejelentkezés nélkül. Azonnal adunk egy kódot, és írásban megerősítjük az eredményt. Sem a lemondás, sem az elállás nem törli az adatait, és az adatai törlésének kérése nem jelent lemondást semmilyen jogról."
     },
     {
       "k": "h",
@@ -118,7 +118,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Írj a contact@stabileo.com címre vagy a stabileo.com oldalon közzétett más csatornákon."
+      "t": "Írjon a contact@stabileo.com címre vagy a stabileo.com oldalon közzétett más csatornákon."
     }
   ],
   "faqTitle": "Gyakran ismételt kérdések",

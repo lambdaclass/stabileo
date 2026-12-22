@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Her sayfanın üstündeki “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleriyle, giriş yapmadan hizmeti iptal edebilir veya bir sözleşmeden cayabilirsiniz. Size hemen bir kod verir ve sonucu yazılı olarak onaylarız. Ne iptal ne cayma verilerinizi siler; verilerinizin silinmesini istemek de hiçbir haktan feragat anlamına gelmez."
+      "t": "Herkese açık her sayfanın üst çubuğunun altındaki ve düzenleyicinin iletişim menüsündeki “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleriyle, giriş yapmadan hizmeti iptal edebilir veya bir sözleşmeden cayabilirsiniz. Size hemen bir kod verir ve sonucu yazılı olarak onaylarız. Ne iptal ne cayma verilerinizi siler; verilerinizin silinmesini istemek de hiçbir haktan feragat anlamına gelmez."
     },
     {
       "k": "h",
