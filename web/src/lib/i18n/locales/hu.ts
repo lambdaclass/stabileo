@@ -19409,6 +19409,8 @@ const hu: Translations = {
   'interop.f.nonlinearSupport': "Az egyirányú vagy nemlineáris támaszok lineárisként kerültek át.",
   'interop.f.flexibleRelease': "A rugalmas vagy csúszó csuklók ({what}) merevek maradtak.",
   'interop.rhinoHelp': "A vonalak és vonalláncok rúdtengelyeket, a pontok csomópontokat adnak meg. Számítás előtt ellenőrizze a helyi tengelyeket, a terheket és az önsúlyt.",
+  'interop.rhinoRemesh': "A háló megváltozott. Az importálás lecseréli a teljes modellt. A helyi módosítások és a Stabileóban hozzáadott terhek elvesznek.",
+  'interop.f.rhinoSurface': "A betonlemezek és falak nyílás nélküli sík téglalapok legyenek közös derékszögű hálón.",
   'interop.f.rhinoLayers': "Válassza ki az egyes fóliákról hiányzó szelvényt és acélminőséget.",
   'interop.f.rhinoUnits': "A modellt mm, cm, m, in vagy ft egységben mentse.",
   'interop.f.rhinoTags': "Ellenőrizze az objektum Stabileo-attribútumaiban a hiányzó, ütköző vagy nem támogatott értékeket.",

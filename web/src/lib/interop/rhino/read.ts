@@ -1,3 +1,5 @@
+import { CONCRETE } from '../../data/non-metal-grades';
+import { meshPanels, type Panel } from './panels';
 import { HOT_ROLLED } from '../../data/structural-grades';
 import type { ReadOutcome } from '../apply';
 import { ALL_FIXED, PINNED, emptyExchange, type XCaseType, type XMember } from '../exchange';
@@ -11,6 +13,8 @@ import type { Drawing, Item } from './decode';
 export interface LayerChoice {
   layer: string;
   count: number;
+  surface: boolean;
+  thickness?: string;
   profile?: string;
   material?: string;
   ignore: boolean;
@@ -19,27 +23,33 @@ export interface LayerChoice {
 
 export interface LayerMapping {
   rows: LayerChoice[];
-  resolve: (rows: LayerChoice[]) => ReadOutcome;
+  meshSize?: number;
+  resolve: (rows: LayerChoice[], meshSize?: number) => ReadOutcome;
 }
+
+// One Rhino layer may hold both beam axes and concrete faces.
+const layerKey = (layer: string, surface = false) => (surface ? 'surface:' : 'bar:') + layer;
 
 function missingProperties(items: Item[]): LayerChoice[] {
   const layers = new Map<string, LayerChoice>();
-  for (const { layer, points, tags } of items) {
+  for (const { layer, points, tags, surface = false } of items) {
     if (points.length === 1) continue;
-    const row: LayerChoice = layers.get(layer) ?? { layer, count: 0, ignore: false, tagged: false };
-    row.count += points.length - 1;
-    if (!tags.profile) row.profile = '';
+    const key = layerKey(layer, surface);
+    const row: LayerChoice = layers.get(key) ?? { layer, surface, count: 0, ignore: false, tagged: false };
+    row.count += surface ? 1 : points.length - 1;
+    if (surface && !tags.thicknessm) row.thickness = '';
+    if (!surface && !tags.profile) row.profile = '';
     if (!tags.material) row.material = '';
     if (Object.keys(tags).length) row.tagged = true;
-    layers.set(layer, row);
+    layers.set(key, row);
   }
-  return [...layers.values()].filter(r => r.profile !== undefined || r.material !== undefined);
+  return [...layers.values()].filter(r => r.thickness !== undefined || r.profile !== undefined || r.material !== undefined);
 }
 
 const CASE_TYPES: XCaseType[] = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R'];
 
-/** Straight axes only. Coordinates are already in metres, loads are global kN and roll is in degrees. */
-export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoice[]): ReadOutcome {
+/** Axes and concrete mid-surfaces in metres. Nodal loads are global kN, roll is in degrees. */
+export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoice[], meshSize?: number): ReadOutcome {
   const x = emptyExchange(file.replace(/\.3dm$/i, ''));
   x.source = { format: 'rhino', file, units: drawing.units, upAxis: 'Z' };
   const f = new Findings();
@@ -48,29 +58,53 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
   if (f.blocked) return outcome();
   if (!choices) {
     const rows = missingProperties(drawing.items);
-    if (rows.length) {
+    const surfaces = drawing.items.some(item => item.surface);
+    if (rows.length || surfaces) {
       f.blocking('rhino.layers');
-      return { ...outcome(), mapping: { rows, resolve: values => readDrawing(drawing, file, values) } };
+      return { ...outcome(), mapping: {
+        rows, meshSize: surfaces ? 0.5 : undefined,
+        resolve: (values, size) => readDrawing(drawing, file, values, size),
+      } };
     }
   }
-  const layers = new Map(choices?.map(row => [row.layer, row]));
+  const layers = new Map(choices?.map(row => [layerKey(row.layer, row.surface), row]));
   for (const row of layers.values()) if (row.ignore && !row.tagged) f.skipped('interop.f.notSupported', { what: row.layer });
   const lines: (RawLine & Pick<XMember, 'name' | 'section' | 'material' | 'kind' | 'roll'>)[] = [];
   const points: (RawPoint & Pick<Item, 'tags' | 'layer'>)[] = [];
+  const panels: Panel[] = [];
   const sections = new Set<string>(), materials = new Set<string>();
-  for (const { id, layer, points: vertices, tags } of drawing.items) {
+  for (const { id, layer, points: vertices, tags, surface } of drawing.items) {
     if (vertices.length === 1) {
       points.push({ id, layer, tags, at: vertices[0]! });
       continue;
     }
-    const row = layers.get(layer);
+    const row = layers.get(layerKey(layer, surface));
     if (row?.ignore && !row.tagged && !Object.keys(tags).length) continue;
-    const profile = tags.profile ?? row?.profile ?? '';
     const material = (tags.material ?? row?.material ?? '').trim().toUpperCase();
+    const where = layer + ' / ' + id;
+    if (surface) {
+      const grades = CONCRETE.filter(g => g.designation.toUpperCase() === material || g.id.toUpperCase() === material);
+      const grade = grades.length === 1 ? grades[0] : undefined;
+      const value = (tags.thicknessm ?? row?.thickness ?? '').trim();
+      const thickness = /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value) ? Number(value) : NaN;
+      if (!grade) f.on('blocking', 'rhino.material', 'shell', where, { name: material });
+      if (!Number.isFinite(thickness) || thickness <= 0 || thickness > 1e7) {
+        f.on('blocking', 'interop.malformed', 'shell', where, { what: 'stabileo.thicknessM' });
+        continue;
+      }
+      if (!grade) continue;
+      if (!materials.has(grade.id)) {
+        materials.add(grade.id);
+        const { id, designation: name, e, nu, rho, fck } = grade;
+        x.materials.push({ id, gradeId: id, name, kind: 'concrete', e, nu, rho, fy: fck, fc: fck });
+      }
+      panels.push({ id, points: vertices, thickness, material: grade.id });
+      continue;
+    }
+    const profile = tags.profile ?? row?.profile ?? '';
     const p = catalogueProfile(profile);
     const grades = HOT_ROLLED.filter(g => g.designation.toUpperCase() === material || g.id.toUpperCase() === material);
     const grade = grades.length === 1 ? grades[0] : undefined;
-    const where = layer + ' / ' + id;
     if (!p) f.on('blocking', 'rhino.profile', 'member', where, { name: profile });
     if (!grade) f.on('blocking', 'rhino.material', 'member', where, { name: material });
     if (!p || !grade) continue;
@@ -94,12 +128,25 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
         kind, roll, start: vertices[k - 1]!, end: vertices[k]! });
     }
   }
-  if (!lines.length) f.blocking('rhino.noMembers');
+  if (!lines.length && !panels.length) f.blocking('rhino.noMembers');
   if (f.blocked) return outcome();
 
   // A point on a span is an explicit joint. Do not join two lines just because they cross.
-  const frame = buildFrame(lines, points, 1e-6, 40000);
-  const used = new Set<string>(), edges = new Set<string>();
+  const mesh = panels.length ? meshPanels(panels, lines, points, meshSize ?? NaN) : { nodes: [], cells: [] };
+  if (!mesh) {
+    f.blocking('rhino.mesh');
+    return outcome();
+  }
+  const frame = buildFrame(lines, [...points, ...mesh.nodes], 1e-6, 40000);
+  const used = new Set<string>(), edges = new Set<string>(), faces = new Set<string>();
+  for (const { corners, ...shell } of mesh.cells) {
+    const nodes = corners.map(p => frame.nodeAt(p)!);
+    const key = [...nodes].sort().join('|');
+    if (faces.has(key)) f.on('blocking', 'rhino.overlap', 'shell', shell.id);
+    faces.add(key);
+    for (const node of nodes) used.add(node);
+    x.shells.push({ ...shell, nodes });
+  }
   for (const line of lines) {
     const pieces = frame.pieces.get(line.id)!;
     if (!pieces.length) f.on('blocking', 'rhino.geometry', 'member', line.id);

@@ -19867,6 +19867,8 @@ const en: Record<string, string> = {
   'interop.f.nonlinearSupport': "Supports that act one way only or are nonlinear came in as linear.",
   'interop.f.flexibleRelease': "Flexible or sliding releases ({what}) were kept rigid.",
   'interop.rhinoHelp': "Lines and polylines are frame axes. Points create joints. Check the local axes, loads and self-weight before solving.",
+  'interop.rhinoRemesh': "The mesh changed. Importing it requires replacing the whole model, including any local edits and loads added in Stabileo.",
+  'interop.f.rhinoSurface': "Concrete slabs and walls must be flat rectangles without openings on a shared orthogonal grid.",
   'interop.f.rhinoLayers': "Choose a steel profile and grade for each layer missing these properties.",
   'interop.f.rhinoUnits': "Save the model in mm, cm, m, in or ft.",
   'interop.f.rhinoTags': "Check the Stabileo attributes on this object for missing, conflicting or unsupported values.",

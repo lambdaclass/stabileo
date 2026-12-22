@@ -19419,6 +19419,8 @@ const id: Translations = {
   'interop.f.nonlinearSupport': "Tumpuan satu arah atau nonlinier dibawa sebagai linier.",
   'interop.f.flexibleRelease': "Pelepasan lentur atau geser ({what}) tetap kaku.",
   'interop.rhinoHelp': "Garis dan poligaris menjadi sumbu batang. Titik membentuk simpul. Periksa sumbu lokal, beban, dan berat sendiri sebelum analisis.",
+  'interop.rhinoRemesh': "Jaring berubah. Impor akan mengganti seluruh model. Perubahan lokal dan beban yang ditambahkan di Stabileo akan hilang.",
+  'interop.f.rhinoSurface': "Pelat dan dinding beton harus berupa persegi panjang datar tanpa bukaan pada satu kisi ortogonal.",
   'interop.f.rhinoLayers': "Pilih profil dan mutu baja yang belum diisi pada tiap lapisan.",
   'interop.f.rhinoUnits': "Simpan model dalam mm, cm, m, in, atau ft.",
   'interop.f.rhinoTags': "Periksa nilai yang hilang, bertentangan, atau tidak didukung pada atribut Stabileo objek ini.",

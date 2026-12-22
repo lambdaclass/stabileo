@@ -54,7 +54,10 @@ export function buildFrame(lines: readonly RawLine[], points: readonly RawPoint[
   const grid = new Map<string, XNode[]>();
   for (const n of nodes) {
     const k = [n.x, n.y, n.z].map((c) => Math.floor(c / big)).join(',');
-    grid.set(k, [...(grid.get(k) ?? []), n]);
+    // A dense imported slab can put thousands of nodes in one cubic metre.
+    const bucket = grid.get(k);
+    if (bucket) bucket.push(n);
+    else grid.set(k, [n]);
   }
   const inside = (l: RawLine): Array<{ n: XNode; t: number }> => {
     const d = sub(l.end, l.start), len = norm(d);

@@ -22,6 +22,7 @@
   let read = $state.raw<ReadOutcome | null>(null);
   let mapping = $state.raw<LayerMapping | undefined>();
   let rows = $state<LayerChoice[]>([]);
+  let meshSize = $state<number>();
   let request = 0;
   let written = $state<ExchangeReport | null>(null);
   let error = $state('');
@@ -48,6 +49,7 @@
     if (outcome.mapping) {
       mapping = outcome.mapping;
       rows = outcome.mapping.rows;
+      meshSize = outcome.mapping.meshSize;
     }
     if (!outcome.report.findings.some(f => f.level === 'blocking') && findLink(modelStore.model, format.id, outcome.model.source?.file ?? fileName)) {
       const { diffWithModel } = await import('../../lib/interop/update');
@@ -83,7 +85,7 @@
     busy = true; error = ''; read = null; diff = null;
     try {
       const { prepareRead } = await import('../../lib/interop/apply');
-      if (request === id) await preview(prepareRead(mapping.resolve(rows)), id);
+      if (request === id) await preview(prepareRead(mapping.resolve(rows, meshSize)), id);
     } catch (err) {
       if (request === id) error = tp('interop.failed', { error: err instanceof Error ? err.message : String(err) });
     } finally {
@@ -141,6 +143,7 @@
       <details class="ix-note">
         <summary>Rhino · Grasshopper · User Text</summary>
         <code>stabileo.profile=IPE 300 · stabileo.material=S355 · stabileo.kind=frame · stabileo.roll=0</code> (°)<br />
+        <code>stabileo.material=H-30 · stabileo.thicknessM=0.18</code><br />
         <code>stabileo.support=fixed · stabileo.case=L · stabileo.kN=[0,0,-10]</code>
       </details>
     {/if}
@@ -162,18 +165,24 @@
   {#if mapping}
     <form class="ix-layers" onsubmit={reviewLayers} oninput={() => { read = null; diff = null; }}>
       <fieldset disabled={busy}>
-        <legend>{t('interop.f.rhinoLayers')}</legend>
-        {#each rows as row (row.layer)}
+        <legend>{t(mapping.meshSize === undefined ? 'interop.f.rhinoLayers' : 'interop.f.rhinoSurface')}</legend>
+        {#if mapping.meshSize !== undefined}
+          <label>{t('building.meshSize')}<input type="number" step="any" min="0" bind:value={meshSize} data-testid="rhino-mesh-size" required /></label>
+        {/if}
+        {#each rows as row (row.surface + ':' + row.layer)}
           <div class="ix-layer">
-            <strong>{row.layer} × {row.count}</strong>
+            <strong>{row.layer} · {t(row.surface ? 'view.cat.shells' : 'view.cat.members')} × {row.count}</strong>
             {#if !row.tagged}
               <label><input type="checkbox" bind:checked={row.ignore} /> {t('cad.role.ignore')}</label>
+            {/if}
+            {#if row.thickness !== undefined}
+              <label>{t('pro.thickness')}<input type="text" inputmode="decimal" placeholder="0.18" bind:value={row.thickness} disabled={row.ignore} required /></label>
             {/if}
             {#if row.profile !== undefined}
               <label>{t('pro.steelProfile')}<input type="text" placeholder="IPE 300" bind:value={row.profile} disabled={row.ignore} required /></label>
             {/if}
             {#if row.material !== undefined}
-              <label>{t('pro.material')}<input type="text" placeholder="S355" bind:value={row.material} disabled={row.ignore} required /></label>
+              <label>{t('pro.material')}<input type="text" placeholder={row.surface ? 'H-30' : 'S355'} bind:value={row.material} disabled={row.ignore} required /></label>
             {/if}
           </div>
         {/each}
@@ -190,7 +199,9 @@
     {/if}
     {@const report = (read?.report ?? written)!}
     <p class="ix-counts" data-testid="interop-counts">{counts(report.counts)}</p>
-    {#if read && diff}
+    {#if diff?.replaceMesh}
+      <p class="ix-note" role="alert" data-testid="rhino-replace-mesh">{t('interop.rhinoRemesh')}</p>
+    {:else if read && diff}
       <p class="ix-note" data-testid="interop-linked">{tp('interop.linkedFile', { file: fileName })}</p>
       {#if diff.changes.length}<DiffList {diff} incoming={read.model} bind:accepted />{:else}<p class="ix-ok" data-testid="interop-diff-none">{t('interop.diff.none')}</p>{/if}
     {/if}
@@ -222,7 +233,9 @@
     {#if mode === 'import'}
       {#if diff?.changes.length}
         <button type="button" onclick={install} disabled={!read || blocked || busy} title={t('interop.replaceTip')} data-testid="interop-open">{t('interop.replace')}</button>
-        <button type="button" class="primary" onclick={update} disabled={accepted.size === 0 || blocked || busy} title={t('interop.updateTip')} data-testid="interop-update">{tp('interop.diff.apply', { n: accepted.size })}</button>
+        {#if !diff.replaceMesh}
+          <button type="button" class="primary" onclick={update} disabled={accepted.size === 0 || blocked || busy} title={t('interop.updateTip')} data-testid="interop-update">{tp('interop.diff.apply', { n: accepted.size })}</button>
+        {/if}
       {:else}
         <button type="button" class="primary" onclick={install} disabled={!read || blocked || busy} title={blocked ? t('interop.blockedTip') : t('interop.replaceTip')} data-testid="interop-open">{t('interop.open')}</button>
       {/if}
@@ -240,7 +253,7 @@
   .ix-layers fieldset { border: 0; margin: 0; padding: 0; font-size: 0.78rem; }
   .ix-layer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0.5rem 0; }
   .ix-layer strong { flex: 1; overflow-wrap: anywhere; }
-  .ix-layer input[type=text] { width: 7rem; margin-left: 0.25rem; }
+  .ix-layers input:not([type=checkbox]) { width: 7rem; margin-left: 0.25rem; }
   .ix-row { display: flex; align-items: center; gap: 10px; }
   .ix-choose { padding: 6px 12px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
   .ix-choose:hover:not(:disabled) { border-color: var(--st-accent); }

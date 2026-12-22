@@ -138,3 +138,42 @@ test('Rhino reads a 3dm locally and requires a preview after each layer edit', a
   await expect.poll(() => page.evaluate(() => window.__stabileo.modelCensus())).toMatchObject({ nodes: 2, elements: 1, supports: 0 });
   expect(await page.evaluate(() => window.__stabileo.sectionNames())).toEqual(['HEB 200']);
 });
+
+test('Rhino previews the mesh size and thickness before opening a concrete slab', async ({ pro: page }) => {
+  const r = await (await import('rhino3dm')).default();
+  const doc = new r.File3dm();
+  doc.settings().modelUnitSystem = r.UnitSystem.Millimeters;
+  const a = new r.ObjectAttributes();
+  a.layerIndex = doc.layers().addLayer('Floor', { r: 80, g: 120, b: 200, a: 255 });
+  doc.objects().addSurface(r.NurbsSurface.createRuledSurface(
+    new r.LineCurve([0, 0, 0], [2000, 0, 0]), new r.LineCurve([0, 1000, 0], [2000, 1000, 0]),
+  ), a);
+
+  await page.getByTestId('pr-project').click();
+  const open = page.getByTestId('interop-open');
+  const preview = async () => {
+    await page.getByTestId('pp-interop-import').click();
+    await page.getByTestId('interop-format-rhino').click();
+    await page.getByTestId('interop-file').setInputFiles({
+      name: 'floor.3dm', mimeType: 'application/octet-stream', buffer: Buffer.from(doc.toByteArray()),
+    });
+    const form = page.getByTestId('interop-dialog').locator('form').filter({ hasText: 'Floor' });
+    await expect(open).toBeDisabled();
+    await form.getByPlaceholder('H-30').fill('H-30');
+    await form.getByPlaceholder('0.18').fill('0.18');
+    await page.getByTestId('rhino-review').click();
+  };
+  await preview();
+  await expect(open).toBeEnabled();
+  await page.getByTestId('rhino-mesh-size').fill('1');
+  await expect(open).toBeDisabled();
+  await page.getByTestId('rhino-review').click();
+  await open.click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.shellCount())).toBe(2);
+  expect(await page.evaluate(() => window.__stabileo.modelCensus())).toMatchObject({ nodes: 6, elements: 0, materials: 1 });
+  await preview();
+  await expect(page.getByTestId('rhino-replace-mesh')).toBeVisible();
+  await expect(page.getByTestId('interop-update')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.__stabileo.shellCount())).toBe(2);
+});

@@ -19,6 +19,8 @@ export interface Change {
 }
 
 export interface ModelDiff {
+  /** Generated cells cannot be updated independently after a change in connectivity. */
+  replaceMesh?: boolean;
   changes: Change[];
   /** Source id → Stabileo id, for everything matched by the link or found in place. */
   matched: Record<'nodes' | 'members' | 'shells' | 'cases' | 'combinations', Map<string, number>>;
@@ -38,7 +40,7 @@ export function sameSection(a: XSection, b: XSection): boolean {
 
 export function sameMaterial(a: XMaterial, b: XMaterial): boolean {
   // A source that specifies a catalogue grade can change strength without changing stiffness.
-  if (b.gradeId && (a.gradeId !== b.gradeId || a.fy !== b.fy || a.fu !== b.fu)) return false;
+  if (b.gradeId && (a.gradeId !== b.gradeId || a.fy !== b.fy || a.fu !== b.fu || a.fc !== b.fc)) return false;
   return relClose(a.e, b.e) && relClose(a.rho, b.rho, 1e-2) && Math.abs(a.nu - b.nu) < 1e-3;
 }
 
@@ -202,10 +204,12 @@ export function diffModels(current: ExchangeModel, incoming: ExchangeModel, link
   const nodeKey = (ext: string) => { const id = matched.nodes.get(ext); return id === undefined ? `+${ext}` : String(id); };
   const shellKey = (ext: string) => { const id = matched.shells.get(ext); return id === undefined ? `+${ext}` : shellCur(id); };
   const inLength = memberLengths(incoming), curLength = memberLengths(current);
+  // Rhino supplies nodal loads only. Surface pressures on its generated cells belong to Stabileo.
+  const rhino = incoming.source?.format === 'rhino';
   const linkedTargets = new Set<string>(['area',
     ...[...matched.nodes.values()].map((id) => `n:${id}`),
     ...[...matched.members.values()].map((id) => `m:${id}`),
-    ...[...matched.shells.values()].map((id) => `s:${shellCur(id)}`),
+    ...(rhino ? [] : [...matched.shells.values()].map((id) => `s:${shellCur(id)}`)),
   ]);
   for (const c of incoming.loadCases) {
     const stb = matched.cases.get(c.id);
@@ -268,6 +272,9 @@ export function diffModels(current: ExchangeModel, incoming: ExchangeModel, link
       if (present.has(ext) || [...matched.nodes.values()].includes(stb) || !curNodes.has(String(stb)) || stillUsed.has(String(stb))) continue;
       changes.push({ key: `node:${ext}`, kind: 'node', op: 'remove', ext, stb });
     }
+  }
+  if (rhino && link && changes.some(c => c.kind === 'shell' && (c.op !== 'change' || c.fields?.includes('nodes')))) {
+    return { changes, matched, replaceMesh: true };
   }
   return { changes, matched };
 }

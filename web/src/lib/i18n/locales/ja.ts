@@ -19419,6 +19419,8 @@ const ja: Translations = {
   'interop.f.nonlinearSupport': "片側のみ効く支点や非線形の支点は線形として取り込みました。",
   'interop.f.flexibleRelease': "弾性または滑りの解放 ({what}) は剛のままにしました。",
   'interop.rhinoHelp': "直線とポリラインは部材軸、点は節点になります。解析前に局所軸、荷重、自重を確認してください。",
+  'interop.rhinoRemesh': "メッシュが変更されました。読み込むにはモデル全体を置き換える必要があります。ローカルの変更や Stabileo で追加した荷重は失われます。",
+  'interop.f.rhinoSurface': "コンクリートの床版と壁は共通の直交グリッドに沿った、開口のない平面長方形にしてください。",
   'interop.f.rhinoLayers': "各レイヤーで未指定の鋼材断面と鋼種を選択してください。",
   'interop.f.rhinoUnits': "単位を mm、cm、m、in、ft のいずれかにして保存してください。",
   'interop.f.rhinoTags': "このオブジェクトの Stabileo 属性に欠落、矛盾、未対応の値がないか確認してください。",

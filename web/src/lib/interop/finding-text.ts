@@ -6,6 +6,7 @@ import type { Finding } from './report';
  * reader of the code, not for the engineer reading the report, who gets the source line beside it.
  */
 const KEY: Record<string, string> = {
+  'rhino.surface': 'interop.f.rhinoSurface', 'rhino.overlap': 'diag.model.duplicateSurface', 'rhino.mesh': 'mesher.failed',
   'rhino.units': 'interop.f.rhinoUnits', 'rhino.metadata': 'interop.f.rhinoTags',
   'rhino.layers': 'interop.f.rhinoLayers', 'rhino.unsupported': 'interop.f.rhinoSkipped',
   'rhino.profile': 'interop.f.profileUnknown', 'rhino.material': 'interop.f.unknownMaterial',

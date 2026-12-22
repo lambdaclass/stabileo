@@ -19433,6 +19433,8 @@ const zh: Translations = {
   'interop.f.nonlinearSupport': "单向受力或非线性的支座按线性带入。",
   'interop.f.flexibleRelease': "弹性或滑动释放（{what}）保持刚接。",
   'interop.rhinoHelp': "直线和折线用作杆件轴线，点生成节点。求解前请检查局部坐标轴、荷载和自重。",
+  'interop.rhinoRemesh': "网格已更改。导入时需要替换整个模型，本地修改和在 Stabileo 中添加的荷载将丢失。",
+  'interop.f.rhinoSurface': "混凝土楼板和墙体必须是无洞口的平面矩形，并沿同一正交网格布置。",
   'interop.f.rhinoLayers': "为各图层补选缺少的型钢截面和钢材牌号。",
   'interop.f.rhinoUnits': "请用 mm、cm、m、in 或 ft 保存模型。",
   'interop.f.rhinoTags': "请检查此对象的 Stabileo 属性是否有缺失、冲突或不支持的值。",

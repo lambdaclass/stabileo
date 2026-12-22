@@ -19419,6 +19419,8 @@ const ko: Translations = {
   'interop.f.nonlinearSupport': "한 방향으로만 작용하거나 비선형인 지점은 선형으로 가져왔습니다.",
   'interop.f.flexibleRelease': "탄성 또는 미끄럼 해제({what})는 강결로 두었습니다.",
   'interop.rhinoHelp': "직선과 폴리선은 부재 축이 되며 점은 절점이 됩니다. 해석 전에 국부 축, 하중과 자중을 확인하세요.",
+  'interop.rhinoRemesh': "메시가 변경되었습니다. 가져오려면 전체 모델을 교체해야 합니다. 로컬 변경 사항과 Stabileo에서 추가한 하중이 사라집니다.",
+  'interop.f.rhinoSurface': "콘크리트 슬래브와 벽은 공통 직교 격자에 맞춘 개구부 없는 평면 직사각형이어야 합니다.",
   'interop.f.rhinoLayers': "각 레이어에 누락된 강재 단면과 강종을 선택하세요.",
   'interop.f.rhinoUnits': "모델을 mm, cm, m, in 또는 ft 단위로 저장하세요.",
   'interop.f.rhinoTags': "이 객체의 Stabileo 속성에서 누락되거나 충돌하거나 지원되지 않는 값을 확인하세요.",

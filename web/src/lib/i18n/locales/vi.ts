@@ -19419,6 +19419,8 @@ const vi: Translations = {
   'interop.f.nonlinearSupport': "Các gối làm việc một chiều hoặc phi tuyến được mang sang là tuyến tính.",
   'interop.f.flexibleRelease': "Các liên kết giải phóng đàn hồi hoặc trượt ({what}) được giữ cứng.",
   'interop.rhinoHelp': "Đường thẳng và đường gấp khúc là trục thanh. Các điểm tạo nút. Kiểm tra trục cục bộ, tải trọng và trọng lượng bản thân trước khi tính.",
+  'interop.rhinoRemesh': "Lưới đã thay đổi. Khi nhập, toàn bộ mô hình sẽ được thay thế. Các chỉnh sửa cục bộ và tải trọng đã thêm trong Stabileo sẽ bị mất.",
+  'interop.f.rhinoSurface': "Sàn và tường bê tông phải là các hình chữ nhật phẳng không có lỗ mở trên cùng một lưới trực giao.",
   'interop.f.rhinoLayers': "Chọn tiết diện và mác thép còn thiếu cho từng lớp.",
   'interop.f.rhinoUnits': "Lưu mô hình theo đơn vị mm, cm, m, in hoặc ft.",
   'interop.f.rhinoTags': "Kiểm tra thuộc tính Stabileo của đối tượng này để tìm giá trị thiếu, mâu thuẫn hoặc không được hỗ trợ.",

@@ -19705,6 +19705,8 @@ const tr: Translations = {
   'interop.f.nonlinearSupport': "Tek yönlü veya doğrusal olmayan mesnetler doğrusal olarak aktarıldı.",
   'interop.f.flexibleRelease': "Esnek veya kayan serbestlikler ({what}) rijit bırakıldı.",
   'interop.rhinoHelp': "Çizgiler ve çoklu çizgiler çubuk eksenleridir. Noktalar düğüm oluşturur. Çözümden önce yerel eksenleri, yükleri ve öz ağırlığı kontrol edin.",
+  'interop.rhinoRemesh': "Ağ değişti. İçe aktarmak için tüm model değiştirilir. Yerel düzenlemeler ve Stabileo’da eklenen yükler kaybolur.",
+  'interop.f.rhinoSurface': "Beton döşeme ve duvarlar ortak bir dik ızgara üzerinde boşluksuz düz dikdörtgenler olmalıdır.",
   'interop.f.rhinoLayers': "Her katman için eksik profili ve çelik sınıfını seçin.",
   'interop.f.rhinoUnits': "Modeli mm, cm, m, in veya ft olarak kaydedin.",
   'interop.f.rhinoTags': "Nesnenin Stabileo özniteliklerinde eksik, çelişkili veya desteklenmeyen değerleri kontrol edin.",
