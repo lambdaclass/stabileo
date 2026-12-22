@@ -4,6 +4,8 @@
   import { applyPageMeta, restorePageMeta, stabileoSoftware } from '../lib/page-meta';
   import LandingHero from './landing/LandingHero.svelte';
   import LandingGallery from './landing/LandingGallery.svelte';
+  import LandingDemo from './landing/LandingDemo.svelte';
+  import LandingLibrary from './landing/LandingLibrary.svelte';
   import LandingPipeline from './landing/LandingPipeline.svelte';
   import LandingFit from './landing/LandingFit.svelte';
   import LandingBasic from './landing/LandingBasic.svelte';
@@ -130,7 +132,9 @@
     is renumbered so the sequence has no gap where it was.
   -->
   <LandingHero {prefersReducedMotion} />
+  <LandingDemo />
   <LandingGallery />
+  <LandingLibrary />
   <LandingPipeline />
   <LandingFit />
   <LandingBasic />

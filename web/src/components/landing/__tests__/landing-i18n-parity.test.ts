@@ -54,7 +54,7 @@ function usedKeys(): string[] {
  * shortened; both sections are gone and so are their keys. Basic's four bullet
  * points are what is left.
  */
-const COMPUTED_PREFIXED = ['basicPt'];
+const COMPUTED_PREFIXED = ['basicPt', 'demoStep'];
 
 describe('public landing i18n', () => {
   const keys = usedKeys();
