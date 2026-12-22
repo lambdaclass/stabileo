@@ -17,6 +17,7 @@ defmodule StabileoMarketing.AdminRouter do
 
     get("/settings", SettingsController, :show)
     get("/acquisition", AcquisitionController, :show)
+    get("/ad-accounts", AdAccountsController, :show)
     get("/lifecycle", LifecycleController, :show)
     get("/active-definition", ActiveDefinitionController, :show)
     put("/active-definition", ActiveDefinitionController, :update)

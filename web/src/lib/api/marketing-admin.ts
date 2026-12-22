@@ -96,6 +96,76 @@ export interface Acquisition {
   daily: { date: string; accounts: number; by_channel: Record<string, number> }[];
 }
 
+export type AdOutcome = 'solved' | 'tutorial' | 'none' | 'untracked';
+export const AD_OUTCOMES: AdOutcome[] = ['solved', 'tutorial', 'none', 'untracked'];
+
+export interface Share {
+  count: number;
+  of: number;
+}
+
+export interface AdAccount {
+  id: string;
+  name: string | null;
+  email: string;
+  signed_up_at: string;
+  channel: string;
+  campaign: string | null;
+  ad_set: string | null;
+  ad: string | null;
+  tracked: boolean;
+  outcome: AdOutcome;
+  solved_at: string | null;
+  tutorial_at: string | null;
+  saved_at: string | null;
+  exported_at: string | null;
+  /** Reported to the ad platforms as Activation: a first result within the first week. */
+  activated: boolean;
+  hours_to_first_result: number | null;
+  returned_week1: boolean;
+  week1_eligible: boolean;
+  /** Used the app on day 8 or later. */
+  retained: boolean;
+  retained_eligible: boolean;
+  days_active: number;
+  last_active_on: string | null;
+  category: LifecycleCategory | null;
+  cohort: string;
+  age: number;
+}
+
+export interface AdAccountsSummary {
+  accounts: number;
+  tracked: number;
+  outcomes: Record<AdOutcome, number>;
+  saved: number;
+  activated: number;
+  active_now: number;
+  returned_week1: Share;
+  retained: Share;
+  retained_by_outcome: Record<Exclude<AdOutcome, 'untracked'>, Share>;
+  median_hours_to_first_result: number | null;
+}
+
+export interface AdCohort {
+  week: string;
+  accounts: number;
+  tracked: number;
+  first_result: number;
+  solved: number;
+  /** Weeks 1 to 4 after signing up: who used the app in each, among the accounts old enough for it. */
+  weeks: Share[];
+}
+
+export interface AdAccounts {
+  period: { from: string; to: string };
+  totals: AdAccountsSummary;
+  organic: AdAccountsSummary;
+  cohorts: AdCohort[];
+  accounts: AdAccount[];
+  truncated: boolean;
+}
+
 export type LifecycleCategory = 'new' | 'active' | 'occasional' | 'dormant' | 'never_returned' | 'untracked';
 export const LIFECYCLE_CATEGORIES: LifecycleCategory[] = ['new', 'active', 'occasional', 'dormant', 'never_returned', 'untracked'];
 export type ActiveRequirement = 'first_analysis' | 'first_save' | 'first_export' | 'activation';
@@ -140,6 +210,9 @@ export const marketingAdminApi = {
   },
   async acquisition(period: PeriodQuery): Promise<Acquisition> {
     return (await request<{ data: Acquisition }>('GET', `${BASE}/acquisition${query(period)}`, { auth: true })).data;
+  },
+  async adAccounts(period: PeriodQuery): Promise<AdAccounts> {
+    return (await request<{ data: AdAccounts }>('GET', `${BASE}/ad-accounts${query(period)}`, { auth: true })).data;
   },
   async activeDefinition(): Promise<SavedActiveDefinition> {
     return (await request<{ data: SavedActiveDefinition }>('GET', `${BASE}/active-definition`, { auth: true })).data;
