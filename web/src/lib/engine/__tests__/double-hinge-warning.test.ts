@@ -195,3 +195,58 @@ describe('a support in a local frame or inclined, read as the solve reads it', (
     expect(hinged()).toContain(pinned);
   });
 });
+
+describe('a secondary beam pinned to what is itself simply supported, or to a shell', () => {
+  const release = { my: true, mz: true, t: false };
+  const girder = (xs: number[], heldEnds: number[]) => {
+    const ns = xs.map((x) => modelStore.addNode(x, 0, 3));
+    const pieces = ns.slice(1).map((n, i) => modelStore.addElement(ns[i]!, n, 'frame'));
+    modelStore.updateElement(pieces[0]!, { releaseI: release } as never);
+    modelStore.updateElement(pieces.at(-1)!, { releaseJ: release } as never);
+    for (const k of heldEnds) modelStore.addSupport(ns.at(k)!, 'fixed3d');
+    return ns;
+  };
+  const secondary = (to: number, x: number) => {
+    const far = modelStore.addNode(x, 5, 3);
+    modelStore.addSupport(far, 'fixed3d');
+    const e = modelStore.addElement(to, far, 'frame');
+    pin(e);
+    return e;
+  };
+
+  it('is held by a girder hinged at its two outer ends, cut in two or in more pieces', () => {
+    secondary(girder([0, 4, 8], [0, -1])[1]!, 4);
+    expect(hinged()).toEqual([]);
+    modelStore.clear();
+    secondary(girder([0, 2, 4, 8], [0, -1])[1]!, 2);
+    expect(hinged()).toEqual([]);
+  });
+
+  it('is held by a girder that hangs from another girder', () => {
+    const main = girder([0, 4, 8], [0, -1]);
+    const mid = modelStore.addNode(4, -3, 3), end = modelStore.addNode(4, -6, 3);
+    const p = modelStore.addElement(main[1]!, mid, 'frame'), q = modelStore.addElement(mid, end, 'frame');
+    modelStore.updateElement(p, { releaseI: release } as never);
+    modelStore.updateElement(q, { releaseJ: release } as never);
+    modelStore.addSupport(end, 'fixed3d');
+    const far = modelStore.addNode(9, -3, 3);
+    modelStore.addSupport(far, 'fixed3d');
+    pin(modelStore.addElement(mid, far, 'frame'));
+    expect(hinged()).toEqual([]);
+  });
+
+  it('is flagged where only one end of that girder is held', () => {
+    const e = secondary(girder([0, 4, 8], [0])[1]!, 4);
+    expect(hinged()).toEqual([e]);
+  });
+
+  it('is held by the shell it lands on', () => {
+    const [a, b, c, d] = [[0, 0], [4, 0], [4, 4], [0, 4]].map(([x, y]) => modelStore.addNode(x!, y!, 3)) as [number, number, number, number];
+    modelStore.addQuad([a, b, c, d], 1, 0.2);
+    for (const n of [a, c, d]) modelStore.addSupport(n, 'fixed3d');
+    const far = modelStore.addNode(8, 0, 3);
+    modelStore.addSupport(far, 'fixed3d');
+    pin(modelStore.addElement(b, far, 'frame'));
+    expect(hinged()).toEqual([]);
+  });
+});

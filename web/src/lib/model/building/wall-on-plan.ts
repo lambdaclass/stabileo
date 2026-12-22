@@ -1,4 +1,4 @@
-import { modelStore } from '../../store/model.svelte';
+import { loadNodeId, modelStore } from '../../store/model.svelte';
 import { supportWallBase } from '../foundation/generate';
 import type { Level } from '../grid';
 import { meshWall, openingsFit, type WallOpening } from './build-on-grid';
@@ -233,11 +233,13 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
   const held = [...old].some((n) => Math.abs(nodeZ(n) - w.z0) < 1e-6 && [...modelStore.supports.values()].some((s) => s.nodeId === n));
   let failed: 'mesh' | null = null;
   let made = groupId;
+  // Read with the wall standing: a strip footing's nodes are the ones its wall has.
+  const carrying = carryingNodes();
   modelStore.batch(() => {
     for (const q of g.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
     for (const q of g.members.plates ?? []) if (modelStore.plates.has(q)) modelStore.removePlate(q);
     // Its old mesh's nodes would be met by a line each way and the new grid would fill with them.
-    removeUnused(old);
+    removeUnused([...old].filter((n) => !carrying.has(n)));
     const was = (data.openings as WallOpening[] | undefined) ?? [];
     let use: readonly WallOpening[] = openings;
     let r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings, grid });
@@ -248,11 +250,31 @@ export function setWallOpenings(groupId: number, openings: readonly WallOpening[
     const id = g.id;
     modelStore.setGroupMembers(id, { ...(modelStore.model.groups.get(id)?.members ?? {}), quads: r.quads, plates: r.plates });
     modelStore.setGroupData(id, { ...rest, ...(use.length ? { openings: use.map((o) => ({ ...o })) } : {}) });
+    removeUnused(old);
     made = id;
     if (held) supportWallBase(id);
     tieEnds(w.a, w.b, w.z0, w.z1);
   });
   return failed ?? made;
+}
+
+/** The nodes something besides a shell or a member stands on, which removing the node would take with it. */
+function carryingNodes(): Set<number> {
+  const { footings, connectors, constraints, massSource } = modelStore.model;
+  const out = new Set<number>();
+  for (const l of modelStore.loads) { const n = loadNodeId(l); if (n !== undefined) out.add(n); }
+  for (const f of footings.values()) for (const n of [f.nodeId, ...(f.supportedNodeIds ?? [])]) out.add(n);
+  for (const c of connectors.values()) { out.add(c.nodeI); out.add(c.nodeJ); }
+  for (const p of massSource?.points ?? []) out.add(p.nodeId);
+  for (const c of constraints) {
+    if (c.type === 'linearMPC') for (const term of c.terms) out.add(term.nodeId);
+    else for (const n of [c.masterNode, ...(c.type === 'diaphragm' ? c.slaveNodes : [c.slaveNode])]) out.add(n);
+  }
+  // `supportWallBase` puts a plain fixed support back by itself; any other is the person's.
+  for (const { id: _id, nodeId, type, ...own } of modelStore.supports.values()) {
+    if (type !== 'fixed3d' || Object.values(own).some((v) => v !== undefined)) out.add(nodeId);
+  }
+  return out;
 }
 
 function removeUnused(nodes: Iterable<number>): void {

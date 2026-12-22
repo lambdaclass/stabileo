@@ -4,7 +4,8 @@ import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
 import { physicalGroups } from '../../../store/physical';
 import { beamFromRect, footprintAt, placeColumnOnPlan } from '../draw-on-plan';
-import { placeWallOnPlan } from '../wall-on-plan';
+import { placeWallOnPlan, setWallOpenings } from '../wall-on-plan';
+import { stripUnderWall } from '../../foundation/generate';
 import { wallGridMesh } from '../build-on-grid';
 import { wallsAtLevel } from '../plan-supports';
 import { slabFraming } from '../slab-on-plan';
@@ -199,5 +200,43 @@ describe('a lift core drawn by its figure, solved', () => {
     const ry = res.reactions.reduce((s, r) => s + r.fy, 0);
     expect(ry, 'the base takes the whole push').toBeCloseTo(-10, 6);
     expect(Math.max(...[...uy.values()].map(Math.abs))).toBeLessThan(1e-3);
+  });
+});
+
+describe('a door or window cut in a wall', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+  const window1 = [{ offset: 2, width: 1, sill: 1, height: 1 }];
+  const drawn = () => {
+    wall({ x: 0, y: -0.125 }, { x: 6, y: 0.125 });
+    return physicalGroups().find((g) => g.physical.kind === 'wall')!.id;
+  };
+
+  it('keeps the strip footing under it and the load on its corner', () => {
+    const id = drawn();
+    const strip = stripUnderWall(id, 0.4)!;
+    const under = JSON.parse(JSON.stringify(modelStore.model.footings.get(strip)!)) as { nodeId: number; supportedNodeIds?: number[] };
+    const top = [...modelStore.nodes.values()].find((n) => Math.abs(n.x) < 1e-6 && n.z === 3)!;
+    modelStore.addNodalLoad3D(top.id, 0, 0, -10, 0, 0, 0);
+    expect(setWallOpenings(id, window1)).toBe(id);
+    const now = modelStore.model.footings.get(strip)!;
+    expect([now.nodeId, ...now.supportedNodeIds!]).toEqual([under.nodeId, ...under.supportedNodeIds!]);
+    expect(modelStore.loads.map((l) => (l.data as { nodeId: number }).nodeId)).toEqual([top.id]);
+    expect(modelStore.nodes.get(top.id)).toMatchObject({ x: 0, z: 3 });
+  });
+
+  it('keeps its base pinned where the person pinned it', () => {
+    const id = drawn();
+    for (const s of [...modelStore.supports.values()]) modelStore.updateSupport(s.id, { type: 'pinned3d' as never });
+    const before = modelStore.supports.size;
+    setWallOpenings(id, window1);
+    expect(modelStore.supports.size).toBe(before);
+    expect(new Set([...modelStore.supports.values()].map((s) => s.type))).toEqual(new Set(['pinned3d']));
+  });
+
+  it('leaves no node of the old mesh loose', () => {
+    const id = drawn();
+    setWallOpenings(id, window1);
+    const used = new Set([...modelStore.quads.values(), ...modelStore.plates.values()].flatMap((q) => [...q.nodes]));
+    expect([...modelStore.nodes.keys()].filter((n) => !used.has(n))).toEqual([]);
   });
 });

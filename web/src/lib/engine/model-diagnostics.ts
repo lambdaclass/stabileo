@@ -270,10 +270,10 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
 
   // ─── Element checks ───────────────────────────
   const edgeSet = new Set<string>();
-  // An end is held in place by a support that restrains some translation, or through another active
-  // frame member moment-continuous at both its ends whose far end is held in turn (a column through a
-  // runway seat down to its fixed base). Members hinged there, bars, cables, one-way members and a
-  // member dangling from the node hold nothing, so a chain of pinned bars stays a mechanism.
+  // An end is held by a support, a shell, or the active frame members continuous there when they are
+  // held in turn: a column down to its base, a girder on two hinged ends. Members hinged there, bars,
+  // cables, one-way members and a member dangling from the node hold nothing, so a chain of pinned
+  // bars stays a mechanism.
   // A support holds a pinned member's end only across the member: it must restrain every global
   // translation that is not along the member's axis (a beam along X needs Y and Z held at its ends).
   const supportAt = new Map([...m.supports.values()].map((x) => [x.nodeId, x] as const));
@@ -292,23 +292,37 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     const cross = (p: number[], q: number[]) => Math.hypot(p[1]! * q[2]! - p[2]! * q[1]!, p[2]! * q[0]! - p[0]! * q[2]!, p[0]! * q[1]! - p[1]! * q[0]!);
     return dirs.some((p, i) => dirs.slice(i + 1).some((q) => cross(p, q) > 1e-3));
   };
-  const rigid = new Map<number, Array<{ id: number; far: number }>>();
+  const shellNodes = new Set([...(m.quads?.values() ?? []), ...(m.plates?.values() ?? [])].flatMap((sh) => [...sh.nodes]));
+  const continuous = new Map<number, Array<{ id: number; far: number; farHinged: boolean }>>();
   for (const [, e] of m.elements) {
     if (e.type !== 'frame' || e.behaviour) continue;
     const atI = !e.releaseI?.my && !e.releaseI?.mz, atJ = !e.releaseJ?.my && !e.releaseJ?.mz;
-    if (!atI || !atJ) continue;
-    rigid.set(e.nodeI, [...(rigid.get(e.nodeI) ?? []), { id: e.id, far: e.nodeJ }]);
-    rigid.set(e.nodeJ, [...(rigid.get(e.nodeJ) ?? []), { id: e.id, far: e.nodeI }]);
+    if (atI) continuous.set(e.nodeI, [...(continuous.get(e.nodeI) ?? []), { id: e.id, far: e.nodeJ, farHinged: !atJ }]);
+    if (atJ) continuous.set(e.nodeJ, [...(continuous.get(e.nodeJ) ?? []), { id: e.id, far: e.nodeI, farHinged: !atI }]);
   }
-  const heldEnd = (node: number, by: number, seen = new Set<number>()): boolean => {
-    const el = m.elements.get(by);
-    if (!seen.size && el && holdsAcross(node, el)) return true;
-    // Through a rigid path, the far end must be held by a support restraining every translation.
-    if (seen.size && supportAt.has(node) && holdsAll(supportAt.get(node)!, planar)) return true;
-    if (seen.has(node)) return false;
-    seen.add(node);
-    return (rigid.get(node) ?? []).some((r) => r.id !== by && heldEnd(r.far, r.id, seen));
+  /** Whether what is continuous with the node is held: at one of its own nodes, or by two hinged ends that are held. */
+  const heldBody = (start: number, by: number, above: ReadonlySet<number> = new Set()): boolean => {
+    const body = new Set([start]);
+    const hinged = new Map<number, number>();
+    for (const node of body) {
+      if (shellNodes.has(node)) return true;
+      if (node !== start && supportAt.has(node) && holdsAll(supportAt.get(node)!, planar)) return true;
+      for (const r of continuous.get(node) ?? []) {
+        if (r.id === by) continue;
+        if (r.farHinged) hinged.set(r.far, r.id);
+        else body.add(r.far);
+      }
+    }
+    const seen = new Set([...above, ...body]);
+    let ends = 0;
+    for (const [node, id] of hinged) {
+      if (seen.has(node)) continue;
+      if (holdsAcross(node, m.elements.get(id)!) || heldBody(node, id, seen)) ends++;
+      if (ends === 2) return true;
+    }
+    return false;
   };
+  const heldEnd = (node: number, by: number): boolean => holdsAcross(node, m.elements.get(by)!) || heldBody(node, by);
   for (const [, el] of m.elements) {
     const nI = m.nodes.get(el.nodeI);
     const nJ = m.nodes.get(el.nodeJ);
