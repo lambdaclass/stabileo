@@ -49,7 +49,7 @@ export function jsonMaterial(m: XMaterial, id: number): JSONModel['materials'][n
   return {
     id, name: m.name, e: m.e, nu: m.nu, rho: m.rho,
     ...(m.fy ? { fy: m.fy } : {}), ...(m.fu ? { fu: m.fu } : {}), ...(m.fc ? { fc: m.fc } : {}), ...(m.alpha ? { alpha: m.alpha } : {}),
-    userDefined: true,
+    ...(m.gradeId ? { gradeId: m.gradeId } : { userDefined: true }),
   };
 }
 

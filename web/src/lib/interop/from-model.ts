@@ -38,6 +38,7 @@ export function exchangeFromModel(m: ModelLike, opts: { includeSelfWeight: boole
   for (const mat of m.materials.values()) {
     x.materials.push({
       id: String(mat.id), name: mat.name, kind: kindOfMaterial(mat), e: mat.e, nu: mat.nu, rho: mat.rho,
+      ...(mat.gradeId ? { gradeId: mat.gradeId } : {}),
       ...(mat.fy ? { fy: mat.fy } : {}), ...(mat.fu ? { fu: mat.fu } : {}), ...(mat.fc ? { fc: mat.fc } : {}), ...(mat.alpha ? { alpha: mat.alpha } : {}),
     });
   }

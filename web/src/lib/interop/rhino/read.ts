@@ -1,0 +1,170 @@
+import { HOT_ROLLED } from '../../data/structural-grades';
+import type { ReadOutcome } from '../apply';
+import { ALL_FIXED, PINNED, emptyExchange, type XCaseType, type XMember } from '../exchange';
+import { vec3 } from '../sanitize';
+import { checkExchange } from '../exchange-check';
+import { buildFrame, type RawLine, type RawPoint } from '../frame-builder';
+import { countsOf, Findings } from '../report';
+import { catalogueProfile, catalogueSection } from '../sections';
+import type { Drawing, Item } from './decode';
+
+export interface LayerChoice {
+  layer: string;
+  count: number;
+  profile?: string;
+  material?: string;
+  ignore: boolean;
+  tagged: boolean;
+}
+
+export interface LayerMapping {
+  rows: LayerChoice[];
+  resolve: (rows: LayerChoice[]) => ReadOutcome;
+}
+
+function missingProperties(items: Item[]): LayerChoice[] {
+  const layers = new Map<string, LayerChoice>();
+  for (const { layer, points, tags } of items) {
+    if (points.length === 1) continue;
+    const row: LayerChoice = layers.get(layer) ?? { layer, count: 0, ignore: false, tagged: false };
+    row.count += points.length - 1;
+    if (!tags.profile) row.profile = '';
+    if (!tags.material) row.material = '';
+    if (Object.keys(tags).length) row.tagged = true;
+    layers.set(layer, row);
+  }
+  return [...layers.values()].filter(r => r.profile !== undefined || r.material !== undefined);
+}
+
+const CASE_TYPES: XCaseType[] = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R'];
+
+/** Straight axes only. Coordinates are already in metres, loads are global kN and roll is in degrees. */
+export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoice[]): ReadOutcome {
+  const x = emptyExchange(file.replace(/\.3dm$/i, ''));
+  x.source = { format: 'rhino', file, units: drawing.units, upAxis: 'Z' };
+  const f = new Findings();
+  f.list.push(...drawing.findings);
+  const outcome = (): ReadOutcome => ({ model: x, report: { format: 'rhino', findings: f.list, counts: countsOf(x) } });
+  if (f.blocked) return outcome();
+  if (!choices) {
+    const rows = missingProperties(drawing.items);
+    if (rows.length) {
+      f.blocking('rhino.layers');
+      return { ...outcome(), mapping: { rows, resolve: values => readDrawing(drawing, file, values) } };
+    }
+  }
+  const layers = new Map(choices?.map(row => [row.layer, row]));
+  for (const row of layers.values()) if (row.ignore && !row.tagged) f.skipped('interop.f.notSupported', { what: row.layer });
+  const lines: (RawLine & Pick<XMember, 'name' | 'section' | 'material' | 'kind' | 'roll'>)[] = [];
+  const points: (RawPoint & Pick<Item, 'tags' | 'layer'>)[] = [];
+  const sections = new Set<string>(), materials = new Set<string>();
+  for (const { id, layer, points: vertices, tags } of drawing.items) {
+    if (vertices.length === 1) {
+      points.push({ id, layer, tags, at: vertices[0]! });
+      continue;
+    }
+    const row = layers.get(layer);
+    if (row?.ignore && !row.tagged && !Object.keys(tags).length) continue;
+    const profile = tags.profile ?? row?.profile ?? '';
+    const material = (tags.material ?? row?.material ?? '').trim().toUpperCase();
+    const p = catalogueProfile(profile);
+    const grades = HOT_ROLLED.filter(g => g.designation.toUpperCase() === material || g.id.toUpperCase() === material);
+    const grade = grades.length === 1 ? grades[0] : undefined;
+    const where = layer + ' / ' + id;
+    if (!p) f.on('blocking', 'rhino.profile', 'member', where, { name: profile });
+    if (!grade) f.on('blocking', 'rhino.material', 'member', where, { name: material });
+    if (!p || !grade) continue;
+    const kind = tags.kind ?? 'frame';
+    const roll = Number(tags.roll ?? 0);
+    if ((kind !== 'frame' && kind !== 'truss') || !Number.isFinite(roll) || Math.abs(roll) > 360) {
+      f.on('blocking', 'rhino.metadata', 'member', where);
+      continue;
+    }
+    if (!sections.has(p.name)) {
+      sections.add(p.name);
+      x.sections.push(catalogueSection(p.name, p));
+    }
+    if (!materials.has(grade.id)) {
+      materials.add(grade.id);
+      const { id, designation: name, e, nu, rho, fy, fu } = grade;
+      x.materials.push({ id, gradeId: id, name, kind: 'steel', e, nu, rho, fy, fu });
+    }
+    for (let k = 1; k < vertices.length; k++) {
+      lines.push({ id: vertices.length === 2 ? id : id + '@' + k, name: layer, section: p.name, material: grade.id,
+        kind, roll, start: vertices[k - 1]!, end: vertices[k]! });
+    }
+  }
+  if (!lines.length) f.blocking('rhino.noMembers');
+  if (f.blocked) return outcome();
+
+  // A point on a span is an explicit joint. Do not join two lines just because they cross.
+  const frame = buildFrame(lines, points, 1e-6, 40000);
+  const used = new Set<string>(), edges = new Set<string>();
+  for (const line of lines) {
+    const pieces = frame.pieces.get(line.id)!;
+    if (!pieces.length) f.on('blocking', 'rhino.geometry', 'member', line.id);
+    for (const { id, i, j } of pieces) {
+      const edge = i < j ? i + '/' + j : j + '/' + i;
+      if (edges.has(edge)) f.on('blocking', 'rhino.duplicate', 'member', line.id);
+      edges.add(edge);
+      used.add(i); used.add(j);
+      x.members.push({ id, i, j, section: line.section, material: line.material, kind: line.kind, name: line.name, roll: line.roll });
+    }
+  }
+  x.nodes = frame.nodes.filter(n => used.has(n.id));
+  const supports = new Set<string>(), cases = new Set<string>();
+  for (const p of points) {
+    const node = frame.nodeAt(p.at)!;
+    const { support, case: lc, kn } = p.tags;
+    if (!used.has(node)) {
+      f.on(Object.keys(p.tags).length ? 'blocking' : 'skipped', 'rhino.disconnected', 'node', p.layer + ' / ' + p.id);
+      continue;
+    }
+    if (support) {
+      if (supports.has(node) || (support !== 'fixed' && support !== 'pinned')) {
+        f.on('blocking', 'rhino.metadata', 'node', p.id);
+      } else {
+        supports.add(node);
+        x.supports.push({ node, fixed: { ...(support === 'fixed' ? ALL_FIXED : PINNED) } });
+      }
+    }
+    if (!lc && !kn) continue;
+    let force;
+    try { force = vec3(JSON.parse(kn ?? '')); } catch { /* reported below */ }
+    if (!lc || !force) {
+      f.on('blocking', 'rhino.metadata', 'load', p.id);
+      continue;
+    }
+    const id = 'case:' + lc;
+    if (!cases.has(id)) {
+      cases.add(id);
+      x.loadCases.push({ id, name: lc, type: CASE_TYPES.find(t => t === lc) ?? 'other' });
+    }
+    x.loads.push({ kind: 'nodal', case: id, node, f: force, m: [0, 0, 0] });
+  }
+  if (!x.supports.length) {
+    x.source.supports = 'absent';
+    f.skipped('rhino.noSupports');
+  }
+  // Never let the general repair pass silently change a structural assignment.
+  for (const problem of checkExchange(x)) f.on('blocking', 'interop.malformed', 'row', problem.at, { what: problem.code });
+  return outcome();
+}
+
+export async function readRhino(bytes: Uint8Array, name: string): Promise<ReadOutcome> {
+  const worker = new Worker(new URL('./reader.worker.ts', import.meta.url), { type: 'module' });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const drawing = await new Promise<Drawing | null>((resolve) => {
+      timer = setTimeout(() => resolve(null), 30000);
+      worker.onmessage = e => resolve(e.data);
+      worker.onerror = worker.onmessageerror = () => resolve(null);
+      worker.postMessage(bytes, [bytes.buffer]);
+    });
+    if (!drawing) throw new Error('3DM');
+    return readDrawing(drawing, name);
+  } finally {
+    clearTimeout(timer);
+    worker.terminate();
+  }
+}

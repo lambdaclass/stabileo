@@ -1,5 +1,5 @@
 import { modelStore, uiStore } from '../store';
-import type { LoadCaseType, Release } from '../store/model.svelte';
+import type { LoadCaseType, Material, Release } from '../store/model.svelte';
 import { loadFixture, replayLoad, replaySupport, type FixtureLoader } from '../templates/load-fixture';
 import { jsonLoad, jsonMaterial, jsonSection, memberLengths, supportRow, toJSONModel } from './to-json-model';
 import { exchangeFromModel, sectionToExchange } from './from-model';
@@ -318,8 +318,9 @@ function removeShell(stb: number): void {
   if (stb < 0) modelStore.removePlate(-stb); else modelStore.removeQuad(stb);
 }
 
-function materialAsExchange(m: { name: string; e: number; nu: number; rho: number }): XMaterial {
-  return { id: '', name: m.name, kind: kindOfMaterial(m as never), e: m.e, nu: m.nu, rho: m.rho };
+function materialAsExchange(m: Material): XMaterial {
+  const { name, e, nu, rho, gradeId, fy, fu } = m;
+  return { id: '', name, kind: kindOfMaterial(m), e, nu, rho, gradeId, fy, fu };
 }
 
 function setSelfWeight(caseId: number, sw: ExchangeModel['loadCases'][number]['selfWeight'], members: ReadonlyMap<string, number>): void {

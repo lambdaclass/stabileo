@@ -37,6 +37,8 @@ export function sameSection(a: XSection, b: XSection): boolean {
 }
 
 export function sameMaterial(a: XMaterial, b: XMaterial): boolean {
+  // A source that specifies a catalogue grade can change strength without changing stiffness.
+  if (b.gradeId && (a.gradeId !== b.gradeId || a.fy !== b.fy || a.fu !== b.fu)) return false;
   return relClose(a.e, b.e) && relClose(a.rho, b.rho, 1e-2) && Math.abs(a.nu - b.nu) < 1e-3;
 }
 

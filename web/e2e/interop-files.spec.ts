@@ -106,3 +106,35 @@ test.describe('@smoke STAAD.Pro, SAF and IFC in and out', () => {
       .toMatchObject({ nodes: 4, elements: 3, supports: 2, combinations: 1 });
   });
 });
+
+test('Rhino reads a 3dm locally and requires a preview after each layer edit', async ({ pro: page }) => {
+  const r = await (await import('rhino3dm')).default();
+  const doc = new r.File3dm();
+  doc.settings().modelUnitSystem = r.UnitSystem.Millimeters;
+  const a = new r.ObjectAttributes();
+  a.layerIndex = doc.layers().addLayer('Roof', { r: 50, g: 120, b: 180, a: 255 });
+  doc.objects().addLine([0, 0, 0], [5000, 0, 0], a);
+  await page.getByTestId('pr-project').click();
+  await page.getByTestId('pp-interop-import').click();
+  await page.getByTestId('interop-format-rhino').click();
+  const file = page.getByTestId('interop-file');
+  const open = page.getByTestId('interop-open');
+  await file.setInputFiles({ name: 'roof.3dm', mimeType: 'application/octet-stream', buffer: Buffer.from(doc.toByteArray()) });
+  const layer = page.getByTestId('interop-dialog').locator('form').filter({ hasText: 'Roof' });
+  await expect(layer).toBeVisible();
+  await expect(open).toBeDisabled();
+  await layer.getByPlaceholder('IPE 300').fill('IPE 30');
+  await layer.getByPlaceholder('S355').fill('S355');
+  await page.getByTestId('rhino-review').click();
+  await expect(page.getByTestId('interop-level-blocking')).toBeVisible();
+  await expect(open).toBeDisabled();
+  await layer.getByPlaceholder('IPE 300').fill('IPE 300');
+  await page.getByTestId('rhino-review').click();
+  await expect(open).toBeEnabled();
+  await layer.getByPlaceholder('IPE 300').fill('HEB 200');
+  await expect(open).toBeDisabled();
+  await page.getByTestId('rhino-review').click();
+  await open.click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.modelCensus())).toMatchObject({ nodes: 2, elements: 1, supports: 0 });
+  expect(await page.evaluate(() => window.__stabileo.sectionNames())).toEqual(['HEB 200']);
+});

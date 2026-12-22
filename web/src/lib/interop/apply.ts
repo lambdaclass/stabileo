@@ -12,6 +12,7 @@ import type { InteropFormat } from './formats';
 export const MAX_INTEROP_BYTES = 100 * 1024 * 1024;
 
 export interface ReadOutcome {
+  mapping?: import('./rhino/read').LayerMapping;
   model: ExchangeModel;
   report: ExchangeReport;
 }
@@ -20,7 +21,11 @@ export async function readInteropFile(format: InteropFormat, file: File): Promis
   if (!format.read) throw new Error(`${format.label} cannot be read`);
   if (file.size > MAX_INTEROP_BYTES) throw new Error('file too large');
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const out = guarded(await format.read({ name: file.name, bytes }));
+  return prepareRead(await format.read({ name: file.name, bytes }));
+}
+
+export function prepareRead(input: ReadOutcome): ReadOutcome {
+  const out = guarded(input);
   const { json } = toJSONModel(out.model);
   const added = json.combinations.length - out.model.combinations.filter((c) => c.factors.length).length;
   if (added > 0) out.report.findings.push({ level: 'approximated', code: 'interop.singleCaseCombinations', params: { count: added } });

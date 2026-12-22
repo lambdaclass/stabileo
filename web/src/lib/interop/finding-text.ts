@@ -6,6 +6,12 @@ import type { Finding } from './report';
  * reader of the code, not for the engineer reading the report, who gets the source line beside it.
  */
 const KEY: Record<string, string> = {
+  'rhino.units': 'interop.f.rhinoUnits', 'rhino.metadata': 'interop.f.rhinoTags',
+  'rhino.layers': 'interop.f.rhinoLayers', 'rhino.unsupported': 'interop.f.rhinoSkipped',
+  'rhino.profile': 'interop.f.profileUnknown', 'rhino.material': 'interop.f.unknownMaterial',
+  'rhino.duplicate': 'diag.model.duplicateElement', 'rhino.noMembers': 'interop.f.noMembers',
+  'rhino.geometry': 'interop.f.zeroLength', 'rhino.noSupports': 'interop.f.noSupports',
+  'rhino.disconnected': 'diag.model.disconnectedNode',
   'revit.invalidItems': 'interop.f.invalidItems', 'tekla.invalidItems': 'interop.f.invalidItems', 'interop.malformed': 'interop.f.malformed', 'ideaOut.section': 'interop.f.ideaSection', 'interop.repaired': 'interop.f.repaired',
   'revit.sectionProperties': 'interop.f.byProperties', 'tekla.sectionProperties': 'interop.f.byProperties',
   'revit.materialDefaults': 'interop.f.materialDefaults', 'tekla.materialDefaults': 'interop.f.materialDefaults',
