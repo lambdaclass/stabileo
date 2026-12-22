@@ -21,7 +21,7 @@ import { framesLevel, type P2 } from './draw-on-plan';
 import { REACH_M } from './plan-supports';
 import { slabOutlines } from './slab-outlines';
 import { insidePolygon } from './slab-panels';
-import { beamCover, loadOnBeam } from './circulation-on-plan';
+import { beamCover, dropUnusedNodes, loadOnBeam } from './circulation-on-plan';
 import { meshStorey, setWallOpenings, tieEnds, wallStorey, type WallStorey } from './wall-on-plan';
 import { familyOfMaterial } from './typology-defaults';
 import { DEFAULT_MASONRY, masonryGamma, masonryMaterialId, masonryModulus, type WallMasonry } from './masonry-units';
@@ -237,7 +237,9 @@ function uncarry(gid: number) {
   if (!c) return;
   for (const id of c.loads) modelStore.removeLoad(id);
   for (const id of c.defs) if (modelStore.model.groups.has(id)) removeFloorLoadDef(id);
+  const corners = c.zones.flatMap((id) => modelStore.model.groups.get(id)?.members.nodes ?? []);
   for (const id of c.zones) if (modelStore.model.groups.has(id)) removeLoadZone(id);
+  dropUnusedNodes(corners);
   for (const id of c.infills) { removeInfillStruts(id); removeEntry('infills', id); }
 }
 
