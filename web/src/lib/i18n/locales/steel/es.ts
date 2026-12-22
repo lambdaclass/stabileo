@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Es from './c301-es';
+import c303Es from './c303-es';
 /**
  * Claves de la superficie metálica y de los generadores, en un diccionario aparte.
  *
@@ -1255,7 +1256,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.results.steps': 'Cálculo',
   'steel.tc.results.experimental': 'Resultado experimental, no una certificación: el verificador CIRSOC 301 espera revisión profesional.',
   'steel.tc.refuse.noShape': 'La sección no registra su forma: no se conocen sus elementos.',
-  'steel.tc.refuse.tube': 'Tubos: D.3 remite el área neta efectiva al CIRSOC 302, que no está implementado.',
+  'steel.tc.refuse.tube': "Tubos: CIRSOC 302 (2.1) resuelve la soldadura continua en todo el perímetro; la chapa de nudo con tubo ranurado y el par de chapas laterales no se verifican.",
   'steel.tc.refuse.coldFormed': 'Perfil conformado en frío: corresponde el CIRSOC 303, no el 301.',
   'steel.tc.refuse.drawn': 'Sección dibujada o poligonal: no se pueden identificar sus alas, alma o alas de ángulo.',
   'steel.tc.refuse.builtUp': 'Sección armada: solo se cubren pares de ángulos o canales espalda con espalda.',
@@ -1287,6 +1288,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.plateTable': 'Chapa con cordones en ambos bordes: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Todos los elementos unidos: Ae = An = {Ae} mm²  (D.3(1))',
+  'steel.tc.calc.tubePerimeter': "Tubo soldado en todo su perímetro: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   'steel.tc.calc.transverse': 'Solo cordones transversales: Ae = A unida = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)',
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Figura D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Agujero: {hole} mm (Tabla J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
@@ -1305,6 +1307,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.governs': 'Gobierna: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; relación = {ratio}',
   // The CIRSOC 301 calculation the engine emits (c301-es.ts).
   ...c301Es,
+  ...c303Es,
   'steel.b41.c1': 'Alas de perfiles laminados doble Te, canales y Tes; alas de pares de ángulos en unión continua; ángulos y placas salientes de perfiles laminados',
   'steel.b41.c2': 'Alas de perfiles soldados; ángulos y elementos salientes de secciones armadas soldadas',
   'steel.b41.c3': 'Alas de ángulos simples, de ángulos dobles con separadores y demás elementos no rigidizados',

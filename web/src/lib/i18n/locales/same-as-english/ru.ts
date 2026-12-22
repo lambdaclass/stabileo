@@ -328,4 +328,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ground.theory.undrainedClay.short",
   'jointReport.seam.bolts',
   'jointReport.fig.stressShort',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

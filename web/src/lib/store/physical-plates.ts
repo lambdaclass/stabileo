@@ -30,12 +30,16 @@ import { uiStore } from './ui.svelte';
 import { physicalDataOf, type PhysicalData } from '../model/physical';
 import { levelAt } from '../model/physical/recognize';
 import {
-  DEFAULT_PLATE_MESH, externalFeatures, gridOfSpec, memberChains, meshQuality, mitc4Distorted, onOutline, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
+  DEFAULT_PLATE_MESH, externalFeatures, gridOfSpec, nearPlate, nodeInBox, pairBoxes, plateBox, type Box, memberChains, meshQuality, mitc4Distorted, onOutline, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
   PLATE_FOOTPRINTS, plateSignature, plateSurfaceOf, type MeshQuality, type PlateMeshSpec, type PlateProblem, type PlateSurface,
+  PLANE_TOL, type PlateGeometry,
 } from '../model/physical/plate';
 import { cross, type Vec3 } from '../model/edit/affine';
+import { dot } from '../model/edit/affine';
 import { generateMesh, MAX_MESH_CELLS, MAX_MESH_POINTS, type MeshOutput } from '../model/edit/mesher';
 import { frameAlong, gridMesh } from '../model/edit/grid-mesh';
+import { rectangleOpening } from '../model/edit/rect-opening';
+import { findCoincidentNode } from '../engine/mesh-weld';
 import { rectGrid } from '../model/edit/rect-grid';
 import { axisStations, linesAlong, type AxisLines } from '../model/edit/tartan';
 import { addedMeshStations, meshStations, sameMeshNode, sharedFrameStations, stationIndex, strictlyOrAt } from '../model/edit/mesh-stations';
@@ -123,7 +127,7 @@ export const arcEdgeBetween = (a: number, b: number) => modelArcEdgeBetween(mode
  * shells on its outline are points the mesh passes through, so neighbouring meshes meet node to
  * node.
  */
-let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]>; walls: Array<[number, number]>; detached: Set<string> } | null = null;
+let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]>; walls: Array<[number, number]>; detached: Set<string>; chainBoxes?: Box[]; wallBoxes?: Box[] } | null = null;
 
 /** What every plate's features read from the whole model, computed once per state of it. */
 function sharedFeatures() {
@@ -148,7 +152,11 @@ function featuresOf(
   if (!geo) return null;
   const loops = plateLoops(e.group);
   const mine = new Set(loops.owned);
-  const { owned, shellNodes, chains, walls } = sharedFeatures();
+  const shared = sharedFeatures();
+  const { owned, shellNodes } = shared;
+  const box = plateBox(geo);
+  const chains = nearPlate(shared.chains, shared.chainBoxes ??= pairBoxes(modelStore.nodes, shared.chains), box);
+  const walls = nearPlate(shared.walls, shared.wallBoxes ??= pairBoxes(modelStore.nodes, shared.walls), box);
   const inMine = new Map<number, number>();
   const ids = shellIdsOf(e.group);
   for (const q of ids.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
@@ -157,7 +165,8 @@ function featuresOf(
   for (const [n, c] of shellNodes) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const at = (n: number): Vec3 | null => { const p = modelStore.nodes.get(n); return p ? [p.x, p.y, p.z ?? 0] : null; };
-  return { geo, features: externalFeatures(plateModel(), geo, owned, loopNodes, { mine, neighbours, chains, walls }), neighbourAt: (n: number) => (neighbours.has(n) ? at(n) : null), neighbours };
+  const near = new Set([...neighbours].filter((n) => nodeInBox(modelStore.nodes, n, box)));
+  return { geo, features: externalFeatures(plateModel(), geo, owned, loopNodes, { mine, neighbours: near, chains, walls }), neighbourAt: (n: number) => (neighbours.has(n) ? at(n) : null), neighbours };
 }
 
 /** A plate's mesh settings as meshed: a waffle slab no coarser than its rib spacing, so each rib has its row of elements. */
@@ -251,19 +260,28 @@ const storedKey = (m: { signature: string; footprints?: string }) => m.signature
  */
 /** Take a plate's shells as its current mesh. `original`: they came with the model, no mesher made them (kept when the plate already had a mesh). */
 export function adoptCurrentMesh(id: number, opts: { original?: boolean } = {}): void {
-  const e = plateEntry(id);
-  const f = e ? featuresOf(e) : null;
-  if (!e || !f) return;
-  const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
-  const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
-  const ids = shellIdsOf(e.group);
-  for (const q of ids.quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  for (const q of ids.plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  if (!cells.length) return;
-  writeSurface(id, (s) => {
-    const original = s.meshed ? s.meshed.original : opts.original;
-    return { ...s, meshed: { ...withoutFootprints(s.meshed), ...meshedKey(signatureOf(e, f, specOf(e))), cells: cells.length, quality: meshQuality({ points, cells }), ...(original ? { original: true } : {}) } };
+  adoptCurrentMeshes([id], opts);
+}
+
+/** The same for several plates: every one read before any is written, since each write starts the model's shared reading over. */
+export function adoptCurrentMeshes(plates: readonly number[], opts: { original?: boolean } = {}): void {
+  const reads = plates.flatMap((id) => {
+    const e = plateEntry(id);
+    const f = e ? featuresOf(e) : null;
+    if (!e || !f) return [];
+    const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
+    const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
+    const ids = shellIdsOf(e.group);
+    for (const q of ids.quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+    for (const q of ids.plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+    return cells.length ? [{ id, key: meshedKey(signatureOf(e, f, specOf(e))), cells: cells.length, quality: meshQuality({ points, cells }) }] : [];
   });
+  for (const r of reads) {
+    writeSurface(r.id, (s) => {
+      const original = s.meshed ? s.meshed.original : opts.original;
+      return { ...s, meshed: { ...withoutFootprints(s.meshed), ...r.key, cells: r.cells, quality: r.quality, ...(original ? { original: true } : {}) } };
+    });
+  }
 }
 
 /** The type of a node's support when it is a plain one (a type and nothing else). */
@@ -372,7 +390,16 @@ export function plateMeshSummary(): { total: number; pending: number[]; ids: num
   return { total: ids.length, pending: platesNeedingMesh(), ids };
 }
 
-let coarseMemo: { version: number; groups: unknown; loads: unknown; map: Map<number, boolean> } | null = null;
+/** Whether a support or a nodal load sits on a node inside the plate's own mesh, which a new mesh would leave behind. */
+function pinnedInsideMesh(e: PlateEntry): boolean {
+  const inside = new Set(plateLoops(e.group).owned);
+  if (!inside.size) return false;
+  for (const sp of modelStore.supports.values()) if (inside.has(sp.nodeId)) return true;
+  for (const l of modelStore.loads) if ((l.type === 'nodal3d' || l.type === 'nodal') && inside.has((l.data as { nodeId: number }).nodeId)) return true;
+  return false;
+}
+
+let coarseMemo: { version: number; groups: unknown; loads: unknown; supports: unknown; map: Map<number, boolean> } | null = null;
 /**
  * Shells that came with the model and are coarser than the plate's mesh size, such as one shell
  * for a whole bay: no mesher's mesh, and what "mesh before analysis" meshes. A fine mesh that came
@@ -380,14 +407,14 @@ let coarseMemo: { version: number; groups: unknown; loads: unknown; map: Map<num
  */
 export function coarseAsModelled(e: PlateEntry): boolean {
   if (!unifiedPlates() || !e.surface.meshed?.original) return false;
-  if (!coarseMemo || coarseMemo.version !== modelStore.modelVersion || coarseMemo.groups !== modelStore.model.groups || coarseMemo.loads !== modelStore.loads) {
-    coarseMemo = { version: modelStore.modelVersion, groups: modelStore.model.groups, loads: modelStore.loads, map: new Map() };
+  if (!coarseMemo || coarseMemo.version !== modelStore.modelVersion || coarseMemo.groups !== modelStore.model.groups || coarseMemo.loads !== modelStore.loads || coarseMemo.supports !== modelStore.supports) {
+    coarseMemo = { version: modelStore.modelVersion, groups: modelStore.model.groups, loads: modelStore.loads, supports: modelStore.supports, map: new Map() };
   }
   const hit = coarseMemo.map.get(e.id);
   if (hit !== undefined) return hit;
   const limit = 1.5 * specOf(e).size;
   let coarse = false;
-  if (localLoadsOn(e) > 0) { coarseMemo.map.set(e.id, false); return false; }
+  if (localLoadsOn(e) > 0 || pinnedInsideMesh(e)) { coarseMemo.map.set(e.id, false); return false; }
   const ids = shellIdsOf(e.group);
   const shells = [...ids.quads.map((q) => modelStore.quads.get(q)?.nodes), ...ids.plates.map((q) => modelStore.plates.get(q)?.nodes)];
   for (const ns of shells) {
@@ -668,6 +695,64 @@ export function setPlateLoops(id: number, outer: number[], holes: number[][], ar
     writeSurface(id, (s) => ({ ...s, loops: [outer.length, ...holes.map((h) => h.length)], ...(arcMids.length ? { arcMids: [...arcMids].sort((x, y) => x - y) } : { arcMids: undefined }) }));
   });
   return null;
+}
+
+export interface RectPlateOpening {
+  center: Vec3;
+  width: number;
+  height: number;
+  u?: Vec3;
+  v?: Vec3;
+}
+
+function pointOnOutline(geo: PlateGeometry, p: Vec3): boolean {
+  return geo.outer.some((a, k) => {
+    const b = geo.outer[(k + 1) % geo.outer.length]!;
+    const ab: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const length2 = dot(ab, ab);
+    if (length2 <= 0) return Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) <= PLANE_TOL;
+    const ap: Vec3 = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+    const t = dot(ap, ab) / length2;
+    if (t < -1e-6 || t > 1 + 1e-6) return false;
+    const q: Vec3 = [a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2]];
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= PLANE_TOL;
+  });
+}
+
+/** Add one axis-aligned rectangular opening to a plate, in the plate's own frame. */
+export function addPlateRectOpening(id: number, opening: RectPlateOpening): PlateProblem | null {
+  const e = plateEntry(id);
+  if (!e) return 'needNodes';
+  const geo = plateGeometry(plateModel(), e.group);
+  if (!geo) return 'noArea';
+  const frame = e.surface.mesh.orient === 'globalX' ? frameAlong(geo.frame, [1, 0, 0]) : geo.frame;
+  const u = opening.u ?? frame.u, v = opening.v ?? frame.v;
+  const offset = opening.center.map((x, i) => x - frame.o[i]!) as Vec3;
+  if (Math.abs(dot(offset, frame.n)) > PLANE_TOL || Math.abs(dot(u, frame.n)) > PLANE_TOL || Math.abs(dot(v, frame.n)) > PLANE_TOL) return 'notPlanar';
+  if (dot(cross(u, v), frame.n) <= 0) return 'noArea';
+  const loop = rectangleOpening(opening.center, u, v, opening.width, opening.height);
+  if (!loop) return 'noArea';
+
+  const loops = plateLoops(e.group);
+  const nodes = new Map(modelStore.nodes);
+  let next = -1;
+  const hole = loop.map(() => next--);
+  for (let i = 0; i < hole.length; i++) {
+    const id = hole[i]!, p = loop[i]!;
+    nodes.set(id, { id, x: p[0], y: p[1], z: p[2] });
+  }
+  if (loop.some((p) => pointOnOutline(geo, p))) return 'holeOutside';
+  const problem = plateProblem({ nodes, elements: modelStore.elements }, loops.outer, [...loops.holes, hole], e.surface.arcMids ?? []);
+  if (problem) return problem;
+  if (loop.some((p) => findCoincidentNode(modelStore.nodes.values(), p[0], p[1], p[2], weldTolerance()) !== null)) return 'repeatedNode';
+
+  let result: PlateProblem | null = null;
+  modelStore.batch(() => {
+    const created = loop.map(([x, y, z]) => modelStore.addNode(x, y, z));
+    result = setPlateHoles(id, [...loops.holes, created]);
+    if (result) for (const id of new Set(created)) modelStore.removeNode(id);
+  });
+  return result;
 }
 
 /**
@@ -959,6 +1044,7 @@ function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opt
     }
     const g = gridMesh({
       outer: f.geo.outer, holes: f.geo.holes, frame, a: grid.a, b: grid.b, element: 'quad',
+      ...(spec.divisions ? { divisions: spec.divisions } : {}),
       ...(input.sides ? { sides: input.sides } : {}), fixedPoints: input.fixedPoints ?? [], fixedSegments: input.fixedSegments ?? [],
     });
     if (!g) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
@@ -1157,10 +1243,10 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
     modelStore.setGroupMembers(id, { ...g.members, nodes: [...loops.outer, ...loops.holes.flat()], quads: [], plates: [] });
     writeSurface(id, (s) => { const { meshed: _m, ...rest } = s; return rest; });
     // A neighbour reads its mesh's nodes against this one's, so taking this one out would put it out of date.
-    for (const x of current) {
+    adoptCurrentMeshes(current.filter((x) => {
       const neighbour = plateEntry(x);
-      if (neighbour && plateStatus(x) === 'stale' && !meshHangsNeighbours(neighbour)) adoptCurrentMesh(x);
-    }
+      return neighbour && plateStatus(x) === 'stale' && !meshHangsNeighbours(neighbour);
+    }));
   });
   return { removedNodes, keptNodes };
 }
@@ -1523,11 +1609,11 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     loadDefsChanged = false;
   };
   const finish = (finished: boolean) => {
-    if (finished) for (const id of new Set([...current, ...meshed])) {
-      if (plateStatus(id) !== 'stale') continue;
+    if (finished) adoptCurrentMeshes([...new Set([...current, ...meshed])].filter((id) => {
+      if (plateStatus(id) !== 'stale') return false;
       const e = plateEntry(id);
-      if (e && !meshHangsNeighbours(e)) adoptCurrentMesh(id);
-    }
+      return e && !meshHangsNeighbours(e);
+    }));
     if (finished) syncLoadDefs();
     const springy = meshed.slice(sprung).filter((id) => plateEntry(id)?.surface.springs);
     sprung = meshed.length;

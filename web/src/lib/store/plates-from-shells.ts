@@ -15,7 +15,7 @@ import { physicalDataOf, type PhysicalData } from '../model/physical';
 import { physicalGroups } from './physical';
 import { DEFAULT_PLATE_MESH, frameOfLoop, plateGeometry, plateKindOf, type PlateSurface } from '../model/physical/plate';
 import type { Vec3 } from '../model/edit/affine';
-import { adoptCurrentMesh, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
+import { adoptCurrentMeshes, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
 import { syncDefinedLoads } from './defined-loads';
 import { whatIf } from './whatif.svelte';
 import { meshProgress } from './mesh-progress.svelte';
@@ -41,11 +41,30 @@ function shellOf(key: string): Shell | null {
   return { key, kind, id, nodes: [...sh.nodes], materialId: sh.materialId, thickness: sh.thickness, n: f.n, o: f.o, offset: offset ? JSON.stringify(offset) : '' };
 }
 
+const MEMBER_CELL = 2;
+
+/** The members by the cells of a grid their extent reaches, so a point's candidates are its cell's. */
+function memberGrid(members: Array<[Vec3, Vec3]>): (p: Vec3) => Array<[Vec3, Vec3]> {
+  const cells = new Map<string, Array<[Vec3, Vec3]>>();
+  const long: Array<[Vec3, Vec3]> = [];
+  const cell = (v: number) => Math.floor(v / MEMBER_CELL);
+  for (const m of members) {
+    const [p, q] = m;
+    const lo = [0, 1, 2].map((k) => cell(Math.min(p[k]!, q[k]!) - 1e-3)), hi = [0, 1, 2].map((k) => cell(Math.max(p[k]!, q[k]!) + 1e-3));
+    if ((hi[0]! - lo[0]! + 1) * (hi[1]! - lo[1]! + 1) * (hi[2]! - lo[2]! + 1) > 512) { long.push(m); continue; }
+    for (let i = lo[0]!; i <= hi[0]!; i++) for (let j = lo[1]!; j <= hi[1]!; j++) for (let k = lo[2]!; k <= hi[2]!; k++) {
+      const key = `${i},${j},${k}`;
+      (cells.get(key) ?? cells.set(key, []).get(key)!).push(m);
+    }
+  }
+  return (p) => { const here = cells.get(`${cell(p[0])},${cell(p[1])},${cell(p[2])}`) ?? []; return long.length ? [...here, ...long] : here; };
+}
+
 /** Whether the segment a–b lies along a member, which a panel does not cross. */
-function onMember(a: Vec3, b: Vec3, members: Array<[Vec3, Vec3]>): boolean {
+function onMember(a: Vec3, b: Vec3, near: (p: Vec3) => Array<[Vec3, Vec3]>): boolean {
   const m: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const ab = sub(b, a);
-  return members.some(([p, q]) => {
+  return near(m).some(([p, q]) => {
     const pq = sub(q, p), L2 = dot(pq, pq);
     if (L2 < 1e-18 || len(cross(pq, ab)) > 1e-6 * Math.sqrt(L2) * len(ab)) return false;
     const t = dot(sub(m, p), pq) / L2;
@@ -96,7 +115,8 @@ function crossedBy(a: Vec3, b: Vec3, n: Vec3, surfaces: (p: Vec3) => Surface[]):
 /** The panels of shells that make one plate each. */
 export function shellPanels(keys: readonly string[]): Shell[][] {
   const shells = keys.map(shellOf).filter((s): s is Shell => !!s && plateOfShell(s.key) === null);
-  const members: Array<[Vec3, Vec3]> = [...modelStore.elements.values()].filter((e) => modelStore.nodes.has(e.nodeI) && modelStore.nodes.has(e.nodeJ)).map((e) => [pos(e.nodeI), pos(e.nodeJ)]);
+  let members: ((p: Vec3) => Array<[Vec3, Vec3]>) | undefined;
+  const near = (p: Vec3) => (members ??= memberGrid([...modelStore.elements.values()].filter((e) => modelStore.nodes.has(e.nodeI) && modelStore.nodes.has(e.nodeJ)).map((e) => [pos(e.nodeI), pos(e.nodeJ)])))(p);
   const groupOf = new Map<string, number>();
   for (const g of modelStore.model.groups.values()) {
     if (!physicalDataOf(g)) continue;
@@ -122,7 +142,7 @@ export function shellPanels(keys: readonly string[]): Shell[][] {
     // A plate has one offset, given to every mesh it gets: shells set apart by theirs stay apart.
     const same = s.materialId === t.materialId && Math.abs(s.thickness - t.thickness) < 1e-9 && s.offset === t.offset && gs === gt;
     if (!coplanar || !same) continue;
-    if (gs === undefined && (onMember(pos(a), pos(b), members) || crossedBy(pos(a), pos(b), s.n, surfaces ??= surfaceIndex()))) continue;
+    if (gs === undefined && (onMember(pos(a), pos(b), near) || crossedBy(pos(a), pos(b), s.n, surfaces ??= surfaceIndex()))) continue;
     parent[find(i)] = find(j);
   }
   const sets = new Map<number, Shell[]>();
@@ -262,8 +282,8 @@ export function platesFromShells(keys: readonly string[], opts: { keepMesh?: boo
       syncDefinedLoads();
     }
     // A plate's signature reads the nodes every plate's mesh owns, so each conversion can put the others out of date: settled once all are in.
-    for (const id of retained) adoptCurrentMesh(id, { original: opts.size === undefined });
-    for (const id of current) if (plateStatus(id) === 'stale') adoptCurrentMesh(id);
+    adoptCurrentMeshes(retained, { original: opts.size === undefined });
+    adoptCurrentMeshes(current.filter((id) => plateStatus(id) === 'stale'));
   });
   return out;
 }

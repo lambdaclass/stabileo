@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { deriveDevelopment, topBarFactor } from '../../codes/cirsoc201/anchorage';
 import { seatedLongitudinalHalfExtents } from '../../codes/cirsoc201/transverse-cage';
 import { checkTorsion2025, resolveCage, secondaryShearFace, type TorsionInput } from '../../codes/cirsoc201/torsion';
@@ -12,7 +12,7 @@ import { checkTorsion, prepareElementVerification, sharedTorsionReinforcement, s
 import { lineFromMembers, membersFromLine } from '../design/beam-line';
 import { mirrorReinforcement } from '../design/repeated-frames';
 import type { DesignAxes } from '../design/design-axes';
-import { extractGoverningDemands, rankProvidedReinforcement, verifyProvidedReinforcement } from '../station-design-forces';
+import { extractGoverningDemands, rankProvidedReinforcement, verifyProvidedReinforcement, type SpacingRule } from '../station-design-forces';
 import type { AnalysisResults, SolverInput } from '../types';
 import type { AnalysisResults3D, SolverInput3D } from '../types-3d';
 import { computeStationDemands, runCirsocDesign, runUnifiedVerification } from '../verification-service';
@@ -1063,7 +1063,7 @@ it('#2301 a fixed two-leg cage refuses shear when the detailing requires more le
 
 function verifyBeamStations(
   geometry: typeof section, rebar: ProvidedReinforcement, L: number,
-  groups: Array<{ name: string; forces: { n: number; my: number; vz: number; torsion: number } }>, extracted = false,
+  groups: Array<{ name: string; forces: { n: number; my: number; vz: number; torsion: number } }>, extracted = false, edition: SpacingRule['edition'] = '2025',
 ) {
   const stationTs = [0, 0.5, 1];
   const comboResults = groups.map(({ name, forces }, i) => ({
@@ -1073,23 +1073,120 @@ function verifyBeamStations(
   const layout = { elementId: 1, length: L, stationTs, comboResults };
   return verifyProvidedReinforcement(1, 'beam', rebar, extracted ? extractGoverningDemands(layout) : undefined, {}, geometry,
     extracted ? undefined : layout, undefined,
-    { axes: { ...axes, bFlex: geometry.b, hFlex: geometry.h }, spacingRule: { edition: '2025', maxAggregateSizeMm: 20 } });
+    { axes: { ...axes, bFlex: geometry.b, hFlex: geometry.h }, spacingRule: { edition, maxAggregateSizeMm: 20 } });
 }
 
-const issue2213 = process.env.RUN_KNOWN_WRONG === '2213' ? it : it.skip;
-issue2213('known wrong result: #2213 compression in another combination cannot waive the ductility check', () => {
+describe('#2213 beam ductility under concurrent axial force', () => {
   const geometry = { ...section, h: 0.35, fy: 500 };
   const steel = {
     top: { count: 4, diameter: 25 }, bottom: { count: 2, diameter: 16 },
     stirrups: { diameter: 8, legs: 2, spacing: 0.1 },
   };
-  const bending = { name: 'Bending', forces: { n: 0, my: -50, vz: 0, torsion: 0 } };
-  const cirsoc201Section9331Threshold = 0.1 * geometry.fc * 1000 * geometry.b * geometry.h;
-  const compression = { name: 'Compression', forces: { n: -Math.ceil(cirsoc201Section9331Threshold), my: 0, vz: 0, torsion: 0 } };
-  const ductility = (groups: Parameters<typeof verifyBeamStations>[3]) =>
-    verifyBeamStations(geometry, steel, 12, groups).checks.filter(row => row.category.includes('ductility'));
-  expect(ductility([bending])).toEqual(expect.arrayContaining([expect.objectContaining({ status: 'fail' })]));
-  expect(ductility([bending, compression])).toEqual(expect.arrayContaining([expect.objectContaining({ status: 'fail' })]));
+  const load = (name: string, my: number, compression: number) =>
+    ({ name, forces: { n: -compression, my, vz: 0, torsion: 0 } });
+
+  function checkCompressionCombination(extracted: boolean) {
+    const bending = load('Bending', -50, 0);
+    const compression = load('Compression', 0, 263);
+    const verify = (groups: typeof bending[]) => verifyBeamStations(geometry, steel, 12, groups, extracted);
+    const alone = verify([bending]).checks.filter(c => c.category.includes('ductility'));
+    expect(alone.map(c => c.stationX).sort((a, b) => a! - b!)).toEqual(extracted ? [0, 12] : [0, 6, 12]);
+    expect(alone.every(c => c.status === 'fail')).toBe(true);
+    expect(alone[0]).toMatchObject({ demand: 0.0055, capacity: 0.00307, comboName: 'Bending' });
+    for (const groups of [[bending, compression], [compression, bending]]) {
+      const result = verify(groups);
+      expect(result.overallStatus).toBe('fail');
+      expect(result.checks.filter(c => c.category.includes('ductility'))).toEqual(alone);
+    }
+  }
+
+  it('#2213 compression in another combination cannot waive the ductility check', () => checkCompressionCombination(false));
+  it('retains the ductility failure with extracted demands', () => checkCompressionCombination(true));
+
+  it.each([-1, 1])('envelopes ductility independently of flexural strength for moment sign %i', sign => {
+    const heavy = { count: 3, diameter: 25 }, light = steel.bottom;
+    const bars = { ...steel, top: sign < 0 ? heavy : light, bottom: sign < 0 ? light : heavy };
+    const verify = (groups: ReturnType<typeof load>[]) => verifyBeamStations(geometry, bars, 12, groups);
+    const large = load('Larger moment', sign * 50, -200);
+    const small = load('Smaller moment', sign * 10, 80);
+    expect(verify([large]).overallStatus).toBe('ok');
+    const result = verify([large, small]);
+    const checks = result.checks.filter(c => c.limiting === 'maxSteel' && c.unit === 'εt');
+    expect(checks).toHaveLength(3);
+    for (const check of checks) {
+      expect(check).toMatchObject({ status: 'fail', comboName: small.name, tuplesChecked: 2 });
+      expect(result.checks.find(c => c.category === check.category.replace(' ductility', '')))
+        .toMatchObject({ status: 'ok', comboName: large.name });
+    }
+    expect(result.overallStatus).toBe('fail');
+  });
+
+  it('breaks strain ties only among applicable cases, regardless of the flexural maximum', () => {
+    const compression = load('Compression', -120, 300);
+    const small = load('Small', -10, 0), large = load('Large', -50, 0);
+    for (const loads of [[compression, small, large], [large, small, compression]]) {
+      const { checks } = verifyBeamStations(geometry, steel, 12, loads);
+      expect(checks.find(c => c.category === 'Top Start (My-)')).toMatchObject({ comboName: compression.name });
+      expect(checks.find(c => c.category === 'Top Start (My-) ductility'))
+        .toMatchObject({ comboName: large.name, status: 'fail', tuplesChecked: 2 });
+    }
+  });
+
+  it('retains valid ductility checks when a different load has no flexural capacity', () => {
+    const loads = [load('Bending', -50, 0), load('Excess tension', -80, -3000)];
+    const result = verifyBeamStations(geometry, steel, 12, loads);
+    expect(result.checks.find(c => c.category === 'Top Start (My-)'))
+      .toMatchObject({ comboName: 'Excess tension', status: 'fail', capacity: 0 });
+    expect(result.checks.find(c => c.category === 'Top Start (My-) ductility'))
+      .toMatchObject({ comboName: 'Bending', status: 'fail', tuplesChecked: 1 });
+  });
+
+  it('keeps bending and ductility at their own stations within a single combination', () => {
+    const stations = [
+      { t: 0, my: -80, n: -300 }, { t: 0.125, my: -10, n: 0 },
+      { t: 0.5, my: 0, n: 0 }, { t: 1, my: 0, n: 0 },
+    ].map(s => ({ ...s, x: s.t * 12, mz: 0, vy: 0, vz: 0, torsion: 0 }));
+    const layout = { elementId: 1, length: 12, stationTs: stations.map(s => s.t), comboResults: [
+      { comboId: 1, comboName: 'Combined', stations },
+    ] };
+    const result = verifyProvidedReinforcement(1, 'beam', steel, undefined, {}, geometry, layout);
+    expect(result.checks.find(c => c.category === 'Top Start (My-)')).toMatchObject({ stationX: 0, status: 'ok' });
+    expect(result.checks.find(c => c.category === 'Top Start (My-) ductility'))
+      .toMatchObject({ stationX: 1.5, status: 'fail', tuplesChecked: 1 });
+  });
+
+  it('uses the gross flanged area for applicability and the concurrent capacity for strain', () => {
+    const flanged = { ...geometry, flange: { bf: 0.55, hf: 0.12 } };
+    const bars = { ...steel, bottom: steel.top, top: steel.bottom };
+    const sag = load('Sagging', 10, 0);
+    const row = (groups: typeof sag[]) => verifyBeamStations(flanged, bars, 12, groups).checks
+      .find(c => c.category === 'Bottom Span (My+) ductility');
+    const reference = row([sag]);
+    expect(reference).toMatchObject({ comboName: sag.name, stationX: 6 });
+    // Ag = 0.55 × 0.12 + 0.30 × 0.23 = 0.135 m², so the axial limit is 337.5 kN.
+    expect(row([load('Compressed', 80, 300), sag]))
+      .toMatchObject({ comboName: 'Compressed', status: 'fail', tuplesChecked: 2 });
+    expect(row([load('Compressed', 80, 338), sag])).toEqual(reference);
+  });
+
+  it.each([
+    { bf: NaN, hf: 0.12 }, { bf: 0.55, hf: Infinity }, { bf: Number.MAX_VALUE, hf: 0.12 },
+  ])('refuses a non-finite flange or axial limit (%o)', flange => {
+    const flanged = { ...geometry, flange };
+    const result = verifyBeamStations(flanged, steel, 12, [load('Compressed', 10, 338)]);
+    expect(result.overallStatus).toBe('fail');
+    expect(result.checks).toContainEqual(expect.objectContaining({
+      category: 'Ductility applicability', status: 'fail', limiting: 'unsupportedCheck',
+    }));
+  });
+
+  it.each(['2005', '2018', '2024', '2025'] as const)('matches the capacity kernel at the axial limit for %s', edition => {
+    const check = (compression: number) => verifyBeamStations(geometry, steel, 12,
+      [load('Bending', -50, compression)], false, edition).checks.filter(c => c.category.includes('ductility'));
+    expect(check(262.499)).toHaveLength(3);
+    expect(check(262.5)).toHaveLength(edition === '2005' ? 0 : 3);
+    expect(check(262.501)).toHaveLength(0);
+  });
 });
 
 function tensionSpacingWitness(axialTension: number, vu: number) {

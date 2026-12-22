@@ -37,7 +37,7 @@
  *   PRERENDER_CONCURRENCY=4 npx tsx scripts/prerender.ts
  * Defaults to min(6, CPU count); set 1 for serial diagnostics.
  */
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser, type Page, type Request } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -56,6 +56,7 @@ import { findTool } from '../src/components/tools/registry';
 import type { Locale } from '../src/lib/i18n/offered';
 import { buildPublicLocales } from '../src/lib/i18n/offered-research';
 import { isResearchRoute } from '../src/lib/i18n/research-routes';
+import { isStandingPagePath } from '../src/lib/blog/pages/paths';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /**
@@ -90,6 +91,7 @@ const MIME: Record<string, string> = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.avif': 'image/avif',
+  '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
 };
@@ -110,7 +112,18 @@ function serveDist(port: number) {
       if (!extname(file) || !existsSync(file)) file = join(DIST, 'index.html');
       try {
         const body = await readFile(file);
-        res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+        const type = MIME[extname(file)] ?? 'application/octet-stream';
+        // Chromium probes MP4 metadata with an open-ended range from byte zero.
+        // A 200 keeps that request in flight until Chromium's media timeout.
+        if (type === 'video/mp4' && req.headers.range === 'bytes=0-' && body.length > 0) {
+          res.writeHead(206, {
+            'content-type': type,
+            'content-length': body.length,
+            'content-range': `bytes 0-${body.length - 1}/${body.length}`,
+          });
+        } else {
+          res.writeHead(200, { 'content-type': type });
+        }
         res.end(body);
       } catch {
         res.writeHead(404).end();
@@ -168,7 +181,7 @@ function feedXml(locale: Locale, posts: PostHead[]): string {
  * blog's eyebrow and the date. One per language (dist/og/blog/<slug>.<locale>.png); the post's
  * og:image and twitter:image point at it (postImageUrl in src/lib/page-meta.ts).
  */
-async function renderPostCard(browser: Browser, base: string, post: PostHead, out: string) {
+async function renderPostCard(page: Page, base: string, post: PostHead, out: string) {
   const day = POST_DATE.get(post.path) ?? TODAY;
   const date = new Date(`${day}T12:00:00Z`).toLocaleDateString(post.locale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -192,18 +205,12 @@ async function renderPostCard(browser: Browser, base: string, post: PostHead, ou
     <h1>${esc(post.title)}</h1>
     <div class="foot"><span class="logo">S</span><span class="name">Stabileo</span><span class="dot">&middot;</span><span>${esc(date)}</span><span class="dot">&middot;</span><span>stabileo.com</span></div>
   </div>`;
-  const page = await newPrerenderPage(() => browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 }));
-  try {
-    // Same origin as the fonts: a card set on about:blank cannot load them from the build server,
-    // and falls back to the system faces.
-    await page.goto(`${base}/en/`, { waitUntil: 'domcontentloaded' });
-    await page.setContent(html, { waitUntil: 'load' });
-    await page.evaluate(() => document.fonts.ready);
-    await mkdir(dirname(out), { recursive: true });
-    await page.screenshot({ path: out });
-  } finally {
-    await page.close();
-  }
+  // Establish the font origin once per worker. setContent keeps the document URL.
+  if (page.url() === 'about:blank') await page.goto(`${base}/en/`, { waitUntil: 'domcontentloaded' });
+  await page.setContent(html, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  await mkdir(dirname(out), { recursive: true });
+  await page.screenshot({ path: out });
 }
 
 /**
@@ -251,11 +258,73 @@ const liveBenchmarkReady = new Map<string, { selector: string; hasText?: RegExp 
   }],
 ]);
 
+// Blog articles and standing pages render with the route chunk. Wait for
+// tracked script/fetch/xhr requests to drain and the resulting paint to flush,
+// without waiting on embedded media.
+async function openArticle(page: Page, url: string) {
+  const pending = new Set<Request>();
+  let wake: (() => void) | undefined;
+  function start(request: Request) {
+    if (['script', 'fetch', 'xhr'].includes(request.resourceType())) pending.add(request);
+  }
+  function finish(request: Request) {
+    if (!pending.delete(request)) return;
+    if (pending.size === 0 && wake) {
+      const resolve = wake;
+      wake = undefined;
+      resolve();
+    }
+  }
+  function waitForTrackedDrain(deadline: number): Promise<void> {
+    if (pending.size === 0) return Promise.resolve();
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      return Promise.reject(new Error(`Timed out waiting for ${pending.size} article requests on ${url}`));
+    }
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        wake = undefined;
+        reject(new Error(`Timed out waiting for ${pending.size} article requests on ${url}`));
+      }, remaining);
+      wake = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+  }
+  page.on('request', start);
+  page.on('requestfinished', finish);
+  page.on('requestfailed', finish);
+  try {
+    const deadline = Date.now() + PRERENDER_NAVIGATION_TIMEOUT_MS;
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForRenderedApp(page);
+    while (true) {
+      await waitForTrackedDrain(deadline);
+      await page.evaluate(() => new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }));
+      if (pending.size === 0) break;
+      if (Date.now() >= deadline) {
+        throw new Error(`Timed out waiting for ${pending.size} article requests on ${url}`);
+      }
+    }
+  } finally {
+    page.off('request', start);
+    page.off('requestfinished', finish);
+    page.off('requestfailed', finish);
+  }
+}
+
 async function capture(page: Page, base: string, locale: Locale, path: string) {
   // Visited in the same slashed form the site publishes, so the capture
   // happens on the address a reader actually lands on.
   const href = path === '/' ? `/${locale}/` : `/${locale}${path}/`;
-  await page.goto(base + href, { waitUntil: 'networkidle' });
+  if (path === '/blog' || path.startsWith('/blog/') || (isStandingPagePath(path) && path !== '/changelog')) {
+    await openArticle(page, base + href);
+  } else {
+    await page.goto(base + href, { waitUntil: 'networkidle' });
+  }
   const benchmark = liveBenchmarkReady.get(path);
   if (benchmark) {
     await page.locator(`#app ${benchmark.selector}`).filter({ hasText: benchmark.hasText })
@@ -286,6 +355,13 @@ async function capture(page: Page, base: string, locale: Locale, path: string) {
         if (name.startsWith('data-') && name !== 'data-engine') canvas.removeAttribute(name);
       }
     }
+    // A control's current value is a property, which innerHTML drops: without these the copy shows every slider at its midpoint.
+    for (const input of document.querySelectorAll<HTMLInputElement>('#app input')) {
+      if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
+      else if (input.type !== 'password' && input.type !== 'file') input.setAttribute('value', input.value);
+    }
+    for (const select of document.querySelectorAll<HTMLSelectElement>('#app select')) for (const option of select.options) option.toggleAttribute('selected', option.selected);
+    for (const area of document.querySelectorAll<HTMLTextAreaElement>('#app textarea')) area.textContent = area.value;
     for (const control of document.querySelectorAll('#app form, #app input, #app select, #app textarea')) control.setAttribute('inert', '');
     return { head: document.head.innerHTML, body: document.querySelector('#app')?.innerHTML ?? '' };
   });
@@ -426,10 +502,12 @@ async function main() {
       await mkdir(join(DIST, locale, 'blog'), { recursive: true });
       await writeFile(join(DIST, locale, 'blog', 'feed.xml'), feedXml(locale, posts));
     }
-    for (const post of posts) {
-      const slug = post.path.slice('/blog/'.length);
-      await renderPostCard(browser, base, post, join(DIST, 'og', 'blog', `${slug}.${post.locale}.png`));
-    }
+    const cards = posts.map(post => ({ post, href: `og/${post.path.slice(1)}.${post.locale}.png` }));
+    await routePool(cards, concurrency,
+      () => newPrerenderPage(() => browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })),
+      p => p.close(),
+      (p, { post, href }) => renderPostCard(p, base, post, join(DIST, href)),
+    );
 
     /*
      * The editor is not content and must not be indexed: its routes 404 for a

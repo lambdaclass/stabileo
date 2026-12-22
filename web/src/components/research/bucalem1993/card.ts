@@ -1,0 +1,18 @@
+export const bucalemCard = {
+  en: { title: "Bucalem and Bathe 1993: the nine-node shell", hook: "Stabileo’s nine-node shell against its four-node one on the same nodes: a plate, the Scordelis–Lo roof and the pinched cylinder. Where does the extra order pay?" },
+  es: { title: "Bucalem y Bathe 1993: la cáscara de nueve nudos", hook: "La cáscara de nueve nudos de Stabileo contra la de cuatro sobre los mismos nudos: una placa, la cubierta de Scordelis–Lo y el cilindro pellizcado. ¿Dónde rinde el orden extra?" },
+  pt: { title: "Bucalem e Bathe 1993: a casca de nove nós", hook: "A casca de nove nós do Stabileo contra a de quatro nos mesmos nós: uma placa, a cobertura de Scordelis–Lo e o cilindro pinçado. Onde a ordem extra compensa?" },
+  de: { title: "Bucalem und Bathe 1993: die Neunknotenschale", hook: "Die Neunknotenschale von Stabileo gegen die Vierknotenschale auf denselben Knoten: eine Platte, das Scordelis–Lo-Dach und der gequetschte Zylinder. Wo lohnt sich die höhere Ordnung?" },
+  fr: { title: "Bucalem et Bathe 1993 : la coque à neuf nœuds", hook: "La coque à neuf nœuds de Stabileo contre celle à quatre sur les mêmes nœuds : une plaque, la toiture de Scordelis–Lo et le cylindre pincé. Où l’ordre supplémentaire paie-t-il ?" },
+  tr: { title: "Bucalem ve Bathe 1993: dokuz düğümlü kabuk", hook: "Stabileo’nun dokuz düğümlü kabuğu, aynı düğümlerde dört düğümlüsüne karşı: bir plak, Scordelis–Lo çatısı ve sıkıştırılmış silindir. Fazladan mertebe nerede işe yarar?" },
+  hu: { title: "Bucalem és Bathe 1993: a kilenccsomópontú héj", hook: "A Stabileo kilenccsomópontú héja a négycsomópontú ellen ugyanazokon a csomópontokon: egy lemez, a Scordelis–Lo-tető és a benyomott henger. Hol éri meg a magasabb rend?" },
+  it: { title: "Bucalem e Bathe 1993: il guscio a nove nodi", hook: "Il guscio a nove nodi di Stabileo contro quello a quattro sugli stessi nodi: una piastra, la copertura di Scordelis–Lo e il cilindro pizzicato. Dove ripaga l’ordine in più?" },
+  zh: { title: "Bucalem 与 Bathe 1993：九节点壳", hook: "在相同节点上比较 Stabileo 的九节点壳与四节点壳：一块板、Scordelis–Lo 屋顶和受挤压圆柱壳。更高的阶次在哪里有回报？" },
+  nl: { title: "Bucalem en Bathe 1993: de negenknoopsschaal", hook: "De negenknoopsschaal van Stabileo tegen de vierknoopsschaal op dezelfde knopen: een plaat, het Scordelis–Lo-dak en de geknepen cilinder. Waar loont de hogere orde?" },
+  ru: { title: "Букалем и Бате 1993: девятиузловая оболочка", hook: "Девятиузловая оболочка Stabileo против четырёхузловой на тех же узлах: пластина, свод Скорделиса–Ло и сжатый цилиндр. Где окупается более высокий порядок?" },
+  id: { title: "Bucalem dan Bathe 1993: cangkang sembilan simpul", hook: "Cangkang sembilan simpul Stabileo melawan yang empat simpul pada simpul yang sama: pelat, atap Scordelis–Lo, dan silinder terjepit. Di mana orde ekstra itu terbayar?" },
+  ja: { title: "Bucalem と Bathe 1993：9 節点シェル", hook: "同じ節点で Stabileo の 9 節点シェルと 4 節点シェルを比べます。板、Scordelis–Lo 屋根、ピンチドシリンダー。高い次数はどこで報われるのでしょうか。" },
+  vi: { title: "Bucalem và Bathe 1993: vỏ chín nút", hook: "Vỏ chín nút của Stabileo so với vỏ bốn nút trên cùng các nút: một tấm, mái Scordelis–Lo và trụ bị kẹp. Bậc cao hơn đáng giá ở đâu?" },
+  ko: { title: "Bucalem과 Bathe 1993: 9절점 쉘", hook: "같은 절점에서 Stabileo의 9절점 쉘과 4절점 쉘을 비교합니다. 판, Scordelis–Lo 지붕, 집중하중 원통. 더 높은 차수는 어디서 보답할까요?" },
+  pl: { title: "Bucalem i Bathe 1993: powłoka dziewięciowęzłowa", hook: "Dziewięciowęzłowa powłoka Stabileo przeciw czterowęzłowej na tych samych węzłach: płyta, dach Scordelisa–Lo i ściskany walec. Gdzie wyższy rząd się opłaca?" },
+};

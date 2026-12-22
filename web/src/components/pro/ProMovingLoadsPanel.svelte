@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { gravityNameIn } from '../../lib/axes/typed-frame';
   import { knownIssueResultDisposition } from "../../lib/engine/known-issues";
-  import Hint from './Hint.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   import { captureAnalysisProvenance } from '../../lib/store/result-provenance';
   import type { ResultProvenance } from '../../lib/provenance/result-provenance';
@@ -225,9 +225,8 @@
 </script>
 
 <div class="ml" data-testid="moving-panel">
-  <Hint text={gravityNameIn(t('moving.hint'))} />
 <section class="ml-card">
-    <h4 class="ml-card-title">{t('moving.cardVehicle')}</h4>
+    <h4 class="ml-card-title">{t('moving.cardVehicle')}<InfoTip text={t('moving.vehicleHint')} /></h4>
     <div class="ml-row">
       <label>{t('moving.train')}
         <select value={preset} onchange={(e) => usePreset(Number(e.currentTarget.value))} data-testid="moving-preset">
@@ -267,10 +266,9 @@
       <button class="pk-btn" onclick={saveFile} data-testid="moving-save">{t('moving.saveVehicle')}</button>
       <label class="pk-btn">{t('moving.openVehicle')} <input type="file" accept="application/json,.json" onchange={openFile} hidden data-testid="moving-open" /></label>
     </div>
-    <Hint text={t('moving.vehicleHint')} />
   </section>
 <section class="ml-card">
-    <h4 class="ml-card-title">{t('moving.cardPath')}</h4>
+    <h4 class="ml-card-title">{t('moving.cardPath')}<InfoTip text={gravityNameIn(t('moving.hint'))} /></h4>
     <div class="ml-row">
       <button class="pk-btn" disabled={pathIds.length === 0} onclick={() => (path2Ids = [...pathIds])} data-testid="moving-path2">{t('moving.useAsLine2')}</button>
       {#if path2Ids.length}<span class="ml-hint" data-testid="moving-path2-n">{tp('moving.line2', { n: path2Ids.length })}</span>
@@ -313,7 +311,7 @@
     </div>
     <div class="ml-wrap">
       <table class="ml-table" data-testid="moving-table">
-        <thead><tr><th>{t('pro.elemLabel')}</th><th>{LABEL[sortBy]} max</th><th>x (m)</th><th>{LABEL[sortBy]} min</th><th>x (m)</th></tr></thead>
+        <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('moving.note')} /></th><th>{LABEL[sortBy]} max</th><th>x (m)</th><th>{LABEL[sortBy]} min</th><th>x (m)</th></tr></thead>
         <tbody>
           {#each rows.slice(0, 500) as r (r.id)}
             {@const e = r.env[sortBy]}
@@ -328,7 +326,6 @@
         </tbody>
       </table>
     </div>
-    <Hint text={t('moving.note')} />
   {/if}
 </div>
 

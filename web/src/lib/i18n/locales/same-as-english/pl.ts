@@ -499,4 +499,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "jointReport.fig.stressShort",
   "jointReport.piece.title",
   "jointReport.program",
+  'quickLoad.kind.moment',
+  'autoLoad.familyName.peru',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
 ];

@@ -12,7 +12,7 @@
   import { tPublic as t, tpPublic as tp, publicI18n } from '../../lib/i18n/store.svelte';
   import { applyPageMeta, restorePageMeta, postImageUrl, stabileoSoftware, breadcrumbs, PUBLISHER, SOFTWARE_ID, WEBSITE_ID } from '../../lib/page-meta';
   import { publicUrl } from '../../lib/i18n/public-routes';
-  import { POSTS, POSTS_NEWEST_FIRST, findPost, formatPostDate, postReadingMinutes, inLocale, writtenIn } from '../../lib/blog';
+  import { POSTS, POSTS_NEWEST_FIRST, findPost, formatPostDate, postReadingMinutes, inLocale, writtenIn, ensureBlogLocale } from '../../lib/blog';
   import { enterApp } from '../landing/landing-utils';
   import PublicLink from '../landing/PublicLink.svelte';
   import LandingFooter from '../landing/LandingFooter.svelte';
@@ -25,6 +25,8 @@
   import './blog.css';
 
   let { path }: { path: string } = $props();
+
+  $effect(() => { void ensureBlogLocale(publicI18n.locale).catch(() => {}); });
 
   /**
    * `/blog/<slug>` → the slug; `/blog` and `/blog/` → null, the index.

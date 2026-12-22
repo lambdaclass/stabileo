@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Ko from './c303-ko';
 import type { Translations } from '../../types';
 
 const steelKo: Translations = {
@@ -1176,7 +1177,7 @@ const steelKo: Translations = {
   "steel.tc.results.steps": "계산",
   "steel.tc.results.experimental": "실험적 결과이며 인증이 아닙니다. CIRSOC 301 검토기는 전문가의 검토를 기다리고 있습니다.",
   "steel.tc.refuse.noShape": "단면에 형상이 기록되어 있지 않아 요소를 알 수 없습니다.",
-  "steel.tc.refuse.tube": "강관: D.3은 유효 순단면적을 구현되지 않은 CIRSOC 302에 위임합니다.",
+  "steel.tc.refuse.tube": "강관: CIRSOC 302 (2.1)는 전 둘레 연속 용접을 다룹니다. 거셋 플레이트에 슬롯을 낸 강관과 측면 플레이트 한 쌍은 검토하지 않습니다.",
   "steel.tc.refuse.coldFormed": "냉간성형 형강: CIRSOC 301이 아니라 CIRSOC 303이 적용됩니다.",
   "steel.tc.refuse.drawn": "그린 단면 또는 다각형 단면: 플랜지, 웨브, 다리를 식별할 수 없습니다.",
   "steel.tc.refuse.builtUp": "조립 단면: 앵글이나 ㄷ형강을 맞댄 쌍만 다룹니다.",
@@ -1208,6 +1209,7 @@ const steelKo: Translations = {
   "steel.tc.calc.plateTable": "양쪽 가장자리를 용접한 판: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "모든 요소가 접합됨: Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "전 둘레 용접 강관: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   "steel.tc.calc.transverse": "횡방향 용접만: Ae = A connected = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm (그림 D.3.1), L = {L} mm",
   "steel.tc.calc.hole": "구멍: {hole} mm (표 J.3.3) + 2 mm = {dh} mm  (B.4.2.2)",
@@ -1782,6 +1784,7 @@ const steelKo: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, 인장)",
   "c301.slenderness.noDynamic": "  풍하중 외의 동적 작용 없음: 한계 200과 300. 부재에 지정하면 한계가 150과 250으로 내려갑니다.",
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
+  ...c303Ko,
 };
 
 export default withA360(steelKo, 'ko');

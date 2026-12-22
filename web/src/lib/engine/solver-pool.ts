@@ -48,9 +48,18 @@ interface PoolWorker {
    * is the distinction the crash below turns on.
    */
   warmed: boolean;
+  /** The largest engine memory it has reported, bytes: what its biggest job took, and keeps. */
+  wasmBytes?: number;
 }
 
 let pool: PoolWorker[] = [];
+
+/**
+ * What the workers' engine memories may add up to while a model's cases run side by side. Each
+ * keeps the memory its largest job grew to; eight of a large shell model's took over 10 GB and the
+ * tab was lost.
+ */
+const PARALLEL_MEMORY_BUDGET = 2 * 1024 ** 3;
 
 let warming: Promise<void> = Promise.resolve();
 
@@ -188,6 +197,7 @@ function createWorker(wasmModule: WebAssembly.Module | null): Promise<PoolWorker
           pw.pending.delete(msg.id);
           // It has now executed, not merely been instantiated. See COLD_START_STAGGER_MS.
           pw.warmed = true;
+          if (typeof msg.wasmBytes === 'number') pw.wasmBytes = Math.max(pw.wasmBytes ?? 0, msg.wasmBytes);
           if (msg.fatal) retireWorker(pw, new Error(msg.error));
           if (msg.error) p.reject(new Error(msg.error));
           else p.resolve(msg.result);
@@ -405,12 +415,20 @@ export async function solveParallel(
   // Only the workers this dispatch reaches, each by name: left to `runJob`, every warm-up lands on worker 0.
   for (const target of pool.slice(0, cases.length)) await warm(target);
 
-  // Everything left runs the way the pool exists to run it.
-  await Promise.all(
-    queue.map(({ id, input }) =>
-      runJob('solve3d', input).then(result => { settle(id, result); }),
-    ),
-  );
+  if (queue.length === 0) return results;
+  // The first case alone: the engine memory it takes says how many may run side by side.
+  const lead = pool[0]!;
+  const first = queue.shift()!;
+  settle(first.id, await runJob('solve3d', first.input, lead));
+  const each = lead.wasmBytes ?? 0;
+  const lanes = Math.max(1, Math.min(pool.length, queue.length, each > 0 ? Math.floor(PARALLEL_MEMORY_BUDGET / each) : pool.length));
+  let failed = false;
+  await Promise.all(pool.slice(0, lanes).map(async (pw) => {
+    while (queue.length > 0 && !failed) {
+      const { id, input } = queue.shift()!;
+      try { settle(id, await runJob('solve3d', input, pw)); } catch (e) { failed = true; throw e; }
+    }
+  }));
   return results;
 }
 

@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303De from './c303-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -1233,7 +1234,7 @@ const steelDe: Translations = {
   'steel.tc.results.steps': 'Berechnung',
   'steel.tc.results.experimental': 'Experimentelles Ergebnis, keine Bestätigung: Der Nachweis nach CIRSOC 301 wartet auf die fachliche Prüfung.',
   'steel.tc.refuse.noShape': 'Der Querschnitt hat keine erfasste Form, daher sind seine Teile unbekannt.',
-  'steel.tc.refuse.tube': 'Rohre: D.3 verweist für die wirksame Nettofläche auf CIRSOC 302, das nicht implementiert ist.',
+  'steel.tc.refuse.tube': "Rohre: CIRSOC 302 (2.1) deckt eine umlaufende durchgehende Schweißnaht ab; ein geschlitztes Rohr am Knotenblech und ein Paar seitlicher Bleche werden nicht nachgewiesen.",
   'steel.tc.refuse.coldFormed': 'Kaltgeformtes Profil: Es gilt CIRSOC 303, nicht 301.',
   'steel.tc.refuse.drawn': 'Gezeichneter oder polygonaler Querschnitt: Flansche, Steg oder Schenkel lassen sich nicht identifizieren.',
   'steel.tc.refuse.builtUp': 'Zusammengesetzter Querschnitt: Abgedeckt sind nur Paare von Winkeln oder U-Profilen Rücken an Rücken.',
@@ -1265,6 +1266,7 @@ const steelDe: Translations = {
   'steel.tc.calc.plateTable': 'Blech an beiden Rändern geschweißt: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Alle Teile angeschlossen: Ae = An = {Ae} mm²  (D.3(1))',
+  'steel.tc.calc.tubePerimeter': "Rohr umlaufend verschweißt: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   'steel.tc.calc.transverse': 'Nur Quernähte: Ae = A angeschl. = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)',
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Bild D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Loch: {hole} mm (Tabelle J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
@@ -1839,6 +1841,7 @@ const steelDe: Translations = {
   'steelSheet.missing.firstOrderShort': '{n} Stäbe mit Theorie II. Ordnung zu bestätigen',
   'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
+  ...c303De,
 };
 
 export default withA360(steelDe, 'de');

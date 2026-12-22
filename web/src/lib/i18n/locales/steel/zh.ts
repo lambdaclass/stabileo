@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Zh from './c303-zh';
 import type { Translations } from '../../types';
 
 const steelZh: Translations = {
@@ -1178,7 +1179,7 @@ const steelZh: Translations = {
   "steel.tc.results.steps": "计算过程",
   "steel.tc.results.experimental": "实验性结果，非认证结果：CIRSOC 301 验算器尚待专业审查。",
   "steel.tc.refuse.noShape": "截面未记录形状，因此其组成板件未知。",
-  "steel.tc.refuse.tube": "管截面：D.3 将有效净面积交由 CIRSOC 302 处理，该部分尚未实现。",
+  "steel.tc.refuse.tube": "钢管：CIRSOC 302 (2.1) 涵盖沿整个周边的连续焊缝；开槽钢管连接节点板及一对侧板的情况不予验算。",
   "steel.tc.refuse.coldFormed": "冷弯型材：适用 CIRSOC 303，而非 301。",
   "steel.tc.refuse.drawn": "绘制截面或多边形截面：无法识别其翼缘、腹板或肢。",
   "steel.tc.refuse.builtUp": "组合截面：仅涵盖背靠背的双角钢或双槽钢。",
@@ -1210,6 +1211,7 @@ const steelZh: Translations = {
   "steel.tc.calc.plateTable": "板件沿两边焊接：L = {L} mm，w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "所有板件均连接：Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "沿全周焊接的钢管：A = Ag，U = 1，Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   "steel.tc.calc.transverse": "仅有横向焊缝：Ae = A connected = {Ae} mm²，U = 1  (D.3(2)(c)，D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm（图 D.3.1），L = {L} mm",
   "steel.tc.calc.hole": "孔：{hole} mm（表 J.3.3）+ 2 mm = {dh} mm  (B.4.2.2)",
@@ -1784,6 +1786,7 @@ const steelZh: Translations = {
   "steelSheet.missing.firstOrderShort": "需用二阶弯矩确认的杆件：{n}",
   "steelSheet.proposal.noneSlender": "该系列中没有型材满足长细比：KL/r = {klr}，限值为 {limit}（{clause}）。缩短计算长度可以改变这一点（在中间点设支撑、在交叉处连接交叉支撑），也可以让杆件只受拉、选用回转半径更大的系列（钢管）或设定填板的双角钢。",
   "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
+  ...c303Zh,
 };
 
 export default withA360(steelZh, 'zh');

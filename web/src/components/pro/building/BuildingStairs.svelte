@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Stairs and ramps, one tool: the walking line is drawn on the plan, each side a flight of steps
    * or a stretch of ramp, each corner a landing, from one storey to another. The panel shows the
@@ -7,7 +8,6 @@
    * placed are listed below, each to edit again, and designed in the desk's editor.
    */
   import { t, tp } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import StairsEditor from '../desk/stairs/StairsEditor.svelte';
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import StairPreview from './StairPreview.svelte';
@@ -21,7 +21,6 @@
 </script>
 
 <section class="pk-card" data-testid="building-stairs">
-  <p class="pk-hint bk-hint">{t('building.stairs.drawHint')}</p>
   <div class="bs-mode" role="radiogroup" aria-label={t('building.stairs.how')}>
     {#each [false, true] as v (v)}<button class:on={st.asLoads === v} role="radio" aria-checked={st.asLoads === v} onclick={() => (st.asLoads = v)} title={t(v ? 'building.stairs.asLoadsHint' : 'building.stairs.asPlatesHint')} data-testid="building-stair-as-{v ? 'loads' : 'plates'}">{t(v ? 'building.stairs.asLoads' : 'building.stairs.asPlates')}</button>{/each}
   </div>
@@ -56,15 +55,14 @@
     </div>
     {#each c.layout.issues as is, i (i)}<p class="pk-warn" data-testid="building-stair-issue">{tp(`building.stairs.issue.${is.kind}`, { n: ('flight' in is ? is.flight : 0) + 1, v: 'value' in is ? (is.kind === 'slopeSteep' ? `${(is.value * 100).toFixed(1)} %` : `${cm(is.value)} cm`) : '' })}</p>{/each}
   {:else}
-    <Hint text={t('building.stairs.previewHint')} />
+    <p class="pk-hint">{t('building.stairs.previewHint')}</p>
   {/if}
 </section>
 
 <BuildingStairList />
 
 <details class="pk-card">
-  <summary class="pk-heading">{t('building.stairs.design')}</summary>
-  <Hint text={t('building.stairs.hint')} />
+  <summary class="pk-heading">{t('building.stairs.design')}<InfoTip text={t('building.stairs.hint')} /></summary>
   <StairsEditor />
 </details>
 

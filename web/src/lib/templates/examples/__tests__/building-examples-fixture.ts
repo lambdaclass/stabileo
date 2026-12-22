@@ -1,10 +1,11 @@
 /**
  * A gallery building loaded as its card loads it, meshed as an analysis meshes it, solved with
  * every combination, its statics closed in force and its results held to
- * `baselines/generated/<id>.json` (`building-examples.switch-on.test.ts` says what is held). Split
+ * `baselines/generated/<id>.json` (`building-examples.test.ts` says what is held). Split
  * over a few files, two buildings each, for the unit job runs files side by side.
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { yieldToEventLoop } from '../../../../__tests__/worker-yield';
 import { fileURLToPath } from 'node:url';
 import { setLocale } from '../../../i18n';
 import { modelStore } from '../../../store/model.svelte';
@@ -49,8 +50,10 @@ export function describeBuildings(ids: readonly string[]): void {
         expect(Math.max(0, ...perMember.values()), `wind case ${caseId}: loads on one member`).toBeLessThanOrEqual(24);
       }
       expect(modelStore.quads.size, 'nothing meshed before the analysis').toBe(0);
+      await yieldToEventLoop();
       meshBeforeAnalysis.value = true;
       expect(preparePlatesForAnalysis().ok).toBe(true);
+      await yieldToEventLoop();
       syncDefinedLoadsForAnalysis();
       for (const p of physicalPlates()) {
         expect(p.surface.meshed?.quality.minAngle, `${p.name}: its cells are rectangles`).toBeCloseTo(90, 6);
@@ -60,17 +63,22 @@ export function describeBuildings(ids: readonly string[]): void {
           expect(side, `${p.name}: no cell narrower than a column's face from its axis`).toBeGreaterThanOrEqual(0.1 - 1e-6);
         }
       }
+      await yieldToEventLoop();
       const r = modelStore.solveCombinations3D(true, false, true);
+      await yieldToEventLoop();
       if (!r || typeof r === 'string') throw new Error(`${id}: ${String(r)}`);
       expect(r.perCombo.size, 'every combination solved').toBe(modelStore.combinations.length);
       publishCombinations3D(r);
+      await yieldToEventLoop();
       const [head, ...rows] = currentWorkbookSheets(5, { model: false }).find((s) => s.name === 'Statics')!.rows;
+      await yieldToEventLoop();
       const at = (k: string) => head!.indexOf(k);
       for (const row of rows) {
         if (String(row[at('component')]).startsWith('m')) continue;
         const applied = Math.abs(row[at('applied')] as number), residual = Math.abs(row[at('residual')] as number);
         expect(residual, `${row[at('sourceName')]} ${row[at('component')]}`).toBeLessThanOrEqual(1e-6 * Math.max(1, applied));
       }
+      await yieldToEventLoop();
       expectBaseline(BASELINES, id);
     }, 900_000);
   });

@@ -1,4 +1,4 @@
-import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
+import { grownWallMesh, wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
 import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
@@ -70,8 +70,8 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
       const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
       a = next ? { ...a, boundary: next } : { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
     }
-    if (!e.outV.every(ok1) || e.rhoL < RHO_MIN - 1e-9) a = { ...a, vertical: a.vertical.spacing > 0.1 + 1e-9 ? { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } : { diameter: nextWallBar(c.diameters, a.vertical.diameter), spacing: a.vertical.spacing } };
-    if (!e.shear.every(ok1) || !e.outH.every(ok1) || e.rhoT < RHO_MIN - 1e-9) a = { ...a, horizontal: a.horizontal.spacing > 0.1 + 1e-9 ? { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } : { diameter: nextWallBar(c.diameters, a.horizontal.diameter), spacing: a.horizontal.spacing } };
+    if (!e.outV.every(ok1) || e.rhoL < RHO_MIN - 1e-9) a = a.vertical.spacing > 0.1 + 1e-9 ? { ...a, vertical: { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(c.diameters, a.vertical.diameter));
+    if (!e.shear.every(ok1) || !e.outH.every(ok1) || e.rhoT < RHO_MIN - 1e-9) a = a.horizontal.spacing > 0.1 + 1e-9 ? { ...a, horizontal: { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'horizontal', nextWallBar(c.diameters, a.horizontal.diameter));
     e = evaluate(d, c, t, a);
   }
   const proposed = a;

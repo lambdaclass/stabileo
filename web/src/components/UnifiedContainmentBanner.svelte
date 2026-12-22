@@ -6,6 +6,7 @@
   import { noticePrefs } from '../lib/store/notice-prefs.svelte';
   import { knownIssueMessage } from '../lib/engine/known-issue-message';
   import { boardNotices, groupKnownIssues, topLevel, visibleNotices, type NoticeKind, type ResultNotice } from '../lib/store/result-notices';
+  import { solveProgress } from '../lib/store/solve-progress.svelte';
   import NoticeRow from './notices/NoticeRow.svelte';
   import { noticeTimer } from '../lib/store/notice-timer';
   import { belowFloatingBar } from '../lib/store/floating-bar.svelte';
@@ -28,8 +29,10 @@
   const level = $derived(topLevel(notices));
   const refused = $derived(level === 'blocking');
   const summaryOf = (n: ResultNotice) => n.summary ?? t(`notices.kind.${n.kind}`);
-  const headline = $derived(notices.length === 1 ? summaryOf(notices[0]!) : tp('notices.count', { n: notices.length }));
   let open = $state(false);
+  // A warning is read without opening it; an informative notice is its name, and so is any once open, its sentence being below.
+  const headlineOf = (n: ResultNotice) => (n.level === 'info' || open ? t(`notices.label.${n.kind}`) : summaryOf(n));
+  const headline = $derived(notices.length === 1 ? headlineOf(notices[0]!) : tp('notices.count', { n: notices.length }));
   let shown = '';
   let held = $state(false);
   $effect(() => {
@@ -37,12 +40,19 @@
     if (now !== shown) { shown = now; open = false; held = false; }
   });
   const visible = $derived(notices.length > 0 && !containmentDismissal.isDismissed(messages));
+  const actionable = $derived(notices.filter((n) => n.kind === 'outdated' && extra.some((x) => x.kind === 'outdated')));
+  const lasting = $derived(notices.filter((n) => extra.some((x) => x.kind === n.kind)));
   // A notice removed under the pointer or the focus sends no leave: it must not hold the next one.
   $effect(() => { if (!visible) held = false; });
+  /** Read here, the notices no longer need the solve's card to point at them, and on a phone it would cover them. */
+  function toggle() {
+    open = !open;
+    if (open && solveProgress.now?.phase === 'done') solveProgress.dismiss();
+  }
   const timer = noticeTimer(() => containmentDismissal.dismiss(messages));
   $effect(() => {
     void messages;
-    if (!visible || refused || open || held) return;
+    if (!visible || refused || open || held || lasting.length) return;
     timer.start();
     return () => timer.stop();
   });
@@ -55,12 +65,15 @@
     <div class="cn-line">
       <span class="cn-dot" aria-hidden="true"></span>
       <span class="cn-headline" data-testid="containment-headline">{headline}</span>
-      <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : notices.length > 1 ? `${t('containment.more')} (${notices.length})` : t('containment.more')}</button>
+      <button class="cn-toggle" aria-expanded={open} onclick={toggle} data-testid="containment-toggle">{open ? t('containment.less') : notices.length > 1 ? `${t('containment.more')} (${notices.length})` : t('containment.more')}</button>
       <button class="cn-close" aria-label={t('toast.dismiss')} title={t(uiStore.analysisMode === 'pro' ? 'containment.dismissHintPro' : 'containment.dismissHintBasic')} onclick={() => { containmentDismissal.dismiss(messages); held = false; }} data-testid="containment-dismiss">×</button>
     </div>
+    {#if !open && rowActions && actionable.length}
+      <div class="cn-lasting">{#each actionable as notice (notice.kind)}{@render rowActions(notice.kind)}{/each}</div>
+    {/if}
     <div class="cn-list" hidden={!open}>
       {#each notices as notice (notice.kind)}
-        {#if rowActions && extra.some((x) => x.kind === notice.kind)}
+        {#if open && rowActions && extra.some((x) => x.kind === notice.kind)}
           <NoticeRow kind={notice.kind} level={notice.level} summary={summaryOf(notice)} details={notice.details} testid="containment-row">
             {#snippet actions()}{@render rowActions!(notice.kind)}{/snippet}
           </NoticeRow>
@@ -75,7 +88,7 @@
 {#if children && (preserveModel || !disposition.refused)}{@render children()}{/if}
 
 <style>
-  .containment-notice { position: absolute; top: 8px; left: 8px; right: 56px; z-index: 20; pointer-events: none; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 2px 8px; border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-info); border-radius: 4px; background: var(--st-surface); color: var(--st-text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+  .containment-notice { position: absolute; top: 8px; left: 8px; box-sizing: border-box; width: fit-content; max-width: min(640px, calc(100% - 64px)); z-index: 20; pointer-events: none; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 2px 8px; border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-info); border-radius: 4px; background: var(--st-surface); color: var(--st-text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
   .containment-notice.lvl-warning { border-left-color: var(--st-warn); }
   .containment-notice.refused { border-left-color: var(--st-danger); }
   .cn-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -86,6 +99,7 @@
   .containment-notice.open { padding: 6px 8px; max-height: 60vh; overflow-y: auto; pointer-events: auto; }
   .containment-notice.open .cn-headline { white-space: normal; }
   .cn-list { display: flex; flex-direction: column; gap: 4px; }
+  .cn-lasting { pointer-events: auto; }
   .cn-list[hidden] { display: none; }
   .cn-toggle { flex: none; pointer-events: auto; cursor: pointer; min-height: 26px; padding: 0 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: transparent; color: inherit; font-size: 12px; }
   .cn-diag { align-self: flex-start; pointer-events: auto; cursor: pointer; min-height: 30px; padding: 0 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: transparent; color: inherit; font-size: 12px; }

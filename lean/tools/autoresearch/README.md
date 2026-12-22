@@ -1,6 +1,6 @@
 # Stabileo Autoresearch Prover Loop (`lean/tools/autoresearch`)
 
-Compiler-in-the-loop Lean 4 prover harness with an explicit **ON/OFF kill switch**, **token + GPU dollar ledger**, **hard spend circuit breakers**, and pluggable **OpenRouter** + **Vast.ai** (`Goedel-Prover-V3-FP8`, `Goedel-Prover-V2-8B`, `LoopedQwen`) backends.
+Compiler-in-the-loop Lean 4 prover harness with an explicit **ON/OFF kill switch**, **token + dollar ledger**, **hard spend circuit breakers**, and pluggable **Anthropic Messages API** (`claude-sonnet-5-5` / `claude-opus-5-5` with live `check_lean` tool loop), **OpenRouter**, and legacy opt-in **Vast.ai** backends.
 
 ## Safety & Cost Guardrails
 
@@ -11,9 +11,39 @@ Compiler-in-the-loop Lean 4 prover harness with an explicit **ON/OFF kill switch
 - **SSE streaming & Goedel-Prover-V3 forced-close continuation:** Streams completions over SSE (`stream: true`, `include_usage: true`) with bounded line reads, explicit terminal/error checks, and 30s progress heartbeats to reduce idle-socket timeouts. On Vast/vLLM and `local-openai` endpoints, cut-off `<think>` blocks trigger one official Qwen3 / Goedel-Prover-V3 `continue_final_message` continuation (respecting live `off` state) before extracting the Lean 4 candidate.
 - **Pre-attempt budget circuit breakers:** Enforces `--max-usd-per-run` (shared across `--problem ALL` or comma-separated lists like `OP-07,OP-09,OP-04`), `--max-usd-per-day`, `--max-gpu-minutes-per-day`, and `--max-attempts` before every attempt (note: an in-flight streaming generation finishes or times out before the next check).
 - **Hardened zero-trust Lean 4 kernel gate:** Strips nested comments before checking, blocks metaprogramming/IO/syntax/context hijacking (`#eval`, `#print`, `IO.`, `System.`, `macro`, `elab`, `notation`, `namespace`, `section`, `variable`, `local`, `sorry`, `admit`, `axiom`, `constant`, `opaque`, `native_decide`, `unsafe`, `implemented_by`), preserves every helper definition and the exact theorem signature verbatim, scrubs API keys from `lake env lean`'s environment, kills the full process group on timeout, and anchors `#print axioms` strictly to the target theorem (`⊆ [propext, Classical.choice, Quot.sound]`).
-- **No secrets in git:** Keys (`OPENROUTER_API_KEY`, `VAST_API_KEY`, optional `HF_TOKEN`) are read exclusively from environment variables stored outside the repository (for example a `chmod 600` file under `~/.config/stabileo/`); `.autoresearch/` and `AutoresearchOut/` are gitignored.
+- **No secrets in git:** Keys (`ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `VAST_API_KEY`, optional `HF_TOKEN`) are read exclusively from environment variables stored outside the repository (for example a `chmod 600` file under `~/.config/stabileo/`); `.autoresearch/` and `AutoresearchOut/` are gitignored.
 
-## Automatic Goedel-Prover-V3 on Vast.ai (Recommended)
+## Minimal Raw Anthropic Messages API Prover (Recommended Default)
+
+Empirical Pack v3 benchmarks across 22 real Stabileo certifier & building-code targets showed **`claude-sonnet-5-5`** with live `lake env lean` feedback achieved **12/12 (100%)** at **~32s/proof** and **`~$0.03–$0.06/proof`** (minimal raw API with ephemeral prompt caching, vs. `11/18` at `$0.28/proof` and ~24 min/proof on rented Vast.ai RTX 4090 GPUs running `Goedel-Prover-V3-FP8`).
+
+### 1. Store your Anthropic API key outside the repository (one time)
+
+```bash
+mkdir -p ~/.config/stabileo
+umask 077
+printf 'export ANTHROPIC_API_KEY="sk-ant-..."\n' > ~/.config/stabileo/autoresearch.env
+chmod 600 ~/.config/stabileo/autoresearch.env
+```
+
+### 2. Run Claude Sonnet 5.5 with live `check_lean` compiler tool loop
+
+```bash
+source ~/.config/stabileo/autoresearch.env
+(cd lean && python3 -m tools.autoresearch on && \
+  python3 -m tools.autoresearch run \
+    --preset anthropic-sonnet-5-5 \
+    --problems-file structlean/PACK_V3_USEFUL.md \
+    --problem CONSTR-01,INCL-01 \
+    --rounds 1 --samples 1 \
+    --max-usd-per-run 1.00 \
+    --max-usd-per-day 5.00)
+(cd lean && python3 -m tools.autoresearch off && python3 -m tools.autoresearch status)
+```
+
+For grand-challenge proofs that exhaust Sonnet, escalate with `--preset anthropic-opus-5-5`.
+
+## Legacy / Opt-In: Goedel-Prover-V3 on Vast.ai
 
 This runs [`PrincetonPLI/Goedel-Prover-V3-FP8`](https://github.com/princeton-pli/Goedel-Prover-V3) automatically end-to-end: it selects the cheapest verified `amd64` FP8 GPU matching the high-throughput tier (`VRAM >= 46 GB`, `cc >= 890`, `CUDA >= 12.9`, `allocated_storage = 120 GB`, preferring non-CN regions for HuggingFace Hub speed), boots `vllm/vllm-openai:v0.19.0` with the official Gated DeltaNet (`--gdn-prefill-backend triton`) and `--reasoning-parser qwen3` flags, streams proof attempts against your local Lean 4.34.1 + Mathlib kernel, writes any kernel-verified proof to `lean/AutoresearchOut/`, and destroys the Vast.ai GPU in a `finally` block (keeping the instance ID recorded in `state.json` for `off` retry if deletion ever fails).
 

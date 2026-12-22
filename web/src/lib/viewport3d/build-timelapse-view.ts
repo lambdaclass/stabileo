@@ -12,8 +12,10 @@ import * as THREE from 'three';
 import { modelStore } from '../store';
 import { buildTimelapse, HOLD_S, LEAD_S, type TimelapseStyle } from '../store/build-timelapse.svelte';
 import { projectNodeToScene } from '../geometry/coordinate-system';
+import { physicalPlates } from '../store/physical-plates';
+import { plateLoops } from '../model/physical/plate';
 import {
-  buildFront, buildSchedule, dropMatrix, growMatrix, growthAt, landedBetween, phaseAt, piecesStarted,
+  buildFront, buildSchedule, dropMatrix, growMatrix, growthAt, landedBetween, phaseAt, piecesStarted, spanStep,
   type BuildPiece, type BuildSchedule, type BuildStep, type P3,
 } from './build-timelapse';
 import { timelapseSound } from './timelapse-sound';
@@ -23,6 +25,8 @@ export interface TimelapseRefs {
   elementGroups: Map<number, THREE.Group>;
   shellGroups: Map<string, THREE.Group>;
   supportGizmos: Map<number, THREE.Group>;
+  /** The parent of the shells, which also holds what is drawn over them (a flight's steps). */
+  shellsParent: THREE.Object3D;
   /** Scene children the timelapse keeps drawn (members, shells, supports). */
   keep: Set<THREE.Object3D>;
   /** Scene children kept unless the background is clean (the grids). */
@@ -87,6 +91,10 @@ export function createTimelapseView() {
   let schedule: BuildSchedule | null = null;
   let scheduleSig = '';
   const stepOf = new Map<string, BuildStep>();
+  /** By physical plate: the turn of what is drawn over its shells, its outline and its steps. */
+  const plateStep = new Map<number, BuildStep>();
+  /** By physical plate: the keys of its shells, whose showing its outline follows. */
+  const plateShells = new Map<number, string[]>();
   const shown = new Map<THREE.Object3D, boolean>();
   const touched = new Set<THREE.Object3D>();
   const mats = new Map<THREE.MeshStandardMaterial, MatSaved>();
@@ -125,7 +133,33 @@ export function createTimelapseView() {
         if (pts.every(Boolean)) out.push({ key: `${prefix}${id}`, kind: 'shell', pts: pts as P3[], nodes: [...s.nodes] });
       }
     }
+    for (const pl of physicalPlates()) {
+      if (shellKeys(pl).length > 0) continue;
+      const nodes = plateLoops(pl.group).outer;
+      const pts = nodes.map(at);
+      if (pts.length >= 3 && pts.every(Boolean)) out.push({ key: `P${pl.id}`, kind: 'shell', pts: pts as P3[], nodes: [...nodes] });
+    }
     return out;
+  }
+
+  function shellKeys(pl: ReturnType<typeof physicalPlates>[number]): string[] {
+    return [...(pl.group.members.quads ?? []).map((q) => `q${q}`), ...(pl.group.members.plates ?? []).map((q) => `p${q}`)];
+  }
+
+  function planPlates(project2D: boolean): void {
+    plateStep.clear();
+    plateShells.clear();
+    for (const pl of physicalPlates()) {
+      const keys = shellKeys(pl);
+      plateShells.set(pl.id, keys);
+      const outline = plateLoops(pl.group).outer.map((id) => {
+        const n = modelStore.nodes.get(id);
+        return n ? projectNodeToScene(n, project2D) : null;
+      });
+      if (outline.some((p) => !p)) continue;
+      const step = spanStep(`P${pl.id}`, (keys.length ? keys : [`P${pl.id}`]).map((k) => stepOf.get(k)), outline as P3[]);
+      if (step) plateStep.set(pl.id, step);
+    }
   }
 
   /** (Re)builds the schedule when the model or the options changed. */
@@ -142,6 +176,7 @@ export function createTimelapseView() {
     schedule = buildSchedule(pieces(project2D), order, { duration: buildTimelapse.duration, supportedNodes: supported });
     stepOf.clear();
     for (const s of schedule.steps) stepOf.set(s.key, s);
+    planPlates(project2D);
     buildTimelapse.total = LEAD_S + schedule.total;
   }
 
@@ -198,10 +233,12 @@ export function createTimelapseView() {
     });
   }
 
-  function place(obj: THREE.Object3D, step: BuildStep | null, tp: number, drop: number): void {
+  function place(obj: THREE.Object3D, step: BuildStep | null, tp: number, drop: number, shown?: boolean): void {
     touched.add(obj);
     // A piece with no turn is one no stage puts up: it is not part of what gets built.
-    const s = step ? growthAt(step, tp) : schedule?.partial ? 0 : 1;
+    const grown = step ? growthAt(step, tp) : schedule?.partial ? 0 : 1;
+    // An outline grows over all its shells' time, slower than the first of them: it shows with them.
+    const s = shown === undefined ? grown : shown ? Math.max(grown, 0.003) : 0;
     if (s <= 0.002) { obj.visible = false; return; }
     obj.visible = true;
     obj.matrixAutoUpdate = false;
@@ -257,7 +294,17 @@ export function createTimelapseView() {
     const tp = t - LEAD_S;
     const drop = Math.max(2, (sch.zMax - sch.zMin) * 0.4 + 1);
     for (const [id, g] of refs.elementGroups) place(g, stepOf.get(`e${id}`) ?? null, tp, drop);
-    for (const [key, g] of refs.shellGroups) place(g, stepOf.get(key) ?? null, tp, drop);
+    for (const [key, g] of refs.shellGroups) if (key[0] !== 'O') place(g, stepOf.get(key) ?? null, tp, drop);
+    for (const [key, g] of refs.shellGroups) {
+      if (key[0] !== 'O') continue;
+      const id = Number(key.slice(1));
+      const keys = plateShells.get(id) ?? [];
+      place(g, plateStep.get(id) ?? null, tp, drop, keys.length ? keys.some((k) => refs.shellGroups.get(k)?.visible) : undefined);
+    }
+    for (const g of refs.shellsParent.children) {
+      const flight = g.userData.stairSteps as number | undefined;
+      if (flight !== undefined) place(g, plateStep.get(flight) ?? null, tp, drop);
+    }
     const sup = [...refs.supportGizmos.values()];
     sup.forEach((g, k) => placeSupport(g, k, sup.length, t));
 
@@ -324,6 +371,7 @@ export function createTimelapseView() {
     bgTexture?.dispose();
     lights = null; keyLight = null; bgTexture = null; stageStyle = null; staged = false;
     schedule = null;
+    plateStep.clear();
     scheduleSig = '';
     lastNow = -1;
     lastT = NaN;

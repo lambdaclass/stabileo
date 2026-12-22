@@ -1907,6 +1907,24 @@ pub fn check_cfs_members(json: &str) -> Result<String, JsValue> {
     to_json(&results)
 }
 
+/// CIRSOC 303-2009 check of one cold-formed C or Z member. JSON `Cirsoc303CheckInput` in →
+/// JSON `Cirsoc303CheckResult`.
+#[wasm_bindgen]
+pub fn check_cirsoc303_member(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::cold_formed::cirsoc303::Cirsoc303CheckInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    to_json(&postprocess::cold_formed::cirsoc303::check_member(&input))
+}
+
+/// Ranked CIRSOC 303-2009 alternatives for one cold-formed member over a list of candidate
+/// sections. JSON `Cirsoc303SizingInput` in → JSON `Cirsoc303SizingResult`.
+#[wasm_bindgen]
+pub fn size_cirsoc303_member(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::cold_formed::sizing::Cirsoc303SizingInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    to_json(&postprocess::cold_formed::sizing::size_member(&input))
+}
+
 /// CIRSOC 301 checker inputs read off the model. JSON `Cirsoc301InputsRequest` (tagged by `op`)
 /// in → JSON answer.
 #[wasm_bindgen]

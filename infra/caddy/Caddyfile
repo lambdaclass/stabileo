@@ -74,7 +74,7 @@ import /etc/caddy/sites.d/*.caddy
 	@spa path /app /app/* /demo /demo/
 	handle @spa {
 		header Cache-Control "no-cache"
-		rewrite * /index.html
+		try_files /app.html /index.html
 		file_server
 	}
 

@@ -312,6 +312,8 @@
     "check_cfs_members": {"scope": "design"},
     "check_cirsoc201_members": {"scope": "design"},
     "check_cirsoc301_members": {"scope": "design"},
+    "check_cirsoc303_member": {"scope": "design"},
+    "size_cirsoc303_member": {"scope": "design"},
     "check_ec2_members": {"scope": "design"},
     "check_ec3_members": {"scope": "design"},
     "check_isolated_footings": {"scope": "design"},

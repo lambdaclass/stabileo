@@ -1,9 +1,9 @@
 /**
  * Which code derives from which, and where to look when a code is silent.
  *
- * The edges are the graph in `docs/codes/README.md`, one for one: `lineage.test.ts` fails when the two
- * differ. A solid arrow there is `derives` (the child follows the parent's text, with national values); a
- * dotted one is `draws` (the child takes part of the parent, or an older edition, and the label says which);
+ * The edges are the lineage graph of the building-codes research docs, one for one: its formal/docs.py
+ * fails when the two differ. A solid arrow there is `derives` (the child follows the
+ * parent's text, with national values); a dotted one is `draws` (the child takes part of the parent, or an older edition, and the label says which);
  * a dotted arrow labelled "close" is `resembles` (similar method, no descent), which never fills a gap.
  *
  * Filling a gap (`fillChainOf`): the child's own clause always rules. Where the child is silent, the source
@@ -43,7 +43,7 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('SNI1727', 'SNI 1727:2020, Indonesia'),
   node('BCP', 'BCP 2021, Pakistan'),
   node('SBC', 'SBC 301, Saudi Arabia'),
-  node('NSR', 'NSR-10 Título B, Colombia'),
+  node('NSR', 'NSR-10 Títulos A y B, Colombia', true),
   node('NCH432', 'NCh 432:2025 wind, Chile'),
   node('TBDY', 'TBDY 2018, Türkiye', true),
   node('UBC', 'UBC 97, seismic'),
@@ -54,16 +54,18 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('SNI2847', 'SNI 2847:2019, Indonesia'),
   node('NSRC', 'NSR-10 Título C, Colombia'),
   node('E060', 'E.060, Peru'),
+  node('E030', 'E.020 and E.030, Peru', true),
   node('BCPC', 'BCP 2021 concrete, Pakistan'),
   node('AISC', 'AISC 360, steel'),
   node('C301', 'CIRSOC 301-2018, Argentina', true),
+  node('NSRF', 'NSR-10 Título F, Colombia', true),
   node('EN', 'EN 1990, 1991, 1998, loads', true),
   node('UKNA', 'BS EN + UK NA', true),
   node('NAS', 'EN + national annexes'),
   node('TCVN9386', 'TCVN 9386, Vietnam'),
   node('EC2', 'EN 1992-1-1, concrete', true),
   node('BSEC2', 'BS EN 1992-1-1 + UK NA', true),
-  node('NBR', 'NBR 6118, Brazil'),
+  node('NBR', 'NBR 6118, 6120, 6123, 8681 and 15421, Brazil', true),
   node('TS500', 'TS 500, Türkiye', true),
   node('TS498', 'TS 498:1997, Türkiye', true),
   node('SP', 'Russian SP codes'),
@@ -72,11 +74,11 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('ECP201', 'ECP 201, Egypt'),
   node('KZ', 'SP RK 2.03-30, Kazakhstan'),
   node('TCVN2737', 'TCVN 2737 loads, Vietnam'),
-  node('NEC', 'NEC-15, Ecuador'),
+  node('NEC', 'NEC-15, Ecuador', true),
   node('NSE', 'AGIES NSE 2024, Guatemala'),
   node('REP', 'REP-2021, Panamá'),
   node('CSCR', 'CSCR-2010, Costa Rica'),
-  node('NTC', 'NTC CDMX 2023, Mexico'),
+  node('NTC', 'NTC CDMX 2023, Mexico', true),
   node('RNC', 'RNC-07, Nicaragua'),
   node('PRBC', 'PRBC 2018, Puerto Rico'),
   node('CHOC', 'CHOC-08, Honduras'),
@@ -95,7 +97,7 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('TWRC', 'Concrete design spec 2017, Taiwan'),
   node('MNBC', 'MNBC 2020/2025 Part 3, Myanmar'),
   node('NBC105', 'NBC 105:2025, Nepal'),
-  node('IS', 'IS 875, IS 1893, India'),
+  node('IS', 'IS 875, IS 1893, India', true),
   node('NBC103', 'NBC 103, NBC 104, Nepal'),
   node('NTCIT', 'NTC 2018, Italy'),
   node('CTE', 'CTE DB SE, SE-AE, Spain'),
@@ -131,6 +133,7 @@ export const LINEAGE_EDGES: readonly LineageEdge[] = [
   draws('ACI', 'E060'),
   draws('ACI', 'BCPC', '318-19'),
   derives('AISC', 'C301'),
+  draws('AISC', 'NSRF', '360-10'),
   derives('EN', 'UKNA'),
   derives('EN', 'NAS'),
   draws('EN', 'TCVN9386', 'EN 1998-1:2004'),
@@ -189,8 +192,14 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'en1990': 'EN', 'en1991-1-1': 'EN', 'en1991-1-3': 'EN', 'en1991-1-4': 'EN', 'en1998-1': 'EN',
   'en1990-uk': 'UKNA', 'en1991-1-1-uk': 'UKNA', 'en1991-1-3-uk': 'UKNA', 'en1991-1-4-uk': 'UKNA',
   'ts500-2000-basis': 'TS500', 'ts498-1997-loads': 'TS498', 'ts498-1997-wind': 'TS498', 'ts498-1997-snow': 'TS498', 'tbdy2018': 'TBDY',
-  'cirsoc301-2018': 'C301',
-  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498',
+  'nec15-basis': 'NEC', 'nec15-loads': 'NEC', 'nec15-wind': 'NEC', 'nec15-hail': 'NEC', 'nec15-seismic': 'NEC',
+  'ntc23-basis': 'NTC', 'ntc23-loads': 'NTC', 'ntc23-wind': 'NTC', 'ntc23-hail': 'NTC', 'ntc23-seismic': 'NTC',
+  'is456-basis': 'IS', 'is875-loads': 'IS', 'is875-3-wind': 'IS', 'is1893-seismic': 'IS',
+  'nsr10-basis': 'NSR', 'nsr10-loads': 'NSR', 'nsr10-wind': 'NSR', 'nsr10-hail': 'NSR', 'nsr10-seismic': 'NSR',
+  'e060-basis': 'E030', 'e020-loads': 'E030', 'e020-wind': 'E030', 'e020-snow': 'E030', 'e030-seismic': 'E030',
+  'nbr8681-basis': 'NBR', 'nbr6120-loads': 'NBR', 'nbr6123-wind': 'NBR', 'nbr15421-seismic': 'NBR',
+  'cirsoc301-2018': 'C301', 'nsr10-f2': 'NSRF', 'is800-2007': 'IS', 'nbr8800-2008': 'NBR',
+  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC', 'is-875-2': 'IS', 'nsr-10': 'NSR', 'e-020': 'E030',
   'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2',
 };
 

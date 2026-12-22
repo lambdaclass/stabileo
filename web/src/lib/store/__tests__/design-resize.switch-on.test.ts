@@ -6,7 +6,7 @@ import { designWithResizing, plannedGrowth, RESIZE_STEP_M } from '../design-resi
 import { physicalGroups } from '../physical';
 import { physicalPlates, plateStatus } from '../physical-plates';
 import * as wasmSolver from '../../engine/wasm-solver';
-import '../../engine/design/adapters/cirsoc201-adapter';
+import { cirsoc201Adapter } from '../../engine/design/adapters/cirsoc201-adapter';
 import '../../engine/design/adapters/unsupported-adapter';
 
 beforeAll(async () => {
@@ -20,7 +20,8 @@ const outcomes = () => [...verificationStore.contexts.values()].map((c) => verif
 describe('«Size» on the span fixture at 30×30', () => {
   it.each([
     { name: 'verifies every member at half slab load', surfaceLoadFactor: 0.5, resultants: [90, 120], unavailable: [] },
-    { name: 'preserves full slab loads and withholds unavailable designs', surfaceLoadFactor: 1, resultants: [180, 240], unavailable: [
+    { name: 'verifies the original beam at full slab load (#2213)', surfaceLoadFactor: 1, resultants: [180, 240], unavailable: [] },
+    { name: 'grows the beam and withholds unavailable designs at 1.5 times slab load', surfaceLoadFactor: 1.5, resultants: [270, 360], unavailable: [
       '6,0,3>6,0.2,3', '6,0,6>6,0.2,6', '6,4.8,3>6,5,3', '6,4.8,6>6,5,6',
     ] },
   ])('$name under prescribed zero beam torque, as one undo step', async ({ surfaceLoadFactor, resultants, unavailable }) => {
@@ -57,6 +58,17 @@ describe('«Size» on the span fixture at 30×30', () => {
       expect(run.stopped).toBe('verified');
       expect(outcomes().every(o => o === 'VERIFIED' || o === 'PROVISIONAL_BIAXIAL'), JSON.stringify(refused)).toBe(true);
       expect(run.changes.every(c => c.kind === 'column')).toBe(true);
+      if (surfaceLoadFactor === 1) {
+        // The new ductility feedback reaches a valid cage for V9 before growing the beam.
+        const beam = [...verificationStore.contexts.values()].find(c => designPlace(c) === '6,0,6>6,5,6')!;
+        expect(beam.section).toMatchObject({ b: 0.2, h: 0.5 });
+        const outcome = verificationStore.runSummary!.outcomes.get(beam.elementId)!;
+        expect(outcome).toMatchObject({ outcome: 'VERIFIED', accepted: { regions: { bottomSpan: { count: 6, diameter: 10 } } } });
+        const verdict = cirsoc201Adapter.verify(beam, outcome.accepted!);
+        expect(verdict.overallStatus).toBe('ok');
+        expect(verdict.checks.find(c => c.category === 'Bottom Span (My+)')).toMatchObject({ status: 'ok', ratio: 0.807 });
+        expect(verdict.checks.filter(c => c.category.endsWith(' ductility')).map(c => c.status)).toEqual(['ok', 'ok', 'ok']);
+      }
     } else {
       expect(run.changes.some(c => c.kind === 'beam' && c.reason === 'flexure')).toBe(true);
       const refusedPlaces = refused.map(o => designPlace(verificationStore.contextFor(o.elementId)!));

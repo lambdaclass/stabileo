@@ -712,6 +712,39 @@ test-skip web/src/lib/section/__tests__/variable.test.ts: d('variable sections')
 test-skip web/src/lib/three/__tests__/deformed-shape-3d.test.ts: it.skip('produces correct curvature at hinged connection')
 
 ## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-catalogue.test.ts: d('every catalogue profile in the sections view') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('a profile the catalogue does not know') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('after a save and an open') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('members of variable section') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('the catalogue assemblies') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('the cold-formed profiles') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('the drawn sections') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('the physical concrete frame') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('the section is drawn once rotated') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('the section templates') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
+test-skip web/src/lib/three/__tests__/section-view-coverage.test.ts: d('what a section choice writes') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
 test-skip web/src/lib/three/__tests__/drawn-section-extrusion.test.ts: d('drawn sections in the 3D view') via hasCanonicalGeometryExport() ? describe : describe.skip
 
 ## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.

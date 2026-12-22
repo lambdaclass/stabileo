@@ -34,7 +34,7 @@ import type { GenSupport, Topology } from './truss-topology';
 import {
   composeBuiltUp, torsionBasisKey, type BuiltUpSection,
 } from './built-up-section';
-import { canCompose, resolveProfile, type ResolvedProfile } from './profile-resolve';
+import { canCompose, findProfile, resolveProfile, type ResolvedProfile } from './profile-resolve';
 import { familyToShape } from '../../data/steel-profiles';
 import type { ProfileSpec } from '../../section/profile-spec';
 import { builtSectionFields, variablePairProblem } from './variable-pair';
@@ -335,6 +335,17 @@ function support(id: number, s: GenSupport): JSONModel['supports'][number] {
   };
 }
 
+/** A single profile's published wall thicknesses, m, so the section can be drawn from its own fields. */
+function profileThicknesses(name: string): { tw?: number; tf?: number; t?: number } {
+  const p = findProfile(name);
+  if (!p) return {};
+  return {
+    ...(p.tw != null ? { tw: p.tw / 1000 } : {}),
+    ...(p.tf != null ? { tf: p.tf / 1000 } : {}),
+    ...(p.t != null ? { t: p.t / 1000 } : {}),
+  };
+}
+
 /**
  * One section row.
  *
@@ -393,6 +404,7 @@ function sectionJson(
     // already answerable by that catalogue once it lands; until then it is an inert extra
     // property, which is what an unknown key on a section already is.
     ...(single ? { profileFamily: resolved.family } : {}),
+    ...(single ? profileThicknesses(resolved.name) : {}),
     // Deliberately NO `rotation`: see the orientation note in `emitModel`.
   };
 }

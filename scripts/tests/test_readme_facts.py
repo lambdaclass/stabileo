@@ -77,9 +77,9 @@ class ReadmeFacts(unittest.TestCase):
             english = (root / 'README.md').read_text(encoding='utf-8')
             spanish = (root / 'README.es.md').read_text(encoding='utf-8')
             self.assertTrue(english.startswith('intro\n') and english.endswith('\noutro\n'))
-            self.assertIn('a tower of 1,200 members', english)
+            self.assertIn('a stadium of 1,200 members', english)
             self.assertIn('**5** languages: Spanish, English, German, Hungarian and French', english)
-            self.assertIn('torre de 1.200 barras', spanish)
+            self.assertIn('estadio de 1.200 barras', spanish)
             self.assertIn('**5** idiomas: español, inglés, alemán, húngaro y francés', spanish)
 
     def test_an_experiment_missing_from_the_catalogue_stops_the_run(self):

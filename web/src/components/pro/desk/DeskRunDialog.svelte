@@ -140,7 +140,7 @@
   .rd .rd-scope { font-size: 0.7rem; }
   .rd-actions { display: flex; justify-content: flex-end; gap: 6px; }
   .rd-actions button { font-size: 0.72rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
-  .rd-actions .rd-primary { border-color: var(--st-accent); background: var(--st-accent); color: var(--st-on-accent, #fff); }
+  .rd-actions .rd-primary { border-color: var(--st-accent-fill); background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rd-actions button:disabled { opacity: 0.5; cursor: default; }
   @media (max-height: 600px) { .rd { top: 40px; max-height: calc(100vh - 56px); } }
   .rp { position: fixed; z-index: 906; top: 110px; left: 50%; transform: translateX(-50%); width: min(24rem, 92vw); background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 6px; padding: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; box-sizing: border-box; }

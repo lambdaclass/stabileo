@@ -183,6 +183,20 @@ test.describe('the steel sheets', () => {
     await expect(page.getByTestId('steel-piece-row').first()).toBeVisible();
   });
 
+  test('@smoke NSR-10 F.2: the portal\'s beam under the Colombian clauses, its working saying it is AISC 360-10\'s', async ({ pro: page }) => {
+    await openPortalSheets(page);
+    const workspace = page.getByTestId('steel-sheets-workspace');
+    await workspace.getByTestId('steel-sheet-code').selectOption('nsr10-f2');
+    await expect(workspace.getByTestId('steel-sheet-stale')).toHaveCount(0, { timeout: 30_000 });
+    await page.locator('[data-testid="steel-piece-row"][data-key="p3"]').click();
+    const detail = page.getByTestId('steel-piece-detail');
+    const row = detail.locator('tr', { hasText: 'F.2.6.2' }).first();
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row).toContainText(/\d\.\d\d$/);
+    await row.getByRole('button').click();
+    await expect(detail.getByTestId('steel-sheet-derivation').first()).toContainText('AISC 360-10');
+  });
+
   test('@smoke the order gives each profile its pieces by length and the weight to ask the mill for, rounded up; a typical joint is declared once', async ({ pro: page }) => {
     await openPortalSheets(page);
     await page.getByTestId('steel-tab-order').click();

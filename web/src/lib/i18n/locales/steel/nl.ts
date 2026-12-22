@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, compressionForce, ruptureForce, shearForce, yieldForce, torsionalLengthTrace } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Nl from './c303-nl';
 import type { Translations } from '../../types';
 
 const steelNl: Translations = {
@@ -1174,7 +1175,7 @@ const steelNl: Translations = {
   "steel.tc.results.steps": "Berekening",
   "steel.tc.results.experimental": "Experimenteel resultaat, geen certificering: de CIRSOC 301-toetser wacht op professionele beoordeling.",
   "steel.tc.refuse.noShape": "De doorsnede legt geen vorm vast, dus haar delen zijn onbekend.",
-  "steel.tc.refuse.tube": "Buizen: D.3 verwijst het effectieve nettooppervlak naar CIRSOC 302, die niet is geïmplementeerd.",
+  "steel.tc.refuse.tube": "Buizen: CIRSOC 302 (2.1) dekt een doorgaande lasnaad rond de hele omtrek; een gesleufde buis op een knoopplaat en een paar zijplaten worden niet getoetst.",
   "steel.tc.refuse.coldFormed": "Koudgevormd profiel: CIRSOC 303 is van toepassing, niet 301.",
   "steel.tc.refuse.drawn": "Getekende doorsnede of veelhoek: haar flenzen, lijf of benen kunnen niet worden geïdentificeerd.",
   "steel.tc.refuse.builtUp": "Samengestelde doorsnede: alleen rug-aan-rugparen van hoekprofielen of U-profielen worden gedekt.",
@@ -1206,6 +1207,7 @@ const steelNl: Translations = {
   "steel.tc.calc.plateTable": "Plaat gelast langs beide randen: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Elk deel verbonden: Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "Buis rondom gelast: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   "steel.tc.calc.transverse": "Alleen dwarse lassen: Ae = A verbonden = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm (Figuur D.3.1), L = {L} mm",
   "steel.tc.calc.hole": "Gat: {hole} mm (Tabel J.3.3) + 2 mm = {dh} mm  (B.4.2.2)",
@@ -1784,6 +1786,7 @@ const steelNl: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} staven te bevestigen met tweede-orde momenten",
   "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
+  ...c303Nl,
 };
 
 export default withA360(steelNl, 'nl');

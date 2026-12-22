@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
+import c303Hu from './c303-hu';
 import type { Translations } from '../../types';
 
 const steelHu: Translations = {
@@ -1178,7 +1179,7 @@ const steelHu: Translations = {
   "steel.tc.results.steps": "Számítás",
   "steel.tc.results.experimental": "Kísérleti eredmény, nem tanúsítvány: a CIRSOC 301 ellenőrző szakmai felülvizsgálatra vár.",
   "steel.tc.refuse.noShape": "A keresztmetszet nem rögzít alakot, ezért az elemei ismeretlenek.",
-  "steel.tc.refuse.tube": "Csövek: a D.3 a hatékony nettó területet a CIRSOC 302-re utalja, amely nincs megvalósítva.",
+  "steel.tc.refuse.tube": "Csövek: a CIRSOC 302 (2.1) a teljes kerület mentén folytonos varratot fedi le; a csomólemezre hasított cső és az oldallemez-pár nincs ellenőrizve.",
   "steel.tc.refuse.coldFormed": "Hidegen alakított idom: a CIRSOC 303 érvényes, nem a 301.",
   "steel.tc.refuse.drawn": "Rajzolt vagy sokszög keresztmetszet: az övei, a gerince vagy a szárai nem azonosíthatók.",
   "steel.tc.refuse.builtUp": "Összetett keresztmetszet: csak a hátfal-hátfal szögacél- vagy U-párok vannak lefedve.",
@@ -1210,6 +1211,7 @@ const steelHu: Translations = {
   "steel.tc.calc.plateTable": "Mindkét szélén hegesztett lemez: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Minden elem kapcsolt: Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "Teljes kerületén hegesztett cső: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   "steel.tc.calc.transverse": "Csak keresztirányú varratok: Ae = A kapcsolt = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm (D.3.1 ábra), L = {L} mm",
   "steel.tc.calc.hole": "Furat: {hole} mm (J.3.3 táblázat) + 2 mm = {dh} mm  (B.4.2.2)",
@@ -1784,6 +1786,7 @@ const steelHu: Translations = {
   "steelSheet.missing.firstOrderShort": "{n} rúd másodrendű nyomatékkal megerősítendő",
   "steelSheet.proposal.noneSlender": "A család egyetlen szelvénye sem felel meg a karcsúságnak: KL/r = {klr}, a határ {limit} ({clause}). Rövidebb kihajlási hossz változtat rajta (egy közbenső pont megtámasztása, a kereszteződő rudak összekötése), ahogy a csak húzott rúd, nagyobb inerciasugarú család (csövek) vagy megadott hézaglemezekkel ellátott szögacélpárok is.",
   "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
+  ...c303Hu,
 };
 
 export default withA360(steelHu, 'hu');

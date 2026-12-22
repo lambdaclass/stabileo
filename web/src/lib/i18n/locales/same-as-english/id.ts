@@ -745,4 +745,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "jointReport.group.detailing",
   "jointReport.col.etaSlip",
   "jointStudy.anchorInteraction.linear",
+  'autoLoad.familyName.peru',
+  'loads.pe.seismic.derivation.level',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
+  'loads.pe.seismic.derivation.storey',
 ];

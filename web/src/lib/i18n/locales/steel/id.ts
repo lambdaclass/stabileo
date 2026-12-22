@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Id from './c303-id';
 import type { Translations } from '../../types';
 
 const steelId: Translations = {
@@ -1176,7 +1177,7 @@ const steelId: Translations = {
   "steel.tc.results.steps": "Perhitungan",
   "steel.tc.results.experimental": "Hasil eksperimental, bukan sertifikasi: pemeriksa CIRSOC 301 menunggu tinjauan profesional.",
   "steel.tc.refuse.noShape": "Penampang tidak mencatat bentuk, sehingga elemennya tidak diketahui.",
-  "steel.tc.refuse.tube": "Tabung: D.3 merujuk luas neto efektif ke CIRSOC 302, yang belum diimplementasikan.",
+  "steel.tc.refuse.tube": "Pipa: CIRSOC 302 (2.1) mencakup las menerus di seluruh keliling; pipa beralur pada pelat buhul dan sepasang pelat samping tidak diperiksa.",
   "steel.tc.refuse.coldFormed": "Penampang baja canai dingin: CIRSOC 303 berlaku, bukan 301.",
   "steel.tc.refuse.drawn": "Penampang gambar atau poligon: sayap, badan, atau kakinya tidak dapat diidentifikasi.",
   "steel.tc.refuse.builtUp": "Penampang tersusun: hanya pasangan siku atau kanal punggung-ke-punggung yang tercakup.",
@@ -1208,6 +1209,7 @@ const steelId: Translations = {
   "steel.tc.calc.plateTable": "Pelat dilas sepanjang kedua tepi: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Semua elemen tersambung: Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "Pipa dilas di seluruh kelilingnya: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   "steel.tc.calc.transverse": "Hanya las melintang: Ae = A tersambung = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm (Gambar D.3.1), L = {L} mm",
   "steel.tc.calc.hole": "Lubang: {hole} mm (Tabel J.3.3) + 2 mm = {dh} mm  (B.4.2.2)",
@@ -1782,6 +1784,7 @@ const steelId: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, tarik)",
   "c301.slenderness.noDynamic": "  Tanpa aksi dinamis selain angin: batas 200 dan 300. Nyatakan pada batang untuk menurunkan batas menjadi 150 dan 250.",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
+  ...c303Id,
 };
 
 export default withA360(steelId, 'id');

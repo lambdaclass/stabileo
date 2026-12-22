@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
+import { unifiedPlates } from '../../../features';
 import { modelStore, resultsStore, uiStore } from '../../../store';
 import { solveForDesign } from '../../../store/design-resize';
 import { runGlobalSolve } from '../../../engine/live-calc';
@@ -86,7 +87,7 @@ it('preserves a loaded mesh when solve preparation requests column footprints', 
   expect(modelStore.snapshot()).toEqual(before);
 });
 
-it.each((['3d', 'pro'] as const).flatMap(mode => ['thermal', 'point load', 'gap'].map(edit => ({ mode, edit }))))('stops the $mode solve before replacing a slab with $edit', async ({ mode, edit }) => {
+it.each(((unifiedPlates() ? ['3d'] : ['3d', 'pro']) as Array<'3d' | 'pro'>).flatMap(mode => ['thermal', 'point load', 'gap'].map(edit => ({ mode, edit }))))('stops the $mode solve before replacing a slab with $edit', async ({ mode, edit }) => {
   const previous = uiStore.analysisMode;
   uiStore.analysisMode = mode;
   try {

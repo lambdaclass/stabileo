@@ -14,11 +14,14 @@ import uuid
 from .config import RunConfig
 from .ledger import ConsumptionEvent, StateStore, utc_now
 from .providers import (
+    AnthropicClient,
     CompletionResult,
     OpenAICompatClient,
     ProviderError,
+    ToolLoopTurn,
     VastGPUManager,
     VastInstance,
+    make_anthropic_client,
     make_openrouter_client,
 )
 from .verifier import OpenProblem, VerifyResult, extract_lean_candidate, verify_lean_candidate
@@ -32,6 +35,19 @@ SYSTEM_PROMPT = (
     "`implemented_by`, `#eval`, `#print`, `macro`, `elab`, `notation`, `namespace`, `section`, or `variable`.\n"
     "4. Return a single ```lean ... ``` code block containing the full self-contained proof.\n"
     "5. No shell or external tools are available; keep thinking concise and write the complete ```lean ... ``` proof directly."
+)
+
+ANTHROPIC_TOOL_SYSTEM_PROMPT = (
+    "You are an expert Lean 4 (v4.34.1 + Mathlib) theorem prover for structural mechanics.\n"
+    "Use the `check_lean` tool iteratively until it returns PASS.\n"
+    "Rules:\n"
+    "1. Pass a complete self-contained Lean 4 source file (starting with `import Mathlib`) to `check_lean`.\n"
+    "2. Preserve every helper definition/structure and the target theorem signature verbatim.\n"
+    "3. Private helper lemmas above the target theorem are allowed.\n"
+    "4. Never use `sorry`, `admit`, `axiom`, `constant`, `opaque`, `native_decide`, `unsafe`, "
+    "`implemented_by`, `extern`, `#eval`, `#print`, `macro`, `elab`, `notation`, `namespace`, "
+    "`section`, `variable`, `local`, or `scoped`.\n"
+    "5. Only standard Lean axioms `{propext, Classical.choice, Quot.sound}` are allowed."
 )
 
 
@@ -133,7 +149,7 @@ def _solve_one_problem(
     store: StateStore,
     problem: OpenProblem,
     cfg: RunConfig,
-    client: OpenAICompatClient,
+    client: OpenAICompatClient | AnthropicClient,
     gpu_instance: VastInstance | None,
     verify_fn: VerifyFn,
     monotonic_fn: Callable[[], float],
@@ -198,12 +214,139 @@ def _solve_one_problem(
                 )
             attempts += 1
 
+        t0 = monotonic_fn()
+        if isinstance(client, AnthropicClient):
+            prompt_msgs = (
+                build_initial_messages(problem)
+                if round_idx == 0 or not seed_diag
+                else build_repair_messages(problem, seed_code, seed_diag, previous_status=seed_status)
+            )
+            user_prompt = (
+                prompt_msgs[-1]["content"]
+                + "\n\nVerify your proof by calling `check_lean` with the complete Lean 4 file."
+            )
+            print(
+                f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} starting tool-loop proof with {cfg.effective_model} ...",
+                flush=True,
+            )
+            proved_payload: list[tuple[str, str, Path | None, list[str] | None]] = []
+            stop_override: list[tuple[str, str]] = []
+            best_turn: list[tuple[tuple[int, int], str, str, str]] = []
+
+            def _on_turn(turn: ToolLoopTurn) -> bool:
+                nonlocal attempts, proof_written
+                with attempts_lock:
+                    streak[0] = 0
+                store.append_event(
+                    ConsumptionEvent(
+                        timestamp=utc_now(),
+                        run_id=run_id,
+                        problem_id=problem.problem_id,
+                        provider=cfg.preset.provider,
+                        model=cfg.effective_model,
+                        prompt_tokens=turn.prompt_tokens,
+                        completion_tokens=turn.completion_tokens,
+                        api_usd=round(turn.api_usd, 6),
+                        status=turn.verify_status,
+                        note=f"r{round_idx + 1}.s{sample_idx + 1}.t{turn.turn_index}",
+                    )
+                )
+                dt_turn = monotonic_fn() - t0
+                print(
+                    f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1}.t{turn.turn_index} -> {turn.verify_status} "
+                    f"(in={turn.prompt_tokens}, out={turn.completion_tokens}, usd=${turn.api_usd:.4f}, {dt_turn:.1f}s)",
+                    flush=True,
+                )
+                if turn.verify_ok:
+                    out_file: Path | None = None
+                    with attempts_lock:
+                        round_stop.set()
+                        if not proof_written:
+                            proof_written = True
+                            out_dir = cfg.output_dir if cfg.output_dir is not None else (lean_root / "AutoresearchOut")
+                            header = "" if "import Mathlib" in turn.candidate else "import Mathlib\n\n"
+                            out_file = _write_proof_exclusive(
+                                out_dir,
+                                f"{problem.problem_id.replace('-', '_')}_{run_id}",
+                                header + turn.candidate + "\n",
+                            )
+                    axioms = list(turn.axioms) if turn.axioms is not None else None
+                    proved_payload.append((turn.candidate, turn.verify_diagnostics, out_file, axioms))
+                    return False
+
+                if turn.verify_diagnostics:
+                    preview = " | ".join(line.strip() for line in turn.verify_diagnostics.splitlines()[:4] if line.strip())
+                    print(f"[{problem.problem_id}]   diag: {preview[:260]}", flush=True)
+                    rank = _diag_sort_key(turn.verify_status, turn.verify_diagnostics)
+                    if not best_turn or rank < best_turn[0][0]:
+                        best_turn[:] = [(rank, turn.verify_status, turn.candidate, turn.verify_diagnostics)]
+
+                with attempts_lock:
+                    if round_stop.is_set():
+                        return False
+                    ok_b, b_reason = store.check_budget(cfg.budget, run_id)
+                    if not ok_b:
+                        round_stop.set()
+                        stop_override.append(("budget_stop", b_reason))
+                        return False
+                    if attempts >= cfg.budget.max_attempts_per_problem:
+                        round_stop.set()
+                        stop_override.append(
+                            ("max_attempts", f"max attempts reached ({cfg.budget.max_attempts_per_problem})")
+                        )
+                        return False
+                    attempts += 1
+                return True
+
+            try:
+                client.prove_with_tool_loop(
+                    system_prompt=ANTHROPIC_TOOL_SYSTEM_PROMPT,
+                    user_prompt=user_prompt,
+                    verify_candidate_fn=lambda cand: verify_fn(lean_root, problem, cand, cfg.lean_timeout_s),
+                    extract_candidate_fn=extract_lean_candidate,
+                    on_turn_fn=_on_turn,
+                    max_turns=max(1, int(getattr(cfg.preset, "max_tool_turns", 12) or 12)),
+                    max_tokens=cfg.preset.max_tokens,
+                )
+            except ProviderError as exc:
+                dt = monotonic_fn() - t0
+                with attempts_lock:
+                    store.append_event(
+                        ConsumptionEvent(
+                            timestamp=utc_now(),
+                            run_id=run_id,
+                            problem_id=problem.problem_id,
+                            provider=cfg.preset.provider,
+                            model=cfg.effective_model,
+                            status="provider_error",
+                            note=f"r{round_idx + 1}.s{sample_idx + 1}: {str(exc)[:160]}",
+                        )
+                    )
+                    streak[0] += 1
+                    if streak[0] >= max_consecutive_provider_errors:
+                        round_stop.set()
+                print(
+                    f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> provider_error ({dt:.1f}s): {exc}",
+                    flush=True,
+                )
+                return ("provider_error", "", str(exc), None, None)
+
+            if proved_payload:
+                cand, diag, out_file, axioms = proved_payload[0]
+                return ("proved", cand, diag, out_file, axioms)
+            if stop_override:
+                st, reason = stop_override[0]
+                return (st, "", reason, None, None)
+            if best_turn:
+                _, st, cand, diag = best_turn[0]
+                return (st, cand, diag, None, None)
+            return ("lean_error", "", "no valid Lean candidate produced in tool loop", None, None)
+
         messages = (
             build_initial_messages(problem)
             if round_idx == 0 or not seed_diag
             else build_repair_messages(problem, seed_code, seed_diag, previous_status=seed_status)
         )
-        t0 = monotonic_fn()
         print(
             f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} requesting proof from {cfg.effective_model} ...",
             flush=True,
@@ -387,7 +530,7 @@ def run_problems_loop(
     store: StateStore,
     problems: list[OpenProblem],
     cfg: RunConfig,
-    client_factory: Callable[[], OpenAICompatClient] | None = None,
+    client_factory: Callable[[], OpenAICompatClient | AnthropicClient] | None = None,
     vast_manager: VastGPUManager | None = None,
     verify_fn: VerifyFn = _default_verify,
     monotonic_fn: Callable[[], float] = time.monotonic,
@@ -419,7 +562,10 @@ def run_problems_loop(
                 for prob in problems
             ]
 
-        def _execute_all(client: OpenAICompatClient, gpu_instance: VastInstance | None = None) -> list[RunOutcome]:
+        def _execute_all(
+            client: OpenAICompatClient | AnthropicClient,
+            gpu_instance: VastInstance | None = None,
+        ) -> list[RunOutcome]:
             outcomes: list[RunOutcome] = []
             proved_ids: set[str] = set()
             provider_error_streak = [0]
@@ -526,6 +672,14 @@ def run_problems_loop(
         if client_factory is not None:
             return _execute_all(client_factory())
 
+        if cfg.preset.provider == "anthropic":
+            client = make_anthropic_client(
+                cfg.preset,
+                cfg.effective_model,
+                should_continue=lambda: store.is_enabled() and store.check_budget(cfg.budget, run_id)[0],
+            )
+            return _execute_all(client)
+
         if cfg.preset.provider == "openrouter":
             client = make_openrouter_client(cfg.preset, cfg.effective_model)
             return _execute_all(client)
@@ -595,7 +749,7 @@ def run_problem_loop(
     store: StateStore,
     problem: OpenProblem,
     cfg: RunConfig,
-    client_factory: Callable[[], OpenAICompatClient] | None = None,
+    client_factory: Callable[[], OpenAICompatClient | AnthropicClient] | None = None,
     vast_manager: VastGPUManager | None = None,
     verify_fn: VerifyFn = _default_verify,
     monotonic_fn: Callable[[], float] = time.monotonic,

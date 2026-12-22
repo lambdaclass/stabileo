@@ -23,8 +23,10 @@ import { refreshRatios } from '../section/drawn';
 import {
   emptyDetailingStore, migrateDetailingStore, type DetailingStore,
 } from '../engine/detailing/assembly';
-import { migrateRegulations, type StoredRegulations } from '../codes/roles';
-import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS } from '../model/default-loads';
+import { migrateRegulations, REGULATIONS_SCHEMA_VERSION, type StoredRegulations } from '../codes/roles';
+import { regulationsForCountry } from '../codes/country-defaults';
+import { workingCountry } from './working-country';
+import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS, DEFAULT_STEEL_NAME_KEY } from '../model/default-loads';
 import {
   cloneStoredJointDesigns, type StoredJointDesigns,
 } from '../connection/joint-choices';
@@ -74,6 +76,7 @@ import { loadFixture, validateFixtureReferences, type JSONModel } from '../templ
 import { inferLoadCaseType } from '../engine/combinations-service';
 import { constraintsAcrossDepth, constraintsInXZ, planeConstraintRefusal } from '../engine/constraint-2d-remap';
 import { addsLoop, singleSolveModel } from '../engine/case-effects';
+import { subdivideForAnalysis, type Subdivision } from '../model/edit/analysis-subdivision';
 import { t } from '../i18n';
 import { GRAVITY_SELF_WEIGHT, planSelfWeight, type SelfWeightLoad } from '../engine/analysis-settings';
 import { type ModelData, shellsRequirePro3D, validateAndSolve2D, validateAndSolve2DAsync, buildSolverInput2D, validateAndSolve3D, validateAndSolve3DAsync, linearSolveInput3D, buildSolverInput3D as buildSolverInput3DFn, solveCombinations2D, solveCombinations3D as solveCombinations3DFn, solveCombinations3DParallel as solveCombinations3DParallelFn } from '../engine/solver-service';
@@ -514,6 +517,8 @@ export interface Element extends Element3DMetadata {
    * (no tension limit). Absent: none of them, and the check says so.
    */
   steelSlenderness?: SteelSlendernessData;
+  /** How a cold-formed member is held and supported, for CIRSOC 303 (`codes/argentina/cirsoc303.ts`). */
+  coldFormed?: import('../engine/codes/argentina/cirsoc303').ColdFormedDeclarations;
   /** A steel-concrete member (filled or encased column, beam under a slab): AISC 360-10 Chapter I. */
   composite?: import('../engine/design/materials/composite').CompositeSpec;
   /** The slab this member is a rib of (`model/building/slab-ribs.ts`): designed with that slab's system, never as a member. */
@@ -521,7 +526,7 @@ export interface Element extends Element3DMetadata {
 }
 
 /** Element fields only the steel checks read: edited on the design channel, so the solve survives them. */
-export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness'] as const;
+export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness', 'coldFormed'] as const;
 export type SteelCheckField = typeof STEEL_CHECK_FIELDS[number];
 
 /** A camera the user named: where it stands and what it looks at, in scene coordinates. */
@@ -1245,8 +1250,15 @@ function createModelStore() {
   const loadList = batchedList<Load>();
   const constraintList = batchedList<Constraint3D>();
   let authoredFootings = $state.raw(new Map<number, Footing>());
+  /** A new project's codes are written into it, so it keeps them whoever opens it and wherever. */
+  const countryRegulations = (): StoredRegulations => ({
+    version: REGULATIONS_SCHEMA_VERSION,
+    roles: regulationsForCountry(workingCountry()),
+  });
+
   let model = $state<LiveStructureModel>({
     name: t('tabBar.newStructure'),
+    regulations: countryRegulations(),
     nodes: new Map(),
     materials: new Map(),
     sections: new Map(),
@@ -1454,6 +1466,7 @@ function createModelStore() {
   // Default material and section
   const defaultMaterial: Material = {
     id: 1,
+    // Fixtures are recognised by this exact name; models get `steelInLanguage()`.
     name: 'Acero A36',
     userDefined: false,
     e: 200000,
@@ -1465,6 +1478,8 @@ function createModelStore() {
     // material lacks Fu", which is what a first user met on opening the steel design.
     fu: 400,
   };
+
+  const steelInLanguage = (): Material => ({ ...defaultMaterial, name: t(DEFAULT_STEEL_NAME_KEY) });
 
   const defaultSection: Section = {
     id: 1,
@@ -1481,7 +1496,7 @@ function createModelStore() {
   };
 
   // Initialize with defaults
-  model.materials.set(1, defaultMaterial);
+  model.materials.set(1, steelInLanguage());
   model.sections.set(1, defaultSection);
   nextId.material = 2;
   nextId.section = 2;
@@ -1489,6 +1504,7 @@ function createModelStore() {
   // History integration — set externally to avoid circular import
   let _pushUndo: (() => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
+  let _pendingWork = $state(0);
   let _settling = false;
   const settlePending = (why: SettleReason = 'edit') => {
     if (_settling) return;
@@ -1763,6 +1779,18 @@ function createModelStore() {
       constraints: isPro ? model.constraints : undefined,
       connectors: isPro ? model.connectors : undefined,
     };
+  }
+
+  function analysisData3D(includeSelfWeight: boolean, opts: { basic?: boolean; uncut?: boolean; caseDisplacements?: boolean }): ModelData {
+    // Loads that follow the model (floor-load definitions) brought up to date first, unless this is
+    // read inside a reactive computation, which must not write the model.
+    requireModelInput(model);
+    if (!$effect.tracking()) _beforeAnalysisInput?.();
+    const loads = model.loads.filter((l) => (opts.caseDisplacements || l.type !== 'displacement3d') && !(opts.uncut && l.type === 'pointOnElement3d'));
+    return { nodes: model.nodes, elements: model.elements, supports: model.supports,
+      loads, loadCases: model.loadCases, materials: model.materials, sections: model.sections, analysis: analysisFor(!opts.basic, includeSelfWeight), groups: model.groups,
+      plates: model.plates, quads: model.quads,
+      constraints: model.constraints, connectors: model.connectors } as ModelData;
   }
 
   /**
@@ -2652,8 +2680,12 @@ function createModelStore() {
     /** Work told before any edit, undo, restore or analysis read lands, so it can finish or know it was undone; the returned function drops it. */
     untilSettled(settle: (why: SettleReason) => void): () => void {
       _unsettled.add(settle);
-      return () => { _unsettled.delete(settle); };
+      _pendingWork = _unsettled.size;
+      return () => { _unsettled.delete(settle); _pendingWork = _unsettled.size; };
     },
+
+    /** Whether work such as a sliced remesh is still landing; reading the model now would finish it at once. */
+    get hasPendingWork(): boolean { return _pendingWork > 0; },
 
     settlePending,
 
@@ -4092,6 +4124,7 @@ function createModelStore() {
       // A new model is a new project: it adopts the edition in force, not whatever the
       // previously open project happened to be designed to.
       model.codeSettings = defaultCodeSettings();
+      model.regulations = countryRegulations();
       model.detailing = emptyDetailingStore();
       // A new project has no designed joints. Same reasoning as the soil two blocks up: keeping
       // them would attach the previous project's bolts to this one's node ids.
@@ -4099,7 +4132,7 @@ function createModelStore() {
       model.groundStudies = undefined;
       model.jointStudies = undefined;
       // Reset materials/sections to defaults
-      model.materials = new Map([[1, { ...defaultMaterial }]]);
+      model.materials = new Map([[1, steelInLanguage()]]);
       // Resolve the default profile's canonical state too. `clear()` runs on
       // every new model and before every example load, so leaving it
       // unresolved is what made a freshly loaded example report its section as
@@ -4132,6 +4165,11 @@ function createModelStore() {
       // overwrite the NEXT model. (File open is covered in file.ts; undo/redo
       // deliberately is not — see switch-2d.ts.)
       resetSwitchBackup();
+    },
+
+    /** The steel a new model starts with, named in the reader's language. */
+    defaultSteel(): Material {
+      return steelInLanguage();
     },
 
     /** Replace model geometry data in-place (for simplified 2D model swap). No undo. */
@@ -4759,18 +4797,14 @@ function createModelStore() {
      * (`engine/variable-members.ts`), for what names the model's nodes and members.
      */
     buildSolverInput3D(includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; uncut?: boolean; caseDisplacements?: boolean } = {}): SolverInput3D | null {
-      // Loads that follow the model (floor-load definitions) brought up to date first, unless this is
-      // read inside a reactive computation, which must not write the model.
-      requireModelInput(model);
-      if (!$effect.tracking()) _beforeAnalysisInput?.();
-      const loads = model.loads.filter((l) => (opts.caseDisplacements || l.type !== 'displacement3d') && !(opts.uncut && l.type === 'pointOnElement3d'));
-      return buildSolverInput3DFn(
-        { nodes: model.nodes, elements: model.elements, supports: model.supports,
-          loads, loadCases: model.loadCases, materials: model.materials, sections: model.sections, analysis: analysisFor(!opts.basic, includeSelfWeight), groups: model.groups,
-          plates: model.plates, quads: model.quads,
-          constraints: model.constraints, connectors: model.connectors },
-        includeSelfWeight, leftHand, opts,
-      );
+      return buildSolverInput3DFn(analysisData3D(includeSelfWeight, opts), includeSelfWeight, leftHand, opts);
+    },
+
+    /** The same input with every member cut into `pieces` equal segments, and the cut that made it. */
+    buildMeshedSolverInput3D(pieces: number, includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; caseDisplacements?: boolean } = {}): { input: SolverInput3D; sub: Subdivision } | null {
+      const sub = subdivideForAnalysis(analysisData3D(includeSelfWeight, opts), pieces);
+      const input = buildSolverInput3DFn(sub.model, includeSelfWeight, leftHand, opts);
+      return input ? { input, sub } : null;
     },
 
     solve3D(includeSelfWeight = false, leftHand = false, isPro = false): AnalysisResults3D | string | null {
@@ -4941,7 +4975,11 @@ function createModelStore() {
       // first, the PRO panel's self-weight effect ran during this await, found an empty model
       // without a rule and stated `selfWeight: []` for it, and the check below then took that
       // [] for the example's own rule: the example solved without its self-weight.
-      const json = (options.fetched ?? await loader()) as JSONModel;
+      // A copy: the loader keeps its objects, and the cached fixture must open as written the next time, in any language.
+      // A built JSON import is a module namespace, which cannot be cloned: its default export or its own fields are.
+      const raw = (options.fetched ?? await loader()) as Record<string, unknown>;
+      const plain = Object.prototype.toString.call(raw) === '[object Module]' ? (raw.default ?? { ...raw }) : raw;
+      const json = structuredClone(plain) as JSONModel;
       if (loadEpoch !== epoch) return false;
       validateFixtureReferences(json);
       const seed = options.defaults ? { ...options.defaults.material, id: defaultMaterial.id } : defaultMaterial;
@@ -4949,7 +4987,7 @@ function createModelStore() {
       const bundledSteel = first && !fixture && !options.defaults && Object.entries(first).every(([key, value]) => defaultMaterial[key as keyof Material] === value);
       const steelFields = bundledSteel ? { userDefined: defaultMaterial.userDefined, fy: defaultMaterial.fy, fu: defaultMaterial.fu } : {};
       const authored = first && typeof first.nu === 'number' && typeof first.rho === 'number'
-        ? { ...steelFields, ...first, name: seed.name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
+        ? { ...steelFields, ...first, name: options.defaults ? seed.name : steelInLanguage().name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
       const { fetched: _fetched, ...given } = options;
       const opts = { ...given, firstMaterialInstalled: !!authored };
       this.batch(() => {

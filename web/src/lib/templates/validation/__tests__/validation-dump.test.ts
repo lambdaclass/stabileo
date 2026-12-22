@@ -12,6 +12,7 @@ import { expectMembraneRefusalAsync } from '../../../engine/__tests__/containmen
  * member at 0, L/12 … L. That is what the comparison outside the repository reads.
  */
 import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
+import { yieldToEventLoop } from '../../../../__tests__/worker-yield';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,10 +36,13 @@ beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStor
 
 async function solved(id: ValidationModelId) {
   await loadValidationModel(id);
+  await yieldToEventLoop();
   if (modelStore.combinations.length > 0) {
     const r = modelStore.solveCombinations3D(true, false, true);
+    await yieldToEventLoop();
     if (!r || typeof r === 'string') throw new Error(`${id}: ${String(r)}`);
     publishCombinations3D(r);
+    await yieldToEventLoop();
     return;
   }
   // No combinations of its own (03, 06): its cases, each solved alone, and nothing combined.
@@ -50,8 +54,10 @@ async function solved(id: ValidationModelId) {
     constraints: modelStore.model.constraints, analysis: modelStore.analysis, groups: modelStore.model.groups,
   };
   const r = solveCombinations3D(md as never, cases, one as never, true, false);
+  await yieldToEventLoop();
   if (!r || typeof r === 'string') throw new Error(`${id}: ${String(r)}`);
   publishCombinations3D({ perCase: r.perCase, perCombo: new Map(), envelope: r.envelope });
+  await yieldToEventLoop();
 }
 
 it('#2586 validation-02 exports the solved offset members with their explicit self-weight', async () => {

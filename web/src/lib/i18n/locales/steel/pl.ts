@@ -1,4 +1,5 @@
 import { withA360 } from './a360';
+import c303Pl from './c303-pl';
 import type { Translations } from '../../types';
 
 const steelPl: Translations = {
@@ -1176,7 +1177,7 @@ const steelPl: Translations = {
   "steel.tc.results.steps": "Obliczenia",
   "steel.tc.results.experimental": "Wynik eksperymentalny, a nie certyfikacja: moduł sprawdzający CIRSOC 301 czeka na przegląd przez projektanta.",
   "steel.tc.refuse.noShape": "Przekrój nie zapisuje kształtu, więc jego elementy są nieznane.",
-  "steel.tc.refuse.tube": "Rury: D.3 odsyła efektywne pole netto do CIRSOC 302, która nie jest zaimplementowana.",
+  "steel.tc.refuse.tube": "Rury: CIRSOC 302 (2.1) obejmuje spoinę ciągłą na całym obwodzie; rura z wycięciem na blachę węzłową i para blach bocznych nie są sprawdzane.",
   "steel.tc.refuse.coldFormed": "Kształtownik gięty na zimno: obowiązuje CIRSOC 303, a nie 301.",
   "steel.tc.refuse.drawn": "Przekrój rysowany lub wielokątny: nie można zidentyfikować jego półek, środnika ani ramion.",
   "steel.tc.refuse.builtUp": "Przekrój złożony: obsługiwane są tylko pary kątowników lub ceowników ustawione plecami do siebie.",
@@ -1208,6 +1209,7 @@ const steelPl: Translations = {
   "steel.tc.calc.plateTable": "Blacha spawana wzdłuż obu krawędzi: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Wszystkie elementy połączone: Ae = An = {Ae} mm²  (D.3(1))",
+  "steel.tc.calc.tubePerimeter": "Rura spawana na całym obwodzie: A = Ag, U = 1, Ae = {Ae} mm²  (CIRSOC 302, 2.1(1)(a))",
   "steel.tc.calc.transverse": "Tylko spoiny poprzeczne: Ae = A połączone = {Ae} mm², U = 1  (D.3(2)(c), D.3.4)",
   "steel.tc.calc.xBarWeld": "x̄ = {xBar} mm (rysunek D.3.1), L = {L} mm",
   "steel.tc.calc.hole": "Otwór: {hole} mm (tablica J.3.3) + 2 mm = {dh} mm  (B.4.2.2)",
@@ -1782,6 +1784,7 @@ const steelPl: Translations = {
   "c301.slenderness.tension": "  kL/r = {KLr} ≤ {limit} (D.1, rozciąganie)",
   "c301.slenderness.noDynamic": "  Brak oddziaływań dynamicznych innych niż wiatr: granice 200 i 300. Podaj je na pręcie, aby obniżyć granice do 150 i 250.",
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
+  ...c303Pl,
 };
 
 export default withA360(steelPl, 'pl');

@@ -5,9 +5,12 @@
 import * as THREE from 'three';
 import type { Section } from '../store/model.svelte';
 import { buildSectionOutline } from '../engine/generators/section-outline';
-import type { BuiltUpArrangement } from '../engine/generators/built-up-section';
+import { ARRANGEMENTS, type BuiltUpArrangement } from '../engine/generators/built-up-section';
+import { canCompose, findProfile, resolveProfile } from '../engine/generators/profile-resolve';
+import { familyToShape } from '../data/steel-profiles';
 import { zedOutline } from '../profiles/cold-formed';
 import { drawingGeometry } from '../section/drawing';
+import { isSolidCircle } from '../section/solid-circle';
 import { profileByName } from '../data/steel-profiles';
 import { makeOf } from '../joint-study/sections';
 import type { FeSectionMake } from '../connection/fe/types';
@@ -257,79 +260,102 @@ export function createTShape(h: number, b: number, tw: number, tf: number, r = 0
   return shape;
 }
 
+/** A spandrel beam: a web of width `tw` flush with one edge of a flange `tf` deep, the outline `canonical.ts` resolves. */
+export function createInvLShape(h: number, b: number, tw: number, tf: number): THREE.Shape {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(tw, 0);
+  s.lineTo(tw, h - tf);
+  s.lineTo(b, h - tf);
+  s.lineTo(b, h);
+  s.lineTo(0, h);
+  s.closePath();
+  return s;
+}
+
+type Ring = ReadonlyArray<readonly [number, number]>;
+
+function insideRing(pt: readonly [number, number], poly: Ring): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [yi, zi] = poly[i]!, [yj, zj] = poly[j]!;
+    if ((zi > pt[1]) !== (zj > pt[1]) && pt[0] < ((yj - yi) * (pt[1] - zi)) / (zj - zi) + yi) c = !c;
+  }
+  return c;
+}
+
+/** Each solid outline with only the holes inside it: earcut bridges a hole lying outside its outline into garbage triangles. */
+function ringsToShapes(solids: readonly Ring[], holes: readonly Ring[]): THREE.Shape[] {
+  return solids.filter((p) => p.length >= 3).map((solid) => {
+    const s = new THREE.Shape(solid.map(([y, z]) => new THREE.Vector2(y, z)));
+    for (const h of holes) {
+      if (h.length >= 3 && insideRing(h[0]!, solid)) s.holes.push(new THREE.Path(h.map(([y, z]) => new THREE.Vector2(y, z))));
+    }
+    return s;
+  });
+}
+
 /**
- * Create a THREE.Shape for the given section profile.
- * Returns null if section data is insufficient (fallback to cylinder).
- */
-/**
- * Every closed outline this section is made of, for the extruded 3-D view.
+ * Every closed outline this section is made of, for the extruded 3-D view, in the section's own
+ * unrotated frame about its centroid (the mesh applies `rotation` and the member's roll). Empty
+ * only for a section with no geometry to draw, which the viewer then draws as a line.
  *
- * ── Why a list and not a shape ──────────────────────────────────────
- *
- * Because a built-up member is several profiles at a spacing, and `createSectionShape`
- * cannot say that: it returns one outline, chosen by `sec.shape`. A generated section carries
- * no `shape` — deliberately, so the canonical resolver cannot rebuild one part's geometry and
- * overwrite the assembly's properties — and so it fell to the `default:` branch below, which
- * says "Default to I-shape". Measured: a double-channel box chord and a back-to-back angle
- * post BOTH rendered as a fabricated 13-point I-beam.
- *
- * When `sec.composition` is present the outline comes from the SAME placement table the
- * section's own properties came from, so the picture and the numbers describe one assembly.
- * It is also the accurate outline rather than an idealised one — root radii, flange taper and
- * all — because it is the geometry engine's own polygon set.
- *
- * Falls through to the single-shape path for every section that is not a generated assembly,
- * so nothing that renders correctly today changes.
+ * In order: a catalogue assembly's outline, the canonical outline the analysis integrates, and
+ * the outline of the section's own `shape` and dimensions. The last is what remains when the
+ * engine has not resolved the section (still loading, the feature off, a properties-only family).
  */
 export function createSectionShapes(sec: Section): THREE.Shape[] {
-  const composition = sec.composition;
-  if (composition) {
-    const outline = buildSectionOutline({
-      profileName: composition.profileName,
-      arrangement: composition.arrangement as BuiltUpArrangement,
-      gapMm: composition.gapMm,
-      ...(composition.tiltDeg !== undefined ? { tiltDeg: composition.tiltDeg } : {}),
-      // The section's own rotation, if any. Element roll is applied to the mesh, not here.
-      rotationDeg: sec.rotation ?? 0,
-    });
-    if (!outline.unavailable && outline.polygons.length > 0) {
-      const solid = outline.polygons.filter((p) => !p.isVoid);
-      const voids = outline.polygons.filter((p) => p.isVoid);
-      const shapes = solid.map((p) => {
-        const s = new THREE.Shape(p.vertices.map(([y, z]) => new THREE.Vector2(y, z)));
-        /*
-         * Voids are attached to EVERY solid outline rather than matched to their own part.
-         * `CanonicalPolygon` does not say which outer ring a hole belongs to, and a hole that
-         * lies outside a shape is ignored by the triangulator — so attaching all of them is
-         * correct for the arrangements here, where each part is a translated copy of one
-         * profile and its own void is the only one inside it.
-         */
-        for (const v of voids) {
-          s.holes.push(new THREE.Path(v.vertices.map(([y, z]) => new THREE.Vector2(y, z))));
-        }
-        return s;
-      });
-      if (shapes.length > 0) return shapes;
-    }
-    // An assembly whose outline could not be built contributes no shapes here; the caller
-    // (`create-element-mesh.ts`) then falls back to a plain cylinder rather than drawing
-    // nothing. What this early return avoids is the other stand-in — a fabricated I-beam
-    // where two angles belong.
-    return [];
-  }
-
-  /*
-   * A drawn section, one with no shape, and the inverted L take the canonical outline: the
-   * polygons the analysis integrates, about the centroid the member's axis runs through. A
-   * drawing has no shape unless it is a welded I or one profile, so it fell to the `default:`
-   * branch below and every cover-plated, boxed or filled section rendered as a plain I.
-   */
-  if (sec.drawn || !sec.shape || sec.shape === 'invL') {
-    const canonical = canonicalShapes(sec);
-    if (canonical.length > 0) return canonical;
-  }
+  const assembly = sec.composition ? assemblyShapes(sec.composition) : [];
+  if (assembly.length > 0) return assembly;
+  const canonical = canonicalShapes(sec);
+  if (canonical.length > 0) return canonical;
+  if (!sec.shape && (sec.drawn || sec.composition)) return [];
+  if (sec.polygon && sec.polygon.length >= 3) return aboutCentroid(ringsToShapes([sec.polygon], sec.holes ?? []));
   const single = createSectionShape(sec);
-  return single ? [single] : [];
+  return single ? aboutCentroid([single]) : [];
+}
+
+function assemblyShapes(composition: NonNullable<Section['composition']>): THREE.Shape[] {
+  const arrangement = composition.arrangement as BuiltUpArrangement;
+  const outline = buildSectionOutline({ profileName: composition.profileName, arrangement, gapMm: composition.gapMm, tiltDeg: composition.tiltDeg, rotationDeg: 0 });
+  if (!outline.unavailable && outline.polygons.length > 0) {
+    return ringsToShapes(
+      outline.polygons.filter((p) => !p.isVoid).map((p) => p.vertices),
+      outline.polygons.filter((p) => p.isVoid).map((p) => p.vertices),
+    );
+  }
+  return outline.unavailable === 'noGeometry' ? platedAssembly(composition.profileName, arrangement, composition.gapMm, composition.tiltDeg) : [];
+}
+
+/**
+ * An assembly of a profile the engine has no outline for (a properties-only family): each copy
+ * drawn from the profile's published plates, placed where `composeBuiltUp` places it.
+ */
+function platedAssembly(profileName: string, arrangement: BuiltUpArrangement, gapMm: number, tiltDeg = 0): THREE.Shape[] {
+  const resolved = resolveProfile(profileName);
+  const profile = findProfile(profileName);
+  const spec = ARRANGEMENTS[arrangement];
+  if (!resolved || !profile || !spec || canCompose(resolved, arrangement)) return [];
+  const mm = (v: number | undefined) => (v == null ? undefined : v / 1000);
+  const part = createSectionShape({
+    id: -1, name: profile.name, a: profile.a * 1e-4, iz: profile.iz * 1e-8, shape: familyToShape(profile.family),
+    h: mm(profile.h), b: mm(profile.b), tw: mm(profile.tw), tf: mm(profile.tf), t: mm(profile.t),
+  });
+  if (!part) return [];
+  const [own] = aboutCentroid([part]);
+  if (!own) return [];
+  const places = spec.place(resolved.profile.extent, Math.max(0, gapMm) / 1000, (tiltDeg * Math.PI) / 180);
+  const yBar = places.reduce((t, p) => t + p.dy, 0) / places.length;
+  const zBar = places.reduce((t, p) => t + p.dz, 0) / places.length;
+  const { shape, holes } = own.extractPoints(OUTLINE_CURVE_SEGMENTS);
+  return places.map((place) => {
+    const c = Math.cos(place.turn ?? 0), s = Math.sin(place.turn ?? 0);
+    const at = (ring: THREE.Vector2[]) => ring.map((v) => {
+      const y = place.mirrorY ? -v.x : v.x, z = place.mirrorZ ? -v.y : v.y;
+      return [y * c - z * s + place.dy - yBar, y * s + z * c + place.dz - zBar] as [number, number];
+    });
+    return ringsToShapes([at(shape)], holes.map(at))[0]!;
+  });
 }
 
 /** The section's canonical outline as shapes, each solid with the holes inside it. */
@@ -337,18 +363,46 @@ export function canonicalShapes(sec: Section): THREE.Shape[] {
   const state = sec.canonical;
   if (!state || state.kind !== 'geometry-backed') return [];
   const g = drawingGeometry(state);
-  const inside = (pt: readonly [number, number], poly: ReadonlyArray<readonly [number, number]>) => {
-    let c = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const [yi, zi] = poly[i]!, [yj, zj] = poly[j]!;
-      if ((zi > pt[1]) !== (zj > pt[1]) && pt[0] < ((yj - yi) * (pt[1] - zi)) / (zj - zi) + yi) c = !c;
+  return ringsToShapes(g.solids, g.holes);
+}
+
+/** Outline points as the extrusion samples them. */
+export const OUTLINE_CURVE_SEGMENTS = 24;
+
+/** Area and centroid of shapes, holes subtracted, as the extrusion would sample them. */
+export function shapesAreaCentroid(shapes: readonly THREE.Shape[]): { area: number; y: number; z: number } {
+  let area = 0, sy = 0, sz = 0;
+  const add = (ring: THREE.Vector2[], sign: number) => {
+    let a = 0, cy = 0, cz = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i]!, q = ring[(i + 1) % ring.length]!;
+      const c = p.x * q.y - q.x * p.y;
+      a += c; cy += (p.x + q.x) * c; cz += (p.y + q.y) * c;
     }
-    return c;
+    if (a === 0) return;
+    const signed = (Math.abs(a) / 2) * sign;
+    area += signed; sy += signed * (cy / (3 * a)); sz += signed * (cz / (3 * a));
   };
-  return g.solids.filter((p) => p.length >= 3).map((solid) => {
-    const s = new THREE.Shape(solid.map(([y, z]) => new THREE.Vector2(y, z)));
-    for (const h of g.holes) if (h.length >= 3 && inside(h[0]!, solid)) s.holes.push(new THREE.Path(h.map(([y, z]) => new THREE.Vector2(y, z))));
-    return s;
+  for (const s of shapes) {
+    const { shape, holes } = s.extractPoints(OUTLINE_CURVE_SEGMENTS);
+    add(shape, 1);
+    for (const h of holes) add(h, -1);
+  }
+  return area > 0 ? { area, y: sy / area, z: sz / area } : { area: 0, y: 0, z: 0 };
+}
+
+/** The shapes moved so their centroid is the origin: the member's axis runs through the centroid, as the analysis has it. */
+function aboutCentroid(shapes: THREE.Shape[]): THREE.Shape[] {
+  const c = shapesAreaCentroid(shapes);
+  if (c.area <= 0) return [];
+  const size = Math.max(...shapes.flatMap((s) => s.getPoints().map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))));
+  if (Math.hypot(c.y, c.z) <= 1e-9 * Math.max(size, 1)) return shapes;
+  const move = (pts: THREE.Vector2[]) => pts.map((p) => new THREE.Vector2(p.x - c.y, p.y - c.z));
+  return shapes.map((s) => {
+    const { shape, holes } = s.extractPoints(OUTLINE_CURVE_SEGMENTS);
+    const out = new THREE.Shape(move(shape));
+    for (const h of holes) out.holes.push(new THREE.Path(move(h)));
+    return out;
   });
 }
 
@@ -373,7 +427,7 @@ export function radiiOf(sec: Section): FeSectionMake {
 export function createSectionShape(sec: Section): THREE.Shape | null {
   const shape = sec.shape;
   const { r: rolled = 0, bend = 0 } = radiiOf(sec);
-  const fits = (limit: number) => (rolled > 0 && rolled < limit ? rolled : 0);
+  const fits = (radius: number, limit: number) => (radius > 0 && radius < limit ? radius : 0);
   const h = sec.h ?? 0;
   const b = sec.b ?? 0;
   const tw = sec.tw ?? 0;
@@ -393,67 +447,66 @@ export function createSectionShape(sec: Section): THREE.Shape | null {
     return createCHSShape(d / 2, d / 2);
   }
 
+  /** A wall thickness `x` from the section's area, where `area(x)` rises with it; the fixed proportion when there is no area to honour. */
+  const wall = (area: (x: number) => number, max: number, proportion: number): number => {
+    const target = sec.a;
+    if (!(target > 0) || !(max > 0) || area(max) <= target) return proportion;
+    let lo = 0, hi = max;
+    for (let k = 0; k < 60; k++) {
+      const mid = (lo + hi) / 2;
+      if (area(mid) < target) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  const FLANGE_TO_WEB = 1.6;
+  if (!(h > 0 && b > 0) && shape !== 'CHS') return null;
+
   switch (shape) {
     case 'I':
     case 'H':
-      if (h > 0 && b > 0 && tw > 0 && tf > 0) {
-        return createIShape(h, b, tw, tf, fits(Math.min((b - tw) / 2, (h - 2 * tf) / 2)));
+    case 'U': {
+      let web = tw, fl = tf;
+      if (!(web > 0 && fl > 0)) {
+        const x = wall((x) => 2 * b * FLANGE_TO_WEB * x + (h - 2 * FLANGE_TO_WEB * x) * x, Math.min(h / (2 * FLANGE_TO_WEB), b) * 0.999, h * 0.05);
+        web = web > 0 ? web : x;
+        fl = fl > 0 ? fl : FLANGE_TO_WEB * x;
       }
-      // Estimate from h and b
-      if (h > 0 && b > 0) {
-        return createIShape(h, b, h * 0.05, h * 0.08);
-      }
-      return null;
+      const round = tw > 0 && tf > 0 ? rolled : 0;
+      return shape === 'U'
+        ? createUShape(h, b, web, fl, fits(round, Math.min(b - web, (h - 2 * fl) / 2)))
+        : createIShape(h, b, web, fl, fits(round, Math.min((b - web) / 2, (h - 2 * fl) / 2)));
+    }
 
     case 'RHS':
-      if (h > 0 && b > 0 && t > 0) {
-        return createRHSShape(h, b, t, bend > 0 && bend < Math.min(h, b) / 2 - t ? bend : 0);
-      }
-      if (h > 0 && b > 0) {
-        return createRHSShape(h, b, Math.min(h, b) * 0.1);
-      }
-      return null;
+      if (t > 0) return createRHSShape(h, b, t, fits(bend, Math.min(h, b) / 2 - t));
+      return createRHSShape(h, b, wall((x) => 2 * x * (b + h) - 4 * x * x, Math.min(h, b) / 2 * 0.999, Math.min(h, b) * 0.1));
 
     case 'CHS': {
-      const radius = h > 0 ? h / 2 : b > 0 ? b / 2 : 0;
-      if (radius > 0) {
-        return createCHSShape(radius, t > 0 ? t : radius * 0.1);
-      }
-      return null;
+      const radius = h > 0 ? h / 2 : b / 2;
+      if (!(radius > 0)) return null;
+      if (t > 0) return createCHSShape(radius, t);
+      if (isSolidCircle({ ...sec, h: 2 * radius })) return createCHSShape(radius, radius);
+      return createCHSShape(radius, wall((x) => Math.PI * (radius ** 2 - (radius - x) ** 2), radius * 0.999, radius * 0.1));
     }
 
     case 'rect':
-      if (h > 0 && b > 0) {
-        return createRectShape(h, b);
-      }
-      return null;
-
-    case 'U':
-      if (h > 0 && b > 0 && tw > 0 && tf > 0) {
-        return createUShape(h, b, tw, tf, fits(Math.min(b - tw, (h - 2 * tf) / 2)));
-      }
-      if (h > 0 && b > 0) {
-        return createUShape(h, b, h * 0.05, h * 0.08);
-      }
-      return null;
+    case 'generic':
+      return createRectShape(h, b);
 
     case 'L':
-      if (h > 0 && b > 0 && t > 0) {
-        return createLShape(h, b, t, fits(Math.min(h, b) - t));
-      }
-      if (h > 0 && b > 0) {
-        return createLShape(h, b, Math.min(h, b) * 0.1);
-      }
-      return null;
+      if (t > 0) return createLShape(h, b, t, fits(rolled, Math.min(h, b) - t));
+      return createLShape(h, b, wall((x) => x * (b + h - x), Math.min(h, b) * 0.999, Math.min(h, b) * 0.1));
 
     case 'T':
-      if (h > 0 && b > 0 && tw > 0 && tf > 0) {
-        return createTShape(h, b, tw, tf, fits(Math.min((b - tw) / 2, h - tf)));
+    case 'invL': {
+      let web = tw, fl = tf;
+      if (!(web > 0 && fl > 0)) {
+        const x = wall((x) => b * FLANGE_TO_WEB * x + (h - FLANGE_TO_WEB * x) * x, Math.min(h / FLANGE_TO_WEB, b) * 0.999, h * 0.05);
+        web = web > 0 ? web : x;
+        fl = fl > 0 ? fl : FLANGE_TO_WEB * x;
       }
-      if (h > 0 && b > 0) {
-        return createTShape(h, b, h * 0.05, h * 0.08);
-      }
-      return null;
+      return shape === 'T' ? createTShape(h, b, web, fl, tw > 0 && tf > 0 ? fits(rolled, Math.min((b - web) / 2, h - fl)) : 0) : createInvLShape(h, b, web, fl);
+    }
 
     case 'C': {
       // Lipped (cold-formed) channel. Section model: t = lip length (c), tl = lip thickness.
@@ -480,27 +533,7 @@ export function createSectionShape(sec: Section): THREE.Shape | null {
       return null;
     }
 
-    case 'invL':
-      // Inverted/unequal angle — render with the same L outline (orientation
-      // difference is cosmetic; geometry is representative).
-      if (h > 0 && b > 0) {
-        return createLShape(h, b, t > 0 ? t : Math.min(h, b) * 0.1);
-      }
-      return null;
-
-    case 'generic':
-      // Try to make something from h and b
-      if (h > 0 && b > 0) {
-        return createRectShape(h, b);
-      }
-      return null;
-
     default:
-      // No shape specified, try to use h/b
-      if (h > 0 && b > 0) {
-        // Default to I-shape if we have h and b
-        return createIShape(h, b, h * 0.05, h * 0.08);
-      }
       return null;
   }
 }

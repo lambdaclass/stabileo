@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { unifiedPlates } from '../../../features';
+import { physicalPlates } from '../../../store/physical-plates';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
@@ -46,7 +48,7 @@ describe('a building drafted from a spec', () => {
     expect(beams.map((b) => levelName(b.physical.levelFrom)).sort()).toEqual([...Array(5).fill('P1'), ...Array(5).fill('P2')]);
     const slabs = byKind('slab');
     expect(slabs.map((s) => levelName(s.physical.levelFrom)).sort()).toEqual(['P1', 'P1', 'P2']);
-    expect(modelStore.quads.size).toBe(3);
+    expect(modelStore.quads.size, unifiedPlates() ? 'each slab a plate meshed at the analysis' : 'one shell per panel').toBe(unifiedPlates() ? 0 : 3);
 
     const supported = [...modelStore.supports.values()].map((s) => modelStore.nodes.get(s.nodeId)!);
     expect(supported.every((n) => (n.z ?? 0) === 0)).toBe(true);
@@ -66,7 +68,8 @@ describe('a building drafted from a spec', () => {
     expect(defs.map((d) => [d.q, d.target.z, d.distribution]).sort()).toEqual([[2, 3, 'slab'], [2, 6, 'slab'], [3, 3, 'slab'], [3, 6, 'slab']]);
     expect(modelStore.analysis?.selfWeight).toEqual([{ caseId: modelStore.model.loadCases.find((c) => c.type === 'D')!.id, direction: 'Z', factor: -1 }]);
     const surface = modelStore.loads.filter((l) => l.type === 'surface3d');
-    expect(surface).toHaveLength(6);
+    expect(surface, unifiedPlates() ? 'the definitions reach the shells at the analysis' : 'on the shells').toHaveLength(unifiedPlates() ? 0 : 6);
+    if (unifiedPlates()) expect(physicalPlates().map((x) => [x.surface.thickness, x.surface.materialId])).toEqual(Array(3).fill([0.12, concrete.id]));
   });
 
   it('replaces the model there was in one undo step, and undo puts it back', () => {

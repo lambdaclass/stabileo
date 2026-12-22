@@ -1,9 +1,9 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { reframeDraft } from '../../lib/axes/reframe-draft';
   import { axesKey } from '../../lib/axes/display';
   import { untrack } from 'svelte';
-  import Hint from './Hint.svelte';
   import { parseDecimal } from '../../lib/utils/numeric-input';
   /**
    * Specifications › Node links: ties between the degrees of freedom of nodes (rigid links,
@@ -311,10 +311,9 @@
 
     {#if selectedKind === 'linearMPC'}
       <label class="ln-field">
-        <span class="pk-label">{t('pro.terms')}</span>
+        <span class="pk-label">{t('pro.terms')}<InfoTip text={t('pro.formatHint')} /></span>
         <input type="text" bind:value={mpcTerms} placeholder={t('pro.mpcPlaceholder')} />
       </label>
-      <Hint text={t('pro.formatHint')} />
     {:else}
       <div class="pk-row ln-fields">
         {#if selectedKind === 'rigidLink'}
@@ -338,7 +337,7 @@
       </div>
 
       {#if selectedKind === 'eccentricConnection'}
-        <span class="pk-label">{t('spec.links.offset')}</span>
+        <span class="pk-label">{t('spec.links.offset')}<InfoTip text={t('pro.eccentricHint')} /></span>
         <div class="pk-row">
           <QuantityInput cls="ln-num" bind:value={ecOffsetX} quantity="length" placeholder="0" ariaLabel="X" />
           <QuantityInput cls="ln-num" bind:value={ecOffsetY} quantity="length" placeholder="0" ariaLabel="Y" />
@@ -358,7 +357,6 @@
             </label>
           {/each}
         </div>
-        {#if selectedKind === 'eccentricConnection'}<Hint text={t('pro.eccentricHint')} />{/if}
       {/if}
     {/if}
 
@@ -393,7 +391,7 @@
        and go through no design. A zero in a direction means sliding or flexibility there. -->
   <section class="pk-card" data-testid="links-connectors">
     <div class="pk-row ln-head">
-      <h4 class="pk-heading pk-grow">{t('pro.nConnectors').replace('{n}', String(connectors.length))}</h4>
+      <h4 class="pk-heading pk-grow">{t('pro.nConnectors').replace('{n}', String(connectors.length))}<InfoTip text={`${t('pro.connectorIntro')} ${t('pro.connectorHint')}`} /></h4>
       {#if connectors.length > 0}
         {#if asking === 'connectors'}
           <span class="pk-row">{tp('pro.clearAsk', { n: modelStore.model.connectors?.size ?? 0 })}
@@ -404,7 +402,6 @@
         {/if}
       {/if}
     </div>
-    <Hint text={t('pro.connectorIntro')} />
     <div class="pk-row ln-fields">
       <label class="ln-field"><span class="pk-label">{t('pro.nodeI')}</span><input class="ln-id" type="text" bind:value={connNodeI} placeholder="ID" /></label>
       <label class="ln-field"><span class="pk-label">{t('pro.nodeJ')}</span><input class="ln-id" type="text" bind:value={connNodeJ} placeholder="ID" /></label>
@@ -421,7 +418,6 @@
       <label class="ln-field"><span class="pk-label">kBendY</span><QuantityInput cls="ln-num" bind:value={connKBendY} quantity="springKr" placeholder="0" /></label>
       <label class="ln-field"><span class="pk-label">kBendZ</span><QuantityInput cls="ln-num" bind:value={connKBendZ} quantity="springKr" placeholder="0" /></label>
     </div>
-    <Hint text={t('pro.connectorHint')} />
     <div class="pk-row">
       <button class="pk-btn pk-btn-primary" onclick={addConnector} data-testid="connector-add">{t('pro.addConnector')}</button>
     </div>
