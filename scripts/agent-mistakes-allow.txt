@@ -467,6 +467,9 @@ test-skip web/e2e/accounts-legal-usage.spec.ts: test.skip(!BUILD_FEATURES.accoun
 ## This browser spec requires the account routes from the accounts build variant.
 test-skip web/e2e/ads-register.spec.ts: test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON)
 
+## This browser spec requires the account routes from the accounts build variant.
+test-skip web/e2e/privacy-requests.spec.ts: test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON)
+
 ## Existing browser fixture precondition for this interaction: this model coordinated cleanly.
 test-skip web/e2e/detailing.spec.ts: test.skip(/CONSTRUCTIBLE|REVIEWED/i.test(state), 'this model coordinated cleanly')
 

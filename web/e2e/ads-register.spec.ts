@@ -152,7 +152,7 @@ test.describe('the ads sign-up page', () => {
     expect(backend.trackers.some((u) => u.includes('facebook') || u.includes('googletagmanager'))).toBe(false);
   });
 
-  test('declining advertising cookies: no tracker, no cookie, and the account still knows its campaign', async ({ page }) => {
+  test('declining advertising cookies: no tracker, no cookie, and the account keeps only what in the page asked for it', async ({ page }) => {
     const backend = await boot(page, '?utm_source=ig&utm_medium=paid&utm_campaign=120210&fbclid=IwAR123');
     await page.getByTestId('ad-consent-decline').click();
     await expect(page.getByTestId('ad-consent')).toHaveCount(0);
@@ -163,7 +163,7 @@ test.describe('the ads sign-up page', () => {
     await expect(page).toHaveURL(/\/app\/basic\?example=portal-frame/);
 
     const sent = backend.register[0] as { source: Record<string, string>; attribution: Record<string, unknown> };
-    expect(sent.source).toMatchObject({ utm_source: 'ig', utm_campaign: '120210', trigger: 'register.hero' });
+    expect(sent.source).toEqual({ trigger: 'register.hero' });
     expect(sent.attribution).toEqual({});
     expect(backend.trackers).toEqual([]);
     const cookies = await page.context().cookies();

@@ -114,7 +114,7 @@ async function boot(
     const b = body(r);
     backend.register.push(b);
     return b.accept_terms === true
-      ? json(r, 201, session())
+      ? json(r, 201, session(true, b.usage_analytics === true))
       : json(r, 422, { error: 'validation_error', message: 'Validation failed', details: { accept_terms: ['must be accepted'] } });
   });
   await page.route('**/api/v1/auth/consents', (r) => {
@@ -205,7 +205,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(backend.register).toEqual([
       { signup_token: 'signup-1', accept_terms: true, usage_analytics: false, model_research: false, locale: 'es', source: { trigger: 'account_button' }, attribution: {} },
     ]);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBeUndefined();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBe('denied');
     await expect(page.getByTestId('account-button')).toContainText('Ada Lovelace');
   });
 
@@ -720,7 +720,7 @@ test.describe('accounts, legal and anonymous usage', () => {
   for (const [locale, path, title] of [
     ['es', '/es/terms/', 'Términos de uso de Stabileo'],
     ['en', '/en/privacy/', 'The Stabileo Privacy Policy'],
-    ['pt', '/pt/usage-data/', 'Quais dados de uso anônimos o Stabileo envia'],
+    ['pt', '/pt/usage-data/', 'Quais dados de uso o Stabileo envia'],
   ] as const) {
     test(`the ${path} page is published in ${locale}`, async ({ page }) => {
       await page.goto(path);

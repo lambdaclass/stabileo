@@ -15,7 +15,7 @@ const ACCOUNT = {
   email_verified_at: null,
   inserted_at: '2026-10-27T12:00:00Z',
   sign_in_method: 'google',
-  consents: { terms: { version: '2026-12-22', accepted_at: '2026-12-22T12:00:00Z' }, terms_current: true, usage_analytics: false, usage_analytics_decided: true, model_research: false },
+  consents: { terms: { version: '2026-12-22', accepted_at: '2026-12-22T12:00:00Z' }, terms_current: true, usage_analytics: true, usage_analytics_decided: true, model_research: false },
 };
 
 const IMPACT = {
@@ -45,6 +45,7 @@ async function signedInEditor(page: Page) {
     localStorage.setItem('stabileo-refresh-token', 'refresh-0');
     localStorage.setItem('stabileo-autosave-marker', 'kept');
     localStorage.setItem('stabileo-install-id', 'install-e2e-0001');
+    localStorage.setItem('stabileo-usage-consent', JSON.stringify({ choice: 'granted', at: '2026-12-01T00:00:00Z' }));
   });
   await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, terms_version: '2026-12-22', usage_telemetry_enabled: false, cloud_projects_enabled: true, google_login: true }));
   await page.route('**/api/v1/auth/refresh', (r) => json(r, 200, { access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900, account: ACCOUNT }));
