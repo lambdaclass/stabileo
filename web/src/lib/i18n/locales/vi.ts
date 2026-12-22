@@ -19586,6 +19586,13 @@ const vi: Translations = {
   'interop.f.panelsMeshed': "{count} sàn, vách hoặc tấm được lấy là vỏ chia thành {elements} phần tử theo các thanh trong mặt phẳng; có kể trọng lượng bản thân.",
   'interop.f.panelRefused': "Một sàn, vách hoặc tấm không chia lưới được (không phẳng hoặc gấp khúc) được lấy không chia lưới hoặc thành tải nó mang.",
   'interop.f.panelLoose': "Một sàn, vách hoặc tấm tựa lên kết cấu ở ít hơn ba điểm không thẳng hàng được lấy không chia lưới hoặc thành tải của nó, để không bị treo lơ lửng.",
+  'interop.connect.bringChecks': "Lấy kết quả kiểm tra",
+  'interop.connect.checksSummary': "Liên kết trong IDEA StatiCa: {ok} đạt, {fail} không đạt, {none} chưa tính.",
+  'interop.connect.checksEmpty': "Dự án không có liên kết.",
+  'interop.connect.checkNotCalculated': "Chưa tính: hãy thiết kế trong IDEA StatiCa và lưu dự án.",
+  'interop.connect.checkNoChecks': "Đã tính nhưng không có kiểm tra: thêm bản, bu lông hoặc mối hàn trong IDEA StatiCa.",
+  'interop.connect.checkNoNode': "nút không có trong mô hình",
+  'interop.connect.checksSelect': "Chọn {n} nút không đạt",
 };
 
 export default vi;

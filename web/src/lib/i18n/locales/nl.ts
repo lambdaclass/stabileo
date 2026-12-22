@@ -19589,6 +19589,13 @@ const nl: Translations = {
   'interop.f.panelsMeshed': "{count} vloeren, wanden of platen zijn als schalen met {elements} elementen overgenomen die de staven in hun vlak volgen; ze dragen hun eigen gewicht.",
   'interop.f.panelRefused': "Een vloer, wand of plaat die niet te meshen was (niet vlak of gevouwen) is ongemesht of als zijn belastingen overgenomen.",
   'interop.f.panelLoose': "Een vloer, wand of plaat die op minder dan drie niet-collineaire punten op de constructie rust, is ongemesht of als zijn belastingen overgenomen, zodat hij niet zweeft.",
+  'interop.connect.bringChecks': "Toetsingen ophalen",
+  'interop.connect.checksSummary': "Verbindingen in IDEA StatiCa: {ok} voldoen, {fail} voldoen niet, {none} niet berekend.",
+  'interop.connect.checksEmpty': "Het project heeft geen verbindingen.",
+  'interop.connect.checkNotCalculated': "Niet berekend: ontwerp hem in IDEA StatiCa en sla het project op.",
+  'interop.connect.checkNoChecks': "Berekend zonder toetsingen: voeg platen, bouten of lassen toe in IDEA StatiCa.",
+  'interop.connect.checkNoNode': "knoop niet in het model",
+  'interop.connect.checksSelect': "Selecteer de {n} knopen die niet voldoen",
 };
 
 export default nl;

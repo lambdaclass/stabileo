@@ -27,6 +27,13 @@ foreach (var program in new[] { Programs.Sap2000, Programs.Etabs })
     Console.WriteLine(Json.Serialize(r));
     return r.Ok ? 0 : 1;
 }
+if (args.Contains("--selftest-idea"))
+{
+    var r = IdeaSelfTest.Run(new IdeaApiConnections(), IdeaSelfTest.Sample(), Path.Combine(Path.GetTempPath(), "StabileoSelfTest", "idea"));
+    Console.WriteLine(r.Summary());
+    Console.WriteLine(Json.Serialize(r));
+    return r.Ok ? 0 : 1;
+}
 var demo = args.Contains("--demo");
 var code = args.SkipWhile((a) => a != "--code").Skip(1).FirstOrDefault();
 var tokens = args.Contains("--forget") ? (ITokenStore)new MemoryTokenStore() : new FileTokenStore(Path.Combine(Endpoint.Folder, "tokens.txt"));

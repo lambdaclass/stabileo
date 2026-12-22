@@ -19586,6 +19586,13 @@ const pl: Translations = {
   'interop.f.panelsMeshed': "{count} stropów, ścian lub płyt przyjęto jako powłoki podzielone na {elements} elementów, zgodne z prętami w ich płaszczyźnie; przenoszą swój ciężar własny.",
   'interop.f.panelRefused': "Strop, ścianę lub płytę, której nie dało się podzielić (nie jest płaska lub się łamie), przyjęto bez siatki lub jako przenoszone obciążenia.",
   'interop.f.panelLoose': "Strop, ścianę lub płytę opartą na konstrukcji w mniej niż trzech niewspółliniowych punktach przyjęto bez siatki lub jako jej obciążenia, by nie wisiała luzem.",
+  'interop.connect.bringChecks': "Pobierz sprawdzenia",
+  'interop.connect.checksSummary': "Połączenia w IDEA StatiCa: {ok} spełnia, {fail} nie spełnia, {none} nieobliczonych.",
+  'interop.connect.checksEmpty': "Projekt nie ma połączeń.",
+  'interop.connect.checkNotCalculated': "Nieobliczone: zaprojektuj w IDEA StatiCa i zapisz projekt.",
+  'interop.connect.checkNoChecks': "Obliczone bez sprawdzeń: dodaj blachy, śruby lub spoiny w IDEA StatiCa.",
+  'interop.connect.checkNoNode': "węzła nie ma w modelu",
+  'interop.connect.checksSelect': "Zaznacz {n} węzłów, które nie spełniają",
 };
 
 export default pl;

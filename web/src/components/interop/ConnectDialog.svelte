@@ -4,6 +4,8 @@
   import { modelStore, uiStore } from '../../lib/store';
   import ExportDialog from '../export/ExportDialog.svelte';
   import DiffList from './DiffList.svelte';
+  import IdeaChecks from './IdeaChecks.svelte';
+  import type { IdeaCheckReport } from '../../lib/interop/connect/idea-checks';
   import { ConnectClient, ConnectError } from '../../lib/interop/connect/client';
   import type { Program, Session } from '../../lib/interop/connect/protocol';
   import type { Incoming, Outgoing } from '../../lib/interop/connect/flows';
@@ -16,7 +18,7 @@
 
   const PROGRAM: Record<Program, string> = { staad: 'STAAD.Pro', revit: 'Revit', tekla: 'Tekla Structures', demo: 'Demo', idea: 'IDEA StatiCa', sap2000: 'SAP2000', etabs: 'ETABS' };
 
-  type View = 'search' | 'absent' | 'pair' | 'sessions' | 'read' | 'diff' | 'send';
+  type View = 'search' | 'absent' | 'pair' | 'sessions' | 'read' | 'diff' | 'send' | 'checks';
   let view = $state<View>('search');
   let client: ConnectClient | null = null;
   let sessions = $state<Session[]>([]);
@@ -25,6 +27,7 @@
   let busy = $state('');
   let session = $state<Session | null>(null);
   let incoming = $state.raw<Incoming | null>(null);
+  let checks = $state.raw<IdeaCheckReport | null>(null);
   let diff = $state.raw<ModelDiff | null>(null);
   let accepted = $state(new Set<string>());
   let sendSections = $state(true);
@@ -46,7 +49,7 @@
   function stop() {
     stopSessions?.(); stopSessions = null;
     client?.close(); client = null;
-    view = 'search'; error = ''; busy = ''; incoming = null; diff = null; outgoing = null; session = null; code = '';
+    view = 'search'; error = ''; busy = ''; incoming = null; checks = null; diff = null; outgoing = null; session = null; code = '';
   }
 
   function fail(err: unknown) {
@@ -93,7 +96,21 @@
     } catch (err) { fail(err); return null; } finally { busy = ''; }
   }
 
+  async function bringChecks(s: Session) {
+    session = s; error = '';
+    busy = tp('interop.connect.reading', { program: PROGRAM[s.program] });
+    try {
+      const snap = await client!.read(s.id);
+      const { ideaCheckReport } = await import('../../lib/interop/connect/idea-checks');
+      const report = ideaCheckReport(snap.data);
+      if (!report) throw new Error('not IDEA StatiCa checks');
+      checks = report;
+      view = 'checks';
+    } catch (err) { fail(err); } finally { busy = ''; }
+  }
+
   async function bring(s: Session) {
+    if (s.program === 'idea') return bringChecks(s);
     session = s;
     const got = await readFrom(s);
     if (!got) return;
@@ -198,13 +215,15 @@
               {#if linked(s)}<em>{t('interop.connect.linked')}</em>{/if}
             </div>
             <div class="cx-actions">
-              <button type="button" onclick={() => bring(s)} disabled={!!busy || !s.can.read} data-testid={`connect-bring-${s.id}`}>{t(linked(s) ? 'interop.connect.update' : 'interop.connect.bring')}</button>
+              <button type="button" onclick={() => bring(s)} disabled={!!busy || !s.can.read} data-testid={`connect-bring-${s.id}`}>{t(s.program === 'idea' ? 'interop.connect.bringChecks' : linked(s) ? 'interop.connect.update' : 'interop.connect.bring')}</button>
               <button type="button" onclick={() => prepareSend(s)} disabled={!!busy || !s.can.write.length || (!linked(s) && s.program !== 'idea')} data-testid={`connect-send-${s.id}`}>{t('interop.connect.send')}</button>
             </div>
           </li>
         {/each}
       </ul>
     {/if}
+  {:else if view === 'checks' && checks}
+    <IdeaChecks report={checks} />
   {:else if view === 'read' && incoming}
     <p class="cx-note" data-testid="connect-counts">{tp('interop.counts', { ...incoming.report.counts })}</p>
     {@render findingsList(incoming.report.findings)}
@@ -247,7 +266,7 @@
   {#if error}<p class="cx-error" role="alert" data-testid="connect-error">{error}</p>{/if}
 
   {#snippet actions()}
-    {#if view === 'read' || view === 'diff' || view === 'send'}
+    {#if view === 'read' || view === 'diff' || view === 'send' || view === 'checks'}
       <button type="button" onclick={() => (view = 'sessions')} data-testid="connect-back">{t('interop.connect.back')}</button>
     {:else}
       <button type="button" onclick={() => (open = false)}>{t('ribbon.close')}</button>

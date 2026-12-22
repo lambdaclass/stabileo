@@ -19588,6 +19588,13 @@ const ru: Translations = {
   'interop.f.panelsMeshed': "{count} перекрытий, стен или пластин приняты как оболочки из {elements} элементов, следующих за стержнями в их плоскости; учитывается их собственный вес.",
   'interop.f.panelRefused': "Перекрытие, стена или пластина, которую нельзя разбить (неплоская или изломанная), принята без сетки или как её нагрузки.",
   'interop.f.panelLoose': "Перекрытие, стена или пластина, опирающаяся на каркас менее чем в трёх точках не на одной прямой, принята без сетки или как её нагрузки, чтобы не висеть.",
+  'interop.connect.bringChecks': "Получить проверки",
+  'interop.connect.checksSummary': "Узлы в IDEA StatiCa: {ok} проходят, {fail} не проходят, {none} не рассчитаны.",
+  'interop.connect.checksEmpty': "В проекте нет узлов.",
+  'interop.connect.checkNotCalculated': "Не рассчитан: запроектируйте узел в IDEA StatiCa и сохраните проект.",
+  'interop.connect.checkNoChecks': "Рассчитан без проверок: добавьте пластины, болты или швы в IDEA StatiCa.",
+  'interop.connect.checkNoNode': "узла нет в модели",
+  'interop.connect.checksSelect': "Выбрать {n} узлов, не прошедших проверку",
 };
 
 export default ru;

@@ -19676,5 +19676,12 @@ const pt: Translations = {
   'interop.f.panelsMeshed': "{count} lajes, paredes ou placas entraram como cascas malhadas em {elements} elementos que seguem as barras do seu plano; levam o seu peso próprio.",
   'interop.f.panelRefused': "Uma laje, parede ou placa que não pôde ser malhada (não é plana ou dobra) entrou sem malha ou como as cargas que leva.",
   'interop.f.panelLoose': "Uma laje, parede ou placa que se apoia na estrutura em menos de três pontos não alinhados entrou sem malha ou como as cargas que leva, para não ficar solta.",
+  'interop.connect.bringChecks': "Trazer verificações",
+  'interop.connect.checksSummary': "Ligações no IDEA StatiCa: {ok} verificam, {fail} não verificam, {none} sem cálculo.",
+  'interop.connect.checksEmpty': "O projeto não tem ligações.",
+  'interop.connect.checkNotCalculated': "Sem cálculo: dimensione-a no IDEA StatiCa e salve o projeto.",
+  'interop.connect.checkNoChecks': "Calculada sem verificações: adicione chapas, parafusos ou soldas no IDEA StatiCa.",
+  'interop.connect.checkNoNode': "nó fora do modelo",
+  'interop.connect.checksSelect': "Selecionar os {n} nós que não verificam",
 };
 export default pt;

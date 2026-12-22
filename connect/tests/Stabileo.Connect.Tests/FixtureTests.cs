@@ -41,6 +41,12 @@ public class FixtureTests
     }
 
     [Fact]
+    public async Task IDEA_checks_are_the_fixture_the_web_app_reads()
+    {
+        Matches("idea-checks.json", await new FakeIdea().Check(@"C:\Users\eng\Documents\Stabileo\IDEA StatiCa\20261221-090000\Portal.ideaCon", CancellationToken.None));
+    }
+
+    [Fact]
     public void An_IDEA_request_is_the_fixture_the_web_app_writes_against()
     {
         Matches("idea-portal.json", IdeaTests.Portal());

@@ -12,7 +12,7 @@ changes the web app sends; every translation between programs lives in
 | `Stabileo.Connect.Core` | net10.0 | Local WebSocket server, pairing, origin check, provider relay, demo session, Tekla launcher |
 | `Stabileo.Connect.Staad` | net10.0 | STAAD.Pro through OpenSTAAD (COM): save, read the `.std`, back up, write, reopen |
 | `Stabileo.Connect.Csi` | net10.0 | SAP2000 and ETABS through CSI's API (COM): the open model as SAP2000's tables, sections in |
-| `Stabileo.Connect.Idea` | net10.0 | IDEA StatiCa: the frame, its connections and each combination's end forces as an open model, with IDEA's own library |
+| `Stabileo.Connect.Idea` | net10.0 | IDEA StatiCa: the frame, its connections and each combination's end forces as an open model (IDEA's own library), a connection project made from it, and the project's checks read back through IDEA's connection service |
 | `Stabileo.Connect.App` | net10.0-windows | The tray app users run |
 | `Stabileo.Connect.Cli` | net10.0 | The same server in a console, for development and demos on any OS |
 | `Stabileo.Connect.Revit` | net48 (2024), net8.0-windows (2025, 2026), net10.0-windows (2027) | Revit add-in: analytical model out, sections and member forces in |
@@ -85,10 +85,14 @@ Then the live link, by hand:
   ETABS .e2k), and send back any import error message.
 
 - **IDEA StatiCa**: solve the combinations in Stabileo, Connect to programs, IDEA StatiCa, Send
-  changes. The open model and its results land in `Documents\Stabileo\IDEA StatiCa\<time>`; open
-  them from IDEA StatiCa (Checkbot, import an open model) and check a connection's members,
-  their orientation, and the forces of one combination against Stabileo's diagrams (signs
-  included).
+  changes. The open model, its results and, with IDEA installed, a connection project
+  (`<project>.ideaCon`, one connection per joint, named `Node <id>`) land in
+  `Documents\Stabileo\IDEA StatiCa\<time>`. Open the project in IDEA StatiCa Connection, check a
+  connection's members, their orientation and the forces of one combination against Stabileo's
+  diagrams (signs included), design two connections (one to pass, one to fail) and save. Back in
+  Stabileo, Bring checks: each connection's status and governing check, and Select the nodes that
+  fail. The self-test menu item covers IDEA too (`--selftest-idea`): the service found, a
+  project made from a sample frame, its connections named after their nodes, a calculation run.
 
 Reports that fail, and snapshots of models that read wrong (`Export to Stabileo` in Revit,
 `Stabileo.Connect.Tekla2026.exe --export file.json` for Tekla), are what to send back.

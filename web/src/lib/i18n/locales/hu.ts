@@ -19576,6 +19576,13 @@ const hu: Translations = {
   'interop.f.panelsMeshed': "{count} födém, fal vagy lemez a síkjukban lévő rudakat követő, {elements} elemre hálózott héjként került át; saját súlyukat viselik.",
   'interop.f.panelRefused': "Egy nem hálózható (nem sík vagy megtört) födém, fal vagy lemez hálózás nélkül vagy a terheiként került át.",
   'interop.f.panelLoose': "Egy a szerkezetre háromnál kevesebb, nem egy egyenesbe eső pontban támaszkodó födém, fal vagy lemez hálózás nélkül vagy a terheiként került át, hogy ne lebegjen.",
+  'interop.connect.bringChecks': "Ellenőrzések lekérése",
+  'interop.connect.checksSummary': "Kapcsolatok az IDEA StatiCában: {ok} megfelel, {fail} nem felel meg, {none} nincs számítva.",
+  'interop.connect.checksEmpty': "A projektben nincs kapcsolat.",
+  'interop.connect.checkNotCalculated': "Nincs számítva: tervezze meg az IDEA StatiCában, és mentse a projektet.",
+  'interop.connect.checkNoChecks': "Ellenőrzés nélkül számítva: adjon hozzá lemezeket, csavarokat vagy varratokat az IDEA StatiCában.",
+  'interop.connect.checkNoNode': "a csomópont nincs a modellben",
+  'interop.connect.checksSelect': "A {n} meg nem felelő csomópont kijelölése",
 };
 
 export default hu;

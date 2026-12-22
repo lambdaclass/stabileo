@@ -19586,6 +19586,13 @@ const ko: Translations = {
   'interop.f.panelsMeshed': "바닥·벽·판 {count}개를 면내 부재를 따르는 요소 {elements}개의 쉘로 가져왔습니다. 자중을 포함합니다.",
   'interop.f.panelRefused': "분할할 수 없는(평면이 아니거나 꺾인) 바닥·벽·판은 분할 없이 또는 지지하는 하중으로 가져왔습니다.",
   'interop.f.panelLoose': "일직선이 아닌 3점 미만으로 골조에 얹힌 바닥·벽·판은 떠 있지 않도록 분할 없이 또는 하중으로 가져왔습니다.",
+  'interop.connect.bringChecks': "검토 결과 가져오기",
+  'interop.connect.checksSummary': "IDEA StatiCa 접합부: 만족 {ok}, 불만족 {fail}, 미계산 {none}.",
+  'interop.connect.checksEmpty': "프로젝트에 접합부가 없습니다.",
+  'interop.connect.checkNotCalculated': "미계산: IDEA StatiCa에서 설계하고 프로젝트를 저장하세요.",
+  'interop.connect.checkNoChecks': "검토 없이 계산됨: IDEA StatiCa에서 판, 볼트 또는 용접을 추가하세요.",
+  'interop.connect.checkNoNode': "모델에 없는 절점",
+  'interop.connect.checksSelect': "불만족 절점 {n}개 선택",
 };
 
 export default ko;

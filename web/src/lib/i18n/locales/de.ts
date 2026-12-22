@@ -19871,6 +19871,13 @@ const de: Translations = {
   'interop.f.panelsMeshed': "{count} Decken, Wände oder Platten wurden als Schalen mit {elements} Elementen übernommen, die den Stäben in ihrer Ebene folgen; sie tragen ihr Eigengewicht.",
   'interop.f.panelRefused': "Eine Decke, Wand oder Platte, die nicht vernetzt werden konnte (nicht eben oder gefaltet), wurde unvernetzt oder als ihre Lasten übernommen.",
   'interop.f.panelLoose': "Eine Decke, Wand oder Platte, die an weniger als drei nicht fluchtenden Punkten auf dem Tragwerk liegt, wurde unvernetzt oder als ihre Lasten übernommen, damit sie nicht schwebt.",
+  'interop.connect.bringChecks': "Nachweise holen",
+  'interop.connect.checksSummary': "Anschlüsse in IDEA StatiCa: {ok} erfüllt, {fail} nicht erfüllt, {none} nicht berechnet.",
+  'interop.connect.checksEmpty': "Das Projekt hat keine Anschlüsse.",
+  'interop.connect.checkNotCalculated': "Nicht berechnet: in IDEA StatiCa bemessen und das Projekt speichern.",
+  'interop.connect.checkNoChecks': "Ohne Nachweise berechnet: in IDEA StatiCa Bleche, Schrauben oder Schweißnähte ergänzen.",
+  'interop.connect.checkNoNode': "Knoten nicht im Modell",
+  'interop.connect.checksSelect': "Die {n} Knoten auswählen, die nicht erfüllen",
 };
 
 export default de;

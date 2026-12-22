@@ -19872,6 +19872,13 @@ const tr: Translations = {
   'interop.f.panelsMeshed': "{count} döşeme, perde veya plak, düzlemlerindeki çubukları izleyen {elements} elemanlı kabuk olarak alındı; öz ağırlıklarını taşırlar.",
   'interop.f.panelRefused': "Ağ örülemeyen (düz olmayan veya katlanan) bir döşeme, perde veya plak ağsız ya da taşıdığı yükler olarak alındı.",
   'interop.f.panelLoose': "Taşıyıcı sisteme doğrusal olmayan üçten az noktada oturan bir döşeme, perde veya plak, boşta kalmaması için ağsız ya da yükleri olarak alındı.",
+  'interop.connect.bringChecks': "Kontrolleri getir",
+  'interop.connect.checksSummary': "IDEA StatiCa'daki birleşimler: {ok} sağlıyor, {fail} sağlamıyor, {none} hesaplanmadı.",
+  'interop.connect.checksEmpty': "Projede birleşim yok.",
+  'interop.connect.checkNotCalculated': "Hesaplanmadı: IDEA StatiCa'da tasarlayıp projeyi kaydedin.",
+  'interop.connect.checkNoChecks': "Kontrolsüz hesaplandı: IDEA StatiCa'da plaka, cıvata veya kaynak ekleyin.",
+  'interop.connect.checkNoNode': "düğüm modelde yok",
+  'interop.connect.checksSelect': "Sağlamayan {n} düğümü seç",
 };
 
 export default tr;

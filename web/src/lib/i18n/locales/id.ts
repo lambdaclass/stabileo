@@ -19586,6 +19586,13 @@ const id: Translations = {
   'interop.f.panelsMeshed': "{count} pelat lantai, dinding, atau pelat masuk sebagai cangkang dengan {elements} elemen yang mengikuti batang di bidangnya; membawa berat sendirinya.",
   'interop.f.panelRefused': "Pelat lantai, dinding, atau pelat yang tidak bisa di-mesh (tidak datar atau terlipat) masuk tanpa mesh atau sebagai beban yang dipikulnya.",
   'interop.f.panelLoose': "Pelat lantai, dinding, atau pelat yang bertumpu pada struktur di kurang dari tiga titik tak segaris masuk tanpa mesh atau sebagai bebannya, agar tidak melayang.",
+  'interop.connect.bringChecks': "Ambil pemeriksaan",
+  'interop.connect.checksSummary': "Sambungan di IDEA StatiCa: {ok} lolos, {fail} gagal, {none} belum dihitung.",
+  'interop.connect.checksEmpty': "Proyek tidak memiliki sambungan.",
+  'interop.connect.checkNotCalculated': "Belum dihitung: rancang di IDEA StatiCa lalu simpan proyek.",
+  'interop.connect.checkNoChecks': "Dihitung tanpa pemeriksaan: tambahkan pelat, baut, atau las di IDEA StatiCa.",
+  'interop.connect.checkNoNode': "titik tidak ada di model",
+  'interop.connect.checksSelect': "Pilih {n} titik yang gagal",
 };
 
 export default id;

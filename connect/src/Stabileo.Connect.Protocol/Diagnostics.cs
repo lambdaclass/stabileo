@@ -98,6 +98,15 @@ namespace Stabileo.Connect.Protocol
         public string FileError { get; set; } = "";
     }
 
+    public sealed class IdeaObservations
+    {
+        public bool Installed { get; set; }
+        public bool ProjectMade { get; set; }
+        public string[] Nodes { get; set; } = new string[0];
+        public bool Calculated { get; set; }
+        public string Error { get; set; } = "";
+    }
+
     public sealed class StaadObservations
     {
         public bool CurrentFileWorks { get; set; }
@@ -162,6 +171,14 @@ namespace Stabileo.Connect.Protocol
             if (etabs) list.Add(C("ETABS objects are named label@story", o.FrameId.Contains('@'), "label@story", o.FrameId, "ComCsi.FrameLabel: GetLabelFromName"));
             return list;
         }
+
+        public static List<Check> Idea(IdeaObservations o) => new List<Check>
+        {
+            C("IDEA StatiCa's connection service is found", o.Installed, "a folder under Program Files\\IDEA StatiCa with IdeaStatiCa.ConnectionRestApi.exe", o.Installed ? "found" : "not found", "IdeaApiConnections.FindSetup: where this version installs the service"),
+            C("a connection project is made from Stabileo's open model", o.ProjectMade, "an .ideaCon saved", o.ProjectMade ? "saved" : $"not saved: {o.Error}", "IdeaApiConnections.CreateProject: CreateProjectFromIomFileAsync and SaveProjectAsync"),
+            C("each joint becomes a connection named after its node", o.Nodes.OrderBy((n) => n).SequenceEqual(new[] { "2", "3" }), "nodes 2 and 3", string.Join(", ", o.Nodes), "IdeaExporter's ConnectionPoint names, or IdeaChecks.NodeOf"),
+            C("the project opens and calculates, with or without designed connections", o.Calculated, "a report", o.Calculated ? "a report" : $"no report: {o.Error}", "IdeaApiConnections.Check: OpenProjectAsync, GetConnectionsAsync, CalculateAsync"),
+        };
 
         public static List<Check> Staad(StaadObservations o) => new List<Check>
         {

@@ -138,15 +138,18 @@ public static class IdeaExporter
 
     private static Vector3D V(double[] v) => new() { X = v[0], Y = v[1], Z = v[2] };
 
-    public static (string Model, string Results) Save(IdeaRequest r, string folder)
+    public static (string Model, string Results, string Container) Save(IdeaRequest r, string folder)
     {
         var (model, results) = Build(r);
         Directory.CreateDirectory(folder);
-        var name = string.Concat((string.IsNullOrWhiteSpace(r.Project) ? "stabileo" : r.Project).Select((c) => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        var name = FileName(r.Project);
         var m = Path.Combine(folder, $"{name}.xml");
         var res = Path.Combine(folder, $"{name}.xmlR");
         model.SaveToXmlFile(m);
         results.SaveToXmlFile(res);
-        return (m, res);
+        var container = IdeaChecks.SaveContainer(model, results, Path.Combine(folder, $"{name}.iom"));
+        return (m, res, container);
     }
+
+    public static string FileName(string project) => string.Concat((string.IsNullOrWhiteSpace(project) ? "stabileo" : project).Select((c) => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
 }

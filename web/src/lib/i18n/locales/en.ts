@@ -20034,5 +20034,12 @@ const en: Record<string, string> = {
   'interop.f.panelsMeshed': "{count} floors, walls or plates came in as shells meshed into {elements} elements that follow the members in their plane; they carry their own weight.",
   'interop.f.panelRefused': "A floor, wall or plate that could not be meshed (it is not flat, or folds) came in unmeshed or as the loads it carries.",
   'interop.f.panelLoose': "A floor, wall or plate that rests on the frame at fewer than three points out of a line came in unmeshed or as the loads it carries, so as not to float.",
+  'interop.connect.bringChecks': "Bring checks",
+  'interop.connect.checksSummary': "Connections in IDEA StatiCa: {ok} pass, {fail} fail, {none} not calculated.",
+  'interop.connect.checksEmpty': "The project has no connections.",
+  'interop.connect.checkNotCalculated': "Not calculated: design it in IDEA StatiCa and save the project.",
+  'interop.connect.checkNoChecks': "Calculated without checks: add plates, bolts or welds in IDEA StatiCa.",
+  'interop.connect.checkNoNode': "node not in the model",
+  'interop.connect.checksSelect': "Select the {n} nodes that fail",
 };
 export default en;

@@ -19871,6 +19871,13 @@ const fr: Translations = {
   'interop.f.panelsMeshed': "{count} dalles, voiles ou plaques ont été pris comme coques maillées en {elements} éléments qui suivent les barres de leur plan ; ils portent leur poids propre.",
   'interop.f.panelRefused': "Une dalle, un voile ou une plaque impossible à mailler (non plan ou replié) a été pris sans maillage ou comme les charges qu'il porte.",
   'interop.f.panelLoose': "Une dalle, un voile ou une plaque reposant sur la structure en moins de trois points non alignés a été pris sans maillage ou comme ses charges, pour ne pas flotter.",
+  'interop.connect.bringChecks': "Récupérer les vérifications",
+  'interop.connect.checksSummary': "Assemblages dans IDEA StatiCa : {ok} vérifiés, {fail} non vérifiés, {none} non calculés.",
+  'interop.connect.checksEmpty': "Le projet n'a aucun assemblage.",
+  'interop.connect.checkNotCalculated': "Non calculé : concevez-le dans IDEA StatiCa et enregistrez le projet.",
+  'interop.connect.checkNoChecks': "Calculé sans vérifications : ajoutez platines, boulons ou soudures dans IDEA StatiCa.",
+  'interop.connect.checkNoNode': "nœud absent du modèle",
+  'interop.connect.checksSelect': "Sélectionner les {n} nœuds non vérifiés",
 };
 
 export default fr;

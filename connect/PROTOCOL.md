@@ -81,8 +81,12 @@ WriteReportItem = { level: 'applied' | 'skipped' | 'failed'; code: string; at?: 
   ETABS, as `.e2k` files name them. `write` receives `CsiChanges`: each frame's new section by
   name, defined from its shape and dimensions (or properties) when the program has none of that
   name, then assigned.
-- **IDEA StatiCa** (`idea`): no `read`; `write` receives an `IdeaRequest` and saves the open
-  model and its results for IDEA StatiCa to open.
+- **IDEA StatiCa** (`idea`): `write` receives an `IdeaRequest`, saves the open model and its
+  results and, with IDEA installed, a connection project made from them through IDEA's
+  connection service. `read` (offered once such a project exists) opens the newest project,
+  runs IDEA's CBFEM calculation and sends `IdeaCheckReport` (`connect/idea-checks.ts`): each
+  connection's name, the Stabileo node it stands at, whether it passed, and IDEA's summary
+  checks.
 
 The snapshot types in `web/src/lib/interop/*/snapshot.ts` are the reference; the C# classes in
 `Stabileo.Connect.Protocol` mirror them, and `fixtures/` holds files both sides' tests read.

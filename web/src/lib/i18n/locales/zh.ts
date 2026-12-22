@@ -19600,6 +19600,13 @@ const zh: Translations = {
   'interop.f.panelsMeshed': "{count} 个楼板、墙或板以沿其平面内杆件划分的 {elements} 个壳单元导入，计入自重。",
   'interop.f.panelRefused': "无法划分网格（不平或折叠）的楼板、墙或板按未划分或其承受的荷载导入。",
   'interop.f.panelLoose': "与结构接触少于三个不共线点的楼板、墙或板按未划分或其荷载导入，以免悬空。",
+  'interop.connect.bringChecks': "获取验算结果",
+  'interop.connect.checksSummary': "IDEA StatiCa 中的节点：{ok} 个通过，{fail} 个不通过，{none} 个未计算。",
+  'interop.connect.checksEmpty': "项目中没有节点。",
+  'interop.connect.checkNotCalculated': "未计算：请在 IDEA StatiCa 中设计并保存项目。",
+  'interop.connect.checkNoChecks': "已计算但无验算：请在 IDEA StatiCa 中添加板件、螺栓或焊缝。",
+  'interop.connect.checkNoNode': "模型中无此节点",
+  'interop.connect.checksSelect': "选择 {n} 个不通过的节点",
 };
 
 export default zh;

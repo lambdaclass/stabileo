@@ -130,6 +130,25 @@ test.describe('@smoke live link with Revit through Stabileo Connect', () => {
     expect(sent.data.sections).toEqual([expect.objectContaining({ frame: 'B1@Story1', name: 'B1' })]);
   });
 
+  test('brings IDEA StatiCa\'s checks of the connections back, failing ones first', async ({ page }) => {
+    test.setTimeout(120_000);
+    const checks = JSON.parse(readFileSync(join(import.meta.dirname, '../../connect/fixtures/idea-checks.json'), 'utf8'));
+    const session = { id: 'export', program: 'idea' as const, programVersion: 'API', document: { title: 'Portal.ideaCon', path: checks.file }, can: { read: true, write: ['connections'] } };
+    const fake: FakeConnect = fakeConnect({ sessions: [session], snapshots: { export: { format: 'idea', data: checks } } });
+    await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:47821\/stabileo$/, (ws) => {
+      ws.onMessage((m) => fake.receive(String(m), (out) => ws.send(out)));
+    });
+    await bootPro(page);
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('pp-interop-connect').click();
+    await page.getByTestId('connect-code').fill('123456');
+    await page.getByTestId('connect-pair-go').click();
+    await page.getByTestId('connect-bring-export').click();
+    await expect(page.getByTestId('idea-checks-summary')).toContainText('1');
+    await expect(page.getByTestId('idea-checks').locator('li').first()).toHaveAttribute('data-testid', 'idea-check-Node 3');
+    await expect(page.getByTestId('idea-check-Node 3')).toContainText('112.4');
+  });
+
   test('says when Stabileo Connect is not running, and how to go on without it', async ({ page }) => {
     for (const port of [47821, 47822, 47823]) await page.routeWebSocket(`ws://127.0.0.1:${port}/stabileo`, (ws) => ws.close());
     await bootPro(page);

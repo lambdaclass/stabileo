@@ -19586,6 +19586,13 @@ const ja: Translations = {
   'interop.f.panelsMeshed': "{count} 枚の床・壁・プレートを、面内の部材に沿う {elements} 要素のシェルとして取り込みました。自重を含みます。",
   'interop.f.panelRefused': "メッシュ分割できない（平面でない、折れている）床・壁・プレートは、分割せずに、または負担する荷重として取り込みました。",
   'interop.f.panelLoose': "一直線上にない3点未満でしか骨組に載らない床・壁・プレートは、浮かないよう分割せずに、または荷重として取り込みました。",
+  'interop.connect.bringChecks': "照査結果を取得",
+  'interop.connect.checksSummary': "IDEA StatiCa の接合部：OK {ok}、NG {fail}、未計算 {none}。",
+  'interop.connect.checksEmpty': "プロジェクトに接合部がありません。",
+  'interop.connect.checkNotCalculated': "未計算：IDEA StatiCa で設計してプロジェクトを保存してください。",
+  'interop.connect.checkNoChecks': "照査なしで計算されました：IDEA StatiCa でプレート・ボルト・溶接を追加してください。",
+  'interop.connect.checkNoNode': "モデルにない節点",
+  'interop.connect.checksSelect': "NG の節点 {n} 個を選択",
 };
 
 export default ja;

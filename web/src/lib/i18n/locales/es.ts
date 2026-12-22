@@ -20023,5 +20023,12 @@ const es: Record<string, string> = {
   'interop.f.panelsMeshed': "{count} losas, muros o placas entraron como cáscaras malladas en {elements} elementos que siguen a las barras de su plano; llevan su peso propio.",
   'interop.f.panelRefused': "Una losa, muro o placa que no se pudo mallar (no es plana o se pliega) entró sin mallar o como las cargas que lleva.",
   'interop.f.panelLoose': "Una losa, muro o placa que apoya en la estructura en menos de tres puntos no alineados entró sin mallar o como las cargas que lleva, para no quedar suelta.",
+  'interop.connect.bringChecks': "Traer verificaciones",
+  'interop.connect.checksSummary': "Uniones en IDEA StatiCa: {ok} verifican, {fail} no verifican, {none} sin calcular.",
+  'interop.connect.checksEmpty': "El proyecto no tiene uniones.",
+  'interop.connect.checkNotCalculated': "Sin calcular: diseñala en IDEA StatiCa y guardá el proyecto.",
+  'interop.connect.checkNoChecks': "Calculada sin verificaciones: agregá chapas, bulones o soldaduras en IDEA StatiCa.",
+  'interop.connect.checkNoNode': "nudo que no está en el modelo",
+  'interop.connect.checksSelect': "Seleccionar los {n} nudos que no verifican",
 };
 export default es;

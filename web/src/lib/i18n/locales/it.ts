@@ -19587,6 +19587,13 @@ const it: Translations = {
   'interop.f.panelsMeshed': "{count} solai, pareti o piastre sono entrati come gusci meshati in {elements} elementi che seguono le aste nel loro piano; portano il proprio peso.",
   'interop.f.panelRefused': "Un solaio, parete o piastra che non si poteva meshare (non piano o ripiegato) è entrato senza mesh o come i carichi che porta.",
   'interop.f.panelLoose': "Un solaio, parete o piastra appoggiato alla struttura in meno di tre punti non allineati è entrato senza mesh o come i suoi carichi, per non restare libero.",
+  'interop.connect.bringChecks': "Porta le verifiche",
+  'interop.connect.checksSummary': "Collegamenti in IDEA StatiCa: {ok} verificati, {fail} non verificati, {none} non calcolati.",
+  'interop.connect.checksEmpty': "Il progetto non ha collegamenti.",
+  'interop.connect.checkNotCalculated': "Non calcolato: progettalo in IDEA StatiCa e salva il progetto.",
+  'interop.connect.checkNoChecks': "Calcolato senza verifiche: aggiungi piastre, bulloni o saldature in IDEA StatiCa.",
+  'interop.connect.checkNoNode': "nodo non nel modello",
+  'interop.connect.checksSelect': "Seleziona i {n} nodi non verificati",
 };
 
 export default it;
