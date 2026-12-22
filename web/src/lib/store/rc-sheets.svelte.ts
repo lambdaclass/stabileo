@@ -34,7 +34,7 @@ import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, t
 import { defaultLevelName, sortedLevels } from '../model/grid';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
 import { computeBeamCriticalSections } from '../engine/station-design-forces';
-import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
+import { beamSlabGeometry } from '../engine/design/beam-flange';
 import { columnJointSection, frameJoints, jointChecks, type JointContext } from '../rc-sheets/joints';
 import { withLapFit } from '../rc-sheets/column-ties';
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
@@ -450,13 +450,27 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
   });
   const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
+  const { flanges, slabs } = beamSlabGeometry({
+    nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads(),
+  });
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
     supportNodes: new Set(supportsByNode.keys()),
     storeyOf: (id) => storeys.get(id),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
-    ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
+    slabSides: (id) => {
+      const flange = flanges.get(id);
+      return flange && flange !== 'unknown' ? flange.sides.length : 0;
+    },
+    slabsBeside: (id) => slabs.get(id),
+    ...(opts.flange ? {
+      flangeSides: (id: number) => {
+        if (!opts.flangeIn(id) || noFlange.has(id)) return undefined;
+        const flange = flanges.get(id);
+        return flange === 'unknown' ? flange : flange?.sides ?? [];
+      },
+    } : {}),
     faceOffset: (id, end) => {
       const e = modelStore.elements.get(id);
       const sec = e ? modelStore.sections.get(e.sectionId) : undefined;
