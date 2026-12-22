@@ -27,7 +27,7 @@ const body: StandingPage['i18n']['en'] = {
         "Consensi: che cosa hai accettato e quando, con l’indirizzo IP e il browser che hai usato.",
         "Progetti nel cloud: quelli che scegli di salvare dal tuo account. Se lo attivi quando crei l’account o dal tuo profilo, possiamo usarli per migliorare Stabileo; per ora non li esaminiamo a questo scopo, e puoi disattivarlo quando vuoi. Non affermiamo che siano anonimizzati: un progetto può contenere nomi di opere, clienti o persone.",
         "Commenti: ciò che ci scrivi dal tuo profilo e, se lo allegi, il modello aperto.",
-        "Dati d’uso: quali strumenti usi, senza il contenuto dei tuoi modelli. Solo se lo scegli: non viene inviato nulla finché non accetti, e la casella alla registrazione parte non selezionata. Con un account, lo stesso permesso ci consente di registrare l’attività del tuo account (il primo calcolo, salvataggio ed esportazione, e i giorni in cui lo usi). Puoi cambiarlo quando vuoi in Impostazioni o nel tuo profilo.",
+        "Condivisione dei dati d’uso: quali strumenti usi, senza il contenuto dei tuoi modelli. Solo se lo scegli: non viene inviato nulla finché non accetti, e la casella alla registrazione parte non selezionata. Puoi cambiarlo quando vuoi in Impostazioni o nel tuo profilo. La stessa scelta associa al tuo account la prima analisi, il primo salvataggio, la prima esportazione e i giorni di attività, senza includere i dati dei modelli.",
         "Richieste: quando ci chiedi accesso, cancellazione, opposizione, la disdetta del servizio o il recesso, conserviamo il tipo di richiesta, la data, il canale, il codice che ti diamo, il tuo indirizzo di contatto e ciò che abbiamo fatto."
       ]
     },

@@ -4,7 +4,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Quali dati d’uso invia Stabileo",
   "description": "L’elenco completo degli eventi anonimi e dei dati di utilizzo associati all’account che Stabileo registra, cosa non invia mai e come disattivarli.",
   "eyebrow": "Privacy",
-  "lead": "Stabileo invia dati d’uso solo se scegli di condividerli: finché non rispondi, non viene inviato nulla. Puoi cambiarlo quando vuoi in Impostazioni o nel tuo profilo. Servono a capire quali strumenti si usano e quali falliscono, per decidere cosa migliorare per primo. Questo è l’elenco completo di ciò che viene inviato.",
+  "lead": "Stabileo invia dati d’uso solo se scegli di condividerli: finché non rispondi, non viene inviato nulla. Puoi cambiarlo quando vuoi in Impostazioni o nel tuo profilo. Servono a capire quali strumenti si usano e quali falliscono, per decidere cosa migliorare per primo. Con la stessa preferenza attiva, al tuo account vengono associati la prima analisi, il primo salvataggio, la prima esportazione e i giorni di attività. Questo è l’elenco completo di ciò che viene inviato.",
   "blocks": [
     {
       "k": "h",

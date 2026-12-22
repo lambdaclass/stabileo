@@ -70,7 +70,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Gebruiksgegevens delen is optioneel en hoort niet bij het accepteren van deze voorwaarden: ze worden alleen verstuurd als jij het kiest, bij het maken van je account of later in je profiel of in Instellingen, en je zet het altijd uit. Het gaat om welke tools worden gebruikt, hoe berekeningen eindigen en de versie van de app, nooit de inhoud van je modellen. De volledige lijst staat in “Welke gebruiksgegevens Stabileo verstuurt” en de verwerking in het Privacybeleid."
+      "t": "Gebruiksgegevens delen is optioneel en hoort niet bij het accepteren van deze voorwaarden: ze worden alleen verstuurd als jij het kiest, bij het maken van je account of later in je profiel of in Instellingen, en je zet het altijd uit. Het gaat om welke tools worden gebruikt, hoe berekeningen eindigen en de versie van de app. De anonieme gebruiksgegevens bevatten nooit de inhoud van je modellen. De volledige lijst staat in “Welke gebruiksgegevens Stabileo verstuurt” en de verwerking in het Privacybeleid."
     },
     {
       "k": "h",
@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Vandaag rekenen we niets voor het gebruik van stabileo.com: het hoofdprogramma is gratis en open source (AGPL-3.0). De prijspagina kondigt betaalde modules en diensten aan; voordat we voor een ervan iets rekenen, publiceren we de voorwaarden en de prijs en vragen we je die te accepteren. Stabileo wordt geleverd zoals het is, zonder enige garantie. Voor zover de wet het toestaat, is Stabileo SAS niet aansprakelijk voor schade door het gebruik van de resultaten zonder de vereiste professionele controle, noch voor het verlies van gegevens waarvan je geen back-up hebt gemaakt. Niets hiervan beperkt de rechten die de Argentijnse consumentenbeschermingswet 24.240 of de consumentenregels van je land je geven waar die van toepassing zijn."
+      "t": "Vandaag rekenen we niets voor het gebruik van stabileo.com. De gepubliceerde solver en de Basic-modus zijn gratis opensourcesoftware (AGPL-3.0). De prijspagina kondigt betaalde modules en diensten aan; voordat we voor een ervan iets rekenen, publiceren we de voorwaarden en de prijs en vragen we je die te accepteren. Stabileo wordt geleverd zoals het is, zonder enige garantie. Voor zover de wet het toestaat, is Stabileo SAS niet aansprakelijk voor schade door het gebruik van de resultaten zonder de vereiste professionele controle, noch voor het verlies van gegevens waarvan je geen back-up hebt gemaakt. Niets hiervan beperkt de rechten die de Argentijnse consumentenbeschermingswet 24.240 of de consumentenregels van je land je geven waar die van toepassing zijn."
     },
     {
       "k": "h",

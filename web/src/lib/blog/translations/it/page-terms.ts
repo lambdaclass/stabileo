@@ -70,7 +70,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Condividere i dati d’uso è facoltativo e non fa parte dell’accettazione di questi termini: vengono inviati solo se lo scegli, quando crei l’account o in seguito dal tuo profilo o dalle Impostazioni, e puoi disattivarlo quando vuoi. Riguardano quali strumenti si usano, come finiscono i calcoli e la versione dell’applicazione, mai il contenuto dei tuoi modelli. L’elenco completo è in «Quali dati d’uso invia Stabileo» e il trattamento nell’Informativa sulla privacy."
+      "t": "Questa impostazione comprende dati d’uso anonimi e, per gli utenti con account, eventi collegati all’account: prima analisi, primo salvataggio, prima esportazione e giorni di attività. I dati anonimi descrivono quali strumenti si usano, come terminano le analisi e la versione dell’app, mai il contenuto dei tuoi modelli. Condividerli è facoltativo e non fa parte dell’accettazione di questi Termini: vengono inviati solo se lo scegli, quando crei l’account o in seguito dal tuo profilo o dalle Impostazioni, e puoi disattivarlo quando vuoi. L’elenco completo è in “Quali dati d’uso invia Stabileo”, e come vengono trattati è nell’Informativa sulla privacy."
     },
     {
       "k": "h",
