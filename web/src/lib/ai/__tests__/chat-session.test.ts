@@ -1,6 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { AiChatSession } from '../chat-session.svelte';
 import type { SavedChat } from '../chat-archive';
+import { modelStore } from '../../store/model.svelte';
+import { historyStore } from '../../store/history.svelte';
+import { tabManager } from '../../store/tabs.svelte';
+import '../../store/index';
 
 function session() {
   const stored: SavedChat[] = [];
@@ -33,7 +37,7 @@ describe('the conversation held outside the panel', () => {
     const { s, stored } = session();
     s.messages.push({ role: 'user', text: 'otra cosa' });
     const kept: SavedChat = {
-      id: 'old', title: 'Galpón', startedAt: 5, updatedAt: 9, mode: 'build',
+      id: 'old', owner: null, title: 'Galpón', startedAt: 5, updatedAt: 9, mode: 'build',
       messages: [{ role: 'user', text: 'Galpón de 20 m' }, { role: 'ai', text: 'Listo.', fate: 'applied' }],
       history: [{ role: 'user', content: 'Galpón de 20 m' }, { role: 'assistant', content: 'Listo. [create_shed]' }],
     };
@@ -54,5 +58,79 @@ describe('the conversation held outside the panel', () => {
       expect(s.busy).toBe(true);
       s.pendingDraft = null; s.buildLoading = false; s.comparing = false; s.reviewing = false; s.sizingIndex = -1;
     }
+  });
+});
+
+describe('the conversation and the account it is had under', () => {
+  it('is closed and kept for its account when that account leaves, and the next one starts with nothing of it', () => {
+    const { s, stored } = session();
+    s.followAccount('ana');
+    s.messages.push({ role: 'user', text: 'La torre del cliente' });
+    s.history.push({ role: 'user', content: 'La torre del cliente' });
+    s.input = 'a medio escribir';
+    const abort = new AbortController();
+    s.abortController = abort;
+    s.followAccount(null);
+    expect(stored.map((c) => [c.owner, c.title])).toEqual([['ana', 'La torre del cliente']]);
+    expect([s.messages.length, s.history.length, s.input, s.owner, abort.signal.aborted]).toEqual([0, 0, '', null, true]);
+    s.followAccount('beto');
+    expect(s.messages).toHaveLength(0);
+  });
+
+  it('had before signing in goes on under the account', async () => {
+    const { s, stored } = session();
+    s.messages.push({ role: 'user', text: 'Una viga' });
+    s.followAccount('ana');
+    expect(s.messages).toHaveLength(1);
+    await s.save();
+    expect(stored.map((c) => c.owner)).toEqual(['ana']);
+  });
+});
+
+describe('a draft and the tab it stands in', () => {
+  beforeEach(() => { tabManager.init(); modelStore.clear(); historyStore.clear(); });
+  const place = (s: AiChatSession) => {
+    modelStore.batch(() => { modelStore.addNode(0, 0, 0); modelStore.addNode(3, 0, 0); });
+    s.pendingDraft = { nodes: [] };
+    s.pendingIndex = 0;
+  };
+
+  it('is not undone from another tab, and still can be from its own', () => {
+    const { s } = session();
+    place(s);
+    const home = tabManager.activeTabId!;
+    expect(s.draftHere).toBe(true);
+    tabManager.createTab();
+    modelStore.addNode(9, 9, 0);
+    s.undoDraft();
+    s.releaseLostDraft();
+    expect([s.draftHere, modelStore.nodes.size, !!s.pendingDraft]).toEqual([false, 1, true]);
+    tabManager.switchTab(home);
+    expect([s.draftHere, modelStore.nodes.size]).toEqual([true, 2]);
+    s.undoDraft();
+    expect(modelStore.nodes.size).toBe(0);
+  });
+
+  it('goes whole, with what was edited on it since, and never takes a step from before it', () => {
+    const { s } = session();
+    modelStore.addNode(7, 7, 0);
+    place(s);
+    modelStore.addNode(5, 0, 0);
+    s.undoDraft();
+    expect([...modelStore.nodes.values()].map((n) => n.x)).toEqual([7]);
+    s.releaseLostDraft();
+    expect([s.pendingDraft, s.pendingIndex]).toEqual([null, -1]);
+    s.undoDraft();
+    expect(modelStore.nodes.size).toBe(1);
+  });
+
+  it('is let go once its tab is closed', () => {
+    const { s } = session();
+    place(s);
+    const home = tabManager.activeTabId!;
+    tabManager.createTab();
+    tabManager.discardTab(home);
+    s.releaseLostDraft();
+    expect(s.pendingDraft).toBeNull();
   });
 });

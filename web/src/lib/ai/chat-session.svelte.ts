@@ -9,6 +9,10 @@ import type { KnowledgeBrief, KnowledgeChoice } from './knowledge/brief';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
 import type { ModelSnapshot } from '../store/history.svelte';
+import { untrack } from 'svelte';
+import { authStore } from '../store/auth.svelte';
+import { historyStore } from '../store/history.svelte';
+import { tabManager } from '../store/tabs.svelte';
 import type { SeniorReview } from '../review/senior-review';
 import type { OptionResult, OptionRow } from '../review/compare-run';
 import { emptyCounts, type DraftCounts } from './stream-progress';
@@ -75,6 +79,7 @@ const newId = (): string => globalThis.crypto?.randomUUID?.() ?? `${Date.now().t
  */
 export class AiChatSession {
   id = newId();
+  owner = $state<string | null>(null);
   startedAt = Date.now();
   messages = $state<ChatMessage[]>([]);
   history = $state<ConversationMessage[]>([]);
@@ -83,7 +88,9 @@ export class AiChatSession {
   buildLoading = $state(false);
   buildError = $state<string | null>(null);
   lastDescription = $state('');
-  pendingDraft = $state<Record<string, unknown> | null>(null);
+  private draft = $state<Record<string, unknown> | null>(null);
+  /** The tab the draft was placed in, and the undo step that takes it back. */
+  private draftPlace = $state.raw<{ tab: string | null; step: object | null } | null>(null);
   pendingIndex = $state(-1);
   justApplied = $state(false);
   abortController = $state<AbortController | null>(null);
@@ -113,6 +120,50 @@ export class AiChatSession {
     this.store = store;
   }
 
+  get pendingDraft(): Record<string, unknown> | null { return this.draft; }
+  /** Set once the draft is on the canvas: where it stands is read here. */
+  set pendingDraft(d: Record<string, unknown> | null) {
+    this.draft = d;
+    this.draftPlace = d ? { tab: tabManager.activeTabId, step: historyStore.lastStep } : null;
+  }
+
+  /** The draft is on the canvas now, not in another tab. */
+  get draftHere(): boolean {
+    const p = this.draftPlace;
+    return !!p && p.tab === tabManager.activeTabId && (!p.step || historyStore.holds(p.step));
+  }
+
+  /** Takes the draft off the canvas, with whatever was edited on it since. */
+  undoDraft(): void {
+    const step = this.draftPlace?.step;
+    if (!this.draftHere) return;
+    do historyStore.undo(); while (step && historyStore.holds(step));
+  }
+
+  /** Lets go of a draft that was undone by hand, or whose tab was closed or took another project. */
+  releaseLostDraft(): void {
+    const p = this.draftPlace;
+    if (!p || this.applying || this.draftHere) return;
+    if (p.tab !== tabManager.activeTabId && tabManager.tabs.some((tab) => tab.id === p.tab)) return;
+    this.pendingDraft = null;
+    this.pendingIndex = -1;
+  }
+
+  /** A conversation belongs to the account it was had under: signing in takes up the one in course, leaving the account closes it. */
+  followAccount(account: string | null): void {
+    if (account === this.owner) return;
+    if (this.owner !== null) {
+      this.abortController?.abort();
+      void this.save();
+      this.begin(newId(), Date.now(), [], [], 'auto');
+      this.pendingDraft = null;
+      this.input = '';
+      this.planFiles = [];
+      this.tray.take();
+    }
+    this.owner = account;
+  }
+
   get busy(): boolean {
     return !!this.pendingDraft || this.applying || this.buildLoading || this.comparing || this.reviewing || this.sizingIndex >= 0;
   }
@@ -127,6 +178,11 @@ export class AiChatSession {
         void this.messages.at(-1)?.text;
         this.later();
       });
+      $effect(() => {
+        const account = authStore.account?.id ?? null;
+        untrack(() => this.followAccount(account));
+      });
+      $effect(() => { this.releaseLostDraft(); });
     });
     const flush = () => { void this.save(); };
     window.addEventListener('pagehide', flush);
@@ -140,7 +196,7 @@ export class AiChatSession {
 
   save(): Promise<void> {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
-    const kept = savedChat({ id: this.id, startedAt: this.startedAt, mode: this.mode, messages: $state.snapshot(this.messages) as ChatMessage[], history: $state.snapshot(this.history) as ConversationMessage[] });
+    const kept = savedChat({ id: this.id, owner: this.owner, startedAt: this.startedAt, mode: this.mode, messages: $state.snapshot(this.messages) as ChatMessage[], history: $state.snapshot(this.history) as ConversationMessage[] });
     return kept ? this.store(kept).catch(() => undefined) : Promise.resolve();
   }
 

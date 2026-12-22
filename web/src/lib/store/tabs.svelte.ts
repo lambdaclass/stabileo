@@ -388,6 +388,11 @@ function createTabManager() {
     get tabCount() { return tabs.length; },
     get isTabSwitching() { return _tabSwitching; },
     get activeTabHeld() { return holds > 0; },
+    /** Says why the screen cannot leave this tab now; false when it can. */
+    refuseWhileHeld(): boolean {
+      if (holds > 0) uiStore.toast(t('tabs.held'), 'info');
+      return holds > 0;
+    },
 
     /** Keeps the screen on this tab until the returned release runs. */
     holdActiveTab(): () => void {
@@ -462,8 +467,8 @@ function createTabManager() {
     },
 
     /** Create a new empty tab, inheriting visualization settings from current tab */
-    createTab(): void {
-      if (holds > 0) return;
+    createTab(): boolean {
+      if (this.refuseWhileHeld()) return false;
       const announce = draftsLeftBehind();
       // Save current tab state first
       if (activeTabId) {
@@ -551,11 +556,12 @@ function createTabManager() {
       bridgeUi.restore(undefined);
       if (__PUBLIC_FEATURES__.planReading) planReading.clear();
       announce();
+      return true;
     },
 
     /** Switch to a different tab */
     switchTab(id: string): void {
-      if (id === activeTabId || holds > 0) return;
+      if (id === activeTabId || this.refuseWhileHeld()) return;
       const target = tabs.find(t => t.id === id);
       if (!target) return;
 
@@ -669,8 +675,8 @@ function createTabManager() {
     },
 
     /** Open a model in a new tab of its own, in the mode given, keeping this tab as it is. */
-    openCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode']): void {
-      if (holds > 0) return;
+    openCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode']): boolean {
+      if (this.refuseWhileHeld()) return false;
       _tabSwitching = true;
       const base = captureCurrentState();
       const updated = [...tabs];
@@ -698,6 +704,7 @@ function createTabManager() {
       activeTabId = copy.id;
       restoreState(copy);
       queueMicrotask(() => { _tabSwitching = false; });
+      return true;
     },
 
     /** A copy of the tab on screen with another model, added after the others; the tab on screen stays. */

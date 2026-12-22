@@ -12046,6 +12046,8 @@ const nl: Translations = {
   "ai.review.incomplete": "Onvolledige beoordeling: {n} toetsingen open. Het risico geldt alleen voor wat is getoetst.",
   "ai.review.outdated": "Het model is na deze beoordeling gewijzigd: de staalacties ervan zijn uitgeschakeld. Beoordeel het model opnieuw.",
   "ai.projectChanged": "Er werd een ander project geopend terwijl de AI antwoordde: het antwoord gold het vorige project en is hier niet toegepast.",
+  "ai.draft.elsewhere": "Het openstaande concept staat in een ander tabblad: ga daarheen terug om het toe te passen, te corrigeren of te verwerpen.",
+  "tabs.held": "Wacht tot de vergelijking of dimensionering klaar is: er wordt aan het model van dit tabblad gewerkt.",
   "ai.risk.medium": "Gemiddeld risico",
   "ai.risk.high": "Hoog risico",
   "ai.risk.critical": "Kritiek risico",

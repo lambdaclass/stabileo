@@ -212,6 +212,8 @@ function createHistoryStore() {
      * edit leave it where it was). Only for that; it is not a model to restore.
      */
     get lastStep(): object | null { return undoStack[undoStack.length - 1] ?? null; },
+    /** Whether undoing can still take back the step `lastStep` gave. */
+    holds(step: object): boolean { return undoStack.some((s) => s === step); },
 
     /**
      * Push the current model onto the undo stack.

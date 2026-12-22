@@ -170,11 +170,12 @@ export function basicCopySnapshot(snapshot: ModelSnapshot): ModelSnapshot {
 }
 
 /** A simplified copy of this PRO tab in Basic, in a tab of its own; the PRO tab stays as it was. */
-export function openBasicCopy(nameSuffix: string): void {
+export function openBasicCopy(nameSuffix: string): boolean {
   const weight = basicSelfWeight(modelStore.analysis?.selfWeight);
   const name = nameWith(nameSuffix);
-  tabManager.openCopy(name, { ...basicCopySnapshot(modelStore.snapshot()), name }, '3d');
+  if (!tabManager.openCopy(name, { ...basicCopySnapshot(modelStore.snapshot()), name }, '3d')) return false;
   adoptBasicWeight(weight);
+  return true;
 }
 
 /**
@@ -202,7 +203,7 @@ export function viewName(): string {
 
 /** The view on screen goes to a tab of its own, to be edited there; this tab gets its base back. */
 export function moveViewToNewTab(): void {
-  if (!viewBase.current) return;
+  if (!viewBase.current || tabManager.refuseWhileHeld()) return;
   const derived = modelStore.snapshot();
   const mode = uiStore.analysisMode as '2d' | '3d';
   const cut = uiStore.simplified2DMode ? { stats: uiStore.simplified2DStats, plane: uiStore.drawPlane2D } : null;
@@ -238,6 +239,7 @@ export function keepEditedView(): string | null {
  * model back: the 3D original is never replaced, so nothing has to be remembered to restore it.
  */
 export function moveCutToNewTab(suffix: string): void {
+  if (tabManager.refuseWhileHeld()) return;
   const derived = modelStore.snapshot();
   const cut = { stats: uiStore.simplified2DStats, plane: uiStore.drawPlane2D };
   const name = nameWith(suffix);

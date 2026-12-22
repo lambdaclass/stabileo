@@ -247,7 +247,7 @@
 
   function replacePending(prev: ChatMessage) {
     finishReplay();
-    historyStore.undo();
+    chat.undoDraft();
     restoreSelfWeight();
     settleDraft(prev, 'replaced');
     chat.pendingDraft = null;
@@ -279,9 +279,9 @@
 
   function handleRedraft(index: number, edits: Partial<Record<EditableField, number>>) {
     const msg = chat.messages[index];
-    if (!(msg?.building || msg?.generated) || !chat.pendingDraft || index !== chat.pendingIndex) return;
+    if (!(msg?.building || msg?.generated) || !chat.pendingDraft || !chat.draftHere || index !== chat.pendingIndex) return;
     finishReplay();
-    historyStore.undo();
+    chat.undoDraft();
     const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
     const spec = generated ?? withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
     let draft: Record<string, unknown>;
@@ -465,6 +465,10 @@
    */
   async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask' } = {}) {
     if (chat.buildLoading || tray.pending > 0 || modelBusy) return;
+    if (chat.pendingDraft && !chat.draftHere) {
+      chat.buildError = t('ai.draft.elsewhere');
+      return;
+    }
     const images = tray.items;
     const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
@@ -703,7 +707,7 @@
   // ─── Apply / Retry / Cancel ───
 
   async function handleApply() {
-    if (!chat.pendingDraft || chat.applying) return;
+    if (!chat.pendingDraft || !chat.draftHere || chat.applying) return;
     chat.applying = true;
     try {
       await applyDraft();
@@ -1020,11 +1024,11 @@
   });
 
   function handleCancel() {
-    if (chat.applying) return;
+    if (chat.applying || !chat.draftHere) return;
     settleDraft(chat.messages[chat.pendingIndex], 'discarded');
     aiTelemetry.discarded();
     finishReplay();
-    historyStore.undo();
+    chat.undoDraft();
     restoreSelfWeight();
     restoreDraftView();
     frameModel();
@@ -1377,7 +1381,7 @@
     </div>
   {:else if showChats && !chat.busy}
     <div class="drawer-body">
-      <AiChatHistory current={chat.id} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
+      <AiChatHistory owner={chat.owner} current={chat.id} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
     </div>
   {:else}
     <div
@@ -1489,9 +1493,10 @@
       </div>
 
       {#if chat.pendingDraft}
+        {#if !chat.draftHere}<p class="selection-chip" data-testid="ai-draft-elsewhere">{t('ai.draft.elsewhere')}</p>{/if}
         <div class="draft-actions">
-          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft || chat.buildLoading || chat.applying} data-testid="ai-apply">{t('pro.apply')}</button>
-          <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={chat.buildLoading || chat.applying} data-testid="ai-discard">{t('ai.draft.discard')}</button>
+          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft || chat.buildLoading || chat.applying || !chat.draftHere} data-testid="ai-apply">{t('pro.apply')}</button>
+          <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={chat.buildLoading || chat.applying || !chat.draftHere} data-testid="ai-discard">{t('ai.draft.discard')}</button>
         </div>
       {/if}
 

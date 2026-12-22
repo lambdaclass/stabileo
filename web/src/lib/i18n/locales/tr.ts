@@ -11734,6 +11734,8 @@ const tr: Translations = {
   'ai.review.incomplete': "Eksik değerlendirme: {n} kontrol beklemede. Risk yalnızca kontrol edilenlere ilişkindir.",
   'ai.review.outdated': "Model bu incelemeden sonra değişti: çelik işlemleri devre dışı. Modeli yeniden inceleyin.",
   'ai.projectChanged': "Yapay zekâ yanıt verirken başka bir proje açıldı: yanıt önceki proje içindi ve buna uygulanmadı.",
+  'ai.draft.elsewhere': "Bekleyen taslak başka bir sekmede: uygulamak, düzeltmek veya atmak için o sekmeye dönün.",
+  'tabs.held': "Karşılaştırmanın veya boyutlandırmanın bitmesini bekleyin: bu sekmedeki model üzerinde çalışıyor.",
   'ai.risk.medium': "Orta risk",
   'ai.risk.high': "Yüksek risk",
   'ai.risk.critical': "Kritik risk",

@@ -12112,6 +12112,8 @@ const it: Translations = {
   'ai.review.incomplete': "Valutazione incompleta: {n} verifiche in sospeso. Il rischio riguarda solo ciò che è stato verificato.",
   'ai.review.outdated': "Il modello è cambiato dopo questa revisione: le sue azioni sull’acciaio sono disattivate. Rivedi di nuovo il modello.",
   'ai.projectChanged': "È stato aperto un altro progetto mentre l’IA rispondeva: la risposta era per il progetto precedente e non è stata applicata a questo.",
+  'ai.draft.elsewhere': "La bozza in attesa è in un’altra scheda: torna lì per applicarla, correggerla o scartarla.",
+  'tabs.held': "Attendi la fine del confronto o del dimensionamento: sta lavorando sul modello di questa scheda.",
   'ai.risk.medium': "Rischio medio",
   'ai.risk.high': "Rischio alto",
   'ai.risk.critical': "Rischio critico",

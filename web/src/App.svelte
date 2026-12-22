@@ -747,6 +747,7 @@
   let currentAppMode = $state<AppMode>(typeof window !== 'undefined' ? pathToMode(location.pathname) : 'basico');
 
   function startTutorial(id: string) {
+    if (tabManager.refuseWhileHeld()) return;
     if (uiStore.appMode === 'basico') { startDemo(id); return; }
     tabManager.createTab();
     uiStore.analysisMode = '2d';
@@ -763,6 +764,7 @@
   async function openValidationLink(id: string): Promise<boolean> {
     const validation = await import('./lib/templates/validation');
     if (!validation.isValidationModelId(id)) return false;
+    if (tabManager.refuseWhileHeld()) return true;
     if (!uiStore.embedMode && (uiStore.appMode !== 'pro' || snapshotHoldsWork(modelStore.snapshot()))) {
       tabManager.createTab();
       uiStore.analysisMode = 'pro';
@@ -831,7 +833,7 @@
   function copyToBasic() {
     const target = downgradeTo;
     downgradeTo = null;
-    openBasicCopy(t('downgrade.copySuffix'));
+    if (!openBasicCopy(t('downgrade.copySuffix'))) return;
     if (target === 'plane' && enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
     syncModeRoute();
   }

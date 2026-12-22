@@ -11650,6 +11650,8 @@ const pl: Translations = {
   'ai.review.incomplete': "Niepełna ocena: {n} sprawdzeń w toku. Ryzyko dotyczy tylko tego, co sprawdzono.",
   'ai.review.outdated': "Model zmienił się po tym przeglądzie: jego działania dotyczące stali są wyłączone. Przejrzyj model ponownie.",
   'ai.projectChanged': "Podczas odpowiedzi AI otwarto inny projekt: odpowiedź dotyczyła poprzedniego projektu i nie została zastosowana w tym.",
+  'ai.draft.elsewhere': "Oczekujący szkic jest w innej karcie: wróć do niej, aby go zastosować, poprawić lub odrzucić.",
+  'tabs.held': "Poczekaj na koniec porównania lub wymiarowania: trwa praca na modelu z tej karty.",
   'ai.risk.medium': "Średnie ryzyko",
   'ai.risk.high': "Wysokie ryzyko",
   'ai.risk.critical': "Krytyczne ryzyko",

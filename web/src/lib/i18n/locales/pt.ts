@@ -11926,6 +11926,8 @@ const pt: Translations = {
   'ai.review.incomplete': "Avaliação incompleta: {n} verificações pendentes. O risco refere-se só ao que foi verificado.",
   'ai.review.outdated': "O modelo mudou depois desta revisão: suas ações de aço ficam desativadas. Revise o modelo novamente.",
   'ai.projectChanged': "Outro projeto foi aberto enquanto a IA respondia: a resposta era para o projeto anterior e não foi aplicada a este.",
+  'ai.draft.elsewhere': "O rascunho pendente está em outra aba: volte a ela para aplicá-lo, corrigi-lo ou descartá-lo.",
+  'tabs.held': "Aguarde o fim da comparação ou do dimensionamento: está trabalhando no modelo desta aba.",
   'ai.risk.medium': "Risco médio",
   'ai.risk.high': "Risco alto",
   'ai.risk.critical': "Risco crítico",

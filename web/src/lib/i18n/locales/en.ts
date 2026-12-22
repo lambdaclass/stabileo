@@ -12565,6 +12565,8 @@ const en: Record<string, string> = {
   'ai.review.incomplete': "Incomplete evaluation: {n} checks pending. The risk refers only to what was checked.",
   'ai.review.outdated': "The model changed after this review: its steel actions are disabled. Review the model again.",
   'ai.projectChanged': "Another project was opened while the AI answered: its answer was for the previous project and was not applied to this one.",
+  'ai.draft.elsewhere': "The draft waiting for your answer is in another tab: go back to it to apply, correct or discard it.",
+  'tabs.held': "Wait for the comparison or the sizing to finish: it is working on this tab’s model.",
   'ai.risk.medium': "Medium risk",
   'ai.risk.high': "High risk",
   'ai.risk.critical': "Critical risk",
