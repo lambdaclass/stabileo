@@ -1,6 +1,6 @@
 import { fixedPointsOf } from '../rc-sheets/fixed-points';
 import { FOUNDATION_SYSTEMS, footingSetupOf } from '../rc-sheets/footing-types';
-import { SHEET_CODE_LIST, type SheetCode, type StoredRcSheets } from '../rc-sheets/types';
+import { SHEET_CODE_LIST, validFlangeJointInput, type SheetCode, type StoredRcSheets } from '../rc-sheets/types';
 
 export { migrateDesignOptions as readSheetOptions } from '../rc-sheets/design-options';
 
@@ -20,6 +20,16 @@ const bentLinesOf = (v: unknown): { bentLines?: Record<string, boolean> } => {
   return kept.length ? { bentLines: Object.fromEntries(kept) } : {};
 };
 
+function flangeJointsOf(v: unknown): Pick<StoredRcSheets, 'flangeJoints'> {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const pairs = Object.entries(v).flatMap(([key, value]) => {
+    if (!/^beam:\d+:\d+$/.test(key) || !validFlangeJointInput(value)) return [];
+    const { basis, casting, developed, vu, nu } = value;
+    return [[key, { basis, casting, developed, vu, nu }] as const];
+  });
+  return pairs.length ? { flangeJoints: Object.fromEntries(pairs) } : {};
+}
+
 function memberOf<T extends string>(value: unknown, choices: readonly T[]): value is T {
   return typeof value === 'string' && choices.includes(value as T);
 }
@@ -31,7 +41,7 @@ export function readSheetRecord(raw: unknown): { rcSheets?: StoredRcSheets } {
   return { rcSheets: {
     version: 1,
     ...(memberOf<SheetCode>(row.code, SHEET_CODE_LIST) ? { code: row.code } : {}),
-    ...bentLinesOf(row.bentLines),
+    ...bentLinesOf(row.bentLines), ...flangeJointsOf(row.flangeJoints),
     ...(memberOf(row.footingSizing, ['full', 'minimum', 'reinforce'] as const) ? { footingSizing: row.footingSizing } : {}),
     ...(memberOf(row.foundationSystem, FOUNDATION_SYSTEMS) ? { foundationSystem: row.foundationSystem } : {}),
     ...scheduleOf(row.schedule), ...footingSetupOf(row.footingSetup), ...fixedPointsOf(row.fixedPoints),

@@ -538,6 +538,7 @@ const overlay: Record<string, string> = {
   "rcSheets.is456.s.tauC": "Resistência de cálculo ao cisalhamento do betão",
   "rcSheets.is456.s.tauCw": "Resistência ao cisalhamento do betão na parede (a altura total da parede não é lida: valor mínimo)",
   "rcSheets.is456.s.torsionNeed": "Tensão de cisalhamento equivalente frente à resistência do betão",
+  "rcSheets.joint.casting": "Confirmo concretagem monolítica com betão de peso normal e barras ADN 420.",
   "rcSheets.leftOut.composite": "{name} ({level}): mista, com cofragem ou perfil de aço. É dimensionada pelas regras das seções mistas, não como betão armado.",
   "rcSheets.leftOut.masonry": "{name} ({level}): alvenaria estrutural. Não é dimensionada como betão armado: a alvenaria tem sua própria norma e sua própria planilha.",
   "rcSheets.leftOut.notPhysical.bars.one": "1 barra de betão não pertence a nenhum elemento físico, e as planilhas são montadas por elemento físico.",

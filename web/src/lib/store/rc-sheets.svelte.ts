@@ -5,7 +5,8 @@ import { sheetStairs } from './rc-sheets-stairs';
 import type { StairRow } from '../rc-sheets/stair-row';
 import { tp } from '../i18n';
 import { uiStore } from './ui.svelte';
-import { modelStore } from './model.svelte';
+import { modelStore, type GroupMembers } from './model.svelte';
+import { isServiceCombination } from '../engine/result-scopes';
 import { loadFamilyOfRegulations, type LoadFamilyChoice } from '../codes/families/stacks';
 import { regulationsStore } from './regulations.svelte';
 import { rulesFor } from '../rc-sheets/codes';
@@ -24,7 +25,7 @@ import { slabOutlines } from '../model/building/slab-outlines';
 import { BRIDGE_GROUP_KIND } from '../bridge/apply';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
-import { materialFamilyOf } from '../model/material-family';
+import { CONCRETE_E_BAND_MPA, CONCRETE_FY_CEILING, materialFamilyOf } from '../model/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { applyPlateMeshes, physicalPlates, planPlateMesh, plateEntry, plateShellKeys, plateStatus, type PlateMeshPlan } from './physical-plates';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
@@ -41,6 +42,7 @@ import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { concreteFc, memberCover, type DesignKind, type ProjectDesignData } from '../model/design-data';
 import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/lateral-system';
 import { beamDemands, columnDemands, levelGeometry, punchingDemands, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
+import { withFlangeJointSteps } from '../rc-sheets/flange-joint';
 import { atFloorHeight, floorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
 import type { PunchingRow } from '../rc-sheets/punching-row';
 import { FOUNDATION_SYSTEMS, type FootingRow, type FoundationSystem } from '../rc-sheets/footing-types';
@@ -63,7 +65,7 @@ import { withWallJoint } from '../rc-sheets/wall-joint';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
-import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
+import { validFlangeJointInput, type FlangeJointInput, defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import { withSpanLineCheck } from '../rc-sheets/span-line-adoption';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sheetsLeftOut, type LeftOut } from '../rc-sheets/coverage';
@@ -174,6 +176,15 @@ function save(next: RcSheetsData): void {
 }
 
 export const saveRcSheetsData = save;
+
+export function setFlangeJoint(row: BeamRow, input: FlangeJointInput | null): void {
+  if (input && (!validFlangeJointInput(input) || row.jointReview?.basis !== input.basis)) return;
+  const { flangeJoints, ...data } = rcSheetsData();
+  const next = { ...flangeJoints };
+  if (input) next[row.key] = { ...input };
+  else delete next[row.key];
+  save(Object.keys(next).length ? { ...data, flangeJoints: next } : data);
+}
 
 /** Bars set for a row: by hand (the editor), kept whatever the code; `null` goes back to the proposal. */
 export function setAdopted(key: string, value: Adopted | null, byHand = true): void {
@@ -478,6 +489,27 @@ const concreteQuads = () => new Map([...modelStore.quads].filter(([, q]) => inCo
 function inConcrete(materialId: number | undefined): boolean {
   const family = materialFamilyOf(materialId !== undefined ? (modelStore.materials.get(materialId) as never) : undefined, catalogueGradeFamily).family;
   return family === 'concrete' || family === 'unknown';
+}
+
+// A joint may only use explicitly specified normal-weight concrete. Never use DEFAULT_FC here.
+function jointConcrete(members?: GroupMembers): number | undefined {
+  if (!members) return;
+  const ids = new Set([
+    ...(members.elements ?? []).map((id) => modelStore.elements.get(id)?.materialId),
+    ...(members.quads ?? []).map((id) => modelStore.quads.get(id)?.materialId),
+    ...(members.plates ?? []).map((id) => modelStore.plates.get(id)?.materialId),
+  ]);
+  let fc = Infinity;
+  for (const id of ids) {
+    const m = id === undefined ? undefined : modelStore.materials.get(id);
+    const strength = concreteFc(m); // Older projects keep the concrete strength in fy.
+    if (!m || !strength || !(strength > 0 && strength <= CONCRETE_FY_CEILING) || !(m.rho >= 20 && m.rho <= 27.4)) return;
+    const family = materialFamilyOf(m, catalogueGradeFamily).family;
+    if (family !== 'concrete' && !(family === 'unknown' && m.fc !== undefined)) return;
+    if (m.fc === undefined && !(m.e >= CONCRETE_E_BAND_MPA.min && m.e <= CONCRETE_E_BAND_MPA.max)) return;
+    fc = Math.min(fc, strength);
+  }
+  return Number.isFinite(fc) ? fc : undefined;
 }
 
 const fcOfMaterialId = (id: number | undefined) => concreteFc((id !== undefined ? modelStore.materials.get(id) : undefined) as never) ?? DEFAULT_FC;
@@ -973,7 +1005,15 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
       tu: Math.max(0, ...loaded.map(c => c.tu!)), axialMin: Math.min(...loaded.map(c => c.axialRange?.min ?? -Infinity)) };
   }));
   const apart = rules.piers ? [] : allPiers;
-  return { stair: sort(stair), beam: sort(beam), line: sort(line), column: sort(withApart(columnsFinal, apart)), slab: sort(slab), slabPlan: slabPlans.sort((a, b) => a.level.localeCompare(b.level, undefined, { numeric: true })), wall: sort(withApart(wall, apart)), punching: sort(punching), levels: levelsUp([...beam, ...columnsFinal, ...slab, ...wall, ...punching, ...stair].map((r) => r.level)), footing, footingLayouts: footingLayouts.map((l) => ({ ...l, summary: layoutSummary(l.rows, code) })), foundation: chosen, code: codeName, basis, combos: sets.length, left };
+  const active = code === 'cirsoc201-2025' && data.flange && !seismic && basis === 'combinations'
+    && !sets.some((s) => s.seismic) ? activePerCombo3D() : undefined;
+  const combinations = active ? modelStore.combinations.filter((c) => !isServiceCombination(c)) : [];
+  const canReview = active && sets.length === combinations.length
+    && combinations.every((c) => active.has(c.id) && (!c.method || c.method === 'linear'));
+  const detailedBeams = code === 'cirsoc201-2025' ? withFlangeJointSteps(beam, slab, slabPlans, modelStore.nodes, fmt,
+    canReview ? { fy, cover: dd.covers.slab, combinations, inputs: data.flangeJoints,
+      fc: (key) => jointConcrete(groupOf(key)?.members) } : undefined) : beam;
+  return { stair: sort(stair), beam: sort(detailedBeams), line: sort(line), column: sort(withApart(columnsFinal, apart)), slab: sort(slab), slabPlan: slabPlans.sort((a, b) => a.level.localeCompare(b.level, undefined, { numeric: true })), wall: sort(withApart(wall, apart)), punching: sort(punching), levels: levelsUp([...beam, ...columnsFinal, ...slab, ...wall, ...punching, ...stair].map((r) => r.level)), footing, footingLayouts: footingLayouts.map((l) => ({ ...l, summary: layoutSummary(l.rows, code) })), foundation: chosen, code: codeName, basis, combos: sets.length, left };
 }
 
 export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['covered'], columns: Parameters<typeof sheetsLeftOut>[0]['columns']): LeftOut[] {

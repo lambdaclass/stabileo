@@ -5,6 +5,8 @@
   import type { BeamRow } from '../../../lib/rc-sheets/beam-row';
   import RcLineEditor from './RcLineEditor.svelte';
   import RcLineSvg from './RcLineSvg.svelte';
+  import { jointFormKey } from '../../../lib/store/rc-sheets-view.svelte';
+  import RcFlangeJoint from './RcFlangeJoint.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcCombos from './RcCombos.svelte';
   import RcSteps from './RcSteps.svelte';
@@ -91,6 +93,7 @@
     </button>
     {#if open === s.key}
       <RcChecks lines={s.verifications} kind="beam" />
+      {#key jointFormKey(s)}<RcFlangeJoint row={s} review={s.jointReview} />{/key}
       <details open={s.status === 'fail'}>
         <summary>{t('rcSheets.combo.title')} ({s.combos.rows.length})</summary>
         <RcCombos table={s.combos} />

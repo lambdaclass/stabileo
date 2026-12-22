@@ -111,6 +111,23 @@ export type TorsionMode = 'equilibrium' | 'compatibility';
 export type MarkScope = 'element' | 'level' | 'project';
 export const MARK_SCOPES: readonly MarkScope[] = ['element', 'level', 'project'];
 
+/** Engineer-supplied factored envelopes in kN/m for a particular span and bar layout. */
+export interface FlangeJointInput {
+  basis: string;
+  casting: 'monolithic-normal';
+  developed: true;
+  vu: number;
+  nu: number;
+}
+
+export function validFlangeJointInput(value: unknown): value is FlangeJointInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const v = value as Partial<FlangeJointInput>;
+  return typeof v.basis === 'string' && !!v.basis && v.casting === 'monolithic-normal' && v.developed === true
+    && typeof v.vu === 'number' && Number.isFinite(v.vu) && v.vu > 0
+    && typeof v.nu === 'number' && Number.isFinite(v.nu) && v.nu >= 0;
+}
+
 export interface RcSheetsData {
   version: 1;
   /** Absent: the project's concrete code. */
@@ -120,6 +137,7 @@ export interface RcSheetsData {
   faces?: boolean;
   /** Beams with the slab as a compression flange. */
   flange?: boolean;
+  flangeJoints?: Record<string, FlangeJointInput>;
   /** Special moment frame provisions (chapter 18). */
   seismic?: boolean;
   /** Beams whose span bars rise over the supports to carry the hogging moment there. */

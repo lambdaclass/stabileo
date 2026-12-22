@@ -276,6 +276,7 @@ const overlay: Record<string, string> = {
   "rcSheets.is456.s.tauC": "Resistencia de diseño al corte del concreto",
   "rcSheets.is456.s.tauCw": "Resistencia al corte del concreto en el tabique (no se lee la altura total del tabique: valor mínimo)",
   "rcSheets.is456.s.torsionNeed": "Tensión de corte equivalente frente a la resistencia del concreto",
+  "rcSheets.joint.casting": "Confirmo que la viga y la losa se ejecutaron de forma monolítica con concreto de peso normal y barras ADN 420.",
   "rcSheets.leftOut.composite": "{name} ({level}): mixta, con chapa o perfil de acero. Se diseña con las reglas de las secciones mixtas, no como concreto reforzado.",
   "rcSheets.leftOut.masonry": "{name} ({level}): mampostería portante. No se diseña como concreto reforzado: la mampostería tiene su propio reglamento y su propia planilla.",
   "rcSheets.leftOut.notPhysical.bars.one": "1 barra de concreto no pertenece a ningún elemento físico, y las planillas se arman por elemento físico.",
