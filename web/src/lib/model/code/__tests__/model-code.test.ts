@@ -8,6 +8,9 @@ import { historyStore } from '../../../store/history.svelte';
 import { COVERED_FIELDS, DERIVED_FIELDS, DERIVED_SUBFIELDS } from '../coverage';
 import { modelToCode, codeToModel } from '../format';
 import { applyCode } from '../apply';
+import { GROUND_STUDIES_SCHEMA_VERSION, newStudy } from '../../../ground/study';
+import { JOINT_STUDIES_SCHEMA_VERSION } from '../../../joint-study/study';
+import { templateStudy } from '../../../joint-study/scratch';
 
 beforeAll(async () => { await new Promise((r) => setTimeout(r, 0)); });
 beforeEach(() => { modelStore.clear(); historyStore.clear(); });
@@ -73,6 +76,16 @@ describe('round trip', () => {
       forces: [{ nodeId: b, dir: 'z', kind: 'step', amplitude: -5, from: 0.5 }],
     } });
     roundTrip();
+  });
+
+  it('carries the ground and joint studies, and applying it leaves them as they were', () => {
+    modelStore.addNode(0, 0, 0);
+    const names = { column: 'C', beam: 'V', brace: 'R', rafter: 'F', girder: 'G', chord: 'K', diagonal: 'D', post: 'M', purlin: 'P' };
+    modelStore.model.groundStudies = { version: GROUND_STUDIES_SCHEMA_VERSION, studies: [newStudy('footing', 1, 'Base', 'Arena')] };
+    modelStore.model.jointStudies = { version: JOINT_STUDIES_SCHEMA_VERSION, studies: [templateStudy('beamColumn', 1, 'Placa base', names, 'D')] };
+    const before = JSON.stringify([modelStore.model.groundStudies, modelStore.model.jointStudies]);
+    expect(applyCode(roundTrip()).applied).toBe(true);
+    expect(JSON.stringify([modelStore.model.groundStudies, modelStore.model.jointStudies])).toBe(before);
   });
 
   it('keeps a negative zero', () => {

@@ -356,7 +356,7 @@ const shotView = (g: JointShot) => ({ from: g.from, target: g.target, span: g.sp
 
 const STYLE = `
 @page { size: A4; margin: 16mm 14mm; }
-body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #111; }
+body { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #111; background: #fff; }
 h1 { font-size: 18pt; margin: 20mm 0 4mm; } h2 { font-size: 13pt; border-bottom: 1.4px solid #333; margin-top: 8mm; page-break-after: avoid; }
 h3 { font-size: 11pt; margin: 5mm 0 2mm; page-break-after: avoid; } h4 { font-size: 10pt; margin: 4mm 0 1.5mm; page-break-after: avoid; }
 h5 { font-size: 9.5pt; margin: 3mm 0 1mm; text-decoration: underline; } .clause { font-weight: normal; text-decoration: none; color: #444; }

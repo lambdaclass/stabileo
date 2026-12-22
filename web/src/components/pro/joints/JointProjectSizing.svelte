@@ -101,7 +101,7 @@
   aside { border-right: 1px solid var(--st-surface-3); padding: 0.75rem; overflow: auto; display: flex; flex-direction: column; gap: 0.6rem; }
   main { padding: 0.75rem 1rem; overflow: auto; display: flex; flex-direction: column; gap: 0.6rem; }
   .muted { color: var(--st-text-3); margin: 0; line-height: 1.4; }
-  .go { align-self: flex-start; font: inherit; font-weight: 600; padding: 4px 14px; border: 1px solid var(--st-accent); border-radius: 4px; background: var(--st-accent); color: var(--st-text-on-accent); cursor: pointer; }
+  .go { align-self: flex-start; font: inherit; font-weight: 600; padding: 4px 14px; border: 1px solid var(--st-accent-fill); border-radius: 4px; background: var(--st-accent-fill); color: var(--st-text-on-accent); cursor: pointer; }
   .go:disabled { opacity: 0.5; cursor: default; }
   .btn { font: inherit; padding: 4px 12px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; }
   .msg { margin: 0; padding: 6px 8px; border-radius: 4px; border-left: 3px solid var(--st-hair-strong); background: var(--st-surface); }

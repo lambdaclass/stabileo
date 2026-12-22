@@ -258,6 +258,6 @@
   .btn:disabled { opacity: 0.5; cursor: default; }
   .actions { margin-top: auto; display: flex; flex-direction: column; gap: 0.35rem; padding-top: 0.4rem; }
   .preview { display: flex; flex-direction: column; padding: 0.6rem; min-height: 0; }
-  iframe { flex: 1; width: 100%; border: 1px solid var(--st-surface-3); border-radius: 4px; background: #fff; }
+  iframe { flex: 1; width: 100%; border: 1px solid var(--st-surface-3); border-radius: 4px; background: var(--st-surface); }
   input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
 </style>

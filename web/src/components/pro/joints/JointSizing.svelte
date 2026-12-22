@@ -131,7 +131,7 @@
   .js-prefs summary { cursor: pointer; font-weight: 600; color: var(--st-text); display: flex; flex-direction: column; gap: 2px; }
   .js-prefs summary small { font-weight: 400; color: var(--st-text-3); font-variant-numeric: tabular-nums; }
   .js-prefs[open] summary { margin-bottom: 8px; }
-  .js-go { align-self: flex-start; font: inherit; font-weight: 600; padding: 4px 14px; border: 1px solid var(--st-accent); border-radius: 4px; background: var(--st-accent); color: var(--st-text-on-accent); cursor: pointer; }
+  .js-go { align-self: flex-start; font: inherit; font-weight: 600; padding: 4px 14px; border: 1px solid var(--st-accent-fill); border-radius: 4px; background: var(--st-accent-fill); color: var(--st-text-on-accent); cursor: pointer; }
   .js-go:disabled { opacity: 0.5; cursor: default; }
   .js-btn { font: inherit; padding: 4px 12px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; }
   .js-msg { margin: 0; padding: 6px 8px; border-radius: 4px; border-left: 3px solid var(--st-hair-strong); background: var(--st-surface-2); line-height: 1.4; }

@@ -61,7 +61,7 @@ export const BUILT_UP_ARRANGEMENTS = [
 
 export type BuiltUpArrangement = (typeof BUILT_UP_ARRANGEMENTS)[number];
 
-/** Whether a string is one of the seven. Used at the boundaries — stored models, share links. */
+/** Whether a string is one of the arrangements. Used at the boundaries — stored models, share links. */
 export function isBuiltUpArrangement(v: unknown): v is BuiltUpArrangement {
   return typeof v === 'string' && (BUILT_UP_ARRANGEMENTS as readonly string[]).includes(v);
 }

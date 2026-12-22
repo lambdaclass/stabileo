@@ -303,7 +303,7 @@
   .jfv-views .jfv-keep { margin-left: 6px; }
   .jfv-key { position: absolute; right: 8px; bottom: 8px; z-index: 10; display: flex; gap: 10px; padding: 3px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-surface) 90%, transparent); color: var(--st-text-2); font-size: 0.7rem; pointer-events: none; }
   .jfv-key span { display: inline-flex; align-items: center; gap: 5px; }
-  .jfv-key i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgb(0 0 0 / 0.35); }
-  .jfv-tip { position: absolute; z-index: 11; pointer-events: none; padding: 3px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-surface) 94%, transparent); color: var(--st-text); font-size: 0.72rem; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
+  .jfv-key i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(0, 0, 0, 0.35); }
+  .jfv-tip { position: absolute; z-index: 11; pointer-events: none; padding: 3px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-surface) 94%, transparent); color: var(--st-text); font-size: 0.72rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
   .jfv-views button:focus-visible, .jfv-fit:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
 </style>

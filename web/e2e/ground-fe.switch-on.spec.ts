@@ -8,7 +8,7 @@ import { BUILD_FEATURES } from './build-features';
 import { test, expect, bootPro } from './fixtures';
 
 if (BUILD_FEATURES.proGroundFe) {
-  test('@smoke a slope and a footing are modelled from scratch and analysed by finite elements', async ({ page }) => {
+  test('@slow a slope and a footing are modelled from scratch and analysed by finite elements', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));

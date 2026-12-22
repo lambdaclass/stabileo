@@ -20,13 +20,13 @@ describe('the vocabulary is one list, not two', () => {
     expect(emitDefault).toBe(defaultProfileSpec);
   });
 
-  it('ships seven arrangements', () => {
-    expect(BUILT_UP_ARRANGEMENTS).toHaveLength(7);
+  it('ships eight arrangements', () => {
+    expect(BUILT_UP_ARRANGEMENTS).toHaveLength(8);
   });
 });
 
 describe('isBuiltUpArrangement', () => {
-  it('accepts the seven', () => {
+  it('accepts the eight', () => {
     for (const a of BUILT_UP_ARRANGEMENTS) expect(isBuiltUpArrangement(a)).toBe(true);
   });
 

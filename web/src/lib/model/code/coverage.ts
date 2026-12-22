@@ -15,7 +15,7 @@
  */
 
 export const MODEL_CODE_SETTINGS = [
-  'massSource', 'resultScopes', 'combinationRules', 'views', 'grid', 'dynamics', 'deflectionLimits', 'analysis', 'projectInfo', 'notes', 'underlays', 'footprintLinks', 'designData', 'designDecisions', 'geotechnical', 'footingMatPreferences', 'codeSettings', 'regulations',
+  'massSource', 'resultScopes', 'combinationRules', 'views', 'grid', 'dynamics', 'deflectionLimits', 'analysis', 'projectInfo', 'notes', 'underlays', 'footprintLinks', 'designData', 'designDecisions', 'geotechnical', 'footingMatPreferences', 'codeSettings', 'regulations', 'groundStudies', 'jointStudies',
 ] as const;
 
 /** Top-level snapshot fields the code carries, in the order it writes them. */

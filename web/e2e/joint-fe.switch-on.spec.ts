@@ -53,7 +53,7 @@ if (BUILD_FEATURES.proJointFe) {
     await expect(page.getByTestId('joint-panel')).toBeVisible();
   };
 
-  test('@smoke a joint of the solved model is taken, made welded and analysed with its progress shown', async ({ page }) => {
+  test('@slow a joint of the solved model is taken, made welded and analysed with its progress shown', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -114,11 +114,11 @@ if (BUILD_FEATURES.proJointFe) {
     const run = page.getByTestId('joint-workspace').getByTestId('joint-fe-run');
     await expect(run).toBeDisabled();
     release();
-    await expect(run).toBeEnabled({ timeout: 60_000 });
+    await expect(run).toBeEnabled({ timeout: 30_000 });
     await expect(page.getByTestId('joint-workspace').getByTestId('joint-fe-view')).toBeVisible();
   });
 
-  test('@smoke a joint made from scratch has its clip angles welded instead of bolted and is analysed with forces typed', async ({ page }) => {
+  test('@slow a joint made from scratch has its clip angles welded instead of bolted and is analysed with forces typed', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -161,7 +161,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a column base on a block of concrete shows the concrete it presses on and checks it', async ({ page }) => {
+  test('@slow a column base on a block of concrete shows the concrete it presses on and checks it', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -192,7 +192,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke the joint at the top of a column of a rolled shed is taken from the solved model and drawn whole', async ({ page }) => {
+  test('@slow the joint at the top of a column of a rolled shed is taken from the solved model and drawn whole', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -215,7 +215,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke the ridge of a rolled shed seats each purlin of its pair on its own chord and is seen from the front', async ({ page }) => {
+  test('@slow the ridge of a rolled shed seats each purlin of its pair on its own chord and is seen from the front', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -275,7 +275,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke the report of a joint carries its figures, the working of its checks, its pieces and their cost, and its pieces leave as DXF', async ({ page }) => {
+  test('@slow the report of a joint carries its figures, the working of its checks, its pieces and their cost, and its pieces leave as DXF', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -316,7 +316,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a column base has the concrete round its anchors checked and its detailing reported apart; a beam to column can be slip-critical', async ({ page }) => {
+  test('@slow a column base has the concrete round its anchors checked and its detailing reported apart; a beam to column can be slip-critical', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -352,7 +352,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a joint of the model buckles at a multiple of its forces, its connection is classified by its stiffness and the model takes that stiffness', async ({ page }) => {
+  test('@slow a joint of the model buckles at a multiple of its forces, its connection is classified by its stiffness and the model takes that stiffness', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -408,7 +408,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a joint\'s result shows its evidence, is studied on finer meshes, and with GMNA starts its plates out of true', async ({ page }) => {
+  test('@slow a joint\'s result shows its evidence, is studied on finer meshes, and with GMNA starts its plates out of true', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -455,7 +455,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a joint takes stiffeners, a doubler and an opening, is analysed with them, and is saved to my joints to start another', async ({ page }) => {
+  test('@slow a joint takes stiffeners, a doubler and an opening, is analysed with them, and is saved to my joints to start another', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -505,7 +505,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
+  test('@slow forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -528,7 +528,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a joint is designed by analysis from the stock chosen, and what it changes is applied and analysed', async ({ page }) => {
+  test('@slow a joint is designed by analysis from the stock chosen, and what it changes is applied and analysed', async ({ page }) => {
     test.setTimeout(480_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -567,7 +567,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke the ridge purlins start as a pair, each profile seated on its own chord, in balance', async ({ page }) => {
+  test('@slow the ridge purlins start as a pair, each profile seated on its own chord, in balance', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -585,7 +585,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a tube welded round a tube is drawn on its saddle; a plate of its own is placed with a click in the view; a beam is coped', async ({ page }) => {
+  test('@slow a tube welded round a tube is drawn on its saddle; a plate of its own is placed with a click in the view; a beam is coped', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
