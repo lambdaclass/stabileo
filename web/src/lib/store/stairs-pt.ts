@@ -17,6 +17,8 @@ import { physicalGroups } from './physical';
 import { designData, patchOwnDesignData } from './design-data';
 import { panelServiceMoments, readSlabPanel, type PanelReading } from './slab-panel-reading';
 import { concreteFc } from '../model/design-data';
+import { materialFamilyOf } from '../engine/steel/material-family';
+import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { stairDesign, type StairDesign } from '../engine/design/slabs/stairs';
 import { ptSpacingRow, ptStripRows, stressingOrder, type TendonLayout, type TendonSystem } from '../engine/design/slabs/post-tensioned';
 import { worstStatus, type CheckRow } from '../design-contract';
@@ -42,9 +44,10 @@ export function removeStair(id: string): void {
   patchOwnDesignData({ stairs: stairEntries().filter((x) => x.id !== id) });
 }
 
-/** The concrete a stair is cast in: the model's first concrete material. */
-function concreteOf(): { fc: number; density: number } {
+/** The concrete a stair is cast in: the model's first concrete material (a steel's fy is no f'c). */
+export function concreteOf(): { fc: number; density: number } {
   for (const m of modelStore.materials.values()) {
+    if (materialFamilyOf(m, catalogueGradeFamily).family !== 'concrete') continue;
     const fc = concreteFc(m);
     if (fc) return { fc, density: m.rho || 25 };
   }
@@ -53,22 +56,38 @@ function concreteOf(): { fc: number; density: number } {
 
 export interface StairCheck { entry: StairEntry; design: StairDesign; rows: CheckRow[]; status: CheckRow['status'] }
 
+type ModelRows = (entries: readonly StairEntry[]) => Map<string, CheckRow[]>;
+const modelRowsHook: { fn?: ModelRows; inModel?: (e: StairEntry) => boolean } = {};
+/** `fn` gives each designed stair the rows that say how it stands with the model it was designed from (`stair-link.ts`). */
+export function onStairModelRows(fn: ModelRows, inModel: (e: StairEntry) => boolean): void { modelRowsHook.fn = fn; modelRowsHook.inModel = inModel; }
+
+/**
+ * Every designed stair, checked: its design's rows and, for a stair designed from a flight of the
+ * model, whether its hypotheses are the flight's (a live load, a waist, steps or landings other than
+ * the model's make the verification not hold until they agree or the difference is on the safe
+ * side) and whether that flight is still there.
+ */
 export function stairChecks(): StairCheck[] {
   const dd = designData(), c = concreteOf();
-  return stairEntries().map((entry) => {
+  const entries = stairEntries();
+  const extra = modelRowsHook.fn?.(entries) ?? new Map<string, CheckRow[]>();
+  return entries.map((entry) => {
     const design = stairDesign(entry, { fc: c.fc, fy: dd.rebarFy, cover: dd.covers.slab, barDia: entry.barDia ?? 12, distDia: entry.distDia ?? 8, density: c.density });
-    return { entry, design, rows: design.rows, status: statusOf(design.rows) };
+    const rows = [...design.rows, ...(extra.get(entry.id) ?? [])];
+    return { entry, design, rows, status: statusOf(rows) };
   });
 }
 
 /**
  * Put a stair's reactions on the beams it lands on: per metre of beam over the stair's width,
  * downward, on the first dead and the first live case. Loads it put there before are replaced.
- * Returns how many loads were written.
+ * Returns how many loads were written; -1, refused, for a stair the model already carries.
  */
 export function applyStairReactions(id: string, supports: { foot?: StairSupport; head?: StairSupport }): number {
   const chk = stairChecks().find((s) => s.entry.id === id);
   if (!chk) return 0;
+  // A stair the model already carries, as plates or as loads, would be loaded twice: refused, -1.
+  if (modelRowsHook.inModel?.(chk.entry)) return -1;
   const tag = independentLoadMark('stair', id);
   const caseOf = (types: string[]) => modelStore.model.loadCases.find((c) => types.includes(c.type))?.id;
   const dead = caseOf(['D', '']) ?? 1, live = caseOf(['L']);

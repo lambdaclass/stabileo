@@ -7,7 +7,7 @@
   import { t, tp } from '../../../lib/i18n';
   import type { BuildingIssue } from '../../../lib/model/building/review';
   import { selectPhysical } from '../../../lib/model/building/edit-physical';
-  import { editCirculation } from '../../../lib/model/building/element-edits';
+  import { editCirculation, editCirculationWhy } from '../../../lib/model/building/element-edits';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
 
   let { issues }: { issues: BuildingIssue[] } = $props();
@@ -35,7 +35,8 @@
 
   function asLoads(i: BuildingIssue) {
     if (i.group === undefined) return;
-    if (editCirculation(i.group, { asLoads: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
+    const r = editCirculationWhy(i.group, { asLoads: true }, buildingUi.material('slab'));
+    if (!('id' in r)) uiStore.toast(r.refused === 'transfer' ? tp('building.elements.refused.stairTransfer', { name: i.name ?? '' }) : t('building.elements.refused.stair'), 'error');
   }
 </script>
 
