@@ -26,11 +26,11 @@ export interface PressureField {
 export function pressureField(B: number, L: number, N: number, My: number, Mx: number): PressureField {
   const eB = N > 0 ? My / N : 0, eL = N > 0 ? Mx / N : 0;
   const lin = { a: N / (B * L), b: (12 * My) / (L * B ** 3), c: (12 * Mx) / (B * L ** 3) };
-  const plane0 = (p: typeof lin) => (x: number, y: number) => p.a + p.b * x + p.c * y;
-  const corners = [[-B / 2, -L / 2], [B / 2, -L / 2], [B / 2, L / 2], [-B / 2, L / 2]].map(([x, y]) => plane0(lin)(x!, y!));
+  const linear = (x: number, y: number) => lin.a + lin.b * x + lin.c * y;
+  const corners = [linear(-B / 2, -L / 2), linear(B / 2, -L / 2), linear(B / 2, L / 2), linear(-B / 2, L / 2)];
   if (!(N > 0)) return { at: () => 0, qMax: 0, contact: 0, plane: { a: 0, b: 0, c: 0 }, eB, eL, overturns: false };
   if (Math.min(...corners) >= -1e-9) {
-    return { at: (x, y) => Math.max(0, plane0(lin)(x, y)), qMax: Math.max(...corners), contact: 1, plane: lin, eB, eL, overturns: false };
+    return { at: (x, y) => Math.max(0, linear(x, y)), qMax: Math.max(...corners), contact: 1, plane: lin, eB, eL, overturns: false };
   }
   if (Math.abs(eB) >= B / 2 - 1e-9 || Math.abs(eL) >= L / 2 - 1e-9 || Math.abs(eB) / (B / 2) + Math.abs(eL) / (L / 2) >= 1.5) {
     return { at: () => 0, qMax: Infinity, contact: 0, plane: lin, eB, eL, overturns: true };
@@ -41,16 +41,19 @@ export function pressureField(B: number, L: number, N: number, My: number, Mx: n
   let p = { ...lin };
   for (let it = 0; it < 80; it++) {
     let F0 = 0, F1 = 0, F2 = 0;
-    const J = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    // Each contact cell adds [1, x, y]ᵀ[1, x, y] dA. Accumulate the upper triangle
+    // in cell order and mirror it only when a Newton step is needed.
+    let j00 = 0, j01 = 0, j02 = 0, j11 = 0, j12 = 0, j22 = 0;
     for (const x of xs) for (const y of ys) {
       const q = p.a + p.b * x + p.c * y;
       if (q <= 0) continue;
       F0 += q * dA; F1 += q * x * dA; F2 += q * y * dA;
-      const v = [1, x, y];
-      for (let r = 0; r < 3; r++) for (let s = 0; s < 3; s++) J[r]![s]! += v[r]! * v[s]! * dA;
+      j00 += dA; j01 += x * dA; j02 += y * dA;
+      j11 += x * x * dA; j12 += x * y * dA; j22 += y * y * dA;
     }
     const R = [F0 - N, F1 - My, F2 - Mx];
     if (Math.abs(R[0]!) < 1e-6 * N && Math.abs(R[1]!) < 1e-6 * N * B && Math.abs(R[2]!) < 1e-6 * N * L) break;
+    const J = [[j00, j01, j02], [j01, j11, j12], [j02, j12, j22]];
     const d = solve3(J, R.map((v) => -v));
     if (!d) break;
     p = { a: p.a + d[0]!, b: p.b + d[1]!, c: p.c + d[2]! };
