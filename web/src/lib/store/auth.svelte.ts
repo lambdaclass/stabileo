@@ -1,12 +1,14 @@
 import { ApiError, setAuthHooks, type RefreshOutcome } from '../api/client';
 import { authApi, type Account, type AuthConfig, type ConsentKind, type GoogleRegisterInput, type ProfileUpdate, type Session } from '../api/auth';
-import { openGooglePopup, type PendingPopup } from '../auth/google-popup';
+import { openGooglePopup, type PendingPopup, type PopupCode } from '../auth/google-popup';
 import { accounts } from '../features';
 import { usageConsent } from '../telemetry/consent.svelte';
+import { privacyApi, type ErasureReceipt } from '../api/privacy';
+import { REFRESH_TOKEN_KEY, announceErasure, forgetAccountStorage, onErasureElsewhere, ownInstallId } from '../privacy/forget-account';
 
 export type AuthStatus = 'anonymous' | 'loading' | 'authenticated';
 
-export const REFRESH_TOKEN_KEY = 'stabileo-refresh-token';
+export { REFRESH_TOKEN_KEY };
 
 function readRefreshToken(): string | null {
   try {
@@ -37,13 +39,15 @@ let initializing: Promise<void> | null = null;
 let initialized = false;
 
 /**
- * A "no" to anonymous usage holds from either side once someone signs in: the account's turns this
- * browser off, and this browser's is recorded on the account, so the profile, what is sent and the
- * admin site agree. An account's "yes" settles a browser that has not answered yet.
+ * A "no" holds from either side once someone signs in: the account's turns this browser off, and
+ * this browser's is recorded on the account. An account's explicit "yes" settles a browser that
+ * has not answered. A browser's "yes" is never copied onto the account, and an account that never
+ * decided turns nothing off here.
  */
 function adoptUsageChoice(a: Account): void {
   const recorded = a.consents?.usage_analytics;
-  if (recorded === false && usageConsent.choice !== 'denied') usageConsent.set('denied');
+  const decided = a.consents?.usage_analytics_decided !== false;
+  if (recorded === false && decided && usageConsent.choice !== 'denied') usageConsent.set('denied');
   else if (recorded === true && usageConsent.choice === 'undecided') usageConsent.set('granted');
   else if (recorded === true && usageConsent.choice === 'denied') {
     void authApi.recordConsent('usage_analytics', false).then((next) => { if (account?.id === next.id) account = next; }, () => {});
@@ -64,7 +68,7 @@ function applySession(session: Session): Account {
 function clearSession(token: string | null = readRefreshToken()): void {
   accessToken = null;
   ownRefreshToken = null;
-  if (readRefreshToken() === token) writeRefreshToken(null);
+  if (token !== null && readRefreshToken() === token) writeRefreshToken(null);
   account = null;
   status = 'anonymous';
 }
@@ -95,6 +99,14 @@ function refreshSession(): Promise<RefreshOutcome> {
 }
 
 setAuthHooks({ accessToken: () => accessToken, refresh: refreshSession });
+
+function forgetErasedAccount(id: string): void {
+  if (account?.id !== id) return;
+  clearSession(null);
+  forgetAccountStorage();
+}
+
+if (typeof window !== 'undefined') onErasureElsewhere(forgetErasedAccount);
 
 async function loadConfig(): Promise<void> {
   try {
@@ -179,6 +191,32 @@ export const authStore = {
       return { kind: 'signedIn' as const, account: applySession(answer) };
     });
     return { result, cancel: pending.cancel };
+  },
+
+  /**
+   * Google again, for the account already signed in, before an irreversible action. It opens no
+   * session: the code it answers is good once, for the erasure, with this window's verifier.
+   */
+  reauthenticate(open: (url: string) => PendingPopup = openGooglePopup): { result: Promise<PopupCode>; cancel(): void } {
+    const pending = open(`${authApi.googleStartUrl()}?purpose=reauth`);
+    return { result: pending.answer, cancel: pending.cancel };
+  },
+
+  /**
+   * Erases the signed-in account with a fresh re-authentication. Whatever stage the server reached,
+   * the session is over: this browser forgets the account and tells its other tabs.
+   */
+  async eraseAccount(code: PopupCode): Promise<ErasureReceipt> {
+    const id = account?.id;
+    const receipt = await authenticated(() =>
+      privacyApi.erase({ reauth_code: code.code, verifier: code.verifier, install_id: ownInstallId() }),
+    );
+    if (id) {
+      clearSession(null);
+      forgetAccountStorage();
+      announceErasure(id);
+    }
+    return receipt;
   },
 
   completeGoogleSignup(input: GoogleRegisterInput): Promise<Account> {

@@ -6,6 +6,7 @@
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
   import LocaleSelect from '../LocaleSelect.svelte';
   import CloudProjectsDialog from './CloudProjectsDialog.svelte';
+  import DeleteAccountDialog from './DeleteAccountDialog.svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
   import { feedbackDialog } from '../../lib/store/feedback-dialog.svelte';
   import { legalHref, TERMS_PATH, PRIVACY_PATH, USAGE_DATA_PATH } from '../../lib/legal/legal';
@@ -111,6 +112,7 @@
     await authStore.logout();
   }
   let cloudOpen = $state(false);
+  let deleteOpen = $state(false);
 </script>
 
 {#if open && authStore.account}
@@ -217,6 +219,10 @@
           <span>{t('account.researchToggle')}<br /><span class="acc-hint">{t('account.researchHint')}</span></span>
         </label>
         {#if consentMsg}<p class="acc-msg bad" role="status">{consentMsg}</p>{/if}
+        <div class="acc-delete">
+          <p class="acc-hint">{t('account.delete.hint')}</p>
+          <button type="button" class="acc-btn acc-danger" onclick={() => (deleteOpen = true)} data-testid="profile-delete-account">{t('account.delete.open')}</button>
+        </div>
       </section>
 
       <section class="acc-section">
@@ -238,6 +244,12 @@
 {/if}
 
 {#if __PUBLIC_FEATURES__.accounts}<CloudProjectsDialog bind:open={cloudOpen} />{/if}
+{#if __PUBLIC_FEATURES__.accounts}
+  <DeleteAccountDialog
+    bind:open={deleteOpen}
+    ondownloadprojects={authStore.cloudProjectsEnabled ? () => (cloudOpen = true) : undefined}
+  />
+{/if}
 
 <style>
   .acc-top-actions { justify-content: flex-start; margin: -6px 0 10px; }
@@ -349,4 +361,6 @@
   }
 
   .acc-quiet { color: var(--st-text-3); }
+  .acc-delete { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 8px; border-top: 1px solid var(--st-hair); }
+  .acc-danger { color: var(--st-bad, #e06c75); border-color: color-mix(in srgb, var(--st-bad, #e06c75) 45%, transparent); }
 </style>
