@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/ko';
+import { galerkinKo } from './galerkin';
+import { ko as axialLoadKo } from './axial-load';
 
 const stepsKo: Translations = {
   "steps.dsm.classification": "정정·부정정 분류",
@@ -913,4 +915,4 @@ const stepsKo: Translations = {
   "steps.cuts.dia.M": "휨모멘트 M [kN·m], 인장 섬유 쪽.",
 };
 
-export default { ...stepsKo, ...course };
+export default { ...stepsKo, ...galerkinKo, ...axialLoadKo, ...course };

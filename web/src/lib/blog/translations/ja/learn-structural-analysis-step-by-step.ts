@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "剛性法",
           courseMethodCounts.stiffness,
-          "マトリクス法、ウィザードで"
+          "マトリクス法、ウィザードで; Galerkin"
         ],
         [
           "柔性法",

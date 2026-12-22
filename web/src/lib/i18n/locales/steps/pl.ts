@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/pl';
+import { galerkinPl } from './galerkin';
+import { pl as axialLoadPl } from './axial-load';
 
 const stepsPl: Translations = {
   "steps.dsm.classification": "Klasyfikacja statyczna",
@@ -913,4 +915,4 @@ const stepsPl: Translations = {
   "steps.cuts.dia.M": "Moment zginający M [kN·m], po stronie włókien rozciąganych.",
 };
 
-export default { ...stepsPl, ...course };
+export default { ...stepsPl, ...galerkinPl, ...axialLoadPl, ...course };

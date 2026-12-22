@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/nl';
+import { galerkinNl } from './galerkin';
+import { nl as axialLoadNl } from './axial-load';
 
 const stepsNl: Translations = {
   "steps.dsm.classification": "Statische indeling",
@@ -913,4 +915,4 @@ const stepsNl: Translations = {
   "steps.cuts.dia.M": "Buigend moment M [kN·m], aan de kant van de vezel op trek.",
 };
 
-export default { ...stepsNl, ...course };
+export default { ...stepsNl, ...galerkinNl, ...axialLoadNl, ...course };
