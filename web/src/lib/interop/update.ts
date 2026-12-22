@@ -206,13 +206,16 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
     }
     const shellChanges = of('shell', 'change');
     if (rhino && shellChanges.length) {
-      // The mesh is unchanged. Retain quad ids, local loads and offsets, and publish the map once.
+      // Keep shell ids, local loads and offsets when only the properties changed.
       const edits = shellChanges.map(c => {
         const s = inShell.get(c.ext)!;
         return { id: c.stb!, data: { thickness: s.thickness, materialId: materialFor(s.material) } };
       });
       modelStore.bulkShells(() => {
-        for (const { id, data } of edits) modelStore.updateQuad(id, data);
+        for (const { id, data } of edits) {
+          if (id < 0) modelStore.updatePlate(-id, data);
+          else modelStore.updateQuad(id, data);
+        }
       });
       applied += edits.length;
     }

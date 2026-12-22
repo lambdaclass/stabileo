@@ -19510,7 +19510,7 @@ const pt: Translations = {
   'interop.f.flexibleRelease': "As liberações flexíveis ou deslizantes ({what}) ficaram rígidas.",
   'interop.rhinoHelp': "Linhas e polilinhas são eixos de barras. Os pontos criam nós. Confira eixos locais, cargas e peso próprio antes de calcular.",
   'interop.rhinoRemesh': "A malha mudou. A importação exige substituir o modelo inteiro. As edições locais e as cargas adicionadas no Stabileo serão perdidas.",
-  'interop.f.rhinoSurface': "As lajes e paredes de concreto devem ser retângulos planos sem aberturas em uma mesma malha ortogonal.",
+  'interop.f.rhinoSurface': "Cada laje ou parede de concreto deve ser uma única face plana. O contorno e as aberturas devem ter lados retos.",
   'interop.f.rhinoLayers': "Escolha o perfil e a classe do aço que faltam em cada camada.",
   'interop.f.rhinoUnits': "Salve o modelo em mm, cm, m, in ou ft.",
   'interop.f.rhinoTags': "Verifique se há valores ausentes, conflitantes ou incompatíveis nos atributos Stabileo do objeto.",

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import rhino3dm from 'rhino3dm';
+import { boundary, sides } from '../rhino/boundary';
 import { decode3dm } from '../rhino/decode';
 import { readDrawing } from '../rhino/read';
 import { ALL_FIXED, emptyExchange } from '../exchange';
@@ -255,16 +256,13 @@ describe('Rhino concrete surfaces', () => {
     expect(map.resolve(rows.map(row => ({ ...row, ignore: !row.surface })), 5).report.counts).toMatchObject({ members: 0, shells: 1, nodes: 4 });
   });
 
-  it('blocks an incompatible beam or a joint that the mesh would silently merge', () => {
-    for (const diagonal of [true, false]) {
-      const { table, attr, decode } = drawing();
-      table.addSurface(face([0, 0, 0], [2, 0, 0], [2, 1, 0], [0, 1, 0]), attr(concrete));
-      if (diagonal) table.addLine([0, 0, 0], [2, 1, 0], attr(steel));
-      else table.addPoint([0.00005, 1, 0], attr({ support: 'fixed' }));
-      const out = readDrawing(decode(), target.document).mapping!.resolve([], 0.5);
-      expect(out.report.findings).toMatchObject([{ level: 'blocking', code: 'rhino.mesh' }]);
-      expect(out.model.shells).toHaveLength(0);
-    }
+  it('blocks a joint that the mesh would silently merge', () => {
+    const { table, attr, decode } = drawing();
+    table.addSurface(face([0, 0, 0], [2, 0, 0], [2, 1, 0], [0, 1, 0]), attr(concrete));
+    table.addPoint([0.00005, 1, 0], attr({ support: 'fixed' }));
+    const out = readDrawing(decode(), target.document).mapping!.resolve([], 0.5);
+    expect(out.report.findings).toMatchObject([{ level: 'blocking', code: 'rhino.mesh' }]);
+    expect(out.model.shells).toHaveLength(0);
   });
 
   it('refuses overlaps, unsupported geometry, bad properties and excessive grids before installation', () => {
@@ -286,5 +284,161 @@ describe('Rhino concrete surfaces', () => {
     table.addSurface(face([0, 0, 0], [2, 0, 0], [2, 2, 1], [0, 2, 0]), attr(concrete));
     table.addBrep(r.Brep.createFromBoundingBox(new r.BoundingBox([0, 0, 0], [1, 1, 1])), attr());
     expect(decode().findings).toMatchObject([{ level: 'blocking', code: 'rhino.surface' }, { level: 'skipped', code: 'rhino.surface' }]);
+  });
+});
+
+// Extract an actual trimmed face from a capped profile, including its inner Brep edges.
+function trimmed(outer: number[][], holes: number[][][] = []) {
+  const curve = (ring: number[][]) => new r.PolylineCurve([...ring, ring[0]!].map(([x, y]) => [x!, y!, 0]));
+  const ext = r.Extrusion.create(curve(outer), 1, true);
+  for (const h of holes) expect(ext.addInnerProfile(curve(h))).toBe(true);
+  const faces = ext.toBrep(true).faces();
+  return faces.get(faces.count - 1).duplicateFace(false);
+}
+
+const floor = [[0, 0], [6, 0], [6, 4], [0, 4]];
+const opening = [[2, 1], [2, 3], [4, 3], [4, 1]];
+
+describe('Rhino trimmed faces', () => {
+  it('reconstructs shuffled loops while rejecting broken, crossing, nested or touching boundaries', () => {
+    const loop = (ps: number[][]) => sides(ps.map(([x, y]) => [x!, y!, 0]));
+    const read = (hole: number[][]) => boundary([...loop(floor), ...loop(opening), ...loop(hole)], [0, 0, 1]);
+    const edges = [...loop(opening), ...loop(floor)];
+    edges[1]!.reverse();
+    const result = boundary(edges.reverse(), [0, 0, -1]);
+    expect(result?.holes).toHaveLength(1);
+    expect(result!.outer.map(p => p[0])).toContain(6);
+    expect(boundary(edges.slice(1), [0, 0, 1])).toBeNull();
+    expect(read([[1, 1], [1, 2], [3, 2]])).toBeNull();
+    expect(read([[2.5, 2], [3, 2.5], [3.5, 2]])).toBeNull();
+    expect(read([[0, 1], [1, 2], [1, 1]])).toBeNull();
+    expect(read([[7, 1], [7, 2], [8, 2]])).toBeNull();
+    expect(boundary(loop([[0, 0], [4, 0], [0, 2], [2, 2]]), [0, 0, 1])).toBeNull();
+  });
+
+  it('matches a manual grid with a 2 by 2 m opening', () => {
+    const { table, attr, decode } = drawing();
+    table.addBrep(trimmed(floor, [opening]), attr(concrete));
+    const x = emptyExchange('reference');
+    x.materials.push({ id: 'C', name: 'H-30', kind: 'concrete', e: Math.round(4700 * Math.sqrt(30)), rho: 25, nu: 0.2, fc: 30 });
+    const id = (i: number, j: number) => i + ',' + j;
+    for (let j = 0; j <= 4; j++) for (let i = 0; i <= 6; i++) {
+      if (i === 3 && j === 2) continue;
+      x.nodes.push({ id: id(i, j), x: i, y: j, z: 1 });
+      if (i % 6 === 0 && j % 4 === 0) {
+        x.supports.push({ node: id(i, j), fixed: { ...ALL_FIXED } });
+        table.addPoint([i, j, 1], attr({ support: 'fixed' }));
+      }
+      if (i === 6 || j === 4 || (i >= 2 && i < 4 && j >= 1 && j < 3)) continue;
+      x.shells.push({ id: id(i, j), thickness: 0.18, material: 'C',
+        nodes: [id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j + 1)] });
+    }
+    x.loadCases.push({ id: 'L', name: 'L', type: 'L' });
+    x.loads.push({ kind: 'nodal', case: 'L', node: id(3, 4), f: [0, 0, -10], m: [0, 0, 0] });
+    table.addPoint([3, 4, 1], attr({ case: 'L', kN: '[0,0,-10]' }));
+    const { model, report } = prepareRead(readDrawing(decode(), target.document).mapping!.resolve([], 1));
+    expect(report.findings.map(f => f.code)).toEqual(['interop.singleCaseCombinations']);
+    expect(report.counts).toMatchObject({ nodes: 34, shells: 20, supports: 4, loads: 1 });
+    const imported = solveReactions(model), reference = solveReactions(x);
+    expect(Object.keys(imported)).toHaveLength(4);
+    expect([...Object.values(reference), ...Object.values(imported)].flat().every(Number.isFinite)).toBe(true);
+    expect(sameReactions(imported, reference)).toBeNull();
+  });
+
+  it('follows a diagonal beam right up to both edges of a void and solves the frame and slab together', () => {
+    const { table, attr, decode } = drawing();
+    table.addBrep(trimmed(floor, [opening]), attr(concrete));
+    table.addLine([0, 0, 1], [6, 4, 1], attr(steel));
+    for (const [x, y] of floor) table.addPoint([x!, y!, 1], attr({ support: 'fixed' }));
+    table.addPoint([3, 4, 1], attr({ case: 'L', kN: '[0,0,-10]' }));
+    const { model, report } = prepareRead(readDrawing(decode(), target.document).mapping!.resolve([], 1));
+    expect(report.findings.map(f => f.code)).toEqual(['interop.singleCaseCombinations']);
+    const nodes = new Map(model.nodes.map(n => [n.id, n]));
+    const edges = new Set(model.shells.flatMap(s => s.nodes.map((a, k, ns) => [a, ns[(k + 1) % ns.length]].sort().join('/'))));
+    const free = model.members.filter(m => !edges.has([m.i, m.j].sort().join('/')));
+    expect(model.members.length).toBeGreaterThan(2);
+    expect(free).toHaveLength(1);
+    expect(nodes.get(free[0]!.i)!.x).toBeCloseTo(2, 8);
+    expect(nodes.get(free[0]!.j)!.x).toBeCloseTo(4, 8);
+    const reactions = Object.values(solveReactions(model));
+    expect(reactions.flat().every(Number.isFinite)).toBe(true);
+    expect(reactions.reduce((sum, l) => sum + l[2]!, 0)).toBeCloseTo(10, 6);
+  });
+
+  it('keeps a concave outline and two openings, rejecting a load inside an opening', () => {
+    const { table, attr, decode } = drawing();
+    table.addBrep(trimmed([[0, 0], [8, 0], [8, 4], [6, 4], [6, 6], [0, 6]],
+      [opening, [[5, 1], [5, 3], [7, 3], [7, 1]]]), attr(concrete));
+    const read = (size: number) => readDrawing(decode(), target.document).mapping!.resolve([], size);
+    expect(read(1).model.shells).toHaveLength(36);
+    expect(read(1e-300).report.findings.map(f => f.code)).toContain('rhino.mesh');
+    table.addPoint([3, 2, 1], attr({ case: 'L', kN: '[0,0,-10]' }));
+    expect(read(1).report.findings).toContainEqual(expect.objectContaining({ level: 'blocking', code: 'rhino.disconnected' }));
+  });
+
+  it('shares the crossing node of diagonal beams on concrete but leaves a crossing inside a void free', () => {
+    for (const holes of [[], [opening]]) {
+      const { table, attr, decode } = drawing();
+      table.addBrep(trimmed(floor, holes), attr(concrete));
+      table.addLine([0, 0, 1], [6, 4, 1], attr(steel));
+      table.addLine([0, 4, 1], [6, 0, 1], attr(steel));
+      const { model, report } = readDrawing(decode(), target.document).mapping!.resolve([], 1);
+      expect(report.findings.map(f => f.code)).toEqual(['rhino.noSupports']);
+      const joint = model.nodes.find(n => Math.hypot(n.x - 3, n.y - 2) < 1e-6);
+      if (holes.length) expect(joint).toBeUndefined();
+      else {
+        expect(joint).toBeDefined();
+        expect(model.members.filter(m => m.i === joint!.id || m.j === joint!.id)).toHaveLength(4);
+        expect(model.shells.some(s => s.nodes.includes(joint!.id))).toBe(true);
+      }
+    }
+  });
+
+  it('blocks a circular cutout instead of treating the cap as a solid rectangle', () => {
+    const { table, attr, decode } = drawing();
+    const ext = r.Extrusion.create(new r.PolylineCurve([...floor, floor[0]!].map(p => [...p, 0])), 1, true);
+    const circle = new r.Circle(0.6);
+    circle.center = [3, 2, 0];
+    const arc = r.ArcCurve.createFromCircle(circle);
+    arc.reverse();
+    expect(ext.addInnerProfile(arc)).toBe(true);
+    const faces = ext.toBrep(true).faces();
+    table.addBrep(faces.get(faces.count - 1).duplicateFace(false), attr(concrete));
+    expect(decode().findings).toMatchObject([{ level: 'blocking', code: 'rhino.surface' }]);
+  });
+
+  it('blocks overlapping panels and a diagonal constraint lost near a separate joint', () => {
+    const { table, attr, decode } = drawing();
+    table.addBrep(trimmed(floor, [opening]), attr(concrete));
+    table.addLine([0, 0, 1], [6, 4, 1], attr(steel));
+    table.addPoint([1, 0.7, 1], attr({ support: 'fixed' }));
+    const blocked = (drawing: ReturnType<typeof decode>) => {
+      const out = readDrawing(drawing, target.document).mapping!.resolve([], 1);
+      expect(out.report.findings).toMatchObject([{ level: 'blocking', code: 'rhino.mesh' }]);
+      expect(out.model.shells).toHaveLength(0);
+    };
+    blocked(decode());
+    table.addBrep(trimmed([[1, 0], [5, 1], [2, 2]]), attr(concrete));
+    const raw = decode();
+    blocked({ ...raw, items: raw.items.filter(item => item.surface) });
+  });
+
+  it('matches a tapered slab to a wall and updates both triangles and quads by their linked ids', () => {
+    const { table, attr, decode } = drawing();
+    table.addBrep(trimmed([[0, 0], [5, 0], [4, 3], [0, 3]]), attr(concrete));
+    table.addSurface(face([0, 0, -1], [5, 0, -1], [5, 0, 1], [0, 0, 1]), attr(concrete));
+    const raw = decode();
+    const read = () => readDrawing(raw, target.document).mapping!.resolve([], 1);
+    const { model, report } = read();
+    expect(report.findings.map(f => f.code)).toEqual(['rhino.noSupports']);
+    expect(new Set(model.shells.map(s => s.nodes.length))).toEqual(new Set([3, 4]));
+    installLinked(model, target);
+    expect(diffWithModel(model, target).diff.changes).toEqual([]);
+    for (const item of raw.items) item.tags.thicknessm = '0.21';
+    const changed = read().model;
+    const { diff } = diffWithModel(changed, target);
+    expect(diff.changes).toHaveLength(model.shells.length);
+    expect(applyChanges(changed, diff, new Set(diff.changes.map(c => c.key)), target).applied).toBe(model.shells.length);
+    expect(diffWithModel(changed, target).diff.changes).toEqual([]);
   });
 });

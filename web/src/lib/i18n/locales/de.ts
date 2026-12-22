@@ -19705,7 +19705,7 @@ const de: Translations = {
   'interop.f.flexibleRelease': "Nachgiebige oder verschiebliche Gelenke ({what}) blieben starr.",
   'interop.rhinoHelp': "Linien und Polylinien bilden Stabachsen. Punkte erzeugen Knoten. Vor der Berechnung lokale Achsen, Lasten und Eigengewicht prüfen.",
   'interop.rhinoRemesh': "Das Netz hat sich geändert. Der Import ersetzt das gesamte Modell. Lokale Änderungen und in Stabileo hinzugefügte Lasten gehen verloren.",
-  'interop.f.rhinoSurface': "Betondecken und -wände müssen ebene Rechtecke ohne Öffnungen auf einem gemeinsamen orthogonalen Raster sein.",
+  'interop.f.rhinoSurface': "Jede Betonplatte oder Betonwand muss aus einer einzigen ebenen Fläche bestehen. Umriss und Öffnungen müssen gerade Kanten haben.",
   'interop.f.rhinoLayers': "Fehlende Stahlprofile und Stahlsorten je Ebene wählen.",
   'interop.f.rhinoUnits': "Modell in mm, cm, m, in oder ft speichern.",
   'interop.f.rhinoTags': "Stabileo-Attribute des Objekts auf fehlende, widersprüchliche oder nicht unterstützte Werte prüfen.",

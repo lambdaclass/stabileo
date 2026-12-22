@@ -19423,7 +19423,7 @@ const nl: Translations = {
   'interop.f.flexibleRelease': "Verende of glijdende scharnieren ({what}) bleven stijf.",
   'interop.rhinoHelp': "Lijnen en polylijnen zijn staafassen. Punten maken knopen. Controleer lokale assen, belastingen en eigengewicht vóór de berekening.",
   'interop.rhinoRemesh': "Het net is gewijzigd. Importeren vervangt het hele model. Lokale wijzigingen en in Stabileo toegevoegde belastingen gaan verloren.",
-  'interop.f.rhinoSurface': "Betonnen vloeren en wanden moeten vlakke rechthoeken zonder openingen zijn op één orthogonaal raster.",
+  'interop.f.rhinoSurface': "Elke betonplaat of betonwand moet uit één vlak bestaan. De omtrek en de openingen moeten rechte zijden hebben.",
   'interop.f.rhinoLayers': "Kies per laag het ontbrekende profiel en de staalsoort.",
   'interop.f.rhinoUnits': "Sla het model op in mm, cm, m, in of ft.",
   'interop.f.rhinoTags': "Controleer de Stabileo-attributen van dit object op ontbrekende, tegenstrijdige of niet-ondersteunde waarden.",

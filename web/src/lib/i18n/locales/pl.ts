@@ -19420,7 +19420,7 @@ const pl: Translations = {
   'interop.f.flexibleRelease': "Przeguby podatne lub przesuwne ({what}) pozostały sztywne.",
   'interop.rhinoHelp': "Linie i polilinie wyznaczają osie prętów. Punkty tworzą węzły. Przed obliczeniami sprawdź osie lokalne, obciążenia i ciężar własny.",
   'interop.rhinoRemesh': "Siatka się zmieniła. Import zastąpi cały model. Lokalne zmiany i obciążenia dodane w Stabileo zostaną utracone.",
-  'interop.f.rhinoSurface': "Płyty i ściany betonowe muszą być płaskimi prostokątami bez otworów na wspólnej siatce ortogonalnej.",
+  'interop.f.rhinoSurface': "Każda płyta lub ściana betonowa musi być pojedynczą płaską powierzchnią. Obrys i otwory muszą mieć proste krawędzie.",
   'interop.f.rhinoLayers': "Wybierz brakujące profile i gatunki stali dla każdej warstwy.",
   'interop.f.rhinoUnits': "Zapisz model w mm, cm, m, in lub ft.",
   'interop.f.rhinoTags': "Sprawdź atrybuty Stabileo obiektu pod kątem brakujących, sprzecznych lub nieobsługiwanych wartości.",

@@ -19857,7 +19857,7 @@ const es: Record<string, string> = {
   'interop.f.flexibleRelease': "Las liberaciones flexibles o deslizantes ({what}) quedaron rígidas.",
   'interop.rhinoHelp': "Las líneas y polilíneas son ejes de barras. Los puntos crean nudos. Revisá los ejes locales, las cargas y el peso propio antes de calcular.",
   'interop.rhinoRemesh': "Cambió la malla. Para importarla hay que reemplazar el modelo completo. Se perderán los cambios locales, incluidas las cargas agregadas en Stabileo.",
-  'interop.f.rhinoSurface': "Las losas y los muros de hormigón deben ser rectángulos planos sin huecos y seguir una misma grilla ortogonal.",
+  'interop.f.rhinoSurface': "Cada losa o muro de hormigón debe ser una sola cara plana. El contorno y los huecos deben tener lados rectos.",
   'interop.f.rhinoLayers': "Elegí el perfil y la calidad del acero que falten en cada capa.",
   'interop.f.rhinoUnits': "Guardá el modelo en mm, cm, m, in o ft.",
   'interop.f.rhinoTags': "Revisá si faltan datos o hay valores contradictorios o no admitidos en los atributos de Stabileo del objeto.",

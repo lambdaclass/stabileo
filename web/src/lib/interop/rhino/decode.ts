@@ -1,6 +1,6 @@
 import type rhino3dm from 'rhino3dm';
 import { vec3 } from '../sanitize';
-import { cross, dot, norm } from '../../model/edit/affine';
+import { boundary, MAX_SIDES, type Segment } from './boundary';
 import type { Vec3 } from '../exchange';
 import { Findings, type Finding } from '../report';
 
@@ -12,6 +12,7 @@ export interface Item {
   points: Vec3[];
   tags: Tags;
   surface?: boolean;
+  holes?: Vec3[][];
 }
 export interface Drawing { units: string; items: Item[]; findings: Finding[] }
 
@@ -32,38 +33,31 @@ function tagsOf(pairs: unknown[], allowed: string[]): Tags | null {
   return tags;
 }
 
-// Follow the real boundary, never the underlying untrimmed UV rectangle. A hole,
-// another face or a curved edge must not turn into concrete in the model.
-function rectangle(r: Rhino, g: InstanceType<Rhino['Surface']> | InstanceType<Rhino['Brep']>, point: (p: number[]) => Vec3): Vec3[] | null {
+// Never substitute the untrimmed UV domain for the physical boundary.
+function region(r: Rhino, g: InstanceType<Rhino['Surface']> | InstanceType<Rhino['Brep']>, point: (p: number[]) => Vec3) {
   const b = r.Brep.tryConvertBrep(g);
-  if (!b?.isValid || b.faces().count !== 1 || b.edges().count !== 4) return null;
+  if (!b?.isValid || b.faces().count !== 1 || b.edges().count > MAX_SIDES) return null;
   const face = b.faces().get(0);
   if (!face.isPlanar()) return null;
-  const edges: [Vec3, Vec3][] = [];
-  for (let k = 0; k < 4; k++) {
+  const edges: Segment[] = [];
+  for (let k = 0; k < b.edges().count; k++) {
     const edge = b.edges().get(k);
-    if (!edge.isLinear()) return null;
-    edges.push([point(edge.pointAtStart), point(edge.pointAtEnd)]);
+    if (edge.isLinear()) {
+      edges.push([point(edge.pointAtStart), point(edge.pointAtEnd)]);
+    } else {
+      // Exact polyline representation only. A chord would fill a curved cutout.
+      if (!edge.isPolyline()) return null;
+      const poly = edge.tryGetPolyline() as InstanceType<Rhino['Polyline']> | null;
+      if (!poly || poly.count < 2 || edges.length + poly.count - 1 > MAX_SIDES) return null;
+      for (let i = 1; i < poly.count; i++) edges.push([point(poly.get(i - 1)), point(poly.get(i))]);
+    }
   }
-  const delta = (p: Vec3, q: Vec3): Vec3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
-  const same = (p: Vec3, q: Vec3) => norm(delta(p, q)) <= 1e-7;
-  const ring: Vec3[] = edges.shift()!;
-  while (edges.length) {
-    const last = ring[ring.length - 1]!;
-    const i = edges.findIndex(pair => pair.some(p => same(p, last)));
-    if (i < 0) return null;
-    const [p, q] = edges.splice(i, 1)[0]!;
-    ring.push(same(p, last) ? q : p);
-  }
-  if (!same(ring.pop()!, ring[0]!)) return null;
-  const u = delta(ring[1]!, ring[0]!), v = delta(ring[3]!, ring[0]!);
-  if (Math.min(norm(u), norm(v)) <= 1e-4 || Math.abs(dot(u, v)) > 1e-7 * Math.min(norm(u), norm(v))
-    || !same(delta(ring[2]!, ring[3]!), u)) return null;
   const mid = (t: number[]) => (t[0]! + t[1]!) / 2;
   const normal = vec3(face.normalAt(mid(face.domain(0)), mid(face.domain(1))));
-  if (!normal || !(norm(normal) > 0)) return null;
-  if ((dot(cross(u, v), normal) < 0) !== face.orientationIsReversed) ring.reverse();
-  return ring;
+  if (edges.some(pair => pair.some(p => !vec3(p)))) return 'invalid';
+  if (!normal || Math.abs(Math.hypot(...normal) - 1) > 1e-7) return null;
+  const [x, y, z] = normal;
+  return boundary(edges, face.orientationIsReversed ? [-x, -y, -z] : normal);
 }
 
 // Bound work before enumerating vertices or searching for nodes along the members.
@@ -115,13 +109,16 @@ export function decode3dm(r: Rhino, bytes: Uint8Array): Drawing {
       continue;
     }
     if (surface) {
-      const points = rectangle(r, g, point);
-      if (!points) {
-        f.on(Object.keys(tags).length ? 'blocking' : 'skipped', 'rhino.surface', 'shell', where);
-      } else if (points.some(p => !vec3(p))) {
+      const shape = region(r, g, point);
+      if (shape === 'invalid') {
         f.on('blocking', 'interop.malformed', 'shell', where, { what: '3DM · XYZ' });
+      } else if (!shape) {
+        f.on(Object.keys(tags).length ? 'blocking' : 'skipped', 'rhino.surface', 'shell', where);
       } else {
-        items.push({ id: a.id, layer: name, points, tags, surface: true });
+        const { outer: points, holes } = shape;
+        remaining -= points.length + holes.reduce((n, h) => n + h.length, 0);
+        if (remaining < 0) throw new Error('3DM > ' + MAX_ITEMS);
+        items.push({ id: a.id, layer: name, points, holes, tags, surface: true });
       }
       continue;
     }

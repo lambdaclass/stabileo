@@ -1,4 +1,5 @@
 import { CONCRETE } from '../../data/non-metal-grades';
+import { validCells } from '../../model/edit/mesh-apply';
 import { meshPanels, type Panel } from './panels';
 import { HOT_ROLLED } from '../../data/structural-grades';
 import type { ReadOutcome } from '../apply';
@@ -73,7 +74,7 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
   const points: (RawPoint & Pick<Item, 'tags' | 'layer'>)[] = [];
   const panels: Panel[] = [];
   const sections = new Set<string>(), materials = new Set<string>();
-  for (const { id, layer, points: vertices, tags, surface } of drawing.items) {
+  for (const { id, layer, points: vertices, tags, surface, holes } of drawing.items) {
     if (vertices.length === 1) {
       points.push({ id, layer, tags, at: vertices[0]! });
       continue;
@@ -98,7 +99,7 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
         const { id, designation: name, e, nu, rho, fck } = grade;
         x.materials.push({ id, gradeId: id, name, kind: 'concrete', e, nu, rho, fy: fck, fc: fck });
       }
-      panels.push({ id, points: vertices, thickness, material: grade.id });
+      panels.push({ id, points: vertices, holes: holes ?? [], thickness, material: grade.id });
       continue;
     }
     const profile = tags.profile ?? row?.profile ?? '';
@@ -138,9 +139,16 @@ export function readDrawing(drawing: Drawing, file: string, choices?: LayerChoic
     return outcome();
   }
   const frame = buildFrame(lines, [...points, ...mesh.nodes], 1e-6, 40000);
+  const byId = new Map(frame.nodes.map(n => [n.id, n]));
   const used = new Set<string>(), edges = new Set<string>(), faces = new Set<string>();
   for (const { corners, ...shell } of mesh.cells) {
     const nodes = corners.map(p => frame.nodeAt(p)!);
+    // Validate the final welded coordinates, including triangle/quad transitions.
+    const valid = validCells(nodes.map((_, k) => k), k => byId.get(nodes[k]!)!);
+    if (new Set(nodes).size !== nodes.length || valid.length !== 1) {
+      f.on('blocking', 'rhino.mesh', 'shell', shell.id);
+      continue;
+    }
     const key = [...nodes].sort().join('|');
     if (faces.has(key)) f.on('blocking', 'rhino.overlap', 'shell', shell.id);
     faces.add(key);

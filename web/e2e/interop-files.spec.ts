@@ -177,3 +177,29 @@ test('Rhino previews the mesh size and thickness before opening a concrete slab'
   await page.keyboard.press('Escape');
   expect(await page.evaluate(() => window.__stabileo.shellCount())).toBe(2);
 });
+
+test('Rhino leaves the inside of a trimmed 3dm face empty', async ({ pro: page }) => {
+  const r = await (await import('rhino3dm')).default();
+  const doc = new r.File3dm();
+  doc.settings().modelUnitSystem = r.UnitSystem.Millimeters;
+  const a = new r.ObjectAttributes();
+  a.layerIndex = doc.layers().addLayer('Floor', { r: 80, g: 120, b: 200, a: 255 });
+  a.setUserString('stabileo.material', 'H-30');
+  a.setUserString('stabileo.thicknessM', '0.18');
+  const ring = (points: number[][]) => new r.PolylineCurve([...points, points[0]!].map(p => [...p, 0]));
+  const ext = r.Extrusion.create(ring([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]), 1000, true);
+  expect(ext.addInnerProfile(ring([[1000, 1000], [1000, 3000], [3000, 3000], [3000, 1000]]))).toBe(true);
+  const faces = ext.toBrep(true).faces();
+  doc.objects().addBrep(faces.get(faces.count - 1).duplicateFace(false), a);
+  await page.getByTestId('pr-project').click();
+  await page.getByTestId('pp-interop-import').click();
+  await page.getByTestId('interop-format-rhino').click();
+  await page.getByTestId('interop-file').setInputFiles({
+    name: 'opening.3dm', mimeType: 'application/octet-stream', buffer: Buffer.from(doc.toByteArray()),
+  });
+  await page.getByTestId('rhino-mesh-size').fill('1');
+  await page.getByTestId('rhino-review').click();
+  await page.getByTestId('interop-open').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.shellCount())).toBe(12);
+  expect(await page.evaluate(() => window.__stabileo.modelCensus())).toMatchObject({ nodes: 24, elements: 0 });
+});

@@ -19421,7 +19421,7 @@ const it: Translations = {
   'interop.f.flexibleRelease': "I rilasci flessibili o scorrevoli ({what}) sono rimasti rigidi.",
   'interop.rhinoHelp': "Le linee e le polilinee sono assi delle aste. I punti creano nodi. Controlla gli assi locali, i carichi e il peso proprio prima del calcolo.",
   'interop.rhinoRemesh': "La mesh è cambiata. Per importarla occorre sostituire tutto il modello. Le modifiche locali e i carichi aggiunti in Stabileo andranno persi.",
-  'interop.f.rhinoSurface': "Le solette e le pareti in calcestruzzo devono essere rettangoli piani senza aperture su una griglia ortogonale comune.",
+  'interop.f.rhinoSurface': "Ogni soletta o parete in calcestruzzo deve essere costituita da una sola faccia piana. Il contorno e le aperture devono avere lati rettilinei.",
   'interop.f.rhinoLayers': "Scegli il profilo e la classe di acciaio mancanti per ogni livello.",
   'interop.f.rhinoUnits': "Salva il modello in mm, cm, m, in o ft.",
   'interop.f.rhinoTags': "Verifica se gli attributi Stabileo di questo oggetto hanno valori mancanti, discordanti o non supportati.",

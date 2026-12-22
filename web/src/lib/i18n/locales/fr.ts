@@ -19705,7 +19705,7 @@ const fr: Translations = {
   'interop.f.flexibleRelease': "Les relâchements flexibles ou glissants ({what}) sont restés rigides.",
   'interop.rhinoHelp': "Les lignes et polylignes sont des axes de barres. Les points créent des nœuds. Vérifiez les axes locaux, les charges et le poids propre avant le calcul.",
   'interop.rhinoRemesh': "Le maillage a changé. L’import remplace tout le modèle. Les modifications locales et les charges ajoutées dans Stabileo seront perdues.",
-  'interop.f.rhinoSurface': "Les dalles et murs en béton doivent être des rectangles plans sans ouverture sur une même grille orthogonale.",
+  'interop.f.rhinoSurface': "Chaque dalle ou voile en béton doit être constitué d’une seule face plane. Le contour et les ouvertures doivent avoir des côtés rectilignes.",
   'interop.f.rhinoLayers': "Choisissez le profilé et la nuance d’acier manquants pour chaque calque.",
   'interop.f.rhinoUnits': "Enregistrez le modèle en mm, cm, m, in ou ft.",
   'interop.f.rhinoTags': "Vérifiez si les attributs Stabileo de cet objet ont des valeurs manquantes, contradictoires ou non prises en charge.",
