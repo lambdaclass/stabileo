@@ -80,7 +80,10 @@ test.describe('the ads sign-up page', () => {
   test('from a Meta ad: one click to Google, the terms, an account that carries its ad, and the editor on the portal frame', async ({ page }) => {
     const backend = await boot(page, '?utm_source=ig&utm_medium=paid&utm_campaign=120210&utm_term=120220&utm_content=120230&fbclid=IwAR123');
     await expect(page.getByTestId('register-page')).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    // The prerendered page carries the tag and the component adds its own once mounted: every one must say noindex.
+    const robots = await page.locator('meta[name="robots"]').evaluateAll((tags) => tags.map((m) => m.getAttribute('content')));
+    expect(robots.length).toBeGreaterThan(0);
+    expect(robots.every((c) => /noindex/.test(c ?? ''))).toBe(true);
     expect(backend.trackers).toEqual([]);
     await page.getByTestId('ad-consent-accept').click();
     await expect(page.getByTestId('ad-consent')).toHaveCount(0);
