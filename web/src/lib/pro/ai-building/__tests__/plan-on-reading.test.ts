@@ -1,3 +1,4 @@
+import { storedCirculations } from '../../../model/building/circulation-on-plan';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
@@ -268,9 +269,10 @@ describe('the slabs over a stair, on a confirmed reading', () => {
     expect(problems(r)).toMatch(/slab 2 .*the part of it left round the stair well could not be placed \(overlaps L\d+\)/);
   });
 
-  it('reports as an error a flight of the reading that cannot be built, and keeps its well open', () => {
+  it('with no beam to put it on, a flight of the reading as loads lands its head on the floor round its well, which stays open', () => {
     const r = build({ ...ringBuilding({ levels: [['PB', 0], ['P1', 3]], slabs: [{ level: 'P1', outline: RING, thickness: 0.12 }], stairs: [{ bottom: 'PB', top: 'P1', plates: false }] }), beams: [] }, reading([['PB', 0], ['P1', 3]], [flight('PB', 0, 'P1')]));
-    expect(problems(r)).toMatch(/stair 1 .*the reading's flight could not be built/);
+    expect(problems(r)).toBe('');
+    expect(storedCirculations()[0]!.circulation.asLoads?.ends).toEqual([{ on: 'ground', covered: 0 }, { on: 'slab', slab: expect.any(String) }]);
     expect(covered(3, 1.2, 3)).toBe(false);
   });
 
