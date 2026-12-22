@@ -15,7 +15,7 @@ import { placeCirculation } from '../circulation-on-plan';
 import { buildingIssues } from '../review';
 import {
   applyPlateMeshes, meshBeforeAnalysis, physicalPlates, planPlateMesh, planPlateMeshes, plateLoadDefs, plateShellKeys, plateStatus,
-  platesNeedingMesh, preparePlatesForAnalysis, preparePlatesForAnalysisAsync,
+  onAfterPlateMeshes, platesNeedingMesh, preparePlatesForAnalysis, preparePlatesForAnalysisAsync,
 } from '../../../store/physical-plates';
 import { ensurePlates } from '../../../store/plates-from-shells';
 import { plateAnalysisIssue } from '../../physical/plate-analysis';
@@ -208,5 +208,63 @@ describe('a stair modelled with plates that rests on a slab without sharing its 
     expect(stairs().map((p) => [...(p.group.members.quads ?? [])])).toEqual(quads);
     expect(areaLoad(stairQuads())).toEqual(loads);
     expect(stairs().flatMap((p) => plateLoadDefs(p.id))).toEqual([]);
+  });
+});
+
+let failMidway = false;
+onAfterPlateMeshes(() => { if (failMidway) throw new Error('induced failure after the first meshes'); return 0; });
+
+/** What an analysis may change of the model: its shells, nodes, loads and plates' state. */
+const state = () => JSON.stringify({
+  quads: [...modelStore.quads.keys()], nodes: [...modelStore.nodes.keys()], loads: modelStore.loads.map((l) => l.data.id),
+  groups: [...modelStore.model.groups.values()].map((g) => [g.id, g.members, g.data]), stale: platesNeedingMesh({ coarse: false }),
+});
+
+describe('a stair whose meshing fails half way', () => {
+  it.each([['synchronous', preparePlatesForAnalysis], ['asynchronous', preparePlatesForAnalysisAsync]] as const)(
+    'leaves the model as it was before the analysis, which then runs as if nothing had happened (%s)', async (_mode, prepare) => {
+      frame();
+      const before = state();
+      const saved = serializeProject();
+      failMidway = true;
+      try {
+        await expect(async () => { await prepare(); }).rejects.toThrow(/induced failure/);
+      } finally { failMidway = false; }
+      expect(state()).toBe(before);
+      analyse();
+      modelStore.clear();
+      deserializeProjectOrThrow(saved);
+      uiStore.analysisMode = 'pro';
+      analyse();
+    });
+});
+
+describe('the loads on a stair\'s plates the analysis meshes again', () => {
+  it('a load a person put on one plate only stops the new mesh, said, and nothing of it is lost or moved', () => {
+    frame();
+    const stair = stairs()[0]!;
+    const q = stair.group.members.quads![0]!;
+    modelStore.addSurfaceLoad3D(q, 4, 2);
+    const slab = slabs()[0]!;
+    applyPlateMeshes([planPlateMesh(slab.id)!]);
+    const loads = areaLoad(stairQuads());
+    const quads = [...stair.group.members.quads!];
+    const prep = preparePlatesForAnalysis();
+    expect(prep.ok).toBe(false);
+    expect(JSON.stringify(prep)).toMatch(/localLoads|E1|L\d/);
+    expect(stairs()[0]!.group.members.quads).toEqual(quads);
+    expect(areaLoad(stairQuads())).toEqual(loads);
+  });
+
+  it('uniform loads in every case it has, wind included, follow the new mesh case by case', () => {
+    frame();
+    const stair = stairs()[0]!;
+    for (const q of stair.group.members.quads!) modelStore.addSurfaceLoad3D(q, 0.8, 3);
+    const before = areaLoad(stairQuads());
+    expect(before.size).toBe(3);
+    analyse();
+    const after = areaLoad(stairQuads());
+    for (const [c, kN] of before) expect(after.get(c), `case ${c}`).toBeCloseTo(kN, 9);
+    expect(plateLoadDefs(stairs()[0]!.id).length).toBe(3);
   });
 });
