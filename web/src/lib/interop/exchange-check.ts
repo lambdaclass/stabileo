@@ -76,6 +76,7 @@ export function checkExchange(x: ExchangeModel): Problem[] {
     for (const k of DIMENSIONS) if (s[k] !== undefined && !(finite(s[k]) && s[k]! > 0)) bad(`section.${k}`, s.id);
     if (typeof s.name !== 'string') bad('section.name', s.id);
     if (s.catalogue !== undefined && typeof s.catalogue !== 'string') bad('section.catalogue', s.id);
+    if ((s.asy !== undefined || s.asz !== undefined) && !(finite(s.asy) && s.asy > 0 && finite(s.asz) && s.asz > 0)) bad('section.shearArea', s.id);
     if (!shapeHolds(s)) bad('section.shape', s.id);
     if (s.composition && !(typeof s.composition.profile === 'string' && typeof s.composition.arrangement === 'string' && finite(s.composition.gap) && s.composition.gap >= 0)) bad('section.composition', s.id);
   }
@@ -161,6 +162,29 @@ export function checkExchange(x: ExchangeModel): Problem[] {
   });
   unique(x.combinations, 'combination');
   for (const c of x.combinations) for (const f of c.factors) if (!cases.has(f.case) || !finite(f.factor)) bad('combination.factor', c.id);
+  if (x.diaphragms !== undefined) {
+    if (!Array.isArray(x.diaphragms)) bad('diaphragm.list', '');
+    else {
+      unique(x.diaphragms, 'diaphragm');
+      const held = new Set<string>();
+      for (const d of x.diaphragms) {
+        if (!Array.isArray(d.nodes) || d.nodes.length < 2 || new Set(d.nodes).size !== d.nodes.length || d.nodes.some((n) => !nodes.has(n))) { bad('diaphragm.nodes', String(d.id)); continue; }
+        if (d.nodes.some((n) => held.has(n))) bad('diaphragm.shared', d.id);
+        for (const n of d.nodes) held.add(n);
+      }
+    }
+  }
+  if (x.mass !== undefined) {
+    if (!x.mass || typeof x.mass.elements !== 'boolean' || !Array.isArray(x.mass.cases)) bad('mass.source', '');
+    else for (const c of x.mass.cases) if (!c || !cases.has(c.case) || !finite(c.factor) || c.factor < 0) bad('mass.case', String(c?.case));
+  }
+  if (x.levels !== undefined) {
+    if (!Array.isArray(x.levels)) bad('level.list', '');
+    else x.levels.forEach((l, k) => {
+      if (!l || typeof l.name !== 'string' || !finite(l.z)) bad('level.value', String(k));
+      else if (k > 0 && finite(x.levels![k - 1]?.z) && !(l.z > x.levels![k - 1]!.z)) bad('level.order', l.name);
+    });
+  }
   return out;
 }
 
@@ -206,6 +230,7 @@ export function repairExchange(input: ExchangeModel): { model: ExchangeModel; re
     const out = { ...s, name: typeof s.name === 'string' ? s.name : (fix(), s.id) };
     if (out.catalogue !== undefined && typeof out.catalogue !== 'string') { fix(); delete out.catalogue; }
     if (out.j !== undefined && (!finite(out.j) || out.j < 0)) { fix(); delete out.j; }
+    if ((out.asy !== undefined || out.asz !== undefined) && !(finite(out.asy) && out.asy > 0 && finite(out.asz) && out.asz > 0)) { fix(); delete out.asy; delete out.asz; }
     for (const k of DIMENSIONS) if (out[k] !== undefined && !(finite(out[k]) && out[k]! > 0)) { fix(); delete out[k]; }
     if (!shapeHolds(out)) { fix(); out.shape = 'generic'; for (const k of DIMENSIONS) delete out[k]; }
     if (out.composition && !(typeof out.composition.profile === 'string' && typeof out.composition.arrangement === 'string' && finite(out.composition.gap) && out.composition.gap >= 0)) { fix(); delete out.composition; }
@@ -299,5 +324,35 @@ export function repairExchange(input: ExchangeModel): { model: ExchangeModel; re
     const factors = list<{ case: string; factor: number }>(c.factors).filter((f) => (f && cases.has(f.case) && finite(f.factor) ? true : (fix(), false)));
     return factors.length ? [{ ...c, name: typeof c.name === 'string' ? c.name : (fix(), c.id), factors }] : (fix(), []);
   });
+  if (input.diaphragms !== undefined) {
+    const held = new Set<string>();
+    x.diaphragms = ids(list<NonNullable<ExchangeModel['diaphragms']>[number]>(input.diaphragms), '#d').flatMap((d) => {
+      const given = Array.isArray(d.nodes) ? d.nodes : (fix(), []);
+      const kept = [...new Set(given)].filter((n) => typeof n === 'string' && nodes.has(n) && !held.has(n));
+      if (kept.length !== given.length) fix();
+      if (kept.length < 2) { fix(); return []; }
+      for (const n of kept) held.add(n);
+      return [{ id: d.id, nodes: kept }];
+    });
+    if (!x.diaphragms.length) delete x.diaphragms;
+  }
+  if (input.mass !== undefined) {
+    const m = input.mass as Partial<NonNullable<ExchangeModel['mass']>> | null;
+    if (!m || typeof m !== 'object') { fix(); delete x.mass; }
+    else {
+      if (typeof m.elements !== 'boolean') fix();
+      const seen = new Set<string>();
+      const kept = list<{ case: string; factor: number }>(m.cases).filter((c) => (c && cases.has(c.case) && !seen.has(c.case) && finite(c.factor) && c.factor >= 0 ? (seen.add(c.case), true) : (fix(), false)));
+      x.mass = { elements: m.elements !== false, cases: kept.map((c) => ({ case: c.case, factor: c.factor })) };
+    }
+  }
+  if (input.levels !== undefined) {
+    const given = list<NonNullable<ExchangeModel['levels']>[number]>(input.levels);
+    const good = given.filter((l) => (l && typeof l.name === 'string' && finite(l.z) ? true : (fix(), false))).sort((a, b) => a.z - b.z);
+    const kept = good.filter((l, k) => (k === 0 || l.z > good[k - 1]!.z ? true : (fix(), false))).map((l) => ({ name: l.name, z: l.z }));
+    if (kept.length === good.length && kept.some((l, k) => l.name !== given[k]?.name || l.z !== given[k]?.z)) fix();
+    x.levels = kept;
+    if (!kept.length) delete x.levels;
+  }
   return { model: x, repairs };
 }

@@ -1,4 +1,5 @@
 import type { StructureModel, Section, Support, Load } from '../store/model.svelte';
+import { sectionShearAreas } from '../section/shear-areas';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { supportDofs3D } from '../engine/support-dofs-3d';
 import { selfWeightFor } from '../engine/self-weight';
@@ -15,6 +16,11 @@ const CASE_TYPES: readonly XCaseType[] = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R
 
 const SHAPE: Record<string, XSection['shape']> = { I: 'I', H: 'H', U: 'U', C: 'U', L: 'L', T: 'T', RHS: 'RHS', CHS: 'CHS', rect: 'rect' };
 
+function shearOf(s: Section): { asy?: number; asz?: number } {
+  const sa = sectionShearAreas(s);
+  return sa ? { asy: sa.asY, asz: sa.asZ } : {};
+}
+
 export function sectionToExchange(s: Section): XSection {
   const catalogue = !s.declared && !s.composition && profileNamed(s.name) ? profileNamed(s.name)!.name : undefined;
   return {
@@ -22,6 +28,7 @@ export function sectionToExchange(s: Section): XSection {
     shape: s.shape ? SHAPE[s.shape] ?? 'generic' : 'generic',
     a: s.a, iy: s.iy ?? s.iz, iz: s.iz, ...(s.j ? { j: s.j } : {}),
     ...(s.b ? { b: s.b } : {}), ...(s.h ? { h: s.h } : {}), ...(s.tw ? { tw: s.tw } : {}), ...(s.tf ? { tf: s.tf } : {}), ...(s.t ? { t: s.t } : {}),
+    ...shearOf(s),
     ...(s.composition && s.composition.arrangement !== 'single' ? { composition: { profile: s.composition.profileName, arrangement: s.composition.arrangement, gap: s.composition.gapMm / 1000 } } : {}),
   };
 }

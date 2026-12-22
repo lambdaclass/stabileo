@@ -16,16 +16,16 @@ TABLE:  "MATERIAL PROPERTIES 03A - STEEL DATA"
    Material=S355   Fy=250000   Fu=400000   EffFy=275000   EffFu=440000   SSCurveOpt=Simple   SSHysType=Kinematic   SHard=0.02   SMax=0.14   SRup=0.2   FinalSlope=-0.1
  
 TABLE:  "FRAME SECTION PROPERTIES 01 - GENERAL"
-   SectionName=IPE300   Material=S355   Shape="I/Wide Flange"   t3=0.3   t2=0.15   tf=0.0107   tw=0.0071   t2b=0.15   tfb=0.0107   Area=0.00538   TorsConst=0   I33=0.00008356   I22=0.00000604   FromFile=No   AMod=1   A2Mod=1 _
-   A3Mod=1   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
-   SectionName=IPE360   Material=S355   Shape="I/Wide Flange"   t3=0.36   t2=0.17   tf=0.0127   tw=0.008   t2b=0.17   tfb=0.0127   Area=0.00727   TorsConst=0   I33=0.0001627   I22=0.00001043   FromFile=No   AMod=1   A2Mod=1   A3Mod=1 _
-   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
-   SectionName=IPE400   Material=S355   Shape="I/Wide Flange"   t3=0.4   t2=0.18   tf=0.0135   tw=0.0086   t2b=0.18   tfb=0.0135   Area=0.00845   TorsConst=0   I33=0.0002313   I22=0.00001318   FromFile=No   AMod=1   A2Mod=1   A3Mod=1 _
-   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
-   SectionName=HEB200   Material=S355   Shape="I/Wide Flange"   t3=0.2   t2=0.2   tf=0.015   tw=0.009   t2b=0.2   tfb=0.015   Area=0.00781   TorsConst=0   I33=0.00005696   I22=0.00002003   FromFile=No   AMod=1   A2Mod=1   A3Mod=1 _
-   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
-   SectionName=HEB300   Material=S355   Shape="I/Wide Flange"   t3=0.3   t2=0.3   tf=0.019   tw=0.011   t2b=0.3   tfb=0.019   Area=0.0149   TorsConst=0   I33=0.0002517   I22=0.00008563   FromFile=No   AMod=1   A2Mod=1   A3Mod=1 _
-   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=IPE300   Material=S355   Shape="I/Wide Flange"   t3=0.3   t2=0.15   tf=0.0107   tw=0.0071   t2b=0.15   tfb=0.0107   Area=0.00538   TorsConst=0   I33=0.00008356   I22=0.00000604   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=IPE360   Material=S355   Shape="I/Wide Flange"   t3=0.36   t2=0.17   tf=0.0127   tw=0.008   t2b=0.17   tfb=0.0127   Area=0.00727   TorsConst=0   I33=0.0001627   I22=0.00001043   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=IPE400   Material=S355   Shape="I/Wide Flange"   t3=0.4   t2=0.18   tf=0.0135   tw=0.0086   t2b=0.18   tfb=0.0135   Area=0.00845   TorsConst=0   I33=0.0002313   I22=0.00001318   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=HEB200   Material=S355   Shape="I/Wide Flange"   t3=0.2   t2=0.2   tf=0.015   tw=0.009   t2b=0.2   tfb=0.015   Area=0.00781   TorsConst=0   I33=0.00005696   I22=0.00002003   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=HEB300   Material=S355   Shape="I/Wide Flange"   t3=0.3   t2=0.3   tf=0.019   tw=0.011   t2b=0.3   tfb=0.019   Area=0.0149   TorsConst=0   I33=0.0002517   I22=0.00008563   AS2=0   AS3=0   FromFile=No   AMod=1   A2Mod=0 _
+   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
  
 TABLE:  "JOINT COORDINATES"
    Joint=n0_0_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=0   Y=0   Z=0   SpecialJt=No   GlobalX=0   GlobalY=0   GlobalZ=0

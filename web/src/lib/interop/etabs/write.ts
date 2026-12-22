@@ -8,18 +8,23 @@ const LEVEL = 1e-6;
 
 /** ETABS's shape keywords for a section, or the General shape by its properties. */
 function etabsShape(s: ExchangeModel['sections'][number], concrete: boolean): string {
-  if (!s.catalogue && !dimensionsHold(s)) return general(s);
+  const shaped = shapeOf(s, concrete);
+  return shaped === null ? general(s) : s.asy ? shaped : `${shaped}  A2MOD 0  A3MOD 0`;
+}
+
+function shapeOf(s: ExchangeModel['sections'][number], concrete: boolean): string | null {
+  if (!s.catalogue && !dimensionsHold(s)) return null;
   if (!concrete && (s.shape === 'I' || s.shape === 'H') && s.h && s.b && s.tf && s.tw) return `SHAPE "Steel I/Wide Flange"  D ${fmt(s.h)} B ${fmt(s.b)} TF ${fmt(s.tf)} TW ${fmt(s.tw)}`;
   if (!concrete && s.shape === 'CHS' && s.h && s.t) return `SHAPE "Steel Pipe"  D ${fmt(s.h)} T ${fmt(s.t)}`;
   if (!concrete && s.shape === 'T' && s.h && s.b && s.tf && s.tw) return `SHAPE "Steel Tee"  D ${fmt(s.h)} B ${fmt(s.b)} TF ${fmt(s.tf)} TW ${fmt(s.tw)}`;
   if (concrete && s.shape === 'rect' && s.h && s.b) return `SHAPE "Concrete Rectangular"  D ${fmt(s.h)} B ${fmt(s.b)}`;
   if (concrete && s.shape === 'circle' && s.h) return `SHAPE "Concrete Circle"  D ${fmt(s.h)}`;
-  return general(s);
+  return null;
 }
 
 function general(s: ExchangeModel['sections'][number]): string {
   const p = generalProps(s);
-  return `SHAPE "General"  D ${p.t3} B ${p.t2} AREA ${p.Area} AS2 0 AS3 0 I33 ${p.I33} I22 ${p.I22} TORSION ${p.TorsConst} S33POS ${p.S33Top} S33NEG ${p.S33Bot} S22POS ${p.S22Left} S22NEG ${p.S22Right} Z33 ${p.Z33} Z22 ${p.Z22} R33 ${p.R33} R22 ${p.R22}`;
+  return `SHAPE "General"  D ${p.t3} B ${p.t2} AREA ${p.Area} AS2 ${p.AS2} AS3 ${p.AS3} I33 ${p.I33} I22 ${p.I22} TORSION ${p.TorsConst} S33POS ${p.S33Top} S33NEG ${p.S33Bot} S22POS ${p.S22Left} S22NEG ${p.S22Right} Z33 ${p.Z33} Z22 ${p.Z22} R33 ${p.R33} R22 ${p.R22}`;
 }
 
 function releaseWords(ri: XRelease | undefined, rj: XRelease | undefined): string {

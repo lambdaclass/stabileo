@@ -1,5 +1,6 @@
 import { profileByName, profileToSectionFull, type SteelProfile } from '../data/steel-profiles';
 import type { XSection, XShape } from './exchange';
+import { geometricShearAreas } from '../section/shear-areas';
 
 export type CatalogueTable = 'american' | 'european' | 'british' | 'indian' | 'australian' | 'japanese' | 'chinese' | 'any';
 
@@ -104,4 +105,11 @@ export function rectanglesSection(id: string, name: string, shape: XShape, parts
   const iz = parts.reduce((s, p) => s + (p.h * p.w ** 3) / 12 + p.w * p.h * (p.y - yc) ** 2, 0);
   const j = parts.reduce((s, p) => s + (Math.max(p.w, p.h) * Math.min(p.w, p.h) ** 3) / 3, 0);
   return { id, name, shape, a, iy, iz, j, ...dims };
+}
+
+/** The shear areas a frame program gives a section of this shape and these dimensions, paired with `iy` and `iz`, m². */
+export function shapeShearAreas(s: XSection): { asy: number; asz: number } | null {
+  if (!s.shape || s.shape === 'generic') return null;
+  const g = geometricShearAreas({ shape: s.shape === 'circle' ? 'CHS' : s.shape, a: s.a, b: s.b, h: s.h, tw: s.tw, tf: s.tf, t: s.t } as never);
+  return g && g.asY > 0 && g.asZ > 0 ? { asy: g.asY, asz: g.asZ } : null;
 }

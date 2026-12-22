@@ -369,7 +369,8 @@ describe('ETABS text files', () => {
     close(wall.thickness, 0.25);
     const p = x.loads.find((l) => l.kind === 'shellPressure')!;
     expect(p).toMatchObject({ frame: 'global', q: 1, dir: [0, 1, 0] });
-    expect(out.report.findings.map((f) => f.code)).toEqual(expect.arrayContaining(['etabs.floorAsLoads', 'etabs.diaphragm', 'csi.insertionPoint']));
+    expect(out.report.findings.map((f) => f.code)).toEqual(expect.arrayContaining(['etabs.floorAsLoads', 'csi.insertionPoint']));
+    expect(x.diaphragms).toBeUndefined();
   });
 
   it('reads loads in N and mm and expands nested combinations', () => {

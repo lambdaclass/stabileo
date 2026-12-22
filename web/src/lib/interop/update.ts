@@ -9,6 +9,7 @@ import { kindOfMaterial } from './material-kind';
 import type { ExchangeModel, XMaterial, XMember } from './exchange';
 import { areaDefinition, membersUnder, type AreaLoad, type AreaSource } from './area-loads';
 import { syncDefinedLoads } from '../store/defined-loads';
+import { installStructure } from './structure';
 
 export interface LinkTarget { program: string; document: string }
 
@@ -49,6 +50,7 @@ export function installLinked(model: ExchangeModel, target: LinkTarget): { nodes
     stated.forEach((c, k) => { const lc = modelStore.model.combinations[k]; if (lc) link.combinations[c.id] = lc.id; });
     writeLink(link, null);
     placeAreaLoads(model.loads.filter((l): l is AreaLoad => l.kind === 'area'), (c) => link.cases[c], target);
+    installStructure(model, link);
   });
   modelStore.refreshCanonicalSections();
   uiStore.useNative3DPresentation();
@@ -304,6 +306,7 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
       if (f) delete link[f][c.ext];
     }
     writeLink(link, found?.groupId ?? null);
+    installStructure(incoming, link);
   });
   modelStore.refreshCanonicalSections();
   modelStore.bumpModelVersion();

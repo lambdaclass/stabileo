@@ -85,11 +85,16 @@ export function sectionMaterials(x: ExchangeModel): Map<string, string> {
 }
 
 /** Plastic and elastic moduli and radii for the General shape, from the section's own properties. */
+/** SAP2000 reads a shear area of zero as no shear deformation, which is what a section without one is in Stabileo; a shape it computes itself also gets its shear area modifiers set to zero. */
+export function shearProps(s: XSection): { AS2: string; AS3: string } {
+  return { AS2: s.asy ? fmt(s.asy) : '0', AS3: s.asz ? fmt(s.asz) : '0' };
+}
+
 export function generalProps(s: XSection): CsiRow {
   const h = s.h ?? Math.sqrt((12 * s.iy) / s.a), b = s.b ?? Math.sqrt((12 * s.iz) / s.a);
   const s33 = s.iy / (h / 2), s22 = s.iz / (b / 2);
   return {
-    t3: fmt(h), t2: fmt(b), Area: fmt(s.a), TorsConst: fmt(s.j ?? 0), I33: fmt(s.iy), I22: fmt(s.iz), I23: '0', AS2: '0', AS3: '0',
+    t3: fmt(h), t2: fmt(b), Area: fmt(s.a), TorsConst: fmt(s.j ?? 0), I33: fmt(s.iy), I22: fmt(s.iz), I23: '0', ...shearProps(s),
     S33Top: fmt(s33), S33Bot: fmt(s33), S22Left: fmt(s22), S22Right: fmt(s22), Z33: fmt(1.12 * s33), Z22: fmt(1.12 * s22),
     R33: fmt(Math.sqrt(s.iy / s.a)), R22: fmt(Math.sqrt(s.iz / s.a)),
   };
@@ -97,7 +102,7 @@ export function generalProps(s: XSection): CsiRow {
 
 /** SAP2000's shape and dimensions of a section, or the General shape by its properties. */
 export function frameShape(s: XSection): { shape: string; row: CsiRow } {
-  const p = { Area: fmt(s.a), TorsConst: fmt(s.j ?? 0), I33: fmt(s.iy), I22: fmt(s.iz) };
+  const p = { Area: fmt(s.a), TorsConst: fmt(s.j ?? 0), I33: fmt(s.iy), I22: fmt(s.iz), ...shearProps(s) };
   if ((s.shape === 'I' || s.shape === 'H') && s.h && s.b && s.tf && s.tw) return { shape: 'I/Wide Flange', row: { t3: fmt(s.h), t2: fmt(s.b), tf: fmt(s.tf), tw: fmt(s.tw), t2b: fmt(s.b), tfb: fmt(s.tf), ...p } };
   if (s.shape === 'RHS' && s.h && s.b && s.t) return { shape: 'Box/Tube', row: { t3: fmt(s.h), t2: fmt(s.b), tf: fmt(s.t), tw: fmt(s.t), ...p } };
   if (s.shape === 'CHS' && s.h && s.t) return { shape: 'Pipe', row: { t3: fmt(s.h), tw: fmt(s.t), ...p } };
@@ -147,7 +152,7 @@ export function writeS2k(x: ExchangeModel): { text: string; report: ExchangeRepo
     const { shape, row } = frameShape(s);
     shapes.set(s.id, shape);
     if (dimensionsDiffer(s, shape)) byDims++;
-    fs.push({ SectionName: secName.get(s.id)!, Material: secMat.get(s.id) ?? x.materials[0]?.id ?? '', Shape: shape, ...row, FromFile: 'No', AMod: '1', A2Mod: '1', A3Mod: '1', JMod: '1', I2Mod: '1', I3Mod: '1', MMod: '1', WMod: '1' });
+    fs.push({ SectionName: secName.get(s.id)!, Material: secMat.get(s.id) ?? x.materials[0]?.id ?? '', Shape: shape, ...row, FromFile: 'No', AMod: '1', A2Mod: s.asy ? '1' : '0', A3Mod: s.asz ? '1' : '0', JMod: '1', I2Mod: '1', I3Mod: '1', MMod: '1', WMod: '1' });
   }
   if (byDims) f.approximated('csiOut.byDimensions', { count: byDims });
 

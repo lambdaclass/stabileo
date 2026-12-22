@@ -33,7 +33,12 @@ const norm = (s: string) => s.replace(/\s+/g, '').toUpperCase();
 export function sameSection(a: XSection, b: XSection): boolean {
   if (a.catalogue && b.catalogue) return norm(a.catalogue) === norm(b.catalogue);
   if ((a.catalogue || b.catalogue) && norm(a.catalogue ?? a.name) === norm(b.catalogue ?? b.name)) return true;
-  return relClose(a.a, b.a) && relClose(a.iy, b.iy) && relClose(a.iz, b.iz);
+  return relClose(a.a, b.a) && relClose(a.iy, b.iy) && relClose(a.iz, b.iz) && sameShear(a, b);
+}
+
+function sameShear(a: XSection, b: XSection): boolean {
+  if (!a.asy !== !b.asy) return false;
+  return !a.asy || (relClose(a.asy, b.asy!) && relClose(a.asz!, b.asz!));
 }
 
 export function sameMaterial(a: XMaterial, b: XMaterial): boolean {

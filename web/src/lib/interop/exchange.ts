@@ -44,6 +44,9 @@ export interface XSection {
   tw?: number;
   tf?: number;
   t?: number;
+  /** Shear areas paired with `iy` and `iz`, m²: the member deforms in shear (Timoshenko). Absent: it does not. */
+  asy?: number;
+  asz?: number;
   /** Two catalogue profiles built up, `arrangement` as `engine/generators/built-up-section.ts` names it; gap in metres. */
   composition?: { profile: string; arrangement: string; gap: number };
 }
@@ -105,6 +108,14 @@ export type XLoad =
    */
   | { kind: 'area'; case: string; outline: Vec3[]; f: Vec3; distribution?: 'twoWay' | 'oneWay' };
 
+/** A rigid floor: its nodes keep their relative positions in plan, and move freely out of it. */
+export interface XDiaphragm { id: string; nodes: string[] }
+
+/** What the source counts as mass: the members' and shells' own weight when `elements`, and each case's loads times its factor. */
+export interface XMass { elements: boolean; cases: Array<{ case: string; factor: number }> }
+
+export interface XLevel { name: string; z: number }
+
 export interface XCombination {
   id: string;
   name: string;
@@ -131,6 +142,10 @@ export interface ExchangeModel {
    * second order or members that work one way only), or as the sum of the cases' results.
    */
   analysis?: { pdelta?: boolean; combinations?: 'solveEach' | 'superpose' };
+  diaphragms?: XDiaphragm[];
+  mass?: XMass;
+  /** The source's stories, bottom to top. */
+  levels?: XLevel[];
 }
 
 export function emptyExchange(name: string): ExchangeModel {

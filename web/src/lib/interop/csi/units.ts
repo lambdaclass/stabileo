@@ -28,3 +28,22 @@ export function parseCurrUnits(text: string): CsiUnits | null {
   const [f, l, t] = text.split(',').map((s) => s.trim());
   return f && l ? csiUnits(f, l, t ?? 'C') : null;
 }
+
+/**
+ * SI factor of a unit as a results table writes it: `KN-m` is kN·m, `Kip-in` 0.113 kN·m, `mm`
+ * a thousandth of a metre, `Radians` 1, `Degrees` π/180, `sec` 1. Null for a unit not known.
+ */
+export function unitFactor(unit: string): number | null {
+  const u = unit.trim().toUpperCase().replace(/·/g, '-');
+  if (!u || u === 'UNITLESS') return 1;
+  if (/^(RAD|RADIANS?)$/.test(u)) return 1;
+  if (/^(DEG|DEGREES?)$/.test(u)) return Math.PI / 180;
+  if (/^(SEC|S|SECONDS?)$/.test(u)) return 1;
+  let k = 1;
+  for (const part of u.split(/[-*]/)) {
+    const f = FORCE[part] ?? LENGTH[part];
+    if (f === undefined) return null;
+    k *= f;
+  }
+  return k;
+}

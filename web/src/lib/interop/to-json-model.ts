@@ -1,7 +1,7 @@
 import type { JSONModel } from '../templates/load-fixture';
 import { DOFS, type ExchangeModel, type XLoad, type XMaterial, type XSection, type XSupport } from './exchange';
 
-const SHAPE: Partial<Record<NonNullable<XSection['shape']>, string>> = {
+export const SHAPE: Partial<Record<NonNullable<XSection['shape']>, string>> = {
   I: 'I', H: 'H', U: 'U', L: 'L', T: 'T', RHS: 'RHS', CHS: 'CHS', rect: 'rect', circle: 'CHS',
 };
 
@@ -60,6 +60,7 @@ export function jsonSection(s: XSection, id: number): JSONModel['sections'][numb
     ...(s.tw ? { tw: s.tw } : {}), ...(s.tf ? { tf: s.tf } : {}), ...(s.t ? { t: s.t } : {}),
     ...(s.shape && SHAPE[s.shape] ? { shape: SHAPE[s.shape] } : {}),
     ...(s.catalogue ? {} : { declared: true }),
+    ...(s.asy && s.asz ? { shearAreas: { basis: 'declared', asY: s.asy, asZ: s.asz } } : {}),
     ...(s.composition ? { composition: { profileName: s.composition.profile, arrangement: s.composition.arrangement, gapMm: s.composition.gap * 1000 } } : {}),
   };
 }

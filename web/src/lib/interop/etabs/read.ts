@@ -97,7 +97,9 @@ export function e2kTables(text: string): E2kRead {
   };
   const loadsLater: Array<{ kind: string; w: Word[] }> = [];
   const notRead = new Map<string, number>();
-  let diaphragm = false;
+  const diaphragmKinds = new Map<string, string>();
+  let semirigid = false;
+  const massRows: CsiRow[] = [];
 
   const text2 = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
   for (let li = 0; li < text2.length; li++) {
@@ -160,6 +162,15 @@ export function e2kTables(text: string): E2kRead {
         break;
       }
       case 'POINTLOAD': case 'LINELOAD': case 'AREALOAD': loadsLater.push({ kind: head, w }); break;
+      case 'DIAPHRAGM': if (w[1]) diaphragmKinds.set(w[1].text, (pairs(w, 2).TYPE ?? 'RIGID').toUpperCase()); break;
+      case 'MASSSOURCE': {
+        const p = pairs(w, 2);
+        if (w[1]) massRows.push({ MassSource: w[1].text, Elements: p.INCLUDEELEMENTS ?? 'Yes', Masses: p.INCLUDEADDEDMASS ?? 'No', Loads: p.INCLUDELOADS ?? 'No', IsDefault: p.ISDEFAULT ?? 'No', ...(p.INCLUDEVERTICALMASS !== undefined ? { Vertical: p.INCLUDEVERTICALMASS } : {}) });
+        break;
+      }
+      case 'MASSSOURCELOAD':
+        if (w[1] && w[2]) massRows.push({ MassSource: w[1].text, LoadPat: w[2].text, Multiplier: w[3]?.text ?? '1' });
+        break;
       case 'PDELTA': { const p = pairs(w, 1); if (p.METHOD && !/^none$/i.test(p.METHOD)) pdelta = true; break; }
       case 'LINK': case 'LINKPROP': case 'LINKASSIGN': case 'TENDON': case 'TENDONASSIGN': case 'HINGE': case 'HINGEASSIGN': case 'LINESPRING': case 'AREASPRING':
         notRead.set(head, (notRead.get(head) ?? 0) + 1);
@@ -195,13 +206,23 @@ export function e2kTables(text: string): E2kRead {
     return id;
   };
 
+  const constrained = new Set<string>();
+  const diaphragmAt = (name: string | undefined, j: string | null) => {
+    if (!name || !j || /^disconnected$/i.test(name)) return;
+    const kind = diaphragmKinds.get(name) ?? 'RIGID';
+    if (kind !== 'RIGID') { semirigid = true; return; }
+    const story = j.slice(j.lastIndexOf('@') + 1);
+    const c = `${name}@${story}`;
+    if (!constrained.has(c)) { constrained.add(c); add('CONSTRAINT DEFINITIONS - DIAPHRAGM', { Name: c, CoordSys: 'GLOBAL', Axis: 'Z', MultiLevel: 'No' }); }
+    add('JOINT CONSTRAINT ASSIGNMENTS', { Joint: j, Constraint: c, Type: 'Diaphragm' });
+  };
   for (const [name, p] of materials) {
     add('MATERIAL PROPERTIES 01 - GENERAL', { Material: name, Type: p.TYPE ?? 'Other' });
     add('MATERIAL PROPERTIES 02 - BASIC MECHANICAL PROPERTIES', { Material: name, ...(p.WEIGHTPERVOLUME ? { UnitWeight: p.WEIGHTPERVOLUME } : {}), ...(p.E ? { E1: p.E } : {}), ...(p.U ? { U12: p.U } : {}), ...(p.A ? { A1: p.A } : {}) });
     if (p.FY || p.FU) add('MATERIAL PROPERTIES 03A - STEEL DATA', { Material: name, ...(p.FY ? { Fy: p.FY } : {}), ...(p.FU ? { Fu: p.FU } : {}) });
     if (p.FC) add('MATERIAL PROPERTIES 03B - CONCRETE DATA', { Material: name, Fc: p.FC });
   }
-  const KEYS: Record<string, string> = { D: 't3', B: 't2', TF: 'tf', TW: 'tw', LIP: 'LIP', AREA: 'Area', I33: 'I33', I22: 'I22', TORSION: 'TorsConst', AMOD: 'AMod', I2MOD: 'I2Mod', I3MOD: 'I3Mod', JMOD: 'JMod' };
+  const KEYS: Record<string, string> = { D: 't3', B: 't2', TF: 'tf', TW: 'tw', LIP: 'LIP', AREA: 'Area', I33: 'I33', I22: 'I22', TORSION: 'TorsConst', AMOD: 'AMod', I2MOD: 'I2Mod', I3MOD: 'I3Mod', JMOD: 'JMod', AS2: 'AS2', AS3: 'AS3', A2MOD: 'A2Mod', A3MOD: 'A3Mod' };
   for (const [name, p] of sections) {
     const row: CsiRow = { SectionName: name, Material: p.MATERIAL ?? '', Shape: p.SHAPE ?? '' };
     for (const [k, v] of Object.entries(KEYS)) if (p[k] !== undefined) row[v] = p[k]!;
@@ -258,7 +279,7 @@ export function e2kTables(text: string): E2kRead {
     if (/^yes$/i.test(a.p.OPENING ?? '')) continue;
     const js = ar.pts.map((p, k) => joint(p, below(a.story, ar.spans[k] ?? 0)));
     if (js.some((j) => !j)) { f.on('skipped', 'etabs.storyMissing', 'shell', id); continue; }
-    if (a.p.DIAPH) diaphragm = true;
+    for (const j of js) diaphragmAt(a.p.DIAPH, j!);
     add('CONNECTIVITY - AREA', { Area: id, ...Object.fromEntries(js.map((j, k) => [`Joint${k + 1}`, j!])) });
     const sec = a.p.SECTION ?? '';
     if (ar.type === 'FLOOR') {
@@ -268,8 +289,8 @@ export function e2kTables(text: string): E2kRead {
   }
 
   for (const a of pointAssigns.values()) {
-    if (a.p.DIAPH && !/^disconnected$/i.test(a.p.DIAPH)) diaphragm = true;
     const id = a.p.RESTRAINT || a.p.SPRING ? joint(a.name, a.story) : null;
+    if (joints.has(`${a.name}@${a.story}`)) diaphragmAt(a.p.DIAPH, `${a.name}@${a.story}`);
     if (!id) continue;
     if (a.p.RESTRAINT) {
       const set = new Set(a.p.RESTRAINT.toUpperCase().split(/\s+/));
@@ -284,7 +305,12 @@ export function e2kTables(text: string): E2kRead {
       else f.on('skipped', 'etabs.springNotRead', 'node', id);
     }
   }
-  if (diaphragm) f.approximated('etabs.diaphragm');
+  if (semirigid) f.approximated('etabs.semirigid');
+  for (const r of massRows) {
+    const head = massRows.find((m) => m.MassSource === r.MassSource && m.Elements !== undefined);
+    if (r.LoadPat !== undefined || !massRows.some((m) => m.MassSource === r.MassSource && m.LoadPat !== undefined)) add('MASS SOURCE', { ...head, ...r });
+  }
+  for (const s of [...stories].reverse()) add('STORY DEFINITIONS', { Story: s.name, Elevation: String(elev.get(s.name)) });
 
   for (const { kind, w } of loadsLater) {
     const name = w[1]?.text, story = w[2]?.text;

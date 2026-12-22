@@ -1,9 +1,10 @@
 import { cross, dot, norm, rollFor, scale, sub, unit } from '../axes';
-import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, rectanglesSection, tubeSection } from '../sections';
+import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, rectanglesSection, tubeSection, shapeShearAreas } from '../sections';
 import { DOFS, emptyExchange, type Dof, type ExchangeModel, type MaterialKind, type XCaseType, type XLoad, type XMaterial, type XRelease, type XSection, type XShape, type Vec3 } from '../exchange';
 import { Findings, countsOf, type ExchangeReport } from '../report';
 import { rows, type CsiRow, type CsiTables } from './tables';
 import { meshIntoModel, newellNormal, type PanelLoad, type XPanel } from '../panels';
+import { csiDiaphragms, csiLevels, csiMass } from './structure';
 import type { CsiUnits } from './units';
 
 export type CsiProgram = 'sap2000' | 'etabs';
@@ -89,7 +90,7 @@ function defaultMaterial(id: string): XMaterial {
 const KIND: Array<[RegExp, MaterialKind]> = [[/steel|cold|rebar|tendon/i, 'steel'], [/concrete/i, 'concrete'], [/alum/i, 'aluminium'], [/masonry/i, 'masonry'], [/timber|wood/i, 'timber']];
 
 /** Structural tables a reader does not take: each named once, so a model leaning on them is known. */
-const NOT_READ = /CONSTRAINT|LINK|CABLE|TENDON|SOLID|HINGE|GROUND DISPLACEMENT|ADDED MASS|PANEL ZONE|NONPRISMATIC|LOADS - (GRAVITY|ROTATE|STRAIN|PORE|WIND|DEFORMATION|TARGET|OPEN STRUCTURE)/;
+const NOT_READ = /LINK|CABLE|TENDON|SOLID|HINGE|GROUND DISPLACEMENT|ADDED MASS|PANEL ZONE|NONPRISMATIC|LOADS - (GRAVITY|ROTATE|STRAIN|PORE|WIND|DEFORMATION|TARGET|OPEN STRUCTURE)/;
 
 export interface AssembleOptions {
   program: CsiProgram;
@@ -518,7 +519,13 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
   const used = new Set([...x.members.flatMap((m) => [m.i, m.j]), ...x.shells.flatMap((s) => s.nodes), ...x.supports.map((s) => s.node), ...loads.flatMap((l) => (l.kind === 'nodal' ? [l.node] : []))]);
   const unused = x.nodes.filter((n) => !used.has(n.id)).length;
   if (unused) f.approximated(code('unusedJoints'), { count: unused });
+  const diaphragms = csiDiaphragms(t, x, f, code).map((d) => ({ ...d, nodes: d.nodes.filter((n) => used.has(n)) })).filter((d) => d.nodes.length >= 2);
   x.nodes = x.nodes.filter((n) => used.has(n.id));
+  if (diaphragms.length) x.diaphragms = diaphragms;
+  const mass = csiMass(t, x, f, code);
+  if (mass) x.mass = mass;
+  const levels = csiLevels(t, L);
+  if (levels) x.levels = levels;
 
   return { model: x, report: { format: o.program, findings: f.list, counts: countsOf(x) } };
 }
@@ -559,8 +566,28 @@ function thinWalled(id: string, shape: string, d: { t3?: number; t2?: number; tf
 
 const SHAPE_OF: Array<[RegExp, XShape]> = [[/channel|cold formed c/, 'U'], [/double angle|angle/, 'L'], [/tee/, 'T']];
 
-/** A frame section from its row: the catalogue profile it names, else its dimensions, with the file's own properties where given. */
+/**
+ * A frame section from its row: the catalogue profile it names, else its dimensions, with the
+ * file's own properties where given. Its shear areas are the row's, a zero one meaning the program
+ * leaves shear deformation out in that plane; a row that gives none has the program's default,
+ * the areas of its shape.
+ */
 export function frameSection(id: string, r: CsiRow, L: number, f: Findings, code: (c: string) => string): XSection | null {
+  const s = sectionOfRow(id, r, L, f, code);
+  if (!s) return null;
+  const given = r.AS2 !== undefined || r.AS3 !== undefined;
+  const geo = given ? null : shapeShearAreas(s);
+  const as2 = (given ? (num(r, 'AS2') ?? 0) * L * L : geo?.asy ?? 0) * (num(r, 'A2Mod') ?? 1);
+  const as3 = (given ? (num(r, 'AS3') ?? 0) * L * L : geo?.asz ?? 0) * (num(r, 'A3Mod') ?? 1);
+  const { asy: _y, asz: _z, ...rest } = s;
+  if (!(as2 > 0) && !(as3 > 0)) return rest;
+  return { ...rest, asy: as2 > 0 ? as2 : RIGID_IN_SHEAR * s.a, asz: as3 > 0 ? as3 : RIGID_IN_SHEAR * s.a };
+}
+
+/** A shear area this many times the section's area: no shear deformation to speak of, for the plane a program leaves it out of. */
+const RIGID_IN_SHEAR = 1e6;
+
+function sectionOfRow(id: string, r: CsiRow, L: number, f: Findings, code: (c: string) => string): XSection | null {
   const shape = (r.Shape ?? '').toLowerCase().replace(/^(steel|concrete|aluminum|filled steel)\s+/, (m) => (m.startsWith('filled') ? 'filled ' : ''));
   const d = (k: string) => { const v = num(r, k); return v !== undefined && v > 0 ? v * L : undefined; };
   const t3 = d('t3'), t2 = d('t2'), tf = d('tf'), tw = d('tw');
