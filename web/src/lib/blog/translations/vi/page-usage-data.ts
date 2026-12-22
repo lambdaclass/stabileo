@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Stabileo gửi những dữ liệu sử dụng ẩn danh nào",
+  "title": "Stabileo gửi những dữ liệu sử dụng nào",
   "description": "Danh sách đầy đủ các dữ liệu sử dụng ẩn danh mà Stabileo gửi, những gì nó không bao giờ gửi, và cách tắt.",
   "eyebrow": "Quyền riêng tư",
-  "lead": "Với tài khoản, Stabileo chia sẻ dữ liệu sử dụng ẩn danh từ lúc bạn tạo tài khoản; không có tài khoản, chỉ khi bạn chọn. Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt hoặc trong hồ sơ của mình. Dữ liệu cho chúng tôi biết công cụ nào được dùng và công cụ nào lỗi, để chúng tôi quyết định cải thiện gì trước. Đây là danh sách đầy đủ những gì được gửi.",
+  "lead": "Stabileo chỉ gửi dữ liệu sử dụng nếu bạn chọn chia sẻ: cho đến khi bạn trả lời, không có gì được gửi. Bạn có thể đổi bất cứ lúc nào trong Cài đặt hoặc hồ sơ. Dữ liệu cho chúng tôi biết công cụ nào được dùng và công cụ nào lỗi, để quyết định cải thiện gì trước. Đây là danh sách đầy đủ những gì được gửi.",
   "blocks": [
     {
       "k": "h",
@@ -18,7 +18,7 @@ const body: StandingPage['i18n']['en'] = {
         "Các ví dụ bạn mở, các phân tích nâng cao và các phương pháp từng bước bạn dùng.",
         "Các lần xuất, kèm định dạng.",
         "Chế độ (Basic hoặc PRO), phiên bản ứng dụng và ngôn ngữ.",
-        "Một mã ngẫu nhiên cho lượt truy cập này. Nếu bạn trả lời thông báo bằng “Đã hiểu”, còn có một mã cho trình duyệt này, được lưu trong đó để đếm các trình duyệt riêng biệt. Cả hai đều không liên kết với tài khoản của bạn."
+        "Một mã ngẫu nhiên cho lượt truy cập này và một mã cho trình duyệt này, được lưu trong trình duyệt để đếm các trình duyệt khác nhau và đổi mới mỗi mười ba tháng. Không mã nào gắn với tài khoản của bạn."
       ]
     },
     {

@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Polityka prywatności Stabileo",
   "description": "Jakie dane przetwarza Stabileo, w jakim celu, jak długo je przechowuje i jak skorzystać z prawa dostępu, sprostowania i usunięcia danych.",
   "eyebrow": "Informacje prawne",
-  "lead": "Niniejsza polityka wyjaśnia, jakie dane osobowe przetwarza Stabileo SAS, gdy korzystasz ze stabileo.com, do czego ich używa i jak możesz nad nimi panować. Obowiązuje od 27 października 2026 r.",
+  "lead": "Niniejsza polityka wyjaśnia, jakie dane osobowe przetwarza Stabileo SAS, gdy korzystasz ze stabileo.com, do czego ich używa i jak możesz nad nimi panować. Obowiązuje od 22 grudnia 2026 r.",
   "blocks": [
     {
       "k": "h",
@@ -25,9 +25,10 @@ const body: StandingPage['i18n']['en'] = {
         "Konto: imię i nazwisko, adres e-mail i identyfikator, które przekazuje nam Google, gdy logujesz się kontem Google, a jeśli je podasz, także firma, stanowisko, kraj i język. Nie przechowujemy haseł.",
         "Sesje: adres IP i przeglądarka przy każdym logowaniu, w celu ochrony twojego konta.",
         "Zgody: co i kiedy zaakceptowano, wraz z adresem IP i przeglądarką, których użyto.",
-        "Projekty w chmurze: te, które zdecydujesz się zapisać ze swojego konta. Tylko jeśli włączysz to przy zakładaniu konta lub w profilu, używamy ich w formie zanonimizowanej do ulepszania Stabileo, a możesz to wyłączyć w dowolnym momencie.",
+        "Projekty w chmurze: te, które zapisujesz ze swojego konta. Jeśli włączysz to przy zakładaniu konta lub w profilu, możemy ich używać do ulepszania Stabileo; na razie nie przeglądamy ich w tym celu, a opcję możesz w każdej chwili wyłączyć. Nie twierdzimy, że są zanonimizowane: projekt może zawierać nazwy obiektów, klientów lub osób.",
         "Opinie: to, co do nas piszesz ze swojego profilu, oraz, jeśli go dołączysz, otwarty model.",
-        "Anonimowe użytkowanie: z kontem jest włączone od chwili jego utworzenia; bez konta tylko wtedy, gdy zdecydujesz się je udostępniać. Możesz to zmienić w każdej chwili w Ustawieniach lub w swoim profilu. Z jakich narzędzi korzystasz, bez danych z twoich modeli i bez powiązania z twoim kontem."
+        "Dane o użyciu: z jakich narzędzi korzystasz, bez treści Twoich modeli. Tylko jeśli to wybierzesz: nic nie jest wysyłane, dopóki się nie zgodzisz, a pole przy rejestracji jest domyślnie odznaczone. Przy koncie ta sama zgoda pozwala nam zapisywać aktywność konta (pierwsze obliczenie, zapis i eksport oraz dni korzystania). Możesz to zmienić w każdej chwili w Ustawieniach lub w profilu.",
+        "Zgłoszenia: gdy prosisz o dostęp, usunięcie, sprzeciw, rezygnację z usługi lub odstąpienie od umowy, zapisujemy rodzaj zgłoszenia, datę, kanał, nadany kod, Twój adres kontaktowy i to, co zrobiliśmy."
       ]
     },
     {
@@ -65,7 +66,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Aby wiedzieć, które reklamy przynoszą konta, przechowujemy przy każdym nowym koncie informację, skąd przyszła wizyta (kanał, kampania, reklama i strona docelowa) i co skłoniło do utworzenia konta. Jeśli udostępniasz dane o użytkowaniu, rejestrujemy też jego pierwszą analizę, pierwszy zapis, pierwszy eksport i dni, w których korzysta z aplikacji. Tylko jeśli zaakceptujesz reklamowe pliki cookie, ładujemy piksele Meta, TikTok i X oraz Google Tag Manager, które od tego momentu otrzymują każdą odwiedzaną stronę (bez części adresu zawierającej udostępniony model) oraz kroki prowadzące do konta: kliknięcie „Utwórz konto” przez nową osobę, rozpoczęcie i krok regulaminu, utworzenie konta, każde logowanie i pierwszy zapisany projekt. Spośród tych kroków piksel X otrzymuje tylko utworzenie konta i pierwszy zapisany projekt. Google Tag Manager wysyła te zdarzenia do Google Analytics i Google Ads. Na podstawie tej samej zgody, gdy konto zostaje utworzone lub zapisuje pierwszy projekt, zgłaszamy to również do Meta, TikTok i X z naszego serwera, za pośrednictwem ich interfejsów API konwersji, wraz z adresem e-mail i identyfikatorem konta zahaszowanymi algorytmem SHA-256, twoim adresem IP, identyfikatorem user agent twojej przeglądarki i identyfikatorami ich plików cookie oraz klikniętej reklamy (_fbp i _fbc dla Meta, _ttp i ttclid dla TikTok, twclid dla X). Meta, TikTok, X i Google wykorzystują te dane do pomiaru i ulepszania kampanii zgodnie z własnymi zasadami. Żadna z nich nie otrzymuje zawartości twoich modeli."
+      "t": "Tylko jeśli zaakceptujesz pliki cookie reklamowe, zapisujemy przy każdym nowym koncie, skąd przyszła wizyta (kanał, kampania, reklama i strona wejścia), i ładujemy piksele Meta, TikTok i X oraz Google Tag Manager, które od tej chwili otrzymują każdą odwiedzaną stronę i kroki prowadzące do konta: kliknięcie nowej osoby w „utwórz konto”, początek i krok regulaminu, utworzone konto, każde logowanie i pierwszy zapisany projekt. Z tych kroków piksel X otrzymuje tylko utworzone konto i pierwszy zapisany projekt. Google Tag Manager przesyła te zdarzenia do Google Analytics i Google Ads. Na podstawie tej samej zgody, gdy konto zostanie utworzone lub zapisze pierwszy projekt, informujemy o tym również Meta, TikTok i X z naszego serwera, przez ich API konwersji, przesyłając e-mail i identyfikator konta w postaci skrótu SHA-256, Twój adres IP, user agent przeglądarki oraz identyfikatory ich plików cookie i klikniętej reklamy (_fbp i _fbc dla Meta, _ttp i ttclid dla TikTok, twclid dla X). Skrót nie jest szyfrowaniem i nie czyni danych anonimowymi: te platformy dopasowują go do swoich użytkowników. Bez tej zgody z Twojej rejestracji zapisujemy tylko, która część Stabileo poprosiła Cię o założenie konta. Żaden piksel ani Google Tag Manager nie jest ładowany i niczego nie otrzymuje na adresie z udostępnionym modelem, kodem egzaminu lub kodem logowania. Meta, TikTok, X i Google wykorzystują te dane do mierzenia i ulepszania kampanii zgodnie z własnymi zasadami. Żadna z nich nie otrzymuje treści Twoich modeli."
     },
     {
       "k": "h",
@@ -82,10 +83,12 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Twoje konto i projekty: do czasu ich usunięcia lub zamknięcia konta.",
+        "Konto i Twoje projekty — do czasu, aż je usuniesz lub usuniesz konto. Usunięty projekt nie zachowuje ani nazwy, ani treści.",
         "Anonimowe dane o użytkowaniu: do trzynastu miesięcy.",
         "Rejestry zgód: przez cały czas istnienia konta, jako dowód.",
-        "Źródło i aktywność konta: przez cały czas istnienia konta."
+        "Źródło i aktywność konta: przez cały czas istnienia konta.",
+        "Zgłoszenia — z kodem, datami, rodzajem, wynikiem i powodami tego, czego nie usunięto — jako dowód ich obsługi. Adres kontaktowy i notatki są usuwane 30 dni po zamknięciu zgłoszenia.",
+        "Po usunięciu konta — skrót (hash) identyfikatora konta, tylko dopóki mogą istnieć kopie zapasowe, które je zawierają, aby usunąć je ponownie, gdyby kopię kiedyś przywrócono."
       ]
     },
     {
@@ -94,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Możesz zażądać dostępu do swoich danych, ich sprostowania i usunięcia oraz wycofać zgody w swoim profilu lub pisząc do nas za pośrednictwem kanałów opublikowanych na stabileo.com. Dostęp jest bezpłatny w odstępach nie krótszych niż sześć miesięcy, chyba że wykazany zostanie uzasadniony interes (argentyńska ustawa nr 25.326, art. 14 ust. 3)."
+      "t": "Możesz zażądać dostępu do swoich danych i ich kopii, ich sprostowania, usunięcia oraz wnieść sprzeciw wobec wykorzystania, a także wycofać zgody. Aby usunąć konto i dane, użyj „Usuń moje konto i moje dane” w profilu, co wymaga potwierdzenia przez Google; w pozostałych sprawach lub gdy nie możesz się zalogować, napisz na contact@stabileo.com. Dla ochrony Twoich danych możemy poprosić o potwierdzenie zgłoszenia z adresu konta; nie żądamy dokumentów tożsamości, chyba że istnieje uzasadniona wątpliwość. Zgodnie z argentyńską ustawą 25.326 odpowiadamy na wniosek o dostęp w ciągu dziesięciu dni kalendarzowych, a należne sprostowanie lub usunięcie wykonujemy w ciągu pięciu dni roboczych. Dostęp jest bezpłatny w odstępach nie krótszych niż sześć miesięcy, chyba że wykazano uzasadniony interes (art. 14 ust. 3 ustawy 25.326). Jeśli czegoś nie można usunąć od razu, bo należy także do innej osoby lub prawo wymaga przechowania, powiemy Ci, co to jest, dlaczego i do kiedy."
     },
     {
       "k": "p",
@@ -102,11 +105,19 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Rezygnacja z usługi i odstąpienie od umowy"
+    },
+    {
+      "k": "p",
+      "t": "Na górze każdej strony znajdują się przyciski „Zrezygnuj z usługi” i „Odstąp od umowy tutaj”. Nie musisz się logować ani zakładać konta: zostawiasz adres e-mail, od razu dostajesz kod, a my możemy napisać, aby potwierdzić, że to Ty. Rezygnacja ani odstąpienie nie usuwają Twoich danych; do tego służy usunięcie danych."
+    },
+    {
+      "k": "h",
       "t": "Pliki cookie"
     },
     {
       "k": "p",
-      "t": "Używamy pamięci lokalnej przeglądarki do przechowywania twojej sesji i preferencji, w tym twojej decyzji dotyczącej reklamowych plików cookie. Jeśli je zaakceptujesz, nie pytamy ponownie; jeśli je odrzucisz, pytamy ponownie dopiero po 6 miesiącach. Jeśli udostępniasz anonimowe dane o użyciu, przechowujemy też losowy identyfikator instalacji, odnawiany co 13 miesięcy. Tylko jeśli zaakceptujesz reklamowe pliki cookie, zapisywane są następujące: stb_visit, nasz, który przez 30 dni przechowuje, skąd przyszła twoja wizyta (parametry linku i witrynę odsyłającą); _fbp i _fbc z piksela Meta przez 90 dni; _ttp, ttclid i ttcsid z piksela TikTok przez 13 miesięcy; _twclid, _twpid i _twsid z piksela X przez 13 miesięcy; oraz _ga i _gcl_au od Google przez maksymalnie 2 lata. Możesz zmienić swoją decyzję w dowolnym momencie w sekcji Reklamowe pliki cookie u dołu stron witryny lub w ustawieniach edytora. Jeśli twoja przeglądarka wysyła sygnał Global Privacy Control, traktujemy go jako odmowę."
+      "t": "Używamy pamięci lokalnej przeglądarki do przechowywania twojej sesji i preferencji, w tym twojej decyzji dotyczącej reklamowych plików cookie. Jeśli je zaakceptujesz, nie pytamy ponownie; jeśli je odrzucisz, pytamy ponownie dopiero po 6 miesiącach. Jeśli udostępniasz anonimowe dane o użyciu, przechowujemy też losowy identyfikator instalacji, odnawiany co 13 miesięcy. Tylko jeśli zaakceptujesz reklamowe pliki cookie, zapisywane są następujące: stb_visit, nasz, który przez 30 dni przechowuje, skąd przyszła twoja wizyta (parametry linku i witrynę odsyłającą); _fbp i _fbc z piksela Meta przez 90 dni; _ttp, ttclid i ttcsid z piksela TikTok przez 13 miesięcy; _twclid, _twpid i _twsid z piksela X przez 13 miesięcy; oraz _ga i _gcl_au od Google przez maksymalnie 2 lata. Możesz zmienić swoją decyzję w dowolnym momencie w sekcji Reklamowe pliki cookie u dołu stron witryny lub w ustawieniach edytora. Jeśli twoja przeglądarka wysyła sygnał Global Privacy Control, traktujemy go jako odmowę. Dotyczy to także sytuacji, gdy wcześniej wyraziłeś zgodę: dopóki przeglądarka wysyła ten sygnał, żaden piksel nie jest ładowany."
     },
     {
       "k": "h",
@@ -121,7 +132,7 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Twoje konto, projekty w chmurze, opinie i asystent sztucznej inteligencji: wykonanie umowy, którą akceptujesz wraz z warunkami (art. 6 ust. 1 lit. b).",
         "Bezpieczeństwo sesji i rejestr twoich zgód: nasz prawnie uzasadniony interes w ochronie usługi i możliwości wykazania, co zaakceptowałeś (art. 6 ust. 1 lit. f).",
-        "Anonimowe dane o użyciu i aktywność konta: nasz prawnie uzasadniony interes w zrozumieniu, jak używane jest Stabileo, aby je ulepszać (art. 6 ust. 1 lit. f). Możesz się sprzeciwić, wyłączając to w Ustawieniach lub w profilu.",
+        "Dane o użyciu i aktywność konta: Twoja zgoda (art. 6 ust. 1 lit. a), którą wycofujesz w Ustawieniach lub w profilu.",
         "Wykorzystanie twoich projektów do badań: twoja zgoda (art. 6 ust. 1 lit. a), którą wycofujesz w profilu.",
         "Reklamowe pliki cookie, piksele Meta, TikTok i X, Google Tag Manager oraz interfejsy API konwersji Meta, TikTok i X: twoja zgoda (art. 6 ust. 1 lit. a), którą wycofujesz w sekcji Reklamowe pliki cookie."
       ]
@@ -132,7 +143,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Możesz zażądać dostępu do swoich danych, ich sprostowania lub usunięcia, ograniczenia przetwarzania albo kopii w ustrukturyzowanym formacie, a także sprzeciwić się wykorzystaniu opartemu na naszym prawnie uzasadnionym interesie. Wycofanie zgody nie wpływa na to, co zrobiono wcześniej. Odpowiadamy w ciągu miesiąca. Możesz też złożyć skargę do organu ochrony danych w swoim kraju."
+      "t": "Możesz zażądać dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania lub kopii w ustrukturyzowanym formacie oraz wnieść sprzeciw wobec wykorzystania opartego na naszym prawnie uzasadnionym interesie. Wycofanie zgody nie wpływa na to, co zrobiono wcześniej. Odpowiadamy bez zbędnej zwłoki, najpóźniej w ciągu miesiąca od otrzymania żądania; jeśli jest złożone lub jest ich wiele, termin można przedłużyć o kolejne dwa miesiące, a przyczynę wyjaśniamy w pierwszym miesiącu. Jeśli nie podejmiemy działań w związku z żądaniem, powiemy dlaczego. Możesz wnieść skargę do organu ochrony danych w swoim kraju i dochodzić praw przed sądem."
     }
   ],
   "faqTitle": "Najczęściej zadawane pytania",

@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo Gizlilik Politikası",
   "description": "Stabileo'nun hangi verileri işlediği, neden işlediği, ne kadar süre sakladığı ve erişim, düzeltme ve silme haklarınızı nasıl kullanabileceğiniz.",
   "eyebrow": "Hukuki",
-  "lead": "Bu politika, stabileo.com'u kullandığınızda Stabileo SAS'ın hangi kişisel verileri işlediğini, bunları ne için kullandığını ve nasıl kontrol edebileceğinizi açıklar. 27 Ekim 2026 tarihinden itibaren geçerlidir.",
+  "lead": "Bu politika, stabileo.com'u kullandığınızda Stabileo SAS'ın hangi kişisel verileri işlediğini, bunları ne için kullandığını ve nasıl kontrol edebileceğinizi açıklar. 22 Aralık 2026 tarihinden itibaren geçerlidir.",
   "blocks": [
     {
       "k": "h",
@@ -25,9 +25,10 @@ const body: StandingPage['i18n']['en'] = {
         "Hesap: Google hesabınızla giriş yaptığınızda Google'ın bize ilettiği ad, soyad, fotoğraf, e-posta ve tanımlayıcı ile, girerseniz şirket, unvan, ülke ve dil. Parolaları saklamayız.",
         "Oturumlar: hesabınızı korumak için her girişin IP adresi ve tarayıcısı ile Stabileo'yu en son ne zaman kullandığınız. IP adresinden, kimseye göndermeden kendi sunucumuzda yaklaşık ülke ve şehri çıkarırız; böylece Stabileo'nun nereden kullanıldığını biliriz.",
         "Onaylar: neyi ve ne zaman kabul ettiğiniz, kullandığınız IP adresi ve tarayıcıyla birlikte.",
-        "Bulut projeleri: hesabınızdan kaydetmeyi seçtikleriniz. Bunları anonimleştirilmiş olarak Stabileo'yu geliştirmek için yalnızca hesabı oluştururken veya profilinizden bu seçeneği açarsanız kullanırız; dilediğiniz zaman kapatabilirsiniz.",
+        "Buluttaki projeler: hesabınızdan kaydetmeyi seçtikleriniz. Hesap oluştururken veya profilinizden açarsanız Stabileo’yu geliştirmek için kullanabiliriz; şimdilik bu amaçla incelemiyoruz ve istediğiniz zaman kapatabilirsiniz. Anonimleştirildiklerini iddia etmiyoruz: bir proje yapı, müşteri veya kişi adları içerebilir.",
         "Geri bildirim: profilinizden bize yazdıklarınız ve eklerseniz açık model.",
-        "Anonim kullanım: hesabınız varsa oluşturduğunuz andan itibaren açıktır; hesabınız yoksa yalnızca paylaşmayı seçerseniz. Bunu istediğiniz zaman Ayarlar'dan veya profilinizden değiştirebilirsiniz. Hangi araçları kullandığınız bilgisidir; modellerinizden hiçbir veri içermez ve hesabınıza bağlı değildir."
+        "Kullanım verisi: hangi araçları kullandığınız, modellerinizin içeriği olmadan. Yalnızca siz seçerseniz: kabul edene kadar hiçbir şey gönderilmez ve kayıttaki kutu işaretsiz başlar. Hesapla, aynı izin hesabınızın etkinliğini (ilk hesaplamanız, kaydınız ve dışa aktarmanız ile kullandığınız günler) kaydetmemize olanak verir. Ayarlar’dan veya profilinizden istediğiniz zaman değiştirebilirsiniz.",
+        "Talepler: erişim, silme, itiraz, hizmetin iptali veya cayma talep ettiğinizde talebin türünü, tarihini, kanalını, size verdiğimiz kodu, iletişim adresinizi ve ne yaptığımızı saklarız."
       ]
     },
     {
@@ -65,7 +66,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Hangi reklamların hesap getirdiğini bilmek için her yeni hesapla birlikte ziyaretin nereden geldiğini (kanal, kampanya, reklam ve giriş sayfası) ve hesabı neyin istediğini saklarız. Kullanım verilerini paylaşıyorsanız hesabın ilk hesaplamasını, ilk kaydını, ilk dışa aktarımını ve uygulamayı kullandığı günleri de kaydederiz. Meta, TikTok ve X piksellerini ve Google Etiket Yöneticisi’ni yalnızca reklam çerezlerini kabul ederseniz yükleriz. O andan itibaren bunlar ziyaret ettiğiniz her sayfayı (adresin paylaşılan bir modeli taşıyan kısmı olmadan) ve hesaba giden adımları alır: yeni birinin hesap oluştur tıklaması, başlangıç ve koşullar adımı, oluşturulan hesap, her giriş ve kaydedilen ilk proje. Bu adımlardan X pikseli yalnızca oluşturulan hesabı ve kaydedilen ilk projeyi alır. Google Etiket Yöneticisi bu olayları Google Analytics ve Google Ads’e gönderir. Aynı izinle, hesap oluşturulduğunda veya ilk projesini kaydettiğinde bunu sunucumuzdan Meta, TikTok ve X’e, dönüşüm API’leri aracılığıyla da bildiririz; e-posta ve hesap kimliği SHA-256 ile karma hâlinde, IP adresiniz, tarayıcınızın kullanıcı aracısı ve bunların çerezlerinin ve tıkladığınız reklamın kimlikleri (Meta için _fbp ve _fbc, TikTok için _ttp ve ttclid, X için twclid) ile birlikte. Meta, TikTok, X ve Google bu verileri kampanyaları ölçmek ve iyileştirmek için kendi politikalarına göre kullanır. Hiçbiri modellerinizin içeriğini almaz."
+      "t": "Yalnızca reklam çerezlerini kabul ederseniz her yeni hesapla birlikte ziyaretin nereden geldiğini (kanal, kampanya, reklam ve giriş sayfası) saklar; Meta, TikTok ve X piksellerini ve Google Tag Manager’ı yükleriz. Bunlar o andan itibaren ziyaret ettiğiniz her sayfayı ve hesaba giden adımları alır: yeni birinin hesap oluştur tıklaması, başlangıç ve koşullar adımı, oluşturulan hesap, her giriş ve kaydedilen ilk proje. Bu adımlardan X pikseli yalnızca oluşturulan hesabı ve kaydedilen ilk projeyi alır. Google Tag Manager bu olayları Google Analytics ve Google Ads’e gönderir. Aynı izinle, hesap oluşturulduğunda veya ilk projesini kaydettiğinde bunu sunucumuzdan da dönüşüm API’leri aracılığıyla Meta, TikTok ve X’e bildiririz; hesabın e-postası ve kimliği SHA-256 ile özetlenmiş (hash) olarak, IP adresiniz, tarayıcının kullanıcı aracısı ve çerezlerinin ve tıkladığınız reklamın kimlikleriyle (Meta için _fbp ve _fbc, TikTok için _ttp ve ttclid, X için twclid). Özetleme şifreleme değildir ve veriyi anonim yapmaz: bu platformlar onu kendi kullanıcılarıyla eşleştirir. Bu izin olmadan, kaydınızdan yalnızca Stabileo’nun hangi bölümünün sizden hesap oluşturmanızı istediğini saklarız. Paylaşılan model, sınav kodu veya giriş kodu içeren bir adreste hiçbir piksel veya Google Tag Manager yüklenmez ve bir şey almaz. Meta, TikTok, X ve Google bu verileri kendi politikalarına göre kampanyaları ölçmek ve iyileştirmek için kullanır. Hiçbiri modellerinizin içeriğini almaz."
     },
     {
       "k": "h",
@@ -82,10 +83,12 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Hesabınız ve projeleriniz, siz silene veya hesabınızı kapatana kadar.",
+        "Hesap ve projeleriniz, siz onları veya hesabı silene kadar. Silinen bir proje ne adını ne içeriğini korur.",
         "Anonim kullanım verileri, en fazla on üç ay.",
         "Onay kayıtları, kanıt olarak hesap var olduğu sürece.",
-        "Hesabın kaynağı ve etkinliği, hesap var olduğu sürece."
+        "Hesabın kaynağı ve etkinliği, hesap var olduğu sürece.",
+        "Talepler; kodu, tarihleri, türü, sonucu ve silinmeyenlerin gerekçeleriyle birlikte, onları ele aldığımızın kaydı olarak. İletişim adresi ve notlar, talep kapatıldıktan 30 gün sonra silinir.",
+        "Hesabınızı sildiğinizde, hesap kimliğinin bir özeti (hash), yalnızca onu içeren yedekler var olabildiği sürece; bir yedek geri yüklenirse hesabı yeniden silebilmek için."
       ]
     },
     {
@@ -94,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Verilerinize erişim, bunların düzeltilmesi ve silinmesini talep edebilir, onaylarınızı profilinizden veya stabileo.com'da yayımlanan kanallar aracılığıyla bize yazarak geri çekebilirsiniz. Meşru bir menfaat gösterilmedikçe erişim, altı aydan kısa olmayan aralıklarla ücretsizdir (Arjantin 25.326 sayılı Kanun, madde 14, üçüncü fıkra)."
+      "t": "Verilerinize erişim ve bir kopyasını, düzeltilmesini, silinmesini ve bir kullanıma itiraz etmeyi isteyebilir, onaylarınızı geri çekebilirsiniz. Hesabınızı ve verilerinizi silmek için profilinizde Google ile onay isteyen “Hesabımı ve verilerimi sil” seçeneğini kullanın; diğer her şey için veya giriş yapamıyorsanız contact@stabileo.com adresine yazın. Verilerinizi korumak için talebi hesabınızın adresinden onaylamanızı isteyebiliriz; makul bir şüphe olmadıkça kimlik belgesi istemeyiz. Arjantin’in 25.326 sayılı Kanunu’na göre erişim taleplerini on takvim günü içinde yanıtlar, gerekli düzeltme veya silmeyi beş iş günü içinde yaparız. Meşru bir menfaat gösterilmedikçe erişim, altı aydan kısa olmayan aralıklarla ücretsizdir (25.326 sayılı Kanun, madde 14, fıkra 3). Bir şey başka birine de ait olduğu veya kanun saklamayı zorunlu kıldığı için hemen silinemiyorsa, ne olduğunu, nedenini ve ne zamana kadar saklanacağını size bildiririz."
     },
     {
       "k": "p",
@@ -102,17 +105,46 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Hizmet iptali ve cayma"
+    },
+    {
+      "k": "p",
+      "t": "Her sayfanın üstünde “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleri bulunur. Giriş yapmanız veya hesap oluşturmanız gerekmez: e-postanızı bırakırsınız, size hemen bir kod veririz ve siz olduğunuzu doğrulamak için size yazabiliriz. İptal veya cayma verilerinizi silmez; bunun için silme talebi vardır."
+    },
+    {
+      "k": "h",
       "t": "Çerezler"
     },
     {
       "k": "p",
-      "t": "Oturumunuz ve tercihleriniz için, reklam çerezleriyle ilgili kararınız dahil, tarayıcının yerel depolama alanını kullanırız. Kabul ederseniz bir daha sormayız; reddederseniz ancak 6 ay sonra yeniden sorarız. Anonim kullanım verilerini paylaşırsanız, her 13 ayda bir yenilenen rastgele bir kurulum kimliği de saklarız. Yalnızca reklam çerezlerini kabul ederseniz şunlar yerleştirilir: ziyaretinizin nereden geldiğini (bağlantının parametreleri ve yönlendiren site) 30 gün boyunca saklayan kendi çerezimiz stb_visit; Meta pikselinin _fbp ve _fbc çerezleri, 90 gün; TikTok pikselinin _ttp, ttclid ve ttcsid çerezleri, 13 ay; X pikselinin _twclid, _twpid ve _twsid çerezleri, 13 ay; Google'ın _ga ve _gcl_au çerezleri, en fazla 2 yıl. Kararınızı istediğiniz zaman sitenin sayfalarının altındaki veya düzenleyici ayarlarındaki “Reklam çerezleri” bölümünden değiştirebilirsiniz. Tarayıcınız Global Privacy Control sinyalini gönderirse bunu bir ret olarak kabul ederiz."
+      "t": "Oturumunuz ve tercihleriniz için, reklam çerezleriyle ilgili kararınız dahil, tarayıcının yerel depolama alanını kullanırız. Kabul ederseniz bir daha sormayız; reddederseniz ancak 6 ay sonra yeniden sorarız. Anonim kullanım verilerini paylaşırsanız, her 13 ayda bir yenilenen rastgele bir kurulum kimliği de saklarız. Yalnızca reklam çerezlerini kabul ederseniz şunlar yerleştirilir: ziyaretinizin nereden geldiğini (bağlantının parametreleri ve yönlendiren site) 30 gün boyunca saklayan kendi çerezimiz stb_visit; Meta pikselinin _fbp ve _fbc çerezleri, 90 gün; TikTok pikselinin _ttp, ttclid ve ttcsid çerezleri, 13 ay; X pikselinin _twclid, _twpid ve _twsid çerezleri, 13 ay; Google'ın _ga ve _gcl_au çerezleri, en fazla 2 yıl. Kararınızı istediğiniz zaman sitenin sayfalarının altındaki veya düzenleyici ayarlarındaki “Reklam çerezleri” bölümünden değiştirebilirsiniz. Tarayıcınız Global Privacy Control sinyalini gönderirse bunu bir ret olarak kabul ederiz. Bu, daha önce kabul etmiş olsanız bile geçerlidir: tarayıcınız sinyali gönderdiği sürece hiçbir piksel yüklenmez."
     },
-    { "k": "h", "t": "Avrupa Ekonomik Alanı, Birleşik Krallık veya İsviçre'deyseniz" },
-    { "k": "p", "t": "Arjantin'in 25.326 sayılı Kanunu'na ek olarak Genel Veri Koruma Tüzüğü (GDPR) veya ülkenizin eşdeğer düzenlemesi sizi korur. Veri sorumlusu Stabileo SAS'tir. Her kullanımın hukuki dayanağı şöyledir:" },
-    { "k": "ul", "items": ["Hesabınız, bulut projeleriniz, geri bildirimleriniz ve yapay zekâ asistanı: koşulları kabul ederek yaptığınız sözleşmenin ifası (madde 6(1)(b)).", "Oturumların güvenliği ve onaylarınızın kaydı: hizmeti korumak ve neyi kabul ettiğinizi gösterebilmek konusundaki meşru menfaatimiz (madde 6(1)(f)).", "Anonim kullanım ve hesap etkinliği: Stabileo'nun nasıl kullanıldığını anlayıp onu geliştirmek konusundaki meşru menfaatimiz (madde 6(1)(f)). Ayarlar'dan veya profilinizden kapatarak itiraz edebilirsiniz.", "Projelerinizin araştırma için kullanılması: profilinizden geri çekebileceğiniz onayınız (madde 6(1)(a)).", "Reklam çerezleri, Meta, TikTok ve X pikselleri, Google Tag Manager ve Meta, TikTok ve X'in dönüşüm API'leri: “Reklam çerezleri” bölümünden geri çekebileceğiniz onayınız (madde 6(1)(a))."] },
-    { "k": "p", "t": "Sunucularımız Almanya'dadır. Avrupa Komisyonu Arjantin'in yeterli koruma sağladığını kabul eder; bu nedenle Stabileo SAS'e aktarım ek güvence gerektirmez. Meta ve Google verileri Amerika Birleşik Devletleri'nde işleyebilir ve AB-ABD Veri Gizliliği Çerçevesi kapsamında sertifikalıdır. TikTok verileri Amerika Birleşik Devletleri, Malezya ve Singapur'da, X ise Amerika Birleşik Devletleri, İrlanda ve faaliyet gösterdiği diğer ülkelerde saklar; her ikisi de standart sözleşme maddelerine dayanır. Meta pikselinin topladığı veriler için Stabileo SAS ve Meta Platforms Ireland, Meta'nın Ortak Sorumluluk Eki uyarınca ortak veri sorumlusudur. TikTok'a gönderdiklerimizin toplanması ve bunlarla ölçüm yapılması için Stabileo SAS, TikTok Technology Limited (İrlanda) ve TikTok Information Technologies UK Limited, TikTok'un Yargı Bölgesine Özgü Koşulları uyarınca ortak veri sorumlusudur; TikTok, karma hâlindeki e-postayı bizim adımıza kendi kullanıcılarıyla eşleştirir ve gizlilik politikasında açıklandığı gibi (tiktok.com/legal/page/eea/privacy-policy), elinde tuttuğu verilerle ilgili talepleri yanıtlar. X Internet Unlimited Company (İrlanda), gönderdiğimiz kimlikleri bizim adımıza kendi kullanıcılarıyla eşleştirir, dönüşümleri ise kendi gizlilik politikası (x.com/privacy) uyarınca bağımsız veri sorumlusu olarak alır; ilgi alanına dayalı reklamlarını help.x.com/en/safety-and-security/privacy-controls-for-tailored-ads adresinden reddedebilirsiniz." },
-    { "k": "p", "t": "Verilerinize erişim, düzeltme, silme, işlemenin kısıtlanması veya yapılandırılmış bir biçimde bir kopya talep edebilir ve meşru menfaatimize dayanan kullanımlara itiraz edebilirsiniz. Bir onayı geri çekmek, daha önce yapılanları etkilemez. Bir ay içinde yanıt veririz. Ülkenizin veri koruma otoritesine de şikâyette bulunabilirsiniz." },
+    {
+      "k": "h",
+      "t": "Avrupa Ekonomik Alanı, Birleşik Krallık veya İsviçre'deyseniz"
+    },
+    {
+      "k": "p",
+      "t": "Arjantin'in 25.326 sayılı Kanunu'na ek olarak Genel Veri Koruma Tüzüğü (GDPR) veya ülkenizin eşdeğer düzenlemesi sizi korur. Veri sorumlusu Stabileo SAS'tir. Her kullanımın hukuki dayanağı şöyledir:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Hesabınız, bulut projeleriniz, geri bildirimleriniz ve yapay zekâ asistanı: koşulları kabul ederek yaptığınız sözleşmenin ifası (madde 6(1)(b)).",
+        "Oturumların güvenliği ve onaylarınızın kaydı: hizmeti korumak ve neyi kabul ettiğinizi gösterebilmek konusundaki meşru menfaatimiz (madde 6(1)(f)).",
+        "Kullanım verisi ve hesap etkinliği: Ayarlar’dan veya profilinizden geri çektiğiniz onayınız (madde 6(1)(a)).",
+        "Projelerinizin araştırma için kullanılması: profilinizden geri çekebileceğiniz onayınız (madde 6(1)(a)).",
+        "Reklam çerezleri, Meta, TikTok ve X pikselleri, Google Tag Manager ve Meta, TikTok ve X'in dönüşüm API'leri: “Reklam çerezleri” bölümünden geri çekebileceğiniz onayınız (madde 6(1)(a))."
+      ]
+    },
+    {
+      "k": "p",
+      "t": "Sunucularımız Almanya'dadır. Avrupa Komisyonu Arjantin'in yeterli koruma sağladığını kabul eder; bu nedenle Stabileo SAS'e aktarım ek güvence gerektirmez. Meta ve Google verileri Amerika Birleşik Devletleri'nde işleyebilir ve AB-ABD Veri Gizliliği Çerçevesi kapsamında sertifikalıdır. TikTok verileri Amerika Birleşik Devletleri, Malezya ve Singapur'da, X ise Amerika Birleşik Devletleri, İrlanda ve faaliyet gösterdiği diğer ülkelerde saklar; her ikisi de standart sözleşme maddelerine dayanır. Meta pikselinin topladığı veriler için Stabileo SAS ve Meta Platforms Ireland, Meta'nın Ortak Sorumluluk Eki uyarınca ortak veri sorumlusudur. TikTok'a gönderdiklerimizin toplanması ve bunlarla ölçüm yapılması için Stabileo SAS, TikTok Technology Limited (İrlanda) ve TikTok Information Technologies UK Limited, TikTok'un Yargı Bölgesine Özgü Koşulları uyarınca ortak veri sorumlusudur; TikTok, karma hâlindeki e-postayı bizim adımıza kendi kullanıcılarıyla eşleştirir ve gizlilik politikasında açıklandığı gibi (tiktok.com/legal/page/eea/privacy-policy), elinde tuttuğu verilerle ilgili talepleri yanıtlar. X Internet Unlimited Company (İrlanda), gönderdiğimiz kimlikleri bizim adımıza kendi kullanıcılarıyla eşleştirir, dönüşümleri ise kendi gizlilik politikası (x.com/privacy) uyarınca bağımsız veri sorumlusu olarak alır; ilgi alanına dayalı reklamlarını help.x.com/en/safety-and-security/privacy-controls-for-tailored-ads adresinden reddedebilirsiniz."
+    },
+    {
+      "k": "p",
+      "t": "Verilerinize erişim, bunların düzeltilmesi, silinmesi, işlenmesinin kısıtlanması veya yapılandırılmış bir biçimde bir kopyasını isteyebilir ve meşru menfaatimize dayanan kullanımlara itiraz edebilirsiniz. Bir onayı geri çekmek, önceden yapılanları etkilemez. Gecikmeden ve en geç talebi aldığımızdan itibaren bir ay içinde yanıt veririz; talep karmaşıksa veya çok sayıdaysa bu süre iki ay daha uzatılabilir ve nedenini ilk ay içinde açıklarız. Bir talep üzerine işlem yapmazsak nedenini söyleriz. Ülkenizin veri koruma otoritesine şikâyette bulunabilir ve yargı yoluna başvurabilirsiniz."
+    }
   ],
   "faqTitle": "Sık sorulan sorular",
   "faq": []

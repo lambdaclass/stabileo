@@ -10,7 +10,7 @@ defmodule StabileoAuth.Consents do
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, Consent}
 
-  @terms_version "2026-10-27"
+  @terms_version "2026-12-22"
   @optional ~w(usage_analytics model_research)
   @usage_version "2026-12-22"
 

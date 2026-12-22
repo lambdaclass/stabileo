@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Chính sách quyền riêng tư của Stabileo",
   "description": "Stabileo xử lý những dữ liệu nào, vì sao, lưu giữ bao lâu, và cách thực hiện các quyền truy cập, chỉnh sửa và xóa của bạn.",
   "eyebrow": "Pháp lý",
-  "lead": "Chính sách này giải thích Stabileo SAS xử lý những dữ liệu cá nhân nào khi bạn dùng stabileo.com, dùng chúng để làm gì và bạn có thể kiểm soát chúng ra sao. Chính sách có hiệu lực từ ngày 27 tháng 10 năm 2026.",
+  "lead": "Chính sách này giải thích Stabileo SAS xử lý những dữ liệu cá nhân nào khi bạn dùng stabileo.com, dùng chúng để làm gì và bạn có thể kiểm soát chúng ra sao. Chính sách có hiệu lực từ ngày 22 tháng 12 năm 2026.",
   "blocks": [
     {
       "k": "h",
@@ -25,9 +25,10 @@ const body: StandingPage['i18n']['en'] = {
         "Tài khoản: tên, email và mã định danh mà Google chuyển cho chúng tôi khi bạn đăng nhập bằng tài khoản Google và, nếu bạn nhập, công ty, chức danh, quốc gia và ngôn ngữ. Chúng tôi không lưu mật khẩu.",
         "Phiên: địa chỉ IP và trình duyệt của mỗi lần đăng nhập, để bảo vệ tài khoản của bạn.",
         "Sự đồng ý: những gì bạn đã chấp nhận và thời điểm, kèm địa chỉ IP và trình duyệt bạn đã dùng.",
-        "Dự án đám mây: những dự án bạn chọn lưu từ tài khoản của mình. Chỉ khi bạn bật lúc tạo tài khoản hoặc từ hồ sơ, chúng tôi mới dùng chúng ở dạng ẩn danh để cải thiện Stabileo, và bạn có thể tắt bất cứ lúc nào.",
+        "Dự án trên đám mây: những dự án bạn chọn lưu từ tài khoản. Nếu bạn bật khi tạo tài khoản hoặc trong hồ sơ, chúng tôi có thể dùng chúng để cải thiện Stabileo; hiện chúng tôi không xem xét chúng cho mục đích đó, và bạn có thể tắt bất cứ lúc nào. Chúng tôi không khẳng định chúng đã được ẩn danh: một dự án có thể chứa tên công trình, khách hàng hoặc người.",
         "Phản hồi: những gì bạn viết cho chúng tôi từ hồ sơ của mình và, nếu bạn đính kèm, mô hình đang mở.",
-        "Sử dụng ẩn danh: với tài khoản, tùy chọn này được bật từ lúc bạn tạo tài khoản; không có tài khoản, chỉ khi bạn chọn chia sẻ. Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt hoặc trong hồ sơ của mình. Bạn dùng những công cụ nào, không kèm dữ liệu nào từ mô hình của bạn và không liên kết với tài khoản của bạn."
+        "Dữ liệu sử dụng: bạn dùng những công cụ nào, không gồm nội dung mô hình. Chỉ khi bạn chọn: không gửi gì cho đến khi bạn đồng ý, và ô đánh dấu khi đăng ký mặc định không chọn. Khi có tài khoản, cùng sự cho phép đó cho chúng tôi ghi lại hoạt động của tài khoản (lần tính, lưu và xuất đầu tiên, và những ngày bạn dùng). Bạn có thể đổi bất cứ lúc nào trong Cài đặt hoặc hồ sơ.",
+        "Yêu cầu: khi bạn yêu cầu truy cập, xóa, phản đối, hủy dịch vụ hoặc rút khỏi hợp đồng, chúng tôi lưu loại yêu cầu, ngày, kênh, mã chúng tôi cấp, địa chỉ liên hệ của bạn và những gì chúng tôi đã làm."
       ]
     },
     {
@@ -65,7 +66,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Để biết quảng cáo nào mang lại tài khoản, chúng tôi lưu cùng mỗi tài khoản mới nơi lượt truy cập đến từ đâu (kênh, chiến dịch, quảng cáo và trang đích) và điều gì đã yêu cầu tạo tài khoản. Nếu bạn chia sẻ dữ liệu sử dụng, chúng tôi cũng ghi lại lần phân tích đầu tiên, lần lưu đầu tiên, lần xuất đầu tiên và những ngày nó dùng ứng dụng. Chỉ khi bạn chấp nhận cookie quảng cáo, chúng tôi mới tải pixel của Meta, TikTok và X cùng Google Tag Manager, từ đó nhận từng trang bạn truy cập (không kèm phần địa chỉ chứa mô hình được chia sẻ) và các bước dẫn đến tài khoản: lượt nhấp tạo tài khoản của một người mới, bước bắt đầu và bước điều khoản, tài khoản đã tạo, mỗi lần đăng nhập và dự án đầu tiên được lưu. Trong các bước đó, pixel của X chỉ nhận tài khoản đã tạo và dự án đầu tiên được lưu. Google Tag Manager gửi các sự kiện đó đến Google Analytics và Google Ads. Với cùng sự cho phép đó, khi tài khoản được tạo hoặc lưu dự án đầu tiên, chúng tôi cũng báo cho Meta, TikTok và X từ máy chủ của mình, qua các API chuyển đổi của họ, kèm email và mã định danh tài khoản đã băm bằng SHA-256, địa chỉ IP của bạn, user agent của trình duyệt và mã định danh của các cookie của họ và của quảng cáo bạn đã nhấp (_fbp và _fbc đối với Meta, _ttp và ttclid đối với TikTok, twclid đối với X). Meta, TikTok, X và Google dùng dữ liệu này để đo lường và cải thiện các chiến dịch theo chính sách riêng của họ. Không bên nào nhận được nội dung mô hình của bạn."
+      "t": "Chỉ khi bạn chấp nhận cookie quảng cáo, chúng tôi mới lưu cùng mỗi tài khoản mới nguồn của lượt truy cập (kênh, chiến dịch, quảng cáo và trang đích) và tải pixel của Meta, TikTok, X cùng Google Tag Manager; từ đó chúng nhận mỗi trang bạn truy cập và các bước dẫn tới tài khoản: cú nhấp tạo tài khoản của người mới, bắt đầu và bước điều khoản, tài khoản được tạo, mỗi lần đăng nhập và dự án đầu tiên được lưu. Trong các bước đó, pixel của X chỉ nhận tài khoản được tạo và dự án đầu tiên được lưu. Google Tag Manager gửi các sự kiện này tới Google Analytics và Google Ads. Với cùng sự cho phép đó, khi tài khoản được tạo hoặc lưu dự án đầu tiên, chúng tôi cũng báo cho Meta, TikTok và X từ máy chủ qua API chuyển đổi của họ, kèm email và mã định danh tài khoản đã băm SHA-256, địa chỉ IP, user agent của trình duyệt và mã định danh cookie của họ cùng quảng cáo bạn đã nhấp (_fbp và _fbc cho Meta, _ttp và ttclid cho TikTok, twclid cho X). Băm không phải là mã hóa và không làm dữ liệu trở nên ẩn danh: các nền tảng này đối chiếu nó với người dùng của họ. Không có sự cho phép đó, về việc đăng ký chúng tôi chỉ lưu phần nào của Stabileo đã mời bạn tạo tài khoản. Không pixel nào và Google Tag Manager không được tải hay nhận gì trên địa chỉ có mô hình được chia sẻ, mã bài thi hoặc mã đăng nhập. Meta, TikTok, X và Google dùng dữ liệu này để đo lường và cải thiện chiến dịch theo chính sách riêng. Không ai nhận nội dung mô hình của bạn."
     },
     {
       "k": "h",
@@ -82,10 +83,12 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Tài khoản và các dự án của bạn, cho đến khi bạn xóa chúng hoặc đóng tài khoản.",
+        "Tài khoản và các dự án của bạn, cho đến khi bạn xóa chúng hoặc xóa tài khoản. Dự án đã xóa không giữ tên hay nội dung.",
         "Dữ liệu sử dụng ẩn danh, tối đa mười ba tháng.",
         "Hồ sơ đồng ý, chừng nào tài khoản còn tồn tại, làm bằng chứng.",
-        "Nguồn gốc và hoạt động của tài khoản, chừng nào tài khoản còn tồn tại."
+        "Nguồn gốc và hoạt động của tài khoản, chừng nào tài khoản còn tồn tại.",
+        "Các yêu cầu, cùng mã, ngày, loại, kết quả và lý do của những gì không bị xóa, làm bằng chứng rằng chúng tôi đã xử lý. Địa chỉ liên hệ và ghi chú được xóa 30 ngày sau khi đóng yêu cầu.",
+        "Khi bạn xóa tài khoản, một giá trị băm của mã định danh tài khoản, chỉ trong thời gian còn có thể tồn tại bản sao lưu chứa nó, để xóa lại nếu có bản sao lưu được khôi phục."
       ]
     },
     {
@@ -94,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bạn có thể yêu cầu truy cập, chỉnh sửa và xóa dữ liệu của mình, và rút lại các sự đồng ý từ hồ sơ của bạn hoặc bằng cách viết thư cho chúng tôi qua các kênh được công bố tại stabileo.com. Việc truy cập miễn phí với khoảng cách không dưới sáu tháng, trừ khi chứng minh được lợi ích chính đáng (Luật Argentina 25.326, điều 14, khoản 3)."
+      "t": "Bạn có thể yêu cầu truy cập dữ liệu và bản sao, chỉnh sửa, xóa và phản đối một việc sử dụng, cũng như rút lại các sự đồng ý. Để xóa tài khoản và dữ liệu, hãy dùng “Xóa tài khoản và dữ liệu của tôi” trong hồ sơ, chức năng này yêu cầu xác nhận bằng Google; với mọi việc khác, hoặc nếu bạn không đăng nhập được, hãy viết cho contact@stabileo.com. Để bảo vệ dữ liệu, chúng tôi có thể đề nghị bạn xác nhận yêu cầu từ địa chỉ của tài khoản; chúng tôi không yêu cầu giấy tờ tùy thân trừ khi có nghi ngờ hợp lý. Theo Luật 25.326 của Argentina, chúng tôi trả lời yêu cầu truy cập trong mười ngày theo lịch và thực hiện việc chỉnh sửa hoặc xóa hợp lệ trong năm ngày làm việc. Việc truy cập miễn phí với khoảng cách không dưới sáu tháng, trừ khi chứng minh được lợi ích chính đáng (điều 14 khoản 3 Luật 25.326). Nếu có điều gì không thể xóa ngay, vì nó cũng thuộc về người khác hoặc vì luật buộc phải lưu giữ, chúng tôi sẽ cho bạn biết đó là gì, vì sao và đến khi nào."
     },
     {
       "k": "p",
@@ -102,11 +105,19 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Hủy dịch vụ và rút khỏi hợp đồng"
+    },
+    {
+      "k": "p",
+      "t": "Ở đầu mỗi trang có nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây”. Bạn không cần đăng nhập hay tạo tài khoản: bạn để lại email, nhận mã ngay và chúng tôi có thể viết để xác nhận đó là bạn. Hủy dịch vụ hoặc rút khỏi hợp đồng không xóa dữ liệu của bạn; việc đó thuộc yêu cầu xóa."
+    },
+    {
+      "k": "h",
       "t": "Cookie"
     },
     {
       "k": "p",
-      "t": "Chúng tôi dùng bộ nhớ cục bộ của trình duyệt cho phiên và các tùy chọn của bạn, gồm lựa chọn của bạn về cookie quảng cáo. Nếu bạn chấp nhận, chúng tôi không hỏi lại; nếu bạn từ chối, chúng tôi chỉ hỏi lại sau 6 tháng. Nếu bạn chia sẻ dữ liệu sử dụng ẩn danh, chúng tôi cũng lưu một mã nhận diện cài đặt ngẫu nhiên, được làm mới mỗi 13 tháng. Chỉ khi bạn chấp nhận cookie quảng cáo thì những cookie sau mới được lưu: stb_visit, của chúng tôi, lưu trong 30 ngày lượt truy cập của bạn đến từ đâu (các tham số của liên kết và trang giới thiệu); _fbp và _fbc, từ pixel của Meta, trong 90 ngày; _ttp, ttclid và ttcsid, từ pixel của TikTok, trong 13 tháng; _twclid, _twpid và _twsid, từ pixel của X, trong 13 tháng; và _ga và _gcl_au, từ Google, tối đa 2 năm. Bạn có thể thay đổi lựa chọn bất cứ lúc nào từ Cookie quảng cáo, ở cuối các trang của website hoặc trong cài đặt của trình soạn thảo. Nếu trình duyệt của bạn gửi tín hiệu Global Privacy Control, chúng tôi xem đó là từ chối."
+      "t": "Chúng tôi dùng bộ nhớ cục bộ của trình duyệt cho phiên và các tùy chọn của bạn, gồm lựa chọn của bạn về cookie quảng cáo. Nếu bạn chấp nhận, chúng tôi không hỏi lại; nếu bạn từ chối, chúng tôi chỉ hỏi lại sau 6 tháng. Nếu bạn chia sẻ dữ liệu sử dụng ẩn danh, chúng tôi cũng lưu một mã nhận diện cài đặt ngẫu nhiên, được làm mới mỗi 13 tháng. Chỉ khi bạn chấp nhận cookie quảng cáo thì những cookie sau mới được lưu: stb_visit, của chúng tôi, lưu trong 30 ngày lượt truy cập của bạn đến từ đâu (các tham số của liên kết và trang giới thiệu); _fbp và _fbc, từ pixel của Meta, trong 90 ngày; _ttp, ttclid và ttcsid, từ pixel của TikTok, trong 13 tháng; _twclid, _twpid và _twsid, từ pixel của X, trong 13 tháng; và _ga và _gcl_au, từ Google, tối đa 2 năm. Bạn có thể thay đổi lựa chọn bất cứ lúc nào từ Cookie quảng cáo, ở cuối các trang của website hoặc trong cài đặt của trình soạn thảo. Nếu trình duyệt của bạn gửi tín hiệu Global Privacy Control, chúng tôi xem đó là từ chối. Điều này áp dụng cả khi trước đó bạn đã chấp nhận: chừng nào trình duyệt còn gửi tín hiệu, sẽ không pixel nào được tải."
     },
     {
       "k": "h",
@@ -121,7 +132,7 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Tài khoản, dự án đám mây, phản hồi của bạn và trợ lý trí tuệ nhân tạo: thực hiện hợp đồng mà bạn chấp nhận cùng các điều khoản (Điều 6(1)(b)).",
         "Bảo mật phiên và việc ghi nhận các sự đồng ý của bạn: lợi ích chính đáng của chúng tôi trong việc bảo vệ dịch vụ và có thể chứng minh những gì bạn đã chấp nhận (Điều 6(1)(f)).",
-        "Dữ liệu sử dụng ẩn danh và hoạt động của tài khoản: lợi ích chính đáng của chúng tôi trong việc hiểu cách Stabileo được sử dụng để cải thiện nó (Điều 6(1)(f)). Bạn có thể phản đối bằng cách tắt nó trong Cài đặt hoặc trong hồ sơ.",
+        "Dữ liệu sử dụng và hoạt động tài khoản: sự đồng ý của bạn (điều 6(1)(a)), bạn rút lại trong Cài đặt hoặc hồ sơ.",
         "Việc dùng dự án của bạn cho nghiên cứu: sự đồng ý của bạn (Điều 6(1)(a)), mà bạn rút lại từ hồ sơ.",
         "Cookie quảng cáo, pixel của Meta, TikTok và X, Google Tag Manager và các API chuyển đổi của Meta, TikTok và X: sự đồng ý của bạn (Điều 6(1)(a)), mà bạn rút lại từ Cookie quảng cáo."
       ]
@@ -132,7 +143,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bạn có thể yêu cầu truy cập dữ liệu của mình, chỉnh sửa hoặc xóa dữ liệu, hạn chế việc xử lý hoặc nhận bản sao ở định dạng có cấu trúc, và có thể phản đối các mục đích sử dụng dựa trên lợi ích chính đáng của chúng tôi. Rút lại sự đồng ý không ảnh hưởng đến những gì đã thực hiện trước đó. Chúng tôi trả lời trong vòng một tháng. Bạn cũng có thể khiếu nại với cơ quan bảo vệ dữ liệu của nước bạn."
+      "t": "Bạn có thể yêu cầu truy cập dữ liệu, chỉnh sửa, xóa, hạn chế xử lý hoặc bản sao ở định dạng có cấu trúc, và phản đối các việc sử dụng dựa trên lợi ích hợp pháp của chúng tôi. Việc rút lại sự đồng ý không ảnh hưởng đến những gì đã làm trước đó. Chúng tôi trả lời không chậm trễ và muộn nhất trong vòng một tháng kể từ khi nhận yêu cầu; nếu yêu cầu phức tạp hoặc nhiều, thời hạn có thể kéo dài thêm hai tháng và chúng tôi giải thích lý do trong tháng đầu. Nếu chúng tôi không xử lý một yêu cầu, chúng tôi sẽ cho bạn biết lý do. Bạn có thể khiếu nại với cơ quan bảo vệ dữ liệu của nước mình và khởi kiện ra tòa."
     }
   ],
   "faqTitle": "Câu hỏi thường gặp",

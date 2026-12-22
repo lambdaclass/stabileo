@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Data penggunaan anonim apa yang dikirim Stabileo",
+  "title": "Data penggunaan apa yang dikirim Stabileo",
   "description": "Daftar lengkap data penggunaan anonim yang dikirim Stabileo, apa yang tidak pernah dikirimnya, dan cara menonaktifkannya.",
   "eyebrow": "Privasi",
-  "lead": "Dengan akun, Stabileo membagikan data penggunaan anonim sejak akun dibuat; tanpa akun, hanya jika Anda memilih. Anda dapat mengubahnya kapan saja di Pengaturan atau di profil Anda. Data itu memberi tahu kami alat mana yang dipakai dan mana yang gagal, sehingga kami dapat memutuskan apa yang diperbaiki lebih dahulu. Inilah daftar lengkap apa yang dikirim.",
+  "lead": "Stabileo hanya mengirim data penggunaan jika Anda memilih untuk membagikannya: sampai Anda menjawab, tidak ada yang dikirim. Anda dapat mengubahnya kapan saja di Pengaturan atau profil Anda. Data ini memberi tahu alat mana yang digunakan dan mana yang gagal, sehingga kami dapat memutuskan apa yang diperbaiki lebih dulu. Ini daftar lengkap apa yang dikirim.",
   "blocks": [
     {
       "k": "h",
@@ -18,7 +18,7 @@ const body: StandingPage['i18n']['en'] = {
         "Contoh yang Anda buka, analisis lanjutan dan metode langkah demi langkah yang Anda gunakan.",
         "Ekspor, beserta formatnya.",
         "Mode (Basic atau PRO), versi aplikasi dan bahasa.",
-        "Id acak untuk kunjungan ini. Jika Anda menjawab pemberitahuan dengan “Mengerti”, juga satu untuk peramban ini, disimpan di dalamnya untuk menghitung peramban yang berbeda. Keduanya tidak ditautkan ke akun Anda."
+        "Pengenal acak untuk kunjungan ini dan satu lagi untuk peramban ini, yang disimpan di dalamnya untuk menghitung peramban berbeda dan diperbarui setiap tiga belas bulan. Tidak satu pun ditautkan ke akun Anda."
       ]
     },
     {

@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo Kullanım Koşulları",
   "description": "Stabileo'yu kullanma koşulları: hizmeti kimin sağladığı, sonuçlara ilişkin mesleki sorumluluk, hesabınız ve projeleriniz.",
   "eyebrow": "Hukuki",
-  "lead": "Bu koşullar, Stabileo SAS'ın stabileo.com adresinde sunduğu yapısal analiz uygulaması Stabileo'nun kullanımını düzenler. 27 Ekim 2026 tarihinden itibaren geçerlidir. Hesap oluştururken bunları kabul etmiş olursunuz; değişmeleri hâlinde kullanmaya devam etmeden önce yeniden kabul etmenizi isteriz.",
+  "lead": "Bu koşullar, Stabileo SAS'ın stabileo.com adresinde sunduğu yapısal analiz uygulaması Stabileo'nun kullanımını düzenler. 22 Aralık 2026 tarihinden itibaren geçerlidir. Hesap oluştururken bunları kabul etmiş olursunuz; değişmeleri hâlinde kullanmaya devam etmeden önce yeniden kabul etmenizi isteriz.",
   "blocks": [
     {
       "k": "h",
@@ -40,7 +40,8 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Girdiğiniz bilgiler doğru olmalıdır ve hesap kişiseldir.",
         "Google hesabınızla giriş yaparsınız: hesabınızın güvenliğini siz sağlarsınız ve yetkisiz erişimden şüphelenirseniz bize bildirirsiniz.",
-        "Hizmete veya başkalarına zarar vermek için kullanılan ya da bu koşullara uymayan bir hesabı askıya alabiliriz."
+        "Hizmete veya başkalarına zarar vermek için kullanılan ya da bu koşullara uymayan bir hesabı askıya alabiliriz.",
+        "Hesabınızı ve verilerinizi istediğiniz zaman profilinizden “Hesabımı ve verilerimi sil” ile veya contact@stabileo.com adresine yazarak silebilirsiniz. Bunun için yeni koşulları kabul etmeniz gerekmez."
       ]
     },
     {
@@ -61,15 +62,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Oluşturduğunuz modeller ve projeler size aittir. Bunları buluta kaydederseniz, hesabınızdan açabilmeniz için saklarız ve istediğiniz zaman silebilirsiniz. Kaydettiğiniz projeleri anonimleştirilmiş olarak Stabileo'yu geliştirmek için yalnızca siz açarsanız kullanırız: varsayılan olarak kapalıdır; hesap oluştururken veya istediğiniz zaman profilinizde Gizlilik bölümünden açarsınız ve oradan yeniden kapatabilirsiniz. Bir proje gizliyse veya bir müşteriye aitse, kaydetmeden önce kapalı tutmak sizin sorumluluğunuzdadır. Bu, şirkete özel modülleri hiçbir zaman kapsamaz."
+      "t": "Oluşturduğunuz modeller ve projeler sizindir. Bulutta kaydederseniz, hesabınızdan açabilmeniz için saklarız ve istediğiniz zaman silebilirsiniz. Kayıtlı projelerinizi Stabileo’yu geliştirmek için yalnızca siz açarsanız kullanabiliriz: varsayılan olarak kapalıdır; hesap oluştururken veya istediğiniz zaman profilinizdeki Gizlilik bölümünden açar, aynı yerden kapatırsınız. Şimdilik onları bu amaçla incelemiyoruz. Bir proje gizliyse veya bir müşteriye aitse, seçeneği kapalı bırakmak size kalmıştır. Şirketlere özel modülleri asla kapsamaz."
     },
     {
       "k": "h",
-      "t": "Anonim kullanım verisi"
+      "t": "Kullanım verisi"
     },
     {
       "k": "p",
-      "t": "Stabileo anonim kullanım verisi gönderir: hangi araçların kullanıldığı, analizlerin nasıl sonuçlandığı ve uygulama sürümü. Modellerinizin içeriğini asla göndermez. Bu Koşulları kabul ederek gönderilmesini kabul edersiniz: açık gelir; istemezseniz istediğiniz zaman profilinizde Gizlilik bölümünden kapatırsınız. Hesabınız yoksa yalnızca paylaşmayı seçerseniz gönderilir. Tam liste “Stabileo hangi anonim kullanım verisini gönderir” sayfasındadır; verilerin nasıl işlendiği ise Gizlilik Politikası'nda yer alır."
+      "t": "Kullanım verisi paylaşmak isteğe bağlıdır ve bu koşulları kabul etmenin bir parçası değildir: yalnızca siz seçerseniz, hesap oluştururken veya sonra profilinizden ya da Ayarlar’dan gönderilir ve istediğiniz zaman kapatırsınız. Hangi araçların kullanıldığı, hesaplamaların nasıl bittiği ve uygulama sürümüdür; modellerinizin içeriği asla. Tam liste “Stabileo hangi kullanım verilerini gönderir” sayfasında, işleme ise Gizlilik Politikası’ndadır."
     },
     {
       "k": "h",
@@ -85,7 +86,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Stabileo ücretsiz ve açık kaynaklı bir yazılımdır (AGPL-3.0) ve hiçbir garanti verilmeksizin olduğu gibi sunulur. Yasaların izin verdiği ölçüde Stabileo SAS, sonuçların uygun mesleki inceleme yapılmadan kullanılmasından veya yedeklemediğiniz verilerin kaybından doğan zararlardan sorumlu değildir. Burada yer alan hiçbir hüküm, uygulanabildiği durumlarda Arjantin Tüketicinin Korunması Hakkında 24.240 sayılı Kanun'un size tanıdığı hakları sınırlamaz."
+      "t": "Bugün stabileo.com’u kullanmak için ücret almıyoruz: ana program ücretsiz ve açık kaynaklıdır (AGPL-3.0). Fiyatlar sayfası ücretli modülleri ve hizmetleri duyurur; bunlardan herhangi biri için ücret almadan önce koşullarını ve fiyatını yayımlayacak ve kabul etmenizi isteyeceğiz. Stabileo olduğu gibi, hiçbir garanti verilmeden sunulur. Yasanın izin verdiği ölçüde Stabileo SAS, sonuçların gerekli mesleki inceleme yapılmadan kullanılmasından doğan zararlardan ve yedeklemediğiniz verilerin kaybından sorumlu değildir. Bunların hiçbiri, Arjantin’in 24.240 sayılı Tüketicinin Korunması Kanunu’nun veya ülkenizin tüketici koruma kurallarının, uygulandıkları durumlarda size tanıdığı hakları sınırlamaz."
+    },
+    {
+      "k": "h",
+      "t": "Hizmet iptali ve cayma"
+    },
+    {
+      "k": "p",
+      "t": "Her sayfanın üstündeki “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleriyle, giriş yapmadan hizmeti iptal edebilir veya bir sözleşmeden cayabilirsiniz. Size hemen bir kod verir ve sonucu yazılı olarak onaylarız. Ne iptal ne cayma verilerinizi siler; verilerinizin silinmesini istemek de hiçbir haktan feragat anlamına gelmez."
     },
     {
       "k": "h",
@@ -109,7 +118,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bize stabileo.com'da yayımlanan iletişim kanalları aracılığıyla ulaşabilirsiniz."
+      "t": "contact@stabileo.com adresine veya stabileo.com’da yayımlanan diğer kanallardan yazın."
     }
   ],
   "faqTitle": "Sık sorulan sorular",

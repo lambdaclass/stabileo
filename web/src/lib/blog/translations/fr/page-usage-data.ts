@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Les données d'usage anonymes que Stabileo envoie",
+  "title": "Quelles données d’usage Stabileo envoie",
   "description": "La liste complète des données d'usage anonymes que Stabileo envoie, ce qu'il n'envoie jamais et comment les désactiver.",
   "eyebrow": "Confidentialité",
-  "lead": "Avec un compte, Stabileo partage des données d'usage anonymes dès sa création ; sans compte, seulement si vous le choisissez. Vous pouvez changer d'avis à tout moment dans les Paramètres ou dans votre profil. Elles nous indiquent quels outils sont utilisés et lesquels échouent, afin que nous décidions quoi améliorer en priorité. Voici la liste complète de ce qui est envoyé.",
+  "lead": "Stabileo n’envoie des données d’usage que si vous choisissez de les partager : tant que vous n’avez pas répondu, rien n’est envoyé. Vous pouvez le modifier à tout moment dans les Paramètres ou dans votre profil. Elles nous indiquent quels outils sont utilisés et lesquels échouent, pour décider quoi améliorer en premier. Voici la liste complète de ce qui est envoyé.",
   "blocks": [
     {
       "k": "h",
@@ -18,7 +18,7 @@ const body: StandingPage['i18n']['en'] = {
         "Les exemples que vous ouvrez, les analyses avancées et les méthodes pas à pas que vous utilisez.",
         "Les exports, avec leur format.",
         "Le mode (Basic ou PRO), la version de l'application et la langue.",
-        "Un identifiant aléatoire pour cette visite. Si vous répondez “Compris” à l'avis, un autre pour ce navigateur, stocké dans celui-ci afin de compter les navigateurs distincts. Aucun des deux n'est lié à votre compte."
+        "Un identifiant aléatoire de cette visite et un autre de ce navigateur, conservé dans celui-ci pour compter les navigateurs distincts et renouvelé tous les treize mois. Aucun n’est lié à votre compte."
       ]
     },
     {

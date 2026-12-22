@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "I Termini d’uso di Stabileo",
   "description": "Le condizioni per usare Stabileo: chi fornisce il servizio, la responsabilità professionale sui risultati, il tuo account e i tuoi progetti.",
   "eyebrow": "Note legali",
-  "lead": "Questi termini regolano l’uso di Stabileo, l’applicazione di analisi strutturale che Stabileo SAS fornisce su stabileo.com. Si applicano dal 27 ottobre 2026. Li accetti quando crei un account e, se cambiano, ti chiediamo di accettarli di nuovo prima di continuare a usarlo.",
+  "lead": "Questi termini regolano l’uso di Stabileo, l’applicazione di analisi strutturale che Stabileo SAS fornisce su stabileo.com. Si applicano dal 22 dicembre 2026. Li accetti quando crei un account e, se cambiano, ti chiediamo di accettarli di nuovo prima di continuare a usarlo.",
   "blocks": [
     {
       "k": "h",
@@ -40,7 +40,8 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Le informazioni che inserisci devono essere veritiere e l’account è personale.",
         "Accedi con il tuo account Google: lo mantieni sicuro e ci avvisi se sospetti un accesso non autorizzato.",
-        "Possiamo sospendere un account usato per danneggiare il servizio o altre persone, o che non rispetta questi termini."
+        "Possiamo sospendere un account usato per danneggiare il servizio o altre persone, o che non rispetta questi termini.",
+        "Puoi eliminare il tuo account e i tuoi dati quando vuoi dal tuo profilo, con «Elimina il mio account e i miei dati», o scrivendo a contact@stabileo.com. Non devi accettare nuovi termini per farlo."
       ]
     },
     {
@@ -61,15 +62,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "I modelli e i progetti che crei sono tuoi. Se li salvi nel cloud, li conserviamo perché tu possa aprirli dal tuo account, e puoi eliminarli in qualsiasi momento. Usiamo i tuoi progetti salvati, in forma anonimizzata, per migliorare Stabileo solo se lo attivi: è disattivato per impostazione predefinita, e lo attivi quando crei l’account o in qualsiasi momento nel tuo profilo, in Privacy, dove puoi anche disattivarlo di nuovo. Se un progetto è riservato o appartiene a un cliente, lasciarlo disattivato prima di salvarlo spetta a te. Non riguarda mai i moduli personalizzati delle aziende."
+      "t": "I modelli e i progetti che crei sono tuoi. Se li salvi nel cloud, li conserviamo perché tu possa aprirli dal tuo account, e puoi eliminarli quando vuoi. Possiamo usare i tuoi progetti salvati per migliorare Stabileo solo se lo attivi: è disattivato, e lo attivi quando crei l’account o quando vuoi dal tuo profilo, nella sezione Privacy, dove puoi anche disattivarlo. Per ora non li esaminiamo a questo scopo. Se un progetto è riservato o appartiene a un cliente, lasciarlo disattivato spetta a te. Non riguarda mai i moduli su misura delle aziende."
     },
     {
       "k": "h",
-      "t": "Dati d’uso anonimi"
+      "t": "Dati d’uso"
     },
     {
       "k": "p",
-      "t": "Questa impostazione comprende dati d’uso anonimi e, per gli utenti con account, eventi collegati all’account: prima analisi, primo salvataggio, prima esportazione e giorni di attività. I dati anonimi descrivono quali strumenti si usano, come terminano le analisi e la versione dell’app. Non invia mai il contenuto dei tuoi modelli. Accettando questi Termini acconsenti a che vengano inviati: è attivo e, se preferisci di no, puoi disattivarlo in qualsiasi momento nel tuo profilo, in Privacy. Senza un account, vengono inviati solo se scegli di condividerli. L’elenco completo è in “Quali dati di utilizzo invia Stabileo”, e come vengono trattati è nell’Informativa sulla privacy."
+      "t": "Condividere i dati d’uso è facoltativo e non fa parte dell’accettazione di questi termini: vengono inviati solo se lo scegli, quando crei l’account o in seguito dal tuo profilo o dalle Impostazioni, e puoi disattivarlo quando vuoi. Riguardano quali strumenti si usano, come finiscono i calcoli e la versione dell’applicazione, mai il contenuto dei tuoi modelli. L’elenco completo è in «Quali dati d’uso invia Stabileo» e il trattamento nell’Informativa sulla privacy."
     },
     {
       "k": "h",
@@ -85,7 +86,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Stabileo è un software libero e open source (AGPL-3.0), fornito così com’è, senza garanzie di alcun tipo. Nei limiti consentiti dalla legge, Stabileo SAS non risponde dei danni derivanti dall’uso dei risultati senza l’opportuna revisione professionale, né della perdita di dati di cui non hai fatto una copia. Nulla qui limita i diritti che ti riconosce la legge argentina 24.240 sulla tutela del consumatore, dove applicabile."
+      "t": "Oggi l’uso di stabileo.com non è a pagamento: il programma principale è gratuito e open source (AGPL-3.0). La pagina dei prezzi annuncia moduli e servizi a pagamento; prima di farne pagare uno pubblicheremo le sue condizioni e il prezzo e ti chiederemo di accettarli. Stabileo è fornito così com’è, senza garanzie di alcun tipo. Nella misura consentita dalla legge, Stabileo SAS non risponde dei danni derivanti dall’uso dei risultati senza la necessaria revisione professionale, né della perdita di dati di cui non hai fatto un backup. Nulla di tutto ciò limita i diritti che ti riconoscono la legge argentina 24.240 di tutela dei consumatori o le norme a tutela dei consumatori del tuo paese, quando si applicano."
+    },
+    {
+      "k": "h",
+      "t": "Disdetta del servizio e recesso"
+    },
+    {
+      "k": "p",
+      "t": "Puoi disdire il servizio o recedere da un contratto con i pulsanti «Disdici il servizio» e «Recedere dal contratto qui», in cima a ogni pagina, senza accedere. Ti diamo subito un codice e ti confermiamo l’esito per iscritto. Né la disdetta né il recesso eliminano i tuoi dati, e chiedere la cancellazione dei tuoi dati non comporta la rinuncia ad alcun diritto."
     },
     {
       "k": "h",
@@ -109,7 +118,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Puoi raggiungerci tramite i canali di contatto pubblicati su stabileo.com."
+      "t": "Scrivi a contact@stabileo.com o tramite gli altri canali pubblicati su stabileo.com."
     }
   ],
   "faqTitle": "Domande frequenti",
