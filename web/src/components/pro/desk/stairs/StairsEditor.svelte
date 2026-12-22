@@ -131,7 +131,7 @@
     {#if link === 'detached' || link === 'lost' || link === 'duplicate'}<p class="muted warn" data-testid="stair-link-{link}">{t(`stair.ui.link.${link}`)}</p>{/if}
     {#if differs.length}
       <div class="muted" data-testid="stair-hypotheses"><span class:warn={differs.some((h) => h.effect !== 'safe')}>{t(differs.some((h) => h.effect !== 'safe') ? 'stair.ui.differsUnsafe' : 'stair.ui.differsSafe')}</span>
-        <ul>{#each differs as h (h.what)}<li data-testid="stair-hypothesis-{h.what}">{h.what}: {+h.sheet.toFixed(3)} / {+h.model.toFixed(3)} {h.unit}</li>{/each}</ul>
+        <ul>{#each differs as h (h.what)}<li data-testid="stair-hypothesis-{h.what}">{h.what}: {+h.sheet.toFixed(3)} / {+h.model.toFixed(3)} {h.unit}{h.source === 'code' ? ' · CIRSOC 101, Tabla 4.1' : ''}</li>{/each}</ul>
       </div>
     {/if}
     <p class="muted" data-testid="stair-analysis">{plates.length

@@ -212,9 +212,25 @@ describe('a designed stair\'s hypotheses against its flight\'s', () => {
     expect(row.status).toBe('ok');
   });
 
-  it.each([[0.5], [2], [12]])('a flight given %s kN/m² starts with that, low or high', (live) => {
+  it.each([[0.5], [2], [3]])('a flight given %s kN/m² is designed for CIRSOC 101\'s 5, said to be on the safe side and where it comes from', (live) => {
     bay(STRAIGHT, { live });
-    expect(stairEntries()[0]!.live).toBe(live);
+    expect(stairEntries()[0]!.live).toBe(5);
+    expect(stairHypotheses(stairEntries()[0]!)).toEqual([{ what: 'live', sheet: 5, model: live, unit: 'kN/m²', effect: 'safe', source: 'code' }]);
+    expect(modelRow(stairEntries()[0]!.id)?.status).toBe('ok');
+  });
+
+  it('a flight given 12 kN/m² is designed for 12', () => {
+    bay(STRAIGHT, { live: 12 });
+    expect(stairEntries()[0]!.live).toBe(12);
+    expect(stairHypotheses(stairEntries()[0]!)).toEqual([]);
+  });
+
+  it('a live load the engineer types below the code\'s, to the flight\'s, is kept and agrees with the model', () => {
+    const { id } = bay(STRAIGHT, { live: 2 });
+    saveStair({ ...stairEntries()[0]!, live: 2, liveEdited: true });
+    expect(stairHypotheses(stairEntries()[0]!)).toEqual([]);
+    editCirculationWhy(id, { width: 1.1 }, 1);
+    expect(stairEntries()[0]!.live).toBe(2);
   });
 
   it('a live load typed below the flight\'s keeps the verification from holding, said with both values, and survives a new layout', () => {

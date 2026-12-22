@@ -21,6 +21,7 @@ import { buildingIssues } from '../../../model/building/review';
 import { stairEntries } from '../../../store/stairs-pt';
 import { stairHypotheses, stairPlates } from '../../../store/stair-link';
 import { draftFindings, noteRefused } from '../../../ai/draft-check';
+import { checkCurrentModel } from '../../../engine/solve-diagnostics';
 import type { Pt } from '../../../plan-reading/types';
 import { flight, reading } from './reading-fixture';
 
@@ -144,5 +145,12 @@ describe('a stair whose head the AI put where nothing carries it', () => {
     const made = draftBuilding(parsePlanBuildingSpec({ ...spec, stairs: [{ path: [[8, 4.5], [8, 0.5]], width: 1, bottom: 'PB', top: 'P1', plates: false }] } as never)) as unknown as { problems: string[] };
     expect(made.problems).toEqual([expect.stringMatching(/^stair 1 .*put as loads, its head on nothing for 100 %/)]);
     expect(buildingIssues().filter((i) => i.kind === 'stairHeadLost').map((i) => i.n)).toEqual([100]);
+  });
+});
+
+describe('the strip of floor that takes a stair\'s head', () => {
+  it('is where a load acts: its corners are no loose nodes in the draft\'s findings', () => {
+    draft({ plates: false, headBeam: false });
+    expect(checkCurrentModel().filter((d) => d.code === 'MODEL_DISCONNECTED_NODE')).toEqual([]);
   });
 });
