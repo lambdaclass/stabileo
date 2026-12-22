@@ -5,7 +5,7 @@
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
   import { privacyCopy, fill } from './privacy-copy';
-  import { adminPrivacyApi, type PrivacyKind, type PrivacyRequestDetail, type PrivacyRequestRow, type PrivacyTask } from '../lib/api/admin-privacy';
+  import { adminPrivacyApi, type PrivacyKind, type PrivacyRequestDetail, type PrivacyRequestRow, type PrivacyTask } from './privacy-api';
   import type { ErasureImpact } from '../lib/api/privacy';
 
   const copy = $derived(privacyCopy(i18n.locale));

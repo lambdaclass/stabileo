@@ -1,6 +1,6 @@
-import { request } from './client';
-import { ADMIN_BASE, listQuery, type ListParams, type Page } from './admin';
-import type { ErasureImpact } from './privacy';
+import { request } from '../lib/api/client';
+import { ADMIN_BASE, listQuery, type ListParams, type Page } from '../lib/api/admin';
+import type { ErasureImpact } from '../lib/api/privacy';
 
 export type PrivacyKind = 'erasure' | 'access' | 'objection' | 'cancellation' | 'withdrawal';
 export type PrivacyStatus = 'received' | 'verified' | 'restricted' | 'needs_review' | 'executed' | 'closed' | 'rejected' | 'cancelled';
