@@ -15,6 +15,8 @@ defmodule StabileoAuth.UserOAuth do
   @session_code "user_oauth_code"
   @signup_code "user_oauth_signup"
   @signup_token "user_signup"
+  @reauth_code "user_oauth_reauth"
+  @reauth_ttl 120
   @google_mail ~w(gmail.com googlemail.com)
   @google_profile ~w(given_name family_name picture)
 
@@ -33,6 +35,43 @@ defmodule StabileoAuth.UserOAuth do
       not present?(email) or not present?(subject) -> {:error, :callback_failed}
       user["email_verified"] != true -> {:error, :email_not_verified}
       true -> resolve(user, attempt, metadata)
+    end
+  end
+
+  @doc """
+  Re-authentication for an account that is already signed in: finds the account by Google's
+  `sub` alone, and answers a code naming it and the action. It opens no session, creates no
+  account, updates no profile and records no sign-in, and does not depend on `user_login_enabled`.
+  """
+  def reauth(%{} = user, attempt, purpose) when purpose in ["erasure"] do
+    with true <- valid_attempt?(attempt) || {:error, :invalid_state},
+         true <-
+           (present?(user["sub"]) and user["email_verified"] == true) || {:error, :reauth_failed},
+         %Account{is_active: true} = account <- Repo.get_by(Account, google_subject: user["sub"]) do
+      {:ok,
+       sign(
+         %{
+           "type" => @reauth_code,
+           "account_id" => account.id,
+           "sub" => user["sub"],
+           "attempt" => attempt,
+           "purpose" => purpose
+         },
+         @reauth_ttl
+       )}
+    else
+      {:error, reason} -> {:error, reason}
+      _ -> {:error, :reauth_failed}
+    end
+  end
+
+  @doc "The account a re-authentication code names, when the verifier is its attempt's and the purpose matches."
+  def verify_reauth(code, verifier, purpose) do
+    with {:ok, %{"type" => @reauth_code, "purpose" => ^purpose} = claims} <- verify(code),
+         :ok <- same_attempt(claims, verifier) do
+      {:ok, %{account_id: claims["account_id"], sub: claims["sub"]}}
+    else
+      _ -> {:error, :reauth_required}
     end
   end
 

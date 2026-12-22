@@ -68,11 +68,12 @@ defmodule StabileoAuth.UserOAuthTest do
       assert is_binary(payload.access_token) and is_binary(payload.refresh_token)
     end
 
-    test "terms alone never opt into project research" do
+    test "terms alone opt into nothing optional" do
       {:ok, payload} = UserOAuth.register(signup_token(), %{"accept_terms" => true})
       account = Repo.get_by!(Account, email: "person@gmail.com")
 
-      assert payload.account.consents.usage_analytics == true
+      assert payload.account.consents.usage_analytics == false
+      assert payload.account.consents.usage_analytics_decided == true
       assert payload.account.consents.model_research == false
 
       kinds =
@@ -80,10 +81,10 @@ defmodule StabileoAuth.UserOAuthTest do
         |> Repo.all()
         |> Enum.sort()
 
-      assert kinds == [{"model_research", false}, {"terms", true}, {"usage_analytics", true}]
+      assert kinds == [{"model_research", false}, {"terms", true}, {"usage_analytics", false}]
     end
 
-    test "only an explicit false turns an optional consent off at sign-up" do
+    test "only an explicit true turns an optional consent on at sign-up" do
       {:ok, payload} =
         UserOAuth.register(signup_token(), %{
           "accept_terms" => true,
@@ -99,11 +100,20 @@ defmodule StabileoAuth.UserOAuthTest do
           signup_token(google(%{"sub" => "g-other", "email" => "other@gmail.com"})),
           %{
             "accept_terms" => true,
-            "model_research" => true
+            "model_research" => true,
+            "usage_analytics" => "yes"
           }
         )
 
       assert payload.account.consents.model_research == true
+      assert payload.account.consents.usage_analytics == false
+
+      {:ok, payload} =
+        UserOAuth.register(
+          signup_token(google(%{"sub" => "g-third", "email" => "third@gmail.com"})),
+          %{"accept_terms" => true, "usage_analytics" => true}
+        )
+
       assert payload.account.consents.usage_analytics == true
     end
 
@@ -473,5 +483,77 @@ defmodule StabileoAuth.UserOAuthTest do
              UserOAuth.register(expire.(signup), %{"accept_terms" => true})
 
     assert {Repo.all(Account), Repo.all(Session), Repo.all(Consent)} == before
+  end
+
+  describe "re-authentication" do
+    setup do
+      account =
+        Factory.insert(:account, email: "reauth@gmail.com")
+        |> Ecto.Changeset.change(google_subject: "g-reauth", password_hash: nil)
+        |> Repo.update!()
+
+      %{account: account}
+    end
+
+    defp reauth_user(attrs \\ %{}),
+      do:
+        Map.merge(
+          %{
+            "sub" => "g-reauth",
+            "email" => "reauth@gmail.com",
+            "email_verified" => true,
+            "given_name" => "Changed"
+          },
+          attrs
+        )
+
+    test "names the account found by sub and changes nothing", %{account: account} do
+      before = {Repo.all(Account), Repo.all(Session), Repo.all(Consent)}
+
+      assert {:ok, code} = UserOAuth.reauth(reauth_user(), @attempt, "erasure")
+
+      assert {:ok, %{account_id: id, sub: "g-reauth"}} =
+               UserOAuth.verify_reauth(code, @verifier, "erasure")
+
+      assert id == account.id
+      assert {Repo.all(Account), Repo.all(Session), Repo.all(Consent)} == before
+    end
+
+    test "works while sign-in is closed", %{account: account} do
+      {:ok, _} = Features.set_user_login_enabled(false)
+      assert {:ok, code} = UserOAuth.reauth(reauth_user(), @attempt, "erasure")
+      assert {:ok, %{account_id: id}} = UserOAuth.verify_reauth(code, @verifier, "erasure")
+      assert id == account.id
+    end
+
+    test "an unknown sub, an email-only match, an unverified email or a disabled account get no code",
+         %{account: account} do
+      assert {:error, :reauth_failed} =
+               UserOAuth.reauth(reauth_user(%{"sub" => "g-someone-else"}), @attempt, "erasure")
+
+      assert {:error, :reauth_failed} =
+               UserOAuth.reauth(reauth_user(%{"email_verified" => false}), @attempt, "erasure")
+
+      account |> Ecto.Changeset.change(is_active: false) |> Repo.update!()
+      assert {:error, :reauth_failed} = UserOAuth.reauth(reauth_user(), @attempt, "erasure")
+      assert {:error, :invalid_state} = UserOAuth.reauth(reauth_user(), "short", "erasure")
+      assert Repo.aggregate(Account, :count) == 1
+    end
+
+    test "a code trades only with its own verifier and purpose, and a sign-in code is not one" do
+      {:ok, code} = UserOAuth.reauth(reauth_user(), @attempt, "erasure")
+
+      assert {:error, :reauth_required} =
+               UserOAuth.verify_reauth(code, "another-verifier-0123456789abcdefghijk", "erasure")
+
+      assert {:error, :reauth_required} = UserOAuth.verify_reauth(code, @verifier, "other")
+      assert {:error, :reauth_required} = UserOAuth.verify_reauth(nil, @verifier, "erasure")
+
+      {:ok, _} = Features.set_user_login_enabled(true)
+      {:ok, sign_in_code} = UserOAuth.sign_in(reauth_user(), @attempt)
+
+      assert {:error, :reauth_required} =
+               UserOAuth.verify_reauth(sign_in_code, @verifier, "erasure")
+    end
   end
 end
