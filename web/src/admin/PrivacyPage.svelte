@@ -238,7 +238,10 @@
             <td><button type="button" class="privacy-ref" onclick={() => open(row)} data-testid="privacy-row">{row.reference}</button></td>
             <td>{copy.kinds[row.kind] ?? row.kind}</td>
             <td>{copy.channels[row.channel] ?? row.channel}</td>
-            <td>{copy.statuses[row.status] ?? row.status}{#if row.pending_tasks > 0 && isOpen(row.status)} · <span class="ins-muted" data-testid="privacy-pending-tasks">{fill(copy.pendingTasks, { count: row.pending_tasks })}</span>{/if}</td>
+            <td>
+              {copy.statuses[row.status] ?? row.status}
+              {#if row.pending_tasks > 0 && isOpen(row.status)}<span class="ins-muted privacy-pending" data-testid="privacy-pending-tasks">{fill(copy.pendingTasks, { count: row.pending_tasks })}</span>{/if}
+            </td>
             <td>{dt(row.received_at)}</td>
             <td>
               {dt(row.due_at)}
@@ -465,6 +468,8 @@
   .privacy-task-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .privacy-task-form .ins-input { flex: 1 1 10rem; }
   .privacy-review-item { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+  .privacy-pending { margin-left: 0.5em; }
+  .privacy-pending::before { content: '· '; }
   .privacy-pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 8px 0; }
   .privacy-ref { padding: 0; background: none; border: none; color: inherit; font: inherit; font-family: var(--st-mono, monospace); cursor: pointer; text-decoration: underline; }
   .privacy-overdue { color: #b3261e; }
