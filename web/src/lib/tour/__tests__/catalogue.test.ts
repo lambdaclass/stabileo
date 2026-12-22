@@ -59,6 +59,17 @@ describe('the tutorials catalogue', () => {
     expect([menuMinutes(30), menuMinutes(60), menuMinutes(61), menuMinutes(240)]).toEqual([1, 1, 2, 4]);
   });
 
+  it('building every walkthrough, as the menu search does, changes nothing in the editor', async () => {
+    const { DEMOS } = await import('../demos');
+    const { modelStore } = await import('../../store/model.svelte');
+    const { uiStore } = await import('../../store/ui.svelte');
+    const { tabManager } = await import('../../store/tabs.svelte');
+    const state = () => JSON.stringify({ model: modelStore.snapshot(), mode: uiStore.analysisMode, tool: uiStore.currentTool, tabs: tabManager.tabs.length, active: tabManager.activeTabId });
+    const before = state();
+    for (const demo of DEMOS) demo.build();
+    expect(state()).toBe(before);
+  });
+
   for (const locale of ['es', 'en', 'pt', 'de', 'ja'] as const) {
     it(`builds every walkthrough in ${locale} with every card written and every name filled in`, async () => {
       const { setLocale, ensureLocale } = await import('../../i18n');
