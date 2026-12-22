@@ -2,7 +2,8 @@
   import { adminUsers, type UserAction } from './admin-users.svelte';
   import { adminErrorText } from './error-text';
   import { countryName, formatAgo, formatDateTime, placeLabel } from './format';
-  import { t, tp } from '../lib/i18n';
+  import { t, tp, i18n } from '../lib/i18n';
+  import { privacyCopy } from './privacy-copy';
   import { adminProjects, adminFeedback } from './admin-insights.svelte';
   import { adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
@@ -300,6 +301,9 @@
         {/if}
         <button type="button" class="adm-btn" onclick={() => ask('force-logout')} data-testid="admin-action-force-logout">
           {t('admin.action.forceLogout')}
+        </button>
+        <button type="button" class="adm-btn" onclick={() => adminRoute.open(`/privacy-requests?account=${encodeURIComponent(user.id)}`)} data-testid="admin-action-manage-erasure">
+          {privacyCopy(i18n.locale).manageErasure}
         </button>
       </div>
     {/if}
