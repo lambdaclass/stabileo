@@ -3,13 +3,21 @@ defmodule StabileoPrivacy.Erasure do
   Restriction, execution and review of an erasure request. Each stage commits on its own, so a
   failure leaves the request in the last stage it reached and the next call resumes it. No
   function here calls a third party.
+
+  Lock order, shared with every writer of account data (`StabileoRepo.AccountLock`): the request
+  row, then the account row, then the account's advisory locks, then its assignment rows.
+
+  An account is never deleted while another account's attempt hangs from one of its assignments:
+  the review can only pseudonymize it, and a trigger on `accounts` refuses the delete anyway.
   """
 
   import Ecto.Query
 
+  require Logger
+
   alias StabileoAuth.{Consents, Sessions}
-  alias StabileoPrivacy.{ConversionJobs, Impact, Tasks}
-  alias StabileoRepo.{Features, Repo}
+  alias StabileoPrivacy.{ConversionJobs, Impact, Ledger, Tasks}
+  alias StabileoRepo.{AccountLock, Features, Repo}
 
   alias StabileoRepo.Schemas.{
     Account,
@@ -19,14 +27,14 @@ defmodule StabileoPrivacy.Erasure do
     AdminAllowedEmail,
     Assignment,
     AssignmentAttempt,
+    AutoresearchSubmission,
     Consent,
     ErasedAccount,
     Feedback,
     PrivacyRequest,
     Project,
     Session,
-    SignupSource,
-    UsageEvent
+    SignupSource
   }
 
   @redacted_audit "privacy"
@@ -47,14 +55,14 @@ defmodule StabileoPrivacy.Erasure do
   end
 
   defp restrict_locked(request, opts) do
-    account = lock_account(request.account_id) || Repo.rollback(:no_account)
+    account = AccountLock.exclusive(request.account_id) || Repo.rollback(:no_account)
 
     case Impact.compute(account, actor_id: opts[:actor_id]).blockers do
       [] -> :ok
       blockers -> Repo.rollback({:blocked, blockers})
     end
 
-    account |> Ecto.Changeset.change(is_active: false) |> Repo.update!()
+    account |> Ecto.Changeset.change(is_active: false, restricted_at: now()) |> Repo.update!()
     {:ok, _} = Sessions.revoke_all(account.id)
 
     for kind <- ~w(usage_analytics model_research),
@@ -63,14 +71,18 @@ defmodule StabileoPrivacy.Erasure do
     ConversionJobs.cancel_waiting(account.id, account.email)
 
     request
-    |> Ecto.Changeset.change(status: "restricted", restricted_at: now())
+    |> Ecto.Changeset.change(
+      status: "restricted",
+      restricted_at: now(),
+      account_hash: ErasedAccount.hash(account.id)
+    )
     |> Repo.update!()
   end
 
   @doc """
   Erases everything separable in one transaction. Answers the request: `executed` when the account
-  row is gone, `needs_review` when data shared with other people keeps it. Executing an executed
-  or closed request answers it unchanged.
+  row is gone, `needs_review` when data shared with other people keeps it, one review per reason.
+  Executing an executed, closed or reviewing request answers it unchanged.
   """
   def execute(%PrivacyRequest{id: id}, opts \\ []) do
     Repo.transaction(fn ->
@@ -82,47 +94,67 @@ defmodule StabileoPrivacy.Erasure do
         true -> execute_locked(request, opts)
       end
     end)
+    |> ledger()
   end
 
   defp execute_locked(request, opts) do
-    case request.account_id && lock_account(request.account_id) do
+    case request.account_id && AccountLock.exclusive(request.account_id) do
       nil ->
-        finish(request, %{"account" => %{"count" => 0, "action" => "not_found"}}, [], "executed")
+        finish(request, %{"profile" => %{"count" => 0, "action" => "not_found"}}, [], "executed")
 
       account ->
         lock_owned(account)
-        impact = Impact.compute(account, install_id: opts[:install_id], actor_id: opts[:actor_id])
+        impact = Impact.compute(account, actor_id: opts[:actor_id])
         if impact.blockers != [], do: Repo.rollback({:blocked, impact.blockers})
-        erase_locked(request, account, impact, opts)
+        erase_locked(request, account, impact)
     end
   end
 
-  defp erase_locked(request, account, impact, opts) do
-    redact_audit(request, account)
-    jobs = ConversionJobs.cancel_and_scrub(account.id, account.email)
-    delete_all(from(f in Feedback, where: f.account_id == ^account.id))
-    delete_all(from(e in AdminAllowedEmail, where: e.email == ^account.email and not e.is_active))
-
-    if install_id = Impact.valid_install_id(opts[:install_id]),
-      do: delete_all(from(e in UsageEvent, where: e.install_id == ^install_id))
+  defp erase_locked(request, account, impact) do
+    jobs = erase_common(request, account)
 
     {status, row} =
-      if Impact.row_blocked?(impact) do
-        erase_separable(account)
-        {"needs_review", "kept_for_review"}
-      else
+      if impact.reviews == [] do
         delete_account(account)
         {"executed", "deleted"}
+      else
+        erase_separable(account)
+        {"needs_review", "kept_for_review"}
       end
 
     results =
       impact.categories
       |> Map.new(fn c -> {c.key, %{"count" => c.count, "action" => c.action}} end)
       |> Map.put("profile", %{"count" => 1, "action" => row})
+      |> Map.put("conversions", conversions_result(jobs))
 
     request = finish(request, results, impact.reviews, status)
     Tasks.create_for(request, impact, jobs)
     request
+  end
+
+  # What every pass does, also after a restored backup: audit, conversions, own comments.
+  defp erase_common(request, account) do
+    redact_audit(request, account)
+    jobs = ConversionJobs.cancel_and_scrub(account.id, account.email)
+    Repo.delete_all(from(f in Feedback, where: f.account_id == ^account.id))
+
+    Repo.delete_all(
+      from(e in AdminAllowedEmail, where: e.email == ^account.email and not e.is_active)
+    )
+
+    jobs
+  end
+
+  defp conversions_result(jobs) do
+    %{
+      "cancelled" => jobs.cancelled,
+      "accepted_before" => jobs.completed,
+      "discarded" => jobs.discarded,
+      "in_flight" => length(jobs.in_flight),
+      "mixed_isolated" => jobs.mixed,
+      "conflict" => jobs.conflict
+    }
   end
 
   defp finish(request, results, reviews, status) do
@@ -138,74 +170,158 @@ defmodule StabileoPrivacy.Erasure do
   end
 
   @doc """
-  An admin's decision on data shared with other people. `erase` deletes the account and with it
-  its assignments and every attempt on them; `pseudonymize` keeps them under an identity that
-  names no one until the assignments' own retention removes them.
+  An admin's decision on one review. `code` names the reason, `decision` one of
+  `Impact.decisions/0` for it, `basis` a typed justification. The account itself goes only when
+  the last review is decided: pseudonymized if exams of other people or kept attempts still hang
+  from it, deleted otherwise. A decision never touches the other reviews.
   """
-  def resolve_review(%PrivacyRequest{id: id}, decision, reason)
-      when decision in ~w(erase pseudonymize) do
+  def resolve_review(%PrivacyRequest{id: id}, code, decision, basis, note \\ nil) do
     Repo.transaction(fn ->
       request = lock_request(id)
-      if request.status != "needs_review", do: Repo.rollback(:not_in_review)
-      account = request.account_id && lock_account(request.account_id)
+      review = Map.get(request.results, "review", %{})
 
       cond do
-        is_nil(account) -> :ok
-        decision == "erase" -> account |> lock_owned() |> delete_account()
-        true -> account |> pseudonymize(request.reference) |> remember()
+        request.status != "needs_review" ->
+          Repo.rollback(:not_in_review)
+
+        code not in request.review_reasons ->
+          Repo.rollback(:not_in_review)
+
+        Map.has_key?(review, code) ->
+          Repo.rollback(:review_decided)
+
+        decision not in Map.get(Impact.decisions(), code, []) ->
+          Repo.rollback({:decision_not_allowed, Map.get(Impact.decisions(), code, [])})
+
+        true ->
+          decide_locked(request, code, decision, basis, note)
       end
-
-      results =
-        Map.put(request.results, "review", %{
-          "action" => decision,
-          "reason" => reason,
-          "count" => 1
-        })
-
-      request
-      |> Ecto.Changeset.change(status: "executed", results: results, review_due_at: nil)
-      |> Repo.update!()
-      |> tap(&Tasks.complete(&1, "review", "decide"))
     end)
+    |> ledger()
   end
 
-  @doc "Deletes again the accounts a restored backup brought back. Answers how many it deleted."
-  def reapply do
-    now = now()
+  defp decide_locked(request, code, decision, basis, note) do
+    account = request.account_id && AccountLock.exclusive(request.account_id)
+    if account, do: account |> lock_owned() |> apply_decision(code, decision)
 
-    hashes =
-      Repo.all(from(e in ErasedAccount, where: e.expires_at > ^now, select: e.account_hash))
-      |> MapSet.new()
+    entry = %{
+      "decision" => decision,
+      "basis" => basis,
+      "note" => note && String.slice(note, 0, 500),
+      "decided_at" => DateTime.to_iso8601(now())
+    }
 
-    if MapSet.size(hashes) == 0 do
-      0
-    else
-      Repo.all(from(a in Account, select: a.id))
-      |> Enum.filter(&MapSet.member?(hashes, ErasedAccount.hash(&1)))
-      |> Enum.count(&reapply_one/1)
-    end
+    results = Map.update(request.results, "review", %{code => entry}, &Map.put(&1, code, entry))
+    request = request |> Ecto.Changeset.change(results: results) |> Repo.update!()
+    Tasks.decide(request, code, decision)
+
+    if Enum.all?(request.review_reasons, &Map.has_key?(results["review"], &1)),
+      do: settle_account(request, account),
+      else: request
   end
 
-  defp reapply_one(id) do
-    match?(
-      {:ok, :done},
-      Repo.transaction(fn -> id |> lock_account() |> lock_owned() |> erase_again() end)
+  defp apply_decision(account, "attempts_in_other_assignments", "erase") do
+    Repo.delete_all(
+      from(t in AssignmentAttempt,
+        join: a in Assignment,
+        on: a.id == t.assignment_id,
+        where: t.account_id == ^account.id and a.account_id != ^account.id
+      )
     )
   end
 
-  defp erase_again(%Account{email: email} = account) do
-    cond do
-      String.ends_with?(email, "@erased.invalid") ->
-        :kept
+  defp apply_decision(account, "feedback_same_email", "erase") do
+    Repo.delete_all(
+      from(f in Feedback,
+        where:
+          f.contact_email == ^account.email and
+            (is_nil(f.account_id) or f.account_id != ^account.id)
+      )
+    )
+  end
 
-      Impact.row_blocked?(Impact.compute(account)) ->
-        pseudonymize(account, String.upcase(binary_part(Ecto.UUID.generate(), 0, 8)))
-        :done
+  defp apply_decision(account, "research_form_same_email", "erase") do
+    Repo.delete_all(
+      from(s in AutoresearchSubmission,
+        where: fragment("lower(?)", s.contact_email) == ^account.email
+      )
+    )
+  end
+
+  defp apply_decision(account, "conversion_identity_conflict", "scrub"),
+    do: ConversionJobs.scrub_conflicts(account.id, account.email)
+
+  defp apply_decision(_account, _code, _decision), do: :ok
+
+  # Every review is decided: what remains of the account goes, as far as other people's data allows.
+  defp settle_account(request, nil),
+    do: close_review(request, "not_found")
+
+  defp settle_account(request, account) do
+    impact = Impact.compute(account)
+    undecided = impact.reviews -- request.review_reasons
+
+    cond do
+      undecided != [] ->
+        request = reopen_review(request, undecided)
+        Tasks.create_reviews(request, undecided)
+        request
+
+      Impact.row_blocked?(impact) ->
+        account |> pseudonymize(request.reference) |> remember()
+        close_review(request, "pseudonymized")
 
       true ->
         delete_account(account)
-        :done
+        close_review(request, "deleted")
     end
+  end
+
+  defp reopen_review(request, codes) do
+    request
+    |> Ecto.Changeset.change(review_reasons: request.review_reasons ++ codes)
+    |> Repo.update!()
+  end
+
+  defp close_review(request, row) do
+    results = Map.put(request.results, "profile", %{"count" => 1, "action" => row})
+
+    request
+    |> Ecto.Changeset.change(status: "executed", results: results, review_due_at: nil)
+    |> Repo.update!()
+  end
+
+  @doc """
+  Brings a restored account back to where the ledger says its request had reached, with the same
+  steps as the first pass. Runs inside the caller's transaction.
+  """
+  def replay(%PrivacyRequest{} = request, %Account{} = account, entry) do
+    account = AccountLock.exclusive(account.id)
+    lock_owned(account)
+
+    account
+    |> Ecto.Changeset.change(is_active: false, restricted_at: account.restricted_at || now())
+    |> Repo.update!()
+
+    {:ok, _} = Sessions.revoke_all(account.id)
+    jobs = erase_common(request, account)
+
+    for {code, decision} <- entry["decisions"] || %{}, do: apply_decision(account, code, decision)
+
+    case {entry["stage"], entry["outcome"]} do
+      {"final", "deleted"} ->
+        if Impact.row_blocked?(Impact.compute(account)),
+          do: account |> pseudonymize(request.reference) |> remember(),
+          else: delete_account(account)
+
+      {"final", "pseudonymized"} ->
+        account |> pseudonymize(request.reference) |> remember()
+
+      _separable ->
+        erase_separable(account)
+    end
+
+    jobs
   end
 
   defp erase_separable(account) do
@@ -215,17 +331,17 @@ defmodule StabileoPrivacy.Erasure do
         select: t.assignment_id
       )
 
-    delete_all(
+    Repo.delete_all(
       from(a in Assignment, where: a.account_id == ^account.id and a.id not in subquery(shared))
     )
 
-    delete_all(from(p in Project, where: p.account_id == ^account.id))
-    delete_all(from(s in Session, where: s.account_id == ^account.id))
-    delete_all(from(c in Consent, where: c.account_id == ^account.id))
-    delete_all(from(s in SignupSource, where: s.account_id == ^account.id))
-    delete_all(from(m in AccountMilestone, where: m.account_id == ^account.id))
-    delete_all(from(d in AccountActiveDay, where: d.account_id == ^account.id))
-    delete_all(from(n in AccountAnnotation, where: n.account_id == ^account.id))
+    Repo.delete_all(from(p in Project, where: p.account_id == ^account.id))
+    Repo.delete_all(from(s in Session, where: s.account_id == ^account.id))
+    Repo.delete_all(from(c in Consent, where: c.account_id == ^account.id))
+    Repo.delete_all(from(s in SignupSource, where: s.account_id == ^account.id))
+    Repo.delete_all(from(m in AccountMilestone, where: m.account_id == ^account.id))
+    Repo.delete_all(from(d in AccountActiveDay, where: d.account_id == ^account.id))
+    Repo.delete_all(from(n in AccountAnnotation, where: n.account_id == ^account.id))
 
     account
     |> Ecto.Changeset.change(
@@ -237,13 +353,14 @@ defmodule StabileoPrivacy.Erasure do
       picture_url: nil,
       signup_ip: nil,
       last_ip: nil,
-      is_active: false
+      is_active: false,
+      restricted_at: account.restricted_at || now()
     )
     |> Repo.update!()
   end
 
   defp pseudonymize(account, reference) do
-    erase_separable(account)
+    account = erase_separable(account)
 
     account
     |> Ecto.Changeset.change(
@@ -260,9 +377,14 @@ defmodule StabileoPrivacy.Erasure do
   end
 
   defp delete_account(account) do
-    Repo.delete!(account)
-    remember(account)
-    :ok
+    account
+    |> Ecto.Changeset.change()
+    |> Ecto.Changeset.foreign_key_constraint(:id, name: :accounts_keep_others_attempts)
+    |> Repo.delete()
+    |> case do
+      {:ok, _deleted} -> remember(account)
+      {:error, _changeset} -> Repo.rollback(:third_party_data)
+    end
   end
 
   defp remember(account) do
@@ -327,9 +449,28 @@ defmodule StabileoPrivacy.Erasure do
       Repo.rollback(:not_found)
   end
 
-  defp lock_account(id), do: Repo.one(from(a in Account, where: a.id == ^id, lock: "FOR UPDATE"))
+  # The ledger line follows the commit. Inside a caller's transaction the caller records it once
+  # that commits (`record_ledger/1`); a line lost in between is appended by `Ledger.check/0`.
+  defp ledger({:ok, %PrivacyRequest{} = request} = result) do
+    unless Repo.in_transaction?(), do: record_ledger(request)
+    result
+  end
 
-  defp delete_all(query), do: Repo.delete_all(query)
+  defp ledger(other), do: other
+
+  def record_ledger(%PrivacyRequest{} = request) do
+    case Ledger.record(request) do
+      :ok ->
+        :ok
+
+      {:error, :ledger_unconfigured} ->
+        :ok
+
+      {:error, reason} ->
+        Logger.error("privacy ledger: #{request.reference} not recorded: #{inspect(reason)}")
+        {:error, reason}
+    end
+  end
 
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 end

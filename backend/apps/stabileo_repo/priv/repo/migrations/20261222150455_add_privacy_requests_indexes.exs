@@ -20,6 +20,9 @@ defmodule StabileoRepo.Repo.Migrations.AddPrivacyRequestsIndexes do
     create(index(:privacy_requests, [:received_at], concurrently: true))
     create(index(:privacy_requests, [:assignee_id], concurrently: true))
     create(index(:privacy_requests, [:closed_at], concurrently: true))
+    create(index(:privacy_requests, [:account_hash], concurrently: true))
+    create(unique_index(:privacy_reauth_uses, [:code_hash], concurrently: true))
+    create(index(:privacy_reauth_uses, [:request_id], concurrently: true))
 
     create(
       unique_index(:privacy_request_tasks, [:request_id, :system, :action], concurrently: true)

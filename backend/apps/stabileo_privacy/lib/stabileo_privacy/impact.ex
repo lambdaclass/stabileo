@@ -24,17 +24,33 @@ defmodule StabileoPrivacy.Impact do
     Feedback,
     Project,
     Session,
-    SignupSource,
-    UsageEvent
+    SignupSource
   }
 
   @row_blocking ~w(third_party_attempts attempts_in_other_assignments)
 
+  @decisions %{
+    "third_party_attempts" => ~w(pseudonymize),
+    "attempts_in_other_assignments" => ~w(erase keep),
+    "feedback_same_email" => ~w(erase keep),
+    "research_form_same_email" => ~w(erase keep),
+    "conversion_identity_conflict" => ~w(scrub keep)
+  }
+
+  @bases ~w(same_person_confirmed different_person academic_record legal_obligation third_party_rights no_evidence other)
+
   def row_blocking, do: @row_blocking
 
+  @doc "The typed justifications a review decision records; free text goes in a note that is purged later."
+  def bases, do: @bases
+
+  @doc "The decisions an admin may take on each review, one review per reason."
+  def decisions, do: @decisions
+
   @doc """
-  Options: `install_id` (the requesting browser's own usage id) and `actor_id` (who would
-  execute, so an admin cannot erase themselves).
+  Option `actor_id`: who would execute, so an admin cannot erase themselves. Usage events of
+  browsers are not counted: they carry a random browser id and no account, a browser can be
+  shared, and the id proves nobody's identity.
   """
   def compute(%Account{} = account, opts \\ []) do
     project_ids = ids(from(p in Project, where: p.account_id == ^account.id))
@@ -53,7 +69,6 @@ defmodule StabileoPrivacy.Impact do
     jobs = ConversionJobs.find(account.id, account.email)
     allowlist = allowlist(account.email)
     research_downloads = research_downloads(project_ids)
-    install_id = valid_install_id(opts[:install_id])
 
     categories = [
       cat("profile", 1, "delete"),
@@ -107,12 +122,8 @@ defmodule StabileoPrivacy.Impact do
       cat("audit_entries", audit_count(account.id, project_ids, feedback_ids), "redact"),
       cat("allowlist_inactive", allowlist.inactive, "delete"),
       cat("conversion_jobs", length(jobs.own), "cancel_or_redact"),
-      cat("conversion_jobs_shared", length(jobs.shared), "review"),
-      cat(
-        "usage_events_this_browser",
-        usage_events(install_id),
-        if(install_id, do: "delete", else: "not_linkable")
-      )
+      cat("conversion_jobs_mixed", length(jobs.mixed), "remove_own_events"),
+      cat("conversion_jobs_conflict", length(jobs.conflict), "review")
     ]
 
     counts = Map.new(categories, &{&1.key, &1.count})
@@ -210,16 +221,6 @@ defmodule StabileoPrivacy.Impact do
     %{active: Enum.count(rows, & &1.is_active), inactive: Enum.count(rows, &(not &1.is_active))}
   end
 
-  @doc "A browser's `install_id` as `StabileoInsights.Usage` stores it; anything else is ignored."
-  def valid_install_id(id) when is_binary(id) do
-    if id =~ ~r/\A[A-Za-z0-9-]{8,64}\z/ and not String.starts_with?(id, "v-"), do: id
-  end
-
-  def valid_install_id(_id), do: nil
-
-  defp usage_events(nil), do: 0
-  defp usage_events(id), do: count(from(e in UsageEvent, where: e.install_id == ^id))
-
   defp blockers(account, allowlist, actor_id) do
     [
       if(AdminAccess.admin?(account), do: "admin_account"),
@@ -236,7 +237,7 @@ defmodule StabileoPrivacy.Impact do
       {"attempts_in_other_assignments", counts["own_attempts_in_other_assignments"]},
       {"feedback_same_email", counts["feedback_same_email_other_sender"]},
       {"research_form_same_email", counts["research_forms_same_email"]},
-      {"shared_conversion_job", counts["conversion_jobs_shared"]}
+      {"conversion_identity_conflict", counts["conversion_jobs_conflict"]}
     ]
     |> Enum.filter(fn {_code, n} -> n > 0 end)
     |> Enum.map(&elem(&1, 0))
@@ -246,10 +247,15 @@ defmodule StabileoPrivacy.Impact do
     by_state = ConversionJobs.summary(jobs).own
 
     ads =
-      for {platform, states} <- by_state,
-          sent = Map.get(states, "completed", 0) + Map.get(states, "executing", 0),
-          sent > 0,
-          do: %{system: platform, action: "notify", count: sent}
+      for platform <- ~w(meta tiktok x) do
+        states = Map.get(by_state, platform, %{})
+        accepted = Map.get(states, "completed", 0)
+        flying = Map.get(states, "executing", 0)
+
+        if accepted > 0,
+          do: %{system: platform, action: "notify", count: accepted, in_flight: flying},
+          else: %{system: platform, action: "verify", count: 0, in_flight: flying}
+      end
 
     research =
       if research_downloads > 0,
@@ -258,11 +264,8 @@ defmodule StabileoPrivacy.Impact do
 
     ads ++
       research ++
-      [
-        %{system: "mailbox", action: "verify", count: nil},
-        %{system: "backups", action: "verify", count: nil},
-        %{system: "server_logs", action: "verify", count: nil}
-      ]
+      for system <- ~w(google_ads ai_provider mailbox backups server_logs),
+          do: %{system: system, action: "verify", count: nil}
   end
 
   defp warnings(assignment_ids) do
@@ -275,6 +278,6 @@ defmodule StabileoPrivacy.Impact do
         )
       )
 
-    if open > 0, do: ["open_assignments_hidden_when_restricted"], else: []
+    if open > 0, do: ["open_assignments_continue_for_started_attempts"], else: []
   end
 end

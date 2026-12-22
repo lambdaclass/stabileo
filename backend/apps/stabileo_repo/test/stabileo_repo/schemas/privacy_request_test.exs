@@ -2,7 +2,7 @@ defmodule StabileoRepo.Schemas.PrivacyRequestTest do
   use StabileoRepo.DataCase, async: true
 
   alias StabileoRepo.Factory
-  alias StabileoRepo.Schemas.{ErasedAccount, PrivacyRequest, PrivacyRequestTask}
+  alias StabileoRepo.Schemas.{ErasedAccount, PrivacyReauthUse, PrivacyRequest, PrivacyRequestTask}
 
   defp attrs(extra \\ %{}),
     do:
@@ -144,6 +144,123 @@ defmodule StabileoRepo.Schemas.PrivacyRequestTest do
                  erased_at: now,
                  expires_at: now
                })
+             )
+  end
+
+  describe "task closing evidence" do
+    defp task_changeset(attrs),
+      do: PrivacyRequestTask.status_changeset(%PrivacyRequestTask{status: "pending"}, attrs)
+
+    test "done needs a kind of evidence from its list and a note of ten characters" do
+      assert %{evidence_kind: ["can't be blank"], note: ["can't be blank"]} =
+               errors_on(task_changeset(%{status: "done"}))
+
+      assert %{evidence_kind: ["is invalid"], note: ["should be at least 10 character(s)"]} =
+               errors_on(
+                 task_changeset(%{
+                   status: "done",
+                   evidence_kind: "system_not_used",
+                   note: "  ok  "
+                 })
+               )
+
+      assert task_changeset(%{
+               status: "done",
+               evidence_kind: "provider_confirmation",
+               note: "Meta confirmed by ticket"
+             }).valid?
+    end
+
+    test "not_applicable takes only its own reasons; failed needs the note; pending clears the evidence" do
+      assert %{evidence_kind: ["is invalid"]} =
+               errors_on(
+                 task_changeset(%{
+                   status: "not_applicable",
+                   evidence_kind: "provider_confirmation",
+                   note: "nothing of this"
+                 })
+               )
+
+      assert task_changeset(%{
+               status: "not_applicable",
+               evidence_kind: "no_data_found",
+               note: "Searched the mailbox"
+             }).valid?
+
+      assert %{note: ["can't be blank"]} = errors_on(task_changeset(%{status: "failed"}))
+
+      changeset =
+        PrivacyRequestTask.status_changeset(
+          %PrivacyRequestTask{status: "done", evidence_kind: "system_check"},
+          %{status: "pending"}
+        )
+
+      assert Ecto.Changeset.get_field(changeset, :evidence_kind) == nil
+    end
+  end
+
+  test "an admin cannot write identifiers back once they are purged or the request is closed" do
+    purged = %PrivacyRequest{status: "closed", identifiers_purged_at: ~U[2027-01-01 00:00:00Z]}
+    closed = %PrivacyRequest{status: "rejected"}
+    open = %PrivacyRequest{status: "received"}
+
+    attrs = %{
+      contact_email: "again@example.invalid",
+      notes: "again",
+      due_at: ~U[2027-02-01 00:00:00Z]
+    }
+
+    for request <- [purged, closed] do
+      changes = PrivacyRequest.admin_changeset(request, attrs).changes
+      refute Map.has_key?(changes, :contact_email)
+      refute Map.has_key?(changes, :notes)
+      refute Map.has_key?(changes, :due_at)
+    end
+
+    assert PrivacyRequest.admin_changeset(open, attrs).changes.contact_email ==
+             "again@example.invalid"
+  end
+
+  test "deliveries need a known channel" do
+    at = ~U[2027-01-02 10:00:00Z]
+    assert PrivacyRequest.delivery_changeset(%PrivacyRequest{}, :answer, at, "email").valid?
+
+    assert %{answer_channel: ["is invalid"]} =
+             errors_on(
+               PrivacyRequest.delivery_changeset(%PrivacyRequest{}, :answer, at, "pigeon")
+             )
+  end
+
+  test "a re-authentication code is spent once, kept as its hash" do
+    hash = PrivacyReauthUse.hash("code-1")
+    assert hash =~ ~r/\A[0-9a-f]{64}\z/
+    now = ~U[2027-01-02 10:00:00Z]
+
+    insert = fn ->
+      %PrivacyReauthUse{}
+      |> PrivacyReauthUse.changeset(%{code_hash: hash, consumed_at: now})
+      |> Repo.insert()
+    end
+
+    assert {:ok, _} = insert.()
+    assert {:error, changeset} = insert.()
+    assert %{code_hash: ["has already been taken"]} = errors_on(changeset)
+
+    assert %{code_hash: ["can't be blank"], consumed_at: ["can't be blank"]} =
+             errors_on(PrivacyReauthUse.changeset(%PrivacyReauthUse{}, %{}))
+
+    assert %{request: ["does not exist"]} =
+             errors_on(
+               elem(
+                 %PrivacyReauthUse{}
+                 |> PrivacyReauthUse.changeset(%{
+                   code_hash: PrivacyReauthUse.hash("code-2"),
+                   consumed_at: now,
+                   request_id: Ecto.UUID.generate()
+                 })
+                 |> Repo.insert(),
+                 1
+               )
              )
   end
 end

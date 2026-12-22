@@ -1,7 +1,7 @@
 defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
   use StabileoPrivacy.ConnCase, async: false
 
-  alias StabileoRepo.Schemas.{Account, AdminAction, PrivacyRequest}
+  alias StabileoRepo.Schemas.{Account, AdminAction, AssignmentAttempt, PrivacyRequest}
 
   setup do
     admin = Factory.insert(:admin)
@@ -17,22 +17,67 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
     )
   end
 
-  test "a mail request runs from registration to closure", %{token: token} do
+  defp verify(token, id) do
+    admin_request(
+      :post,
+      "/requests/#{id}/verify",
+      %{"method" => "registered_mailbox", "note" => "Replied from the account address"},
+      token
+    )
+    |> json_body(200)
+  end
+
+  defp close_tasks(token, tasks) do
+    for task <- tasks, task["action"] != "decide" do
+      admin_request(
+        :put,
+        "/tasks/#{task["id"]}",
+        %{
+          "status" => "not_applicable",
+          "evidence_kind" => "system_not_used",
+          "note" => "No data of this person there"
+        },
+        token
+      )
+      |> json_body(200)
+    end
+  end
+
+  defp answer(token, id) do
+    admin_request(
+      :post,
+      "/requests/#{id}/deliveries",
+      %{"kind" => "answer", "at" => "2027-05-24T12:00:00Z", "channel" => "email"},
+      token
+    )
+    |> json_body(200)
+  end
+
+  defp audit_actions(id),
+    do:
+      Repo.all(from(a in AdminAction, where: a.target_id == ^id, select: a.action)) |> Enum.sort()
+
+  test "a mail request runs from registration to a closure that needs evidence and an answer", %{
+    token: token
+  } do
     %{account: account} = Fixtures.populated()
 
-    created =
+    data =
       register(token, %{
         "received_at" => "2027-05-21T14:05:00Z",
-        "contact_email" => account.email,
+        "contact_email" => "representative@example.invalid",
         "account_email" => " #{String.upcase(account.email)} "
       })
       |> json_body(201)
+      |> Map.fetch!("data")
 
-    data = created["data"]
     assert data["status"] == "received"
     assert data["received_at"] == "2027-05-21T14:05:00Z"
     assert data["due_at"] == "2027-06-01T02:59:59Z"
+    assert data["ack_due_at"] == nil
     assert data["match"] == %{"status" => "one", "account_id" => account.id}
+    assert data["contact_email"] == "representative@example.invalid"
+    assert data["subject_email"] == account.email
     id = data["id"]
 
     impact = admin_request(:get, "/requests/#{id}/impact", %{}, token) |> json_body(200)
@@ -43,16 +88,7 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
            |> json_body(409)
            |> Map.get("error") == "not_verified"
 
-    verified =
-      admin_request(
-        :post,
-        "/requests/#{id}/verify",
-        %{"method" => "registered_mailbox", "note" => "Replied from the account address"},
-        token
-      )
-      |> json_body(200)
-
-    assert verified["data"]["status"] == "verified"
+    assert verify(token, id)["data"]["status"] == "verified"
 
     restricted = admin_request(:post, "/requests/#{id}/restrict", %{}, token) |> json_body(200)
     assert restricted["data"]["status"] == "restricted"
@@ -84,51 +120,172 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
     assert executed["data"]["match"] == %{"status" => "none"}
 
     early =
-      admin_request(:put, "/requests/#{id}", %{"status" => "closed", "reason" => "done"}, token)
-      |> json_body(409)
+      admin_request(:post, "/requests/#{id}/close", %{"code" => "done"}, token) |> json_body(409)
 
     assert early["error"] == "tasks_pending"
 
-    for task <- executed["data"]["tasks"] do
+    [first | _] = executed["data"]["tasks"]
+
+    no_evidence =
+      admin_request(:put, "/tasks/#{first["id"]}", %{"status" => "done", "note" => ""}, token)
+      |> json_body(422)
+
+    assert no_evidence["details"]["evidence_kind"] == ["can't be blank"]
+    assert no_evidence["details"]["note"] == ["can't be blank"]
+
+    short =
       admin_request(
         :put,
-        "/tasks/#{task["id"]}",
-        %{"status" => "done", "note" => "checked"},
+        "/tasks/#{first["id"]}",
+        %{
+          "status" => "not_applicable",
+          "evidence_kind" => "provider_confirmation",
+          "note" => "ok"
+        },
         token
       )
-      |> json_body(200)
-    end
+      |> json_body(422)
 
-    closed = Repo.get!(PrivacyRequest, id)
-    assert closed.status == "closed"
-    assert closed.closed_at
+    assert short["details"]["evidence_kind"] == ["is invalid"]
+    assert short["details"]["note"] == ["should be at least 10 character(s)"]
 
-    actions =
-      Repo.all(from(a in AdminAction, where: a.target_id == ^id, select: a.action)) |> Enum.sort()
+    close_tasks(token, executed["data"]["tasks"])
+    still_open = Repo.get!(PrivacyRequest, id)
+    assert still_open.status == "executed"
 
-    assert "privacy.execute" in actions
-    assert "privacy.register" in actions
-    assert "privacy.verify" in actions
+    unanswered =
+      admin_request(:post, "/requests/#{id}/close", %{"code" => "done"}, token) |> json_body(409)
+
+    assert unanswered["error"] == "answer_missing"
+
+    answered = answer(token, id)
+    assert answered["data"]["answered_at"] == "2027-05-24T12:00:00Z"
+    assert answered["data"]["answer_channel"] == "email"
+
+    closed =
+      admin_request(:post, "/requests/#{id}/close", %{"code" => "done"}, token) |> json_body(200)
+
+    assert closed["data"]["status"] == "closed"
+    assert closed["data"]["closing_code"] == "done"
+
+    late_task =
+      admin_request(
+        :put,
+        "/tasks/#{first["id"]}",
+        %{"status" => "failed", "note" => "Changed my mind later"},
+        token
+      )
+      |> json_body(409)
+
+    assert late_task["error"] == "request_closed"
+
+    actions = audit_actions(id)
+
+    for action <-
+          ~w(privacy.register privacy.verify privacy.restrict privacy.execute privacy.delivery privacy.close),
+        do: assert(action in actions, "missing audit #{action}")
+
+    refute "privacy.close" in (actions -- ["privacy.close"])
+    assert Enum.count(actions, &(&1 == "privacy.close")) == 1
 
     for row <- Repo.all(from(a in AdminAction, where: a.target_type == "privacy_request")),
         do: refute(Jason.encode!(row.details) =~ "@")
   end
 
-  test "an unknown address is registered without a match and nothing is revealed", %{token: token} do
+  test "a failed action leaves no audit row", %{token: token} do
+    id =
+      register(token, %{"contact_email" => "a@example.invalid"})
+      |> json_body(201)
+      |> get_in(["data", "id"])
+
+    admin_request(:post, "/requests/#{id}/restrict", %{}, token) |> json_body(409)
+    refute "privacy.restrict" in audit_actions(id)
+  end
+
+  test "an account id and an address that name different accounts are refused", %{token: token} do
+    one = Fixtures.google_account()
+    other = Fixtures.google_account()
+
+    body =
+      register(token, %{"account_id" => one.id, "account_email" => other.email}) |> json_body(409)
+
+    assert body["error"] == "identity_conflict"
+    assert Repo.aggregate(PrivacyRequest, :count) == 0
+  end
+
+  test "an unknown address is registered without a match, linked later, and must match the named address",
+       %{token: token} do
     body =
       register(token, %{
-        "account_email" => "nobody@example.invalid",
-        "contact_email" => "nobody@example.invalid"
+        "account_email" => "later@example.invalid",
+        "contact_email" => "later@example.invalid"
       })
       |> json_body(201)
 
     assert body["data"]["match"] == %{"status" => "none"}
-
     id = body["data"]["id"]
 
     assert admin_request(:get, "/requests/#{id}/impact", %{}, token)
            |> json_body(409)
            |> Map.get("error") == "no_account"
+
+    stranger = Fixtures.google_account()
+
+    assert admin_request(:post, "/requests/#{id}/link", %{"account_id" => stranger.id}, token)
+           |> json_body(409)
+           |> Map.get("error") == "identity_conflict"
+
+    account = Fixtures.google_account(email: "later@example.invalid")
+
+    linked =
+      admin_request(:post, "/requests/#{id}/link", %{"account_id" => account.id}, token)
+      |> json_body(200)
+
+    assert linked["data"]["match"] == %{"status" => "one", "account_id" => account.id}
+
+    assert admin_request(:post, "/requests/#{id}/link", %{"account_id" => account.id}, token)
+           |> json_body(409)
+           |> Map.get("error") == "account_already_linked"
+  end
+
+  test "a verified erasure with no account is investigated system by system and closed as no_account",
+       %{token: token} do
+    id =
+      register(token, %{
+        "contact_email" => "nobody@example.invalid",
+        "account_email" => "nobody@example.invalid"
+      })
+      |> json_body(201)
+      |> get_in(["data", "id"])
+
+    assert admin_request(:post, "/requests/#{id}/no-account", %{}, token)
+           |> json_body(409)
+           |> Map.get("error") ==
+             "invalid_transition"
+
+    verify(token, id)
+    body = admin_request(:post, "/requests/#{id}/no-account", %{}, token) |> json_body(200)
+    assert body["data"]["status"] == "executed"
+
+    systems = body["data"]["tasks"] |> Enum.map(& &1["system"]) |> Enum.sort()
+
+    assert systems ==
+             Enum.sort(~w(meta tiktok x google_ads ai_provider mailbox backups server_logs))
+
+    assert admin_request(:post, "/requests/#{id}/close", %{"code" => "done"}, token)
+           |> json_body(409)
+           |> Map.get("error") ==
+             "invalid_transition"
+
+    close_tasks(token, body["data"]["tasks"])
+    answer(token, id)
+
+    closed =
+      admin_request(:post, "/requests/#{id}/close", %{"code" => "no_account"}, token)
+      |> json_body(200)
+
+    assert closed["data"]["status"] == "closed"
+    assert closed["data"]["closing_code"] == "no_account"
   end
 
   test "a second open erasure of the same account is a conflict", %{token: token} do
@@ -141,14 +298,7 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
 
   test "an admin cannot restrict an erasure of their own account", %{admin: admin, token: token} do
     id = register(token, %{"account_id" => admin.id}) |> json_body(201) |> get_in(["data", "id"])
-
-    admin_request(
-      :post,
-      "/requests/#{id}/verify",
-      %{"method" => "other", "note" => "test"},
-      token
-    )
-    |> json_body(200)
+    verify(token, id)
 
     body = admin_request(:post, "/requests/#{id}/restrict", %{}, token) |> json_body(422)
     assert body["error"] == "blocked"
@@ -157,22 +307,17 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
     assert Repo.get!(Account, admin.id).is_active
   end
 
-  test "review needs a decision and a reason", %{token: token} do
+  test "review: typed basis, the request's code, an allowed decision; exams can only be pseudonymized",
+       %{token: token} do
     teacher = Fixtures.google_account()
-    student = Fixtures.google_account()
-    Fixtures.attempt(Fixtures.assignment(teacher), student)
+    students = [Fixtures.google_account(), Fixtures.google_account()]
+    shared = Fixtures.assignment(teacher)
+    attempts = for s <- students, do: Fixtures.attempt(shared, s)
 
     id =
       register(token, %{"account_id" => teacher.id}) |> json_body(201) |> get_in(["data", "id"])
 
-    admin_request(
-      :post,
-      "/requests/#{id}/verify",
-      %{"method" => "registered_mailbox", "note" => "ok"},
-      token
-    )
-    |> json_body(200)
-
+    verify(token, id)
     admin_request(:post, "/requests/#{id}/restrict", %{}, token) |> json_body(200)
     ref = Repo.get!(PrivacyRequest, id).reference
 
@@ -181,32 +326,62 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
       |> json_body(200)
 
     assert body["data"]["status"] == "needs_review"
-    assert "third_party_attempts" in body["data"]["review_reasons"]
+    assert body["data"]["review_options"] == %{"third_party_attempts" => ["pseudonymize"]}
 
-    assert admin_request(:post, "/requests/#{id}/review", %{"decision" => "erase"}, token)
-           |> json_body(422)
-           |> get_in(["details", "reason"]) == ["can't be blank"]
+    base = %{
+      "code" => "third_party_attempts",
+      "confirm_reference" => ref,
+      "basis" => "academic_record"
+    }
 
     assert admin_request(
              :post,
              "/requests/#{id}/review",
-             %{"decision" => "keep", "reason" => "x"},
+             Map.delete(base, "confirm_reference") |> Map.put("decision", "pseudonymize"),
              token
            )
            |> json_body(422)
-           |> get_in(["details", "decision"]) == ["is invalid"]
+           |> get_in(["details", "confirm_reference"]) == ["can't be blank"]
+
+    assert admin_request(
+             :post,
+             "/requests/#{id}/review",
+             Map.merge(base, %{"basis" => "because", "decision" => "pseudonymize"}),
+             token
+           )
+           |> json_body(422)
+           |> get_in(["details", "basis"]) == ["is invalid"]
+
+    refused =
+      admin_request(:post, "/requests/#{id}/review", Map.put(base, "decision", "erase"), token)
+      |> json_body(422)
+
+    assert refused["error"] == "decision_not_allowed"
+    assert refused["details"]["allowed"] == ["pseudonymize"]
+    for a <- attempts, do: assert(Repo.get(AssignmentAttempt, a.id))
 
     done =
       admin_request(
         :post,
         "/requests/#{id}/review",
-        %{"decision" => "pseudonymize", "reason" => "Grades kept by the course"},
+        Map.put(base, "decision", "pseudonymize"),
         token
       )
       |> json_body(200)
 
     assert done["data"]["status"] == "executed"
-    assert Enum.find(done["data"]["tasks"], &(&1["system"] == "review"))["status"] == "done"
+
+    assert Enum.find(done["data"]["tasks"], &(&1["system"] == "third_party_attempts"))["status"] ==
+             "done"
+
+    assert done["data"]["results"]["review"]["third_party_attempts"]["basis"] == "academic_record"
+    for a <- attempts, do: assert(Repo.get(AssignmentAttempt, a.id))
+
+    decide_task = Enum.find(done["data"]["tasks"], &(&1["action"] == "decide"))
+
+    assert admin_request(:put, "/tasks/#{decide_task["id"]}", %{"status" => "pending"}, token)
+           |> json_body(409)
+           |> Map.get("error") == "invalid_transition"
   end
 
   test "verification needs a known method and a note", %{token: token} do
@@ -229,7 +404,8 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
            |> get_in(["details", "note"]) == ["can't be blank"]
   end
 
-  test "list filters by status and overdue, newest first", %{token: token} do
+  test "overdue names the late milestone, and an executed request with open tasks still counts",
+       %{token: token} do
     old =
       register(token, %{
         "received_at" => "2026-01-05T10:00:00Z",
@@ -241,40 +417,126 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
       register(token, %{"kind" => "access", "contact_email" => "n@example.invalid"})
       |> json_body(201)
 
+    cancellation =
+      register(token, %{
+        "kind" => "cancellation",
+        "received_at" => "2026-01-05T10:00:00Z",
+        "contact_email" => "c@example.invalid"
+      })
+      |> json_body(201)
+
     body = admin_request(:get, "/requests", %{"overdue" => "true"}, token) |> json_body(200)
-    assert Enum.map(body["data"], & &1["id"]) == [old["data"]["id"]]
-    assert hd(body["data"])["overdue"] == true
+    late = Map.new(body["data"], &{&1["id"], &1["late"]})
+    assert late[old["data"]["id"]] == ["answer"]
+    assert late[cancellation["data"]["id"]] == ["acknowledgement", "answer"]
+    assert cancellation["data"]["ack_due_at"] == "2026-01-06T10:00:00Z"
+
+    %{account: account} = Fixtures.populated()
+
+    id =
+      register(token, %{"account_id" => account.id, "received_at" => "2026-01-05T10:00:00Z"})
+      |> json_body(201)
+      |> get_in(["data", "id"])
+
+    verify(token, id)
+    admin_request(:post, "/requests/#{id}/restrict", %{}, token) |> json_body(200)
+    ref = Repo.get!(PrivacyRequest, id).reference
+
+    executed =
+      admin_request(:post, "/requests/#{id}/execute", %{"confirm_reference" => ref}, token)
+      |> json_body(200)
+
+    assert executed["data"]["overdue"]
+    assert "tasks" in executed["data"]["late"]
+
+    body = admin_request(:get, "/requests", %{"overdue" => "true"}, token) |> json_body(200)
+    assert id in Enum.map(body["data"], & &1["id"])
 
     body = admin_request(:get, "/requests", %{"kind" => "access"}, token) |> json_body(200)
     assert body["meta"]["total"] == 1
   end
 
-  test "rejecting needs a reason; a closed request cannot be rejected", %{token: token} do
+  test "more than a hundred requests are reached page by page", %{token: token} do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    rows =
+      for n <- 1..130 do
+        %{
+          id: Ecto.UUID.generate(),
+          reference: "PAGE-#{String.pad_leading(Integer.to_string(n), 4, "0")}-AAAA",
+          kind: "access",
+          channel: "email",
+          status: "received",
+          received_at: DateTime.add(now, -n * 60),
+          review_reasons: [],
+          results: %{},
+          verification: %{},
+          inserted_at: now,
+          updated_at: now
+        }
+      end
+
+    Repo.insert_all(PrivacyRequest, rows)
+
+    first =
+      admin_request(:get, "/requests", %{"limit" => "100", "offset" => "0"}, token)
+      |> json_body(200)
+
+    second =
+      admin_request(:get, "/requests", %{"limit" => "100", "offset" => "100"}, token)
+      |> json_body(200)
+
+    assert first["meta"]["total"] == 130
+    assert length(first["data"]) == 100
+    assert length(second["data"]) == 30
+    ids = Enum.map(first["data"] ++ second["data"], & &1["reference"])
+    assert length(Enum.uniq(ids)) == 130
+    assert List.last(ids) == "PAGE-0130-AAAA"
+  end
+
+  test "closing: a typed code, never a rejection of a restricted erasure, nothing after", %{
+    token: token
+  } do
     id =
       register(token, %{"kind" => "access", "contact_email" => "a@example.invalid"})
       |> json_body(201)
       |> get_in(["data", "id"])
 
-    assert admin_request(:put, "/requests/#{id}", %{"status" => "rejected"}, token)
+    assert admin_request(:post, "/requests/#{id}/close", %{"code" => "whatever"}, token)
            |> json_body(422)
-           |> get_in(["details", "reason"]) == ["can't be blank"]
+           |> get_in(["details", "code"]) == ["is invalid"]
 
-    admin_request(
-      :put,
-      "/requests/#{id}",
-      %{"status" => "closed", "reason" => "Copy sent"},
-      token
-    )
-    |> json_body(200)
+    answer(token, id)
 
-    assert admin_request(
-             :put,
-             "/requests/#{id}",
-             %{"status" => "rejected", "reason" => "x"},
-             token
-           )
+    closed =
+      admin_request(
+        :post,
+        "/requests/#{id}/close",
+        %{"code" => "unverified", "reason" => "No reply"},
+        token
+      )
+      |> json_body(200)
+
+    assert closed["data"]["status"] == "rejected"
+
+    assert admin_request(:post, "/requests/#{id}/close", %{"code" => "done"}, token)
            |> json_body(409)
-           |> Map.get("error") == "invalid_transition"
+           |> Map.get("error") ==
+             "request_closed"
+
+    account = Fixtures.google_account()
+
+    erasure =
+      register(token, %{"account_id" => account.id}) |> json_body(201) |> get_in(["data", "id"])
+
+    verify(token, erasure)
+    admin_request(:post, "/requests/#{erasure}/restrict", %{}, token) |> json_body(200)
+    answer(token, erasure)
+
+    assert admin_request(:post, "/requests/#{erasure}/close", %{"code" => "unverified"}, token)
+           |> json_body(409)
+           |> Map.get("error") ==
+             "invalid_transition"
   end
 
   test "404 for an unknown request or task, 401 without an admin token, product tokens refused",

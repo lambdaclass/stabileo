@@ -46,6 +46,37 @@ defmodule StabileoPrivacy.Fixtures do
     |> Repo.update!()
   end
 
+  @doc "An erasure request about `account`, registered by mail and verified, ready to restrict."
+  def verified_erasure(%Account{} = account) do
+    {:ok, request} =
+      StabileoPrivacy.Requests.register(%{
+        "kind" => "erasure",
+        "account_id" => account.id,
+        "contact_email" => account.email
+      })
+
+    {:ok, request} =
+      StabileoPrivacy.Requests.verify(
+        request,
+        "registered_mailbox",
+        "Answered from the account's address"
+      )
+
+    request
+  end
+
+  @doc "What `UserOAuth.verify_reauth/3` answers, with a fresh code hash."
+  def reauth(%Account{} = account) do
+    code = "reauth-code-#{System.unique_integer([:positive])}"
+
+    %{
+      account_id: account.id,
+      sub: account.google_subject,
+      auth_time: System.os_time(:second),
+      code_hash: :crypto.hash(:sha256, code) |> Base.encode16(case: :lower)
+    }
+  end
+
   @doc "An account holding one row of every kind the erasure covers."
   def populated(attrs \\ %{}) do
     account = google_account(attrs)

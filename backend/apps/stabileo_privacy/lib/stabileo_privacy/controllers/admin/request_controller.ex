@@ -1,4 +1,9 @@
 defmodule StabileoPrivacy.Controllers.Admin.RequestController do
+  @moduledoc """
+  Every change is audited in the same transaction as the change itself, so an answer never says
+  an action failed after it committed, nor records one that rolled back.
+  """
+
   use StabileoUtils.Controller
 
   action_fallback(StabileoUtils.FallbackController)
@@ -9,7 +14,7 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   alias StabileoRepo.Schemas.Account
 
   @register ~w(kind channel received_at due_at contact_email account_id account_email notes locale)
-  @editable ~w(assignee_id due_at notes receipt_sent_at status reason contact_email)
+  @editable ~w(assignee_id due_at notes contact_email)
 
   def index(conn, params) do
     {rows, meta} = Requests.list(params)
@@ -23,39 +28,17 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   def create(conn, params) do
     attrs = Map.take(params, @register) |> Map.put_new("channel", "email")
 
-    with {:ok, request} <- audit(conn, "privacy.register", fn -> registered(attrs) end) do
+    with {:ok, request} <-
+           audit(conn, "privacy.register", fn -> details(Requests.register(attrs), &kind/1) end) do
       conn |> put_status(:created) |> render_detail(request)
     end
   end
 
-  defp registered(attrs) do
-    with {:ok, r} <- register(attrs), do: {:ok, r, target(r), %{kind: r.kind, channel: r.channel}}
-  end
-
-  defp register(attrs) do
-    case Requests.register(attrs) do
-      {:error, %Ecto.Changeset{errors: errors} = changeset} ->
-        if Keyword.has_key?(errors, :account_id),
-          do: {:error, :erasure_already_open},
-          else: {:error, changeset}
-
-      other ->
-        other
-    end
-  end
-
   def update(conn, %{"id" => id} = params) do
-    with {:ok, request} <- fetch(id),
-         {:ok, updated} <- audit(conn, "privacy.update", fn -> updated(request, params) end) do
-      render_detail(conn, updated)
-    end
-  end
-
-  defp updated(request, params) do
     attrs = Map.take(params, @editable)
 
-    with {:ok, r} <- Requests.update(request, attrs),
-         do: {:ok, r, target(r), %{status: r.status, fields: attrs |> Map.keys() |> Enum.sort()}}
+    fields = %{fields: attrs |> Map.keys() |> Enum.sort()}
+    act(conn, id, "privacy.update", &Requests.update(&1, attrs), fn _ -> fields end)
   end
 
   def impact(conn, %{"id" => id}) do
@@ -66,60 +49,108 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   end
 
   def verify(conn, %{"id" => id} = params) do
-    with {:ok, request} <- fetch(id),
-         {:ok, updated} <- audit(conn, "privacy.verify", fn -> verified(request, params) end) do
-      render_detail(conn, updated)
-    end
+    act(conn, id, "privacy.verify", fn request ->
+      Requests.verify(request, params["method"], params["note"])
+    end)
   end
 
-  defp verified(request, params) do
-    with {:ok, r} <- Requests.verify(request, params["method"], params["note"]),
-         do: {:ok, r, target(r), %{method: r.verification_method}}
+  def link(conn, %{"id" => id} = params) do
+    act(conn, id, "privacy.link", fn request ->
+      Requests.link_account(request, Map.take(params, ~w(account_id account_email)))
+    end)
+  end
+
+  def without_account(conn, %{"id" => id}) do
+    act(conn, id, "privacy.no_account", &Requests.without_account/1)
   end
 
   def restrict(conn, %{"id" => id}) do
     admin = conn.assigns.current_account
-
-    with {:ok, request} <- fetch(id),
-         {:ok, updated} <- Erasure.restrict(request, actor_id: admin.id),
-         {:ok, _} <- record(conn, "privacy.restrict", updated) do
-      render_detail(conn, updated)
-    end
+    act(conn, id, "privacy.restrict", &Erasure.restrict(&1, actor_id: admin.id))
   end
 
   def execute(conn, %{"id" => id} = params) do
     admin = conn.assigns.current_account
 
-    with {:ok, request} <- fetch(id),
-         :ok <- confirm_reference(request, params["confirm_reference"]),
-         {:ok, updated} <- Erasure.execute(request, actor_id: admin.id),
-         {:ok, _} <- record(conn, "privacy.execute", updated) do
-      render_detail(conn, updated)
-    end
+    act(conn, id, "privacy.execute", fn request ->
+      with :ok <- confirm_reference(request, params["confirm_reference"]),
+           do: Erasure.execute(request, actor_id: admin.id)
+    end)
   end
 
   def review(conn, %{"id" => id} = params) do
+    act(
+      conn,
+      id,
+      "privacy.review",
+      fn request ->
+        with :ok <- confirm_reference(request, params["confirm_reference"]),
+             :ok <- typed_basis(params["basis"]) do
+          Erasure.resolve_review(
+            request,
+            params["code"],
+            params["decision"],
+            params["basis"],
+            params["note"]
+          )
+        end
+      end,
+      fn r ->
+        %{
+          status: r.status,
+          code: params["code"],
+          decision: params["decision"],
+          basis: params["basis"]
+        }
+      end
+    )
+  end
+
+  def delivery(conn, %{"id" => id} = params) do
+    act(
+      conn,
+      id,
+      "privacy.delivery",
+      fn request ->
+        case params["kind"] do
+          "receipt" ->
+            Requests.record_delivery(request, :receipt, params["at"], params["channel"])
+
+          "answer" ->
+            Requests.record_delivery(request, :answer, params["at"], params["channel"])
+
+          _ ->
+            {:error, {:validation, %{kind: ["is invalid"]}}}
+        end
+      end,
+      fn r -> %{status: r.status, kind: params["kind"], channel: params["channel"]} end
+    )
+  end
+
+  def close(conn, %{"id" => id} = params) do
+    act(conn, id, "privacy.close", &Requests.close(&1, params["code"], params["reason"]), fn r ->
+      %{status: r.status, code: r.closing_code}
+    end)
+  end
+
+  defp act(conn, id, action, fun, describe \\ fn r -> %{status: r.status} end) do
     with {:ok, request} <- fetch(id),
-         :ok <- reasoned(params["reason"]),
-         {:ok, updated} <- resolve(request, params["decision"], params["reason"]),
-         {:ok, _} <- record(conn, "privacy.review", updated) do
+         {:ok, updated} <- audit(conn, action, fn -> details(fun.(request), describe) end) do
+      Erasure.record_ledger(updated)
       render_detail(conn, updated)
     end
   end
 
-  defp resolve(request, decision, reason) when decision in ~w(erase pseudonymize),
-    do: Erasure.resolve_review(request, decision, String.slice(reason, 0, 500))
+  defp details({:ok, request}, describe), do: {:ok, request, target(request), describe.(request)}
+  defp details({:error, reason}, _describe), do: {:error, reason}
 
-  defp resolve(_request, _decision, _reason),
-    do: {:error, {:validation, %{decision: ["is invalid"]}}}
+  defp kind(request), do: %{kind: request.kind, channel: request.channel}
 
-  defp reasoned(reason) when is_binary(reason) do
-    if String.trim(reason) == "",
-      do: {:error, {:validation, %{reason: ["can't be blank"]}}},
-      else: :ok
+  defp typed_basis(basis) do
+    if basis in Impact.bases(),
+      do: :ok,
+      else: {:error, {:validation, %{basis: ["is invalid"]}}}
   end
-
-  defp reasoned(_reason), do: {:error, {:validation, %{reason: ["can't be blank"]}}}
 
   defp confirm_reference(%{reference: reference}, given) when is_binary(given) do
     if String.upcase(String.trim(given)) == reference,
@@ -137,12 +168,6 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
       nil -> {:error, :no_account}
       account -> {:ok, account}
     end
-  end
-
-  defp record(conn, action, request) do
-    AdminAudit.run(conn.assigns.current_account, action, fn ->
-      {:ok, request, target(request), %{status: request.status}}
-    end)
   end
 
   defp audit(conn, action, fun), do: AdminAudit.run(conn.assigns.current_account, action, fun)

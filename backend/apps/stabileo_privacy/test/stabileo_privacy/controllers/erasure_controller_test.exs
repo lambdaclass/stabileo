@@ -10,7 +10,8 @@ defmodule StabileoPrivacy.Controllers.ErasureControllerTest do
     user = %{
       "sub" => Keyword.get(opts, :sub, account.google_subject),
       "email" => account.email,
-      "email_verified" => true
+      "email_verified" => true,
+      "auth_time" => 1_800_000_000
     }
 
     {:ok, code} =
@@ -65,7 +66,10 @@ defmodule StabileoPrivacy.Controllers.ErasureControllerTest do
     assert data["kind"] == "erasure"
     assert data["reference"] =~ ~r/\A[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\z/
     assert data["results"]["profile"]["action"] == "deleted"
-    assert Enum.sort(data["pending"]) == ["backups", "mailbox", "server_logs"]
+
+    assert Enum.sort(data["pending"]) ==
+             Enum.sort(~w(meta tiktok x google_ads ai_provider mailbox backups server_logs))
+
     refute Map.has_key?(data, "contact_email")
     assert Repo.get(Account, account.id) == nil
     assert Repo.aggregate(from(p in Project, where: p.account_id == ^account.id), :count) == 0
@@ -73,6 +77,40 @@ defmodule StabileoPrivacy.Controllers.ErasureControllerTest do
     stored = Repo.get_by!(PrivacyRequest, reference: data["reference"])
     assert stored.channel == "profile"
     assert stored.verification_method == "google_reauth"
+
+    assert stored.verification == %{
+             "method" => "google_reauth",
+             "prompt" => "select_account",
+             "auth_time" => 1_800_000_000
+           }
+  end
+
+  test "the same code sent again answers the same request and erases nothing more", %{
+    account: account,
+    token: token
+  } do
+    code = reauth_code(account)
+    params = %{"reauth_code" => code, "verifier" => @verifier, "confirm" => true}
+    first = request(:post, "/erasure", params, token) |> json_body(200)
+
+    again =
+      StabileoPrivacy.Requests.erase_from_profile(account, %{
+        code_hash: :crypto.hash(:sha256, code) |> Base.encode16(case: :lower),
+        auth_time: nil
+      })
+
+    assert {:ok, %{reference: reference}} = again
+    assert reference == first["data"]["reference"]
+    assert Repo.aggregate(PrivacyRequest, :count) == 1
+  end
+
+  test "a code spent for one account does not act for another", %{account: account} do
+    other = Fixtures.google_account()
+    reauth = Fixtures.reauth(account)
+    {:ok, _} = StabileoPrivacy.Requests.erase_from_profile(account, reauth)
+
+    assert {:error, :reauth_used} = StabileoPrivacy.Requests.erase_from_profile(other, reauth)
+    assert Repo.get!(Account, other.id).is_active
   end
 
   test "403 for a code of another account, another sub, a wrong verifier or none", %{

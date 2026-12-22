@@ -1,7 +1,8 @@
 defmodule StabileoPrivacy.Requests do
   @moduledoc """
   Reception, verification and closure of privacy and contract requests. Accounts are matched by
-  UUID or by the exact stored email only; a public request never looks one up.
+  UUID or by the exact stored email only; a public request never looks one up. Every change of an
+  existing request runs under its row lock.
   """
 
   import Ecto.Query
@@ -11,10 +12,18 @@ defmodule StabileoPrivacy.Requests do
   alias StabileoAuth.Accounts
   alias StabileoPrivacy.{Deadlines, Erasure, Tasks}
   alias StabileoRepo.{Listing, Repo}
-  alias StabileoRepo.Schemas.{Account, PrivacyRequest}
+
+  alias StabileoRepo.Schemas.{
+    Account,
+    ErasedAccount,
+    PrivacyReauthUse,
+    PrivacyRequest,
+    PrivacyRequestTask
+  }
 
   @alphabet ~c"23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-  @closable ~w(closed rejected cancelled)
+  @closed ~w(closed rejected cancelled)
+  @public_kinds ~w(cancellation withdrawal)
 
   @doc "Twelve symbols from a 32-symbol alphabet (60 random bits), grouped by four."
   def reference do
@@ -23,26 +32,29 @@ defmodule StabileoPrivacy.Requests do
     |> String.replace(~r/(.{4})(?!$)/, "\\1-")
   end
 
-  @doc "From the public form: stored and acknowledged, never matched to an account here."
+  @doc "From the public form: cancellation or withdrawal only, stored and acknowledged, never matched to an account here."
   def submit_public(attrs) do
     attrs = Map.new(attrs)
 
-    if blank?(attrs["email"]),
-      do: {:error, {:validation, %{email: ["can't be blank"]}}},
-      else: insert_public(attrs)
+    cond do
+      attrs["kind"] not in @public_kinds ->
+        {:error, {:validation, %{kind: ["is invalid"]}}}
+
+      blank?(attrs["email"]) ->
+        {:error, {:validation, %{email: ["can't be blank"]}}}
+
+      true ->
+        insert(%{
+          "kind" => attrs["kind"],
+          "channel" => "form",
+          "contact_email" => attrs["email"],
+          "locale" => attrs["locale"],
+          "notes" => public_notes(attrs)
+        })
+    end
   end
 
   defp blank?(value), do: not is_binary(value) or String.trim(value) == ""
-
-  defp insert_public(attrs) do
-    insert(%{
-      "kind" => attrs["kind"],
-      "channel" => "form",
-      "contact_email" => attrs["email"],
-      "locale" => attrs["locale"],
-      "notes" => public_notes(attrs)
-    })
-  end
 
   defp public_notes(attrs) do
     [name: attrs["name"], contract: attrs["contract"], details: attrs["details"]]
@@ -54,86 +66,281 @@ defmodule StabileoPrivacy.Requests do
     end
   end
 
-  @doc "An erasure asked from the profile, verified by a fresh re-authentication of the same account."
-  def create_profile_erasure(%Account{} = account) do
-    case open_erasure(account.id) do
-      %PrivacyRequest{} = open ->
-        {:ok, open}
+  @doc """
+  An erasure asked from the profile. `reauth` is what `StabileoAuth.UserOAuth.verify_reauth/3`
+  answered: its code is spent here, once. The same code again answers the request it opened.
+  """
+  def erase_from_profile(%Account{} = account, reauth) do
+    with {:ok, request} <- open_from_profile(account, reauth),
+         {:ok, request} <- Erasure.restrict(request, actor_id: nil) do
+      case Erasure.execute(request) do
+        {:ok, executed} ->
+          {:ok, executed}
 
-      nil ->
-        result =
-          insert(
-            %{
-              "kind" => "erasure",
-              "channel" => "profile",
-              "contact_email" => account.email,
-              "locale" => account.locale
-            },
-            account_id: account.id,
-            status: "verified",
-            verification_method: "google_reauth",
-            verified_at: now()
+        {:error, reason} ->
+          Logger.error(
+            "privacy request #{request.id} stopped before execution: #{inspect(reason)}"
           )
 
-        case result do
-          {:error, %Ecto.Changeset{errors: [account_id: _]}} -> {:ok, open_erasure(account.id)}
-          other -> other
-        end
+          {:ok, Repo.get!(PrivacyRequest, request.id)}
+      end
     end
   end
 
-  @doc "A request an admin registers, usually received by mail, with its original date."
+  defp open_from_profile(account, reauth) do
+    Repo.transaction(fn ->
+      {inserted, _} =
+        Repo.insert_all(
+          PrivacyReauthUse,
+          [
+            %{
+              id: Ecto.UUID.generate(),
+              code_hash: reauth.code_hash,
+              consumed_at: now(),
+              inserted_at: now()
+            }
+          ],
+          on_conflict: :nothing,
+          conflict_target: :code_hash
+        )
+
+      if inserted == 1 do
+        request = profile_request(account, reauth)
+
+        Repo.update_all(from(u in PrivacyReauthUse, where: u.code_hash == ^reauth.code_hash),
+          set: [request_id: request.id]
+        )
+
+        request
+      else
+        spent(reauth.code_hash, account)
+      end
+    end)
+  end
+
+  # The account may be gone by now if another confirmation of the same person finished first:
+  # that request is the answer. The insert runs in a savepoint so a vanished account does not
+  # abort the transaction.
+  defp new_profile_request(account) do
+    result =
+      insert(
+        %{
+          "kind" => "erasure",
+          "channel" => "profile",
+          "contact_email" => account.email,
+          "locale" => account.locale
+        },
+        [account_id: account.id, account_hash: ErasedAccount.hash(account.id)],
+        mode: :savepoint
+      )
+
+    case result do
+      {:ok, request} ->
+        request
+
+      {:error, _reason} ->
+        latest_for_hash(ErasedAccount.hash(account.id)) || Repo.rollback(:account_unavailable)
+    end
+  end
+
+  defp latest_for_hash(hash) do
+    Repo.one(
+      from(r in PrivacyRequest,
+        where: r.account_hash == ^hash and r.kind == "erasure",
+        order_by: [desc: r.inserted_at],
+        limit: 1
+      )
+    )
+  end
+
+  defp spent(code_hash, account) do
+    case Repo.one(
+           from(u in PrivacyReauthUse,
+             join: r in PrivacyRequest,
+             on: r.id == u.request_id,
+             where: u.code_hash == ^code_hash,
+             select: r
+           )
+         ) do
+      %PrivacyRequest{account_hash: hash} = request ->
+        if hash == ErasedAccount.hash(account.id), do: request, else: Repo.rollback(:reauth_used)
+
+      nil ->
+        Repo.rollback(:reauth_used)
+    end
+  end
+
+  defp profile_request(account, reauth) do
+    verification = %{
+      "method" => "google_reauth",
+      "prompt" => "select_account",
+      "auth_time" => reauth[:auth_time]
+    }
+
+    serialize_open(account.id)
+    request = open_erasure(account.id) || new_profile_request(account)
+    request = Repo.one!(from(r in PrivacyRequest, where: r.id == ^request.id, lock: "FOR UPDATE"))
+
+    if request.status == "received" do
+      request
+      |> Ecto.Changeset.change(
+        status: "verified",
+        verification_method: "google_reauth",
+        verified_at: now(),
+        verification: verification,
+        account_hash: ErasedAccount.hash(account.id)
+      )
+      |> Repo.update!()
+    else
+      request
+    end
+  end
+
+  @doc """
+  A request an admin registers, usually received by mail, with its original date.
+  `contact_email` is where to answer, which may be a representative's; `account_email` names the
+  account the request is about. With both an id and an address, they must name the same account.
+  """
   def register(attrs) do
     attrs = Map.new(attrs)
 
-    with {:ok, account_id} <- match_account(attrs) do
-      insert(
-        Map.merge(Map.take(attrs, ~w(kind received_at due_at contact_email notes locale)), %{
-          "channel" => attrs["channel"] || "email"
-        }),
-        account_id: account_id
-      )
+    with {:ok, account} <- match_account(attrs) do
+      Repo.transaction(fn -> register_locked(attrs, account) end)
     end
   end
 
-  defp match_account(%{"account_id" => id}) when is_binary(id) and id != "" do
+  defp register_locked(attrs, nil), do: insert_registered(attrs, nil, [])
+
+  defp register_locked(attrs, account) do
+    serialize_open(account.id)
+
+    if attrs["kind"] == "erasure" and open_erasure(account.id),
+      do: Repo.rollback(:erasure_already_open)
+
+    insert_registered(attrs, account.email,
+      account_id: account.id,
+      account_hash: ErasedAccount.hash(account.id)
+    )
+  end
+
+  defp insert_registered(attrs, account_email, server) do
+    attrs
+    |> Map.take(~w(kind received_at due_at contact_email notes locale))
+    |> Map.merge(%{
+      "channel" => attrs["channel"] || "email",
+      "subject_email" => present(attrs["account_email"]) || account_email
+    })
+    |> insert(server)
+    |> case do
+      {:ok, request} -> request
+      {:error, reason} -> Repo.rollback(reason)
+    end
+  end
+
+  # Taken before looking for an open erasure of the account and inserting one, so two of them
+  # never race into the unique index and abort their transaction.
+  defp serialize_open(nil), do: :ok
+
+  defp serialize_open(account_id) do
+    Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["privacy-open:" <> account_id])
+    :ok
+  end
+
+  defp present(value) when is_binary(value),
+    do: if(String.trim(value) == "", do: nil, else: value)
+
+  defp present(_value), do: nil
+
+  defp match_account(attrs) do
+    by_id = present(attrs["account_id"])
+    email = present(attrs["account_email"])
+
+    case {by_id && account_by_id(by_id), email && account_by_email(email)} do
+      {{:error, _} = error, _} -> error
+      {nil, by_email} -> {:ok, by_email}
+      {{:ok, account}, nil} when is_nil(email) -> {:ok, account}
+      {{:ok, account}, %Account{id: id}} when id == account.id -> {:ok, account}
+      {{:ok, _account}, _other} -> {:error, :identity_conflict}
+    end
+  end
+
+  defp account_by_id(id) do
     case Accounts.get_account(id) do
-      %Account{id: id} -> {:ok, id}
+      %Account{} = account -> {:ok, account}
       nil -> {:error, {:validation, %{account_id: ["does not exist"]}}}
     end
   end
 
-  defp match_account(%{"account_email" => email}) when is_binary(email) and email != "" do
-    case Repo.get_by(Account, email: PrivacyRequest.normalize_email(email)) do
-      %Account{id: id} -> {:ok, id}
-      nil -> {:ok, nil}
+  defp account_by_email(email),
+    do: Repo.get_by(Account, email: PrivacyRequest.normalize_email(email))
+
+  @doc """
+  Names the account of a request registered without one, before it is restricted. The account's
+  address must match the one the request named, when it named one.
+  """
+  def link_account(%PrivacyRequest{id: id}, attrs) do
+    Repo.transaction(fn ->
+      request = lock(id)
+
+      with :ok <- linkable(request),
+           {:ok, %Account{} = account} <- match_account(Map.new(attrs)),
+           :ok <- same_subject(request, account),
+           :ok <- serialize_open(account.id),
+           nil <- (request.kind == "erasure" && open_erasure(account.id)) || nil do
+        link(request, account)
+      else
+        {:ok, nil} -> Repo.rollback({:validation, %{account_email: ["does not exist"]}})
+        %PrivacyRequest{} -> Repo.rollback(:erasure_already_open)
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp link(request, account) do
+    request
+    |> Ecto.Changeset.change(account_id: account.id, account_hash: ErasedAccount.hash(account.id))
+    |> Ecto.Changeset.unique_constraint(:account_id,
+      name: :privacy_requests_one_open_erasure_index
+    )
+    |> Repo.update()
+    |> case do
+      {:ok, linked} -> linked
+      {:error, _changeset} -> Repo.rollback(:erasure_already_open)
     end
   end
 
-  defp match_account(_attrs), do: {:ok, nil}
+  defp linkable(%{account_id: id}) when not is_nil(id), do: {:error, :account_already_linked}
+  defp linkable(%{status: status}) when status in ~w(received verified), do: :ok
+  defp linkable(_request), do: {:error, :invalid_transition}
 
-  defp insert(attrs, server \\ []) do
+  defp same_subject(%{subject_email: nil}, _account), do: :ok
+
+  defp same_subject(%{subject_email: email}, account),
+    do: if(email == account.email, do: :ok, else: {:error, :identity_conflict})
+
+  defp insert(attrs, server \\ [], opts \\ []) do
     received_at = parse_time(attrs["received_at"]) || now()
     kind = attrs["kind"]
-
-    due =
-      parse_time(attrs["due_at"]) ||
-        if(kind in PrivacyRequest.kinds(), do: Deadlines.default_due(kind, received_at))
+    known? = kind in PrivacyRequest.kinds()
 
     attrs =
       Map.merge(attrs, %{
         "reference" => reference(),
         "received_at" => received_at,
-        "due_at" => due
+        "due_at" =>
+          parse_time(attrs["due_at"]) || if(known?, do: Deadlines.default_due(kind, received_at))
       })
+
+    server =
+      Keyword.put(server, :ack_due_at, if(known?, do: Deadlines.ack_due(kind, received_at)))
 
     %PrivacyRequest{}
     |> PrivacyRequest.create_changeset(attrs)
     |> Ecto.Changeset.change(server)
-    |> Repo.insert()
+    |> Repo.insert(opts)
     |> case do
       {:error, %Ecto.Changeset{errors: [reference: _]}} ->
-        insert(Map.delete(attrs, "reference"), server)
+        insert(Map.delete(attrs, "reference"), server, opts)
 
       other ->
         other
@@ -204,178 +411,278 @@ defmodule StabileoPrivacy.Requests do
   defp filter(query, :overdue, "true") do
     now = now()
 
+    late_tasks =
+      from(t in PrivacyRequestTask,
+        where: t.status not in ~w(done not_applicable) and t.due_at < ^now,
+        select: t.request_id
+      )
+
     where(
       query,
       [r],
       r.status in ^PrivacyRequest.open_statuses() and
-        ((not is_nil(r.due_at) and r.due_at < ^now and r.status != "executed") or
-           (r.status == "needs_review" and r.review_due_at < ^now))
+        ((r.ack_due_at < ^now and is_nil(r.receipt_sent_at)) or
+           (r.due_at < ^now and is_nil(r.answered_at)) or
+           (r.status == "needs_review" and r.review_due_at < ^now) or
+           r.id in subquery(late_tasks))
     )
   end
 
   defp filter(query, :overdue, _value), do: query
 
-  def duplicates(%PrivacyRequest{contact_email: nil}), do: 0
+  @doc "Which milestones of an open request are late: acknowledgement, answer, review, tasks."
+  def late(%PrivacyRequest{} = request, now \\ DateTime.utc_now()) do
+    if request.status in PrivacyRequest.open_statuses() do
+      [
+        {"acknowledgement", request.ack_due_at, request.receipt_sent_at},
+        {"answer", request.due_at, request.answered_at},
+        {"review", request.status == "needs_review" && request.review_due_at, nil}
+      ]
+      |> Enum.filter(fn {_name, due, done} ->
+        due && is_nil(done) && DateTime.compare(due, now) == :lt
+      end)
+      |> Enum.map(&elem(&1, 0))
+      |> Kernel.++(if late_tasks?(request.id, now), do: ["tasks"], else: [])
+    else
+      []
+    end
+  end
 
+  defp late_tasks?(id, now) do
+    Repo.exists?(
+      from(t in PrivacyRequestTask,
+        where: t.request_id == ^id and t.status not in ~w(done not_applicable) and t.due_at < ^now
+      )
+    )
+  end
+
+  @doc "Open requests about the same person: same account, contact address or named address."
   def duplicates(%PrivacyRequest{} = request) do
+    emails = Enum.reject([request.contact_email, request.subject_email], &is_nil/1)
+
+    same =
+      Enum.reduce(emails, dynamic(false), fn email, acc ->
+        dynamic([r], ^acc or r.contact_email == ^email or r.subject_email == ^email)
+      end)
+
+    same =
+      if request.account_id,
+        do: dynamic([r], ^same or r.account_id == ^request.account_id),
+        else: same
+
     Repo.aggregate(
       from(r in PrivacyRequest,
-        where:
-          r.contact_email == ^request.contact_email and r.id != ^request.id and
-            r.status in ^PrivacyRequest.open_statuses()
+        where: r.id != ^request.id and r.status in ^PrivacyRequest.open_statuses(),
+        where: ^same
       ),
       :count
     )
   end
 
-  @doc "Links the account and records how identity was checked. Only a received request can be verified."
-  def verify(%PrivacyRequest{} = request, method, note) do
-    cond do
-      request.status != "received" ->
-        {:error, :invalid_transition}
+  @doc "Records how identity was checked. Only a received request can be verified."
+  def verify(%PrivacyRequest{id: id}, method, note) do
+    locked(id, fn request ->
+      cond do
+        request.status != "received" ->
+          {:error, :invalid_transition}
 
-      method not in PrivacyRequest.methods() ->
-        {:error, {:validation, %{method: ["is invalid"]}}}
+        method not in PrivacyRequest.methods() ->
+          {:error, {:validation, %{method: ["is invalid"]}}}
 
-      not is_binary(note) or String.trim(note) == "" ->
-        {:error, {:validation, %{note: ["can't be blank"]}}}
+        not is_binary(note) or String.trim(note) == "" ->
+          {:error, {:validation, %{note: ["can't be blank"]}}}
 
-      true ->
+        true ->
+          request
+          |> Ecto.Changeset.change(
+            status: "verified",
+            verification_method: method,
+            verified_at: now(),
+            verification: %{"method" => method}
+          )
+          |> Ecto.Changeset.put_change(
+            :notes,
+            append(request.notes, "verification: " <> String.slice(note, 0, 1000))
+          )
+          |> Repo.update()
+      end
+    end)
+  end
+
+  @doc """
+  A verified erasure that names no account: the systems that could still hold the person's data
+  get a task each, and the request moves on to be answered as having no account.
+  """
+  def without_account(%PrivacyRequest{id: id}) do
+    locked(id, fn request ->
+      cond do
+        request.kind != "erasure" or request.status != "verified" -> {:error, :invalid_transition}
+        request.account_id -> {:error, :account_already_linked}
+        true -> close_without_account(request)
+      end
+    end)
+  end
+
+  defp close_without_account(request) do
+    {:ok, request} =
+      request
+      |> Ecto.Changeset.change(
+        status: "executed",
+        executed_at: now(),
+        results: %{"profile" => %{"count" => 0, "action" => "not_found"}}
+      )
+      |> Repo.update()
+
+    Tasks.create_without_account(request)
+    {:ok, request}
+  end
+
+  @doc "The acknowledgement (`receipt`) or the final answer (`answer`) sent outside Stabileo."
+  def record_delivery(%PrivacyRequest{id: id}, kind, at, channel)
+      when kind in [:receipt, :answer] do
+    locked(id, fn request ->
+      case {request.status in @closed, parse_time(at)} do
+        {true, _} ->
+          {:error, :request_closed}
+
+        {_, nil} ->
+          {:error, {:validation, %{at: ["is invalid"]}}}
+
+        {false, at} ->
+          request |> PrivacyRequest.delivery_changeset(kind, at, channel) |> Repo.update()
+      end
+    end)
+  end
+
+  def update(%PrivacyRequest{id: id}, attrs) do
+    locked(id, fn request ->
+      request |> PrivacyRequest.admin_changeset(Map.new(attrs)) |> Repo.update()
+    end)
+  end
+
+  @doc """
+  Closes a request with a typed code. Every closure needs the answer recorded first. An erasure
+  closes as `done` or `no_account` only once executed and with every task closed; a restricted
+  or partly erased one cannot be rejected or cancelled.
+  """
+  def close(%PrivacyRequest{id: id}, code, reason) do
+    locked(id, fn request ->
+      with :ok <- closable(request, code),
+           :ok <- answered(request) do
         request
         |> Ecto.Changeset.change(
-          status: "verified",
-          verification_method: method,
-          verified_at: now()
-        )
-        |> Ecto.Changeset.put_change(
-          :notes,
-          append(request.notes, "verification: " <> String.slice(note, 0, 1000))
+          status: closed_status(code),
+          closing_code: code,
+          closing_reason: reason && String.slice(String.trim(reason), 0, 500),
+          closed_at: now()
         )
         |> Repo.update()
-    end
-  end
-
-  def update(%PrivacyRequest{} = request, attrs) do
-    attrs = Map.new(attrs)
-    status = attrs["status"]
-
-    with :ok <- transition(request, status, attrs["reason"]) do
-      changeset = PrivacyRequest.admin_changeset(request, attrs)
-
-      changeset =
-        if status in @closable,
-          do:
-            Ecto.Changeset.change(changeset,
-              status: status,
-              closed_at: now(),
-              closing_reason: String.slice(attrs["reason"] || "", 0, 500)
-            ),
-          else: changeset
-
-      Repo.update(changeset)
-    end
-  end
-
-  defp transition(_request, nil, _reason), do: :ok
-
-  defp transition(request, status, reason) when status in @closable do
-    with :ok <- closable_from(request, status), do: reasoned(reason)
-  end
-
-  defp transition(_request, _status, _reason),
-    do: {:error, {:validation, %{status: ["is invalid"]}}}
-
-  defp closable_from(%{status: current}, _status) when current in @closable,
-    do: {:error, :invalid_transition}
-
-  defp closable_from(%{kind: "erasure"} = request, "closed") do
-    cond do
-      request.status != "executed" -> {:error, :invalid_transition}
-      not Tasks.all_closed?(request.id) -> {:error, :tasks_pending}
-      true -> :ok
-    end
-  end
-
-  defp closable_from(%{kind: "erasure", status: current}, _status)
-       when current in ~w(restricted needs_review executed),
-       do: {:error, :invalid_transition}
-
-  defp closable_from(_request, _status), do: :ok
-
-  defp reasoned(reason) when is_binary(reason) do
-    if String.trim(reason) == "",
-      do: {:error, {:validation, %{reason: ["can't be blank"]}}},
-      else: :ok
-  end
-
-  defp reasoned(_reason), do: {:error, {:validation, %{reason: ["can't be blank"]}}}
-
-  @doc "Closes an executed erasure once every task is done or not applicable."
-  def maybe_close(%PrivacyRequest{kind: "erasure", status: "executed"} = request) do
-    if Tasks.all_closed?(request.id) do
-      request |> Ecto.Changeset.change(status: "closed", closed_at: now()) |> Repo.update()
-    else
-      {:ok, request}
-    end
-  end
-
-  def maybe_close(request), do: {:ok, request}
-
-  @doc "Registers, restricts and executes a profile erasure. Answers the request at the stage it reached."
-  def erase_from_profile(%Account{} = account, opts) do
-    with {:ok, request} <- create_profile_erasure(account),
-         {:ok, request} <- verified_by_reauth(request),
-         {:ok, request} <- Erasure.restrict(request, actor_id: nil) do
-      case Erasure.execute(request, install_id: opts[:install_id]) do
-        {:ok, executed} ->
-          {:ok, executed}
-
-        {:error, reason} ->
-          Logger.error(
-            "privacy request #{request.id} stopped before execution: #{inspect(reason)}"
-          )
-
-          {:ok, Repo.get!(PrivacyRequest, request.id)}
       end
+    end)
+  end
+
+  defp closable(%{status: status}, _code) when status in @closed, do: {:error, :request_closed}
+
+  defp closable(_request, code) when not is_binary(code),
+    do: {:error, {:validation, %{code: ["can't be blank"]}}}
+
+  defp closable(request, code) do
+    cond do
+      code not in PrivacyRequest.closing_codes() ->
+        {:error, {:validation, %{code: ["is invalid"]}}}
+
+      request.kind == "erasure" ->
+        erasure_closable(request, code)
+
+      true ->
+        :ok
     end
   end
 
-  defp verified_by_reauth(%PrivacyRequest{status: "received"} = request) do
-    request
-    |> Ecto.Changeset.change(
-      status: "verified",
-      verification_method: "google_reauth",
-      verified_at: now()
-    )
-    |> Repo.update()
+  defp erasure_closable(request, code) when code in ~w(done no_account) do
+    cond do
+      request.status != "executed" ->
+        {:error, :invalid_transition}
+
+      code == "done" and request.results["profile"]["action"] == "not_found" ->
+        {:error, :invalid_transition}
+
+      code == "no_account" and request.results["profile"]["action"] != "not_found" ->
+        {:error, :invalid_transition}
+
+      not Tasks.all_closed?(request.id) ->
+        {:error, :tasks_pending}
+
+      true ->
+        :ok
+    end
   end
 
-  defp verified_by_reauth(request), do: {:ok, request}
+  defp erasure_closable(%{status: status}, _code) when status in ~w(received verified), do: :ok
+  defp erasure_closable(_request, _code), do: {:error, :invalid_transition}
 
-  @doc "Forgets contact addresses and notes of requests closed more than `days` ago."
+  defp answered(%{answered_at: nil}), do: {:error, :answer_missing}
+  defp answered(_request), do: :ok
+
+  defp closed_status(code) when code in ~w(done no_account), do: "closed"
+  defp closed_status("withdrawn_by_requester"), do: "cancelled"
+  defp closed_status(_code), do: "rejected"
+
+  defp locked(id, fun) do
+    Repo.transaction(fn ->
+      case fun.(lock(id)) do
+        {:ok, result} -> result
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp lock(id) do
+    Repo.one(from(r in PrivacyRequest, where: r.id == ^id, lock: "FOR UPDATE")) ||
+      Repo.rollback(:not_found)
+  end
+
+  @doc """
+  Forgets, for requests closed more than `days` ago, everything typed by people: addresses,
+  notes, the closing text, the free text of review decisions and of tasks.
+  """
   def purge_identifiers(days) do
     cutoff = DateTime.add(now(), -days * 86_400)
 
-    {count, _} =
-      Repo.update_all(
+    requests =
+      Repo.all(
         from(r in PrivacyRequest,
           where:
-            r.status in ^@closable and r.closed_at < ^cutoff and is_nil(r.identifiers_purged_at)
-        ),
-        set: [contact_email: nil, notes: nil, identifiers_purged_at: now(), updated_at: now()]
+            r.status in ^@closed and r.closed_at < ^cutoff and is_nil(r.identifiers_purged_at),
+          lock: "FOR UPDATE SKIP LOCKED"
+        )
       )
 
-    Repo.update_all(
-      from(t in StabileoRepo.Schemas.PrivacyRequestTask,
-        join: r in PrivacyRequest,
-        on: r.id == t.request_id,
-        where: not is_nil(r.identifiers_purged_at) and not is_nil(t.note)
-      ),
-      set: [note: nil]
-    )
+    for request <- requests do
+      request
+      |> Ecto.Changeset.change(
+        contact_email: nil,
+        subject_email: nil,
+        notes: nil,
+        closing_reason: nil,
+        results: forget_review_notes(request.results),
+        identifiers_purged_at: now()
+      )
+      |> Repo.update!()
 
-    count
+      Repo.update_all(
+        from(t in PrivacyRequestTask, where: t.request_id == ^request.id),
+        set: [note: nil]
+      )
+    end
+
+    length(requests)
   end
+
+  defp forget_review_notes(%{"review" => review} = results) when is_map(review),
+    do: %{results | "review" => Map.new(review, fn {k, v} -> {k, Map.delete(v, "note")} end)}
+
+  defp forget_review_notes(results), do: results
 
   defp append(nil, text), do: text
   defp append(notes, text), do: notes <> "\n" <> text

@@ -4,9 +4,17 @@ defmodule StabileoPrivacy.Deadlines do
   business days skip weekends and fixed-date national holidays only, and the applicable law is
   decided per case.
   Erasure and objection: five business days (Ley 25.326, art. 16). Access: ten calendar days
-  (art. 14). Cancellation and withdrawal: seventy-two hours for the written record (Ley 24.240,
-  art. 10 ter); the reference given on reception is the identification code of Disposición 954/2025.
+  (art. 14). Cancellation and withdrawal: the identification code within twenty-four hours
+  (Disposición 954/2025, art. 5), which the public form gives at once, and the written record
+  within seventy-two hours (Ley 24.240, art. 10 ter). Where the GDPR applies, its month (art. 12)
+  and the notice to recipients (art. 19) are checked per case.
   """
+
+  @doc "When the acknowledgement is due: only cancellation and withdrawal have one of their own."
+  def ack_due(kind, %DateTime{} = received_at) when kind in ~w(cancellation withdrawal),
+    do: DateTime.add(received_at, 24 * 3600)
+
+  def ack_due(_kind, _received_at), do: nil
 
   def default_due(kind, %DateTime{} = received_at) when kind in ~w(erasure objection),
     do: business_days(received_at, 5)

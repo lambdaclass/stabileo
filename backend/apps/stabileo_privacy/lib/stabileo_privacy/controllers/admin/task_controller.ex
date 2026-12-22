@@ -4,7 +4,7 @@ defmodule StabileoPrivacy.Controllers.Admin.TaskController do
   action_fallback(StabileoUtils.FallbackController)
 
   alias StabileoAuth.AdminAudit
-  alias StabileoPrivacy.{RequestJSON, Requests, Tasks}
+  alias StabileoPrivacy.{RequestJSON, Tasks}
 
   def update(conn, %{"id" => id} = params) do
     admin = conn.assigns.current_account
@@ -17,9 +17,10 @@ defmodule StabileoPrivacy.Controllers.Admin.TaskController do
   end
 
   defp updated(task, params, admin) do
-    with {:ok, t} <- Tasks.update(task, Map.take(params, ~w(status note)), admin),
-         {:ok, _request} <- Requests.maybe_close(Requests.get(t.request_id)),
-         do: {:ok, t, {"privacy_request", t.request_id}, %{system: t.system, status: t.status}}
+    with {:ok, t} <- Tasks.update(task, Map.take(params, ~w(status evidence_kind note)), admin),
+         do:
+           {:ok, t, {"privacy_request", t.request_id},
+            %{system: t.system, status: t.status, evidence: t.evidence_kind}}
   end
 
   defp fetch(id) do

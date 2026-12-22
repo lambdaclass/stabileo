@@ -1,7 +1,7 @@
 defmodule StabileoPrivacy.RequestJSON do
   @moduledoc false
 
-  alias StabileoPrivacy.Requests
+  alias StabileoPrivacy.{Impact, Requests, Tasks}
 
   def receipt(request) do
     %{
@@ -10,7 +10,7 @@ defmodule StabileoPrivacy.RequestJSON do
       status: request.status,
       received_at: request.received_at,
       executed_at: request.executed_at,
-      results: request.results,
+      results: Map.drop(request.results, ["review"]),
       review_reasons: request.review_reasons,
       pending: pending(request)
     }
@@ -20,6 +20,8 @@ defmodule StabileoPrivacy.RequestJSON do
     do: %{reference: request.reference, kind: request.kind, received_at: request.received_at}
 
   def admin(request) do
+    late = Requests.late(request)
+
     %{
       id: request.id,
       reference: request.reference,
@@ -27,18 +29,27 @@ defmodule StabileoPrivacy.RequestJSON do
       channel: request.channel,
       status: request.status,
       received_at: request.received_at,
+      ack_due_at: request.ack_due_at,
       due_at: request.due_at,
-      overdue: overdue?(request),
+      overdue: late != [],
+      late: late,
+      pending_tasks: Tasks.pending_count(request.id),
       contact_email: request.contact_email,
+      subject_email: request.subject_email,
       locale: request.locale,
       account_id: request.account_id,
       verification_method: request.verification_method,
+      verification: request.verification,
       verified_at: request.verified_at,
       restricted_at: request.restricted_at,
       executed_at: request.executed_at,
       closed_at: request.closed_at,
+      closing_code: request.closing_code,
       closing_reason: request.closing_reason,
       receipt_sent_at: request.receipt_sent_at,
+      receipt_channel: request.receipt_channel,
+      answered_at: request.answered_at,
+      answer_channel: request.answer_channel,
       review_reasons: request.review_reasons,
       review_due_at: request.review_due_at,
       results: request.results,
@@ -56,8 +67,18 @@ defmodule StabileoPrivacy.RequestJSON do
     |> Map.merge(%{
       tasks: Enum.map(tasks, &task/1),
       match: Requests.match(request),
-      open_duplicates: Requests.duplicates(request)
+      open_duplicates: Requests.duplicates(request),
+      review_options: review_options(request),
+      bases: Impact.bases()
     })
+  end
+
+  defp review_options(request) do
+    decided = Map.get(request.results, "review", %{})
+
+    for code <- request.review_reasons, not Map.has_key?(decided, code), into: %{} do
+      {code, Map.get(Impact.decisions(), code, [])}
+    end
   end
 
   def task(task) do
@@ -70,39 +91,16 @@ defmodule StabileoPrivacy.RequestJSON do
       due_at: task.due_at,
       completed_at: task.completed_at,
       completed_by_id: task.completed_by_id,
+      evidence_kind: task.evidence_kind,
       note: task.note
     }
   end
 
-  def impact(impact), do: impact
-
   defp pending(request) do
     request.id
-    |> StabileoPrivacy.Tasks.list()
+    |> Tasks.list()
     |> Enum.filter(&(&1.status in ~w(pending failed)))
     |> Enum.map(& &1.system)
     |> Enum.uniq()
-  end
-
-  defp overdue?(request) do
-    now = DateTime.utc_now()
-    open = request.status in StabileoRepo.Schemas.PrivacyRequest.open_statuses()
-
-    cond do
-      not open ->
-        false
-
-      request.status == "needs_review" and request.review_due_at ->
-        DateTime.compare(request.review_due_at, now) == :lt
-
-      request.status == "executed" ->
-        false
-
-      request.due_at ->
-        DateTime.compare(request.due_at, now) == :lt
-
-      true ->
-        false
-    end
   end
 end

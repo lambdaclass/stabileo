@@ -24,16 +24,21 @@ defmodule StabileoPrivacy.ErasureTest do
     UsageEvent
   }
 
-  defp verified_request(account) do
-    {:ok, request} = Requests.create_profile_erasure(account)
-    request
-  end
-
   defp erase(account, opts \\ []) do
-    request = verified_request(account)
+    request = Fixtures.verified_erasure(account)
     {:ok, request} = Erasure.restrict(request, opts)
     {:ok, request} = Erasure.execute(request, opts)
     request
+  end
+
+  defp decide(request, code, decision, basis \\ "academic_record") do
+    Erasure.resolve_review(
+      Repo.get!(PrivacyRequest, request.id),
+      code,
+      decision,
+      basis,
+      "Checked with the course"
+    )
   end
 
   defp owned_rows(account_id) do
@@ -52,6 +57,8 @@ defmodule StabileoPrivacy.ErasureTest do
           {schema, Repo.aggregate(from(r in schema, where: r.account_id == ^account_id), :count)}
   end
 
+  defp tasks(request), do: Tasks.list(request.id) |> Map.new(&{{&1.system, &1.action}, &1})
+
   describe "impact" do
     test "counts every category and writes nothing" do
       %{account: account} = Fixtures.populated()
@@ -69,6 +76,7 @@ defmodule StabileoPrivacy.ErasureTest do
       assert counts["active_days"] == 1
       assert counts["annotation"] == 1
       assert counts["feedback"] == 1
+      refute Map.has_key?(counts, "usage_events_this_browser")
       assert impact.blockers == []
       assert impact.reviews == []
       assert impact.account == %{exists: true, active: true, admin: false, google: true}
@@ -84,14 +92,17 @@ defmodule StabileoPrivacy.ErasureTest do
   end
 
   describe "restrict" do
-    test "disables the account, revokes sessions, withdraws optional consents and cancels waiting conversions" do
+    test "disables and marks the account, revokes sessions, withdraws optional consents and cancels waiting conversions" do
       %{account: account} = Fixtures.populated()
       waiting = Fixtures.meta_job(account, "available")
-      request = verified_request(account)
+      request = Fixtures.verified_erasure(account)
 
       assert {:ok, restricted} = Erasure.restrict(request)
       assert restricted.status == "restricted"
-      refute Repo.get!(Account, account.id).is_active
+      assert restricted.account_hash == ErasedAccount.hash(account.id)
+      stored = Repo.get!(Account, account.id)
+      refute stored.is_active
+      assert stored.restricted_at
 
       assert Repo.aggregate(
                from(s in Session, where: s.account_id == ^account.id and is_nil(s.revoked_at)),
@@ -102,9 +113,7 @@ defmodule StabileoPrivacy.ErasureTest do
                StabileoAuth.Consents.current(account)
 
       assert Repo.get!(Oban.Job, waiting.id).state == "cancelled"
-
-      assert {:error, :erasure_in_progress} =
-               StabileoAuth.Admin.enable(Repo.get!(Account, account.id))
+      assert {:error, :erasure_in_progress} = StabileoAuth.Admin.enable(stored)
     end
 
     test "refuses an unverified request and an admin account" do
@@ -114,7 +123,7 @@ defmodule StabileoPrivacy.ErasureTest do
       assert {:error, :not_verified} = Erasure.restrict(received)
 
       admin = Factory.insert(:admin)
-      request = verified_request(admin)
+      request = Fixtures.verified_erasure(admin)
       assert {:error, {:blocked, blockers}} = Erasure.restrict(request)
       assert "admin_account" in blockers
       assert Repo.get!(Account, admin.id).is_active
@@ -122,13 +131,13 @@ defmodule StabileoPrivacy.ErasureTest do
 
     test "an execution before restriction is refused" do
       %{account: account} = Fixtures.populated()
-      assert {:error, :not_restricted} = Erasure.execute(verified_request(account))
+      assert {:error, :not_restricted} = Erasure.execute(Fixtures.verified_erasure(account))
       assert Repo.get(Account, account.id)
     end
   end
 
   describe "execute" do
-    test "deletes the account and everything it owns, and remembers it for restored backups" do
+    test "deletes the account and everything it owns, remembers it, and opens one task per obligation" do
       %{account: account, projects: projects, feedback: feedback} = Fixtures.populated()
       request = erase(account)
 
@@ -142,10 +151,23 @@ defmodule StabileoPrivacy.ErasureTest do
 
       stored = Repo.get!(PrivacyRequest, request.id)
       assert stored.account_id == nil
-      tasks = Tasks.list(request.id) |> Enum.map(&{&1.system, &1.action})
-      assert {"mailbox", "verify"} in tasks
-      assert {"backups", "verify"} in tasks
-      assert {"server_logs", "verify"} in tasks
+      assert stored.account_hash == ErasedAccount.hash(account.id)
+
+      systems = tasks(request) |> Map.keys() |> MapSet.new()
+
+      for pair <- [
+            {"meta", "verify"},
+            {"tiktok", "verify"},
+            {"x", "verify"},
+            {"google_ads", "verify"},
+            {"ai_provider", "verify"},
+            {"mailbox", "verify"},
+            {"backups", "verify"},
+            {"server_logs", "verify"}
+          ],
+          do: assert(MapSet.member?(systems, pair), "missing task #{inspect(pair)}")
+
+      refute Enum.any?(systems, fn {_system, action} -> action == "notify" end)
     end
 
     test "executing twice answers the same receipt and deletes nothing more" do
@@ -156,24 +178,11 @@ defmodule StabileoPrivacy.ErasureTest do
       assert again.executed_at == request.executed_at
     end
 
-    test "deletes the browser's own usage events and no other" do
+    test "browsers' usage events are left alone: a browser id proves nobody's identity" do
       %{account: account} = Fixtures.populated()
-      mine = Fixtures.usage_event("install-mine-0001")
-      theirs = Fixtures.usage_event("install-other-0002")
-      visit = Fixtures.usage_event("v-session-0003")
-
-      erase(account, install_id: "install-mine-0001")
-
-      assert Repo.get(UsageEvent, mine.id) == nil
-      assert Repo.get(UsageEvent, theirs.id)
-      assert Repo.get(UsageEvent, visit.id)
-    end
-
-    test "a visit-scoped id is never taken as the browser's" do
-      %{account: account} = Fixtures.populated()
-      visit = Fixtures.usage_event("v-session-0004")
-      erase(account, install_id: "v-session-0004")
-      assert Repo.get(UsageEvent, visit.id)
+      event = Fixtures.usage_event("install-shared-0001")
+      erase(account)
+      assert Repo.get(UsageEvent, event.id)
     end
 
     test "redacts the audit rows that name the account, its projects and its comments, and keeps the rest" do
@@ -211,14 +220,10 @@ defmodule StabileoPrivacy.ErasureTest do
       kept = Repo.get!(AdminAction, on_other.id)
       assert kept.target_id == other.id
       assert kept.details == %{"email" => other.email}
-
-      assert Enum.any?(
-               Tasks.list(request.id),
-               &(&1.system == "research_copies" and &1.action == "delete")
-             )
+      assert tasks(request)[{"research_copies", "delete"}]
     end
 
-    test "keeps other people's comments and forms that only share the address, for review" do
+    test "comments and forms that only share the address wait for their own review, with the account kept" do
       %{account: account} = Fixtures.populated()
       other = Fixtures.google_account()
 
@@ -237,13 +242,30 @@ defmodule StabileoPrivacy.ErasureTest do
 
       request = erase(account)
 
+      assert request.status == "needs_review"
       assert Repo.get(Feedback, theirs.id)
       assert Repo.get(Feedback, anonymous.id)
       assert Repo.get(AutoresearchSubmission, form.id)
-      assert "feedback_same_email" in request.review_reasons
-      assert "research_form_same_email" in request.review_reasons
-      assert request.status == "executed"
-      assert Enum.any?(Tasks.list(request.id), &(&1.system == "review"))
+
+      assert Enum.sort(request.review_reasons) == [
+               "feedback_same_email",
+               "research_form_same_email"
+             ]
+
+      assert tasks(request)[{"feedback_same_email", "decide"}].status == "pending"
+      assert tasks(request)[{"research_form_same_email", "decide"}].status == "pending"
+
+      {:ok, first} = decide(request, "feedback_same_email", "keep", "different_person")
+      assert first.status == "needs_review"
+      assert Repo.get(Account, account.id)
+      assert tasks(request)[{"research_form_same_email", "decide"}].status == "pending"
+
+      {:ok, done} = decide(request, "research_form_same_email", "erase", "same_person_confirmed")
+      assert done.status == "executed"
+      assert Repo.get(Feedback, anonymous.id)
+      assert Repo.get(AutoresearchSubmission, form.id) == nil
+      assert Repo.get(Account, account.id) == nil
+      assert done.results["review"]["feedback_same_email"]["basis"] == "different_person"
     end
 
     test "never matches a dotted or + alias or the same name at another domain" do
@@ -263,7 +285,12 @@ defmodule StabileoPrivacy.ErasureTest do
 
       for row <- rows, do: assert(Repo.get(Feedback, row.id))
       refute "feedback_same_email" in request.review_reasons
-      assert {:ok, nil} == match_by_email("adalovelace@example.invalid")
+
+      assert {:ok, %PrivacyRequest{account_id: nil}} =
+               Requests.register(%{
+                 "kind" => "erasure",
+                 "account_email" => "adalovelace@example.invalid"
+               })
     end
 
     test "deletes inactive allowlist rows of the address so a future sign-up regains no privilege" do
@@ -273,48 +300,9 @@ defmodule StabileoPrivacy.ErasureTest do
       assert Repo.get(AdminAllowedEmail, row.id) == nil
     end
 
-    test "conversion jobs: waiting cancelled, finished scrubbed, executing left with a task, shared untouched" do
-      %{account: account} = Fixtures.populated()
-      available = Fixtures.meta_job(account, "available")
-      retryable = Fixtures.tiktok_job(account, "retryable")
-      scheduled = Fixtures.x_job(account, "scheduled")
-      completed = Fixtures.meta_job(account, "completed")
-      discarded = Fixtures.x_job(account, "discarded")
-      executing = Fixtures.tiktok_job(account, "executing")
-      shared = Fixtures.meta_job(account, "available", [Fixtures.other_meta_event()])
-      stranger = Fixtures.meta_job(Fixtures.google_account(), "available")
-
-      request = erase(account)
-
-      for job <- [available, retryable, scheduled] do
-        saved = Repo.get!(Oban.Job, job.id)
-        assert saved.state == "cancelled"
-        assert saved.args == %{"redacted" => "privacy"}
-        assert saved.errors == []
-      end
-
-      for job <- [completed, discarded] do
-        saved = Repo.get!(Oban.Job, job.id)
-        assert saved.state == job.state
-        assert saved.args == %{"redacted" => "privacy"}
-      end
-
-      assert Repo.get!(Oban.Job, executing.id).args == executing.args
-      assert Repo.get!(Oban.Job, shared.id).args == shared.args
-      assert Repo.get!(Oban.Job, shared.id).state == "available"
-      assert Repo.get!(Oban.Job, stranger.id).args == stranger.args
-
-      tasks = Map.new(Tasks.list(request.id), &{{&1.system, &1.action}, &1})
-      assert tasks[{"meta", "notify"}].details["completed"] == 1
-      assert tasks[{"tiktok", "notify"}].details["executing"] == 1
-      assert tasks[{"x", "verify"}].details["discarded"] == 1
-      refute Map.has_key?(tasks, {"x", "notify"})
-      assert "shared_conversion_job" in request.review_reasons
-    end
-
     test "an error in the middle changes nothing, and a retry completes" do
       %{account: account, projects: [project | _]} = Fixtures.populated()
-      request = verified_request(account)
+      request = Fixtures.verified_erasure(account)
       {:ok, request} = Erasure.restrict(request)
 
       Repo.query!("""
@@ -338,20 +326,125 @@ defmodule StabileoPrivacy.ErasureTest do
     end
   end
 
+  describe "conversion jobs" do
+    test "waiting cancelled, finished scrubbed, mixed jobs lose only this account's events, executing ones settled later" do
+      %{account: account} = Fixtures.populated()
+      available = Fixtures.meta_job(account, "available")
+      retryable = Fixtures.tiktok_job(account, "retryable")
+      scheduled = Fixtures.x_job(account, "scheduled")
+      completed = Fixtures.meta_job(account, "completed")
+      discarded = Fixtures.x_job(account, "discarded")
+      executing = Fixtures.tiktok_job(account, "executing")
+      other_event = Fixtures.other_meta_event()
+      mixed = Fixtures.meta_job(account, "available", [other_event])
+      stranger = Fixtures.meta_job(Fixtures.google_account(), "available")
+
+      request = erase(account)
+
+      for job <- [available, retryable, scheduled] do
+        saved = Repo.get!(Oban.Job, job.id)
+        assert saved.state == "cancelled"
+        assert saved.args == %{"redacted" => "privacy"}
+        assert saved.errors == []
+      end
+
+      for job <- [completed, discarded] do
+        saved = Repo.get!(Oban.Job, job.id)
+        assert saved.state == job.state
+        assert saved.args == %{"redacted" => "privacy"}
+      end
+
+      assert Repo.get!(Oban.Job, executing.id).args == executing.args
+      saved_mixed = Repo.get!(Oban.Job, mixed.id)
+      assert saved_mixed.state == "available"
+      assert saved_mixed.args == %{"events" => [other_event]}
+      assert Repo.get!(Oban.Job, stranger.id).args == stranger.args
+
+      t = tasks(request)
+      assert t[{"meta", "notify"}].details["accepted_before"] == 1
+      assert t[{"x", "verify"}].details["discarded"] == 1
+      refute t[{"x", "notify"}]
+      in_flight = t[{"conversions_in_flight", "verify"}]
+      assert in_flight.details["jobs"] == [%{"id" => executing.id, "platform" => "tiktok"}]
+      assert request.status == "executed"
+
+      Repo.update_all(from(j in Oban.Job, where: j.id == ^executing.id),
+        set: [state: "completed"]
+      )
+
+      assert Tasks.settle_in_flight() == 1
+      settled = tasks(request)
+
+      assert settled[{"conversions_in_flight", "verify"}].details["outcomes"] == %{
+               to_string(executing.id) => "accepted"
+             }
+
+      assert Repo.get!(Oban.Job, executing.id).args == %{"redacted" => "privacy"}
+      assert settled[{"tiktok", "notify"}]
+    end
+
+    test "a job a worker takes between the read and the write is reported in flight, never rewritten" do
+      %{account: account} = Fixtures.populated()
+      job = Fixtures.meta_job(account, "available")
+
+      Application.put_env(:stabileo_privacy, :conversion_jobs_hook, fn :read, _found ->
+        Repo.update_all(from(j in Oban.Job, where: j.id == ^job.id), set: [state: "executing"])
+      end)
+
+      on_exit(fn -> Application.delete_env(:stabileo_privacy, :conversion_jobs_hook) end)
+      request = erase(account)
+      Application.delete_env(:stabileo_privacy, :conversion_jobs_hook)
+
+      saved = Repo.get!(Oban.Job, job.id)
+      assert saved.state == "executing"
+      assert saved.args == job.args
+
+      assert tasks(request)[{"conversions_in_flight", "verify"}].details["jobs"] ==
+               [%{"id" => job.id, "platform" => "meta"}]
+    end
+
+    test "an event that shares only the address, or names another account with it, waits for a review" do
+      first = Fixtures.google_account(email: "reused@example.invalid")
+      earlier = Fixtures.meta_job(first, "completed")
+      Repo.delete!(first)
+
+      second = Fixtures.google_account(email: "reused@example.invalid")
+      own = Fixtures.meta_job(second, "available")
+
+      request = erase(second)
+
+      assert request.status == "needs_review"
+      assert request.review_reasons == ["conversion_identity_conflict"]
+      assert Repo.get!(Oban.Job, earlier.id).args == earlier.args
+      assert Repo.get!(Oban.Job, own.id).args == %{"redacted" => "privacy"}
+
+      {:ok, done} =
+        decide(request, "conversion_identity_conflict", "scrub", "same_person_confirmed")
+
+      assert done.status == "executed"
+      assert Repo.get!(Oban.Job, earlier.id).args == %{"redacted" => "privacy"}
+    end
+  end
+
   describe "assignments" do
-    test "a teacher with other students' attempts keeps account and assignment for review; separable data goes" do
+    setup do
       teacher = Fixtures.google_account()
-      student = Fixtures.google_account()
+      students = [Fixtures.google_account(), Fixtures.google_account()]
       shared = Fixtures.assignment(teacher)
+      attempts = for s <- students, do: Fixtures.attempt(shared, s)
+      %{teacher: teacher, students: students, shared: shared, attempts: attempts}
+    end
+
+    test "a teacher with other students' attempts keeps account and assignment for review; separable data goes",
+         %{teacher: teacher, shared: shared, attempts: attempts} do
       solo = Fixtures.assignment(teacher)
-      theirs = Fixtures.attempt(shared, student)
       project = Fixtures.project(teacher, "Losa")
 
       request = erase(teacher)
 
       assert request.status == "needs_review"
-      assert "third_party_attempts" in request.review_reasons
-      assert Repo.get(AssignmentAttempt, theirs.id)
+      assert request.review_reasons == ["third_party_attempts"]
+      for a <- attempts, do: assert(Repo.get(AssignmentAttempt, a.id))
       assert Repo.get(Assignment, shared.id)
       assert Repo.get(Assignment, solo.id) == nil
       assert Repo.get(Project, project.id) == nil
@@ -362,61 +455,116 @@ defmodule StabileoPrivacy.ErasureTest do
       assert {:error, :erasure_in_progress} = StabileoAuth.Admin.enable(kept)
     end
 
-    test "review: pseudonymize keeps the students' attempts under an identity that names no one" do
-      teacher = Fixtures.google_account()
-      student = Fixtures.google_account()
-      shared = Fixtures.assignment(teacher)
-      theirs = Fixtures.attempt(shared, student)
+    test "review: erasing is not a decision the exams allow, by API or by retry", %{
+      teacher: teacher,
+      attempts: attempts
+    } do
       request = erase(teacher)
 
-      assert {:ok, done} =
-               Erasure.resolve_review(
-                 request,
-                 "pseudonymize",
-                 "La cátedra conserva las notas del parcial"
-               )
+      assert {:error, {:decision_not_allowed, ["pseudonymize"]}} =
+               decide(request, "third_party_attempts", "erase")
 
+      assert {:error, {:decision_not_allowed, ["pseudonymize"]}} =
+               decide(request, "third_party_attempts", "erase")
+
+      for a <- attempts, do: assert(Repo.get(AssignmentAttempt, a.id))
+      assert Repo.get(Account, teacher.id)
+      assert Repo.get!(PrivacyRequest, request.id).status == "needs_review"
+    end
+
+    test "the database itself refuses to delete an account that other people's attempts hang from",
+         %{teacher: teacher, attempts: attempts} do
+      error = assert_raise Ecto.ConstraintError, fn -> Repo.delete!(teacher) end
+      assert error.constraint == "accounts_keep_others_attempts"
+      for a <- attempts, do: assert(Repo.get(AssignmentAttempt, a.id))
+    end
+
+    test "review: pseudonymize keeps both students' attempts under an identity that names no one",
+         %{teacher: teacher, attempts: attempts} do
+      request = erase(teacher)
+
+      assert {:ok, done} = decide(request, "third_party_attempts", "pseudonymize")
       assert done.status == "executed"
-      assert done.results["review"]["action"] == "pseudonymize"
+      assert done.results["review"]["third_party_attempts"]["decision"] == "pseudonymize"
+      assert done.results["profile"]["action"] == "pseudonymized"
 
       kept = Repo.get!(Account, teacher.id)
       assert kept.email == "erased-#{String.downcase(request.reference)}@erased.invalid"
       assert kept.google_subject == nil
       assert kept.name == "—"
-      assert Repo.get(AssignmentAttempt, theirs.id)
+      for a <- attempts, do: assert(Repo.get(AssignmentAttempt, a.id))
+      assert {:error, :not_in_review} = decide(done, "third_party_attempts", "pseudonymize")
     end
 
-    test "review: erase deletes the account, its assignments and the attempts on them" do
-      teacher = Fixtures.google_account()
-      student = Fixtures.google_account()
-      shared = Fixtures.assignment(teacher)
-      theirs = Fixtures.attempt(shared, student)
+    test "an exam decision does not close the other reviews", %{teacher: teacher} do
+      Repo.insert!(%Feedback{kind: "bug", message: "m", contact_email: teacher.email})
       request = erase(teacher)
+      assert Enum.sort(request.review_reasons) == ["feedback_same_email", "third_party_attempts"]
 
-      assert {:ok, done} =
-               Erasure.resolve_review(
-                 request,
-                 "erase",
-                 "La cátedra confirmó que no necesita las entregas"
-               )
+      {:ok, after_exam} = decide(request, "third_party_attempts", "pseudonymize")
+      assert after_exam.status == "needs_review"
+      assert tasks(request)[{"third_party_attempts", "decide"}].status == "done"
+      assert tasks(request)[{"feedback_same_email", "decide"}].status == "pending"
+      assert Repo.get!(Account, teacher.id).email == teacher.email
+    end
+
+    test "started attempts continue while the teacher's erasure runs; nobody starts a new one",
+         %{teacher: teacher, students: [student, _], shared: shared, attempts: [attempt, _]} do
+      {:ok, _} = StabileoRepo.Features.set_assignments_enabled(true)
+      newcomer = Fixtures.google_account()
+      erase(teacher)
+
+      assert {:ok, {saved, _}} =
+               StabileoAssignments.Exams.save_answers(student, attempt.id, %{
+                 "answers" => %{"a" => 2},
+                 "revision" => attempt.revision
+               })
+
+      assert saved.answers == %{"a" => 2}
+
+      assert {:ok, {_, _}} =
+               StabileoAssignments.Exams.submit(student, attempt.id, %{
+                 "revision" => saved.revision
+               })
+
+      assert {:error, :not_found} = StabileoAssignments.Exams.start(newcomer, shared.code)
+      assert {:error, :not_found} = StabileoAssignments.Exams.exam(newcomer, shared.code)
+    end
+
+    test "a student's own attempts elsewhere: erase deletes them and then the account; keep pseudonymizes",
+         %{students: [student, other_student], shared: shared, attempts: [mine, theirs]} do
+      request = erase(student)
+      assert request.review_reasons == ["attempts_in_other_assignments"]
+
+      {:ok, done} =
+        decide(request, "attempts_in_other_assignments", "erase", "same_person_confirmed")
 
       assert done.status == "executed"
-      assert Repo.get(Account, teacher.id) == nil
-      assert Repo.get(AssignmentAttempt, theirs.id) == nil
-      assert Repo.get(Account, student.id)
-      assert {:error, :not_in_review} = Erasure.resolve_review(done, "erase", "again")
+      assert Repo.get(AssignmentAttempt, mine.id) == nil
+      assert Repo.get(AssignmentAttempt, theirs.id)
+      assert Repo.get(Account, student.id) == nil
+      assert Repo.get(Assignment, shared.id)
+
+      kept = erase(other_student)
+      {:ok, kept_done} = decide(kept, "attempts_in_other_assignments", "keep", "academic_record")
+      assert kept_done.results["profile"]["action"] == "pseudonymized"
+      assert Repo.get(AssignmentAttempt, theirs.id)
+      assert String.ends_with?(Repo.get!(Account, other_student.id).email, "@erased.invalid")
     end
 
-    test "a student's attempt on someone else's assignment waits for review" do
-      teacher = Fixtures.google_account()
-      student = Fixtures.google_account()
-      attempt = Fixtures.attempt(Fixtures.assignment(teacher), student)
+    test "a review that appears after the decisions opens its own task instead of deleting",
+         %{teacher: teacher} do
+      Repo.insert!(%Feedback{kind: "bug", message: "m", contact_email: teacher.email})
+      request = erase(teacher)
+      {:ok, _} = decide(request, "feedback_same_email", "keep", "different_person")
 
-      request = erase(student)
+      form = Fixtures.research_form(teacher.email)
+      {:ok, after_exam} = decide(request, "third_party_attempts", "pseudonymize")
 
-      assert request.status == "needs_review"
-      assert "attempts_in_other_assignments" in request.review_reasons
-      assert Repo.get(AssignmentAttempt, attempt.id)
+      assert after_exam.status == "needs_review"
+      assert "research_form_same_email" in after_exam.review_reasons
+      assert tasks(request)[{"research_form_same_email", "decide"}].status == "pending"
+      assert Repo.get(AutoresearchSubmission, form.id)
     end
   end
 
@@ -448,44 +596,16 @@ defmodule StabileoPrivacy.ErasureTest do
              ) == 0
     end
 
-    test "a restored backup row is erased again by reapply" do
-      %{account: account} = Fixtures.populated()
-      erase(account)
-
-      restored = %Account{id: account.id, email: account.email, name: "Restored", is_active: true}
-      Repo.insert!(restored)
-      Fixtures.project(restored, "Restored project")
-
-      assert Erasure.reapply() == 1
-      assert Repo.get(Account, account.id) == nil
-      assert Erasure.reapply() == 0
-    end
-
-    test "a restored backup of a pseudonymized teacher is pseudonymized again, keeping the students' attempts" do
-      teacher = Fixtures.google_account()
-      student = Fixtures.google_account()
-      attempt = Fixtures.attempt(Fixtures.assignment(teacher), student)
-      request = erase(teacher)
-      {:ok, _} = Erasure.resolve_review(request, "pseudonymize", "Grades kept by the course")
-      assert Erasure.reapply() == 0
-
-      Repo.update_all(from(a in Account, where: a.id == ^teacher.id),
-        set: [email: teacher.email, name: teacher.name, google_subject: teacher.google_subject]
-      )
-
-      assert Erasure.reapply() == 1
-      restored = Repo.get!(Account, teacher.id)
-      assert String.ends_with?(restored.email, "@erased.invalid")
-      assert restored.google_subject == nil
-      assert Repo.get(AssignmentAttempt, attempt.id)
-    end
-
-    test "retention forgets the contact address of closed requests and removes empty pseudonymized accounts" do
+    test "retention forgets every typed text of closed requests and removes empty pseudonymized accounts" do
       {:ok, request} =
-        Requests.submit_public(%{"kind" => "cancellation", "email" => "c@example.invalid"})
+        Requests.submit_public(%{
+          "kind" => "cancellation",
+          "email" => "c@example.invalid",
+          "name" => "Cliente"
+        })
 
-      {:ok, closed} =
-        Requests.update(request, %{"status" => "closed", "reason" => "Constancia enviada"})
+      {:ok, _} = Requests.record_delivery(request, :answer, DateTime.utc_now(), "email")
+      {:ok, closed} = Requests.close(request, "done", "Constancia enviada a c@example.invalid")
 
       Repo.update_all(from(r in PrivacyRequest, where: r.id == ^closed.id),
         set: [closed_at: DateTime.add(Fixtures.now(), -40 * 86_400)]
@@ -499,15 +619,21 @@ defmodule StabileoPrivacy.ErasureTest do
       purged = Repo.get!(PrivacyRequest, closed.id)
       assert purged.contact_email == nil
       assert purged.notes == nil
+      assert purged.closing_reason == nil
+      assert purged.closing_code == "done"
       assert purged.identifiers_purged_at
       assert purged.reference == closed.reference
       assert result.purged >= 1
       assert Repo.get(Account, tombstone.id) == nil
-    end
-  end
 
-  defp match_by_email(email) do
-    {:ok, request} = Requests.register(%{"kind" => "erasure", "account_email" => email})
-    {:ok, request.account_id}
+      assert {:error, :request_closed} =
+               Requests.record_delivery(purged, :receipt, DateTime.utc_now(), "email")
+
+      {:ok, unchanged} =
+        Requests.update(purged, %{"contact_email" => "again@example.invalid", "notes" => "x"})
+
+      assert unchanged.contact_email == nil
+      assert unchanged.notes == nil
+    end
   end
 end

@@ -34,6 +34,10 @@ defmodule StabileoUtils.FallbackController do
     error(conn, :unauthorized, "invalid_credentials", "Invalid email or password")
   end
 
+  def call(conn, {:error, :account_unavailable}) do
+    error(conn, :forbidden, "account_disabled", "Account is disabled")
+  end
+
   def call(conn, {:error, :account_disabled}) do
     error(conn, :forbidden, "account_disabled", "Account is disabled")
   end
@@ -111,7 +115,15 @@ defmodule StabileoUtils.FallbackController do
     not_in_review: "The request is not waiting for a review",
     no_account: "The request names no account",
     tasks_pending: "The request still has open tasks",
-    erasure_already_open: "An erasure of this account is already open"
+    erasure_already_open: "An erasure of this account is already open",
+    third_party_data: "That would remove other people's data",
+    answer_missing: "Record the answer sent to the person before closing",
+    request_closed: "The request is closed",
+    review_pending: "Decisions on data shared with other people are pending",
+    review_decided: "That review has already been decided",
+    identity_conflict: "The account and the address given name different accounts",
+    account_already_linked: "The request already names an account",
+    reauth_used: "That confirmation was already used"
   }
 
   def call(conn, {:error, reason}) when is_map_key(@privacy_conflicts, reason) do
@@ -124,6 +136,16 @@ defmodule StabileoUtils.FallbackController do
 
   def call(conn, {:error, :research_downloads_suspended}) do
     error(conn, :forbidden, "research_downloads_suspended", "Research downloads are suspended")
+  end
+
+  def call(conn, {:error, {:decision_not_allowed, allowed}}) when is_list(allowed) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{
+      error: "decision_not_allowed",
+      message: "That decision is not allowed for this review",
+      details: %{allowed: allowed}
+    })
   end
 
   def call(conn, {:error, {:blocked, blockers}}) when is_list(blockers) do
