@@ -20,13 +20,13 @@ export type FlightDesigns = ReadonlyArray<StairEntry | undefined>;
 
 /**
  * Design the flight just built as a stair of the desk; returns its id. Its live load the flight's
- * (`live`, kN/m² of plan; absent, CIRSOC 101's for stairs), its landings the stair's at its ends (`landings`, plan runs, m; absent, none), ends cast with the beams, finishes 1 kN/m². `reuse`, the
+ * (`live`, kN/m² of plan) or CIRSOC 101's for stairs when that is more, its landings the stair's at its ends (`landings`, plan runs, m; absent, none), ends cast with the beams, finishes 1 kN/m². `reuse`, the
  * stair designed from the same flight before it was laid out again: it is kept, with its name, its
  * bars, finishes, ends and supports and a live load its engineer typed, and given the new flight.
  */
 export function designStairFromFlight(spec: StairSpec, width: number, quads: readonly number[], o: { live?: number; stair?: string; flight?: number; reuse?: StairEntry; landings?: [number, number] } = {}): string {
-  // A flight built with no live load stated (from a file, from the desk's builder) is designed for the code's stair load until one is typed.
-  const live = o.live ?? findOccupancy('escalera_otros')?.uniformKNm2 ?? 5;
+  // Never below CIRSOC 101's for stairs other than a dwelling's own until the engineer types less: the flight's when more.
+  const live = Math.max(o.live ?? 0, codeStairLive());
   const link = { analysisQuads: [...quads], ...(o.stair !== undefined && o.flight !== undefined ? { flightOf: { stair: o.stair, flight: o.flight } } : {}) };
   const geometry = { riser: spec.riser, tread: spec.tread, steps: Math.round(spec.steps), waist: spec.waist, width, ...(o.landings ? { landingBottom: o.landings[0], landingTop: o.landings[1] } : {}) };
   if (o.reuse && stairEntries().some((e) => e.id === o.reuse!.id)) {
@@ -44,6 +44,9 @@ export function designStairFromFlight(spec: StairSpec, width: number, quads: rea
   saveStair({ id, name, landingBottom: 0, landingTop: 0, ...geometry, ends: 'monolithic', finishes: 1, live, ...link });
   return id;
 }
+
+/** CIRSOC 101 Tabla 4.1's live load on stairs other than a dwelling's own, kN/m². */
+export const codeStairLive = (): number => findOccupancy('escalera_otros')?.uniformKNm2 ?? 5;
 
 /** The groups of the stair `uid` is, and their stored stair. */
 function stairGroups(uid: string): { circulation: StoredCirculation; quads: number[] } | null {
@@ -175,6 +178,8 @@ function flightOfEntry(e: StairEntry): { circulation: StoredCirculation; flight:
 export interface StairHypothesis {
   what: 'live' | 'waist' | 'width' | 'riser' | 'tread' | 'steps' | 'landingBottom' | 'landingTop' | 'density';
   sheet: number; model: number; unit: string;
+  /** Where the sheet's value comes from, when not the engineer: CIRSOC 101's minimum for stairs. */
+  source?: 'code';
   /** `safe`: the sheet asks more of the stair than the model gives it (the stair's design holds; the model carries less onto its supports); `unsafe`, the other way; `differs`, another stair. */
   effect: 'safe' | 'unsafe' | 'differs';
 }
@@ -194,7 +199,7 @@ export function stairHypotheses(e: StairEntry): StairHypothesis[] | null {
   const out: StairHypothesis[] = [];
   const near = (a: number, b: number, tol = 1e-6) => Math.abs(a - b) <= tol;
   const live = at.circulation.live ?? 0;
-  if (!near(e.live, live)) out.push({ what: 'live', sheet: e.live, model: live, unit: 'kN/m²', effect: e.live > live ? 'safe' : 'unsafe' });
+  if (!near(e.live, live)) out.push({ what: 'live', sheet: e.live, model: live, unit: 'kN/m²', effect: e.live > live ? 'safe' : 'unsafe', ...(!e.liveEdited && near(e.live, codeStairLive()) ? { source: 'code' as const } : {}) });
   const shells = at.plates.map((q) => modelStore.quads.get(q)).filter((q): q is NonNullable<typeof q> => !!q);
   const waist = shells.length ? Math.min(...shells.map((q) => q.thickness)) : e.waist;
   if (!near(e.waist, waist, 1e-4)) out.push({ what: 'waist', sheet: e.waist, model: waist, unit: 'm', effect: 'differs' });
@@ -236,7 +241,7 @@ function modelRows(entries: readonly StairEntry[]): Map<string, CheckRow[]> {
     out.set(e.id, [{
       code: 'model', title: 'Hypotheses as the flight of the model', titleKey: 'check.stair.model', formula: 'sheet = flight of the model', inputs: h.map((x) => ({ symbol: x.what, value: `${fmt(x.sheet, x.unit)} / ${fmt(x.model, x.unit)}` })),
       ratio: null, status: holds ? 'ok' : 'notVerified',
-      derivation: h.length ? h.map((x) => `${x.what}: sheet ${fmt(x.sheet, x.unit)}, model ${fmt(x.model, x.unit)}: ${effect[x.effect]}`) : ['live load, waist, width, steps, landings and concrete as the flight of the model'],
+      derivation: h.length ? h.map((x) => `${x.what}: sheet ${fmt(x.sheet, x.unit)}${x.source === 'code' ? ' (CIRSOC 101, Tabla 4.1, stairs other than a dwelling\'s own)' : ''}, model ${fmt(x.model, x.unit)}: ${effect[x.effect]}`) : ['live load, waist, width, steps, landings and concrete as the flight of the model'],
     }]);
   }
   return out;
