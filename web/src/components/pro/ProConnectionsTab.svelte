@@ -111,6 +111,7 @@
   );
 
   let selectedJointId = $state<number | null>(null);
+
   /**
    * The design for the selected joint — from the shared store, recomputed on read.
    *
