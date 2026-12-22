@@ -19,7 +19,7 @@
 15. **Update is `PUT` with any subset**, as projects and `/me` are, not `PATCH`. The exercise can change only while nobody has started (409 `assignment_started`).
 16. **The owner reads attempts from their own paginated endpoint**, `GET /assignments/:id/attempts`, not embedded in `GET /assignments/:id`. A page of 100 attempts is at most about 6.4 MB of answers.
 17. **A disabled owner's exams are a 404 to students.** The rows are kept until the owner is enabled again or the purge runs.
-18. **Accounts are never deleted today, only disabled.** The foreign keys cascade, so if an account row is ever deleted, its assignments, the attempts on them, and its own attempts go with it.
+18. **An erasure never deletes other people's attempts by cascade.** The foreign keys cascade, so the erasure (`specs/services/privacy.md`) keeps the account row, disabled, while it owns assignments with other students' attempts or has attempts on other teachers' assignments, deletes what is separable, and leaves the rest to an admin decision: erase, or pseudonymize and keep until this retention. Nothing is transferred to another teacher. Restricting a teacher hides their open exams from students (rule 17).
 19. **Share codes:** 10 characters from a 32-symbol alphabet without `0`, `O`, `1` or `I` (50 random bits), read case-insensitively. A code cannot be rotated yet.
 20. **`GET /api/v1/auth/config` adds `assignments_enabled`**, so the app knows whether to offer assignments.
 

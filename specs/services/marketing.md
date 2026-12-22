@@ -20,8 +20,11 @@ the spend it needs to put a cost on them.
 - Where each account came from (`signup_sources`): the UTM tags, `gclid`/`gbraid`/`wbraid`,
   `fbclid`, `ttclid`, `twclid`, `network`, referring host, landing page and first visit, sent with `/google/register`
   as `source`, with `trigger`, what asked for the account (`gate.<action>`, `register.<place>`,
-  `account_button`, `link`). With consent they come from the `stb_visit` cookie (30 days); without
-  it, from the page the sign-up happens on, kept in memory only. Saved in the sign-up's transaction
+  `account_button`, `link`). With consent they come from the `stb_visit` cookie (30 days). Without
+  it the browser sends only `trigger`, and the server keeps only `trigger` whatever arrives: no
+  UTM tags, click ids, referrer, landing page or page. A refusal also drops what the arrival
+  address said. Global Privacy Control is a refusal, also over an acceptance stored before, and
+  nothing can accept while the browser sends it. Saved in the sign-up's transaction
   (`config :stabileo_auth, :after_sign_up`); a source that does not validate is left out and never
   costs the sign-up. Classified into `channel` (google, meta, tiktok, x, search, social, referral,
   email, direct, other), `paid` (nil when only `fbclid` says Meta; true for a `ttclid` or a

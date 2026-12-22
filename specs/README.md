@@ -10,6 +10,7 @@ specs/
     ├── TEMPLATE.md     # Template for new service specs
     ├── accounts.md     # stabileo_auth accounts: the template filled in
     ├── assignments.md  # Homework and timed exams for Educational mode
+    ├── privacy.md      # Erasure, access, objection, cancellation and withdrawal requests
     └── admin.md        # The admin site: admin sign-in and account management
 ```
 
