@@ -27,6 +27,17 @@ describe('the conversation held outside the panel', () => {
     expect([s.messages.length, s.history.length, s.mode, s.justApplied, s.comparedModels.size]).toEqual([0, 0, 'auto', false, 0]);
   });
 
+  it('forgets the confirmed plan reading it was building from, fresh or taken up: a later build keeps to no reading it was not sent with', async () => {
+    const { s } = session();
+    const reading = { id: 'r', flights: [], top: [], unlaid: [], storeys: [], roofM: null };
+    s.reading = reading;
+    await s.reset();
+    expect(s.reading).toBeNull();
+    s.reading = reading;
+    await s.resume({ id: 'old', owner: null, title: 'x', startedAt: 1, updatedAt: 2, mode: 'build', messages: [], history: [] });
+    expect(s.reading).toBeNull();
+  });
+
   it('an empty one is not kept', async () => {
     const { s, stored } = session();
     await s.reset();

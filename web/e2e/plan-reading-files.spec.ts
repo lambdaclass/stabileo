@@ -82,7 +82,7 @@ async function readWith(page: Page, file: URL, reading: unknown, edits: (said: s
   return seen;
 }
 
-if (BUILD_FEATURES.planReading) test.describe('Plan reading from real files: PDFs, and a label the AI contradicts', () => {
+if (BUILD_FEATURES.planReading) test.describe('Plan reading from real files: PDFs, and a label the AI contradicts', { tag: '@smoke' }, () => {
   for (const [label, file] of [['a vector PDF', VECTOR_PDF], ['a raster PDF', RASTER_PDF]] as const) {
     test(`26: ${label} is rendered, read by one AI call with its picture, confirmed and built on`, async ({ pro: page }) => {
       const seen = await readWith(page, file, READING);

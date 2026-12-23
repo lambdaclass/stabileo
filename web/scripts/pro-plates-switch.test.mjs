@@ -17,6 +17,14 @@ test('#2670 the reinforcement sheets are on in every profile, as a module in tes
   for (const mode of ['production', 'development', 'test']) assert.equal(featuresForMode(mode).proRcSheets, true, mode);
 });
 
+test('the AI knowledge and plan reading are on in every profile, while the shed crane stays off in production', () => {
+  for (const mode of ['production', 'development', 'test']) {
+    assert.equal(featuresForMode(mode).aiKnowledge, true, mode);
+    assert.equal(featuresForMode(mode).planReading, true, mode);
+  }
+  assert.equal(featuresForMode('production').shedCrane, false);
+});
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 test('mesher translations are lazy in the unified profile and use the checkout dictionaries in production', async () => {
   const production = featuresForMode('production');

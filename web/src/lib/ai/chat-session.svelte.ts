@@ -18,6 +18,7 @@ import type { OptionResult, OptionRow } from '../review/compare-run';
 import { emptyCounts, type DraftCounts } from './stream-progress';
 import { AttachmentTray, type AiImage } from './attachments.svelte';
 import { savedChat, storeChat, type SavedChat } from './chat-archive';
+import type { ConfirmedReading } from '../plan-reading/stair-study';
 
 export interface ChatMessage {
   role: 'user' | 'ai' | 'system';
@@ -111,6 +112,8 @@ export class AiChatSession {
   lastCountAt = 0;
   selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null = null;
   handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
+  /** The confirmed plan reading this conversation was asked to build from: its buildings keep to it until the conversation changes or a drawing of another kind comes in. */
+  reading: ConfirmedReading | null = null;
 
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopWatching: (() => void) | null = null;
@@ -224,6 +227,7 @@ export class AiChatSession {
     this.pendingIndex = -1;
     this.justApplied = false;
     this.lastSolverDiagnostics = [];
+    this.reading = null;
     this.comparedModels.clear();
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
   }
