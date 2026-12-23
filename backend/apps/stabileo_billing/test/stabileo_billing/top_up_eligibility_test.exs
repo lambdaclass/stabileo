@@ -264,6 +264,26 @@ defmodule StabileoBilling.TopUpEligibilityTest do
              Eligibility.top_up(a.id, "test")
   end
 
+  test "nothing is sold while a credit rule is undecided, and what was paid is still granted", %{
+    account: a,
+    pro: pro,
+    token: token
+  } do
+    undecided = %{"refund_reach" => "undecided"}
+    {:ok, _} = StabileoRepo.Features.set_ai_credit_policy(undecided, "test")
+
+    assert Checkout.start(a, %{"price_id" => pro.id}) == {:error, :billing_policy_undecided}
+    refute_received {:paddle_request, _, _, _, _}
+    assert Repo.aggregate(StabileoRepo.Schemas.BillingOrder, :count) == 0
+
+    conn = request(:post, "/checkout", %{"price_id" => pro.id}, token)
+    assert conn.status == 409
+    assert conn.resp_body =~ "pending credit rules"
+
+    {:ok, :processed} = subscribe(a, pro)
+    assert Ledger.balance(a.id, "test") == credits(1_000)
+  end
+
   test "the policy only takes known values" do
     assert {:error, {:validation, %{"top_ups" => [_]}}} =
              StabileoAi.CreditPolicy.validate(%{"top_ups" => "everyone"}, "test")
@@ -271,7 +291,7 @@ defmodule StabileoBilling.TopUpEligibilityTest do
     assert {:ok, %{"top_ups" => "plan"}} =
              StabileoAi.CreditPolicy.validate(%{"top_ups" => "plan"}, "test")
 
-    assert StabileoAi.CreditPolicy.defaults("live")["top_ups"] == "anyone"
+    assert StabileoAi.CreditPolicy.defaults("live")["top_ups"] == "plan_exhausted"
     assert StabileoAi.CreditPolicy.defaults("test")["top_ups"] == "plan_exhausted"
   end
 end

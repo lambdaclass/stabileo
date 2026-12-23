@@ -11,6 +11,7 @@ defmodule StabileoAi.CreditPolicy do
   alias StabileoRepo.Features
 
   @origins ~w(subscription promo welcome compensation admin legacy purchase)
+  @undecided "undecided"
   @defaults %{
     "spending_order" => "expiring_first",
     "origin_priority" => @origins,
@@ -19,18 +20,15 @@ defmodule StabileoAi.CreditPolicy do
     "plan_change_credits" => "prorated_difference",
     "refund_credits" => "proportional",
     "chargeback_credits" => "all_granted",
-    "refund_reach" => "lot_then_balance",
+    "refund_reach" => @undecided,
     "refund_expired" => "skip",
     "packs_require_plan" => false,
-    "top_ups" => "anyone",
+    "top_ups" => "plan_exhausted",
     "confirm_above_credits" => 100,
     "per_operation_cap_credits" => nil,
     "monthly_cap_credits" => nil
   }
-  @sandbox %{
-    "refund_reach" => "lot_only",
-    "top_ups" => "plan_exhausted"
-  }
+  @sandbox %{"refund_reach" => "lot_only"}
   @choices %{
     "spending_order" => ~w(expiring_first oldest_first),
     "plan_change_credits" => ~w(prorated_difference none),
@@ -43,16 +41,21 @@ defmodule StabileoAi.CreditPolicy do
 
   @doc """
   The rules a mode starts from. In both, a refund never takes back credits that expired unused
-  (`skip`): they already left the balance. The sandbox (`test`) also tries a provisional rule: a
-  refund takes back only what is left of the purchase it refunds (`lot_only`), and what it cannot
-  take back is raised for review. It also sells top-ups only on the launch rule
-  (`top_ups: plan_exhausted`: a live Pro whose included credits ran out); `anyone` is the lab
+  (`skip`): they already left the balance; and top-ups are sold on the launch rule
+  (`top_ups: plan_exhausted`: a live Pro whose included credits ran out). `anyone` is the lab
   policy the first sandbox purchases were made under, and with it `packs_require_plan` still
-  decides. Nothing here turns the sandbox's on for `live`.
+  decides. The sandbox (`test`) tries a provisional rule: a refund takes back only what is left of
+  the purchase it refunds (`lot_only`), and what it cannot take back is raised for review. `live`
+  has no answer to that yet (`undecided/1`): nothing is sold until staff name one, and a refund
+  that came all the same would follow `lot_only`.
   """
   def defaults(mode \\ "live")
   def defaults("test"), do: Map.merge(@defaults, @sandbox)
   def defaults(_mode), do: @defaults
+
+  @doc "The rules `mode` still needs someone to decide before anything is sold in it."
+  def undecided(mode),
+    do: for({key, @undecided} <- current(mode), do: key)
 
   def current(mode \\ "live"), do: Map.merge(defaults(mode), Features.ai_credit_policy(mode))
 

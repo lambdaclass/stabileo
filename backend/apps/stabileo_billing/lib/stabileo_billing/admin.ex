@@ -37,6 +37,7 @@ defmodule StabileoBilling.Admin do
       simulator: StabileoBilling.Simulator.available?(),
       policy: CreditPolicy.current("test"),
       live_policy: CreditPolicy.current("live"),
+      live_undecided: CreditPolicy.undecided("live"),
       policy_defaults: CreditPolicy.defaults("test")
     }
   end

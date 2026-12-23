@@ -1324,11 +1324,13 @@ defmodule StabileoBilling.Fulfillment do
   defp to_integer(n), do: n
 
   defp reach(credits, %AiCreditLot{remaining_micros: left}, mode) do
-    if CreditPolicy.get("refund_reach", mode) == "lot_only", do: min(credits, left), else: credits
+    if CreditPolicy.get("refund_reach", mode) == "lot_then_balance",
+      do: credits,
+      else: min(credits, left)
   end
 
   defp reach(credits, nil, mode) do
-    if CreditPolicy.get("refund_reach", mode) == "lot_only", do: 0, else: credits
+    if CreditPolicy.get("refund_reach", mode) == "lot_then_balance", do: credits, else: 0
   end
 
   defp save!(row, attrs), do: row |> BillingTransaction.changeset(attrs) |> Repo.update!()

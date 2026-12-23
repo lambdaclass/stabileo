@@ -24,12 +24,19 @@ defmodule StabileoBilling.Checkout do
 
   def start(%Account{} = account, params) do
     with {:ok, provider} <- StabileoBilling.fetch_provider(),
+         :ok <- decided(provider.mode()),
          :ok <- rate_limit(:billing_checkout, account.id, @starts_per_minute),
          {:ok, price} <- Catalog.get_price(params["price_id"]),
          :ok <- on_sale(price),
          {:ok, external_price} <- Catalog.external_price(price, provider) do
       open(account, provider, price, external_price)
     end
+  end
+
+  defp decided(mode) do
+    if StabileoAi.CreditPolicy.undecided(mode) == [],
+      do: :ok,
+      else: {:error, :billing_policy_undecided}
   end
 
   defp open(account, provider, price, external_price) do

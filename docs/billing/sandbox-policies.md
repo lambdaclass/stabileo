@@ -1,16 +1,20 @@
 # Sandbox credit policies
 
-The test mode (Paddle Sandbox and the simulator) runs these provisional rules. They are defaults of `StabileoAi.CreditPolicy.defaults("test")`, and staff can change them for the sandbox only. Live keeps its own defaults. Nothing in the code turns them on for live, and live changes are refused while live billing is off. These are rules for testing, not approved commercial terms.
+The test mode (Paddle Sandbox and the simulator) runs these provisional rules. They are defaults of `StabileoAi.CreditPolicy.defaults("test")`, and staff can change them for the sandbox only. Live keeps its own defaults. Live changes are refused while live billing is off. These are rules for testing, not approved commercial terms.
 
 | Rule | Sandbox | Live default |
 |---|---|---|
-| `refund_reach` | `lot_only` | `lot_then_balance` |
+| `refund_reach` | `lot_only` | undecided: nothing is sold until staff name one |
 | `refund_expired` | `skip` | same |
-| `top_ups` | `plan_exhausted` | `anyone` (with `packs_require_plan` off; live sells nothing while it is locked) |
+| `top_ups` | `plan_exhausted` | same (the launch rule) |
 | Credit packs at a renewal | kept (packs never end with a period) | same |
 | A pause | the period's credits last until their original end | same |
 | A reversed chargeback | raises `chargeback_reversed`; credits come back only when staff restore them | same |
 | An immediate cancel (`end_period_credits_on_immediate_cancel`) | the period's credits end at the cancel instant | same |
+
+## A rule nobody has decided
+
+`CreditPolicy.undecided(mode)` lists the rules of a mode that still need a decision; live starts with `refund_reach`. While the list is not empty no checkout opens (`409`, "Nothing is sold until the pending credit rules are decided"), and the admin overview carries it as `live_undecided`. Editing another rule does not decide it: someone has to name one of its values. Payments, webhooks, reconciliation and refunds of what was already sold keep working, and a refund that arrives while it is undecided follows `lot_only`: it takes what is left of its purchase and raises the rest.
 
 ## What each one does
 

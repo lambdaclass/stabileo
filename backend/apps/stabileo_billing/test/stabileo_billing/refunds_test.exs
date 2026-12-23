@@ -155,7 +155,7 @@ defmodule StabileoBilling.RefundsTest do
     } do
       policy("refund_reach", "lot_only")
       assert CreditPolicy.get("refund_reach", "test") == "lot_only"
-      assert CreditPolicy.get("refund_reach", "live") == "lot_then_balance"
+      assert CreditPolicy.undecided("live") == ["refund_reach"]
 
       buy_pack(account, pack, "txn_spent2")
       spend(account, credits(400))
@@ -239,7 +239,22 @@ defmodule StabileoBilling.RefundsTest do
     test "live and test both start by leaving expired credits out of a refund" do
       assert CreditPolicy.defaults("live")["refund_expired"] == "skip"
       assert CreditPolicy.defaults("test")["refund_expired"] == "skip"
-      assert CreditPolicy.defaults("live")["refund_reach"] == "lot_then_balance"
+    end
+
+    test "a refund that arrives while the reach is undecided takes only what is left of its purchase, and raises the rest",
+         %{account: account, pack: pack} do
+      buy_pack(account, pack, "txn_und")
+      spend(account, credits(400))
+      buy_pack(account, pack, "txn_und_other")
+      policy("refund_reach", "undecided")
+      {:ok, _} = refund("txn_und", "adj_und", amount: 1_000, type: "full")
+
+      assert balance(account) == credits(500)
+
+      assert [%{details: %{"credits_unrecovered_micros" => left}}] =
+               Repo.all(from(i in BillingIssue, where: i.kind == "refund_unrecovered"))
+
+      assert left == credits(400)
     end
 
     test "with refund_expired include and lot_then_balance, credits that expired unused are taken from what is left",
