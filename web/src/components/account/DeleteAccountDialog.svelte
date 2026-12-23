@@ -162,13 +162,13 @@
 
 <style>
   .del-overlay { position: fixed; inset: 0; background: color-mix(in srgb, var(--st-bg) 72%, transparent); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-  .del { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; padding: 18px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); box-shadow: 0 8px 32px rgb(0 0 0 / 0.35); }
+  .del { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; padding: 18px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
   .del-title { margin: 0 0 6px; font-size: 0.95rem; font-weight: 600; color: var(--st-text); }
   .del-lede { margin: 0 0 12px; font-size: 0.74rem; line-height: 1.5; color: var(--st-text-2); }
   .del-list { margin: 0 0 10px; padding-left: 18px; font-size: 0.72rem; color: var(--st-text-2); line-height: 1.6; }
-  .del-note { margin: 0 0 10px; padding: 8px 10px; font-size: 0.7rem; line-height: 1.5; color: var(--st-text-2); background: color-mix(in srgb, var(--st-warn, #d19a66) 12%, var(--st-surface-2)); border-radius: var(--st-radius); }
+  .del-note { margin: 0 0 10px; padding: 8px 10px; font-size: 0.7rem; line-height: 1.5; color: var(--st-text-2); background: color-mix(in srgb, var(--st-warn) 12%, var(--st-surface-2)); border-radius: var(--st-radius); }
   .del-hint { margin: 0 0 10px; font-size: 0.66rem; line-height: 1.5; color: var(--st-text-3); }
-  .del-error { margin: 0 0 10px; font-size: 0.7rem; color: var(--st-bad, #e06c75); }
+  .del-error { margin: 0 0 10px; font-size: 0.7rem; color: var(--st-danger); }
   .del-ref { margin: 0 0 10px; font-size: 0.74rem; color: var(--st-text-2); }
   .del-ref strong { font-family: var(--st-mono, monospace); color: var(--st-text); letter-spacing: 0.04em; }
   .del-check { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 10px; font-size: 0.72rem; color: var(--st-text); line-height: 1.4; }
@@ -180,5 +180,5 @@
   .del-btn:disabled { opacity: 0.45; cursor: default; }
   .del-btn:focus-visible, .del-link:focus-visible, .del-check input:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
   .del-primary { background: color-mix(in srgb, var(--st-accent) 18%, var(--st-surface-2)); color: var(--st-text); font-weight: 600; }
-  .del-danger { background: color-mix(in srgb, var(--st-bad, #e06c75) 22%, var(--st-surface-2)); border-color: color-mix(in srgb, var(--st-bad, #e06c75) 60%, transparent); color: var(--st-text); font-weight: 600; }
+  .del-danger { background: color-mix(in srgb, var(--st-danger) 22%, var(--st-surface-2)); border-color: color-mix(in srgb, var(--st-danger) 60%, transparent); color: var(--st-text); font-weight: 600; }
 </style>

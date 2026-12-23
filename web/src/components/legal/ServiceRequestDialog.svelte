@@ -123,19 +123,19 @@
 {/if}
 
 <style>
-  .sr-overlay { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(0 0 0 / 0.55); }
-  .sr { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px; background: var(--lp-paper, #fff); color: var(--lp-ink, #0c1620); border-radius: 6px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.4); font-family: var(--lp-sans, system-ui, sans-serif); }
+  .sr-overlay { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--lp-ink) 55%, transparent); }
+  .sr { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px; background: var(--lp-paper); color: var(--lp-ink); border-radius: 6px; box-shadow: 0 10px 40px color-mix(in srgb, var(--lp-ink) 40%, transparent); font-family: var(--lp-sans, system-ui, sans-serif); }
   .sr-title { margin: 0 0 8px; font-size: 1.1rem; }
   .sr-lede { margin: 0 0 14px; font-size: 0.9rem; line-height: 1.5; }
   .sr-hint { margin: 8px 0; font-size: 0.78rem; line-height: 1.45; opacity: 0.8; }
   .sr-ref { margin: 0 0 8px; font-size: 0.95rem; }
   .sr-ref strong { font-family: var(--lp-mono, monospace); letter-spacing: 0.05em; }
   .sr-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 0.82rem; }
-  .sr-field input, .sr-field textarea { padding: 8px; font: inherit; border: 1px solid rgb(0 0 0 / 0.25); border-radius: 4px; background: #fff; color: #0c1620; }
-  .sr-error { color: #b3261e; font-size: 0.82rem; }
+  .sr-field input, .sr-field textarea { padding: 8px; font: inherit; border: 1px solid var(--lp-hair); border-radius: 4px; background: var(--lp-paper); color: var(--lp-ink); }
+  .sr-error { color: var(--st-danger); font-size: 0.82rem; }
   .sr-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  .sr-btn { padding: 8px 14px; font: inherit; font-size: 0.85rem; border: 1px solid rgb(0 0 0 / 0.25); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+  .sr-btn { padding: 8px 14px; font: inherit; font-size: 0.85rem; border: 1px solid var(--lp-hair); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
   .sr-btn:disabled { opacity: 0.5; cursor: default; }
-  .sr-btn:focus-visible, .sr-field input:focus-visible, .sr-field textarea:focus-visible { outline: 2px solid var(--lp-accent, #e05a2b); outline-offset: 2px; }
-  .sr-primary { background: var(--lp-accent, #e05a2b); border-color: var(--lp-accent, #e05a2b); color: #fff; font-weight: 600; }
+  .sr-btn:focus-visible, .sr-field input:focus-visible, .sr-field textarea:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+  .sr-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); font-weight: 600; }
 </style>

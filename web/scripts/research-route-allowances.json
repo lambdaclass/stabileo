@@ -66,6 +66,13 @@
         "bytes": 300,
         "reason": "#1927 the exam address /app/exam/<code> in the app-mode router that every page loads",
         "module": "src/lib/app-mode.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/es/": [
@@ -134,6 +141,13 @@
         "bytes": 300,
         "reason": "#1927 the exam address /app/exam/<code> in the app-mode router that every page loads",
         "module": "src/lib/app-mode.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/pt/": [
@@ -202,6 +216,13 @@
         "bytes": 300,
         "reason": "#1927 the exam address /app/exam/<code> in the app-mode router that every page loads",
         "module": "src/lib/app-mode.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/app/basic": [
@@ -759,6 +780,13 @@
         "after": "it-shipped",
         "reason": "#2911 Irvine (1974) research page: its Italian gallery card",
         "module": "src/components/research/irvine1974/card.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/en/tools/": [
@@ -856,6 +884,13 @@
         "bytes": 300,
         "reason": "#1927 the rotary-inertia notice naming its frames and curved beams, in the engine known-issue messages the tools load",
         "module": "src/lib/engine/known-issue-message.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/en/tools/simply-supported-beam/": [
@@ -958,6 +993,13 @@
         "bytes": 300,
         "reason": "#1927 the rotary-inertia notice naming its frames and curved beams, in the engine known-issue messages the tools load",
         "module": "src/lib/engine/known-issue-message.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/en/tools/continuous-beam/": [
@@ -1060,6 +1102,13 @@
         "bytes": 300,
         "reason": "#1927 the rotary-inertia notice naming its frames and curved beams, in the engine known-issue messages the tools load",
         "module": "src/lib/engine/known-issue-message.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/en/tools/beam-frame/": [
@@ -1137,6 +1186,13 @@
         "bytes": 1400,
         "reason": "#1927 the beam-and-frame tool's solver path: the rotary-inertia notice and the guided-Z support type, now in its own shared chunk",
         "module": "src/lib/model/support-types.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ],
     "/en/tools/mohr-2d/": [
@@ -1219,6 +1275,13 @@
         "bytes": 300,
         "reason": "#1927 the rotary-inertia notice naming its frames and curved beams, in the engine known-issue messages the tools load",
         "module": "src/lib/engine/known-issue-message.ts"
+      },
+      {
+        "bytes": 1400,
+        "locale": "it",
+        "after": "it-shipped",
+        "reason": "#3049 Italian copy of the cancellation and withdrawal buttons, their request form and its receipt",
+        "module": "src/lib/i18n/locales/it.ts"
       }
     ]
   }
