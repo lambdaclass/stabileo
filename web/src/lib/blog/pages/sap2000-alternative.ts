@@ -6,7 +6,7 @@
  * Every claim has a source and must stay no stronger than it:
  *  - landing copy (landing.basicP, landing.proCalcP, landing.proCalcShots) and the pricing table
  *    (LandingPricing.svelte: Basic and PRO analysis free; paid code design free for universities;
- *    AI and heavy cloud compute paid by everyone at cost);
+ *    AI and heavy cloud compute paid by everyone);
  *  - docs/guide/en/05-pro.md, "Other codes" (AISC 360, EN 1993-1-1, AISI S100, ACI 318,
  *    EN 1992-1-1) and the CIRSOC page;
  *  - the how-stabileo-checks-its-results post (seven other FE programs).

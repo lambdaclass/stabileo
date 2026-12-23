@@ -16,8 +16,8 @@
     { mod: 'modBasic',     firms: FREE, unis: FREE },
     { mod: 'modProCalc',   firms: FREE, unis: FREE },
     { mod: 'modProDesign', firms: { k: 'pricePaid', tone: 'paid', note: 1 }, unis: FREE },
-    { mod: 'modAi', firms: { k: 'priceAtCost', tone: 'paid', note: 2 },
-      unis: { k: 'priceAtCost', tone: 'paid', note: 2 } },
+    { mod: 'modAi', firms: { k: 'pricePaid', tone: 'paid', note: 2 },
+      unis: { k: 'pricePaid', tone: 'paid', note: 2 } },
     /*
      * Education's firms cell is blank, not "free". The mode is aimed at
      * teaching; saying "gratis" to a firm invites the question of what a firm
