@@ -52,8 +52,6 @@ it.each([
   ["safety-advisories","it","l’area e il passo delle staffe"],
   ["page-reliability","it","SA-2026-039 reimporta le sezioni"],
   ["page-usage-data","it","prima esportazione e i giorni di attività"],
-  ["stabileo-0-5-0","it","modulo del picco"],
-  ["stabileo-0-5-0","it","minimo con segno può diventare più negativo"],
   ["torsion-bredt-saint-venant","it","lunghezza e al cubo dello spessore"],
   ["the-determinism-boundary","it","modelli elastici lineari conservativi"],
   ["the-determinism-boundary","it","geometria, carichi e direzioni dei vincoli"],

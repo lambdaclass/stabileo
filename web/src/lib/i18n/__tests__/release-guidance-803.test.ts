@@ -11,11 +11,6 @@ it.each(locales)('known wrong result: #2595 — %s identifies the independent ch
   const badge = allDictFor(locale)['certificate.e2eCertified'].split(/[:：]/)[0].trim();
   expect(findStandingPage('/reliability')!.i18n[locale]!.blocks.some(block => JSON.stringify(block).includes(badge))).toBe(true);
 });
-it.each(locales)('known wrong result: #2595 — %s ties the 0.6.1 station-data recheck to its version 80 row', locale => {
-  const blocks = findPost('stabileo-0-6-1')!.i18n[locale]!.blocks;
-  expect(blocks.some(b => b.k === 'table' && b.rows.some(row =>
-    row[0] === '80' && row[1].includes('SA-2026-071') && row[1].includes('0.6.2')))).toBe(true);
-});
 it.each(locales)('known wrong result: #2595 — %s defines the cable strain used in the comparison with EA', locale => {
   expect(findPost('safety-advisories')!.i18n[locale]!.blocks.some(b =>
     b.k === 'p' && b.t.includes('ε = (Lch − L₀)/L₀') && b.t.includes('EA'))).toBe(true);
@@ -58,8 +53,6 @@ it('known wrong result: #2595 — Italian release and recheck notices name the p
 it.each(locales)('known wrong result: #2595 — %s release and recheck agree on contact rejection and the mass-matrix subspace', locale => {
   const suffix = locale === 'en' ? '' : '.' + locale;
   const release = readFileSync(new URL(`../../../../../docs/releases/v0.6.0${suffix}.md`, import.meta.url), 'utf8');
-  const blocks = findPost('stabileo-0-6-0')!.i18n[locale]!.blocks;
-  const rows = blocks.flatMap(block => block.k === 'table' ? block.rows : []);
   for (const [id, subject] of [
     ['contact-and-cable-validity', /reject|rechaz|recus|lehnt .* ab|refus|redd|elutasít|rifiut|weiger|拒绝/i],
     ['modal-physical-mass-range', /mass matrix|matriz de masa|matriz de massa|Massenmatrix|matrice de masse|kütle matrisi|tömegmátrix|matrice di massa|massamatrix|质量矩阵/i],
@@ -67,7 +60,6 @@ it.each(locales)('known wrong result: #2595 — %s release and recheck agree on 
     const title = registry.find(change => change.id === id)!.title[locale];
     if (!title) throw new Error(`Missing ${locale} title for ${id}`);
     expect(title).toMatch(subject);
-    expect(rows.some(row => row.includes(title))).toBe(true);
     expect(release).toContain('[' + title + ']');
   }
 });

@@ -6,7 +6,6 @@ const stop = 'totdat zowel de steunposities als het momentdiagram van het werkel
 it.each([
   'docs/releases/v0.6.1.nl.md',
   'web/src/lib/blog/translations/nl/safety-advisories.ts',
-  'web/src/lib/blog/translations/nl/stabileo-0-6-1.ts',
 ])('%s keeps Cb = 1 until both the brace positions and the moment diagram are known', (path) => {
   const text = readFileSync(new URL(`../../../../../${path}`, import.meta.url), 'utf8');
   expect(text).toContain(stop);
@@ -17,8 +16,6 @@ it.each([
   'docs/releases/v0.6.0.nl.md',
   'docs/releases/v0.6.1.nl.md',
   'docs/releases/v0.6.2.nl.md',
-  'web/src/lib/blog/translations/nl/stabileo-0-6-0.ts',
-  'web/src/lib/blog/translations/nl/stabileo-0-6-1.ts',
 ])('%s forbids entering a missing design demand as zero', (path) => {
   const text = readFileSync(new URL(`../../../../../${path}`, import.meta.url), 'utf8');
   expect(text).toContain('een ontbrekende snedekracht of een ontbrekend moment mag je in een ontwerptoetsing niet als nul aannemen.');
@@ -79,7 +76,6 @@ it('the Dutch 0.4.0 notes keep heavy cables as a limitation to verify independen
 it.each([
   'docs/releases/v0.6.0.nl.md',
   'web/src/lib/provenance/result-change-translations/nl.json',
-  'web/src/lib/blog/translations/nl/stabileo-0-6-0.ts',
 ])('%s says the solver refuses invalid contacts and keeps the range of the mass matrix', (path) => {
   const text = readFileSync(new URL(`../../../../../${path}`, import.meta.url), 'utf8');
   expect(text).toContain('De solver weigert ongeldige bevroren contacten en analyses die kabels als staven behandelen');

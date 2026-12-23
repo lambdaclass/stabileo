@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { closeTabList, openTabList, pickLanguage } from './fixtures';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHANGELOG } from '../src/lib/changelog';
+import { AREA_LABELS, CHANGELOG } from '../src/lib/changelog';
 import { COVERAGE_AREAS } from '../src/lib/coverage/types';
 
 /**
@@ -94,7 +94,7 @@ test.describe('blog', () => {
     await expect(weeks).toHaveCount(CHANGELOG.length);
     await expect(weeks.first()).toHaveAttribute('data-date', CHANGELOG[0].date);
     await expect(weeks.first().getByRole('heading', { level: 3 })).toHaveText(CHANGELOG[0].i18n.es.title);
-    await expect(weeks.first().getByRole('heading', { level: 4 }).first()).toHaveText('Motor');
+    await expect(weeks.first().getByRole('heading', { level: 4 }).first()).toHaveText(AREA_LABELS.es[CHANGELOG[0].areas[0]]);
     await expect(weeks.first().locator('li').first()).toHaveText(CHANGELOG[0].i18n.es.items[0]);
     await expect(page.getByRole('heading', { level: 2, name: 'Octubre de 2026' })).toBeVisible();
     await expectChangelogMonths(page, 'es');
@@ -108,7 +108,7 @@ test.describe('blog', () => {
 
     const shots = page.locator('.cl-shot img');
     await expect(shots).toHaveCount(CHANGELOG.filter((e) => e.shot).length);
-    await expect(shots.first()).toHaveAttribute('src', '/screenshots/changelog-basic-report-1600.webp');
+    await expect(shots.first()).toHaveAttribute('src', `/screenshots/${CHANGELOG.find((e) => e.shot)!.shot!.base}-1600.webp`);
     await shots.first().scrollIntoViewIfNeeded();
     await expect.poll(() => shots.first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
@@ -166,14 +166,14 @@ test.describe('blog', () => {
     const cards = page.locator('#app .post-card');
     await expect(cards).not.toHaveCount(0);
     const all = await cards.count();
-    await page.getByTestId('blog-search').fill('nieve');
-    await expect(cards.first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+    await page.getByTestId('blog-search').fill('Bredt');
+    await expect(cards.first()).toHaveAttribute('data-slug', 'torsion-bredt-saint-venant');
     expect(await cards.count()).toBeLessThan(all);
     await expect(page.getByTestId('blog-count')).toContainText(String(await cards.count()));
 
     await page.getByTestId('blog-view-list').click();
     await expect(page.getByTestId('blog-view-list')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#app .post-row').first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+    await expect(page.locator('#app .post-row').first()).toHaveAttribute('data-slug', 'torsion-bredt-saint-venant');
 
     await page.getByTestId('blog-search').fill('zzzz sin resultados');
     await expect(page.getByTestId('blog-empty')).toBeVisible();

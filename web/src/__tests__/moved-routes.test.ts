@@ -1,6 +1,6 @@
 import { buildFeatures } from '../../config/public-features.mjs';
 import { describe, expect, it } from 'vitest';
-import { MOVED_PAGES, movedAddress, movedRoute } from '../lib/legacy-routes';
+import { MOVED_PAGES, RETIRED_RELEASE_POSTS, movedAddress, movedRoute } from '../lib/legacy-routes';
 import { routeKind } from '../lib/public-route';
 import { PUBLIC_LOCALES } from '../lib/i18n/offered';
 import { publishedLocales } from '../lib/i18n/published';
@@ -15,7 +15,7 @@ const EXAMPLE_PAGES = MOVED_PAGES.filter(path => path.startsWith('/examples'));
 
 describe('the examples moved under the tools, and the index became the catalogue', () => {
   it('maps every former example to the tool with the same id, and keeps the index', () => {
-    expect(MOVED_PAGES).toEqual([...FORMER_EXAMPLES.map(id => `/examples/${id}`), '/diagram-game']);
+    expect(MOVED_PAGES).toEqual([...FORMER_EXAMPLES.map(id => `/examples/${id}`), '/diagram-game', ...RETIRED_RELEASE_POSTS]);
     expect(movedRoute('/examples')).toBeNull();
     expect(movedRoute('/examples/')).toBeNull();
     for (const id of FORMER_EXAMPLES) expect(movedRoute(`/examples/${id}`)).toBe(flags.tools ? `/tools/${id}` : null);
@@ -115,5 +115,33 @@ describe('the diagram game moved under the games hub', () => {
       expect(html).toContain(`<script>location.replace(${JSON.stringify(to)} + location.search + location.hash);</script>`);
       expect(() => redirectPage(ORIGIN, locale, '/diagram-game', off)).toThrow('redirect-page: /diagram-game did not move');
     }
+  });
+});
+
+describe('the release notes moved from the blog to the changelog', () => {
+  it('sends each former release post to the changelog whatever the switches, and nothing else', () => {
+    expect(RETIRED_RELEASE_POSTS).toEqual(['/blog/stabileo-0-3-0', '/blog/stabileo-0-5-0', '/blog/stabileo-0-6-0', '/blog/stabileo-0-6-1']);
+    for (const path of RETIRED_RELEASE_POSTS) {
+      for (const tools of [true, false]) {
+        expect(movedRoute(path, { ...flags, tools, diagramGame: tools })).toBe('/changelog');
+        expect(movedRoute(`${path}/`, { ...flags, tools, diagramGame: tools })).toBe('/changelog');
+      }
+    }
+    for (const path of ['/blog', '/blog/stabileo-0-6-2', '/blog/stabileo-0-6-1/extra', '/changelog']) expect(movedRoute(path), path).toBeNull();
+  });
+
+  it('keeps the language and drops nothing from the query', () => {
+    for (const locale of PUBLIC_LOCALES) {
+      expect(movedAddress({ pathname: `/${locale}/blog/stabileo-0-6-1/`, search: '?ref=x', hash: '' })).toBe(`/${locale}/changelog/?ref=x`);
+    }
+  });
+
+  it('leaves the old addresses out of the sitemap and writes a redirect page for each', async () => {
+    const paths = await publicPaths();
+    for (const from of RETIRED_RELEASE_POSTS) {
+      expect(paths.includes(from), from).toBe(false);
+      expect(redirectPage(ORIGIN, 'es', from)).toContain('<link rel="canonical" href="' + ORIGIN + '/es/changelog/">');
+    }
+    expect(paths.includes('/changelog')).toBe(true);
   });
 });

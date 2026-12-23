@@ -83,8 +83,8 @@ it.each(Array.from({ length: 8 }, (_, mask) => mask))('known wrong result: #1950
     expect(writtenIn(path).includes('hu'), path).toBe(flags.research && PUBLIC_LOCALES.includes('hu'));
     expect(publishedLocales(path, flags)).toEqual(writtenIn(path));
   }
-  const { movedPages } = await import('../lib/legacy-routes');
-  expect([...movedPages(flags)].sort()).toEqual([...(flags.diagramGame ? ['/diagram-game'] : []), ...(flags.tools ? main.routes.filter(path => path.startsWith('/examples/')) : [])].sort());
+  const { movedPages, RETIRED_RELEASE_POSTS } = await import('../lib/legacy-routes');
+  expect([...movedPages(flags)].sort()).toEqual([...(flags.diagramGame ? ['/diagram-game'] : []), ...(flags.tools ? main.routes.filter(path => path.startsWith('/examples/')) : []), ...RETIRED_RELEASE_POSTS].sort());
 });
 
 it('known wrong result: #1916 — unpublished Hungarian research addresses fall back to English while retaining query and fragment', async () => {
