@@ -120,8 +120,12 @@ describe('the colours by role', () => {
   it('draws the role colours lighter on the dark editor, unless the person changed them', () => {
     modelColours.scheme = 'role';
     expect(modelColours.hex('beam')).toBe(parseInt(SCHEMES.role.beam.slice(1), 16));
+    expect(modelColours.css('beam')).toBe(SCHEMES.role.beam);
     theme.pref = 'dark';
     expect(modelColours.hex('beam')).toBe(parseInt(ROLE_ON_DARK.beam!.slice(1), 16));
+    expect(modelColours.css('beam'), 'the picker shows the colour drawn').toBe(ROLE_ON_DARK.beam);
+    modelColours.set('beam', SCHEMES.role.beam);
+    expect(modelColours.css('beam'), 'the light colour can be chosen on the dark editor').toBe(SCHEMES.role.beam);
     modelColours.set('beam', '#123456');
     expect(modelColours.hex('beam')).toBe(0x123456);
   });

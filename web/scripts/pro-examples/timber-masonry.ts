@@ -96,7 +96,10 @@ function glulamPortal(): Model {
     for (const [x, side] of [[0, -1], [o.span, 1]] as const) {
       const base = m.node(x, y, 0), mid = m.node(x, y, o.eave / 2), eave = m.node(x, y, o.eave);
       m.support(base, 'pinned3d');
-      for (const [a, b] of [[base, mid], [mid, eave]]) for (const w of winds) m.global(m.member(a!, b!, frame, wood), w.id, { x: -side * w.wall(side) * s });
+      for (const [a, b] of [[base, mid], [mid, eave]]) {
+        const el = m.member(a!, b!, frame, wood);
+        for (const w of winds) m.global(el, w.id, { x: -side * w.wall(side) * s });
+      }
     }
     for (let k = 0; k < 2 * o.segments; k++) {
       const a = roof(k, y), b = roof(k + 1, y), side: -1 | 1 = k < o.segments ? -1 : 1;

@@ -187,12 +187,14 @@ function skybridge(): Model {
         const stops = Math.abs(z - zb) < 1e-9 && (x === 0 || x === o.span) ? [0, y0, o.bay, y1, 2 * o.bay] : ys;
         stops.slice(1).forEach((y, i) => m.member(m.node(x, stops[i]!, z), m.node(x, y, z), beam, conc));
       }
-      m.floor(z, o.floor, D);
-      m.floor(z, o.office, L);
     }
   };
   building(-2 * o.bay);
   building(o.span);
+  for (const z of zs.slice(1)) {
+    m.floor(z, o.floor, D);
+    m.floor(z, o.office, L);
+  }
   const xs = range(o.span / o.panel + 1).map((k) => k * o.panel);
   for (const y of [y0, y1]) {
     xs.slice(1).forEach((x, i) => {

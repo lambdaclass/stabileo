@@ -1,4 +1,5 @@
-import { uiStore, modelStore, resultsStore } from '../store';
+import { uiStore, modelStore, resultsStore, tabManager } from '../store';
+import { t } from '../i18n';
 import { fitRequest } from '../store/fit-request.svelte';
 import { trackUsage } from '../telemetry/usage';
 
@@ -63,6 +64,9 @@ export async function loadBasicExample(id: string, to3D: boolean): Promise<boole
   const want = to3D ? '3d' : '2d';
   if (uiStore.analysisMode !== want) uiStore.analysisMode = want;
   if (!(await (id === SHED.id ? loadShed() : modelStore.loadExample(id)))) return false;
+  const known = [...EXAMPLES_2D, ...EXAMPLES_3D, SHED].find((e) => e.id === id);
+  if (known) modelStore.model.name = t(known.nameKey);
+  tabManager.syncActiveTabName();
   trackUsage('example.open', { example: id, dim3: to3D });
   uiStore.hideNodeIds();
   resultsStore.clear();

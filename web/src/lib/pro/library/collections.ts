@@ -189,7 +189,7 @@ export interface LibraryCard { id: string; titleKey: string; collections: Collec
 /** The approved library, in its order, each card with the variants that have a model. */
 export const LIBRARY_CARDS: readonly LibraryCard[] = DESIGN_CARDS.map(([id, collections, variants]) => ({
   id, titleKey: `library.card.${id}`, collections,
-  materials: [...new Set(variants.map((v) => v[1]))],
+  materials: [...new Set(variants.filter(([slug]) => BUILT[slug]).map((v) => v[1]))],
   variants: variants.filter(([slug]) => BUILT[slug]).map(([slug, , featured]) => ({ slug, example: BUILT[slug]!, labelKey: `library.variant.${BUILT[slug]!}`, featured: !!featured })),
 }));
 

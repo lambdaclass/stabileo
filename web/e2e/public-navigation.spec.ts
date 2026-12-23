@@ -103,8 +103,7 @@ for (const width of [1440, 390]) {
       await expect(header).toHaveAttribute('data-current', destination);
       await expect(page).toHaveURL(new RegExp(`/en/${destination ? destination + '/' : ''}$`));
       await expect(page.locator('#app .landing h1')).toBeVisible();
-      if (destination) await expect(header.locator('.nav-brand')).not.toHaveAttribute('aria-label', /.*/);
-      else await expect(header.locator('.nav-brand')).toHaveAttribute('aria-label', 'Back to top');
+      await expect(header.locator('.nav-brand')).toHaveAttribute('aria-label', destination ? 'Stabileo' : 'Back to top');
       if (width === 390) await expect(header.locator('.nav-toggle')).toHaveAttribute('aria-expanded', 'false');
       // Keep sampling after commit to catch late CSS loading / font changes.
       await page.waitForTimeout(300);

@@ -17,7 +17,7 @@ const range = (from: number, to: number, step: number) => Array.from({ length: M
 export function towerCrane(o: RecipeOptions): RecipeModel {
   const b = new FrameBuilder();
   const D = b.loadCase('D', o.names.dead);
-  const tip = b.loadCase('L', `${o.names.crane ?? 'L'} 50 m`), near = b.loadCase('L', `${o.names.crane ?? 'L'} 15 m`);
+  const tip = b.loadCase('L', `${o.names.crane ?? 'L'} 50 m`, 'hook'), near = b.loadCase('L', `${o.names.crane ?? 'L'} 15 m`, 'hook');
   const W = b.loadCase('W', o.names.wind ?? 'W');
   const H = 40, a = 2, panel = 2, jib = 50, counter = 14, depth = 1.6, apex = 10;
   const zs = range(0, H, panel), half = a / 2;

@@ -95,7 +95,7 @@ export class Building {
       const bx = bayOf(X, cx), by = bayOf(Y, cy), key = `${bx},${by}`, n = count.get(key) ?? 0;
       count.set(key, n + 1);
       const cells = xs.slice(1).filter((x, q) => bayOf(X, (xs[q]! + x) / 2) === bx).length * ys.slice(1).filter((y, q) => bayOf(Y, (ys[q]! + y) / 2) === by).length;
-      const name = `Losa ${X[bx]!.name}${Y[by]!.name}–${X[bx + 1]!.name}${Y[by + 1]!.name}${cells > 1 ? String.fromCharCode(97 + n) : ''} · ${this.levels[k]!.name}`;
+      const name = `Losa ${X[bx]!.name}${Y[by]!.name}–${X[bx + 1]!.name}${Y[by + 1]!.name}${cells > 1 ? letters(n) : ''} · ${this.levels[k]!.name}`;
       ids.push(this.plate(name, [[c.x0, c.y0, z], [c.x1, c.y0, z], [c.x1, c.y1, z], [c.x0, c.y1, z]], { kind: 'slab', typology, levelFrom: `lv-${k}` }, mat, t));
     }
     return ids;
@@ -171,6 +171,7 @@ export class Building {
 }
 
 export const H25 = concrete(25);
+const letters = (n: number): string => (n < 26 ? '' : letters(Math.floor(n / 26) - 1)) + String.fromCharCode(97 + (n % 26));
 const names = (n: number, from: string) => Array.from({ length: n }, (_, i) => (from === 'A' ? String.fromCharCode(65 + i) : String(i + 1)));
 export const axes = (at: number[], from: string): Axis[] => { const n = names(at.length, from); return at.map((v, i) => ({ name: n[i]!, at: v })); };
 export const storeys = (base: Array<[string, number]>): LevelDef[] => base.map(([name, z]) => ({ name, z }));

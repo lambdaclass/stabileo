@@ -289,10 +289,9 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
   ],
   'pro-tower-crane': [
     ["CHS 101.6x6.35", 'brace', 'bracing', "CHS 406.4x7.95"],
-    ["CHS 127x6.35", 'beam', 'beam', "CHS 219.1x7.95"],
-    ["CHS 88.9x4", 'brace', 'diagonal', "CHS 168.3x4"],
-    ["CHS 88.9x4", 'brace', 'post', "CHS 101.6x4"],
-    ["SHS 200x200x12", 'column', 'chord', "SHS 400x400x10"],
+    ["CHS 127x6.35", 'beam', 'beam', "CHS 219.1x4.76"],
+    ["CHS 88.9x4", 'brace', 'diagonal', "CHS 127x3.2"],
+    ["SHS 200x200x12", 'column', 'chord', "SHS 300x300x8"],
     ["UPN 200", 'beam', 'beam', "UPN 400"],
   ],
   'pro-transfer-tower': [

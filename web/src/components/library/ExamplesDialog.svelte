@@ -8,6 +8,7 @@
   import { holdsAnotherMode, openExampleIn } from '../../lib/store/open-example';
   import type { ExampleShelf } from '../../lib/store/examples-ui.svelte';
   import { loadProExample } from '../../lib/pro/load-pro-example';
+  import { openOptions } from '../../lib/pro/library/open-options';
   import ProExampleLibrary from '../pro/library/ProExampleLibrary.svelte';
   import ExamplePreview from './ExamplePreview.svelte';
 
@@ -31,7 +32,7 @@
   }
 
   function choosePro(ex: ProExample) {
-    void openIn('pro', () => loadProExample(ex));
+    void openIn('pro', () => loadProExample(ex)).finally(() => openOptions.take());
   }
 
   function onKey(e: KeyboardEvent) {

@@ -5,6 +5,8 @@ import { shellLoadForces } from '../../../engine/shell-load-integration';
 import { surfaceArea } from '../../../model/edit/surfaces';
 import { buildSolverInput3D, type ModelData } from '../../../engine/solver-service';
 import { initSolver, solve3D } from '../../../engine/wasm-solver';
+import { expandCombinations, presentSymbols } from '../../../engine/loads/combination-cases';
+import { generateCombinations } from '../../../codes/cirsoc101/combinations';
 import type { Fragment } from '../../../model/edit/fragment';
 
 const names = { contents: 'F', columnSection: 'C', dead: 'D' };
@@ -37,6 +39,16 @@ describe('every recipe as its record states it', () => {
       .toEqual({ nodes: ex.stats.nodes, members: ex.stats.members, shells: ex.stats.shells ?? 0 });
     expect(build(id, false).every((x) => x.fragment.loadCases.every((c) => c.type !== 'F'))).toBe(true);
   });
+});
+
+it('the tower crane hangs its hook load at the tip or near the mast, never at both in one combination', () => {
+  const cases = build('pro-tower-crane').flatMap((p) => p.fragment.loadCases);
+  const hooks = cases.filter((c) => c.type === 'L').map((c) => c.id);
+  const combos = expandCombinations(generateCombinations({ present: presentSymbols(cases) }), cases);
+  const together = combos.map((c) => c.factors.filter((f) => f.factor !== 0 && hooks.includes(f.caseId)).length);
+  expect(hooks).toHaveLength(2);
+  expect(Math.max(...together)).toBe(1);
+  for (const id of hooks) expect(combos.some((c) => c.factors.some((f) => f.caseId === id && f.factor !== 0))).toBe(true);
 });
 
 describe('recipe geometry against closed forms', () => {

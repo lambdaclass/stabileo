@@ -115,7 +115,7 @@
   {:else}<p class="sf-warn">{t('surface.invalid')}</p>{/if}
   <div class="sf-row">
     <button class={__PUBLIC_FEATURES__.proPlatesUnified ? 'pk-btn pk-btn-primary' : 'pro-btn pro-btn-accent'} disabled={!valid} onclick={place} data-testid="sf-place">{t('surface.place')}</button>
-    <button class={__PUBLIC_FEATURES__.proPlatesUnified ? 'pk-btn' : 'pro-btn'} disabled={!valid} onclick={alongAxis} data-testid="sf-axis">{t('surface.axis')}</button>
+    {#if !isVesselKind(kind)}<button class={__PUBLIC_FEATURES__.proPlatesUnified ? 'pk-btn' : 'pro-btn'} disabled={!valid} onclick={alongAxis} data-testid="sf-axis">{t('surface.axis')}</button>{/if}
   </div>
   {#if done}<p class="sf-hint" data-testid="sf-done">{done}</p>{/if}
 </div>

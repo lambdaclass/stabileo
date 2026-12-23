@@ -72,20 +72,19 @@ function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify({ scheme, custom })); } catch { return; }
 }
 
+const schemeColour = (key: ColourKey): string => (scheme === 'role' && theme.current !== 'light' ? ROLE_ON_DARK[key] : undefined) ?? SCHEMES[scheme][key];
+
 export const modelColours = {
   get scheme() { return scheme; },
   set scheme(v: ColourScheme) { scheme = v; save(); },
   /** Read by the scene so a change repaints it. */
   get version() { return `${scheme}|${JSON.stringify(custom[scheme])}`; },
-  css(key: ColourKey): string { return custom[scheme][key] ?? SCHEMES[scheme][key]; },
-  hex(key: ColourKey): number {
-    const dark = scheme === 'role' && custom.role[key] === undefined && theme.current !== 'light' ? ROLE_ON_DARK[key] : undefined;
-    return parseInt((dark ?? this.css(key)).slice(1), 16);
-  },
+  css(key: ColourKey): string { return custom[scheme][key] ?? schemeColour(key); },
+  hex(key: ColourKey): number { return parseInt(this.css(key).slice(1), 16); },
   changed(key: ColourKey): boolean { return custom[scheme][key] !== undefined; },
   set(key: ColourKey, css: string) {
     const rest = { ...custom[scheme] };
-    if (css.toLowerCase() === SCHEMES[scheme][key]) delete rest[key]; else rest[key] = css.toLowerCase();
+    if (css.toLowerCase() === schemeColour(key)) delete rest[key]; else rest[key] = css.toLowerCase();
     custom = { ...custom, [scheme]: rest };
     save();
   },

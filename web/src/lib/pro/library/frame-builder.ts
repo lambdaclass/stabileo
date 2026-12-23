@@ -42,9 +42,9 @@ export class FrameBuilder {
     if (!this.supports.some((s) => s.node === node)) this.supports.push({ node, type });
   }
 
-  loadCase(type: string, name: string): number {
+  loadCase(type: string, name: string, alternatives?: string): number {
     const id = this.cases.length + 1;
-    this.cases.push({ id, type, name } as LoadCase);
+    this.cases.push({ id, type, name, ...(alternatives ? { alternatives } : {}) } as LoadCase);
     return id;
   }
 

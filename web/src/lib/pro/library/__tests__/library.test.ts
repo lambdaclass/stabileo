@@ -6,6 +6,13 @@ import { essentialSettings } from '../load-levels';
 import { autoLoadsDefaults } from '../../../../components/pro/auto-loads-memory';
 
 describe('the PRO example library', () => {
+  it.each(Object.keys(import.meta.glob('../../../i18n/locales/{de,en,es,fr,hu,id,it,ja,ko,nl,pl,pt,ru,tr,vi,zh}.ts')))('names every card and variant it shows in %s', async (path) => {
+    const dict = (await import(/* @vite-ignore */ path) as { default: Record<string, string> }).default;
+    const keys = shownCards().flatMap((c) => [c.titleKey, ...(c.variants.length > 1 ? c.variants.map((v) => v.labelKey) : [])]);
+    expect(keys.filter((k) => !dict[k])).toEqual([]);
+  });
+
+
   it('lists every offered example in a card, and only examples that exist', () => {
     expect(uncarded()).toEqual([]);
     const ids = new Set(PRO_EXAMPLES.map((e) => e.id));
@@ -34,6 +41,13 @@ describe('the PRO example library', () => {
     expect(featured).toEqual(chosen);
     expect(featured).toContain('la-bombonera');
     expect(shownCards().filter((c) => c.collections.length > 1).map((c) => c.id)).toEqual(expect.arrayContaining(['nave-arco', 'silos', 'cerchas', 'paraguas', 'guyed', 'tanque-elev', 'cascaras']));
+  });
+
+  it('files a card only under materials a built variant has', () => {
+    for (const card of LIBRARY_CARDS) {
+      const built = DESIGN_CARDS.find(([id]) => id === card.id)![2].filter(([slug]) => BUILT[slug]).map((v) => v[1]);
+      expect(new Set(card.materials), card.id).toEqual(new Set(built));
+    }
   });
 
   it('leaves out a card none of whose variants is offered', () => {

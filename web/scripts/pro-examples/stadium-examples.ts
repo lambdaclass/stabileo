@@ -210,9 +210,12 @@ function retractableRoof(): Model {
       const base = m.node(x, side * o.edgeY, 0);
       m.support(base, 'fixed3d');
       m.member(base, ST(side * o.edgeY), col, steel);
+      const along = x === 0 || x === o.span ? o.secondary / 2 : o.secondary;
+      m.nodal(ST(y), D, { fz: -o.fixed * 2.5 * along });
+      for (const c of [Lc, Lo]) m.nodal(ST(y), c, { fz: -lrFixed * 2.5 * along });
       if (x + o.secondary > o.span + 1e-9) continue;
       for (const yy of ys.slice(1)) {
-        const trib = yy === y || yy === side * o.edgeY ? 2.5 : 5;
+        const trib = yy === side * o.edgeY ? 2.5 : 5;
         const el = m.member(ST(yy), m.node(x + o.secondary, yy, o.chord), purlin, steel);
         m.global(el, D, { z: -o.fixed * trib });
         m.global(el, Lc, { z: -lrFixed * trib });

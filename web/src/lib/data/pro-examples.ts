@@ -411,7 +411,7 @@ const CATALOGUE: readonly ProExample[] = [
 
   // ── Timber and masonry ──
   entry({ id: 'pro-timber-roof-truss', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 63, members: 131 }, selfWeight: 'all', combinations: 'own' }),
-  entry({ id: 'pro-glulam-portal', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 90, members: 211 }, selfWeight: 'all', combinations: 'own' }),
+  entry({ id: 'pro-glulam-portal', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 90, members: 187 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-glulam-arches', source: 'code', group: 'industrial', tags: ['pro.tagRoof', 'pro.tagWind'], stats: { nodes: 99, members: 202 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-timber-frame-house', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagWind'], stats: { nodes: 655, members: 1004, shells: 672 }, selfWeight: 'all', combinations: 'own' }),
   entry({ id: 'pro-clt-tower', source: 'code', group: 'buildings', tags: ['pro.tagShells', 'pro.tagWind'], stats: { nodes: 412, members: 416, shells: 352 }, selfWeight: 'all', combinations: 'own' }),

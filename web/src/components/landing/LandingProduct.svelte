@@ -55,6 +55,7 @@
   .prod-head h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.6rem); line-height: 1.03; letter-spacing: -0.025em; max-width: 18ch; }
   .prod-head .lead { margin: 0; }
   .prod-foot { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+  .prod-foot :global(.btn) { min-height: 44px; box-sizing: border-box; }
   .prod-grid {
     list-style: none;
     margin: clamp(2rem, 4vw, 3rem) 0 0;
