@@ -31,6 +31,7 @@ defmodule StabileoRepo.Schemas.AiRequest do
     field(:output_tokens, :integer, default: 0)
     field(:provider_cost_micros, :integer, default: 0)
     field(:charged_micros, :integer, default: 0)
+    field(:bound_micros, :integer)
     field(:provider_request_id, :string)
     field(:cost_status, :string)
     field(:duration_ms, :integer)
@@ -51,13 +52,22 @@ defmodule StabileoRepo.Schemas.AiRequest do
 
   def start_changeset(request, attrs) do
     request
-    |> cast(attrs, [:account_id, :provider, :model, :operation, :work_session_id, :attempt])
+    |> cast(attrs, [
+      :account_id,
+      :provider,
+      :model,
+      :operation,
+      :work_session_id,
+      :attempt,
+      :bound_micros
+    ])
     |> validate_required([:account_id, :provider, :model])
     |> validate_inclusion(:provider, @providers)
     |> validate_inclusion(:operation, @operations)
     |> validate_length(:model, max: 100)
     |> validate_format(:work_session_id, ~r/^[A-Za-z0-9_-]{8,64}$/)
     |> validate_number(:attempt, greater_than_or_equal_to: 0, less_than: 100)
+    |> validate_number(:bound_micros, greater_than_or_equal_to: 0)
     |> assoc_constraint(:account)
   end
 

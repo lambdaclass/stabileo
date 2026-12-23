@@ -2,7 +2,7 @@
 
 The economics simulation (`_docs/21/02`) found that, with a frontier model, reading a large set of drawings can cost more than a whole month of Pro credits. Spending control lets the person see that before it happens, choose a cheaper way, confirm what they accept, and never be charged twice for one click; and it makes the server, not the browser, decide what is set aside and what is charged.
 
-Everything below runs in the sandbox (`test` mode), behind the build-time `billing` switch and the runtime `billing_enabled`. The real AI proxy (`/api/v1/ai/chat/completions`) is unchanged: it reads `live` balances only, ignores holds, and the missing-cost policy is the same. The AI panel spends through the sandbox's own AI route (below), which answers with a simulated provider and never calls a real one.
+Everything below runs in the sandbox (`test` mode), behind the build-time `billing` switch and the runtime `billing_enabled`. The real AI proxy (`/api/v1/ai/chat/completions`) has no quotes or holds: it reads `live` balances only and has its own bound per request (last section). The AI panel spends through the sandbox's own AI route (below), which answers with a simulated provider and never calls a real one.
 
 ## What the person sees
 
@@ -102,7 +102,7 @@ The `engineering_review` quote exists, but the review calls declare `other`, so 
 | Another project while an intent is kept | — | The kept hold is released |
 | Another account | Requests of a held run under the new session are `not_found` | Nothing charged; the old hold expires and is released |
 
-**What this does not show.** All of this runs against the sandbox route and its simulated provider. It does not show that the live AI proxy (`StabileoAi.Controllers.ProxyController`) applies spending control: it does not, it reads live balances only, and this line does not change it.
+**What this does not show.** All of this runs against the sandbox route and its simulated provider. It does not show quotes, confirmations or holds on the live AI proxy (`StabileoAi.Controllers.ProxyController`): it has none. What the proxy does have is the bound below.
 
 ## Holds while things change (sandbox policy)
 
@@ -136,3 +136,15 @@ As decided on 2026-12-18 for the test environment; none of them enables live:
 | No automatic top-up, no transfers, no conversion to money | Nothing implements them |
 
 For the expensive cases the sandbox combines: a quote before running, reading drawings one sheet at a time as the alternative offered first, all sheets behind a quote and a confirmation, a cheaper model offered when it fits, the monthly and per-operation caps, explicit confirmation above the threshold, and cancelling before anything is spent. Nothing switches the model or the provider without saying so: the alternatives are offered, never applied by themselves. No commercial prices are set here.
+
+## The real AI proxy: a bound per request
+
+With `billing_enabled` on, `StabileoAi.Requests` reckons the worst case of each request before it calls OpenRouter (`StabileoAi.Bound`) and stores it on the request (`ai_requests.bound_micros`). With it off, nothing changes: the service only asks for a balance above zero, as before billing.
+
+- **The worst case** is every byte of text as a third of a token, 5,000 tokens per image, each at the dearest price OpenRouter lists for the model, plus the longest answer the request allows, plus the markup. The price table (`StabileoAi.Models.dearest_price/1`) was read from OpenRouter's public list on 2026-12-23 and has to be updated when a price rises. What is charged is still the cost OpenRouter reports.
+- **An answer longer than the balance pays is cut** (`max_completion_tokens` is lowered). When not even 1,024 tokens fit, or the request's own limit if lower, it is refused with `402 insufficient_balance` before OpenRouter is called.
+- **A cut request whose cost is still being asked** keeps its bound out of what is available until the cost arrives or is given up on.
+- **Caps.** `per_operation_cap_credits` and `monthly_cap_credits` of the live policy bind each request; over them the answer is `402 spend_cap_reached`. Both are unset by default.
+- **One request at a time per account**, as before, under the lock on its balance: two simultaneous requests can never both count on the same credits.
+
+It is not covered: a price above the table, and an answer whose cost OpenRouter never reports, which costs the person nothing.

@@ -10,7 +10,7 @@ defmodule StabileoAi.RequestBody do
 
   @fields ~w(model messages max_completion_tokens reasoning_effort tools tool_choice response_format stream)
 
-  @doc "`{:ok, %{model, stream?, body}}` with the JSON to send, or a validation error."
+  @doc "`{:ok, %{model, stream?, params}}` with the request to send, or a validation error."
   def prepare(%{} = params) do
     errors =
       %{}
@@ -28,7 +28,7 @@ defmodule StabileoAi.RequestBody do
        %{
          model: model,
          stream?: params["stream"] == true,
-         body: params |> Map.put("model", model) |> Jason.encode!()
+         params: Map.put(params, "model", model)
        }}
     else
       {:error, {:validation, errors}}

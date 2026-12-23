@@ -43,6 +43,16 @@ defmodule StabileoRepo.Schemas.AiRequestTest do
     assert %{provider: ["is invalid"]} = errors_on(changeset)
   end
 
+  test "keeps the most it may cost, never below zero" do
+    account = Factory.insert(:account)
+    attrs = Map.put(valid_attrs(account), :bound_micros, 300_000)
+    saved = %AiRequest{} |> AiRequest.start_changeset(attrs) |> Repo.insert!()
+    assert Repo.get!(AiRequest, saved.id).bound_micros == 300_000
+
+    assert %{bound_micros: ["must be greater than or equal to 0"]} =
+             errors_on(AiRequest.start_changeset(%AiRequest{}, %{attrs | bound_micros: -1}))
+  end
+
   test "finishes with a status, the counts and the time" do
     account = Factory.insert(:account)
     now = DateTime.utc_now() |> DateTime.truncate(:second)

@@ -79,6 +79,8 @@ defmodule StabileoAi.UpgradeFromPreviousSchemaTest do
     Repo.transaction(fn -> Ledger.lock(zero, "live") end)
     assert Repo.aggregate(AiCreditLot, :count) == 1
 
+    # Today's schema reads a column a later migration adds.
+    Repo.query!("ALTER TABLE ai_requests ADD COLUMN bound_micros bigint")
     request = Repo.get!(AiRequest, in_flight)
 
     {:ok, finished} =

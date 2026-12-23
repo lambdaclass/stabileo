@@ -29,6 +29,8 @@ defmodule StabileoUtils.FallbackController do
     billing_refund_uncertain:
       {:bad_gateway,
        "The provider did not answer: the refund may have been made. It is recorded as uncertain; check the provider before asking again"},
+    billing_policy_undecided:
+      {:conflict, "Nothing is sold until the pending credit rules are decided"},
     billing_plan_required: {:conflict, "Credit packs need a plan first"},
     billing_no_subscription: {:not_found, "This account has no subscription"},
     billing_no_customer: {:not_found, "This account has not bought anything yet"},
@@ -179,6 +181,10 @@ defmodule StabileoUtils.FallbackController do
 
   def call(conn, {:error, :ai_insufficient_balance}) do
     error(conn, :payment_required, "insufficient_balance", "Your AI balance has run out")
+  end
+
+  def call(conn, {:error, :ai_spend_cap}) do
+    error(conn, :payment_required, "spend_cap_reached", "This request is over the spending limit")
   end
 
   def call(conn, {:error, :ai_request_in_flight}) do

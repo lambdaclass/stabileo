@@ -148,6 +148,99 @@ defmodule StabileoAi.RequestsTest do
     end
   end
 
+  describe "while plans are on sale" do
+    setup do
+      {:ok, _} = Features.set_billing_enabled(true)
+      :ok
+    end
+
+    defp asked(tokens, content \\ "hello"),
+      do: %{
+        @params
+        | "max_completion_tokens" => tokens,
+          "messages" => [%{"role" => "user", "content" => content}]
+      }
+
+    defp sent_limit(started), do: Jason.decode!(started.body)["max_completion_tokens"]
+
+    test "the answer is cut to what the balance pays, so the worst case never leaves a debt", %{
+      account: account
+    } do
+      fund(account, 300_000)
+      assert {:ok, started} = Requests.start(account, asked(64_000))
+      limit = sent_limit(started)
+      assert limit in 9_000..10_000
+
+      bound = Repo.get!(AiRequest, started.request.id).bound_micros
+      assert bound <= 300_000
+
+      worst =
+        {:ok,
+         %{
+           cost_micros: 5 * 20 + 20 * limit,
+           input_tokens: 20,
+           cached_input_tokens: 0,
+           cache_write_tokens: 0,
+           output_tokens: limit,
+           provider_request_id: "gen-worst"
+         }}
+
+      {:ok, request} = Requests.finish(started.request, "completed", worst, 5)
+      assert request.charged_micros <= bound
+      assert Ledger.balance(account.id) >= 0
+    end
+
+    test "a balance that cannot pay a useful answer is refused before OpenRouter is called", %{
+      account: account
+    } do
+      fund(account, 10_000)
+
+      assert Requests.start(account, asked(64_000)) == {:error, :ai_insufficient_balance}
+      assert Repo.aggregate(AiRequest, :count) == 0
+    end
+
+    test "a request that asks for less than the balance pays goes out as it came", %{
+      account: account
+    } do
+      fund(account, 1_000_000)
+      assert {:ok, started} = Requests.start(account, asked(1_000))
+      assert sent_limit(started) == 1_000
+    end
+
+    test "what a long prompt costs counts too", %{account: account} do
+      fund(account, 1_000_000)
+
+      assert Requests.start(account, asked(1_000, String.duplicate("a", 900_000))) ==
+               {:error, :ai_insufficient_balance}
+    end
+
+    test "a cut request whose cost is still being asked keeps its credits aside", %{
+      account: account
+    } do
+      fund(account, 300_000)
+      {:ok, first} = Requests.start(account, asked(9_000))
+      {:ok, cut} = Requests.finish_cut(first.request, "failed", "gen-cut", 5)
+      assert cut.cost_status == "pending"
+
+      assert Requests.start(account, asked(9_000)) == {:error, :ai_insufficient_balance}
+
+      {:ok, _} = Requests.cost_missing(cut.id)
+      assert {:ok, _} = Requests.start(account, asked(9_000))
+    end
+
+    test "staff's caps on live spending bind the request and the month", %{account: account} do
+      fund(account, 10_000_000)
+
+      {:ok, _} = Features.set_ai_credit_policy(%{"per_operation_cap_credits" => 30}, "live")
+      assert {:ok, first} = Requests.start(account, asked(64_000))
+      assert first.request.bound_micros <= 300_000
+
+      {:ok, _} = Requests.finish(first.request, "completed", @usage, 5)
+      {:ok, _} = Features.set_ai_credit_policy(%{"monthly_cap_credits" => 3}, "live")
+      assert Requests.start(account, asked(64_000)) == {:error, :ai_spend_cap}
+    end
+  end
+
   describe "finish/4" do
     test "charges the cost OpenRouter reported plus the markup, once", %{account: account} do
       {:ok, _} = Features.set_ai_markup_percent(25)
