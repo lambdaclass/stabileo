@@ -134,6 +134,9 @@ help:
 	@echo "  make release.secrets       - Generate SECRET_KEY_BASE and JWT_SECRET into .env.prod"
 	@echo "  make backend.release.build - Build the backend release"
 	@echo "  make backend.release.run   - Run the release locally (needs .env.prod)"
+	@echo "  make test.privacy.boot     - Boot the built release against a lost, old or read-only erasure ledger"
+	@echo "  make e2e.privacy.integrated - Erase accounts from the profile and the admin site against a real backend"
+	@echo "  make test.privacy.deploy   - Deploy, prepare and roll back with the real playbooks (CI runner only)"
 	@echo "  make backend.release.migrate - Run migrations through the release"
 	@echo ""
 	@echo "Services:"
@@ -549,6 +552,11 @@ e2e.web.timing:
 	$(NIX_RUN) bash -c 'cd web && npx playwright test --grep "@timing" --grep-invert "@flaky" $(FILE)'
 
 # --pass-with-no-tests: an empty quarantine is the goal, not an error.
+# The admin site's own specs (web/e2e-admin), on its own Vite server with the API answered in the test.
+.PHONY: e2e.web.admin
+e2e.web.admin:
+	$(NIX_RUN) bash -c 'cd web && $(PLAYWRIGHT_INSTALL) chromium && npx playwright test -c playwright.admin.config.ts $(FILE)'
+
 e2e.web.flaky:
 	$(NIX_RUN) bash -c 'cd web && npx playwright test --grep @flaky --retries=2 --pass-with-no-tests'
 
@@ -693,6 +701,7 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_ci_memory_budget.py
 	python3 -B -I scripts/tests/test_heavy_pool.py
 	python3 -B -I scripts/tests/test_ci_events.py
+	python3 -B -I scripts/tests/test_privacy_deploy.py
 	python3 -B -I scripts/tests/test_post_merge_revert.py
 	python3 -B -I scripts/tests/test_revert_check.py
 	python3 -B -I scripts/tests/test_revert_check_trusted.py
@@ -857,6 +866,20 @@ backend.release.migrate: services
 		set -a && . ./.env.prod && set +a && \
 		DATABASE_URL=$${DATABASE_URL:-"$(RELEASE_DB_URL)"} \
 		./backend/_build/prod/rel/stabileo/bin/stabileo eval "StabileoRepo.Release.migrate()"'
+
+# Boots the built release with its erasure ledger missing, read-only, old and behind a restored backup.
+# MODE=systemd runs it under the real unit and is only for a clean CI runner.
+.PHONY: test.privacy.boot
+test.privacy.boot:
+	$(NIX_RUN) env PGPORT=$(PG_PORT) bash scripts/privacy/boot-drill.sh $(or $(MODE),plain)
+
+.PHONY: e2e.privacy.integrated
+e2e.privacy.integrated: web.deps wasm
+	$(NIX_RUN) env PGPORT=$(PG_PORT) bash scripts/privacy/integrated-e2e.sh $(if $(GREP),-g "$(GREP)")
+
+.PHONY: test.privacy.deploy
+test.privacy.deploy:
+	$(NIX_RUN) env PGPORT=$(PG_PORT) bash scripts/privacy/deploy-drill.sh
 
 inst:
 	@if [ -f .stabileo-inst ]; then \

@@ -261,6 +261,7 @@ const overlay: Record<string, string> = {
   "knowledge.review.softStorey": "The ground storey is {h} m high and the typical floors {typical} m: a first storey much taller than the rest is soft (experimental).",
   "knowledge.review.wallStopsAbove": "{n} walls do not continue below level {level}: the open storey is soft; carry them down to the foundation (experimental).",
   "landing.secDesc": "A section travels along the beam of a frame. Beside it, the 20 × 50 cm rectangular section with its hatched normal stress diagram, blue in compression and red in tension. The section kern NC is fixed by the geometry. The neutral axis EN and centre of pressure CP shift as the bending moment changes along the beam.",
+  "legal.request.lede.cancellation": "Ask to cancel your Stabileo service. You do not need to sign in or create an account. We give you a code at once, and we may write to the address you give to confirm it is you. Cancelling does not delete your data: for that, use “Delete my account and my data” in your profile or write to contact@stabileo.com.",
   "loadPlan.blocked.seismicAmbiguousStory": "Static seismic loads cannot be generated because a brace joint or roof junction has no floor framing or diaphragm to establish its storey.",
   "loadPlan.blocked.seismicMass.storyNode": "Seismic loading refused at {elevation} m. A mass-carrying member has no attachment node at this storey level.",
   "loadPlan.blocked.seismicMass.weight": "Seismic loading refused at {elevation} m. A physical mass or storey force is invalid.",

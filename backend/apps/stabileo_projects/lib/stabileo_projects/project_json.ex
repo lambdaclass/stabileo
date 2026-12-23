@@ -19,4 +19,15 @@ defmodule StabileoProjects.ProjectJSON do
   end
 
   def full(project), do: Map.put(metadata(project), :content, Projects.decoded_content(project))
+
+  @doc "What a research download carries: the content, without the project's name or owner."
+  def research(project) do
+    %{
+      id: project.id,
+      app_mode: project.app_mode,
+      content_bytes: project.content_bytes,
+      app_version: project.app_version,
+      content: Projects.decoded_content(project)
+    }
+  end
 end

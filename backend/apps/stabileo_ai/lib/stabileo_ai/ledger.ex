@@ -9,7 +9,7 @@ defmodule StabileoAi.Ledger do
   import Ecto.Query
 
   alias StabileoAuth.AdminAudit
-  alias StabileoRepo.{Features, Listing, Repo}
+  alias StabileoRepo.{AccountLock, Features, Listing, Repo}
   alias StabileoRepo.Schemas.{Account, AiBalance, AiLedgerEntry}
 
   def balance(account_id) do
@@ -22,8 +22,13 @@ defmodule StabileoAi.Ledger do
     |> Listing.paginate(params, [:inserted_at], :inserted_at, default_dir: :desc)
   end
 
-  @doc "Call inside a transaction. Creates the row at zero when the account has none."
+  @doc """
+  Call inside a transaction. Creates the row at zero when the account has none. Locks the account
+  first, as an erasure does; whoever gives balance checks `AccountLock.share!/1` before.
+  """
   def lock(account_id) do
+    AccountLock.share(account_id)
+
     Repo.insert_all(
       AiBalance,
       [%{account_id: account_id, balance_micros: 0, inserted_at: now(), updated_at: now()}],
@@ -70,6 +75,8 @@ defmodule StabileoAi.Ledger do
   end
 
   defp grant_or_rollback(account_id) do
+    AccountLock.share!(account_id)
+
     case account_id |> lock() |> signup_grant() do
       {:ok, balance} -> balance
       {:error, reason} -> Repo.rollback(reason)
@@ -100,7 +107,12 @@ defmodule StabileoAi.Ledger do
     end
   end
 
-  defp grant(admin, account, {:target, target}, note) do
+  defp grant(admin, account, amount, note) do
+    AccountLock.share!(account.id)
+    grant_locked(admin, account, amount, note)
+  end
+
+  defp grant_locked(admin, account, {:target, target}, note) do
     balance = lock(account.id)
 
     case target - balance.balance_micros do
@@ -109,7 +121,7 @@ defmodule StabileoAi.Ledger do
     end
   end
 
-  defp grant(admin, account, amount, note),
+  defp grant_locked(admin, account, amount, note),
     do: grant_on(admin, account, lock(account.id), amount, note, %{})
 
   defp grant_on(admin, account, balance, amount, note, extra) do

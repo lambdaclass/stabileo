@@ -15,6 +15,7 @@ backend/apps/
 ├── stabileo_insights  # Anonymous usage, feedback, admin metrics
 ├── stabileo_marketing # Sign-up sources, account activity, Conversions API (Oban)
 ├── stabileo_assignments # Homework and timed exams for Educational mode
+├── stabileo_privacy   # Erasure, privacy and contract requests, the admin inbox
 ├── stabileo_ai        # Stabileo AI: metered proxy to OpenRouter, balance and ledger
 └── stabileo_web       # Endpoint and main router that forwards to domain routers
 ```
@@ -29,7 +30,7 @@ Schemas are centralized in `stabileo_repo`. Domain apps contain context modules 
 - **Migrations go in `stabileo_repo`**: ALWAYS generate with `make db.gen.migration name=<name>`. NEVER create migration files manually — the timestamp must come from the generator. Indexes go in their own migration, created `concurrently: true` with `@disable_ddl_transaction` and `@disable_migration_lock`. Check with `make migrations.check.file FILE=<path>`.
 - **Environment variables** are read through `StabileoUtils.fetch_env!/2` / `fetch_env/2` / `fetch_env_integer/2` (see `config/runtime.exs`). The `NoRawEnv` Credo check (`.credo/checks/no_raw_env.ex`) rejects `System.get_env` in `lib/` and `config/runtime.exs`.
 - **Use `Enum.map_join/3`**: NEVER use `Enum.map/2 |> Enum.join/2`.
-- **Soft deletes**: Use `is_active` flag, not hard deletes.
+- **Soft deletes**: Use `is_active` flag, not hard deletes. The exceptions are data whose owner asked for its erasure (`stabileo_privacy`) and assignments, which hold students' answers.
 - **Timestamps**: Always UTC (`timestamps(type: :utc_datetime)`, which `StabileoRepo.Schema` sets).
 - **Controllers**: Only handle HTTP concerns, with `action_fallback(StabileoUtils.FallbackController)`. Business logic goes in context modules.
 - **Context modules**: Use `with` for happy-path pipelines.
@@ -46,6 +47,7 @@ Schemas are centralized in `stabileo_repo`. Domain apps contain context modules 
 | Insights | `stabileo_insights` | Usage events, feedback; admin metrics and inbox | `/api/v1/insights`, `/api/v1/admin/insights` |
 | Marketing | `stabileo_marketing` | Tracking ids, sign-up sources, activity, Conversions API, acquisition (`specs/services/marketing.md`) | `/api/v1/marketing`, `/api/v1/admin/marketing` |
 | Assignments | `stabileo_assignments` | Homework and timed exams: owner side and student side | `/api/v1/assignments`, `/api/v1/exams` |
+| Privacy | `stabileo_privacy` | Erasure from the profile, public cancellation and withdrawal requests, the admin inbox (`specs/services/privacy.md`) | `/api/v1/privacy`, `/api/v1/admin/privacy` |
 | AI | `stabileo_ai` | Proxy to OpenRouter, balance, ledger; admin grants and totals (`specs/services/ai.md`) | `/api/v1/ai`, `/api/v1/admin/ai` |
 | Web | `stabileo_web` | Endpoint, health, public community figures | `/api/v1/health`, `/api/v1/community` |
 | Utilities | `stabileo_utils` | Shared plugs and helpers | — |

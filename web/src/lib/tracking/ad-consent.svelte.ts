@@ -1,5 +1,5 @@
 import { revokeVendors } from './vendors';
-import { clearAdCookies } from './visit';
+import { clearAdCookies, forgetArrival } from './visit';
 
 export type AdConsentState = 'granted' | 'denied' | null;
 
@@ -42,7 +42,12 @@ function globalPrivacyControl(): boolean {
   return typeof navigator !== 'undefined' && (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 }
 
-let state = $state<AdConsentState>(read());
+/** Global Privacy Control is a refusal, also over an acceptance stored before the browser started sending it. */
+function initial(now = Date.now()): AdConsentState {
+  return globalPrivacyControl() ? 'denied' : read(now);
+}
+
+let state = $state<AdConsentState>(initial());
 let available = $state(false);
 let asking = $state(false);
 const onGrant = new Set<() => void>();
@@ -52,18 +57,20 @@ export const adConsent = {
   get granted() { return state === 'granted'; },
   get available() { return available; },
   get asking() { return asking; },
+  get globalPrivacyControl() { return globalPrivacyControl(); },
 
-  /** A browser that sends Global Privacy Control has already declined: it is not asked, and can still accept from the footer or the editor. */
+  /** A browser that sends Global Privacy Control has declined: it is not asked, and no tracker loads while it sends it. */
   offer(grant: () => void): void {
     available = true;
     onGrant.add(grant);
+    if (globalPrivacyControl()) state = 'denied';
     if (state === 'granted') grant();
-    else if (state === null && globalPrivacyControl()) state = 'denied';
     else if (state === null) asking = true;
   },
 
   /** `reload: false` keeps the page (the editor's work); the loaded trackers are told to stop instead. */
   decide(next: 'granted' | 'denied', { reload = true }: { reload?: boolean } = {}): void {
+    if (next === 'granted' && globalPrivacyControl()) next = 'denied';
     const before = state;
     state = next;
     asking = false;
@@ -72,6 +79,7 @@ export const adConsent = {
     if (next === 'denied') {
       revokeVendors();
       clearAdCookies();
+      forgetArrival();
       // A loaded pixel or GTM container cannot be unloaded; only a new page is free of them.
       if (before === 'granted' && reload) location.reload();
     }
@@ -83,7 +91,7 @@ export const adConsent = {
   },
 
   reloadForTests(now = Date.now()): void {
-    state = read(now);
+    state = initial(now);
   },
 
   resetForTests(): void {

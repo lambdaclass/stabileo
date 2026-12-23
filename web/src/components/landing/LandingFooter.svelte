@@ -7,6 +7,7 @@
   import BrandMark from './BrandMark.svelte';
   import { accounts, publicFeatureEnabled, PUBLIC_POLICY_AVAILABLE, tools } from '../../lib/features';
   import { onMount } from 'svelte';
+  import ConsumerLinks from '../legal/ConsumerLinks.svelte';
 
   let adConsent = $state<typeof import('../../lib/tracking/ad-consent.svelte').adConsent | null>(null);
 
@@ -49,6 +50,7 @@
                 <li><a href={DOCS_HUB_URL} target="_blank" rel="noreferrer">{t('landing.footDocs')}</a></li>
                 <li><a href={REPO_URL} target="_blank" rel="noreferrer">{t('landing.footRepo')}</a></li>
                 {#if __PUBLIC_FEATURES__.accounts && adConsent?.available}<li><button onclick={() => adConsent?.reopen()} data-testid="footer-ad-cookies">{t('landing.footAdCookies')}</button></li>{/if}
+                {#if __PUBLIC_FEATURES__.accounts && accounts()}<li><ConsumerLinks variant="footer" /></li>{/if}
               {/if}
             </ul>
           </div>

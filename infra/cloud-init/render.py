@@ -88,6 +88,7 @@ write_files:
 {files}
 runcmd:
   - mkdir -p /srv/stabileo/releases /srv/stabileo/gcroots /srv/stabileo/caddy /srv/stabileo/incoming /etc/caddy/sites.d
+  - mkdir -p -m 0700 /srv/stabileo/privacy-ledger /srv/stabileo/privacy-witness
   - chown -R app:app /srv/stabileo
   - chmod 0755 /srv/stabileo
   - sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE stabileo LOGIN PASSWORD '__DB_PASSWORD__' CREATEDB;"

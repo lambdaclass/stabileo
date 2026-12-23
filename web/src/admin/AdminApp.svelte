@@ -21,6 +21,7 @@
   import AdsPage from './AdsPage.svelte';
   import ProjectsPage from './ProjectsPage.svelte';
   import FeedbackPage from './FeedbackPage.svelte';
+  import PrivacyPage from './PrivacyPage.svelte';
   import AutoresearchPage from './AutoresearchPage.svelte';
   import AuditLogPage from './AuditLogPage.svelte';
   import AiPage from './AiPage.svelte';
@@ -136,6 +137,8 @@
           <ProjectsPage />
         {:else if adminRoute.page === 'feedback'}
           <FeedbackPage />
+        {:else if adminRoute.page === 'privacy'}
+          <PrivacyPage />
         {:else if adminRoute.page === 'autoresearch'}
           <AutoresearchPage />
         {:else if adminRoute.page === 'ai'}

@@ -1,5 +1,6 @@
 import { request } from '../api/client';
 import { accounts } from '../features';
+import { usageConsent } from '../telemetry/consent.svelte';
 import { authStore } from '../store/auth.svelte';
 import { adAttribution } from './attribution';
 import { tracking } from './tracking';
@@ -13,49 +14,75 @@ const SKIP_WINDOW_MS = 30_000;
 const pending = new Set<Milestone>();
 let skips: number[] = [];
 let sending: Promise<void> | null = null;
+let inFlight: AbortController | null = null;
 
 export function today(now = Date.now()): string {
   return new Date(now - BUENOS_AIRES_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-const recordedByAccount = new Map<string, Set<Milestone>>();
+const recorded = new Set<Milestone>();
 let reportedDay: string | null = null;
+let consentEpoch = 0;
+let scope: string | null = null;
 
-function recorded(accountId: string): Set<Milestone> {
-  return recordedByAccount.get(accountId) ?? new Set();
+/**
+ * Whose activity may be noted right now: the account, its session and an unbroken permission, or
+ * nobody. Nothing is noted, kept or sent for anybody else, so what was done before signing in or
+ * accepting is never recovered.
+ */
+function currentScope(): string | null {
+  const account = authStore.account;
+  if (!accounts() || !authStore.isAuthenticated || !account) return null;
+  if (!usageConsent.granted || account.consents?.usage_analytics !== true) return null;
+  return `${account.id}:${authStore.epoch}:${consentEpoch}`;
 }
 
-function markRecorded(accountId: string, milestones: readonly Milestone[]): void {
-  if (milestones.length > 0) recordedByAccount.set(accountId, new Set([...recorded(accountId), ...milestones]));
+/** Drops the queue, what is known and any request under way as soon as they stop being this scope's. */
+function enterScope(): string | null {
+  const now = currentScope();
+  if (now !== scope) {
+    scope = now;
+    pending.clear();
+    recorded.clear();
+    reportedDay = null;
+    inFlight?.abort();
+    inFlight = null;
+  }
+  return now;
 }
 
-function reportedToday(accountId: string): boolean {
-  return reportedDay === `${accountId}:${today()}`;
-}
-
-function markReported(accountId: string): void {
-  reportedDay = `${accountId}:${today()}`;
-}
+usageConsent.onChange((choice) => {
+  if (choice !== 'granted') consentEpoch++;
+  enterScope();
+});
 
 async function flush(): Promise<void> {
-  const account = authStore.account;
-  if (!accounts() || !authStore.isAuthenticated || !account) return;
-  const known = recorded(account.id);
-  for (const m of known) pending.delete(m);
-  if (pending.size === 0 && reportedToday(account.id)) return;
+  const mine = enterScope();
+  const accountId = authStore.account?.id;
+  if (!mine || !accountId) return;
+  for (const m of recorded) pending.delete(m);
+  if (pending.size === 0 && reportedDay === today()) return;
   const milestones = [...pending];
   pending.clear();
+  const controller = new AbortController();
+  inFlight = controller;
+  const still = () => enterScope() === mine;
   try {
     const answer = await request<{ data: { recorded: Recorded[] } }>('POST', '/api/v1/marketing/activity', {
       auth: true,
       body: { milestones, attribution: adAttribution(), page: location.pathname },
+      signal: controller.signal,
+      resend: still,
     });
-    markReported(account.id);
-    markRecorded(account.id, milestones);
-    if (answer.data.recorded.includes('first_save')) void tracking.firstSave(account.id);
-    if (answer.data.recorded.includes('activation')) void tracking.activation(account.id, answer.data.recorded.includes('first_analysis') ? 'solve' : 'tutorial');
+    if (!still()) return;
+    reportedDay = today();
+    for (const m of milestones) recorded.add(m);
+    if (answer.data.recorded.includes('first_save')) void tracking.firstSave(accountId);
+    if (answer.data.recorded.includes('activation')) void tracking.activation(accountId, answer.data.recorded.includes('first_analysis') ? 'solve' : 'tutorial');
   } catch {
-    for (const m of milestones) pending.add(m);
+    if (still()) for (const m of milestones) pending.add(m);
+  } finally {
+    if (inFlight === controller) inFlight = null;
   }
 }
 
@@ -79,15 +106,17 @@ export function analysisFinished(ok: boolean, now = Date.now()): void {
 }
 
 export function milestone(kind: Milestone): void {
-  if (!__PUBLIC_FEATURES__.accounts || !accounts()) return;
+  if (!__PUBLIC_FEATURES__.accounts || !enterScope()) return;
   pending.add(kind);
   void reportActivity();
 }
 
 export function resetActivityForTests(): void {
-  recordedByAccount.clear();
+  scope = null;
+  recorded.clear();
   reportedDay = null;
   pending.clear();
+  sending = null;
   skips = [];
 }
 
@@ -98,7 +127,7 @@ export function pendingMilestones(): Milestone[] {
 export function watchActivity(): () => void {
   return $effect.root(() => {
     $effect(() => {
-      if (authStore.isAuthenticated) void reportActivity();
+      if (enterScope()) void reportActivity();
     });
   });
 }

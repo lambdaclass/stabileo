@@ -26,6 +26,9 @@ UMask=0077
 
 NoNewPrivileges=yes
 ProtectSystem=strict
+# The erasure ledger and its witness (docs/privacy/restore.md). With "-" a directory that is missing
+# leaves the service up and held, still receiving privacy requests, instead of not starting at all.
+ReadWritePaths=-/srv/stabileo/privacy-ledger -/srv/stabileo/privacy-witness
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

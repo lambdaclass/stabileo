@@ -25,7 +25,9 @@ defmodule StabileoAssignments.Retention do
     {:noreply, state}
   end
 
-  def run do
+  def run, do: if(StabileoRepo.Hold.open?(), do: purge(), else: 0)
+
+  defp purge do
     count = Assignments.purge_expired(DateTime.utc_now())
     if count > 0, do: Logger.info("assignment retention deleted #{count} assignments")
     count

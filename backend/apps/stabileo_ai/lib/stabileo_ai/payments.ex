@@ -12,7 +12,7 @@ defmodule StabileoAi.Payments do
 
   alias StabileoAi.Ledger
   alias StabileoAi.Payments.Stripe
-  alias StabileoRepo.{Features, Listing, Repo}
+  alias StabileoRepo.{AccountLock, Features, Listing, Repo}
   alias StabileoRepo.Schemas.{Account, AiLedgerEntry, AiPayment}
 
   @sources %{"stripe" => Stripe}
@@ -114,6 +114,7 @@ defmodule StabileoAi.Payments do
   end
 
   defp apply_locked(payment_id, state) do
+    lock_account(payment_id)
     locked = Repo.one!(from(p in AiPayment, where: p.id == ^payment_id, lock: "FOR UPDATE"))
 
     case apply_state(locked, state) do
@@ -194,6 +195,7 @@ defmodule StabileoAi.Payments do
 
   defp reverse(payment_id, kind, reversal) do
     Repo.transaction(fn ->
+      lock_account(payment_id)
       payment = Repo.one!(from(p in AiPayment, where: p.id == ^payment_id, lock: "FOR UPDATE"))
 
       case take_back(payment, kind, reversal) do
@@ -201,6 +203,15 @@ defmodule StabileoAi.Payments do
         {:error, reason} -> Repo.rollback(reason)
       end
     end)
+  end
+
+  # The account before the payment, as an erasure takes them. Money that moved is recorded even for a
+  # restricted account.
+  defp lock_account(payment_id) do
+    case Repo.get(AiPayment, payment_id) do
+      nil -> Repo.rollback(:not_found)
+      payment -> AccountLock.share(payment.account_id)
+    end
   end
 
   defp reversed?(source, external_id) do
@@ -286,6 +297,17 @@ defmodule StabileoAi.Payments do
   end
 
   defp insert(account_id, cents) do
+    Repo.transaction(fn ->
+      AccountLock.share!(account_id)
+
+      case insert_locked(account_id, cents) do
+        {:ok, payment} -> payment
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp insert_locked(account_id, cents) do
     %AiPayment{}
     |> AiPayment.start_changeset(%{
       account_id: account_id,

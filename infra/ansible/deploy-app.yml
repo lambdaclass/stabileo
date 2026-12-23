@@ -40,6 +40,7 @@
 
     # The daemon admits only paths signed by the trusted key: never pass --no-check-sigs.
     - name: Import the release's signed Nix closure
+      tags: [nix]
       shell: |
         set -euo pipefail
         xargs {{ nix_bin }}/nix --extra-experimental-features nix-command \
@@ -48,6 +49,7 @@
         executable: /bin/bash
 
     - name: Pin the closure against garbage collection
+      tags: [nix]
       shell: |
         set -euo pipefail
         mkdir -p {{ gcroots_dir }}/{{ commit_sha }}
@@ -79,7 +81,35 @@
       args:
         executable: /bin/bash
 
+    # Before anything is stopped: a server without its ledger keeps the release it has. A deploy never
+    # creates the ledger, because a restored database looks like a new one (docs/privacy/restore.md).
+    - name: Read the service's writable paths
+      command: systemctl show {{ service_name }} --property=ReadWritePaths --property=NeedDaemonReload
+      register: service_sandbox
+      changed_when: false
+
+    - name: Verify the service may write the privacy ledger
+      fail:
+        msg: >-
+          {{ item }} is not writable for {{ service_name }}. Run infra/ansible/privacy-ledger-setup.yml
+          once on this server; the current release keeps running.
+      when: >-
+        'NeedDaemonReload=no' not in service_sandbox.stdout_lines or
+        item not in (service_sandbox.stdout | regex_replace('\s+-?|=-?', ' ')).split()
+      loop:
+        - "{{ privacy_ledger_path | dirname }}"
+        - "{{ privacy_witness_path | dirname }}"
+
+    - name: Preflight - verify the privacy ledger is there, intact and current
+      shell: |
+        cd {{ tmp_dir }}
+        set -a && source .env && set +a
+        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.preflight_ledger()"
+      args:
+        executable: /bin/bash
+
     - name: Stage the Caddyfile
+      tags: [caddy]
       copy:
         src: "{{ tmp_dir }}/caddy/Caddyfile"
         dest: "{{ caddy_dir }}/Caddyfile.next"
@@ -87,12 +117,15 @@
         mode: '0644'
 
     - name: Validate the Caddyfile
+      tags: [caddy]
       command: sudo -n /usr/bin/caddy validate --config {{ caddy_dir }}/Caddyfile.next --adapter caddyfile --envfile /etc/caddy/stabileo.env
 
     - name: Install the Caddyfile
+      tags: [caddy]
       command: sudo -n /usr/bin/install -m 0644 -o root -g root {{ caddy_dir }}/Caddyfile.next /etc/caddy/Caddyfile
 
     - name: Reload Caddy
+      tags: [caddy]
       command: sudo -n /usr/bin/systemctl reload caddy
 
     - name: Stop the backend service
@@ -139,6 +172,8 @@
         host: 127.0.0.1
         timeout: 60
 
+    # 503 with checks.privacy_gate "held": the journal names the reason and docs/privacy/restore.md the
+    # way out. The service stays up, receiving privacy requests only.
     - name: Health check
       uri:
         url: "http://127.0.0.1:{{ backend_port }}/api/v1/health"
@@ -151,7 +186,7 @@
 
     - name: Cleanup old releases (keep {{ max_releases }})
       shell: |
-        cd {{ releases_dir }}
+        cd {{ releases_dir }} || exit 1
         ls -t | tail -n +{{ max_releases + 1 }} | while read -r dir; do
           rm -rf -- "$dir"
         done
@@ -161,7 +196,7 @@
 
     - name: Unpin closures no kept release needs
       shell: |
-        cd {{ gcroots_dir }}
+        cd {{ gcroots_dir }} || exit 1
         ls -t | tail -n +{{ max_releases + 2 }} | while read -r dir; do
           rm -rf -- "$dir"
         done

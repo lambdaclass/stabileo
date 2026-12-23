@@ -107,4 +107,46 @@ if config_env() == :prod do
       |> StabileoUtils.fetch_env("")
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
+
+  # The ledger's HMAC key is derived from SECRET_KEY_BASE unless PRIVACY_LEDGER_KEY gives one:
+  # like it, it never lives in the database or its backups. The previous ones only read.
+  derive_ledger_key =
+    &Plug.Crypto.KeyGenerator.generate(&1, "stabileo privacy ledger", length: 32)
+
+  ledger_key = fn name ->
+    case StabileoUtils.fetch_env(name) do
+      key when is_binary(key) and byte_size(key) >= 32 -> key
+      nil -> nil
+      _short -> raise "#{name} must be at least 32 bytes"
+    end
+  end
+
+  previous_secret = StabileoUtils.fetch_env("PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE")
+
+  config :stabileo_repo, hold_until_verified: true
+
+  config :stabileo_privacy,
+    ledger: [
+      path:
+        StabileoUtils.fetch_env(
+          "PRIVACY_LEDGER_PATH",
+          "/srv/stabileo/privacy-ledger/erasures.log"
+        ),
+      witness:
+        StabileoUtils.fetch_env(
+          "PRIVACY_LEDGER_WITNESS_PATH",
+          "/srv/stabileo/privacy-witness/head"
+        ),
+      separate_device:
+        StabileoUtils.fetch_env("PRIVACY_LEDGER_SEPARATE_DEVICE", "false") == "true",
+      key: ledger_key.("PRIVACY_LEDGER_KEY") || derive_ledger_key.(secret_key_base),
+      previous_keys:
+        Enum.reject(
+          [
+            ledger_key.("PRIVACY_LEDGER_PREVIOUS_KEY"),
+            previous_secret && derive_ledger_key.(previous_secret)
+          ],
+          &is_nil/1
+        )
+    ]
 end

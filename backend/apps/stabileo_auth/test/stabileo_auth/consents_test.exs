@@ -8,8 +8,50 @@ defmodule StabileoAuth.ConsentsTest do
   test "an account with no rows has not accepted the terms and shares nothing" do
     account = Factory.insert(:account)
     consents = Consents.current(account)
-    assert consents == %{terms: nil, usage_analytics: false, model_research: false}
+
+    assert consents == %{
+             terms: nil,
+             usage_analytics: false,
+             usage_analytics_decided: false,
+             model_research: false
+           }
+
     refute Consents.terms_current?(consents)
+  end
+
+  test "a usage grant recorded before explicit opt-in reads as no decision, and a refusal still holds" do
+    account = Factory.insert(:account)
+    {:ok, _} = Consents.record(account, "terms", true)
+
+    StabileoRepo.Repo.insert!(%Consent{
+      account_id: account.id,
+      kind: "usage_analytics",
+      granted: true,
+      version: nil
+    })
+
+    assert %{usage_analytics: false, usage_analytics_decided: false} = Consents.current(account)
+
+    {:ok, refused} = Consents.record(account, "usage_analytics", false)
+    assert refused.version == Consents.usage_version()
+    assert %{usage_analytics: false, usage_analytics_decided: true} = Consents.current(account)
+
+    {:ok, granted} = Consents.record(account, "usage_analytics", true)
+    assert granted.version == Consents.usage_version()
+    assert %{usage_analytics: true, usage_analytics_decided: true} = Consents.current(account)
+  end
+
+  test "an old refusal without a version still holds" do
+    account = Factory.insert(:account)
+
+    StabileoRepo.Repo.insert!(%Consent{
+      account_id: account.id,
+      kind: "usage_analytics",
+      granted: false,
+      version: nil
+    })
+
+    assert %{usage_analytics: false, usage_analytics_decided: true} = Consents.current(account)
   end
 
   test "the latest decision of each kind is the current one" do

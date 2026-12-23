@@ -34,6 +34,10 @@ defmodule StabileoUtils.FallbackController do
     error(conn, :unauthorized, "invalid_credentials", "Invalid email or password")
   end
 
+  def call(conn, {:error, :account_unavailable}) do
+    error(conn, :forbidden, "account_disabled", "Account is disabled")
+  end
+
   def call(conn, {:error, :account_disabled}) do
     error(conn, :forbidden, "account_disabled", "Account is disabled")
   end
@@ -147,6 +151,72 @@ defmodule StabileoUtils.FallbackController do
       "cannot_disable_self",
       "You cannot disable your own account"
     )
+  end
+
+  def call(conn, {:error, {:ledger_unavailable, _reason}}) do
+    error(
+      conn,
+      :service_unavailable,
+      "ledger_unavailable",
+      "The erasure record cannot be written, so nothing was erased"
+    )
+  end
+
+  @privacy_conflicts %{
+    erasure_in_progress: "An erasure of this account is in progress",
+    invalid_transition: "The request cannot move to that state from where it is",
+    not_verified: "The request has not been verified",
+    not_restricted: "The request has not been restricted",
+    not_in_review: "The request is not waiting for a review",
+    no_account: "The request names no account",
+    tasks_pending: "The request still has open tasks",
+    erasure_already_open: "An erasure of this account is already open",
+    third_party_data: "That would remove other people's data",
+    answer_before_action:
+      "The answer recorded was sent before the erasure finished; record the one sent after it",
+    sends_unsettled: "A conversion being sent when the request ran has no outcome yet",
+    task_changed: "The task changed since it was opened; read it again",
+    items_changed: "Some of the chosen elements are no longer there; read them again",
+    receipt_missing: "Record the acknowledgement with its code before closing",
+    answer_missing: "Record the answer sent to the person before closing",
+    request_closed: "The request is closed",
+    review_pending: "Decisions on data shared with other people are pending",
+    review_decided: "That review has already been decided",
+    identity_conflict: "The account and the address given name different accounts",
+    account_already_linked: "The request already names an account",
+    reauth_used: "That confirmation was already used"
+  }
+
+  def call(conn, {:error, reason}) when is_map_key(@privacy_conflicts, reason) do
+    error(conn, :conflict, to_string(reason), Map.fetch!(@privacy_conflicts, reason))
+  end
+
+  def call(conn, {:error, :reauth_required}) do
+    error(conn, :forbidden, "reauth_required", "Sign in with Google again to confirm")
+  end
+
+  def call(conn, {:error, :research_downloads_suspended}) do
+    error(conn, :forbidden, "research_downloads_suspended", "Research downloads are suspended")
+  end
+
+  def call(conn, {:error, {:decision_not_allowed, allowed}}) when is_list(allowed) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{
+      error: "decision_not_allowed",
+      message: "That decision is not allowed for this review",
+      details: %{allowed: allowed}
+    })
+  end
+
+  def call(conn, {:error, {:blocked, blockers}}) when is_list(blockers) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{
+      error: "blocked",
+      message: "The erasure is blocked",
+      details: %{blockers: blockers}
+    })
   end
 
   def call(conn, {:error, %Ecto.Changeset{} = changeset}) do

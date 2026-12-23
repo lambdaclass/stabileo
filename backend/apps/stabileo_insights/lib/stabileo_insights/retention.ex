@@ -25,7 +25,9 @@ defmodule StabileoInsights.Retention do
     {:noreply, state}
   end
 
-  def run do
+  def run, do: if(StabileoRepo.Hold.open?(), do: prune(), else: 0)
+
+  defp prune do
     count = Usage.prune()
     if count > 0, do: Logger.info("usage retention deleted #{count} events")
     count

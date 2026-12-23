@@ -398,6 +398,12 @@ jobs:
           COMMIT: ${{ github.sha }}
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PRIVACY_LEDGER_KEY: ${{ secrets.PRIVACY_LEDGER_KEY }}
+          PRIVACY_LEDGER_PREVIOUS_KEY: ${{ secrets.PRIVACY_LEDGER_PREVIOUS_KEY }}
+          PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE: ${{ secrets.PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE }}
+          PRIVACY_LEDGER_PATH: ${{ vars.PRIVACY_LEDGER_PATH }}
+          PRIVACY_LEDGER_WITNESS_PATH: ${{ vars.PRIVACY_LEDGER_WITNESS_PATH }}
+          PRIVACY_LEDGER_SEPARATE_DEVICE: ${{ vars.PRIVACY_LEDGER_SEPARATE_DEVICE }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PHX_HOST: ${{ vars.PHX_HOST }}
           API_URL: ${{ vars.API_URL }}

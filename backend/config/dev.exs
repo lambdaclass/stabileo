@@ -62,6 +62,13 @@ config :stabileo_auth, :google_oauth,
     ),
   app_redirect_uri: "#{app_url}/api/v1/auth/google/callback"
 
+config :stabileo_privacy,
+  ledger: [
+    path: Path.expand("~/.local/share/stabileo/privacy-ledger-#{db_name}.log"),
+    key: "dev-privacy-ledger-key-at-least-32-bytes-long",
+    auto_init: true
+  ]
+
 config :logger, :console, format: "[$level] $message\n"
 
 config :phoenix, :stacktrace_depth, 20

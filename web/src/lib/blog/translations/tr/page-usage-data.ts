@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Stabileo hangi anonim kullanım verisini gönderir",
+  "title": "Stabileo hangi kullanım verilerini gönderir",
   "description": "Stabileo'nun gönderdiği anonim kullanım verisinin tam listesi, asla göndermedikleri ve nasıl kapatılacağı.",
   "eyebrow": "Gizlilik",
-  "lead": "Hesabınız varsa Stabileo anonim kullanım verisini hesabınızı oluşturduğunuz andan itibaren paylaşır; hesabınız yoksa yalnızca siz seçerseniz. Bunu istediğiniz zaman Ayarlar'dan veya profilinizden değiştirebilirsiniz. Hangi araçların kullanıldığını ve hangilerinin başarısız olduğunu bize söyler; böylece önce neyi geliştireceğimize karar verebiliriz. Gönderilenlerin tam listesi şudur.",
+  "lead": "Stabileo kullanım verisini yalnızca paylaşmayı seçerseniz gönderir: siz yanıt verene kadar hiçbir şey gönderilmez. Ayarlar’dan veya profilinizden istediğiniz zaman değiştirebilirsiniz. Hangi araçların kullanıldığını ve hangilerinin hata verdiğini gösterir; böylece önce neyi iyileştireceğimize karar veririz. Gönderilenlerin tam listesi aşağıdadır.",
   "blocks": [
     {
       "k": "h",
@@ -19,7 +19,7 @@ const body: StandingPage['i18n']['en'] = {
         "Başladığınız ve tamamladığınız rehberli turlar ve yarım bıraktığınız bir turun kartı.",
         "Dışa aktarmalar ve biçimleri.",
         "Mod (Basic veya PRO), uygulama sürümü ve dil.",
-        "Bu ziyaret için rastgele bir kimlik. Bildirimi “Anladım” ile yanıtlarsanız ayrıca bu tarayıcı için de bir kimlik gönderilir; farklı tarayıcıları saymak için tarayıcıda saklanır. İkisi de hesabınıza bağlı değildir."
+        "Bu ziyaretin ve bu tarayıcının rastgele birer kimliği; tarayıcı kimliği farklı tarayıcıları saymak için içinde saklanır ve on üç ayda bir yenilenir. Hiçbiri hesabınızla ilişkilendirilmez."
       ]
     },
     {

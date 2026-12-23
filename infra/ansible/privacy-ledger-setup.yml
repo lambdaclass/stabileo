@@ -1,0 +1,62 @@
+# Run by an operator, as root, once per server; never by a deploy (docs/privacy/restore.md):
+#   ansible-playbook -i inventory.yml -u root privacy-ledger-setup.yml
+#   ... -e first_use=true -e release_dir=/srv/stabileo/tmp-<sha>
+# first_use creates the ledger, only for an environment that never had one. release_dir is the
+# release that failed its preflight for lack of it; by default, the one in service.
+- name: Prepare the server for the privacy ledger
+  hosts: app
+  become: true
+
+  vars_files:
+    - vars.yml
+
+  vars:
+    first_use: false
+    release_dir: "{{ deploy_dir }}"
+    ledger_dirs:
+      - "{{ privacy_ledger_path | dirname }}"
+      - "{{ privacy_witness_path | dirname }}"
+
+  tasks:
+    - name: Create the ledger's and the witness's directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: app
+        group: app
+        mode: '0700'
+      loop: "{{ ledger_dirs }}"
+
+    - name: Create the service's drop-in directory
+      file:
+        path: "/etc/systemd/system/{{ service_name }}.service.d"
+        state: directory
+        mode: '0755'
+
+    # The guard also stops an old release put in place without rollback.yml.
+    - name: Let the service write both, and refuse a release that does not know them
+      copy:
+        dest: "/etc/systemd/system/{{ service_name }}.service.d/privacy-ledger.conf"
+        mode: '0644'
+        content: |
+          [Service]
+          ReadWritePaths={% for dir in ledger_dirs %}-{{ dir }} {% endfor %}
+
+          ExecStartPre=/bin/sh -c 'ls -d {{ deploy_dir }}/backend/lib/stabileo_privacy-* >/dev/null 2>&1 && exit 0; [ "$$(cat {{ privacy_ledger_path }} 2>/dev/null | wc -l)" -le 1 ] && exit 0; echo "refused: this release does not know the erasure ledger (docs/privacy/restore.md)" >&2; exit 1'
+
+    - name: Load the unit
+      command: systemctl daemon-reload
+
+    - name: Create the ledger
+      shell: |
+        cd {{ release_dir }}
+        set -a && . ./.env && set +a
+        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.init_ledger(first_use: true)"
+      args:
+        executable: /bin/bash
+      become_user: app
+      when: first_use | bool
+
+    - name: Next step
+      debug:
+        msg: The service was not restarted. Deploy again; the preflight checks what this left.

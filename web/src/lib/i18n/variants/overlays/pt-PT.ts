@@ -1,4 +1,9 @@
 const overlay: Record<string, string> = {
+  "account.delete.done.body": "Excluímos sua conta e os dados dela do nosso banco de dados. Também verificamos os backups, os registos do servidor e outros sistemas que possam ter cópias. Guarde o código da solicitação caso queira consultá-la.",
+  "account.delete.downloadReceipt": "Transferir comprovante",
+  "account.delete.hint": "Exclui sua conta e os dados ligados a ela. Antes você pode transferir seus projetos.",
+  "account.delete.lede": "Excluímos seu perfil, seus projetos na nuvem, suas sessões, seus registos de consentimento, seus comentários e a atividade ligada à sua conta. Todos os usos opcionais param na hora.",
+  "account.delete.purchases": "Sua conta tem compras de saldo de IA. Revisamos o registo contábil delas antes de excluí-lo ou de separá-lo da sua identidade, e escrevemos para você com o resultado. O saldo que restar não poderá mais ser usado.",
   "account.err.cloud_projects_disabled": "Guardar projetos na nuvem não está disponível no momento.",
   "account.err.project_limit_reached": "Você atingiu o máximo de projetos na nuvem. Apague algum para guardar outro.",
   "account.gateLede": "Para guardar, abrir, importar, exportar ou compartilhar modelos, você precisa de uma conta gratuita. Seu trabalho continua aberto enquanto você entra e, depois, seguimos com o que você pediu.",
@@ -358,6 +363,7 @@ const overlay: Record<string, string> = {
   "landing.shotRebarAlt": "Visor 3D do detalhamento de armaduras de uma viga de betão.",
   "landing.shotRebarBeamAlt": "Elevação de uma viga de betão de três vãos com as barras inferiores e superiores, os reforços sobre os apoios, as emendas e as zonas de estribos.",
   "landing.shotRebarJointAlt": "Vista 3D das armaduras em um nó interno viga-pilar de um edifício de betão de sete andares.",
+  "legal.request.download": "Transferir comprovante",
   "linked.giveFile": "Escolher o ficheiro",
   "linked.missing": "A forma 3D deste ficheiro não está neste navegador.",
   "linked.otherFile": "É outro ficheiro: para uma versão nova, use «Atualizar».",

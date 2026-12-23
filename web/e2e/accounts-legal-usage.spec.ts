@@ -114,7 +114,7 @@ async function boot(
     const b = body(r);
     backend.register.push(b);
     return b.accept_terms === true
-      ? json(r, 201, session())
+      ? json(r, 201, session(true, b.usage_analytics === true))
       : json(r, 422, { error: 'validation_error', message: 'Validation failed', details: { accept_terms: ['must be accepted'] } });
   });
   await page.route('**/api/v1/auth/consents', (r) => {
@@ -187,14 +187,15 @@ async function solvePortal(page: Page) {
 }
 
 test.describe('accounts, legal and anonymous usage', () => {
-  test('sign-up is with Google only, requires only the terms, and starts usage on and research use off', async ({ page }) => {
+  test('sign-up is with Google only, requires only the terms, and starts usage and research use off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('account-button').click();
     await continueWithGoogle(page);
     await expect(page.getByTestId('auth-submit')).toBeDisabled();
 
     await expect(page.getByTestId('auth-usage-note')).toBeVisible();
-    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(2);
+    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(3);
+    await expect(page.getByTestId('auth-share-usage')).not.toBeChecked();
     await expect(page.getByTestId('auth-allow-research')).not.toBeChecked();
     await page.getByTestId('auth-accept-terms').check();
     await page.getByTestId('auth-submit').click();
@@ -202,9 +203,9 @@ test.describe('accounts, legal and anonymous usage', () => {
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
     expect(backend.googleOpened).toBe(1);
     expect(backend.register).toEqual([
-      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: false, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
+      { signup_token: 'signup-1', accept_terms: true, usage_analytics: false, model_research: false, locale: 'es', source: { trigger: 'account_button' }, attribution: {} },
     ]);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBe('granted');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBe('denied');
     await expect(page.getByTestId('account-button')).toContainText('Ada Lovelace');
   });
 
@@ -220,7 +221,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: false })]);
   });
 
-  test('nothing is sent before the notice is answered, and sharing sends what was held under a stable id', async ({ page }) => {
+  test('nothing is sent or kept before the notice is answered; after a yes only what follows goes, under a stable id', async ({ page }) => {
     const backend = await boot(page);
     const flush = () =>
       page.evaluate(() => {
@@ -246,6 +247,12 @@ test.describe('accounts, legal and anonymous usage', () => {
     await page.getByTestId('usage-notice-share').click();
     await expect(page.getByTestId('usage-notice')).toHaveCount(0);
     await flush();
+    await page.waitForTimeout(500);
+    expect(backend.events).toEqual([]);
+
+    await solvePortal(page);
+    await page.getByTestId('rb-cmd-momentY').click();
+    await flush();
     await expect.poll(() => backend.events.length).toBeGreaterThan(0);
     const first = backend.events[0];
     expect(first.install_id).toBe(await page.evaluate(() => localStorage.getItem('stabileo-install-id')));
@@ -253,7 +260,6 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(events.map((e) => e.name)).toEqual(expect.arrayContaining(['diagram.show', 'solve']));
     expect(events.find((e) => e.name === 'solve')!.props).toMatchObject({ outcome: 'ok', dim3: false, elements: '1-10' });
     expect(JSON.stringify(backend.events)).not.toMatch(/Portal Frame|"nodes"|"x"|coordinates/);
-    expect(events.find((e) => e.name === 'example.open')?.props).toEqual({ example: 'portal-frame' });
 
     await page.reload();
     await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 45_000 });
@@ -719,7 +725,7 @@ test.describe('accounts, legal and anonymous usage', () => {
   for (const [locale, path, title] of [
     ['es', '/es/terms/', 'Términos de uso de Stabileo'],
     ['en', '/en/privacy/', 'The Stabileo Privacy Policy'],
-    ['pt', '/pt/usage-data/', 'Quais dados de uso anônimos o Stabileo envia'],
+    ['pt', '/pt/usage-data/', 'Quais dados de uso o Stabileo envia'],
   ] as const) {
     test(`the ${path} page is published in ${locale}`, async ({ page }) => {
       await page.goto(path);

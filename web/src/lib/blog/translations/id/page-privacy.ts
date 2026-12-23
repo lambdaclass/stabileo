@@ -25,9 +25,10 @@ const body: StandingPage['i18n']['en'] = {
         "Akun: nama, email dan pengenal yang diteruskan Google kepada kami saat Anda masuk dengan akun Google Anda dan, jika Anda memasukkannya, perusahaan, jabatan, negara dan bahasa. Kami tidak menyimpan kata sandi.",
         "Sesi: alamat IP dan peramban dari setiap proses masuk, untuk melindungi akun Anda.",
         "Persetujuan: apa yang Anda setujui dan kapan, beserta alamat IP dan peramban yang Anda gunakan.",
-        "Proyek awan: proyek yang Anda pilih untuk disimpan dari akun Anda. Hanya jika Anda menyalakannya saat membuat akun atau dari profil Anda, kami menggunakannya secara anonim untuk meningkatkan Stabileo, dan Anda dapat mematikannya kapan saja.",
+        "Proyek di cloud: yang Anda pilih untuk disimpan dari akun Anda. Jika Anda mengaktifkannya saat membuat akun atau dari profil, kami dapat menggunakannya untuk meningkatkan Stabileo; untuk saat ini kami tidak meninjaunya untuk tujuan itu, dan Anda dapat mematikannya kapan saja. Kami tidak mengklaim proyek itu dianonimkan: sebuah proyek bisa memuat nama bangunan, klien, atau orang.",
         "Umpan balik: apa yang Anda tulis kepada kami dari profil Anda dan, jika Anda melampirkannya, model yang terbuka.",
-        "Penggunaan anonim: dengan akun, aktif sejak akun dibuat; tanpa akun, hanya jika Anda memilih untuk membagikannya. Anda dapat mengubahnya kapan saja di Pengaturan atau di profil Anda. Alat mana yang Anda pakai, tanpa data dari model Anda dan tidak ditautkan ke akun Anda."
+        "Data penggunaan: alat yang Anda gunakan, tanpa isi model Anda. Hanya jika Anda memilihnya: tidak ada yang dikirim sampai Anda setuju, dan kotak saat mendaftar awalnya tidak dicentang. Dengan akun, izin yang sama memungkinkan kami mencatat aktivitas akun Anda (perhitungan, penyimpanan, dan ekspor pertama, tutorial pertama yang Anda selesaikan, serta hari-hari Anda menggunakannya). Anda dapat mengubahnya kapan saja di Pengaturan atau profil Anda. Persetujuan yang disimpan secara bawaan oleh formulir pendaftaran versi lama tidak dihitung sebagai jawaban: kami akan bertanya lagi.",
+        "Permintaan: saat Anda meminta akses, penghapusan, keberatan, pembatalan layanan, atau penarikan diri, kami menyimpan jenis permintaan, tanggal, saluran, kode yang kami berikan, alamat kontak Anda, dan apa yang kami lakukan."
       ]
     },
     {
@@ -65,7 +66,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Untuk mengetahui iklan mana yang mendatangkan akun, kami menyimpan bersama setiap akun baru dari mana kunjungan berasal (saluran, kampanye, iklan dan halaman landas) dan apa yang meminta akun itu. Jika Anda membagikan data penggunaan, kami juga mencatat analisis pertamanya, penyimpanan pertama, ekspor pertama, tutorial pertama yang diselesaikan dan hari-hari ia menggunakan aplikasi. Hanya jika Anda menerima kuki iklan, kami memuat piksel Meta, TikTok dan X serta Google Tag Manager, yang sejak itu menerima setiap halaman yang Anda kunjungi (tanpa bagian alamat yang memuat model yang dibagikan) dan langkah-langkah menuju akun: klik orang baru pada buat akun, awal dan langkah ketentuan, akun yang dibuat, setiap proses masuk, proyek tersimpan pertama dan aktivasi akun (analisis pertama atau tutorial pertama yang diselesaikan, dalam minggu pertamanya). Dari langkah-langkah itu, piksel X hanya menerima akun yang dibuat, proyek tersimpan pertama dan aktivasi. Google Tag Manager mengirim peristiwa tersebut ke Google Analytics dan Google Ads. Dengan izin yang sama, ketika akun dibuat, menyimpan proyek pertamanya atau diaktifkan, kami juga melaporkannya ke Meta, TikTok dan X dari server kami, serta ke Meta dan TikTok ketika akun kembali ke aplikasi pada hari lain di minggu pertamanya, melalui API konversi mereka, dengan email dan pengenal akun yang di-hash dengan SHA-256, alamat IP Anda, user agent peramban Anda dan pengenal kuki mereka serta pengenal iklan yang Anda klik (_fbp dan _fbc untuk Meta, _ttp dan ttclid untuk TikTok, twclid untuk X). Meta, TikTok, X dan Google menggunakan data ini untuk mengukur dan meningkatkan kampanye berdasarkan kebijakan mereka sendiri. Tidak satu pun dari mereka menerima isi model Anda."
+      "t": "Hanya jika Anda menerima cookie iklan, kami menyimpan bersama setiap akun baru dari mana kunjungan berasal (saluran, kampanye, iklan, dan halaman masuk) serta memuat piksel Meta, TikTok, dan X dan Google Tag Manager, yang sejak saat itu menerima setiap halaman yang Anda kunjungi dan langkah-langkah menuju akun: klik pengunjung baru pada buat akun, awal dan langkah ketentuan, akun yang dibuat, setiap masuk, proyek pertama yang disimpan, dan aktivasi akun (perhitungan pertama atau tutorial pertama yang diselesaikan, dalam minggu pertamanya). Dari langkah-langkah itu, piksel X hanya menerima akun yang dibuat, proyek pertama yang disimpan, dan aktivasi. Google Tag Manager mengirim peristiwa tersebut ke Google Analytics dan Google Ads. Dengan izin yang sama, saat akun dibuat, menyimpan proyek pertamanya, atau diaktifkan kami juga melaporkannya ke Meta, TikTok, dan X dari server kami, serta ke Meta dan TikTok ketika akun kembali ke aplikasi pada hari lain di minggu pertamanya, melalui API konversi mereka, dengan email dan pengenal akun yang di-hash dengan SHA-256, alamat IP Anda, user agent peramban, serta pengenal cookie mereka dan iklan yang Anda klik (_fbp dan _fbc untuk Meta, _ttp dan ttclid untuk TikTok, twclid untuk X). Hash bukan enkripsi dan tidak membuat data menjadi anonim: platform tersebut mencocokkannya dengan pengguna mereka sendiri. Tanpa izin itu, dari pendaftaran Anda kami hanya menyimpan bagian Stabileo mana yang meminta Anda membuat akun. Tidak ada piksel maupun Google Tag Manager yang dimuat atau menerima apa pun pada alamat yang berisi model bersama, kode ujian, atau kode masuk. Meta, TikTok, X, dan Google menggunakan data ini untuk mengukur dan meningkatkan kampanye menurut kebijakan mereka sendiri. Tidak satu pun menerima isi model Anda."
     },
     {
       "k": "h",
@@ -82,10 +83,12 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "ul",
       "items": [
-        "Akun dan proyek Anda, sampai Anda menghapusnya atau menutup akun Anda.",
+        "Akun dan proyek Anda, sampai Anda menghapusnya atau menghapus akun. Proyek yang dihapus tidak menyimpan nama maupun isi.",
         "Data penggunaan anonim, hingga tiga belas bulan.",
         "Catatan persetujuan, selama akun ada, sebagai bukti.",
-        "Sumber dan aktivitas akun, selama akun ada."
+        "Sumber dan aktivitas akun, selama akun ada.",
+        "Permintaan, beserta kode, tanggal, jenis, hasil, kapan dan bagaimana kami menjawab, serta alasan baku untuk apa pun yang tidak dihapus, sebagai bukti bahwa kami menanganinya. Alamat kontak, catatan, dan semua teks bebas dihapus 30 hari setelah permintaan ditutup.",
+        "Saat Anda menghapus akun, kode permintaan dan hash dari pengenal akun, disimpan terpisah dari basis data, agar kami dapat menghapusnya lagi jika suatu saat cadangan dipulihkan."
       ]
     },
     {
@@ -94,7 +97,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Anda dapat meminta akses, perbaikan dan penghapusan data Anda, dan menarik persetujuan Anda dari profil Anda atau dengan menulis kepada kami melalui saluran yang dipublikasikan di stabileo.com. Akses gratis dengan selang tidak kurang dari enam bulan, kecuali kepentingan yang sah ditunjukkan (Undang-Undang Argentina 25.326, pasal 14, ayat 3)."
+      "t": "Anda dapat meminta akses ke data Anda dan salinannya, perbaikan, penghapusan, dan keberatan atas suatu penggunaan, serta menarik persetujuan Anda. Untuk menghapus akun dan data Anda, gunakan “Hapus akun dan data saya” di profil Anda, yang meminta konfirmasi dengan Google; untuk hal lain, atau jika Anda tidak bisa masuk, tulis ke contact@stabileo.com. Untuk melindungi data Anda, kami dapat meminta Anda mengonfirmasi permintaan dari alamat akun Anda; kami tidak meminta dokumen identitas kecuali ada keraguan yang wajar. Menurut Undang-Undang Argentina 25.326, kami menjawab permintaan akses dalam sepuluh hari kalender dan melakukan perbaikan atau penghapusan yang semestinya dalam lima hari kerja. Akses gratis dengan selang waktu tidak kurang dari enam bulan, kecuali dibuktikan adanya kepentingan yang sah (pasal 14 ayat 3 Undang-Undang 25.326). Jika sesuatu tidak dapat segera dihapus, karena juga milik orang lain atau karena hukum mewajibkan penyimpanannya, kami memberi tahu Anda apa itu, mengapa, dan sampai kapan. Jawaban orang lain pada ujian Anda tidak pernah dihapus bersama akun Anda: dalam hal itu akun dipseudonimkan dan ujian disimpan sampai masa retensinya berakhir. Data penggunaan anonim tidak terkait dengan akun Anda; saat Anda menghapusnya, peramban ini melupakan pengenalnya."
     },
     {
       "k": "p",
@@ -102,11 +105,19 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Pembatalan layanan dan penarikan diri"
+    },
+    {
+      "k": "p",
+      "t": "Di layar pertama halaman utama, di bagian bawah setiap halaman publik, dan di menu kontak editor ada tombol “Batalkan layanan” dan “Tarik diri dari kontrak di sini”. Anda tidak perlu masuk atau membuat akun: Anda meninggalkan email, kami langsung memberi kode, dan kami dapat menulis untuk memastikan ini Anda. Membatalkan atau menarik diri tidak menghapus data Anda; untuk itu ada penghapusan. Tanda terima memuat yang Anda kirim, beserta tanggal dan jamnya, dan kami juga mengirimkannya ke alamat itu."
+    },
+    {
+      "k": "h",
       "t": "Kuki"
     },
     {
       "k": "p",
-      "t": "Kami menggunakan penyimpanan lokal peramban untuk sesi dan preferensi Anda, termasuk pilihan Anda tentang cookie iklan. Jika Anda menerimanya, kami tidak bertanya lagi; jika Anda menolaknya, kami baru bertanya lagi setelah 6 bulan. Jika Anda membagikan penggunaan anonim, kami juga menyimpan pengenal instalasi acak, yang diperbarui setiap 13 bulan. Hanya jika Anda menerima cookie iklan, cookie berikut disimpan: stb_visit, milik kami, yang menyimpan selama 30 hari dari mana kunjungan Anda berasal (parameter tautan dan situs perujuk); _fbp dan _fbc, dari piksel Meta, selama 90 hari; _ttp, ttclid dan ttcsid, dari piksel TikTok, selama 13 bulan; _twclid, _twpid dan _twsid, dari piksel X, selama 13 bulan; serta _ga dan _gcl_au, dari Google, hingga 2 tahun. Anda dapat mengubah pilihan kapan saja dari Cookie iklan, di bagian bawah halaman situs atau di pengaturan editor. Jika peramban Anda mengirim sinyal Global Privacy Control, kami menganggapnya sebagai penolakan."
+      "t": "Kami menggunakan penyimpanan lokal peramban untuk sesi dan preferensi Anda, termasuk pilihan Anda tentang cookie iklan. Jika Anda menerimanya, kami tidak bertanya lagi; jika Anda menolaknya, kami baru bertanya lagi setelah 6 bulan. Jika Anda membagikan penggunaan anonim, kami juga menyimpan pengenal instalasi acak, yang diperbarui setiap 13 bulan. Hanya jika Anda menerima cookie iklan, cookie berikut disimpan: stb_visit, milik kami, yang menyimpan selama 30 hari dari mana kunjungan Anda berasal (parameter tautan dan situs perujuk); _fbp dan _fbc, dari piksel Meta, selama 90 hari; _ttp, ttclid dan ttcsid, dari piksel TikTok, selama 13 bulan; _twclid, _twpid dan _twsid, dari piksel X, selama 13 bulan; serta _ga dan _gcl_au, dari Google, hingga 2 tahun. Anda dapat mengubah pilihan kapan saja dari Cookie iklan, di bagian bawah halaman situs atau di pengaturan editor. Jika peramban Anda mengirim sinyal Global Privacy Control, kami menganggapnya sebagai penolakan. Ini berlaku juga jika sebelumnya Anda sudah menerima: selama peramban Anda mengirim sinyal itu, tidak ada piksel yang dimuat."
     },
     {
       "k": "h",
@@ -121,7 +132,7 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Akun Anda, proyek awan Anda, masukan Anda, dan asisten kecerdasan buatan: pelaksanaan kontrak yang Anda terima bersama ketentuan (Pasal 6(1)(b)).",
         "Keamanan sesi dan catatan persetujuan Anda: kepentingan sah kami untuk melindungi layanan dan dapat menunjukkan apa yang Anda setujui (Pasal 6(1)(f)).",
-        "Penggunaan anonim dan aktivitas akun: kepentingan sah kami untuk memahami cara Stabileo digunakan agar dapat meningkatkannya (Pasal 6(1)(f)). Anda dapat menolak dengan mematikannya di Pengaturan atau di profil Anda.",
+        "Data penggunaan dan aktivitas akun: persetujuan Anda (pasal 6 ayat 1 huruf a), yang Anda tarik di Pengaturan atau profil Anda.",
         "Penggunaan proyek Anda untuk riset: persetujuan Anda (Pasal 6(1)(a)), yang Anda tarik dari profil Anda.",
         "Cookie iklan, piksel Meta, TikTok, dan X, Google Tag Manager, dan API konversi Meta, TikTok, dan X: persetujuan Anda (Pasal 6(1)(a)), yang Anda tarik dari Cookie iklan."
       ]
@@ -132,7 +143,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Anda dapat meminta akses ke data Anda, perbaikan atau penghapusannya, pembatasan pemrosesannya, atau salinan dalam format terstruktur, dan Anda dapat menolak penggunaan yang didasarkan pada kepentingan sah kami. Menarik persetujuan tidak memengaruhi apa yang telah dilakukan sebelumnya. Kami menjawab dalam satu bulan. Anda juga dapat mengajukan keluhan kepada otoritas perlindungan data di negara Anda."
+      "t": "Anda dapat meminta akses ke data Anda, perbaikan, penghapusan, pembatasan pemrosesan, atau salinan dalam format terstruktur, serta mengajukan keberatan atas penggunaan berdasarkan kepentingan sah kami. Menarik persetujuan tidak memengaruhi apa yang dilakukan sebelumnya. Kami menjawab tanpa penundaan yang tidak semestinya dan paling lambat dalam satu bulan sejak permintaan diterima; jika rumit atau jumlahnya banyak, jangka waktu itu dapat diperpanjang dua bulan lagi, dan kami menjelaskan alasannya dalam bulan pertama. Jika kami tidak menindaklanjuti permintaan, kami memberi tahu alasannya. Anda dapat mengadu ke otoritas perlindungan data negara Anda dan menempuh jalur pengadilan."
     }
   ],
   "faqTitle": "Pertanyaan yang sering diajukan",

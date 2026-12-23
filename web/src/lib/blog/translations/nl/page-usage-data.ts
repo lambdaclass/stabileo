@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Welke anonieme gebruiksgegevens Stabileo verstuurt",
+  "title": "Welke gebruiksgegevens Stabileo verstuurt",
   "description": "De volledige lijst van de anonieme gebruiksgegevens die Stabileo verstuurt, wat het nooit verstuurt en hoe je het uitzet.",
   "eyebrow": "Privacy",
-  "lead": "Met een account deelt Stabileo anonieme gebruiksgegevens vanaf het moment dat je het aanmaakt; zonder account alleen als je daarvoor kiest. Dat kun je op elk moment wijzigen in Instellingen of in je profiel. Zo weten we welke tools worden gebruikt en welke het laten afweten, zodat we kunnen bepalen wat we eerst verbeteren. Dit is de volledige lijst van wat wordt verstuurd.",
+  "lead": "Stabileo verstuurt gebruiksgegevens alleen als je ervoor kiest ze te delen: totdat je antwoordt, wordt er niets verstuurd. Je kunt het altijd wijzigen in Instellingen of in je profiel. Ze laten zien welke tools worden gebruikt en welke mislukken, zodat we kunnen beslissen wat we eerst verbeteren. Dit is de volledige lijst van wat wordt verstuurd.",
   "blocks": [
     {
       "k": "h",
@@ -19,7 +19,7 @@ const body: StandingPage['i18n']['en'] = {
         "De handleidingen die je begint en afrondt, en de kaart waarop je er een onafgemaakt verlaat.",
         "Exports, met hun formaat.",
         "De modus (Basic of PRO), de appversie en de taal.",
-        "Een willekeurig id voor dit bezoek. Als je de melding beantwoordt met “Begrepen”, ook één voor deze browser, daarin opgeslagen om afzonderlijke browsers te tellen. Geen van beide is gekoppeld aan je account."
+        "Een willekeurige ID voor dit bezoek en een voor deze browser, die erin wordt bewaard om verschillende browsers te tellen en elke dertien maanden wordt vernieuwd. Geen van beide is aan je account gekoppeld."
       ]
     },
     {

@@ -21,7 +21,7 @@ import { unfinishedProClaims } from '../pro-copy';
 const italian = allDictFor('it');
 
 it.each([
-  ['legal.usageIncluded', /dati d’uso è attiva.*attività del tuo account.*progetti salvati.*disattivato/],
+  ['legal.usageIncluded', /facoltative e partono disattivate/],
   ['steps.m.crossBeams.help', /1\/2.*bloccato.*0.*incernierato/],
   ['steps.m.crossBeams.introWhy', /1\/2.*bloccato.*0.*incernierato/],
   ['steps.frames.cross.distIntro', /1\/2.*bloccato.*0.*incernierato/],
@@ -43,7 +43,7 @@ it.each([
   ['stress.sigmaBiaxHelp', /Mz·y\/Iz − My·z\/Iy/],
   ['stress.fiberYZ3dHelp', /altezza.*z locale.*larghezza.*y locale/s],
   ['teach.unitsNote', /y in cm[, ]/],
-  ['account.researchHint', /disattivata per impostazione predefinita/i],
+  ['account.researchHint', /^È disattivato/],
   ['course.dynamics.mdof.orth.tableCaption', /K_i\/M_i = ω_i²/],
   ['course.kinematics.dm.introStates', /EA·\(ΔL\/L − αΔT\)/],
   ['course.plastic.trace.hinge', /\|M\| = Mp/],

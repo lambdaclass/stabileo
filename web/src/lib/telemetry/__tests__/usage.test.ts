@@ -38,31 +38,76 @@ afterEach(() => {
 const ON = { appMode: () => 'basic', locale: () => 'es', enabled: () => true };
 
 describe('anonymous usage', () => {
-  it('sends nothing before the person answers, holding the events in memory only', async () => {
-    const { usageConsent, trackUsage, flushUsage, setUsageContext, pendingUsage, heldUsage, INSTALL_ID_KEY } = await load();
+  it('sends and keeps nothing before the person answers, and nothing from before reaches a later yes', async () => {
+    const { usageConsent, trackUsage, flushUsage, setUsageContext, pendingUsage, INSTALL_ID_KEY } = await load();
     setUsageContext(ON);
     expect(usageConsent.choice).toBe('undecided');
+    trackUsage('mode.open', { mode: 'basic' });
     trackUsage('solve', { outcome: 'ok' });
     await flushUsage();
 
     expect(sent).toEqual([]);
     expect(pendingUsage()).toEqual([]);
-    expect(heldUsage().map((e) => e.name)).toEqual(['solve']);
     expect(storage.has(INSTALL_ID_KEY)).toBe(false);
+
+    usageConsent.set('granted');
+    trackUsage('solve', { outcome: 'after' });
+    await flushUsage();
+    expect(sent).toHaveLength(1);
+    expect((sent[0].body.events as { name: string; props: unknown }[]).map((e) => e.props)).toEqual([{ outcome: 'after' }]);
+    expect(sent[0].body.install_id).toBe(storage.get(INSTALL_ID_KEY));
   });
 
-  it('sends what was held once the person agrees, under a stable id', async () => {
-    const { usageConsent, trackUsage, flushUsage, setUsageContext, heldUsage, INSTALL_ID_KEY } = await load();
-    setUsageContext(ON);
-    trackUsage('mode.open', { mode: 'basic' });
-    trackUsage('solve', { outcome: 'ok' });
-    usageConsent.set('granted');
-    expect(heldUsage()).toEqual([]);
-    await flushUsage();
+  it('a stored yes without the current version is no answer; a no from any version holds', async () => {
+    storage.set('stabileo-usage-consent', JSON.stringify({ choice: 'granted', at: '2026-11-01T00:00:00Z' }));
+    let mod = await load();
+    expect(mod.usageConsent.choice).toBe('undecided');
+    mod.setUsageContext(ON);
+    mod.trackUsage('solve');
+    await mod.flushUsage();
+    expect(sent).toEqual([]);
 
+    storage.set('stabileo-usage-consent', JSON.stringify({ choice: 'granted', version: 'older', at: '2026-11-01T00:00:00Z' }));
+    mod = await load();
+    expect(mod.usageConsent.choice).toBe('undecided');
+
+    storage.set('stabileo-usage-consent', JSON.stringify({ choice: 'denied', at: '2026-01-01T00:00:00Z' }));
+    mod = await load();
+    expect(mod.usageConsent.choice).toBe('denied');
+
+    mod.usageConsent.set('granted');
+    expect(JSON.parse(storage.get('stabileo-usage-consent')!).version).toBe(mod.USAGE_CONSENT_VERSION);
+    mod = await load();
+    expect(mod.usageConsent.choice).toBe('granted');
+  });
+
+  it('after an erasure: queue, timer and id go, a yes is forgotten, a no stays, and no event makes a new id', async () => {
+    vi.useFakeTimers();
+    const mod = await load();
+    const forget = await import('../../privacy/forget-account');
+    mod.setUsageContext(ON);
+    mod.usageConsent.set('granted');
+    mod.trackUsage('solve');
+    await mod.flushUsage();
+    mod.trackUsage('solve');
+    expect(mod.pendingUsage()).toHaveLength(1);
+    expect(storage.has(mod.INSTALL_ID_KEY)).toBe(true);
+
+    forget.forgetAccountStorage();
+    expect(mod.pendingUsage()).toEqual([]);
+    expect(mod.usageConsent.choice).toBe('undecided');
+    expect(storage.has(mod.INSTALL_ID_KEY)).toBe(false);
+    expect(storage.has('stabileo-usage-consent')).toBe(false);
+
+    vi.advanceTimersByTime(60_000);
+    mod.trackUsage('solve');
+    await mod.flushUsage();
     expect(sent).toHaveLength(1);
-    expect((sent[0].body.events as { name: string }[]).map((e) => e.name)).toEqual(['mode.open', 'solve']);
-    expect(sent[0].body.install_id).toBe(storage.get(INSTALL_ID_KEY));
+    expect(storage.has(mod.INSTALL_ID_KEY)).toBe(false);
+
+    mod.usageConsent.set('denied');
+    forget.forgetAccountStorage();
+    expect(mod.usageConsent.choice).toBe('denied');
   });
 
   it('renews an installation id that is thirteen months old, and dates one kept before dates were', async () => {
@@ -90,14 +135,17 @@ describe('anonymous usage', () => {
     expect(storage.has(INSTALL_ID_AT_KEY)).toBe(false);
   });
 
-  it('drops what was held when the person declines', async () => {
-    const { usageConsent, trackUsage, flushUsage, setUsageContext, heldUsage, pendingUsage } = await load();
+  it('drops what is queued and its timer when the person declines', async () => {
+    vi.useFakeTimers();
+    const { usageConsent, trackUsage, flushUsage, setUsageContext, pendingUsage } = await load();
     setUsageContext(ON);
+    usageConsent.set('granted');
     trackUsage('solve');
+    expect(pendingUsage()).toHaveLength(1);
     usageConsent.set('denied');
     trackUsage('solve');
-    expect(heldUsage()).toEqual([]);
     expect(pendingUsage()).toEqual([]);
+    vi.advanceTimersByTime(60_000);
     await flushUsage();
     expect(sent).toEqual([]);
   });

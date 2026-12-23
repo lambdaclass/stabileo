@@ -1,13 +1,18 @@
 defmodule StabileoAuth.Consents do
-  @moduledoc "Append-only: the current state of a kind is its latest row."
+  @moduledoc """
+  Append-only: the current state of a kind is its latest row. A `usage_analytics` grant counts
+  only when it carries `@usage_version` or later: older grants came from a sign-up that
+  defaulted to yes, so they read as no decision, while older refusals still hold.
+  """
 
   import Ecto.Query
 
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, Consent}
 
-  @terms_version "2026-10-27"
+  @terms_version "2026-12-22"
   @optional ~w(usage_analytics model_research)
+  @usage_version "2026-12-22"
 
   @doc "`web/src/lib/legal/legal.ts` publishes the same date; a test keeps them equal."
   def terms_version, do: @terms_version
@@ -17,7 +22,7 @@ defmodule StabileoAuth.Consents do
       account_id: account_id,
       kind: kind,
       granted: granted,
-      version: if(kind == "terms", do: @terms_version),
+      version: version(kind),
       ip_address: metadata[:ip_address],
       user_agent: metadata[:user_agent]
     }
@@ -32,6 +37,12 @@ defmodule StabileoAuth.Consents do
     end)
   end
 
+  defp version("terms"), do: @terms_version
+  defp version("usage_analytics"), do: @usage_version
+  defp version(_kind), do: nil
+
+  def usage_version, do: @usage_version
+
   def record_sign_up(%Account{} = account, optional, metadata) do
     Repo.transaction(fn ->
       with {:ok, _} <- record(account, "terms", true, metadata),
@@ -43,14 +54,10 @@ defmodule StabileoAuth.Consents do
     end)
   end
 
-  defp record_optional(account, optional, metadata) do
+  @doc "Only an explicit `true` grants; a missing, malformed or false answer records a refusal."
+  def record_optional(account, optional, metadata) do
     Enum.reduce_while(@optional, :ok, fn kind, :ok ->
-      granted =
-        if kind == "model_research",
-          do: Map.get(optional, kind) in [true, "true"],
-          else: Map.get(optional, kind) not in [false, "false"]
-
-      record_step(account, kind, granted, metadata)
+      record_step(account, kind, Map.get(optional, kind) in [true, "true"], metadata)
     end)
   end
 
@@ -79,13 +86,24 @@ defmodule StabileoAuth.Consents do
     end)
   end
 
-  defp empty, do: %{terms: nil, usage_analytics: false, model_research: false}
+  defp empty,
+    do: %{
+      terms: nil,
+      usage_analytics: false,
+      usage_analytics_decided: false,
+      model_research: false
+    }
 
   defp put_kind(state, %Consent{kind: "terms"} = c),
     do: %{state | terms: %{version: c.version, accepted_at: c.inserted_at}}
 
-  defp put_kind(state, %Consent{kind: "usage_analytics", granted: g}),
-    do: %{state | usage_analytics: g}
+  defp put_kind(state, %Consent{kind: "usage_analytics", granted: false}),
+    do: %{state | usage_analytics: false, usage_analytics_decided: true}
+
+  defp put_kind(state, %Consent{kind: "usage_analytics", version: version}) do
+    explicit = is_binary(version) and version >= @usage_version
+    %{state | usage_analytics: explicit, usage_analytics_decided: explicit}
+  end
 
   defp put_kind(state, %Consent{kind: "model_research", granted: g}),
     do: %{state | model_research: g}

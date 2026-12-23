@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Điều khoản sử dụng của Stabileo",
   "description": "Các điều kiện sử dụng Stabileo: ai cung cấp dịch vụ, trách nhiệm nghề nghiệp đối với kết quả, tài khoản và các dự án của bạn.",
   "eyebrow": "Pháp lý",
-  "lead": "Các điều khoản này điều chỉnh việc sử dụng Stabileo, ứng dụng phân tích kết cấu mà Stabileo SAS cung cấp tại stabileo.com. Chúng có hiệu lực từ ngày 27 tháng 10 năm 2026. Bạn chấp nhận chúng khi tạo tài khoản, và nếu chúng thay đổi, chúng tôi sẽ yêu cầu bạn chấp nhận lại trước khi tiếp tục sử dụng.",
+  "lead": "Các điều khoản này điều chỉnh việc sử dụng Stabileo, ứng dụng phân tích kết cấu mà Stabileo SAS cung cấp tại stabileo.com. Chúng có hiệu lực từ ngày 22 tháng 12 năm 2026. Bạn chấp nhận chúng khi tạo tài khoản, và nếu chúng thay đổi, chúng tôi sẽ yêu cầu bạn chấp nhận lại trước khi tiếp tục sử dụng.",
   "blocks": [
     {
       "k": "h",
@@ -40,7 +40,8 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Thông tin bạn nhập phải đúng sự thật, và tài khoản là của cá nhân.",
         "Bạn đăng nhập bằng tài khoản Google của mình: bạn giữ an toàn cho tài khoản và báo cho chúng tôi nếu nghi ngờ có truy cập trái phép.",
-        "Chúng tôi có thể đình chỉ một tài khoản được dùng để gây hại cho dịch vụ hoặc người khác, hoặc không tuân thủ các điều khoản này."
+        "Chúng tôi có thể đình chỉ một tài khoản được dùng để gây hại cho dịch vụ hoặc người khác, hoặc không tuân thủ các điều khoản này.",
+        "Bạn có thể xóa tài khoản và dữ liệu bất cứ lúc nào trong hồ sơ bằng “Xóa tài khoản và dữ liệu của tôi” hoặc bằng cách viết cho contact@stabileo.com. Bạn không cần chấp nhận điều khoản mới để làm việc này."
       ]
     },
     {
@@ -61,15 +62,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Các mô hình và dự án bạn tạo là của bạn. Nếu bạn lưu chúng lên đám mây, chúng tôi giữ chúng để bạn mở được từ tài khoản của mình, và bạn có thể xóa chúng bất cứ lúc nào. Chúng tôi chỉ dùng các dự án đã lưu của bạn, đã ẩn danh, để cải thiện Stabileo nếu bạn bật tùy chọn này: tùy chọn này tắt theo mặc định, và bạn bật nó khi tạo tài khoản hoặc bất cứ lúc nào trong hồ sơ của mình, mục Quyền riêng tư, nơi bạn cũng có thể tắt lại. Nếu một dự án là bí mật hoặc thuộc về khách hàng, việc để tùy chọn này tắt trước khi lưu là trách nhiệm của bạn. Tùy chọn này không bao giờ áp dụng cho các mô-đun tùy biến của công ty."
+      "t": "Các mô hình và dự án bạn tạo là của bạn. Nếu bạn lưu chúng trên đám mây, chúng tôi giữ để bạn mở từ tài khoản, và bạn có thể xóa bất cứ lúc nào. Chúng tôi chỉ có thể dùng các dự án đã lưu để cải thiện Stabileo nếu bạn bật: mặc định tắt, bạn bật khi tạo tài khoản hoặc bất cứ lúc nào trong mục Quyền riêng tư của hồ sơ, nơi bạn cũng có thể tắt lại. Hiện chúng tôi không xem xét chúng cho mục đích đó. Nếu một dự án là bí mật hoặc thuộc về khách hàng, việc để tắt là quyết định của bạn. Không bao giờ áp dụng cho các mô-đun riêng của doanh nghiệp."
     },
     {
       "k": "h",
-      "t": "Dữ liệu sử dụng ẩn danh"
+      "t": "Dữ liệu sử dụng"
     },
     {
       "k": "p",
-      "t": "Stabileo gửi dữ liệu sử dụng ẩn danh: công cụ nào được dùng, các phân tích kết thúc ra sao và phiên bản ứng dụng. Nó không bao giờ gửi nội dung mô hình của bạn. Khi chấp nhận các Điều khoản này, bạn đồng ý rằng dữ liệu được gửi: tùy chọn này được bật, và nếu bạn không muốn, bạn có thể tắt bất cứ lúc nào trong hồ sơ của mình, mục Quyền riêng tư. Khi không có tài khoản, dữ liệu chỉ được gửi nếu bạn chọn chia sẻ. Danh sách đầy đủ nằm trong “Stabileo gửi những dữ liệu sử dụng ẩn danh nào”, và cách xử lý dữ liệu nằm trong Chính sách quyền riêng tư."
+      "t": "Chia sẻ dữ liệu sử dụng là tùy chọn và không thuộc việc chấp nhận các điều khoản này: chỉ gửi nếu bạn chọn, khi tạo tài khoản hoặc sau đó trong hồ sơ hay Cài đặt, và bạn có thể tắt bất cứ lúc nào. Gồm công cụ nào được dùng, phép tính kết thúc ra sao và phiên bản ứng dụng, không bao giờ gồm nội dung mô hình. Danh sách đầy đủ có trong “Stabileo gửi những dữ liệu sử dụng nào” và cách xử lý trong Chính sách quyền riêng tư."
     },
     {
       "k": "h",
@@ -85,7 +86,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Stabileo là phần mềm tự do và mã nguồn mở (AGPL-3.0), được cung cấp nguyên trạng, không kèm bất kỳ bảo đảm nào. Trong phạm vi pháp luật cho phép, Stabileo SAS không chịu trách nhiệm về các thiệt hại phát sinh từ việc dùng kết quả mà không có sự rà soát chuyên môn phù hợp, hay về việc mất dữ liệu bạn không sao lưu. Không điều gì ở đây giới hạn các quyền mà Luật Bảo vệ người tiêu dùng Argentina 24.240 trao cho bạn khi luật đó áp dụng."
+      "t": "Hiện chúng tôi không thu phí sử dụng stabileo.com: chương trình chính miễn phí và mã nguồn mở (AGPL-3.0). Trang giá có thông báo trước các mô-đun và dịch vụ trả phí; trước khi thu phí bất kỳ mục nào, chúng tôi sẽ công bố điều kiện và giá, và đề nghị bạn chấp nhận. Stabileo được cung cấp nguyên trạng, không có bất kỳ bảo đảm nào. Trong phạm vi luật cho phép, Stabileo SAS không chịu trách nhiệm về thiệt hại do dùng kết quả mà không có sự kiểm tra chuyên môn cần thiết, cũng như việc mất dữ liệu bạn không sao lưu. Không điều nào ở đây hạn chế các quyền mà Luật Bảo vệ Người tiêu dùng 24.240 của Argentina hoặc quy định bảo vệ người tiêu dùng của nước bạn trao cho bạn khi chúng được áp dụng."
+    },
+    {
+      "k": "h",
+      "t": "Hủy dịch vụ và rút khỏi hợp đồng"
+    },
+    {
+      "k": "p",
+      "t": "Bạn có thể hủy dịch vụ hoặc rút khỏi hợp đồng bằng các nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây” trên màn hình đầu tiên của trang chủ, ở cuối mỗi trang công khai và trong menu liên hệ của trình soạn thảo, không cần đăng nhập. Chúng tôi cấp mã ngay và xác nhận kết quả bằng văn bản. Hủy dịch vụ hay rút khỏi hợp đồng đều không xóa dữ liệu của bạn, và yêu cầu xóa dữ liệu không có nghĩa là từ bỏ bất kỳ quyền nào."
     },
     {
       "k": "h",
@@ -109,7 +118,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bạn có thể liên hệ với chúng tôi qua các kênh liên hệ được công bố tại stabileo.com."
+      "t": "Hãy viết cho contact@stabileo.com hoặc qua các kênh khác được công bố trên stabileo.com."
     }
   ],
   "faqTitle": "Câu hỏi thường gặp",

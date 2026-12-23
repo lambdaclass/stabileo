@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Nutzungsbedingungen von Stabileo",
   "description": "Die Bedingungen für die Nutzung von Stabileo: wer den Dienst anbietet, die fachliche Verantwortung für die Ergebnisse, Ihr Konto und Ihre Projekte.",
   "eyebrow": "Rechtliches",
-  "lead": "Diese Bedingungen regeln die Nutzung von Stabileo, der Anwendung für die Tragwerksberechnung, die Stabileo SAS unter stabileo.com bereitstellt. Sie gelten ab dem 27. Oktober 2026. Mit der Erstellung eines Kontos stimmen Sie ihnen zu. Ändern sie sich, bitten wir Sie, erneut zuzustimmen, bevor Sie Stabileo weiter nutzen.",
+  "lead": "Diese Bedingungen regeln die Nutzung von Stabileo, der Anwendung für die Tragwerksberechnung, die Stabileo SAS unter stabileo.com bereitstellt. Sie gelten ab dem 22. Dezember 2026. Mit der Erstellung eines Kontos stimmen Sie ihnen zu. Ändern sie sich, bitten wir Sie, erneut zuzustimmen, bevor Sie Stabileo weiter nutzen.",
   "blocks": [
     {
       "k": "h",
@@ -40,7 +40,8 @@ const body: StandingPage['i18n']['en'] = {
       "items": [
         "Die Angaben, die Sie machen, müssen der Wahrheit entsprechen, und das Konto ist persönlich.",
         "Sie melden sich mit Ihrem Google-Konto an: Sie halten es sicher und informieren uns, wenn Sie einen unbefugten Zugriff vermuten.",
-        "Wir können ein Konto sperren, das dazu genutzt wird, dem Dienst oder anderen zu schaden, oder das gegen diese Bedingungen verstößt."
+        "Wir können ein Konto sperren, das dazu genutzt wird, dem Dienst oder anderen zu schaden, oder das gegen diese Bedingungen verstößt.",
+        "Sie können Ihr Konto und Ihre Daten jederzeit in Ihrem Profil mit „Mein Konto und meine Daten löschen“ oder per E-Mail an contact@stabileo.com löschen. Dafür müssen Sie keine neuen Bedingungen akzeptieren."
       ]
     },
     {
@@ -61,15 +62,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Die Modelle und Projekte, die Sie erstellen, gehören Ihnen. Wenn Sie sie in der Cloud speichern, bewahren wir sie auf, damit Sie sie über Ihr Konto öffnen können, und Sie können sie jederzeit löschen. Ihre gespeicherten Projekte verwenden wir anonymisiert zur Verbesserung von Stabileo nur, wenn Sie es aktivieren: Standardmäßig ist es deaktiviert; Sie aktivieren es bei der Kontoerstellung oder jederzeit in Ihrem Profil unter Datenschutz, wo Sie es auch wieder abschalten. Ist ein Projekt vertraulich oder gehört es einem Kunden, liegt es bei Ihnen, es vor dem Speichern deaktiviert zu lassen. Unternehmenseigene Module sind nie erfasst."
+      "t": "Die Modelle und Projekte, die Sie erstellen, gehören Ihnen. Wenn Sie sie in der Cloud speichern, bewahren wir sie auf, damit Sie sie über Ihr Konto öffnen können, und Sie können sie jederzeit löschen. Wir dürfen Ihre gespeicherten Projekte nur zur Verbesserung von Stabileo verwenden, wenn Sie es einschalten: Es ist standardmäßig aus, und Sie schalten es bei der Kontoerstellung oder jederzeit in Ihrem Profil im Bereich Datenschutz ein, wo Sie es auch wieder ausschalten. Derzeit prüfen wir sie dafür nicht. Ist ein Projekt vertraulich oder gehört es einem Kunden, liegt es bei Ihnen, es ausgeschaltet zu lassen. Maßgeschneiderte Module von Unternehmen sind nie erfasst."
     },
     {
       "k": "h",
-      "t": "Anonyme Nutzungsdaten"
+      "t": "Nutzungsdaten"
     },
     {
       "k": "p",
-      "t": "Stabileo sendet anonyme Nutzungsdaten: welche Werkzeuge verwendet werden, wie Berechnungen enden und welche Version der App läuft. Der Inhalt Ihrer Modelle wird nie gesendet. Mit der Annahme dieser Bedingungen stimmen Sie dem Senden zu: Es ist aktiviert, und wenn Sie es nicht möchten, schalten Sie es jederzeit in Ihrem Profil unter Datenschutz ab. Ohne Konto werden die Daten nur gesendet, wenn Sie sie teilen möchten. Die vollständige Liste finden Sie unter „Welche anonymen Nutzungsdaten Stabileo sendet“, und der Umgang damit ist in der Datenschutzerklärung beschrieben."
+      "t": "Das Teilen von Nutzungsdaten ist freiwillig und nicht Teil der Annahme dieser Bedingungen: Sie werden nur gesendet, wenn Sie es wählen, bei der Kontoerstellung oder später in Ihrem Profil oder in den Einstellungen, und Sie schalten es jederzeit aus. Erfasst wird, welche Werkzeuge verwendet werden, wie Berechnungen enden und die App-Version, nie der Inhalt Ihrer Modelle. Die vollständige Liste steht unter „Welche Nutzungsdaten Stabileo sendet“, die Verarbeitung in der Datenschutzerklärung."
     },
     {
       "k": "h",
@@ -85,7 +86,15 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Stabileo ist kostenlose Open-Source-Software (AGPL-3.0) und wird ohne Mängelgewähr und ohne jegliche Garantie bereitgestellt. Soweit gesetzlich zulässig, haftet Stabileo SAS nicht für Schäden, die entstehen, wenn Ergebnisse ohne die erforderliche fachliche Prüfung verwendet werden, oder für den Verlust von Daten, die Sie nicht gesichert haben. Nichts hiervon schränkt die Rechte ein, die Ihnen das argentinische Verbraucherschutzgesetz 24.240 gewährt, soweit es Anwendung findet."
+      "t": "Heute berechnen wir nichts für die Nutzung von stabileo.com: Das Hauptprogramm ist kostenlos und quelloffen (AGPL-3.0). Die Preisseite kündigt kostenpflichtige Module und Dienste an; bevor wir für einen davon etwas berechnen, veröffentlichen wir dessen Bedingungen und Preis und bitten Sie, sie zu akzeptieren. Stabileo wird ohne Mängelgewähr und ohne jede Garantie bereitgestellt. Soweit gesetzlich zulässig, haftet die Stabileo SAS nicht für Schäden, die aus der Verwendung der Ergebnisse ohne die erforderliche fachliche Prüfung entstehen, noch für den Verlust von Daten, die Sie nicht gesichert haben. Nichts davon schränkt die Rechte ein, die Ihnen das argentinische Verbraucherschutzgesetz 24.240 oder die Verbraucherschutzvorschriften Ihres Landes gewähren, soweit sie anwendbar sind."
+    },
+    {
+      "k": "h",
+      "t": "Kündigung und Widerruf"
+    },
+    {
+      "k": "p",
+      "t": "Sie können den Dienst kündigen oder einen Vertrag widerrufen, mit den Schaltflächen „Dienst kündigen“ und „Vertrag hier widerrufen“ auf dem ersten Bildschirm der Startseite, in der Fußzeile jeder öffentlichen Seite und im Kontaktmenü des Editors, ohne sich anzumelden. Sie erhalten sofort einen Code, und wir bestätigen das Ergebnis schriftlich. Weder Kündigung noch Widerruf löschen Ihre Daten, und die Löschung Ihrer Daten zu verlangen, ist kein Verzicht auf irgendein Recht."
     },
     {
       "k": "h",
@@ -109,7 +118,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Sie erreichen uns über die Kontaktkanäle, die unter stabileo.com veröffentlicht sind."
+      "t": "Schreiben Sie an contact@stabileo.com oder über die anderen auf stabileo.com veröffentlichten Kanäle."
     }
   ],
   "faqTitle": "Häufig gestellte Fragen",
