@@ -23,6 +23,8 @@ export const usageDataPage: StandingPage = {
             'Un identificador aleatorio de esta visita. Si respondés el aviso con «Entendido», también uno de este navegador, que se guarda en él para contar navegadores distintos. Ninguno se vincula con tu cuenta.',
           ],
         },
+        { k: 'h', t: 'Vinculado a tu cuenta' },
+        { k: 'p', t: 'Con cuenta, la misma opción también registra, vinculados a ella, los días que usás la aplicación, tu primer análisis, tu primer guardado, tu primera exportación y el primer tutorial que terminás. Sirven para saber si Stabileo ayuda a las cuentas nuevas a arrancar, y se guardan mientras exista la cuenta. La política de privacidad los detalla. Las plataformas de anuncios reciben datos solo si aceptás las cookies publicitarias, y la política dice cuáles.' },
         { k: 'h', t: 'Lo que no se envía nunca' },
         {
           k: 'ul',
@@ -59,6 +61,8 @@ export const usageDataPage: StandingPage = {
             'A random id for this visit. If you answer the notice with “Got it”, also one for this browser, stored in it to count distinct browsers. Neither is linked to your account.',
           ],
         },
+        { k: 'h', t: 'Linked to your account' },
+        { k: 'p', t: 'With an account, the same setting also records, linked to the account, the days you use the application, your first analysis, your first save, your first export and the first tutorial you finish. They tell us whether Stabileo helps new accounts get started, and they are kept for as long as the account exists. The privacy policy describes them in detail. Ad platforms receive data only if you accept advertising cookies, and the policy says which.' },
         { k: 'h', t: 'What is never sent' },
         {
           k: 'ul',
@@ -95,6 +99,8 @@ export const usageDataPage: StandingPage = {
             'Um identificador aleatório desta visita. Se você responder ao aviso com “Entendi”, também um deste navegador, guardado nele para contar navegadores distintos. Nenhum é vinculado à sua conta.',
           ],
         },
+        { k: 'h', t: 'Vinculado à sua conta' },
+        { k: 'p', t: 'Com conta, a mesma opção também registra, vinculados a ela, os dias em que você usa o aplicativo, sua primeira análise, seu primeiro salvamento, sua primeira exportação e o primeiro tutorial que você conclui. Servem para saber se o Stabileo ajuda as contas novas a começar e são guardados enquanto a conta existir. A política de privacidade os descreve em detalhe. As plataformas de anúncios recebem dados somente se você aceitar os cookies de publicidade, e a política diz quais.' },
         { k: 'h', t: 'O que nunca é enviado' },
         {
           k: 'ul',

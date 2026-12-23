@@ -19,6 +19,8 @@ const body: StandingPage['i18n']['en'] = {
         'Véletlen azonosító ehhez a látogatáshoz. Ha az értesítésre „Értem” választ ad, a böngészőhöz is egy, benne tárolva, a különböző böngészők számlálásához. Egyik sem kapcsolódik a fiókjához.',
       ],
     },
+    { k: 'h', t: 'A fiókjához kapcsolva' },
+    { k: 'p', t: 'Fiókkal ugyanez a beállítás a fiókhoz kapcsolva azt is rögzíti, mely napokon használja az alkalmazást, valamint az első számítását, első mentését, első exportálását és az első befejezett oktatóanyagát. Ebből látjuk, segíti-e a Stabileo az új fiókokat az indulásban; ezeket a fiók fennállásáig őrizzük. Az adatvédelmi szabályzat részletesen leírja őket. A hirdetési platformok csak akkor kapnak adatot, ha Ön elfogadja a hirdetési sütiket, és a szabályzat azt is megadja, milyet.' },
     { k: 'h', t: 'Mit nem küldünk el soha' },
     {
       k: 'ul',

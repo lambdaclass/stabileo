@@ -24,6 +24,14 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Hesabınıza bağlı olarak"
+    },
+    {
+      "k": "p",
+      "t": "Hesabınız varsa aynı ayar, hesabınıza bağlı olarak uygulamayı kullandığınız günleri, ilk hesaplamanızı, ilk kaydetmenizi, ilk dışa aktarmanızı ve tamamladığınız ilk rehberli turu da kaydeder. Bunlar, Stabileo'nun yeni hesapların başlamasına yardımcı olup olmadığını anlamamızı sağlar ve hesap var olduğu sürece saklanır. Gizlilik politikası bunları, reklam platformlarının yalnızca reklam çerezlerini kabul ederseniz aldıklarıyla birlikte açıklar."
+    },
+    {
+      "k": "h",
       "t": "Asla gönderilmeyenler"
     },
     {

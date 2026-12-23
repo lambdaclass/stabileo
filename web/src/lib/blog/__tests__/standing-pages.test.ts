@@ -1,7 +1,7 @@
 import { buildFeatures } from '../../../../config/public-features.mjs';
 import { describe, it, expect } from 'vitest';
 import { cirsocPage } from '../pages/cirsoc';
-import { STANDING_PAGES } from '../pages';
+import { STANDING_PAGES, findStandingPage } from '../pages';
 import { STANDING_PAGE_PATHS, isStandingPagePath } from '../pages/paths';
 import { findPost } from '..';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
@@ -117,6 +117,19 @@ describe('the obsolete-pricing patterns', () => {
       for (const text of texts) expect(text).toMatch(OBSOLETE_PRICING[locale]);
     });
   }
+});
+
+describe('the usage-data page', () => {
+  it('tells every reader what the same setting records linked to the account, and for how long', () => {
+    const page = findStandingPage('/usage-data')!;
+    const shape = (body: NonNullable<typeof page.i18n.en>) => body.blocks.map((b) => (b.k === 'ul' ? `ul:${b.items.length}` : b.k));
+    const bodies = Object.entries(page.i18n).filter(([, body]) => body);
+    expect(bodies.map(([locale]) => locale)).toEqual(expect.arrayContaining(PUBLIC_LOCALES as unknown as string[]));
+    for (const [locale, body] of bodies) expect(shape(body!), locale).toEqual(shape(page.i18n.en!));
+    expect(JSON.stringify(page.i18n.en!.blocks)).toMatch(
+      /linked to the account, the days you use the application, your first analysis, your first save, your first export and the first tutorial you finish.*kept for as long as the account exists\. The privacy policy describes them in detail\. Ad platforms receive data only if you accept advertising cookies/,
+    );
+  });
 });
 
 describe('the standing page paths', () => {

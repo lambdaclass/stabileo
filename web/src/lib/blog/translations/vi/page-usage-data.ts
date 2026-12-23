@@ -24,6 +24,14 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Gắn với tài khoản của bạn"
+    },
+    {
+      "k": "p",
+      "t": "Với tài khoản, cùng tùy chọn đó cũng ghi lại, gắn với tài khoản, những ngày bạn dùng ứng dụng, lần phân tích đầu tiên, lần lưu đầu tiên, lần xuất đầu tiên và hướng dẫn đầu tiên bạn hoàn thành. Những dữ liệu này cho chúng tôi biết Stabileo có giúp tài khoản mới bắt đầu hay không, và được lưu giữ chừng nào tài khoản còn tồn tại. Chính sách quyền riêng tư mô tả chi tiết các dữ liệu này. Các nền tảng quảng cáo chỉ nhận dữ liệu khi bạn chấp nhận cookie quảng cáo, và chính sách nêu rõ đó là những dữ liệu nào."
+    },
+    {
+      "k": "h",
       "t": "Những gì không bao giờ được gửi"
     },
     {
