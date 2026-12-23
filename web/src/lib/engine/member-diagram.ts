@@ -63,6 +63,20 @@ export function diagramLineValue(start: number, change: number, rate: number, x:
   return start + rate * x + change * t;
 }
 
+// Share the lazy cut accessors across curves. The two evaluators are passed
+// around independently when combining diagrams and must work without a receiver.
+class MemberCurve implements DiagramCurve {
+  constructor(
+    readonly hasDistributedActions: boolean,
+    private readonly distances: () => ReadonlyMap<number, number>,
+    readonly value: DiagramCurve['value'],
+    readonly polynomial: DiagramCurve['polynomial'],
+  ) {}
+
+  get cuts() { return [...this.distances().keys()]; }
+  get cutDistances() { return this.distances(); }
+}
+
 export function memberDiagram(
   length: number, start: number, change: number, distributed: DistributedAction[],
   points: PointAction[], order: 'force' | 'moment' = 'force', sign = 1, rate = 0,
@@ -74,6 +88,11 @@ export function memberDiagram(
   let cutDistances: ReadonlyMap<number, number> | undefined;
   const distances = () => {
     if (cutDistances) return cutDistances;
+    // The validated length makes these two cuts distinct. Full-span loads
+    // still contribute to the polynomial and all interior extrema.
+    if (!points.length && distributed.every(d => d.a === 0 && d.b === length)) {
+      return cutDistances = new Map([[0, 0], [1, length]]);
+    }
     const xs = sortedStations([0, length, ...distributed.flatMap(d => [d.a, d.b]), ...points.map(p => p.a)]
       .filter(x => x >= 0 && x <= length));
     const mapped = new Map(xs.map(x => [at(x), x]));
@@ -139,11 +158,8 @@ export function memberDiagram(
     return value;
   };
 
-  return {
-    hasDistributedActions,
-    get cuts() { return [...distances().keys()]; },
-    get cutDistances() { return distances(); },
-    value({ t, right }) {
+  return new MemberCurve(hasDistributedActions, distances,
+    ({ t, right }) => {
       if (!hasActions) return diagramLineValue(start, change, rate, t * length, t);
       const cut = distances().get(t);
       if (cut !== undefined) return cutValue(cut, t, right === true);
@@ -151,7 +167,7 @@ export function memberDiagram(
       const rounded = distances().get(at(x));
       return physicalValue(x, t, rounded === x ? at(x) < t : right === true);
     },
-    polynomial(lo, hi, x0 = distances().get(lo) ?? lo * length, x1 = distances().get(hi) ?? hi * length) {
+    (lo, hi, x0 = distances().get(lo) ?? lo * length, x1 = distances().get(hi) ?? hi * length) => {
       const width = x1 - x0;
       let linear = rate * width + change * (width / length);
       let quadratic = 0;
@@ -185,7 +201,7 @@ export function memberDiagram(
       const base = distances().get(lo) === x0 ? cutValue(x0, lo, true) : physicalValue(x0, lo, true);
       return [base, linear, quadratic, cubic];
     },
-  };
+  );
 }
 
 function diagramExtremum(
