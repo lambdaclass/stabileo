@@ -11,9 +11,21 @@ defmodule StabileoRepo.Schemas.AdminAllowedEmail do
 
   @type t :: %__MODULE__{}
 
+  @billing_roles ~w(viewer manager)
+
+  def billing_roles, do: @billing_roles
+
+  @doc "`viewer` reads the money pages and exports; `manager` also changes prices, refunds and grants."
+  def billing_role_changeset(allowed, role) do
+    allowed
+    |> cast(%{billing_role: role}, [:billing_role])
+    |> validate_inclusion(:billing_role, @billing_roles)
+  end
+
   schema "admin_allowed_emails" do
     field(:email, :string)
     field(:is_active, :boolean, default: true)
+    field(:billing_role, :string)
 
     belongs_to(:added_by, Account)
 

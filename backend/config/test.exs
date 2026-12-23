@@ -57,6 +57,21 @@ config :stabileo_ai,
   ],
   openrouter: [api_key: "test-openrouter-key"]
 
+config :stabileo_billing, StabileoBilling.Http, StabileoBilling.HttpStub
+
+config :stabileo_billing,
+  config: [
+    provider: "simulated",
+    app_url: "http://localhost:4000",
+    simulated: [webhook_secret: "sim_test_secret"],
+    paddle: [
+      environment: "sandbox",
+      api_key: "pdl_sdbx_apikey_fake-for-tests",
+      client_token: "test_0123456789abcdef0123456789",
+      webhook_secret: "pdl_ntfset_test_secret"
+    ]
+  ]
+
 config :stabileo_insights, retention: false
 
 config :stabileo_assignments, retention: false

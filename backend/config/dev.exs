@@ -75,6 +75,18 @@ config :cors_plug,
     "http://localhost:4173"
   ]
 
+config :stabileo_billing,
+  config: [
+    provider: System.get_env("BILLING_PROVIDER", "simulated"),
+    simulated: [webhook_secret: System.get_env("BILLING_SIMULATOR_SECRET", "sim_dev_secret")],
+    paddle: [
+      environment: System.get_env("PADDLE_ENVIRONMENT", "sandbox"),
+      api_key: System.get_env("PADDLE_API_KEY"),
+      client_token: System.get_env("PADDLE_CLIENT_TOKEN"),
+      webhook_secret: System.get_env("PADDLE_WEBHOOK_SECRET")
+    ]
+  ]
+
 config :stabileo_ai,
   payments: [
     source: System.get_env("AI_PAYMENT_SOURCE"),

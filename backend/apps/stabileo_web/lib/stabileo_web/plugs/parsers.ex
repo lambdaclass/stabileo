@@ -5,7 +5,7 @@ defmodule StabileoWeb.Plugs.Parsers do
   token, the 8 MB default everywhere else. The token is only checked for its
   signature here, before the body is read; the router still authenticates the request.
 
-  Under `/api/v1/ai/payments` the body as it arrived is kept in
+  Under `/api/v1/ai/payments` and `/api/v1/billing/webhooks` the body as it arrived is kept in
   `conn.private.raw_body`, because a payment source signs those bytes.
   """
 
@@ -13,6 +13,7 @@ defmodule StabileoWeb.Plugs.Parsers do
 
   @ai_completions ["api", "v1", "ai", "chat", "completions"]
   @payments_prefix ["api", "v1", "ai", "payments"]
+  @billing_webhooks ["api", "v1", "billing", "webhooks"]
   @ai_length 40_000_000
 
   @impl true
@@ -36,6 +37,7 @@ defmodule StabileoWeb.Plugs.Parsers do
   def call(%Plug.Conn{path_info: path} = conn, opts) do
     cond do
       List.starts_with?(path, @payments_prefix) -> Plug.Parsers.call(conn, opts.payments)
+      List.starts_with?(path, @billing_webhooks) -> Plug.Parsers.call(conn, opts.payments)
       large_ai_request?(conn) -> Plug.Parsers.call(conn, opts.ai)
       true -> Plug.Parsers.call(conn, opts.default)
     end

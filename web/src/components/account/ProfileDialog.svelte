@@ -132,6 +132,7 @@
         {#if __PUBLIC_FEATURES__.accounts && authStore.isAuthenticated && authStore.cloudProjectsEnabled}
       <button class="acc-btn" onclick={() => (cloudOpen = true)} data-testid="cloud-projects-open">{t('account.myProjects')}</button>
     {/if}
+        {#if __PUBLIC_FEATURES__.billing}{#await import('../billing/BillingProfileButton.svelte') then { default: BillingProfileButton }}<BillingProfileButton onOpen={() => (open = false)} />{/await}{/if}
       </div>
 
       <form class="acc-section" onsubmit={saveProfile} novalidate>

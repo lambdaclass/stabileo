@@ -8,6 +8,7 @@ export type BuildFeatures = Readonly<{
   proRcSheets: boolean;
   aiKnowledge: boolean;
   planReading: boolean;
+  billing: boolean;
 }>;
 
 export function validateFeatures(value: unknown, label: string): BuildFeatures;

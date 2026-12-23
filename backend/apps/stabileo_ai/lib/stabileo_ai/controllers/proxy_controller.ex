@@ -21,7 +21,8 @@ defmodule StabileoAi.Controllers.ProxyController do
   end
 
   defp run(conn) do
-    with {:ok, started} <- Requests.start(conn.assigns.current_account, conn.body_params) do
+    with {:ok, started} <-
+           Requests.start(conn.assigns.current_account, conn.body_params, meta(conn)) do
       started_at = System.monotonic_time(:millisecond)
 
       state = %{
@@ -46,6 +47,16 @@ defmodule StabileoAi.Controllers.ProxyController do
       settle(result, started.request, duration_ms)
     end
   end
+
+  defp meta(conn) do
+    %{
+      operation: header(conn, "x-stabileo-ai-operation"),
+      session: header(conn, "x-stabileo-ai-session"),
+      attempt: header(conn, "x-stabileo-ai-attempt")
+    }
+  end
+
+  defp header(conn, name), do: conn |> get_req_header(name) |> List.first()
 
   # Stopped before OpenRouter named the generation, its cost could never be asked: read on until it does.
   defp on_event(:stop, %{generation: nil} = state), do: %{state | client_open?: false}
