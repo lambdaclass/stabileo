@@ -58,7 +58,7 @@ type Saved = { planReading?: { stage: string; levels: Array<{ repeats: number; n
 
 const saved = async (page: Page) => JSON.parse(await page.evaluate(() => window.__stabileo.serializeProject())) as Saved;
 
-if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, checked and corrected before any structure', () => {
+if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, checked and corrected before any structure', { tag: '@smoke' }, () => {
   test('an image read by one AI call, its typical floor repeated, confirmed: the structure is asked for in metres without the image', async ({ pro: page }) => {
     const seen: Req[] = [];
     await page.route('https://api.anthropic.com/**', async (route) => {

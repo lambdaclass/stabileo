@@ -7,8 +7,9 @@
     "proPlatesUnified": true,
     "proRcSheets": true,
     "diagramGame": true,
-    "aiKnowledge": false,
-    "planReading": false
+    "aiKnowledge": true,
+    "planReading": true,
+    "shedCrane": false
   },
   "development": {
     "accounts": true,
@@ -19,7 +20,8 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
-    "planReading": true
+    "planReading": true,
+    "shedCrane": true
   },
   "test": {
     "accounts": true,
@@ -30,6 +32,7 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
-    "planReading": true
+    "planReading": true,
+    "shedCrane": true
   }
 }
