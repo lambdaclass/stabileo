@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "Quale strumento scegli (ad esempio asta, vincolo o carico) e quale diagramma mostri.",
         "Ogni calcolo: se è riuscito o fallito, quanto ha richiesto, se era 2D o 3D e la dimensione del modello per fasce (ad esempio, da 11 a 50 aste).",
         "Gli esempi che apri, le analisi avanzate e i metodi passo dopo passo che usi.",
+        "I tutorial che inizi e completi, e la scheda in cui ne lasci uno a metà.",
         "Le esportazioni, con il loro formato.",
         "La modalità (Base o PRO), la versione dell’app e la lingua.",
         "Un id casuale per questa visita. Se rispondi all’avviso con “Ho capito”, anche uno per questo browser, memorizzato al suo interno per contare i browser distinti. Nessuno dei due è collegato al tuo account."

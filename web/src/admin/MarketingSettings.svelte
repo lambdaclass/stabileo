@@ -39,6 +39,7 @@
           { key: 'x_conversions_access_token', value: s.x_conversions_access_token ? t('admin.mkt.set') : null, label: `X · ${t('admin.mkt.f.meta_capi_access_token')}`, help: 'X_CONVERSIONS_ACCESS_TOKEN' },
           { key: 'x_sign_up_event_id', value: s.x_sign_up_event_id, label: `X · ${t('admin.mkt.f.x_sign_up_event_id')}`, help: 'X_SIGN_UP_EVENT_ID' },
           { key: 'x_first_save_event_id', value: s.x_first_save_event_id, label: `X · ${t('admin.mkt.f.x_first_save_event_id')}`, help: 'X_FIRST_SAVE_EVENT_ID' },
+          { key: 'x_activation_event_id', value: s.x_activation_event_id ?? null, label: `X · ${t('admin.mkt.f.x_activation_event_id')}`, help: 'X_ACTIVATION_EVENT_ID' },
         ]
       : [],
   );

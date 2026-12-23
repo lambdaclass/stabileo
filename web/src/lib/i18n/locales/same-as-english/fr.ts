@@ -1,5 +1,6 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'demo.proAnalysis.tablesTitle',
   'exData.sec.role.diagrid',
   'loads.is.basis.title',
   'regulations.name.ntcCriterios',
@@ -39,6 +40,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.brand',
   'admin.brandTag',
   'admin.detail.id',
+  'admin.detail.m.activation',
   'admin.isAdmin',
   'admin.metrics.b.exports',
   'admin.metrics.b.modes',

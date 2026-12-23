@@ -122,6 +122,28 @@ describe('the TikTok and X pixels', () => {
     expect(JSON.stringify([[...win.ttq!], win.twq!.queue])).not.toContain('acc-1');
   });
 
+  it('Activation reaches TikTok with the server\'s id, and X only once its event is configured', async () => {
+    const { win } = stubBrowser();
+    await startConsented({ x_activation_event_id: 'tw-oka17-ol311' });
+    win.ttq!.length = 0;
+    win.twq!.queue.length = 0;
+
+    await tracking.activation('acc-4', 'solve');
+    await flush();
+    const h = await hashedId('acc-4');
+
+    expect([...win.ttq!]).toEqual([['track', 'Activation', { via: 'solve' }, { event_id: `activation-${h}` }]]);
+    expect(win.twq!.queue).toEqual([['event', 'tw-oka17-ol311', { conversion_id: `activation-${h}` }]]);
+
+    resetTrackingForTests();
+    const second = stubBrowser();
+    await startConsented();
+    second.win.twq!.queue.length = 0;
+    await tracking.activation('acc-4', 'solve');
+    await flush();
+    expect(second.win.twq!.queue).toEqual([]);
+  });
+
   it('X is sent no event it has no id for', async () => {
     const { win } = stubBrowser();
     await startConsented({ x_first_save_event_id: null });

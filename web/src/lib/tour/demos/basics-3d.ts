@@ -9,9 +9,9 @@
  */
 
 import type { TourStep } from '../../store/tour.svelte';
-import { t } from '../../i18n';
+import { t, tp } from '../../i18n';
 import { examplesUi } from '../../store/examples-ui.svelte';
-import { ANCHORS, loadExample, solve, hasResults, setDimension , openPanel , count } from '../demo-helpers';
+import { ANCHORS, loadExample, solve, hasResults, setDimension, openPanel, menuPath } from '../demo-helpers';
 import { resultsStore } from '../../store';
 
 export function buildBasics3D(): TourStep[] {
@@ -36,17 +36,11 @@ export function buildBasics3D(): TourStep[] {
       id: 'examples',
       target: '[data-tour="examples-section"]',
       title: t('demo.basics3d.examplesTitle'),
-      description: t('demo.basics3d.examplesDesc'),
+      description: tp('demo.basics3d.examplesDesc', { path: menuPath('appShell.file', 'appShell.openExample') }),
       position: 'left',
-      allowInteraction: true,
       onEnter: () => examplesUi.open('examples', 'space'),
-      /*
-       * Loads the portal frame on the way out — unless the reader already
-       * picked something, in which case theirs is kept. Overwriting a choice
-       * the tutorial just invited them to make is the rudest thing a
-       * walkthrough can do.
-       */
-      onExit: () => { examplesUi.close(); if (count.elements() === 0) void loadExample('3d-portal-frame'); },
+      // A look at the shelf only: the cards after this one describe the 3d-portal-frame example, so that is what loads.
+      onExit: () => { examplesUi.close(); void loadExample('3d-portal-frame'); },
     },
 
     {

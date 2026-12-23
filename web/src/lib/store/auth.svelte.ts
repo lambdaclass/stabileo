@@ -3,6 +3,7 @@ import { authApi, type Account, type AuthConfig, type ConsentKind, type GoogleRe
 import { openGooglePopup, type PendingPopup } from '../auth/google-popup';
 import { accounts } from '../features';
 import { usageConsent } from '../telemetry/consent.svelte';
+import { welcome } from '../onboarding/welcome.svelte';
 
 export type AuthStatus = 'anonymous' | 'loading' | 'authenticated';
 
@@ -181,8 +182,10 @@ export const authStore = {
     return { result, cancel: pending.cancel };
   },
 
-  completeGoogleSignup(input: GoogleRegisterInput): Promise<Account> {
-    return startSession(() => authApi.googleRegister(input));
+  async completeGoogleSignup(input: GoogleRegisterInput): Promise<Account> {
+    const created = await startSession(() => authApi.googleRegister(input));
+    welcome.queue();
+    return created;
   },
 
   async logout(): Promise<void> {

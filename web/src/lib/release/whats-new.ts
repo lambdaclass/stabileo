@@ -27,8 +27,8 @@ export function releaseNotesUrl(locale: string, version: string = RESULTS_CHANGE
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
-/** What the public site writes: none of it says that a model was ever solved here. */
-const SITE_KEYS = /^stabileo-(lang|lang-manual|lang-variant|theme|install-id|install-id-at|oauth-result)$/;
+/** What the public site and sign-up write: none of it says that a model was ever solved here. */
+const SITE_KEYS = /^stabileo-(lang|lang-manual|lang-variant|theme|install-id|install-id-at|oauth-result|refresh-token|usage-consent|welcome-pending)$/;
 
 function storage(): Storage | null {
   try {

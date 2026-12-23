@@ -30,8 +30,8 @@ export function money(spend: Money[] | undefined): string {
   return spend.map((m) => formatMoney(Number(m.amount), m.currency)).join(' + ');
 }
 
-export type CostBasis = 'accounts' | 'analyzed' | 'saved' | 'exported';
-export const COST_BASES: CostBasis[] = ['accounts', 'analyzed', 'saved', 'exported'];
+export type CostBasis = 'accounts' | 'activated' | 'analyzed' | 'saved' | 'exported';
+export const COST_BASES: CostBasis[] = ['accounts', 'activated', 'analyzed', 'saved', 'exported'];
 
 export function costPer(spend: Money[] | undefined, conversions: number): string {
   if (!spend || spend.length === 0) return '—';

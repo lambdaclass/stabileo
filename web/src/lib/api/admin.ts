@@ -445,6 +445,13 @@ export type UsageBreakdown =
   | 'tools' | 'diagrams' | 'advanced' | 'examples' | 'exports' | 'step_methods' | 'gate_actions'
   | 'solve_outcomes' | 'solve_dims' | 'modes' | 'versions' | 'locales';
 
+export interface TutorialRow {
+  tutorial: string;
+  started: number;
+  done: number;
+  left_at: { card: string; count: number }[];
+}
+
 export interface InsightsSummary {
   days: number;
   since: string | null;
@@ -461,6 +468,7 @@ export interface InsightsSummary {
   };
   usage: Record<UsageBreakdown, Count[]>;
   gate: { asked: number; passed: number };
+  tutorials?: TutorialRow[];
   accounts: { total: number; new: number; active_period?: number; active_1d?: number; active_7d: number; active_30d?: number; sign_ups: Daily[]; consents: { usage_analytics: number; model_research: number } };
   projects: { total: number; accounts: number; by_mode: Count[]; limit: number };
   feedback: { new: number };

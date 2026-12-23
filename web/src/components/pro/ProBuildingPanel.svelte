@@ -21,10 +21,9 @@
   import BuildingDrawButtons from './building/BuildingDrawButtons.svelte';
   import BuildingSelection from './building/BuildingSelection.svelte';
   import { untrack } from 'svelte';
-  import { physicalGroups } from '../../lib/store/physical';
   import { designData } from '../../lib/store/design-data';
   import { buildingIssues } from '../../lib/model/building/review';
-  import { slopePlateIds } from '../../lib/model/building/plate-types';
+  import { drawnBuildingKinds } from '../../lib/model/building/drawn-kinds';
   import { adoptDrawnElsewhere } from '../../lib/model/building/organize-import';
   import { planDraw } from '../../lib/store/plan-draw.svelte';
   import { seatBuildingSelfWeight } from '../../lib/model/building/storey-loads';
@@ -38,8 +37,7 @@
 
   const done = $derived.by(() => {
     void modelStore.model.groups; void modelStore.designData;
-    const slopes = slopePlateIds();
-    const kinds = new Set(physicalGroups().map((g) => (slopes.has(g.id) ? 'stair' : g.physical.kind)));
+    const kinds = drawnBuildingKinds();
     return {
       site: !!designData().buildingMaterials, storeys: ready, columns: kinds.has('column') || kinds.has('wall'), beams: kinds.has('beam'),
       slabs: kinds.has('slab'), stairs: (designData().stairs?.length ?? 0) > 0 || kinds.has('stair') || kinds.has('ramp'), review: false,
@@ -102,7 +100,7 @@
       <InfoTip text={stepHint || t('building.explain')} testid={stepHint ? 'building-step-help' : 'building-help'} />
     </div>
     {#if stepsOpen}
-      <nav class="bd-steps" aria-label={t('building.title')}>
+      <nav class="bd-steps" data-tour="building-steps" aria-label={t('building.title')}>
         <ol role="tablist">
           {#each BUILDING_TOOLS as k, i (k)}
             <li>
