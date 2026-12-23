@@ -54,10 +54,12 @@ function runtimeClosure() {
     cwd: WEB, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
   });
   const tree = JSON.parse(raw);
+  // Optional packages are native Node builds (pdf.js's canvas) installed per platform: never in the browser bundle.
+  const lock = JSON.parse(fs.readFileSync(path.join(WEB, 'package-lock.json'), 'utf8')).packages ?? {};
   const found = new Map();
   (function walk(node) {
     for (const [name, dep] of Object.entries(node.dependencies ?? {})) {
-      if (dep.version === undefined) continue;
+      if (dep.version === undefined || lock[`node_modules/${name}`]?.optional) continue;
       if (!found.has(name)) found.set(name, dep.version);
       walk(dep);
     }

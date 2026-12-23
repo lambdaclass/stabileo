@@ -40,6 +40,17 @@ describe('solve progress', () => {
     solveProgress.step('cases', 5, 5, 4000);
     expect(secondsLeft(solveProgress.now!, 4000)).toBeNull();
   });
+
+  it('estimates the combinations solved one by one from their own pace, counting from the first told', () => {
+    solveProgress.begin(0);
+    solveProgress.step('cases', 4, 4, 1000);
+    // Lanes still on cases when the first combination ends: the phase begins with one already done.
+    solveProgress.step('combineEach', 1, 21, 2000);
+    expect(secondsLeft(solveProgress.now!, 2000)).toBeNull();
+    solveProgress.step('combineEach', 3, 21, 3000);
+    expect(secondsLeft(solveProgress.now!, 3000)).toBeCloseTo(9, 9);
+    expect(solveProgress.now).toMatchObject({ phase: 'combineEach', casesAt: 2000, doneFrom: 1 });
+  });
 });
 
 describe('the notice count', () => {

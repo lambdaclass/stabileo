@@ -1,7 +1,7 @@
 import { setStoreyLoad } from '../../model/building/storey-loads';
 import { modelStore } from '../../store/model.svelte';
 import type { ModelSnapshot } from '../../store/history.svelte';
-import { rectSection } from '../../store/design-resize';
+import { rectSection } from '../../store/rect-section';
 import { addFloorLoadDef } from '../../store/defined-loads';
 import { physicalGroups } from '../../store/physical';
 import { placeFrame, placeSlabs, placeWall } from '../../model/building/build-on-grid';

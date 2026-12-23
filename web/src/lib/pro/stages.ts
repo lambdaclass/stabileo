@@ -7,6 +7,7 @@ import { RESULT_CHOICES } from './result-choices';
 import { proNav } from '../store/pro-nav.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { uiStore } from '../store/ui.svelte';
+import { planReading } from '../plan-reading/store.svelte';
 import { PRO_ANALYSIS_GROUPS, proAnalyses, type ProAnalysis, type ProAnalysisGroup } from '../store/pro-analyses.svelte';
 
 const GROUP_ICON: Record<ProAnalysisGroup, string> = { dynamics: 'modal', stability: 'buckling', movingLoads: 'influence' };
@@ -271,6 +272,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
               icon: 'examples',
               tab: 'generators',
             },
+            ...(__PUBLIC_FEATURES__.planReading ? [{ id: 'planReading', labelKey: 'planRead.title', menuDescKey: 'planRead.ribbonDesc', icon: 'project', action: () => { planReading.open = true; } }] : []),
           ],
         },
         {

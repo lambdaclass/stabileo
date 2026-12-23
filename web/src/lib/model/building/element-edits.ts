@@ -192,7 +192,7 @@ export function editCirculation(id: number, c: CirculationEdit, fallbackMaterial
   const spec: CirculationSpec = {
     path: s.path, kinds: c.kinds ?? s.kinds ?? [], width: c.width ?? s.width, zFrom: s.zFrom, zTo: s.zTo,
     riserTarget: c.riserTarget ?? s.riserTarget ?? 0.175, maxSlope: c.maxSlope ?? s.maxSlope ?? 0.08,
-    ...(s.risers ? { risers: s.risers } : {}),
+    ...(s.risers ? { risers: s.risers } : {}), ...(s.landingRun !== undefined ? { landingRun: s.landingRun } : {}),
   };
   const first = c.firstRiser === undefined ? s.firstRiser : c.firstRiser ?? undefined;
   const last = c.lastRiser === undefined ? s.lastRiser : c.lastRiser ?? undefined;

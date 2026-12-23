@@ -33,11 +33,12 @@ import {
 // ─── Name vocabulary (es/en, matched on uppercased layer name) ─
 
 const NAME_VOCAB: Array<{ role: LayerRole; tokens: string[] }> = [
+  // First: «Eje muro» or «Ejes columnas» holds the axes of those elements, not the elements.
+  { role: 'grid', tokens: ['EJE', 'EJES', 'GRID', 'AXIS', 'AXES'] },
   { role: 'column', tokens: ['COLUMNA', 'COLUMNAS', 'PILAR', 'PILARES', 'COLUMN', 'COLUMNS', 'COL', 'COLS'] },
   { role: 'beam', tokens: ['VIGA', 'VIGAS', 'BEAM', 'BEAMS'] },
   { role: 'wall', tokens: ['TABIQUE', 'TABIQUES', 'MURO', 'MUROS', 'WALL', 'WALLS', 'PARED', 'PAREDES'] },
   { role: 'slab', tokens: ['LOSA', 'LOSAS', 'SLAB', 'SLABS', 'ENTREPISO', 'ENTREPISOS', 'PLACA', 'PLACAS', 'FORJADO', 'FORJADOS'] },
-  { role: 'grid', tokens: ['EJE', 'EJES', 'GRID', 'AXIS', 'AXES'] },
   { role: 'opening', tokens: ['HUECO', 'HUECOS', 'VANO', 'VANOS', 'ABERTURA', 'ABERTURAS', 'OPENING', 'OPENINGS', 'VACIO', 'VACÍO', 'AGUJERO', 'AGUJEROS'] },
   { role: 'text', tokens: ['TEXTO', 'TEXTOS', 'TEXT', 'COTA', 'COTAS', 'ROTULO', 'ROTULOS', 'RÓTULO', 'LABEL', 'LABELS', 'ANOTACION', 'ANOTACIONES', 'ANOTACIÓN', 'DIM'] },
 ];

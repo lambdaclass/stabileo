@@ -219,7 +219,7 @@ describe('generators', () => {
   });
 
   it('refuses a section it has no properties for', () => {
-    expect(() => generateBeam({ span: 6, section: 'W 14x90' })).toThrow("Unknown section 'W 14x90'");
+    expect(() => generateBeam({ span: 6, section: 'XQ 999' })).toThrow("Unknown section 'XQ 999'");
   });
 
   it('unsupported and edit actions are errors', () => {

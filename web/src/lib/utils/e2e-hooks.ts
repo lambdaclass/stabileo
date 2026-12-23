@@ -28,6 +28,8 @@
  * query flag is present, so production pages never expose it.
  */
 
+import { setNonlinearSideBySide } from '../engine/solver-service';
+import { aiTelemetry } from '../ai/telemetry';
 import { openDeskAt } from '../pro/design-navigation';
 import { viewportCanvas } from './viewport-canvas';
 import { discretizationStore } from '../store/discretization.svelte';
@@ -100,6 +102,7 @@ export function e2eEnabled(): boolean {
 export interface StabileoTestHooks {
   version: 1;
   solverReady(): boolean;
+  aiTelemetry(): import('../ai/telemetry').SessionSummary;
   analysisRevision(): number;
   demandRevision(): number;
   providedRevision(): number;
@@ -490,6 +493,8 @@ export interface StabileoTestHooks {
  * explicitly documented fixture mutators also exercise hard-to-reproduce states.
  */
 export interface StabileoTestActions {
+  /** For measurements: how many nonlinear combinations are solved side by side. */
+  setNonlinearSideBySide(n: number): void;
   /** Test-only fault injection: append a runtime warning to already solved results. */
   seedKnownIssueWarning(): void;
   seedSelfCheckWarning(count?: number, cases?: number): void;
@@ -642,6 +647,7 @@ export function installE2EHooks(): void {
   const hooks: StabileoTestHooks = {
     version: 1,
     solverReady: () => isSolverReady(),
+    aiTelemetry: () => aiTelemetry.summary(),
     eigenModes: () => {
       const space = uiStore.is3DWorkspace;
       const modal = space ? resultsStore.modalResult3D : resultsStore.modalResult;
@@ -1096,6 +1102,7 @@ export function installE2EHooks(): void {
     /** Reset the selection between gestures — the position, not the subject. */
     clearSelection: () => { uiStore.clearSelection(); },
     solve: () => runGlobalSolve(),
+    setNonlinearSideBySide: (n: number) => setNonlinearSideBySide(n),
     solveOnMainThread: () => {
       const isPro = uiStore.analysisMode === 'pro';
       if (uiStore.is3DWorkspace) {

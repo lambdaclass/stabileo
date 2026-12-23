@@ -1,0 +1,49 @@
+import type { BuildingSpec } from '../../pro/ai-building/spec';
+import { rcBeam, rcColumn, rcSlab, rcSlabPanel } from './predimension';
+import { DEFAULT_CODE, framedPanel } from './rc-sizing';
+import { param, RULES, type KnowledgeCode } from './rules';
+
+/** Moderate seismicity and up (INPRES-CIRSOC 103 zones 2 to 4): where the books' seismic minimums apply. */
+export const isSeismic = (zone: number | undefined, code: KnowledgeCode = DEFAULT_CODE) => (zone ?? 0) >= param(RULES.rcBeamSeismic, 'seismicZoneFrom', code);
+
+export interface BuildingSizes {
+  column: { b: number; h: number };
+  beam: { b: number; h: number };
+  slabThickness: number;
+  rules: string[];
+  outside: string[];
+}
+
+const gaps = (axes: readonly number[]) => axes.slice(1).map((a, i) => a - axes[i]!);
+
+/**
+ * Sizes for a building on a grid from its own geometry: beams from the longest span between axes,
+ * slabs from the largest panel, columns from the largest tributary area and the storeys above the
+ * foundation, and at least the side a corner column needs at the tallest storey not to be slender.
+ * One size per kind, as the grid spec holds them.
+ */
+export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | 'levels' | 'seismicZone'>, code: KnowledgeCode = DEFAULT_CODE): BuildingSizes {
+  const gx = gaps(s.axesX), gy = gaps(s.axesY);
+  const longest = Math.max(...gx, ...gy, 1);
+  const continuous = gx.length > 1 || gy.length > 1;
+  const seismic = isSeismic(s.seismicZone, code);
+  const beam = rcBeam({ spanM: longest, continuous, seismic, code });
+  // Every bay rests on its four beams (the grid spec refuses a slab edge without one); each side is continuous where a bay lies past it.
+  let slab = rcSlab(1, 1, true, false, code);
+  gx.forEach((x, i) => gy.forEach((y, j) => {
+    const continuous = { x0: i > 0, x1: i < gx.length - 1, y0: j > 0, y1: j < gy.length - 1 };
+    const t = rcSlabPanel({ ...framedPanel(x, y, false), continuous }, code);
+    if (t.value > slab.value) slab = t;
+  }));
+  const trib = (g: number[], i: number) => ((g[i - 1] ?? 0) + (g[i] ?? 0)) / 2;
+  let area = 0;
+  for (let i = 0; i < s.axesX.length; i++) for (let j = 0; j < s.axesY.length; j++) area = Math.max(area, trib(gx, i) * trib(gy, j));
+  const storeys = Math.max(1, s.levels.length - 1);
+  const tallest = Math.max(...s.levels.slice(1).map((l, k) => l.z - s.levels[k]!.z), 0);
+  const column = rcColumn(area, storeys, { clearHeightM: Math.max(0, tallest - beam.value.h), position: s.axesX.length > 1 && s.axesY.length > 1 ? 'corner' : 'edge', seismic, code });
+  return {
+    column: { b: column.value, h: column.value }, beam: beam.value, slabThickness: slab.value,
+    rules: [...new Set([...beam.rules, ...slab.rules, ...column.rules])],
+    outside: [...new Set([...beam.outside, ...slab.outside, ...column.outside])],
+  };
+}

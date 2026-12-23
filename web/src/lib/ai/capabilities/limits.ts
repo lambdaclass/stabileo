@@ -13,6 +13,13 @@ export class AiActionError extends Error {
   }
 }
 
+/** A tool call the app could not use, with the call as the AI made it and what it cost, so the turn is kept. */
+export class AiToolCallError extends AiActionError {
+  constructor(message: string, readonly rawAiResponse: string, readonly meta: { modelUsed: string; inputTokens: number; outputTokens: number; latencyMs: number; requestId: string }) {
+    super(message);
+  }
+}
+
 export const MAX_TEXT_BYTES = 16 * 1024;
 export const MAX_MESSAGES = 40;
 export const MAX_LIST_LEN = 2_000;
@@ -49,6 +56,11 @@ export function checkPromptSize(system: string, user: string): void {
 
 const ALPHA = /^[A-Za-z]+$/;
 const ALNUM = /^[A-Za-z0-9]+$/;
+
+/** How to address the person in that language, when the app has a register of its own: Argentine voseo for es. */
+export function localeVoice(locale: string): string {
+  return locale === 'es' || locale === 'es-AR' ? '\nWrite Spanish as the app does, the Spanish of Argentina with voseo (vos tenés, querés, fijate); never usted.' : '';
+}
 
 export function sanitizeLocale(locale?: string | null): string {
   if (locale === undefined || locale === null) return 'en';
