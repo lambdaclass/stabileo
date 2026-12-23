@@ -13,11 +13,11 @@ const ORIGIN = 'https://stabileo.com';
 const FORMER_EXAMPLES = ['beam-frame', 'slab-on-columns', 'earthquake-frame', 'rc-column', 'outrigger', 'tower'];
 const EXAMPLE_PAGES = MOVED_PAGES.filter(path => path.startsWith('/examples'));
 
-describe('the examples moved under the tools', () => {
-  it('maps every former example to the tool with the same id, and the index to the tools index', () => {
-    expect(MOVED_PAGES).toEqual(['/examples', ...FORMER_EXAMPLES.map(id => `/examples/${id}`), '/diagram-game']);
-    expect(movedRoute('/examples')).toBe(flags.tools ? '/tools' : null);
-    expect(movedRoute('/examples/')).toBe(flags.tools ? '/tools' : null);
+describe('the examples moved under the tools, and the index became the catalogue', () => {
+  it('maps every former example to the tool with the same id, and keeps the index', () => {
+    expect(MOVED_PAGES).toEqual([...FORMER_EXAMPLES.map(id => `/examples/${id}`), '/diagram-game']);
+    expect(movedRoute('/examples')).toBeNull();
+    expect(movedRoute('/examples/')).toBeNull();
     for (const id of FORMER_EXAMPLES) expect(movedRoute(`/examples/${id}`)).toBe(flags.tools ? `/tools/${id}` : null);
     for (const path of ['/', '/tools', '/tools/beam-frame', '/blog/examples', '/examplesx']) expect(movedRoute(path), path).toBeNull();
   });
@@ -26,9 +26,10 @@ describe('the examples moved under the tools', () => {
     const paths = await publicPaths();
     for (const from of EXAMPLE_PAGES) {
       const to = from.replace(/^\/examples/, '/tools');
-      expect(paths.includes(to), to).toBe(flags.tools || to === '/tools');
+      expect(paths.includes(to), to).toBe(flags.tools);
       expect(paths.includes(from), from).toBe(!flags.tools);
     }
+    expect(paths.includes('/examples')).toBe(true);
     const ids = TOOLS.map(tool => tool.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of FORMER_EXAMPLES) expect(TOOLS.find(tool => tool.id === id)?.kind, id).toBe('model');
@@ -40,7 +41,7 @@ describe('the examples moved under the tools', () => {
         expect(movedAddress({ pathname: `/${locale}/examples/${id}/`, search: '?span=8&e2e=1', hash: '#results' }))
           .toBe(flags.tools ? `/${locale}/tools/${id}/?span=8&e2e=1#results` : null);
       }
-      expect(movedAddress({ pathname: `/${locale}/examples/`, search: '', hash: '' })).toBe(flags.tools ? `/${locale}/tools/` : null);
+      expect(movedAddress({ pathname: `/${locale}/examples/`, search: '', hash: '' })).toBeNull();
     }
     expect(movedAddress({ pathname: '/examples/tower', search: '?topMass=100', hash: '' })).toBe(flags.tools ? '/tools/tower?topMass=100' : null);
     expect(movedAddress({ pathname: '/en/tools/tower/', search: '', hash: '' })).toBeNull();
@@ -48,7 +49,7 @@ describe('the examples moved under the tools', () => {
 
   it('routes an old address to the tools page with the new path, before the address bar is rewritten', () => {
     expect(routeKind({ pathname: '/es/examples/outrigger/', search: '?position=0.9', hash: '' })).toEqual(flags.tools ? { kind: 'tools', path: '/tools/outrigger' } : { kind: 'examples', path: '/examples/outrigger' });
-    expect(routeKind({ pathname: '/en/examples/', search: '', hash: '' })).toEqual(flags.tools ? { kind: 'tools', path: '/tools' } : { kind: 'examples', path: '/examples' });
+    expect(routeKind({ pathname: '/en/examples/', search: '', hash: '' })).toEqual({ kind: 'examples', path: '/examples' });
     expect(routeKind({ pathname: '/en/examples/beam-frame/', search: '', hash: '#data=x' }).kind).toBe('app');
   });
 

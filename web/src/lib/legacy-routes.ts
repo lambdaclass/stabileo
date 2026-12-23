@@ -13,7 +13,7 @@ export const MOVED_ROUTES: readonly (readonly [string, string, 'tools' | 'diagra
 ];
 
 /** Every address the site published before it moved, which keeps a page that sends its reader on. */
-export const MOVED_PAGES: readonly string[] = [...EXAMPLE_PATHS, '/diagram-game'];
+export const MOVED_PAGES: readonly string[] = [...EXAMPLE_PATHS.filter(path => path !== '/examples'), '/diagram-game'];
 
 export const movedPages = (flags: PublicFeatures = publicFeatures()): readonly string[] => MOVED_PAGES.filter(path => movedRoute(path, flags) !== null);
 
