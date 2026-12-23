@@ -66,7 +66,6 @@ export class Model {
     return id;
   }
 
-  /** A section given by its properties alone (a cable, a bar). */
   /** A welded box, h deep and b wide with walls t thick, as the steel checkers read a rectangular tube. */
   box(name: string, h: number, b: number, t: number): number {
     if (this.sections.has(name)) return this.sections.get(name)!;
@@ -90,6 +89,7 @@ export class Model {
     return id;
   }
 
+  /** A section given by its properties alone (a cable, a bar). */
   declared(name: string, p: { a: number; iy: number; iz: number; j: number }): number {
     if (this.sections.has(name)) return this.sections.get(name)!;
     const id = ++this.n.section;
@@ -268,9 +268,9 @@ export class Model {
   }
 }
 
-// The grade declared, so steel design can check the members (IRAM-IAS U 500-503: F-24 is 240 MPa).
 export const SERVICE_ORIGIN = { code: 'project', family: 'cirsoc', edition: '', rule: 'service', purpose: 'service' };
 
+// The grade declared, so steel design can check the members (IRAM-IAS U 500-503: F-24 is 240 MPa).
 export const STEEL = { e: 200000, nu: 0.3, rho: 77, alpha: 1.2e-5, fy: 240, fu: 370, gradeId: 'iram-f24' };
 export const concrete = (fc: number) => ({ e: Math.round(4700 * Math.sqrt(fc)), nu: 0.2, rho: 25, alpha: 1e-5, fy: fc });
 export const GRAVITY = (caseId: number) => ({ caseId, direction: 'Z', factor: -1 });

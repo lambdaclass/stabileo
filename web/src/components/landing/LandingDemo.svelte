@@ -31,7 +31,7 @@
     </ol>
 
     <div class="demo-foot">
-      <a class="btn btn-ghost demo-more" href="#ai" onclick={(e) => { e.preventDefault(); scrollToId('ai'); }}>{t('landing.demoMore')} <span aria-hidden="true">↓</span></a>
+      <a class="btn btn-ghost demo-more" href="#ai" onclick={(e) => { if (!document.getElementById('ai')) return; e.preventDefault(); scrollToId('ai'); }}>{t('landing.demoMore')} <span aria-hidden="true">↓</span></a>
     </div>
   </div>
 </section>

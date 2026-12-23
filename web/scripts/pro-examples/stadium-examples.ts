@@ -11,7 +11,7 @@ export const GL28H = { e: 12600, nu: 0.3, rho: 4.6, alpha: 5e-6, gradeId: 'en140
 
 export type Combo = [string, Array<[number, number]>, ('service')?];
 
-/** `pdelta`: every combination by P-Delta, which the steel sheets need of a frame that sways; a timber or masonry example has no sheet that reads it. */
+/** `pdelta`: every combination by P-Delta, which the steel sheets need of a frame that sways (steel bracing in a timber roof included); pass false where second-order equilibrium is not reached. */
 export function combinations(m: Model, list: Combo[], D: number, pdelta = true) {
   for (const [name, terms, kind] of list) m.combination(name, terms, kind === 'service');
   m.setting('analysis', { selfWeight: [GRAVITY(D)], ...(pdelta ? { perCombination: 'pdelta' } : {}) });

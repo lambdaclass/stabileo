@@ -24,7 +24,7 @@
   let query = $state('');
   let variantOf = $state<Record<string, number>>({});
 
-  const words = new Map(cards.map((c) => [c.id, [t(c.titleKey), ...c.variants.map((v) => t(v.labelKey)), ...c.examples.flatMap((e) => [t(e.nameKey), t(e.purposeKey), t(e.descKey)]), ...c.collections.map((k) => t(`library.col.${k}`))].join(' ')]));
+  const words = $derived(new Map(cards.map((c) => [c.id, [t(c.titleKey), ...c.variants.map((v) => t(v.labelKey)), ...c.examples.flatMap((e) => [t(e.nameKey), t(e.purposeKey), t(e.descKey)]), ...c.collections.map((k) => t(`library.col.${k}`))].join(' ')])));
   const shown = $derived(cards.filter((c) => (query.trim() ? cardMatches(query, words.get(c.id)!) : inShelf(c, shelf))));
   const basic = $derived<readonly BasicExample[]>(tab === 'basic-3d' ? SHOWN_EXAMPLES_3D : SHOWN_EXAMPLES_2D);
 
@@ -43,7 +43,8 @@
   ];
 
   onMount(() => {
-    const hash = decodeURIComponent(location.hash.slice(1));
+    let hash = '';
+    try { hash = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     if (hash === 'basic-3d' || hash === 'basic-2d') tab = hash;
     else if ((shelves as readonly string[]).includes(hash)) { tab = 'pro'; shelf = hash as Shelf; }
   });

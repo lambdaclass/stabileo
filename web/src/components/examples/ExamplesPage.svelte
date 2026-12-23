@@ -25,11 +25,13 @@
 
   let { path }: { path: string } = $props();
   let catalogLoad: Promise<import('svelte').Component> | null = null;
+  let catalogReady = $state(false);
   const catalog = () => (catalogLoad ??= holdPrerender(Promise.all([
     import('../../lib/i18n/full-dictionaries'),
     ensureLocale(i18n.locale),
     import('../catalog/ExampleCatalog.svelte'),
-  ]).then(([, , m]) => m.default)));
+  ]).then(([, , m]) => { catalogReady = true; return m.default; })));
+  $effect(() => { if (catalogReady) void ensureLocale(publicI18n.locale); });
   const example = $derived(findExample(path.replace(/\/$/, '').split('/')[2]));
   let values = $state<Values>({});
   let outcome = $state<Outcome | null>(null);
