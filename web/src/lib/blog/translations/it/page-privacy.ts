@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "L’Informativa sulla privacy di Stabileo",
   "description": "Quali dati tratta Stabileo, perché, per quanto tempo li conserva, e come esercitare i tuoi diritti di accesso, rettifica e cancellazione.",
   "eyebrow": "Note legali",
-  "lead": "Questa informativa spiega quali dati personali Stabileo SAS tratta quando usi stabileo.com, per che cosa li usa e come puoi controllarli. Si applica dal 27 ottobre 2026.",
+  "lead": "Questa informativa spiega quali dati personali Stabileo SAS tratta quando usi stabileo.com, per che cosa li usa e come puoi controllarli. Si applica dal 23 dicembre 2026.",
   "blocks": [
     {
       "k": "h",

@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Kebijakan Privasi Stabileo",
   "description": "Data apa yang diproses Stabileo, mengapa, berapa lama disimpan, dan cara menggunakan hak Anda atas akses, perbaikan dan penghapusan.",
   "eyebrow": "Hukum",
-  "lead": "Kebijakan ini menjelaskan data pribadi apa yang diproses Stabileo SAS saat Anda menggunakan stabileo.com, untuk apa digunakan dan bagaimana Anda dapat mengendalikannya. Kebijakan ini berlaku mulai 27 Oktober 2026.",
+  "lead": "Kebijakan ini menjelaskan data pribadi apa yang diproses Stabileo SAS saat Anda menggunakan stabileo.com, untuk apa digunakan dan bagaimana Anda dapat mengendalikannya. Kebijakan ini berlaku mulai 23 Desember 2026.",
   "blocks": [
     {
       "k": "h",

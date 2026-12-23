@@ -2,7 +2,7 @@ import type { StandingPage } from './cirsoc';
 
 export const usageDataPage: StandingPage = {
   path: '/usage-data',
-  updated: '2026-10-27',
+  updated: '2026-12-23',
   i18n: {
     es: {
       title: 'Qué datos de uso anónimos envía Stabileo',

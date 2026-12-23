@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Stabileoプライバシーポリシー",
   "description": "Stabileoが処理するデータ、その目的、保管期間、そして、アクセス、訂正、削除の権利の行使方法。",
   "eyebrow": "法務",
-  "lead": "本ポリシーは、stabileo.comを利用する際にStabileo SASが処理する個人データ、その利用目的、お客様が管理する方法を説明します。2026年10月27日から適用されます。",
+  "lead": "本ポリシーは、stabileo.comを利用する際にStabileo SASが処理する個人データ、その利用目的、お客様が管理する方法を説明します。2026年12月23日から適用されます。",
   "blocks": [
     {
       "k": "h",

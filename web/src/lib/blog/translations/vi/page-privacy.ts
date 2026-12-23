@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Chính sách quyền riêng tư của Stabileo",
   "description": "Stabileo xử lý những dữ liệu nào, vì sao, lưu giữ bao lâu, và cách thực hiện các quyền truy cập, chỉnh sửa và xóa của bạn.",
   "eyebrow": "Pháp lý",
-  "lead": "Chính sách này giải thích Stabileo SAS xử lý những dữ liệu cá nhân nào khi bạn dùng stabileo.com, dùng chúng để làm gì và bạn có thể kiểm soát chúng ra sao. Chính sách có hiệu lực từ ngày 27 tháng 10 năm 2026.",
+  "lead": "Chính sách này giải thích Stabileo SAS xử lý những dữ liệu cá nhân nào khi bạn dùng stabileo.com, dùng chúng để làm gì và bạn có thể kiểm soát chúng ra sao. Chính sách có hiệu lực từ ngày 23 tháng 12 năm 2026.",
   "blocks": [
     {
       "k": "h",

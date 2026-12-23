@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   title: 'A Stabileo Adatvédelmi tájékoztatója',
   description: 'Milyen adatokat kezel a Stabileo, miért, meddig őrzi meg őket, és hogyan élhet hozzáférési, helyesbítési és törlési jogaival.',
   eyebrow: 'Jogi tudnivalók',
-  lead: 'E tájékoztató ismerteti, milyen személyes adatokat kezel a Stabileo SAS a stabileo.com használatakor, mire használja őket, és hogyan rendelkezhet felettük. 2026. október 27-től hatályos.',
+  lead: 'E tájékoztató ismerteti, milyen személyes adatokat kezel a Stabileo SAS a stabileo.com használatakor, mire használja őket, és hogyan rendelkezhet felettük. 2026. december 23-tól hatályos.',
   blocks: [
     { k: 'h', t: 'Adatkezelő' },
     { k: 'p', t: COMPANY },

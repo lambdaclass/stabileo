@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] =  {
   "title": "Het privacybeleid van Stabileo",
   "description": "Welke gegevens Stabileo verwerkt, waarom, hoe lang het ze bewaart en hoe je je rechten op inzage, rectificatie en verwijdering uitoefent.",
   "eyebrow": "Juridisch",
-  "lead": "Dit beleid legt uit welke persoonsgegevens Stabileo SAS verwerkt wanneer je stabileo.com gebruikt, waarvoor het ze gebruikt en hoe je ze kunt beheren. Het is van toepassing vanaf 27 oktober 2026.",
+  "lead": "Dit beleid legt uit welke persoonsgegevens Stabileo SAS verwerkt wanneer je stabileo.com gebruikt, waarvoor het ze gebruikt en hoe je ze kunt beheren. Het is van toepassing vanaf 23 december 2026.",
   "blocks": [
     {
       "k": "h",

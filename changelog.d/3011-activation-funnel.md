@@ -28,3 +28,8 @@ back in its first week and kept using Stabileo after it, and where it stands tod
 search, CSV export and a link to the account. Above the list, who stays split by
 what they did first (beside the accounts no ad brought), and each sign-up week's use in weeks 1 to 4.
 Accounts that share no usage data are counted apart and left out of every rate.
+
+The privacy policy and the usage-data page are dated December 23, 2026, on their own date: the terms
+keep theirs, so no account has to accept them again. The usage-data switch, the sign-up box and the
+editor's sign-up notice no longer call the data "anonymous": with an account, the same switch also
+records the account's activity, and they now say so, in every language.
