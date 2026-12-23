@@ -1264,6 +1264,7 @@ const it: Translations = {
   'landing.footReliability': "Affidabilità",
   'landing.footSap2000': "Alternativa a SAP2000",
   'landing.footTerms': "Termini",
+  'landing.footRefunds': "Rimborsi",
   'landing.footPrivacy': "Riservatezza",
   'landing.footEtabs': "Alternativa a ETABS",
   'landing.footStaad': "Alternativa a STAAD.Pro",

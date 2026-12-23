@@ -17085,6 +17085,7 @@ const tr: Translations = {
   "admin.map.zoomReset": "Tüm dünyayı göster",
   "admin.map.zoomHint": "Yakınlaştırmak için {key} + kaydırma",
   "landing.footTerms": "Koşullar",
+  "landing.footRefunds": "İadeler",
   "landing.footPrivacy": "Gizlilik",
   "landing.footAdCookies": "Reklam çerezleri",
   'save.saving': "Kaydediliyor…",

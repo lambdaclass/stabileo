@@ -17084,6 +17084,7 @@ const fr: Translations = {
   "admin.map.zoomReset": "Voir le monde entier",
   "admin.map.zoomHint": "{key} + molette pour zoomer",
   "landing.footTerms": "Conditions",
+  "landing.footRefunds": "Remboursements",
   "landing.footPrivacy": "Confidentialité",
   "landing.footAdCookies": "Cookies publicitaires",
   'save.saving': "Enregistrement…",
