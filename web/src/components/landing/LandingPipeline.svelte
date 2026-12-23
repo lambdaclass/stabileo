@@ -1,7 +1,35 @@
 <script lang="ts">
-  import { tPublic as t } from '../../lib/i18n/store.svelte';
+  import { tPublic as t, publicI18n } from '../../lib/i18n/store.svelte';
+  import type { Census } from '../../lib/coverage/types';
+  import PublicLink from './PublicLink.svelte';
 
   const steps = [1, 2, 3, 4, 5];
+  let design = $state<{ codes: number; places: number } | null>(null);
+
+  $effect(() => {
+    let live = true;
+    void import('virtual:coverage-census').then(
+      (m) => { if (live) design = designCodes(m.default as Census); },
+      () => {},
+    );
+    return () => { live = false; };
+  });
+
+  function designCodes(census: Census) {
+    const codes = new Set<string>(), places = new Set<string>();
+    for (const area of ['concrete', 'steel'] as const) {
+      for (const e of census[area].filter((x) => !x.state)) {
+        codes.add(e.name ?? e.key);
+        if (e.country) places.add(e.country);
+      }
+    }
+    return { codes: codes.size, places: places.size };
+  }
+
+  const format = (n: number) => new Intl.NumberFormat(publicI18n.locale).format(n);
+  const codesLink = $derived(design
+    ? t('landing.showPipe3Link').replace('{codes}', format(design.codes)).replace('{places}', format(design.places))
+    : t('landing.showPipe3LinkPlain'));
 </script>
 
 <section class="sec sec--ink pipeline" data-section="pipeline" aria-labelledby="pipeline-title">
@@ -11,7 +39,15 @@
       <li class="pipe-step" data-step={n}>
         <span class="pipe-n" aria-hidden="true">{n}</span>
         <h3 class="pipe-h"><span class="pipe-dot" aria-hidden="true"></span>{t(`landing.showPipe${n}H`)}</h3>
-        <p class="pipe-p">{t(`landing.showPipe${n}P`)}</p>
+        {#if n === 1}
+          <p class="pipe-p pipe-lines"><span>{t('landing.showPipe1L1')}</span><span>{t('landing.showPipe1L2')}</span><span>{t('landing.showPipe1L3')}</span></p>
+        {:else if n === 3}
+          <p class="pipe-p">{t('landing.showPipe3Pre')} <PublicLink to="/coverage" class="pipe-link">{codesLink}</PublicLink></p>
+        {:else if n === 5}
+          <p class="pipe-p">{t('landing.showPipe5Pre')} <PublicLink to="/integrations" class="pipe-link pipe-link--blue">{t('landing.showPipe5Link')}</PublicLink> {t('landing.showPipe5Post')}</p>
+        {:else}
+          <p class="pipe-p">{t(`landing.showPipe${n}P`)}</p>
+        {/if}
       </li>
     {/each}
   </ol>
@@ -86,8 +122,17 @@
     font-size: 0.88rem;
     line-height: 1.45;
     color: var(--fg-2);
-    max-width: 22ch;
+    max-width: 24ch;
   }
+  .pipe-lines { display: flex; flex-direction: column; }
+  .pipe-p :global(.pipe-link) {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: var(--lp-accent-dim);
+    text-underline-offset: 3px;
+  }
+  .pipe-p :global(.pipe-link:hover) { text-decoration-color: currentColor; }
+  .pipe-p :global(.pipe-link--blue) { color: var(--dev); text-decoration-color: color-mix(in srgb, var(--dev) 45%, transparent); }
   @media (max-width: 760px) {
     .pipe {
       grid-template-columns: 1fr;

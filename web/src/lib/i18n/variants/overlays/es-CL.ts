@@ -20,6 +20,7 @@ const overlay: Record<string, string> = {
   "exData.mat.blockMasonry": "Albañilería de bloques de hormigón",
   "exData.mat.brickMasonry": "Albañilería de ladrillo macizo",
   "landing.libColMad": "Madera y albañilería",
+  "landing.libConfinedMasonryHouse": "Vivienda de albañilería encadenada",
   "library.card.mamposteria": "Albañilería",
   "library.col.mad": "Madera y albañilería",
   "library.mat.masonry": "Albañilería",

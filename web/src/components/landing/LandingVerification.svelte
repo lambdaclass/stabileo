@@ -24,7 +24,7 @@
 
 <section class="sec sec--ink verification" data-section="verification" id="verification" aria-labelledby="verification-title">
   <div class="wrap">
-    <Eyebrow n="05" label={t('landing.ebVerif')} />
+    <Eyebrow n="B" label={t('landing.ebVerif')} />
     <h2 id="verification-title" class="display">{t('landing.verifH')}</h2>
     <p class="lead">{t('landing.verifP')}</p>
     <ul class="vf-row">

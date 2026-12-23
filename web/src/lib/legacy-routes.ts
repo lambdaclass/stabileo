@@ -5,9 +5,10 @@ import { PUBLIC_LOCALES } from './i18n/offered';
 /**
  * Routes that moved, old address to new, with the switch that publishes the new one: `/examples/<id>`
  * became the tool with the same id, and the diagram game, a single page, moved under the games hub.
+ * `/examples` itself stays: it lists the models the editor opens.
  */
-export const MOVED_ROUTES: readonly (readonly [string, string, 'tools' | 'diagramGame', 'prefix' | 'exact'])[] = [
-  ['/examples', '/tools', 'tools', 'prefix'],
+export const MOVED_ROUTES: readonly (readonly [string, string, 'tools' | 'diagramGame', 'children' | 'exact'])[] = [
+  ['/examples', '/tools', 'tools', 'children'],
   ['/diagram-game', '/games/diagram-game', 'diagramGame', 'exact'],
 ];
 
@@ -20,8 +21,8 @@ export function movedRoute(path: string, flags: PublicFeatures = publicFeatures(
   const route = path.replace(/\/+$/, '') || '/';
   for (const [from, to, flag, match] of MOVED_ROUTES) {
     if (!flags[flag]) continue;
-    if (route === from) return to;
-    if (match === 'prefix' && route.startsWith(`${from}/`)) return `${to}${route.slice(from.length)}`;
+    if (match === 'exact' && route === from) return to;
+    if (match === 'children' && route.startsWith(`${from}/`)) return `${to}${route.slice(from.length)}`;
   }
   return null;
 }

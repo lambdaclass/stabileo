@@ -3,15 +3,14 @@
   import { tPublic as t, publicI18n } from '../lib/i18n/store.svelte';
   import { applyPageMeta, restorePageMeta, stabileoSoftware } from '../lib/page-meta';
   import LandingHero from './landing/LandingHero.svelte';
-  import LandingGallery from './landing/LandingGallery.svelte';
   import LandingDemo from './landing/LandingDemo.svelte';
-  import LandingLibrary from './landing/LandingLibrary.svelte';
   import LandingPipeline from './landing/LandingPipeline.svelte';
-  import LandingFit from './landing/LandingFit.svelte';
-  import LandingBasic from './landing/LandingBasic.svelte';
-  import LandingProCalc from './landing/LandingProCalc.svelte';
-  import LandingProDesign from './landing/LandingProDesign.svelte';
+  import LandingExamples from './landing/LandingExamples.svelte';
   import LandingVerification from './landing/LandingVerification.svelte';
+  import LandingProduct from './landing/LandingProduct.svelte';
+  import LandingConnect from './landing/LandingConnect.svelte';
+  import LandingFit from './landing/LandingFit.svelte';
+  import LandingCta from './landing/LandingCta.svelte';
   import LandingBlog from './landing/LandingBlog.svelte';
   import LandingFooter from './landing/LandingFooter.svelte';
   import LinksButton from './landing/LinksButton.svelte';
@@ -133,16 +132,15 @@
   -->
   <LandingHero {prefersReducedMotion} />
   <LandingDemo />
-  <LandingGallery />
-  <LandingLibrary />
   <LandingPipeline />
-  <LandingFit />
-  <LandingBasic />
-  <LandingProCalc />
-  <LandingProDesign />
-  {#if LandingAi}<LandingAi />{/if}
+  <LandingExamples />
   <LandingVerification />
+  <LandingProduct />
+  {#if LandingAi}<LandingAi />{/if}
+  <LandingConnect />
+  <LandingFit />
   <LandingBlog />
+  <LandingCta />
   <LandingFooter />
   <LinksButton />
 </div>

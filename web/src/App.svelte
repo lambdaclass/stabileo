@@ -771,6 +771,11 @@
     return !!ex && loadProExample(ex);
   }
 
+  async function openBasicCatalogLink(id: string): Promise<boolean> {
+    const { SHOWN_EXAMPLES_3D, loadBasicExample } = await import('./lib/examples/basic-examples');
+    return SHOWN_EXAMPLES_3D.some((e) => e.id === id) && loadBasicExample(id, true);
+  }
+
   /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
   let panelMode: string | null = null;
   $effect(() => {
@@ -1305,7 +1310,7 @@
       setTimeout(() => {
         const loading = validationLink
           ? workspaceRestored.then(() => openValidationLink(exampleId))
-          : modelStore.loadExample(exampleId).then((loaded) => loaded || (pathToMode(location.pathname) === 'pro' && openProCatalogLink(exampleId)));
+          : modelStore.loadExample(exampleId).then((loaded) => loaded || (pathToMode(location.pathname) === 'pro' ? openProCatalogLink(exampleId) : openBasicCatalogLink(exampleId)));
         loading.then((loaded) => {
           if (!loaded) return;
           resultsStore.clear();

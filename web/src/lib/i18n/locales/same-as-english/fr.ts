@@ -1,5 +1,6 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.prodDocsK',
   'exData.sec.role.diagrid',
   'loads.is.basis.title',
   'regulations.name.ntcCriterios',
@@ -935,7 +936,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.province',
   'surface.field.divisions',
   'library.collections',
-  'landing.showGalEb',
   'landing.showVfOpenL',
   'library.card.silos',
   'library.variant.pro-cantilever-rack',

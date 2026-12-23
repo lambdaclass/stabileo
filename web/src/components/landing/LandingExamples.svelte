@@ -1,5 +1,9 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { tPublic as t } from '../../lib/i18n/store.svelte';
+  import type { ExamplePreview as PreviewData } from '../../lib/examples/preview-geometry';
+  import ExamplePreview from '../library/ExamplePreview.svelte';
+  import { LANDING_COLLECTIONS, LANDING_LIBRARY, type LandingCollection } from './landing-library';
   import { ROLE_COLOURS } from '../../lib/viewport3d/role-palette';
   import Eyebrow from './Eyebrow.svelte';
   import OpenEditorButton from './OpenEditorButton.svelte';
@@ -30,20 +34,37 @@
     { key: 'Wall', colour: ROLE_COLOURS.wall },
   ];
 
+  let active = $state<LandingCollection>('edif');
+  const shown = $derived(LANDING_LIBRARY.filter((ex) => ex.col === active));
+  let previews = $state<Record<string, PreviewData> | null>(null);
+  let browser = $state<HTMLElement>();
+
+  onMount(() => {
+    const load = () => import('../../lib/examples/landing-previews.generated.json').then((m) => { previews = m.default as Record<string, PreviewData>; });
+    if (!browser || !('IntersectionObserver' in window)) { void load(); return; }
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      void load();
+    }, { rootMargin: '600px' });
+    seen.observe(browser);
+    return () => seen.disconnect();
+  });
+
   const cap = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
   const title = (m: Model) => t(`landing.show${cap(m.key)}H`);
   const desc = (m: Model) => t(`landing.show${cap(m.key)}P`);
 </script>
 
-<section class="sec sec--paper gallery" data-section="gallery" id="gallery" aria-labelledby="gallery-title">
+<section class="sec sec--paper gallery" data-section="examples" id="examples" aria-labelledby="gallery-title">
   <div class="wrap">
     <div class="gal-head">
       <div>
-        <Eyebrow n="" label={t('landing.showGalEb')} />
-        <h2 id="gallery-title" class="display">{t('landing.showGalH')}</h2>
+        <Eyebrow n="A" label={t('landing.exEb')} />
+        <h2 id="gallery-title" class="display">{t('landing.exH')} <em>{t('landing.exH2')}</em></h2>
       </div>
       <div class="gal-intro">
-        <p class="lead">{t('landing.showGalP')}</p>
+        <p class="lead">{t('landing.exP')}</p>
         <ul class="gal-legend" aria-label={t('landing.showLegNote')}>
           {#each legend as l (l.key)}
             <li><span class="swatch" style:background={l.colour} aria-hidden="true"></span>{t(`landing.showLeg${l.key}`)}</li>
@@ -73,11 +94,37 @@
     </ul>
     </div>
 
+    <div class="xb" bind:this={browser}>
+      <div class="xb-top">
+        <h3 class="xb-h">{t('landing.exBrowseH')}</h3>
+        <PublicLink to={`/examples#${active}`} class="link-arrow">{t('landing.exMore')}</PublicLink>
+      </div>
+      <div class="xb-tabs" role="tablist" aria-label={t('landing.libColsAria')}>
+        {#each LANDING_COLLECTIONS as c (c.id)}
+          <button type="button" role="tab" class="xb-tab" class:on={active === c.id} aria-selected={active === c.id} aria-controls="xb-panel" onclick={() => (active = c.id)} data-col={c.id}>{t(c.label)}</button>
+        {/each}
+      </div>
+      <ul class="xb-grid" id="xb-panel" role="tabpanel">
+        {#each shown as ex (ex.id)}
+          <li class="xb-card" data-example={ex.id}>
+            <a class="xb-open" href={`/app/pro?example=${ex.id}`}>
+              <span class="xb-thumb">{#if previews?.[ex.id]}<ExamplePreview id={ex.id} preview={previews[ex.id]} />{/if}</span>
+              <span class="xb-text">
+                <span class="xb-name">{t(ex.name)}</span>
+                <span class="xb-purpose">{t(ex.purpose)}</span>
+              </span>
+              <span class="xb-cta">{t('landing.showGalOpen')} <span aria-hidden="true">→</span></span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </div>
+
     <div class="gal-foot">
-      <p class="gal-note">{t('landing.showLegNote')}</p>
+      <p class="gal-note">{t('landing.showLegNote')} {t('landing.libNote')}</p>
       <div class="gal-actions">
-        <OpenEditorButton class="btn btn-primary">{t('landing.heroCtaPrimary')}</OpenEditorButton>
-        <PublicLink to="/examples" class="btn btn-ghost">{t('landing.navExamples')} →</PublicLink>
+        <PublicLink to="/examples" class="btn btn-primary">{t('landing.exAll')} →</PublicLink>
+        <OpenEditorButton class="btn btn-ghost">{t('landing.heroCtaPrimary')}</OpenEditorButton>
       </div>
     </div>
   </div>
@@ -269,6 +316,56 @@
     color: var(--fg-2);
   }
   .gal-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .xb {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    border: 1px solid var(--card-hair);
+    border-radius: 18px;
+    background: var(--card);
+  }
+  .xb-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; }
+  .xb-h { margin: 0; font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -0.02em; }
+  .xb-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1.1rem 0 1.4rem; }
+  .xb-tab {
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--card-hair);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--fg-2);
+    font-family: var(--lp-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .xb-tab:hover { color: var(--fg); border-color: var(--hair); }
+  .xb-tab.on { color: var(--lp-on-accent, #fff); background: var(--lp-accent); border-color: var(--lp-accent); }
+  .xb-tab:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+  .xb-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+  .xb-card { min-width: 0; }
+  .xb-open {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--card-hair);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.3s, box-shadow 0.3s;
+  }
+  .xb-open:hover, .xb-open:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--lp-accent) 55%, transparent); box-shadow: 0 14px 30px var(--lp-lift); }
+  .xb-open:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+  .xb-thumb { display: block; aspect-ratio: 4 / 3; border-bottom: 1px solid var(--card-hair); }
+  .xb-thumb :global(svg) { display: block; width: 100%; height: 100%; }
+  .xb-text { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.8rem 0.9rem 0.4rem; flex: 1; }
+  .xb-name { font-weight: 600; font-size: 0.95rem; line-height: 1.3; color: var(--fg); }
+  .xb-purpose { font-size: 0.8rem; line-height: 1.4; color: var(--fg-2); }
+  .xb-cta { padding: 0 0.9rem 0.85rem; font-family: var(--lp-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); }
+  @media (max-width: 1100px) {
+    .xb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 1100px) {
     .gal-bento { grid-template-columns: 1fr; grid-auto-rows: auto; }
     .gal-card.is-banner, .gal-card.is-hero, .gal-card.is-tall { grid-column: auto; grid-row: auto; aspect-ratio: var(--ar); }
@@ -280,7 +377,13 @@
     .gal-desc, .gal-index { display: none; }
     .gal-arrow { width: 1.6rem; height: 1.6rem; font-size: 0.8rem; }
   }
+  @media (max-width: 560px) {
+    .xb-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.3rem; }
+    .xb-tab { white-space: nowrap; }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .xb-open, .xb-tab { transition: none; }
+    .xb-open:hover, .xb-open:focus-visible { transform: none; }
     .gal-open, .gal-open :global(img), .gal-arrow { transition: none; }
     .gal-open:hover, .gal-open:focus-visible { transform: none; }
     .gal-open:hover :global(img), .gal-open:focus-visible :global(img) { transform: none; }

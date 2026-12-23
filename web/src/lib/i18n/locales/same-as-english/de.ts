@@ -1,5 +1,8 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.demoEb',
+  'landing.connLive',
+  'landing.badgeBeta',
   'library.card.tensegrity',
   'exData.sec.role.conductor',
   'exData.sec.role.diagrid',

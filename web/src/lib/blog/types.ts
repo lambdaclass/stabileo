@@ -29,7 +29,8 @@ export type Block =
   | { k: 'quote'; t: string }
   /** An aside: a caveat, a definition, something set apart from the argument. */
   | { k: 'note'; t: string }
-  | { k: 'table'; caption: string; head: string[]; rows: string[][] }
+  /** `text`: every cell is a phrase, set as prose rather than as a figure. */
+  | { k: 'table'; caption: string; head: string[]; rows: string[][]; text?: boolean }
   /** `src` is the file stem under public/photos, committed at 800 and 1600 px in AVIF and WebP; `w`/`h` are the larger file's pixels. */
   | { k: 'photo'; src: string; w: number; h: number; alt: string; caption: string }
   /**

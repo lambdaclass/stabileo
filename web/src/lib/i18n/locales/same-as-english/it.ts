@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.demoEb',
+  'landing.badgeBeta',
   'library.card.tensegrity',
   'exData.sec.role.conductor',
   'exData.sec.role.diagrid',

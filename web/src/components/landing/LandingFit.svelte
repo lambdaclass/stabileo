@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tPublic as t } from '../../lib/i18n/store.svelte';
+  import Eyebrow from './Eyebrow.svelte';
   import PublicLink from './PublicLink.svelte';
 
   const groups = [
@@ -9,8 +10,9 @@
   ];
 </script>
 
-<section class="sec sec--paper fit" data-section="fit" id="fit" aria-labelledby="fit-title">
+<section class="sec sec--ink fit" data-section="fit" id="fit" aria-labelledby="fit-title">
   <div class="wrap">
+    <Eyebrow n="F" label={t('landing.fitEb')} />
     <h2 id="fit-title" class="display">{t('landing.fitH')}</h2>
     <div class="card-row cols-3">
       {#each groups as [h, p]}

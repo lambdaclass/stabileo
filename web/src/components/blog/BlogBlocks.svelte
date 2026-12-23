@@ -103,7 +103,7 @@
       <!-- The scroller, not the page, is what moves when a table is wider
            than a phone. -->
       <div class="post-table-scroll">
-        <table class="post-table">
+        <table class="post-table" class:post-table-text={block.text}>
           <thead>
             <tr>{#each block.head as h}<th scope="col">{h}</th>{/each}</tr>
           </thead>
@@ -118,7 +118,7 @@
                        or a phone shows only its first words. -->
                   {#if i === 0}<th scope="row">{#if paper}<PublicLink to={paper}>{cell}</PublicLink>{:else if doi && /^\d\d$/.test(cell)}<a href={`https://doi.org/${doi}`} rel="noopener" target="_blank">{cell}</a>{:else}{cell}{/if}</th>
                   {:else}
-                    <td class:post-cell-text={cell.length > 24}>
+                    <td class:post-cell-text={block.text || cell.length > 24}>
                       {#if ZENODO_DOI.test(cell)}<a href={`https://doi.org/${cell}`} rel="noopener" target="_blank">{cell}</a>
                       {:else if /^SA-\d{4}-\d+$/.test(row[0] ?? '')}
                         {#each q(cell).split(/(#\d+\b)/) as part}{#if /^#\d+$/.test(part)}<a href={'https://github.com/lambdaclass/stabileo/issues/' + part.slice(1)}>{part}</a>{:else}{part}{/if}{/each}

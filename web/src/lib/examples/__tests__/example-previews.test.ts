@@ -6,7 +6,7 @@ import { PRO_EXAMPLES, publishedBuildingExamples, unifiedBuildingExamples } from
 import { is2DFixture } from '../../templates/fixture-index';
 import { PUBLISHED_CODE_FILES } from '../../templates/examples';
 import { buildPreview, type ExamplePreview } from '../preview-geometry';
-import { sourceOf } from './preview-source';
+import { recipeSource, sourceOf } from './preview-source';
 import { LANDING_LIBRARY } from '../../../components/landing/landing-library';
 
 const FILE = fileURLToPath(new URL('../previews.generated.json', import.meta.url));
@@ -42,7 +42,7 @@ describe('example previews', () => {
     for (const [id, p] of Object.entries(computed)) expect(p.c.length + p.b.length + p.d.length + p.s.length + (p.z?.join("").length ?? 0), `${id} draws something`).toBeGreaterThan(0);
     // Every profile draws the unified buildings (`previews.svelte.ts`): the landing shows what the gallery shows.
     const unified = JSON.parse(readFileSync(UNIFIED_FILE, 'utf8')) as Record<string, ExamplePreview>;
-    const landing = Object.fromEntries(LANDING_LIBRARY.map(({ id }) => [id, unified[id] ?? computed[id]]));
+    const landing = Object.fromEntries(LANDING_LIBRARY.map(({ id }) => [id, unified[id] ?? computed[id] ?? buildPreview(recipeSource(id), false)]));
     for (const { id } of LANDING_LIBRARY) expect(landing[id], `the landing's ${id} has a preview`).toBeDefined();
     if (process.env.UPDATE_EXAMPLE_PREVIEWS === '1') writeFileSync(LANDING_FILE, JSON.stringify(landing) + '\n');
     expect(JSON.parse(readFileSync(LANDING_FILE, 'utf8'))).toEqual(landing);

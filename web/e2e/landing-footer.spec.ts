@@ -6,7 +6,7 @@ const TOOLS_LINK = ['Tools', '/en/tools/'] as const;
 const PRO_CALC_LINK = BUILD_FEATURES.tools ? TOOLS_LINK : EXAMPLES_LINK;
 
 const GROUPS = [
-  { head: 'Product', links: [['Open the editor', null], ...(BUILD_FEATURES.tools ? [] : [EXAMPLES_LINK]), TOOLS_LINK, ['Languages and codes', '/en/coverage/'], ['Pricing', '/en/prices/']] },
+  { head: 'Product', links: [['Open the editor', null], EXAMPLES_LINK, TOOLS_LINK, ['Integrations', '/en/integrations/'], ['Languages and codes', '/en/coverage/'], ['Pricing', '/en/prices/']] },
   { head: 'Verification', links: [['Reliability', '/en/reliability/'], ['Research', '/en/research/'], ['Paper', '/en/paper/'], ['CIRSOC', '/en/cirsoc/'], ['SAP2000 alternative', '/en/sap2000-alternative/'], ['ETABS alternative', '/en/etabs-alternative/'], ['STAAD.Pro alternative', '/en/staad-pro-alternative/']] },
   { head: 'Project', links: [['Blog', '/en/blog/'], ['Changelog', '/en/changelog/'], ...(BUILD_FEATURES.accounts ? [['Terms', '/en/terms/'], ['Privacy', '/en/privacy/']] as const : []), ['Documentation', /^https:\/\//], ['GitHub', 'https://github.com/lambdaclass/stabileo']] },
 ] as const;
@@ -65,9 +65,11 @@ test.describe('@smoke landing footer sitemap', () => {
   test('the sections link to the pages that extend them', async ({ page }) => {
     await page.goto('/en/');
     const link = (section: string, href: string) => page.locator(`section[data-section="${section}"] a[href="${href}"]`);
-    await expect(link('basic', '/en/tools/')).toHaveText('Tools');
-    await expect(link('pro-calc', PRO_CALC_LINK[1])).toHaveText(PRO_CALC_LINK[0]);
-    await expect(link('pro-calc', (BUILD_FEATURES.tools ? EXAMPLES_LINK : TOOLS_LINK)[1])).toHaveCount(0);
+    await expect(link('product', PRO_CALC_LINK[1])).toHaveText(PRO_CALC_LINK[0]);
+    await expect(link('product', '/en/cirsoc/')).toHaveCount(1);
+    await expect(link('examples', '/en/examples/')).toHaveText('Browse all examples →');
+    await expect(link('pipeline', '/en/coverage/')).toHaveCount(1);
+    await expect(link('pipeline', '/en/integrations/')).toHaveText('integrations');
     await expect(link('verification', '/en/reliability/')).toHaveText('Reliability');
     const research = page.locator('section[data-section="verification"] a.link-arrow[href="/en/research/"]');
     await expect(research).toHaveText('Research');
@@ -82,11 +84,11 @@ test.describe('@smoke landing footer sitemap', () => {
       await page.setViewportSize(viewport);
       await page.goto('/en/');
       await page.locator('footer.lp-footer').scrollIntoViewIfNeeded();
-      const links = await page.locator('footer.lp-footer .footer-group :is(a, button), section:is([data-section="fit"], [data-section="basic"], [data-section="pro-calc"]) .link-row a, section[data-section="verification"] .verification-links a').evaluateAll((els) => els.map((el) => {
+      const links = await page.locator('footer.lp-footer .footer-group :is(a, button), section:is([data-section="fit"], [data-section="product"]) .link-row a, section[data-section="verification"] .verification-links a').evaluateAll((els) => els.map((el) => {
         const box = el.getBoundingClientRect();
         return { text: el.textContent?.trim(), height: box.height, width: box.width, right: box.right, font: parseFloat(getComputedStyle(el).fontSize) };
       }));
-      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 1 + 1 + 6);
+      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 3 + 6);
       for (const l of links) {
         expect(l.height, `${l.text} height`).toBeGreaterThanOrEqual(44);
         expect(l.width, `${l.text} width`).toBeGreaterThanOrEqual(44);

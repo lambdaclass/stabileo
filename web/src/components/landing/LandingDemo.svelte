@@ -11,7 +11,7 @@
   <div class="wrap">
     <div class="demo-head">
       <Eyebrow n="" label={t('landing.demoEb')} />
-      <h2 id="demo-title" class="display">{t('landing.demoH')}</h2>
+      <h2 id="demo-title" class="display">{t('landing.demoH')} <em>{t('landing.demoH2')}</em></h2>
       <p class="lead">{t('landing.demoP')}</p>
     </div>
 
@@ -20,7 +20,7 @@
         <span class="demo-dot"></span><span class="demo-dot"></span><span class="demo-dot"></span>
         <span class="demo-url">{address}</span>
       </div>
-      <LoopVideo src="/videos/app-demo.mp4" poster="/screenshots/app-demo-1600.webp" w={1600} h={1000} label={t('landing.demoAlt')} />
+      <LoopVideo src="/videos/ai-demo.mp4" poster="/screenshots/ai-demo-1600.webp" w={1600} h={844} label={t('landing.demoAlt')} />
     </figure>
 
     <ol class="demo-steps">
@@ -74,7 +74,7 @@
     font-size: 0.72rem;
     color: var(--fg-2);
   }
-  .demo-window :global(.loop-video) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; background: var(--bg); }
+  .demo-window :global(.loop-video) { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 844; background: var(--bg); }
   .demo-steps {
     list-style: none;
     padding: 0;

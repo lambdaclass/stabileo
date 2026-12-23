@@ -9,7 +9,9 @@
   import Sci from '../research/shell/Sci.svelte';
   import LineChart from '../research/shauer2025/LineChart.svelte';
   import ExampleThumb from './ExampleThumb.svelte';
-  import { publicI18n } from '../../lib/i18n/store.svelte';
+  import { publicI18n, ensureLocale, i18n } from '../../lib/i18n/store.svelte';
+  import { tc } from '../catalog/catalog-strings';
+  import { holdPrerender } from '../../lib/prerender-hold';
   import { applyPageMeta, restorePageMeta, stabileoCalculator, stabileoSoftware, breadcrumbs, WEBSITE_ID } from '../../lib/page-meta';
   import { publicUrl } from '../../lib/i18n/public-routes';
   import { EXAMPLES, findExample } from './catalog';
@@ -22,6 +24,12 @@
   import '../research/research.css';
 
   let { path }: { path: string } = $props();
+  let catalogLoad: Promise<import('svelte').Component> | null = null;
+  const catalog = () => (catalogLoad ??= holdPrerender(Promise.all([
+    import('../../lib/i18n/full-dictionaries'),
+    ensureLocale(i18n.locale),
+    import('../catalog/ExampleCatalog.svelte'),
+  ]).then(([, , m]) => m.default)));
   const example = $derived(findExample(path.replace(/\/$/, '').split('/')[2]));
   let values = $state<Values>({});
   let outcome = $state<Outcome | null>(null);
@@ -33,10 +41,10 @@
 
   $effect(() => {
     const route = example ? `/examples/${example.id}` : '/examples';
-    const title = example ? te(`${example.id}.title`) : te('index.title');
+    const title = example ? te(`${example.id}.title`) : tc('metaTitle');
     const locale = publicI18n.locale, url = publicUrl(route, locale);
-    const description = example ? te(`${example.id}.subtitle`) : te('index.meta');
-    const trail: [string, string][] = example ? [['Stabileo', '/'], [te('index.title'), '/examples'], [title, route]] : [['Stabileo', '/'], [title, '/examples']];
+    const description = example ? te(`${example.id}.subtitle`) : tc('metaDesc');
+    const trail: [string, string][] = example ? [['Stabileo', '/'], [tc('eyebrow'), '/examples'], [title, route]] : [['Stabileo', '/'], [tc('eyebrow'), '/examples']];
     applyPageMeta({
       title: `${title} — Stabileo`, description, locale, path: route,
       graph: [
@@ -203,7 +211,15 @@
         </article>
       </div>
     {:else}
-      <header><h1>{te('index.title')}</h1><p class="lead">{te('index.lead')}</p><p class="fine">{te('publisher')}</p></header>
+      {#await catalog()}
+        <p class="lead" data-testid="catalog-loading">{tc('loading')}</p>
+      {:then Catalog}
+        <Catalog />
+      {/await}
+      <section class="ex-interactive" aria-labelledby="ex-interactive-title">
+        <h2 id="ex-interactive-title">{tc('interactiveH')}</h2>
+        <p class="lead">{tc('interactiveP')}</p>
+      </section>
       <ul class="ex-cards">
         {#each EXAMPLES as e (e.id)}
           <li class="ex-card" data-testid={`card-${e.id}`}>
@@ -228,7 +244,7 @@
   .examples :global(.nav) { background: var(--lp-ground); }
   .examples main.sec { padding: clamp(5rem, 7vw, 6rem) 0 4rem; }
   .examples-wrap { max-width: 96rem; --lp-gut: clamp(1rem, 3vw, 2.5rem); }
-  .gallery { max-width: 68rem; }
+  .gallery { max-width: 86rem; }
   .ex-layout { display: grid; gap: 1.5rem; }
   .ex-layout > * { min-width: 0; }
   h1 { font: 600 clamp(2rem, 4.5vw, 3rem)/1.1 var(--lp-display); margin: .75rem 0; overflow-wrap: anywhere; hyphens: auto; }
@@ -269,6 +285,8 @@
   .certificate { font-size: .875rem; color: var(--fg-2); overflow-wrap: anywhere; }
   .warning { border-left: 3px solid var(--st-warn, #e5482a); padding-left: .75rem; color: var(--fg); }
   .chart { overflow: hidden; }
+  .ex-interactive { margin-top: clamp(3.5rem, 7vw, 6rem); padding-top: 2rem; border-top: 1px solid var(--hair); }
+  .ex-interactive h2 { font-family: var(--lp-display); font-size: clamp(1.5rem, 2.6vw, 2.1rem); letter-spacing: -0.02em; margin: 0 0 0.5rem; }
   .ex-cards { display: grid; gap: 1.5rem; list-style: none; padding: 0; margin: 2rem 0; }
   .ex-card { display: grid; background: var(--card); border: 1px solid var(--card-hair); border-radius: 6px; overflow: hidden; }
   .card-body { padding: 1.5rem; }
