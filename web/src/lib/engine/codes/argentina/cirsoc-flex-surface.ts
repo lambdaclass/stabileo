@@ -126,7 +126,11 @@ export function momentCapacityAtAxial(
 
 /** The design diagram's axial extremes (kN), θ = π/2. */
 export function axialRange(outline: Outline, bars: readonly Bar[], mat: Materials): { max: number; min: number } {
-  const curve = withSection(outline, bars, mat, (s) => s.curve(Math.PI / 2, 60));
+  return withSection(outline, bars, mat, axialRangePrepared);
+}
+
+export function axialRangePrepared(section: PreparedSection): { max: number; min: number } {
+  const curve = section.curve(Math.PI / 2, 60);
   return {
     max: Math.max(...curve.map((p) => p.phiPn)),
     min: Math.min(...curve.map((p) => p.phiPn)),

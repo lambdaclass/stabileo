@@ -4,6 +4,7 @@ import { wallRow, type WallDemand } from '../wall-row';
 import { rulesFor } from '../codes';
 import { wallDetail } from '../wall-detail';
 import { wallSeismic } from '../wall-seismic';
+import { wallInPlane } from '../wall-member';
 import { makeFmt } from '../format';
 
 const f = makeFmt(',');
@@ -17,6 +18,20 @@ const wall = (o: Partial<WallDemand> & { pu: number; mu: number; vu: number }): 
 beforeAll(async () => { await initSolver(); });
 
 describe('walls under chapter 18', () => {
+  it('uses the adopted bars for the seismic axis, including walls checked in a pier', () => {
+    const d = wall({ pu: 2500, mu: 3200, vu: 200 });
+    d.combos.push({ ...d.combos[0]!, combo: 'U2', pu: 3200, mu: -2500 });
+    const adopted = { vertical: { diameter: 16, spacing: 0.15 }, horizontal: { diameter: 10, spacing: 0.2 }, curtains: 2 as const };
+    const axes = d.combos.map(({ pu, mu }) => wallInPlane({
+      length: d.length, thickness: d.thickness, cover: ctx.cover, ...ctx.mat, pu, mu, r: adopted,
+    }).c!);
+    for (const pier of [undefined, {}]) {
+      const row = wallRow(d, { ...ctx, seismic, pier }, adopted, f);
+      expect(row.seismic!.c).toBe(Math.max(...axes));
+      expect(row.verifications.some((v) => v.label === 'rcSheets.v.wallPM')).toBe(!pier);
+    }
+  });
+
   it('a wall whose extreme fibre passes 0.2·f\'c gets special boundary elements of max(c − 0.1·lw; c/2), hoops at min(t/3; 6·db; so) carrying Ash', () => {
     const d = wall({ pu: 2500, mu: 4200, vu: 300 });
     const r = wallRow(d, { ...ctx, seismic }, undefined, f);
