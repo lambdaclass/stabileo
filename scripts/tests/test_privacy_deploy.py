@@ -30,6 +30,11 @@ class PrivacyDeploy(unittest.TestCase):
         for host in ['production', 'staging']:
             self.assertIn(paths, (ROOT / f'infra/cloud-init/{host}.yaml').read_text())
 
+    def test_ci_runs_the_boot_drill_and_the_inbox(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        self.assertIn('make test.privacy.boot MODE=systemd', workflow)
+        self.assertIn('make e2e.web.admin', workflow)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -2080,6 +2080,15 @@ jobs:
           else
             make admin.build
           fi
+      - name: Admin site's own E2E
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          if [ "${{ runner.environment }}" = self-hosted ]; then
+            nix develop .#e2e -c make e2e.web.admin NIX_RUN=
+          else
+            make e2e.web.admin
+          fi
 
   # The results snapshot gate (#716, testing/docs/PROVENANCE.md): the reference corpus
   # solved through the app's path must give the committed snapshots (web/results-snapshots/),

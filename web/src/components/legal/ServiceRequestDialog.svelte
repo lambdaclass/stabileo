@@ -18,12 +18,21 @@
 
   $effect(() => {
     if (!kind) return;
+    const opener = document.activeElement;
     untrack(() => {
       error = null;
       receipt = null;
       busy = false;
     });
     queueMicrotask(() => dialog?.querySelector<HTMLInputElement>('input')?.focus());
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  });
+
+  // The button that sent it is gone, and the keyboard's focus with it.
+  $effect(() => {
+    if (receipt) dialog?.focus();
   });
 
   function close() {
@@ -132,6 +141,7 @@
 <style>
   .sr-overlay { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--lp-ink) 55%, transparent); }
   .sr { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px; background: var(--lp-paper); color: var(--lp-ink); border-radius: 6px; box-shadow: 0 10px 40px color-mix(in srgb, var(--lp-ink) 40%, transparent); font-family: var(--lp-sans, system-ui, sans-serif); }
+  .sr:focus { outline: none; }
   .sr-title { margin: 0 0 8px; font-size: 1.1rem; }
   .sr-lede { margin: 0 0 14px; font-size: 0.9rem; line-height: 1.5; }
   .sr-hint { margin: 8px 0; font-size: 0.78rem; line-height: 1.45; opacity: 0.8; }
