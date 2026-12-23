@@ -71,23 +71,24 @@ job_events AS (
                      'StabileoMarketing.Workers.TikTokConversionSender',
                      'StabileoMarketing.Workers.XConversionSender')
 ),
--- An event is the account's when an identifier derived from its id names it; the email hash
--- alone, or with another account's id, is a conflict for review. Same rules as
--- StabileoPrivacy.ConversionJobs.
+-- The rules of StabileoMarketing.EventIdentity, the same as manual-erasure.sql: every account
+-- identifier an event carries has to name this account. One that names it next to another, or in
+-- an unknown form, or that only shares the email hash, is a conflict for review.
 classified AS (
   SELECT ev.id, ev.state, ev.platform,
          CASE
-           WHEN ev.worker = 'StabileoMarketing.Workers.XConversionSender'
-                AND ev.e ->> 'conversion_id' IN (h.id_hash, 'first_save-' || h.id_hash) THEN 'own'
-           WHEN ev.worker <> 'StabileoMarketing.Workers.XConversionSender'
-                AND (ev.e ->> 'event_id' IN (h.id_hash, 'first_save-' || h.id_hash)
-                     OR COALESCE(ev.e -> 'user_data', ev.e -> 'user') ->> 'external_id' = h.id_hash) THEN 'own'
-           WHEN COALESCE(ev.e -> 'user_data' ->> 'em', ev.e -> 'user' ->> 'email') = h.email_hash THEN 'conflict'
-           WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(ev.e -> 'identifiers', '[]'::jsonb)) i
-                        WHERE i ->> 'hashed_email' = h.email_hash) THEN 'conflict'
+           WHEN ev.accounts IS NOT NULL AND h.id_hash = ALL (ev.accounts) THEN 'own'
+           WHEN strpos(ev.e::text, h.id_hash) > 0 OR strpos(ev.e::text, h.email_hash) > 0 THEN 'conflict'
            ELSE 'none'
          END AS kind
-  FROM job_events ev, hashes h
+  FROM (
+    SELECT j.*,
+           (SELECT array_agg(regexp_replace(r, '^(first_save|activation|return)-', ''))
+            FROM unnest(CASE WHEN j.platform = 'x' THEN ARRAY[j.e ->> 'conversion_id']
+                        ELSE ARRAY[j.e ->> 'event_id', j.e -> CASE j.platform WHEN 'meta' THEN 'user_data' ELSE 'user' END ->> 'external_id'] END) r
+            WHERE r <> '') AS accounts
+    FROM job_events j
+  ) ev, hashes h
 ),
 jobs AS (
   SELECT id, state, platform,

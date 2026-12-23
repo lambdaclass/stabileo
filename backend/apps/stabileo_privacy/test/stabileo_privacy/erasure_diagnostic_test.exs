@@ -68,6 +68,38 @@ defmodule StabileoPrivacy.ErasureDiagnosticTest do
     refute Map.has_key?(result, "conversion_jobs_meta_completed")
   end
 
+  test "X's activation is the account's own, and a Meta event naming two accounts is a conflict for both" do
+    a = Fixtures.google_account()
+    b = Fixtures.google_account()
+    hash = &StabileoRepo.Schemas.ErasedAccount.hash/1
+
+    for {worker, args} <- [
+          {"XConversionSender",
+           %{
+             "conversions" => [
+               %{
+                 "conversion_id" => "activation-" <> hash.(a.id),
+                 "identifiers" => [%{"hashed_email" => hash.(a.email)}]
+               }
+             ]
+           }},
+          {"MetaConversionSender",
+           %{
+             "events" => [
+               %{"event_id" => hash.(a.id), "user_data" => %{"external_id" => hash.(b.id)}}
+             ]
+           }}
+        ] do
+      Repo.insert!(Oban.Job.new(args, worker: "StabileoMarketing.Workers." <> worker))
+    end
+
+    result = diagnose(a.id, nil)
+    assert result["conversion_jobs_x_available"] == "1"
+    assert result["review_conversion_jobs_conflict"] == "1"
+    refute Map.has_key?(result, "conversion_jobs_meta_available")
+    assert diagnose(b.id, nil)["review_conversion_jobs_conflict"] == "1"
+  end
+
   test "an unknown address, a dotted or + alias or another domain finds nothing" do
     Fixtures.google_account(email: "ada.lovelace@example.invalid")
 
