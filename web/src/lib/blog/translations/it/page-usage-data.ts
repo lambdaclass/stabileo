@@ -24,6 +24,14 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Collegato al tuo account"
+    },
+    {
+      "k": "p",
+      "t": "Con un account, la stessa preferenza registra anche, collegati all’account, i giorni in cui usi l’applicazione, la tua prima analisi, il tuo primo salvataggio, la tua prima esportazione e il primo tutorial che completi. Ci dicono se Stabileo aiuta i nuovi account a iniziare e vengono conservati finché l’account esiste. L’informativa sulla privacy li descrive nel dettaglio. Le piattaforme pubblicitarie ricevono dati solo se accetti i cookie pubblicitari, e l’informativa indica quali."
+    },
+    {
+      "k": "h",
       "t": "Cosa non viene mai inviato"
     },
     {

@@ -24,6 +24,14 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Mit Ihrem Konto verknüpft"
+    },
+    {
+      "k": "p",
+      "t": "Mit Konto erfasst dieselbe Einstellung außerdem, mit dem Konto verknüpft, die Tage, an denen Sie die Anwendung nutzen, Ihre erste Berechnung, Ihr erstes Speichern, Ihren ersten Export und die erste Anleitung, die Sie abschließen. So sehen wir, ob Stabileo neuen Konten den Einstieg erleichtert. Diese Daten werden aufbewahrt, solange das Konto besteht. Die Datenschutzerklärung beschreibt sie im Einzelnen. Werbeplattformen erhalten nur dann Daten, wenn Sie Werbe-Cookies akzeptieren; welche, steht ebenfalls dort."
+    },
+    {
+      "k": "h",
       "t": "Was nie gesendet wird"
     },
     {

@@ -24,6 +24,14 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Gekoppeld aan je account"
+    },
+    {
+      "k": "p",
+      "t": "Met een account legt dezelfde instelling, gekoppeld aan het account, ook vast op welke dagen je de applicatie gebruikt, je eerste berekening, je eerste keer opslaan, je eerste export en de eerste handleiding die je afrondt. Zo weten we of Stabileo nieuwe accounts op weg helpt. Deze gegevens worden bewaard zolang het account bestaat. Het privacybeleid beschrijft ze in detail. Advertentieplatforms ontvangen alleen gegevens als je advertentiecookies accepteert, en het beleid zegt welke."
+    },
+    {
+      "k": "h",
       "t": "Wat nooit wordt verstuurd"
     },
     {
