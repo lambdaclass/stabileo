@@ -48,10 +48,11 @@ defmodule Check do
 
   @live_tables ~w(ai_balances ai_ledger_entries ai_credit_lots ai_credit_allocations ai_scheduled_grants ai_credit_holds ai_spend_limits ai_spend_quotes ai_credit_hold_events)
 
+  # Empty columns are left out: a later migration's column leaves with the rollback and changes no row.
   def live_digest do
     legacy =
       for t <- ~w(ai_payments ai_requests accounts),
-          do: {t, sql("SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM #{t} x")}
+          do: {t, sql("SELECT md5(coalesce(string_agg(r, '|' ORDER BY r), '')) FROM (SELECT jsonb_strip_nulls(to_jsonb(x))::text AS r FROM #{t} x) y")}
 
     allocations =
       if table?("ai_credit_allocations"),
