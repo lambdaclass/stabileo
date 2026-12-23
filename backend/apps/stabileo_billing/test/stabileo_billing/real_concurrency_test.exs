@@ -830,7 +830,7 @@ defmodule StabileoBilling.RealConcurrencyTest do
       end
     end
 
-    test "two first subscriptions for one account at once: one stored, the other raised at once, both events applied",
+    test "two first subscriptions for one account at once: both stored, one kept, the other raised and queued for cancellation once",
          %{pro: pro} do
       for round <- 1..@rounds do
         c = db(fn -> buyer(round) end)
@@ -858,13 +858,14 @@ defmodule StabileoBilling.RealConcurrencyTest do
                "round #{round}: #{inspect(outcomes)}"
 
         db(fn ->
-          [stored] =
+          stored =
             Repo.all(
               from(s in StabileoRepo.Schemas.BillingSubscription,
-                where: s.account_id == ^c.account_id,
-                select: s.external_id
+                where: s.account_id == ^c.account_id
               )
             )
+
+          assert length(stored) == 2
 
           [issue] =
             Repo.all(
@@ -873,8 +874,18 @@ defmodule StabileoBilling.RealConcurrencyTest do
               )
             )
 
-          assert issue.external_id != stored and issue.details["others"] == [stored]
-          assert issue.details["stored"] == false
+          [duplicate] = Enum.filter(stored, &StabileoBilling.Fulfillment.duplicate?/1)
+          [kept] = stored -- [duplicate]
+          assert issue.external_id == duplicate.external_id
+          assert issue.details["kept"] == kept.external_id
+
+          assert [_one] =
+                   Repo.all(
+                     from(j in Oban.Job,
+                       where: fragment("?->>'subscription_id'", j.args) == ^duplicate.id
+                     )
+                   )
+
           assert Repo.aggregate(from(e in BillingEvent, where: e.status == "failed"), :count) == 0
         end)
       end

@@ -22,7 +22,8 @@ defmodule StabileoBilling.Validation do
 
   Before a transaction is completed it grants nothing, and what it still lacks (a subscription id,
   a billing period) is expected: only a discrepancy that later data cannot resolve (an unknown
-  price, a different amount or currency, another owner) is raised that early.
+  price, a different amount or currency, another owner, no order of Stabileo's) is raised that
+  early.
   """
 
   alias StabileoBilling.Catalog
@@ -43,7 +44,7 @@ defmodule StabileoBilling.Validation do
 
     provider
     |> verdict(mode, txn, owner, subscription, kind)
-    |> provisional(txn)
+    |> provisional(txn, owner.order)
   end
 
   defp verdict(provider, mode, txn, owner, subscription, kind) do
@@ -72,14 +73,14 @@ defmodule StabileoBilling.Validation do
 
   @final_issues ~w(unexpected_transaction order_mismatch ambiguous_items period_mismatch)
 
-  defp provisional(verdict, %{status: "completed"}), do: verdict
-  defp provisional({:incomplete, _fields}, _txn), do: {:pending, :incomplete}
-  defp provisional({:not_ready, why}, _txn), do: {:pending, why}
+  defp provisional(verdict, %{status: "completed"}, _order), do: verdict
+  defp provisional({:incomplete, _fields}, _txn, _order), do: {:pending, :incomplete}
+  defp provisional({:not_ready, why}, _txn, _order), do: {:pending, why}
 
-  defp provisional({:issue, code, _details}, _txn) when code in @final_issues,
+  defp provisional({:issue, code, _details}, _txn, %{}) when code in @final_issues,
     do: {:pending, :not_final}
 
-  defp provisional(verdict, _txn), do: verdict
+  defp provisional(verdict, _txn, _order), do: verdict
 
   defp complete(%{status: "completed"} = txn, kind)
        when kind not in ["payment_method", "other"] do

@@ -54,6 +54,7 @@ defmodule StabileoBilling.OneSubscriptionTest do
     end
 
     test "an unpaid credit pack stays open", %{account: account, pro: pro} do
+      StabileoBilling.DataCase.lab_top_ups()
       {:ok, pack, _} = Checkout.start(account, %{"price_id" => price("credits_500").id})
       {:ok, _plan, _} = Checkout.start(account, %{"price_id" => pro.id})
       assert status(pack) == "open"
