@@ -7,7 +7,8 @@
  * bar εs = 0,003·(c − ds)/c, fs = Es·εs within ±fy, the concrete a compressed bar displaces taken
  * out. c is fixed by εt = 0,004 at the farthest bar; Pu = φ·Pn and the capacity there φ·Mn.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { cirsoc201Engine } from '../../engine/codes/argentina/cirsoc201-engine';
 import { wallInPlane, wallOutOfPlane, wallVerticalBars } from '../wall-member';
 import type { WallReinforcement } from '../../design-contract/reinforcement';
 
@@ -51,6 +52,26 @@ describe('a wall, ADN 500, in the transition zone', () => {
     const res = wallInPlane({ length, thickness: t, cover: 0.025, fc, fy, pu: phi * N, mu, r });
     expect(res.phiMn).toBeCloseTo(phi * M, 0);
   });
+});
+
+it('reuses strip capacities only at the same end forces and moment direction', () => {
+  const forces = { n: 600, mx: 0, my: 0, vx: 0, vy: 0 };
+  const r: WallReinforcement = { curtains: 2, vertical: { diameter: 12, spacing: 0.2 }, horizontal: { diameter: 8, spacing: 0.2 } };
+  const o = { length: 3, thickness: 0.2, cover: 0.025, fc, fy, pu: 600, mu: 100, muV: 5, muH: 0, r };
+  const capacity = vi.spyOn(cirsoc201Engine('Section').prototype, 'momentCapacityAtAxial');
+  try {
+    for (const input of [o, { ...o, mu: 110 }, { ...o, muV: -5 }, { ...o, cover: 0.03 }]) {
+      const expected = wallOutOfPlane(input);
+      capacity.mockClear();
+      expect(wallOutOfPlane(input, forces)).toEqual(expected);
+      expect(wallOutOfPlane(input, forces)).toEqual(expected);
+      expect(capacity).toHaveBeenCalledTimes(2);
+    }
+    expect(wallOutOfPlane({ ...o, pu: 1e8 }, forces)[0]!.utilization).toBe(Infinity);
+    expect(capacity).toHaveBeenCalledTimes(2);
+  } finally {
+    capacity.mockRestore();
+  }
 });
 
 describe('a wall pulled along its axis', () => {

@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 còn khuếch đại độ lệch tâm tĩnh 1,5 lần: phân tích cho ra giá trị này, kiểm tra riêng.",
   "loads.is.seismic.note.modalIgnored": "Không dùng phân tích dao động đã yêu cầu: phương án này áp dụng phương pháp tĩnh tương đương (7.6).",
   "loads.is.seismic.note.notCovered": "Không tạo các bất thường (bảng 5 và 6), thành phần thẳng đứng (6.3.3), 30 % theo phương kia cho hệ không trực giao (6.3.2.2) và kiểm tra chuyển vị lệch tầng (7.11.1): kiểm tra riêng.",
+  "regulations.name.is800": "IS 800 ({edition}), trạng thái giới hạn",
+  "steelSheet.country.IN": "Ấn Độ",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007 ở đây theo EN 1993-1-1; phần tính được viết bằng biểu thức và cách đánh số của tiêu chuẩn đó ({ec3}), với γm0 = 1,10 và γm1 = 1,25 của IS 800 (Bảng 5).",
+  "steelSheet.is800.scope": "Bộ kiểm tra EN 1993-1-1 với các hệ số riêng của IS 800 (γm0 = 1,10, γm1 = 1,25, Bảng 5) và αLT của 8.2.2: kéo (6), nén với các đường cong của Bảng 10 (7.1.2), uốn và mất ổn định xoắn ngang (8.2), cắt (8.4), nội lực kết hợp (9.2, 9.3). Giữ các cấp tiết diện và giới hạn mất ổn định cắt của bản bụng theo EN 1993-1-1, chặt hơn Bảng 2 và 8.4.2.",
 };
 
 export default messages;

@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Torsión accidental: las fuerzas desplazadas ±{e} % de la dimensión del piso.",
   "loads.nbr.seismic.note.modalIgnored": "El análisis modal del diálogo no se usa con la NBR 15421 en esta versión: las fuerzas son las horizontales equivalentes.",
   "loads.nbr.seismic.note.notCovered": "No se generan la componente vertical, las irregularidades ni los controles de deriva y P-Δ: verificalos aparte.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brasil",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 toma acá la disposición de AISC 360-05; el desarrollo se escribe con AISC 360 ({aisc}) y su φ, y la relación se lee con γa1 = 1,10 y γa2 = 1,35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} no se evalúa: NBR 8800:2008 escribe esta verificación distinto de AISC 360-22 ({aisc}), y su versión propia no está implementada acá.",
+  "steelSheet.nbr8800.scope": "El verificador de AISC 360-22 leído con γa1 = 1,10 y γa2 = 1,35 de NBR 8800:2008 (Tabela 3): tracción (5.2), compresión con la χ de 5.3.3, flexión (5.4.2, Anexo G) con el tope de 1,50·W·fy y el eje débil de la Tabela G.1, corte del alma de 5.4.3.1 y esfuerzos combinados (5.5.1.2). No se evalúan: elementos esbeltos comprimidos (Anexo F), almas esbeltas (Anexo H) y alas no compactas. NBR 8800:2008 está reemplazada por la edición 2024, que todavía no está implementada.",
 };
 
 export default messages;

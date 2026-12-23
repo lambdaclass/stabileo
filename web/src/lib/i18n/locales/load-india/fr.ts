@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 amplifie aussi l'excentricité statique par 1,5 : l'analyse la donne, vérifiez-la à part.",
   "loads.is.seismic.note.modalIgnored": "L'analyse modale demandée n'est pas utilisée : ce plan applique la méthode statique équivalente (7.6).",
   "loads.is.seismic.note.notCovered": "Les irrégularités (tableaux 5 et 6), la composante verticale (6.3.3), les 30 % dans l'autre direction des systèmes non orthogonaux (6.3.2.2) et la vérification des déplacements entre étages (7.11.1) ne sont pas générés : vérifiez-les à part.",
+  "regulations.name.is800": "IS 800 ({edition}), états limites",
+  "steelSheet.country.IN": "Inde",
+  "steelSheet.is800.basis": "{clause} : l'IS 800:2007 suit ici l'EN 1993-1-1 ; le développement est écrit avec ses expressions et sa numérotation ({ec3}), avec γm0 = 1,10 et γm1 = 1,25 de l'IS 800 (tableau 5).",
+  "steelSheet.is800.scope": "Le vérificateur de l'EN 1993-1-1 avec les coefficients partiels de l'IS 800 (γm0 = 1,10, γm1 = 1,25, tableau 5) et l'αLT de 8.2.2 : traction (6), compression avec les courbes du tableau 10 (7.1.2), flexion et déversement (8.2), cisaillement (8.4), sollicitations combinées (9.2, 9.3). Les classes de section et la limite de voilement de l'âme de l'EN 1993-1-1, plus strictes que le tableau 2 et 8.4.2, sont conservées.",
 };
 
 export default messages;
