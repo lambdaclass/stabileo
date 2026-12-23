@@ -28,7 +28,7 @@
     { name: 'STAAD.Pro', how: 'both' },
     { name: 'Revit', how: 'both' },
     { name: 'Tekla Structures', how: 'both' },
-    { name: 'IDEA StatiCa', how: 'files' },
+    { name: 'IDEA StatiCa', how: 'live' },
     { name: 'RFEM · SCIA · FEM-Design (SAF)', how: 'files' },
     { name: 'IFC 4', how: 'files' },
     { name: 'Excel', how: 'files' },

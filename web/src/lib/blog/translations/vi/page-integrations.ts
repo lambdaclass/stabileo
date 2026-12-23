@@ -8,9 +8,13 @@ const body: StandingPage['i18n']['en'] = {
   "lead": "Stabileo làm việc cùng các phần mềm nhóm bạn đang dùng. Một mô hình được đưa vào từ phần mềm khác hoặc gửi trả lại, qua tệp hoặc trực tiếp, và kết quả của nó có thể so sánh với kết quả của Stabileo. Chúng nằm trong PRO, tại Dự án › Liên kết.",
   "blocks": [
     {
+      "k": "h",
+      "t": "Có sẵn hôm nay"
+    },
+    {
       "k": "table",
       "text": true,
-      "caption": "Phần mềm và cách kết nối",
+      "caption": "Những gì mỗi phần mềm trao đổi, qua tệp và trực tiếp",
       "head": [
         "Phần mềm",
         "Qua tệp",
@@ -19,50 +23,50 @@ const body: StandingPage['i18n']['en'] = {
       ],
       "rows": [
         [
-          "SAP2000",
-          ".s2k hai chiều",
-          "Qua Stabileo Connect",
-          "Mô hình; tiết diện và nội lực đầu thanh được gửi lại; kết quả cho ý kiến thứ hai"
-        ],
-        [
-          "ETABS",
-          ".e2k hai chiều",
-          "Qua Stabileo Connect",
-          "Mô hình cùng các tầng; kết quả cho ý kiến thứ hai"
-        ],
-        [
           "STAAD.Pro",
           ".std hai chiều",
-          "Qua Stabileo Connect",
+          "OpenSTAAD, qua Stabileo Connect",
           "Mô hình; tiết diện và nội lực đầu thanh được gửi lại"
         ],
         [
-          "Revit",
-          "Tệp xuất của nó",
-          "Tiện ích bổ sung Revit",
-          "Mô hình phân tích"
+          "SAP2000",
+          ".s2k và .$2k hai chiều",
+          "API của CSI, qua Stabileo Connect",
+          "Mô hình; tiết diện, nội lực đầu thanh và kết quả cho ý kiến thứ hai"
         ],
         [
-          "Tekla Structures",
-          "Tệp xuất của nó",
+          "ETABS",
+          ".e2k và .$et hai chiều",
+          "API của CSI, qua Stabileo Connect",
+          "Mô hình cùng các tầng, sàn cứng và nguồn khối lượng; kết quả cho ý kiến thứ hai"
+        ],
+        [
+          "Revit 2024–2027",
+          "Tệp xuất của nó, dạng .json",
+          "Tiện ích bổ sung Revit",
+          "Mô hình phân tích; tiết diện và nội lực đầu thanh được gửi lại"
+        ],
+        [
+          "Tekla Structures 2024–2026",
+          "Tệp xuất của nó, dạng .json",
           "Cầu nối Tekla",
-          "Mô hình phân tích"
+          "Mô hình phân tích; tiết diện và nội lực đầu thanh được gửi lại"
         ],
         [
           "IDEA StatiCa",
-          "Liên kết kèm nội lực",
           "—",
-          "Kết quả kiểm tra liên kết được gửi lại, liên kết không đạt đứng đầu"
+          "Qua Stabileo Connect",
+          "Liên kết được gửi đi kèm nội lực; kết quả kiểm tra CBFEM được gửi về, liên kết không đạt đứng đầu"
         ],
         [
-          "RFEM, SCIA, FEM-Design, RISA-3D, Archicad",
-          "SAF hai chiều",
+          "RFEM, SCIA, FEM-Design, RISA-3D, Archicad, IDEA Checkbot",
+          "SAF (.xlsx) hai chiều",
           "—",
           "Mô hình"
         ],
         [
           "IFC 4",
-          "Chế độ xem phân tích kết cấu",
+          "Chế độ xem phân tích kết cấu, hai chiều",
           "—",
           "Mô hình"
         ],
@@ -71,8 +75,22 @@ const body: StandingPage['i18n']['en'] = {
           "Bảng tính hai chiều",
           "—",
           "Mô hình và kết quả"
+        ],
+        [
+          "DXF",
+          "Mặt bằng và khung, nhập vào",
+          "—",
+          "Hình học để dựng mô hình lên trên"
         ]
       ]
+    },
+    {
+      "k": "h",
+      "t": "Nằm ở đâu"
+    },
+    {
+      "k": "p",
+      "t": "Trong PRO, mở Dự án. Thẻ Liên kết, bên dưới Nhập/Xuất, liệt kê các phần mềm, và khi dự án đã liên kết thì ghi tên phần mềm và tài liệu. Bên trong có ba nhóm: qua tệp, trực tiếp và so sánh kết quả. Không có gì chạy cho đến khi bạn nhấn một nút."
     },
     {
       "k": "h",
@@ -80,7 +98,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Mọi định dạng đều đi qua cùng một mô hình trao đổi, theo đơn vị SI với trục Z hướng lên. Những gì không thể chuyển sang sẽ được liệt kê trước khi bất cứ thứ gì trong mô hình của bạn bị thay thế. Sàn và tường được đưa vào dưới dạng vỏ đã chia lưới, và tải phân bố trên sàn được giữ nguyên khi cập nhật."
+      "t": "Mọi định dạng đều đi qua cùng một mô hình trao đổi, theo đơn vị SI với trục Z hướng lên. Những gì không thể chuyển sang sẽ được liệt kê trước khi thay thế bất cứ thứ gì, và Ctrl+Z trả lại mô hình bạn đã có. Sàn và tường được đưa vào dưới dạng vỏ đã chia lưới, và tải phân bố trên sàn trở thành tải sàn được giữ nguyên khi cập nhật mô hình."
     },
     {
       "k": "h",
@@ -88,7 +106,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Stabileo Connect là một máy chủ nhỏ chạy trên máy tính Windows của bạn, cạnh phần mềm đó và dùng giấy phép của nó. Sau khi ghép đôi, mô hình liên kết chỉ cập nhật những gì đã thay đổi, và tiết diện cùng nội lực đầu thanh được gửi lại. Không có gì kết nối cho đến khi bạn mở hộp thoại của nó."
+      "t": "Stabileo Connect là một chương trình Windows nhỏ chạy cạnh các phần mềm của bạn, với giấy phép của chúng, và chỉ lắng nghe trên chính máy tính của bạn. Trình duyệt được ghép đôi bằng một mã sáu chữ số chỉ dùng được một lần. Dự án đã liên kết lưu các mã định danh của phần mềm kia, mỗi lần cập nhật chỉ áp dụng các thay đổi bạn chọn trong một bước hoàn tác, và tiết diện cùng nội lực đầu thanh được gửi lại sau khi bạn chấp nhận danh sách thay đổi. Mỗi bộ điều hợp tự kiểm tra và cho biết cần sửa gì, và Connect chỉ được liên hệ khi bạn mở hộp thoại của nó."
     },
     {
       "k": "h",
@@ -96,11 +114,64 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Giải một mô hình đến từ SAP2000 hoặc ETABS rồi so sánh phản lực, chuyển vị, nội lực thanh, chu kỳ và chuyển vị lệch tầng với kết quả của chính phần mềm đó. Mỗi nhóm được đánh giá là khớp (trong 2 %), gần (trong 5 %) hoặc khác, mỗi dòng dẫn tới nút hoặc thanh tương ứng, và bảng so sánh có thể tải về dạng CSV."
+      "t": "Giải một mô hình đến từ SAP2000 hoặc ETABS rồi so sánh phản lực, phản lực chân công trình, chuyển vị, nội lực tại cùng các điểm, chu kỳ và chuyển vị lệch tầng với kết quả của chính phần mềm đó, đọc từ bảng tính, bảng xuất, bảng in hoặc trực tiếp qua Connect. Mỗi nhóm được đánh giá là khớp (trong 2 %), gần (trong 5 %) hoặc khác, mỗi dòng dẫn tới nút hoặc thanh tương ứng, và bảng so sánh có thể tải về dạng CSV."
+    },
+    {
+      "k": "h",
+      "t": "Đã kiểm tra với dữ liệu thật"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Bảy ví dụ STAAD.Pro do Bentley công bố: tổng bằng phép kiểm tra cân bằng của chính STAAD, và phản lực sai khác trong 1 %.",
+        "Các tệp xuất SAP2000 công khai: mọi tệp xuất nhất quán đều khớp với Stabileo trong 0,3 %.",
+        "Quy ước dấu giữa các phần mềm CSI và Stabileo, đã kiểm tra bằng kết quả thật cho cả sáu thành phần nội lực."
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Dự kiến"
+    },
+    {
+      "k": "table",
+      "text": true,
+      "caption": "Những gì sắp tới, và mỗi mục cần gì",
+      "head": [
+        "Tích hợp",
+        "Trạng thái",
+        "Cần gì"
+      ],
+      "rows": [
+        [
+          "Stabileo Connect",
+          "Đang chuẩn bị",
+          "Trình cài đặt có chữ ký, trang tải về và xác thực hai chiều giữa Connect và trình duyệt"
+        ],
+        [
+          "Rhino (.3dm)",
+          "Đang xem xét",
+          "Mở mô hình Rhino làm hình học để phân tích"
+        ],
+        [
+          "RFEM",
+          "Dự kiến, trực tiếp",
+          "Giấy phép API của Dlubal; hiện mô hình RFEM đi qua SAF"
+        ],
+        [
+          "RAM Structural System",
+          "Dự kiến",
+          "Trao đổi qua ISM"
+        ],
+        [
+          "OpenSTAAD, CSI, Revit, Tekla, IDEA StatiCa",
+          "Đang thử nghiệm",
+          "Mỗi bộ điều hợp trực tiếp được kiểm tra với phần mềm thật trên Windows"
+        ]
+      ]
     },
     {
       "k": "note",
-      "t": "Các tích hợp đang ở giai đoạn beta. Connect chưa có trình cài đặt được ký, và các bộ điều hợp trực tiếp đang được kiểm tra với từng phần mềm trên Windows."
+      "t": "Các tích hợp đang ở giai đoạn beta và hiện miễn phí."
     }
   ],
   "faqTitle": "Câu hỏi thường gặp",
