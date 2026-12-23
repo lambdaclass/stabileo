@@ -16,6 +16,10 @@ The test mode (Paddle Sandbox and the simulator) runs these provisional rules. T
 
 `CreditPolicy.undecided(mode)` lists the rules of a mode that still need a decision; live starts with `refund_reach`. While the list is not empty no checkout opens (`409`, "Nothing is sold until the pending credit rules are decided"), and the admin overview carries it as `live_undecided`. Editing another rule does not decide it: someone has to name one of its values. Payments, webhooks, reconciliation and refunds of what was already sold keep working, and a refund that arrives while it is undecided follows `lot_only`: it takes what is left of its purchase and raises the rest.
 
+## Stopping sales
+
+Withdraw the prices in the admin's catalog. New purchases are refused, while subscribers still renew, cancel and get refunds. Turning `billing_enabled` off is not the way: notifications and reconciliation keep running, but subscribers can no longer cancel in the app, AI requests stop being bounded by the balance, and the one-time top-ups reopen if `ai_purchases_enabled` is on. A checkout opened before the withdrawal can still be paid.
+
 ## What each one does
 
 **`top_ups = plan_exhausted`.** The launch rule: a credit pack is sold only to a live Pro whose included credits ran out. `StabileoBilling.Eligibility` decides it for the checkout (when it opens and when an open one is reused, under the account's lock) and for every screen, with a reason code: `plan_required` or `included_credits_left`.

@@ -203,6 +203,51 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     assert Ledger.balance(account.id, "test") == 0
   end
 
+  test "sales stop by withdrawing the prices: subscribers still renew, cancel and get refunds", %{
+    account: account
+  } do
+    buy(account, "pro")
+    sub = subscription(account)
+    admin = Factory.insert(:account)
+
+    prices = Enum.map(["pro", "credits_500", "credits_1500"], &price/1)
+
+    for price <- prices do
+      {:ok, _} =
+        StabileoBilling.Catalog.set_price_active(admin, price.id, false, %{
+          "reason" => "sales stopped"
+        })
+    end
+
+    newcomer = Factory.insert(:account)
+
+    for price <- prices do
+      assert {:error, {:validation, %{"price_id" => ["is not on sale"]}}} =
+               Checkout.start(newcomer, %{"price_id" => price.id})
+    end
+
+    {:ok, _} = Simulator.renew(sub.id, %{})
+    assert Repo.reload!(sub).status == "active"
+    assert length(lots(account, "subscription")) == 2
+    assert Ledger.balance(account.id, "test") == credits(1_000)
+
+    {:ok, cancelled} = Account.cancel(account)
+    assert cancelled.cancel_at_period_end
+
+    renewal =
+      Repo.one!(
+        from(t in BillingTransaction,
+          where: t.account_id == ^account.id,
+          order_by: [desc: t.billed_at],
+          limit: 1
+        )
+      )
+
+    {:ok, _} = Simulator.refund(renewal.id, %{"type" => "full"})
+    assert Repo.reload!(renewal).refunded_amount == renewal.total
+    assert Ledger.balance(account.id, "test") == 0
+  end
+
   test "a partial refund takes back credits in proportion; a full one the rest", %{
     account: account
   } do
