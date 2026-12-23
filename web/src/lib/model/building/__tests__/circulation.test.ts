@@ -175,6 +175,23 @@ describe('a stair put on its supports as loads', () => {
   });
 });
 
+describe('a stair deleted beside a slab drawn but not yet meshed', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('keeps the slab\'s corner it shared: the node is the slab\'s outline as much as the stair\'s', () => {
+    // The flight's head edge runs from (4.5, -0.6) to (4.5, 0.6) at 3 m: the slab's corner is one of its ends.
+    const slab = placeSlabOnPlan({ corners: [{ x: 4.5, y: 0.6 }, { x: 8, y: 0.6 }, { x: 8, y: 4 }, { x: 4.5, y: 4 }], level: levels[1]!, thickness: 0.15, materialId: 1 });
+    const corners = () => (modelStore.model.groups.get(slab.groupId!)!.members.nodes ?? []).length;
+    expect(corners()).toBe(4);
+    const r = placeCirculation(base, layoutCirculation(base), { materialId: 1, waist: 0.15 });
+    const shared = (modelStore.model.groups.get(slab.groupId!)!.members.nodes ?? []).filter((n) => (modelStore.model.groups.get(r.groupId!)!.members.quads ?? []).some((q) => modelStore.quads.get(q)!.nodes.includes(n)));
+    expect(shared.length).toBeGreaterThan(0);
+    expect(deleteCirculation(r.groupId!)).toBe(true);
+    expect(corners()).toBe(4);
+    for (const n of modelStore.model.groups.get(slab.groupId!)!.members.nodes ?? []) expect(modelStore.nodes.has(n)).toBe(true);
+  });
+});
+
 describe('a stair on its supports beside a second, parallel beam', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
 

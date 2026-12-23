@@ -301,11 +301,35 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     await expect.poll(async () => JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).toContain('"stairEdit":{"reverse":true}');
     await card.getByTestId('plan-stair-reverse').click();
 
+    const roof = card.getByTestId('plan-stair-to-roof');
+    const why = card.getByTestId('plan-stair-roof-why');
+    await expect(roof, 'a one-storey plan with its steps drawn leaves no doubt: the stair starts here and climbs on to the roof').toBeChecked();
+    await expect(why).toHaveAttribute('data-intent', 'inferred');
+    await expect(why).toHaveText('Stabileo inferred it: this is the only floor and the steps drawn start here.');
+    await expect(card.getByTestId('plan-stair-roof-state'), 'the card says what is asked, not what was built').toHaveText(/^Asked: from .+ it climbs to the roof\. The AI proposes the bulkhead and Stabileo checks what gets built\.$/);
+    await roof.uncheck();
+    await expect(card.getByTestId('plan-stair-roof-state')).toHaveText(/ends at .*the roof covers it/);
+    await expect(why).toHaveAttribute('data-intent', 'declined');
+    await expect(why).toHaveText('You decided this.');
+    await expect(card.getByTestId('plan-stair-rise')).toHaveCount(0);
+    await expect(card.getByTestId('plan-stair-arrives')).toBeVisible();
+    await expect.poll(async () => JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).toContain('"toRoof":false');
+    await card.getByTestId('plan-stair-roof-auto').click();
+    await expect(why, 'back to what the plans say: the inference, with no word of the engineer saved').toHaveAttribute('data-intent', 'inferred');
+    await expect.poll(async () => JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).not.toContain('toRoof');
+    await expect(card.getByTestId('plan-stair-roof-auto')).toHaveCount(0);
+    await roof.uncheck();
+    await roof.check();
+    await expect(why).toHaveAttribute('data-intent', 'asked');
+    await expect(card.getByTestId('plan-stair-rise')).toHaveCount(1);
+
     await page.getByTestId('plan-confirm').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     expect(asked).toHaveLength(1);
     const walk = /walking line (\S+) (\S+) (\S+) (\S+), width 1\.14; risers 9, 0, 9 \(18 of 0\.17 m for 3\.00 m\); landing_run 1\.32/.exec(asked[0]!);
     expect(walk, 'the request gives the stair as read').not.toBeNull();
+    expect(asked[0]!).toMatch(/the last flight from .+ on to the roof/);
+    expect(asked[0]!).toContain('a stair bulkhead covers it');
     await page.getByTestId('ai-apply').click();
     const turn = walk!.slice(2, 4).map((p) => p.split(',').map(Number));
     await expect.poll(async () => {
@@ -313,6 +337,95 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
       const c = groups.map(([, g]) => g.data?.circulation).find(Boolean);
       return c ? { turn: c.path.slice(1, 3).map((p) => [+p.x.toFixed(2), +p.y.toFixed(2)]), landingRun: c.landingRun === undefined ? undefined : +c.landingRun.toFixed(2), risers: c.risers } : null;
     }, { message: 'the stair the AI wrote is laid on the one read: its landing beyond the flights, not halfway up' }).toEqual({ turn, landingRun: 1.32, risers: { 0: 9, 2: 9 } });
+  });
+
+  test('a typical floor read three times: the stair stops at the top floor, and the flight the AI writes into the roof is refused, the roof left closed', async ({ pro: page }) => {
+    const asked: string[] = [];
+    let building: Record<string, unknown> | null = null;
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
+      const body = route.request().postDataJSON() as Req;
+      if (body.tools?.[0]?.name === 'read_plan') {
+        return route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('read_plan', { sheet_role: 'plan', walls: [], rooms: [], regions: [], openings: [], uncertainties: [] }) });
+      }
+      const user = body.messages.filter((m) => m.role === 'user').at(-1)!.content;
+      const text = typeof user === 'string' ? user : user.map((b) => b.text ?? '').join('\n');
+      asked.push(text);
+      const names = [...text.matchAll(/^ {2}(.+?): (\d+\.\d\d), 3\.00, plan A/gm)].map((m) => m[1]!);
+      const walk = /walking line (\S+) (\S+) (\S+) (\S+), width/.exec(text)!.slice(1).map((p) => p.split(',').map(Number));
+      const [x0, y0, x1, y1] = /Stair within (\S+),(\S+) \S+ (\S+),(\S+) /.exec(text)!.slice(1).map(Number) as [number, number, number, number];
+      const ring = [[x0 - 0.2, y0 - 1.5], [x1 + 0.2, y0 - 1.5], [x1 + 0.2, y1 + 1.5], [x0 - 0.2, y1 + 1.5]];
+      const levels = [...names.map((name, k) => ({ name, elevation: 3 * k })), { name: 'Techo', elevation: 3 * names.length }];
+      const upper = levels.slice(1).map((l) => l.name);
+      // A flight from every storey, the top one too, under a roof closed over all of them.
+      building = {
+        levels,
+        columns: ring.map((at) => ({ at, b: 0.25, h: 0.25, from: names[0], to: 'Techo' })),
+        beams: upper.flatMap((level) => ring.map((from, i) => ({ level, from, to: ring[(i + 1) % 4], b: 0.2, h: 0.4 }))),
+        slabs: upper.map((level) => ({ level, outline: ring, thickness: 0.12 })),
+        stairs: names.map((bottom, k) => ({ path: walk, width: 1.14, bottom, top: levels[k + 1]!.name })),
+        interpretation: 'Tres pisos tipo con su escalera.',
+      };
+      await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('create_building_on_plan', building) });
+    });
+    await page.getByTestId('ai-open').click();
+    await page.getByTestId('ai-key-input').fill(KEY);
+    await page.getByTestId('ai-key-save').click();
+    await page.getByTestId('ai-plan-open').click();
+    await page.getByTestId('plan-load-input').setInputFiles(U_STAIR.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId('plan-tab-levels').click();
+    await page.getByTestId('plan-level-repeats').fill('3');
+    await page.getByTestId('plan-level-repeats').press('Tab');
+    await page.locator('aside.right .pk-tabs button').first().click();
+    const stair = (await page.locator('[data-testid="plan-canvas"] polygon[data-kind="stair"]').boundingBox())!;
+    await page.mouse.click(stair.x + stair.width * 0.2, stair.y + stair.height * 0.5);
+    const card = page.getByTestId('plan-stair-card');
+    await expect(card.getByTestId('plan-stair-to-roof'), 'on the typical floor the stair seen on the top floor is the flight arriving').not.toBeChecked();
+    await expect(card.getByTestId('plan-stair-roof-why')).toHaveAttribute('data-intent', 'arrives');
+    await expect(card.getByTestId('plan-stair-roof-state')).toHaveText(/ends at .*3: the roof covers it/);
+    await expect(page.getByTestId('plan-roof-undecided')).toHaveCount(0);
+
+    await page.getByTestId('plan-confirm').click();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!).toMatch(/climbs from .+ 1, .+ 2 to the level above each, none from the top storey/);
+    expect(asked[0]!).toContain('closed over every stair well: no stair climbs to it');
+    const check = page.getByTestId('ai-draft-check');
+    await expect(check.locator('.finding.sev-warning').filter({ hasText: 'pieces did not end up as' })).toContainText('the flight arriving from below');
+    await expect(check.locator('.finding.sev-warning').filter({ hasText: 'Node not connected' }), 'the corners of slabs cut round a stairwell are the slabs\' own nodes, not loose ones').toHaveCount(0);
+    await expect(check.locator('.finding.sev-error')).toHaveCount(0);
+    const census = async () => page.evaluate(() => {
+      const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as { groups: Array<[number, { data?: { kind?: string; levelFrom?: string } }]> };
+      return { stairs: snap.groups.filter(([, g]) => g.data?.kind === 'stair').length, slabs: snap.groups.filter(([, g]) => g.data?.kind === 'slab').length };
+    });
+    await expect.poll(census).toEqual({ stairs: 2, slabs: 3 });
+    const dir = process.env.STAIR_EVIDENCE_DIR;
+    const shoot = async (when: string) => {
+      const skip = page.getByTestId('ai-build-show-all');
+      if (await skip.isVisible()) await skip.click();
+      await expect(page.getByTestId('ai-build-status')).toHaveCount(0);
+      for (const view of ['iso', 'front', 'top'] as const) {
+        await page.evaluate((v) => window.dispatchEvent(new CustomEvent('stabileo-camera-view', { detail: v })), view);
+        await page.waitForTimeout(400);
+        const name = `typical-floor-${when}-${view}.png`;
+        await page.screenshot({ path: dir ? `${dir}/${name}` : test.info().outputPath(name) });
+      }
+    };
+    await shoot('after');
+
+    await page.getByTestId('ai-apply').click();
+    await page.evaluate((b) => { const { interpretation: _said, ...spec } = b as Record<string, unknown>; return window.__stabileo.applyPlanBuilding(spec); }, building);
+    await expect.poll(census, { message: 'without the reading the same building is placed as written: the top flight runs into the roof slab' }).toEqual({ stairs: 3, slabs: 3 });
+    await shoot('before');
+
+    await page.getByTestId('ai-plan-open').click();
+    await page.getByTestId('plan-reopen').click();
+    const again = (await page.locator('[data-testid="plan-canvas"] polygon[data-kind="stair"]').boundingBox())!;
+    await page.mouse.click(again.x + again.width * 0.2, again.y + again.height * 0.5);
+    await expect(page.getByTestId('plan-stair-card').getByTestId('plan-stair-roof-why'), 'reopened, the reading still says the top stair arrives: nothing was written into it').toHaveAttribute('data-intent', 'arrives');
+    expect(JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).not.toContain('toRoof');
   });
   test('the layer checkboxes hide and show what they name over the drawing', async ({ pro: page }) => {
     await page.route('https://api.anthropic.com/**', (route) => route.abort());

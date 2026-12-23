@@ -363,6 +363,7 @@ const overlay: Record<string, string> = {
   "planRead.flag.unitSuggest": "From the size of its doors, the drawing may not be in metres: check its units on the sheet.",
   "planRead.load.briefHint": "A four-storey apartment building, stores on the ground floor, reinforced concrete…",
   "planRead.stair.outlineRisers": "With no steps drawn, the risers come from the storey height, about 17.5 cm each.",
+  "planRead.stair.toRoofHelp": "Unticked, the stair climbs to the top floor and the roof slab covers it. Ticked, it goes one flight further, from the top floor to the roof: the roof slab is left open over the stair so nobody hits their head climbing it, and the AI is asked for a stair bulkhead to cover it; Stabileo then checks what was actually built. Without your word it ticks it only when there is no doubt: a one-storey building with its steps drawn. When the plans cannot tell, the roof stays closed and Stabileo says so.",
   "planRead.unit.cm": "Centimetres",
   "planRead.unit.m": "Metres",
   "planRead.unit.mm": "Millimetres",
