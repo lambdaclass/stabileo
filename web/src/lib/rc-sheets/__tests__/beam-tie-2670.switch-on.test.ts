@@ -16,7 +16,7 @@ const demand = (sets: Array<{ name: string; n: number; m?: number }>) => beamDem
 const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
 const bars: BeamAdopted = { bottom: [{ count: 2, dia: 12 }], top: [{ count: 2, dia: 12 }], stirrups: { dia: 8, legs: 2, spacing: 0.15 } };
 const strength = (r: { verifications: Array<{ label: string; ok: boolean }> }) => r.verifications.filter((v) => !v.ok && !/deflection/i.test(v.label)).map((v) => v.label);
-const CODES = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const;
+const CODES = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const;
 
 describe('a beam under axial tension and no moment', () => {
   it('keeps the tie force at every section of the envelope', () => {

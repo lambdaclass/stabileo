@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 also amplifies the static eccentricity by 1.5: the analysis gives it, check it separately.",
   "loads.is.seismic.note.modalIgnored": "The requested modal analysis is not used: this plan applies the equivalent static method (7.6).",
   "loads.is.seismic.note.notCovered": "Irregularities (Tables 5 and 6), the vertical component (6.3.3), the 30 % in the other direction for non-orthogonal systems (6.3.2.2) and the drift check (7.11.1) are not generated: check them separately.",
+  "regulations.name.is800": "IS 800 ({edition}), limit states",
+  "steelSheet.country.IN": "India",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007 follows EN 1993-1-1 here; the working is written with its expressions and numbering ({ec3}), with IS 800's γm0 = 1.10 and γm1 = 1.25 (Table 5).",
+  "steelSheet.is800.scope": "The EN 1993-1-1 checker with IS 800's partial factors (γm0 = 1.10, γm1 = 1.25, Table 5) and αLT of 8.2.2: tension (6), compression with the curves of Table 10 (7.1.2), flexure and lateral-torsional buckling (8.2), shear (8.4), combined forces (9.2, 9.3). EN 1993-1-1's section classes and web shear buckling limit, stricter than Table 2 and 8.4.2, are kept.",
 };
 
 export default messages;

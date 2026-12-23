@@ -1267,7 +1267,8 @@ const body: PostBody = {
           "I progetti Base riaperti senza un piano di disegno salvato potevano essere calcolati nel piano errato. Verifica il piano previsto, le direzioni dei carichi e gli appoggi, quindi ripeti le analisi, le combinazioni e le verifiche di progetto interessate.",
           "Alta",
           "Prossimo rilascio dopo la 0.6.4"
-        ]
+        ],
+        ["SA-2026-133", "Ricontrolla le armature delle travi soggette a sforzo assiale, incluse le sezioni a T e a L. Una duttilità insufficiente poteva passare inosservata.", "Alta", "Prossimo rilascio dopo la 0.6.4"]
       ]
     },
     {

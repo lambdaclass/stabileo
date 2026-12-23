@@ -1,0 +1,518 @@
+{
+  "schema": "stabileo.csi",
+  "version": 1,
+  "program": "etabs",
+  "programVersion": "21.1.0",
+  "units": "KN, m, C",
+  "tables": {
+    "PROGRAM CONTROL": [
+      {
+        "ProgramName": "ETABS",
+        "Version": "21.1.0",
+        "CurrUnits": "KN, m, C"
+      }
+    ],
+    "MATERIAL PROPERTIES 01 - GENERAL": [
+      {
+        "Material": "A992Fy50",
+        "Type": "Steel"
+      },
+      {
+        "Material": "4000Psi",
+        "Type": "Concrete"
+      }
+    ],
+    "MATERIAL PROPERTIES 02 - BASIC MECHANICAL PROPERTIES": [
+      {
+        "Material": "A992Fy50",
+        "UnitWeight": "76.97",
+        "E1": "199947979",
+        "U12": "0.3",
+        "A1": "1.17E-05"
+      },
+      {
+        "Material": "4000Psi",
+        "UnitWeight": "23.56",
+        "E1": "24855578",
+        "U12": "0.2",
+        "A1": "9.9E-06"
+      }
+    ],
+    "MATERIAL PROPERTIES 03A - STEEL DATA": [
+      {
+        "Material": "A992Fy50",
+        "Fy": "344737.9",
+        "Fu": "448159.3"
+      }
+    ],
+    "MATERIAL PROPERTIES 03B - CONCRETE DATA": [
+      {
+        "Material": "4000Psi",
+        "Fc": "27579"
+      }
+    ],
+    "FRAME SECTION PROPERTIES 01 - GENERAL": [
+      {
+        "SectionName": "W1",
+        "Material": "A992Fy50",
+        "Shape": "I/Wide Flange",
+        "t3": "0.356",
+        "t2": "0.369",
+        "tf": "0.018",
+        "tw": "0.0112",
+        "Area": "0.0171",
+        "AS2": "0.005",
+        "AS3": "0.009",
+        "TorsConst": "1.69E-06",
+        "I22": "0.000151",
+        "I33": "0.000416",
+        "AMod": "1",
+        "A2Mod": "1",
+        "A3Mod": "1",
+        "JMod": "1",
+        "I2Mod": "1",
+        "I3Mod": "1",
+        "FromFile": "Yes",
+        "SectInFile": "W14X90"
+      },
+      {
+        "SectionName": "B1",
+        "Material": "4000Psi",
+        "Shape": "Rectangular",
+        "t3": "0.5",
+        "t2": "0.3",
+        "Area": "0.15",
+        "AS2": "0.125",
+        "AS3": "0.125",
+        "TorsConst": "0.00235",
+        "I22": "0.001125",
+        "I33": "0.003125",
+        "AMod": "1",
+        "A2Mod": "1",
+        "A3Mod": "1",
+        "JMod": "1",
+        "I2Mod": "1",
+        "I3Mod": "0.35"
+      }
+    ],
+    "JOINT COORDINATES": [
+      {
+        "Joint": "1@Base",
+        "CoordSys": "GLOBAL",
+        "CoordType": "Cartesian",
+        "GlobalX": "0",
+        "GlobalY": "0",
+        "GlobalZ": "0"
+      },
+      {
+        "Joint": "1@Story1",
+        "CoordSys": "GLOBAL",
+        "CoordType": "Cartesian",
+        "GlobalX": "0",
+        "GlobalY": "0",
+        "GlobalZ": "3"
+      },
+      {
+        "Joint": "2@Story1",
+        "CoordSys": "GLOBAL",
+        "CoordType": "Cartesian",
+        "GlobalX": "6",
+        "GlobalY": "0",
+        "GlobalZ": "3"
+      },
+      {
+        "Joint": "2@Base",
+        "CoordSys": "GLOBAL",
+        "CoordType": "Cartesian",
+        "GlobalX": "6",
+        "GlobalY": "0",
+        "GlobalZ": "0"
+      },
+      {
+        "Joint": "3@Story1",
+        "CoordSys": "GLOBAL",
+        "CoordType": "Cartesian",
+        "GlobalX": "0",
+        "GlobalY": "5",
+        "GlobalZ": "3"
+      },
+      {
+        "Joint": "4@Story1",
+        "CoordSys": "GLOBAL",
+        "CoordType": "Cartesian",
+        "GlobalX": "6",
+        "GlobalY": "5",
+        "GlobalZ": "3"
+      },
+      {
+        "Joint": "3@Base",
+        "CoordSys": "GLOBAL",
+        "CoordType": "Cartesian",
+        "GlobalX": "0",
+        "GlobalY": "5",
+        "GlobalZ": "0"
+      }
+    ],
+    "JOINT RESTRAINT ASSIGNMENTS": [
+      {
+        "U1": "Yes",
+        "U2": "Yes",
+        "U3": "Yes",
+        "R1": "Yes",
+        "R2": "Yes",
+        "R3": "Yes",
+        "Joint": "1@Base"
+      },
+      {
+        "U1": "Yes",
+        "U2": "Yes",
+        "U3": "Yes",
+        "R1": "No",
+        "R2": "No",
+        "R3": "No",
+        "Joint": "2@Base"
+      },
+      {
+        "U1": "Yes",
+        "U2": "Yes",
+        "U3": "No",
+        "R1": "Yes",
+        "R2": "Yes",
+        "R3": "Yes",
+        "Joint": "3@Base"
+      }
+    ],
+    "JOINT LOADS - FORCE": [
+      {
+        "Joint": "2@Story1",
+        "LoadPat": "Wind",
+        "CoordSys": "GLOBAL",
+        "F1": "12.5",
+        "F2": "0",
+        "F3": "0",
+        "M1": "0",
+        "M2": "0",
+        "M3": "0"
+      }
+    ],
+    "JOINT SPRING ASSIGNMENTS 1 - UNCOUPLED": [
+      {
+        "U1": "0",
+        "U2": "0",
+        "U3": "5000",
+        "R1": "0",
+        "R2": "0",
+        "R3": "0",
+        "Joint": "3@Base",
+        "CoordSys": "GLOBAL"
+      }
+    ],
+    "CONNECTIVITY - FRAME": [
+      {
+        "Frame": "C1@Story1",
+        "JointI": "1@Base",
+        "JointJ": "1@Story1"
+      },
+      {
+        "Frame": "C2@Story1",
+        "JointI": "2@Base",
+        "JointJ": "2@Story1"
+      },
+      {
+        "Frame": "B1@Story1",
+        "JointI": "1@Story1",
+        "JointJ": "2@Story1"
+      },
+      {
+        "Frame": "C3@Story1",
+        "JointI": "3@Base",
+        "JointJ": "3@Story1"
+      }
+    ],
+    "FRAME SECTION ASSIGNMENTS": [
+      {
+        "Frame": "C1@Story1",
+        "AnalSect": "W1",
+        "MatProp": "Default"
+      },
+      {
+        "Frame": "C2@Story1",
+        "AnalSect": "W1",
+        "MatProp": "Default"
+      },
+      {
+        "Frame": "B1@Story1",
+        "AnalSect": "B1",
+        "MatProp": "Default"
+      },
+      {
+        "Frame": "C3@Story1",
+        "AnalSect": "W1",
+        "MatProp": "Default"
+      }
+    ],
+    "FRAME LOCAL AXES ASSIGNMENTS 1 - TYPICAL": [
+      {
+        "Frame": "C2@Story1",
+        "Angle": "90",
+        "AdvanceAxes": "No"
+      }
+    ],
+    "FRAME RELEASE ASSIGNMENTS 1 - GENERAL": [
+      {
+        "Frame": "B1@Story1",
+        "PI": "No",
+        "PJ": "No",
+        "V2I": "No",
+        "V2J": "No",
+        "V3I": "No",
+        "V3J": "No",
+        "TI": "No",
+        "TJ": "No",
+        "M2I": "No",
+        "M2J": "No",
+        "M3I": "No",
+        "M3J": "Yes",
+        "PartialFix": "No"
+      }
+    ],
+    "FRAME LOADS - DISTRIBUTED": [
+      {
+        "Frame": "B1@Story1",
+        "LoadPat": "Dead",
+        "CoordSys": "GLOBAL",
+        "Type": "Force",
+        "Dir": "Gravity",
+        "DistType": "AbsDist",
+        "RelDistA": "0",
+        "RelDistB": "1",
+        "AbsDistA": "0",
+        "AbsDistB": "6",
+        "FOverLA": "8",
+        "FOverLB": "8"
+      },
+      {
+        "Frame": "B1@Story1",
+        "LoadPat": "Live",
+        "CoordSys": "Local",
+        "Type": "Force",
+        "Dir": "2",
+        "DistType": "AbsDist",
+        "RelDistA": "0.25",
+        "RelDistB": "0.75",
+        "AbsDistA": "1.5",
+        "AbsDistB": "4.5",
+        "FOverLA": "-3",
+        "FOverLB": "-5"
+      }
+    ],
+    "FRAME LOADS - POINT": [
+      {
+        "Frame": "B1@Story1",
+        "LoadPat": "Live",
+        "CoordSys": "GLOBAL",
+        "Type": "Force",
+        "Dir": "Gravity",
+        "DistType": "AbsDist",
+        "RelDist": "0.5",
+        "AbsDist": "3",
+        "Force": "20"
+      }
+    ],
+    "CONNECTIVITY - AREA": [
+      {
+        "Area": "F1@Story1",
+        "NumJoints": "4",
+        "Joint1": "1@Story1",
+        "Joint2": "2@Story1",
+        "Joint3": "4@Story1",
+        "Joint4": "3@Story1"
+      },
+      {
+        "Area": "W1@Story1",
+        "NumJoints": "4",
+        "Joint1": "3@Base",
+        "Joint2": "1@Base",
+        "Joint3": "1@Story1",
+        "Joint4": "3@Story1"
+      }
+    ],
+    "AREA SECTION ASSIGNMENTS": [
+      {
+        "Area": "F1@Story1",
+        "Section": "Slab1",
+        "Floor": "Yes"
+      },
+      {
+        "Area": "W1@Story1",
+        "Section": "Wall1"
+      }
+    ],
+    "AREA SECTION PROPERTIES": [
+      {
+        "Section": "Slab1",
+        "Material": "4000Psi",
+        "AreaType": "Shell",
+        "Type": "Shell-Thin",
+        "Thickness": "0.2"
+      },
+      {
+        "Section": "Wall1",
+        "Material": "4000Psi",
+        "AreaType": "Shell",
+        "Type": "Shell-Thin",
+        "Thickness": "0.25"
+      }
+    ],
+    "AREA LOADS - UNIFORM": [
+      {
+        "Area": "F1@Story1",
+        "LoadPat": "Live",
+        "CoordSys": "GLOBAL",
+        "Dir": "Gravity",
+        "UnifLoad": "2.5"
+      },
+      {
+        "Area": "W1@Story1",
+        "LoadPat": "Wind",
+        "CoordSys": "GLOBAL",
+        "Dir": "Y",
+        "UnifLoad": "0.8"
+      }
+    ],
+    "LOAD PATTERN DEFINITIONS": [
+      {
+        "LoadPat": "Dead",
+        "DesignType": "Dead",
+        "SelfWtMult": "1"
+      },
+      {
+        "LoadPat": "Live",
+        "DesignType": "Live",
+        "SelfWtMult": "0"
+      },
+      {
+        "LoadPat": "Wind",
+        "DesignType": "Wind",
+        "SelfWtMult": "0"
+      }
+    ],
+    "LOAD CASE DEFINITIONS": [
+      {
+        "Case": "Dead",
+        "Type": "LinStatic"
+      },
+      {
+        "Case": "Live",
+        "Type": "LinStatic"
+      },
+      {
+        "Case": "Wind",
+        "Type": "LinStatic"
+      },
+      {
+        "Case": "Modal",
+        "Type": "Type3"
+      }
+    ],
+    "CASE - STATIC 1 - LOAD ASSIGNMENTS": [
+      {
+        "Case": "Dead",
+        "LoadType": "Load pattern",
+        "LoadName": "Dead",
+        "LoadSF": "1"
+      },
+      {
+        "Case": "Live",
+        "LoadType": "Load pattern",
+        "LoadName": "Live",
+        "LoadSF": "1"
+      },
+      {
+        "Case": "Wind",
+        "LoadType": "Load pattern",
+        "LoadName": "Wind",
+        "LoadSF": "1"
+      }
+    ],
+    "COMBINATION DEFINITIONS": [
+      {
+        "ComboName": "ULS",
+        "CaseType": "Linear Static",
+        "CaseName": "Dead",
+        "ScaleFactor": "1.2",
+        "ComboType": "Linear Add"
+      },
+      {
+        "ComboName": "ULS",
+        "CaseType": "Linear Static",
+        "CaseName": "Live",
+        "ScaleFactor": "1.6"
+      },
+      {
+        "ComboName": "ULS-W",
+        "CaseType": "Response Combo",
+        "CaseName": "ULS",
+        "ScaleFactor": "1",
+        "ComboType": "Linear Add"
+      },
+      {
+        "ComboName": "ULS-W",
+        "CaseType": "Linear Static",
+        "CaseName": "Wind",
+        "ScaleFactor": "0.5"
+      }
+    ],
+    "STORY DEFINITIONS": [
+      {
+        "Story": "Base",
+        "Elevation": "0"
+      },
+      {
+        "Story": "Story1",
+        "Elevation": "3"
+      }
+    ],
+    "CONSTRAINT DEFINITIONS - DIAPHRAGM": [
+      {
+        "Name": "D1@Story1",
+        "CoordSys": "GLOBAL",
+        "Axis": "Z",
+        "MultiLevel": "No"
+      }
+    ],
+    "JOINT CONSTRAINT ASSIGNMENTS": [
+      {
+        "Joint": "1@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      },
+      {
+        "Joint": "2@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      },
+      {
+        "Joint": "4@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      },
+      {
+        "Joint": "3@Story1",
+        "Constraint": "D1@Story1",
+        "Type": "Diaphragm"
+      }
+    ],
+    "MASS SOURCE": [
+      {
+        "MassSource": "MsSrc1",
+        "Elements": "Yes",
+        "Masses": "No",
+        "Loads": "Yes",
+        "IsDefault": "Yes",
+        "LoadPat": "Live",
+        "Multiplier": "0.25"
+      }
+    ]
+  }
+}

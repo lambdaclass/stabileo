@@ -40,7 +40,11 @@ test.describe('@smoke PRO loads on shells and floors', () => {
     const partial = all[all.length - 1]!;
     expect(partial.data.region).toMatchObject({ normal: [0, 0, 1] });
     // The table says how it acts.
+    await page.getByTestId('loads-view-list').click();
     await expect(page.getByTestId('load-tables')).toContainText(/inside a region/);
+    await page.getByTestId('loads-view-define').click();
+    if (!(await page.getByTestId('write-load-card').isVisible())) await page.getByTestId('write-load').click();
+    await detailedLoadCard(page);
 
     // A fluid 2 m deep over the slab: a load varying with depth on every shell under the level.
     await page.getByTestId('wl-kind').selectOption('hydro');

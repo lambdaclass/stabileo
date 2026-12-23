@@ -50,7 +50,7 @@ describe('known wrong result: #2670 sheet coverage', () => {
     expect(left).toEqual([{ reason: 'layout', name: 'G1', level: 'N1', kind: 'beam', members: 1 }]);
   });
 
-  it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('reports unchecked torsion for %s without a proven exemption', code => {
+  it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const)('reports unchecked torsion for %s without a proven exemption', code => {
     const column = { name: 'C', b: 0.3, h: 0.3, fc: 25, tu: 0.1 };
     for (const min of [-100, undefined, 0, 100]) {
       const left = sheetsLeftOut({ ...base, code, columns: [{ ...column, axialMin: min }] });

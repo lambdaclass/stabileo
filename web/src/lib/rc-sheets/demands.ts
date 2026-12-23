@@ -1,5 +1,5 @@
 import { computeDiagram3D } from '../engine/diagrams-3d';
-import { buildCriticalStations, extractForcesAtStation, type StationForces } from '../engine/station-forces';
+import { buildCriticalStations, extractForcesAtStation, prepareStationReader, type StationForces } from '../engine/station-forces';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel } from '../engine/shell-results';
 import { woodArmer } from '../engine/wood-armer';
@@ -185,6 +185,7 @@ type Reading = (m: DemandInput, e: El, f: StationForces) => StationForces;
 
 export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled): Station[] {
   const by = forcesOf(set);
+  const extract = prepareStationReader();
   const out: Station[] = [];
   let offset = 0;
   for (const { e, forward } of run) {
@@ -192,10 +193,10 @@ export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean
     const ef: ElementForces3D | undefined = by.get(e.id);
     if (ef) for (const t of designStations(ef)) {
       const x = offset + (forward ? t : 1 - t) * L;
-      const left = read(m, e, extractForcesAtStation(ef, t));
+      const left = read(m, e, extract(ef, t));
       out.push({ x, s: left });
       if (t < 1) {
-        const right = read(m, e, extractForcesAtStation(ef, { t, right: true }));
+        const right = read(m, e, extract(ef, { t, right: true }));
         if (right.n !== left.n || right.my !== left.my || right.mz !== left.mz || right.vz !== left.vz || right.vy !== left.vy || right.torsion !== left.torsion) out.push({ x, s: right });
       }
     }
@@ -279,7 +280,7 @@ function spanStations(L: number, extra: readonly number[]): number[] {
   return [...byKey.values()].sort((p, q) => p - q);
 }
 
-function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading = unrolled): StationForces | undefined {
+function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading, extract: typeof extractForcesAtStation): StationForces | undefined {
   const by = forcesOf(set);
   let offset = 0;
   for (const { e, forward } of run) {
@@ -288,7 +289,7 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
       const ef = by.get(e.id);
       if (!ef || L <= 0) return undefined;
       const local = Math.min(1, Math.max(0, (x - offset) / L));
-      const f = read(m, e, extractForcesAtStation(ef, forward ? local : 1 - local));
+      const f = read(m, e, extract(ef, forward ? local : 1 - local));
       // Along the line read backwards a member's shear changes sign; its bending moment does not.
       return forward ? f : { ...f, vy: -f.vy, vz: -f.vz };
     }
@@ -445,7 +446,8 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const list = stations[i]!;
         const by = forcesOf(set);
         if (!list.length || span.some(({ e }) => !by.has(e.id))) { missing.push(set.name); return; }
-        const at = (x: number) => forcesAt(m, span, set, x, bending)!;
+        const extract = prepareStationReader();
+        const at = (x: number) => forcesAt(m, span, set, x, bending, extract)!;
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
           if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }

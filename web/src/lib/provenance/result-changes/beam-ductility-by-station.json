@@ -1,0 +1,48 @@
+{
+  "id": "beam-ductility-by-station",
+  "date": "2026-12-19",
+  "prs": [2995],
+  "area": "design",
+  "when": { "any": ["concreteMembers"] },
+  "quantities": ["member", "rc"],
+  "title": {
+    "en": "CIRSOC 201 beam ductility",
+    "es": "Ductilidad de vigas según CIRSOC 201",
+    "pt": "Ductilidade de vigas segundo o CIRSOC 201",
+    "de": "Balkenduktilität nach CIRSOC 201",
+    "fr": "Ductilité des poutres selon le CIRSOC 201",
+    "hu": "Gerendák duktilitása a CIRSOC 201 szerint",
+    "tr": "CIRSOC 201 kiriş sünekliği",
+    "it": "Duttilità delle travi secondo il CIRSOC 201",
+    "zh": "CIRSOC 201 梁延性",
+    "nl": "Ductiliteit van balken volgens CIRSOC 201",
+    "ru": "Пластичность балок по CIRSOC 201",
+    "id": "Daktilitas balok menurut CIRSOC 201",
+    "ja": "CIRSOC 201 に基づく梁の靭性",
+    "vi": "Độ dẻo của dầm theo CIRSOC 201",
+    "ko": "CIRSOC 201 보 연성",
+    "pl": "Ciągliwość belek według CIRSOC 201"
+  },
+  "explanation": {
+    "en": "Recheck reinforcement in beams with axial force, including T and L sections. A ductility failure could go undetected.",
+    "es": "Volvé a verificar la armadura de las vigas con esfuerzo axial, incluidas las de sección T y L. Una falla de ductilidad podía pasar inadvertida.",
+    "pt": "Verifique novamente a armadura de vigas com esforço axial, inclusive as de seção T e L. Uma falha de ductilidade podia passar despercebida.",
+    "de": "Prüfen Sie die Bewehrung von Balken mit Normalkraft erneut, auch bei T- und L-Querschnitten. Unzureichende Duktilität konnte unentdeckt bleiben.",
+    "fr": "Vérifiez à nouveau les armatures des poutres soumises à un effort normal, y compris les sections en T et en L. Un défaut de ductilité pouvait passer inaperçu.",
+    "hu": "Ellenőrizze újra a normálerővel terhelt gerendák vasalását, a T és L szelvényeket is beleértve. Az elégtelen duktilitás észrevétlen maradhatott.",
+    "tr": "T ve L kesitler dahil, eksenel kuvvet altındaki kirişlerin donatısını yeniden kontrol edin. Sünekliğin yetersiz olduğu durumlar gözden kaçmış olabilir.",
+    "it": "Ricontrolla le armature delle travi soggette a sforzo assiale, incluse le sezioni a T e a L. Una duttilità insufficiente poteva passare inosservata.",
+    "zh": "请重新验算承受轴力的梁的配筋，包括 T 形和 L 形截面。此前可能漏检了延性不足的问题。",
+    "nl": "Controleer opnieuw de wapening van balken met normaalkracht, ook bij T- en L-doorsneden. Onvoldoende ductiliteit kon onopgemerkt blijven.",
+    "ru": "Повторно проверьте армирование балок с продольной силой, в том числе таврового и Г-образного сечения. Недостаточная пластичность могла остаться незамеченной.",
+    "id": "Periksa kembali tulangan balok dengan gaya aksial, termasuk penampang T dan L. Kekurangan daktilitas bisa luput dari pemeriksaan.",
+    "ja": "T 形と L 形を含め、軸力を受ける梁の配筋を再確認してください。靭性不足が見落とされた可能性があります。",
+    "vi": "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.",
+    "ko": "T형과 L형 단면을 포함해 축력을 받는 보의 배근을 다시 검토하세요. 연성 부족을 놓쳤을 수 있습니다.",
+    "pl": "Sprawdź ponownie zbrojenie belek obciążonych siłą osiową, także o przekroju T i L. Niedostateczna ciągliwość mogła pozostać niezauważona."
+  },
+  "changelog": {
+    "file": "docs/advisories/SA-2026-133-beam-ductility.md",
+    "heading": "What was wrong"
+  }
+}

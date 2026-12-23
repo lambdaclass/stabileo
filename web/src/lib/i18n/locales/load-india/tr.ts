@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 statik dış merkezliği de 1,5 ile büyütür: onu analiz verir, ayrıca kontrol edin.",
   "loads.is.seismic.note.modalIgnored": "İstenen modal analiz kullanılmaz: bu plan eşdeğer statik yöntemi uygular (7.6).",
   "loads.is.seismic.note.notCovered": "Düzensizlikler (Tablo 5 ve 6), düşey bileşen (6.3.3), dik olmayan sistemlerde diğer doğrultudaki %30 (6.3.2.2) ve kat ötelemesi kontrolü (7.11.1) üretilmez: ayrıca kontrol edin.",
+  "regulations.name.is800": "IS 800 ({edition}), sınır durumlar",
+  "steelSheet.country.IN": "Hindistan",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007 burada EN 1993-1-1'i izler; hesap adımları onun ifadeleri ve numaralandırmasıyla ({ec3}), IS 800'ün γm0 = 1,10 ve γm1 = 1,25 (Tablo 5) değerleriyle yazılır.",
+  "steelSheet.is800.scope": "IS 800'ün kısmi katsayıları (γm0 = 1,10, γm1 = 1,25, Tablo 5) ve 8.2.2'deki αLT ile EN 1993-1-1 denetleyicisi: çekme (6), Tablo 10 eğrileriyle basınç (7.1.2), eğilme ve yanal burulmalı burkulma (8.2), kesme (8.4), bileşik etkiler (9.2, 9.3). EN 1993-1-1'in kesit sınıfları ve gövde kayma burkulması sınırı, Tablo 2 ve 8.4.2'den daha sıkı olduğundan korunur.",
 };
 
 export default messages;

@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Torsi tak terduga: gaya digeser ±{e} % dari dimensi lantai.",
   "loads.nbr.seismic.note.modalIgnored": "Analisis modal pada dialog tidak dipakai dengan NBR 15421 di versi ini: gayanya adalah gaya lateral ekivalen.",
   "loads.nbr.seismic.note.notCovered": "Komponen vertikal, ketidakberaturan, pemeriksaan simpangan antarlantai dan P-Δ tidak dihasilkan: periksa secara terpisah.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brasil",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 di sini mengambil ketentuan AISC 360-05; uraiannya ditulis dengan AISC 360 ({aisc}) dan φ-nya, dan rasionya dibaca dengan γa1 = 1,10 dan γa2 = 1,35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} tidak diperiksa: NBR 8800:2008 menulis pemeriksaan ini berbeda dari AISC 360-22 ({aisc}), dan versinya sendiri belum diterapkan di sini.",
+  "steelSheet.nbr8800.scope": "Pemeriksa AISC 360-22 yang dibaca dengan γa1 = 1,10 dan γa2 = 1,35 dari NBR 8800:2008 (Tabela 3): tarik (5.2), tekan dengan χ dari 5.3.3, lentur (5.4.2, Lampiran G) dengan batas 1,50·W·fy dan sumbu lemah Tabel G.1, geser badan menurut 5.4.3.1, gaya kombinasi (5.5.1.2). Tidak diperiksa: elemen langsing tertekan (Lampiran F), badan langsing (Lampiran H) dan sayap tidak kompak. NBR 8800:2008 telah digantikan oleh edisi 2024 yang belum diterapkan.",
 };
 
 export default messages;
