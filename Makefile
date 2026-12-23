@@ -134,6 +134,7 @@ help:
 	@echo "  make release.secrets       - Generate SECRET_KEY_BASE and JWT_SECRET into .env.prod"
 	@echo "  make backend.release.build - Build the backend release"
 	@echo "  make backend.release.run   - Run the release locally (needs .env.prod)"
+	@echo "  make test.privacy.boot     - Boot the built release against a lost, old or read-only erasure ledger"
 	@echo "  make backend.release.migrate - Run migrations through the release"
 	@echo ""
 	@echo "Services:"
@@ -854,6 +855,12 @@ backend.release.migrate: services
 		set -a && . ./.env.prod && set +a && \
 		DATABASE_URL=$${DATABASE_URL:-"$(RELEASE_DB_URL)"} \
 		./backend/_build/prod/rel/stabileo/bin/stabileo eval "StabileoRepo.Release.migrate()"'
+
+# Boots the built release with its erasure ledger missing, read-only, old and behind a restored backup.
+# MODE=systemd runs it under the real unit and is only for a clean CI runner.
+.PHONY: test.privacy.boot
+test.privacy.boot:
+	$(NIX_RUN) env PGPORT=$(PG_PORT) bash scripts/privacy/boot-drill.sh $(or $(MODE),plain)
 
 inst:
 	@if [ -f .stabileo-inst ]; then \

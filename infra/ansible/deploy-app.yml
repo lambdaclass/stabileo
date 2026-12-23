@@ -79,6 +79,33 @@
       args:
         executable: /bin/bash
 
+    # Before anything is stopped: a server without its ledger keeps the release it has. A deploy never
+    # creates the ledger, because a restored database looks like a new one (docs/privacy/restore.md).
+    - name: Read the service's writable paths
+      command: systemctl show {{ service_name }} --property=ReadWritePaths --property=NeedDaemonReload
+      register: service_sandbox
+      changed_when: false
+
+    - name: Verify the service may write the privacy ledger
+      fail:
+        msg: >-
+          {{ item }} is not writable for {{ service_name }}. Run infra/ansible/privacy-ledger-setup.yml
+          once on this server; the current release keeps running.
+      when: >-
+        'NeedDaemonReload=no' not in service_sandbox.stdout_lines or
+        item not in (service_sandbox.stdout | regex_replace('\s+-?|=-?', ' ')).split()
+      loop:
+        - "{{ privacy_ledger_path | dirname }}"
+        - "{{ privacy_witness_path | dirname }}"
+
+    - name: Preflight - verify the privacy ledger is there, intact and current
+      shell: |
+        cd {{ tmp_dir }}
+        set -a && source .env && set +a
+        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.preflight_ledger()"
+      args:
+        executable: /bin/bash
+
     - name: Stage the Caddyfile
       copy:
         src: "{{ tmp_dir }}/caddy/Caddyfile"
@@ -104,25 +131,6 @@
         cd {{ tmp_dir }}
         set -a && source .env && set +a
         RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoRepo.Release.migrate()"
-      args:
-        executable: /bin/bash
-
-    # Outside the database and its backups; it has to be backed up on its own (docs/privacy/restore.md).
-    - name: Create the privacy ledger's directory
-      file:
-        path: "{{ (lookup('env', 'PRIVACY_LEDGER_PATH') or privacy_ledger_path) | dirname }}"
-        state: directory
-        mode: '0700'
-
-    # The first line is written only on a database that has never erased anything; a ledger that
-    # went missing later fails the deploy instead of being recreated empty. Then the stages the
-    # database has and the file lacks are appended here, outside the service's read-only sandbox.
-    - name: Bring the privacy ledger in step with the database
-      shell: |
-        cd {{ tmp_dir }}
-        set -a && source .env && set +a
-        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.init_ledger_if_fresh()"
-        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.sync_ledger()"
       args:
         executable: /bin/bash
 
@@ -158,6 +166,8 @@
         host: 127.0.0.1
         timeout: 60
 
+    # 503 with checks.privacy_gate "held": the journal names the reason and docs/privacy/restore.md the
+    # way out. The service stays up, receiving privacy requests only.
     - name: Health check
       uri:
         url: "http://127.0.0.1:{{ backend_port }}/api/v1/health"

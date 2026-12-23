@@ -9,7 +9,8 @@ service_name: stabileo-backend
 backend_port: "{{ lookup('env', 'PORT') | default('4100', true) }}"
 nix_bin: /nix/var/nix/profiles/default/bin
 
-privacy_ledger_path: "{{ app_root }}/privacy-ledger/erasures.log"
+privacy_ledger_path: "{{ lookup('env', 'PRIVACY_LEDGER_PATH') or app_root + '/privacy-ledger/erasures.log' }}"
+privacy_witness_path: "{{ lookup('env', 'PRIVACY_LEDGER_WITNESS_PATH') or app_root + '/privacy-witness/head' }}"
 
 required_env:
   - SECRET_KEY_BASE
@@ -53,3 +54,6 @@ optional_env:
   - DEPLOY_ENV
   - GIT_COMMIT_SHA
   - PRIVACY_LEDGER_KEY
+  - PRIVACY_LEDGER_PREVIOUS_KEY
+  - PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE
+  - PRIVACY_LEDGER_SEPARATE_DEVICE

@@ -223,6 +223,9 @@ jobs:
             backend:
               - *tooling
               - 'backend/**'
+              - 'infra/ansible/**'
+              - 'infra/systemd/**'
+              - 'scripts/privacy/**'
             ai_backend:
               - *tooling
               - 'ai-backend/**'
@@ -881,6 +884,36 @@ jobs:
       - name: Stop PostgreSQL
         if: always() && runner.environment == 'self-hosted'
         run: make services.stop
+
+  privacy-boot:
+    name: Privacy Boot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [changes]
+    if: needs.changes.outputs.backend == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/free-disk
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - if: github.event_name != 'pull_request'
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+        continue-on-error: true
+        with:
+          use-flakehub: false
+      - name: Prepare Nix shell (infrastructure retries)
+        run: |
+          .github/scripts/retry-infra.sh nix develop --command true
+      - name: Build the release
+        run: make backend.release.build
+      - name: Start PostgreSQL
+        run: make services
+      - name: Install Ansible
+        run: pipx install ansible-core
+      - name: Boot it under the real unit, with the ledger missing, read-only, old and behind a restore
+        run: make test.privacy.boot MODE=systemd
 
   check-migrations-immutable:
     name: Check Migrations Immutable
@@ -2640,6 +2673,7 @@ jobs:
       - test-ai-backend
       - lint-backend
       - test-backend
+      - privacy-boot
       - check-migrations-immutable
       - check-migrations
       - revert-check
@@ -2699,6 +2733,7 @@ jobs:
       - test-ai-backend
       - lint-backend
       - test-backend
+      - privacy-boot
       - check-migrations-immutable
       - check-migrations
       - revert-check

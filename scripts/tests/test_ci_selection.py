@@ -278,12 +278,12 @@ exit 0
     def test_the_backend_jobs_and_ci_ok_read_the_backend_output(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         jobs = dict(re.findall(r'(?ms)^  ([a-z0-9-]+):\n(.*?)(?=^  [a-z0-9-]+:\n|\Z)', workflow.split('\njobs:\n', 1)[1]))
-        for name in ['lint-backend', 'test-backend', 'check-migrations']:
+        for name in ['lint-backend', 'test-backend', 'privacy-boot', 'check-migrations']:
             self.assertIn("if: needs.changes.outputs.backend == 'true'", jobs[name])
         for name in ['test-engine-suite', 'test-engine-metamorphic', 'test-engine-quick', 'test-engine-gates', 'lint-engine']:
             self.assertIn("if: needs.changes.outputs.engine == 'true'", jobs[name])
         ci_ok = jobs['ci-ok'].split('    steps:', 1)[0]
-        for name in ['lint-backend', 'test-backend', 'check-migrations', 'lint-repo', 'revert-check',
+        for name in ['lint-backend', 'test-backend', 'privacy-boot', 'check-migrations', 'lint-repo', 'revert-check',
                      'test-engine-suite', 'wasm', 'e2e', 'web-build']:
             self.assertIn(f'      - {name}\n', ci_ok)
         self.assertIn('case "$r" in success|skipped) ;; *) exit 1 ;; esac', jobs['ci-ok'])
