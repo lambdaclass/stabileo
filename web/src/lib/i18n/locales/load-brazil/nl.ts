@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Toevallige torsie: krachten ±{e} % van de verdiepingsafmeting verschoven.",
   "loads.nbr.seismic.note.modalIgnored": "De modale analyse van het dialoogvenster wordt in deze versie niet met NBR 15421 gebruikt: de krachten zijn de equivalente laterale krachten.",
   "loads.nbr.seismic.note.notCovered": "De verticale component, de onregelmatigheden, de verplaatsingstoets en P-Δ worden niet gegenereerd: toets ze apart.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brazilië",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 neemt hier de bepaling van AISC 360-05 over; de uitwerking is geschreven met AISC 360 ({aisc}) en diens φ, en de verhouding wordt gelezen met γa1 = 1,10 en γa2 = 1,35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} wordt niet getoetst: NBR 8800:2008 schrijft deze toets anders dan AISC 360-22 ({aisc}), en de eigen versie is hier niet geïmplementeerd.",
+  "steelSheet.nbr8800.scope": "De toetsing van AISC 360-22 gelezen met γa1 = 1,10 en γa2 = 1,35 van NBR 8800:2008 (Tabela 3): trek (5.2), druk met χ van 5.3.3, buiging (5.4.2, bijlage G) met de grens 1,50·W·fy en de zwakke as van tabel G.1, dwarskracht van het lijf volgens 5.4.3.1, gecombineerde krachten (5.5.1.2). Niet getoetst: slanke gedrukte delen (bijlage F), slanke lijven (bijlage H) en niet-compacte flenzen. NBR 8800:2008 is vervangen door de uitgave 2024, die nog niet is geïmplementeerd.",
 };
 
 export default messages;

@@ -26,7 +26,7 @@ import {
 import { migrateRegulations, REGULATIONS_SCHEMA_VERSION, type StoredRegulations } from '../codes/roles';
 import { regulationsForCountry } from '../codes/country-defaults';
 import { workingCountry } from './working-country';
-import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS } from '../model/default-loads';
+import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS, DEFAULT_STEEL_NAME_KEY } from '../model/default-loads';
 import {
   cloneStoredJointDesigns, type StoredJointDesigns,
 } from '../connection/joint-choices';
@@ -1458,6 +1458,7 @@ function createModelStore() {
   // Default material and section
   const defaultMaterial: Material = {
     id: 1,
+    // Fixtures are recognised by this exact name; models get `steelInLanguage()`.
     name: 'Acero A36',
     userDefined: false,
     e: 200000,
@@ -1469,6 +1470,8 @@ function createModelStore() {
     // material lacks Fu", which is what a first user met on opening the steel design.
     fu: 400,
   };
+
+  const steelInLanguage = (): Material => ({ ...defaultMaterial, name: t(DEFAULT_STEEL_NAME_KEY) });
 
   const defaultSection: Section = {
     id: 1,
@@ -1485,7 +1488,7 @@ function createModelStore() {
   };
 
   // Initialize with defaults
-  model.materials.set(1, defaultMaterial);
+  model.materials.set(1, steelInLanguage());
   model.sections.set(1, defaultSection);
   nextId.material = 2;
   nextId.section = 2;
@@ -3291,10 +3294,10 @@ function createModelStore() {
       return id;
     },
 
-    addThermalLoad(elementId: number, dtUniform: number, dtGradient: number = 0, caseId?: number): number {
+    addThermalLoad(elementId: number, dtUniform: number, dtGradient: number = 0, caseId?: number, extra?: Pick<ThermalLoad, 'dtGradientY'>): number {
       if (!_undoBatching) _pushUndo?.();
       const id = nextId.load++;
-      const data: ThermalLoad = { id, elementId, dtUniform, dtGradient };
+      const data: ThermalLoad = { id, elementId, dtUniform, dtGradient, ...extra };
       if (caseId !== undefined) data.caseId = caseId;
       const entry = { type: 'thermal' as const, data };
       loadList.append([entry]);
@@ -3333,12 +3336,13 @@ function createModelStore() {
       return id;
     },
 
-    addPointLoadOnElement3D(elementId: number, a: number, py: number, pz: number, caseId?: number): number {
+    addPointLoadOnElement3D(elementId: number, a: number, py: number, pz: number, caseId?: number,
+      extra?: Partial<Pick<PointLoadOnElement3D, 'px' | 'mx' | 'my' | 'mz' | 'frame'>>): number {
       // Undo first, so that undoing the load stands the plane model back up.
       if (!_undoBatching) _pushUndo?.();
       this.ensureSpaceCoordinates();
       const id = nextId.load++;
-      const data: PointLoadOnElement3D = { id, elementId, a, py, pz };
+      const data: PointLoadOnElement3D = { id, elementId, a, py, pz, ...extra };
       if (caseId !== undefined) data.caseId = caseId;
       const entry = { type: 'pointOnElement3d' as const, data };
       loadList.append([entry]);
@@ -4115,7 +4119,7 @@ function createModelStore() {
       // them would attach the previous project's bolts to this one's node ids.
       model.jointDesigns = undefined;
       // Reset materials/sections to defaults
-      model.materials = new Map([[1, { ...defaultMaterial }]]);
+      model.materials = new Map([[1, steelInLanguage()]]);
       // Resolve the default profile's canonical state too. `clear()` runs on
       // every new model and before every example load, so leaving it
       // unresolved is what made a freshly loaded example report its section as
@@ -4148,6 +4152,11 @@ function createModelStore() {
       // overwrite the NEXT model. (File open is covered in file.ts; undo/redo
       // deliberately is not — see switch-2d.ts.)
       resetSwitchBackup();
+    },
+
+    /** The steel a new model starts with, named in the reader's language. */
+    defaultSteel(): Material {
+      return steelInLanguage();
     },
 
     /** Replace model geometry data in-place (for simplified 2D model swap). No undo. */
@@ -4932,6 +4941,7 @@ function createModelStore() {
         addDistributedLoad3D: this.addDistributedLoad3D.bind(this),
         addNodalLoad3D: this.addNodalLoad3D.bind(this),
         addSurfaceLoad3D: this.addSurfaceLoad3D.bind(this),
+        addPointLoadOnElement3D: this.addPointLoadOnElement3D.bind(this),
         addPlate: this.addPlate.bind(this),
         addQuad: this.addQuad.bind(this),
         addConstraint: this.addConstraint.bind(this),
@@ -4965,7 +4975,7 @@ function createModelStore() {
       const bundledSteel = first && !fixture && !options.defaults && Object.entries(first).every(([key, value]) => defaultMaterial[key as keyof Material] === value);
       const steelFields = bundledSteel ? { userDefined: defaultMaterial.userDefined, fy: defaultMaterial.fy, fu: defaultMaterial.fu } : {};
       const authored = first && typeof first.nu === 'number' && typeof first.rho === 'number'
-        ? { ...steelFields, ...first, name: seed.name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
+        ? { ...steelFields, ...first, name: options.defaults ? seed.name : steelInLanguage().name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
       const { fetched: _fetched, ...given } = options;
       const opts = { ...given, firstMaterialInstalled: !!authored };
       this.batch(() => {

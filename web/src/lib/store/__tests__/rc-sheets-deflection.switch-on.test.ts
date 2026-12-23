@@ -3,7 +3,7 @@
  * supported, D = 12 kN/m plus 2 kN/m of self-weight and L = 8 kN/m. Its service response by load
  * group is the textbook one, 5wL⁴/384 and wL²/8; the design data say what it carries.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore, resultsStore } from '..';
 import { ensurePhysicalModel } from '../plates-from-shells';
@@ -14,6 +14,7 @@ import { buildSheetRows, redesignerOf, setDeflectionSettings, setSheetCode } fro
 import { resizeHints } from '../rc-sheets-resize';
 import { designData } from '../design-data';
 import type { Serviceable } from '../../rc-sheets/deflection';
+import { rulesFor } from '../../rc-sheets/codes';
 import { localizeCriterion } from '../../rc-sheets/criteria';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
@@ -70,6 +71,29 @@ describe('deflections in the sheets', () => {
     expect(strict.to).toBeGreaterThanOrEqual(loose.to);
     setDeflectionSettings({ supports: undefined });
   }, 300000);
+});
+
+it('checks the smaller beam but stops before designing steel below the depth table with an uncovered roof load', async () => {
+  modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
+  await modelStore.loadExample('rc-beam-flexure');
+  ensurePhysicalModel(); syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
+  const snow = modelStore.addLoadCase('Snow', 'S');
+  for (const id of modelStore.elements.keys()) modelStore.addDistributedLoad3D(id, 0, 0, -7, -7, undefined, undefined, snow);
+  resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+  publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+  setSheetCode('cirsoc201-2025');
+  const span = buildSheetRows().beam[0]!;
+  const below = redesignerOf(span.key)!({ ...span.demand, h: 0.3 } as never);
+  expect(below.status).toBe('fail');
+  expect(below.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.deflectionRoofService', ok: false }));
+
+  const check = vi.spyOn(rulesFor('cirsoc201-2025'), 'beamRow');
+  try {
+    expect(resizeHints(span)).toEqual([{ what: 'beamH', direction: 'shrink', from: [0.4], to: [0.35] }]);
+    expect(check.mock.calls.map(([d]) => d.h)).toEqual([0.35]);
+  } finally {
+    check.mockRestore();
+  }
 });
 
 it('known wrong result: #2670 retains alternative roof actions and the sustained snow factor from solved service combinations', async () => {
