@@ -26,6 +26,8 @@
     profileName: string;
     arrangement: BuiltUpArrangement;
     gapMm: number;
+    /** For a ridge pair: how far each part leans from the vertical, degrees. */
+    tiltDeg?: number;
     rotationDeg: number | 'auto';
     /** Colour of the role this section belongs to, so the row reads with the preview. */
     colour: string;
@@ -33,7 +35,7 @@
     /** A section built from a template: drawn from its own outline, not the catalogue's. */
     built?: { shapeType: string; params: Record<string, number> };
   }
-  const { profileName, arrangement, gapMm, rotationDeg, colour, sizePx = 34, built }: Props = $props();
+  const { profileName, arrangement, gapMm, tiltDeg = 0, rotationDeg, colour, sizePx = 34, built }: Props = $props();
 
   /** A built section's outline, as the model will resolve it. */
   const builtPath = $derived.by(() => {
@@ -43,7 +45,7 @@
     return state?.kind === 'geometry-backed' ? canonicalOutlinePath(drawingGeometry(state)) : null;
   });
 
-  const outline = $derived(buildSectionOutline({ profileName, arrangement, gapMm, rotationDeg }));
+  const outline = $derived(buildSectionOutline({ profileName, arrangement, gapMm, tiltDeg, rotationDeg }));
   const vb = $derived(
     `${outline.viewBox.x} ${-outline.viewBox.y - outline.viewBox.h} ${outline.viewBox.w} ${outline.viewBox.h}`,
   );

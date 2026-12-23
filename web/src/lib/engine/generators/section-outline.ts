@@ -27,6 +27,7 @@
 
 import { ARRANGEMENTS, type BuiltUpArrangement } from './built-up-section';
 import { resolveProfile, canCompose } from './profile-resolve';
+import { hasCanonicalGeometryExport } from '../wasm-solver';
 
 export interface OutlinePolygon {
   /** `[y, z]` in metres, referred to the assembly centroid. */
@@ -68,6 +69,8 @@ export interface OutlineOptions {
   profileName: string;
   arrangement: BuiltUpArrangement;
   gapMm: number;
+  /** For `ridgeBack`: how far each part leans from the vertical, degrees. */
+  tiltDeg?: number;
   /** Rotation of the whole assembly about the member axis, degrees. `'auto'` draws unrotated. */
   rotationDeg: number | 'auto';
   /** Padding as a fraction of the larger dimension. */
@@ -97,11 +100,12 @@ export function _clearOutlineCache(): void {
  * an exception in either place would take the surface down.
  */
 export function buildSectionOutline(opts: OutlineOptions): SectionOutline {
-  const key = `${opts.profileName}|${opts.arrangement}|${Math.max(0, opts.gapMm)}|${opts.rotationDeg}|${opts.marginFraction ?? ''}`;
+  const key = `${opts.profileName}|${opts.arrangement}|${Math.max(0, opts.gapMm)}|${opts.tiltDeg ?? 0}|${opts.rotationDeg}|${opts.marginFraction ?? ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const built = compute(opts);
-  cache.set(key, built);
+  // Asked before the engine is up, a catalogue profile has no polygons yet: kept, it would stay unavailable after.
+  if (!built.unavailable || hasCanonicalGeometryExport()) cache.set(key, built);
   return built;
 }
 
@@ -113,7 +117,7 @@ function compute(opts: OutlineOptions): SectionOutline {
 
   const spec = ARRANGEMENTS[opts.arrangement];
   const gap = Math.max(0, opts.gapMm) / 1000;
-  const places = spec.place(resolved.profile.extent, gap);
+  const places = spec.place(resolved.profile.extent, gap, ((opts.tiltDeg ?? 0) * Math.PI) / 180);
 
   // The assembly centroid, computed the same way `composeBuiltUp` computes it — equal areas,
   // so it is the mean of the placements. Subtracted so the drawing is centred on the axis
@@ -132,8 +136,10 @@ function compute(opts: OutlineOptions): SectionOutline {
         isVoid: poly.isVoid,
         vertices: poly.vertices.map(([y, z]) => {
           // Mirror in the copy's own frame, then place, then rotate the assembly.
-          const my = place.mirrorY ? -y : y;
-          const mz = place.mirrorZ ? -z : z;
+          const my0 = place.mirrorY ? -y : y;
+          const mz0 = place.mirrorZ ? -z : z;
+          const tc = Math.cos(place.turn ?? 0), ts = Math.sin(place.turn ?? 0);
+          const my = my0 * tc - mz0 * ts, mz = my0 * ts + mz0 * tc;
           const py = my + place.dy - yBar;
           const pz = mz + place.dz - zBar;
           return [py * cos - pz * sin, py * sin + pz * cos] as [number, number];

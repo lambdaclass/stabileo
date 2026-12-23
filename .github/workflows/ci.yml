@@ -662,7 +662,7 @@ jobs:
   test-engine-metamorphic:
     name: Engine Metamorphic
     runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && (vars.STABILEO_ENGINE_POOL == 'true' && fromJSON('["self-hosted","stabileo-engine"]') || fromJSON('["self-hosted","stabileo"]')) || 'ubuntu-24.04' }}
-    timeout-minutes: 40
+    timeout-minutes: 55
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
     steps:
@@ -697,6 +697,9 @@ jobs:
       - name: Metamorphic tests (sampled tier, release)
         run: make test.engine.metamorphic
         timeout-minutes: 30
+      - name: Finite element validation of joints and ground (release)
+        run: make test.engine.fe-validation
+        timeout-minutes: 15
       - name: Invariance of the analyses this change touches (quick tier, release)
         run: make test.engine.invariance.quick BASE=HEAD^1
         timeout-minutes: 5

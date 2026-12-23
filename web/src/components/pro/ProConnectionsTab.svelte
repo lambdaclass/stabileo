@@ -1,6 +1,7 @@
 <script lang="ts">
   import InfoTip from '../InfoTip.svelte';
   import JointTypologyPanel from './connections/JointTypologyPanel.svelte';
+  import StudyJointButton from './joints/StudyJointButton.svelte';
   import JointsOverview from './connections/JointsOverview.svelte';
   import VariableSectionNotice from './design/VariableSectionNotice.svelte';
   import { untrack } from 'svelte';
@@ -640,6 +641,7 @@
       <!-- ── The design: the governing demand, the choices, and the verdicts ── -->
       {#if design}
         <JointTypologyPanel nodeId={selectedJoint.nodeId} elementIds={selectedJoint.elementIds} />
+        {#if __PUBLIC_FEATURES__.proJointFe}<StudyJointButton nodeId={selectedJoint.nodeId} elementIds={selectedJoint.elementIds} />{/if}
         <section class="jd" data-testid="joint-design">
           <header class="jd-head">
             <span class="jd-title">{t('conn.design.title')}</span>

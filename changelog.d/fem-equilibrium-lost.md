@@ -1,0 +1,4 @@
+### Fixed
+#### A nonlinear study that loses equilibrium says so instead of stating a limit (2026-12-22)
+
+The multiple of its forces at which a joint reaches its limit was stated the same way whether a check reached it or the iterations found no equilibrium beyond it. `limit.lost` now tells the second, the workspace and the report say it in those words, and a mesh study does not extrapolate from it. Running out of the steps allowed is no longer taken as a limit, in a joint or in the ground under a footing (`exhausted` on a stage). `analyze_connection` returns an error when the connection is not brought to all its loads, instead of the last state it held. A joint with a member the analysis leaves out, joined to nothing or of a section it cannot build, is reported as a diagnostic, never as verified, on screen and in the report. A joint or a ground study opened before the engine is loaded is laid out as soon as it arrives.

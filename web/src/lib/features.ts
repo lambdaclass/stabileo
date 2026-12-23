@@ -51,6 +51,11 @@ export function reinforcementSheets(): boolean {
   return typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().proRcSheets : __PUBLIC_FEATURES__.proRcSheets;
 }
 
+/** The finite element analysis of steel joints in PRO. */
+export function jointFe(): boolean {
+  return typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().proJointFe : __PUBLIC_FEATURES__.proJointFe;
+}
+
 export function globalAxes(): boolean {
   return typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().globalAxes : __PUBLIC_FEATURES__.globalAxes;
 }

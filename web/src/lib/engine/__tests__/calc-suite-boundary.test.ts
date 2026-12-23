@@ -39,6 +39,8 @@ const BASELINE = new Set([
   'lib/engine/wasm-solver.ts -> lib/engine/codes/argentina/cirsoc201-engine',
   // The CIRSOC 301 checker inputs moved into the engine (#1718); the solver registers their kernel at start.
   'lib/engine/wasm-solver.ts -> lib/engine/steel/cirsoc301-inputs',
+  // The finite element analysis of a joint; the solver registers its kernel at start.
+  'lib/engine/wasm-solver.ts -> lib/connection/fe/kernel',
 ]);
 
 function walk(dir: string): string[] {

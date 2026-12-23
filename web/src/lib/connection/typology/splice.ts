@@ -5,14 +5,30 @@
  */
 import { blockShear, boltLineBlock, tensionStrength } from '../connecting-elements';
 import { add, bearing, box, boltParts, boltStrength, cross, holeOf, lateral, norm, row, scale, stateOf } from './shared';
-import type { JointMember, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
+import type { JointMember, JointSection, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
+
+/**
+ * The cover plates and their bolts, mm: pitch, edge distance, the plates' length, the gap between
+ * the two members, where the bolt rows lie along the member from the cut, the gauge of the two
+ * lines on a flange and the height of the web plates.
+ */
+export function spliceLayout(s: Pick<JointSection, 'd' | 'bf' | 'tf'>, p: Pick<TypologyParams, 'boltD' | 'rows'>) {
+  const pitch = 3 * p.boltD, le = Math.max(1.5 * p.boltD, 35), gap = 10;
+  return {
+    pitch, le, gap,
+    L: 2 * ((p.rows - 1) * pitch + 2 * le) + gap,
+    xs: [-1, 1].flatMap((side) => Array.from({ length: p.rows }, (_, k) => side * (gap / 2 + le + k * pitch))),
+    gauge: s.bf / 2,
+    webH: s.d - 2 * s.tf - 20,
+  };
+}
 
 export function designSplice(ctx: TypologyContext, m: JointMember, p: TypologyParams): TypologyDesign {
   const s = m.section!, d = p.boltD, dh = holeOf(d), t = p.plateT;
   const Ff = m.M / ((s.d - s.tf) / 1000) + Math.abs(m.N) / 2;
   const n = 2 * p.rows; // two lines of bolts per side of the cut
   const b = boltStrength(d, p.boltGrade), b2 = boltStrength(d, p.boltGrade, 2);
-  const pitch = 3 * d, le = Math.max(1.5 * d, 35);
+  const { pitch, le, L, xs, gauge, webH } = spliceLayout(s, p);
   const checks: TypologyCheck[] = [
     row('J.3.6', 'joint.typ.check.boltShear', Ff / n, b.shear, 'kN'),
     row('J.3.10', 'joint.typ.check.bearing', Ff / n, Math.min(bearing({ d, t, Fu: 370, n, lines: 2, le, pitch }), bearing({ d, t: s.tf, Fu: s.Fu, n, lines: 2, le, pitch })), 'kN'),
@@ -23,12 +39,10 @@ export function designSplice(ctx: TypologyContext, m: JointMember, p: TypologyPa
   checks.push(row('J.4.3', 'joint.typ.check.blockShear', Ff / 2, blockShear({ ...blk, Fy: 240, Fu: 370 }).phiRn, 'kN'));
   checks.push(row('J.3.6', 'joint.typ.check.webBolts', m.V / 2, b2.shear, 'kN'));
   const u = m.dir, up = Math.abs(u.z) > 0.9 ? lateral(u) : norm(cross(lateral(u), u)), across = norm(cross(up, u));
-  const L = 2 * ((p.rows - 1) * pitch + 2 * le) + 10;
   const parts: Part[] = [];
   for (const sgn of [1, -1]) parts.push(box('plate', add(ctx.origin, scale(up, sgn * (s.d / 2 + t / 2) / 1000)), u, across, [L / 1000, s.bf / 1000, t / 1000]));
-  for (const sgn of [1, -1]) parts.push(box('plate', add(ctx.origin, scale(across, sgn * (s.tw / 2 + t / 2) / 1000)), u, up, [L / 1000, (s.d - 2 * s.tf - 20) / 1000, t / 1000]));
-  const xs = [-1, 1].flatMap((side) => Array.from({ length: p.rows }, (_, k) => side * (5 + le + k * pitch)));
-  const centres = [1, -1].flatMap((sgn) => xs.flatMap((x) => [-1, 1].map((g) => add(add(add(ctx.origin, scale(u, x / 1000)), scale(up, sgn * s.d / 2000)), scale(across, g * (s.bf / 4) / 1000)))));
+  for (const sgn of [1, -1]) parts.push(box('plate', add(ctx.origin, scale(across, sgn * (s.tw / 2 + t / 2) / 1000)), u, up, [L / 1000, webH / 1000, t / 1000]));
+  const centres = [1, -1].flatMap((sgn) => xs.flatMap((x) => [-1, 1].map((g) => add(add(add(ctx.origin, scale(u, x / 1000)), scale(up, sgn * s.d / 2000)), scale(across, g * (gauge / 2) / 1000)))));
   parts.push(...boltParts(centres, up, d, t + s.tf));
   return { kind: 'splice', params: p, checks, parts, state: stateOf(checks), mainId: m.id };
 }

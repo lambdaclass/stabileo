@@ -32,6 +32,7 @@
     {"id": "engine-gates", "tier": "pr", "existing": "ci.yml#test-engine-gates", "what": "named engine correctness gates"},
     {"id": "engine-suite", "tier": "pr", "existing": "ci.yml#test-engine-suite", "what": "every other engine test, 4 shards"},
     {"id": "engine-metamorphic", "tier": "pr", "existing": "ci.yml#test-engine-metamorphic", "what": "metamorphic tests, sampled tier"},
+    {"id": "engine-fe-validation", "tier": "pr", "existing": "ci.yml#test-engine-metamorphic", "what": "finite element validation of joints and ground, in release (make test.engine.fe-validation)"},
     {"id": "e2e-smoke", "tier": "pr", "existing": "ci.yml#e2e", "what": "Playwright smoke suite"},
     {"id": "determinism", "tier": "pr", "existing": "ci.yml#determinism", "what": "WASM bit-identical in Node and three browsers"},
     {"id": "issue-reproducer-flip", "tier": "pr", "existing": "issue-reproducers.yml#flip", "what": "a Fixes #N pull request flips #N's expected-failure reproducers"},

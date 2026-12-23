@@ -30,6 +30,8 @@ import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS, DEFAULT_
 import {
   cloneStoredJointDesigns, type StoredJointDesigns,
 } from '../connection/joint-choices';
+import { cloneGroundStudies, migrateGroundStudies, type StoredGroundStudies } from '../ground/study';
+import { cloneJointStudies, migrateJointStudies, type StoredJointStudies } from '../joint-study/study';
 import type { RevisionVector } from '../codes/revisions';
 export type SettleReason = 'edit' | 'restore' | 'read';
 import {
@@ -318,6 +320,8 @@ export interface Section {
     arrangement: string;
     /** Gap between the parts, mm. Zero for a single profile. */
     gapMm: number;
+    /** How far each part leans from the vertical, degrees, in an arrangement that leans them. */
+    tiltDeg?: number;
   };
   /**
    * Explicit canonical outline, in metres, section coordinates.
@@ -1093,6 +1097,10 @@ export interface StructureModel {
    * which reads as «no joints were designed» — the true answer for them.
    */
   jointDesigns?: StoredJointDesigns;
+  /** The ground studies of the project: footings on their ground, excavations and slopes analysed by finite elements. Absent when there are none. */
+  groundStudies?: StoredGroundStudies;
+  /** The steel joints of the project set apart to be analysed by finite elements, taken from the model or made from scratch. Absent when there are none. */
+  jointStudies?: StoredJointStudies;
   /**
    * Coordinated detailing assemblies.
    *
@@ -2629,6 +2637,8 @@ function createModelStore() {
         jointDesigns: snap.jointDesigns
           ? cloneStoredJointDesigns(snap.jointDesigns as StoredJointDesigns)
           : undefined,
+        groundStudies: snap.groundStudies ? cloneGroundStudies(snap.groundStudies as StoredGroundStudies) : undefined,
+        jointStudies: snap.jointStudies ? cloneJointStudies(snap.jointStudies as StoredJointStudies) : undefined,
         // Cloned one level deeper than the other Map families because `pedestal` is a
         // nested object: a shallow `{ ...v }` would share it between the snapshot and the
         // live model, so editing a pedestal would silently rewrite the undo entry.
@@ -2884,6 +2894,8 @@ function createModelStore() {
       model.jointDesigns = s.jointDesigns
         ? cloneStoredJointDesigns(s.jointDesigns)
         : undefined;
+      model.groundStudies = migrateGroundStudies(s.groundStudies);
+      model.jointStudies = migrateJointStudies(s.jointStudies);
       // Footings and the ground they bear on. `migrateFootings` drops a footing whose
       // stored node reference is not a number rather than repairing it — a footing
       // attached to nothing has no reaction, and inventing a node moves someone's
@@ -4118,6 +4130,8 @@ function createModelStore() {
       // A new project has no designed joints. Same reasoning as the soil two blocks up: keeping
       // them would attach the previous project's bolts to this one's node ids.
       model.jointDesigns = undefined;
+      model.groundStudies = undefined;
+      model.jointStudies = undefined;
       // Reset materials/sections to defaults
       model.materials = new Map([[1, steelInLanguage()]]);
       // Resolve the default profile's canonical state too. `clear()` runs on

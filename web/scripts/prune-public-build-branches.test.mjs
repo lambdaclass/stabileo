@@ -49,6 +49,21 @@ for (const [file, tags] of [
   });
 }
 
+for (const [file, modules] of [
+  ['src/components/pro/ProPanel.svelte', ['ProJointTab', 'ProGroundTab']],
+  ['src/components/pro/ProConnectionsTab.svelte', ['StudyJointButton']],
+  ['src/components/pro/desk/footing/FootingEditor.svelte', ['StudyFootingButton']],
+]) {
+  test(`${file} does not import the nonlinear studies when they are off`, async () => {
+    const { readFileSync } = await import('node:fs');
+    const content = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    for (const enabled of [false, true]) {
+      const { code } = prunePublicBuildBranches(content, { proJointFe: enabled, proGroundFe: enabled });
+      for (const name of modules) assert.equal(code.includes(name), enabled, name);
+    }
+  });
+}
+
 for (const [file, attribute] of [
   ['src/components/ContactMenu.svelte', 'contact-feedback'],
   ['src/components/toolbar/ToolbarConfig.svelte', 'cfg-privacy'],

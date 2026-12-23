@@ -87,6 +87,7 @@ help:
 	@echo "  make lint.engine          - Clippy over the engine"
 	@echo "  make test.engine.gates    - The named engine correctness gates"
 	@echo "  make test.engine.metamorphic - Metamorphic tests, in release"
+	@echo "  make test.engine.fe-validation - Finite element validation of joints and ground, in release"
 	@echo "  make test.engine.invariance.quick - Invariance of the analyses the changes since BASE touch (KINDS=all for every one)"
 	@echo "  make test.engine.mechanism-fuzz.quick - Mechanism fuzzing of the certificate: the checked-in seeds"
 	@echo "  make test.engine.mechanism-fuzz.long DURATION=30m - Mechanism fuzzing from SEED until DURATION (REPORT_DIR keeps reproducers)"
@@ -300,9 +301,11 @@ GATE_TIMED_IGNORED = test(=element::solid_shell::tests::test_centroid_stress_tim
 GATE_CERTIFICATES = test(/^certify::/) + test(/^properties_2d::/) + test(/^properties_3d::/)
 # Metamorphic tests run apart, in release: unoptimised they outlast a suite shard.
 GATE_RELEASE_BINARIES = metamorphic
+# The finite element validation of joints and ground runs in release for the same reason.
+GATE_FE_VALIDATION = test(/^domains::(connection_fe|soil_fe|continuum)::/)
 # The research workflow runs these solver modules in release against their evidence; unoptimised, they outlast a suite shard.
 RESEARCH_RELEASE_MODULES := $(shell sed -nE 's/.*cargo test --release .*--test solver ([a-z0-9_]+).*/\1/p' .github/workflows/research.yml | sort -u | paste -sd'|' -)
-SUITE_FILTER = all() - test(harmonic_phase_breakdown) - test(harmonic_modal_vs_direct_timing) - (binary(gates) & (test(/^perf_regression_advanced::/) + test(/^perf_regression_gates::/))) - ($(GATE_SHELL_BENCH)) - ($(GATE_SHELL_ACCEPTANCE)) - $(GATE_CONSTRAINT_BENCH) - (binary(gates) & (test(/^sparse_shell_gates::/) + test(/^solver_invariants::/) + test(/^solver_ci_coverage::/) + test(/^conditioning_adversarial::/) + test(/^kfull_overbuild_gates::/) + test(/^acceptance::/))) - (binary(certificates) & ($(GATE_CERTIFICATES))) - binary(differential) $(foreach b,$(GATE_RELEASE_BINARIES),- binary($(b)) ) - (binary(solver) & test(/^($(RESEARCH_RELEASE_MODULES))::/))
+SUITE_FILTER = all() - test(harmonic_phase_breakdown) - test(harmonic_modal_vs_direct_timing) - (binary(gates) & (test(/^perf_regression_advanced::/) + test(/^perf_regression_gates::/))) - ($(GATE_SHELL_BENCH)) - ($(GATE_SHELL_ACCEPTANCE)) - $(GATE_CONSTRAINT_BENCH) - (binary(gates) & (test(/^sparse_shell_gates::/) + test(/^solver_invariants::/) + test(/^solver_ci_coverage::/) + test(/^conditioning_adversarial::/) + test(/^kfull_overbuild_gates::/) + test(/^acceptance::/))) - (binary(certificates) & ($(GATE_CERTIFICATES))) - binary(differential) $(foreach b,$(GATE_RELEASE_BINARIES),- binary($(b)) ) - (binary(solver) & test(/^($(RESEARCH_RELEASE_MODULES))::/)) - (binary(validation) & ($(GATE_FE_VALIDATION)))
 NEXTEST = cd engine && $(NIX_RUN) cargo nextest run --profile ci
 
 lint.engine: check.fail-closed
@@ -341,6 +344,10 @@ test.engine.gates: check.engine.acceptance-models test.engine.units-types
 
 test.engine.metamorphic:
 	$(NEXTEST) --cargo-profile release $(foreach b,$(GATE_RELEASE_BINARIES),--test $(b))
+
+.PHONY: test.engine.fe-validation
+test.engine.fe-validation:
+	$(NEXTEST) --cargo-profile release --test validation -E '$(GATE_FE_VALIDATION)'
 
 # The per-PR invariance tier: the analyses the changes since BASE (default origin/main) can
 # affect, or KINDS="plastic collapse,harmonic" / KINDS=all.

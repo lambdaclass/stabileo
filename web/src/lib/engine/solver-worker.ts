@@ -16,6 +16,9 @@
  *   { type: 'certify', id, name, input: args }          → any export of the registry in `wasm-solver.ts`
  *                                                         (`isCertifyExport`: certificates, bundles, the
  *                                                         discretization estimate), its results dropped
+ *   { type: 'joint', id, input: string }               → finite element analysis of a joint, JSON in and out
+ *   { type: 'jointBuckle', id, input: string, modes }  → the modes of buckling of a joint, JSON in and out
+ *   { type: 'ground', id, input: string }              → finite element analysis of a ground model, JSON in and out
  * Inputs/outputs are plain JS objects — structured-cloned both ways, no JSON text.
  */
 
@@ -36,6 +39,27 @@ const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSessi
 /** The module's exports, for the named `certify` jobs. */
 let wasmExports: Record<string, unknown> = {};
 let bridgeEngine: BridgeEngine = {};
+
+type Watched = (json: string, watcher?: { progress(json: string): void }) => string;
+
+const PROGRESS_EVERY_MS = 80;
+
+/** Posts an analysis's progress to the page: every change of stage or combination, and otherwise no more often than the page can draw it. */
+function watcher(id: number): { progress(json: string): void } {
+  let last = -Infinity;
+  let part: unknown;
+  return {
+    progress(json) {
+      const at = JSON.parse(json) as { stage?: number; case?: number };
+      const now = performance.now();
+      const here = at.stage ?? at.case;
+      if (here === part && now - last < PROGRESS_EVERY_MS) return;
+      part = here;
+      last = now;
+      self.postMessage({ type: 'progress', id, progress: at });
+    },
+  };
+}
 
 function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   if (!ready || !solveFn) {
@@ -157,6 +181,48 @@ self.onmessage = async (e: MessageEvent) => {
     }
     try {
       self.postMessage({ type: 'result', id: msg.id, result: JSON.parse(harmonic(msg.input)) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (__PUBLIC_FEATURES__.proGroundFe && msg.type === 'ground') {
+    const analyze = wasmExports.analyze_soil;
+    if (!ready || typeof analyze !== 'function') {
+      self.postMessage({ type: 'result', id: msg.id, error: 'Worker ground analysis not available' });
+      return;
+    }
+    try {
+      self.postMessage({ type: 'result', id: msg.id, result: (analyze as Watched)(msg.input, msg.watch ? watcher(msg.id) : undefined) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (__PUBLIC_FEATURES__.proJointFe && msg.type === 'joint') {
+    const analyze = wasmExports.analyze_joint;
+    if (!ready || typeof analyze !== 'function') {
+      self.postMessage({ type: 'result', id: msg.id, error: 'Worker joint analysis not available' });
+      return;
+    }
+    try {
+      self.postMessage({ type: 'result', id: msg.id, result: (analyze as Watched)(msg.input, msg.watch ? watcher(msg.id) : undefined) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (__PUBLIC_FEATURES__.proJointFe && msg.type === 'jointBuckle') {
+    const buckle = wasmExports.buckle_joint;
+    if (!ready || typeof buckle !== 'function') {
+      self.postMessage({ type: 'result', id: msg.id, error: 'Worker joint buckling not available' });
+      return;
+    }
+    try {
+      self.postMessage({ type: 'result', id: msg.id, result: (buckle as (json: string, modes: number) => string)(msg.input, msg.modes) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }
