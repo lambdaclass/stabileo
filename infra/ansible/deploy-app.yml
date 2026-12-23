@@ -40,6 +40,7 @@
 
     # The daemon admits only paths signed by the trusted key: never pass --no-check-sigs.
     - name: Import the release's signed Nix closure
+      tags: [nix]
       shell: |
         set -euo pipefail
         xargs {{ nix_bin }}/nix --extra-experimental-features nix-command \
@@ -48,6 +49,7 @@
         executable: /bin/bash
 
     - name: Pin the closure against garbage collection
+      tags: [nix]
       shell: |
         set -euo pipefail
         mkdir -p {{ gcroots_dir }}/{{ commit_sha }}
@@ -107,6 +109,7 @@
         executable: /bin/bash
 
     - name: Stage the Caddyfile
+      tags: [caddy]
       copy:
         src: "{{ tmp_dir }}/caddy/Caddyfile"
         dest: "{{ caddy_dir }}/Caddyfile.next"
@@ -114,12 +117,15 @@
         mode: '0644'
 
     - name: Validate the Caddyfile
+      tags: [caddy]
       command: sudo -n /usr/bin/caddy validate --config {{ caddy_dir }}/Caddyfile.next --adapter caddyfile --envfile /etc/caddy/stabileo.env
 
     - name: Install the Caddyfile
+      tags: [caddy]
       command: sudo -n /usr/bin/install -m 0644 -o root -g root {{ caddy_dir }}/Caddyfile.next /etc/caddy/Caddyfile
 
     - name: Reload Caddy
+      tags: [caddy]
       command: sudo -n /usr/bin/systemctl reload caddy
 
     - name: Stop the backend service

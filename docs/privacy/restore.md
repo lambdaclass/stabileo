@@ -23,8 +23,9 @@ intent cannot be written nothing is erased and the answer is 503 `ledger_unavail
 
 - the database has the step: the next check finds it by its operation id and confirms it;
 - the database does not have it: the intent is **uncertain**. It never erases anything on its own.
-  Reconciling restricts the account and leaves the request for a person to decide, marked in the
-  inbox.
+  Reconciling restricts the account and leaves the request for a person to decide. Every
+  reconciliation names it in `uncertain`, and the inbox marks it, until a later step of that same
+  request is confirmed. Look at the account: if the step is missing, repeat it from the inbox.
 
 A restriction is different: it protects the person, so it is applied even when the ledger cannot be
 written, and the ledger catches up later.
@@ -72,6 +73,7 @@ journalctl -u stabileo-backend | grep "privacy gate"
 | `ledger_diverged` | The ledger and the witness tell different histories | Two copies were mixed. Restore a matching pair, the newest |
 | `ledger_stale` | The ledger is older than its witness, or than an erasure in the database | An old copy was put back. Find the newest one |
 | `restore_needed` | The database lacks steps the ledger has | A database backup was restored: next section |
+| `external_check_needed` | No node used the files for over an hour, so the machine may be an old copy of itself | "When the whole machine goes back in time", below |
 | `ledger_unconfigured` | No path or key | Check `.env` |
 
 ## After restoring a database backup
@@ -91,24 +93,56 @@ journalctl -u stabileo-backend | grep "privacy gate"
    closure, so a request that had been closed returns as executed, with its tasks open. Answer
    nobody twice: check the case file.
 
-An erasure made by hand with `scripts/privacy/manual-erasure.sql` is in the ledger only once
-`import_manual_erasure/2` has recorded it. Until then, whoever restores goes through the receipts in
-the case file first (`requests-procedure.md`, step 6).
+An erasure made by hand before this release is in the ledger only once `import_manual_erasure/2` has
+recorded it. If the case file has a receipt that was never imported and the restored copy has the
+account, do not erase by the receipt: `requests-procedure.md`, "An erasure made by hand earlier".
 
-## The case the server cannot see
+## When the whole machine goes back in time
 
-If the **whole machine** goes back in time, with the ledger, the witness and the database in the
-same snapshot, the three agree and the gate opens. Nothing inside the machine can tell. Two things
-do, and both are the operator's:
+If the ledger, the witness and the database come from the same snapshot, the three agree. What gives
+it away is time: every five minutes a node writes in the witness that it is alive. If the ledger has
+erasures and that mark is over an hour old, the node starts held with `external_check_needed`. It
+also happens after a stop of over an hour: the way out is the same.
 
-- a copy of the ledger and the witness outside the machine, made after every erasure or at least
-  daily;
-- the head, which each start writes in the journal (`ledger line 42 9f3c…`). After restoring a
-  snapshot, compare it with the head of the off-host copy before opening the site. If the copy is
-  ahead, put it in place and follow the previous section.
+1. Leave the service held or stopped. It receives cancellations and withdrawals, and sends nothing.
+2. Get the newest copy of the ledger and the witness kept **outside** the machine, and its head: the
+   number and signature of its last line, as each start writes it in the journal
+   (`ledger line 42 9f3c…`). The journal of the restored machine does not serve: it went back too.
+3. Stop the service and compare:
+
+   ```sh
+   bin/stabileo eval 'StabileoPrivacy.Release.verify_external_head("42 9f3c…")'
+   ```
+
+   - It ends without an error: the ledger contains that line. Start the service.
+   - `external_copy_ahead`: this machine is the old one. Put the external ledger and witness in
+     place and follow "After restoring a database backup".
+   - `ledger_diverged`: they tell different histories. Do not open; escalate.
+
+**A snapshot under an hour old is not detected.** Whoever restores any snapshot runs step 3 before
+starting the service, however recent it is. And without a copy outside the machine there is nothing
+to compare with: that copy, made after every erasure or at least daily, is the operator's.
 
 A volume of its own for the ledger, which the machine's snapshots do not include, with
 `PRIVACY_LEDGER_SEPARATE_DEVICE=true`, reduces the case to losing that volume.
+
+## Rolling back
+
+A release from before this module ignores restrictions, sends conversions of restricted accounts and
+does not know the requests. So:
+
+- `rollback.yml` looks at the target before stopping anything. If the target does not know the
+  ledger, it goes ahead only when there are no requests, no restricted or erased accounts and no
+  erasures in the ledger. It checks again after the stop, and starts the live release if something
+  arrived in between.
+- The unit's drop-in, which `privacy-ledger-setup.yml` installs, refuses to start such a release over
+  a ledger with erasures, however it got there: a deploy of an old commit, or by hand.
+
+When it is refused, there is no safe way back to that release. **Recover with a compatible version**:
+revert the faulty change on `main`, keeping the privacy module, and deploy it. Between two releases
+that have the module, `rollback.yml` works as always. Never empty the ledger or the tables to get
+past the check. If the live release cannot run its check either, the rollback stops there, with the
+service as it was: deploy forward.
 
 ## When every copy is lost
 
@@ -151,6 +185,10 @@ None of this can be checked from the code, and until it is confirmed a restore i
 
 - `StabileoPrivacy.RestoreTest` copies a whole PostgreSQL database, erases, restores the copy and
   reconciles, including interrupted erasures, individual decisions and old copies of the ledger.
+- `make test.privacy.deploy`, only on CI's runner, runs the real deploy, setup and rollback playbooks
+  under systemd: a first deploy that fails without stopping the old release, the setup, the second
+  deploy, a failure after the swap, the refused rollbacks and a machine two days behind. The old
+  release is a stand-in that only answers health; the Nix import and Caddy are skipped.
 - `make test.privacy.boot` boots the production release against a lost, unwritable, old and
   restored ledger and checks that no job ran. In CI it runs under systemd with the real unit.
 

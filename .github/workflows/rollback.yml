@@ -76,6 +76,8 @@ jobs:
           HOST: ${{ vars.DEPLOY_HOST }}
           SSH_USER: ${{ vars.DEPLOY_USER }}
           PORT: ${{ vars.PORT }}
+          PRIVACY_LEDGER_PATH: ${{ vars.PRIVACY_LEDGER_PATH }}
+          PRIVACY_LEDGER_WITNESS_PATH: ${{ vars.PRIVACY_LEDGER_WITNESS_PATH }}
           ROLLBACK_DB: ${{ inputs.rollback_db }}
         run: |
           printf 'app:\n  hosts:\n    %s:\n      ansible_user: %s\n' "$HOST" "$SSH_USER" > "$RUNNER_TEMP/inventory.yml"

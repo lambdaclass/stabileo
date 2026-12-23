@@ -1,0 +1,100 @@
+alias StabileoRepo.{Features, Repo}
+
+alias StabileoRepo.Schemas.{
+  Account,
+  Assignment,
+  AssignmentAttempt,
+  Consent,
+  Feedback,
+  Project,
+  SignupSource
+}
+
+import Ecto.Query
+
+{:ok, _} = Features.set_user_login_enabled(true)
+{:ok, _} = Features.set_cloud_projects_enabled(true)
+
+now = DateTime.utc_now()
+sec = DateTime.truncate(now, :second)
+
+person = fn name, terms ->
+  email = "#{name}@example.invalid"
+
+  account =
+    %{email: email, name: "Synthetic #{name}", password: StabileoRepo.DemoPassword.value()}
+    |> Account.registration_changeset()
+    |> Repo.insert!()
+    |> Ecto.Changeset.change(google_subject: "dev-" <> email, password_hash: nil)
+    |> Repo.update!()
+
+  Repo.insert!(%Consent{account_id: account.id, kind: "terms", granted: true, version: terms})
+  account
+end
+
+project = fn account, name ->
+  Repo.insert!(%Project{
+    account_id: account.id,
+    name: name,
+    app_mode: "basic",
+    content: :zlib.gzip(~s({"a":1})),
+    content_bytes: 7,
+    node_count: 2,
+    element_count: 1,
+    app_version: "1.0.0"
+  })
+end
+
+current = StabileoAuth.Consents.terms_version()
+profile = person.("profile", current)
+project.(profile, "Puente")
+Repo.insert!(%SignupSource{account_id: profile.id, channel: "meta", fbclid: "IwAR-made-up"})
+
+project.(person.("old-terms", "2020-01-01"), "Portico")
+
+teacher = person.("teacher", current)
+student = person.("student", current)
+project.(teacher, "Aula")
+project.(student, "Ajeno")
+
+exercise = %{
+  "schemaVersion" => 1,
+  "model" => %{"nodes" => []},
+  "resolution" => %{"required" => false}
+}
+
+exam =
+  Repo.insert!(%Assignment{
+    account_id: teacher.id,
+    title: "Parcial",
+    exercise: exercise,
+    duration_minutes: 60,
+    opens_at: DateTime.add(sec, -3600),
+    closes_at: DateTime.add(sec, 86_400),
+    reveal: "on_submit",
+    code: "INTEGRATED"
+  })
+
+Repo.insert!(%AssignmentAttempt{
+  assignment_id: exam.id,
+  account_id: student.id,
+  seed: 42,
+  started_at: sec,
+  deadline_at: DateTime.add(sec, 3600),
+  answers: %{"a" => 1}
+})
+
+for {account, message} <- [
+      {teacher, "Own comment"},
+      {student, "Comment of another person"},
+      {nil, "Sent signed out from the teacher's address"}
+    ] do
+  Repo.insert!(%Feedback{
+    account_id: account && account.id,
+    kind: "bug",
+    message: message,
+    contact_email: (account || teacher).email
+  })
+end
+
+4 = Repo.aggregate(from(a in Account, where: like(a.email, "%@example.invalid")), :count)

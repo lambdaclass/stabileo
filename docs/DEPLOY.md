@@ -169,6 +169,10 @@ Actions -> **Rollback** (pick the environment) swaps `live/` for the newest entr
 the backend; one step back per run. Tick **rollback_db** and type `CONFIRM` only if the release
 being rolled back ran a bad migration.
 
+It refuses, before stopping the service, to go back to a release that does not know the erasure ledger once
+anything was recorded in it: recover by deploying a compatible version (`docs/privacy/restore.md`, "Rolling
+back").
+
 ## Production cut-over
 
 Production can be deployed before any DNS changes: the release runs and answers on the host,

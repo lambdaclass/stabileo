@@ -30,9 +30,21 @@ class PrivacyDeploy(unittest.TestCase):
         for host in ['production', 'staging']:
             self.assertIn(paths, (ROOT / f'infra/cloud-init/{host}.yaml').read_text())
 
+    def test_a_rollback_that_would_ignore_erasures_is_refused_before_the_stop(self):
+        rollback = (ROOT / 'infra/ansible/rollback.yml').read_text()
+        stop = rollback.index('systemctl stop {{ service_name }}')
+        self.assertLess(rollback.index("'recorded=yes' in privacy.stdout_lines"), stop)
+        self.assertLess(rollback.index('assert_rollback_safe()'), stop)
+        self.assertLess(stop, rollback.index('shell: *rollback_safe'))
+        self.assertLess(rollback.index('shell: *rollback_safe'), rollback.index('name: Rollback database migrations'))
+        workflow = (ROOT / '.github/workflows/rollback.yml').read_text()
+        self.assertIn('PRIVACY_LEDGER_PATH: ${{ vars.PRIVACY_LEDGER_PATH }}', workflow)
+        self.assertIn('ExecStartPre=/bin/sh', SETUP)
+
     def test_ci_runs_the_boot_drill_and_the_inbox(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertIn('make test.privacy.boot MODE=systemd', workflow)
+        self.assertIn('make test.privacy.deploy', workflow)
         self.assertIn('make e2e.web.admin', workflow)
 
 

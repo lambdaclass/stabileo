@@ -1,8 +1,8 @@
 # Handling a privacy or contract request
 
-> **The urgent erasure by hand is suspended.** `scripts/privacy/manual-erasure.sql` was rewritten after an audit found that its earlier versions could race with a student starting an exam or a worker taking a job, and could print a hash for a rehearsal. Do not run any version on real data until the rewritten one has been reviewed again and an operator is authorized by name. `scripts/privacy/erasure-diagnostic.sql`, which only reads, may be used.
+> **There is no erasure by hand.** `scripts/privacy/manual-erasure.sql` refuses to erase in any database but the ones its tests create. Until the privacy release is deployed, an urgent request is diagnosed, contained and escalated ("Before the deploy, an urgent request"); from then on, the admin site erases. `scripts/privacy/erasure-diagnostic.sql`, which only reads, may be used at any time.
 
-For whoever answers `contact@stabileo.com`. It works today, before or after the privacy-requests change is deployed: before it, steps 4 to 7 are done by an operator with database access, with the read-only diagnostic; after it, the admin site's Privacy requests page does them.
+For whoever answers `contact@stabileo.com`. It works today, before or after the privacy-requests change is deployed: before it, an operator with database access diagnoses and contains, and nothing is erased; after it, the admin site's Privacy requests page does them.
 
 Nothing in this procedure is a legal opinion. Where a step depends on which law applies, it says so; ask legal counsel when it is not clear (`docs/privacy/README.md`, Open points).
 
@@ -27,7 +27,7 @@ The clocks run independently: the GDPR month does not extend the Argentine five 
 
 ## 2. Acknowledge receipt (the same day)
 
-Answer from `contact@stabileo.com`, in the requester's language, with the reference. Do not say whether an account exists. Use the templates below. For a cancellation or a withdrawal, the acknowledgement carries what the person sent, with the date and time (the public form's receipt has the same content), and is due within 24 hours. Record it on the request as "Acknowledgement sent", with the time it left and the channel: the admin site shows it late until then.
+Answer from `contact@stabileo.com`, in the requester's language, with the reference. Do not say whether an account exists. Use the templates below. For a cancellation or a withdrawal, the acknowledgement carries what the person sent, with the date and time (the public form's receipt has the same content), and is due within 24 hours. Record it on the request as "Acknowledgement sent", with the time it left, the channel and the code it carried: the admin site shows it late until then, also if the answer went out first. If one message was both, record it once as "One message: acknowledgement and answer". One sent late is recorded with its real time: that settles what was missing, and the delay stays written on the request.
 
 ## 3. Verify only as much as needed
 
@@ -52,38 +52,39 @@ Read the result:
 - `accounts_matched` 2: the id and the address name different accounts. Stop and resolve by hand.
 - `blocker_*` or an admin account: remove the admin access first, by a different admin.
 - `review_*` rows: data that also belongs to other people; they are not deleted by the address alone.
-- `conversion_jobs_<platform>_completed`: the platform accepted the account's hashed identifiers; it becomes a notification task. `executing`: a send is in flight and may or may not reach the platform; the request settles it once the worker finishes.
+- `conversion_jobs_<platform>_completed`: a send that ended. Only a job that carried this person alone proves the platform accepted their identifiers and becomes a notification task; one shared with other people, now or before someone else was removed from it, proves nothing about each of them and becomes a verification. `executing`: a send is in flight and may or may not reach the platform; the request settles it once the worker finishes.
 - `conversion_jobs_mixed`: jobs that also carry other accounts; only this account's events are removed.
 - `review_conversion_jobs_conflict`: an event matched only by the email hash, or by it while naming another account. An address can belong to two accounts at different times, so it waits for a decision and is never treated as this person's by the address alone.
 
 ## 5. Stop optional uses
 
-Restrict the request on the admin site (or, before the deploy, disable the account and force logout from the users page). Restriction disables the account, revokes sessions, records the optional consents as withdrawn and cancels waiting advertising conversions; every conversion worker also refuses to send anything about a restricted account. Students who already started one of a teacher's open exams can finish it; nobody can start a new one.
+Restrict the request on the admin site (before the deploy: "Before the deploy, an urgent request", below). Disabling an account, forcing its logout and erasing it are three different things: the first two delete nothing. Restriction disables the account, revokes sessions, records the optional consents as withdrawn and cancels waiting advertising conversions; every conversion worker also refuses to send anything about a restricted account. Students who already started one of a teacher's open exams can finish it; nobody can start a new one.
 
 ## 6. Execute
 
-On the admin site: Execute, typing the reference. One transaction: what is shared with other people is kept, each reason under its own review; the rest is deleted or redacted. Other people's exam submissions are never deleted with an account: the account can only be pseudonymized, and the database itself refuses the delete.
+On the admin site: Execute, typing the reference. From a user's page, "Manage erasure" opens the request already open for that account, or the form with its id. One transaction: what is shared with other people is kept, each reason under its own review; the rest is deleted or redacted. Other people's exam submissions are never deleted with an account: the account can only be pseudonymized, and the database itself refuses the delete.
 
-### Before the deploy, for an urgent erasure
+### Before the deploy, an urgent request
 
-Suspended until reviewed again (see the top of this page). Once authorized, it is this, and never hand-written `DELETE`s:
+Nothing is erased. The version in production has no account lock and no ledger, so an erasure there could race with a student or a worker, and a restored backup would undo it unnoticed.
 
-1. From the admin site, disable the account and force its logout. Check that nobody else already acted on the request.
-2. Rehearse. It runs in a read-only transaction, prints counts and blockers, and prints no hash:
+1. **Diagnose**, reading only: `erasure-diagnostic.sql`, as in step 4.
+2. **Contain**: from the admin site, disable the account and force its logout. Nobody can sign in or add data. This does not stop an advertising conversion already queued for that account: the version in production has no way to hold one alone. If the diagnosis shows jobs waiting or being sent, say so when escalating. Stopping the service is the only thing that stops them, and is the operator's decision. Do not start, restart or retry anything to make a job settle: it would send it.
+3. **Escalate** to the operator and to whoever decides on the request: the reference, the reception time, the deadline and the counts. What solves it is the release, not a script.
+4. **Answer** within the deadline with what was done, and only that: the account is disabled and the erasure is pending, with its reason and date.
+5. After the release, register the request with its original reception time and run it from the admin site.
 
-   ```sh
-   psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> -v received_at=<first message, e.g. 2026-12-01T10:30:00Z> -f scripts/privacy/manual-erasure.sql
-   ```
+### An erasure made by hand earlier
 
-3. Maintenance window. The version in production has no account lock, so nothing may write meanwhile: `systemctl stop stabileo-backend`, wait until `systemctl is-active stabileo-backend` says `inactive`, and disconnect every other client (consoles, `iex`, reports). The script counts the other sessions on the database and refuses if there is one. Stopping lets a send that already started finish; if one was cut, its job stays `executing` and the script refuses: start the backend, let the job settle, and stop it again.
-4. Erase: the same command plus `-v confirm=<the same uuid>`, with its output kept in the case file (`| tee`). It exits 0 and prints `COMMITTED.` and one `manual-erasure-receipt:` line only after the COMMIT. Any other exit code changed nothing, except `UNCERTAIN` or a dropped connection: run the same command again, which prints the same receipt if it had committed.
-5. Start the backend.
+If a case file has a `manual-erasure-receipt:` from before this rule, the operator checks it against the evidence that erasure committed in the database:
 
-It refuses, with exit code 3 and nothing changed, when the account is enabled or has open sessions, an admin allowlist entry, other people's exam attempts, the account's attempts on other exams, comments or research forms that only share the address, a conversion whose identifiers contradict each other or that only shares the address, or a send in flight. Those need the release, or a decision with counsel.
+```sh
+bin/stabileo eval 'StabileoPrivacy.Release.import_manual_erasure("<reference>", "<account_hash of the receipt>")'
+```
 
-**Until it is imported, the receipt is the only memory of the erasure outside the database.** Keep, in the restricted case file, a list with each receipt, its account id and its command. Whoever restores a copy of the database checks that list before starting the service, and runs step 4 again for each one: on a copy from before the erasure it erases again; on a later one it only prints the receipt.
+It opens the request with its original reception and deadlines and records it in the ledger; from then on `restore.md` covers it. It refuses a rehearsal, an account that exists, another reference or impossible dates, and can be run again. At each start the journal names the committed ones nobody imported.
 
-After the release, `bin/stabileo eval 'StabileoPrivacy.Release.import_manual_erasure("<reference>", "<account_hash of the receipt>")'` opens the request with its original reception and deadlines and records it in the ledger. It reads the evidence the erasure committed in the database and refuses a rehearsal, an account that exists, another reference or impossible dates. After a failure, run it again.
+**Never erase because of a receipt alone.** If the account is there, or the database has no evidence of that erasure (a copy from before it), the receipt proves only that someone asked: register the request in the admin site, with its original reception time, verify whose account it is, and execute it there.
 
 ## 7. External tasks and reviews
 
@@ -107,7 +108,7 @@ A verified erasure with no account behind it: link the account if it turns up; o
 
 ## 8. Answer and close
 
-Write the closing answer only from what the request page and the tasks show. Send it, then record "Answer sent" with the time it left and the channel. The time cannot be in the future nor before the request arrived, and an answer sent before the erasure finished does not close it: send and record another one. A request closes only with a typed outcome and the answer recorded; an erasure also needs every task closed, and once restricted it can only close as done. After closure nothing can be added to a request. The contact address, notes and every free text are purged 30 days after closure; the reference, dates, kind, outcome and typed reasons stay as the record.
+Write the closing answer only from what the request page and the tasks show. Send it, then record "Answer sent" with the time it left and the channel. The time cannot be in the future nor before the request arrived, and an answer sent before the erasure finished does not close it: send and record another one. A request closes only with a typed outcome and the answer recorded; a cancellation or a withdrawal, also with its acknowledgement; an erasure also needs every task closed, and once restricted it can only close as done. After closure nothing can be added to a request. The contact address, notes and every free text are purged 30 days after closure; the reference, dates, kind, outcome and typed reasons stay as the record.
 
 ## Templates
 

@@ -135,6 +135,8 @@ help:
 	@echo "  make backend.release.build - Build the backend release"
 	@echo "  make backend.release.run   - Run the release locally (needs .env.prod)"
 	@echo "  make test.privacy.boot     - Boot the built release against a lost, old or read-only erasure ledger"
+	@echo "  make e2e.privacy.integrated - Erase accounts from the profile and the admin site against a real backend"
+	@echo "  make test.privacy.deploy   - Deploy, prepare and roll back with the real playbooks (CI runner only)"
 	@echo "  make backend.release.migrate - Run migrations through the release"
 	@echo ""
 	@echo "Services:"
@@ -862,6 +864,14 @@ backend.release.migrate: services
 .PHONY: test.privacy.boot
 test.privacy.boot:
 	$(NIX_RUN) env PGPORT=$(PG_PORT) bash scripts/privacy/boot-drill.sh $(or $(MODE),plain)
+
+.PHONY: e2e.privacy.integrated
+e2e.privacy.integrated: web.deps wasm
+	$(NIX_RUN) env PGPORT=$(PG_PORT) bash scripts/privacy/integrated-e2e.sh $(if $(GREP),-g "$(GREP)")
+
+.PHONY: test.privacy.deploy
+test.privacy.deploy:
+	$(NIX_RUN) env PGPORT=$(PG_PORT) bash scripts/privacy/deploy-drill.sh
 
 inst:
 	@if [ -f .stabileo-inst ]; then \

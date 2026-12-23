@@ -14,6 +14,36 @@
       debug:
         msg: "Rolling back to: {{ latest_backup.stdout }}"
 
+    # A release from before the privacy module ignores restrictions, sends conversions of restricted
+    # accounts and does not know the requests (docs/privacy/restore.md, "Rolling back").
+    - name: See which of the two releases know the erasure ledger
+      shell: |
+        knows() { ls -d "$1"/backend/lib/stabileo_privacy-* > /dev/null 2>&1 && echo yes || echo no; }
+        echo "target=$(knows {{ releases_dir }}/{{ latest_backup.stdout }})"
+        echo "live=$(knows {{ deploy_dir }})"
+        [ "$(cat {{ privacy_ledger_path }} 2> /dev/null | wc -l)" -gt 1 ] && echo "recorded=yes" || echo "recorded=no"
+      args:
+        executable: /bin/bash
+      register: privacy
+      changed_when: false
+
+    - name: Refuse a target that would ignore recorded erasures, with the service still running
+      fail:
+        msg: >-
+          {{ latest_backup.stdout }} does not know the erasure ledger, which has erasures. Nothing was
+          stopped. Deploy a compatible version instead (docs/privacy/restore.md, "Rolling back").
+      when: "'target=no' in privacy.stdout_lines and 'recorded=yes' in privacy.stdout_lines"
+
+    - name: Verify nothing depends on the live release, with the service still running
+      shell: &rollback_safe |
+        cd {{ deploy_dir }}
+        set -a && source .env && set +a
+        RELEASE_TMP=$(mktemp -d) RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.assert_rollback_safe()"
+      args:
+        executable: /bin/bash
+      changed_when: false
+      when: "'target=no' in privacy.stdout_lines and 'live=yes' in privacy.stdout_lines"
+
     - name: Stop the backend service
       command: sudo -n /usr/bin/systemctl stop {{ service_name }}
       ignore_errors: yes
@@ -40,6 +70,13 @@
       when: rollback_db | default(false) | bool
 
     - block:
+        - name: Verify again that nothing arrived before the stop
+          shell: *rollback_safe
+          args:
+            executable: /bin/bash
+          changed_when: false
+          when: "'target=no' in privacy.stdout_lines and 'live=yes' in privacy.stdout_lines"
+
         - name: Rollback database migrations
           shell: |
             cd {{ deploy_dir }}

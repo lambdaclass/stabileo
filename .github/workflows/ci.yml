@@ -914,6 +914,8 @@ jobs:
         run: pipx install ansible-core
       - name: Boot it under the real unit, with the ledger missing, read-only, old and behind a restore
         run: make test.privacy.boot MODE=systemd
+      - name: Deploy, prepare, roll back and refuse to roll back, with the real playbooks
+        run: make test.privacy.deploy
 
   check-migrations-immutable:
     name: Check Migrations Immutable

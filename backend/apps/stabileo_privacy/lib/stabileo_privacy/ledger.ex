@@ -257,23 +257,24 @@ defmodule StabileoPrivacy.Ledger do
   is ahead means this machine is the old one: put that copy in place first.
   """
   def verify_external(head) do
-    locked(fn ->
-      with [_, seq, mac] <-
-             Regex.run(~r/\A(?:ledger line )?(\d+) ([0-9a-f]{16,64})\z/, trim(head)),
-           {:ok, %{last: last, macs: macs}} <- load() do
-        seq = String.to_integer(seq)
-
-        cond do
-          seq > last.seq -> {:error, :external_copy_ahead}
-          not String.starts_with?(macs[seq], mac) -> {:error, :ledger_diverged}
-          true -> write_witness(last.seq, last.mac, iso(now()))
-        end
-      else
-        nil -> {:error, :invalid_head}
-        error -> error
-      end
-    end)
+    case Regex.run(~r/\A(?:ledger line )?(\d+) ([0-9a-f]{16,64})\z/, trim(head)) do
+      [_, seq, mac] -> locked(fn -> compare_external(String.to_integer(seq), mac) end)
+      nil -> {:error, :invalid_head}
+    end
   end
+
+  defp compare_external(seq, mac) do
+    with {:ok, %{last: last, macs: macs}} <- load(),
+         :ok <- contains(last, macs, seq, mac),
+         path when is_binary(path) <- witness() || :ok,
+         do: write_witness(last.seq, last.mac, iso(now()))
+  end
+
+  defp contains(%{seq: last}, _macs, seq, _mac) when seq > last,
+    do: {:error, :external_copy_ahead}
+
+  defp contains(_last, macs, seq, mac),
+    do: if(String.starts_with?(macs[seq], mac), do: :ok, else: {:error, :ledger_diverged})
 
   defp trim(head), do: if(is_binary(head), do: String.trim(head), else: "")
 

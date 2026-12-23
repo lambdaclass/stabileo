@@ -92,13 +92,7 @@ defmodule StabileoPrivacy.ConversionJobs do
     jobs = lock(candidates(ids))
     hook(:locked, jobs)
 
-    touched =
-      for job <- jobs,
-          kinds = Enum.map(events(job), &{&1, event_kind(job.worker, &1, ids)}),
-          own = for({event, :own} <- kinds, do: event),
-          own != [],
-          do: {job, length(own) == length(kinds), remove(job, own)}
-
+    touched = Enum.flat_map(jobs, &remove_own(&1, ids))
     done = for {job, all?, :removed} <- touched, do: {job, all?}
     finished = for {%{state: "completed"} = job, all?} <- done, do: {job, all? and own_send?(job)}
 
@@ -111,6 +105,15 @@ defmodule StabileoPrivacy.ConversionJobs do
       mixed: Enum.count(done, fn {_job, all?} -> not all? end),
       conflict: Enum.count(jobs, &(conflicts(&1, ids) != []))
     }
+  end
+
+  defp remove_own(job, ids) do
+    events = events(job)
+
+    case Enum.filter(events, &(event_kind(job.worker, &1, ids) == :own)) do
+      [] -> []
+      own -> [{job, length(own) == length(events), remove(job, own)}]
+    end
   end
 
   # Whether what a finished job still carries is all it was sent with.

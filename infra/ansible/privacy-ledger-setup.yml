@@ -33,13 +33,16 @@
         state: directory
         mode: '0755'
 
-    - name: Let the service write both, with the rest of the system read-only
+    # The guard also stops an old release put in place without rollback.yml.
+    - name: Let the service write both, and refuse a release that does not know them
       copy:
         dest: "/etc/systemd/system/{{ service_name }}.service.d/privacy-ledger.conf"
         mode: '0644'
         content: |
           [Service]
           ReadWritePaths={% for dir in ledger_dirs %}-{{ dir }} {% endfor %}
+
+          ExecStartPre=/bin/sh -c 'ls -d {{ deploy_dir }}/backend/lib/stabileo_privacy-* >/dev/null 2>&1 && exit 0; [ "$$(cat {{ privacy_ledger_path }} 2>/dev/null | wc -l)" -le 1 ] && exit 0; echo "refused: this release does not know the erasure ledger (docs/privacy/restore.md)" >&2; exit 1'
 
     - name: Load the unit
       command: systemctl daemon-reload
