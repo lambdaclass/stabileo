@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "Które narzędzie wybierasz (na przykład pręt, podporę lub obciążenie) i który wykres wyświetlasz.",
         "Każde obliczenie: czy się powiodło, czy nie, ile trwało, czy było 2D czy 3D, oraz wielkość modelu w przedziałach (na przykład od 11 do 50 prętów).",
         "Przykłady, które otwierasz, analizy zaawansowane i metody krok po kroku, z których korzystasz.",
+        "Samouczki, które zaczynasz i kończysz, oraz karta, na której przerywasz niedokończony samouczek.",
         "Eksporty wraz z ich formatem.",
         "Tryb (Basic lub PRO), wersja aplikacji i język.",
         "Losowy identyfikator tej wizyty. Jeśli odpowiesz na powiadomienie przyciskiem „Rozumiem”, także identyfikator tej przeglądarki, przechowywany w niej w celu liczenia różnych przeglądarek. Żaden z nich nie jest powiązany z twoim kontem."

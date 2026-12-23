@@ -61,7 +61,7 @@ const child = spawn(
   ['svelte-check', '--tsconfig', './tsconfig.json', '--output', 'machine'],
   {
     stdio: ['ignore', 'pipe', 'inherit'],
-    // Past ~10,000 files svelte-check outgrows an 8 GB heap and dies with no summary.
+    // Short of heap, svelte-check dies with no summary: it peaked near 9 GB in December 2026, on a 16 GB CI runner.
     env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --max-old-space-size=12288`.trim() },
   },
 );

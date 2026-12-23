@@ -410,6 +410,18 @@ ENGINE_BENCHES = solver_bench assembly_bench workflow_bench pcg_bench eigen_benc
 test.engine.benches:
 	cd engine && $(NIX_RUN) cargo bench $(foreach b,$(ENGINE_BENCHES),--bench $(b)) -- --test
 
+connect.test:
+	nix develop .#connect --command bash -c "cd connect && dotnet test --project tests/Stabileo.Connect.Tests"
+
+connect.build:
+	nix develop .#connect --command bash -c "cd connect && for v in 2024 2025 2026 2027; do dotnet build src/Stabileo.Connect.Revit -c Release -p:RevitVersion=$$v; done && for v in 2024 2025 2026; do dotnet build src/Stabileo.Connect.Tekla -c Release -p:TeklaVersion=$$v; done && dotnet build src/Stabileo.Connect.App -c Release"
+
+connect.dist:
+	nix develop .#connect --command bash connect/scripts/dist.sh
+
+connect.demo:
+	nix develop .#connect --command bash -c "cd connect && dotnet run --project src/Stabileo.Connect.Cli -- --demo --forget --code 123456"
+
 web.deps:
 	$(NIX_RUN) bash -c "cd web && npm ci"
 

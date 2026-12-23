@@ -13,6 +13,7 @@ const body: StandingPage['i18n']['en'] = {
         'Melyik eszközt választja (például rúd, támasz vagy teher), és melyik ábrát jeleníti meg.',
         'Minden számításról: sikerült-e vagy meghiúsult, mennyi ideig tartott, 2D vagy 3D volt-e, és a modell mérete tartományokban (például 11–50 rúd).',
         'A megnyitott példák, a használt haladó számítások és lépésről lépésre bemutatott módszerek.',
+        'Az elkezdett és befejezett oktatóanyagok, és az a kártya, amelynél egyet befejezetlenül hagy.',
         'Exportálások a formátumukkal.',
         'A mód (Alap vagy PRO), az alkalmazás verziója és a nyelv.',
         'Véletlen azonosító ehhez a látogatáshoz. Ha az értesítésre „Értem” választ ad, a böngészőhöz is egy, benne tárolva, a különböző böngészők számlálásához. Egyik sem kapcsolódik a fiókjához.',

@@ -93,7 +93,23 @@ describe('the auth store', () => {
     expect(authStore.status).toBe('authenticated');
     expect(authStore.account).toEqual(ADA);
     expect(seen).toEqual([{ route: 'POST /google/register', body: { signup_token: 'st-1', accept_terms: true }, auth: undefined }]);
-    expect([...storage.entries()]).toEqual([[REFRESH_TOKEN_KEY, 'refresh-1']]);
+    expect([...storage.entries()]).toEqual([[REFRESH_TOKEN_KEY, 'refresh-1'], ['stabileo-welcome-pending', '1']]);
+  });
+
+  it('owes the welcome walkthrough to an account created here, and not to one that signs in', async () => {
+    const { authStore } = await load();
+    const { welcome } = await import('../../onboarding/welcome.svelte');
+    on('POST /google/exchange', () => json(200, session(1)));
+    await signIn(authStore);
+    expect(welcome.pending).toBe(false);
+    expect(storage.has('stabileo-welcome-pending')).toBe(false);
+
+    on('POST /google/register', () => json(201, session(2)));
+    await authStore.completeGoogleSignup({ signup_token: 'st-1', accept_terms: true });
+    expect(welcome.pending).toBe(true);
+    expect(welcome.take()).toBe(true);
+    expect(welcome.take()).toBe(false);
+    expect(storage.has('stabileo-welcome-pending')).toBe(false);
   });
 
   it('a refused sign-up returns to anonymous, stores nothing and surfaces the field details', async () => {

@@ -59,7 +59,10 @@ defmodule StabileoMarketing.Acquisition do
           analyzed: Map.has_key?(reached, "first_analysis"),
           saved: Map.has_key?(reached, "first_save"),
           exported: Map.has_key?(reached, "first_export"),
+          tutorial: Map.has_key?(reached, "first_tutorial"),
+          activated: Map.has_key?(reached, "activation"),
           hours_to_save: hours(account.at, reached["first_save"]),
+          hours_to_activation: hours(account.at, reached["activation"]),
           eligible: Date.diff(today, signup_day) > 7,
           returned:
             Enum.any?(Map.get(days, account.id, []), fn day ->
@@ -191,7 +194,7 @@ defmodule StabileoMarketing.Acquisition do
 
   defp summary(rows) do
     eligible = Enum.filter(rows, & &1.eligible)
-    hours = rows |> Enum.map(& &1.hours_to_save) |> Enum.reject(&is_nil/1) |> Enum.sort()
+    hours = fn field -> rows |> Enum.map(&Map.fetch!(&1, field)) |> Enum.reject(&is_nil/1) |> Enum.sort() end
 
     %{
       accounts: length(rows),
@@ -199,9 +202,12 @@ defmodule StabileoMarketing.Acquisition do
       analyzed: Enum.count(rows, & &1.analyzed),
       saved: Enum.count(rows, & &1.saved),
       exported: Enum.count(rows, & &1.exported),
+      tutorial: Enum.count(rows, & &1.tutorial),
+      activated: Enum.count(rows, & &1.activated),
       return_eligible: length(eligible),
       returned: Enum.count(eligible, & &1.returned),
-      median_hours_to_save: median(hours)
+      median_hours_to_save: median(hours.(:hours_to_save)),
+      median_hours_to_activation: median(hours.(:hours_to_activation))
     }
   end
 

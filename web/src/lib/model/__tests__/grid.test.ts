@@ -8,7 +8,7 @@ import { historyStore } from '../../store/history.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import '../../store';
 import {
-  axesFromBays, axisName, baysText, frameBetweenAxes, gridFromModel, gridIssues, levelsFromHeights,
+  axesExtent, axesFromBays, axisName, baysText, frameBetweenAxes, gridFromModel, gridIssues, levelsFromHeights,
   parseBays, snapToAxes, type StructuralGrid,
 } from '../grid';
 import { fragmentFromMembers } from '../edit/fragment';
@@ -51,6 +51,15 @@ describe('bays and names', () => {
       levels: [],
     };
     expect(gridIssues(g)).toEqual(['duplicateName:A', 'coincident:A/A']);
+  });
+});
+
+describe('the extent of the axes', () => {
+  it('spans the outermost axes both ways, and is nothing until there are axes both ways', () => {
+    const axes = [...axesFromBays([6, 6], 'x', 0, 'numbers', '1'), ...axesFromBays([5, 5], 'y', -2, 'letters', 'A')];
+    expect(axesExtent({ axes, levels: [] })).toEqual({ x0: 0, x1: 12, y0: -2, y1: 8 });
+    expect(axesExtent({ axes: axes.filter((a) => a.axis === 'x'), levels: [] })).toBeNull();
+    expect(axesExtent(undefined)).toBeNull();
   });
 });
 

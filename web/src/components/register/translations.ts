@@ -2,7 +2,7 @@ import type { Locale } from '../../lib/i18n/offered';
 
 export const registerTranslations: Record<Locale, Record<string, string>> = {
   en: {
-    'register.shareUsage': "Share anonymous usage data to help improve Stabileo",
+    'register.shareUsage': "Share usage data to help improve Stabileo: which features you use and your account’s activity, never the content of your models",
     'register.allowResearch': "Allow my saved projects to be used, anonymized, to improve Stabileo",
     'register.consentNote': "Both are optional, and you can change them at any time from your profile.",
     "register.err.emailInUse": "A Stabileo account already uses this email, and Google does not confirm it is still yours. Write to us through the contact links and we will move it to your Google account.",
@@ -52,7 +52,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Creating accounts is not open yet. You can use the editor without one.",
   },
   es: {
-    'register.shareUsage': "Compartir datos de uso anónimos para mejorar Stabileo",
+    'register.shareUsage': "Compartir datos de uso para mejorar Stabileo: qué funciones usás y la actividad de tu cuenta, nunca el contenido de tus modelos",
     'register.allowResearch': "Permitir usar mis proyectos guardados, anonimizados, para mejorar Stabileo",
     'register.consentNote': "Las dos son opcionales y las podés cambiar cuando quieras desde tu perfil.",
     "register.err.emailInUse": "Ya hay una cuenta de Stabileo con este email, y Google no confirma que siga siendo tuyo. Escribinos por los canales de contacto y la pasamos a tu cuenta de Google.",
@@ -102,7 +102,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Crear cuentas no está abierto todavía. Podés usar el editor sin cuenta.",
   },
   pt: {
-    'register.shareUsage': "Compartilhar dados de uso anônimos para melhorar o Stabileo",
+    'register.shareUsage': "Compartilhar dados de uso para melhorar o Stabileo: quais funções você usa e a atividade da sua conta, nunca o conteúdo dos seus modelos",
     'register.allowResearch': "Permitir que meus projetos salvos sejam usados, anonimizados, para melhorar o Stabileo",
     'register.consentNote': "As duas são opcionais e você pode mudá-las quando quiser no seu perfil.",
     "register.err.emailInUse": "Já existe uma conta do Stabileo com este e-mail, e o Google não confirma que ele ainda é seu. Fale com a gente pelos canais de contato e nós a passamos para a sua conta do Google.",
@@ -152,7 +152,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "A criação de contas ainda não está aberta. Você pode usar o editor sem conta.",
   },
   de: {
-    'register.shareUsage': "Anonyme Nutzungsdaten teilen, um Stabileo zu verbessern",
+    'register.shareUsage': "Nutzungsdaten teilen, um Stabileo zu verbessern: welche Funktionen Sie nutzen und die Aktivität Ihres Kontos, nie der Inhalt Ihrer Modelle",
     'register.allowResearch': "Erlauben, dass meine gespeicherten Projekte anonymisiert zur Verbesserung von Stabileo verwendet werden",
     'register.consentNote': "Beides ist freiwillig und lässt sich jederzeit in Ihrem Profil ändern.",
     "register.err.emailInUse": "Für diese E-Mail-Adresse gibt es bereits ein Stabileo-Konto, und Google bestätigt nicht, dass sie noch Ihnen gehört. Schreiben Sie uns über die Kontaktkanäle, dann übertragen wir es auf Ihr Google-Konto.",
@@ -202,7 +202,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Die Kontoerstellung ist noch nicht geöffnet. Sie können den Editor ohne Konto nutzen.",
   },
   fr: {
-    'register.shareUsage': "Partager des données d'usage anonymes pour aider à améliorer Stabileo",
+    'register.shareUsage': "Partager les données d'usage pour aider à améliorer Stabileo : les fonctions que vous utilisez et l'activité de votre compte, jamais le contenu de vos modèles",
     'register.allowResearch': "Autoriser l'utilisation de mes projets enregistrés, de façon anonymisée, pour améliorer Stabileo",
     'register.consentNote': "Les deux sont facultatifs et vous pouvez les modifier à tout moment depuis votre profil.",
     "register.err.emailInUse": "Un compte Stabileo utilise déjà cette adresse e-mail, et Google ne confirme pas qu’elle vous appartient toujours. Écrivez-nous via les canaux de contact et nous le transférerons vers votre compte Google.",
@@ -252,7 +252,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "La création de comptes n’est pas encore ouverte. Vous pouvez utiliser l’éditeur sans compte.",
   },
   tr: {
-    'register.shareUsage': "Stabileo'yu geliştirmek için anonim kullanım verisini paylaş",
+    'register.shareUsage': "Stabileo'yu geliştirmek için kullanım verisini paylaş: kullanılan özellikler ve hesap etkinliği, modellerin içeriği asla",
     'register.allowResearch': "Kayıtlı projelerimin, anonimleştirilerek Stabileo'yu geliştirmek için kullanılmasına izin ver",
     'register.consentNote': "İkisi de isteğe bağlıdır ve profilinizden istediğiniz zaman değiştirebilirsiniz.",
     "register.err.emailInUse": "Bu e-posta adresiyle zaten bir Stabileo hesabı var ve Google adresin hâlâ size ait olduğunu doğrulamıyor. İletişim kanallarından bize yazın, hesabı Google hesabınıza taşıyalım.",
@@ -302,7 +302,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Hesap oluşturma henüz açık değil. Düzenleyiciyi hesapsız kullanabilirsiniz.",
   },
   hu: {
-    "register.shareUsage": "Névtelen használati adatok megosztása a Stabileo fejlesztéséhez",
+    "register.shareUsage": "Használati adatok megosztása a Stabileo fejlesztéséhez: a használt funkciók és a fiók tevékenysége, a modellek tartalma soha",
     "register.allowResearch": "Hozzájárulok, hogy mentett projektjeimet anonimizálva felhasználják a Stabileo fejlesztéséhez",
     "register.consentNote": "Mindkét beállítás választható, és bármikor módosítható a profilodban.",
     "register.err.emailInUse": "Ehhez az e-mail-címhez már tartozik Stabileo-fiók, de a Google nem igazolja, hogy a cím a tiéd. Írj nekünk az oldalon megadott elérhetőségeken, és átvisszük a fiókot a Google-fiókodhoz.",
@@ -352,7 +352,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "A regisztráció még nem érhető el. A szerkesztőt fiók nélkül is használhatod.",
   },
   it: {
-    'register.shareUsage': "Condividi dati d’uso anonimi per contribuire a migliorare Stabileo",
+    'register.shareUsage': "Condividi i dati d’uso per aiutare a migliorare Stabileo: le funzioni che usi e l’attività del tuo account, mai il contenuto dei tuoi modelli",
     'register.allowResearch': "Consenti che i miei progetti salvati vengano usati, in forma anonimizzata, per migliorare Stabileo",
     'register.consentNote': "Entrambi sono facoltativi e puoi cambiarli in qualsiasi momento dal tuo profilo.",
     "register.err.emailInUse": "Un account Stabileo usa già questa e-mail e Google non conferma che sia ancora tua. Scrivici dai link di contatto e la sposteremo sul tuo account Google.",
@@ -402,7 +402,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "La creazione di account non è ancora aperta. Puoi usare l’editor senza un account.",
   },
   ru: {
-    'register.shareUsage': "Делиться анонимными данными об использовании, чтобы помочь улучшить Stabileo",
+    'register.shareUsage': "Передавать данные об использовании, чтобы помочь улучшать Stabileo: какие функции вы используете и активность вашей учётной записи, но никогда не содержимое ваших моделей",
     'register.allowResearch': "Разрешить использовать мои сохранённые проекты в обезличенном виде для улучшения Stabileo",
     'register.consentNote': "Оба пункта необязательны, и вы можете изменить их в любой момент в своём профиле.",
     "register.err.emailInUse": "Аккаунт Stabileo с этим адресом электронной почты уже существует, а Google не подтверждает, что он по-прежнему ваш. Напишите нам по ссылкам для связи, и мы перенесём его на ваш аккаунт Google.",
@@ -452,7 +452,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Создание аккаунтов пока не открыто. Вы можете пользоваться редактором без него.",
   },
   id: {
-    'register.shareUsage': "Bagikan data penggunaan anonim untuk membantu meningkatkan Stabileo",
+    'register.shareUsage': "Bagikan data penggunaan untuk membantu meningkatkan Stabileo: fitur yang Anda gunakan dan aktivitas akun Anda, tidak pernah isi model Anda",
     'register.allowResearch': "Izinkan proyek tersimpan saya digunakan, secara anonim, untuk meningkatkan Stabileo",
     'register.consentNote': "Keduanya opsional, dan Anda dapat mengubahnya kapan saja dari profil Anda.",
     "register.err.emailInUse": "Sebuah akun Stabileo sudah menggunakan email ini, dan Google tidak mengonfirmasi bahwa email itu masih milik Anda. Hubungi kami melalui tautan kontak dan kami akan memindahkannya ke akun Google Anda.",
@@ -502,7 +502,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Pembuatan akun belum dibuka. Anda dapat menggunakan editor tanpa akun.",
   },
   ja: {
-    'register.shareUsage': "Stabileo の改善のため、匿名の利用データを共有する",
+    'register.shareUsage': "Stabileo の改善のため、利用状況データ（使用する機能とアカウントのアクティビティ。モデルの内容は含みません）を共有する",
     'register.allowResearch': "Stabileo の改善のため、保存したプロジェクトを匿名化して利用することを許可する",
     'register.consentNote': "どちらも任意で、プロフィールからいつでも変更できます。",
     "register.err.emailInUse": "このメールアドレスはすでに Stabileo のアカウントで使われており、Google はそのアドレスが今もあなたのものかどうかを確認できていません。お問い合わせリンクからご連絡いただければ、Google アカウントに移行します。",
@@ -552,7 +552,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "アカウント作成はまだ開放されていません。アカウントなしでもエディターを使えます。",
   },
   vi: {
-    'register.shareUsage': "Chia sẻ dữ liệu sử dụng ẩn danh để giúp cải thiện Stabileo",
+    'register.shareUsage': "Chia sẻ dữ liệu sử dụng để giúp cải thiện Stabileo: các tính năng bạn dùng và hoạt động của tài khoản, không bao giờ gồm nội dung mô hình của bạn",
     'register.allowResearch': "Cho phép dùng các dự án đã lưu của tôi, sau khi ẩn danh, để cải thiện Stabileo",
     'register.consentNote': "Cả hai đều là tùy chọn và bạn có thể thay đổi bất cứ lúc nào từ hồ sơ của mình.",
     "register.err.emailInUse": "Một tài khoản Stabileo đã dùng email này, và Google không xác nhận rằng email đó vẫn là của bạn. Hãy liên hệ với chúng tôi qua các liên kết liên hệ và chúng tôi sẽ chuyển tài khoản đó sang tài khoản Google của bạn.",
@@ -602,7 +602,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Việc tạo tài khoản chưa mở. Bạn có thể dùng trình soạn thảo mà không cần tài khoản.",
   },
   ko: {
-    'register.shareUsage': "Stabileo 개선을 위해 익명 사용 데이터를 공유합니다",
+    'register.shareUsage': "Stabileo 개선을 위해 사용 데이터(사용하는 기능과 계정 활동, 모델 내용은 포함되지 않음)를 공유합니다",
     'register.allowResearch': "Stabileo 개선을 위해 내가 저장한 프로젝트를 익명화하여 사용하도록 허용합니다",
     'register.consentNote': "둘 다 선택 사항이며 프로필에서 언제든지 변경할 수 있습니다.",
     "register.err.emailInUse": "이 이메일을 사용하는 Stabileo 계정이 이미 있으며, Google은 이 이메일이 여전히 본인 것인지 확인하지 못합니다. 문의 링크로 연락해 주시면 Google 계정으로 옮겨 드리겠습니다.",
@@ -652,7 +652,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "계정 생성은 아직 열리지 않았습니다. 계정 없이 편집기를 사용할 수 있습니다.",
   },
   pl: {
-    'register.shareUsage': "Udostępniaj anonimowe dane o użyciu, aby pomóc ulepszać Stabileo",
+    'register.shareUsage': "Udostępniaj dane o użyciu, aby pomóc ulepszać Stabileo: z jakich funkcji korzystasz i aktywność Twojego konta, nigdy treść Twoich modeli",
     'register.allowResearch': "Zezwalam na wykorzystanie moich zapisanych projektów, po anonimizacji, do ulepszania Stabileo",
     'register.consentNote': "Obie zgody są opcjonalne i możesz je zmienić w dowolnym momencie w swoim profilu.",
     "register.err.emailInUse": "Konto Stabileo z tym adresem e-mail już istnieje, a Google nie potwierdza, że adres nadal należy do ciebie. Napisz do nas przez linki kontaktowe, a przeniesiemy konto na twoje konto Google.",
@@ -702,7 +702,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.closed": "Tworzenie kont nie jest jeszcze dostępne. Możesz korzystać z edytora bez konta.",
   },
   zh: {
-    'register.shareUsage': "分享匿名使用数据，帮助改进 Stabileo",
+    'register.shareUsage': "分享使用数据，帮助改进 Stabileo：您使用的功能和账户活动，绝不包括模型内容",
     'register.allowResearch': "允许将我保存的项目匿名后用于改进 Stabileo",
     'register.consentNote': "两项均为可选，您可以随时在个人资料中更改。",
     "register.err.emailInUse": "已有一个 Stabileo 账户使用此邮箱，而 Google 无法确认该邮箱仍属于您。请通过联系链接联系我们，我们会将其迁移到您的 Google 账户。",
@@ -751,7 +751,7 @@ export const registerTranslations: Record<Locale, Record<string, string>> = {
     "register.err.generic": "无法使用 Google 登录。请重试。",
     "register.err.closed": "账户创建尚未开放。无需账户即可使用编辑器。",
   },  nl: {
-    'register.shareUsage': "Deel anonieme gebruiksgegevens om Stabileo te helpen verbeteren",
+    'register.shareUsage': "Deel gebruiksgegevens om Stabileo te helpen verbeteren: welke functies je gebruikt en de activiteit van je account, nooit de inhoud van je modellen",
     'register.allowResearch': "Sta toe dat mijn opgeslagen projecten geanonimiseerd worden gebruikt om Stabileo te verbeteren",
     'register.consentNote': "Beide zijn optioneel en je kunt ze op elk moment wijzigen in je profiel.",
     "register.err.emailInUse": "Een Stabileo-account gebruikt dit e-mailadres al en Google bevestigt niet dat het nog van jou is. Schrijf ons via de contactlinks en we verplaatsen het naar je Google-account.",

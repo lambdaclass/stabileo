@@ -24,7 +24,8 @@ export function visitFrom(search: string, referrer: string, loc: { hostname: str
   const params = new URLSearchParams(search);
   const visit: Visit = {};
   for (const key of PARAMS) {
-    const value = params.get(key)?.trim();
+    // An ad's own link may carry hand-written tags; the platform appends its URL parameters after them, and those name the real campaign, ad set and ad.
+    const value = params.getAll(key).map((v) => v.trim()).filter(Boolean).at(-1);
     if (!value) continue;
     if (!WHOLE.has(key)) visit[key] = value.slice(0, MAX_LENGTH);
     else if (value.length <= CLICK_ID_MAX_LENGTH) visit[key] = value;

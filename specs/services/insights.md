@@ -37,7 +37,7 @@ Admin: `/api/v1/admin/insights`, admin tokens only.
 
 | Method | Path | Permission | Success | Errors |
 |--------|------|------------|---------|--------|
-| `GET` | `/summary` | admin | `200 {data}`: `days`, `since` (null for all time), `until`, `segment`, `institution`, `visitors`, `usage`, `gate`, `accounts` (adds `active_period`), `projects`, `institutions`, `feedback` | 401, 422 (`period`: a window out of range; `institution`: not an id) |
+| `GET` | `/summary` | admin | `200 {data}`: `days`, `since` (null for all time), `until`, `segment`, `institution`, `visitors`, `usage`, `gate`, `tutorials` (per walkthrough: visits that started and finished it, and the three cards it is most left on, from `tutorial.start`, `tutorial.done` and `tutorial.leave`'s `at` = `<id>:<card>`), `accounts` (adds `active_period`), `projects`, `institutions`, `feedback` | 401, 422 (`period`: a window out of range; `institution`: not an id) |
 | `GET` | `/feedback` | admin | `200 {data, meta}` | 401 |
 | `PUT` | `/feedback/:id` | admin | `200 {data}`; recorded in the audit log | 401, 404, 422 |
 

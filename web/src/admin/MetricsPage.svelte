@@ -13,6 +13,7 @@
   import GrowthFunnelPanel from './GrowthFunnelPanel.svelte';
   import { adminAuth } from './admin-auth.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
+  import TutorialsPanel from './TutorialsPanel.svelte';
   import { adminSettings } from './admin-settings.svelte';
   import UsageOffNotice from './UsageOffNotice.svelte';
   import PeriodPicker from './PeriodPicker.svelte';
@@ -256,6 +257,7 @@
         <span class="ins-applies">{t('admin.metrics.appliesPeriod')}</span>
       </div>
       {#if acquisition.data}<AcquisitionPanel data={acquisition.data} />{/if}
+      <TutorialsPanel rows={s.tutorials ?? []} />
 
       <div class="ins-grid">
         <div class="ins-panel" data-testid="metric-gate">

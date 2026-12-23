@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "Welches Werkzeug Sie wählen (zum Beispiel Stab, Lager oder Last) und welches Diagramm Sie anzeigen.",
         "Jede Berechnung: ob sie erfolgreich war oder fehlgeschlagen ist, wie lange sie gedauert hat, ob sie 2D oder 3D war und die Größe des Modells in Bereichen (zum Beispiel 11 bis 50 Stäbe).",
         "Die Beispiele, die Sie öffnen, die erweiterten Analysen und die Schritt-für-Schritt-Methoden, die Sie verwenden.",
+        "Die Anleitungen, die Sie beginnen und abschließen, und die Karte, bei der Sie eine unvollendet verlassen.",
         "Exporte, mit ihrem Format.",
         "Der Modus (Basic oder PRO), die App-Version und die Sprache.",
         "Eine zufällige Kennung für diesen Besuch. Wenn Sie den Hinweis mit „Verstanden“ bestätigen, zusätzlich eine für diesen Browser, die darin gespeichert wird, um verschiedene Browser zu zählen. Keine von beiden ist mit Ihrem Konto verknüpft."

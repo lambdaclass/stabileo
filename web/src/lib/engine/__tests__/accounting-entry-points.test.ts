@@ -144,6 +144,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'lib/engine/steps/reference.ts *',
     'lib/engine/steps/second-order-buckling.ts solveBuckling',
     'lib/engine/steps/second-order-pdelta.ts solvePDelta',
+    'lib/interop/second-opinion/run.ts solveModal3D',
     'lib/results-snapshot/capture.ts solveBuckling3D',
     'lib/results-snapshot/capture.ts solveModal3D',
     'lib/results-snapshot/capture.ts solvePDelta3D',
