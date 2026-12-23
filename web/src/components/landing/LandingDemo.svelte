@@ -2,6 +2,7 @@
   import { tPublic as t } from '../../lib/i18n/store.svelte';
   import Eyebrow from './Eyebrow.svelte';
   import LoopVideo from './LoopVideo.svelte';
+  import { scrollToId } from './landing-utils';
 
   const steps = [1, 2, 3];
   const address = 'stabileo.com/app/pro';
@@ -28,6 +29,10 @@
         <li><span class="demo-n">{String(n).padStart(2, '0')}</span><span class="demo-step">{t(`landing.demoStep${n}`)}</span></li>
       {/each}
     </ol>
+
+    <div class="demo-foot">
+      <a class="btn btn-ghost demo-more" href="#ai" onclick={(e) => { e.preventDefault(); scrollToId('ai'); }}>{t('landing.demoMore')} <span aria-hidden="true">↓</span></a>
+    </div>
   </div>
 </section>
 
@@ -93,6 +98,7 @@
   }
   .demo-n { font-family: var(--lp-mono); font-size: 0.78rem; color: var(--accent-text); }
   .demo-step { font-size: 0.95rem; line-height: 1.45; }
+  .demo-foot { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: flex; justify-content: center; }
   @media (max-width: 760px) {
     .demo-steps { grid-template-columns: 1fr; }
   }

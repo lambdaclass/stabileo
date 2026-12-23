@@ -74,7 +74,6 @@ const SECTIONS = [
   'product',
   'ai',
   'connect',
-  'fit',
   'blog',
   'cta',
 ] as const;
@@ -251,17 +250,25 @@ test.describe('@landing landing page', () => {
   });
 
 
-  test('the positioning block links to reliability and the SAP2000 page', async ({ page }) => {
+  test('the product block ends in the editor and the tools', async ({ page }) => {
     await bootLanding(page);
 
-    const fit = page.locator('section[data-section="fit"]');
-    await expect(fit.locator('.card h3')).toHaveText(['Commercial desktop packages', 'Open-source solvers', 'Teaching software']);
-    await expect(fit.locator('.card').nth(1)).toContainText('OpenSees, Code_Aster, CalculiX');
-    await expect(fit.locator('a[href*="/sap2000-alternative"]')).toBeVisible();
-    await expect(page.locator('section[data-section="product"] .prod-card')).toHaveCount(4);
+    const product = page.locator('section[data-section="product"]');
+    await expect(product.locator('.prod-card')).toHaveCount(4);
+    await expect(product.locator('.prod-card .badge-dev')).toHaveText(['FREE FOR TESTERS', 'FREE FOR TESTERS']);
+    await expect(product.locator('.prod-foot a[href="/en/tools/"]')).toHaveText('More tools');
+    await product.locator('.prod-foot').getByRole('button', { name: 'Open the main app' }).click();
+    await expect(page).toHaveURL(/\/app\//);
+  });
 
-    await fit.locator('a[href*="/reliability"]').click();
-    await expect(page).toHaveURL(/\/en\/reliability\/?$/);
+  test('the demo steps lead down to the AI section', async ({ page }) => {
+    await bootLanding(page);
+
+    const demo = page.locator('section[data-section="demo"]');
+    await expect(demo.locator('.demo-step')).toHaveText(['Describe it in one sentence', 'The AI builds the model with loads per code', 'You solve it with Stabileo’s deterministic engine']);
+    await expect(page.locator('section[data-section="ai"] .badge')).toHaveCount(0);
+    await demo.locator('a.demo-more').click();
+    await expect(page.locator('section[data-section="ai"] h2')).toBeInViewport();
   });
 
   test('every section is an accessibly-named landmark', async ({ page }) => {

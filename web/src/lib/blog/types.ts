@@ -59,6 +59,7 @@ export type Block =
    * reachable only from the index. Posts on neighbouring questions that point
    * at each other are how a reader — and a crawler — finds the next one.
    */
+  /** A slug that starts with `/` names a standing page (`pages/`) instead of a post. */
   | { k: 'link'; slug: string; t: string }
   /**
    * A pointer to a document outside the blog: an advisory's full text, a

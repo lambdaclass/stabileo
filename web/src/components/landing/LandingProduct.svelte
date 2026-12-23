@@ -4,6 +4,7 @@
   import Eyebrow from './Eyebrow.svelte';
   import PublicLink from './PublicLink.svelte';
   import Shot from './Shot.svelte';
+  import OpenEditorButton from './OpenEditorButton.svelte';
 
   const engines = [
     { n: '01', k: 'landing.prodBasicK', h: 'landing.prodBasicH', p: 'landing.prodBasicP', badge: 'landing.badgeFreeAlways', state: 'today', shot: { base: '3d-frame', w: 1600, h: 876 }, alt: 'landing.shot3dAlt' },
@@ -37,11 +38,10 @@
       {/each}
     </ul>
 
-    <p class="link-row">
-      <PublicLink to={tools() ? '/tools' : '/examples'} class="link-arrow">{t(tools() ? 'landing.navTools' : 'landing.navExamples')}</PublicLink>
-      <PublicLink to="/cirsoc" class="link-arrow">{t('landing.proDesignCirsocLink')}</PublicLink>
-      <a class="link-arrow" href="https://github.com/lambdaclass/stabileo/blob/main/docs/roadmap/PRODUCT_ROADMAP.md#pro-design-follow-ups">{t('landing.proDesignRoadmapLink')}</a>
-    </p>
+    <div class="prod-foot">
+      <OpenEditorButton class="btn btn-primary">{t('landing.prodOpenApp')}</OpenEditorButton>
+      <PublicLink to={tools() ? '/tools' : '/examples'} class="btn btn-ghost">{t(tools() ? 'landing.prodMoreTools' : 'landing.navExamples')}</PublicLink>
+    </div>
   </div>
 </section>
 
@@ -54,6 +54,7 @@
   }
   .prod-head h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.6rem); line-height: 1.03; letter-spacing: -0.025em; max-width: 18ch; }
   .prod-head .lead { margin: 0; }
+  .prod-foot { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
   .prod-grid {
     list-style: none;
     margin: clamp(2rem, 4vw, 3rem) 0 0;

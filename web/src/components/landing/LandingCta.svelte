@@ -4,7 +4,7 @@
   import PublicLink from './PublicLink.svelte';
 </script>
 
-<section class="sec sec--ink cta" data-section="cta" aria-labelledby="cta-title">
+<section class="sec sec--paper cta" data-section="cta" aria-labelledby="cta-title">
   <div class="wrap cta-wrap">
     <span class="cta-rule" aria-hidden="true"></span>
     <h2 id="cta-title" class="display">{t('landing.ctaH')} <em>{t('landing.ctaH2')}</em></h2>

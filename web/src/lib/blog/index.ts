@@ -30,6 +30,7 @@ import { tiic2026Companies } from './posts/tiic-2026-companies';
 import { stabileoAiFromDxf } from './posts/stabileo-ai-from-dxf';
 import { nineteenPapersVerifiedStructuralEngineering } from './posts/nineteen-papers-verified-structural-engineering';
 import { howDoYouSayItInYourCountry } from './posts/how-do-you-say-it-in-your-country';
+import { openSourceWorksWithYourPrograms } from './posts/open-source-that-works-with-your-programs';
 
 /**
  * By `order`, not by date.
@@ -62,6 +63,7 @@ export const POSTS: Post[] = [
   stabileoAiFromDxf,
   nineteenPapersVerifiedStructuralEngineering,
   howDoYouSayItInYourCountry,
+  openSourceWorksWithYourPrograms,
 ].sort((a, b) => a.order - b.order);
 
 addTranslations(POSTS, (p) => p.slug);

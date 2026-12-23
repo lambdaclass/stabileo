@@ -28,7 +28,7 @@ it.each([undefined, '0', '1'].flatMap(accounts => [undefined, '0', '1'].map(tool
   ]);
   const section = render(Product).body;
   expect(section).toContain(tools === '1' ? 'href="/en/tools/"' : 'href="/en/examples/"');
-  expect(section.replace(/<[^>]*>/g, '')).toContain(tools === '1' ? 'Tools' : 'Examples');
+  expect(section.replace(/<[^>]*>/g, '')).toContain(tools === '1' ? 'More tools' : 'Examples');
   const paths = await publicPaths();
   for (const path of ['/terms', '/privacy', '/usage-data']) {
     expect(publicFeatureEnabled(path), path).toBe(accounts === '1');

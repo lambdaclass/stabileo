@@ -7,6 +7,7 @@
    * page — see the note on the content model in src/lib/blog/types.ts.
    */
   import { findPost, inLocale, type Block } from '../../lib/blog';
+  import { findStandingPage } from '../../lib/blog/pages';
   import { publicI18n } from '../../lib/i18n/store.svelte';
   import PostEmbed from './PostEmbed.svelte';
   import CoveragePanel from './CoveragePanel.svelte';
@@ -45,6 +46,14 @@
     <blockquote class="post-quote">{q(block.t)}</blockquote>
   {:else if block.k === 'note'}
     <aside class="post-note">{q(block.t)}</aside>
+  {:else if block.k === 'link' && block.slug.startsWith('/')}
+    {@const page = findStandingPage(block.slug)}
+    {#if page}
+      <aside class="post-link">
+        <span class="post-link-lead">{q(block.t)}</span>
+        <PublicLink to={page.path} class="link-arrow">{inLocale(page.i18n, publicI18n.locale).title}</PublicLink>
+      </aside>
+    {/if}
   {:else if block.k === 'link'}
     {@const target = findPost(block.slug)}
     <!-- A slug that resolves to nothing renders nothing: the content test

@@ -3,7 +3,7 @@ import { BUILD_FEATURES } from './build-features';
 
 const EXAMPLES_LINK = ['Examples', '/en/examples/'] as const;
 const TOOLS_LINK = ['Tools', '/en/tools/'] as const;
-const PRO_CALC_LINK = BUILD_FEATURES.tools ? TOOLS_LINK : EXAMPLES_LINK;
+const PRO_CALC_LINK = BUILD_FEATURES.tools ? (['More tools', '/en/tools/'] as const) : EXAMPLES_LINK;
 
 const GROUPS = [
   { head: 'Product', links: [['Open the editor', null], EXAMPLES_LINK, TOOLS_LINK, ['Integrations', '/en/integrations/'], ['Languages and codes', '/en/coverage/'], ['Pricing', '/en/prices/']] },
@@ -66,7 +66,6 @@ test.describe('@smoke landing footer sitemap', () => {
     await page.goto('/en/');
     const link = (section: string, href: string) => page.locator(`section[data-section="${section}"] a[href="${href}"]`);
     await expect(link('product', PRO_CALC_LINK[1])).toHaveText(PRO_CALC_LINK[0]);
-    await expect(link('product', '/en/cirsoc/')).toHaveCount(1);
     await expect(link('examples', '/en/examples/')).toHaveText('Browse all examples →');
     await expect(link('pipeline', '/en/coverage/')).toHaveCount(1);
     await expect(link('pipeline', '/en/integrations/')).toHaveText('integrations');
@@ -84,11 +83,11 @@ test.describe('@smoke landing footer sitemap', () => {
       await page.setViewportSize(viewport);
       await page.goto('/en/');
       await page.locator('footer.lp-footer').scrollIntoViewIfNeeded();
-      const links = await page.locator('footer.lp-footer .footer-group :is(a, button), section:is([data-section="fit"], [data-section="product"]) .link-row a, section[data-section="verification"] .verification-links a').evaluateAll((els) => els.map((el) => {
+      const links = await page.locator('footer.lp-footer .footer-group :is(a, button), section[data-section="product"] .prod-foot :is(a, button), section[data-section="verification"] .verification-links a').evaluateAll((els) => els.map((el) => {
         const box = el.getBoundingClientRect();
         return { text: el.textContent?.trim(), height: box.height, width: box.width, right: box.right, font: parseFloat(getComputedStyle(el).fontSize) };
       }));
-      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 3 + 6);
+      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 6);
       for (const l of links) {
         expect(l.height, `${l.text} height`).toBeGreaterThanOrEqual(44);
         expect(l.width, `${l.text} width`).toBeGreaterThanOrEqual(44);

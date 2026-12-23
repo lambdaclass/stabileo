@@ -9,7 +9,6 @@
   import LandingVerification from './landing/LandingVerification.svelte';
   import LandingProduct from './landing/LandingProduct.svelte';
   import LandingConnect from './landing/LandingConnect.svelte';
-  import LandingFit from './landing/LandingFit.svelte';
   import LandingCta from './landing/LandingCta.svelte';
   import LandingBlog from './landing/LandingBlog.svelte';
   import LandingFooter from './landing/LandingFooter.svelte';
@@ -138,7 +137,6 @@
   <LandingProduct />
   {#if LandingAi}<LandingAi />{/if}
   <LandingConnect />
-  <LandingFit />
   <LandingBlog />
   <LandingCta />
   <LandingFooter />

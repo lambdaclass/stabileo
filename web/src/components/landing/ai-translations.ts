@@ -3,9 +3,7 @@ import type { Translations } from '../../lib/i18n/types';
 export const aiTranslations: Record<string, Translations> = {
   en: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'IN DEVELOPMENT',
     'landingAi.aiP': 'Ask in plain language. It works on the same model and the same solver you use: the AI proposes, the solver computes, and you decide. The design stays the engineer’s responsibility.',
-    'landingAi.aiStatus': 'The panel is already in the editor and works with your own Anthropic (Claude) or OpenAI key, kept only in your browser; Stabileo\'s own AI service comes later.',
     'landingAi.aiPaper': 'Read the JAIE 2026 paper: a structural agent on top of a verified solver',
     'landingAi.headH': "Describe the structure.",
     'landingAi.headH2': "The AI builds it, you decide.",
@@ -24,9 +22,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   es: {
     'landingAi.ebAi': 'STABILEO IA',
-    'landingAi.badgeDevPaid': 'EN DESARROLLO',
     'landingAi.aiP': 'Le pedís en lenguaje natural. Trabaja sobre el mismo modelo y el mismo solver que usás vos: la IA propone, el solver calcula y vos decidís. El diseño sigue siendo responsabilidad del ingeniero.',
-    'landingAi.aiStatus': 'El panel ya está en el editor y funciona con tu propia clave de Anthropic (Claude) u OpenAI, que queda solo en tu navegador; el servicio de IA propio de Stabileo llega más adelante.',
     'landingAi.aiPaper': 'Leé el paper de las JAIE 2026: un agente estructural sobre un solver verificado',
     'landingAi.headH': "Describí la estructura.",
     'landingAi.headH2': "La IA la arma, vos decidís.",
@@ -45,9 +41,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   pt: {
     'landingAi.ebAi': 'STABILEO IA',
-    'landingAi.badgeDevPaid': 'EM DESENVOLVIMENTO',
     'landingAi.aiP': 'Você pede em linguagem natural. Ele trabalha sobre o mesmo modelo e o mesmo solver que você usa: a IA propõe, o solver calcula e você decide. O projeto continua sendo responsabilidade do engenheiro.',
-    'landingAi.aiStatus': 'O painel já está no editor e funciona com a sua própria chave da Anthropic (Claude) ou da OpenAI, guardada só no seu navegador; o serviço de IA próprio do Stabileo vem depois.',
     'landingAi.aiPaper': 'Leia o artigo das JAIE 2026: um agente estrutural sobre um solver verificado',
     'landingAi.headH': "Descreva a estrutura.",
     'landingAi.headH2': "A IA monta, você decide.",
@@ -66,9 +60,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   de: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'IN ENTWICKLUNG',
     'landingAi.aiP': 'Sie fragen in natürlicher Sprache. Er arbeitet mit demselben Modell und demselben Gleichungslöser wie Sie: Die KI schlägt vor, der Löser rechnet, und Sie entscheiden. Die Verantwortung für die Bemessung bleibt beim Ingenieur.',
-    'landingAi.aiStatus': 'Der Bereich ist bereits im Editor und arbeitet mit Ihrem eigenen Anthropic- (Claude) oder OpenAI-Schlüssel, der nur in Ihrem Browser bleibt; Stabileos eigener KI-Dienst folgt später.',
     'landingAi.aiPaper': 'Den Fachartikel der JAIE 2026 lesen: ein statischer Agent auf einem verifizierten Solver',
     'landingAi.headH': "Beschreiben Sie das Tragwerk.",
     'landingAi.headH2': "Die KI baut es, Sie entscheiden.",
@@ -87,9 +79,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   fr: {
     'landingAi.ebAi': 'STABILEO IA',
-    'landingAi.badgeDevPaid': 'EN DÉVELOPPEMENT',
     'landingAi.aiP': 'Vous demandez en langage courant. Il travaille sur le même modèle et le même solveur que vous : l\'IA propose, le solveur calcule et vous décidez. La conception reste sous la responsabilité de l\'ingénieur.',
-    'landingAi.aiStatus': 'Le panneau est déjà dans l\'éditeur et fonctionne avec votre propre clé Anthropic (Claude) ou OpenAI, conservée uniquement dans votre navigateur ; le service d\'IA de Stabileo viendra plus tard.',
     'landingAi.aiPaper': 'Lire l’article des JAIE 2026 : un agent de calcul de structures sur un solveur vérifié',
     'landingAi.headH': "Décrivez la structure.",
     'landingAi.headH2': "L’IA la construit, vous décidez.",
@@ -108,9 +98,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   tr: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'GELİŞTİRME AŞAMASINDA',
     'landingAi.aiP': 'İsteğinizi sade bir dille yazarsınız. Sizin kullandığınız aynı model ve aynı çözücü üzerinde çalışır: yapay zekâ önerir, çözücü hesaplar, karar sizindir. Tasarımın sorumluluğu mühendiste kalır.',
-    'landingAi.aiStatus': 'Panel editörde zaten var ve yalnızca tarayıcınızda tutulan kendi Anthropic (Claude) veya OpenAI anahtarınızla çalışıyor; Stabileo\'nun kendi yapay zekâ hizmeti daha sonra gelecek.',
     'landingAi.aiPaper': 'JAIE 2026 bildirisini okuyun: doğrulanmış bir çözücü üzerinde çalışan yapısal ajan',
     'landingAi.headH': "Yapıyı tarif edin.",
     'landingAi.headH2': "Yapay zekâ kurar, siz karar verirsiniz.",
@@ -129,9 +117,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   hu: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'FEJLESZTÉS ALATT',
     'landingAi.aiP': 'Kérdezzen természetes nyelven. Ugyanazon a modellen és ugyanazzal a megoldóval dolgozik, amelyet Ön is használ: az MI javasol, a megoldó számol, és Ön dönt. A méretezés továbbra is a mérnök felelőssége.',
-    'landingAi.aiStatus': 'A panel már elérhető a szerkesztőben, és az Ön saját Anthropic (Claude) vagy OpenAI kulcsával működik, amelyet csak a böngészője tárol; a Stabileo saját MI-szolgáltatása később érkezik.',
     'landingAi.aiPaper': 'Olvassa el a JAIE 2026 cikket: szerkezetszámító ügynök egy verifikált megoldóra építve',
     'landingAi.headH': "Írja le a szerkezetet.",
     'landingAi.headH2': "Az MI felépíti, Ön dönt.",
@@ -150,9 +136,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   it: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'IN SVILUPPO',
     'landingAi.aiP': 'Chiedi in linguaggio naturale. Lavora sullo stesso modello e sullo stesso solutore che usi tu: l’IA propone, il solutore calcola e decidi tu. Il progetto resta responsabilità dell’ingegnere.',
-    'landingAi.aiStatus': 'Il pannello è già nell’editor e funziona con una tua chiave Anthropic (Claude) o OpenAI, conservata solo nel tuo browser; il servizio IA di Stabileo arriverà dopo.',
     'landingAi.aiPaper': 'Leggi l’articolo delle JAIE 2026: un agente strutturale sopra un solutore verificato',
     'landingAi.headH': "Descrivi la struttura.",
     'landingAi.headH2': "L’IA la costruisce, tu decidi.",
@@ -171,9 +155,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   ru: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'В РАЗРАБОТКЕ',
     'landingAi.aiP': 'Спрашивайте простым языком. Ассистент работает с той же моделью и тем же решателем, что и вы: ИИ предлагает, решатель считает, а решаете вы. Ответственность за проект остаётся на инженере.',
-    'landingAi.aiStatus': 'Панель уже есть в редакторе и работает с вашим собственным ключом Anthropic (Claude) или OpenAI, который хранится только в вашем браузере; собственный сервис Stabileo AI появится позже.',
     'landingAi.aiPaper': 'Читать статью JAIE 2026: агент для расчёта конструкций на основе проверенного решателя',
     'landingAi.headH': "Опишите конструкцию.",
     'landingAi.headH2': "ИИ её строит, решаете вы.",
@@ -192,9 +174,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   id: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'DALAM PENGEMBANGAN',
     'landingAi.aiP': 'Bertanya dalam bahasa sehari-hari. Ia bekerja pada model dan solver yang sama dengan yang Anda gunakan: AI mengusulkan, solver menghitung, dan Anda yang memutuskan. Desain tetap menjadi tanggung jawab insinyur.',
-    'landingAi.aiStatus': 'Panelnya sudah ada di editor dan bekerja dengan kunci Anthropic (Claude) atau OpenAI milik Anda sendiri, yang disimpan hanya di peramban Anda; layanan AI Stabileo sendiri menyusul kemudian.',
     'landingAi.aiPaper': "Baca makalah JAIE 2026: agen struktural di atas pemecah yang terverifikasi",
     'landingAi.headH': "Jelaskan strukturnya.",
     'landingAi.headH2': "AI menyusunnya, Anda yang memutuskan.",
@@ -213,9 +193,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   ja: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': '開発中',
     'landingAi.aiP': '普通の言葉で質問できます。使い慣れたモデルとソルバーの上で動き、AI が提案し、ソルバーが計算し、判断はあなたが下します。設計の責任は引き続き技術者にあります。',
-    'landingAi.aiStatus': 'パネルはすでにエディターに組み込まれており、ブラウザ内にだけ保存したご自身の Anthropic (Claude) または OpenAI のキーで動作します。Stabileo 独自の AI サービスは後日提供します。',
     'landingAi.aiPaper': "JAIE 2026の論文を読む：検証済みソルバーの上で動く構造エージェント",
     'landingAi.headH': "構造を言葉で伝える。",
     'landingAi.headH2': "AI が組み、あなたが決める。",
@@ -234,9 +212,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   vi: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'ĐANG PHÁT TRIỂN',
     'landingAi.aiP': 'Hỏi bằng ngôn ngữ thông thường. Trợ lý làm việc trên cùng mô hình và cùng bộ giải mà bạn đang dùng: AI đề xuất, bộ giải tính toán, còn bạn quyết định. Thiết kế vẫn là trách nhiệm của kỹ sư.',
-    'landingAi.aiStatus': 'Bảng điều khiển đã có trong trình soạn thảo và hoạt động với khóa Anthropic (Claude) hoặc OpenAI của riêng bạn, chỉ lưu trong trình duyệt của bạn; dịch vụ AI riêng của Stabileo sẽ ra mắt sau.',
     'landingAi.aiPaper': "Đọc bài báo JAIE 2026: một tác tử kết cấu chạy trên bộ giải đã được kiểm chứng",
     'landingAi.headH': "Mô tả kết cấu.",
     'landingAi.headH2': "AI dựng mô hình, bạn quyết định.",
@@ -255,9 +231,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   ko: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': '개발 중',
     'landingAi.aiP': '일상 언어로 물어보세요. 사용 중인 것과 같은 모델, 같은 해석기에서 작동합니다. AI가 제안하고, 해석기가 계산하며, 결정은 사용자가 내립니다. 설계의 책임은 계속 엔지니어에게 있습니다.',
-    'landingAi.aiStatus': '패널은 이미 편집기에 들어 있으며, 브라우저에만 저장되는 본인의 Anthropic(Claude) 또는 OpenAI 키로 작동합니다. Stabileo 자체 AI 서비스는 이후에 제공됩니다.',
     'landingAi.aiPaper': "JAIE 2026 논문 읽기: 검증된 솔버 위에서 동작하는 구조 에이전트",
     'landingAi.headH': "구조를 설명하세요.",
     'landingAi.headH2': "AI가 만들고, 결정은 당신이.",
@@ -276,9 +250,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   pl: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'W PRZYGOTOWANIU',
     'landingAi.aiP': 'Pytaj zwykłym językiem. Asystent pracuje na tym samym modelu i tym samym solwerze, których używasz: AI proponuje, solwer liczy, a decyzja należy do ciebie. Za projekt nadal odpowiada inżynier.',
-    'landingAi.aiStatus': 'Panel jest już w edytorze i działa z twoim własnym kluczem Anthropic (Claude) lub OpenAI, przechowywanym tylko w twojej przeglądarce; własna usługa AI Stabileo pojawi się później.',
     'landingAi.aiPaper': "Przeczytaj artykuł z JAIE 2026: agent konstrukcyjny działający na zweryfikowanym solverze",
     'landingAi.headH': "Opisz konstrukcję.",
     'landingAi.headH2': "AI ją buduje, Ty decydujesz.",
@@ -297,9 +269,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   zh: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': '开发中',
     'landingAi.aiP': '用日常语言提问。它使用与您相同的模型和同一个求解器：AI 提出建议，求解器负责计算，由您来决定。设计责任仍由工程师承担。',
-    'landingAi.aiStatus': '该面板已在编辑器中，可使用您自己的 Anthropic (Claude) 或 OpenAI 密钥，密钥只保存在您的浏览器中；Stabileo 自己的 AI 服务将在之后推出。',
     'landingAi.aiPaper': '阅读 JAIE 2026 论文：建立在经过验证的求解器之上的结构智能体',
     'landingAi.headH': "描述结构。",
     'landingAi.headH2': "AI 来建模，由你决定。",
@@ -318,9 +288,7 @@ export const aiTranslations: Record<string, Translations> = {
   },
   nl: {
     'landingAi.ebAi': 'STABILEO AI',
-    'landingAi.badgeDevPaid': 'IN ONTWIKKELING',
     'landingAi.aiP': 'Vraag het in gewone taal. Hij werkt op hetzelfde model en dezelfde solver als jij: de AI stelt voor, de solver rekent en jij beslist. Het ontwerp blijft de verantwoordelijkheid van de ingenieur.',
-    'landingAi.aiStatus': 'Het paneel zit al in de editor en werkt met je eigen Anthropic (Claude)- of OpenAI-sleutel, die alleen in je browser wordt bewaard; de eigen AI-dienst van Stabileo volgt later.',
     'landingAi.aiPaper': 'Lees het JAIE 2026-paper: een constructieve agent bovenop een geverifieerde solver',
     'landingAi.headH': "Beschrijf de constructie.",
     'landingAi.headH2': "De AI bouwt het, u beslist.",

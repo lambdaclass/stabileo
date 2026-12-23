@@ -47,7 +47,6 @@
       </div>
       <div>
         <p class="lead">{t('landingAi.aiP')}</p>
-        <span class="badge badge-dev">{t('landingAi.badgeDevPaid')}</span>
       </div>
     </div>
 
@@ -75,7 +74,6 @@
     </div>
 
     <div class="ai-foot">
-      <p class="mode-note">{t('landingAi.aiStatus')}</p>
       <p class="ai-paper-link"><PublicLink to="/paper" class="link-arrow">{t('landingAi.aiPaper')}</PublicLink></p>
     </div>
   </div>
@@ -89,7 +87,7 @@
     align-items: end;
   }
   .ai-head h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.6rem); line-height: 1.03; letter-spacing: -0.025em; max-width: 17ch; }
-  .ai-head .lead { margin: 0 0 0.9rem; }
+  .ai-head .lead { margin: 0; }
   .ai-steps {
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
@@ -136,7 +134,6 @@
   .ai-frame.on { opacity: 1; }
   .ai-frame :global(picture), .ai-frame :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
   .ai-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; margin-top: 1.75rem; }
-  .ai-foot .mode-note { margin: 0; max-width: 70ch; font-size: 0.88rem; color: var(--fg-2); }
   .ai-paper-link { margin: 0; }
   .ai-paper-link :global(a) { min-height: 44px; display: inline-flex; align-items: center; }
   @media (max-width: 900px) {

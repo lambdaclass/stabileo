@@ -2,6 +2,7 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
   'landing.demoEb',
   'landing.connLive',
+  'landing.showPipe5Post',
   'exData.case.pallets',
   'library.card.tensegrity',
   'exData.sec.rib',

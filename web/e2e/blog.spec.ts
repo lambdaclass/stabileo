@@ -791,9 +791,10 @@ test.describe('blog', () => {
       await boot(page, '/');
       const section = page.locator('.landing section[data-section="blog"]');
       await section.scrollIntoViewIfNeeded();
-      const latest = section.locator('.blog-latest');
+      await expect(section.locator('.blog-card')).toHaveCount(3);
+      const latest = section.locator('.blog-grid');
       await expect(latest).toBeVisible();
-      await expect(latest.locator('.blog-latest-title')).not.toBeEmpty();
+      await expect(section.locator('.blog-card h3').first()).not.toBeEmpty();
 
       const button = section.locator('.btn-primary');
       const [card, link, box] = await Promise.all([latest.boundingBox(), button.boundingBox(), section.boundingBox()]);
