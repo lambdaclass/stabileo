@@ -926,6 +926,7 @@ const ru: Translations = {
   'landing.footReliability': "Надёжность",
   'landing.footSap2000': "Альтернатива SAP2000",
   'landing.footTerms': "Условия",
+  'landing.footRefunds': "Возврат средств",
   'landing.footPrivacy': "Конфиденциальность",
   'landing.footEtabs': "Альтернатива ETABS",
   'landing.footAdCookies': "Рекламные файлы cookie",

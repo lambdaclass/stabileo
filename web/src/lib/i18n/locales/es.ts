@@ -1177,6 +1177,7 @@ const es: Record<string, string> = {
   'landing.footReliability': 'Confiabilidad',
   'landing.footSap2000': 'Alternativa a SAP2000',
   'landing.footTerms': 'Términos',
+  'landing.footRefunds': 'Reembolsos',
   'landing.footPrivacy': 'Privacidad',
   'landing.footEtabs': 'Alternativa a ETABS',
   'landing.footStaad': 'Alternativa a STAAD.Pro',

@@ -928,6 +928,7 @@ const ja: Translations = {
   'landing.footReliability': "信頼性",
   'landing.footSap2000': "SAP2000 の代替",
   'landing.footTerms': "利用規約",
+  'landing.footRefunds': "返金",
   'landing.footPrivacy': "プライバシー",
   'landing.footEtabs': "ETABS の代替",
   'landing.footAdCookies': "広告 Cookie",

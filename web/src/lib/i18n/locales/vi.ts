@@ -825,6 +825,7 @@ const vi: Translations = {
   'landing.footReliability': "Độ tin cậy",
   'landing.footSap2000': "Giải pháp thay thế SAP2000",
   'landing.footTerms': "Điều khoản",
+  'landing.footRefunds': "Hoàn tiền",
   'landing.footPrivacy': "Quyền riêng tư",
   'landing.footEtabs': "Giải pháp thay thế ETABS",
   'landing.footAdCookies': "Cookie quảng cáo",

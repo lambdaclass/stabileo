@@ -853,6 +853,7 @@ const nl: Translations = {
   "landing.footReliability": "Betrouwbaarheid",
   "landing.footSap2000": "Alternatief voor SAP2000",
   "landing.footTerms": "Voorwaarden",
+  "landing.footRefunds": "Terugbetalingen",
   "landing.footPrivacy": "Privacy",
   "landing.footEtabs": "Alternatief voor ETABS",
   "landing.footAdCookies": "Advertentiecookies",

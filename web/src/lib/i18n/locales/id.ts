@@ -928,6 +928,7 @@ const id: Translations = {
   'landing.footReliability': "Keandalan",
   'landing.footSap2000': "Alternatif SAP2000",
   'landing.footTerms': "Ketentuan",
+  'landing.footRefunds': "Pengembalian dana",
   'landing.footPrivacy': "Privasi",
   'landing.footEtabs': "Alternatif ETABS",
   'landing.footAdCookies': "Cookie iklan",

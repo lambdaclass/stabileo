@@ -17083,6 +17083,7 @@ const de: Translations = {
   "admin.map.zoomReset": "Ganze Welt zeigen",
   "admin.map.zoomHint": "{key} + Scrollen zum Zoomen",
   "landing.footTerms": "Bedingungen",
+  "landing.footRefunds": "Erstattungen",
   "landing.footPrivacy": "Datenschutz",
   "landing.footAdCookies": "Werbe-Cookies",
   'save.saving': "Wird gespeichert…",

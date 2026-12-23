@@ -825,6 +825,7 @@ const pl: Translations = {
   'landing.footReliability': "Niezawodność",
   'landing.footSap2000': "Alternatywa dla SAP2000",
   'landing.footTerms': "Regulamin",
+  'landing.footRefunds': "Zwroty",
   'landing.footPrivacy': "Prywatność",
   'landing.footEtabs': "Alternatywa dla ETABS",
   'landing.footAdCookies': "Reklamowe pliki cookie",

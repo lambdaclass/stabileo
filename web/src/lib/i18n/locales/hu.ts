@@ -16076,6 +16076,7 @@ const hu: Translations = {
   "landing.footAdCookies": "Hirdetési sütik",
   "landing.footPrivacy": "Adatvédelem",
   "landing.footTerms": "Felhasználási feltételek",
+  "landing.footRefunds": "Visszatérítések",
   "account.google.continue": "Folytatás Google-fiókkal",
   "account.notice.files": "Jelentkezzen be a projektjei mentéséhez, megnyitásához és megosztásához.",
   "account.notice.io": "Jelentkezzen be az importáláshoz és exportáláshoz.",

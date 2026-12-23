@@ -928,6 +928,7 @@ const ko: Translations = {
   'landing.footReliability': "신뢰성",
   'landing.footSap2000': "SAP2000 대안",
   'landing.footTerms': "약관",
+  'landing.footRefunds': "환불",
   'landing.footPrivacy': "개인정보",
   'landing.footEtabs': "ETABS 대안",
   'landing.footAdCookies': "광고 쿠키",

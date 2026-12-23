@@ -1203,6 +1203,7 @@ const zh: Translations = {
   "landing.footReliability": "可靠性",
   "landing.footSap2000": "SAP2000 替代方案",
   "landing.footTerms": "条款",
+  "landing.footRefunds": "退款",
   "landing.footPrivacy": "隐私",
   "landing.footEtabs": "ETABS 替代方案",
   "landing.footStaad": "STAAD.Pro 替代方案",

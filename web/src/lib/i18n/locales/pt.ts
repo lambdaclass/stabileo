@@ -1175,6 +1175,7 @@ const pt: Translations = {
   'landing.footReliability': 'Confiabilidade',
   'landing.footSap2000': 'Alternativa ao SAP2000',
   'landing.footTerms': 'Termos',
+  'landing.footRefunds': 'Reembolsos',
   'landing.footPrivacy': 'Privacidade',
   'landing.footEtabs': 'Alternativa ao ETABS',
   'landing.footStaad': 'Alternativa ao STAAD.Pro',
