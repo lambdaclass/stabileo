@@ -5,6 +5,7 @@ import type { ErasureImpact } from '../lib/api/privacy';
 export type PrivacyKind = 'erasure' | 'access' | 'objection' | 'cancellation' | 'withdrawal';
 export type PrivacyStatus = 'received' | 'verified' | 'restricted' | 'needs_review' | 'executed' | 'closed' | 'rejected' | 'cancelled';
 export type TaskStatus = 'pending' | 'done' | 'not_applicable' | 'failed';
+export type DeliveryKind = 'receipt' | 'answer' | 'both';
 export type DeliveryChannel = 'email' | 'profile' | 'form' | 'post' | 'other';
 export type ClosingCode = 'done' | 'no_account' | 'unverified' | 'duplicate' | 'withdrawn_by_requester' | 'out_of_scope' | 'other';
 
@@ -55,6 +56,10 @@ export interface PrivacyRequestRow {
   due_at: string | null;
   overdue: boolean;
   late: ('acknowledgement' | 'answer' | 'review' | 'tasks')[];
+  /** Of a cancellation or a withdrawal: met after its term. Recording it late does not remove it. */
+  delays: ('acknowledgement' | 'answer')[];
+  /** The external record announced an erasure step that nobody confirmed. */
+  uncertain: boolean;
   pending_tasks: number;
   contact_email: string | null;
   subject_email: string | null;
@@ -143,8 +148,8 @@ export const adminPrivacyApi = {
   review(requestId: string, input: { code: string; decision: string; basis: string; note?: string; items?: string[]; confirm_reference: string }): Promise<PrivacyRequestDetail> {
     return post(`/requests/${id(requestId)}/review`, input);
   },
-  delivery(requestId: string, kind: 'receipt' | 'answer', at: string, channel: DeliveryChannel): Promise<PrivacyRequestDetail> {
-    return post(`/requests/${id(requestId)}/deliveries`, { kind, at, channel });
+  delivery(requestId: string, kind: DeliveryKind, at: string, channel: DeliveryChannel, code?: string): Promise<PrivacyRequestDetail> {
+    return post(`/requests/${id(requestId)}/deliveries`, { kind, at, channel, code });
   },
   close(requestId: string, code: ClosingCode, reason?: string): Promise<PrivacyRequestDetail> {
     return post(`/requests/${id(requestId)}/close`, { code, reason });

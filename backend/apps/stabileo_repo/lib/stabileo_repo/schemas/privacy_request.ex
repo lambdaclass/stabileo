@@ -116,7 +116,16 @@ defmodule StabileoRepo.Schemas.PrivacyRequest do
     |> assoc_constraint(:assignee)
   end
 
-  @doc "The acknowledgement or the final answer sent outside Stabileo: when, and through which channel."
+  @doc """
+  The acknowledgement, the final answer, or one message that was both, sent outside Stabileo:
+  when, and through which channel.
+  """
+  def delivery_changeset(request, :both, %DateTime{} = at, channel) do
+    request
+    |> delivered(:receipt_sent_at, :receipt_channel, at, channel)
+    |> delivered(:answered_at, :answer_channel, at, channel)
+  end
+
   def delivery_changeset(request, :receipt, %DateTime{} = at, channel),
     do: delivered(request, :receipt_sent_at, :receipt_channel, at, channel)
 

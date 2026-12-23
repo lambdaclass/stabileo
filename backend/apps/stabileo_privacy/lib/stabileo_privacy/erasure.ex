@@ -235,7 +235,7 @@ defmodule StabileoPrivacy.Erasure do
     account = lock_account(request)
     if account, do: lock_owned(account)
     erased = chosen(account, code, decision, basis, items)
-    flying = apply_decision(request, account, code, decision, erased)
+    {flying, outcomes} = apply_decision(request, account, code, decision, erased)
 
     entry =
       %{
@@ -249,6 +249,7 @@ defmodule StabileoPrivacy.Erasure do
     results = Map.update(request.results, "review", %{code => entry}, &Map.put(&1, code, entry))
     request = request |> Ecto.Changeset.change(results: results) |> Repo.update!()
     Tasks.follow_sends(request, flying)
+    Tasks.record_outcomes(request, outcomes)
     Tasks.decide(request, code, decision)
 
     if Enum.all?(request.review_reasons, &Map.has_key?(results["review"], &1)),
@@ -305,7 +306,7 @@ defmodule StabileoPrivacy.Erasure do
     )
   end
 
-  # Answers the sends in flight it could not touch. `erased` are the ids decided one by one, the
+  # Answers the sends in flight it could not touch, and what became of the others. `erased` are the ids decided one by one, the
   # only thing that identifies them here, so a restored copy loses the same elements and no more.
   defp apply_decision(_request, account, "attempts_in_other_assignments", "erase", _erased)
        when account != nil do
@@ -317,7 +318,7 @@ defmodule StabileoPrivacy.Erasure do
       )
     )
 
-    []
+    {[], []}
   end
 
   defp apply_decision(request, _account, "feedback_same_email", "erase", erased) do
@@ -328,18 +329,18 @@ defmodule StabileoPrivacy.Erasure do
       set: [target_id: nil, details: marker(request)]
     )
 
-    []
+    {[], []}
   end
 
   defp apply_decision(_request, _account, "research_form_same_email", "erase", erased) do
     Repo.delete_all(from(s in AutoresearchSubmission, where: s.id in ^erased))
-    []
+    {[], []}
   end
 
   defp apply_decision(_request, _account, "conversion_identity_conflict", "scrub", erased),
     do: ConversionJobs.scrub_items(erased)
 
-  defp apply_decision(_request, _account, _code, _decision, _erased), do: []
+  defp apply_decision(_request, _account, _code, _decision, _erased), do: {[], []}
 
   # Every review is decided: what remains of the account goes, as far as other people's data allows.
   defp settle_account(request, nil),
@@ -403,13 +404,15 @@ defmodule StabileoPrivacy.Erasure do
         ConversionJobs.none()
       end
 
-    flying =
-      Enum.flat_map(entry["decisions"], fn {code, d} ->
-        apply_decision(request, account, code, d["decision"], List.wrap(d["erased"]))
-      end)
+    touched =
+      for {code, d} <- entry["decisions"],
+          do: apply_decision(request, account, code, d["decision"], List.wrap(d["erased"]))
 
     if account, do: replay_row(request, Repo.get!(Account, account.id), entry)
-    %{jobs | in_flight: jobs.in_flight ++ flying}
+
+    jobs
+    |> Map.update!(:in_flight, &(&1 ++ Enum.flat_map(touched, fn {flying, _} -> flying end)))
+    |> Map.put(:outcomes, Enum.flat_map(touched, fn {_, outcomes} -> outcomes end))
   end
 
   defp replay_row(request, account, %{"stage" => "final"} = entry) do

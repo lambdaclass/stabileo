@@ -8,6 +8,7 @@
     adminPrivacyApi,
     type ClosingCode,
     type DeliveryChannel,
+    type DeliveryKind,
     type PrivacyKind,
     type PrivacyRequestDetail,
     type PrivacyRequestRow,
@@ -20,6 +21,7 @@
   const KINDS: PrivacyKind[] = ['erasure', 'access', 'objection', 'cancellation', 'withdrawal'];
   const PAGE = 50;
   const SAME_PERSON = 'same_person_confirmed';
+  const CONTRACT: PrivacyKind[] = ['cancellation', 'withdrawal'];
   const CLOSED = ['closed', 'rejected', 'cancelled'];
   const EVIDENCE: Record<TaskStatus, string[]> = {
     pending: [],
@@ -49,7 +51,7 @@
   let typedReference = $state('');
   let review = $state<Record<string, { decision: string; basis: string; note: string; reference: string; items: string[] }>>({});
   let tasksDraft = $state<Record<string, { status: TaskStatus; evidence: string; note: string }>>({});
-  let delivery = $state({ kind: 'receipt' as 'receipt' | 'answer', at: '', channel: 'email' as DeliveryChannel });
+  let delivery = $state({ kind: 'receipt' as DeliveryKind, at: '', channel: 'email' as DeliveryChannel, code: '' });
   let closing = $state({ code: 'done' as ClosingCode, reason: '' });
 
   async function load() {
@@ -102,7 +104,7 @@
       typedReference = '';
       verifyNote = '';
       linkAccount = '';
-      delivery = { kind: detail.receipt_sent_at || !detail.ack_due_at ? 'answer' : 'receipt', at: '', channel: 'email' };
+      delivery = { kind: detail.receipt_sent_at || !detail.ack_due_at ? 'answer' : 'receipt', at: '', channel: 'email', code: '' };
       const notFound = (detail.results?.profile as { action?: string } | undefined)?.action === 'not_found';
       closing = { code: detail.kind === 'erasure' && notFound ? 'no_account' : 'done', reason: '' };
     }
@@ -188,13 +190,27 @@
     return d.status === 'failed' ? noted : EVIDENCE[d.status].includes(d.evidence) && noted;
   };
 
-  onMount(() => {
-    const params = new URLSearchParams(location.search);
-    const account = params.get('account');
-    if (account) {
+  const needsCode = (r: PrivacyRequestDetail) => CONTRACT.includes(r.kind) && delivery.kind !== 'answer';
+  const deliveryReady = (r: PrivacyRequestDetail) =>
+    !!delivery.at && !dateProblem(delivery.at, r.received_at) && (!needsCode(r) || delivery.code.trim().toUpperCase() === r.reference);
+
+  function saveDelivery(r: PrivacyRequestDetail) {
+    const code = needsCode(r) ? delivery.code.trim() : undefined;
+    void run(() => adminPrivacyApi.delivery(r.id, delivery.kind, sentAt(r), delivery.channel, code), show);
+  }
+
+  // From a user's page: the erasure already open for that account, or the form with its id.
+  function manage(account: string) {
+    void run(() => adminPrivacyApi.list({ account_id: account, kind: 'erasure', status: 'open', limit: 1 }), (page) => {
+      if (page.data[0]) return open(page.data[0]);
       registering = true;
       form.account_id = account;
-    }
+    });
+  }
+
+  onMount(() => {
+    const account = new URLSearchParams(location.search).get('account');
+    if (account) manage(account);
     void load();
   });
 </script>
@@ -273,6 +289,7 @@
             <td>
               {dt(row.due_at)}
               {#each row.late as l (l)}<span class="ins-tag privacy-overdue" data-testid="privacy-late">{copy.late[l] ?? l}</span>{/each}
+              {#if row.uncertain}<span class="ins-tag privacy-overdue" data-testid="privacy-row-uncertain">{copy.uncertain}</span>{/if}
             </td>
           </tr>
         {:else}
@@ -306,9 +323,10 @@
         {copy.colReceived} {dt(r.received_at)}{#if r.ack_due_at} · {copy.ackDue} {dt(r.ack_due_at)}{/if} · {copy.answerDue} {dt(r.due_at)}{#if r.review_due_at} · {copy.reviewDue} {dt(r.review_due_at)}{/if}
       </p>
       {#if r.late.length}<p>{#each r.late as l (l)}<span class="ins-tag privacy-overdue">{copy.late[l] ?? l}</span>{/each}</p>{/if}
+      {#if r.delays.length}<p>{#each r.delays as d (d)}<span class="ins-tag privacy-overdue" data-testid="privacy-delay">{copy.delays[d]}</span>{/each}</p>{/if}
       <p class="ins-muted">{copy.stageTimes}:{#if r.verified_at} {copy.statuses.verified} {dt(r.verified_at)}{/if}{#if r.restricted_at} · {copy.statuses.restricted} {dt(r.restricted_at)}{/if}{#if r.executed_at} · {copy.statuses.executed} {dt(r.executed_at)}{/if}{#if r.closed_at} · {copy.statuses.closed} {dt(r.closed_at)}{/if}</p>
       {#if r.ledger !== 'none'}<p class={r.ledger === 'recorded' ? 'ins-muted' : 'ins-banner'} data-testid="privacy-ledger" data-ledger={r.ledger}>{copy.ledger[r.ledger]}</p>{/if}
-      {#if r.results.execution_uncertain}<p class="ins-banner" data-testid="privacy-uncertain">{copy.executionUncertain}</p>{/if}
+      {#if r.uncertain}<p class="ins-banner" data-testid="privacy-uncertain">{copy.executionUncertain}</p>{/if}
       {#if r.results.restored_from_ledger}<p class="ins-notice" data-testid="privacy-restored">{copy.restoredRequest}</p>{/if}
       {#if r.verification_method}<p>{copy.verifiedBy}: {copy.methods[r.verification_method] ?? r.verification_method}{#if authTime(r)} · {copy.authTime} {authTime(r)}{/if}</p>{/if}
       {#if r.notes}<pre class="privacy-notes">{r.notes}</pre>{/if}
@@ -482,12 +500,14 @@
             <select class="ins-input" bind:value={delivery.kind} data-testid="privacy-delivery-kind">
               <option value="receipt">{copy.deliveryReceipt}</option>
               <option value="answer">{copy.deliveryAnswer}</option>
+              <option value="both">{copy.deliveryBoth}</option>
             </select>
             <input class="ins-input" type="datetime-local" min={localInput(r.received_at)} max={latest()} bind:value={delivery.at} aria-label={copy.deliveryAt} data-testid="privacy-delivery-at" />
             <select class="ins-input" bind:value={delivery.channel} aria-label={copy.deliveryChannel} data-testid="privacy-delivery-channel">
               {#each CHANNELS as c (c)}<option value={c}>{copy.deliveryChannels[c]}</option>{/each}
             </select>
-            <button type="button" class="ins-btn" disabled={busy || !delivery.at || !!dateProblem(delivery.at, r.received_at)} onclick={() => run(() => adminPrivacyApi.delivery(r.id, delivery.kind, sentAt(r), delivery.channel), show)} data-testid="privacy-delivery-save">{copy.receiptSentSave}</button>
+            {#if needsCode(r)}<input class="ins-input ins-mono" bind:value={delivery.code} placeholder={copy.deliveryCode} aria-label={copy.deliveryCode} autocomplete="off" data-testid="privacy-delivery-code" />{/if}
+            <button type="button" class="ins-btn" disabled={busy || !deliveryReady(r)} onclick={() => saveDelivery(r)} data-testid="privacy-delivery-save">{copy.receiptSentSave}</button>
           </div>
           {#if dateProblem(delivery.at, r.received_at)}<p class="privacy-overdue" role="alert" data-testid="privacy-delivery-error">{dateProblem(delivery.at, r.received_at)}</p>{/if}
         </section>

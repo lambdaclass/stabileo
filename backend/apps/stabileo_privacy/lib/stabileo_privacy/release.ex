@@ -7,6 +7,8 @@ defmodule StabileoPrivacy.Release do
   - `preflight_ledger/0`: what deploys run before stopping the live service; only reads files.
   - `check_ledger/0`: whether the ledger and the database agree.
   - `reconcile_after_restore/0`: after restoring a backup and before reopening the service.
+  - `verify_external_head/1`: when the node is held on `external_check_needed`.
+  - `assert_rollback_safe/0`: what a rollback to a release without this module runs first.
   - `resign_ledger/0`: after changing the key, to retire the previous one.
   - `import_manual_erasure/2`: an erasure made by hand before this release.
   - `neutralize_deleted_project_names/1` and `neutralize_research_download_audit/1`: data kept
@@ -17,7 +19,7 @@ defmodule StabileoPrivacy.Release do
 
   alias StabileoPrivacy.{Ledger, ManualImport, Restore}
   alias StabileoRepo.Repo
-  alias StabileoRepo.Schemas.{AdminAction, Project}
+  alias StabileoRepo.Schemas.{Account, AdminAction, ErasedAccount, PrivacyRequest, Project}
 
   @doc """
   Creates the ledger and its witness for an environment that never had one. The operator says so
@@ -41,6 +43,37 @@ defmodule StabileoPrivacy.Release do
   end
 
   def check_ledger, do: with_repo(&Ledger.check/0)
+
+  @doc "Compares the ledger with the head of the newest copy kept outside the machine (`docs/privacy/restore.md`)."
+  def verify_external_head(head) do
+    with {:error, reason} <- with_repo(fn -> Ledger.verify_external(head) end),
+         do: raise("privacy ledger: #{inspect(reason)}; see docs/privacy/restore.md")
+  end
+
+  @doc """
+  Raises unless nothing depends on this release yet: a release from before it ignores
+  restrictions, sends conversions of restricted accounts and does not know the requests.
+  """
+  def assert_rollback_safe do
+    case with_repo(&in_use/0) do
+      [] -> :ok
+      found -> raise "rollback refused: #{Enum.join(found, ", ")}; see docs/privacy/restore.md"
+    end
+  end
+
+  @doc false
+  def in_use do
+    recorded = if match?({:ok, [_ | _]}, Ledger.read()), do: ["the ledger has erasures"], else: []
+
+    recorded ++
+      for {what, query} <- [
+            {"privacy requests exist", PrivacyRequest},
+            {"accounts are restricted", from(a in Account, where: not is_nil(a.restricted_at))},
+            {"erased accounts are remembered", ErasedAccount}
+          ],
+          Repo.exists?(query),
+          do: what
+  end
 
   def resign_ledger, do: with_repo(&Ledger.resign/0)
 

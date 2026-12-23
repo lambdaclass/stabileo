@@ -11,7 +11,10 @@ defmodule StabileoPrivacy.Ledger do
   only held as a restriction for a person to decide.
 
   A second file, the witness, keeps the number and signature of the last line. A ledger behind its
-  witness is an old copy. Both files are created once, by `init/1`, and never again: neither a
+  witness is an old copy. It also keeps when a node last had both in use (`beat/0`): after a longer
+  silence than `max_silence/0` the machine may be an old snapshot of itself, which nothing inside
+  it can rule out, and `recent/0` answers `:external_check_needed` until `verify_external/1`
+  compares the ledger with the copy kept elsewhere. Both files are created once, by `init/1`, and never again: neither a
   missing file nor a missing directory is replaced.
 
   `config :stabileo_privacy, :ledger`: `path`, `witness`, `key`, `previous_keys` (accepted for
@@ -23,6 +26,8 @@ defmodule StabileoPrivacy.Ledger do
 
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, PrivacyRequest}
+
+  @max_silence 3600
 
   @ranks %{"restricted" => 1, "separable" => 2, "final" => 3}
 
@@ -188,9 +193,9 @@ defmodule StabileoPrivacy.Ledger do
   defp unwritable({:error, reason}), do: {:error, {:ledger_unwritable, reason}}
   defp unwritable(result), do: result
 
-  defp write_witness(seq, mac) do
+  defp write_witness(seq, mac, at \\ seen_at()) do
     if witness() do
-      {line, _} = sign(%{"type" => "witness", "seq" => seq, "mac" => mac})
+      {line, _} = sign(%{"type" => "witness", "seq" => seq, "mac" => mac, "at" => at})
       next = witness() <> ".next"
 
       with {:ok, file} <- :file.open(next, [:write, :raw, :binary]),
@@ -206,6 +211,71 @@ defmodule StabileoPrivacy.Ledger do
       :ok
     end
   end
+
+  # A silence already too long stays written until the external copy is compared, whatever else
+  # is recorded meanwhile, so neither a restart nor a reconciliation clears it.
+  defp seen_at do
+    case last_seen() do
+      {:ok, at} -> iso(if silent?(at), do: at, else: now())
+      :none -> iso(now())
+    end
+  end
+
+  defp last_seen do
+    with path when is_binary(path) <- witness(),
+         {:ok, content} <- File.read(path),
+         {:ok, %{"at" => at}, _} <- verify(String.trim_trailing(content, "\n")),
+         {:ok, at, _} <- DateTime.from_iso8601(at),
+         do: {:ok, at},
+         else: (_ -> :none)
+  end
+
+  defp silent?(at), do: abs(DateTime.diff(now(), at)) > @max_silence
+
+  @doc "Seconds without a node after which the ledger has to be compared with its external copy."
+  def max_silence, do: @max_silence
+
+  @doc "Notes that a node is using the files now. Run every few minutes by an open node."
+  def beat,
+    do: locked(fn -> with({:ok, %{last: l}} <- load(), do: write_witness(l.seq, l.mac)) end)
+
+  @doc "`:external_check_needed` when erasures are recorded and no node used the files for too long."
+  def recent do
+    with path when is_binary(path) <- witness(),
+         {:ok, %{last: %{seq: seq}}} when seq > 0 <- load(),
+         {:ok, at} <- last_seen(),
+         true <- silent?(at) do
+      {:error, :external_check_needed}
+    else
+      _ -> :ok
+    end
+  end
+
+  @doc """
+  `head` is the newest line of the copy kept outside the machine, as `head_line/0` writes it
+  (`"42 9f3c…"`). This ledger has to contain it; then the silence is over. An external copy that
+  is ahead means this machine is the old one: put that copy in place first.
+  """
+  def verify_external(head) do
+    locked(fn ->
+      with [_, seq, mac] <-
+             Regex.run(~r/\A(?:ledger line )?(\d+) ([0-9a-f]{16,64})\z/, trim(head)),
+           {:ok, %{last: last, macs: macs}} <- load() do
+        seq = String.to_integer(seq)
+
+        cond do
+          seq > last.seq -> {:error, :external_copy_ahead}
+          not String.starts_with?(macs[seq], mac) -> {:error, :ledger_diverged}
+          true -> write_witness(last.seq, last.mac, iso(now()))
+        end
+      else
+        nil -> {:error, :invalid_head}
+        error -> error
+      end
+    end)
+  end
+
+  defp trim(head), do: if(is_binary(head), do: String.trim(head), else: "")
 
   # -- creating
 
@@ -404,11 +474,17 @@ defmodule StabileoPrivacy.Ledger do
   @doc """
   How far each request got, in the order the file first named them. `"uncertain" => true` marks
   one whose last intent nobody confirmed: it stays at the stage confirmed before, at least
-  restricted.
+  restricted, and is uncertain until a later operation on it is confirmed.
   """
   def latest(entries) do
     {confirmed, open} = fold(entries)
-    intents = Map.new(open, fn {_op, intent} -> {intent["reference"], intent} end)
+
+    intents =
+      open
+      |> Map.values()
+      |> Enum.reject(&covers?(confirmed[&1["reference"]], &1))
+      |> Enum.sort_by(& &1["seq"])
+      |> Map.new(&{&1["reference"], &1})
 
     entries
     |> Enum.map(& &1["reference"])
@@ -419,7 +495,7 @@ defmodule StabileoPrivacy.Ledger do
       intent = intents[reference]
 
       cond do
-        intent == nil or covers?(state, intent) -> state
+        intent == nil -> state
         state == nil -> Map.merge(intent, uncertain(intent))
         true -> Map.merge(state, %{"uncertain" => true, "op" => intent["op"]})
       end
@@ -445,6 +521,7 @@ defmodule StabileoPrivacy.Ledger do
       %{"phase" => "done"} = entry, {confirmed, open} ->
         {intent, open} = Map.pop(open, entry["op"], %{})
         state = Map.merge(entry, intent)
+        open = without_older(open, intent)
         kept = confirmed[state["reference"]]
 
         confirmed =
@@ -457,6 +534,22 @@ defmodule StabileoPrivacy.Ledger do
       _other, acc ->
         acc
     end)
+  end
+
+  # A confirmed operation carries everything the request had decided, so it settles any earlier
+  # attempt left without confirmation. A restriction written down late has no intent and does not.
+  defp without_older(open, %{"seq" => seq, "reference" => reference}),
+    do: Map.reject(open, fn {_op, i} -> i["reference"] == reference and i["seq"] < seq end)
+
+  defp without_older(open, _no_intent), do: open
+
+  @doc "References whose last erasure step may or may not have happened, for a person to resolve."
+  def uncertain do
+    with true <- configured?(), {:ok, entries} <- read() do
+      for %{"uncertain" => true, "reference" => reference} <- latest(entries), do: reference
+    else
+      _ -> []
+    end
   end
 
   # Whether `a` is at least as far along as `b`.

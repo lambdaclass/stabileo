@@ -85,6 +85,8 @@ export interface PrivacyCopy {
   manageErasure: string;
   pendingTasks: string;
   late: Record<string, string>;
+  delays: Record<string, string>;
+  uncertain: string;
   pagePrev: string;
   pageNext: string;
   pageRange: string;
@@ -112,6 +114,8 @@ export interface PrivacyCopy {
   deliveryHint: string;
   deliveryReceipt: string;
   deliveryAnswer: string;
+  deliveryBoth: string;
+  deliveryCode: string;
   deliveryAt: string;
   deliveryChannel: string;
   deliveryChannels: Record<string, string>;
@@ -230,6 +234,8 @@ const EN: PrivacyCopy = {
   manageErasure: 'Manage erasure',
   pendingTasks: '{count} open tasks',
   late: { acknowledgement: 'acknowledgement late', answer: 'answer late', review: 'review late', tasks: 'tasks late' },
+  delays: { acknowledgement: 'acknowledged after its term', answer: 'answered after its term' },
+  uncertain: 'erasure step unconfirmed',
   pagePrev: 'Previous',
   pageNext: 'Next',
   pageRange: '{from}–{to} of {total}',
@@ -263,6 +269,8 @@ const EN: PrivacyCopy = {
   deliveryHint: 'Record each one only after sending it, with the time it left. Nothing is sent from here.',
   deliveryReceipt: 'Acknowledgement sent',
   deliveryAnswer: 'Answer sent',
+  deliveryBoth: 'One message: acknowledgement and answer',
+  deliveryCode: 'Code that message carried',
   deliveryAt: 'Sent on',
   deliveryChannel: 'Through',
   deliveryChannels: { email: 'Email', profile: 'Profile', form: 'Form', post: 'Post', other: 'Other' },
@@ -289,6 +297,7 @@ const EN: PrivacyCopy = {
     invalid_transition: 'The request cannot move to that state from where it is.',
     not_in_review: 'The request is not waiting for a review.',
     tasks_pending: 'The request still has open tasks.',
+    receipt_missing: 'Record the acknowledgement, with the code it carried, before closing. One message can be both.',
     answer_missing: 'Record the answer sent to the person before closing.',
     answer_before_action: 'The answer recorded was sent before the erasure finished. Send and record one from after it.',
     sends_unsettled: 'A conversion that was being sent has no outcome yet. Wait for it to end and try again.',
@@ -406,6 +415,8 @@ const ES: PrivacyCopy = {
   manageErasure: 'Gestionar supresión',
   pendingTasks: '{count} tareas abiertas',
   late: { acknowledgement: 'constancia vencida', answer: 'respuesta vencida', review: 'revisión vencida', tasks: 'tareas vencidas' },
+  delays: { acknowledgement: 'constancia enviada fuera de término', answer: 'respuesta enviada fuera de término' },
+  uncertain: 'paso de supresión sin confirmar',
   pagePrev: 'Anterior',
   pageNext: 'Siguiente',
   pageRange: '{from}–{to} de {total}',
@@ -439,6 +450,8 @@ const ES: PrivacyCopy = {
   deliveryHint: 'Registrá cada una recién después de enviarla, con la hora en que salió. Desde acá no se envía nada.',
   deliveryReceipt: 'Constancia enviada',
   deliveryAnswer: 'Respuesta enviada',
+  deliveryBoth: 'Un solo mensaje: constancia y respuesta',
+  deliveryCode: 'Código que llevaba ese mensaje',
   deliveryAt: 'Enviada el',
   deliveryChannel: 'Por',
   deliveryChannels: { email: 'Email', profile: 'Perfil', form: 'Formulario', post: 'Correo postal', other: 'Otro' },
@@ -465,6 +478,7 @@ const ES: PrivacyCopy = {
     invalid_transition: 'La solicitud no puede pasar a ese estado desde el actual.',
     not_in_review: 'La solicitud no está esperando una revisión.',
     tasks_pending: 'La solicitud todavía tiene tareas abiertas.',
+    receipt_missing: 'Registrá la constancia, con el código que llevaba, antes de cerrar. Un mismo mensaje puede ser las dos cosas.',
     answer_missing: 'Registrá la respuesta enviada a la persona antes de cerrar.',
     answer_before_action: 'La respuesta registrada se envió antes de que terminara la supresión. Enviá y registrá una posterior.',
     sends_unsettled: 'Una conversión que se estaba enviando todavía no tiene resultado. Esperá a que termine y volvé a intentar.',
@@ -562,6 +576,8 @@ const PT: PrivacyCopy = {
   manageErasure: 'Gerenciar exclusão',
   pendingTasks: '{count} tarefas abertas',
   late: { acknowledgement: 'comprovante vencido', answer: 'resposta vencida', review: 'revisão vencida', tasks: 'tarefas vencidas' },
+  delays: { acknowledgement: 'comprovante enviado fora do prazo', answer: 'resposta enviada fora do prazo' },
+  uncertain: 'etapa de exclusão sem confirmação',
   pagePrev: 'Anterior',
   pageNext: 'Próxima',
   pageRange: '{from}–{to} de {total}',
@@ -595,6 +611,8 @@ const PT: PrivacyCopy = {
   deliveryHint: 'Registre cada um só depois de enviar, com a hora em que saiu. Nada é enviado daqui.',
   deliveryReceipt: 'Comprovante enviado',
   deliveryAnswer: 'Resposta enviada',
+  deliveryBoth: 'Uma só mensagem: comprovante e resposta',
+  deliveryCode: 'Código que essa mensagem levava',
   deliveryAt: 'Enviado em',
   deliveryChannel: 'Por',
   deliveryChannels: { email: 'E-mail', profile: 'Perfil', form: 'Formulário', post: 'Correio', other: 'Outro' },
@@ -623,6 +641,7 @@ const PT: PrivacyCopy = {
     invalid_transition: 'A solicitação não pode passar a esse estado a partir do atual.',
     not_in_review: 'A solicitação não está aguardando revisão.',
     tasks_pending: 'A solicitação ainda tem tarefas abertas.',
+    receipt_missing: 'Registre o comprovante, com o código que levava, antes de encerrar. Uma mesma mensagem pode ser as duas coisas.',
     answer_missing: 'Registre a resposta enviada à pessoa antes de encerrar.',
     answer_before_action: 'A resposta registrada foi enviada antes de a exclusão terminar. Envie e registre uma posterior.',
     sends_unsettled: 'Uma conversão que estava sendo enviada ainda não tem resultado. Espere terminar e tente de novo.',

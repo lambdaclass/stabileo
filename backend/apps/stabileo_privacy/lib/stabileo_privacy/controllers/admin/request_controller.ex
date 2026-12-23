@@ -9,16 +9,18 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   action_fallback(StabileoUtils.FallbackController)
 
   alias StabileoAuth.AdminAudit
-  alias StabileoPrivacy.{Erasure, Impact, RequestJSON, Requests, Tasks}
+  alias StabileoPrivacy.{Erasure, Impact, Ledger, RequestJSON, Requests, Tasks}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.Account
 
   @register ~w(kind channel received_at due_at contact_email account_id account_email notes locale)
+  @deliveries %{"receipt" => :receipt, "answer" => :answer, "both" => :both}
   @editable ~w(assignee_id due_at notes contact_email)
 
   def index(conn, params) do
     {rows, meta} = Requests.list(params)
-    json(conn, %{data: Enum.map(rows, &RequestJSON.admin/1), meta: meta})
+    uncertain = Ledger.uncertain()
+    json(conn, %{data: Enum.map(rows, &RequestJSON.admin(&1, uncertain)), meta: meta})
   end
 
   def show(conn, %{"id" => id}) do
@@ -114,18 +116,23 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
       id,
       "privacy.delivery",
       fn request ->
-        case params["kind"] do
-          "receipt" ->
-            Requests.record_delivery(request, :receipt, params["at"], params["channel"])
-
-          "answer" ->
-            Requests.record_delivery(request, :answer, params["at"], params["channel"])
-
-          _ ->
+        case @deliveries[params["kind"]] do
+          nil ->
             {:error, {:validation, %{kind: ["is invalid"]}}}
+
+          kind ->
+            Requests.record_delivery(
+              request,
+              kind,
+              params["at"],
+              params["channel"],
+              params["code"]
+            )
         end
       end,
-      fn r -> %{status: r.status, kind: params["kind"], channel: params["channel"]} end
+      fn r ->
+        %{status: r.status, kind: params["kind"], channel: params["channel"], code: r.reference}
+      end
     )
   end
 

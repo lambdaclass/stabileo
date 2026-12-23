@@ -29,11 +29,13 @@ function rowsOf(n: number) {
     due_at: '2027-01-11T02:59:59Z',
     overdue: i < 3,
     late: i < 3 ? ['answer'] : [],
+    delays: [],
+    uncertain: false,
     pending_tasks: 0,
   }));
 }
 
-function backend(page: Page) {
+function backend(page: Page, start: Record<string, unknown> = {}) {
   const list = rowsOf(130);
   const calls: { method: string; path: string; body: unknown }[] = [];
   const tasks: Task[] = [];
@@ -45,7 +47,7 @@ function backend(page: Page) {
     verification_method: null, verification: {}, verified_at: null, restricted_at: null, executed_at: null, closed_at: null,
     closing_code: null, closing_reason: null, receipt_sent_at: null, receipt_channel: null, answered_at: null, answer_channel: null,
     review_reasons: [], review_due_at: null, results: {}, notes: null, assignee_id: null, identifiers_purged_at: null,
-    inserted_at: '2027-01-04T09:00:00Z', updated_at: '2027-01-04T09:00:00Z',
+    inserted_at: '2027-01-04T09:00:00Z', updated_at: '2027-01-04T09:00:00Z', delays: [], uncertain: false, ...start,
   };
   const options = () => Object.fromEntries((request.review_reasons as string[]).filter((c) => !request.results.review?.[c]).map((c) => [c, c === 'third_party_attempts' ? ['pseudonymize'] : ['erase', 'keep']]));
   const detail = () => ({
@@ -78,6 +80,8 @@ function backend(page: Page) {
     if (method === 'GET' && p === '/requests') {
       const limit = Number(url.searchParams.get('limit') ?? 50);
       const offset = Number(url.searchParams.get('offset') ?? 0);
+      const account = url.searchParams.get('account_id');
+      if (account) return json(r, 200, { data: account === request.account_id ? [detail()] : [], meta: { total: 1, limit, offset } });
       const all = url.searchParams.get('overdue') === 'true' ? list.filter((x) => x.overdue) : [detail(), ...list];
       return json(r, 200, { data: all.slice(offset, offset + limit), meta: { total: all.length, limit, offset } });
     }
@@ -120,11 +124,14 @@ function backend(page: Page) {
       return json(r, 200, { data: t });
     }
     if (p === `/requests/${request.id}/deliveries`) {
-      if (body.kind === 'answer') Object.assign(request, { answered_at: body.at, answer_channel: body.channel });
-      else Object.assign(request, { receipt_sent_at: body.at, receipt_channel: body.channel });
+      if (body.kind !== 'receipt') Object.assign(request, { answered_at: body.at, answer_channel: body.channel });
+      if (body.kind !== 'answer') Object.assign(request, { receipt_sent_at: body.at, receipt_channel: body.channel });
+      request.late = request.ack_due_at && !request.receipt_sent_at ? ['acknowledgement'] : [];
+      if (request.ack_due_at && request.receipt_sent_at > request.ack_due_at) request.delays = ['acknowledgement'];
       return json(r, 200, { data: detail() });
     }
     if (p === `/requests/${request.id}/close`) {
+      if (request.ack_due_at && !request.receipt_sent_at) return conflict(r, 'receipt_missing');
       if (!request.answered_at) return conflict(r, 'answer_missing');
       if (request.answered_at < request.executed_at) return conflict(r, 'answer_before_action');
       if (tasks.some((t) => !['done', 'not_applicable'].includes(t.status))) return conflict(r, 'tasks_pending');
@@ -298,4 +305,44 @@ test('an erasure the external record does not have is said out loud', async ({ p
   await page.getByTestId('privacy-row').first().click();
   await expect(detail.getByTestId('privacy-ledger')).toHaveAttribute('data-ledger', 'missing');
   await expect(detail.getByTestId('privacy-ledger')).toContainText('could bring the data back');
+});
+
+test('from a user the erasure already open is shown, and without one the form comes with the id', async ({ page }) => {
+  backend(page, { uncertain: true });
+  await page.goto(`/privacy-requests?account=${ACCOUNT}`);
+  await expect(page.getByTestId('privacy-reference')).toHaveText(REF);
+  await expect(page.getByTestId('privacy-uncertain')).toBeVisible();
+  await expect(page.getByTestId('privacy-row-uncertain')).toHaveCount(1);
+  await expect(page.getByTestId('privacy-register-form')).toHaveCount(0);
+
+  const other = 'c0000000-0000-4000-8000-0000000000c2';
+  await page.goto(`/privacy-requests?account=${other}`);
+  await expect(page.getByTestId('privacy-form-account-id')).toHaveValue(other);
+  await expect(page.getByTestId('privacy-detail')).toHaveCount(0);
+});
+
+test('a withdrawal answered late keeps its missing acknowledgement until one message with its code settles both', async ({ page }) => {
+  const { calls } = backend(page, { kind: 'withdrawal', account_id: null, ack_due_at: '2027-01-05T09:00:00Z', late: ['acknowledgement'] });
+  await page.goto('/privacy-requests');
+  await page.getByTestId('privacy-row').first().click();
+  const detail = page.getByTestId('privacy-detail');
+  await detail.getByTestId('privacy-delivery-kind').selectOption('answer');
+  await expect(detail.getByTestId('privacy-delivery-code')).toHaveCount(0);
+  await detail.getByTestId('privacy-delivery-at').fill('2027-01-06T09:30');
+  await detail.getByTestId('privacy-delivery-save').click();
+  await expect(detail.getByTestId('privacy-answered')).not.toHaveText('—');
+  await expect(page.getByTestId('privacy-late').first()).toHaveText('acknowledgement late');
+  await detail.getByTestId('privacy-close-submit').click();
+  await expect(page.getByTestId('privacy-error')).toContainText('Record the acknowledgement, with the code it carried');
+
+  await detail.getByTestId('privacy-delivery-kind').selectOption('both');
+  await detail.getByTestId('privacy-delivery-code').fill('AAAA-AAAA-AAAA');
+  await expect(detail.getByTestId('privacy-delivery-save')).toBeDisabled();
+  await detail.getByTestId('privacy-delivery-code').fill(REF);
+  await detail.getByTestId('privacy-delivery-save').click();
+  await expect(detail.getByTestId('privacy-delay')).toHaveText('acknowledged after its term');
+  await detail.getByTestId('privacy-close-submit').click();
+  await expect(detail.getByTestId('privacy-status')).toHaveText('Closed');
+  await expect(detail.getByTestId('privacy-delay')).toBeVisible();
+  expect(calls.filter((c) => c.path.endsWith('/deliveries')).map((c) => c.body)).toMatchObject([{ kind: 'answer' }, { kind: 'both', code: REF }]);
 });

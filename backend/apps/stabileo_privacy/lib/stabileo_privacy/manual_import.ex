@@ -21,6 +21,19 @@ defmodule StabileoPrivacy.ManualImport do
          do: {:ok, request}
   end
 
+  @doc "References of erasures made by hand whose evidence is here and that nobody imported yet."
+  def pending do
+    known = from(r in PrivacyRequest, select: r.reference)
+
+    Repo.all(
+      from(a in AdminAction,
+        where: a.action == @action,
+        where: fragment("?->>'reference'", a.details) not in subquery(known),
+        select: fragment("?->>'reference'", a.details)
+      )
+    )
+  end
+
   defp valid(value, format, error),
     do: if(is_binary(value) and value =~ format, do: :ok, else: {:error, error})
 

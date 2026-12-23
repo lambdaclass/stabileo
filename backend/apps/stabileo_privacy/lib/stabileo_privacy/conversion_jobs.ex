@@ -8,7 +8,8 @@ defmodule StabileoPrivacy.ConversionJobs do
   Every write happens under the job's row lock, on the arguments read under it. Oban skips locked
   rows, so a worker either took the job before, and it is reported in flight and left alone, or
   takes it after with what is left. A finished job proves an event was accepted only when it
-  carried nothing else.
+  was sent carrying nothing else. Taking somebody out of a batch that was already sent, or tried,
+  leaves that written in the job's `meta`, so what remains is never taken for a send of its own.
   """
 
   import Ecto.Query
@@ -25,6 +26,7 @@ defmodule StabileoPrivacy.ConversionJobs do
   @waiting ~w(available scheduled retryable)
   @finished ~w(completed discarded cancelled)
   @redacted %{"redacted" => "privacy"}
+  @sent_as "privacy_sent_as"
   @not_sent ~r/privacy_suppressed|not_configured|http_error, 4\d\d|tiktok_error, 4\d{4}/
 
   def platform(worker), do: @platforms |> Map.fetch!(worker) |> to_string()
@@ -67,11 +69,16 @@ defmodule StabileoPrivacy.ConversionJobs do
       Map.update(
         acc,
         platform(job.worker),
-        %{job.state => 1},
-        &Map.update(&1, job.state, 1, fn n -> n + 1 end)
+        %{proven(job) => 1},
+        &Map.update(&1, proven(job), 1, fn n -> n + 1 end)
       )
     end)
   end
+
+  defp proven(%{state: "completed"} = job),
+    do: if(own_send?(job), do: "completed", else: "unproven")
+
+  defp proven(job), do: job.state
 
   @doc """
   Removes the account's events from every job not being executed, cancelling the ones left empty.
@@ -89,23 +96,25 @@ defmodule StabileoPrivacy.ConversionJobs do
       for job <- jobs,
           kinds = Enum.map(events(job), &{&1, event_kind(job.worker, &1, ids)}),
           own = for({event, :own} <- kinds, do: event),
-          own != [] do
-        alone? = length(own) == length(kinds)
-        {job, alone?, remove(job, own)}
-      end
+          own != [],
+          do: {job, length(own) == length(kinds), remove(job, own)}
 
-    done = for {job, alone?, :removed} <- touched, do: {job, alone?}
+    done = for {job, all?, :removed} <- touched, do: {job, all?}
+    finished = for {%{state: "completed"} = job, all?} <- done, do: {job, all? and own_send?(job)}
 
     %{
       cancelled: by_platform(for {%{state: s} = j, true} <- done, s in @waiting, do: j),
-      completed: by_platform(for {%{state: "completed"} = j, true} <- done, do: j),
-      unproven: by_platform(for {%{state: "completed"} = j, false} <- done, do: j),
+      completed: by_platform(for {j, true} <- finished, do: j),
+      unproven: by_platform(for {j, false} <- finished, do: j),
       discarded: by_platform(for {%{state: "discarded"} = j, _} <- done, do: j),
-      in_flight: for({_job, _alone?, %{} = flying} <- touched, do: flying),
-      mixed: Enum.count(done, fn {_job, alone?} -> not alone? end),
+      in_flight: for({_job, _all?, %{} = flying} <- touched, do: flying),
+      mixed: Enum.count(done, fn {_job, all?} -> not all? end),
       conflict: Enum.count(jobs, &(conflicts(&1, ids) != []))
     }
   end
+
+  # Whether what a finished job still carries is all it was sent with.
+  defp own_send?(job), do: job.meta[@sent_as] != "batch"
 
   @doc "What `cancel_and_scrub/2` answers when there is nothing."
   def none,
@@ -116,7 +125,8 @@ defmodule StabileoPrivacy.ConversionJobs do
       discarded: %{},
       in_flight: [],
       mixed: 0,
-      conflict: 0
+      conflict: 0,
+      outcomes: []
     }
 
   @doc "Restriction stops sends before the erasure runs: only cancels waiting own jobs, keeping their args."
@@ -165,7 +175,8 @@ defmodule StabileoPrivacy.ConversionJobs do
 
   @doc """
   Removes exactly the events named by `items` (`"<job id>:<digest>"`), each decided on its own.
-  Must run inside a transaction. Answers the jobs being executed, like `cancel_and_scrub/2`.
+  Must run inside a transaction. Answers `{in_flight, outcomes}`: the jobs being executed, like
+  `cancel_and_scrub/2`, and for every other one `{platform, outcome}` as `settle/1` tells them.
   """
   def scrub_items(items) do
     by_job =
@@ -175,11 +186,14 @@ defmodule StabileoPrivacy.ConversionJobs do
 
     query = from(j in Oban.Job, where: j.id in ^Map.keys(by_job) and j.worker in ^@workers)
 
-    for job <- lock(query),
-        chosen = Enum.filter(events(job), &(digest(&1) in by_job[job.id])),
-        chosen != [],
-        %{} = flying <- [remove(job, chosen)],
-        do: flying
+    touched =
+      for job <- lock(query),
+          chosen = Enum.filter(events(job), &(digest(&1) in by_job[job.id])),
+          chosen != [],
+          do: {job, length(chosen) == length(events(job)), remove(job, chosen)}
+
+    {for({_job, _alone?, %{} = flying} <- touched, do: flying),
+     for({job, alone?, :removed} <- touched, do: {platform(job.worker), outcome(job, alone?)})}
   end
 
   @doc """
@@ -209,13 +223,14 @@ defmodule StabileoPrivacy.ConversionJobs do
     end
   end
 
-  defp outcome(%{state: "completed"}, true), do: "accepted"
-  defp outcome(%{state: "completed"}, _alone?), do: "unknown"
+  defp outcome(%{state: "completed"} = job, alone?),
+    do: if(alone? and own_send?(job), do: "accepted", else: "unknown")
 
-  defp outcome(job, _alone?) do
-    if Enum.all?(job.errors, &(is_binary(&1["error"]) and &1["error"] =~ @not_sent)),
-      do: "not_sent",
-      else: "unknown"
+  defp outcome(job, _alone?), do: if(refused?(job), do: "not_sent", else: "unknown")
+
+  defp refused?(job) do
+    job.meta[@sent_as] == nil and
+      Enum.all?(job.errors, &(is_binary(&1["error"]) and &1["error"] =~ @not_sent))
   end
 
   # `:removed`, or the entry to follow up when a worker holds the job.
@@ -246,7 +261,17 @@ defmodule StabileoPrivacy.ConversionJobs do
       else: base
   end
 
-  defp rewrite(job, remaining), do: [args: Map.put(job.args, key(job), remaining), errors: []]
+  defp rewrite(job, remaining) do
+    [args: Map.put(job.args, key(job), remaining), errors: [], meta: sent_as(job)]
+  end
+
+  # `errors` goes because a provider's answer may quote what was sent; what it proved stays here.
+  # "attempt": an earlier try of the whole batch may have arrived, though a later one can still be
+  # a send of what is left.
+  defp sent_as(%{state: "completed"} = job), do: Map.put(job.meta, @sent_as, "batch")
+
+  defp sent_as(job),
+    do: if(refused?(job), do: job.meta, else: Map.put_new(job.meta, @sent_as, "attempt"))
 
   defp candidates(ids) do
     values = Enum.reject([ids.account, ids.email], &is_nil/1)
@@ -259,7 +284,14 @@ defmodule StabileoPrivacy.ConversionJobs do
           ^values,
           j.args
         ),
-      select: %{id: j.id, worker: j.worker, state: j.state, args: j.args, errors: j.errors}
+      select: %{
+        id: j.id,
+        worker: j.worker,
+        state: j.state,
+        args: j.args,
+        errors: j.errors,
+        meta: j.meta
+      }
     )
   end
 
@@ -268,7 +300,14 @@ defmodule StabileoPrivacy.ConversionJobs do
     |> exclude(:select)
     |> order_by([j], j.id)
     |> Ecto.Query.lock("FOR UPDATE")
-    |> select([j], %{id: j.id, worker: j.worker, state: j.state, args: j.args, errors: j.errors})
+    |> select([j], %{
+      id: j.id,
+      worker: j.worker,
+      state: j.state,
+      args: j.args,
+      errors: j.errors,
+      meta: j.meta
+    })
     |> Repo.all()
   end
 

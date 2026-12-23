@@ -3,7 +3,8 @@ defmodule StabileoPrivacy.Restore do
   After a backup is restored, and before anything else runs against it: takes every request the
   ledger remembers to where it had got, with its dates, decisions and tasks, by the same steps as
   the first time. An intent nobody confirmed erases nothing: its account comes back restricted and
-  its request waits for a person. Run it through `StabileoPrivacy.Release`, with the service
+  its request waits for a person; it is answered in `uncertain`, also when nothing had to be
+  replayed, until a later step of that request is confirmed. Run it through `StabileoPrivacy.Release`, with the service
   stopped, as many times as needed.
   """
 
@@ -16,8 +17,7 @@ defmodule StabileoPrivacy.Restore do
   def reconcile do
     case Ledger.check() do
       :ok ->
-        with {:ok, entries} <- Ledger.read(),
-             do: {:ok, %{replayed: 0, uncertain: [], entries: length(Ledger.latest(entries))}}
+        with({:ok, entries} <- Ledger.read(), do: summary(0, entries))
 
       {:restore_needed, states} ->
         Enum.each(states, &replay_all/1)
@@ -32,15 +32,16 @@ defmodule StabileoPrivacy.Restore do
 
   defp verify(states) do
     with :ok <- Ledger.check(), {:ok, entries} <- Ledger.read() do
-      {:ok,
-       %{
-         replayed: length(states),
-         uncertain: for(%{"uncertain" => true, "reference" => r} <- states, do: r),
-         entries: length(Ledger.latest(entries))
-       }}
+      summary(length(states), entries)
     else
       other -> {:error, {:not_reconciled, other}}
     end
+  end
+
+  defp summary(replayed, entries) do
+    states = Ledger.latest(entries)
+    uncertain = for %{"uncertain" => true, "reference" => r} <- states, do: r
+    {:ok, %{replayed: replayed, uncertain: uncertain, entries: length(states)}}
   end
 
   defp replay(state) do
@@ -53,6 +54,7 @@ defmodule StabileoPrivacy.Restore do
       if account, do: Tasks.create_for(request, %{impact | reviews: []}, jobs)
       if account == nil and new?, do: Tasks.create_without_account(request)
       Tasks.follow_sends(request, jobs.in_flight)
+      Tasks.record_outcomes(request, jobs.outcomes)
       Tasks.create_reviews(request, request.review_reasons)
 
       for {code, d} <- state["decisions"], do: Tasks.decide(request, code, d["decision"])
@@ -120,9 +122,6 @@ defmodule StabileoPrivacy.Restore do
       "restored_from_ledger" => true,
       "review" => Map.merge(results["review"] || %{}, restored)
     })
-    |> then(fn r ->
-      if state["uncertain"], do: Map.put(r, "execution_uncertain", true), else: r
-    end)
     |> then(fn r ->
       if state["stage"] == "restricted",
         do: r,

@@ -1,13 +1,12 @@
--- Erases one account by hand, for an urgent request while the privacy release is not deployed.
--- Only for the schema production has before that release; on a later one it refuses.
---
--- NOT AUTHORIZED ON REAL DATA until its review is signed off (docs/privacy/requests-procedure.md).
+-- SUSPENDED. It erases only in the databases its automated tests create, and refuses `confirm` in
+-- any other. Until the privacy release is deployed, an urgent request is contained and escalated
+-- (docs/privacy/requests-procedure.md); after it, the admin site erases. It is kept for the import
+-- of what it commits and for its rules, not as a way to erase real data.
 --
 -- Rehearsal, strictly read-only (one REPEATABLE READ, READ ONLY transaction, no hash printed):
 --   psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> \
 --        -v received_at=<first message, ISO 8601 with offset> -f scripts/privacy/manual-erasure.sql
--- Erasure, with the backend stopped and every other client disconnected: the same, plus
---        -v confirm=<the same uuid>
+-- Erasure, in a test database: the same, plus -v confirm=<the same uuid>
 --
 -- It exits 0 only for a finished rehearsal or a committed erasure. Any refusal is an SQL error,
 -- exit code 3, with nothing changed. The receipt is printed only after the COMMIT, read back from
@@ -70,6 +69,9 @@ BEGIN
   END IF;
   IF current_setting('manual.confirm') NOT IN ('', current_setting('manual.account_id')) THEN
     RAISE EXCEPTION 'REFUSED: confirm does not match account_id';
+  END IF;
+  IF current_setting('manual.confirm') <> '' AND current_database() !~ '^privacy_manual_[0-9]+$' THEN
+    RAISE EXCEPTION 'REFUSED: erasing by hand is suspended; contain and escalate (docs/privacy/requests-procedure.md)';
   END IF;
   IF to_regclass('privacy_requests') IS NOT NULL THEN
     RAISE EXCEPTION 'REFUSED: this database has the privacy release; use the admin site';
@@ -141,7 +143,7 @@ FROM accounts WHERE id = :'account_id'::uuid \gset
 -- The rules of StabileoMarketing.EventIdentity: every account identifier an event carries has to
 -- name this account. One that names it next to another, or in an unknown form, is a conflict.
 WITH ad_jobs AS (
-  SELECT id, state::text AS state, args,
+  SELECT id, state::text AS state, args, meta,
          CASE worker WHEN 'StabileoMarketing.Workers.MetaConversionSender' THEN 'meta'
                      WHEN 'StabileoMarketing.Workers.TikTokConversionSender' THEN 'tiktok'
                      WHEN 'StabileoMarketing.Workers.XConversionSender' THEN 'x' END AS platform
@@ -150,7 +152,7 @@ WITH ad_jobs AS (
      OR strpos(args::text, :'account_id') > 0
 ),
 events AS (
-  SELECT j.id, j.state, j.platform, x.ord, x.e, count(*) OVER (PARTITION BY j.id) AS in_job,
+  SELECT j.id, j.state, j.platform, j.meta, x.ord, x.e, count(*) OVER (PARTITION BY j.id) AS in_job,
          (SELECT array_agg(regexp_replace(r, '^(first_save|activation|return)-', ''))
           FROM unnest(CASE WHEN j.platform = 'x' THEN ARRAY[x.e ->> 'conversion_id']
                       ELSE ARRAY[x.e ->> 'event_id', x.e -> CASE j.platform WHEN 'meta' THEN 'user_data' ELSE 'user' END ->> 'external_id'] END) r
@@ -163,6 +165,7 @@ events AS (
 ),
 kinds AS (
   SELECT id, state, platform, ord, in_job,
+         in_job = 1 AND meta ->> 'privacy_sent_as' IS DISTINCT FROM 'batch' AS alone,
          CASE WHEN accounts IS NOT NULL AND :'id_hash' = ALL (accounts) THEN 'own'
               WHEN strpos(e::text, :'id_hash') > 0 OR strpos(e::text, :'email_hash') > 0
                    OR strpos(e::text, :'account_id') > 0 THEN 'conflict'
@@ -170,7 +173,7 @@ kinds AS (
   FROM events
 )
 SELECT
-  COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'state', state, 'platform', platform, 'ord', ord, 'in_job', in_job))
+  COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'state', state, 'platform', platform, 'ord', ord, 'alone', alone))
             FROM kinds WHERE kind = 'own'), '[]'::jsonb) AS own_events,
   (SELECT count(*) FROM kinds WHERE kind = 'conflict')
     + (SELECT count(*) FROM ad_jobs j WHERE NOT EXISTS (SELECT 1 FROM kinds k WHERE k.id = j.id AND k.kind <> 'none')) AS n_conflicts,
@@ -257,7 +260,10 @@ BEGIN
       cancelled_at = CASE WHEN k.events IS NULL AND j.state::text = ANY (waiting) THEN now() ELSE j.cancelled_at END,
       args = CASE WHEN k.events IS NULL THEN '{"redacted": "privacy"}'::jsonb
                   ELSE jsonb_set(j.args, ARRAY[k.key], k.events) END,
-      meta = CASE WHEN k.events IS NULL THEN '{}'::jsonb ELSE j.meta END,
+      meta = CASE WHEN k.events IS NULL THEN '{}'::jsonb
+                  WHEN j.state::text = 'completed' THEN j.meta || '{"privacy_sent_as": "batch"}'
+                  WHEN cardinality(j.errors) > 0 THEN '{"privacy_sent_as": "attempt"}'::jsonb || j.meta
+                  ELSE j.meta END,
       errors = ARRAY[]::jsonb[]
   FROM kept k
   WHERE j.id = k.id AND j.state::text = k.state;
@@ -291,7 +297,7 @@ BEGIN
            'received_at', to_char(current_setting('manual.received_at')::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
            'erased_at', to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
            'conversions', COALESCE((SELECT jsonb_agg(DISTINCT jsonb_build_object(
-              'id', e -> 'id', 'platform', e -> 'platform', 'state', e -> 'state', 'alone', (e ->> 'in_job')::int = 1))
+              'id', e -> 'id', 'platform', e -> 'platform', 'state', e -> 'state', 'alone', e -> 'alone'))
               FROM jsonb_array_elements(own) e), '[]'::jsonb)),
          now();
 END $$;

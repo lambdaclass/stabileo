@@ -9,7 +9,19 @@ defmodule StabileoPrivacy.RestoreTest do
   import Ecto.Query
   import ExUnit.CaptureLog
 
-  alias StabileoPrivacy.{ConversionJobs, Drill, Erasure, Fixtures, Gate, Ledger, Restore, Tasks}
+  alias StabileoPrivacy.{
+    ConversionJobs,
+    Drill,
+    Erasure,
+    Fixtures,
+    Gate,
+    Ledger,
+    Release,
+    RequestJSON,
+    Restore,
+    Tasks
+  }
+
   alias StabileoRepo.{Hold, Repo}
 
   alias StabileoRepo.Schemas.{
@@ -260,8 +272,134 @@ defmodule StabileoPrivacy.RestoreTest do
     assert %{is_active: false, restricted_at: %DateTime{}} = Repo.get!(Account, account.id)
     held = request(reference)
     assert held.status == "restricted"
-    assert held.results["execution_uncertain"]
+    assert Ledger.uncertain() == [reference]
     assert :ok = Ledger.check()
+    assert {:ok, %{replayed: 0, uncertain: [^reference]}} = Restore.reconcile()
+
+    assert {:ok, %{status: "executed"}} = Erasure.execute(held)
+    assert Ledger.uncertain() == []
+    Drill.close()
+  end
+
+  test "an unconfirmed erasure over a confirmed restriction stays uncertain, by reference, until someone finishes it",
+       ctx do
+    account = Fixtures.google_account()
+    project = Fixtures.project(account, "Puente")
+    %{reference: reference} = started = restrict(account)
+    assert Ledger.coverage(started) == "recorded"
+    Drill.backup(ctx)
+
+    {:ok, _} = Erasure.execute(started)
+    drop_last_line()
+    Drill.restore(ctx)
+
+    for _ <- 1..2,
+        do: assert({:ok, %{replayed: 0, uncertain: [^reference]}} = Restore.reconcile())
+
+    assert Repo.get(Project, project.id)
+    assert %{is_active: false} = Repo.get!(Account, account.id)
+    assert RequestJSON.admin(request(reference)).uncertain
+    assert gate() == {:open, true}
+
+    assert {:ok, %{status: "executed"}} = Erasure.execute(request(reference))
+    assert {:ok, %{replayed: 0, uncertain: []}} = Restore.reconcile()
+    refute RequestJSON.admin(request(reference)).uncertain
+    Drill.close()
+  end
+
+  test "an unconfirmed decision of a partial review is uncertain until that review is decided, whichever way",
+       ctx do
+    %{account: person} = Fixtures.populated()
+    comment = Repo.insert!(%Feedback{kind: "bug", message: "a", contact_email: person.email})
+    form = Fixtures.research_form(person.email)
+    teacher = Fixtures.google_account()
+    Fixtures.attempt(Fixtures.assignment(teacher), person)
+    %{reference: reference} = waiting = run_erasure(person)
+    assert length(waiting.review_reasons) == 3
+
+    {:ok, waiting} =
+      Erasure.resolve_review(waiting, "research_form_same_email", "keep", "different_person")
+
+    Drill.backup(ctx)
+
+    {:ok, _} =
+      Erasure.resolve_review(
+        waiting,
+        "feedback_same_email",
+        "erase",
+        "same_person_confirmed",
+        nil,
+        [comment.id]
+      )
+
+    drop_last_line()
+    Drill.restore(ctx)
+
+    for _ <- 1..2,
+        do: assert({:ok, %{replayed: 0, uncertain: [^reference]}} = Restore.reconcile())
+
+    assert Repo.get(Feedback, comment.id)
+    assert Map.keys(request(reference).results["review"]) == ["research_form_same_email"]
+
+    {:ok, _} =
+      Erasure.resolve_review(
+        request(reference),
+        "feedback_same_email",
+        "keep",
+        "different_person"
+      )
+
+    assert {:ok, %{uncertain: []}} = Restore.reconcile()
+    assert Repo.get(Feedback, comment.id)
+    assert Repo.get(StabileoRepo.Schemas.AutoresearchSubmission, form.id)
+    refute Repo.get!(Account, person.id).is_active
+    Drill.close()
+  end
+
+  test "after a long silence the node waits for the external copy, and only a head this ledger contains opens it" do
+    done = run_erasure(Fixtures.google_account())
+    assert gate() == {:open, true}
+    "ledger line " <> head = Ledger.head_line()
+    current = File.read!(Drill.path())
+    witness(DateTime.add(DateTime.utc_now(), -Ledger.max_silence() - 60))
+
+    Hold.reset()
+    for _ <- 1..2, do: assert(gate() == {{:held, :external_check_needed}, false})
+    assert {:ok, _} = Restore.reconcile()
+    :ok = Ledger.beat()
+    assert gate() == {{:held, :external_check_needed}, false}
+
+    [seq, mac] = String.split(head)
+    ahead = "#{String.to_integer(seq) + 1} #{mac}"
+    assert {:error, :external_copy_ahead} = Ledger.verify_external(ahead)
+    other = "#{seq} #{String.duplicate("0", 16)}"
+    assert {:error, :ledger_diverged} = Ledger.verify_external(other)
+    assert {:error, :invalid_head} = Ledger.verify_external("yes")
+    assert gate() == {{:held, :external_check_needed}, false}
+
+    assert :ok = Ledger.verify_external(head)
+    assert gate() == {:open, true}
+    assert File.read!(Drill.path()) == current
+    assert Ledger.coverage(done) == "recorded"
+    Drill.close()
+  end
+
+  test "a ledger nothing was ever written to opens after any silence, as the first deploy needs" do
+    witness(DateTime.add(DateTime.utc_now(), -30 * 86_400))
+    assert gate() == {:open, true}
+    Drill.close()
+  end
+
+  test "a rollback to a release without all this is refused once anything depends on it" do
+    assert Release.in_use() == []
+    account = Fixtures.google_account()
+    Fixtures.verified_erasure(account)
+    assert Release.in_use() == ["privacy requests exist"]
+
+    run_erasure(Fixtures.google_account())
+    found = Release.in_use()
+    assert "the ledger has erasures" in found
+    assert "erased accounts are remembered" in found
     Drill.close()
   end
 
@@ -409,6 +547,12 @@ defmodule StabileoPrivacy.RestoreTest do
     Drill.close()
   end
 
+  defp witness(at) do
+    [json, _mac] = Drill.witness() |> File.read!() |> String.trim() |> String.split("\t")
+    seen = at |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+    write_witness(Map.put(Jason.decode!(json), "at", seen))
+  end
+
   # What a crash between the COMMIT and its confirmation leaves.
   defp drop_last_line do
     lines = Drill.path() |> File.read!() |> String.split("\n", trim: true)
@@ -416,8 +560,11 @@ defmodule StabileoPrivacy.RestoreTest do
     File.write!(Drill.path(), Enum.map(kept, &(&1 <> "\n")))
     [json, mac] = kept |> List.last() |> String.split("\t")
 
-    witness =
-      Jason.encode!(%{"type" => "witness", "seq" => Jason.decode!(json)["seq"], "mac" => mac})
+    write_witness(%{"type" => "witness", "seq" => Jason.decode!(json)["seq"], "mac" => mac})
+  end
+
+  defp write_witness(entry) do
+    witness = Jason.encode!(entry)
 
     signature =
       :crypto.mac(:hmac, :sha256, Drill.config()[:key], witness) |> Base.encode16(case: :lower)

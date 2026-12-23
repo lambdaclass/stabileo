@@ -270,8 +270,25 @@ defmodule StabileoPrivacy.Tasks do
     pending_jobs(task) == []
   end
 
+  @doc "What a review found out about sends that were already over, on each platform's task."
+  def record_outcomes(%PrivacyRequest{} = request, outcomes) do
+    for {platform, outcome} <- outcomes, outcome in ~w(accepted unknown) do
+      upsert(
+        request,
+        for(p <- [platform], get_system(request.id, p) == nil, do: {p, "verify", %{}})
+      )
+
+      platform_evidence(request.id, platform, outcome)
+    end
+
+    :ok
+  end
+
+  defp get_system(request_id, system),
+    do: Repo.get_by(PrivacyRequestTask, request_id: request_id, system: system)
+
   defp platform_evidence(request_id, platform, outcome) do
-    case Repo.get_by(PrivacyRequestTask, request_id: request_id, system: platform) do
+    case get_system(request_id, platform) do
       nil ->
         :ok
 

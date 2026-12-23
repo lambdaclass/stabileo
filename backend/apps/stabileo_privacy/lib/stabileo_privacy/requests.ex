@@ -407,6 +407,7 @@ defmodule StabileoPrivacy.Requests do
       |> filter(:status, params["status"])
       |> filter(:kind, params["kind"])
       |> filter(:overdue, params["overdue"])
+      |> filter(:account_id, params["account_id"])
 
     Listing.paginate(query, params, [:received_at, :due_at, :updated_at], :received_at,
       default_dir: :desc
@@ -420,6 +421,13 @@ defmodule StabileoPrivacy.Requests do
 
   defp filter(query, :status, value), do: where(query, [r], r.status == ^value)
   defp filter(query, :kind, value), do: where(query, [r], r.kind == ^value)
+
+  defp filter(query, :account_id, value) do
+    case Ecto.UUID.cast(value) do
+      {:ok, id} -> where(query, [r], r.account_id == ^id)
+      :error -> where(query, false)
+    end
+  end
 
   defp filter(query, :overdue, "true") do
     now = now()
@@ -566,23 +574,49 @@ defmodule StabileoPrivacy.Requests do
   end
 
   @doc """
-  The acknowledgement (`receipt`) or the final answer (`answer`) sent outside Stabileo: when it
-  really left, between the reception and now. Recording one again corrects it.
+  The acknowledgement (`receipt`), the final answer (`answer`), or one message that was `both`,
+  sent outside Stabileo: when it really left, between the reception and now, however late.
+  Recording one again corrects it. The acknowledgement of a cancellation or a withdrawal is the
+  identification code, so `code` has to be the one that message carried.
   """
-  def record_delivery(%PrivacyRequest{id: id}, kind, at, channel)
-      when kind in [:receipt, :answer] do
+  def record_delivery(%PrivacyRequest{id: id}, kind, at, channel, code \\ nil)
+      when kind in [:receipt, :answer, :both] do
     locked(id, fn request ->
-      case {request.status in @closed, parse_time(at)} do
-        {true, _} ->
+      at = parse_time(at)
+
+      cond do
+        request.status in @closed ->
           {:error, :request_closed}
 
-        {_, nil} ->
+        at == nil ->
           {:error, {:validation, %{at: ["is invalid"]}}}
 
-        {false, at} ->
+        kind != :answer and contract?(request) and not same_code?(request, code) ->
+          {:error, {:validation, %{code: ["must be the code the message carried"]}}}
+
+        true ->
           request |> PrivacyRequest.delivery_changeset(kind, at, channel) |> Repo.update()
       end
     end)
+  end
+
+  defp contract?(%{kind: kind}), do: kind in @public_kinds
+
+  defp same_code?(%{reference: reference}, code),
+    do: is_binary(code) and String.upcase(String.trim(code)) == reference
+
+  @doc """
+  What a cancellation or a withdrawal met after its term. Recording it later settles what was
+  missing, never the delay, which stays after closure too.
+  """
+  def delays(%PrivacyRequest{} = request) do
+    for {name, due, done} <- [
+          {"acknowledgement", request.ack_due_at, request.receipt_sent_at},
+          {"answer", request.due_at, request.answered_at}
+        ],
+        contract?(request) and due != nil and done != nil,
+        DateTime.compare(done, due) == :gt,
+        do: name
   end
 
   def update(%PrivacyRequest{id: id}, attrs) do
@@ -596,7 +630,8 @@ defmodule StabileoPrivacy.Requests do
   end
 
   @doc """
-  Closes a request with a typed code. Every closure needs the answer recorded first, and one that
+  Closes a request with a typed code. Every closure needs the answer recorded first, that of a
+  cancellation or a withdrawal its acknowledgement as well, and one that
   says something was done needs an answer sent after the last thing that was done. An erasure
   closes as `done` or `no_account` only once executed and with every task closed; a restricted
   or partly erased one cannot be rejected or cancelled.
@@ -604,6 +639,7 @@ defmodule StabileoPrivacy.Requests do
   def close(%PrivacyRequest{id: id}, code, reason) do
     locked(id, fn request ->
       with :ok <- closable(request, code),
+           :ok <- acknowledged(request),
            :ok <- answered(request, code) do
         request
         |> Ecto.Changeset.change(
@@ -656,6 +692,11 @@ defmodule StabileoPrivacy.Requests do
 
   defp erasure_closable(%{status: status}, _code) when status in ~w(received verified), do: :ok
   defp erasure_closable(_request, _code), do: {:error, :invalid_transition}
+
+  defp acknowledged(%{receipt_sent_at: nil} = request),
+    do: if(contract?(request), do: {:error, :receipt_missing}, else: :ok)
+
+  defp acknowledged(_request), do: :ok
 
   defp answered(%{answered_at: nil}, _code), do: {:error, :answer_missing}
 
@@ -732,11 +773,14 @@ defmodule StabileoPrivacy.Requests do
   defp purge_one(id, cutoff) do
     {:ok, purged?} =
       Repo.transaction(fn ->
-        query = from(r in purgeable(cutoff), where: r.id == ^id, lock: "FOR UPDATE SKIP LOCKED")
+        # Two statements: what the lock waited for is only visible to the one after it.
+        lock = from(r in PrivacyRequest, where: r.id == ^id, lock: "FOR UPDATE SKIP LOCKED")
 
-        case Repo.one(query) do
+        with %PrivacyRequest{} <- Repo.one(lock),
+             %PrivacyRequest{} = request <- Repo.one(where(purgeable(cutoff), id: ^id)) do
+          forget(request)
+        else
           nil -> false
-          request -> forget(request)
         end
       end)
 

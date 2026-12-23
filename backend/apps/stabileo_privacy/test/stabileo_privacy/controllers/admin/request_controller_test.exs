@@ -569,6 +569,99 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
     assert %{"data" => %{"status" => "closed", "late" => []}} = close.() |> json_body(200)
   end
 
+  describe "a cancellation or a withdrawal" do
+    setup %{token: token} do
+      received = DateTime.add(DateTime.utc_now(), -4 * 86_400) |> DateTime.truncate(:second)
+
+      %{"id" => id, "reference" => code} =
+        register(token, %{
+          "kind" => "withdrawal",
+          "contact_email" => "buyer@example.invalid",
+          "received_at" => DateTime.to_iso8601(received)
+        })
+        |> json_body(201)
+        |> Map.fetch!("data")
+
+      send = fn kind, extra ->
+        body = %{
+          "kind" => kind,
+          "at" => DateTime.to_iso8601(DateTime.utc_now()),
+          "channel" => "email"
+        }
+
+        admin_request(:post, "/requests/#{id}/deliveries", Map.merge(body, extra), token)
+      end
+
+      close = fn -> admin_request(:post, "/requests/#{id}/close", %{"code" => "done"}, token) end
+      %{id: id, code: code, send: send, close: close}
+    end
+
+    test "is not closed by a late answer while its code was never acknowledged", ctx do
+      answered = ctx.send.("answer", %{}) |> json_body(200)
+      assert answered["data"]["late"] == ["acknowledgement"]
+      assert answered["data"]["delays"] == ["answer"]
+      assert %{"error" => "receipt_missing"} = ctx.close.() |> json_body(409)
+
+      overdue =
+        admin_request(:get, "/requests", %{"overdue" => "true"}, ctx.token) |> json_body(200)
+
+      assert [%{"late" => ["acknowledgement"]}] = overdue["data"]
+    end
+
+    test "needs the code its acknowledgement carried", %{id: id, send: send} do
+      for extra <- [%{}, %{"code" => "AAAA-AAAA-AAAA"}], kind <- ~w(receipt both) do
+        assert %{"details" => %{"code" => [_]}} = send.(kind, extra) |> json_body(422)
+      end
+
+      assert %{receipt_sent_at: nil, answered_at: nil} = Repo.get!(PrivacyRequest, id)
+    end
+
+    test "is put in order late by one message that was both, and the delay stays after closure",
+         ctx do
+      sent = ctx.send.("both", %{"code" => " #{String.downcase(ctx.code)} "}) |> json_body(200)
+      assert sent["data"]["late"] == []
+      assert sent["data"]["delays"] == ["acknowledgement", "answer"]
+      assert %{"data" => %{"status" => "closed"} = closed} = ctx.close.() |> json_body(200)
+      assert closed["delays"] == ["acknowledgement", "answer"]
+
+      saved = Repo.get!(PrivacyRequest, ctx.id)
+      assert saved.receipt_sent_at == saved.answered_at
+      assert {saved.receipt_channel, saved.answer_channel} == {"email", "email"}
+
+      assert [%{"code" => code}] =
+               Repo.all(
+                 from(a in AdminAction, where: a.action == "privacy.delivery", select: a.details)
+               )
+
+      assert code == ctx.code
+    end
+  end
+
+  test "the account's open request is found by its id, and nothing by a malformed one", %{
+    token: token
+  } do
+    account = Fixtures.google_account()
+    register(token, %{"account_id" => Fixtures.google_account().id}) |> json_body(201)
+
+    id =
+      register(token, %{"account_id" => account.id}) |> json_body(201) |> get_in(["data", "id"])
+
+    find = fn account_id ->
+      admin_request(
+        :get,
+        "/requests",
+        %{"status" => "open", "kind" => "erasure", "account_id" => account_id},
+        token
+      )
+      |> json_body(200)
+      |> Map.fetch!("data")
+      |> Enum.map(& &1["id"])
+    end
+
+    assert find.(account.id) == [id]
+    assert find.("not-an-id") == []
+  end
+
   test "a decision by address shows its elements and needs them chosen", %{token: token} do
     %{account: account} = Fixtures.populated()
 

@@ -57,6 +57,11 @@ defmodule StabileoPrivacy.ManualErasureTest do
     |> Keyword.put(:pool_size, 1)
   end
 
+  defp repo_admin do
+    {:ok, conn} = Postgrex.start_link(Keyword.put(connection(), :database, "postgres"))
+    conn
+  end
+
   @label "ABCD-EFGH-JKMN"
   @received "2026-12-01T10:30:00Z"
 
@@ -275,6 +280,20 @@ defmodule StabileoPrivacy.ManualErasureTest do
     assert conflict =~ "already recorded with this reference or account and other data"
     {conflict, 3} = erase(db, id, received_at: "2026-12-02T10:30:00Z")
     assert conflict =~ "already recorded with this reference or account and other data"
+  end
+
+  test "erasing is suspended in every database but the ones of these tests" do
+    other = "privacy_real_#{System.unique_integer([:positive])}"
+    Postgrex.query!(repo_admin(), "CREATE DATABASE \"#{other}\"", [])
+
+    on_exit(fn ->
+      Postgrex.query!(repo_admin(), "DROP DATABASE IF EXISTS \"#{other}\" WITH (FORCE)", [])
+    end)
+
+    id = Ecto.UUID.generate()
+    assert {out, 3} = erase(other, id)
+    assert out =~ "REFUSED: erasing by hand is suspended"
+    assert receipt(out) == nil
   end
 
   test "a malformed reference, account, date or confirmation is an error that changes nothing", %{

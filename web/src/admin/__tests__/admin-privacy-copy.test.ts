@@ -3,7 +3,7 @@ import '../../lib/i18n/full-dictionaries';
 import { ApiError } from '../../lib/api/client';
 import { privacyCopy, privacyErrorText } from '../privacy-copy';
 
-const CODES = ['answer_before_action', 'sends_unsettled', 'task_changed', 'items_changed', 'ledger_unavailable', 'service_held'];
+const CODES = ['receipt_missing', 'answer_before_action', 'sends_unsettled', 'task_changed', 'items_changed', 'ledger_unavailable', 'service_held'];
 
 describe('what the privacy inbox says of a refusal', () => {
   it.each(['en', 'es', 'pt'])('names each reason in %s, never the generic failure', (locale) => {

@@ -2,7 +2,8 @@ defmodule StabileoPrivacy.Retention do
   @moduledoc """
   Once a day, on an open node: forgets identifiers of closed requests, settles conversion jobs that
   were in flight, checks the ledger and finishes what it missed, expires `erased_accounts`, and removes pseudonymized
-  accounts nothing points to anymore.
+  accounts nothing points to anymore. Every few minutes, notes in the ledger's witness that the
+  node is alive.
   """
 
   use GenServer
@@ -17,12 +18,14 @@ defmodule StabileoPrivacy.Retention do
 
   @every :timer.hours(24)
   @first :timer.minutes(7)
+  @beat :timer.minutes(5)
 
   def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
   @impl true
   def init(nil) do
     Process.send_after(self(), :run, @first)
+    Process.send_after(self(), :beat, @beat)
     {:ok, nil}
   end
 
@@ -31,6 +34,23 @@ defmodule StabileoPrivacy.Retention do
     run()
     Process.send_after(self(), :run, @every)
     {:noreply, state}
+  end
+
+  def handle_info(:beat, state) do
+    beat()
+    Process.send_after(self(), :beat, @beat)
+    {:noreply, state}
+  end
+
+  def beat do
+    with true <- Ledger.configured?(), {:error, reason} <- Ledger.beat() do
+      Logger.error("privacy ledger: the node could not note it is alive: #{inspect(reason)}")
+      {:error, reason}
+    else
+      _ -> :ok
+    end
+  rescue
+    error -> Logger.error("privacy ledger: beat failed: #{Exception.message(error)}")
   end
 
   def run(now \\ DateTime.utc_now()) do

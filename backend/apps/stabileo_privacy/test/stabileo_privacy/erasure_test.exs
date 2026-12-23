@@ -486,6 +486,80 @@ defmodule StabileoPrivacy.ErasureTest do
       assert Repo.get!(Oban.Job, batch.id).args == %{"events" => [other]}
     end
 
+    test "whoever leaves a finished batch first, the one who stays has no proof of a send of their own" do
+      for order <- [& &1, &Enum.reverse/1], {maker, platform} <- [meta_job: "meta", x_job: "x"] do
+        [a, b] = for _ <- 1..2, do: Fixtures.google_account()
+        make = &apply(Fixtures, maker, &1)
+        event = Fixtures.event(make.([b, "cancelled"]))
+        batch = make.([a, "completed", [event]])
+
+        for person <- order.([a, b]) do
+          t = person |> erase() |> tasks()
+          assert %{status: "pending", details: details} = t[{platform, "verify"}]
+          assert {details["accepted_before"], details["unproven_before"]} == {0, 1}
+          refute t[{platform, "notify"}]
+        end
+
+        assert Repo.get!(Oban.Job, batch.id).args == %{"redacted" => "privacy"}
+      end
+    end
+
+    test "a batch settled after its send, or tried before failing, proves nothing about who stays" do
+      [a, b, c, d] = for _ <- 1..4, do: Fixtures.google_account()
+
+      flying =
+        Fixtures.meta_job(a, "executing", [Fixtures.event(Fixtures.meta_job(b, "cancelled"))])
+
+      failing =
+        Fixtures.meta_job(c, "retryable", [Fixtures.event(Fixtures.meta_job(d, "cancelled"))])
+
+      erase(a)
+      Fixtures.set_job(flying, state: "completed")
+      assert Tasks.settle_in_flight() == 1
+      t = b |> erase() |> tasks()
+      assert t[{"meta", "verify"}].details["unproven_before"] == 1
+      refute t[{"meta", "notify"}]
+
+      erase(c)
+      Fixtures.set_job(failing, state: "executing")
+      request = erase(d)
+      Fixtures.set_job(failing, state: "discarded", errors: [])
+      Tasks.settle_in_flight()
+      t = tasks(request)
+      id = to_string(failing.id)
+      assert %{^id => "unknown"} = t[{"conversions_in_flight", "verify"}].details["outcomes"]
+    end
+
+    test "a send of one person's own, after another left the batch, is still proof" do
+      [a, b] = for _ <- 1..2, do: Fixtures.google_account()
+      job = Fixtures.meta_job(a, "retryable", [Fixtures.event(Fixtures.meta_job(b, "cancelled"))])
+
+      erase(a)
+      Fixtures.set_job(job, state: "completed")
+
+      t = b |> erase() |> tasks()
+      assert t[{"meta", "notify"}].details["accepted_before"] == 1
+    end
+
+    test "a review that attributes a finished send leaves its platform to follow, proven or not" do
+      for {others, action, outcome} <- [
+            {[], "notify", "accepted"},
+            {[Fixtures.other_meta_event()], "verify", "unknown"}
+          ] do
+        email = Fixtures.email("reused")
+        first = Fixtures.google_account(email: email)
+        earlier = Fixtures.meta_job(first, "completed", others)
+        Repo.delete!(first)
+        request = erase(Fixtures.google_account(email: email))
+        item = "#{earlier.id}:#{ConversionJobs.digest(Fixtures.event(earlier))}"
+
+        {:ok, _} =
+          decide(request, "conversion_identity_conflict", "scrub", "same_person_confirmed", [item])
+
+        assert %{status: "pending", details: %{^outcome => 1}} = tasks(request)[{"meta", action}]
+      end
+    end
+
     test "a batch in flight that ends keeps the others' events, and its outcome is unknown" do
       %{account: account} = Fixtures.populated()
       other = Fixtures.other_meta_event()
@@ -765,7 +839,15 @@ defmodule StabileoPrivacy.ErasureTest do
           "name" => "Cliente"
         })
 
-      {:ok, _} = Requests.record_delivery(request, :answer, DateTime.utc_now(), "email")
+      {:ok, _} =
+        Requests.record_delivery(
+          request,
+          :both,
+          DateTime.utc_now(),
+          "email",
+          request.reference
+        )
+
       {:ok, closed} = Requests.close(request, "done", "Constancia enviada a c@example.invalid")
 
       Repo.update_all(from(r in PrivacyRequest, where: r.id == ^closed.id),

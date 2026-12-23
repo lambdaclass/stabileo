@@ -131,6 +131,7 @@ defmodule StabileoUtils.FallbackController do
     sends_unsettled: "A conversion being sent when the request ran has no outcome yet",
     task_changed: "The task changed since it was opened; read it again",
     items_changed: "Some of the chosen elements are no longer there; read them again",
+    receipt_missing: "Record the acknowledgement with its code before closing",
     answer_missing: "Record the answer sent to the person before closing",
     request_closed: "The request is closed",
     review_pending: "Decisions on data shared with other people are pending",

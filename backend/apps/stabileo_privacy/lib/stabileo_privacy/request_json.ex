@@ -21,7 +21,7 @@ defmodule StabileoPrivacy.RequestJSON do
   def public_receipt(request),
     do: %{reference: request.reference, kind: request.kind, received_at: request.received_at}
 
-  def admin(request) do
+  def admin(request, uncertain \\ Ledger.uncertain()) do
     late = Requests.late(request)
 
     %{
@@ -35,6 +35,8 @@ defmodule StabileoPrivacy.RequestJSON do
       due_at: request.due_at,
       overdue: late != [],
       late: late,
+      delays: Requests.delays(request),
+      uncertain: request.reference in uncertain,
       pending_tasks: Tasks.pending_count(request.id),
       contact_email: request.contact_email,
       subject_email: request.subject_email,
