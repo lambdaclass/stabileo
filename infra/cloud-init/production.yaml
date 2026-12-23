@@ -326,6 +326,8 @@ write_files:
 
       NoNewPrivileges=yes
       ProtectSystem=strict
+      # The erasure ledger, outside the database (docs/privacy/restore.md); "-" while it does not exist yet.
+      ReadWritePaths=-/srv/stabileo/privacy-ledger
       ProtectHome=yes
       PrivateTmp=yes
       PrivateDevices=yes

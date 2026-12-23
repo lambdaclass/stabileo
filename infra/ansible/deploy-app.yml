@@ -114,13 +114,15 @@
         state: directory
         mode: '0700'
 
-    # Writes the first line only on a database that has never erased anything: a ledger that went
-    # missing later stops the service at boot instead of being recreated empty.
-    - name: Start the privacy ledger on a fresh database
+    # The first line is written only on a database that has never erased anything; a ledger that
+    # went missing later fails the deploy instead of being recreated empty. Then the stages the
+    # database has and the file lacks are appended here, outside the service's read-only sandbox.
+    - name: Bring the privacy ledger in step with the database
       shell: |
         cd {{ tmp_dir }}
         set -a && source .env && set +a
         RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.init_ledger_if_fresh()"
+        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.sync_ledger()"
       args:
         executable: /bin/bash
 

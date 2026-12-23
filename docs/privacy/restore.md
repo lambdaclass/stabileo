@@ -6,14 +6,28 @@ undo the erasure. What prevents that is a record kept outside the database.
 
 ## The ledger
 
-`StabileoPrivacy.Ledger` appends one line per erasure stage to `PRIVACY_LEDGER_PATH`, signed with
-an HMAC under `PRIVACY_LEDGER_KEY`: the request reference, the SHA-256 of the account id, the stage
+`StabileoPrivacy.Ledger` appends one line per erasure stage to `PRIVACY_LEDGER_PATH` (by default
+`/srv/stabileo/privacy-ledger/erasures.log`), signed with an HMAC under a key derived from
+`SECRET_KEY_BASE`, or `PRIVACY_LEDGER_KEY` when set: the request reference, the SHA-256 of the account id, the stage
 (`separable` while reviews are pending, `final` once the account is deleted or pseudonymized), the
 outcome, the review reasons and the decisions. No email, name or free text. The first line is a
 genesis line written once.
 
-A line is appended after its transaction commits. If the service stops in between, the daily
-retention (and every boot) appends what the database has and the file lacks.
+A line is appended after its transaction commits. Whatever the service could not append (it
+stopped in between, or its sandbox does not let it write there) is appended by every deploy, which
+runs `StabileoPrivacy.Release.sync_ledger()` outside the sandbox, and by the daily retention when
+it can.
+
+The service runs with `ProtectSystem=strict`. To write the ledger itself it needs
+`ReadWritePaths=-/srv/stabileo/privacy-ledger`, which `infra/systemd/stabileo-backend.service` and
+cloud-init give new servers. An existing server needs it once, as root:
+
+```sh
+systemctl edit stabileo-backend   # add: [Service] / ReadWritePaths=-/srv/stabileo/privacy-ledger
+systemctl restart stabileo-backend
+```
+
+Until then the ledger is as current as the last deploy, and the service logs `ledger_behind`.
 
 ### What the infrastructure must guarantee
 
@@ -21,7 +35,8 @@ None of this can be checked from the code, and the restore is only safe if it ho
 
 - the file does not live on the database's volume or inside what database backups copy;
 - the file has its own backup, kept at least as long as any database backup;
-- `PRIVACY_LEDGER_KEY` is kept apart from both, like the other deploy secrets;
+- the key (`SECRET_KEY_BASE`, or `PRIVACY_LEDGER_KEY`) is kept apart from both, like the other
+  deploy secrets;
 - after restoring the database, the ledger used is the newest one, not one restored with it.
 
 Until these are confirmed, treat a restore as unsafe and keep the service down until the steps
@@ -30,12 +45,14 @@ below pass.
 ## The gate
 
 In production (`config :stabileo_privacy, gate: true`) the application refuses to start when the
-ledger is missing, its first line is not the genesis, a line's signature fails, or it records a
-stage the database does not have. The message names the next step.
+ledger records a stage the database does not have, or a line's signature fails or its first line
+is not the genesis. The message names the next step. A ledger that is missing, unreadable or that
+the service cannot write to is logged as an error and does not stop the service.
 
-The deploy runs `StabileoPrivacy.Release.init_ledger_if_fresh()`, which writes the genesis line only
-when no erasure was ever recorded in the database. A ledger that disappears later is never
-recreated empty: restore it from its own backup.
+The deploy runs `init_ledger_if_fresh()`, which writes the genesis line only when no erasure was
+ever recorded in the database, and fails the deploy when the database has erasures and the file is
+missing: restore the file from its own backup. Then it runs `sync_ledger()`, which fails the deploy
+on a restored database or a tampered line.
 
 ## After restoring a database backup
 

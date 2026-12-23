@@ -178,17 +178,36 @@ defmodule StabileoPrivacy.RestoreTest do
     stop_repo(repo)
   end
 
-  test "a missing or tampered ledger stops the gate", ctx do
+  test "a tampered ledger stops the gate; a missing or unwritable one is logged and the service starts",
+       ctx do
     stop_repo(ctx.repo)
     repo = start_repo(ctx.drill)
     path = Application.get_env(:stabileo_privacy, :ledger)[:path]
+    genesis = File.read!(path)
 
-    File.write!(path, File.read!(path) <> ~s({"type":"erasure","reference":"X"}) <> "\tbadmac\n")
+    File.write!(path, genesis <> ~s({"type":"erasure","reference":"X"}) <> "\tbadmac\n")
     assert {:error, {:ledger_tampered, 2}} = Ledger.check()
     assert_raise RuntimeError, ~r/cannot be trusted/, fn -> Gate.check!() end
+    assert_raise RuntimeError, ~r/privacy ledger/, fn -> StabileoPrivacy.Release.sync_ledger() end
 
     File.rm!(path)
     assert {:error, :ledger_missing} = Ledger.check()
+    assert ExUnit.CaptureLog.capture_log(fn -> assert :ok = Gate.check!() end) =~ "ledger_missing"
+
+    File.write!(path, genesis)
+    File.chmod!(path, 0o444)
+    on_exit(fn -> File.chmod(path, 0o644) end)
+
+    request = run_erasure(Fixtures.google_account())
+    assert request.status == "executed"
+
+    assert {:error, {:ledger_behind, 1, {:ledger_unwritable, _}}} = Ledger.check()
+    assert ExUnit.CaptureLog.capture_log(fn -> assert :ok = Gate.check!() end) =~ "ledger_behind"
+
+    File.chmod!(path, 0o644)
+    assert :ok = Ledger.check()
+    assert [_genesis, line] = path |> File.read!() |> String.split("\n", trim: true)
+    assert line =~ request.reference
     stop_repo(repo)
   end
 

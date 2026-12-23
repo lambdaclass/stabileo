@@ -99,21 +99,27 @@ if config_env() == :prod do
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
 
+  # The ledger's HMAC key is derived from SECRET_KEY_BASE unless PRIVACY_LEDGER_KEY gives one:
+  # like it, it never lives in the database or its backups.
   ledger_key =
-    StabileoUtils.fetch_env!(
-      "PRIVACY_LEDGER_KEY",
-      "At least 32 bytes; signs the erasure ledger kept outside the database."
-    )
+    case StabileoUtils.fetch_env("PRIVACY_LEDGER_KEY") do
+      key when is_binary(key) and byte_size(key) >= 32 ->
+        key
 
-  if byte_size(ledger_key) < 32, do: raise("PRIVACY_LEDGER_KEY must be at least 32 bytes")
+      nil ->
+        Plug.Crypto.KeyGenerator.generate(secret_key_base, "stabileo privacy ledger", length: 32)
+
+      _short ->
+        raise "PRIVACY_LEDGER_KEY must be at least 32 bytes"
+    end
 
   config :stabileo_privacy,
     gate: true,
     ledger: [
       path:
-        StabileoUtils.fetch_env!(
+        StabileoUtils.fetch_env(
           "PRIVACY_LEDGER_PATH",
-          "Where the erasure ledger lives: outside the database and its backups."
+          "/srv/stabileo/privacy-ledger/erasures.log"
         ),
       key: ledger_key
     ]

@@ -33,13 +33,13 @@ Both day counts are technical defaults pending legal and infrastructure confirma
 
 ## Deploying
 
-0. Before merging: create the `PRIVACY_LEDGER_KEY` secret (at least 32 bytes) for the deploy workflow, and decide where the ledger lives (`PRIVACY_LEDGER_PATH`, by default `/srv/stabileo/privacy-ledger/erasures.log`): outside the database's backups, and backed up on its own. Without the key the deploy stops at "Check deploy settings". See `restore.md`.
+0. Nothing new to configure for the deploy: the ledger's key is derived from `SECRET_KEY_BASE` (`PRIVACY_LEDGER_KEY` may override it) and the file goes to `/srv/stabileo/privacy-ledger/erasures.log` (`PRIVACY_LEDGER_PATH` may move it). Each deploy, running outside the service's sandbox, starts the file on a database that never erased anything and appends what the database has and the file lacks. For the service itself to append right after each erasure, the existing server needs once, as root: `systemctl edit stabileo-backend` with `[Service]` and `ReadWritePaths=-/srv/stabileo/privacy-ledger`, then `systemctl restart stabileo-backend`; new servers get it from cloud-init. Until then the ledger is as current as the last deploy, and the service logs it. See `restore.md`.
 1. The migrations add four tables and their indexes, concurrently, a `restricted_at` column on `accounts` and the trigger that refuses deleting an account other people's attempts hang from; nothing existing is rewritten or purged.
 2. The terms version moves to 2026-12-22: signed-in users are asked to accept the new terms on their next visit, and the prompt also offers to delete the account. Set `LEGAL_VERSION` and `@terms_version` to the real publication date if it differs.
 3. Existing usage grants made by the old default-on sign-up read as "no decision", so account activity stops being recorded for those accounts until they opt in. Refusals stay.
 4. Optional, after review: `bin/stabileo eval 'StabileoPrivacy.Release.neutralize_deleted_project_names()'` counts deleted projects that still have a name; `neutralize_deleted_project_names(dry_run: false)` clears them.
-5. The deploy starts the ledger only on a database that never erased anything. From then on the service refuses to start while the ledger is missing, tampered with or ahead of the database.
-6. After restoring any backup: `restore.md`. The service does not start until `StabileoPrivacy.Release.reconcile_after_restore()` has run.
+5. The service refuses to start only when the ledger shows a database older than an erasure it recorded, or a tampered line; a missing ledger or one it cannot write is logged as an error.
+6. After restoring any backup: `restore.md`. If the ledger shows erasures the restored database lacks, neither the deploy nor the service start until `StabileoPrivacy.Release.reconcile_after_restore()` has run.
 7. Optional, after review: `neutralize_research_download_audit()` counts research-download audit rows that still carry details; with `dry_run: false` it clears them.
 
 ## Rolling back

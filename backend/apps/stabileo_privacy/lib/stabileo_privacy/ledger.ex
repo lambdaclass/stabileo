@@ -83,6 +83,8 @@ defmodule StabileoPrivacy.Ledger do
          :ok <- :file.write(file, line),
          :ok <- :file.sync(file) do
       :file.close(file)
+    else
+      {:error, reason} -> {:error, {:ledger_unwritable, reason}}
     end
   end
 
@@ -103,11 +105,14 @@ defmodule StabileoPrivacy.Ledger do
   def read do
     cond do
       not configured?() -> {:error, :ledger_unconfigured}
-      File.exists?(path()) -> path() |> File.read!() |> parse() |> genesis()
+      File.exists?(path()) -> path() |> File.read() |> parsed()
       config()[:auto_init] == true -> with(:ok <- init(), do: read())
       true -> {:error, :ledger_missing}
     end
   end
+
+  defp parsed({:ok, content}), do: content |> parse() |> genesis()
+  defp parsed({:error, reason}), do: {:error, {:ledger_unreadable, reason}}
 
   defp genesis({:ok, [%{"type" => "genesis"} | entries]}), do: {:ok, entries}
   defp genesis({:ok, _entries}), do: {:error, :ledger_without_genesis}
@@ -152,20 +157,32 @@ defmodule StabileoPrivacy.Ledger do
 
   - `:ok`: they agree, after appending what the database had and the file did not.
   - `{:restore_needed, entries}`: the file has stages the database does not: a restored backup.
-  - `{:error, reason}`: no key or path, a missing file, a first line that is not the genesis, or
-    a line whose signature fails.
+  - `{:error, reason}`: no key or path, a missing, unreadable or unwritable file, a first line
+    that is not the genesis, or a line whose signature fails.
   """
   def check do
     with {:ok, entries} <- read() do
       db = recorded_stages()
-      known = MapSet.new(entries, &{&1["reference"], &1["stage"]})
-
-      for request <- missing_in_file(db, known), do: :ok = record(request)
 
       case Enum.reject(latest(entries), &applied?(&1, db)) do
-        [] -> :ok
+        [] -> backfill(entries, db)
         pending -> {:restore_needed, pending}
       end
+    end
+  end
+
+  defp backfill(entries, db) do
+    known = MapSet.new(entries, &{&1["reference"], &1["stage"]})
+
+    failed =
+      db
+      |> missing_in_file(known)
+      |> Enum.map(&record/1)
+      |> Enum.reject(&(&1 == :ok))
+
+    case failed do
+      [] -> :ok
+      [{:error, first} | _] -> {:error, {:ledger_behind, length(failed), first}}
     end
   end
 

@@ -46,6 +46,19 @@ defmodule StabileoPrivacy.Release do
   def check_ledger, do: with_repo(&Ledger.check/0)
 
   @doc """
+  What deploys run, outside the service's sandbox, before starting it: appends to the ledger the
+  stages the database has and the file lacks. Raises when the ledger shows a restored database or
+  was tampered with, so the service is not started on it.
+  """
+  def sync_ledger do
+    case with_repo(&Ledger.check/0) do
+      :ok -> :ok
+      {:error, :ledger_unconfigured} -> :ok
+      other -> raise "privacy ledger: #{inspect(other)}; see docs/privacy/restore.md"
+    end
+  end
+
+  @doc """
   Records an erasure made by hand with `scripts/privacy/manual-erasure.sql` before this release:
   its request reference, the `ledger_account_hash` the script printed and when it ran. Opens the
   request as executed, with a task per system to check, and appends it to the ledger.
