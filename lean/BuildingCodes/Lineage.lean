@@ -362,6 +362,8 @@ def adapters : List (String × Code) := [
   ("nbr15421-seismic", .NBR),
   ("cirsoc301-2018", .C301),
   ("nsr10-f2", .NSRF),
+  ("is800-2007", .IS),
+  ("nbr8800-2008", .NBR),
   ("asce7-22", .ASCE7),
   ("cirsoc-101-2025", .C101),
   ("en-1990-1991", .EN),

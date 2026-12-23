@@ -1,7 +1,7 @@
 import { test, expect, loadModel, detailedLoadCard } from './fixtures';
 
 /*
- * The Loads tab's cases and combinations: a new case is a type and an optional name, the eye
+ * The Loads tab's cases and combinations: a new case is a type and an optional name, a checkbox
  * shows or hides a case in the model, the self-weight is a row of the load tables, and a combination is
  * one closed row that says what it adds up.
  */
@@ -27,20 +27,29 @@ test.describe('@smoke PRO loads panel', () => {
     expect(names.at(-2)).toMatch(/Live/);
   });
 
-  test('the eye is the app\'s icon, and it hides the case in the model', async ({ pro: page }) => {
-    const eye = page.locator('[data-testid^="lc-vis-"]').first();
-    await expect(eye.locator('svg')).toHaveCount(1);
-    await expect(eye).not.toContainText('👁');
-    await expect(eye).toHaveAttribute('aria-pressed', 'true');
-    await eye.click();
-    await expect(eye).toHaveAttribute('aria-pressed', 'false');
+  test('a case is shown by its checkbox, one alone by its "only", and all of them again from the header', async ({ pro: page }) => {
+    const boxes = page.locator('[data-testid^="lc-vis-"]:not([data-testid="lc-vis-all"])');
+    const first = boxes.first();
+    await expect(first).toBeChecked();
+    await first.uncheck();
+    await expect(first).not.toBeChecked();
+    await expect(page.getByTestId('lc-vis-all')).toHaveJSProperty('indeterminate', true);
+    await page.locator('[data-testid^="lc-only-"]').nth(1).click();
+    expect(await boxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).checked))).toEqual(
+      await boxes.evaluateAll((els) => els.map((_, i) => i === 1)));
+    await page.getByTestId('lc-vis-all').check();
+    await expect(first).toBeChecked();
+    await page.getByTestId('lc-hide-all').click();
+    await expect(first).not.toBeChecked();
     await page.getByTestId('lc-show-all').click();
-    await expect(eye).toHaveAttribute('aria-pressed', 'true');
+    await expect(first).toBeChecked();
   });
 
   test('the self-weight is listed with the loads and added from the Add load card', async ({ pro: page }) => {
+    await page.getByTestId('loads-view-list').click();
     await expect(page.getByTestId('sw-row')).toHaveCount(1);
     await expect(page.getByTestId('sw-row')).toContainText('The whole model');
+    await page.getByTestId('loads-view-define').click();
     await page.getByTestId('write-load').click();
     await detailedLoadCard(page);
     await expect(page.getByTestId('wl-kind').locator('optgroup[label="General"] option[value="selfWeight"]')).toHaveCount(1);

@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Torsione accidentale: forze spostate di ±{e} % della dimensione del piano.",
   "loads.nbr.seismic.note.modalIgnored": "L'analisi modale della finestra di dialogo non si usa con la NBR 15421 in questa versione: le forze sono quelle laterali equivalenti.",
   "loads.nbr.seismic.note.notCovered": "Non si generano la componente verticale, le irregolarità, il controllo degli spostamenti di interpiano né gli effetti P-Δ: verificali a parte.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brasile",
+  "steelSheet.nbr8800.basis": "{clause}: la NBR 8800:2008 adotta qui la disposizione dell'AISC 360-05; lo svolgimento è scritto con l'AISC 360 ({aisc}) e il suo φ, e il rapporto è letto con γa1 = 1,10 e γa2 = 1,35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} non è valutato: la NBR 8800:2008 scrive questa verifica diversamente dall'AISC 360-22 ({aisc}), e la sua versione non è implementata qui.",
+  "steelSheet.nbr8800.scope": "Il verificatore dell'AISC 360-22 letto con γa1 = 1,10 e γa2 = 1,35 della NBR 8800:2008 (Tabela 3): trazione (5.2), compressione con il χ di 5.3.3, flessione (5.4.2, allegato G) con il limite di 1,50·W·fy e l'asse debole della tabella G.1, taglio dell'anima di 5.4.3.1 e sollecitazioni composte (5.5.1.2). Non valutati: elementi snelli compressi (allegato F), anime snelle (allegato H) e ali non compatte. La NBR 8800:2008 è sostituita dall'edizione 2024, non ancora implementata.",
 };
 
 export default messages;
