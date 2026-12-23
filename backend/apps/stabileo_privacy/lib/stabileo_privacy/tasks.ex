@@ -63,6 +63,28 @@ defmodule StabileoPrivacy.Tasks do
     )
   end
 
+  @doc """
+  The tasks of an erasure made by hand, from the conversion jobs its script listed. Only a finished
+  job that carried nothing but this account proves its event was accepted.
+  """
+  def create_for_manual(%PrivacyRequest{} = request, conversions) do
+    ads =
+      for system <- ~w(meta tiktok x) do
+        jobs = Enum.filter(conversions, &(&1["platform"] == system))
+        accepted = Enum.count(jobs, &(&1["state"] == "completed" and &1["alone"]))
+        unproven = Enum.count(jobs, &(&1["state"] == "completed" and not &1["alone"]))
+
+        {system, if(accepted > 0, do: "notify", else: "verify"),
+         %{"accepted_before" => accepted, "unproven_before" => unproven}}
+      end
+
+    others =
+      for system <- ~w(google_ads ai_provider mailbox backups server_logs research_copies),
+          do: {system, "verify", %{}}
+
+    upsert(request, ads ++ others)
+  end
+
   def create_reviews(%PrivacyRequest{} = request, codes),
     do: upsert(request, for(code <- codes, do: {code, "decide", %{}}))
 

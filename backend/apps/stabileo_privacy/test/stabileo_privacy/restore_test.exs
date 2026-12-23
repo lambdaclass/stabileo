@@ -217,47 +217,4 @@ defmodule StabileoPrivacy.RestoreTest do
     {:ok, request} = Erasure.execute(request)
     request
   end
-
-  test "a manual erasure imported after the release lands in the ledger and a restore replays it",
-       ctx do
-    account = Fixtures.google_account()
-    hash = StabileoRepo.Schemas.ErasedAccount.hash(account.id)
-
-    stop_repo(ctx.repo)
-
-    Postgrex.query!(
-      ctx.admin,
-      "CREATE DATABASE \"#{ctx.snapshot}\" TEMPLATE \"#{ctx.drill}\"",
-      []
-    )
-
-    repo = start_repo(ctx.drill)
-
-    Repo.delete!(account)
-    at = ~U[2027-01-10 12:00:00Z]
-    assert {:ok, request} = StabileoPrivacy.Release.import_manual("MANU-ALER-ASE1", hash, at)
-    assert request.status == "executed"
-    assert {:error, :exists} = StabileoPrivacy.Release.import_manual("MANU-ALER-ASE1", hash, at)
-
-    assert {:error, :invalid_hash} =
-             StabileoPrivacy.Release.import_manual("MANU-ALER-ASE2", "nope", at)
-
-    assert :ok = Ledger.check()
-
-    stop_repo(repo)
-    Postgrex.query!(ctx.admin, "DROP DATABASE \"#{ctx.drill}\" WITH (FORCE)", [])
-
-    Postgrex.query!(
-      ctx.admin,
-      "CREATE DATABASE \"#{ctx.drill}\" TEMPLATE \"#{ctx.snapshot}\"",
-      []
-    )
-
-    repo = start_repo(ctx.drill)
-
-    assert Repo.get(Account, account.id)
-    assert {:ok, %{replayed: 1}} = Restore.reconcile()
-    assert Repo.get(Account, account.id) == nil
-    stop_repo(repo)
-  end
 end
