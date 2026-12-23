@@ -1003,3 +1003,14 @@ export async function detailedLoadCard(page: Page): Promise<void> {
   }
   await expect(page.getByTestId('wl-kind')).toBeVisible();
 }
+
+/** The Loads panel's List tab: every load, editable, with the self-weight rules and the case totals. */
+export async function showLoadList(page: Page): Promise<void> {
+  await page.getByTestId('loads-view-list').click();
+  await expect(page.getByTestId('load-list')).toBeVisible();
+}
+
+/** The Loads panel's Define tab, where the Add load card is. */
+export async function showLoadDefine(page: Page): Promise<void> {
+  await page.getByTestId('loads-view-define').click();
+}

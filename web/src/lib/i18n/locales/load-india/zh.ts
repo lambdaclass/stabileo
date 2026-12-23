@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 还将静力偏心放大 1.5 倍：该偏心由分析得出，请另行验算。",
   "loads.is.seismic.note.modalIgnored": "未使用所请求的模态分析：本方案采用等效静力法（7.6）。",
   "loads.is.seismic.note.notCovered": "不生成不规则性（表 5 和表 6）、竖向分量（6.3.3）、非正交体系另一方向的 30 %（6.3.2.2）以及层间位移验算（7.11.1）：请另行验算。",
+  "regulations.name.is800": "IS 800（{edition}），极限状态",
+  "steelSheet.country.IN": "印度",
+  "steelSheet.is800.basis": "{clause}：IS 800:2007 此处沿用 EN 1993-1-1；推导按其公式与条文编号（{ec3}）书写，采用 IS 800 的 γm0 = 1.10 与 γm1 = 1.25（表 5）。",
+  "steelSheet.is800.scope": "采用 IS 800 分项系数（γm0 = 1.10、γm1 = 1.25，表 5）与 8.2.2 的 αLT 的 EN 1993-1-1 验算：受拉（6）、按表 10 曲线的受压（7.1.2）、受弯与侧向扭转屈曲（8.2）、受剪（8.4）、组合内力（9.2、9.3）。保留 EN 1993-1-1 的截面等级与腹板剪切屈曲限值，比表 2 与 8.4.2 更严。",
 };
 
 export default messages;
