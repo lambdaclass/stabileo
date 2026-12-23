@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo 개인정보 처리방침",
   "description": "Stabileo가 어떤 데이터를 왜 처리하고 얼마나 오래 보관하는지, 열람, 정정, 삭제 권리를 행사하는 방법.",
   "eyebrow": "법적 고지",
-  "lead": "이 방침은 stabileo.com을 이용할 때 Stabileo SAS가 어떤 개인정보를 처리하고, 무엇에 사용하며, 사용자가 이를 어떻게 관리할 수 있는지 설명합니다. 2026년 12월 22일부터 적용됩니다.",
+  "lead": "이 방침은 stabileo.com을 이용할 때 Stabileo SAS가 어떤 개인정보를 처리하고, 무엇에 사용하며, 사용자가 이를 어떻게 관리할 수 있는지 설명합니다. 2026년 12월 23일부터 적용됩니다.",
   "blocks": [
     {
       "k": "h",

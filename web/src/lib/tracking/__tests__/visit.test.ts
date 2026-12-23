@@ -27,6 +27,13 @@ describe('the visit cookie', () => {
     expect(visit).toEqual({ utm_source: 'ig', utm_medium: 'paid', utm_campaign: '120', utm_content: 'a1', fbclid: 'IwAR', referrer: 'l.instagram.com', landing: '/es/register/', first_seen: '2026-11-02T12:00:00.000Z' });
   });
 
+  it('a tag written twice keeps the one the platform appended last, which names the real campaign, ad set and ad', () => {
+    const search = '?utm_source=meta&utm_medium=paid&utm_campaign=stabileo-en&utm_content=en-adset&utm_source=ig&utm_medium=paid&utm_campaign=Stabileo%20ads%20EN&utm_term=EN%20set&utm_content=AD01-EN-VC-916&utm_content=';
+    expect(visitFrom(search, '', loc(''), new Date('2026-12-22T12:00:00Z'))).toMatchObject({
+      utm_source: 'ig', utm_campaign: 'Stabileo ads EN', utm_term: 'EN set', utm_content: 'AD01-EN-VC-916',
+    });
+  });
+
   it('a direct visit says nothing, and our own site is not a referrer', () => {
     expect(visitFrom('', '', loc(''))).toEqual({});
     expect(externalHost('https://www.stabileo.com/blog/', 'stabileo.com')).toBeUndefined();

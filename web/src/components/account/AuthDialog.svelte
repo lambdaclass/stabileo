@@ -11,6 +11,7 @@
   import { signupSource } from '../../lib/tracking/visit';
   import { adAttribution } from '../../lib/tracking/attribution';
   import { adConsent } from '../../lib/tracking/ad-consent.svelte';
+  import { welcome, signupWasTheGoal } from '../../lib/onboarding/welcome.svelte';
 
   let {
     open = $bindable(false),
@@ -103,6 +104,7 @@
         source: signupSource(placement, adConsent.granted),
         attribution: adAttribution(),
       });
+      if (!signupWasTheGoal(placement)) welcome.later();
       await tracking.completeRegistration(account.id);
       if (usage) usageConsent.set('granted');
       close();

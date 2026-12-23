@@ -90,6 +90,13 @@ const round = (v: number) => Math.round(v * 1e6) / 1e6;
 export const axesOf = (g: StructuralGrid | undefined, axis: 'x' | 'y') =>
   (g?.axes ?? []).filter((a) => a.axis === axis).sort((a, b) => a.at - b.at);
 
+/** The rectangle the axes span, for framing a plan: null until there are axes both ways. */
+export function axesExtent(g: StructuralGrid | undefined): { x0: number; x1: number; y0: number; y1: number } | null {
+  const xs = axesOf(g, 'x'), ys = axesOf(g, 'y');
+  if (!xs.length || !ys.length) return null;
+  return { x0: xs[0].at, x1: xs[xs.length - 1].at, y0: ys[0].at, y1: ys[ys.length - 1].at };
+}
+
 export const sortedLevels = (g: StructuralGrid | undefined) => [...(g?.levels ?? [])].sort((a, b) => a.z - b.z);
 
 /** The level at elevation z, within `tol`. */

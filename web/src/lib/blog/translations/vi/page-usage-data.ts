@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "Công cụ bạn chọn (ví dụ thanh, gối tựa hoặc tải trọng) và biểu đồ bạn hiển thị.",
         "Mỗi lần tính: thành công hay thất bại, mất bao lâu, là 2D hay 3D, và kích thước mô hình theo khoảng (ví dụ, 11 đến 50 thanh).",
         "Các ví dụ bạn mở, các phân tích nâng cao và các phương pháp từng bước bạn dùng.",
+        "Các hướng dẫn bạn bắt đầu và hoàn thành, và thẻ mà bạn rời một hướng dẫn chưa xong.",
         "Các lần xuất, kèm định dạng.",
         "Chế độ (Basic hoặc PRO), phiên bản ứng dụng và ngôn ngữ.",
         "Một mã ngẫu nhiên cho lượt truy cập này và một mã cho trình duyệt này, được lưu trong trình duyệt để đếm các trình duyệt khác nhau và đổi mới mỗi mười ba tháng. Không mã nào gắn với tài khoản của bạn."

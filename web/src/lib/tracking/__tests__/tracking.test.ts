@@ -140,6 +140,20 @@ describe('tracking', () => {
     ]);
   });
 
+  it('Activation carries the same id and `via` the server sends, and never the account id', async () => {
+    const { win } = stubBrowser();
+    await startConsented();
+    win.fbq!.queue.length = 0;
+
+    await tracking.activation('acc-9', 'tutorial');
+    await new Promise((r) => setTimeout(r, 0));
+    const h = await hashedId('acc-9');
+
+    expect(win.fbq!.queue).toEqual([['trackCustom', 'Activation', { via: 'tutorial' }, { eventID: `activation-${h}` }]]);
+    expect(win.dataLayer!.at(-1)).toMatchObject({ event: 'activation', event_id: `activation-${h}`, via: 'tutorial' });
+    expect(JSON.stringify([win.fbq!.queue, win.dataLayer])).not.toContain('acc-9');
+  });
+
   it('loads nothing for an automated browser, with the accounts feature off, inside a frame, or without ids', async () => {
     for (const [setup, on] of [[{ webdriver: true }, true], [{}, false], [{ framed: true }, true]] as const) {
       resetTrackingForTests();

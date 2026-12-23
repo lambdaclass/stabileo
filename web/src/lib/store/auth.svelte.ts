@@ -5,6 +5,7 @@ import { accounts } from '../features';
 import { usageConsent } from '../telemetry/consent.svelte';
 import { privacyApi, type ErasureReceipt } from '../api/privacy';
 import { REFRESH_TOKEN_KEY, announceErasure, forgetAccountStorage, onErasureElsewhere } from '../privacy/forget-account';
+import { welcome } from '../onboarding/welcome.svelte';
 
 export type AuthStatus = 'anonymous' | 'loading' | 'authenticated';
 
@@ -219,8 +220,10 @@ export const authStore = {
     return receipt;
   },
 
-  completeGoogleSignup(input: GoogleRegisterInput): Promise<Account> {
-    return startSession(() => authApi.googleRegister(input));
+  async completeGoogleSignup(input: GoogleRegisterInput): Promise<Account> {
+    const created = await startSession(() => authApi.googleRegister(input));
+    welcome.queue();
+    return created;
   },
 
   async logout(): Promise<void> {

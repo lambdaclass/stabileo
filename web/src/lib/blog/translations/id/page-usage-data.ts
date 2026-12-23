@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "Alat yang Anda pilih (misalnya batang, tumpuan atau beban) dan diagram yang Anda tampilkan.",
         "Setiap perhitungan: berhasil atau gagal, berapa lama, apakah 2D atau 3D, dan ukuran model dalam rentang (misalnya, 11 sampai 50 batang).",
         "Contoh yang Anda buka, analisis lanjutan dan metode langkah demi langkah yang Anda gunakan.",
+        "Tutorial yang Anda mulai dan selesaikan, serta kartu tempat Anda meninggalkan tutorial yang belum selesai.",
         "Ekspor, beserta formatnya.",
         "Mode (Basic atau PRO), versi aplikasi dan bahasa.",
         "Pengenal acak untuk kunjungan ini dan satu lagi untuk peramban ini, yang disimpan di dalamnya untuk menghitung peramban berbeda dan diperbarui setiap tiga belas bulan. Tidak satu pun ditautkan ke akun Anda."

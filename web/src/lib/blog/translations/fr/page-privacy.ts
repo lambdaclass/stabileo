@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Politique de confidentialité de Stabileo",
   "description": "Quelles données Stabileo traite, pourquoi, pendant combien de temps il les conserve, et comment exercer vos droits d'accès, de rectification et de suppression.",
   "eyebrow": "Mentions légales",
-  "lead": "Cette politique explique quelles données personnelles Stabileo SAS traite lorsque vous utilisez stabileo.com, à quoi elle les utilise et comment vous pouvez les contrôler. Elle s'applique à compter du 22 décembre 2026.",
+  "lead": "Cette politique explique quelles données personnelles Stabileo SAS traite lorsque vous utilisez stabileo.com, à quoi elle les utilise et comment vous pouvez les contrôler. Elle s'applique à compter du 23 décembre 2026.",
   "blocks": [
     {
       "k": "h",

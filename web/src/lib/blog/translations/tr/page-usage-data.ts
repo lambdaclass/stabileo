@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "Seçtiğiniz araç (örneğin çubuk, mesnet veya yük) ve gösterdiğiniz diyagram.",
         "Her hesaplama: başarılı olup olmadığı, ne kadar sürdüğü, 2D mi 3D mi olduğu ve modelin boyutu aralıklar hâlinde (örneğin 11 ile 50 çubuk arası).",
         "Açtığınız örnekler, kullandığınız gelişmiş analizler ve adım adım yöntemler.",
+        "Başladığınız ve tamamladığınız rehberli turlar ve yarım bıraktığınız bir turun kartı.",
         "Dışa aktarmalar ve biçimleri.",
         "Mod (Basic veya PRO), uygulama sürümü ve dil.",
         "Bu ziyaretin ve bu tarayıcının rastgele birer kimliği; tarayıcı kimliği farklı tarayıcıları saymak için içinde saklanır ve on üç ayda bir yenilenir. Hiçbiri hesabınızla ilişkilendirilmez."

@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Polityka prywatności Stabileo",
   "description": "Jakie dane przetwarza Stabileo, w jakim celu, jak długo je przechowuje i jak skorzystać z prawa dostępu, sprostowania i usunięcia danych.",
   "eyebrow": "Informacje prawne",
-  "lead": "Niniejsza polityka wyjaśnia, jakie dane osobowe przetwarza Stabileo SAS, gdy korzystasz ze stabileo.com, do czego ich używa i jak możesz nad nimi panować. Obowiązuje od 22 grudnia 2026 r.",
+  "lead": "Niniejsza polityka wyjaśnia, jakie dane osobowe przetwarza Stabileo SAS, gdy korzystasz ze stabileo.com, do czego ich używa i jak możesz nad nimi panować. Obowiązuje od 23 grudnia 2026 r.",
   "blocks": [
     {
       "k": "h",

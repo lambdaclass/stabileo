@@ -253,7 +253,7 @@
 
     <h3 class="adm-sub">{t('admin.detail.milestones')}</h3>
     <dl class="adm-fields" data-testid="admin-drawer-milestones">
-      {#each ['first_analysis', 'first_save', 'first_export'] as const as kind (kind)}
+      {#each ['first_analysis', 'first_tutorial', 'activation', 'first_save', 'first_export'] as const as kind (kind)}
         <dt>{t(`admin.detail.m.${kind}`)}</dt><dd>{user.milestones?.[kind] ? formatDateTime(user.milestones[kind] ?? null) : '—'}</dd>
       {/each}
     </dl>

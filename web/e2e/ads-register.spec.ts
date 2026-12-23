@@ -80,7 +80,10 @@ test.describe('the ads sign-up page', () => {
   test('from a Meta ad: one click to Google, the terms, an account that carries its ad, and the editor on the portal frame', async ({ page }) => {
     const backend = await boot(page, '?utm_source=ig&utm_medium=paid&utm_campaign=120210&utm_term=120220&utm_content=120230&fbclid=IwAR123');
     await expect(page.getByTestId('register-page')).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    // The prerendered page carries the tag and the component adds its own once mounted: every one must say noindex.
+    const robots = await page.locator('meta[name="robots"]').evaluateAll((tags) => tags.map((m) => m.getAttribute('content')));
+    expect(robots.length).toBeGreaterThan(0);
+    expect(robots.every((c) => /noindex/.test(c ?? ''))).toBe(true);
     expect(backend.trackers).toEqual([]);
     await page.getByTestId('ad-consent-accept').click();
     await expect(page.getByTestId('ad-consent')).toHaveCount(0);
@@ -150,6 +153,47 @@ test.describe('the ads sign-up page', () => {
     expect(backend.trackers.some((u) => u.includes('analytics.tiktok.com/i18n/pixel/events.js?sdkid=CTESTPIXEL0123456789'))).toBe(true);
     expect(backend.trackers.some((u) => u.includes('static.ads-twitter.com/uwt.js'))).toBe(true);
     expect(backend.trackers.some((u) => u.includes('facebook') || u.includes('googletagmanager'))).toBe(false);
+  });
+
+  test('from a Meta ad to the first result: usage starts off and is shared when ticked, and the first solve is one Activation, with the id the server sends', async ({ page }) => {
+    const backend = await boot(page, '?utm_source=fb&utm_medium=paid&utm_campaign=120210&fbclid=IwAR123');
+    const activity: { milestones?: string[] }[] = [];
+    const seen = new Set<string>();
+    await page.route('**/api/v1/marketing/activity', (r) => {
+      const sent = JSON.parse(r.request().postData() ?? '{}') as { milestones?: string[] };
+      activity.push(sent);
+      const fresh = (sent.milestones ?? []).filter((m) => !seen.has(m));
+      fresh.forEach((m) => seen.add(m));
+      const activates = fresh.includes('first_analysis') && !seen.has('activation');
+      if (activates) seen.add('activation');
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { recorded: activates ? [...fresh, 'activation'] : fresh } }) });
+    });
+    await page.getByTestId('ad-consent-accept').click();
+    await page.evaluate(() => localStorage.setItem('stabileo-tutorials-done', '["welcome"]'));
+
+    await page.getByTestId('register-cta-hero').click();
+    await expect(page.getByTestId('register-share-usage')).not.toBeChecked();
+    await page.getByTestId('register-share-usage').check();
+    await page.getByTestId('register-accept-terms').check();
+    await page.getByTestId('register-terms-submit').click();
+    await expect(page).toHaveURL(/\/app\/basic\?example=portal-frame/);
+    expect((backend.register[0] as { usage_analytics: boolean }).usage_analytics).toBe(true);
+
+    const solve = page.getByTestId('rb-cmd-solve');
+    await expect(solve).toBeVisible({ timeout: 45_000 });
+    await expect.poll(async () => {
+      if (!activity.some((a) => a.milestones?.includes('first_analysis'))) await solve.click();
+      return activity.some((a) => a.milestones?.includes('first_analysis'));
+    }, { timeout: 60_000, intervals: [3000] }).toBe(true);
+
+    const eventID = `activation-${createHash('sha256').update(ACCOUNT.id).digest('hex')}`;
+    await expect.poll(() => page.evaluate(() => (window as unknown as { fbq?: { queue: unknown[] } }).fbq?.queue ?? [])).toEqual(
+      expect.arrayContaining([['trackCustom', 'Activation', { via: 'solve' }, { eventID }]]),
+    );
+    await solve.click();
+    await page.waitForTimeout(1500);
+    const queue = await page.evaluate(() => (window as unknown as { fbq?: { queue: unknown[][] } }).fbq?.queue ?? []);
+    expect(queue.filter((call) => call[1] === 'Activation')).toHaveLength(1);
   });
 
   test('declining advertising cookies: no tracker, no cookie, and the account keeps only what in the page asked for it', async ({ page }) => {

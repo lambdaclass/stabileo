@@ -2,7 +2,7 @@ import type { StandingPage } from './cirsoc';
 
 export const usageDataPage: StandingPage = {
   "path": "/usage-data",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "i18n": {
     "es": {
       "title": "Qué datos de uso envía Stabileo",
@@ -20,6 +20,7 @@ export const usageDataPage: StandingPage = {
             "Qué herramienta elegís (por ejemplo, barra, apoyo o carga) y qué diagrama mostrás.",
             "Cada cálculo: si salió bien o con error, cuánto tardó, si fue 2D o 3D y el tamaño del modelo en rangos (por ejemplo, de 11 a 50 barras).",
             "Los ejemplos que abrís, los análisis avanzados y los métodos del paso a paso que usás.",
+            "Los tutoriales que empezás y terminás, y la tarjeta en la que dejás uno sin terminar.",
             "Las exportaciones, con su formato.",
             "El modo (Básico o PRO), la versión de la aplicación y el idioma.",
             "Un identificador aleatorio de esta visita y otro de este navegador, que se guarda en él para contar navegadores distintos y se renueva cada trece meses. Ninguno se vincula con tu cuenta."
@@ -73,6 +74,7 @@ export const usageDataPage: StandingPage = {
             "Which tool you pick (for example member, support or load) and which diagram you show.",
             "Each calculation: whether it succeeded or failed, how long it took, whether it was 2D or 3D, and the size of the model in ranges (for example, 11 to 50 members).",
             "The examples you open, the advanced analyses and the step-by-step methods you use.",
+            "The tutorials you start and finish, and the card you leave one on unfinished.",
             "Exports, with their format.",
             "The mode (Basic or PRO), the app version and the language.",
             "A random id for this visit and another for this browser, stored in it to count distinct browsers and renewed every thirteen months. Neither is linked to your account."
@@ -126,6 +128,7 @@ export const usageDataPage: StandingPage = {
             "Qual ferramenta você escolhe (por exemplo, barra, apoio ou carga) e qual diagrama você mostra.",
             "Cada cálculo: se deu certo ou com erro, quanto demorou, se foi 2D ou 3D e o tamanho do modelo em faixas (por exemplo, de 11 a 50 barras).",
             "Os exemplos que você abre, as análises avançadas e os métodos do passo a passo que você usa.",
+            "Os tutoriais que você começa e conclui, e o cartão em que deixa um sem concluir.",
             "As exportações, com o formato.",
             "O modo (Básico ou PRO), a versão do aplicativo e o idioma.",
             "Um identificador aleatório desta visita e outro deste navegador, guardado nele para contar navegadores distintos e renovado a cada treze meses. Nenhum é vinculado à sua conta."

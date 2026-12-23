@@ -17,7 +17,7 @@ export const DEFAULT_DEFINITION: ActiveDefinition = { minDays: 2, window: 30, we
 export const DEFAULT_WEEKLY = { minDays: 1, weeks: 4, minWeeks: 4 };
 export const WINDOWS = [7, 14, 30, 60, 90];
 export const WEEKS = [2, 3, 4, 5, 6, 8, 10, 12];
-export const REQUIREMENTS: ActiveRequirement[] = ['first_analysis', 'first_save', 'first_export'];
+export const REQUIREMENTS: ActiveRequirement[] = ['activation', 'first_analysis', 'first_save', 'first_export'];
 
 const MAX_MIN_DAYS = 31;
 const MAX_WINDOW = 90;

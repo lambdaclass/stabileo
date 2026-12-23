@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "L'outil que vous choisissez (par exemple barre, appui ou charge) et le diagramme que vous affichez.",
         "Chaque calcul : s'il a réussi ou échoué, sa durée, s'il était en 2D ou en 3D, et la taille du modèle par tranches (par exemple, de 11 à 50 barres).",
         "Les exemples que vous ouvrez, les analyses avancées et les méthodes pas à pas que vous utilisez.",
+        "Les tutoriels que vous commencez et terminez, et la carte sur laquelle vous en quittez un avant la fin.",
         "Les exports, avec leur format.",
         "Le mode (Basic ou PRO), la version de l'application et la langue.",
         "Un identifiant aléatoire de cette visite et un autre de ce navigateur, conservé dans celui-ci pour compter les navigateurs distincts et renouvelé tous les treize mois. Aucun n’est lié à votre compte."

@@ -12,9 +12,9 @@
  */
 
 import type { TourStep } from '../../store/tour.svelte';
-import { t } from '../../i18n';
-import { ANCHORS, loadExample, solve, hasResults, setDimension, asideCard, openPanel, openCluster } from '../demo-helpers';
-import { resultsStore } from '../../store';
+import { t, tp } from '../../i18n';
+import { ANCHORS, loadExample, solve, hasResults, setDimension, asideCard, openPanel, openCluster, UI_NAMES } from '../demo-helpers';
+import { resultsStore, uiStore } from '../../store';
 import { showStressMap } from '../../store/result-view';
 
 /** Show a diagram and point at its ribbon command — the shape every step here shares. */
@@ -102,12 +102,14 @@ export function buildResults(): TourStep[] {
      */
     {
       id: 'compare',
-      target: ANCHORS.rightPanel,
+      target: uiStore.isMobile ? '[data-testid="results-view-panel"]' : '[data-testid="results-view-bar"]',
+      // The case selector and «Compare» exist only with load cases and combinations turned on.
+      skip: () => !uiStore.loadCasesEnabled,
       // Opened here too: a card pointing at the results panel needs it open,
       // and the reader may have closed it between steps.
       onEnter: () => openPanel('results'),
       title: t('demo.results.compareTitle'),
-      description: t('demo.results.compareDesc'),
+      description: tp('demo.results.compareDesc', UI_NAMES()),
       position: 'left',
       allowInteraction: true,
     },
@@ -120,14 +122,9 @@ export function buildResults(): TourStep[] {
       position: 'bottom',
       cardPosition: asideCard(),
       allowInteraction: true,
-      /*
-       * Switched on, like every other card here. It was the one result step
-       * that only POINTED at its command: the card described a utilisation
-       * map while a bending diagram stayed on screen, and a reader following
-       * along saw the words contradict the picture.
-       */
+      // Von Mises, which paints with any material: the utilisation needs fy, and the example's materials have none.
       onEnter: () => {
-        showStressMap('stressRatio');
+        showStressMap('vonMises');
         if (ANCHORS.needsCluster('stress')) openCluster('results');
         openPanel('results');
       },

@@ -14,7 +14,7 @@ defmodule StabileoInsights.Controllers.Admin.InsightsControllerTest do
     assert body["data"]["days"] == 7
 
     assert Enum.sort(Map.keys(body["data"])) ==
-             ~w(accounts days feedback gate institution institutions projects segment since until usage visitors)
+             ~w(accounts days feedback gate institution institutions projects segment since tutorials until usage visitors)
 
     assert body["data"]["accounts"]["total"] >= 1
     assert body["data"]["visitors"]["visits"] == 0

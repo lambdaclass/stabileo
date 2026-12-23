@@ -3,13 +3,13 @@ import { COMPANY } from './legal-company';
 
 export const privacyPage: StandingPage = {
   "path": "/privacy",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "i18n": {
     "es": {
       "title": "Política de privacidad de Stabileo",
       "description": "Qué datos trata Stabileo, para qué, cuánto tiempo los guarda y cómo ejercer tus derechos de acceso, rectificación y supresión.",
       "eyebrow": "Legal",
-      "lead": "Esta política explica qué datos personales trata Stabileo SAS cuando usás stabileo.com, para qué los usa y cómo podés controlarlos. Rige desde el 22 de diciembre de 2026.",
+      "lead": "Esta política explica qué datos personales trata Stabileo SAS cuando usás stabileo.com, para qué los usa y cómo podés controlarlos. Rige desde el 23 de diciembre de 2026.",
       "blocks": [
         {
           "k": "h",
@@ -157,7 +157,7 @@ export const privacyPage: StandingPage = {
       "title": "The Stabileo Privacy Policy",
       "description": "What data Stabileo processes, why, how long it keeps it, and how to exercise your rights of access, rectification and deletion.",
       "eyebrow": "Legal",
-      "lead": "This policy explains what personal data Stabileo SAS processes when you use stabileo.com, what it uses it for and how you can control it. It applies from December 22, 2026.",
+      "lead": "This policy explains what personal data Stabileo SAS processes when you use stabileo.com, what it uses it for and how you can control it. It applies from December 23, 2026.",
       "blocks": [
         {
           "k": "h",
@@ -305,7 +305,7 @@ export const privacyPage: StandingPage = {
       "title": "Política de privacidade do Stabileo",
       "description": "Quais dados o Stabileo trata, para quê, por quanto tempo os guarda e como exercer seus direitos de acesso, retificação e exclusão.",
       "eyebrow": "Legal",
-      "lead": "Esta política explica quais dados pessoais a Stabileo SAS trata quando você usa stabileo.com, para que os usa e como você pode controlá-los. Vale a partir de 22 de dezembro de 2026.",
+      "lead": "Esta política explica quais dados pessoais a Stabileo SAS trata quando você usa stabileo.com, para que os usa e como você pode controlá-los. Vale a partir de 23 de dezembro de 2026.",
       "blocks": [
         {
           "k": "h",

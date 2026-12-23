@@ -16,6 +16,7 @@ const body: StandingPage['i18n']['en'] = {
         "Welke tool je kiest (bijvoorbeeld staaf, oplegging of belasting) en welke lijn je toont.",
         "Elke berekening: of die is geslaagd of mislukt, hoe lang die duurde, of het 2D of 3D was en de omvang van het model in klassen (bijvoorbeeld 11 tot 50 staven).",
         "De voorbeelden die je opent, de geavanceerde berekeningen en de stap-voor-stapmethoden die je gebruikt.",
+        "De handleidingen die je begint en afrondt, en de kaart waarop je er een onafgemaakt verlaat.",
         "Exports, met hun formaat.",
         "De modus (Basic of PRO), de appversie en de taal.",
         "Een willekeurige ID voor dit bezoek en een voor deze browser, die erin wordt bewaard om verschillende browsers te tellen en elke dertien maanden wordt vernieuwd. Geen van beide is aan je account gekoppeld."

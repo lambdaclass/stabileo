@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo Gizlilik Politikası",
   "description": "Stabileo'nun hangi verileri işlediği, neden işlediği, ne kadar süre sakladığı ve erişim, düzeltme ve silme haklarınızı nasıl kullanabileceğiniz.",
   "eyebrow": "Hukuki",
-  "lead": "Bu politika, stabileo.com'u kullandığınızda Stabileo SAS'ın hangi kişisel verileri işlediğini, bunları ne için kullandığını ve nasıl kontrol edebileceğinizi açıklar. 22 Aralık 2026 tarihinden itibaren geçerlidir.",
+  "lead": "Bu politika, stabileo.com'u kullandığınızda Stabileo SAS'ın hangi kişisel verileri işlediğini, bunları ne için kullandığını ve nasıl kontrol edebileceğinizi açıklar. 23 Aralık 2026 tarihinden itibaren geçerlidir.",
   "blocks": [
     {
       "k": "h",

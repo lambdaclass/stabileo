@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Datenschutzerklärung von Stabileo",
   "description": "Welche Daten Stabileo verarbeitet, wozu, wie lange sie aufbewahrt werden und wie Sie Ihre Rechte auf Auskunft, Berichtigung und Löschung ausüben.",
   "eyebrow": "Rechtliches",
-  "lead": "Diese Erklärung beschreibt, welche personenbezogenen Daten Stabileo SAS verarbeitet, wenn Sie stabileo.com nutzen, wofür sie verwendet werden und wie Sie sie kontrollieren können. Sie gilt ab dem 22. Dezember 2026.",
+  "lead": "Diese Erklärung beschreibt, welche personenbezogenen Daten Stabileo SAS verarbeitet, wenn Sie stabileo.com nutzen, wofür sie verwendet werden und wie Sie sie kontrollieren können. Sie gilt ab dem 23. Dezember 2026.",
   "blocks": [
     {
       "k": "h",

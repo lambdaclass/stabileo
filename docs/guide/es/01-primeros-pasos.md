@@ -20,7 +20,7 @@ servidor para calcularlo.
   el asistente de IA, el botón de contacto y **Ajustes** (el engranaje).
 - **La cinta de comandos**, organizada en grupos de izquierda a derecha en el orden en que se arma
   un modelo: **Vista**, **Dibujar**, **Propiedades**, **Condiciones**, **Análisis** y
-  **Resultados**. En el extremo izquierdo hay un bloque de cuatro íconos: **Proyecto** (archivos,
+  **Resultados**. En la barra de título está el menú **Archivo** (archivos,
   ejemplos, tutoriales, importar y exportar), guardar, deshacer (`Ctrl/⌘ + Z`) y rehacer (`Ctrl/⌘ +
   Y`).
 - **Debajo de la cinta**, una franja con las opciones de la herramienta activa. A la derecha de
@@ -54,8 +54,9 @@ cuándo dan resultados diferentes.
 ## Tu primer modelo: una viga simplemente apoyada
 
 Es la forma más rápida de ver todo el recorrido. Si preferís una guía interactiva, en
-**Proyecto → Tutoriales** hay recorridos cortos ("Primeros pasos", "Dibujar una viga", "Leer
-los resultados", entre otros).
+**Archivo → Ver tutoriales** hay recorridos cortos ("Primeros pasos", "Dibujar una viga", "Leer
+los resultados", entre otros) y, para el modo Profesional, "Recorrido por PRO", "Edificio por
+plantas", "Cargas de reglamento" y "Calcular y leer resultados en PRO".
 
 1. **Nodos.** Elegí **Nodo** (tecla `N`) y hacé clic en dos puntos de la grilla, por ejemplo en
    (0, 0) y (6, 0). La grilla ayuda a caer en coordenadas redondas, y la barra de estado muestra

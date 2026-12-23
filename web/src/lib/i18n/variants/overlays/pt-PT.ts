@@ -122,6 +122,7 @@ const overlay: Record<string, string> = {
   "contact.linksLabel": "Contacto e redes",
   "defl.checkHint": "Uso da flecha total (imediata mais longo prazo: ×2 no betão, nenhum no aço) contra o limite da regra de cada barra. A mesma verificação feita na etapa de verificação.",
   "defl.checkHintTable": "Uso da flecha que o limite da regra de cada barra lê. No betão, pela Tabela 24.2.2 do CIRSOC 201: com L/360 (ou L/180 em coberturas), a flecha imediata devida à sobrecarga; com L/480 ou L/240, a parcela posterior à fixação dos elementos não estruturais (longo prazo das cargas permanentes mais a sobrecarga); com outro limite, a flecha total a longo prazo. No aço, sem multiplicador de longo prazo. A mesma verificação feita na etapa de verificação.",
+  "demo.welcome.fileTitle": "Ficheiro: exemplos e tutoriais",
   "design.advice.beamShearWidth": "O esforço cortante {vu} kN excede o Vs máximo admitido; uma largura de {b} mm aumenta a contribuição do betão.",
   "design.code.role": "Norma de betão:",
   "design.error.concreteFyReadAsSteel": "Nenhuma barra pôde ser tratada como betão: o material «{material}», usado por {n} barras, tem fy = {fy} MPa. Em um betão, fy leva o f′c (H-30 → 30); a armadura é tomada como ADN 420 à parte. Corrija o material e calcule novamente.",
