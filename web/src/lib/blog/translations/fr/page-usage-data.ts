@@ -24,6 +24,14 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Lié à votre compte"
+    },
+    {
+      "k": "p",
+      "t": "Avec un compte, le même réglage enregistre aussi, liés à celui-ci, les jours où vous utilisez l'application, votre premier calcul, votre premier enregistrement, votre premier export et le premier tutoriel que vous terminez. Ils nous indiquent si Stabileo aide les nouveaux comptes à démarrer, et ils sont conservés tant que le compte existe. La politique de confidentialité les décrit, ainsi que ce que reçoivent les plateformes publicitaires, uniquement si vous acceptez les cookies publicitaires."
+    },
+    {
+      "k": "h",
       "t": "Ce qui n'est jamais envoyé"
     },
     {

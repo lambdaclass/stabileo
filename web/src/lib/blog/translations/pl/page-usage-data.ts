@@ -24,6 +24,14 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "h",
+      "t": "Powiązane z Twoim kontem"
+    },
+    {
+      "k": "p",
+      "t": "Jeśli masz konto, to samo ustawienie zapisuje też, w powiązaniu z nim, dni, w których korzystasz z aplikacji, Twoją pierwszą analizę, pierwszy zapis, pierwszy eksport i pierwszy ukończony samouczek. Dzięki temu wiemy, czy Stabileo pomaga nowym kontom zacząć, a dane te przechowujemy, dopóki konto istnieje. Polityka prywatności je opisuje, razem z tym, co otrzymują platformy reklamowe, tylko jeśli zaakceptujesz reklamowe pliki cookie."
+    },
+    {
+      "k": "h",
       "t": "Czego nigdy się nie wysyła"
     },
     {
