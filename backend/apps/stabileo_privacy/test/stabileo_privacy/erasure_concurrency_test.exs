@@ -11,12 +11,15 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias StabileoAssignments.Exams
-  alias StabileoAuth.Sessions
+  alias StabileoAuth.{Consents, Sessions}
+  alias StabileoMarketing.Activity
   alias StabileoPrivacy.{Erasure, Fixtures, Requests}
   alias StabileoRepo.{Features, Repo}
 
   alias StabileoRepo.Schemas.{
     Account,
+    AccountActiveDay,
+    AccountMilestone,
     AssignmentAttempt,
     ErasedAccount,
     PrivacyReauthUse,
@@ -278,6 +281,132 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
       assert {:ok, _} = resume(restriction)
       assert {:error, :erasure_in_progress} = Task.await(enable, 10_000)
       refute Repo.get!(Account, account.id).is_active
+    end
+  end
+
+  describe "activity" do
+    setup do
+      account = Fixtures.google_account()
+      {:ok, _} = Consents.record(account, "usage_analytics", true)
+      on_exit(fn -> Repo.delete_all(Oban.Job) end)
+      %{account: account}
+    end
+
+    defp report(account), do: Activity.record(account, ["first_export"], %{}, "/app", %{})
+
+    defp kept(schema, id),
+      do: Repo.aggregate(from(r in schema, where: r.account_id == ^id), :count)
+
+    test "a report that arrives while consent is being withdrawn records nothing", %{
+      account: account
+    } do
+      parent = self()
+
+      withdrawal =
+        Task.async(fn ->
+          Repo.transaction(fn ->
+            {:ok, _} = Consents.record(account, "usage_analytics", false)
+            send(parent, {:withdrawn, self()})
+            receive(do: (:commit -> :ok))
+          end)
+        end)
+
+      assert_receive {:withdrawn, pid}, 5_000
+      late = Task.async(fn -> report(account) end)
+      assert waiting?(late)
+      send(pid, :commit)
+      assert {:ok, :ok} = Task.await(withdrawal)
+      assert {:ok, []} = Task.await(late)
+      assert {kept(AccountMilestone, account.id), kept(AccountActiveDay, account.id)} == {0, 0}
+    end
+
+    test "a report holding the lock makes the withdrawal wait, and the next one records nothing",
+         %{account: account} do
+      report = paused(:shared, account.id, fn -> report(account) end)
+      withdrawal = Task.async(fn -> Consents.record(account, "usage_analytics", false) end)
+      assert waiting?(withdrawal)
+      assert {:ok, ["first_export"]} = resume(report)
+      assert {:ok, %{granted: false}} = Task.await(withdrawal)
+
+      assert {:ok, []} = Activity.record(account, ["first_tutorial"], %{}, "/app", %{})
+      assert kept(AccountMilestone, account.id) == 1
+    end
+
+    test "a report with an account read before its restriction records nothing", %{
+      account: account
+    } do
+      restriction =
+        paused(:exclusive, account.id, fn ->
+          Erasure.restrict(Fixtures.verified_erasure(account))
+        end)
+
+      late = Task.async(fn -> report(account) end)
+      assert waiting?(late)
+      assert {:ok, _} = resume(restriction)
+      assert {:ok, []} = Task.await(late)
+      assert {kept(AccountMilestone, account.id), kept(AccountActiveDay, account.id)} == {0, 0}
+    end
+  end
+
+  describe "conversion jobs" do
+    setup do
+      on_exit(fn ->
+        Application.delete_env(:stabileo_privacy, :conversion_jobs_hook)
+        Repo.delete_all(Oban.Job)
+      end)
+    end
+
+    # The first erasure to lock the jobs stops there until told to go on.
+    defp pause_first_lock do
+      parent = self()
+      first = :atomics.new(1, [])
+
+      Application.put_env(:stabileo_privacy, :conversion_jobs_hook, fn :locked, _jobs ->
+        if :atomics.add_get(first, 1, 1) == 1 do
+          send(parent, {:locked, self()})
+          receive(do: (:resume -> :ok))
+        end
+      end)
+    end
+
+    test "two people of one batch erased at once both leave it, and the third stays" do
+      [a, b, c] = for _ <- 1..3, do: Fixtures.google_account()
+      others = for p <- [b, c], do: Fixtures.event(Fixtures.meta_job(p, "cancelled"))
+      job = Fixtures.meta_job(a, "available", others)
+      [ra, rb] = [restricted(a), restricted(b)]
+
+      pause_first_lock()
+      first = Task.async(fn -> Erasure.execute(ra) end)
+      assert_receive {:locked, pid}, 5_000
+      second = Task.async(fn -> Erasure.execute(rb) end)
+      assert Task.yield(second, 300) == nil
+      send(pid, :resume)
+
+      assert {:ok, %{status: "executed"}} = Task.await(first)
+      assert {:ok, %{status: "executed"}} = Task.await(second)
+      assert %{state: "available", args: %{"events" => [left]}} = Repo.get!(Oban.Job, job.id)
+      assert left == List.last(others)
+    end
+
+    test "a worker cannot take a job while the erasure rewrites it, and then takes what is left" do
+      [a, b] = for _ <- 1..2, do: Fixtures.google_account()
+      other = Fixtures.event(Fixtures.meta_job(b, "cancelled"))
+      job = Fixtures.meta_job(a, "available", [other])
+      request = restricted(a)
+
+      take =
+        from(j in Oban.Job,
+          where: j.id == ^job.id and j.state == "available",
+          lock: "FOR UPDATE SKIP LOCKED"
+        )
+
+      pause_first_lock()
+      erasure = Task.async(fn -> Erasure.execute(request) end)
+      assert_receive {:locked, pid}, 5_000
+      assert Repo.all(take) == []
+      send(pid, :resume)
+      assert {:ok, %{status: "executed"}} = Task.await(erasure)
+      assert [%{args: %{"events" => [^other]}}] = Repo.all(take)
     end
   end
 end

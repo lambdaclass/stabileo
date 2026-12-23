@@ -88,6 +88,8 @@ defmodule StabileoRepo.Schemas.PrivacyRequest do
     |> validate_contact_email()
     |> validate_length(:locale, max: 8)
     |> validate_length(:notes, max: 4000)
+    |> validate_past(:received_at)
+    |> validate_due()
     |> unique_constraint(:reference)
     |> unique_constraint(:account_id, name: :privacy_requests_one_open_erasure_index)
     |> assoc_constraint(:account)
@@ -110,6 +112,7 @@ defmodule StabileoRepo.Schemas.PrivacyRequest do
     |> update_change(:contact_email, &normalize_email/1)
     |> validate_contact_email()
     |> validate_length(:notes, max: 4000)
+    |> validate_due()
     |> assoc_constraint(:assignee)
   end
 
@@ -125,6 +128,35 @@ defmodule StabileoRepo.Schemas.PrivacyRequest do
     |> change([{at_field, DateTime.truncate(at, :second)}, {channel_field, channel}])
     |> validate_required([at_field, channel_field])
     |> validate_inclusion(channel_field, @answer_channels)
+    |> validate_past(at_field)
+    |> validate_not_before_reception(at_field)
+  end
+
+  defp validate_past(changeset, field) do
+    validate_change(changeset, field, fn _, at ->
+      if DateTime.compare(at, DateTime.utc_now()) == :gt,
+        do: [{field, "can't be in the future"}],
+        else: []
+    end)
+  end
+
+  # Mail clients show minutes, so the same minute as the reception counts as after it.
+  defp validate_not_before_reception(%{data: %{received_at: received_at}} = changeset, field) do
+    validate_change(changeset, field, fn _, at ->
+      if DateTime.compare(at, %{received_at | second: 0}) == :lt,
+        do: [{field, "can't be before the request was received"}],
+        else: []
+    end)
+  end
+
+  defp validate_due(changeset) do
+    received_at = get_field(changeset, :received_at)
+
+    validate_change(changeset, :due_at, fn _, due_at ->
+      if received_at && DateTime.compare(due_at, received_at) == :lt,
+        do: [due_at: "can't be before the request was received"],
+        else: []
+    end)
   end
 
   def normalize_email(email) when is_binary(email),

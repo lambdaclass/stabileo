@@ -3,9 +3,12 @@ defmodule StabileoPrivacy.Release do
   Operator tasks, run with `bin/stabileo eval` while the service is stopped. Each one starts only
   the repo: no endpoint, no Oban.
 
-  - `init_ledger/0`: once, when the ledger's place outside the database backups is ready.
+  - `init_ledger/1`: once in the life of an environment, by an operator, never by a deploy.
+  - `preflight_ledger/0`: what deploys run before stopping the live service; only reads files.
   - `check_ledger/0`: whether the ledger and the database agree.
   - `reconcile_after_restore/0`: after restoring a backup and before reopening the service.
+  - `resign_ledger/0`: after changing the key, to retire the previous one.
+  - `import_manual_erasure/2`: an erasure made by hand before this release.
   - `neutralize_deleted_project_names/1` and `neutralize_research_download_audit/1`: data kept
     from before names were cleared on delete; `dry_run: true` (the default) only counts.
   """
@@ -16,47 +19,30 @@ defmodule StabileoPrivacy.Release do
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{AdminAction, Project}
 
-  def init_ledger, do: Ledger.init()
+  @doc """
+  Creates the ledger and its witness for an environment that never had one. The operator says so
+  with `first_use: true`; nothing here deduces it, because a restored copy can look the same.
+  `accept_loss: true` instead, only after every copy of the ledger is known to be lost: keeps what
+  is left of it aside and starts another from what the database still knows.
+  """
+  def init_ledger(opts \\ []) do
+    result =
+      if opts[:first_use] == true or opts[:accept_loss] == true,
+        do: with_repo(fn -> Ledger.init(Keyword.take(opts, [:accept_loss])) end),
+        else: {:error, :say_first_use}
 
-  @doc "`init_ledger/0` only where no erasure was ever recorded; what deploys call."
-  def init_ledger_if_fresh do
-    case with_repo(&init_if_fresh/0) do
-      {:error, reason} -> raise "privacy ledger: #{inspect(reason)}; see docs/privacy/restore.md"
-      result -> result
-    end
+    with {:error, reason} <- result, do: raise("privacy ledger: #{inspect(reason)}")
   end
 
-  @doc false
-  def init_if_fresh do
-    erased? =
-      Repo.exists?(
-        from(r in StabileoRepo.Schemas.PrivacyRequest,
-          where: not is_nil(r.account_hash) and not is_nil(r.executed_at)
-        )
-      )
-
-    cond do
-      not Ledger.configured?() -> {:error, :ledger_unconfigured}
-      Ledger.exists?() -> :exists
-      erased? -> {:error, :ledger_missing}
-      true -> Ledger.init()
-    end
+  @doc "Raises unless the files are there, intact, current and writable. Changes nothing and needs no database."
+  def preflight_ledger do
+    with {:error, reason} <- Ledger.preflight(),
+         do: raise("privacy ledger: #{inspect(reason)}; see docs/privacy/restore.md")
   end
 
   def check_ledger, do: with_repo(&Ledger.check/0)
 
-  @doc """
-  What deploys run, outside the service's sandbox, before starting it: appends to the ledger the
-  stages the database has and the file lacks. Raises when the ledger shows a restored database or
-  was tampered with, so the service is not started on it.
-  """
-  def sync_ledger do
-    case with_repo(&Ledger.check/0) do
-      :ok -> :ok
-      {:error, :ledger_unconfigured} -> :ok
-      other -> raise "privacy ledger: #{inspect(other)}; see docs/privacy/restore.md"
-    end
-  end
+  def resign_ledger, do: with_repo(&Ledger.resign/0)
 
   @doc """
   Records an erasure made with `scripts/privacy/manual-erasure.sql` before this release, from the

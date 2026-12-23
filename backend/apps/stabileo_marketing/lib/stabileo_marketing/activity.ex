@@ -1,6 +1,8 @@
 defmodule StabileoMarketing.Activity do
   @moduledoc """
-  Nothing is recorded for an account whose current `usage_analytics` consent is not granted.
+  Nothing is recorded for an account whose current `usage_analytics` consent is not granted. The
+  consent and the account's state are read under the account's lock, in the transaction that
+  writes: a withdrawal or a restriction either waits for it or is seen by it.
 
   The browser reports `first_analysis`, `first_save`, `first_export` and `first_tutorial`; the
   other milestones are the server's own and are never taken from a request. `activation` is the
@@ -10,7 +12,7 @@ defmodule StabileoMarketing.Activity do
 
   alias StabileoAuth.Consents
   alias StabileoMarketing.{Conversions, Days}
-  alias StabileoRepo.Repo
+  alias StabileoRepo.{AccountLock, Repo}
   alias StabileoRepo.Schemas.{Account, AccountActiveDay, AccountMilestone}
 
   @reported ~w(first_analysis first_save first_export first_tutorial)
@@ -21,40 +23,43 @@ defmodule StabileoMarketing.Activity do
 
   @doc "Answers the milestones newly recorded, so the browser sends each pixel event only once."
   def record(%Account{} = account, kinds, attribution, page, metadata) do
-    if Consents.current(account).usage_analytics,
-      do: record_granted(account, kinds, attribution, page, metadata),
-      else: {:ok, []}
+    Repo.transaction(fn ->
+      with :ok <- AccountLock.share(account.id),
+           true <- Consents.current(account).usage_analytics do
+        record_granted(Repo.get!(Account, account.id), kinds, attribution, page, metadata)
+      else
+        _ -> []
+      end
+    end)
   end
 
   defp record_granted(account, kinds, attribution, page, metadata) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
     today = Days.local_date(now)
 
-    Repo.transaction(fn ->
-      {new_days, _} =
-        Repo.insert_all(
-          AccountActiveDay,
-          [%{id: Ecto.UUID.generate(), account_id: account.id, day: today}],
-          on_conflict: :nothing,
-          conflict_target: [:account_id, :day]
-        )
+    {new_days, _} =
+      Repo.insert_all(
+        AccountActiveDay,
+        [%{id: Ecto.UUID.generate(), account_id: account.id, day: today}],
+        on_conflict: :nothing,
+        conflict_target: [:account_id, :day]
+      )
 
-      reported =
-        kinds
-        |> List.wrap()
-        |> Enum.filter(&(&1 in @reported))
-        |> Enum.uniq()
-        |> Enum.filter(&new_milestone?(account, &1, now))
+    reported =
+      kinds
+      |> List.wrap()
+      |> Enum.filter(&(&1 in @reported))
+      |> Enum.uniq()
+      |> Enum.filter(&new_milestone?(account, &1, now))
 
-      activated = activation(account, reported, now)
-      returned = if new_days == 1, do: returned(account, today, now), else: []
+    activated = activation(account, reported, now)
+    returned = if new_days == 1, do: returned(account, today, now), else: []
 
-      reported
-      |> conversions(activated, returned)
-      |> Enum.each(&enqueue(&1, account, attribution, page, metadata))
+    reported
+    |> conversions(activated, returned)
+    |> Enum.each(&enqueue(&1, account, attribution, page, metadata))
 
-      reported ++ Enum.map(activated, &elem(&1, 0)) ++ returned
-    end)
+    reported ++ Enum.map(activated, &elem(&1, 0)) ++ returned
   end
 
   defp conversions(reported, activated, returned) do

@@ -47,6 +47,55 @@ defmodule StabileoPrivacy.Impact do
   @doc "The decisions an admin may take on each review, one review per reason."
   def decisions, do: @decisions
 
+  @by_item ~w(feedback_same_email research_form_same_email conversion_identity_conflict)
+
+  @doc "The reviews decided element by element: sharing the address proves nothing about a group."
+  def by_item, do: @by_item
+
+  @doc """
+  What there is to decide on for one of `by_item/0`, each element with an id. A comment sent from
+  another account is that account's and is not among them.
+  """
+  def items(%Account{} = account, "feedback_same_email") do
+    from(f in feedback_unattributed(account.email),
+      order_by: f.inserted_at,
+      select: %{
+        id: f.id,
+        at: f.inserted_at,
+        kind: f.kind,
+        excerpt: fragment("left(?, 240)", f.message)
+      }
+    )
+    |> Repo.all()
+  end
+
+  def items(%Account{} = account, "research_form_same_email") do
+    from(s in research_forms_query(account.email),
+      order_by: s.inserted_at,
+      select: %{
+        id: s.id,
+        at: s.inserted_at,
+        kind: s.category,
+        excerpt: fragment("left(?, 240)", s.target)
+      }
+    )
+    |> Repo.all()
+  end
+
+  def items(%Account{} = account, "conversion_identity_conflict"),
+    do: ConversionJobs.conflict_items(account.id, account.email)
+
+  def items(_account, _code), do: []
+
+  defp feedback_unattributed(email),
+    do: from(f in Feedback, where: f.contact_email == ^email and is_nil(f.account_id))
+
+  defp research_forms_query(email),
+    do:
+      from(s in AutoresearchSubmission,
+        where: fragment("lower(btrim(?))", s.contact_email) == ^email
+      )
+
   @doc """
   Option `actor_id`: who would execute, so an admin cannot erase themselves. Usage events of
   browsers are not counted: they carry a random browser id and no account, a browser can be
@@ -117,8 +166,13 @@ defmodule StabileoPrivacy.Impact do
         "review"
       ),
       cat("own_attempts_in_other_assignments", own_attempts_elsewhere(account.id), "review"),
-      cat("feedback_same_email_other_sender", feedback_same_email(account), "review"),
-      cat("research_forms_same_email", research_forms(account.email), "review"),
+      cat(
+        "feedback_same_email_other_sender",
+        count(feedback_unattributed(account.email)),
+        "review"
+      ),
+      cat("feedback_same_email_other_account", feedback_of_others(account), "keep"),
+      cat("research_forms_same_email", count(research_forms_query(account.email)), "review"),
       cat("audit_entries", audit_count(account.id, project_ids, feedback_ids), "redact"),
       cat("allowlist_inactive", allowlist.inactive, "delete"),
       cat("conversion_jobs", length(jobs.own), "cancel_or_redact"),
@@ -135,7 +189,7 @@ defmodule StabileoPrivacy.Impact do
         admin: AdminAccess.admin?(account),
         google: is_binary(account.google_subject)
       },
-      categories: Enum.reject(categories, &(&1.count == 0 and &1.action == "review")),
+      categories: Enum.reject(categories, &(&1.count == 0 and &1.action in ~w(review keep))),
       blockers: blockers(account, allowlist, opts[:actor_id]),
       reviews: reviews(counts),
       external: external(jobs, research_downloads),
@@ -172,19 +226,8 @@ defmodule StabileoPrivacy.Impact do
     )
   end
 
-  defp feedback_same_email(%Account{id: id, email: email}) do
-    count(
-      from(f in Feedback,
-        where: f.contact_email == ^email and (is_nil(f.account_id) or f.account_id != ^id)
-      )
-    )
-  end
-
-  defp research_forms(email),
-    do:
-      count(
-        from(s in AutoresearchSubmission, where: fragment("lower(?)", s.contact_email) == ^email)
-      )
+  defp feedback_of_others(%Account{id: id, email: email}),
+    do: count(from(f in Feedback, where: f.contact_email == ^email and f.account_id != ^id))
 
   defp audit_count(account_id, project_ids, feedback_ids),
     do: count(audit_query(account_id, project_ids, feedback_ids))

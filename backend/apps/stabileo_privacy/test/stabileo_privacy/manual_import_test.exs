@@ -134,7 +134,7 @@ defmodule StabileoPrivacy.ManualImportTest do
     assert {:ok, []} = Ledger.read()
   end
 
-  test "a failure in the tasks imports nothing; one in the ledger is finished by the next call",
+  test "a failure in the tasks imports nothing; one in the ledger imports nothing either, and the next call does both",
        %{
          path: path
        } do
@@ -160,6 +160,8 @@ defmodule StabileoPrivacy.ManualImportTest do
     assert {:ok, request} = ManualImport.run(@reference, hash)
     assert [only] = Repo.all(PrivacyRequest)
     assert only.id == request.id
-    assert {:ok, [%{"reference" => @reference}]} = Ledger.read()
+    assert {:ok, entries} = Ledger.read()
+    assert [%{"reference" => @reference, "stage" => "final"} = state] = Ledger.latest(entries)
+    refute state["uncertain"]
   end
 end

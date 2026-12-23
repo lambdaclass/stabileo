@@ -1,45 +1,38 @@
 defmodule StabileoPrivacy.Gate do
   @moduledoc """
-  Run when the application starts, where `config :stabileo_privacy, gate: true` (production).
-  The service does not start when the ledger shows that the database went back to before an
-  erasure (`StabileoPrivacy.Release.reconcile_after_restore/0` has to run first), or when a line
-  of the ledger was tampered with. A ledger that is missing, unreadable or that the service cannot
-  write to is logged as an error and does not stop the service: the deploy keeps it in step
-  (`docs/privacy/restore.md`).
+  Decides at boot whether the node opens (`StabileoRepo.Hold`): only when the erasure ledger is
+  present, intact, current, writable by this very process and in agreement with the database.
+  Anything else holds it, with the reason in the log; what to do for each is in `docs/privacy/restore.md`.
   """
 
   require Logger
 
   alias StabileoPrivacy.Ledger
+  alias StabileoRepo.Hold
 
-  @tampered [:ledger_without_genesis]
-
-  def check! do
+  def run do
     case Ledger.check() do
       :ok ->
-        :ok
+        Logger.notice("privacy gate: open, #{Ledger.head_line()}")
+        Hold.open!()
+        :open
 
-      {:restore_needed, entries} ->
-        raise "privacy gate: the database lacks #{length(entries)} erasure stage(s) the ledger records. " <>
-                "Run StabileoPrivacy.Release.reconcile_after_restore() before starting the service."
-
-      {:error, {:ledger_tampered, _line} = reason} ->
-        refuse(reason)
-
-      {:error, reason} when reason in @tampered ->
-        refuse(reason)
-
-      {:error, reason} ->
-        Logger.error(
-          "privacy gate: the erasure ledger is not in step (#{inspect(reason)}); see docs/privacy/restore.md"
-        )
-
-        :ok
+      problem ->
+        reason = name(problem)
+        Logger.critical("privacy gate: HELD, #{reason}: #{describe(problem)}")
+        Hold.hold!(reason)
+        {:held, reason}
     end
   end
 
-  defp refuse(reason) do
-    raise "privacy gate: the erasure ledger cannot be trusted (#{inspect(reason)}). " <>
-            "See docs/privacy/restore.md before starting the service."
-  end
+  defp name({:restore_needed, _}), do: :restore_needed
+  defp name({:error, reason}) when is_atom(reason), do: reason
+  defp name({:error, reason}) when is_tuple(reason), do: elem(reason, 0)
+
+  defp describe({:restore_needed, states}),
+    do:
+      "the database lacks #{length(states)} step(s) the ledger records. Stop the service and run " <>
+        "StabileoPrivacy.Release.reconcile_after_restore()"
+
+  defp describe({:error, reason}), do: "#{inspect(reason)}; see docs/privacy/restore.md"
 end

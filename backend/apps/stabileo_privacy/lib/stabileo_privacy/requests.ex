@@ -319,6 +319,19 @@ defmodule StabileoPrivacy.Requests do
     do: if(email == account.email, do: :ok, else: {:error, :identity_conflict})
 
   defp insert(attrs, server \\ [], opts \\ []) do
+    case bad_times(attrs) do
+      [] -> insert_checked(attrs, server, opts)
+      fields -> {:error, {:validation, Map.new(fields, &{&1, ["is invalid"]})}}
+    end
+  end
+
+  defp bad_times(attrs) do
+    for {field, key} <- [received_at: "received_at", due_at: "due_at"],
+        attrs[key] not in [nil, ""] and parse_time(attrs[key]) == nil,
+        do: field
+  end
+
+  defp insert_checked(attrs, server, opts) do
     received_at = parse_time(attrs["received_at"]) || now()
     kind = attrs["kind"]
     known? = kind in PrivacyRequest.kinds()
@@ -340,7 +353,7 @@ defmodule StabileoPrivacy.Requests do
     |> Repo.insert(opts)
     |> case do
       {:error, %Ecto.Changeset{errors: [reference: _]}} ->
-        insert(Map.delete(attrs, "reference"), server, opts)
+        insert_checked(Map.delete(attrs, "reference"), server, opts)
 
       other ->
         other
@@ -417,25 +430,40 @@ defmodule StabileoPrivacy.Requests do
         select: t.request_id
       )
 
-    where(
-      query,
-      [r],
-      r.status in ^PrivacyRequest.open_statuses() and
-        ((r.ack_due_at < ^now and is_nil(r.receipt_sent_at)) or
-           (r.due_at < ^now and is_nil(r.answered_at)) or
-           (r.status == "needs_review" and r.review_due_at < ^now) or
-           r.id in subquery(late_tasks))
-    )
+    late =
+      dynamic(
+        [r],
+        (r.ack_due_at < ^now and is_nil(r.receipt_sent_at)) or
+          (r.status == "needs_review" and r.review_due_at < ^now) or
+          r.id in subquery(late_tasks)
+      )
+
+    late = dynamic([r], ^late or (r.due_at < ^now and ^unanswered()))
+    query |> where([r], r.status in ^PrivacyRequest.open_statuses()) |> where(^late)
   end
 
   defp filter(query, :overdue, _value), do: query
+
+  # `answer_covers?/1`, in SQL.
+  defp unanswered do
+    dynamic(
+      [r],
+      is_nil(r.answered_at) or
+        r.answered_at <
+          fragment(
+            "date_trunc('minute', GREATEST(?, (SELECT max((d.value->>'decided_at')::timestamp) FROM jsonb_each(?->'review') d)))",
+            r.executed_at,
+            r.results
+          )
+    )
+  end
 
   @doc "Which milestones of an open request are late: acknowledgement, answer, review, tasks."
   def late(%PrivacyRequest{} = request, now \\ DateTime.utc_now()) do
     if request.status in PrivacyRequest.open_statuses() do
       [
         {"acknowledgement", request.ack_due_at, request.receipt_sent_at},
-        {"answer", request.due_at, request.answered_at},
+        {"answer", request.due_at, if(answer_covers?(request), do: request.answered_at)},
         {"review", request.status == "needs_review" && request.review_due_at, nil}
       ]
       |> Enum.filter(fn {_name, due, done} ->
@@ -537,7 +565,10 @@ defmodule StabileoPrivacy.Requests do
     {:ok, request}
   end
 
-  @doc "The acknowledgement (`receipt`) or the final answer (`answer`) sent outside Stabileo."
+  @doc """
+  The acknowledgement (`receipt`) or the final answer (`answer`) sent outside Stabileo: when it
+  really left, between the reception and now. Recording one again corrects it.
+  """
   def record_delivery(%PrivacyRequest{id: id}, kind, at, channel)
       when kind in [:receipt, :answer] do
     locked(id, fn request ->
@@ -556,19 +587,24 @@ defmodule StabileoPrivacy.Requests do
 
   def update(%PrivacyRequest{id: id}, attrs) do
     locked(id, fn request ->
-      request |> PrivacyRequest.admin_changeset(Map.new(attrs)) |> Repo.update()
+      attrs = Map.new(attrs)
+
+      if attrs["due_at"] not in [nil, ""] and parse_time(attrs["due_at"]) == nil,
+        do: {:error, {:validation, %{due_at: ["is invalid"]}}},
+        else: request |> PrivacyRequest.admin_changeset(attrs) |> Repo.update()
     end)
   end
 
   @doc """
-  Closes a request with a typed code. Every closure needs the answer recorded first. An erasure
+  Closes a request with a typed code. Every closure needs the answer recorded first, and one that
+  says something was done needs an answer sent after the last thing that was done. An erasure
   closes as `done` or `no_account` only once executed and with every task closed; a restricted
   or partly erased one cannot be rejected or cancelled.
   """
   def close(%PrivacyRequest{id: id}, code, reason) do
     locked(id, fn request ->
       with :ok <- closable(request, code),
-           :ok <- answered(request) do
+           :ok <- answered(request, code) do
         request
         |> Ecto.Changeset.change(
           status: closed_status(code),
@@ -621,8 +657,34 @@ defmodule StabileoPrivacy.Requests do
   defp erasure_closable(%{status: status}, _code) when status in ~w(received verified), do: :ok
   defp erasure_closable(_request, _code), do: {:error, :invalid_transition}
 
-  defp answered(%{answered_at: nil}), do: {:error, :answer_missing}
-  defp answered(_request), do: :ok
+  defp answered(%{answered_at: nil}, _code), do: {:error, :answer_missing}
+
+  defp answered(request, code) when code in ~w(done no_account),
+    do: if(answer_covers?(request), do: :ok, else: {:error, :answer_before_action})
+
+  defp answered(_request, _code), do: :ok
+
+  # A refusal or a duplicate is answered without doing anything; an erasure, after its last step,
+  # to the minute, which is what mail clients show.
+  defp answer_covers?(%{answered_at: nil}), do: false
+
+  defp answer_covers?(request) do
+    case last_action(request) do
+      nil -> true
+      at -> DateTime.compare(request.answered_at, at) != :lt
+    end
+  end
+
+  defp last_action(%{executed_at: nil}), do: nil
+
+  defp last_action(request) do
+    decided =
+      for {_code, %{"decided_at" => iso}} <- request.results["review"] || %{},
+          {:ok, at, _} <- [DateTime.from_iso8601(iso)],
+          do: at
+
+    %{Enum.max([request.executed_at | decided], DateTime) | second: 0}
+  end
 
   defp closed_status(code) when code in ~w(done no_account), do: "closed"
   defp closed_status("withdrawn_by_requester"), do: "cancelled"
@@ -644,39 +706,64 @@ defmodule StabileoPrivacy.Requests do
 
   @doc """
   Forgets, for requests closed more than `days` ago, everything typed by people: addresses,
-  notes, the closing text, the free text of review decisions and of tasks.
+  notes, the closing text, the free text of review decisions and of tasks. Each request goes with
+  its tasks in one transaction, and one that fails is left whole for the next run without
+  stopping the others. A request marked as purged whose tasks still have notes is purged again.
   """
   def purge_identifiers(days) do
     cutoff = DateTime.add(now(), -days * 86_400)
 
-    requests =
-      Repo.all(
-        from(r in PrivacyRequest,
-          where:
-            r.status in ^@closed and r.closed_at < ^cutoff and is_nil(r.identifiers_purged_at),
-          lock: "FOR UPDATE SKIP LOCKED"
-        )
-      )
+    cutoff
+    |> purgeable()
+    |> select([r], r.id)
+    |> Repo.all()
+    |> Enum.count(&purge_one(&1, cutoff))
+  end
 
-    for request <- requests do
-      request
-      |> Ecto.Changeset.change(
-        contact_email: nil,
-        subject_email: nil,
-        notes: nil,
-        closing_reason: nil,
-        results: forget_review_notes(request.results),
-        identifiers_purged_at: now()
-      )
-      |> Repo.update!()
+  defp purgeable(cutoff) do
+    with_notes = from(t in PrivacyRequestTask, where: not is_nil(t.note), select: t.request_id)
 
-      Repo.update_all(
-        from(t in PrivacyRequestTask, where: t.request_id == ^request.id),
-        set: [note: nil]
-      )
-    end
+    from(r in PrivacyRequest,
+      where: r.status in ^@closed and r.closed_at < ^cutoff,
+      where: is_nil(r.identifiers_purged_at) or r.id in subquery(with_notes)
+    )
+  end
 
-    length(requests)
+  defp purge_one(id, cutoff) do
+    {:ok, purged?} =
+      Repo.transaction(fn ->
+        query = from(r in purgeable(cutoff), where: r.id == ^id, lock: "FOR UPDATE SKIP LOCKED")
+
+        case Repo.one(query) do
+          nil -> false
+          request -> forget(request)
+        end
+      end)
+
+    purged?
+  rescue
+    error ->
+      Logger.error("privacy purge of #{id} failed: #{Exception.message(error)}")
+      false
+  end
+
+  defp forget(request) do
+    request
+    |> Ecto.Changeset.change(
+      contact_email: nil,
+      subject_email: nil,
+      notes: nil,
+      closing_reason: nil,
+      results: forget_review_notes(request.results),
+      identifiers_purged_at: request.identifiers_purged_at || now()
+    )
+    |> Repo.update!()
+
+    Repo.update_all(from(t in PrivacyRequestTask, where: t.request_id == ^request.id),
+      set: [note: nil]
+    )
+
+    true
   end
 
   defp forget_review_notes(%{"review" => review} = results) when is_map(review),

@@ -203,10 +203,10 @@ defmodule StabileoPrivacy.Fixtures do
 
     event = %{
       "event_name" => "CompleteRegistration",
-      "event_id" => ids.external_id,
+      "event_id" => ids.account,
       "user_data" => %{
         "em" => ids.email,
-        "external_id" => ids.external_id,
+        "external_id" => ids.account,
         "client_ip_address" => "192.0.2.20"
       }
     }
@@ -219,22 +219,22 @@ defmodule StabileoPrivacy.Fixtures do
 
     event = %{
       "event" => "FirstSave",
-      "event_id" => "first_save-" <> ids.external_id,
+      "event_id" => "first_save-" <> ids.account,
       "user" => %{"email" => ids.email, "ip" => "192.0.2.21"}
     }
 
     job(@tiktok, %{"events" => [event]}, state)
   end
 
-  def x_job(%Account{} = account, state) do
+  def x_job(%Account{} = account, state, others \\ []) do
     ids = StabileoPrivacy.ConversionJobs.identifiers(account.id, account.email)
 
     conversion = %{
-      "conversion_id" => ids.external_id,
+      "conversion_id" => ids.account,
       "identifiers" => [%{"hashed_email" => ids.email, "ip_address" => "192.0.2.22"}]
     }
 
-    job(@x, %{"conversions" => [conversion]}, state)
+    job(@x, %{"conversions" => [conversion | others]}, state)
   end
 
   def other_meta_event do
@@ -242,10 +242,17 @@ defmodule StabileoPrivacy.Fixtures do
 
     %{
       "event_name" => "CompleteRegistration",
-      "event_id" => ids.external_id,
+      "event_id" => ids.account,
       "user_data" => %{"em" => ids.email}
     }
   end
+
+  @doc "The single event of a job made here, to put it in another's batch."
+  def event(%Oban.Job{args: %{"events" => [event | _]}}), do: event
+  def event(%Oban.Job{args: %{"conversions" => [event | _]}}), do: event
+
+  def set_job(%Oban.Job{id: id}, fields),
+    do: Repo.update_all(from(j in Oban.Job, where: j.id == ^id), set: fields)
 
   defp job(worker, args, state) do
     job =

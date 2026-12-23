@@ -2,11 +2,13 @@ defmodule StabileoMarketing.Suppression do
   @moduledoc """
   Read by every conversion worker right before it sends: only events of an account that still
   exists, is active and is not restricted by a privacy request go out. A job enqueued during an
-  erasure, or taken by a worker while the erasure ran, sends nothing about that account.
+  erasure, or taken by a worker while the erasure ran, sends nothing about that account. An event
+  whose identifiers name two accounts goes nowhere (`StabileoMarketing.EventIdentity`).
   """
 
   import Ecto.Query
 
+  alias StabileoMarketing.EventIdentity
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.Account
 
@@ -32,14 +34,10 @@ defmodule StabileoMarketing.Suppression do
     |> MapSet.new()
   end
 
-  @doc false
-  def account_hash(:meta, %{"user_data" => %{"external_id" => id}}) when is_binary(id), do: id
-  def account_hash(:meta, %{"event_id" => id}) when is_binary(id), do: strip(id)
-  def account_hash(:tiktok, %{"user" => %{"external_id" => id}}) when is_binary(id), do: id
-  def account_hash(:tiktok, %{"event_id" => id}) when is_binary(id), do: strip(id)
-  def account_hash(:x, %{"conversion_id" => id}) when is_binary(id), do: strip(id)
-  def account_hash(_platform, _event), do: nil
-
-  defp strip("first_save-" <> hash), do: hash
-  defp strip(hash), do: hash
+  defp account_hash(platform, event) do
+    case EventIdentity.account(platform, event) do
+      {:ok, hash} -> hash
+      _ -> nil
+    end
+  end
 end

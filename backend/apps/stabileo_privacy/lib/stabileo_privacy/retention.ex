@@ -1,7 +1,7 @@
 defmodule StabileoPrivacy.Retention do
   @moduledoc """
-  Once a day: forgets identifiers of closed requests, settles conversion jobs that were in flight,
-  appends to the ledger what it missed, expires `erased_accounts`, and removes pseudonymized
+  Once a day, on an open node: forgets identifiers of closed requests, settles conversion jobs that
+  were in flight, checks the ledger and finishes what it missed, expires `erased_accounts`, and removes pseudonymized
   accounts nothing points to anymore.
   """
 

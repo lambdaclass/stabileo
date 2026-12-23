@@ -47,7 +47,11 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
     admin_request(
       :post,
       "/requests/#{id}/deliveries",
-      %{"kind" => "answer", "at" => "2027-05-24T12:00:00Z", "channel" => "email"},
+      %{
+        "kind" => "answer",
+        "at" => DateTime.to_iso8601(DateTime.utc_now()),
+        "channel" => "email"
+      },
       token
     )
     |> json_body(200)
@@ -64,7 +68,7 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
 
     data =
       register(token, %{
-        "received_at" => "2027-05-21T14:05:00Z",
+        "received_at" => "2026-05-21T14:05:00Z",
         "contact_email" => "representative@example.invalid",
         "account_email" => " #{String.upcase(account.email)} "
       })
@@ -72,8 +76,8 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
       |> Map.fetch!("data")
 
     assert data["status"] == "received"
-    assert data["received_at"] == "2027-05-21T14:05:00Z"
-    assert data["due_at"] == "2027-06-01T02:59:59Z"
+    assert data["received_at"] == "2026-05-21T14:05:00Z"
+    assert data["due_at"] == "2026-05-30T02:59:59Z"
     assert data["ack_due_at"] == nil
     assert data["match"] == %{"status" => "one", "account_id" => account.id}
     assert data["contact_email"] == "representative@example.invalid"
@@ -159,7 +163,8 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
     assert unanswered["error"] == "answer_missing"
 
     answered = answer(token, id)
-    assert answered["data"]["answered_at"] == "2027-05-24T12:00:00Z"
+    assert {:ok, at, 0} = DateTime.from_iso8601(answered["data"]["answered_at"])
+    assert DateTime.diff(DateTime.utc_now(), at) in 0..60
     assert answered["data"]["answer_channel"] == "email"
 
     closed =
@@ -454,6 +459,140 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
 
     body = admin_request(:get, "/requests", %{"kind" => "access"}, token) |> json_body(200)
     assert body["meta"]["total"] == 1
+  end
+
+  test "dates that cannot be are refused: ahead of now, unreadable, due or answered before the reception",
+       %{token: token} do
+    ahead = DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()
+
+    for {attrs, field} <- [
+          {%{"received_at" => ahead}, "received_at"},
+          {%{"received_at" => "yesterday"}, "received_at"},
+          {%{"received_at" => "2026-05-21T14:05:00Z", "due_at" => "2026-05-20T00:00:00Z"},
+           "due_at"}
+        ] do
+      body =
+        register(token, Map.put(attrs, "contact_email", "d@example.invalid")) |> json_body(422)
+
+      assert Map.keys(body["details"]) == [field]
+    end
+
+    assert Repo.aggregate(PrivacyRequest, :count) == 0
+
+    id =
+      register(token, %{
+        "kind" => "access",
+        "contact_email" => "d@example.invalid",
+        "received_at" => "2026-05-21T14:05:40Z"
+      })
+      |> json_body(201)
+      |> get_in(["data", "id"])
+
+    deliver = fn kind, at ->
+      admin_request(
+        :post,
+        "/requests/#{id}/deliveries",
+        %{"kind" => kind, "at" => at, "channel" => "email"},
+        token
+      )
+    end
+
+    for {kind, field} <- [{"receipt", "receipt_sent_at"}, {"answer", "answered_at"}],
+        at <- [ahead, "2026-05-21T14:04:00Z"] do
+      assert [^field] =
+               deliver.(kind, at) |> json_body(422) |> Map.fetch!("details") |> Map.keys()
+    end
+
+    saved = Repo.get!(PrivacyRequest, id)
+    assert {saved.receipt_sent_at, saved.answered_at} == {nil, nil}
+    deliver.("answer", "2026-05-21T14:05:00Z") |> json_body(200)
+    assert Repo.get!(PrivacyRequest, id).answered_at == ~U[2026-05-21 14:05:00Z]
+  end
+
+  test "an answer sent before the erasure does not answer for it", %{token: token} do
+    account = Fixtures.google_account()
+
+    id =
+      register(token, %{"account_id" => account.id, "received_at" => "2026-05-21T14:05:00Z"})
+      |> json_body(201)
+      |> get_in(["data", "id"])
+
+    verify(token, id)
+    admin_request(:post, "/requests/#{id}/restrict", %{}, token) |> json_body(200)
+
+    admin_request(
+      :post,
+      "/requests/#{id}/deliveries",
+      %{"kind" => "answer", "at" => "2026-05-22T10:00:00Z", "channel" => "email"},
+      token
+    )
+    |> json_body(200)
+
+    ref = Repo.get!(PrivacyRequest, id).reference
+
+    executed =
+      admin_request(:post, "/requests/#{id}/execute", %{"confirm_reference" => ref}, token)
+      |> json_body(200)
+
+    assert "answer" in executed["data"]["late"]
+    close_tasks(token, executed["data"]["tasks"])
+    close = fn -> admin_request(:post, "/requests/#{id}/close", %{"code" => "done"}, token) end
+    assert %{"error" => "answer_before_action"} = close.() |> json_body(409)
+
+    overdue = admin_request(:get, "/requests", %{"overdue" => "true"}, token) |> json_body(200)
+    assert [%{"id" => ^id, "late" => ["answer"]}] = overdue["data"]
+
+    answer(token, id)
+    assert %{"data" => %{"status" => "closed", "late" => []}} = close.() |> json_body(200)
+  end
+
+  test "a decision by address shows its elements and needs them chosen", %{token: token} do
+    %{account: account} = Fixtures.populated()
+
+    comment =
+      Repo.insert!(%StabileoRepo.Schemas.Feedback{
+        kind: "bug",
+        message: "Sent signed out",
+        contact_email: account.email
+      })
+
+    id =
+      register(token, %{"account_id" => account.id}) |> json_body(201) |> get_in(["data", "id"])
+
+    verify(token, id)
+    admin_request(:post, "/requests/#{id}/restrict", %{}, token) |> json_body(200)
+    ref = Repo.get!(PrivacyRequest, id).reference
+
+    admin_request(:post, "/requests/#{id}/execute", %{"confirm_reference" => ref}, token)
+    |> json_body(200)
+
+    detail = admin_request(:get, "/requests/#{id}", %{}, token) |> json_body(200)
+
+    assert [%{"id" => item, "kind" => "bug", "excerpt" => "Sent signed out"}] =
+             detail["data"]["review_items"]["feedback_same_email"]
+
+    assert item == comment.id
+
+    decide = fn items ->
+      admin_request(
+        :post,
+        "/requests/#{id}/review",
+        %{
+          "code" => "feedback_same_email",
+          "decision" => "erase",
+          "basis" => "same_person_confirmed",
+          "confirm_reference" => ref,
+          "items" => items
+        },
+        token
+      )
+    end
+
+    assert %{"details" => %{"items" => _}} = decide.([]) |> json_body(422)
+    assert %{"error" => "items_changed"} = decide.([Ecto.UUID.generate()]) |> json_body(409)
+    assert Repo.get(StabileoRepo.Schemas.Feedback, comment.id)
+    assert %{"data" => %{"status" => "executed"}} = decide.([item]) |> json_body(200)
+    assert Repo.get(StabileoRepo.Schemas.Feedback, comment.id) == nil
   end
 
   test "more than a hundred requests are reached page by page", %{token: token} do

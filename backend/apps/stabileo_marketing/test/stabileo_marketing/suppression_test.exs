@@ -67,4 +67,48 @@ defmodule StabileoMarketing.SuppressionTest do
     assert [request] = HttpStub.requests()
     assert request.body == %{data: [mine]}
   end
+
+  @everything %{
+    "meta_pixel_id" => "123456789",
+    "meta_capi_access_token" => "EAAB-token-0123456789",
+    "tiktok_pixel_id" => "CTESTPIXEL0123456789",
+    "tiktok_events_access_token" => "tt-token-0123456789",
+    "x_pixel_id" => "oka17",
+    "x_conversions_access_token" => "x-token-0123456789",
+    "x_sign_up_event_id" => "ol288",
+    "x_first_save_event_id" => "ol299",
+    "x_activation_event_id" => "ol300"
+  }
+
+  test "whatever the producers enqueue, on any platform, the workers recognize: sent while active, not once restricted",
+       %{active: account} do
+    configure(@everything)
+    HttpStub.stub([{"", {:ok, %{"code" => 0}}}])
+    {:ok, _} = StabileoAuth.Consents.record(account, "usage_analytics", true)
+
+    account =
+      account
+      |> Ecto.Changeset.change(inserted_at: DateTime.utc_now() |> DateTime.add(-2 * 86_400) |> DateTime.truncate(:second))
+      |> Repo.update!()
+
+    attribution = %{"consent" => true, "fbp" => "fb.1.1.1", "ttp" => "2bcDEFgh-ijk_LMN", "twclid" => "26l6412g5p4iyj65a2oic2ayg2"}
+
+    request(:post, "/activity", %{"milestones" => ["first_analysis", "first_save"], "attribution" => attribution}, log_in(account))
+    |> json_body(200)
+
+    jobs = Repo.all(Oban.Job)
+    kinds = for j <- jobs, e <- j.args["events"] || j.args["conversions"], do: e["event_id"] && (e["conversion_id"] || e["event_id"])
+    prefixes = kinds |> Enum.map(&hd(String.split(&1, "-"))) |> Enum.uniq() |> Enum.sort()
+    assert prefixes == ["activation", "first_save", "return"]
+    assert jobs |> Enum.map(& &1.worker) |> Enum.uniq() |> length() == 3
+
+    perform = fn job -> perform_job(String.to_existing_atom("Elixir." <> job.worker), job.args) end
+    for job <- jobs, do: assert({job.worker, perform.(job)} == {job.worker, :ok})
+    assert length(HttpStub.requests()) == length(jobs)
+
+    account |> Ecto.Changeset.change(restricted_at: DateTime.utc_now() |> DateTime.truncate(:second)) |> Repo.update!()
+    HttpStub.stub([])
+    for job <- jobs, do: assert({:cancel, :privacy_suppressed} == perform.(job))
+    assert HttpStub.requests() == []
+  end
 end

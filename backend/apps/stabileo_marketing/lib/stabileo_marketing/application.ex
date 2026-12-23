@@ -3,9 +3,16 @@ defmodule StabileoMarketing.Application do
 
   use Application
 
+  alias StabileoRepo.Hold
+
   @impl true
   def start(_type, _args) do
-    children = [{Oban, Application.fetch_env!(:stabileo_marketing, Oban)}]
+    children = if Hold.open?(), do: [jobs()], else: []
     Supervisor.start_link(children, strategy: :one_for_one, name: StabileoMarketing.Supervisor)
   end
+
+  @doc "Starts Oban on a node that was held at boot. Only the privacy gate calls it."
+  def start_jobs, do: Supervisor.start_child(StabileoMarketing.Supervisor, jobs())
+
+  defp jobs, do: {Oban, Application.fetch_env!(:stabileo_marketing, Oban)}
 end

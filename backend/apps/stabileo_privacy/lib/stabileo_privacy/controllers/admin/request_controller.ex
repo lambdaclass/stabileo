@@ -91,7 +91,8 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
             params["code"],
             params["decision"],
             params["basis"],
-            params["note"]
+            params["note"],
+            params["items"] || []
           )
         end
       end,
@@ -100,6 +101,7 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
           status: r.status,
           code: params["code"],
           decision: params["decision"],
+          items: params["items"] |> List.wrap() |> length(),
           basis: params["basis"]
         }
       end

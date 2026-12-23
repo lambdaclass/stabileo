@@ -12,7 +12,8 @@ defmodule StabileoWeb.HealthController do
     db_check = check_database()
     migrations_check = check_migrations(db_check)
 
-    overall_status = overall_status(db_check, migrations_check)
+    open? = StabileoRepo.Hold.open?()
+    overall_status = if open?, do: overall_status(db_check, migrations_check), else: "fail"
     http_status = if overall_status == "fail", do: :service_unavailable, else: :ok
 
     conn
@@ -25,7 +26,8 @@ defmodule StabileoWeb.HealthController do
       server_time: DateTime.utc_now(),
       checks: %{
         database: format_db_check(db_check),
-        migrations: format_migrations_check(migrations_check)
+        migrations: format_migrations_check(migrations_check),
+        privacy_gate: %{status: if(open?, do: "pass", else: "held")}
       }
     })
   end

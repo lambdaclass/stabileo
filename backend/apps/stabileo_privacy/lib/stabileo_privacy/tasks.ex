@@ -3,8 +3,8 @@ defmodule StabileoPrivacy.Tasks do
   Follow-up of a request outside the database, one task per obligation that has to be checked:
   each advertising platform, Google, the AI provider, the mailbox, backups and server logs, plus
   one task per review reason. `notify` is used only where Stabileo knows a provider accepted the
-  person's data; everywhere else the task is to verify whether anything applies. Upserted, so a
-  resumed execution never duplicates one.
+  person's data; everywhere else the task is to verify whether anything applies. A request has one
+  task per system: a later pass adds to it, and opens it again when it brings new evidence.
   """
 
   import Ecto.Query
@@ -18,25 +18,18 @@ defmodule StabileoPrivacy.Tasks do
 
   def create_for(%PrivacyRequest{} = request, impact, jobs) do
     ads =
-      for %{system: system} = external <- impact.external, system in ~w(meta tiktok x) do
+      for %{system: system} <- impact.external, system in ~w(meta tiktok x) do
         accepted = Map.get(jobs.completed, system, 0)
 
         details = %{
           "accepted_before" => accepted,
+          "unproven_before" => Map.get(jobs.unproven, system, 0),
           "cancelled" => Map.get(jobs.cancelled, system, 0),
           "discarded" => Map.get(jobs.discarded, system, 0)
         }
 
-        {system, if(accepted > 0 or external.action == "notify", do: "notify", else: "verify"),
-         details}
+        {system, if(accepted > 0, do: "notify", else: "verify"), details}
       end
-
-    in_flight =
-      if jobs.in_flight == [],
-        do: [],
-        else: [
-          {"conversions_in_flight", "verify", %{"jobs" => jobs.in_flight, "outcomes" => %{}}}
-        ]
 
     research =
       for %{system: "research_copies", count: n} <- impact.external,
@@ -49,7 +42,34 @@ defmodule StabileoPrivacy.Tasks do
 
     reviews = for code <- impact.reviews, do: {code, "decide", %{}}
 
-    upsert(request, ads ++ in_flight ++ research ++ others ++ reviews)
+    upsert(request, ads ++ research ++ others ++ reviews)
+    follow_sends(request, jobs.in_flight)
+  end
+
+  @doc "Follows jobs a worker was executing, next to the ones already followed."
+  def follow_sends(_request, []), do: :ok
+
+  def follow_sends(%PrivacyRequest{} = request, in_flight) do
+    task =
+      Repo.get_by(PrivacyRequestTask, request_id: request.id, system: "conversions_in_flight")
+
+    details = if task, do: task.details, else: %{}
+    jobs = Enum.reduce(in_flight, List.wrap(details["jobs"]), &merge_job/2)
+    outcomes = Map.drop(details["outcomes"] || %{}, Enum.map(in_flight, &to_string(&1["id"])))
+
+    upsert(request, [
+      {"conversions_in_flight", "verify", %{"jobs" => jobs, "outcomes" => outcomes}}
+    ])
+
+    if task && task.status in @closing, do: reopen(task, "verify", %{})
+    :ok
+  end
+
+  defp merge_job(job, jobs) do
+    case Enum.split_with(jobs, &(&1["id"] == job["id"])) do
+      {[], rest} -> rest ++ [job]
+      {[known], rest} -> rest ++ [Map.update!(known, "events", &Enum.uniq(&1 ++ job["events"]))]
+    end
   end
 
   @doc "The tasks a request without an account needs: every system that could hold the person's data."
@@ -89,21 +109,46 @@ defmodule StabileoPrivacy.Tasks do
     do: upsert(request, for(code <- codes, do: {code, "decide", %{}}))
 
   defp upsert(request, specs) do
+    existing = request.id |> list() |> Map.new(&{&1.system, &1})
+
     for {system, action, details} <- specs do
-      %PrivacyRequestTask{request_id: request.id}
-      |> PrivacyRequestTask.changeset(%{
-        system: system,
-        action: action,
-        details: details,
-        due_at: request.due_at
-      })
-      |> Repo.insert!(
-        on_conflict: {:replace, [:details, :updated_at]},
-        conflict_target: [:request_id, :system, :action]
-      )
+      case existing[system] do
+        nil ->
+          %PrivacyRequestTask{request_id: request.id}
+          |> PrivacyRequestTask.changeset(%{
+            system: system,
+            action: action,
+            details: details,
+            due_at: request.due_at
+          })
+          |> Repo.insert!()
+
+        %{action: "verify"} = task when action == "notify" ->
+          reopen(task, "notify", details)
+
+        task ->
+          task
+          |> Ecto.Changeset.change(details: Map.merge(task.details, details))
+          |> Repo.update!()
+      end
     end
 
     :ok
+  end
+
+  defp reopen(task, action, details) do
+    Repo.get!(PrivacyRequestTask, task.id)
+    |> then(
+      &Ecto.Changeset.change(&1,
+        action: action,
+        details: Map.merge(&1.details, details),
+        status: "pending",
+        evidence_kind: nil,
+        completed_at: nil,
+        completed_by_id: nil
+      )
+    )
+    |> Repo.update!()
   end
 
   @doc "Marks a review's task decided. Called inside the review's transaction."
@@ -140,12 +185,14 @@ defmodule StabileoPrivacy.Tasks do
 
   @doc """
   Under the request's lock. Refused once the request is closed, and for review tasks, which only
-  the review itself decides.
+  the review itself decides. A platform, and the sends themselves, cannot be closed while one of
+  them has no outcome, nor on what was known before an outcome changed the task.
   """
-  def update(%PrivacyRequestTask{id: id}, attrs, admin) do
-    Repo.transaction(fn ->
-      task = Repo.one!(from(t in PrivacyRequestTask, where: t.id == ^id))
+  def update(%PrivacyRequestTask{id: id, action: seen}, attrs, admin) do
+    task = Repo.get!(PrivacyRequestTask, id)
+    if attrs["status"] in @closing, do: settle_request(task.request_id)
 
+    Repo.transaction(fn ->
       request =
         Repo.one!(from(r in PrivacyRequest, where: r.id == ^task.request_id, lock: "FOR UPDATE"))
 
@@ -154,6 +201,8 @@ defmodule StabileoPrivacy.Tasks do
       cond do
         request.status in @request_closed -> Repo.rollback(:request_closed)
         task.action == "decide" -> Repo.rollback(:invalid_transition)
+        task.action != seen -> Repo.rollback(:task_changed)
+        attrs["status"] in @closing and unsettled?(task) -> Repo.rollback(:sends_unsettled)
         true -> save(task, attrs, admin)
       end
     end)
@@ -174,43 +223,83 @@ defmodule StabileoPrivacy.Tasks do
   end
 
   @doc """
-  Records what became of jobs that were executing when their request ran. A job a provider
-  accepted turns its platform's task into a notification.
+  Records what became of the jobs that were executing when their request ran, whatever the state
+  of its tasks. An outcome that may have reached a platform opens that platform's task again.
+  Answers how many requests have every outcome.
   """
   def settle_in_flight do
-    tasks =
-      Repo.all(
-        from(t in PrivacyRequestTask,
-          where: t.system == "conversions_in_flight" and t.status == "pending"
-        )
-      )
+    from(t in PrivacyRequestTask, where: t.system == "conversions_in_flight")
+    |> Repo.all()
+    |> Enum.filter(&(pending_jobs(&1) != []))
+    |> Enum.count(&settle_request(&1.request_id))
+  end
 
-    Enum.count(tasks, &settle_task/1)
+  defp settle_request(request_id) do
+    {:ok, settled?} =
+      Repo.transaction(fn ->
+        Repo.one!(from(r in PrivacyRequest, where: r.id == ^request_id, lock: "FOR UPDATE"))
+
+        case Repo.get_by(PrivacyRequestTask,
+               request_id: request_id,
+               system: "conversions_in_flight"
+             ) do
+          nil -> true
+          task -> settle_task(task)
+        end
+      end)
+
+    settled?
   end
 
   defp settle_task(task) do
-    jobs = List.wrap(task.details["jobs"])
-    outcomes = ConversionJobs.settle(Enum.map(jobs, & &1["id"]))
+    waiting = pending_jobs(task)
+    found = ConversionJobs.settle(waiting)
 
-    for %{"id" => id, "platform" => platform} <- jobs,
-        outcomes[to_string(id)] in ~w(accepted pruned) do
-      notify(task.request_id, platform)
+    for job <- waiting,
+        outcome = found[to_string(job["id"])],
+        outcome in ~w(accepted unknown),
+        do: platform_evidence(task.request_id, job["platform"], outcome)
+
+    outcomes = Map.merge(task.details["outcomes"] || %{}, found)
+
+    task =
+      task
+      |> Ecto.Changeset.change(details: Map.put(task.details, "outcomes", outcomes))
+      |> Repo.update!()
+
+    pending_jobs(task) == []
+  end
+
+  defp platform_evidence(request_id, platform, outcome) do
+    case Repo.get_by(PrivacyRequestTask, request_id: request_id, system: platform) do
+      nil ->
+        :ok
+
+      task ->
+        action = if outcome == "accepted", do: "notify", else: task.action
+        reopen(task, action, %{outcome => (task.details[outcome] || 0) + 1})
     end
-
-    task
-    |> Ecto.Changeset.change(details: Map.put(task.details, "outcomes", outcomes))
-    |> Repo.update!()
-
-    not Enum.any?(Map.values(outcomes), &(&1 == "pending"))
   end
 
-  defp notify(request_id, platform) do
-    from(t in PrivacyRequestTask,
-      where: t.request_id == ^request_id and t.system == ^platform and t.action == "verify",
-      where: t.status == "pending"
+  defp pending_jobs(task) do
+    outcomes = task.details["outcomes"] || %{}
+
+    Enum.filter(
+      List.wrap(task.details["jobs"]),
+      &(Map.get(outcomes, to_string(&1["id"]), "pending") == "pending")
     )
-    |> Repo.update_all(set: [action: "notify", updated_at: now()])
   end
+
+  defp unsettled?(%{system: "conversions_in_flight"} = task), do: pending_jobs(task) != []
+
+  defp unsettled?(%{system: system, request_id: request_id}) when system in ~w(meta tiktok x) do
+    case Repo.get_by(PrivacyRequestTask, request_id: request_id, system: "conversions_in_flight") do
+      nil -> false
+      task -> Enum.any?(pending_jobs(task), &(&1["platform"] == system))
+    end
+  end
+
+  defp unsettled?(_task), do: false
 
   def all_closed?(request_id) do
     not Repo.exists?(

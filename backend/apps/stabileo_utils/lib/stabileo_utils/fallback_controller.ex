@@ -107,6 +107,15 @@ defmodule StabileoUtils.FallbackController do
     )
   end
 
+  def call(conn, {:error, {:ledger_unavailable, _reason}}) do
+    error(
+      conn,
+      :service_unavailable,
+      "ledger_unavailable",
+      "The erasure record cannot be written, so nothing was erased"
+    )
+  end
+
   @privacy_conflicts %{
     erasure_in_progress: "An erasure of this account is in progress",
     invalid_transition: "The request cannot move to that state from where it is",
@@ -117,6 +126,11 @@ defmodule StabileoUtils.FallbackController do
     tasks_pending: "The request still has open tasks",
     erasure_already_open: "An erasure of this account is already open",
     third_party_data: "That would remove other people's data",
+    answer_before_action:
+      "The answer recorded was sent before the erasure finished; record the one sent after it",
+    sends_unsettled: "A conversion being sent when the request ran has no outcome yet",
+    task_changed: "The task changed since it was opened; read it again",
+    items_changed: "Some of the chosen elements are no longer there; read them again",
     answer_missing: "Record the answer sent to the person before closing",
     request_closed: "The request is closed",
     review_pending: "Decisions on data shared with other people are pending",

@@ -25,5 +25,6 @@ defmodule StabileoWeb.Endpoint do
 
   plug(Plug.Head)
   plug(CORSPlug)
+  plug(StabileoWeb.Plugs.Hold)
   plug(StabileoWeb.Router)
 end

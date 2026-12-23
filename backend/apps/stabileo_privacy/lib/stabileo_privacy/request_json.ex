@@ -1,7 +1,9 @@
 defmodule StabileoPrivacy.RequestJSON do
   @moduledoc false
 
-  alias StabileoPrivacy.{Impact, Requests, Tasks}
+  alias StabileoPrivacy.{Impact, Ledger, Requests, Tasks}
+  alias StabileoRepo.Repo
+  alias StabileoRepo.Schemas.Account
 
   def receipt(request) do
     %{
@@ -10,7 +12,7 @@ defmodule StabileoPrivacy.RequestJSON do
       status: request.status,
       received_at: request.received_at,
       executed_at: request.executed_at,
-      results: Map.drop(request.results, ["review"]),
+      results: Map.drop(request.results, ["review", "ledger_op"]),
       review_reasons: request.review_reasons,
       pending: pending(request)
     }
@@ -69,8 +71,20 @@ defmodule StabileoPrivacy.RequestJSON do
       match: Requests.match(request),
       open_duplicates: Requests.duplicates(request),
       review_options: review_options(request),
+      review_items: review_items(request),
+      ledger: Ledger.coverage(request),
       bases: Impact.bases()
     })
+  end
+
+  defp review_items(request) do
+    account = request.account_id && Repo.get(Account, request.account_id)
+    decided = Map.get(request.results, "review", %{})
+
+    for code <- request.review_reasons,
+        account != nil and code in Impact.by_item() and not Map.has_key?(decided, code),
+        into: %{},
+        do: {code, Impact.items(account, code)}
   end
 
   defp review_options(request) do

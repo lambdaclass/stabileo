@@ -1,8 +1,8 @@
 defmodule StabileoPrivacy.ManualImport do
   @moduledoc """
   Turns the evidence `scripts/privacy/manual-erasure.sql` commits together with the erasure into a
-  request with its original reception and deadlines, its tasks and its ledger entry. The request
-  and its tasks are one transaction; the ledger follows and a second call completes it.
+  request with its original reception and deadlines, its tasks and its ledger entry, by the
+  same protocol as an erasure: all of it, or nothing and the next call starts over.
   """
 
   import Ecto.Query
@@ -17,7 +17,7 @@ defmodule StabileoPrivacy.ManualImport do
     with :ok <- valid(account_hash, ~r/\A[0-9a-f]{64}\z/, :invalid_hash),
          :ok <- valid(reference, ~r/\A[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\z/, :invalid_reference),
          {:ok, request} <- Repo.transaction(fn -> import_locked(reference, account_hash) end),
-         :ok <- Ledger.record(request),
+         :ok <- Ledger.confirm(request),
          do: {:ok, request}
   end
 
@@ -31,9 +31,19 @@ defmodule StabileoPrivacy.ManualImport do
          :ok <- gone(account_hash),
          {:ok, received_at, erased_at} <- dates(evidence),
          {:ok, request} <- request(reference, account_hash, received_at, erased_at) do
-      Tasks.create_for_manual(request, evidence["conversions"] || [])
-      request
+      if Ledger.coverage(request) == "missing",
+        do: with_intent(request, evidence),
+        else: request
     else
+      {:error, reason} -> Repo.rollback(reason)
+    end
+  end
+
+  defp with_intent(request, evidence) do
+    Tasks.create_for_manual(request, evidence["conversions"] || [])
+
+    case Ledger.intend(request) do
+      {:ok, request} -> request
       {:error, reason} -> Repo.rollback(reason)
     end
   end

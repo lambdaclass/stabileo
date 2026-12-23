@@ -1,7 +1,7 @@
 defmodule StabileoPrivacy.ErasureTest do
   use StabileoRepo.DataCase, async: false
 
-  alias StabileoPrivacy.{Erasure, Fixtures, Impact, Requests, Tasks}
+  alias StabileoPrivacy.{ConversionJobs, Erasure, Fixtures, Impact, Requests, Tasks}
   alias StabileoRepo.Factory
 
   alias StabileoRepo.Schemas.{
@@ -31,13 +31,14 @@ defmodule StabileoPrivacy.ErasureTest do
     request
   end
 
-  defp decide(request, code, decision, basis \\ "academic_record") do
+  defp decide(request, code, decision, basis \\ "academic_record", items \\ []) do
     Erasure.resolve_review(
       Repo.get!(PrivacyRequest, request.id),
       code,
       decision,
       basis,
-      "Checked with the course"
+      "Checked with the course",
+      items
     )
   end
 
@@ -260,12 +261,58 @@ defmodule StabileoPrivacy.ErasureTest do
       assert Repo.get(Account, account.id)
       assert tasks(request)[{"research_form_same_email", "decide"}].status == "pending"
 
-      {:ok, done} = decide(request, "research_form_same_email", "erase", "same_person_confirmed")
+      {:ok, done} =
+        decide(request, "research_form_same_email", "erase", "same_person_confirmed", [form.id])
+
       assert done.status == "executed"
       assert Repo.get(Feedback, anonymous.id)
       assert Repo.get(AutoresearchSubmission, form.id) == nil
       assert Repo.get(Account, account.id) == nil
       assert done.results["review"]["feedback_same_email"]["basis"] == "different_person"
+    end
+
+    test "by-address decisions take named elements only, revalidated, and never another account's" do
+      %{account: account} = Fixtures.populated()
+      other = Fixtures.google_account()
+
+      [mine, not_mine] =
+        for m <- ["mine", "a shared inbox"],
+            do: Repo.insert!(%Feedback{kind: "bug", message: m, contact_email: account.email})
+
+      theirs =
+        Repo.insert!(%Feedback{
+          account_id: other.id,
+          kind: "bug",
+          message: "x",
+          contact_email: account.email
+        })
+
+      admin = Factory.insert(:admin)
+
+      audit =
+        for f <- [mine, not_mine], do: Fixtures.audit(admin, "feedback.read", "feedback", f.id)
+
+      request = erase(account)
+      assert request.review_reasons == ["feedback_same_email"]
+
+      listed = Impact.items(Repo.get!(Account, account.id), "feedback_same_email")
+      assert Enum.sort(Enum.map(listed, & &1.id)) == Enum.sort([mine.id, not_mine.id])
+
+      erase_with = &decide(request, "feedback_same_email", "erase", &1, &2)
+      assert {:error, {:validation, %{items: _}}} = erase_with.("same_person_confirmed", [])
+      assert {:error, {:validation, %{basis: _}}} = erase_with.("academic_record", [mine.id])
+      assert {:error, :items_changed} = erase_with.("same_person_confirmed", [mine.id, theirs.id])
+      assert Repo.get(Feedback, mine.id)
+
+      late = Repo.insert!(%Feedback{kind: "bug", message: "l", contact_email: account.email})
+      assert {:ok, done} = erase_with.("same_person_confirmed", [mine.id])
+
+      assert done.results["review"]["feedback_same_email"]["erased"] == [mine.id]
+      assert Repo.get(Feedback, mine.id) == nil
+      for kept <- [not_mine, theirs, late], do: assert(Repo.get(Feedback, kept.id))
+      [redacted, untouched] = Enum.map(audit, &Repo.get!(AdminAction, &1.id).target_id)
+      assert redacted == nil
+      assert untouched == not_mine.id
     end
 
     test "never matches a dotted or + alias or the same name at another domain" do
@@ -365,7 +412,16 @@ defmodule StabileoPrivacy.ErasureTest do
       assert t[{"x", "verify"}].details["discarded"] == 1
       refute t[{"x", "notify"}]
       in_flight = t[{"conversions_in_flight", "verify"}]
-      assert in_flight.details["jobs"] == [%{"id" => executing.id, "platform" => "tiktok"}]
+
+      assert in_flight.details["jobs"] == [
+               %{
+                 "id" => executing.id,
+                 "platform" => "tiktok",
+                 "events" => [ConversionJobs.digest(Fixtures.event(executing))],
+                 "alone" => true
+               }
+             ]
+
       assert request.status == "executed"
 
       Repo.update_all(from(j in Oban.Job, where: j.id == ^executing.id),
@@ -383,24 +439,127 @@ defmodule StabileoPrivacy.ErasureTest do
       assert settled[{"tiktok", "notify"}]
     end
 
-    test "a job a worker takes between the read and the write is reported in flight, never rewritten" do
+    test "a batch of three people loses each one's events in turn and keeps the rest, in every platform" do
+      [a, b, c] = for _ <- 1..3, do: Fixtures.google_account()
+
+      meta =
+        Fixtures.meta_job(
+          a,
+          "available",
+          for(p <- [b, c], do: Fixtures.event(Fixtures.meta_job(p, "cancelled")))
+        )
+
+      x =
+        Fixtures.x_job(
+          a,
+          "available",
+          for(p <- [b, c], do: Fixtures.event(Fixtures.x_job(p, "cancelled")))
+        )
+
+      [_, _, c_meta] = meta.args["events"]
+      [_, _, c_x] = x.args["conversions"]
+
+      erase(a)
+      erase(b)
+
+      assert %{state: "available", args: %{"events" => [^c_meta]}} = Repo.get!(Oban.Job, meta.id)
+      assert %{state: "available", args: %{"conversions" => [^c_x]}} = Repo.get!(Oban.Job, x.id)
+
+      erase(c)
+
+      for job <- [meta, x] do
+        assert %{state: "cancelled", args: %{"redacted" => "privacy"}} =
+                 Repo.get!(Oban.Job, job.id)
+      end
+    end
+
+    test "a finished batch proves nothing about one person: that platform stays to be verified" do
       %{account: account} = Fixtures.populated()
-      job = Fixtures.meta_job(account, "available")
+      other = Fixtures.other_meta_event()
+      batch = Fixtures.meta_job(account, "completed", [other])
 
-      Application.put_env(:stabileo_privacy, :conversion_jobs_hook, fn :read, _found ->
-        Repo.update_all(from(j in Oban.Job, where: j.id == ^job.id), set: [state: "executing"])
-      end)
+      t = account |> erase() |> tasks()
 
-      on_exit(fn -> Application.delete_env(:stabileo_privacy, :conversion_jobs_hook) end)
+      assert t[{"meta", "verify"}].details["unproven_before"] == 1
+      assert t[{"meta", "verify"}].details["accepted_before"] == 0
+      refute t[{"meta", "notify"}]
+      assert Repo.get!(Oban.Job, batch.id).args == %{"events" => [other]}
+    end
+
+    test "a batch in flight that ends keeps the others' events, and its outcome is unknown" do
+      %{account: account} = Fixtures.populated()
+      other = Fixtures.other_meta_event()
+      job = Fixtures.meta_job(account, "executing", [other])
+
       request = erase(account)
-      Application.delete_env(:stabileo_privacy, :conversion_jobs_hook)
+      assert Tasks.settle_in_flight() == 0
+      assert Repo.get!(Oban.Job, job.id).args == job.args
 
-      saved = Repo.get!(Oban.Job, job.id)
-      assert saved.state == "executing"
-      assert saved.args == job.args
+      Fixtures.set_job(job, state: "completed")
+      assert Tasks.settle_in_flight() == 1
 
-      assert tasks(request)[{"conversions_in_flight", "verify"}].details["jobs"] ==
-               [%{"id" => job.id, "platform" => "meta"}]
+      assert Repo.get!(Oban.Job, job.id).args == %{"events" => [other]}
+      t = tasks(request)
+      id = to_string(job.id)
+      assert %{^id => "unknown"} = t[{"conversions_in_flight", "verify"}].details["outcomes"]
+      assert t[{"meta", "verify"}].details["unknown"] == 1
+    end
+
+    test "a job Oban pruned before it was settled is unknown, never delivered nor not sent" do
+      %{account: account} = Fixtures.populated()
+      job = Fixtures.tiktok_job(account, "executing")
+      request = erase(account)
+      Repo.delete_all(from(j in Oban.Job, where: j.id == ^job.id))
+
+      assert Tasks.settle_in_flight() == 1
+      t = tasks(request)
+      id = to_string(job.id)
+      assert %{^id => "unknown"} = t[{"conversions_in_flight", "verify"}].details["outcomes"]
+      assert t[{"tiktok", "verify"}].status == "pending"
+    end
+
+    test "neither a platform nor the sends close while one has no outcome; a retry keeps it open" do
+      %{account: account} = Fixtures.populated()
+      job = Fixtures.tiktok_job(account, "executing")
+      admin = Factory.insert(:admin)
+      request = erase(account)
+
+      done = %{
+        "status" => "done",
+        "evidence_kind" => "provider_confirmation",
+        "note" => "Ticket T-1 answered"
+      }
+
+      for system <- ~w(tiktok conversions_in_flight),
+          do:
+            assert(
+              {:error, :sends_unsettled} =
+                Tasks.update(tasks(request)[{system, "verify"}], done, admin)
+            )
+
+      assert {:ok, %{status: "done"}} = Tasks.update(tasks(request)[{"x", "verify"}], done, admin)
+
+      Fixtures.set_job(job, state: "completed")
+      seen = tasks(request)[{"tiktok", "verify"}]
+      assert {:error, :task_changed} = Tasks.update(seen, done, admin)
+      notify = tasks(request)[{"tiktok", "notify"}]
+      assert notify.status == "pending"
+      assert notify.details["accepted"] == 1
+      assert {:ok, %{status: "done"}} = Tasks.update(notify, done, admin)
+
+      assert {:ok, %{status: "done"}} =
+               Tasks.update(tasks(request)[{"conversions_in_flight", "verify"}], done, admin)
+    end
+
+    test "every event kind an account produces is recognized as its own" do
+      account = Fixtures.google_account()
+      ids = ConversionJobs.identifiers(account.id, account.email)
+
+      for prefix <- ["", "first_save-", "activation-", "return-"] do
+        event = %{"event_id" => prefix <> ids.account, "user_data" => %{"em" => ids.email}}
+        worker = "StabileoMarketing.Workers.MetaConversionSender"
+        assert {prefix, ConversionJobs.event_kind(worker, event, ids)} == {prefix, :own}
+      end
     end
 
     test "an event that shares only the address, or names another account with it, waits for a review" do
@@ -419,7 +578,9 @@ defmodule StabileoPrivacy.ErasureTest do
       assert Repo.get!(Oban.Job, own.id).args == %{"redacted" => "privacy"}
 
       {:ok, done} =
-        decide(request, "conversion_identity_conflict", "scrub", "same_person_confirmed")
+        decide(request, "conversion_identity_conflict", "scrub", "same_person_confirmed", [
+          "#{earlier.id}:#{ConversionJobs.digest(Fixtures.event(earlier))}"
+        ])
 
       assert done.status == "executed"
       assert Repo.get!(Oban.Job, earlier.id).args == %{"redacted" => "privacy"}

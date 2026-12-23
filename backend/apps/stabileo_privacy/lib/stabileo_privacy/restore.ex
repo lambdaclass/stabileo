@@ -1,117 +1,150 @@
 defmodule StabileoPrivacy.Restore do
   @moduledoc """
-  After a backup is restored, and before anything else runs against it: replays from the ledger
-  every erasure the restored database no longer reflects, with the same steps as the first time
-  (audit, conversion jobs, comments, review decisions, and the account deleted or pseudonymized),
-  then checks the ledger and the database agree. Run it through `StabileoPrivacy.Release`, with
-  the endpoint and Oban stopped, so no worker sends a restored job and nobody signs in meanwhile.
+  After a backup is restored, and before anything else runs against it: takes every request the
+  ledger remembers to where it had got, with its dates, decisions and tasks, by the same steps as
+  the first time. An intent nobody confirmed erases nothing: its account comes back restricted and
+  its request waits for a person. Run it through `StabileoPrivacy.Release`, with the service
+  stopped, as many times as needed.
   """
 
   import Ecto.Query
 
-  alias StabileoPrivacy.{Erasure, Impact, Ledger, Tasks}
+  alias StabileoPrivacy.{Erasure, Impact, Ledger, Requests, Tasks}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, PrivacyRequest}
 
   def reconcile do
-    with {:ok, entries} <- Ledger.read() do
-      replayed = entries |> Ledger.latest() |> Enum.map(&replay/1)
+    case Ledger.check() do
+      :ok ->
+        with {:ok, entries} <- Ledger.read(),
+             do: {:ok, %{replayed: 0, uncertain: [], entries: length(Ledger.latest(entries))}}
 
-      case Ledger.check() do
-        :ok ->
-          {:ok, %{replayed: Enum.count(replayed, &(&1 == :replayed)), entries: length(replayed)}}
+      {:restore_needed, states} ->
+        Enum.each(states, &replay_all/1)
+        verify(states)
 
-        other ->
-          {:error, {:not_reconciled, other}}
-      end
+      error ->
+        error
     end
   end
 
-  defp replay(entry) do
-    {:ok, outcome} =
-      Repo.transaction(fn ->
-        request = request_for(entry)
-        account = account_for(entry)
-        if account, do: replay_account(request, account, entry), else: :recorded
-      end)
+  defp replay_all(state), do: {:ok, _} = Repo.transaction(fn -> replay(state) end)
 
-    outcome
+  defp verify(states) do
+    with :ok <- Ledger.check(), {:ok, entries} <- Ledger.read() do
+      {:ok,
+       %{
+         replayed: length(states),
+         uncertain: for(%{"uncertain" => true, "reference" => r} <- states, do: r),
+         entries: length(Ledger.latest(entries))
+       }}
+    else
+      other -> {:error, {:not_reconciled, other}}
+    end
   end
 
-  defp replay_account(request, account, entry) do
-    impact = Impact.compute(account)
-    jobs = Erasure.replay(request, account, entry)
-    Tasks.create_for(request, %{impact | reviews: []}, jobs)
-    undecided = (entry["reviews"] || []) -- Map.keys(entry["decisions"] || %{})
-    if entry["stage"] == "separable", do: Tasks.create_reviews(request, undecided)
-    :replayed
+  defp replay(state) do
+    account = account_for(state)
+    {request, new?} = request_for(state, account)
+    impact = if account, do: Impact.compute(account), else: Impact.none()
+    jobs = Erasure.replay(request, account, state)
+
+    if state["stage"] != "restricted" do
+      if account, do: Tasks.create_for(request, %{impact | reviews: []}, jobs)
+      if account == nil and new?, do: Tasks.create_without_account(request)
+      Tasks.follow_sends(request, jobs.in_flight)
+      Tasks.create_reviews(request, request.review_reasons)
+
+      for {code, d} <- state["decisions"], do: Tasks.decide(request, code, d["decision"])
+    end
+
+    :ok
   end
 
-  defp request_for(entry) do
-    status = if entry["stage"] == "final", do: "executed", else: "needs_review"
+  defp request_for(state, account) do
+    existing =
+      Repo.one(
+        from(r in PrivacyRequest, where: r.reference == ^state["reference"], lock: "FOR UPDATE")
+      )
 
-    results = %{
-      "restored_from_ledger" => true,
-      "profile" => %{"count" => 1, "action" => entry["outcome"]},
-      "review" =>
-        Map.new(entry["decisions"] || %{}, fn {code, decision} ->
-          {code, %{"decision" => decision, "basis" => "restored_from_ledger"}}
-        end)
-    }
-
-    case Repo.one(
-           from(r in PrivacyRequest,
-             where: r.reference == ^entry["reference"],
-             lock: "FOR UPDATE"
-           )
-         ) do
-      nil ->
-        Repo.insert!(%PrivacyRequest{
-          reference: entry["reference"],
+    request =
+      existing ||
+        %PrivacyRequest{
+          reference: state["reference"],
           kind: "erasure",
           channel: "admin",
-          status: status,
-          received_at: time(entry["received_at"]),
-          executed_at: time(entry["at"]),
-          account_hash: entry["account_hash"],
-          review_reasons: entry["reviews"] || [],
-          results: results
-        })
+          results: %{},
+          review_reasons: []
+        }
 
-      %PrivacyRequest{status: current} = request when current in ~w(executed closed) ->
-        request
+    saved =
+      request
+      |> Ecto.Changeset.change(
+        status: status(request, state),
+        account_id: link(request, account, state),
+        account_hash: state["account_hash"],
+        received_at: request.received_at || time(state["received_at"]),
+        due_at: request.due_at || time(state["due_at"]),
+        restricted_at: request.restricted_at || time(state["restricted_at"]) || now(),
+        executed_at: request.executed_at || time(state["executed_at"]),
+        review_due_at: if(state["stage"] == "separable", do: time(state["review_due_at"])),
+        review_reasons: Enum.uniq(request.review_reasons ++ state["reviews"]),
+        results: results(request.results, state)
+      )
+      |> Repo.insert_or_update!()
 
-      request ->
-        request
-        |> Ecto.Changeset.change(
-          status: status,
-          executed_at: request.executed_at || time(entry["at"]),
-          account_hash: entry["account_hash"],
-          review_reasons: Enum.uniq(request.review_reasons ++ (entry["reviews"] || [])),
-          results: Map.merge(request.results, results)
-        )
-        |> Repo.update!()
+    {saved, existing == nil}
+  end
+
+  defp status(%{status: "closed"}, _state), do: "closed"
+  defp status(_request, %{"stage" => "restricted"}), do: "restricted"
+  defp status(_request, %{"stage" => "separable"}), do: "needs_review"
+  defp status(_request, %{"stage" => "final"}), do: "executed"
+
+  # The account may already have another open erasure in this copy; the hash still names it here.
+  defp link(_request, nil, _state), do: nil
+
+  defp link(request, account, _state) do
+    case Requests.open_erasure(account.id) do
+      %PrivacyRequest{id: id} when id != request.id -> nil
+      _ -> account.id
     end
   end
 
-  defp account_for(%{"account_hash" => hash, "outcome" => outcome, "reference" => reference}) do
+  defp results(results, state) do
+    restored =
+      Map.new(state["decisions"], fn {code, d} -> {code, Map.put(d, "restored", true)} end)
+
+    results
+    |> Map.merge(%{
+      "restored_from_ledger" => true,
+      "review" => Map.merge(results["review"] || %{}, restored)
+    })
+    |> then(fn r ->
+      if state["uncertain"], do: Map.put(r, "execution_uncertain", true), else: r
+    end)
+    |> then(fn r ->
+      if state["stage"] == "restricted",
+        do: r,
+        else: Map.put(r, "profile", %{"count" => 1, "action" => state["outcome"]})
+    end)
+  end
+
+  defp account_for(%{"account_hash" => hash, "reference" => reference} = state) do
     pseudonym = "erased-#{String.downcase(reference)}@erased.invalid"
 
-    Repo.one(
-      from(a in Account,
-        where: fragment("encode(sha256(convert_to(?::text, 'UTF8')), 'hex')", a.id) == ^hash
-      )
-    )
-    |> case do
-      %Account{email: ^pseudonym} when outcome == "pseudonymized" -> nil
+    case Repo.one(Ledger.by_hash(hash)) do
+      %Account{email: ^pseudonym} when :erlang.map_get("outcome", state) == "pseudonymized" -> nil
       other -> other
     end
   end
 
-  defp time(nil), do: DateTime.utc_now() |> DateTime.truncate(:second)
+  defp time(nil), do: nil
 
   defp time(iso) do
     {:ok, t, _} = DateTime.from_iso8601(iso)
     DateTime.truncate(t, :second)
   end
+
+  defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 end
