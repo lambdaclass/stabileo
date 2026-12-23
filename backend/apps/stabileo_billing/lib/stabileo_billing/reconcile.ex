@@ -146,7 +146,8 @@ defmodule StabileoBilling.Reconcile do
   end
 
   defp page_done(provider, cursor, left, recorded, more, stopped, read, applied) do
-    if stopped, do: warn_if_stuck(provider, cursor, StabileoBilling.Redact.reason(stopped), recorded == [])
+    if stopped,
+      do: warn_if_stuck(provider, cursor, StabileoBilling.Redact.reason(stopped), recorded == [])
 
     last = recorded |> List.last() |> then(&(&1 && &1["event_id"])) || cursor.cursor
 

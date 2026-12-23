@@ -221,7 +221,9 @@ defmodule StabileoBilling.TopUpEligibilityTest do
     Repo.update_all(
       from(l in StabileoRepo.Schemas.AiCreditLot,
         where: l.account_id == ^a.id and l.origin == "subscription"
-      ), inc: [remaining_micros: credits(10)])
+      ),
+      inc: [remaining_micros: credits(10)]
+    )
 
     {:ok, _} =
       Repo.transaction(fn ->

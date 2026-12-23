@@ -146,7 +146,10 @@ defmodule StabileoBilling.Checkout do
       if status in ["paid", "completed"] do
         {:error, {:already_paid, order}}
       else
-        Logger.error("billing order #{order.id}: checkout not canceled: #{StabileoBilling.Redact.reason(reason)}")
+        Logger.error(
+          "billing order #{order.id}: checkout not canceled: #{StabileoBilling.Redact.reason(reason)}"
+        )
+
         {:error, :billing_provider_error}
       end
     else
