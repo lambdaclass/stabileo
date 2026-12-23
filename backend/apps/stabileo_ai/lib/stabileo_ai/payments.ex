@@ -4,6 +4,9 @@ defmodule StabileoAi.Payments do
   payment source's page; `settle/1` then asks the source for the checkout's
   state and adds the balance once, whoever calls it: the source's notification,
   the browser coming back, or the background check.
+
+  It sells nothing while plans are on sale: top-ups are then sold by `StabileoBilling`, which asks
+  for a plan whose included credits ran out. What was already bought still settles and reverses.
   """
 
   import Ecto.Query
@@ -26,8 +29,10 @@ defmodule StabileoAi.Payments do
 
   @doc "On when the service and purchases are switched on and the deployment's source has its keys."
   def available? do
-    StabileoAi.enabled?() and Features.ai_purchases_enabled?() and source() != nil
+    StabileoAi.enabled?() and sold_here?() and source() != nil
   end
+
+  defp sold_here?, do: Features.ai_purchases_enabled?() and not Features.billing_enabled?()
 
   def source_name do
     name = Application.get_env(:stabileo_ai, :payments, [])[:source]
@@ -272,7 +277,7 @@ defmodule StabileoAi.Payments do
   defp purchasable do
     cond do
       not StabileoAi.enabled?() -> {:error, :ai_service_disabled}
-      not Features.ai_purchases_enabled?() -> {:error, :ai_purchases_disabled}
+      not sold_here?() -> {:error, :ai_purchases_disabled}
       source() == nil -> {:error, :ai_payment_source_unavailable}
       true -> :ok
     end
