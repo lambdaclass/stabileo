@@ -17,7 +17,9 @@ import type { Fmt } from './format';
 import { faceLayout, groupsArea, meshArea, proposeBeamFace, proposeMesh } from './bars';
 import { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths } from './design-options';
 import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, type Step, type StepGroup } from './types';
-import { nameText } from './criteria';
+import { nameText, withCriterion } from './criteria';
+import { ktOf } from './is456/basis';
+import { nbrMat } from './nbr6118/basis';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -267,6 +269,7 @@ function courseSteps(deadImmediate: number, sustainedImmediate: number, f: Fmt):
 
 /** Why the deflection is calculated where the depth table would spare it. */
 function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null {
+  // cirsocShrinkFailsDeflection relies on a depth shortfall requiring service under every setting.
   if (!tableOk) return { label: 'rcSheets.s.defl.why.short', value: '' };
   if (s.supports === 'fragile') return { label: 'rcSheets.s.defl.why.fragile', value: '' };
   if (s.always) return { label: 'rcSheets.s.defl.why.always', value: '' };
@@ -308,7 +311,7 @@ function noService(label: string, clause: string, steps: Step[], refusal?: Servi
 }
 
 /** The minimum depth tables of ACI 318-19 and CIRSOC 201-2025: Tables 9.3.1.1 (beams), 7.3.1.1 (one-way slabs), 8.3.1.1 and 8.3.1.2 (two-way slabs). */
-function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; formula: string; clause: string } {
+function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | 'twoWay'>, cirsoc: boolean, f: Fmt): { h: number; formula: string; clause: string } {
   const fyF = 0.4 + x.fy / 700;
   const t = (en: string, es: string) => (cirsoc ? es : en);
   if (x.member === 'beam' || !x.twoWay) {
@@ -339,6 +342,17 @@ function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; 
   return { h, formula: `ℓn/${f(den, 1)} ≥ ${f(floorB * 1000, 0)} mm; ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.1', 'Tabla 8.3.1.1') };
 }
 
+const meetsTableDepth = (h: number, minimum: number) => h >= minimum - 1e-6;
+
+/** With an unsolved roof case and no service alternatives, serviceChecks can only
+ * spare a CIRSOC beam by depth. A shallower trial cannot pass by adding steel. */
+export function cirsocShrinkFailsDeflection(d: BeamDemand & Serviceable, fy: number, fmt: Fmt): boolean {
+  if (d.serviceOff || !d.service?.unsolved || d.service.alternatives?.length) return false;
+  if (![d.h, d.length, fy].every((v) => Number.isFinite(v) && v > 0)) return false;
+  const min = aciMinDepth({ member: 'beam', L: d.length, ends: beamEnds(d), fy }, true, fmt);
+  return Number.isFinite(min.h) && !meetsTableDepth(d.h, min.h);
+}
+
 /** ACI 318-19 and CIRSOC 201-2025 §24.2: Ie of Table 24.2.3.5 at midspan (§24.2.3.7), λΔ = ξ/(1 + 50ρ′) (§24.2.4.1), the limits of Table 24.2.2. */
 export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc'): DeflectionCode {
   const cirsoc = edition === 'cirsoc';
@@ -347,7 +361,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const s = resolved(x.settings, x.service);
       const min = aciMinDepth(x, cirsoc, f);
       const sec = x.section;
-      const tableOk = !x.twoWay?.unknownSupports && sec.h >= min.h - 1e-6;
+      const tableOk = !x.twoWay?.unknownSupports && meetsTableDepth(sec.h, min.h);
       const depthStep: Step = { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula} (${min.clause})`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk };
       const why = whyStep(tableOk, s);
       if (!why) {
@@ -529,6 +543,150 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
         line: check('rcSheets.ts500.u.deflection', ok, { clause: '13.2', demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ℓ/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
+  });
+}
+
+/**
+ * IS 456 23.2: the span-to-depth ratios of 23.2.1, kt of Fig. 4 by its usual closed form (a criterion,
+ * the figure being a chart) and kc of Fig. 5 taken as 1; otherwise the deflection by Annex C. Ieff = Ir/(1.2 − (Mr/M)·(z/d)·(1 − x/d)·(bw/b)) within
+ * Ir … Igr with Mr from fcr = 0.7·√fck (C-2.1, 6.2.2) and Ec = 5000·√fck (6.2.3.1); creep of the
+ * permanent load on Ece = Ec/(1 + θ), θ = 1.6 at 28 days unless the design data state another (C-4,
+ * 6.2.5.1); shrinkage k3·ψcs·ℓ², ψcs = k4·εcs/D, εcs = 0.0003 (C-3, 6.2.4.1). Against span/250 for
+ * the final deflection and, with partitions or finishes, span/350 or 20 mm for what follows them.
+ */
+export function is456Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'>): DeflectionCode {
+  return serviceChecks((x, f) => {
+    const s = resolved(x.settings, x.service);
+    const sec = x.section;
+    const basic = x.ends === 'cantilever' ? 7 : x.ends === 'both' ? 26 : 20;
+    const long = x.L > 10 && x.ends !== 'cantilever' ? 10 / x.L : 1;
+    const ptReq = 100 * Math.max(sec.AsReq, 1e-9) / (sec.b * sec.d);
+    const { kt, fs } = ktOf(x.fy, sec.AsReq, sec.As, ptReq);
+    const bwbf = x.flangeRatio && x.flangeRatio > 1 ? 1 / x.flangeRatio : 1;
+    const kf = bwbf <= 0.3 ? 0.8 : 0.8 + 0.2 * (bwbf - 0.3) / 0.7;
+    const cantileverLong = x.ends === 'cantilever' && x.L > 10;
+    const limitLd = basic * long * kt * kf;
+    const ld = x.L / sec.d;
+    const tableOk = !x.twoWay?.unknownSupports && !cantileverLong && ld <= limitLd + 1e-9;
+    const depthStep: Step = {
+      label: 'rcSheets.s.defl.ld',
+      formula: `ℓ/d ≤ ${basic}${long < 1 ? `·10/ℓ` : ''}·kt${kf < 1 ? `·${f(kf, 2)}` : ''} (23.2.1); kt = 1/(0.225 + 0.00322·fs − 0.625·log(1/pt)) ≤ 2 = ${f(kt, 2)}, ${withCriterion('Fig. 4')}; kc = 1 (Fig. 5); pt = ${f(ptReq, 2)} %, fs = ${f(fs, 0)} MPa`,
+      value: `${f(ld, 1)} ≤ ${f(limitLd, 1)}`, ok: tableOk,
+    };
+    if (tableOk && !s.always) return spared(check('rcSheets.v.deflectionDepth', true, { clause: '23.2.1', demand: `ℓ/d = ${f(ld, 1)}`, capacity: `≤ ${f(limitLd, 1)}`, ratio: ld / limitLd }), depthStep);
+    if (!x.service) return noService('rcSheets.v.deflectionNoService', '23.2, Annex C', [depthStep], x.refusal);
+    const st = combinedStates(x.service, s.sustained);
+    const Ec = 5000 * Math.sqrt(x.fc) * 1000, fcr = 0.7 * Math.sqrt(x.fc) * 1000;
+    const theta = x.settings?.creep ?? 1.6;
+    const Ece = Ec / (1 + theta);
+    const ieff = (moment: number, E: number) => {
+      const n = ES / (E / 1000);
+      const props = sectionStiffness(sec, n, moment, fcr, mech);
+      const m = Math.abs(moment);
+      if (m <= props.Mcr + 1e-12) return { I: props.Ig, props };
+      const compression = sec.flange && !sec.flange.tension === moment >= 0 ? sec.flange.bf : sec.b;
+      const kd = mech.crackedInertia({ b: compression, h: sec.h, d: props.d, dPrime: moment >= 0 ? sec.dPrime : sec.h - sec.d, As: props.As, AsPrime: props.Ac, n }).kd;
+      const z = props.d - kd / 3;
+      const den = 1.2 - (props.Mcr / m) * (z / props.d) * (1 - kd / props.d) * (sec.b / compression);
+      const I = den > 1e-9 ? Math.min(props.Ig, Math.max(props.Icr, props.Icr / den)) : props.Ig;
+      return { I, props };
+    };
+    const total = ieff(st.total.m, Ec), dead = ieff(st.dead.m, Ec), perm = ieff(st.sustained.m, Ec), permLong = ieff(st.sustained.m, Ece);
+    const dT = st.total.k / (Ec * total.I), dD = st.dead.k / (Ec * dead.I);
+    const dP = st.sustained.k / (Ec * perm.I), dPlong = st.sustained.k / (Ece * permLong.I);
+    const creep = Math.max(0, dPlong - dP);
+    const bd = sec.b * total.props.d;
+    const pt = 100 * total.props.As / bd, pc = 100 * total.props.Ac / bd;
+    const net = Math.max(0, pt - pc);
+    const k4 = Math.min(1, pt > 0 ? (net >= 1 ? 0.65 : 0.72) * net / Math.sqrt(pt) : 0);
+    const k3 = { cantilever: 0.5, simple: 0.125, oneEnd: 0.086, both: 0.063 }[x.ends];
+    const shrink = k3 * k4 * 0.0003 / sec.h * x.L * x.L;
+    const final = Math.abs(dT) + creep + shrink;
+    const after = creep + shrink + Math.abs(dT - dD);
+    const limFinal = x.L / 250, limAfter = Math.min(x.L / 350, 0.02);
+    const partitions = s.supports !== 'none';
+    const okFinal = final <= limFinal + 1e-9, okAfter = !partitions || after <= limAfter + 1e-9;
+    const ok = okFinal && okAfter;
+    const afterGoverns = partitions && after / limAfter > final / limFinal;
+    const ratio = Math.max(final / limFinal, partitions ? after / limAfter : 0);
+    const unit = x.member === 'slab' ? '/m' : '';
+    const steps: Step[] = [
+      depthStep, ...((w) => (w ? [w] : []))(whyStep(tableOk, s)), methodStep(x), loadsStep(x, s, f),
+      { label: 'rcSheets.s.defl.ec', formula: 'Ec = 5000·√fck (6.2.3.1); fcr = 0.7·√fck (6.2.2)', value: `${f(Ec / 1000, 0)} · ${f(fcr / 1000, 2)} MPa` },
+      { label: 'rcSheets.s.defl.mcr', formula: 'Mr = fcr·Igr/yt', value: `${f(total.props.Mcr, 1)} kN·m${unit}` },
+      { label: 'rcSheets.is456.s.deflIeff', formula: 'Ieff = Ir/(1.2 − (Mr/M)·(z/d)·(1 − x/d)·(bw/b)), Ir ≤ Ieff ≤ Igr (C-2.1)', value: `${f(total.I * 1e8, 0)} · ${f(dead.I * 1e8, 0)} cm⁴` },
+      { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ieff)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dP)}` },
+      { label: 'rcSheets.is456.s.deflCreep', formula: `Ece = Ec/(1 + θ), θ = ${f(theta, 2)}; a,cc = a(Ece) − a(Ec) (C-4)`, value: mm(f, creep) },
+      { label: 'rcSheets.is456.s.deflShrink', formula: `k3·k4·εcs/D·ℓ²; k3 = ${f(k3, 3)}, k4 = ${f(k4, 3)}, εcs = 0.0003 (C-3, 6.2.4.1)`, value: mm(f, shrink) },
+      { label: 'rcSheets.is456.s.deflFinal', formula: 'Δ(D + L) + a,cc + a,cs ≤ ℓ/250 (23.2(a))', value: `${mm(f, final)} ≤ ${mm(f, limFinal)}`, ok: okFinal },
+      ...(partitions ? [{ label: 'rcSheets.is456.s.deflAfter', formula: 'Δ(L) + a,cc + a,cs ≤ min(ℓ/350; 20 mm) (23.2(b))', value: `${mm(f, after)} ≤ ${mm(f, limAfter)}`, ok: okAfter }] : []),
+      ...courseSteps(dD, dP, f),
+    ];
+    return {
+      line: check('rcSheets.v.deflection', ok, { clause: '23.2, Annex C', demand: `δ = ${mm(f, afterGoverns ? after : final)}`, capacity: afterGoverns ? `≤ min(ℓ/350; 20 mm) = ${mm(f, limAfter)}` : `≤ ℓ/250 = ${mm(f, limFinal)}`, ratio }),
+      group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
+    };
+  });
+}
+
+/** ξ(t) of NBR 6118 17.3.2.1.2 (2014), t in months: 0.68·0.996^t·t^0.32 up to 70, 2 past it. */
+const xiNbr = (t: number): number => (t > 70 ? 2 : 0.68 * 0.996 ** t * t ** 0.32);
+
+/**
+ * NBR 6118: the limits of Tabela 13.3 (2023) on the quasi-permanent combination, ℓ/250 for the total
+ * and ℓ/350 for the live load, ℓ/500 and 10 mm after masonry walls, ℓ/250 and 25 mm after light
+ * partitions; the deflection by 17.3.2.1 as the 2014 edition gives it (Branson's Ie with Mr = α·fct,m·Ic/yt,
+ * α = 1.5 rectangular and 1.2 flanged, Ecs; long term (1 + αf), αf = Δξ/(1 + 50·ρ′)), each line to be
+ * confirmed against the 2023 text.
+ */
+export function nbr6118Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'>): DeflectionCode {
+  return serviceChecks((x, f) => {
+    const s = resolved(x.settings, x.service);
+    const sec = x.section;
+    const depthStep: Step = { label: 'rcSheets.nbr6118.u.deflNoTable', value: '' };
+    if (!x.service) return noService('rcSheets.v.deflectionNoService', '17.3.2', [depthStep], x.refusal);
+    const st = combinedStates(x.service, s.sustained);
+    const fck = x.fc;
+    const nm = nbrMat({ fc: fck, fy: x.fy }), ecs = nm.ecs * 1000, fctm = nm.fctm * 1000;
+    const alpha = sec.flange && sec.flange.bf > sec.b ? 1.2 : 1.5;
+    const n = ES / (ecs / 1000);
+    const branson = (moment: number) => {
+      const p = sectionStiffness(sec, n, moment, alpha * fctm, mech);
+      const r = Math.abs(moment) > p.Mcr ? (p.Mcr / Math.abs(moment)) ** 3 : 1;
+      return { I: Math.min(p.Ig, r * p.Ig + (1 - r) * p.Icr), p };
+    };
+    const qp = branson(st.sustained.m), tot = branson(st.total.m), dead = branson(st.dead.m);
+    const dQp = st.sustained.k / (ecs * qp.I), dT = st.total.k / (ecs * tot.I), dD = st.dead.k / (ecs * dead.I);
+    const rhoPrime = qp.p.Ac / (sec.b * qp.p.d);
+    const t0 = 1;
+    const af = (xiNbr(71) - xiNbr(t0)) / (1 + 50 * rhoPrime);
+    const total = Math.abs((1 + af) * dQp);
+    const live = Math.abs(dT - dD);
+    const after = Math.abs((1 + af) * dQp - dD);
+    const limTotal = x.L / 250, limLive = x.L / 350;
+    const walls = s.supports === 'fragile' ? Math.min(x.L / 500, 0.01) : s.supports === 'nonFragile' ? Math.min(x.L / 250, 0.025) : Infinity;
+    const okTotal = total <= limTotal + 1e-9, okLive = live <= limLive + 1e-9, okAfter = after <= walls + 1e-9;
+    const ok = okTotal && okLive && okAfter;
+    const ratios = [total / limTotal, live / limLive, Number.isFinite(walls) ? after / walls : 0];
+    const worst = ratios.indexOf(Math.max(...ratios));
+    const unit = x.member === 'slab' ? '/m' : '';
+    const steps: Step[] = [
+      depthStep, methodStep(x), loadsStep(x, s, f),
+      { label: 'rcSheets.s.defl.ec', formula: 'Ecs = αi·5600·√fck (8.2.8); n = Es/Ecs', value: `${f(ecs / 1000, 0)} MPa; n = ${f(n, 2)}` },
+      { label: 'rcSheets.s.defl.mcr', formula: `Mr = α·fct,m·Ic/yt, α = ${f(alpha, 1)}`, value: `${f(qp.p.Mcr, 1)} kN·m${unit}` },
+      { label: 'rcSheets.s.defl.ieBranson', formula: 'Ie = (Mr/Ma)³·Ic + [1 − (Mr/Ma)³]·III ≤ Ic', value: `${f(qp.I * 1e8, 0)} · ${f(tot.I * 1e8, 0)} cm⁴` },
+      { label: 'rcSheets.s.defl.immediate', formula: 'δi = K/(Ecs·Ie)', value: `δ(CQP) = ${mm(f, dQp)}; δ(D + L) = ${mm(f, dT)}; δ(D) = ${mm(f, dD)}` },
+      { label: 'rcSheets.nbr6118.u.deflLong', formula: `αf = Δξ/(1 + 50·ρ′), ξ(t) = 0.68·0.996^t·t^0.32, t0 = ${t0} (17.3.2.1.2)`, value: `αf = ${f(af, 3)}` },
+      { label: 'rcSheets.nbr6118.s.deflTotal', formula: '(1 + αf)·δ(CQP) ≤ ℓ/250 (13.3)', value: `${mm(f, total)} ≤ ${mm(f, limTotal)}`, ok: okTotal },
+      { label: 'rcSheets.nbr6118.s.deflLive', formula: 'δ(L) ≤ ℓ/350 (13.3)', value: `${mm(f, live)} ≤ ${mm(f, limLive)}`, ok: okLive },
+      ...(Number.isFinite(walls) ? [{ label: 'rcSheets.nbr6118.s.deflWalls', formula: s.supports === 'fragile' ? '(1 + αf)·δ(CQP) − δ(D) ≤ min(ℓ/500; 10 mm) (13.3)' : '(1 + αf)·δ(CQP) − δ(D) ≤ min(ℓ/250; 25 mm) (13.3)', value: `${mm(f, after)} ≤ ${mm(f, walls)}`, ok: okAfter }] : []),
+      ...courseSteps(dD, dQp, f),
+    ];
+    const demand = [total, live, after][worst]!, limit = [limTotal, limLive, walls][worst]!;
+    return {
+      line: check('rcSheets.nbr6118.u.deflection', ok, { clause: '13.3, 17.3.2', demand: `δ = ${mm(f, demand)}`, capacity: `≤ ${mm(f, limit)}`, ratio: Math.max(...ratios) }),
+      group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
+    };
   });
 }
 

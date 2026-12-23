@@ -172,7 +172,7 @@ describe('a footing\'s dowels', () => {
 
 describe('known wrong result: #2670 stock laps and separate column dowels', () => {
   const bars = { corner: 16, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 8, tieSpacing: 0.15 };
-  it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('%s provides lap steel when a single storey exceeds stock length', code => {
+  it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const)('%s provides lap steel when a single storey exceeds stock length', code => {
     const rules = rulesFor(code), o = { code, slabCover: 0.025 };
     for (const L of [3, 13]) {
       const d = { ...storey(0, 0.4, 1500, 5), length: L };
