@@ -79,6 +79,9 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
   'pro-canopy-fuel': [
     ["IPE 270", 'beam', 'beam', "IPE 450"],
   ],
+  'pro-cantilever-rack': [
+    ["L 64x64x6.4", 'brace', 'diagonal', "L 89x89x6.4"],
+  ],
   'pro-composite-beams': [
     ["HEB 300", 'column', 'column', "HEB 340"],
   ],
@@ -152,6 +155,9 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
   ],
   'pro-gridshell-wave': [
     ["CHS 168.3x6.35", 'beam', 'beam', "CHS 219.1x7.95"],
+    ["CHS 76.2x3.2", 'brace', 'bracing', "CHS 101.6x4"],
+  ],
+  'pro-hanging-roof': [
     ["CHS 76.2x3.2", 'brace', 'bracing', "CHS 101.6x4"],
   ],
   'pro-lattice-groin': [
@@ -296,6 +302,16 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
   'pro-tree-market': [
     ["IPE 200", 'beam', 'secondary', "IPE 220"],
   ],
+  'pro-truss-comparator': [
+    ["L 102x102x9.5", 'beam', 'beam', "IPE 450"],
+    ["L 102x102x9.5", 'beam', 'chordBottom', "IPE 330"],
+    ["L 102x102x9.5", 'beam', 'chordTop', "IPE 500"],
+    ["L 64x64x6.4", 'brace', 'bracing', "L 127x127x9.5"],
+    ["L 64x64x6.4", 'brace', 'post', "L 90x90x9"],
+    ["L 64x64x6.4", 'column', 'column', "L 102x102x6.4"],
+    ["L 76x76x6.4", 'brace', 'bracing', "CHS 219.1x4.76"],
+    ["L 76x76x6.4", 'brace', 'diagonal', "L 200x100x12"],
+  ],
   'pro-two-crane-shed': [
     ["L 127x127x9.5", 'brace', 'diagonal', "L 152x152x11.1"],
     ["Pentaka C 200x80x30x2", 'beam', 'beam', "Pentaka C 240x100x30x2.5"],
@@ -323,6 +339,7 @@ export const LIBRARY_SECOND_ORDER: ReadonlySet<string> = new Set([
   'pro-canopy-fuel',
   'pro-canopy-hung',
   'pro-canopy-toll',
+  'pro-cantilever-rack',
   'pro-conveyor-gallery',
   'pro-dome-double-layer',
   'pro-dome-geodesic',
@@ -363,4 +380,5 @@ export const LIBRARY_SECOND_ORDER: ReadonlySet<string> = new Set([
   'pro-tree-market',
   'pro-tree-terminal',
   'pro-umbrellas-steel',
+  'space-frame',
 ]);
