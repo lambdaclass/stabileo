@@ -17,7 +17,6 @@ async function savedTab(page: Page, path: string, name: RegExp | null) {
 }
 
 test('@smoke a PRO card of the catalogue opens its model in PRO when the saved workspace is an empty Basic tab', async ({ page }) => {
-  test.slow();
   await savedTab(page, '/app/basic', null);
   await page.goto('/en/examples/');
   await page.getByTestId('catalog-search').fill('car park');
@@ -27,7 +26,6 @@ test('@smoke a PRO card of the catalogue opens its model in PRO when the saved w
 });
 
 test('@smoke a Basic example link leaves the saved PRO project in its tab, and a reload opens nothing twice', async ({ page }) => {
-  test.slow();
   await savedTab(page, '/app/pro?example=pro-simple-shed', /Simple shed/);
   await page.goto('/app/basic?example=cantilever');
   await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Cantilever/, { timeout: 30_000 });
