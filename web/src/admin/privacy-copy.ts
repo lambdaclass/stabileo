@@ -304,6 +304,7 @@ const EN: PrivacyCopy = {
     service_held: 'The service is on hold until the external record is checked against the database.',
     date_future: 'The date cannot be in the future.',
     date_before: 'The date cannot be before the request arrived.',
+    date_invalid: 'That date is not possible: it cannot be in the future nor before the request arrived.',
   },
 };
 
@@ -479,6 +480,7 @@ const ES: PrivacyCopy = {
     service_held: 'El servicio está en espera hasta comparar el registro externo con la base.',
     date_future: 'La fecha no puede ser futura.',
     date_before: 'La fecha no puede ser anterior a la llegada de la solicitud.',
+    date_invalid: 'Esa fecha no es posible: no puede ser futura ni anterior a la llegada de la solicitud.',
   },
 };
 
@@ -636,6 +638,7 @@ const PT: PrivacyCopy = {
     service_held: 'O serviço está em espera até comparar o registro externo com o banco.',
     date_future: 'A data não pode ser futura.',
     date_before: 'A data não pode ser anterior à chegada da solicitação.',
+    date_invalid: 'Essa data não é possível: não pode ser futura nem anterior à chegada da solicitação.',
   },
 };
 
@@ -649,8 +652,7 @@ const DATE_FIELDS = ['received_at', 'due_at', 'receipt_sent_at', 'answered_at', 
 
 export function privacyErrorText(e: unknown, copy: PrivacyCopy = privacyCopy()): string {
   if (!(e instanceof ApiError)) return adminErrorText(e);
-  const date = e.code === 'validation_error' && DATE_FIELDS.flatMap((f) => e.details[f] ?? [])[0];
-  if (date) return date.includes('future') ? copy.errors.date_future : date.includes('before') ? copy.errors.date_before : adminErrorText(e);
+  if (e.code === 'validation_error' && DATE_FIELDS.some((f) => e.details[f])) return copy.errors.date_invalid;
   return copy.errors[e.code] ?? adminErrorText(e);
 }
 
