@@ -8,6 +8,7 @@
  * (zg = h/2, C2 = C1), the lowest value; the checker refuses LTB without the section's depth. The
  * AISC checker likewise takes it on the top flange (Cb/1,4).
  */
+import { IS800_GAMMA, is800Clause, is800Rows } from '../is800';
 import { checkSteelMembers, checkEc3Members } from '../../wasm-solver';
 import { materialFamilyOf } from '../../steel/material-family';
 import { catalogueGradeFamily } from '../../steel/grade-family';
@@ -468,3 +469,26 @@ export const EC3_SHEET: OtherCode = {
     };
   },
 };
+
+/**
+ * IS 800:2007 for the steel sheets: `EC3_SHEET`'s members and forces with IS 800's partial factors
+ * and αLT (`design/is800.ts`), the rows under IS 800's clauses.
+ */
+export const IS800_SHEET: OtherCode = {
+  ...EC3_SHEET,
+  coverageKey: 'steelSheet.is800.scope',
+  member(ctx) {
+    const base = EC3_SHEET.member(ctx);
+    if ('skip' in base) return base;
+    const rolled = !!(ctx.section as { profileFamily?: string }).profileFamily;
+    return { ...base, data: { ...base.data, gammaM0: IS800_GAMMA.m0, gammaM1: IS800_GAMMA.m0, gammaM2: IS800_GAMMA.m1, bucklingCurveLt: rolled ? 'a' : 'c' } };
+  },
+  extraParts(ctx, d, data) {
+    return (EC3_SHEET.extraParts?.(ctx, d, data) ?? []).map((p) => ({ ...p, clause: is800Clause(p.clause), ratio: p.ratio * IS800_GAMMA.m0 }));
+  },
+  read(r): CheckReading {
+    const base = EC3_SHEET.read(r);
+    return base.rows ? { ...base, rows: is800Rows(base.rows), clause: is800Clause(base.clause) } : { ...base, clause: is800Clause(base.clause) };
+  },
+};
+

@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Torsion accidentelle : forces décalées de ±{e} % de la dimension du niveau.",
   "loads.nbr.seismic.note.modalIgnored": "L'analyse modale de la boîte de dialogue n'est pas utilisée avec la NBR 15421 dans cette version : les forces sont les forces latérales équivalentes.",
   "loads.nbr.seismic.note.notCovered": "La composante verticale, les irrégularités, le contrôle des déplacements relatifs et les effets P-Δ ne sont pas générés : vérifiez-les à part.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brésil",
+  "steelSheet.nbr8800.basis": "{clause} : la NBR 8800:2008 reprend ici la disposition de l'AISC 360-05 ; le développement est écrit avec l'AISC 360 ({aisc}) et son φ, et le rapport est lu avec γa1 = 1,10 et γa2 = 1,35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} n'est pas évalué : la NBR 8800:2008 écrit cette vérification autrement que l'AISC 360-22 ({aisc}), et sa propre version n'est pas implémentée ici.",
+  "steelSheet.nbr8800.scope": "Le vérificateur de l'AISC 360-22 lu avec γa1 = 1,10 et γa2 = 1,35 de la NBR 8800:2008 (Tabela 3) : traction (5.2), compression avec le χ de 5.3.3, flexion (5.4.2, annexe G) avec la limite de 1,50·W·fy et l'axe faible du tableau G.1, cisaillement de l'âme de 5.4.3.1 et sollicitations combinées (5.5.1.2). Non évalués : éléments élancés comprimés (annexe F), âmes élancées (annexe H) et semelles non compactes. La NBR 8800:2008 est remplacée par l'édition 2024, pas encore implémentée.",
 };
 
 export default messages;
