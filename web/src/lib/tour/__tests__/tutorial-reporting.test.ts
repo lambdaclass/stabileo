@@ -7,7 +7,8 @@ beforeAll(() => {
   const mem = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
 });
-afterAll(() => { vi.unstubAllGlobals(); });
+// The demos' own timers (up to 120 ms) still reach for the stubbed window after the last test.
+afterAll(async () => { await new Promise((r) => setTimeout(r, 200)); vi.unstubAllGlobals(); });
 beforeAll(async () => { await import('../demos'); }, 60_000);
 beforeEach(() => { events.started.mockClear(); events.finished.mockClear(); events.left.mockClear(); });
 
