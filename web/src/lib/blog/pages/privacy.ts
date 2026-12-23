@@ -113,7 +113,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Debajo de la barra superior de cada página pública, y en el menú de contacto del editor, están el «BOTÓN DE BAJA DE SERVICIO» y el «BOTÓN DE ARREPENTIMIENTO». No hace falta iniciar sesión ni crear una cuenta: dejás tu email, te damos un código al instante y podemos escribirte para confirmar que sos vos. Pedir la baja o arrepentirte no borra tus datos; para eso está la supresión. El comprobante incluye lo que enviaste, con la fecha y la hora, y también te lo mandamos a esa dirección."
+          "t": "En la primera pantalla de la página principal, al pie de cada página pública y en el menú de contacto del editor están el «BOTÓN DE BAJA DE SERVICIO» y el «BOTÓN DE ARREPENTIMIENTO». No hace falta iniciar sesión ni crear una cuenta: dejás tu email, te damos un código al instante y podemos escribirte para confirmar que sos vos. Pedir la baja o arrepentirte no borra tus datos; para eso está la supresión. El comprobante incluye lo que enviaste, con la fecha y la hora, y también te lo mandamos a esa dirección."
         },
         {
           "k": "h",
@@ -261,7 +261,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Below the top bar of every public page, and in the editor’s contact menu, are the “Cancel the service” and “Withdraw from contract here” buttons. You do not need to sign in or create an account: you leave your email, we give you a code at once, and we may write to you to confirm it is you. Cancelling or withdrawing does not delete your data; erasure does that. The receipt includes what you sent, with the date and time, and we also send it to that address."
+          "t": "On the home page’s first screen, at the foot of every public page and in the editor’s contact menu are the “Cancel the service” and “Withdraw from contract here” buttons. You do not need to sign in or create an account: you leave your email, we give you a code at once, and we may write to you to confirm it is you. Cancelling or withdrawing does not delete your data; erasure does that. The receipt includes what you sent, with the date and time, and we also send it to that address."
         },
         {
           "k": "h",
@@ -409,7 +409,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Abaixo da barra superior de cada página pública, e no menu de contato do editor, estão os botões “Cancelar o serviço” e “Desistir do contrato aqui”. Não é preciso entrar nem criar uma conta: você deixa seu e-mail, damos um código na hora e podemos escrever para confirmar que é você. Cancelar ou desistir não exclui seus dados; para isso existe a exclusão. O comprovante inclui o que você enviou, com a data e a hora, e também o enviamos para esse endereço."
+          "t": "Na primeira tela da página inicial, no rodapé de cada página pública e no menu de contato do editor estão os botões “Cancelar o serviço” e “Desistir do contrato aqui”. Não é preciso entrar nem criar uma conta: você deixa seu e-mail, damos um código na hora e podemos escrever para confirmar que é você. Cancelar ou desistir não exclui seus dados; para isso existe a exclusão. O comprovante inclui o que você enviou, com a data e a hora, e também o enviamos para esse endereço."
         },
         {
           "k": "h",

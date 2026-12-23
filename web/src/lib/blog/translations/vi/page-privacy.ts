@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bên dưới thanh trên cùng của mỗi trang công khai, và trong menu liên hệ của trình soạn thảo, có nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây”. Bạn không cần đăng nhập hay tạo tài khoản: bạn để lại email, nhận mã ngay và chúng tôi có thể viết để xác nhận đó là bạn. Hủy dịch vụ hoặc rút khỏi hợp đồng không xóa dữ liệu của bạn; việc đó thuộc yêu cầu xóa. Biên nhận gồm nội dung bạn gửi, kèm ngày giờ, và chúng tôi cũng gửi nó đến địa chỉ đó."
+      "t": "Trên màn hình đầu tiên của trang chủ, ở cuối mỗi trang công khai và trong menu liên hệ của trình soạn thảo có nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây”. Bạn không cần đăng nhập hay tạo tài khoản: bạn để lại email, nhận mã ngay và chúng tôi có thể viết để xác nhận đó là bạn. Hủy dịch vụ hoặc rút khỏi hợp đồng không xóa dữ liệu của bạn; việc đó thuộc yêu cầu xóa. Biên nhận gồm nội dung bạn gửi, kèm ngày giờ, và chúng tôi cũng gửi nó đến địa chỉ đó."
     },
     {
       "k": "h",

@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Sous la barre supérieure de chaque page publique, et dans le menu de contact de l’éditeur, se trouvent les boutons « Résilier le service » et « Se rétracter du contrat ici ». Inutile de vous connecter ou de créer un compte : vous laissez votre e-mail, nous vous donnons un code immédiatement et pouvons vous écrire pour confirmer que c’est bien vous. Résilier ou se rétracter ne supprime pas vos données ; c’est le rôle de l’effacement. L’accusé de réception reprend ce que vous avez transmis, avec la date et l’heure, et nous l’envoyons aussi à cette adresse."
+      "t": "Sur le premier écran de la page d’accueil, au pied de chaque page publique et dans le menu de contact de l’éditeur se trouvent les boutons « Résilier le service » et « Se rétracter du contrat ici ». Inutile de vous connecter ou de créer un compte : vous laissez votre e-mail, nous vous donnons un code immédiatement et pouvons vous écrire pour confirmer que c’est bien vous. Résilier ou se rétracter ne supprime pas vos données ; c’est le rôle de l’effacement. L’accusé de réception reprend ce que vous avez transmis, avec la date et l’heure, et nous l’envoyons aussi à cette adresse."
     },
     {
       "k": "h",

@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Pod górnym paskiem każdej publicznej strony oraz w menu kontaktu edytora znajdują się przyciski „Zrezygnuj z usługi” i „Odstąp od umowy tutaj”. Nie musisz się logować ani zakładać konta: zostawiasz adres e-mail, od razu dostajesz kod, a my możemy napisać, aby potwierdzić, że to Ty. Rezygnacja ani odstąpienie nie usuwają Twoich danych; do tego służy usunięcie danych. Potwierdzenie zawiera przesłane dane wraz z datą i godziną; wysyłamy je też na ten adres."
+      "t": "Na pierwszym ekranie strony głównej, w stopce każdej publicznej strony oraz w menu kontaktu edytora znajdują się przyciski „Zrezygnuj z usługi” i „Odstąp od umowy tutaj”. Nie musisz się logować ani zakładać konta: zostawiasz adres e-mail, od razu dostajesz kod, a my możemy napisać, aby potwierdzić, że to Ty. Rezygnacja ani odstąpienie nie usuwają Twoich danych; do tego służy usunięcie danych. Potwierdzenie zawiera przesłane dane wraz z datą i godziną; wysyłamy je też na ten adres."
     },
     {
       "k": "h",

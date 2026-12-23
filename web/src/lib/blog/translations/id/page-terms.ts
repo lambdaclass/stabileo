@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Anda dapat membatalkan layanan atau menarik diri dari kontrak dengan tombol “Batalkan layanan” dan “Tarik diri dari kontrak di sini” di bawah bilah atas setiap halaman publik dan di menu kontak editor, tanpa masuk. Kami langsung memberi kode dan mengonfirmasi hasilnya secara tertulis. Pembatalan maupun penarikan diri tidak menghapus data Anda, dan meminta penghapusan data tidak berarti melepaskan hak apa pun."
+      "t": "Anda dapat membatalkan layanan atau menarik diri dari kontrak dengan tombol “Batalkan layanan” dan “Tarik diri dari kontrak di sini” di layar pertama halaman utama, di bagian bawah setiap halaman publik, dan di menu kontak editor, tanpa masuk. Kami langsung memberi kode dan mengonfirmasi hasilnya secara tertulis. Pembatalan maupun penarikan diri tidak menghapus data Anda, dan meminta penghapusan data tidak berarti melepaskan hak apa pun."
     },
     {
       "k": "h",

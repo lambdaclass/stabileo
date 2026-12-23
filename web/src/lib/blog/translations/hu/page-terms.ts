@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "A szolgáltatást lemondhatja, vagy elállhat egy szerződéstől a minden nyilvános oldal felső sávja alatt és a szerkesztő kapcsolatfelvételi menüjében lévő „Szolgáltatás lemondása” és „Elállás a szerződéstől itt” gombbal, bejelentkezés nélkül. Azonnal adunk egy kódot, és írásban megerősítjük az eredményt. Sem a lemondás, sem az elállás nem törli az adatait, és az adatai törlésének kérése nem jelent lemondást semmilyen jogról."
+      "t": "A szolgáltatást lemondhatja, vagy elállhat egy szerződéstől a kezdőlap első képernyőjén, minden nyilvános oldal láblécében és a szerkesztő kapcsolatfelvételi menüjében lévő „Szolgáltatás lemondása” és „Elállás a szerződéstől itt” gombbal, bejelentkezés nélkül. Azonnal adunk egy kódot, és írásban megerősítjük az eredményt. Sem a lemondás, sem az elállás nem törli az adatait, és az adatai törlésének kérése nem jelent lemondást semmilyen jogról."
     },
     {
       "k": "h",

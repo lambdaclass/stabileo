@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Je kunt de dienst opzeggen of een overeenkomst herroepen met de knoppen “Dienst opzeggen” en “Hier herroepen” onder de bovenbalk van elke openbare pagina en in het contactmenu van de editor, zonder in te loggen. Je krijgt meteen een code en we bevestigen de uitkomst schriftelijk. Opzeggen noch herroepen verwijdert je gegevens, en vragen om verwijdering van je gegevens is geen afstand van enig recht."
+      "t": "Je kunt de dienst opzeggen of een overeenkomst herroepen met de knoppen “Dienst opzeggen” en “Hier herroepen” op het eerste scherm van de startpagina, onderaan elke openbare pagina en in het contactmenu van de editor, zonder in te loggen. Je krijgt meteen een code en we bevestigen de uitkomst schriftelijk. Opzeggen noch herroepen verwijdert je gegevens, en vragen om verwijdering van je gegevens is geen afstand van enig recht."
     },
     {
       "k": "h",

@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Unter der oberen Leiste jeder öffentlichen Seite und im Kontaktmenü des Editors finden Sie die Schaltflächen „Dienst kündigen“ und „Vertrag hier widerrufen“. Sie müssen sich weder anmelden noch ein Konto erstellen: Sie hinterlassen Ihre E-Mail-Adresse, erhalten sofort einen Code, und wir können Ihnen schreiben, um zu bestätigen, dass Sie es sind. Kündigung oder Widerruf löschen Ihre Daten nicht; dafür gibt es die Löschung. Die Bestätigung enthält Ihre Angaben mit Datum und Uhrzeit, und wir senden sie auch an diese Adresse."
+      "t": "Auf dem ersten Bildschirm der Startseite, in der Fußzeile jeder öffentlichen Seite und im Kontaktmenü des Editors finden Sie die Schaltflächen „Dienst kündigen“ und „Vertrag hier widerrufen“. Sie müssen sich weder anmelden noch ein Konto erstellen: Sie hinterlassen Ihre E-Mail-Adresse, erhalten sofort einen Code, und wir können Ihnen schreiben, um zu bestätigen, dass Sie es sind. Kündigung oder Widerruf löschen Ihre Daten nicht; dafür gibt es die Löschung. Die Bestätigung enthält Ihre Angaben mit Datum und Uhrzeit, und wir senden sie auch an diese Adresse."
     },
     {
       "k": "h",

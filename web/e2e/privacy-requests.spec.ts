@@ -123,10 +123,15 @@ async function landing(page: Page, path: string) {
 test.describe('@smoke cancelling the service and withdrawing', () => {
   test('both buttons are on the first screen, need no account, and answer at once with a code to keep', async ({ page }) => {
     const posted = await landing(page, '/es/');
-    const cancel = page.getByTestId('consumer-cancel-service');
+    const top = page.getByTestId('consumer-links-top');
+    const cancel = top.getByTestId('consumer-cancel-service');
     await expect(cancel).toBeInViewport();
     await expect(cancel).toHaveText('BOTÓN DE BAJA DE SERVICIO');
-    await expect(page.getByTestId('consumer-withdraw')).toHaveText('BOTÓN DE ARREPENTIMIENTO');
+    await expect(top.getByTestId('consumer-withdraw')).toHaveText('BOTÓN DE ARREPENTIMIENTO');
+    await expect(page.locator('.site-header').getByTestId('consumer-cancel-service')).toHaveCount(0);
+    const footer = page.getByTestId('consumer-links-footer');
+    await expect(footer.getByTestId('consumer-cancel-service')).toHaveText('BOTÓN DE BAJA DE SERVICIO');
+    await expect(footer.getByTestId('consumer-withdraw')).toHaveText('BOTÓN DE ARREPENTIMIENTO');
 
     await cancel.click();
     const dialog = page.getByTestId('service-request-dialog');
@@ -144,7 +149,7 @@ test.describe('@smoke cancelling the service and withdrawing', () => {
   test('on a phone too, and the Italian withdrawal function reads as the law names it', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     const posted = await landing(page, '/it/');
-    const withdraw = page.getByTestId('consumer-withdraw');
+    const withdraw = page.getByTestId('consumer-links-top').getByTestId('consumer-withdraw');
     await expect(withdraw).toBeInViewport();
     await expect(withdraw).toHaveText('Recedere dal contratto qui');
 

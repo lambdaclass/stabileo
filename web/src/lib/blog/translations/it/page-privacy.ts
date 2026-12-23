@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Sotto la barra superiore di ogni pagina pubblica, e nel menu contatti dell’editor, ci sono i pulsanti «Disdici il servizio» e «Recedere dal contratto qui». Non serve accedere né creare un account: lasci la tua e-mail, ti diamo subito un codice e possiamo scriverti per confermare che sei tu. Disdire o recedere non elimina i tuoi dati; a questo serve la cancellazione. La conferma riporta quanto hai trasmesso, con data e ora, e te la inviamo anche a quell’indirizzo."
+      "t": "Nella prima schermata della pagina iniziale, in fondo a ogni pagina pubblica e nel menu contatti dell’editor ci sono i pulsanti «Disdici il servizio» e «Recedere dal contratto qui». Non serve accedere né creare un account: lasci la tua e-mail, ti diamo subito un codice e possiamo scriverti per confermare che sei tu. Disdire o recedere non elimina i tuoi dati; a questo serve la cancellazione. La conferma riporta quanto hai trasmesso, con data e ora, e te la inviamo anche a quell’indirizzo."
     },
     {
       "k": "h",

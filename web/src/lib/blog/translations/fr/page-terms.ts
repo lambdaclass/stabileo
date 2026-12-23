@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Vous pouvez résilier le service ou vous rétracter d’un contrat avec les boutons « Résilier le service » et « Se rétracter du contrat ici », sous la barre supérieure de chaque page publique et dans le menu de contact de l’éditeur, sans vous connecter. Nous vous donnons un code immédiatement et confirmons le résultat par écrit. Ni la résiliation ni la rétractation ne suppriment vos données, et demander l’effacement de vos données ne vaut renonciation à aucun droit."
+      "t": "Vous pouvez résilier le service ou vous rétracter d’un contrat avec les boutons « Résilier le service » et « Se rétracter du contrat ici », sur le premier écran de la page d’accueil, au pied de chaque page publique et dans le menu de contact de l’éditeur, sans vous connecter. Nous vous donnons un code immédiatement et confirmons le résultat par écrit. Ni la résiliation ni la rétractation ne suppriment vos données, et demander l’effacement de vos données ne vaut renonciation à aucun droit."
     },
     {
       "k": "h",

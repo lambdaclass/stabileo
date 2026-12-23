@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Minden nyilvános oldal felső sávja alatt és a szerkesztő kapcsolatfelvételi menüjében ott a „Szolgáltatás lemondása” és az „Elállás a szerződéstől itt” gomb. Nem kell bejelentkeznie vagy fiókot létrehoznia: megadja az e-mail-címét, azonnal kap egy kódot, és írhatunk Önnek, hogy megerősítsük, Ön az. A visszaigazolás tartalmazza a beküldött adatokat a dátummal és az időponttal, és erre a címre is elküldjük. A lemondás vagy az elállás nem törli az adatait; arra a törlés szolgál."
+      "t": "A kezdőlap első képernyőjén, minden nyilvános oldal láblécében és a szerkesztő kapcsolatfelvételi menüjében ott a „Szolgáltatás lemondása” és az „Elállás a szerződéstől itt” gomb. Nem kell bejelentkeznie vagy fiókot létrehoznia: megadja az e-mail-címét, azonnal kap egy kódot, és írhatunk Önnek, hogy megerősítsük, Ön az. A visszaigazolás tartalmazza a beküldött adatokat a dátummal és az időponttal, és erre a címre is elküldjük. A lemondás vagy az elállás nem törli az adatait; arra a törlés szolgál."
     },
     {
       "k": "h",

@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Onder de bovenbalk van elke openbare pagina, en in het contactmenu van de editor, staan de knoppen “Dienst opzeggen” en “Hier herroepen”. Je hoeft niet in te loggen of een account te maken: je laat je e-mailadres achter, je krijgt meteen een code en we kunnen je schrijven om te bevestigen dat jij het bent. Opzeggen of herroepen verwijdert je gegevens niet; daarvoor is er verwijdering. De bevestiging bevat wat je verstuurde, met datum en tijd, en we sturen haar ook naar dat adres."
+      "t": "Op het eerste scherm van de startpagina, onderaan elke openbare pagina en in het contactmenu van de editor staan de knoppen “Dienst opzeggen” en “Hier herroepen”. Je hoeft niet in te loggen of een account te maken: je laat je e-mailadres achter, je krijgt meteen een code en we kunnen je schrijven om te bevestigen dat jij het bent. Opzeggen of herroepen verwijdert je gegevens niet; daarvoor is er verwijdering. De bevestiging bevat wat je verstuurde, met datum en tijd, en we sturen haar ook naar dat adres."
     },
     {
       "k": "h",

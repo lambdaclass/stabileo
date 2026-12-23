@@ -7,6 +7,8 @@
   import HeroFigures from './HeroFigures.svelte';
   import CommunityCount from './community/CommunityCount.svelte';
   import { headingSentences } from './hero-heading';
+  import ConsumerLinks from '../legal/ConsumerLinks.svelte';
+  import { accounts } from '../../lib/features';
 
   type Props = { prefersReducedMotion?: boolean };
   let { prefersReducedMotion = false }: Props = $props();
@@ -15,6 +17,9 @@
 </script>
 
 <section class="sec sec--ink hero" data-section="hero" id="top" aria-labelledby="hero-title">
+  {#if __PUBLIC_FEATURES__.accounts && accounts()}
+    <div class="wrap hero-consumer"><ConsumerLinks variant="top" /></div>
+  {/if}
   <div class="wrap hero-grid">
     <div class="hero-heading">
       <Eyebrow n="01" label={t('landing.ebHero')} />

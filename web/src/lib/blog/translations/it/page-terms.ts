@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Puoi disdire il servizio o recedere da un contratto con i pulsanti «Disdici il servizio» e «Recedere dal contratto qui», sotto la barra superiore di ogni pagina pubblica e nel menu contatti dell’editor, senza accedere. Ti diamo subito un codice e ti confermiamo l’esito per iscritto. Né la disdetta né il recesso eliminano i tuoi dati, e chiedere la cancellazione dei tuoi dati non comporta la rinuncia ad alcun diritto."
+      "t": "Puoi disdire il servizio o recedere da un contratto con i pulsanti «Disdici il servizio» e «Recedere dal contratto qui», nella prima schermata della pagina iniziale, in fondo a ogni pagina pubblica e nel menu contatti dell’editor, senza accedere. Ti diamo subito un codice e ti confermiamo l’esito per iscritto. Né la disdetta né il recesso eliminano i tuoi dati, e chiedere la cancellazione dei tuoi dati non comporta la rinuncia ad alcun diritto."
     },
     {
       "k": "h",

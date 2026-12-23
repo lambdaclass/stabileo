@@ -94,7 +94,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bạn có thể hủy dịch vụ hoặc rút khỏi hợp đồng bằng các nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây” bên dưới thanh trên cùng của mỗi trang công khai và trong menu liên hệ của trình soạn thảo, không cần đăng nhập. Chúng tôi cấp mã ngay và xác nhận kết quả bằng văn bản. Hủy dịch vụ hay rút khỏi hợp đồng đều không xóa dữ liệu của bạn, và yêu cầu xóa dữ liệu không có nghĩa là từ bỏ bất kỳ quyền nào."
+      "t": "Bạn có thể hủy dịch vụ hoặc rút khỏi hợp đồng bằng các nút “Hủy dịch vụ” và “Rút khỏi hợp đồng tại đây” trên màn hình đầu tiên của trang chủ, ở cuối mỗi trang công khai và trong menu liên hệ của trình soạn thảo, không cần đăng nhập. Chúng tôi cấp mã ngay và xác nhận kết quả bằng văn bản. Hủy dịch vụ hay rút khỏi hợp đồng đều không xóa dữ liệu của bạn, và yêu cầu xóa dữ liệu không có nghĩa là từ bỏ bất kỳ quyền nào."
     },
     {
       "k": "h",

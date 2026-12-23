@@ -15,8 +15,6 @@
   import PublicLink from '../landing/PublicLink.svelte';
   import OpenEditorButton from '../landing/OpenEditorButton.svelte';
   import ThemeToggle from '../ThemeToggle.svelte';
-  import ConsumerLinks from '../legal/ConsumerLinks.svelte';
-  import { accounts } from '../../lib/features';
 
   let stars = $state<number | null>(null);
   let open = $state(false);
@@ -57,7 +55,7 @@
 
 <svelte:window onpopstate={close} onkeydown={(e) => { if (e.key === 'Escape') open = false; }} />
 
-<nav class="nav site-header" class:with-consumer={__PUBLIC_FEATURES__.accounts && accounts()} aria-label={t('landing.navPrimary')} data-current={current ?? ''}>
+<nav class="nav site-header" aria-label={t('landing.navPrimary')} data-current={current ?? ''}>
   <div class="nav-inner">
     <a class="nav-brand" href={publicHref('/', publicI18n.locale)} aria-label={path === '/' ? t('landing.navBackToTop') : undefined} onclick={(e) => { if (!plain(e)) return; if (path === '/') go('top'); else goPublic('/'); }}>
       <span class="nav-logo"><BrandMark /></span>
@@ -122,7 +120,4 @@
       {/if}
     </div>
   </div>
-  {#if __PUBLIC_FEATURES__.accounts && accounts()}
-    <div class="consumer-row"><ConsumerLinks /></div>
-  {/if}
 </nav>

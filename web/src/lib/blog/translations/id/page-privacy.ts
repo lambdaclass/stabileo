@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Di bawah bilah atas setiap halaman publik, dan di menu kontak editor, ada tombol “Batalkan layanan” dan “Tarik diri dari kontrak di sini”. Anda tidak perlu masuk atau membuat akun: Anda meninggalkan email, kami langsung memberi kode, dan kami dapat menulis untuk memastikan ini Anda. Membatalkan atau menarik diri tidak menghapus data Anda; untuk itu ada penghapusan. Tanda terima memuat yang Anda kirim, beserta tanggal dan jamnya, dan kami juga mengirimkannya ke alamat itu."
+      "t": "Di layar pertama halaman utama, di bagian bawah setiap halaman publik, dan di menu kontak editor ada tombol “Batalkan layanan” dan “Tarik diri dari kontrak di sini”. Anda tidak perlu masuk atau membuat akun: Anda meninggalkan email, kami langsung memberi kode, dan kami dapat menulis untuk memastikan ini Anda. Membatalkan atau menarik diri tidak menghapus data Anda; untuk itu ada penghapusan. Tanda terima memuat yang Anda kirim, beserta tanggal dan jamnya, dan kami juga mengirimkannya ke alamat itu."
     },
     {
       "k": "h",

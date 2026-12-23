@@ -109,7 +109,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Herkese açık her sayfanın üst çubuğunun altında ve düzenleyicinin iletişim menüsünde “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleri bulunur. Giriş yapmanız veya hesap oluşturmanız gerekmez: e-postanızı bırakırsınız, size hemen bir kod veririz ve siz olduğunuzu doğrulamak için size yazabiliriz. İptal veya cayma verilerinizi silmez; bunun için silme talebi vardır. Alındı belgesi gönderdiklerinizi tarih ve saatiyle birlikte içerir; onu o adrese de göndeririz."
+      "t": "Ana sayfanın ilk ekranında, herkese açık her sayfanın altbilgisinde ve düzenleyicinin iletişim menüsünde “Hizmeti iptal et” ve “Sözleşmeden burada cayın” düğmeleri bulunur. Giriş yapmanız veya hesap oluşturmanız gerekmez: e-postanızı bırakırsınız, size hemen bir kod veririz ve siz olduğunuzu doğrulamak için size yazabiliriz. İptal veya cayma verilerinizi silmez; bunun için silme talebi vardır. Alındı belgesi gönderdiklerinizi tarih ve saatiyle birlikte içerir; onu o adrese de göndeririz."
     },
     {
       "k": "h",
