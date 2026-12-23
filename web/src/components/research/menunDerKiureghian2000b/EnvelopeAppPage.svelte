@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { holdPrerender } from '../../../lib/prerender-hold';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
   import Chart from '../spectra/Chart.svelte';
@@ -109,7 +110,7 @@
     }
   }
 
-  onMount(() => { show(record); return () => { run += 1; disposed = true; sec?.free(); sec = null; }; });
+  onMount(() => { void holdPrerender(show(record)); return () => { run += 1; disposed = true; sec?.free(); sec = null; }; });
 </script>
 
 <ExperimentShell paperId="menun-der-kiureghian-2000b" name={t.title} lead={t.lead} introInArticle compactHeader locale={publicI18n.locale}

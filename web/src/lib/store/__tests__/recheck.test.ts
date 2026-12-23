@@ -494,6 +494,7 @@ describe('edited projects with older provenance', () => {
     const reportNoticeId = 'steel-check-reported-lengths';
     expect(allChanges.filter(change => change.id === reportNoticeId)).toHaveLength(1);
     if (unifiedPlates()) rcNoticeIds.unshift('default-covers-table-20-5-1-3-1');
+    rcNoticeIds.unshift('beam-ductility-by-station');
     const rcNotices = new Set(rcNoticeIds);
     expect(allChanges.filter(c => rcNotices.has(c.id)).map(c => c.id).sort()).toEqual(rcNoticeIds);
     {

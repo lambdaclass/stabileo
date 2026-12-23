@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 juga memperbesar eksentrisitas statis 1,5 kali: nilainya diberikan analisis, periksa secara terpisah.",
   "loads.is.seismic.note.modalIgnored": "Analisis modal yang diminta tidak dipakai: rencana ini menerapkan metode statik ekuivalen (7.6).",
   "loads.is.seismic.note.notCovered": "Ketidakberaturan (tabel 5 dan 6), komponen vertikal (6.3.3), 30 % pada arah lain untuk sistem tidak ortogonal (6.3.2.2), dan pemeriksaan simpangan antarlantai (7.11.1) tidak dibuat: periksa secara terpisah.",
+  "regulations.name.is800": "IS 800 ({edition}), keadaan batas",
+  "steelSheet.country.IN": "India",
+  "steelSheet.is800.basis": "{clause}: IS 800:2007 di sini mengikuti EN 1993-1-1; uraiannya ditulis dengan rumus dan penomoran standar itu ({ec3}), dengan γm0 = 1,10 dan γm1 = 1,25 dari IS 800 (Tabel 5).",
+  "steelSheet.is800.scope": "Pemeriksa EN 1993-1-1 dengan faktor parsial IS 800 (γm0 = 1,10, γm1 = 1,25, Tabel 5) dan αLT dari 8.2.2: tarik (6), tekan dengan kurva Tabel 10 (7.1.2), lentur dan tekuk torsi lateral (8.2), geser (8.4), gaya kombinasi (9.2, 9.3). Kelas penampang dan batas tekuk geser badan EN 1993-1-1, yang lebih ketat dari Tabel 2 dan 8.4.2, dipertahankan.",
 };
 
 export default messages;
