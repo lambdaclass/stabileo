@@ -92,8 +92,8 @@ export function expectOnly(id: string, r: SanityReport | null): void {
 }
 
 /* In one file the examples outran a CI shard's 45 minutes: a steel building takes over 10 minutes on CI. */
-const PARTS = 5;
-const HEAVY = [['pro-steel-chevron'], ['pro-steel-eccentric'], ['pro-steel-moment-frames'], ['pro-composite-beams'], ['pro-steel-building-slabs', 'pro-rc-steel-columns']];
+const PARTS = 6;
+const HEAVY = [['pro-steel-chevron'], ['pro-steel-eccentric'], ['pro-steel-moment-frames'], ['pro-composite-beams'], ['pro-steel-building-slabs'], ['pro-rc-steel-columns']];
 
 export function examplePart(k: number): string[] {
   const heavy = new Set(HEAVY.flat());
