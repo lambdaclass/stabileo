@@ -87,7 +87,9 @@ After the release, `bin/stabileo eval 'StabileoPrivacy.Release.import_manual_era
 
 ## 7. External tasks and reviews
 
-Each task is one obligation to check, with a system and an action. `verify` means: find out whether the person's data is there, and act if it is. `notify` appears only where Stabileo knows a provider accepted the person's data. Close a task as done with a kind of evidence (provider's confirmation, checked in the system, records reviewed, message sent) or as not applicable with its reason (system not used, no data found, outside the request), always with a note of what was checked, when and the answer. Never send the person's data to a provider that did not receive it.
+Each task is one obligation to check, with a system and an action. `verify` means: find out whether the person's data is there, and act if it is. `notify` appears only where Stabileo knows a provider accepted the person's data. Close a task as done with a kind of evidence (provider's confirmation, checked in the system, records reviewed, message sent) or as not applicable with its reason (system not used, no data found, outside the request), always with a note of what was checked, when and the answer. Never send the person's data to a provider that did not receive it. A platform's task cannot be closed while a send that was under way has no outcome, and if the outcome changes the task the page asks to open it again.
+
+In a review of data that only shares the address, choose each element that is proved to be this person's. Whatever is not chosen stays, including what arrives meanwhile. A comment sent from another account belongs to that account and is not offered.
 
 | System | What to do |
 |--------|------------|
@@ -105,7 +107,7 @@ A verified erasure with no account behind it: link the account if it turns up; o
 
 ## 8. Answer and close
 
-Write the closing answer only from what the request page and the tasks show. Send it, then record "Answer sent" with the time it left and the channel. A request closes only with a typed outcome and the answer recorded; an erasure also needs every task closed, and once restricted it can only close as done. After closure nothing can be added to a request. The contact address, notes and every free text are purged 30 days after closure; the reference, dates, kind, outcome and typed reasons stay as the record.
+Write the closing answer only from what the request page and the tasks show. Send it, then record "Answer sent" with the time it left and the channel. The time cannot be in the future nor before the request arrived, and an answer sent before the erasure finished does not close it: send and record another one. A request closes only with a typed outcome and the answer recorded; an erasure also needs every task closed, and once restricted it can only close as done. After closure nothing can be added to a request. The contact address, notes and every free text are purged 30 days after closure; the reference, dates, kind, outcome and typed reasons stay as the record.
 
 ## Templates
 
