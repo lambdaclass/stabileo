@@ -7,9 +7,9 @@ import type { AnalysisResults, FullEnvelope } from '../engine/types';
 import type { AnalysisResults3D, FullEnvelope3D } from '../engine/types-3d';
 import { computeElementDiagram, envelopeExtrema } from '../engine/diagrams';
 import { computeGlobalMax3D, transverseResultantMax3D } from '../engine/diagrams-3d';
-import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import { get2DDisplayDisplacementVertical } from '../geometry/coordinate-system';
 import type { Quantity } from '../utils/units';
+import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 
 export type ResponseKey = 'delta' | 'moment' | 'shear' | 'axial' | 'reaction';
 export type Response = Record<ResponseKey, number> & { componentEnvelopeBound?: boolean; nodalEnvelopeBound?: boolean };
@@ -62,12 +62,11 @@ function envelopePeak(diagram: Parameters<typeof envelopeExtrema>[0], expected: 
   return peak([...ranges.values()].map(range => Math.max(range.maxValue, -range.minValue)));
 }
 
-function unlessUnavailable<T>(read: () => T, unavailable: T): T {
-  try {
-    return read();
-  } catch (error) {
-    if (!(error instanceof Error) || error.message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw error;
-    return unavailable;
+/** A resultant whose extrema the diagrams cannot determine reads as not a number, which the panel says in words. */
+function undeterminedAsNaN(read: () => { maximum: number; bounded: boolean }): { maximum: number; bounded: boolean } {
+  try { return read(); } catch (e) {
+    if (e instanceof Error && e.message === DIAGRAM_EXTREMA_UNAVAILABLE) return { maximum: NaN, bounded: false };
+    throw e;
   }
 }
 
@@ -79,7 +78,7 @@ export function response3D(result: AnalysisResults3D, rows?: ResponseRows, envel
   const resultant = (kind: 'moment' | 'shear') => envelope ? {
     maximum: Math.hypot(envelopePeak(kind === 'moment' ? envelope.momentY : envelope.shearY, expected),
       envelopePeak(kind === 'moment' ? envelope.momentZ : envelope.shearZ, expected)), bounded: true,
-  } : unlessUnavailable(() => transverseResultantMax3D(ef, kind), { maximum: NaN, bounded: false });
+  } : undeterminedAsNaN(() => transverseResultantMax3D(ef, kind));
   const moment = resultant('moment');
   const shear = resultant('shear');
   return {
@@ -88,7 +87,7 @@ export function response3D(result: AnalysisResults3D, rows?: ResponseRows, envel
     ...(r.magnitude || moment.bounded || shear.bounded ? { componentEnvelopeBound: true } : {}),
     moment: envelope || complete ? moment.maximum : NaN,
     shear: envelope || complete ? shear.maximum : NaN,
-    axial: envelope ? envelopePeak(envelope.axial, expected) : complete ? unlessUnavailable(() => computeGlobalMax3D(ef, 'axial'), NaN) : NaN,
+    axial: envelope ? envelopePeak(envelope.axial, expected) : complete ? undeterminedAsNaN(() => ({ maximum: computeGlobalMax3D(ef, 'axial'), bounded: true })).maximum : NaN,
     reaction: nodalPeak(rows?.supports, r.reactions, x => Math.hypot(x.fx, x.fy, x.fz)),
   };
 }
