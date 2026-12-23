@@ -755,3 +755,42 @@ test-skip web/src/lib/three/__tests__/drawn-section-extrusion.test.ts: d('drawn 
 
 ## Needs a compatible WASM section export; vitest.setup.ts fails the CI run when that export is absent.
 test-skip web/src/lib/three/__tests__/drawn-section-extrusion.test.ts: d('members of variable section in the 3D view') via hasCanonicalGeometryExport() ? describe : describe.skip
+
+## The real Connect e2e needs the Windows demo server from make connect.demo, which CI does not run; the fake-server specs cover the flow.
+test-skip web/e2e/connect-real.spec.ts: test.skip(process.env.STABILEO_CONNECT_DEMO !== '1', 'needs `make connect.demo` running')
+
+## The real Connect e2e needs the Windows demo server from make connect.demo, which CI does not run; the fake-server specs cover the flow.
+test-env web/e2e/connect-real.spec.ts: test.skip(process.env.STABILEO_CONNECT_DEMO !== '1', 'needs `make connect.demo` running')
+
+## SAP2000 and ETABS sample files are third-party and not in the repo; the run reads them from a local folder, and committed fixtures cover the readers.
+test-skip web/src/lib/interop/__tests__/csi-samples.local.test.ts: describe.skipIf(!DIR || !existsSync(DIR))('SAP2000 and ETABS files from CSI_SAMPLES_DIR')
+
+## SAP2000 and ETABS sample files are third-party and not in the repo; the run reads them from a local folder, and committed fixtures cover the readers.
+test-env web/src/lib/interop/__tests__/csi-samples.local.test.ts: describe.skipIf(!DIR || !existsSync(DIR))
+
+## SAP2000 and ETABS sample files are third-party and not in the repo; the run reads them from a local folder, and committed fixtures cover the readers.
+test-env web/src/lib/interop/__tests__/csi-samples.local.test.ts: for (const p of DIR && existsSync(DIR) ? files(DIR) : []) { it(p.slice(DIR.length + 1), () => { const text = readFileSync(p, 'latin1'); const out = guarded(/\.(e2k|\$et)$/i.test(p) … [3e1de34655fba12a]
+
+## Real SAP2000 result exports are third-party and not in the repo; the run reads them from a local folder, and hand-worked benchmarks cover the comparison.
+test-skip web/src/lib/interop/__tests__/second-opinion-samples.local.test.ts: describe.skipIf(!DIR || !existsSync(DIR))('real SAP2000 results against Stabileo')
+
+## Real SAP2000 result exports are third-party and not in the repo; the run reads them from a local folder, and hand-worked benchmarks cover the comparison.
+test-env web/src/lib/interop/__tests__/second-opinion-samples.local.test.ts: describe.skipIf(!DIR || !existsSync(DIR))
+
+## Real SAP2000 result exports are third-party and not in the repo; the run reads them from a local folder, and hand-worked benchmarks cover the comparison.
+test-env web/src/lib/interop/__tests__/second-opinion-samples.local.test.ts: for (const folder of DIR ? folders(DIR) : []) { it(folder.slice(DIR.length), () => { const files = readdirSync(folder); const modelFile = files.find((f) => /\.\$2k$|\.s2k$/i.test(f … [e592e6a9d93e1555]
+
+## STAAD.Pro samples and their results are third-party and not in the repo; a sample without results or that the import blocks is not comparable, and committed fixtures cover the reader.
+test-skip web/src/lib/interop/__tests__/staad-results.local.test.ts: describe.skipIf(!DIR || !existsSync(DIR))('STAAD samples solved in Stabileo against STAAD results')
+
+## STAAD.Pro samples and their results are third-party and not in the repo; a sample without results or that the import blocks is not comparable, and committed fixtures cover the reader.
+test-env web/src/lib/interop/__tests__/staad-results.local.test.ts: describe.skipIf(!DIR || !existsSync(DIR))
+
+## STAAD.Pro samples and their results are third-party and not in the repo; a sample without results or that the import blocks is not comparable, and committed fixtures cover the reader.
+test-env web/src/lib/interop/__tests__/staad-results.local.test.ts: for (const f of files) { it(f, () => { const folder = join(DIR, dirname(f)); const xlsx = readdirSync(folder).find((x) => /Results\.xlsx$/.test(x)); if (!xlsx) return; const { mode … [f53783b9c3a7c7fd]
+
+## STAAD.Pro samples and their results are third-party and not in the repo; a sample without results or that the import blocks is not comparable, and committed fixtures cover the reader.
+test-env web/src/lib/interop/__tests__/staad-results.local.test.ts: if (!xlsx) return;
+
+## STAAD.Pro samples and their results are third-party and not in the repo; a sample without results or that the import blocks is not comparable, and committed fixtures cover the reader.
+test-env web/src/lib/interop/__tests__/staad-results.local.test.ts: if (report.findings.some((x) => x.level === 'blocking')) { console.log(f, 'blocked'); return; }

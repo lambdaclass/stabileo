@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Stabileo.Connect.Csi</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../fixtures/stabileo-portal.s2k" LogicalName="Stabileo.Connect.Csi.stabileo-portal.s2k" />
+    <EmbeddedResource Include="../../fixtures/stabileo-portal.e2k" LogicalName="Stabileo.Connect.Csi.stabileo-portal.e2k" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
+  </ItemGroup>
+</Project>
