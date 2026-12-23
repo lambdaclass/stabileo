@@ -70,7 +70,8 @@ on a restored database or a tampered line.
 5. Start the service. The gate passes.
 
 A manual erasure made with `scripts/privacy/manual-erasure.sql` before the release is in the ledger
-only once `StabileoPrivacy.Release.import_manual_erasure/3` has recorded it.
+only once `StabileoPrivacy.Release.import_manual_erasure/2` has recorded it. Until then, whoever
+restores a copy goes through the receipts in the case file first (`requests-procedure.md`, step 6).
 
 `StabileoPrivacy.RestoreTest` does this against a whole local database copied before two erasures
 and restored after them.

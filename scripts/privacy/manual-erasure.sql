@@ -1,155 +1,310 @@
 -- Erases one account by hand, for an urgent request while the privacy release is not deployed.
--- Written for the schema production has before it (no privacy tables), and safe on the one after.
+-- Only for the schema production has before that release; on a later one it refuses.
 --
---   psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<request reference> -f scripts/privacy/manual-erasure.sql
---   psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<request reference> -v confirm=<the same uuid> -f ...
+-- NOT AUTHORIZED ON REAL DATA until its review is signed off (docs/privacy/requests-procedure.md).
 --
--- Without `confirm` equal to the account id it only reports and rolls back. It refuses, changing
--- nothing, whenever other people's data or a decision is involved: an admin allowlist entry,
--- other people's attempts on the account's exams, its own attempts on someone else's, comments or
--- research forms that only share the address, a conversion matched by the address alone, or a
--- conversion being sent right now. Those wait for the review in the admin, after the release.
+-- Rehearsal, strictly read-only (one REPEATABLE READ, READ ONLY transaction, no hash printed):
+--   psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> \
+--        -v received_at=<first message, ISO 8601 with offset> -f scripts/privacy/manual-erasure.sql
+-- Erasure, with the backend stopped and every other client disconnected: the same, plus
+--        -v confirm=<the same uuid>
 --
--- Keep the printed `ledger_account_hash` with the request: after the release,
--- StabileoPrivacy.Release.import_manual_erasure/3 records it in the ledger, so a restored backup
--- is cleaned too. See docs/privacy/requests-procedure.md.
+-- It exits 0 only for a finished rehearsal or a committed erasure. Any refusal is an SQL error,
+-- exit code 3, with nothing changed. The receipt is printed only after the COMMIT, read back from
+-- the row the same transaction wrote in `admin_actions`: a rehearsal or a rollback leaves none.
+-- If the connection drops after the COMMIT, the same command prints the same receipt again.
+-- `rehearsal_sessions` is how many other sessions the automated tests keep open; never set it.
 
 \set ON_ERROR_STOP on
+\set AUTOCOMMIT on
 \if :{?account_id}
 \else
-\echo 'Pass -v account_id=<uuid>.'
-\quit
+\set account_id ''
 \endif
 \if :{?label}
 \else
-\set label 'manual'
+\set label ''
+\endif
+\if :{?received_at}
+\else
+\set received_at ''
 \endif
 \if :{?confirm}
 \else
 \set confirm ''
 \endif
-
-BEGIN;
-SET LOCAL lock_timeout = '10s';
-SET LOCAL statement_timeout = '60s';
-
-SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = btrim(:'account_id')) AS found \gset
-
-\if :found
+\if :{?rehearsal_sessions}
 \else
-\echo 'No account with that id. Nothing changed.'
-ROLLBACK;
+\set rehearsal_sessions 0
+\endif
+
+SET timezone = 'UTC';
+SET lock_timeout = '10s';
+SET statement_timeout = '60s';
+SET idle_in_transaction_session_timeout = '120s';
+SET client_min_messages = warning;
+
+SELECT set_config('manual.account_id', btrim(:'account_id'), false) AS _a,
+       set_config('manual.label', btrim(:'label'), false) AS _b,
+       set_config('manual.received_at', btrim(:'received_at'), false) AS _c,
+       set_config('manual.confirm', btrim(:'confirm'), false) AS _d,
+       set_config('manual.sessions', :'rehearsal_sessions', false) AS _e,
+       btrim(:'account_id') AS account_id, btrim(:'label') AS label, btrim(:'confirm') AS confirm \gset
+
+DO $$
+DECLARE
+  received timestamptz;
+BEGIN
+  IF current_setting('manual.account_id') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+    RAISE EXCEPTION 'REFUSED: account_id must be the account''s UUID, in lowercase';
+  END IF;
+  IF current_setting('manual.label') !~ '^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$' THEN
+    RAISE EXCEPTION 'REFUSED: label must be the request reference, like ABCD-EFGH-JKMN';
+  END IF;
+  IF current_setting('manual.received_at') !~ '^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?(Z|[+-]\d\d:?\d\d)$' THEN
+    RAISE EXCEPTION 'REFUSED: received_at must be the first message''s time, like 2026-12-01T10:30:00Z';
+  END IF;
+  received := current_setting('manual.received_at')::timestamptz;
+  IF received > clock_timestamp() OR received < timestamptz '2025-01-01 00:00:00Z' THEN
+    RAISE EXCEPTION 'REFUSED: received_at is not a possible reception time';
+  END IF;
+  IF current_setting('manual.confirm') NOT IN ('', current_setting('manual.account_id')) THEN
+    RAISE EXCEPTION 'REFUSED: confirm does not match account_id';
+  END IF;
+  IF to_regclass('privacy_requests') IS NOT NULL THEN
+    RAISE EXCEPTION 'REFUSED: this database has the privacy release; use the admin site';
+  END IF;
+END $$;
+
+SELECT :'confirm' <> '' AS executing \gset
+SELECT encode(sha256(convert_to(btrim(:'account_id'), 'UTF8')), 'hex') AS id_hash \gset
+
+SELECT EXISTS (SELECT 1 FROM admin_actions
+               WHERE action = 'privacy.manual_erasure'
+                 AND (details ->> 'reference' = btrim(:'label') OR details ->> 'account_hash' = :'id_hash')) AS already \gset
+
+\if :already
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM admin_actions
+      WHERE action = 'privacy.manual_erasure'
+        AND (details ->> 'reference' = current_setting('manual.label')
+             OR details ->> 'account_hash' = encode(sha256(convert_to(current_setting('manual.account_id'), 'UTF8')), 'hex'))) <> 1
+     OR NOT EXISTS (
+       SELECT 1 FROM admin_actions
+       WHERE action = 'privacy.manual_erasure'
+         AND details ->> 'reference' = current_setting('manual.label')
+         AND details ->> 'account_hash' = encode(sha256(convert_to(current_setting('manual.account_id'), 'UTF8')), 'hex')
+         AND (details ->> 'received_at')::timestamptz = current_setting('manual.received_at')::timestamptz) THEN
+    RAISE EXCEPTION 'REFUSED: an erasure is already recorded with this reference or account and other data';
+  END IF;
+  IF EXISTS (SELECT 1 FROM accounts WHERE id = current_setting('manual.account_id')::uuid) THEN
+    RAISE EXCEPTION 'REFUSED: an erasure is recorded for this account, and the account exists';
+  END IF;
+END $$;
+\echo 'This erasure was already committed. Its receipt:'
+SELECT 'manual-erasure-receipt: ' || details::text FROM admin_actions
+WHERE action = 'privacy.manual_erasure' AND details ->> 'reference' = btrim(:'label') \g (format=unaligned tuples_only=on)
 \quit
 \endif
 
-SELECT a.id AS target_id, lower(btrim(a.email)) AS target_email
-FROM accounts a WHERE a.id::text = btrim(:'account_id') FOR UPDATE \gset
+\if :executing
+BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM pg_stat_activity
+      WHERE datname = current_database() AND pid <> pg_backend_pid() AND usename IS NOT NULL)
+     > current_setting('manual.sessions')::int THEN
+    RAISE EXCEPTION 'REFUSED: other clients are connected to this database; stop the backend and every other client first';
+  END IF;
+END $$;
+-- Lock order: the account, its exams by id, then the whole job table. A student's start takes its
+-- exam FOR SHARE before inserting, so it either commits before the count below or waits and fails.
+SELECT count(*) AS _locked FROM (SELECT id FROM accounts WHERE id = :'account_id'::uuid FOR UPDATE) l \gset
+SELECT count(*) AS _locked FROM (SELECT id FROM assignments WHERE account_id = :'account_id'::uuid ORDER BY id FOR UPDATE) l \gset
+LOCK TABLE oban_jobs IN SHARE ROW EXCLUSIVE MODE;
+\else
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY;
+\endif
 
-SELECT encode(sha256(convert_to(:'target_id', 'UTF8')), 'hex') AS id_hash,
-       encode(sha256(convert_to(:'target_email', 'UTF8')), 'hex') AS email_hash \gset
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM accounts WHERE id = current_setting('manual.account_id')::uuid) THEN
+    RAISE EXCEPTION 'REFUSED: no account with that id';
+  END IF;
+END $$;
 
-CREATE TEMP TABLE erasure_events ON COMMIT DROP AS
-SELECT j.id, j.state, j.worker, ord, e,
-       CASE
-         WHEN j.worker = 'StabileoMarketing.Workers.XConversionSender'
-              AND e ->> 'conversion_id' IN (:'id_hash', 'first_save-' || :'id_hash') THEN 'own'
-         WHEN j.worker <> 'StabileoMarketing.Workers.XConversionSender'
-              AND (e ->> 'event_id' IN (:'id_hash', 'first_save-' || :'id_hash')
-                   OR COALESCE(e -> 'user_data', e -> 'user') ->> 'external_id' = :'id_hash') THEN 'own'
-         WHEN COALESCE(e -> 'user_data' ->> 'em', e -> 'user' ->> 'email') = :'email_hash' THEN 'conflict'
-         WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(e -> 'identifiers', '[]'::jsonb)) i
-                      WHERE i ->> 'hashed_email' = :'email_hash') THEN 'conflict'
-         ELSE 'none'
-       END AS kind
-FROM oban_jobs j,
-     jsonb_array_elements(CASE j.worker
-                            WHEN 'StabileoMarketing.Workers.XConversionSender' THEN COALESCE(j.args -> 'conversions', '[]'::jsonb)
-                            ELSE COALESCE(j.args -> 'events', '[]'::jsonb)
-                          END) WITH ORDINALITY AS x(e, ord)
-WHERE j.worker IN ('StabileoMarketing.Workers.MetaConversionSender',
-                   'StabileoMarketing.Workers.TikTokConversionSender',
-                   'StabileoMarketing.Workers.XConversionSender');
+SELECT lower(btrim(email)) AS target_email,
+       encode(sha256(convert_to(lower(btrim(email)), 'UTF8')), 'hex') AS email_hash
+FROM accounts WHERE id = :'account_id'::uuid \gset
 
+-- The rules of StabileoMarketing.EventIdentity: every account identifier an event carries has to
+-- name this account. One that names it next to another, or in an unknown form, is a conflict.
+WITH ad_jobs AS (
+  SELECT id, state::text AS state, args,
+         CASE worker WHEN 'StabileoMarketing.Workers.MetaConversionSender' THEN 'meta'
+                     WHEN 'StabileoMarketing.Workers.TikTokConversionSender' THEN 'tiktok'
+                     WHEN 'StabileoMarketing.Workers.XConversionSender' THEN 'x' END AS platform
+  FROM oban_jobs
+  WHERE strpos(args::text, :'id_hash') > 0 OR strpos(args::text, :'email_hash') > 0
+     OR strpos(args::text, :'account_id') > 0
+),
+events AS (
+  SELECT j.id, j.state, j.platform, x.ord, x.e, count(*) OVER (PARTITION BY j.id) AS in_job,
+         (SELECT array_agg(regexp_replace(r, '^(first_save|activation|return)-', ''))
+          FROM unnest(CASE WHEN j.platform = 'x' THEN ARRAY[x.e ->> 'conversion_id']
+                      ELSE ARRAY[x.e ->> 'event_id', x.e -> CASE j.platform WHEN 'meta' THEN 'user_data' ELSE 'user' END ->> 'external_id'] END) r
+          WHERE r <> '') AS accounts
+  FROM ad_jobs j,
+       jsonb_array_elements(CASE
+         WHEN j.platform = 'x' AND jsonb_typeof(j.args -> 'conversions') = 'array' THEN j.args -> 'conversions'
+         WHEN j.platform IN ('meta', 'tiktok') AND jsonb_typeof(j.args -> 'events') = 'array' THEN j.args -> 'events'
+         ELSE '[]'::jsonb END) WITH ORDINALITY AS x(e, ord)
+),
+kinds AS (
+  SELECT id, state, platform, ord, in_job,
+         CASE WHEN accounts IS NOT NULL AND :'id_hash' = ALL (accounts) THEN 'own'
+              WHEN strpos(e::text, :'id_hash') > 0 OR strpos(e::text, :'email_hash') > 0
+                   OR strpos(e::text, :'account_id') > 0 THEN 'conflict'
+              ELSE 'none' END AS kind
+  FROM events
+)
 SELECT
-  EXISTS (SELECT 1 FROM admin_allowed_emails WHERE lower(email) = :'target_email' AND is_active) AS blocked_admin,
-  EXISTS (SELECT 1 FROM assignment_attempts t JOIN assignments s ON s.id = t.assignment_id
-          WHERE s.account_id = :'target_id' AND t.account_id <> :'target_id') AS blocked_third_party_attempts,
-  EXISTS (SELECT 1 FROM assignment_attempts t JOIN assignments s ON s.id = t.assignment_id
-          WHERE t.account_id = :'target_id' AND s.account_id <> :'target_id') AS blocked_own_attempts_elsewhere,
-  EXISTS (SELECT 1 FROM feedback f WHERE f.contact_email = :'target_email'
-          AND (f.account_id IS NULL OR f.account_id <> :'target_id')) AS blocked_feedback_same_email,
-  EXISTS (SELECT 1 FROM autoresearch_submissions s WHERE lower(s.contact_email) = :'target_email') AS blocked_research_form,
-  EXISTS (SELECT 1 FROM erasure_events WHERE kind = 'conflict') AS blocked_conversion_conflict,
-  EXISTS (SELECT 1 FROM erasure_events WHERE kind = 'own' AND state NOT IN
-          ('available', 'scheduled', 'retryable', 'completed', 'discarded', 'cancelled')) AS blocked_send_in_flight
+  COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'state', state, 'platform', platform, 'ord', ord, 'in_job', in_job))
+            FROM kinds WHERE kind = 'own'), '[]'::jsonb) AS own_events,
+  (SELECT count(*) FROM kinds WHERE kind = 'conflict')
+    + (SELECT count(*) FROM ad_jobs j WHERE NOT EXISTS (SELECT 1 FROM kinds k WHERE k.id = j.id AND k.kind <> 'none')) AS n_conflicts,
+  (SELECT count(DISTINCT id) FROM kinds WHERE kind <> 'none'
+     AND state NOT IN ('available', 'scheduled', 'retryable', 'completed', 'discarded', 'cancelled')) AS n_in_flight
 \gset
 
-SELECT (:'blocked_admin' OR :'blocked_third_party_attempts' OR :'blocked_own_attempts_elsewhere'
-        OR :'blocked_feedback_same_email' OR :'blocked_research_form'
-        OR :'blocked_conversion_conflict' OR :'blocked_send_in_flight') AS blocked \gset
+SELECT
+  (SELECT count(*) FROM accounts WHERE id = :'account_id'::uuid AND is_active) AS n_active,
+  (SELECT count(*) FROM sessions WHERE account_id = :'account_id'::uuid AND revoked_at IS NULL AND expires_at > now()) AS n_sessions,
+  (SELECT count(*) FROM admin_allowed_emails WHERE lower(email) = :'target_email' AND is_active) AS n_admin,
+  (SELECT count(*) FROM assignment_attempts t JOIN assignments s ON s.id = t.assignment_id
+   WHERE s.account_id = :'account_id'::uuid AND t.account_id <> :'account_id'::uuid) AS n_others_attempts,
+  (SELECT count(*) FROM assignment_attempts t JOIN assignments s ON s.id = t.assignment_id
+   WHERE t.account_id = :'account_id'::uuid AND s.account_id <> :'account_id'::uuid) AS n_attempts_elsewhere,
+  (SELECT count(*) FROM feedback WHERE lower(btrim(contact_email)) = :'target_email'
+     AND account_id IS DISTINCT FROM :'account_id'::uuid) AS n_feedback_same_email,
+  (SELECT count(*) FROM autoresearch_submissions WHERE lower(btrim(contact_email)) = :'target_email') AS n_research_forms,
+  (SELECT count(*) FROM projects WHERE account_id = :'account_id'::uuid) AS n_projects,
+  (SELECT count(*) FROM feedback WHERE account_id = :'account_id'::uuid) AS n_feedback,
+  (SELECT count(*) FROM assignments WHERE account_id = :'account_id'::uuid) AS n_assignments
+\gset
 
-\if :blocked
-\echo 'Refused, nothing changed. Blockers:'
-\echo '  admin allowlist entry:' :blocked_admin
-\echo '  other people''s attempts on its exams:' :blocked_third_party_attempts
-\echo '  its attempts on someone else''s exams:' :blocked_own_attempts_elsewhere
-\echo '  comments that only share the address:' :blocked_feedback_same_email
-\echo '  research forms with the address:' :blocked_research_form
-\echo '  conversion matched by the address alone:' :blocked_conversion_conflict
-\echo '  conversion being sent now (retry in a minute):' :blocked_send_in_flight
+SELECT (:n_active + :n_sessions + :n_admin + :n_others_attempts + :n_attempts_elsewhere + :n_feedback_same_email
+        + :n_research_forms + :n_conflicts + :n_in_flight) > 0 AS blocked,
+       jsonb_array_length(:'own_events'::jsonb) AS n_own_events \gset
+
+\echo 'To erase: 1 account,' :n_projects 'projects,' :n_feedback 'comments,' :n_assignments 'exams,' :n_own_events 'conversion events.'
+\echo 'Blockers (all must be 0):'
+\echo '  account still enabled:' :n_active
+\echo '  sessions still open:' :n_sessions
+\echo '  admin allowlist entry:' :n_admin
+\echo '  other people''s attempts on its exams:' :n_others_attempts
+\echo '  its attempts on someone else''s exams:' :n_attempts_elsewhere
+\echo '  comments that only share the address:' :n_feedback_same_email
+\echo '  research forms with the address:' :n_research_forms
+\echo '  conversions of contradictory or unproven identity:' :n_conflicts
+\echo '  conversions being sent:' :n_in_flight
+
+\if :executing
+\else
 ROLLBACK;
+\if :blocked
+\echo 'REHEARSAL: nothing changed. The erasure would be refused.'
+\else
+\echo 'REHEARSAL: nothing changed. No blockers now; the erasure checks them again under lock.'
+\endif
 \quit
 \endif
 
-WITH own_jobs AS (
-  SELECT id FROM erasure_events GROUP BY id HAVING bool_and(kind = 'own')
-)
-UPDATE oban_jobs j
-SET state = CASE WHEN j.state IN ('available', 'scheduled', 'retryable') THEN 'cancelled' ELSE j.state END,
-    cancelled_at = CASE WHEN j.state IN ('available', 'scheduled', 'retryable') THEN now() ELSE j.cancelled_at END,
-    args = '{"redacted": "privacy"}'::jsonb,
-    errors = ARRAY[]::jsonb[],
-    meta = '{}'::jsonb
-FROM own_jobs o
-WHERE j.id = o.id
-  AND j.state IN ('available', 'scheduled', 'retryable', 'completed', 'discarded', 'cancelled');
+\if :blocked
+DO $$ BEGIN RAISE EXCEPTION 'REFUSED: nothing changed; see the blockers above'; END $$;
+\endif
 
-WITH mixed AS (
-  SELECT id, worker,
-         jsonb_agg(e ORDER BY ord) FILTER (WHERE kind <> 'own') AS kept
-  FROM erasure_events
-  GROUP BY id, worker
-  HAVING bool_or(kind = 'own') AND NOT bool_and(kind = 'own')
-)
-UPDATE oban_jobs j
-SET args = jsonb_set(j.args,
-                     CASE WHEN m.worker = 'StabileoMarketing.Workers.XConversionSender' THEN '{conversions}'::text[] ELSE '{events}'::text[] END,
-                     m.kept),
-    errors = ARRAY[]::jsonb[]
-FROM mixed m
-WHERE j.id = m.id
-  AND j.state IN ('available', 'scheduled', 'retryable', 'completed', 'discarded', 'cancelled');
+SELECT set_config('manual.own_events', :'own_events', true) AS _f,
+       set_config('manual.target_email', :'target_email', true) AS _g \gset
 
-UPDATE admin_actions a
-SET target_id = NULL,
-    details = jsonb_build_object('redacted', 'privacy', 'request', :'label')
-WHERE (a.target_type = 'account' AND a.target_id = :'target_id')
-   OR (a.target_type = 'project' AND a.target_id IN (SELECT id::text FROM projects WHERE account_id = :'target_id'))
-   OR (a.target_type = 'feedback' AND a.target_id IN (SELECT id::text FROM feedback WHERE account_id = :'target_id'))
-   OR (a.target_type = 'allowed_email'
-       AND a.target_id IN (SELECT id::text FROM admin_allowed_emails WHERE lower(email) = :'target_email' AND NOT is_active));
+DO $$
+DECLARE
+  target uuid := current_setting('manual.account_id')::uuid;
+  address text := current_setting('manual.target_email');
+  own jsonb := current_setting('manual.own_events')::jsonb;
+  waiting text[] := ARRAY['available', 'scheduled', 'retryable'];
+  expected int;
+  written int;
+BEGIN
+  SELECT count(DISTINCT e ->> 'id') INTO expected FROM jsonb_array_elements(own) e;
 
-DELETE FROM feedback WHERE account_id = :'target_id';
-DELETE FROM admin_allowed_emails WHERE lower(email) = :'target_email' AND NOT is_active;
-DELETE FROM accounts WHERE id = :'target_id';
+  WITH own_ords AS (
+    SELECT (e ->> 'id')::bigint AS id, e ->> 'state' AS state, e ->> 'platform' AS platform,
+           array_agg((e ->> 'ord')::bigint) AS ords
+    FROM jsonb_array_elements(own) e GROUP BY 1, 2, 3
+  ),
+  kept AS (
+    SELECT o.id, o.state, CASE o.platform WHEN 'x' THEN 'conversions' ELSE 'events' END AS key,
+           (SELECT jsonb_agg(x.e ORDER BY x.ord)
+            FROM jsonb_array_elements(j.args -> CASE o.platform WHEN 'x' THEN 'conversions' ELSE 'events' END)
+                 WITH ORDINALITY AS x(e, ord)
+            WHERE x.ord <> ALL (o.ords)) AS events
+    FROM own_ords o JOIN oban_jobs j ON j.id = o.id
+  )
+  UPDATE oban_jobs j
+  SET state = CASE WHEN k.events IS NULL AND j.state::text = ANY (waiting) THEN 'cancelled' ELSE j.state END,
+      cancelled_at = CASE WHEN k.events IS NULL AND j.state::text = ANY (waiting) THEN now() ELSE j.cancelled_at END,
+      args = CASE WHEN k.events IS NULL THEN '{"redacted": "privacy"}'::jsonb
+                  ELSE jsonb_set(j.args, ARRAY[k.key], k.events) END,
+      meta = CASE WHEN k.events IS NULL THEN '{}'::jsonb ELSE j.meta END,
+      errors = ARRAY[]::jsonb[]
+  FROM kept k
+  WHERE j.id = k.id AND j.state::text = k.state;
+  GET DIAGNOSTICS written = ROW_COUNT;
+  IF written <> expected THEN
+    RAISE EXCEPTION 'REFUSED: a conversion job changed while it was being erased; nothing changed';
+  END IF;
 
-\echo 'ledger_account_hash:' :id_hash
+  UPDATE admin_actions a
+  SET target_id = NULL,
+      details = jsonb_build_object('redacted', 'privacy', 'request', current_setting('manual.label'))
+  WHERE (a.target_type = 'account' AND a.target_id = target::text)
+     OR (a.target_type = 'project' AND a.target_id IN (SELECT id::text FROM projects WHERE account_id = target))
+     OR (a.target_type = 'feedback' AND a.target_id IN (SELECT id::text FROM feedback WHERE account_id = target))
+     OR (a.target_type = 'allowed_email'
+         AND a.target_id IN (SELECT id::text FROM admin_allowed_emails WHERE lower(email) = address AND NOT is_active));
 
-SELECT (btrim(:'confirm') = :'target_id') AS do_commit \gset
-\if :do_commit
+  DELETE FROM feedback WHERE account_id = target;
+  DELETE FROM admin_allowed_emails WHERE lower(email) = address AND NOT is_active;
+  DELETE FROM accounts WHERE id = target;
+  GET DIAGNOSTICS written = ROW_COUNT;
+  IF written <> 1 THEN
+    RAISE EXCEPTION 'REFUSED: the account was not deleted; nothing changed';
+  END IF;
+
+  INSERT INTO admin_actions (id, action, target_type, details, inserted_at)
+  SELECT gen_random_uuid(), 'privacy.manual_erasure', 'privacy_request',
+         jsonb_build_object(
+           'reference', current_setting('manual.label'),
+           'account_hash', encode(sha256(convert_to(target::text, 'UTF8')), 'hex'),
+           'received_at', to_char(current_setting('manual.received_at')::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+           'erased_at', to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+           'conversions', COALESCE((SELECT jsonb_agg(DISTINCT jsonb_build_object(
+              'id', e -> 'id', 'platform', e -> 'platform', 'state', e -> 'state', 'alone', (e ->> 'in_job')::int = 1))
+              FROM jsonb_array_elements(own) e), '[]'::jsonb)),
+         now();
+END $$;
+
 COMMIT;
-\echo 'Committed.'
+
+SELECT NOT EXISTS (SELECT 1 FROM accounts WHERE id = :'account_id'::uuid)
+   AND EXISTS (SELECT 1 FROM admin_actions WHERE action = 'privacy.manual_erasure'
+               AND details ->> 'reference' = :'label' AND details ->> 'account_hash' = :'id_hash') AS verified \gset
+\if :verified
+\echo 'COMMITTED.'
+SELECT 'manual-erasure-receipt: ' || details::text FROM admin_actions
+WHERE action = 'privacy.manual_erasure' AND details ->> 'reference' = :'label' \g (format=unaligned tuples_only=on)
 \else
-ROLLBACK;
-\echo 'Dry run: rolled back. Pass -v confirm=<the account id> to commit.'
+DO $$ BEGIN RAISE EXCEPTION 'UNCERTAIN: the erasure could not be read back; run the same command again before anything else'; END $$;
 \endif

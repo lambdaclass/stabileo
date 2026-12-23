@@ -9,7 +9,7 @@ How Stabileo handles erasure, access, objection, service cancellation and withdr
 | `external-register.md` | Systems outside the database, what they may hold, and what is verified |
 | `restore.md` | The erasure ledger, the boot gate, and what to do after restoring a backup |
 | `scripts/privacy/erasure-diagnostic.sql` | Read-only counts for one account, for an operator with database access |
-| `scripts/privacy/manual-erasure.sql` | An urgent erasure before the release: dry run by default, refuses whenever other people's data or a decision is involved |
+| `scripts/privacy/manual-erasure.sql` | An urgent erasure before the release. **Suspended until reviewed again** (`requests-procedure.md`) |
 
 ## What the product does
 

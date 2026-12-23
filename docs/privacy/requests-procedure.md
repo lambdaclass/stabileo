@@ -1,6 +1,8 @@
 # Handling a privacy or contract request
 
-For whoever answers `contact@stabileo.com`. It works today, before or after the privacy-requests change is deployed: before it, steps 4 to 7 are done by an operator with database access, with the read-only diagnostic and, for an urgent erasure, `scripts/privacy/manual-erasure.sql`; after it, the admin site's Privacy requests page does them.
+> **The urgent erasure by hand is suspended.** `scripts/privacy/manual-erasure.sql` was rewritten after an audit found that its earlier versions could race with a student starting an exam or a worker taking a job, and could print a hash for a rehearsal. Do not run any version on real data until the rewritten one has been reviewed again and an operator is authorized by name. `scripts/privacy/erasure-diagnostic.sql`, which only reads, may be used.
+
+For whoever answers `contact@stabileo.com`. It works today, before or after the privacy-requests change is deployed: before it, steps 4 to 7 are done by an operator with database access, with the read-only diagnostic; after it, the admin site's Privacy requests page does them.
 
 Nothing in this procedure is a legal opinion. Where a step depends on which law applies, it says so; ask legal counsel when it is not clear (`docs/privacy/README.md`, Open points).
 
@@ -62,14 +64,26 @@ Restrict the request on the admin site (or, before the deploy, disable the accou
 
 On the admin site: Execute, typing the reference. One transaction: what is shared with other people is kept, each reason under its own review; the rest is deleted or redacted. Other people's exam submissions are never deleted with an account: the account can only be pseudonymized, and the database itself refuses the delete.
 
-Before the deploy, for an urgent erasure, an authorized operator with database access uses the tested script, never hand-written `DELETE`s:
+### Before the deploy, for an urgent erasure
 
-```sh
-psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> -f scripts/privacy/manual-erasure.sql
-psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> -v confirm=<the same uuid> -f scripts/privacy/manual-erasure.sql
-```
+Suspended until reviewed again (see the top of this page). Once authorized, it is this, and never hand-written `DELETE`s:
 
-The first run only reports and rolls back. The script refuses and changes nothing when an admin allowlist entry, other people's exam attempts, the account's attempts on other exams, comments or research forms sharing the address, a conversion matched only by the address, or a send in flight is involved; those wait for the release. Keep the printed `ledger_account_hash` in the case file: after the release, `bin/stabileo eval 'StabileoPrivacy.Release.import_manual_erasure("<reference>", "<hash>", ~U[<when it ran>])'` opens the request and records it in the ledger, so a restored backup is cleaned too.
+1. From the admin site, disable the account and force its logout. Check that nobody else already acted on the request.
+2. Rehearse. It runs in a read-only transaction, prints counts and blockers, and prints no hash:
+
+   ```sh
+   psql "$DATABASE_URL" -X -v account_id=<uuid> -v label=<reference> -v received_at=<first message, e.g. 2026-12-01T10:30:00Z> -f scripts/privacy/manual-erasure.sql
+   ```
+
+3. Maintenance window. The version in production has no account lock, so nothing may write meanwhile: `systemctl stop stabileo-backend`, wait until `systemctl is-active stabileo-backend` says `inactive`, and disconnect every other client (consoles, `iex`, reports). The script counts the other sessions on the database and refuses if there is one. Stopping lets a send that already started finish; if one was cut, its job stays `executing` and the script refuses: start the backend, let the job settle, and stop it again.
+4. Erase: the same command plus `-v confirm=<the same uuid>`, with its output kept in the case file (`| tee`). It exits 0 and prints `COMMITTED.` and one `manual-erasure-receipt:` line only after the COMMIT. Any other exit code changed nothing, except `UNCERTAIN` or a dropped connection: run the same command again, which prints the same receipt if it had committed.
+5. Start the backend.
+
+It refuses, with exit code 3 and nothing changed, when the account is enabled or has open sessions, an admin allowlist entry, other people's exam attempts, the account's attempts on other exams, comments or research forms that only share the address, a conversion whose identifiers contradict each other or that only shares the address, or a send in flight. Those need the release, or a decision with counsel.
+
+**Until it is imported, the receipt is the only memory of the erasure outside the database.** Keep, in the restricted case file, a list with each receipt, its account id and its command. Whoever restores a copy of the database checks that list before starting the service, and runs step 4 again for each one: on a copy from before the erasure it erases again; on a later one it only prints the receipt.
+
+After the release, `bin/stabileo eval 'StabileoPrivacy.Release.import_manual_erasure("<reference>", "<account_hash of the receipt>")'` opens the request with its original reception and deadlines and records it in the ledger. It reads the evidence the erasure committed in the database and refuses a rehearsal, an account that exists, another reference or impossible dates. After a failure, run it again.
 
 ## 7. External tasks and reviews
 
