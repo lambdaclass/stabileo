@@ -166,6 +166,19 @@ defmodule StabileoBilling.SimulatedFlowsTest do
     assert Ledger.balance(account.id, "test") == credits(1_000)
   end
 
+  test "a declined renewal is recovered from another request, whose clock never moved", %{
+    account: account
+  } do
+    buy(account, "pro", @then_declines)
+    sub = subscription(account)
+    {:ok, _} = Simulator.renew(sub.id, %{})
+    assert Repo.reload!(sub).status == "past_due"
+
+    StabileoRepo.Clock.reset()
+    {:ok, _} = Simulator.recover(sub.id, %{})
+    assert Repo.reload!(sub).status == "active"
+  end
+
   test "cancelling keeps the plan to the end of the period; reactivating takes it back", %{
     account: account
   } do

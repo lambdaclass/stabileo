@@ -139,19 +139,16 @@ defmodule StabileoBilling.Admin do
   end
 
   defp refund_request(txn, %{"type" => "partial", "amount" => amount}, reason)
-       when is_integer(amount) and amount > 0 do
-    if amount < txn.total - txn.refunded_amount,
-      do:
-        {:ok,
-         %{
-           transaction_id: txn.external_id,
-           type: :partial,
-           amount: amount,
-           item_id: nil,
-           reason: reason
-         }},
-      else: {:error, {:validation, %{"amount" => ["must be less than what is left to refund"]}}}
-  end
+       when is_integer(amount) and amount > 0,
+       do:
+         {:ok,
+          %{
+            transaction_id: txn.external_id,
+            type: :partial,
+            amount: amount,
+            item_id: nil,
+            reason: reason
+          }}
 
   defp refund_request(_txn, %{"type" => "partial"}, _reason),
     do: {:error, {:validation, %{"amount" => ["must be a whole number of cents above zero"]}}}

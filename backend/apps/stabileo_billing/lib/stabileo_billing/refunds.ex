@@ -103,8 +103,11 @@ defmodule StabileoBilling.Refunds do
       request.type == :full and (txn.refunded_amount > 0 or pending > 0) ->
         "a full refund is not possible once part of the payment was refunded or is being refunded"
 
-      request.type == :partial and request.amount >= left ->
-        "must be less than what is left to refund"
+      request.type == :partial and request.amount > left ->
+        "must be no more than what is left to refund"
+
+      request.type == :partial and request.amount == txn.total ->
+        "the whole payment is a full refund"
 
       true ->
         nil

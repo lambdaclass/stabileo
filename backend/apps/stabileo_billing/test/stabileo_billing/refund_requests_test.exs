@@ -259,8 +259,8 @@ defmodule StabileoBilling.RefundRequestsTest do
              "a full refund is not possible once part of the payment was refunded or is being refunded"
            ]
 
-    assert ask(txn, token, %{"type" => "partial", "amount" => 600}, 422)["details"]["amount"] == [
-             "must be less than what is left to refund"
+    assert ask(txn, token, %{"type" => "partial", "amount" => 601}, 422)["details"]["amount"] == [
+             "must be no more than what is left to refund"
            ]
 
     ask(txn, token, %{"type" => "partial", "amount" => 300}, 202)
@@ -269,6 +269,25 @@ defmodule StabileoBilling.RefundRequestsTest do
     assert Enum.map(requests(), & &1.status) == ["confirmed", "confirmed"]
     assert Ledger.balance(a.id, "test") == credits(500) - credits(200) - credits(150)
     assert Repo.reload!(txn).refunded_amount == 700
+    assert length(made(remote)) == 2
+  end
+
+  test "what is left after a partial refund can be refunded whole, and nothing beyond it",
+       %{txn: txn, token: token, remote: remote, account: a} do
+    paddle(remote, &pending/2)
+
+    assert ask(txn, token, %{"type" => "partial", "amount" => 1_000}, 422)["details"]["amount"] ==
+             ["the whole payment is a full refund"]
+
+    ask(txn, token, %{"type" => "partial", "amount" => 400}, 202)
+    {:ok, :processed} = approve("adj_rr_1", "partial", 400)
+    ask(txn, token, %{"type" => "partial", "amount" => 600}, 202)
+    {:ok, :processed} = approve("adj_rr_2", "partial", 600)
+
+    assert Repo.reload!(txn).refunded_amount == 1_000
+    assert Ledger.balance(a.id, "test") == 0
+    ask(txn, token, %{"type" => "partial", "amount" => 1}, 422)
+    ask(txn, token, %{"type" => "full"}, 422)
     assert length(made(remote)) == 2
   end
 

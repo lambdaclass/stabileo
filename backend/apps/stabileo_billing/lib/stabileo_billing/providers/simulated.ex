@@ -505,6 +505,8 @@ defmodule StabileoBilling.Providers.Simulated do
     with {:ok, sub} <- fetch("subscription", sub_id),
          true <- sub["status"] == "past_due" || {:error, :not_past_due},
          %{} = txn <- latest_past_due(sub_id) || {:error, :no_past_due_transaction} do
+      advance_to(txn["updated_at"], opts)
+
       txn =
         txn
         |> Map.merge(%{
