@@ -21147,6 +21147,7 @@ const de: Translations = {
   "account.delete.count.feedback": "Von Ihnen gesendete Kommentare: {count}",
   "account.delete.count.sessions": "Offene Sitzungen: {count}",
   "account.delete.shared": "Ein Teil dieser Daten gehört auch anderen Personen, etwa Antworten von Studierenden in Ihren Prüfungen oder Ihre Antworten in der Prüfung einer anderen Lehrkraft. Wir schließen Ihr Konto jetzt und prüfen diesen Teil, bevor wir ihn löschen; das Ergebnis schreiben wir Ihnen.",
+  "account.delete.purchases": "Ihr Konto enthält Käufe von KI-Guthaben. Wir prüfen deren Buchungsbeleg, bevor wir ihn löschen oder von Ihrer Identität trennen, und schreiben Ihnen das Ergebnis. Verbleibendes Guthaben kann nicht mehr verwendet werden.",
   "account.delete.blocked": "Dieses Konto hat Administratorzugang und kann hier nicht gelöscht werden. Schreiben Sie an contact@stabileo.com.",
   "account.delete.noGoogle": "Ihr Konto meldet sich nicht mit Google an, daher können wir es hier nicht bestätigen. Schreiben Sie von der Adresse Ihres Kontos an contact@stabileo.com, dann erledigen wir das für Sie.",
   "account.delete.keeps": "Ihr Google-Konto bleibt unverändert. Modelle, die nur in diesem Browser oder auf Ihrem Computer gespeichert sind, bleiben, wo sie sind.",

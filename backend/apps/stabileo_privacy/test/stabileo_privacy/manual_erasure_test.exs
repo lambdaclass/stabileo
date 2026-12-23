@@ -364,6 +364,16 @@ defmodule StabileoPrivacy.ManualErasureTest do
     {out, 0} = rehearse(db, teacher)
     assert out =~ "The erasure would be refused."
 
+    buyer = account("buyer-manual@example.invalid")
+
+    sql(
+      "INSERT INTO ai_payments (id, account_id, source, amount_cents, currency, status, refunded_cents, inserted_at, updated_at) VALUES (gen_random_uuid(), $1, 'stripe', 1000, 'usd', 'paid', 0, now(), now())",
+      [uuid(buyer)]
+    )
+
+    assert {out, 3} = erase(db, buyer)
+    assert out =~ "purchases of AI balance: 1"
+
     reused = account("reused-manual@example.invalid")
     meta_job([meta_event(Ecto.UUID.generate(), "reused-manual@example.invalid")], "completed")
     assert {out, 3} = erase(db, reused)
@@ -387,7 +397,7 @@ defmodule StabileoPrivacy.ManualErasureTest do
 
     assert job_row(job_id) == ["available", %{"events" => [contradictory]}]
 
-    for id <- [teacher, student, reused, mixed_ids],
+    for id <- [teacher, student, buyer, reused, mixed_ids],
         do: assert(count("accounts", "id = $1", [uuid(id)]) == 1)
   end
 

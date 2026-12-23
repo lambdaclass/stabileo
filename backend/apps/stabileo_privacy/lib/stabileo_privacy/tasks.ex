@@ -36,9 +36,9 @@ defmodule StabileoPrivacy.Tasks do
           do: {"research_copies", "delete", %{"downloads" => n}}
 
     others =
-      for %{system: system} <- impact.external,
-          system in ~w(google_ads ai_provider mailbox backups server_logs),
-          do: {system, "verify", %{}}
+      for %{system: system} = external <- impact.external,
+          system in ~w(google_ads ai_provider payment_processor mailbox backups server_logs),
+          do: {system, "verify", if(n = external[:count], do: %{"count" => n}, else: %{})}
 
     reviews = for code <- impact.reviews, do: {code, "decide", %{}}
 

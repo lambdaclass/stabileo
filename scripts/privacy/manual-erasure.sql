@@ -192,13 +192,15 @@ SELECT
   (SELECT count(*) FROM feedback WHERE lower(btrim(contact_email)) = :'target_email'
      AND account_id IS DISTINCT FROM :'account_id'::uuid) AS n_feedback_same_email,
   (SELECT count(*) FROM autoresearch_submissions WHERE lower(btrim(contact_email)) = :'target_email') AS n_research_forms,
+  (SELECT count(*) FROM ai_payments WHERE account_id = :'account_id'::uuid
+     AND status NOT IN ('failed', 'expired')) AS n_purchases,
   (SELECT count(*) FROM projects WHERE account_id = :'account_id'::uuid) AS n_projects,
   (SELECT count(*) FROM feedback WHERE account_id = :'account_id'::uuid) AS n_feedback,
   (SELECT count(*) FROM assignments WHERE account_id = :'account_id'::uuid) AS n_assignments
 \gset
 
 SELECT (:n_active + :n_sessions + :n_admin + :n_others_attempts + :n_attempts_elsewhere + :n_feedback_same_email
-        + :n_research_forms + :n_conflicts + :n_in_flight) > 0 AS blocked,
+        + :n_research_forms + :n_purchases + :n_conflicts + :n_in_flight) > 0 AS blocked,
        jsonb_array_length(:'own_events'::jsonb) AS n_own_events \gset
 
 \echo 'To erase: 1 account,' :n_projects 'projects,' :n_feedback 'comments,' :n_assignments 'exams,' :n_own_events 'conversion events.'
@@ -210,6 +212,7 @@ SELECT (:n_active + :n_sessions + :n_admin + :n_others_attempts + :n_attempts_el
 \echo '  its attempts on someone else''s exams:' :n_attempts_elsewhere
 \echo '  comments that only share the address:' :n_feedback_same_email
 \echo '  research forms with the address:' :n_research_forms
+\echo '  purchases of AI balance:' :n_purchases
 \echo '  conversions of contradictory or unproven identity:' :n_conflicts
 \echo '  conversions being sent:' :n_in_flight
 

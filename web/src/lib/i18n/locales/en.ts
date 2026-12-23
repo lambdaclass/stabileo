@@ -21310,6 +21310,7 @@ const en: Record<string, string> = {
   "account.delete.count.feedback": "Comments you sent: {count}",
   "account.delete.count.sessions": "Open sessions: {count}",
   "account.delete.shared": "Some of this data also belongs to other people, such as students’ answers on your exams or your answers on another teacher’s exam. We close your account now and review that part before deleting it, and write to you with the result.",
+  "account.delete.purchases": "Your account has AI balance purchases. We review their accounting record before deleting it or separating it from your identity, and write to you with the result. Any balance left can no longer be used.",
   "account.delete.blocked": "This account has admin access, so it cannot be deleted from here. Write to contact@stabileo.com.",
   "account.delete.noGoogle": "Your account does not sign in with Google, so we cannot confirm it here. Write to contact@stabileo.com from your account’s address and we will do it for you.",
   "account.delete.keeps": "Your Google account is not affected. Models saved only in this browser or on your computer stay where they are.",

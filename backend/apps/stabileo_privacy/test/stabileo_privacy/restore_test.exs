@@ -27,6 +27,9 @@ defmodule StabileoPrivacy.RestoreTest do
   alias StabileoRepo.Schemas.{
     Account,
     AdminAction,
+    AiBalance,
+    AiPayment,
+    AiRequest,
     AssignmentAttempt,
     Feedback,
     PrivacyRequest,
@@ -58,6 +61,37 @@ defmodule StabileoPrivacy.RestoreTest do
   end
 
   defp request(reference), do: Repo.get_by!(PrivacyRequest, reference: reference)
+
+  test "a restored copy keeps the AI purchases someone decided to keep and loses the ones erased",
+       ctx do
+    [keeps, erases] =
+      for _ <- 1..2 do
+        %{account: account} = Fixtures.populated()
+        Fixtures.ai_payment(account, "paid")
+        account
+      end
+
+    Drill.backup(ctx)
+
+    for {account, decision, basis} <- [
+          {keeps, "keep", "legal_obligation"},
+          {erases, "erase", "other"}
+        ],
+        do:
+          {:ok, _} =
+            account |> run_erasure() |> Erasure.resolve_review("ai_purchases", decision, basis)
+
+    Drill.restore(ctx)
+    assert Repo.aggregate(AiRequest, :count) == 2
+    assert {:ok, %{replayed: 2, uncertain: []}} = Restore.reconcile()
+
+    assert Repo.get(Account, erases.id) == nil
+    assert Repo.get!(Account, keeps.id).email =~ "@erased.invalid"
+    assert [%{account_id: kept_by, status: "paid"}] = Repo.all(AiPayment)
+    assert kept_by == keeps.id
+    assert Repo.aggregate(AiRequest, :count) == 0
+    assert Repo.aggregate(AiBalance, :count) == 0
+  end
 
   test "a backup from before two erasures is cleaned from the ledger alone before the service may open",
        ctx do

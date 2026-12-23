@@ -20862,6 +20862,7 @@ const ko: Translations = {
   "account.delete.count.feedback": "보낸 의견: {count}",
   "account.delete.count.sessions": "열려 있는 세션: {count}",
   "account.delete.shared": "이 데이터 일부는 다른 사람의 것이기도 합니다. 예를 들어 내 시험에 대한 학생의 답안이나 다른 교사의 시험에 대한 내 답안입니다. 계정은 지금 닫고, 그 부분은 삭제 전에 검토한 뒤 결과를 알려 드립니다.",
+  "account.delete.purchases": "이 계정에는 AI 잔액 구매 내역이 있습니다. 회계 기록은 삭제하거나 신원과 분리하기 전에 검토하고 결과를 알려 드립니다. 남은 잔액은 더 이상 사용할 수 없습니다.",
   "account.delete.blocked": "이 계정에는 관리자 권한이 있어 여기서 삭제할 수 없습니다. contact@stabileo.com으로 연락해 주세요.",
   "account.delete.noGoogle": "이 계정은 Google로 로그인하지 않아 여기서 확인할 수 없습니다. 계정의 주소에서 contact@stabileo.com으로 연락해 주시면 대신 처리해 드립니다.",
   "account.delete.keeps": "Google 계정에는 영향이 없습니다. 이 브라우저나 내 컴퓨터에만 저장한 모델은 그대로 남습니다.",

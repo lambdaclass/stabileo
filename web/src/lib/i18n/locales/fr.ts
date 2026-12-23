@@ -21147,6 +21147,7 @@ const fr: Translations = {
   "account.delete.count.feedback": "Commentaires que vous avez envoyés : {count}",
   "account.delete.count.sessions": "Sessions ouvertes : {count}",
   "account.delete.shared": "Une partie de ces données appartient aussi à d’autres personnes, comme les réponses d’élèves à vos examens ou vos réponses à l’examen d’un autre enseignant. Nous fermons votre compte maintenant et examinons cette partie avant de la supprimer ; nous vous écrivons avec le résultat.",
+  "account.delete.purchases": "Votre compte comporte des achats de solde d’IA. Nous examinons leur trace comptable avant de la supprimer ou de la dissocier de votre identité, et nous vous écrivons avec le résultat. Le solde restant ne pourra plus être utilisé.",
   "account.delete.blocked": "Ce compte a un accès administrateur et ne peut pas être supprimé ici. Écrivez à contact@stabileo.com.",
   "account.delete.noGoogle": "Votre compte ne se connecte pas avec Google, nous ne pouvons donc pas le confirmer ici. Écrivez à contact@stabileo.com depuis l’adresse de votre compte et nous le ferons pour vous.",
   "account.delete.keeps": "Votre compte Google n’est pas modifié. Les modèles enregistrés uniquement dans ce navigateur ou sur votre ordinateur restent où ils sont.",

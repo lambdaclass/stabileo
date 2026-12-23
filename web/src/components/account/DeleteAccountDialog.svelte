@@ -101,7 +101,7 @@
         {@const r = step.receipt}
         <h3 class="del-title" id="del-title">{r.status === 'executed' || r.status === 'closed' ? t('account.delete.done.title') : t('account.delete.partial.title')}</h3>
         <p class="del-lede" data-testid="delete-account-result" data-status={r.status}>
-          {r.status === 'executed' || r.status === 'closed' ? t('account.delete.done.body') : r.status === 'needs_review' ? t('account.delete.review.body') : t('account.delete.pending.body')}
+          {r.status === 'executed' || r.status === 'closed' ? t('account.delete.done.body') : r.status === 'needs_review' && r.review_reasons.some((x) => x !== 'ai_purchases') ? t('account.delete.review.body') : t('account.delete.pending.body')}
         </p>
         <p class="del-ref">{t('account.delete.reference')} <strong data-testid="delete-account-reference">{r.reference}</strong></p>
         <p class="del-hint">{t('account.delete.otherDevices')}</p>
@@ -126,6 +126,7 @@
             </ul>
           {/if}
           {#if shared(impact)}<p class="del-note" data-testid="delete-account-shared">{t('account.delete.shared')}</p>{/if}
+          {#if impact.reviews.includes('ai_purchases')}<p class="del-note" data-testid="delete-account-purchases">{t('account.delete.purchases')}</p>{/if}
           {#if impact.blockers.length}
             <p class="del-error" role="alert" data-testid="delete-account-blocked">{t('account.delete.blocked')}</p>
           {:else if !impact.account.google}

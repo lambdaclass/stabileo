@@ -20852,6 +20852,7 @@ const hu: Translations = {
   "account.delete.count.feedback": "Elküldött megjegyzéseid: {count}",
   "account.delete.count.sessions": "Nyitott munkamenetek: {count}",
   "account.delete.shared": "Az adatok egy része másokhoz is tartozik, például a hallgatók válaszai a vizsgáidon vagy a te válaszaid egy másik oktató vizsgáján. A fiókodat most lezárjuk, ezt a részt törlés előtt átnézzük, és megírjuk az eredményt.",
+  "account.delete.purchases": "A fiókodhoz MI-egyenleg vásárlása tartozik. A könyvelési bejegyzést átnézzük, mielőtt töröljük vagy elválasztjuk a személyazonosságodtól, és megírjuk az eredményt. A megmaradt egyenleg többé nem használható fel.",
   "account.delete.blocked": "Ennek a fióknak adminisztrátori hozzáférése van, ezért innen nem törölhető. Írj a contact@stabileo.com címre.",
   "account.delete.noGoogle": "A fiókod nem Google-lel jelentkezik be, így itt nem tudjuk megerősíteni. Írj a fiókod címéről a contact@stabileo.com címre, és elintézzük helyetted.",
   "account.delete.keeps": "A Google-fiókod nem változik. A csak ebben a böngészőben vagy a számítógépeden mentett modellek ott maradnak, ahol vannak.",

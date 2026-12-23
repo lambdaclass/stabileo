@@ -10,6 +10,7 @@ if (!/^privacy_e2e_\d+$/.test(DB)) throw new Error('only against the disposable 
 
 const sql = (query: string) => execFileSync('psql', ['-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', query], { encoding: 'utf8' }).trim();
 const count = (from: string) => Number(sql(`SELECT count(*) FROM ${from}`));
+const AI = ['ai_balances', 'ai_ledger_entries', 'ai_requests'];
 const accountId = (name: string) => sql(`SELECT id FROM accounts WHERE email = '${name}@example.invalid'`);
 const hashOf = (id: string) => sql(`SELECT encode(sha256(convert_to('${id}', 'UTF8')), 'hex')`);
 
@@ -82,7 +83,7 @@ test('a person erases their account from the profile', async ({ page, request })
   await page.screenshot({ path: `${process.env.INTEGRATED_OUTPUT}/profile-receipt.png` });
 
   expect(count(`accounts WHERE id = '${id}'`)).toBe(0);
-  for (const table of ['projects', 'feedback', 'sessions', 'consents', 'signup_sources']) expect(count(`${table} WHERE account_id = '${id}'`), table).toBe(0);
+  for (const table of ['projects', 'feedback', 'sessions', 'consents', 'signup_sources', ...AI]) expect(count(`${table} WHERE account_id = '${id}'`), table).toBe(0);
   expect(sql(`SELECT kind, status, reference FROM privacy_requests WHERE account_hash = '${hashOf(id)}'`)).toBe(`erasure|executed|${reference}`);
   expect((await request.get(`${API}/api/v1/projects`, { headers: { authorization: seen.token } })).status()).toBe(401);
   expect(await page.evaluate(() => localStorage.getItem('stabileo-refresh-token'))).toBeNull();
@@ -166,6 +167,7 @@ test('an administrator erases an account from its page, with a review and a clos
   await expect(detail.getByTestId('privacy-status')).toHaveText('Needs review');
   expect(count(`projects WHERE account_id = '${id}'`)).toBe(0);
   expect(count(`feedback WHERE account_id = '${id}'`)).toBe(0);
+  for (const table of AI) expect(count(`${table} WHERE account_id = '${id}'`), table).toBe(0);
   expect(count(`accounts WHERE id = '${id}' AND NOT is_active AND restricted_at IS NOT NULL`)).toBe(1);
   expect(others()).toEqual(before);
 

@@ -11,6 +11,10 @@ defmodule StabileoPrivacy.ErasureTest do
     AccountMilestone,
     AdminAction,
     AdminAllowedEmail,
+    AiBalance,
+    AiLedgerEntry,
+    AiPayment,
+    AiRequest,
     Assignment,
     AssignmentAttempt,
     AutoresearchSubmission,
@@ -51,6 +55,10 @@ defmodule StabileoPrivacy.ErasureTest do
           AccountMilestone,
           AccountActiveDay,
           AccountAnnotation,
+          AiBalance,
+          AiLedgerEntry,
+          AiPayment,
+          AiRequest,
           Feedback
         ],
         into: %{},
@@ -800,6 +808,77 @@ defmodule StabileoPrivacy.ErasureTest do
       assert "research_form_same_email" in after_exam.review_reasons
       assert tasks(request)[{"research_form_same_email", "decide"}].status == "pending"
       assert Repo.get(AutoresearchSubmission, form.id)
+    end
+  end
+
+  describe "Stabileo AI" do
+    setup do
+      %{account: account} = Fixtures.populated()
+      %{account: account, payment: Fixtures.ai_payment(account, "paid")}
+    end
+
+    defp ai_rows(account),
+      do: Map.take(owned_rows(account.id), [AiBalance, AiLedgerEntry, AiPayment, AiRequest])
+
+    test "purchases wait for a decision; the balance, its entries and the requests go at once", %{
+      account: account,
+      payment: payment
+    } do
+      request = erase(account)
+
+      assert request.status == "needs_review"
+      assert request.review_reasons == ["ai_purchases"]
+      assert request.results["ai_requests"] == %{"count" => 1, "action" => "delete"}
+      assert request.results["ai_balance_entries"] == %{"count" => 2, "action" => "delete"}
+      assert request.results["ai_purchases"] == %{"count" => 1, "action" => "review"}
+
+      assert ai_rows(account) == %{
+               AiBalance => 0,
+               AiLedgerEntry => 0,
+               AiPayment => 1,
+               AiRequest => 0
+             }
+
+      assert Repo.get(AiPayment, payment.id)
+
+      assert %{
+               {"payment_processor", "verify"} => %{details: %{"count" => 1}},
+               {"ai_purchases", "decide"} => %{status: "pending"}
+             } = tasks(request)
+    end
+
+    test "keeping them leaves the purchase under an identity that names no one, also after retention",
+         %{account: account, payment: payment} do
+      {:ok, done} = account |> erase() |> decide("ai_purchases", "keep", "legal_obligation")
+
+      assert done.status == "executed"
+      assert done.results["profile"]["action"] == "pseudonymized"
+      StabileoPrivacy.Retention.run()
+
+      kept = Repo.get!(Account, account.id)
+      assert kept.email == "erased-#{String.downcase(done.reference)}@erased.invalid"
+      assert %{amount_cents: 1000, status: "paid"} = Repo.get!(AiPayment, payment.id)
+    end
+
+    test "erasing them deletes the purchases and then the account", %{account: account} do
+      {:ok, done} = account |> erase() |> decide("ai_purchases", "erase", "other")
+
+      assert done.results["profile"]["action"] == "deleted"
+      assert Repo.get(Account, account.id) == nil
+      assert Enum.all?(owned_rows(account.id), fn {_, n} -> n == 0 end)
+    end
+
+    test "a payment under way is reviewed too; one that failed or expired is not" do
+      waiting = Fixtures.google_account()
+      Fixtures.ai_payment(waiting, "pending")
+      assert erase(waiting).review_reasons == ["ai_purchases"]
+
+      never_paid = Fixtures.google_account()
+      Fixtures.ai_payment(never_paid, "failed")
+      done = erase(never_paid)
+      assert done.status == "executed"
+      refute Map.has_key?(tasks(done), {"payment_processor", "verify"})
+      assert Repo.get(Account, never_paid.id) == nil
     end
   end
 

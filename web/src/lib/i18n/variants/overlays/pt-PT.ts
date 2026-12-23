@@ -3,6 +3,7 @@ const overlay: Record<string, string> = {
   "account.delete.downloadReceipt": "Transferir comprovante",
   "account.delete.hint": "Exclui sua conta e os dados ligados a ela. Antes você pode transferir seus projetos.",
   "account.delete.lede": "Excluímos seu perfil, seus projetos na nuvem, suas sessões, seus registos de consentimento, seus comentários e a atividade ligada à sua conta. Todos os usos opcionais param na hora.",
+  "account.delete.purchases": "Sua conta tem compras de saldo de IA. Revisamos o registo contábil delas antes de excluí-lo ou de separá-lo da sua identidade, e escrevemos para você com o resultado. O saldo que restar não poderá mais ser usado.",
   "account.err.cloud_projects_disabled": "Guardar projetos na nuvem não está disponível no momento.",
   "account.err.project_limit_reached": "Você atingiu o máximo de projetos na nuvem. Apague algum para guardar outro.",
   "account.gateLede": "Para guardar, abrir, importar, exportar ou compartilhar modelos, você precisa de uma conta gratuita. Seu trabalho continua aberto enquanto você entra e, depois, seguimos com o que você pediu.",

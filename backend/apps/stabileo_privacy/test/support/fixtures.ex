@@ -11,6 +11,10 @@ defmodule StabileoPrivacy.Fixtures do
     AccountAnnotation,
     AccountMilestone,
     AdminAction,
+    AiBalance,
+    AiLedgerEntry,
+    AiPayment,
+    AiRequest,
     Assignment,
     AssignmentAttempt,
     AutoresearchSubmission,
@@ -104,6 +108,8 @@ defmodule StabileoPrivacy.Fixtures do
     Repo.insert!(%AccountActiveDay{account_id: account.id, day: Date.utc_today()})
     Repo.insert!(%AccountAnnotation{account_id: account.id, notes: "met at a fair"})
 
+    ai_use(account)
+
     feedback =
       Repo.insert!(%Feedback{
         account_id: account.id,
@@ -116,6 +122,45 @@ defmodule StabileoPrivacy.Fixtures do
       })
 
     %{account: account, projects: [active, inactive], feedback: feedback}
+  end
+
+  @doc "A granted balance, one charged request and a checkout that expired."
+  def ai_use(account) do
+    Repo.insert!(%AiBalance{account_id: account.id, balance_micros: 900})
+
+    request =
+      Repo.insert!(%AiRequest{
+        account_id: account.id,
+        provider: "openrouter",
+        model: "anthropic/claude-opus-5.5",
+        status: "completed",
+        provider_request_id: "gen-#{System.unique_integer([:positive])}"
+      })
+
+    for {kind, amount, left, request_id} <- [
+          {"admin_grant", 1000, 1000, nil},
+          {"usage", -100, 900, request.id}
+        ],
+        do:
+          Repo.insert!(%AiLedgerEntry{
+            account_id: account.id,
+            kind: kind,
+            amount_micros: amount,
+            balance_after_micros: left,
+            ai_request_id: request_id
+          })
+
+    ai_payment(account, "expired")
+  end
+
+  def ai_payment(account, status) do
+    Repo.insert!(%AiPayment{
+      account_id: account.id,
+      source: "stripe",
+      external_id: "cs_#{System.unique_integer([:positive])}",
+      amount_cents: 1000,
+      status: status
+    })
   end
 
   def project(account, name) do

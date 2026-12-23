@@ -17,6 +17,9 @@ defmodule StabileoPrivacy.Impact do
     AccountMilestone,
     AdminAction,
     AdminAllowedEmail,
+    AiLedgerEntry,
+    AiPayment,
+    AiRequest,
     Assignment,
     AssignmentAttempt,
     AutoresearchSubmission,
@@ -27,11 +30,12 @@ defmodule StabileoPrivacy.Impact do
     SignupSource
   }
 
-  @row_blocking ~w(third_party_attempts attempts_in_other_assignments)
+  @row_blocking ~w(third_party_attempts attempts_in_other_assignments ai_purchases)
 
   @decisions %{
     "third_party_attempts" => ~w(pseudonymize),
     "attempts_in_other_assignments" => ~w(erase keep),
+    "ai_purchases" => ~w(erase keep),
     "feedback_same_email" => ~w(erase keep),
     "research_form_same_email" => ~w(erase keep),
     "conversion_identity_conflict" => ~w(scrub keep)
@@ -86,6 +90,13 @@ defmodule StabileoPrivacy.Impact do
     do: ConversionJobs.conflict_items(account.id, account.email)
 
   def items(_account, _code), do: []
+
+  @doc "Purchases that moved money or still may: an accounting record someone has to decide on."
+  def purchases(account_id),
+    do:
+      from(p in AiPayment,
+        where: p.account_id == ^account_id and p.status not in ~w(failed expired)
+      )
 
   defp feedback_unattributed(email),
     do: from(f in Feedback, where: f.contact_email == ^email and is_nil(f.account_id))
@@ -153,6 +164,17 @@ defmodule StabileoPrivacy.Impact do
         count(from(n in AccountAnnotation, where: n.account_id == ^account.id)),
         "delete"
       ),
+      cat(
+        "ai_requests",
+        count(from(r in AiRequest, where: r.account_id == ^account.id)),
+        "delete"
+      ),
+      cat(
+        "ai_balance_entries",
+        count(from(e in AiLedgerEntry, where: e.account_id == ^account.id)),
+        "delete"
+      ),
+      cat("ai_purchases", count(purchases(account.id)), "review"),
       cat("feedback", length(feedback_ids), "delete"),
       cat("assignments", length(assignment_ids) - length(shared_assignment_ids), "delete"),
       cat("assignments_with_other_students", length(shared_assignment_ids), "review"),
@@ -192,7 +214,7 @@ defmodule StabileoPrivacy.Impact do
       categories: Enum.reject(categories, &(&1.count == 0 and &1.action in ~w(review keep))),
       blockers: blockers(account, allowlist, opts[:actor_id]),
       reviews: reviews(counts),
-      external: external(jobs, research_downloads),
+      external: external(jobs, research_downloads, counts["ai_purchases"]),
       warnings: warnings(assignment_ids)
     }
   end
@@ -278,6 +300,7 @@ defmodule StabileoPrivacy.Impact do
     [
       {"third_party_attempts", counts["other_students_attempts"]},
       {"attempts_in_other_assignments", counts["own_attempts_in_other_assignments"]},
+      {"ai_purchases", counts["ai_purchases"]},
       {"feedback_same_email", counts["feedback_same_email_other_sender"]},
       {"research_form_same_email", counts["research_forms_same_email"]},
       {"conversion_identity_conflict", counts["conversion_jobs_conflict"]}
@@ -286,7 +309,7 @@ defmodule StabileoPrivacy.Impact do
     |> Enum.map(&elem(&1, 0))
   end
 
-  defp external(jobs, research_downloads) do
+  defp external(jobs, research_downloads, purchases) do
     by_state = ConversionJobs.summary(jobs).own
 
     ads =
@@ -305,8 +328,14 @@ defmodule StabileoPrivacy.Impact do
         do: [%{system: "research_copies", action: "delete", count: research_downloads}],
         else: []
 
+    payments =
+      if purchases > 0,
+        do: [%{system: "payment_processor", action: "verify", count: purchases}],
+        else: []
+
     ads ++
       research ++
+      payments ++
       for system <- ~w(google_ads ai_provider mailbox backups server_logs),
           do: %{system: system, action: "verify", count: nil}
   end

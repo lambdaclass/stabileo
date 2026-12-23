@@ -30,6 +30,10 @@ defmodule StabileoPrivacy.Erasure do
     AccountMilestone,
     AdminAction,
     AdminAllowedEmail,
+    AiBalance,
+    AiLedgerEntry,
+    AiPayment,
+    AiRequest,
     Assignment,
     AssignmentAttempt,
     AutoresearchSubmission,
@@ -321,6 +325,11 @@ defmodule StabileoPrivacy.Erasure do
     {[], []}
   end
 
+  defp apply_decision(_request, account, "ai_purchases", "erase", _erased) when account != nil do
+    Repo.delete_all(Impact.purchases(account.id))
+    {[], []}
+  end
+
   defp apply_decision(request, _account, "feedback_same_email", "erase", erased) do
     Repo.delete_all(from(f in Feedback, where: f.id in ^erased and is_nil(f.account_id)))
 
@@ -432,6 +441,15 @@ defmodule StabileoPrivacy.Erasure do
 
     Repo.delete_all(
       from(a in Assignment, where: a.account_id == ^account.id and a.id not in subquery(shared))
+    )
+
+    for schema <- [AiLedgerEntry, AiRequest, AiBalance],
+        do: Repo.delete_all(from(r in schema, where: r.account_id == ^account.id))
+
+    kept = from(p in Impact.purchases(account.id), select: p.id)
+
+    Repo.delete_all(
+      from(p in AiPayment, where: p.account_id == ^account.id and p.id not in subquery(kept))
     )
 
     Repo.delete_all(from(p in Project, where: p.account_id == ^account.id))

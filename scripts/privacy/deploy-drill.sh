@@ -19,7 +19,7 @@ ledger=$root/privacy-ledger/erasures.log
 witness=$root/privacy-witness/head
 work=$(mktemp -d)
 ansible=$(command -v ansible-playbook)
-last_migration_before=20261211012530
+last_migration_before=20261215150814
 
 cleanup() {
   sudo systemctl stop "$unit" 2> /dev/null || true

@@ -14,7 +14,7 @@ defmodule StabileoPrivacy.Retention do
 
   alias StabileoPrivacy.{Ledger, Requests, Tasks}
   alias StabileoRepo.{Features, Repo}
-  alias StabileoRepo.Schemas.{Account, Assignment, AssignmentAttempt, ErasedAccount}
+  alias StabileoRepo.Schemas.{Account, AiPayment, Assignment, AssignmentAttempt, ErasedAccount}
 
   @every :timer.hours(24)
   @first :timer.minutes(7)
@@ -91,7 +91,8 @@ defmodule StabileoPrivacy.Retention do
         from(a in Account,
           where: like(a.email, "erased-%@erased.invalid") and not a.is_active,
           where: a.id not in subquery(from(s in Assignment, select: s.account_id)),
-          where: a.id not in subquery(from(t in AssignmentAttempt, select: t.account_id))
+          where: a.id not in subquery(from(t in AssignmentAttempt, select: t.account_id)),
+          where: a.id not in subquery(from(p in AiPayment, select: p.account_id))
         )
       )
 

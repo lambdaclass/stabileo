@@ -115,6 +115,10 @@ rows (category, value) AS (
   UNION ALL SELECT 'milestones', (SELECT count(*) FROM account_milestones m JOIN one o ON m.account_id = o.id)::text
   UNION ALL SELECT 'active_days', (SELECT count(*) FROM account_active_days d JOIN one o ON d.account_id = o.id)::text
   UNION ALL SELECT 'annotation', (SELECT count(*) FROM account_annotations n JOIN one o ON n.account_id = o.id)::text
+  UNION ALL SELECT 'ai_balance_entries', (SELECT count(*) FROM ai_ledger_entries e JOIN one o ON e.account_id = o.id)::text
+  UNION ALL SELECT 'ai_requests', (SELECT count(*) FROM ai_requests r JOIN one o ON r.account_id = o.id)::text
+  UNION ALL SELECT 'review_ai_purchases',
+    (SELECT count(*) FROM ai_payments p JOIN one o ON p.account_id = o.id WHERE p.status NOT IN ('failed', 'expired'))::text
   UNION ALL SELECT 'feedback_own', (SELECT count(*) FROM own_feedback)::text
   UNION ALL SELECT 'review_feedback_same_email_other_sender',
     (SELECT count(*) FROM feedback f, lookup p

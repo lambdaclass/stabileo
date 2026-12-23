@@ -20862,6 +20862,7 @@ const id: Translations = {
   "account.delete.count.feedback": "Komentar yang Anda kirim: {count}",
   "account.delete.count.sessions": "Sesi terbuka: {count}",
   "account.delete.shared": "Sebagian data ini juga milik orang lain, misalnya jawaban siswa pada ujian Anda atau jawaban Anda pada ujian guru lain. Kami menutup akun Anda sekarang dan meninjau bagian itu sebelum menghapusnya, lalu mengabari Anda hasilnya.",
+  "account.delete.purchases": "Akun Anda memiliki pembelian saldo AI. Kami meninjau catatan akuntansinya sebelum menghapusnya atau memisahkannya dari identitas Anda, lalu mengabari hasilnya. Saldo yang tersisa tidak dapat digunakan lagi.",
   "account.delete.blocked": "Akun ini memiliki akses admin sehingga tidak bisa dihapus dari sini. Tulis ke contact@stabileo.com.",
   "account.delete.noGoogle": "Akun Anda tidak masuk dengan Google, jadi kami tidak bisa mengonfirmasinya di sini. Tulis ke contact@stabileo.com dari alamat akun Anda dan kami akan melakukannya untuk Anda.",
   "account.delete.keeps": "Akun Google Anda tidak terpengaruh. Model yang hanya tersimpan di peramban ini atau di komputer Anda tetap di tempatnya.",

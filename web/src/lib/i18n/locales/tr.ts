@@ -21148,6 +21148,7 @@ const tr: Translations = {
   "account.delete.count.feedback": "Gönderdiğiniz yorumlar: {count}",
   "account.delete.count.sessions": "Açık oturumlar: {count}",
   "account.delete.shared": "Bu verilerin bir kısmı başka kişilere de aittir; örneğin sınavlarınızdaki öğrenci cevapları veya başka bir öğretmenin sınavındaki cevaplarınız. Hesabınızı şimdi kapatıyor, o kısmı silmeden önce inceliyor ve sonucu size yazıyoruz.",
+  "account.delete.purchases": "Hesabınızda yapay zekâ bakiyesi satın alımları var. Muhasebe kaydını silmeden veya kimliğinizden ayırmadan önce inceliyor ve sonucu size yazıyoruz. Kalan bakiye artık kullanılamaz.",
   "account.delete.blocked": "Bu hesabın yönetici erişimi olduğu için buradan silinemez. contact@stabileo.com adresine yazın.",
   "account.delete.noGoogle": "Hesabınız Google ile giriş yapmadığı için burada doğrulayamıyoruz. Hesabınızın adresinden contact@stabileo.com adresine yazın, işlemi sizin için yapalım.",
   "account.delete.keeps": "Google hesabınız etkilenmez. Yalnızca bu tarayıcıda veya bilgisayarınızda kayıtlı modeller olduğu yerde kalır.",

@@ -8,8 +8,8 @@ defmodule StabileoRepo.Schemas.PrivacyRequestTask do
 
   @type t :: %__MODULE__{}
 
-  @reviews ~w(third_party_attempts attempts_in_other_assignments feedback_same_email research_form_same_email conversion_identity_conflict)
-  @systems ~w(meta tiktok x google_ads research_copies mailbox backups server_logs ai_provider conversions_in_flight) ++
+  @reviews ~w(third_party_attempts attempts_in_other_assignments ai_purchases feedback_same_email research_form_same_email conversion_identity_conflict)
+  @systems ~w(meta tiktok x google_ads research_copies mailbox backups server_logs ai_provider payment_processor conversions_in_flight) ++
              @reviews
   @actions ~w(notify verify delete decide)
   @statuses ~w(pending done not_applicable failed)

@@ -20865,6 +20865,7 @@ const nl: Translations = {
   "account.delete.count.feedback": "Opmerkingen die je hebt gestuurd: {count}",
   "account.delete.count.sessions": "Open sessies: {count}",
   "account.delete.shared": "Een deel van deze gegevens hoort ook bij andere mensen, zoals antwoorden van studenten op jouw toetsen of jouw antwoorden op de toets van een andere docent. We sluiten je account nu en bekijken dat deel voordat we het verwijderen; we schrijven je met de uitkomst.",
+  "account.delete.purchases": "Je account heeft aankopen van AI-tegoed. We beoordelen de boekhoudkundige gegevens daarvan voordat we ze verwijderen of loskoppelen van je identiteit, en schrijven je met het resultaat. Resterend tegoed kan niet meer worden gebruikt.",
   "account.delete.blocked": "Dit account heeft beheerderstoegang en kan hier niet worden verwijderd. Schrijf naar contact@stabileo.com.",
   "account.delete.noGoogle": "Je account logt niet in met Google, dus we kunnen het hier niet bevestigen. Schrijf vanaf het adres van je account naar contact@stabileo.com en we doen het voor je.",
   "account.delete.keeps": "Je Google-account verandert niet. Modellen die alleen in deze browser of op je computer zijn opgeslagen, blijven waar ze zijn.",

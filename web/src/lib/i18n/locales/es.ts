@@ -21299,6 +21299,7 @@ const es: Record<string, string> = {
   "account.delete.count.feedback": "Comentarios que enviaste: {count}",
   "account.delete.count.sessions": "Sesiones abiertas: {count}",
   "account.delete.shared": "Parte de estos datos también es de otras personas, como las entregas de alumnos en tus exámenes o tus entregas en el examen de otro docente. Cerramos tu cuenta ahora y revisamos esa parte antes de borrarla; te escribimos con el resultado.",
+  "account.delete.purchases": "Tu cuenta tiene compras de saldo de IA. Revisamos su registro contable antes de borrarlo o de separarlo de tu identidad, y te escribimos con el resultado. El saldo que quede deja de poder usarse.",
   "account.delete.blocked": "Esta cuenta tiene acceso de administración y no se puede eliminar desde acá. Escribinos a contact@stabileo.com.",
   "account.delete.noGoogle": "Tu cuenta no entra con Google, así que no podemos confirmarlo acá. Escribinos a contact@stabileo.com desde la dirección de tu cuenta y lo hacemos por vos.",
   "account.delete.keeps": "Tu cuenta de Google no cambia. Los modelos guardados solo en este navegador o en tu computadora quedan donde están.",
