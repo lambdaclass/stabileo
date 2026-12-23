@@ -44,6 +44,7 @@ gates and suite shards, the end-to-end smoke shards and determinism, all in para
 | `engine-gates` | ci.yml Engine Gates | named correctness gates |
 | `engine-suite` | ci.yml Engine Suite | every other engine test, 4 shards |
 | `engine-metamorphic` | ci.yml Engine Metamorphic | metamorphic tests, sampled tier |
+| `engine-fe-validation` | ci.yml Engine Metamorphic | finite element validation of joints and ground, in release (make test.engine.fe-validation) |
 | `e2e-smoke` | ci.yml E2E | Playwright smoke suite |
 | `determinism` | ci.yml Determinism | WASM bit-identical in Node and three browsers |
 | `differential-quick` | Engine Quick Checks | `make test.engine.differential.quick`: cross-method differential tests (left out of Engine Suite, so they run once) |
