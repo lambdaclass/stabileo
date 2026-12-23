@@ -8,7 +8,8 @@ import type { CheckRow } from '../design-contract';
 import type { EngineMessage } from '../codes/message';
 import { statusOfRatio } from '../design-contract/status';
 import { steelCheckRows } from '../engine/design/check-rows';
-import { EC3_SHEET } from '../engine/design/other-codes/steel-codes';
+import { EC3_SHEET, IS800_SHEET } from '../engine/design/other-codes/steel-codes';
+import { IS800_ADDED } from '../engine/design/is800';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
@@ -358,7 +359,7 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
   };
 }
 
-const ADDED: ReadonlySet<string> = new Set(['6.3.1.4', '6.3.4']);
+const ADDED: ReadonlySet<string> = new Set(['6.3.1.4', '6.3.4', ...IS800_ADDED]);
 
 const CHECK_TITLES: Record<CheckKind, string> = {
   tension: 'Tension', compression: 'Compression', flexureStrong: 'Flexure, strong axis', flexureWeak: 'Flexure, weak axis',
@@ -488,6 +489,8 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'aisc360-22': appChecker('aisc360-22', 'aisc360-22'),
   'en1993-1-1': engineChecker('en1993-1-1', EC3_SHEET),
   'nsr10-f2': appChecker('nsr10-f2', 'nsr10-f2'),
+  'is800-2007': engineChecker('is800-2007', IS800_SHEET),
+  'nbr8800-2008': appChecker('nbr8800-2008', 'nbr8800-2008'),
 };
 
 export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];

@@ -75,6 +75,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "exData.case.seismicX",
   "exData.case.snow",
   "exData.case.wind",
+  "loadCase.defaultWind",
   "exData.case.windMinusX",
   "exData.case.windPlusX",
   "exData.case.windPlusY",

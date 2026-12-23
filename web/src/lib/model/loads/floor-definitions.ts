@@ -215,11 +215,25 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   if (res.refusal) return { ...none(res.refusal), result: res };
   const loads: Load[] = [
     // The part along an inclined member's axis too (qX), or the load would not stay vertical.
-    ...res.loads.map((l): Load => ({ type: 'distributed3d', data: { id: 0, elementId: l.elementId, ...(l.qXI || l.qXJ ? { qXI: l.qXI, qXJ: l.qXJ } : {}), qYI: l.qYI, qYJ: l.qYJ, qZI: l.qZI, qZJ: l.qZJ, ...(l.a !== undefined ? { a: l.a, b: l.b } : {}), ...mark } })),
+    ...res.loads.map((l): Load => ({ type: 'distributed3d', data: { id: 0, elementId: l.elementId, ...(l.qXI || l.qXJ ? { qXI: l.qXI, qXJ: l.qXJ } : {}), qYI: l.qYI, qYJ: l.qYJ, qZI: l.qZI, qZJ: l.qZJ, ...withinMember(m, l), ...mark } })),
     // A share at a re-entrant corner names the member it belongs to, which carries its mass.
     ...res.nodal.map((n): Load => ({ type: 'nodal3d', data: { id: 0, nodeId: n.nodeId, fx: 0, fy: 0, fz: n.fz, mx: 0, my: 0, mz: 0, carrier: n.elementId, ...mark } })),
   ];
   return { defId, loads, result: res, totalKN: res.totalKN, ...(loads.length ? {} : { problem: 'nothingTargeted' as const }) };
+}
+
+/**
+ * A share's span fitted to its member: the tributary geometry and the member's own length are
+ * computed apart, and a span past an end by float noise is one the solver refuses.
+ */
+function withinMember(m: DefinitionModel, l: { elementId: number; a?: number; b?: number }): { a?: number; b?: number } {
+  if (l.a === undefined) return {};
+  const e = m.elements.get(l.elementId);
+  const i = e && m.nodes.get(e.nodeI), j = e && m.nodes.get(e.nodeJ);
+  if (!i || !j) return { a: l.a, b: l.b };
+  const len = Math.hypot(j.x - i.x, j.y - i.y, (j.z ?? 0) - (i.z ?? 0));
+  const a = Math.min(len, Math.max(0, l.a)), b = Math.min(len, Math.max(a, l.b ?? len));
+  return a <= 1e-12 && b >= len - 1e-12 ? {} : { a, b };
 }
 
 /** Every load definition of the model, expanded: floor loads and loads along an arc. */

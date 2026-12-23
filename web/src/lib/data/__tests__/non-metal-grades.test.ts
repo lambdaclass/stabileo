@@ -82,7 +82,7 @@ describe('strength classes are named differently and are not interchangeable', (
   });
 
   it('covers all four regions', () => {
-    expect(new Set(CONCRETE.map((c) => c.region))).toEqual(new Set(['AR', 'EU', 'US', 'BR']));
+    expect(new Set(CONCRETE.map((c) => c.region))).toEqual(new Set(['AR', 'EU', 'US', 'BR', 'IN']));
     expect(concreteCodes().length).toBeGreaterThanOrEqual(4);
   });
 });
@@ -128,5 +128,12 @@ describe('timber classes carry a whole property set', () => {
   it('names its code', () => {
     expect(timberCodes()).toContain('EN 338');
     for (const w of TIMBER) expect(w.code, w.designation).toBeTruthy();
+  });
+});
+
+describe('IS 456 grades', () => {
+  it('name the cube strength, hold the cylinder strength for the other codes, and take Ec = 5000 √fck,cube', () => {
+    const m25 = CONCRETE.find((c) => c.id === 'is-m25')!;
+    expect([m25.designation, m25.fckCube, m25.fck, m25.e, m25.rho]).toEqual(['M25', 25, 20, 25000, 25]);
   });
 });

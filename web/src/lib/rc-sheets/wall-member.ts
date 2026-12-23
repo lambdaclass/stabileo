@@ -10,6 +10,8 @@
 import { EngineMessageError, msg } from '../codes/message';
 import type { WallReinforcement } from '../design-contract/reinforcement';
 import { wallCurtainLayout, wallStripDepth } from './wall-curtain-layout';
+import type { CutForces } from './piers';
+import { wallMoment } from './wall-moment';
 import { wallTensileCapacity } from './wall-design';
 import { momentCapacityAtAxial, axialRange } from '../engine/codes/argentina/cirsoc-flex-surface';
 import type { Bar } from '../engine/codes/argentina/cirsoc201-section';
@@ -99,7 +101,7 @@ export const wallEndStrips = (pu: number, mu: number, length: number): [number, 
 };
 
 /** Out of the plane, on a metre strip: the verticals with the axial force of the wall's more critical end under the in-plane moment, the horizontals alone. */
-export function wallOutOfPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; muV: number; muH: number; r: WallReinforcement }): WallCheck[] {
+export function wallOutOfPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; muV: number; muH: number; r: WallReinforcement }, forces?: CutForces): WallCheck[] {
   const out: WallCheck[] = [];
   const t = o.thickness;
   const centres = wallCurtainLayout(t, o.cover, o.r);
@@ -110,7 +112,8 @@ export function wallOutOfPlane(o: { length: number; thickness: number; cover: nu
     const outline = { kind: 'rect' as const, b: 1, h: t };
     const mat = { fc: o.fc, fy: o.fy, edition: o.edition ?? CIRSOC201_DESIGN_EDITION };
     const strip = axialRange(outline, stripBars, mat);
-    const capacity = (n: number, moment: number) => n > strip.max || n < strip.min ? 0 : (momentCapacityAtAxial(outline, stripBars, mat, n, moment, 1e-9)?.phiMn ?? 0);
+    const phiMnFor = wallMoment(forces, outline, stripBars, mat, (n, mx, my) => momentCapacityAtAxial(outline, stripBars, mat, n, mx, my));
+    const capacity = (n: number, moment: number) => n > strip.max || n < strip.min ? 0 : (phiMnFor(n, moment, 1e-9) ?? 0);
     const phiMnAt = (n: number) => centres.vertical.length === 1 && centres.vertical[0] !== 0
       ? Math.min(capacity(n, o.muV), capacity(n, -o.muV)) : capacity(n, o.muV);
     const [Pm, phiMn] = wallEndStrips(o.pu, o.mu, o.length).map((n) => [n, phiMnAt(n)] as const).reduce((w, x) => (x[1] < w[1] ? x : w));

@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 は静的偏心も 1.5 倍します。偏心は解析で得られるので、別途確認してください。",
   "loads.is.seismic.note.modalIgnored": "要求されたモーダル解析は使いません。このプランは等価静的法を適用します（7.6）。",
   "loads.is.seismic.note.notCovered": "不整形性（表 5 と表 6）、鉛直成分（6.3.3）、非直交システムの他方向 30 %（6.3.2.2）、層間変形の確認（7.11.1）は生成されません。別途確認してください。",
+  "regulations.name.is800": "IS 800（{edition}）、限界状態",
+  "steelSheet.country.IN": "インド",
+  "steelSheet.is800.basis": "{clause}：IS 800:2007 はここで EN 1993-1-1 に従う。計算過程はその式と条番号（{ec3}）で書き、IS 800 の γm0 = 1.10、γm1 = 1.25（表 5）を用いる。",
+  "steelSheet.is800.scope": "IS 800 の部分係数（γm0 = 1.10、γm1 = 1.25、表 5）と 8.2.2 の αLT による EN 1993-1-1 の検定：引張（6）、表 10 の曲線による圧縮（7.1.2）、曲げと横座屈（8.2）、せん断（8.4）、組合せ応力（9.2、9.3）。表 2 と 8.4.2 より厳しい EN 1993-1-1 の断面区分とウェブのせん断座屈限界は維持する。",
 };
 
 export default messages;
