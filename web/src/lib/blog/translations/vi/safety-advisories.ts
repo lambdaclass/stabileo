@@ -1267,7 +1267,8 @@ const body: PostBody = {
           "Các dự án Basic được mở lại mà không có mặt phẳng vẽ đã lưu có thể được tính trong sai mặt phẳng. Hãy xác nhận mặt phẳng dự định, hướng tải trọng và các liên kết, rồi chạy lại các phân tích, tổ hợp và kiểm tra thiết kế bị ảnh hưởng.",
           "Cao",
           "Bản phát hành sau 0.6.4"
-        ]
+        ],
+        ["SA-2026-133", "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.", "Cao", "Bản phát hành sau 0.6.4"]
       ]
     },
     {

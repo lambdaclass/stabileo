@@ -719,4 +719,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.derivation.shear',
   'loads.pe.seismic.derivation.storey',
   'library.variant.pro-solar-carport',
+  'interop.diff.field.material',
 ];
