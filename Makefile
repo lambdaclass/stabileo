@@ -691,6 +691,7 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_ci_memory_budget.py
 	python3 -B -I scripts/tests/test_heavy_pool.py
 	python3 -B -I scripts/tests/test_ci_events.py
+	python3 -B -I scripts/tests/test_privacy_deploy.py
 	python3 -B -I scripts/tests/test_post_merge_revert.py
 	python3 -B -I scripts/tests/test_revert_check.py
 	python3 -B -I scripts/tests/test_revert_check_trusted.py
