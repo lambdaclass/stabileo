@@ -97,4 +97,5 @@ config :stabileo_marketing,
   x_pixel_id: System.get_env("X_PIXEL_ID"),
   x_conversions_access_token: System.get_env("X_CONVERSIONS_ACCESS_TOKEN"),
   x_sign_up_event_id: System.get_env("X_SIGN_UP_EVENT_ID"),
-  x_first_save_event_id: System.get_env("X_FIRST_SAVE_EVENT_ID")
+  x_first_save_event_id: System.get_env("X_FIRST_SAVE_EVENT_ID"),
+  x_activation_event_id: System.get_env("X_ACTIVATION_EVENT_ID")

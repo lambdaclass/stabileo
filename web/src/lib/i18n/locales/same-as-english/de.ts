@@ -1,6 +1,7 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
   'ai.mode.auto',
+  'demo.proLoads.windTitle',
   'exData.sec.role.conductor',
   'exData.sec.role.diagrid',
   'loads.is.basis.title',
@@ -724,6 +725,16 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.systemY',
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  'interop.connect.code',
   'loadList.groupTarget',
   'loadList.code',
+  'interop.links.beta',
+  'interop.links.live',
+  'secondOpinion.col.theirs',
+  'secondOpinion.col.ours',
+  'secondOpinion.col.theirsPeriod',
+  'secondOpinion.col.oursPeriod',
+  'secondOpinion.program.sap2000',
+  'secondOpinion.program.etabs',
+  'secondOpinion.col.mode',
 ];

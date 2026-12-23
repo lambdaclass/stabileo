@@ -2,9 +2,9 @@
   import { tourStore, actionAdvances } from '../lib/store/tour.svelte';
   import { t } from '../lib/i18n';
   import { onMount, onDestroy, untrack } from 'svelte';
+  import { pickSide, placeCard, phoneCardAtTop } from '../lib/tour/card-placement';
 
   const PADDING_DEFAULT = 8;
-  const CARD_GAP = 14;
   const CARD_W = 380;
   const CARD_W_MOBILE = 320;
 
@@ -17,12 +17,14 @@
   let cardEl: HTMLDivElement | undefined = $state();
   let autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
   let autoAdvanceArmed = $state(false); // true when waitFor was false on step entry
+  let phoneTop = $state(false);
 
   function isMobile() { return vw < 768; }
 
   // --- Position polling ---
   function tick() {
     if (!tourStore.isActive) return;
+    revealTarget();
     tourStore.updateTargetRect();
     vw = window.innerWidth;
     vh = window.innerHeight;
@@ -60,6 +62,7 @@
   $effect(() => {
     if (tourStore.isActive && tourStore.currentStep) {
       cardH = 220; // reset estimate for new step
+      revealedStep = -1;
       // Arm autoAdvance only if waitFor is currently NOT satisfied
       // This way, if the user navigates back to a step whose condition is already met,
       // the tour won't auto-skip it (they can read it and click Next manually).
@@ -88,6 +91,19 @@
       });
     }
   });
+
+  let revealedStep = -1;
+
+  function revealTarget() {
+    const step = tourStore.currentStep;
+    if (!step || step.target === 'none' || revealedStep === tourStore.currentStepIndex) return;
+    const el = document.querySelector(step.target);
+    if (!el) return;
+    revealedStep = tourStore.currentStepIndex;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+    el.scrollIntoView({ block: 'nearest' });
+  }
 
   /**
    * Advance when the reader has done the thing, checked on a timer.
@@ -142,75 +158,37 @@
   function computeCardPosition() {
     const step = tourStore.currentStep;
     if (!step) return;
+    const cw = isMobile() ? CARD_W_MOBILE : (step.cardWidth ?? CARD_W);
 
-    // Explicit card position override (clamped to viewport)
+    const rect = tourStore.targetRect;
+    if (isMobile()) {
+      phoneTop = step.position !== 'center' && step.target !== 'none' && phoneCardAtTop(rect, vh);
+      cardX = (vw - cw) / 2;
+      cardY = phoneTop ? 10 : vh - cardH - 10;
+      return;
+    }
+
     if (step.cardPosition) {
-      const cw = isMobile() ? CARD_W_MOBILE : (step.cardWidth ?? CARD_W);
       cardX = clampX(step.cardPosition.x, cw);
       cardY = clampY(step.cardPosition.y);
       return;
     }
-
-    const rect = tourStore.targetRect;
-    const mobile = isMobile();
-    const cw = mobile ? CARD_W_MOBILE : (step.cardWidth ?? CARD_W);
-
-    // Center-screen steps or no target found
     if (!rect || step.position === 'center' || step.target === 'none') {
       cardX = (vw - cw) / 2;
       cardY = Math.max(10, (vh - cardH) / 2 - 40);
       return;
     }
 
-    // Mobile: card always at bottom (CSS overrides via !important)
-    if (mobile) {
-      cardX = (vw - cw) / 2;
-      cardY = vh - cardH - 10;
-      return;
-    }
-
     const pad = step.highlightPadding ?? PADDING_DEFAULT;
-    const hx = rect.left - pad;
-    const hy = rect.top - pad;
-    const hw = rect.width + pad * 2;
-    const hh = rect.height + pad * 2;
-    const hCx = hx + hw / 2;
-
-    const pos = step.position === 'auto' ? autoPick(rect, cw) : step.position;
-
-    switch (pos) {
-      case 'bottom':
-        cardX = clampX(hCx - cw / 2, cw);
-        cardY = clampY(hy + hh + CARD_GAP);
-        break;
-      case 'top':
-        cardX = clampX(hCx - cw / 2, cw);
-        cardY = clampY(hy - CARD_GAP - cardH);
-        break;
-      case 'right':
-        cardX = clampX(hx + hw + CARD_GAP, cw);
-        cardY = clampY(hy);
-        break;
-      case 'left':
-        cardX = clampX(hx - cw - CARD_GAP, cw);
-        cardY = clampY(hy);
-        break;
-      default:
-        cardX = (vw - cw) / 2;
-        cardY = Math.max(10, (vh - cardH) / 2 - 40);
-    }
+    const box = { left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 };
+    const side = pickSide(step.position, box, cw, cardH, vw, vh);
+    const at = placeCard(side, box, cw, cardH, vw, vh);
+    cardX = at.x;
+    cardY = at.y;
   }
 
   function clampX(x: number, cw: number) { return Math.max(10, Math.min(vw - cw - 10, x)); }
   function clampY(y: number) { return Math.max(10, Math.min(vh - cardH - 10, y)); }
-
-  function autoPick(rect: DOMRect, cw: number): 'top' | 'bottom' | 'left' | 'right' {
-    if (vh - rect.bottom > cardH + 30) return 'bottom';
-    if (rect.top > cardH + 30) return 'top';
-    if (vw - rect.right > cw + 20) return 'right';
-    if (rect.left > cw + 20) return 'left';
-    return 'bottom';
-  }
 
   function handleKeydown(e: KeyboardEvent) {
     if (!tourStore.isActive) return;
@@ -273,7 +251,7 @@
           height={rect.height + pad * 2 + 3}
           rx="9" ry="9"
           fill="none"
-          stroke="#4ecdc4"
+          style="stroke: var(--st-accent)"
           stroke-width="2"
           opacity="0.7"
         />
@@ -289,6 +267,7 @@
     <div
       class="tour-card"
       class:center={step.target === 'none' || step.position === 'center'}
+      class:phone-top={phoneTop}
       style="left:{cardX}px; top:{cardY}px; width:{cw}px;{isMobile() && step.mobileCardMaxHeight ? `max-height:${step.mobileCardMaxHeight}` : ''}{isMobile() && step.mobileCardBottom ? `;bottom:${step.mobileCardBottom} !important;top:auto !important` : ''}"
       bind:this={cardEl}
     >
@@ -303,6 +282,14 @@
         <div class="tour-desc">{@html step.description}</div>
       </div>
 
+      {#if tourStore.isLastStep && step.multiAction?.length}
+        <div class="tour-choices">
+          {#each step.multiAction as ma (ma.label)}
+            <button class="tour-action tour-more" onclick={() => { tourStore.end(); ma.action(); }}>{ma.label}</button>
+          {/each}
+        </div>
+      {/if}
+
       <div class="tour-footer">
         {#if !tourStore.isLastStep}
           <button class="tour-skip" onclick={() => tourStore.end()}>
@@ -316,7 +303,7 @@
             </button>
           {/if}
           {#if tourStore.isLastStep}
-            <button class="tour-finish" onclick={() => tourStore.end()}>
+            <button class="tour-finish" class:tour-quiet={!!step.multiAction?.length} onclick={() => tourStore.end()}>
               {window !== window.parent ? t('tour.tryFullApp') : t('tour.finish')}
             </button>
           {:else if step.waitFor && !tourStore.canAdvance && step.actionButton}
@@ -432,7 +419,7 @@
 
   .tour-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #4ecdc4, #44b8b0);
+    background: var(--st-accent);
     transition: width 0.35s ease;
     border-radius: 0 2px 2px 0;
   }
@@ -523,9 +510,9 @@
   .tour-next:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .tour-finish {
-    background: #4ecdc4;
+    background: var(--st-accent-fill);
     border: 1px solid transparent;
-    color: #0a1628;
+    color: var(--st-text-on-accent);
     padding: 0.4rem 1.1rem;
     border-radius: 6px;
     font-size: 0.8rem;
@@ -533,12 +520,12 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .tour-finish:hover { background: #6ee0d8; }
+  .tour-finish:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
 
   .tour-action {
-    background: #4ecdc4;
+    background: var(--st-accent-fill);
     border: 1px solid transparent;
-    color: #0a1628;
+    color: var(--st-text-on-accent);
     padding: 0.4rem 1.1rem;
     border-radius: 6px;
     font-size: 0.8rem;
@@ -546,7 +533,11 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .tour-action:hover { background: #6ee0d8; }
+  .tour-quiet { background: var(--st-surface-2); color: var(--st-text); border-color: var(--st-hair-strong); }
+  .tour-quiet:hover { background: var(--st-surface-3); }
+  .tour-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1.5rem 0.9rem; }
+  .tour-more { flex: 1 1 0; min-width: 9rem; background: var(--st-surface-2); color: var(--st-text); border-color: var(--st-accent); text-align: left; }
+  .tour-action:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
 
   /* ─── Mobile ─── */
   @media (max-width: 767px) {
@@ -559,6 +550,7 @@
       max-height: 55vh;
       overflow-y: auto;
     }
+    .tour-card.phone-top { top: 8px !important; bottom: auto; }
 
     .tour-body { padding: 0.9rem 1rem 0.5rem; }
     .tour-footer { padding: 0.5rem 1rem 0.75rem; }

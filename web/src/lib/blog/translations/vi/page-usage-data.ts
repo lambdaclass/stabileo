@@ -16,10 +16,19 @@ const body: StandingPage['i18n']['en'] = {
         "Công cụ bạn chọn (ví dụ thanh, gối tựa hoặc tải trọng) và biểu đồ bạn hiển thị.",
         "Mỗi lần tính: thành công hay thất bại, mất bao lâu, là 2D hay 3D, và kích thước mô hình theo khoảng (ví dụ, 11 đến 50 thanh).",
         "Các ví dụ bạn mở, các phân tích nâng cao và các phương pháp từng bước bạn dùng.",
+        "Các hướng dẫn bạn bắt đầu và hoàn thành, và thẻ mà bạn rời một hướng dẫn chưa xong.",
         "Các lần xuất, kèm định dạng.",
         "Chế độ (Basic hoặc PRO), phiên bản ứng dụng và ngôn ngữ.",
         "Một mã ngẫu nhiên cho lượt truy cập này. Nếu bạn trả lời thông báo bằng “Đã hiểu”, còn có một mã cho trình duyệt này, được lưu trong đó để đếm các trình duyệt riêng biệt. Cả hai đều không liên kết với tài khoản của bạn."
       ]
+    },
+    {
+      "k": "h",
+      "t": "Gắn với tài khoản của bạn"
+    },
+    {
+      "k": "p",
+      "t": "Với tài khoản, cùng tùy chọn đó cũng ghi lại, gắn với tài khoản, những ngày bạn dùng ứng dụng, lần phân tích đầu tiên, lần lưu đầu tiên, lần xuất đầu tiên và hướng dẫn đầu tiên bạn hoàn thành. Những dữ liệu này cho chúng tôi biết Stabileo có giúp tài khoản mới bắt đầu hay không, và được lưu giữ chừng nào tài khoản còn tồn tại. Chính sách quyền riêng tư mô tả chi tiết các dữ liệu này. Các nền tảng quảng cáo chỉ nhận dữ liệu khi bạn chấp nhận cookie quảng cáo, và chính sách nêu rõ đó là những dữ liệu nào."
     },
     {
       "k": "h",
