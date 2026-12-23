@@ -5,6 +5,7 @@
   import { legalHref, TERMS_PATH, PRIVACY_PATH } from '../../lib/legal/legal';
   import { untrack } from 'svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
+  import ConsumerLinks from '../legal/ConsumerLinks.svelte';
   import { GoogleSignInError } from '../../lib/auth/google-popup';
   import { ApiError } from '../../lib/api/client';
   import { tracking } from '../../lib/tracking/tracking';
@@ -209,6 +210,7 @@
           <button type="button" class="acc-btn" onclick={close}>{t('account.cancel')}</button>
         </div>
       {/if}
+      <div class="acc-consumer"><ConsumerLinks variant="menu" /></div>
     </div>
   </div>
 {/if}
@@ -235,6 +237,7 @@
     box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
   }
 
+  .acc-consumer { margin-top: 12px; color: var(--st-text-2); }
   .acc-title { margin: 0 0 4px; font-size: 0.95rem; font-weight: 600; color: var(--st-text); }
   .acc-lede { margin: 0 0 14px; font-size: 0.72rem; line-height: 1.5; color: var(--st-text-3); }
 

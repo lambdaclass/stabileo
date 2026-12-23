@@ -30,6 +30,13 @@
     kind = null;
   }
 
+  // The dialog can open over another one, or a menu, which Escape must not close too.
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    close();
+  }
+
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     if (!kind || busy) return;
@@ -77,7 +84,7 @@
 
 {#if kind}
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-  <div class="sr-overlay" onclick={close} onkeydown={(e) => e.key === 'Escape' && close()}>
+  <div class="sr-overlay" onclick={close} onkeydown={onKeydown}>
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div bind:this={dialog} class="sr" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="sr-title" data-testid="service-request-dialog" data-kind={kind}>
       <h2 class="sr-title" id="sr-title">{t(`legal.request.title.${kind}`)}</h2>

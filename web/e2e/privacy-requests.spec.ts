@@ -105,13 +105,13 @@ test.describe('@smoke deleting the account from the profile', () => {
   });
 });
 
-async function landing(page: Page, path: string) {
+async function landing(page: Page, path: string, open = true) {
   const posted: { body: Record<string, unknown>; auth: string | undefined }[] = [];
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
     localStorage.setItem('stabileo-feature-accounts', '1');
   });
-  await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, google_login: true }));
+  await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: open, google_login: open }));
   await page.route('**/api/v1/privacy/requests', (r) => {
     posted.push({ body: body(r), auth: r.request().headers().authorization });
     return json(r, 201, { data: { reference: 'BAJA-2026-XYZ9', kind: body(r).kind, received_at: '2026-12-22T15:00:00Z' } });
@@ -182,4 +182,61 @@ test.describe('@smoke cancelling the service and withdrawing', () => {
     for (const sent of ['BAJA-2026-XYZ9', 'cliente@example.invalid', 'Cliente', 'Abbonamento PRO', 'Recesso entro i quattordici giorni', '12:00', 'Stabileo SAS']) expect(receipt).toContain(sent);
     expect(receipt).toContain('Ti inviamo anche questa conferma');
   });
+});
+
+test.describe('@smoke where cancelling and withdrawing can be asked for', () => {
+  const SCREENS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 780 } };
+
+  async function asksFrom(page: Page, links: ReturnType<Page['getByTestId']>, posted: { body: Record<string, unknown> }[]) {
+    for (const [button, kind] of [['consumer-cancel-service', 'cancellation'], ['consumer-withdraw', 'withdrawal']] as const) {
+      await expect(links.getByTestId(button)).toBeInViewport({ ratio: 1 });
+      await links.getByTestId(button).click();
+      const dialog = page.getByTestId('service-request-dialog');
+      await expect(dialog).toHaveAttribute('data-kind', kind);
+      await dialog.getByTestId('service-request-email').fill('client@example.invalid');
+      await dialog.getByTestId('service-request-submit').click();
+      await expect(dialog.getByTestId('service-request-reference')).toHaveText('BAJA-2026-XYZ9');
+      expect(posted.at(-1)?.body.kind).toBe(kind);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(links).toBeVisible();
+    }
+  }
+
+  for (const [screen, size] of Object.entries(SCREENS)) {
+    for (const open of [true, false]) {
+      const signUps = open ? 'sign-ups open' : 'sign-ups closed';
+
+      for (const path of ['/es/', '/register']) {
+        test(`${path} on ${screen}, ${signUps}: on the first screen, outside the header, without widening the page`, async ({ page }) => {
+          await page.setViewportSize(size);
+          const posted = await landing(page, path, open);
+          const links = page.getByTestId('consumer-links-top');
+          await asksFrom(page, links, posted);
+          const header = await page.locator('.site-header').boundingBox();
+          const top = await links.boundingBox();
+          expect(top!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        });
+      }
+
+      test(`the editor opened directly on ${screen}, ${signUps}: in the contact menu`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await page.addInitScript(() => localStorage.setItem('stabileo-start-card', 'off'));
+        const posted = await landing(page, '/app/basic?e2e=1', open);
+        await page.getByTestId('contact-open').click();
+        await asksFrom(page, page.getByTestId('consumer-links-menu'), posted);
+      });
+    }
+
+    test(`the editor's sign-up dialog on ${screen}: next to what is being accepted`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.addInitScript(() => localStorage.setItem('stabileo-start-card', 'off'));
+      const posted = await landing(page, '/app/basic?e2e=1');
+      await page.getByTestId('account-button').click();
+      const dialog = page.getByTestId('auth-dialog');
+      await asksFrom(page, dialog.getByTestId('consumer-links-menu'), posted);
+      await expect(dialog).toBeVisible();
+    });
+  }
 });

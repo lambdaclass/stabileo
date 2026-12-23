@@ -25,6 +25,7 @@
   import SiteHeader from '../site/SiteHeader.svelte';
   import RegisterFigure from './RegisterFigure.svelte';
   import GoogleMark from './GoogleMark.svelte';
+  import ConsumerLinks from '../legal/ConsumerLinks.svelte';
   import '../landing/landing.css';
 
   const EXAMPLE = 'portal-frame';
@@ -157,6 +158,9 @@
   </SiteHeader>
 
   <section class="sec sec--ink hero" data-section="hero" aria-labelledby="rg-title">
+    {#if __PUBLIC_FEATURES__.accounts && accountsOn}
+      <div class="wrap hero-consumer"><ConsumerLinks variant="top" /></div>
+    {/if}
     <div class="wrap hero-grid">
       <div class="hero-heading">
         <Eyebrow n={t('register.eyebrowFree')} label={t('register.eyebrowLabel')} />
