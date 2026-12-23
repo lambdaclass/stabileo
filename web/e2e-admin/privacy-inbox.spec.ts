@@ -10,6 +10,10 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 const ADMIN = { id: 'a0000000-0000-4000-8000-000000000001', email: 'admin@example.invalid', name: 'Admin', locale: 'en' };
 const REF = 'MAIL-ABCD-2345';
 const ACCOUNT = 'c0000000-0000-4000-8000-0000000000c1';
+const COMMENTS = [
+  { id: 'f1', at: '2026-12-01T10:00:00Z', kind: 'bug', excerpt: 'The beam disappears' },
+  { id: 'f2', at: '2026-12-02T10:00:00Z', kind: 'idea', excerpt: 'Another person wrote this one' },
+];
 
 type Task = { id: string; system: string; action: string; status: string; details: Record<string, unknown>; due_at: string | null; completed_at: string | null; completed_by_id: string | null; evidence_kind: string | null; note: string | null };
 
@@ -33,6 +37,7 @@ function backend(page: Page) {
   const list = rowsOf(130);
   const calls: { method: string; path: string; body: unknown }[] = [];
   const tasks: Task[] = [];
+  const ledger = { state: 'none' };
   const request: Record<string, any> = {
     id: 'm0000000-0000-4000-8000-000000000001', reference: REF, kind: 'erasure', channel: 'email', status: 'received',
     received_at: '2027-01-04T09:00:00Z', ack_due_at: null, due_at: '2027-01-12T02:59:59Z', overdue: false, late: [], pending_tasks: 0,
@@ -50,6 +55,8 @@ function backend(page: Page) {
     match: { status: request.account_id ? 'one' : 'none', account_id: request.account_id ?? undefined },
     open_duplicates: 0,
     review_options: options(),
+    review_items: 'feedback_same_email' in options() ? { feedback_same_email: COMMENTS } : {},
+    ledger: ledger.state,
     bases: ['same_person_confirmed', 'different_person', 'academic_record', 'legal_obligation', 'third_party_rights', 'no_evidence', 'other'],
   });
   const task = (system: string, action: string): Task => ({ id: `t-${system}-${action}`, system, action, status: 'pending', details: {}, due_at: null, completed_at: null, completed_by_id: null, evidence_kind: null, note: null });
@@ -77,7 +84,7 @@ function backend(page: Page) {
     if (method === 'GET' && p === `/requests/${request.id}`) return json(r, 200, { data: detail() });
     if (method === 'GET' && p.startsWith('/requests/r')) {
       const row = list.find((x) => p.endsWith(x.id));
-      return json(r, 200, { data: { ...request, ...row, account_id: null, tasks: [], match: { status: 'none' }, open_duplicates: 0, review_options: {}, bases: [] } });
+      return json(r, 200, { data: { ...request, ...row, account_id: null, tasks: [], match: { status: 'none' }, open_duplicates: 0, review_options: {}, review_items: {}, ledger: 'none', bases: [] } });
     }
     if (p === `/requests/${request.id}/verify`) {
       if (!body.note) return json(r, 422, { error: 'validation_error', message: 'x', details: { note: ["can't be blank"] } });
@@ -90,13 +97,14 @@ function backend(page: Page) {
     }
     if (p === `/requests/${request.id}/execute`) {
       if (String(body.confirm_reference).trim().toUpperCase() !== REF) return json(r, 422, { error: 'validation_error', message: 'x', details: { confirm_reference: ['does not match'] } });
+      ledger.state = 'recorded';
       Object.assign(request, { status: 'needs_review', executed_at: '2027-01-04T10:06:00Z', review_reasons: ['third_party_attempts', 'feedback_same_email'], results: { profile: { count: 1, action: 'kept_for_review' } } });
       tasks.push(task('meta', 'verify'), task('mailbox', 'verify'), task('third_party_attempts', 'decide'), task('feedback_same_email', 'decide'));
       return json(r, 200, { data: detail() });
     }
     if (p === `/requests/${request.id}/review`) {
       if (String(body.confirm_reference).trim().toUpperCase() !== REF) return json(r, 422, { error: 'validation_error', message: 'x', details: { confirm_reference: ['does not match'] } });
-      request.results.review = { ...(request.results.review ?? {}), [body.code]: { decision: body.decision, basis: body.basis } };
+      request.results.review = { ...(request.results.review ?? {}), [body.code]: { decision: body.decision, basis: body.basis, erased: body.items } };
       Object.assign(tasks.find((t) => t.system === body.code)!, { status: 'done', evidence_kind: 'decision_recorded' });
       if ((request.review_reasons as string[]).every((c) => request.results.review[c])) {
         request.status = 'executed';
@@ -118,16 +126,18 @@ function backend(page: Page) {
     }
     if (p === `/requests/${request.id}/close`) {
       if (!request.answered_at) return conflict(r, 'answer_missing');
+      if (request.answered_at < request.executed_at) return conflict(r, 'answer_before_action');
       if (tasks.some((t) => !['done', 'not_applicable'].includes(t.status))) return conflict(r, 'tasks_pending');
       Object.assign(request, { status: 'closed', closing_code: body.code, closed_at: '2027-01-06T10:00:00Z' });
       return json(r, 200, { data: detail() });
     }
     return json(r, 404, { error: 'not_found', message: path });
   });
-  return { calls, tasks };
+  return { calls, tasks, ledger };
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime('2027-01-07T12:00:00Z');
   await page.addInitScript(() => {
     localStorage.setItem('stabileo-admin-refresh-token', 'admin-refresh-1');
     localStorage.setItem('stabileo-lang', 'en');
@@ -216,9 +226,76 @@ test('a mail erasure from verification to a closure that needs evidence, decisio
     ['POST', '/privacy/requests/:id/execute', { confirm_reference: REF.toLowerCase() }],
     ['POST', '/privacy/requests/:id/review', { code: 'third_party_attempts', decision: 'pseudonymize', basis: 'academic_record', confirm_reference: REF }],
     ['POST', '/privacy/requests/:id/review', { code: 'feedback_same_email', decision: 'keep', basis: 'different_person', confirm_reference: REF }],
-    ['PUT', '/privacy/tasks/:id', { status: 'not_applicable', evidence_kind: 'no_data_found', note: 'Searched for the address, nothing there' }],
-    ['PUT', '/privacy/tasks/:id', { status: 'not_applicable', evidence_kind: 'no_data_found', note: 'Searched for the address, nothing there' }],
+    ['PUT', '/privacy/tasks/:id', { action: 'verify', status: 'not_applicable', evidence_kind: 'no_data_found', note: 'Searched for the address, nothing there' }],
+    ['PUT', '/privacy/tasks/:id', { action: 'verify', status: 'not_applicable', evidence_kind: 'no_data_found', note: 'Searched for the address, nothing there' }],
     ['POST', '/privacy/requests/:id/deliveries', { kind: 'answer', at: expect.stringMatching(/^2027-01-06T/), channel: 'email' }],
     ['POST', '/privacy/requests/:id/close', { code: 'done', reason: 'Answer sent' }],
   ]);
+});
+
+async function executed(page: Page) {
+  const api = backend(page);
+  await page.goto('/privacy-requests');
+  await page.getByTestId('privacy-filter-all').click();
+  await page.getByTestId('privacy-row').first().click();
+  const detail = page.getByTestId('privacy-detail');
+  await detail.getByTestId('privacy-verify-note').fill('Answered from the account address');
+  await detail.getByTestId('privacy-verify-submit').click();
+  await detail.getByTestId('privacy-restrict').click();
+  await detail.getByTestId('privacy-execute-reference').fill(REF);
+  await detail.getByTestId('privacy-execute').click();
+  await expect(detail.getByTestId('privacy-status')).toHaveText('Needs review');
+  return { ...api, detail };
+}
+
+test('comments that only share the address are removed one by one, never as a group', async ({ page }) => {
+  const { calls, detail } = await executed(page);
+  const comments = detail.getByTestId('privacy-review-feedback_same_email');
+  await expect(comments.getByTestId('privacy-review-decision')).toHaveValue('');
+  await expect(comments.getByTestId('privacy-review-items')).toHaveCount(0);
+
+  await comments.getByTestId('privacy-review-decision').selectOption('erase');
+  await expect(comments.getByTestId('privacy-review-item')).toHaveCount(2);
+  for (const box of await comments.getByTestId('privacy-review-item').all()) await expect(box).not.toBeChecked();
+  await expect(comments.getByTestId('privacy-review-basis').locator('option[value="no_evidence"]')).toHaveAttribute('disabled', '');
+  await comments.getByTestId('privacy-review-basis').selectOption('same_person_confirmed');
+  await comments.getByTestId('privacy-review-reference').fill(REF);
+  await expect(comments.getByTestId('privacy-review-submit')).toBeDisabled();
+
+  await comments.locator('label', { hasText: 'The beam disappears' }).getByTestId('privacy-review-item').check();
+  await comments.getByTestId('privacy-review-submit').click();
+  await expect(comments.getByTestId('privacy-review-decided')).toContainText('1 removed');
+  expect(calls.findLast((c) => c.path.endsWith('/review'))!.body).toEqual({
+    code: 'feedback_same_email', decision: 'erase', basis: 'same_person_confirmed', items: ['f1'], confirm_reference: REF,
+  });
+});
+
+test('dates no answer could have are refused before sending, and one sent too early says why it does not close', async ({ page }) => {
+  const { calls, detail } = await executed(page);
+  const at = detail.getByTestId('privacy-delivery-at');
+  await detail.getByTestId('privacy-delivery-kind').selectOption('answer');
+  await at.fill('2027-02-01T09:30');
+  await expect(detail.getByTestId('privacy-delivery-error')).toHaveText('The date cannot be in the future.');
+  await expect(detail.getByTestId('privacy-delivery-save')).toBeDisabled();
+  await at.fill('2026-12-31T09:30');
+  await expect(detail.getByTestId('privacy-delivery-error')).toHaveText('The date cannot be before the request arrived.');
+  await expect(detail.getByTestId('privacy-delivery-save')).toBeDisabled();
+  expect(calls.filter((c) => c.path.endsWith('/deliveries'))).toEqual([]);
+
+  const early = await page.evaluate(() => { const d = new Date('2027-01-04T10:01:00Z'); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); });
+  await at.fill(early);
+  await detail.getByTestId('privacy-delivery-save').click();
+  await expect(detail.getByTestId('privacy-answered')).not.toHaveText('—');
+  await detail.getByTestId('privacy-close-submit').click();
+  await expect(page.getByTestId('privacy-error')).toHaveText('The answer recorded was sent before the erasure finished. Send and record one from after it.');
+  await expect(detail.getByTestId('privacy-status')).toHaveText('Needs review');
+});
+
+test('an erasure the external record does not have is said out loud', async ({ page }) => {
+  const { ledger, detail } = await executed(page);
+  await expect(detail.getByTestId('privacy-ledger')).toHaveAttribute('data-ledger', 'recorded');
+  ledger.state = 'missing';
+  await page.getByTestId('privacy-row').first().click();
+  await expect(detail.getByTestId('privacy-ledger')).toHaveAttribute('data-ledger', 'missing');
+  await expect(detail.getByTestId('privacy-ledger')).toContainText('could bring the data back');
 });

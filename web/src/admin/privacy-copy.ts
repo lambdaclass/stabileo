@@ -1,4 +1,6 @@
 import { i18n } from '../lib/i18n';
+import { ApiError } from '../lib/api/client';
+import { adminErrorText } from './error-text';
 
 export interface PrivacyCopy {
   title: string;
@@ -119,6 +121,16 @@ export interface PrivacyCopy {
   closeHint: string;
   closeSubmit: string;
   closedAs: string;
+  itemsTitle: string;
+  itemsHint: string;
+  itemsNone: string;
+  itemsErased: string;
+  itemReasons: Record<string, string>;
+  restored: string;
+  restoredRequest: string;
+  executionUncertain: string;
+  ledger: Record<string, string>;
+  errors: Record<string, string>;
 }
 
 const EN: PrivacyCopy = {
@@ -174,11 +186,11 @@ const EN: PrivacyCopy = {
     profile: 'Profile', sessions: 'Sessions', consents: 'Consent records', projects_active: 'Cloud projects', projects_inactive: 'Deleted projects (metadata)',
     signup_source: 'Sign-up source', milestones: 'Milestones', active_days: 'Active days', annotation: 'Admin annotation', feedback: 'Own comments',
     assignments: 'Own assignments without other students', assignments_with_other_students: 'Assignments with other students', other_students_attempts: 'Other students’ attempts',
-    own_attempts_in_other_assignments: 'Own attempts on others’ assignments', feedback_same_email_other_sender: 'Comments from others with the same address',
+    own_attempts_in_other_assignments: 'Own attempts on others’ assignments', feedback_same_email_other_account: 'Other accounts’ comments with this address', feedback_same_email_other_sender: 'Comments from others with the same address',
     research_forms_same_email: 'Research forms with the same address', audit_entries: 'Audit rows naming the account', allowlist_inactive: 'Removed admin allowlist rows',
     conversion_jobs: 'Advertising conversion jobs', conversion_jobs_mixed: 'Conversion jobs that also carry other accounts', conversion_jobs_conflict: 'Conversions matched only by the address', conversions: 'Advertising conversions',
   },
-  actions: { delete: 'deleted', review: 'review', redact: 'redacted', cancel_or_redact: 'cancelled or scrubbed', remove_own_events: 'only this account’s events removed', deleted: 'deleted', kept_for_review: 'kept for review', not_found: 'not found', pseudonymized: 'pseudonymized' },
+  actions: { delete: 'deleted', review: 'review', redact: 'redacted', cancel_or_redact: 'cancelled or scrubbed', remove_own_events: 'only this account’s events removed', deleted: 'deleted', kept_for_review: 'kept for review', keep: 'kept', absent: 'no longer there', not_found: 'not found', pseudonymized: 'pseudonymized' },
   blockers: { admin_account: 'The account is an admin: remove it from the allowlist first.', admin_access: 'An active allowlist row names this address.', self: 'You cannot erase your own account.' },
   reviews: {
     third_party_attempts: 'Other students have attempts on this account’s exams. They are never deleted with it: the account can only be pseudonymized.',
@@ -263,6 +275,36 @@ const EN: PrivacyCopy = {
   closeHint: 'Needs the answer recorded. An erasure also needs every task closed, and once restricted it can only close as done.',
   closeSubmit: 'Close the request',
   closedAs: 'Closed as',
+  itemsTitle: 'Choose each element that is this person’s',
+  itemsHint: 'Only the ones chosen are removed; everything else stays, including whatever arrives meanwhile. Removing needs the basis “Same person, confirmed”.',
+  itemsNone: 'Nothing left to choose here: keep.',
+  itemsErased: '{count} removed',
+  itemReasons: { address_only: 'only the address matches', names_another_account: 'names another account', identifiers_disagree: 'its identifiers disagree' },
+  restored: 'brought back from the external record',
+  restoredRequest: 'This request was brought back from the external record after a backup was restored. Check its dates, contact and tasks: the database copy had lost them.',
+  executionUncertain: 'The external record announced a step that this database may never have finished. Check the account and repeat the step if it is missing.',
+  ledger: { recorded: 'Written down in the external record: a restored backup would repeat it.', unconfirmed: 'The external record announced this step and has not confirmed it yet. It is retried on its own.', missing: 'The external record does not have this step. A restored backup could bring the data back: tell whoever runs the server.', none: '' },
+  errors: {
+    erasure_in_progress: 'An erasure of this account is in progress.',
+    invalid_transition: 'The request cannot move to that state from where it is.',
+    not_in_review: 'The request is not waiting for a review.',
+    tasks_pending: 'The request still has open tasks.',
+    answer_missing: 'Record the answer sent to the person before closing.',
+    answer_before_action: 'The answer recorded was sent before the erasure finished. Send and record one from after it.',
+    sends_unsettled: 'A conversion that was being sent has no outcome yet. Wait for it to end and try again.',
+    task_changed: 'The task changed since you opened it. Open the request again and read it.',
+    items_changed: 'Some of the chosen elements are no longer there. Open the request again and choose.',
+    review_decided: 'That review has already been decided.',
+    review_pending: 'Decisions on data shared with other people are pending.',
+    request_closed: 'The request is closed.',
+    erasure_already_open: 'An erasure of this account is already open.',
+    identity_conflict: 'The account and the address name different accounts.',
+    account_already_linked: 'The request already names an account.',
+    ledger_unavailable: 'The external record cannot be written, so nothing was erased. Tell whoever runs the server.',
+    service_held: 'The service is on hold until the external record is checked against the database.',
+    date_future: 'The date cannot be in the future.',
+    date_before: 'The date cannot be before the request arrived.',
+  },
 };
 
 const ES: PrivacyCopy = {
@@ -319,11 +361,11 @@ const ES: PrivacyCopy = {
     profile: 'Perfil', sessions: 'Sesiones', consents: 'Registros de consentimiento', projects_active: 'Proyectos en la nube', projects_inactive: 'Proyectos borrados (metadatos)',
     signup_source: 'Origen del alta', milestones: 'Hitos', active_days: 'Días activos', annotation: 'Nota del admin', feedback: 'Comentarios propios',
     assignments: 'Tareas propias sin otros alumnos', assignments_with_other_students: 'Tareas con otros alumnos', other_students_attempts: 'Entregas de otros alumnos',
-    own_attempts_in_other_assignments: 'Entregas propias en tareas de otros', feedback_same_email_other_sender: 'Comentarios de otros con la misma dirección',
+    own_attempts_in_other_assignments: 'Entregas propias en tareas de otros', feedback_same_email_other_account: 'Comentarios de otras cuentas con esta dirección', feedback_same_email_other_sender: 'Comentarios de otros con la misma dirección',
     research_forms_same_email: 'Formularios de investigación con la misma dirección', audit_entries: 'Filas de auditoría que nombran la cuenta', allowlist_inactive: 'Filas quitadas de la lista de admins',
     conversion_jobs: 'Trabajos de conversión publicitaria', conversion_jobs_mixed: 'Trabajos de conversión que también llevan otras cuentas', conversion_jobs_conflict: 'Conversiones que solo coinciden por la dirección', conversions: 'Conversiones publicitarias',
   },
-  actions: { delete: 'se borra', review: 'revisión', redact: 'se redacta', cancel_or_redact: 'se cancela o se limpia', remove_own_events: 'se quitan solo los eventos de esta cuenta', deleted: 'borrado', kept_for_review: 'guardado para revisión', not_found: 'no encontrado', pseudonymized: 'seudonimizado' },
+  actions: { delete: 'se borra', review: 'revisión', redact: 'se redacta', cancel_or_redact: 'se cancela o se limpia', remove_own_events: 'se quitan solo los eventos de esta cuenta', deleted: 'borrado', kept_for_review: 'guardado para revisión', keep: 'se conserva', absent: 'ya no estaba', not_found: 'no encontrado', pseudonymized: 'seudonimizado' },
   blockers: { admin_account: 'La cuenta es de un admin: sacala primero de la lista de acceso.', admin_access: 'Una fila activa de la lista de admins nombra esta dirección.', self: 'No podés suprimir tu propia cuenta.' },
   reviews: {
     third_party_attempts: 'Otros alumnos tienen entregas en exámenes de esta cuenta. Nunca se borran con ella: la cuenta solo puede seudonimizarse.',
@@ -408,6 +450,36 @@ const ES: PrivacyCopy = {
   closeHint: 'Necesita la respuesta registrada. Una supresión además necesita todas las tareas cerradas y, una vez restringida, solo puede cerrarse como resuelta.',
   closeSubmit: 'Cerrar la solicitud',
   closedAs: 'Cerrada como',
+  itemsTitle: 'Elegí cada elemento que sea de esta persona',
+  itemsHint: 'Solo se quitan los elegidos; el resto queda, incluido lo que llegue mientras tanto. Para quitar hace falta el fundamento «Misma persona, confirmado».',
+  itemsNone: 'No queda nada para elegir: conservá.',
+  itemsErased: '{count} quitados',
+  itemReasons: { address_only: 'solo coincide la dirección', names_another_account: 'nombra otra cuenta', identifiers_disagree: 'sus identificadores no coinciden entre sí' },
+  restored: 'recuperada del registro externo',
+  restoredRequest: 'Esta solicitud se recuperó del registro externo después de restaurar un backup. Revisá fechas, contacto y tareas: la copia de la base los había perdido.',
+  executionUncertain: 'El registro externo anunció un paso que esta base quizás nunca terminó. Revisá la cuenta y repetí el paso si falta.',
+  ledger: { recorded: 'Anotada en el registro externo: un backup restaurado la repetiría.', unconfirmed: 'El registro externo anunció este paso y todavía no lo confirmó. Se reintenta solo.', missing: 'El registro externo no tiene este paso. Un backup restaurado podría traer los datos de vuelta: avisá a quien administra el servidor.', none: '' },
+  errors: {
+    erasure_in_progress: 'Hay una supresión de esta cuenta en curso.',
+    invalid_transition: 'La solicitud no puede pasar a ese estado desde el actual.',
+    not_in_review: 'La solicitud no está esperando una revisión.',
+    tasks_pending: 'La solicitud todavía tiene tareas abiertas.',
+    answer_missing: 'Registrá la respuesta enviada a la persona antes de cerrar.',
+    answer_before_action: 'La respuesta registrada se envió antes de que terminara la supresión. Enviá y registrá una posterior.',
+    sends_unsettled: 'Una conversión que se estaba enviando todavía no tiene resultado. Esperá a que termine y volvé a intentar.',
+    task_changed: 'La tarea cambió desde que la abriste. Volvé a abrir la solicitud y leela.',
+    items_changed: 'Algunos de los elementos elegidos ya no están. Volvé a abrir la solicitud y elegí.',
+    review_decided: 'Esa revisión ya se decidió.',
+    review_pending: 'Faltan decisiones sobre datos compartidos con otras personas.',
+    request_closed: 'La solicitud está cerrada.',
+    erasure_already_open: 'Ya hay una supresión abierta de esta cuenta.',
+    identity_conflict: 'La cuenta y la dirección nombran cuentas distintas.',
+    account_already_linked: 'La solicitud ya nombra una cuenta.',
+    ledger_unavailable: 'No se puede escribir el registro externo, así que no se borró nada. Avisá a quien administra el servidor.',
+    service_held: 'El servicio está en espera hasta comparar el registro externo con la base.',
+    date_future: 'La fecha no puede ser futura.',
+    date_before: 'La fecha no puede ser anterior a la llegada de la solicitud.',
+  },
 };
 
 const PT: PrivacyCopy = {
@@ -533,12 +605,53 @@ const PT: PrivacyCopy = {
   closeHint: 'Precisa da resposta registrada. Uma exclusão também precisa de todas as tarefas encerradas e, depois de restrita, só pode ser encerrada como resolvida.',
   closeSubmit: 'Encerrar a solicitação',
   closedAs: 'Encerrada como',
+  categories: { ...EN.categories, feedback_same_email_other_account: 'Comentários de outras contas com este endereço' },
+  actions: { ...EN.actions, keep: 'mantido', absent: 'já não estava' },
+  itemsTitle: 'Escolha cada elemento que seja desta pessoa',
+  itemsHint: 'Só os escolhidos são removidos; o resto fica, inclusive o que chegar enquanto isso. Para remover é preciso o fundamento “Mesma pessoa, confirmado”.',
+  itemsNone: 'Não há mais nada para escolher: mantenha.',
+  itemsErased: '{count} removidos',
+  itemReasons: { address_only: 'só o endereço coincide', names_another_account: 'indica outra conta', identifiers_disagree: 'seus identificadores não coincidem entre si' },
+  restored: 'recuperada do registro externo',
+  restoredRequest: 'Esta solicitação foi recuperada do registro externo depois de restaurar um backup. Confira datas, contato e tarefas: a cópia do banco os havia perdido.',
+  executionUncertain: 'O registro externo anunciou uma etapa que este banco talvez nunca tenha terminado. Confira a conta e repita a etapa se faltar.',
+  ledger: { recorded: 'Anotada no registro externo: um backup restaurado a repetiria.', unconfirmed: 'O registro externo anunciou esta etapa e ainda não a confirmou. A tentativa se repete sozinha.', missing: 'O registro externo não tem esta etapa. Um backup restaurado poderia trazer os dados de volta: avise quem administra o servidor.', none: '' },
+  errors: {
+    erasure_in_progress: 'Há uma exclusão desta conta em andamento.',
+    invalid_transition: 'A solicitação não pode passar a esse estado a partir do atual.',
+    not_in_review: 'A solicitação não está aguardando revisão.',
+    tasks_pending: 'A solicitação ainda tem tarefas abertas.',
+    answer_missing: 'Registre a resposta enviada à pessoa antes de encerrar.',
+    answer_before_action: 'A resposta registrada foi enviada antes de a exclusão terminar. Envie e registre uma posterior.',
+    sends_unsettled: 'Uma conversão que estava sendo enviada ainda não tem resultado. Espere terminar e tente de novo.',
+    task_changed: 'A tarefa mudou desde que você a abriu. Abra a solicitação de novo e leia.',
+    items_changed: 'Alguns dos elementos escolhidos não estão mais lá. Abra a solicitação de novo e escolha.',
+    review_decided: 'Essa revisão já foi decidida.',
+    review_pending: 'Faltam decisões sobre dados compartilhados com outras pessoas.',
+    request_closed: 'A solicitação está encerrada.',
+    erasure_already_open: 'Já há uma exclusão aberta desta conta.',
+    identity_conflict: 'A conta e o endereço indicam contas diferentes.',
+    account_already_linked: 'A solicitação já indica uma conta.',
+    ledger_unavailable: 'Não é possível gravar o registro externo, então nada foi apagado. Avise quem administra o servidor.',
+    service_held: 'O serviço está em espera até comparar o registro externo com o banco.',
+    date_future: 'A data não pode ser futura.',
+    date_before: 'A data não pode ser anterior à chegada da solicitação.',
+  },
 };
 
 const BY_LOCALE: Record<string, PrivacyCopy> = { en: EN, es: ES, pt: PT };
 
 export function privacyCopy(locale: string = i18n.locale): PrivacyCopy {
   return BY_LOCALE[locale.split('-')[0]?.toLowerCase() ?? 'en'] ?? EN;
+}
+
+const DATE_FIELDS = ['received_at', 'due_at', 'receipt_sent_at', 'answered_at', 'at'];
+
+export function privacyErrorText(e: unknown, copy: PrivacyCopy = privacyCopy()): string {
+  if (!(e instanceof ApiError)) return adminErrorText(e);
+  const date = e.code === 'validation_error' && DATE_FIELDS.flatMap((f) => e.details[f] ?? [])[0];
+  if (date) return date.includes('future') ? copy.errors.date_future : date.includes('before') ? copy.errors.date_before : adminErrorText(e);
+  return copy.errors[e.code] ?? adminErrorText(e);
 }
 
 export function fill(template: string, params: Record<string, string | number>): string {

@@ -26,7 +26,23 @@ export interface ReviewDecision {
   basis: string;
   note?: string | null;
   decided_at?: string;
+  erased?: string[];
+  restored?: boolean;
 }
+
+export interface ReviewItem {
+  id: string;
+  at?: string | null;
+  kind?: string | null;
+  excerpt?: string | null;
+  platform?: string;
+  state?: string;
+  event?: string;
+  reason?: string;
+}
+
+/** Whether the record kept outside the database already covers what was done. */
+export type LedgerCoverage = 'recorded' | 'unconfirmed' | 'missing' | 'none';
 
 export interface PrivacyRequestRow {
   id: string;
@@ -71,6 +87,8 @@ export interface PrivacyRequestDetail extends PrivacyRequestRow {
   match: { status: 'none' | 'one' | 'disabled'; account_id?: string };
   open_duplicates: number;
   review_options: Record<string, string[]>;
+  review_items: Record<string, ReviewItem[]>;
+  ledger: LedgerCoverage;
   bases: string[];
 }
 
@@ -122,7 +140,7 @@ export const adminPrivacyApi = {
   execute(requestId: string, confirmReference: string): Promise<PrivacyRequestDetail> {
     return post(`/requests/${id(requestId)}/execute`, { confirm_reference: confirmReference });
   },
-  review(requestId: string, input: { code: string; decision: string; basis: string; note?: string; confirm_reference: string }): Promise<PrivacyRequestDetail> {
+  review(requestId: string, input: { code: string; decision: string; basis: string; note?: string; items?: string[]; confirm_reference: string }): Promise<PrivacyRequestDetail> {
     return post(`/requests/${id(requestId)}/review`, input);
   },
   delivery(requestId: string, kind: 'receipt' | 'answer', at: string, channel: DeliveryChannel): Promise<PrivacyRequestDetail> {
@@ -131,7 +149,7 @@ export const adminPrivacyApi = {
   close(requestId: string, code: ClosingCode, reason?: string): Promise<PrivacyRequestDetail> {
     return post(`/requests/${id(requestId)}/close`, { code, reason });
   },
-  updateTask(taskId: string, status: TaskStatus, evidenceKind: string | null, note: string): Promise<PrivacyTask> {
-    return one(request('PUT', `${BASE}/tasks/${id(taskId)}`, { body: { status, evidence_kind: evidenceKind, note }, auth: true }));
+  updateTask(taskId: string, seenAction: string, status: TaskStatus, evidenceKind: string | null, note: string): Promise<PrivacyTask> {
+    return one(request('PUT', `${BASE}/tasks/${id(taskId)}`, { body: { action: seenAction, status, evidence_kind: evidenceKind, note }, auth: true }));
   },
 };

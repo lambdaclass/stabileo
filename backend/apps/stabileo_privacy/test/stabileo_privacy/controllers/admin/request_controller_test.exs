@@ -1,7 +1,13 @@
 defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
   use StabileoPrivacy.ConnCase, async: false
 
-  alias StabileoRepo.Schemas.{Account, AdminAction, AssignmentAttempt, PrivacyRequest}
+  alias StabileoRepo.Schemas.{
+    Account,
+    AdminAction,
+    AssignmentAttempt,
+    PrivacyRequest,
+    PrivacyRequestTask
+  }
 
   setup do
     admin = Factory.insert(:admin)
@@ -152,6 +158,23 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestControllerTest do
 
     assert short["details"]["evidence_kind"] == ["is invalid"]
     assert short["details"]["note"] == ["should be at least 10 character(s)"]
+
+    stale =
+      admin_request(
+        :put,
+        "/tasks/#{first["id"]}",
+        %{
+          "action" => if(first["action"] == "notify", do: "verify", else: "notify"),
+          "status" => "not_applicable",
+          "evidence_kind" => "system_not_used",
+          "note" => "No data of this person there"
+        },
+        token
+      )
+      |> json_body(409)
+
+    assert stale["error"] == "task_changed"
+    assert Repo.get!(PrivacyRequestTask, first["id"]).status == "pending"
 
     close_tasks(token, executed["data"]["tasks"])
     still_open = Repo.get!(PrivacyRequest, id)

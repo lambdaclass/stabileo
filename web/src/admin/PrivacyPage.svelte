@@ -2,9 +2,8 @@
   import { onMount } from 'svelte';
   import { i18n } from '../lib/i18n';
   import { adminAuth } from './admin-auth.svelte';
-  import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
-  import { privacyCopy, fill } from './privacy-copy';
+  import { privacyCopy, privacyErrorText, fill } from './privacy-copy';
   import {
     adminPrivacyApi,
     type ClosingCode,
@@ -20,6 +19,7 @@
   const copy = $derived(privacyCopy(i18n.locale));
   const KINDS: PrivacyKind[] = ['erasure', 'access', 'objection', 'cancellation', 'withdrawal'];
   const PAGE = 50;
+  const SAME_PERSON = 'same_person_confirmed';
   const CLOSED = ['closed', 'rejected', 'cancelled'];
   const EVIDENCE: Record<TaskStatus, string[]> = {
     pending: [],
@@ -47,7 +47,7 @@
   let verifyNote = $state('');
   let linkAccount = $state('');
   let typedReference = $state('');
-  let review = $state<Record<string, { decision: string; basis: string; note: string; reference: string }>>({});
+  let review = $state<Record<string, { decision: string; basis: string; note: string; reference: string; items: string[] }>>({});
   let tasksDraft = $state<Record<string, { status: TaskStatus; evidence: string; note: string }>>({});
   let delivery = $state({ kind: 'receipt' as 'receipt' | 'answer', at: '', channel: 'email' as DeliveryChannel });
   let closing = $state({ code: 'done' as ClosingCode, reason: '' });
@@ -60,7 +60,7 @@
       rows = page.data;
       total = page.meta.total;
     } catch (e) {
-      error = adminErrorText(e);
+      error = privacyErrorText(e, copy);
     }
   }
 
@@ -86,7 +86,7 @@
       value = await adminAuth.call(call);
       ok = true;
     } catch (e) {
-      error = adminErrorText(e);
+      error = privacyErrorText(e, copy);
     } finally {
       busy = false;
     }
@@ -107,7 +107,12 @@
       closing = { code: detail.kind === 'erasure' && notFound ? 'no_account' : 'done', reason: '' };
     }
     review = Object.fromEntries(
-      Object.keys(detail.review_options).map((code) => [code, (same && review[code]) || { decision: detail.review_options[code][0] ?? '', basis: '', note: '', reference: '' }]),
+      Object.keys(detail.review_options).map((code) => {
+        const known = new Set(detail.review_items[code]?.map((item) => item.id));
+        const typed = same ? review[code] : undefined;
+        const options = detail.review_options[code];
+        return [code, typed ? { ...typed, items: typed.items.filter((i) => known.has(i)) } : { decision: options.length === 1 ? options[0] : '', basis: '', note: '', reference: '', items: [] }];
+      }),
     );
     tasksDraft = Object.fromEntries(
       detail.tasks.map((t) => [t.id, (same && t.status === 'pending' && tasksDraft[t.id]) || { status: t.status === 'pending' ? 'done' : t.status, evidence: t.evidence_kind ?? '', note: t.note ?? '' }]),
@@ -141,13 +146,34 @@
 
   function saveTask(task: PrivacyTask) {
     const draft = tasksDraft[task.id];
-    void run(() => adminPrivacyApi.updateTask(task.id, draft.status, EVIDENCE[draft.status].length ? draft.evidence : null, draft.note), refresh);
+    void run(() => adminPrivacyApi.updateTask(task.id, task.action, draft.status, EVIDENCE[draft.status].length ? draft.evidence : null, draft.note), refresh);
   }
 
   function decide(r: PrivacyRequestDetail, code: string) {
     const d = review[code];
-    void run(() => adminPrivacyApi.review(r.id, { code, decision: d.decision, basis: d.basis, note: d.note.trim() || undefined, confirm_reference: d.reference }), show);
+    void run(() => adminPrivacyApi.review(r.id, { code, decision: d.decision, basis: d.basis, note: d.note.trim() || undefined, items: choosing(r, code) ? d.items : undefined, confirm_reference: d.reference }), show);
   }
+
+  const choosing = (r: PrivacyRequestDetail, code: string) => code in r.review_items && !['', 'keep'].includes(review[code].decision);
+
+  function reviewReady(r: PrivacyRequestDetail, code: string) {
+    const d = review[code];
+    if (!d.decision || !d.basis || d.reference.trim().toUpperCase() !== r.reference) return false;
+    return !choosing(r, code) || (d.items.length > 0 && d.basis === SAME_PERSON);
+  }
+
+  const localInput = (iso: string) => {
+    const at = new Date(iso);
+    return new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  };
+  const latest = () => localInput(new Date().toISOString());
+  function dateProblem(value: string, receivedAt: string | null = null) {
+    if (!value) return null;
+    if (new Date(value).getTime() > Date.now()) return copy.errors.date_future;
+    return receivedAt && value < localInput(receivedAt) ? copy.errors.date_before : null;
+  }
+  // The input drops the seconds; within the minute it arrived, the hour of arrival is the answer's.
+  const sentAt = (r: PrivacyRequestDetail) => new Date(Math.max(new Date(delivery.at).getTime(), new Date(r.received_at).getTime())).toISOString();
 
   const dt = (iso: string | null) => (iso ? formatDateTime(iso) : '—');
   const isOpen = (s: string) => !CLOSED.includes(s);
@@ -209,7 +235,8 @@
         </select>
       </label>
       <label>{copy.formReceived}
-        <input class="ins-input" type="datetime-local" bind:value={form.received_at} data-testid="privacy-form-received" />
+        <input class="ins-input" type="datetime-local" max={latest()} bind:value={form.received_at} data-testid="privacy-form-received" />
+        {#if dateProblem(form.received_at)}<span class="privacy-overdue" role="alert" data-testid="privacy-form-received-error">{dateProblem(form.received_at)}</span>{/if}
         <span class="ins-muted">{copy.formReceivedHint}</span>
       </label>
       <label>{copy.formContact}<input class="ins-input" type="email" bind:value={form.contact_email} data-testid="privacy-form-contact" /></label>
@@ -224,7 +251,7 @@
       </label>
       <div class="privacy-actions">
         <button type="button" class="ins-btn" onclick={() => (registering = false)}>{copy.cancel}</button>
-        <button type="submit" class="ins-btn" disabled={busy} data-testid="privacy-form-submit">{busy ? copy.working : copy.formSubmit}</button>
+        <button type="submit" class="ins-btn" disabled={busy || !!dateProblem(form.received_at)} data-testid="privacy-form-submit">{busy ? copy.working : copy.formSubmit}</button>
       </div>
     </form>
   {/if}
@@ -280,6 +307,9 @@
       </p>
       {#if r.late.length}<p>{#each r.late as l (l)}<span class="ins-tag privacy-overdue">{copy.late[l] ?? l}</span>{/each}</p>{/if}
       <p class="ins-muted">{copy.stageTimes}:{#if r.verified_at} {copy.statuses.verified} {dt(r.verified_at)}{/if}{#if r.restricted_at} · {copy.statuses.restricted} {dt(r.restricted_at)}{/if}{#if r.executed_at} · {copy.statuses.executed} {dt(r.executed_at)}{/if}{#if r.closed_at} · {copy.statuses.closed} {dt(r.closed_at)}{/if}</p>
+      {#if r.ledger !== 'none'}<p class={r.ledger === 'recorded' ? 'ins-muted' : 'ins-banner'} data-testid="privacy-ledger" data-ledger={r.ledger}>{copy.ledger[r.ledger]}</p>{/if}
+      {#if r.results.execution_uncertain}<p class="ins-banner" data-testid="privacy-uncertain">{copy.executionUncertain}</p>{/if}
+      {#if r.results.restored_from_ledger}<p class="ins-notice" data-testid="privacy-restored">{copy.restoredRequest}</p>{/if}
       {#if r.verification_method}<p>{copy.verifiedBy}: {copy.methods[r.verification_method] ?? r.verification_method}{#if authTime(r)} · {copy.authTime} {authTime(r)}{/if}</p>{/if}
       {#if r.notes}<pre class="privacy-notes">{r.notes}</pre>{/if}
 
@@ -358,22 +388,40 @@
             <div class="privacy-review-item" data-code={code} data-testid="privacy-review-{code}">
               <p class="ins-notice">{copy.reviews[code] ?? code}</p>
               {#if decided}
-                <p data-testid="privacy-review-decided">{copy.reviewDecided}: {copy.decisions[decided.decision] ?? decided.decision} · {copy.bases[decided.basis] ?? decided.basis}</p>
+                <p data-testid="privacy-review-decided">{copy.reviewDecided}: {copy.decisions[decided.decision] ?? decided.decision} · {copy.bases[decided.basis] ?? decided.basis}{#if decided.erased?.length} · {fill(copy.itemsErased, { count: decided.erased.length })}{/if}{#if decided.restored} · {copy.restored}{/if}</p>
               {:else if review[code]}
                 <label>{copy.reviewTitle}
                   <select class="ins-input" bind:value={review[code].decision} data-testid="privacy-review-decision">
+                    {#if (r.review_options[code] ?? []).length > 1}<option value="" disabled>—</option>{/if}
                     {#each r.review_options[code] ?? [] as d (d)}<option value={d}>{copy.decisions[d] ?? d}</option>{/each}
                   </select>
                 </label>
+                {#if choosing(r, code)}
+                  <fieldset class="privacy-items" data-testid="privacy-review-items">
+                    <legend>{copy.itemsTitle}</legend>
+                    <p class="ins-muted">{copy.itemsHint}</p>
+                    {#each r.review_items[code] as item (item.id)}
+                      <label class="privacy-item">
+                        <input type="checkbox" value={item.id} bind:group={review[code].items} data-testid="privacy-review-item" />
+                        <span>
+                          {#if item.at}{dt(item.at)} · {/if}{item.kind ?? item.platform ?? ''}{#if item.event} · {item.event}{/if}{#if item.reason} · {copy.itemReasons[item.reason] ?? item.reason}{/if}
+                          {#if item.excerpt}<span class="privacy-excerpt">{item.excerpt}</span>{/if}
+                        </span>
+                      </label>
+                    {:else}
+                      <p class="ins-muted">{copy.itemsNone}</p>
+                    {/each}
+                  </fieldset>
+                {/if}
                 <label>{copy.basisLabel}
                   <select class="ins-input" bind:value={review[code].basis} data-testid="privacy-review-basis">
                     <option value="" disabled>—</option>
-                    {#each r.bases as b (b)}<option value={b}>{copy.bases[b] ?? b}</option>{/each}
+                    {#each r.bases as b (b)}<option value={b} disabled={choosing(r, code) && b !== SAME_PERSON}>{copy.bases[b] ?? b}</option>{/each}
                   </select>
                 </label>
                 <label>{copy.reviewNote}<input class="ins-input" bind:value={review[code].note} data-testid="privacy-review-note" /></label>
                 <label>{copy.executeTypeReference}<input class="ins-input ins-mono" bind:value={review[code].reference} autocomplete="off" data-testid="privacy-review-reference" /></label>
-                <button type="button" class="ins-btn" disabled={busy || !review[code].basis || review[code].reference.trim().toUpperCase() !== r.reference} onclick={() => decide(r, code)} data-testid="privacy-review-submit">{copy.reviewSubmit}</button>
+                <button type="button" class="ins-btn" disabled={busy || !reviewReady(r, code)} onclick={() => decide(r, code)} data-testid="privacy-review-submit">{copy.reviewSubmit}</button>
               {/if}
             </div>
           {/each}
@@ -435,12 +483,13 @@
               <option value="receipt">{copy.deliveryReceipt}</option>
               <option value="answer">{copy.deliveryAnswer}</option>
             </select>
-            <input class="ins-input" type="datetime-local" bind:value={delivery.at} aria-label={copy.deliveryAt} data-testid="privacy-delivery-at" />
+            <input class="ins-input" type="datetime-local" min={localInput(r.received_at)} max={latest()} bind:value={delivery.at} aria-label={copy.deliveryAt} data-testid="privacy-delivery-at" />
             <select class="ins-input" bind:value={delivery.channel} aria-label={copy.deliveryChannel} data-testid="privacy-delivery-channel">
               {#each CHANNELS as c (c)}<option value={c}>{copy.deliveryChannels[c]}</option>{/each}
             </select>
-            <button type="button" class="ins-btn" disabled={busy || !delivery.at} onclick={() => run(() => adminPrivacyApi.delivery(r.id, delivery.kind, new Date(delivery.at).toISOString(), delivery.channel), show)} data-testid="privacy-delivery-save">{copy.receiptSentSave}</button>
+            <button type="button" class="ins-btn" disabled={busy || !delivery.at || !!dateProblem(delivery.at, r.received_at)} onclick={() => run(() => adminPrivacyApi.delivery(r.id, delivery.kind, sentAt(r), delivery.channel), show)} data-testid="privacy-delivery-save">{copy.receiptSentSave}</button>
           </div>
+          {#if dateProblem(delivery.at, r.received_at)}<p class="privacy-overdue" role="alert" data-testid="privacy-delivery-error">{dateProblem(delivery.at, r.received_at)}</p>{/if}
         </section>
         <section class="privacy-step" data-testid="privacy-close">
           <h3>{copy.closeTitle}</h3>
@@ -468,6 +517,9 @@
   .privacy-task-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .privacy-task-form .ins-input { flex: 1 1 10rem; }
   .privacy-review-item { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+  .privacy-items { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--adm-hair, rgb(127 127 127 / 0.2)); }
+  .privacy-step .privacy-item { flex-direction: row; align-items: flex-start; gap: 8px; }
+  .privacy-excerpt { display: block; white-space: pre-wrap; overflow-wrap: anywhere; opacity: 0.8; }
   .privacy-pending { margin-left: 0.5em; }
   .privacy-pending::before { content: '· '; }
   .privacy-pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 8px 0; }

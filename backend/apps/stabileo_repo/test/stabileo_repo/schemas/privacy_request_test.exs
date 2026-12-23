@@ -11,7 +11,7 @@ defmodule StabileoRepo.Schemas.PrivacyRequestTest do
           reference: "ABCD-EFGH-JKMN",
           kind: "erasure",
           channel: "email",
-          received_at: ~U[2027-03-05 10:00:00Z]
+          received_at: ~U[2026-03-05 10:00:00Z]
         },
         extra
       )
@@ -222,13 +222,32 @@ defmodule StabileoRepo.Schemas.PrivacyRequestTest do
   end
 
   test "deliveries need a known channel" do
-    at = ~U[2027-01-02 10:00:00Z]
-    assert PrivacyRequest.delivery_changeset(%PrivacyRequest{}, :answer, at, "email").valid?
+    at = ~U[2026-03-06 10:00:00Z]
+    request = %PrivacyRequest{received_at: ~U[2026-03-05 10:00:00Z]}
+    assert PrivacyRequest.delivery_changeset(request, :answer, at, "email").valid?
 
     assert %{answer_channel: ["is invalid"]} =
-             errors_on(
-               PrivacyRequest.delivery_changeset(%PrivacyRequest{}, :answer, at, "pigeon")
-             )
+             errors_on(PrivacyRequest.delivery_changeset(request, :answer, at, "pigeon"))
+  end
+
+  test "no delivery is dated before the request arrived, nor anything in the future" do
+    request = %PrivacyRequest{received_at: ~U[2026-03-05 10:00:00Z]}
+    tomorrow = DateTime.utc_now() |> DateTime.add(1, :day) |> DateTime.truncate(:second)
+
+    for {kind, field} <- [receipt: :receipt_sent_at, answer: :answered_at] do
+      early =
+        PrivacyRequest.delivery_changeset(request, kind, ~U[2026-03-05 09:59:59Z], "email")
+
+      assert %{^field => ["can't be before the request was received"]} = errors_on(early)
+
+      late = PrivacyRequest.delivery_changeset(request, kind, tomorrow, "email")
+      assert %{^field => ["can't be in the future"]} = errors_on(late)
+    end
+
+    arrival =
+      PrivacyRequest.create_changeset(%PrivacyRequest{}, %{attrs() | received_at: tomorrow})
+
+    assert %{received_at: ["can't be in the future"]} = errors_on(arrival)
   end
 
   test "a re-authentication code is spent once, kept as its hash" do
