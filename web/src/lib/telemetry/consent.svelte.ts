@@ -35,6 +35,16 @@ function announce(next: UsageChoice): void {
   for (const l of listeners) l(next);
 }
 
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== USAGE_CONSENT_KEY && e.key !== null) return;
+    const next = e.key === null ? 'undecided' : readChoice(e.newValue);
+    if (next === choice) return;
+    choice = next;
+    announce(next);
+  });
+}
+
 export const usageConsent = {
   get choice() { return choice; },
   get granted() { return choice === 'granted'; },

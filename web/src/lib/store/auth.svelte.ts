@@ -35,6 +35,8 @@ let serverConfig = $state<AuthConfig | null>(null);
 let accessToken: string | null = null;
 // The refresh token this tab last stored. Other tabs share the stored key and may replace it.
 let ownRefreshToken: string | null = null;
+// Changes when the signed-in person does, or when they withdraw their usage permission.
+let epoch = 0;
 let refreshing: Promise<RefreshOutcome> | null = null;
 let initializing: Promise<void> | null = null;
 let initialized = false;
@@ -59,6 +61,7 @@ function applySession(session: Session): Account {
   accessToken = session.access_token;
   ownRefreshToken = session.refresh_token;
   writeRefreshToken(session.refresh_token);
+  if (account?.id !== session.account.id) epoch++;
   account = session.account;
   status = 'authenticated';
   adoptUsageChoice(session.account);
@@ -67,6 +70,7 @@ function applySession(session: Session): Account {
 
 // Forgets the stored token only while it is still `token`: one another tab stored since is live.
 function clearSession(token: string | null = readRefreshToken()): void {
+  epoch++;
   accessToken = null;
   ownRefreshToken = null;
   if (token !== null && readRefreshToken() === token) writeRefreshToken(null);
@@ -109,6 +113,13 @@ function forgetErasedAccount(id: string): void {
 
 if (typeof window !== 'undefined') onErasureElsewhere(forgetErasedAccount);
 
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (e) => {
+    const signedOut = e.key === null || (e.key === REFRESH_TOKEN_KEY && e.newValue === null);
+    if (signedOut && account) clearSession(null);
+  });
+}
+
 async function loadConfig(): Promise<void> {
   try {
     serverConfig = await authApi.config();
@@ -146,6 +157,7 @@ export const authStore = {
   get account() { return account; },
   get status() { return status; },
   get isAuthenticated() { return status === 'authenticated'; },
+  get epoch() { return epoch; },
   get userLoginEnabled() { return userLoginEnabled; },
   get showAccountEntry() { return accounts() && (userLoginEnabled || account !== null); },
   get cloudProjectsEnabled() { return serverConfig?.cloud_projects_enabled === true; },
@@ -252,6 +264,7 @@ export const authStore = {
   },
 
   async recordConsent(kind: ConsentKind, granted: boolean): Promise<Account> {
+    if (kind === 'usage_analytics' && !granted) epoch++;
     const next = await authenticated(() => authApi.recordConsent(kind, granted));
     account = next;
     return next;

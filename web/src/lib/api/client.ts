@@ -46,6 +46,8 @@ export interface RequestOptions {
   body?: unknown;
   auth?: boolean;
   signal?: AbortSignal;
+  /** Asked before sending again with a renewed session, which may be another account's. */
+  resend?: () => boolean;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -108,7 +110,7 @@ export async function request<T>(method: Method, path: string, opts: RequestOpti
       const outcome = await hooks.refresh();
       // Not the 401: callers end the session on a 401, and nothing said this one is over.
       if (outcome === 'unavailable') throw new ApiError(0, 'network_error', 'Could not renew the session');
-      if (outcome === 'ok') {
+      if (outcome === 'ok' && opts.resend?.() !== false) {
         resp = await send(method, path, opts);
         body = await readJson(resp);
       }
