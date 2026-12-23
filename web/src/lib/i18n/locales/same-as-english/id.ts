@@ -750,4 +750,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
   'loads.pe.seismic.derivation.storey',
+  'interop.diff.field.material',
 ];
