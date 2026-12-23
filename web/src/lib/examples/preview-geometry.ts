@@ -79,6 +79,8 @@ function thin<T>(items: T[], max: number): T[] {
 }
 
 const r1 = (v: number) => Math.round(v);
+/** Depths a millionth apart are a tie, kept in input order: the last bit of a sine differs between processors. */
+const byDepth = (s: { depth: number }, t: { depth: number }) => Math.round((s.depth - t.depth) * 1e6);
 
 /** A shell by the axis its normal lies along: flat, or standing across X or across Y. */
 function faceOf(pts: { x: number; y: number; z: number }[]): 's' | 'sx' | 'sy' {
@@ -163,7 +165,7 @@ export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = D
       a, b,
     });
   }
-  segs.sort((s, t) => s.depth - t.depth);
+  segs.sort(byDepth);
   const dense = segs.length > denseAbove;
   const kept = thin(dense ? segs.filter((s) => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) >= MIN_DENSE_SEGMENT) : segs, MAX_SEGMENTS);
   const draw = (list: Seg[]) => list.map((s) => `M${s.a[0]} ${s.a[1]}l${r1(s.b[0] - s.a[0])} ${r1(s.b[1] - s.a[1])}`).join('');
@@ -188,7 +190,7 @@ export function buildPreview(src: PreviewSource, planar: boolean, denseAbove = D
       else edgeUse.set(k, { n: 1, a: pts[i]!, b: pts[(i + 1) % ring.length]! });
     });
   }
-  rings.sort((s, t) => s.depth - t.depth);
+  rings.sort(byDepth);
   const keptRings = thin(rings, MAX_SHELLS);
   const shellPath = (face: 's' | 'sx' | 'sy') => keptRings.filter((r) => r.face === face)
     .map((r) => `M${r.pts.map((v) => `${v[0]} ${v[1]}`).join('L')}Z`).join('');
