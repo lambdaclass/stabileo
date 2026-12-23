@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Accidental torsion: the forces shifted ±{e} % of the floor dimension.",
   "loads.nbr.seismic.note.modalIgnored": "The modal analysis of the dialog is not used with NBR 15421 in this version: the forces are the equivalent lateral ones.",
   "loads.nbr.seismic.note.notCovered": "The vertical component, the irregularities, the drift and P-Δ checks are not generated: check them separately.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brazil",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 takes AISC 360-05's provision here; the working is written with AISC 360 ({aisc}) and its φ, and the ratio is read with γa1 = 1.10 and γa2 = 1.35 (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} is not evaluated: NBR 8800:2008 writes this check differently from AISC 360-22 ({aisc}), and its own version is not implemented here.",
+  "steelSheet.nbr8800.scope": "The AISC 360-22 checker read with NBR 8800:2008's γa1 = 1.10 and γa2 = 1.35 (Tabela 3): tension (5.2), compression with χ of 5.3.3, flexure (5.4.2, Annex G) with the cap of 1.50·W·fy and the weak axis of Tabela G.1, web shear of 5.4.3.1, combined forces (5.5.1.2). Not evaluated: slender elements in compression (Annex F), slender webs (Annex H) and non-compact flanges. NBR 8800:2008 is superseded by the 2024 edition, which is not implemented yet.",
 };
 
 export default messages;

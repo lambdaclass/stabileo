@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "Kazara burulma: kuvvetler kat boyutunun ±%{e} kadar kaydırıldı.",
   "loads.nbr.seismic.note.modalIgnored": "Diyalogdaki modal analiz bu sürümde NBR 15421 ile kullanılmaz: kuvvetler eşdeğer yatay kuvvetlerdir.",
   "loads.nbr.seismic.note.notCovered": "Düşey bileşen, düzensizlikler, göreli kat ötelemesi ve P-Δ kontrolleri üretilmez: ayrıca kontrol edin.",
+  "regulations.name.nbr8800": "ABNT NBR 8800 ({edition})",
+  "steelSheet.country.BR": "Brezilya",
+  "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 burada AISC 360-05 hükmünü alır; hesap adımları AISC 360 ({aisc}) ve onun φ'si ile yazılır, oran γa1 = 1,10 ve γa2 = 1,35 ile okunur (× {factor}).",
+  "steelSheet.nbr8800.held": "{clause} değerlendirilmez: NBR 8800:2008 bu kontrolü AISC 360-22'den ({aisc}) farklı yazar ve kendi sürümü burada uygulanmamıştır.",
+  "steelSheet.nbr8800.scope": "NBR 8800:2008'in γa1 = 1,10 ve γa2 = 1,35 (Tabela 3) değerleriyle okunan AISC 360-22 denetleyicisi: çekme (5.2), 5.3.3'teki χ ile basınç, 1,50·W·fy sınırı ve Tabela G.1 zayıf ekseniyle eğilme (5.4.2, Ek G), 5.4.3.1 gövde kesmesi, bileşik etkiler (5.5.1.2). Değerlendirilmeyenler: basınçta narin elemanlar (Ek F), narin gövdeler (Ek H) ve kompakt olmayan başlıklar. NBR 8800:2008, henüz uygulanmayan 2024 baskısıyla değiştirilmiştir.",
 };
 
 export default messages;

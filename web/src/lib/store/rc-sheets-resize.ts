@@ -73,7 +73,8 @@ function shrink(key: string, start: number[], step: number, floor: number, make:
   for (let k = 1; k <= 20; k++) {
     const v = start.map((x) => round(x - k * step));
     if (v.some((x) => x < floor - 1e-9)) break;
-    if (!passes(redesign(make(v) as never))) break;
+    const demand = make(v) as never;
+    if (redesign.rejectsShrink?.(demand) || !passes(redesign(demand))) break;
     best = v;
   }
   return best;

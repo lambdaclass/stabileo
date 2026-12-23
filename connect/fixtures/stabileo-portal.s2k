@@ -1,0 +1,120 @@
+File portal.s2k was saved by Stabileo
+ 
+TABLE:  "PROGRAM CONTROL"
+   ProgramName=SAP2000   Version=20.0.0   CurrUnits="KN, m, C"
+ 
+TABLE:  "ACTIVE DEGREES OF FREEDOM"
+   UX=Yes   UY=Yes   UZ=Yes   RX=Yes   RY=Yes   RZ=Yes
+ 
+TABLE:  "MATERIAL PROPERTIES 01 - GENERAL"
+   Material=S355   Type=Steel   SymType=Isotropic   TempDepend=No
+ 
+TABLE:  "MATERIAL PROPERTIES 02 - BASIC MECHANICAL PROPERTIES"
+   Material=S355   UnitWeight=78.5   UnitMass=8.00477227188   E1=210000000   G12=80769230.7692   U12=0.3   A1=0
+ 
+TABLE:  "MATERIAL PROPERTIES 03A - STEEL DATA"
+   Material=S355   Fy=250000   Fu=400000   EffFy=275000   EffFu=440000   SSCurveOpt=Simple   SSHysType=Kinematic   SHard=0.02   SMax=0.14   SRup=0.2   FinalSlope=-0.1
+ 
+TABLE:  "FRAME SECTION PROPERTIES 01 - GENERAL"
+   SectionName=IPE300   Material=S355   Shape="I/Wide Flange"   t3=0.3   t2=0.15   tf=0.0107   tw=0.0071   t2b=0.15   tfb=0.0107   Area=0.00538   TorsConst=0   I33=0.00008356   I22=0.00000604   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=IPE360   Material=S355   Shape="I/Wide Flange"   t3=0.36   t2=0.17   tf=0.0127   tw=0.008   t2b=0.17   tfb=0.0127   Area=0.00727   TorsConst=0   I33=0.0001627   I22=0.00001043   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=IPE400   Material=S355   Shape="I/Wide Flange"   t3=0.4   t2=0.18   tf=0.0135   tw=0.0086   t2b=0.18   tfb=0.0135   Area=0.00845   TorsConst=0   I33=0.0002313   I22=0.00001318   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=HEB200   Material=S355   Shape="I/Wide Flange"   t3=0.2   t2=0.2   tf=0.015   tw=0.009   t2b=0.2   tfb=0.015   Area=0.00781   TorsConst=0   I33=0.00005696   I22=0.00002003   AS2=0   AS3=0   FromFile=No   AMod=1 _
+   A2Mod=0   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+   SectionName=HEB300   Material=S355   Shape="I/Wide Flange"   t3=0.3   t2=0.3   tf=0.019   tw=0.011   t2b=0.3   tfb=0.019   Area=0.0149   TorsConst=0   I33=0.0002517   I22=0.00008563   AS2=0   AS3=0   FromFile=No   AMod=1   A2Mod=0 _
+   A3Mod=0   JMod=1   I2Mod=1   I3Mod=1   MMod=1   WMod=1
+ 
+TABLE:  "JOINT COORDINATES"
+   Joint=n0_0_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=0   Y=0   Z=0   SpecialJt=No   GlobalX=0   GlobalY=0   GlobalZ=0
+   Joint=n1_0_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3   Y=0   Z=0   SpecialJt=No   GlobalX=3   GlobalY=0   GlobalZ=0
+   Joint=n2_0_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=6   Y=0   Z=0   SpecialJt=No   GlobalX=6   GlobalY=0   GlobalZ=0
+   Joint=n0_1_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=0   Y=0   Z=3.95   SpecialJt=No   GlobalX=0   GlobalY=0   GlobalZ=3.95
+   Joint=n1_1_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3   Y=0   Z=3.95   SpecialJt=No   GlobalX=3   GlobalY=0   GlobalZ=3.95
+   Joint=n2_1_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=6   Y=0   Z=3.95   SpecialJt=No   GlobalX=6   GlobalY=0   GlobalZ=3.95
+   Joint=n0_2_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=0   Y=0   Z=7.9   SpecialJt=No   GlobalX=0   GlobalY=0   GlobalZ=7.9
+   Joint=n1_2_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=3   Y=0   Z=7.9   SpecialJt=No   GlobalX=3   GlobalY=0   GlobalZ=7.9
+   Joint=n2_2_0   CoordSys=GLOBAL   CoordType=Cartesian   XorR=6   Y=0   Z=7.9   SpecialJt=No   GlobalX=6   GlobalY=0   GlobalZ=7.9
+ 
+TABLE:  "CONNECTIVITY - FRAME"
+   Frame=m1   JointI=n0_0_0   JointJ=n0_1_0   IsCurved=No
+   Frame=m2   JointI=n1_0_0   JointJ=n1_1_0   IsCurved=No
+   Frame=m3   JointI=n2_0_0   JointJ=n2_1_0   IsCurved=No
+   Frame=m4   JointI=n0_1_0   JointJ=n0_2_0   IsCurved=No
+   Frame=m5   JointI=n1_1_0   JointJ=n1_2_0   IsCurved=No
+   Frame=m6   JointI=n2_1_0   JointJ=n2_2_0   IsCurved=No
+   Frame=m7   JointI=n0_1_0   JointJ=n1_1_0   IsCurved=No
+   Frame=m8   JointI=n1_1_0   JointJ=n2_1_0   IsCurved=No
+   Frame=m9   JointI=n0_2_0   JointJ=n1_2_0   IsCurved=No
+   Frame=m10   JointI=n1_2_0   JointJ=n2_2_0   IsCurved=No
+ 
+TABLE:  "FRAME SECTION ASSIGNMENTS"
+   Frame=m1   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=IPE300   DesignSect=IPE300   MatProp=Default
+   Frame=m2   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=HEB200   DesignSect=HEB200   MatProp=Default
+   Frame=m3   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=IPE400   DesignSect=IPE400   MatProp=Default
+   Frame=m4   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=HEB300   DesignSect=HEB300   MatProp=Default
+   Frame=m5   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=IPE300   DesignSect=IPE300   MatProp=Default
+   Frame=m6   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=HEB200   DesignSect=HEB200   MatProp=Default
+   Frame=m7   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=HEB200   DesignSect=HEB200   MatProp=Default
+   Frame=m8   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=IPE400   DesignSect=IPE400   MatProp=Default
+   Frame=m9   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=IPE360   DesignSect=IPE360   MatProp=Default
+   Frame=m10   SectionType="I/Wide Flange"   AutoSelect=N.A.   AnalSect=HEB300   DesignSect=HEB300   MatProp=Default
+ 
+TABLE:  "FRAME LOCAL AXES ASSIGNMENTS 1 - TYPICAL"
+   Frame=m1   Angle=180   AdvanceAxes=No
+   Frame=m2   Angle=-83   AdvanceAxes=No
+   Frame=m3   Angle=177   AdvanceAxes=No
+   Frame=m4   Angle=-57   AdvanceAxes=No
+   Frame=m5   Angle=-116   AdvanceAxes=No
+   Frame=m6   Angle=-133   AdvanceAxes=No
+   Frame=m7   Angle=-91   AdvanceAxes=No
+   Frame=m9   Angle=-99   AdvanceAxes=No
+   Frame=m10   Angle=90   AdvanceAxes=No
+ 
+TABLE:  "FRAME RELEASE ASSIGNMENTS 1 - GENERAL"
+   Frame=m7   PI=No   V2I=No   V3I=No   TI=No   M2I=No   M3I=Yes   PJ=No   V2J=No   V3J=No   TJ=No   M2J=No   M3J=Yes   PartialFix=No
+   Frame=m9   PI=No   V2I=No   V3I=No   TI=No   M2I=No   M3I=Yes   PJ=No   V2J=No   V3J=No   TJ=No   M2J=No   M3J=No   PartialFix=No
+ 
+TABLE:  "JOINT RESTRAINT ASSIGNMENTS"
+   Joint=n0_0_0   U1=Yes   U2=Yes   U3=Yes   R1=Yes   R2=Yes   R3=Yes
+   Joint=n1_0_0   U1=Yes   U2=Yes   U3=Yes   R1=Yes   R2=Yes   R3=Yes
+   Joint=n2_0_0   U1=Yes   U2=Yes   U3=Yes   R1=Yes   R2=Yes   R3=Yes
+ 
+TABLE:  "LOAD PATTERN DEFINITIONS"
+   LoadPat=DEAD   DesignType=Dead   SelfWtMult=1
+   LoadPat=LIVE   DesignType=Live   SelfWtMult=0
+   LoadPat=WIND   DesignType=Wind   SelfWtMult=0
+ 
+TABLE:  "LOAD CASE DEFINITIONS"
+   Case=DEAD   Type=LinStatic   InitialCond=Zero   DesTypeOpt="Prog Det"   DesignType=Dead   RunCase=Yes
+   Case=LIVE   Type=LinStatic   InitialCond=Zero   DesTypeOpt="Prog Det"   DesignType=Live   RunCase=Yes
+   Case=WIND   Type=LinStatic   InitialCond=Zero   DesTypeOpt="Prog Det"   DesignType=Wind   RunCase=Yes
+ 
+TABLE:  "CASE - STATIC 1 - LOAD ASSIGNMENTS"
+   Case=DEAD   LoadType="Load pattern"   LoadName=DEAD   LoadSF=1
+   Case=LIVE   LoadType="Load pattern"   LoadName=LIVE   LoadSF=1
+   Case=WIND   LoadType="Load pattern"   LoadName=WIND   LoadSF=1
+ 
+TABLE:  "COMBINATION DEFINITIONS"
+   ComboName="COMBO 1"   ComboType="Linear Add"   AutoDesign=No   CaseType="Linear Static"   CaseName=DEAD   ScaleFactor=1.2   SteelDesign=None   ConcDesign=None   AlumDesign=None   ColdDesign=None
+   ComboName="COMBO 1"   CaseType="Linear Static"   CaseName=LIVE   ScaleFactor=1.6
+   ComboName="COMBO 2"   ComboType="Linear Add"   AutoDesign=No   CaseType="Linear Static"   CaseName=DEAD   ScaleFactor=1.2   SteelDesign=None   ConcDesign=None   AlumDesign=None   ColdDesign=None
+   ComboName="COMBO 2"   CaseType="Linear Static"   CaseName=LIVE   ScaleFactor=0.5
+   ComboName="COMBO 3"   ComboType="Linear Add"   AutoDesign=No   CaseType="Linear Static"   CaseName=DEAD   ScaleFactor=1.35   SteelDesign=None   ConcDesign=None   AlumDesign=None   ColdDesign=None
+   ComboName="COMBO 3"   CaseType="Linear Static"   CaseName=LIVE   ScaleFactor=1.5
+ 
+TABLE:  "JOINT LOADS - FORCE"
+   Joint=n2_1_0   LoadPat=WIND   CoordSys=GLOBAL   F1=0   F2=1.68   F3=0   M1=-5   M2=0   M3=0
+   Joint=n2_2_0   LoadPat=LIVE   CoordSys=GLOBAL   F1=0   F2=0   F3=0   M1=5   M2=0   M3=0
+   Joint=n2_1_0   LoadPat=WIND   CoordSys=GLOBAL   F1=0   F2=20   F3=0   M1=0   M2=0   M3=0
+   Joint=n2_1_0   LoadPat=LIVE   CoordSys=GLOBAL   F1=0   F2=20   F3=0   M1=0   M2=0   M3=0
+ 
+TABLE:  "FRAME LOADS - DISTRIBUTED"
+   Frame=m7   LoadPat=LIVE   CoordSys=GLOBAL   Type=Force   Dir=Z   DistType=AbsDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=3   FOverLA=5   FOverLB=5
+   Frame=m10   LoadPat=LIVE   CoordSys=GLOBAL   Type=Force   Dir=Z   DistType=AbsDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=3   FOverLA=-20   FOverLB=-20
+   Frame=m7   LoadPat=LIVE   CoordSys=GLOBAL   Type=Force   Dir=Z   DistType=AbsDist   RelDistA=2.36538747073e-284   RelDistB=0.747135286969   AbsDistA=7.0961624122e-284   AbsDistB=2.24140586091   FOverLA=-20   FOverLB=-20
+   Frame=m9   LoadPat=LIVE   CoordSys=GLOBAL   Type=Force   Dir=Z   DistType=AbsDist   RelDistA=0   RelDistB=1   AbsDistA=0   AbsDistB=3   FOverLA=-20   FOverLB=-20
+ 
+END TABLE DATA
