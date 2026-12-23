@@ -85,7 +85,7 @@ test.describe('@smoke landing footer sitemap', () => {
         const box = el.getBoundingClientRect();
         return { text: el.textContent?.trim(), height: box.height, width: box.width, right: box.right, font: parseFloat(getComputedStyle(el).fontSize) };
       }));
-      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 1 + 1 + 6);
+      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + (BUILD_FEATURES.accounts ? 2 : 0) + 2 + 1 + 1 + 6);
       for (const l of links) {
         expect(l.height, `${l.text} height`).toBeGreaterThanOrEqual(44);
         expect(l.width, `${l.text} width`).toBeGreaterThanOrEqual(44);

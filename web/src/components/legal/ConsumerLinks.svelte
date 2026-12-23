@@ -46,11 +46,10 @@
 
 <style>
   .consumer-links { display: flex; align-items: center; gap: 0.25rem 1.25rem; flex-wrap: wrap; }
-  .consumer-links button { padding: 0; background: none; border: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .consumer-top button, .consumer-menu button { padding: 0; background: none; border: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   .consumer-links button:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
   .consumer-top { justify-content: flex-end; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; }
   .consumer-top button { min-height: 2rem; }
-  .consumer-footer { flex-direction: column; align-items: flex-start; gap: 0.5rem; font-size: inherit; }
-  .consumer-footer button { text-align: left; text-transform: none; }
+  .consumer-footer { flex-direction: column; align-items: flex-start; gap: 0; }
   .consumer-menu { flex-direction: column; align-items: flex-start; gap: 0.4rem; font-size: 0.78rem; }
 </style>
