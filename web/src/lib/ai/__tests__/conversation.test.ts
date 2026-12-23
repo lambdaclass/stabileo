@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { validateBuildRequest } from '../capabilities/build-model';
 import { carryHandEdits, correctionPrompt, draftTurn, failedCallTurn, historyToSend, isBuildingCall, isClearCommand, reviewPrompt, toolCallOf, withHandEdits, withNote, NOTE } from '../conversation';
 import { parseBuildingSpec } from '../../pro/ai-building/spec';
 import { buildingAssumptions, withEdits } from '../assumptions';
@@ -139,6 +140,20 @@ describe('the history sent with a request', () => {
     const sent = historyToSend(history, 40, 50_000);
     expect(sent.length).toBe(4);
     expect(sent[0]!.role).toBe('user');
+  });
+});
+
+describe('an answer too long to send back', () => {
+  it('goes cut in its middle, with the note at its end, and the request is valid', () => {
+    const long = `${'á'.repeat(12_000)}\n[${NOTE.discarded}]`;
+    const history: ConversationMessage[] = [{ role: 'user', content: 'hola' }, { role: 'assistant', content: long }];
+    const sent = historyToSend(history);
+    expect(sent).toHaveLength(2);
+    expect(() => validateBuildRequest('sigue', '3d', sent)).not.toThrow();
+    expect(sent[1]!.content.startsWith('ááá')).toBe(true);
+    expect(sent[1]!.content.endsWith(`[${NOTE.discarded}]`)).toBe(true);
+    expect(sent[1]!.content).not.toContain('\uFFFD');
+    expect(history[1]!.content).toBe(long);
   });
 });
 

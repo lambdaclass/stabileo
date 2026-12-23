@@ -28,8 +28,9 @@ async function engineReady(): Promise<boolean> {
  */
 export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
   const origin = tabManager.activeTabId;
+  if (tabManager.refuseWhileHeld()) return false;
   if (target === 'pro' && !(await engineReady())) return false;
-  if (tabManager.activeTabId !== origin) return false;
+  if (tabManager.activeTabId !== origin || tabManager.refuseWhileHeld()) return false;
   examplesUi.close();
   clearPhoneSheet();
   const was = { analysisMode: uiStore.analysisMode, proPanelVisible: uiStore.proPanelVisible };

@@ -1,3 +1,4 @@
+import { applyAddMembers } from '../edit-select';
 import { describe, expect, it } from 'vitest';
 import { outcomeFromToolCall } from '../build-model';
 import { modelSummary, idRanges } from '../model-summary';
@@ -74,5 +75,30 @@ describe('a model too large to send', () => {
     expect(text).toContain('HEB 200: 8 members (8 vertical, 0 horizontal, 0 inclined)');
     expect(text).toContain('members_where');
     expect(idRanges([1, 2, 3, 7, 9, 10])).toBe('1-3, 7, 9-10');
+  });
+});
+
+describe('a sloping load on a member a new one cuts', () => {
+  const cut = (load: Record<string, unknown>) => {
+    const snap = {
+      nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }], [3, { id: 3, x: 2, y: 3 }]],
+      elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+      sections: [[1, { id: 1, name: 'IPE 200' }]], materials: [[1, { id: 1 }]], supports: [], loads: [load],
+    };
+    applyAddMembers(snap as never, [{ from: [2, 3], to: [2, 0], section: 'IPE 200' }] as never, false);
+    return snap.loads.map((l) => l.data as Record<string, number>);
+  };
+
+  it('goes on along both pieces as one line', () => {
+    const [a, b] = cut({ type: 'distributed', data: { id: 1, elementId: 1, qI: 0, qJ: 12 } });
+    expect([a!.elementId, a!.qI, a!.qJ]).toEqual([1, 0, 4]);
+    expect([b!.elementId, b!.qI, b!.qJ]).toEqual([2, 4, 12]);
+    expect(((a!.qI! + a!.qJ!) / 2) * 2 + ((b!.qI! + b!.qJ!) / 2) * 4).toBeCloseTo(36, 9);
+  });
+
+  it('in space does so on each axis', () => {
+    const [a, b] = cut({ type: 'distributed3d', data: { id: 1, elementId: 1, qYI: 3, qYJ: 3, qZI: -6, qZJ: 0, frame: 'global' } });
+    expect(a).toMatchObject({ qYI: 3, qYJ: 3, qZI: -6, qZJ: -4, frame: 'global' });
+    expect(b).toMatchObject({ qYI: 3, qYJ: 3, qZI: -4, qZJ: 0, frame: 'global' });
   });
 });

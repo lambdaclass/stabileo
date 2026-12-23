@@ -11856,6 +11856,8 @@ const de: Translations = {
   'ai.review.incomplete': "Unvollständige Bewertung: {n} Nachweise ausstehend. Das Risiko bezieht sich nur auf das Geprüfte.",
   'ai.review.outdated': "Das Modell hat sich nach dieser Prüfung geändert: ihre Stahlaktionen sind deaktiviert. Prüfen Sie das Modell erneut.",
   'ai.projectChanged': "Während die KI antwortete, wurde ein anderes Projekt geöffnet: Die Antwort galt dem vorherigen Projekt und wurde hier nicht übernommen.",
+  'ai.draft.elsewhere': "Der offene Entwurf liegt in einem anderen Tab: Kehren Sie dorthin zurück, um ihn zu übernehmen, zu korrigieren oder zu verwerfen.",
+  'tabs.held': "Warten Sie, bis der Vergleich oder die Bemessung fertig ist: Das Modell dieses Tabs wird gerade bearbeitet.",
   'ai.risk.medium': "Mittleres Risiko",
   'ai.risk.high': "Hohes Risiko",
   'ai.risk.critical': "Kritisches Risiko",

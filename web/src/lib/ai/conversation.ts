@@ -101,17 +101,25 @@ export function reviewPrompt(text: string, findings: readonly string[], digest =
   return `${text}\n\nThe review of the model on the canvas, after solving it, found (member and node ids in brackets):\n${findings.map((f) => `- ${f}`).join('\n')}${numbers}\n\nFix these on the current model: change part of it with edit_model or the other edit tools, or build it again with corrected parameters when it came from a generator. Keep everything else as it is, and say what you changed and why.`;
 }
 
+/** A turn too long to send, its middle left out: the notes on what became of a draft are at its end. */
+function clipTurn(content: string): string {
+  const bytes = new TextEncoder().encode(content);
+  const read = (part: Uint8Array) => new TextDecoder().decode(part).replace(/^\uFFFD+|\uFFFD+$/g, '');
+  return `${read(bytes.slice(0, TURN_BYTES - 1024))}\n[…]\n${read(bytes.slice(-1024))}`;
+}
+
 /** The newest turns that fit a request, whole exchanges only, starting with the person's. */
 export function historyToSend(history: readonly ConversationMessage[], maxCount = MAX_MESSAGES, maxBytes = HISTORY_BYTES): ConversationMessage[] {
   let start = history.length, bytes = 0;
+  const turns = history.map((m) => (byteLength(m.content) > MAX_TEXT_BYTES ? { ...m, content: clipTurn(m.content) } : m));
   while (start > 0) {
-    const next = byteLength(history[start - 1]!.content);
+    const next = byteLength(turns[start - 1]!.content);
     if (history.length - start + 1 > maxCount || bytes + next > maxBytes) break;
     bytes += next;
     start--;
   }
-  while (start < history.length && history[start]!.role !== 'user') start++;
-  return history.slice(start);
+  while (start < turns.length && turns[start]!.role !== 'user') start++;
+  return turns.slice(start);
 }
 
 /** A note on what became of a draft, added to the AI's own turn so the next request knows. */

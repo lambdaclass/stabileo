@@ -11900,6 +11900,8 @@ const id: Translations = {
   'ai.review.incomplete': "Evaluasi belum lengkap: {n} pemeriksaan tertunda. Risiko hanya berlaku untuk yang sudah diperiksa.",
   'ai.review.outdated': "Model berubah setelah tinjauan ini: tindakan bajanya dinonaktifkan. Tinjau model lagi.",
   'ai.projectChanged': "Proyek lain dibuka saat AI menjawab: jawabannya untuk proyek sebelumnya dan tidak diterapkan pada proyek ini.",
+  'ai.draft.elsewhere': "Draf yang menunggu ada di tab lain: kembali ke sana untuk menerapkan, memperbaiki, atau membuangnya.",
+  'tabs.held': "Tunggu perbandingan atau penentuan ukuran selesai: proses itu sedang memakai model di tab ini.",
   'ai.risk.medium': "Risiko sedang",
   'ai.risk.high': "Risiko tinggi",
   'ai.risk.critical': "Risiko kritis",

@@ -118,6 +118,18 @@ function memberThrough(snap: Json, p: P3): { id: number; t: number } | null {
   return null;
 }
 
+/** A load along a whole member as its two pieces carry it, cut at `t`: each end value (`qI`/`qJ`, `qYI`/`qYJ`…) meets at the cut. */
+function cutLoad(data: Record<string, unknown>, t: number): [Record<string, unknown>, Record<string, unknown>] {
+  const near = { ...data }, far = { ...data };
+  for (const key of Object.keys(data)) {
+    if (!/^q.*I$/.test(key)) continue;
+    const end = `${key.slice(0, -1)}J`, i = Number(data[key]), j = Number(data[end] ?? data[key]);
+    near[end] = far[key] = i + (j - i) * t;
+    far[end] = j;
+  }
+  return [near, far];
+}
+
 /** The node at a point: one already there, or a new one, cutting the member it falls on into two. */
 function nodeAt(snap: Json, p: P3, space: boolean): number {
   const nodes = entries(snap, 'nodes');
@@ -142,7 +154,11 @@ function nodeAt(snap: Json, p: P3, space: boolean): number {
     elements.push([nid, { ...rest, id: nid, nodeI: id, ...(releaseJ !== undefined ? { releaseJ } : {}) }]);
     const all = snap.loads as unknown[];
     let nextLoad = Math.max(0, ...all.map((l) => asU64(at(at(l, 'data'), 'id')) ?? 0)) + 1;
-    for (const l of loads) all.push({ ...(l as object), data: { ...(at(l, 'data') as object), id: nextLoad++, elementId: nid } });
+    for (const l of loads) {
+      const [near, far] = cutLoad(at(l, 'data') as Record<string, unknown>, through.t);
+      all[all.indexOf(l)] = { ...(l as object), data: near };
+      all.push({ ...(l as object), data: { ...far, id: nextLoad++, elementId: nid } });
+    }
   }
   return id;
 }

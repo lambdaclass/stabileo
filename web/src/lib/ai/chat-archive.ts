@@ -15,6 +15,8 @@ export interface SavedMessage {
 
 export interface SavedChat {
   id: string;
+  /** The account it was had under; null for one had without an account. */
+  owner: string | null;
   title: string;
   startedAt: number;
   updatedAt: number;
@@ -31,7 +33,7 @@ export const KEPT_CHATS = 30;
 const TITLE_CHARS = 80;
 
 /** What a conversation keeps once left: its words and what the AI remembers, without drafts, pictures or cards that act on a model. */
-export function savedChat(c: { id: string; startedAt: number; mode: AiMode; messages: readonly LiveMessage[]; history: readonly ConversationMessage[] }, now = Date.now()): SavedChat | null {
+export function savedChat(c: { id: string; owner: string | null; startedAt: number; mode: AiMode; messages: readonly LiveMessage[]; history: readonly ConversationMessage[] }, now = Date.now()): SavedChat | null {
   const messages: SavedMessage[] = [];
   for (const m of c.messages) {
     if (m.isBuilding) continue;
@@ -45,6 +47,7 @@ export function savedChat(c: { id: string; startedAt: number; mode: AiMode; mess
   const title = first.text.trim().replace(/\s+/g, ' ');
   return {
     id: c.id,
+    owner: c.owner,
     title: title.length > TITLE_CHARS ? `${title.slice(0, TITLE_CHARS - 1)}…` : title,
     startedAt: c.startedAt,
     updatedAt: now,
@@ -91,15 +94,15 @@ export function storeChat(c: SavedChat): Promise<void> {
     const tx = db.transaction(STORE, 'readwrite');
     const store = tx.objectStore(STORE);
     store.put(c);
-    const others = all.filter((x) => x.id !== c.id).sort((a, b) => b.updatedAt - a.updatedAt);
+    const others = all.filter((x) => x.id !== c.id && x.owner === c.owner).sort((a, b) => b.updatedAt - a.updatedAt);
     for (const old of others.slice(KEPT_CHATS - 1)) store.delete(old.id);
     await done(tx);
   }, undefined);
 }
 
-/** The conversations kept on this device, the latest first. */
-export function storedChats(): Promise<SavedChat[]> {
-  return withDb(async (db) => (await readAll(db)).sort((a, b) => b.updatedAt - a.updatedAt), []);
+/** The conversations an account (null: nobody signed in) kept on this device, the latest first. */
+export function storedChats(owner: string | null): Promise<SavedChat[]> {
+  return withDb(async (db) => (await readAll(db)).filter((c) => (c.owner ?? null) === owner).sort((a, b) => b.updatedAt - a.updatedAt), []);
 }
 
 export function forgetChat(id: string): Promise<void> {

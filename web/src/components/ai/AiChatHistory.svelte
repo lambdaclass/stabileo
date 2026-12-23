@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { t, i18n } from '../../lib/i18n';
   import { forgetChat, storedChats, type SavedChat } from '../../lib/ai/chat-archive';
 
-  let { current, onResume, onBack }: { current: string; onResume: (c: SavedChat) => void; onBack: () => void } = $props();
+  let { current, owner, onResume, onBack }: { current: string; owner: string | null; onResume: (c: SavedChat) => void; onBack: () => void } = $props();
 
   let chats = $state.raw<SavedChat[] | null>(null);
 
-  onMount(() => {
-    void storedChats().then((all) => { chats = all.filter((c) => c.id !== current); }).catch(() => { chats = []; });
+  $effect(() => {
+    const whose = owner;
+    chats = null;
+    void storedChats(whose).then((all) => { if (whose === owner) chats = all.filter((c) => c.id !== current); }).catch(() => { chats = []; });
   });
 
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));

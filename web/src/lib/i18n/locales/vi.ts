@@ -11798,6 +11798,8 @@ const vi: Translations = {
   'ai.review.incomplete': "Đánh giá chưa đầy đủ: còn {n} kiểm tra chờ. Mức rủi ro chỉ áp dụng cho phần đã kiểm tra.",
   'ai.review.outdated': "Mô hình đã thay đổi sau lần rà soát này: các thao tác thép của nó bị tắt. Hãy rà soát lại mô hình.",
   'ai.projectChanged': "Một dự án khác đã được mở trong lúc AI trả lời: câu trả lời dành cho dự án trước và không được áp dụng vào dự án này.",
+  'ai.draft.elsewhere': "Bản nháp đang chờ nằm ở thẻ khác: hãy quay lại thẻ đó để áp dụng, sửa hoặc bỏ.",
+  'tabs.held': "Hãy chờ so sánh hoặc chọn tiết diện xong: đang xử lý mô hình của thẻ này.",
   'ai.risk.medium': "Rủi ro trung bình",
   'ai.risk.high': "Rủi ro cao",
   'ai.risk.critical': "Rủi ro nghiêm trọng",
