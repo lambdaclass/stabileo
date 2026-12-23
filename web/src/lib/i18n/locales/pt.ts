@@ -14129,6 +14129,8 @@ const pt: Translations = {
   "ai.draft.notAsAsked": "Não ficou como foi pedido ({n}): {list}. Corrija antes de aplicar.",
   "ai.draft.reviewProven": "Demonstrado pelo motor: {what}",
   "ai.draft.reviewSuspected": "Suspeita, para conferir: {what}",
+  "ai.draft.reviewOmitted": "Há mais {n} achados como estes que não estão na lista.",
+  "ai.draft.reviewNoRank": "Ainda não verificado: se a estrutura pode se mover como mecanismo. Essa verificação precisa das lajes com malha.",
   "ai.bld.slabsUnsized": "{n} painel(is) de laje mantêm a espessura dada: seus apoios não dizem como trabalham.",
   "ai.steel.unchecked": "Os perfis ainda não foram verificados pela norma.",
   "ai.steel.verify": "Verificar perfis com a planilha de aço",

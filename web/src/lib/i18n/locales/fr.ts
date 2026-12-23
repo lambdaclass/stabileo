@@ -13632,6 +13632,8 @@ const fr: Translations = {
   "ai.draft.notAsAsked": "Pas comme demandé ({n}) : {list}. À corriger avant d'appliquer.",
   "ai.draft.reviewProven": "Démontré par le moteur : {what}",
   "ai.draft.reviewSuspected": "Soupçon, à vérifier : {what}",
+  "ai.draft.reviewOmitted": "{n} autres constats de ce type ne sont pas listés.",
+  "ai.draft.reviewNoRank": "Pas encore vérifié : si la structure peut bouger comme un mécanisme. Cette vérification exige des dalles maillées.",
   "ai.bld.slabsUnsized": "{n} panneau(x) de dalle gardent l’épaisseur donnée : leurs appuis ne disent pas comment ils portent.",
   "ai.steel.unchecked": "Les profilés n’ont pas encore été vérifiés selon la norme.",
   "ai.steel.verify": "Vérifier les profilés avec la feuille acier",

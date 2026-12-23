@@ -189,7 +189,10 @@ export function planStairsOnReading(s: PlanBuildingSpec, levels: readonly Level[
   for (const f of reading.flights) {
     if (used.has(`${f.key}@${f.storey}`)) continue;
     const level = levels.find((l) => sameStorey(res.get(l.name)!, f.toStorey));
-    if (!level) continue;
+    if (!level) {
+      plan.missing.push(`the reading's stair from ${f.storey} to ${f.toStorey ?? 'the roof'} has no flight built: no level of the building is ${f.toStorey ?? 'the roof'} of the reading, by its name and height`);
+      continue;
+    }
     plan.kept.push({ flight: f, level, well: wellOfRings(f.wellShape) });
     plan.missing.push(`the reading's stair from ${f.storey} to ${f.toStorey ?? 'the roof'} has no flight built (not written, or refused above): its well is kept open on ${level.name}, with no flight in it`);
   }

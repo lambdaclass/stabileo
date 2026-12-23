@@ -211,6 +211,12 @@ describe('the storeys a stair climbs, on a confirmed reading', () => {
     expect(problems(r)).toMatch(/the reading's stair from P1 to P2 has no flight built \(not written, or refused above\): its well is kept open on P2/);
   });
 
+  it('says so when the building has no level where a flight of the reading arrives', () => {
+    const r = build(ringBuilding({ levels: [['PB', 0], ['Techo', 6]], slabs: [{ level: 'Techo', outline: RING, thickness: 0.12 }] }), reading([['PB', 0], ['P1', 3]], [flight('PB', 0, 'P1')]));
+    expect(stairs()).toHaveLength(0);
+    expect(problems(r)).toMatch(/the reading's stair from PB to P1 has no flight built: no level of the building is P1 of the reading/);
+  });
+
   it('keeps a stair written where the reading draws none when no slab covers its arrival, and refuses it, cutting nothing, when one does', () => {
     const far = [[6, 0], [6, 3]];
     let r = build(ringBuilding({ levels: [['PB', 0], ['P1', 3]], stairs: [{ bottom: 'PB', top: 'P1', path: far }] }), r2());

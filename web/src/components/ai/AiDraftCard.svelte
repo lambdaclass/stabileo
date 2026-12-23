@@ -60,6 +60,9 @@
 
   const chosenByAi = $derived(assumptions.filter((a) => a.source === 'assistant').length);
 
+  const toFix = $derived((findings ?? []).filter((f) => f.severity !== 'info'));
+  const notes = $derived((findings ?? []).filter((f) => f.severity === 'info'));
+
   function show(f: DraftFinding) {
     uiStore.setSelection(new Set(f.nodeIds), new Set(f.elementIds));
   }
@@ -110,12 +113,12 @@
   {#if findings}
     <div class="block" data-testid="ai-draft-check">
       <span class="block-title">{t('ai.check.title')}</span>
-      {#if findings.length === 0}
+      {#if toFix.length === 0}
         <p class="check-clean">✓ {t('ai.check.clean')}</p>
       {:else}
-        <p class="check-count">{tp('ai.check.count', { n: findings.reduce((n, f) => n + f.count, 0) })}</p>
+        <p class="check-count">{tp('ai.check.count', { n: toFix.reduce((n, f) => n + f.count, 0) })}</p>
         <ul class="findings">
-          {#each findings as f, i (i)}
+          {#each toFix as f, i (i)}
             <li class="finding sev-{f.severity}">
               <span class="finding-text">{f.text}{f.count > 1 ? ` (×${f.count})` : ''}</span>
               {#if f.elementIds.length || f.nodeIds.length}
@@ -125,9 +128,12 @@
           {/each}
         </ul>
         {#if pending && onAskFix && !editing}
-          <button type="button" class="ask-fix-btn" onclick={() => onAskFix(findings.map(findingLine))} data-testid="ai-draft-ask-fix">{t('ai.check.askFix')}</button>
+          <button type="button" class="ask-fix-btn" onclick={() => onAskFix(toFix.map(findingLine))} data-testid="ai-draft-ask-fix">{t('ai.check.askFix')}</button>
         {/if}
       {/if}
+      {#each notes as note, i (i)}
+        <p class="hint" data-testid="ai-draft-check-note">{note.text}</p>
+      {/each}
     </div>
   {/if}
 

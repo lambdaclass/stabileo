@@ -13034,6 +13034,8 @@ const hu: Translations = {
   "ai.draft.notAsAsked": "Nem a kérés szerint ({n}): {list}. Javítsa alkalmazás előtt.",
   "ai.draft.reviewProven": "A számítómag kimutatta: {what}",
   "ai.draft.reviewSuspected": "Gyanú, ellenőrizendő: {what}",
+  "ai.draft.reviewOmitted": "További {n} hasonló megállapítás nem szerepel a listában.",
+  "ai.draft.reviewNoRank": "Még nincs ellenőrizve: elmozdulhat-e a szerkezet mechanizmusként. Ehhez a födémek hálózása szükséges.",
   "ai.bld.slabsUnsized": "{n} födémmező megtartja a megadott vastagságot: a támaszai nem mondják meg, hogyan visel terhet.",
   "ai.steel.unchecked": "A szelvényeket még nem ellenőriztük a szabvány szerint.",
   "ai.steel.verify": "Szelvények ellenőrzése az acéllappal",

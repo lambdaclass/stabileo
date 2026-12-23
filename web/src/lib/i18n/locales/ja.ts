@@ -19981,6 +19981,8 @@ const ja: Translations = {
   'ai.draft.notAsAsked': "依頼どおりではありません（{n}）：{list}。適用する前に修正してください。",
   'ai.draft.reviewProven': "計算エンジンが示したこと：{what}",
   'ai.draft.reviewSuspected': "要確認の疑い：{what}",
+  'ai.draft.reviewOmitted': "同様の指摘がほかに {n} 件あり、一覧には表示していません。",
+  'ai.draft.reviewNoRank': "未確認：構造物が機構として動くかどうか。この確認にはスラブのメッシュ分割が必要です。",
   'ai.bld.slabsUnsized': "{n} 枚のスラブパネルは指定された厚さのままです：支持条件から荷重の伝わり方が分かりません。",
   'ai.steel.unchecked': "部材断面はまだ基準で照査されていません。",
   'ai.steel.verify': "鋼材シートで断面を照査",

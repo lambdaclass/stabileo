@@ -4,7 +4,8 @@ import { groupDiagnostics, modelChecks, withoutIssueRef } from '../pro/diagnosti
 import { reviewDraft, reviewLines } from '../pro/ai-building/draft-review';
 
 export interface DraftFinding {
-  severity: 'error' | 'warning';
+  /** `info` says what was not checked: nothing to fix, so it is neither counted nor sent to the AI. */
+  severity: 'error' | 'warning' | 'info';
   text: string;
   count: number;
   elementIds: number[];
@@ -23,8 +24,13 @@ export function noteRefused(list: readonly string[], problems: readonly string[]
 function reviewFindings(): DraftFinding[] {
   const r = reviewDraft();
   const lines = reviewLines(r);
-  return r.items.map((it, k): DraftFinding => ({ severity: it.proven ? 'error' : 'warning', text: tp(it.proven ? 'ai.draft.reviewProven' : 'ai.draft.reviewSuspected', { what: lines[k]! }), count: 1, elementIds: it.elementIds, nodeIds: it.nodeIds }));
+  const found = r.items.map((it, k): DraftFinding => ({ severity: it.proven ? 'error' : 'warning', text: tp(it.proven ? 'ai.draft.reviewProven' : 'ai.draft.reviewSuspected', { what: lines[k]! }), count: 1, elementIds: it.elementIds, nodeIds: it.nodeIds }));
+  if (r.omitted) found.push({ severity: 'warning', text: tp('ai.draft.reviewOmitted', { n: r.omitted }), count: r.omitted, elementIds: [], nodeIds: [] });
+  if (r.rank === 'unavailable') found.push({ severity: 'info', text: t('ai.draft.reviewNoRank'), count: 1, elementIds: [], nodeIds: [] });
+  return found;
 }
+
+const ORDER = { error: 0, warning: 1, info: 2 } as const;
 
 /** The model's own checks on a draft before it is applied, and for a building what placing it left out: errors first, each kind of finding once. */
 export function draftFindings(building = false): DraftFinding[] {
@@ -39,5 +45,5 @@ export function draftFindings(building = false): DraftFinding[] {
     elementIds: [...new Set(g.items.flatMap((d) => d.elementIds ?? []))],
     nodeIds: [...new Set(g.items.flatMap((d) => d.nodeIds ?? []))],
   }));
-  return [...left, ...checks].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1));
+  return [...left, ...checks].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
 }

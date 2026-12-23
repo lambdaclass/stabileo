@@ -19981,6 +19981,8 @@ const id: Translations = {
   'ai.draft.notAsAsked': "Tidak seperti yang diminta ({n}): {list}. Perbaiki sebelum menerapkan.",
   'ai.draft.reviewProven': "Dibuktikan oleh mesin hitung: {what}",
   'ai.draft.reviewSuspected': "Dugaan, perlu diperiksa: {what}",
+  'ai.draft.reviewOmitted': "Ada {n} temuan serupa lagi yang tidak dicantumkan.",
+  'ai.draft.reviewNoRank': "Belum diperiksa: apakah struktur dapat bergerak sebagai mekanisme. Pemeriksaan ini memerlukan pelat yang sudah di-mesh.",
   'ai.bld.slabsUnsized': "{n} panel pelat tetap pada tebal yang diberikan: tumpuannya tidak menunjukkan cara kerjanya.",
   'ai.steel.unchecked': "Profil belum diperiksa menurut standar.",
   'ai.steel.verify': "Periksa profil dengan lembar baja",

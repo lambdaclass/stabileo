@@ -13632,6 +13632,8 @@ const de: Translations = {
   "ai.draft.notAsAsked": "Nicht wie gewünscht ({n}): {list}. Vor dem Übernehmen korrigieren.",
   "ai.draft.reviewProven": "Vom Rechenkern nachgewiesen: {what}",
   "ai.draft.reviewSuspected": "Verdacht, zu prüfen: {what}",
+  "ai.draft.reviewOmitted": "{n} weitere Befunde dieser Art sind nicht aufgeführt.",
+  "ai.draft.reviewNoRank": "Noch nicht geprüft: ob sich das Tragwerk als Mechanismus bewegen kann. Dafür müssen die Decken vernetzt sein.",
   "ai.bld.slabsUnsized": "{n} Deckenfeld(er) behalten die angegebene Dicke: ihre Auflager sagen nicht, wie sie tragen.",
   "ai.steel.unchecked": "Die Profile sind noch nicht nach der Norm nachgewiesen.",
   "ai.steel.verify": "Profile mit dem Stahlblatt nachweisen",

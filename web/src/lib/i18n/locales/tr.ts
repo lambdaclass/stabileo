@@ -13642,6 +13642,8 @@ const tr: Translations = {
   "ai.draft.notAsAsked": "İstendiği gibi olmadı ({n}): {list}. Uygulamadan önce düzeltin.",
   "ai.draft.reviewProven": "Çözücü kanıtladı: {what}",
   "ai.draft.reviewSuspected": "Şüphe, kontrol edin: {what}",
+  "ai.draft.reviewOmitted": "Bunlar gibi {n} bulgu daha listelenmedi.",
+  "ai.draft.reviewNoRank": "Henüz kontrol edilmedi: yapının mekanizma olarak hareket edip edemeyeceği. Bu kontrol için döşemelerin ağa bölünmesi gerekir.",
   "ai.bld.slabsUnsized": "{n} döşeme paneli verilen kalınlığı koruyor: mesnetleri nasıl taşıdıklarını söylemiyor.",
   "ai.steel.unchecked": "Profiller henüz yönetmeliğe göre kontrol edilmedi.",
   "ai.steel.verify": "Profilleri çelik çizelgesiyle kontrol et",

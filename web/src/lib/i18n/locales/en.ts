@@ -14487,6 +14487,8 @@ const en: Record<string, string> = {
   "ai.draft.notAsAsked": "Not as asked ({n}): {list}. Correct it before applying.",
   "ai.draft.reviewProven": "Proven by the engine: {what}",
   "ai.draft.reviewSuspected": "Suspicion, to check: {what}",
+  "ai.draft.reviewOmitted": "{n} more findings like these are not listed.",
+  "ai.draft.reviewNoRank": "Not checked yet: whether the structure can move as a mechanism. That check needs the slabs meshed.",
   "ai.bld.slabsUnsized": "{n} slab panel(s) keep the thickness given: their supports do not say how they carry.",
   "ai.steel.unchecked": "The profiles have not been checked to the code yet.",
   "ai.steel.verify": "Check profiles with the steel sheet",

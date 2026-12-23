@@ -19981,6 +19981,8 @@ const pl: Translations = {
   'ai.draft.notAsAsked': "Nie tak, jak proszono ({n}): {list}. Popraw przed zastosowaniem.",
   'ai.draft.reviewProven': "Wykazane przez silnik obliczeniowy: {what}",
   'ai.draft.reviewSuspected': "Podejrzenie do sprawdzenia: {what}",
+  'ai.draft.reviewOmitted': "Podobnych ustaleń, których nie ma na liście: {n}.",
+  'ai.draft.reviewNoRank': "Jeszcze nie sprawdzono: czy konstrukcja może poruszać się jak mechanizm. To sprawdzenie wymaga siatki na płytach.",
   'ai.bld.slabsUnsized': "{n} pole/a płyty zachowuje podaną grubość: podparcia nie mówią, jak pracują.",
   'ai.steel.unchecked': "Profile nie zostały jeszcze sprawdzone według normy.",
   'ai.steel.verify': "Sprawdź profile arkuszem stali",

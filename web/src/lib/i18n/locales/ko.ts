@@ -19981,6 +19981,8 @@ const ko: Translations = {
   'ai.draft.notAsAsked': "요청대로 되지 않음 ({n}): {list}. 적용하기 전에 고치세요.",
   'ai.draft.reviewProven': "해석 엔진이 입증함: {what}",
   'ai.draft.reviewSuspected': "확인이 필요한 의심: {what}",
+  'ai.draft.reviewOmitted': "이와 비슷한 항목 {n}개가 더 있으며 목록에 표시되지 않았습니다.",
+  'ai.draft.reviewNoRank': "아직 확인하지 않음: 구조물이 메커니즘으로 움직일 수 있는지 여부. 이 확인에는 슬래브 메시가 필요합니다.",
   'ai.bld.slabsUnsized': "슬래브 패널 {n}개는 주어진 두께를 유지합니다: 지지 조건으로는 하중 전달 방식을 알 수 없습니다.",
   'ai.steel.unchecked': "부재 단면이 아직 기준으로 검토되지 않았습니다.",
   'ai.steel.verify': "강재 시트로 단면 검토",

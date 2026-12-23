@@ -13594,6 +13594,8 @@ const nl: Translations = {
   "ai.draft.notAsAsked": "Niet zoals gevraagd ({n}): {list}. Corrigeer dit voordat u toepast.",
   "ai.draft.reviewProven": "Aangetoond door de rekenkern: {what}",
   "ai.draft.reviewSuspected": "Vermoeden, te controleren: {what}",
+  "ai.draft.reviewOmitted": "Nog {n} bevindingen zoals deze staan niet in de lijst.",
+  "ai.draft.reviewNoRank": "Nog niet gecontroleerd: of de constructie als mechanisme kan bewegen. Daarvoor moeten de vloeren een mesh hebben.",
   "ai.bld.slabsUnsized": "{n} vloerveld(en) houden de opgegeven dikte: hun opleggingen zeggen niet hoe ze dragen.",
   "ai.steel.unchecked": "De profielen zijn nog niet volgens de norm getoetst.",
   "ai.steel.verify": "Profielen toetsen met het staalblad",

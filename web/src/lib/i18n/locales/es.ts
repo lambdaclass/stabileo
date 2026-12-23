@@ -14476,6 +14476,8 @@ const es: Record<string, string> = {
   "ai.draft.notAsAsked": "No quedó como se pidió ({n}): {list}. Corregilo antes de aplicar.",
   "ai.draft.reviewProven": "Lo demuestra el motor: {what}",
   "ai.draft.reviewSuspected": "Sospecha, para revisar: {what}",
+  "ai.draft.reviewOmitted": "Hay {n} hallazgos más como estos que no se listan.",
+  "ai.draft.reviewNoRank": "Todavía sin verificar: si la estructura puede moverse como mecanismo. Ese chequeo necesita las losas malladas.",
   "ai.bld.slabsUnsized": "{n} paño(s) de losa conservan el espesor dado: sus apoyos no dicen cómo trabajan.",
   "ai.steel.unchecked": "Los perfiles todavía no se verificaron con el reglamento.",
   "ai.steel.verify": "Verificar perfiles con la planilla de acero",
