@@ -1,0 +1,115 @@
+{
+  "schema": "stabileo.csi.results",
+  "version": 1,
+  "program": "etabs",
+  "programVersion": "21.1.0",
+  "units": "KN, m, C",
+  "tables": {
+    "Joint Displacements": [
+      {
+        "Story": "Story1",
+        "Label": "2",
+        "OutputCase": "Wind",
+        "U1": "0.012",
+        "U2": "0",
+        "U3": "-0.001",
+        "R1": "0",
+        "R2": "0.002",
+        "R3": "0"
+      }
+    ],
+    "Joint Reactions": [
+      {
+        "Story": "Base",
+        "Label": "1",
+        "OutputCase": "Dead",
+        "F1": "0",
+        "F2": "0",
+        "F3": "48",
+        "M1": "0",
+        "M2": "0",
+        "M3": "0"
+      },
+      {
+        "Story": "Base",
+        "Label": "1",
+        "OutputCase": "ULS",
+        "F1": "0",
+        "F2": "0",
+        "F3": "57.6",
+        "M1": "0",
+        "M2": "0",
+        "M3": "0"
+      }
+    ],
+    "Element Forces - Beams": [
+      {
+        "Story": "Story1",
+        "Beam": "B1",
+        "Station": "0",
+        "OutputCase": "Dead",
+        "P": "0",
+        "V2": "-24",
+        "V3": "0",
+        "T": "0",
+        "M2": "0",
+        "M3": "-12"
+      },
+      {
+        "Story": "Story1",
+        "Beam": "B1",
+        "Station": "3",
+        "OutputCase": "Dead",
+        "P": "0",
+        "V2": "0",
+        "V3": "0",
+        "T": "0",
+        "M2": "0",
+        "M3": "24"
+      }
+    ],
+    "Base Reactions": [
+      {
+        "OutputCase": "Dead",
+        "GlobalFX": "0",
+        "GlobalFY": "0",
+        "GlobalFZ": "96",
+        "GlobalMX": "0",
+        "GlobalMY": "-288",
+        "GlobalMZ": "0",
+        "GlobalX": "0",
+        "GlobalY": "0",
+        "GlobalZ": "0"
+      }
+    ],
+    "Story Drifts": [
+      {
+        "Story": "Story1",
+        "OutputCase": "Wind",
+        "Direction": "X",
+        "Drift": "0.004",
+        "Label": "2"
+      }
+    ],
+    "Modal Participating Mass Ratios": [
+      {
+        "OutputCase": "Modal",
+        "StepNum": "1",
+        "Period": "0.42",
+        "UX": "0.81",
+        "UY": "0",
+        "UZ": "0",
+        "RZ": "0.01"
+      },
+      {
+        "OutputCase": "Modal",
+        "StepNum": "2",
+        "Period": "0.31",
+        "UX": "0",
+        "UY": "0.79",
+        "UZ": "0",
+        "RZ": "0.02"
+      }
+    ]
+  }
+}

@@ -160,6 +160,11 @@ const messages: Translations = {
   "loads.nbr.seismic.derivation.torsion": "偶然扭转：力偏移楼层尺寸的 ±{e} %。",
   "loads.nbr.seismic.note.modalIgnored": "本版本在 NBR 15421 下不采用对话框中的模态分析：力为等效侧向力。",
   "loads.nbr.seismic.note.notCovered": "不生成竖向分量、不规则性、层间位移和 P-Δ 验算：请另行验算。",
+  "regulations.name.nbr8800": "ABNT NBR 8800（{edition}）",
+  "steelSheet.country.BR": "巴西",
+  "steelSheet.nbr8800.basis": "{clause}：NBR 8800:2008 此处采用 AISC 360-05 的规定；推导按 AISC 360（{aisc}）及其 φ 书写，比值按 γa1 = 1.10、γa2 = 1.35 读取（× {factor}）。",
+  "steelSheet.nbr8800.held": "{clause} 未验算：NBR 8800:2008 对此验算的写法与 AISC 360-22（{aisc}）不同，其本身的写法此处未实现。",
+  "steelSheet.nbr8800.scope": "按 NBR 8800:2008 的 γa1 = 1.10、γa2 = 1.35（Tabela 3）读取的 AISC 360-22 验算：受拉（5.2）、按 5.3.3 χ 的受压、受弯（5.4.2，附录 G，含 1.50·W·fy 上限与表 G.1 弱轴）、5.4.3.1 腹板受剪、组合内力（5.5.1.2）。未验算：受压细长板件（附录 F）、细长腹板（附录 H）与非紧凑翼缘。NBR 8800:2008 已被尚未实现的 2024 版取代。",
 };
 
 export default messages;

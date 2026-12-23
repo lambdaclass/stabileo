@@ -179,6 +179,10 @@ const messages: Translations = {
   "loads.is.seismic.note.eccentricity": "7.8.2 também amplifica por 1,5 a excentricidade estática: a análise a fornece, verifique-a à parte.",
   "loads.is.seismic.note.modalIgnored": "A análise modal pedida não é usada: este plano aplica o método estático equivalente (7.6).",
   "loads.is.seismic.note.notCovered": "Não são geradas as irregularidades (Tabelas 5 e 6), a componente vertical (6.3.3), os 30 % na outra direção dos sistemas não ortogonais (6.3.2.2) nem o controle de deslocamentos entre pavimentos (7.11.1): verifique-os à parte.",
+  "regulations.name.is800": "IS 800 ({edition}), estados-limite",
+  "steelSheet.country.IN": "Índia",
+  "steelSheet.is800.basis": "{clause}: a IS 800:2007 segue aqui a EN 1993-1-1; o desenvolvimento é escrito com suas expressões e numeração ({ec3}), com γm0 = 1,10 e γm1 = 1,25 da IS 800 (Tabela 5).",
+  "steelSheet.is800.scope": "O verificador da EN 1993-1-1 com os coeficientes parciais da IS 800 (γm0 = 1,10, γm1 = 1,25, Tabela 5) e o αLT de 8.2.2: tração (6), compressão com as curvas da Tabela 10 (7.1.2), flexão e flambagem lateral (8.2), cisalhamento (8.4) e esforços combinados (9.2, 9.3). Mantêm-se as classes de seção e o limite de flambagem da alma da EN 1993-1-1, mais rigorosos que a Tabela 2 e 8.4.2.",
 };
 
 export default messages;
