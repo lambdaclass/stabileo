@@ -218,7 +218,7 @@ export const LIBRARY_SIZES: Readonly<Record<string, readonly SizeRule[]>> = {
   'pro-shed-pratt-lattice': [
     ["L 50x50x5", 'brace', 'bracing', "CHS 168.3x4"],
     ["L 50x50x5", 'brace', 'post', "L 70x70x7"],
-    ["L 64x64x6.4", 'brace', 'diagonal', "L 70x70x7"],
+    ["L 64x64x6.4", 'brace', 'diagonal', "L 80x80x8"],
     ["L 76x76x6.4", 'beam', 'chordBottom', "IPE 300"],
     ["L 76x76x6.4", 'beam', 'chordTop', "L 150x150x15"],
     ["L 76x76x6.4", 'column', 'chord', "IPE 270"],

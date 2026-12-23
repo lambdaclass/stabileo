@@ -97,7 +97,10 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
   const svc = serviceSets();
   const ctx = ruleContext();
   const limits = modelStore.deflectionLimits;
-  const candidates = ids ? [...ids] : [...modelStore.elements.values()].filter((e) => e.type === 'frame').map((e) => e.id);
+  // A member that carries axial force only has no deflection of its own to limit: what its ends
+  // move is the deflection of what holds them, which a stiffer section of its own does not change.
+  const frame = (id: number) => modelStore.elements.get(id)?.type === 'frame';
+  const candidates = (ids ? [...ids] : [...modelStore.elements.keys()]).filter(frame);
   const ruled = new Map<number, DeflectionRule>();
   for (const id of candidates) { const r = ruleFor(id, limits, ctx); if (r) ruled.set(id, r); }
   const rows = new Map<number, MemberServiceability>();

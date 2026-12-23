@@ -18,9 +18,11 @@
   let result = $state<{ kind: 'ok' | 'bad'; text: string } | null>(null);
 
   const topic = $derived(feedbackDialog.glossary);
+  const tokens = $derived(feedbackDialog.aiTokens);
 
   $effect(() => {
     region = topic?.regions[0] ?? '';
+    void tokens;
     // A draft written for one inbox does not carry into the other.
     message = '';
   });
@@ -32,11 +34,13 @@
 
   async function send(e: SubmitEvent) {
     e.preventDefault();
-    if (busy || !message.trim()) return;
+    if (busy || (!tokens && !message.trim())) return;
     busy = true;
     result = null;
     try {
-      await feedbackApi.send(topic
+      await feedbackApi.send(tokens
+        ? { kind: 'ai_tokens', message: message.trim() || t('feedbackForm.aiTokens.message'), page: location.pathname, app_version: APP_VERSION }
+        : topic
         ? { kind: 'glossary', message: glossaryMessage(topic, region, message.trim()), page: location.pathname, app_version: APP_VERSION }
         : {
           kind,
@@ -47,7 +51,8 @@
         });
       message = '';
       attach = false;
-      result = { kind: 'ok', text: t('feedbackForm.sent') };
+      result = { kind: 'ok', text: t(tokens ? 'feedbackForm.aiTokens.sent' : 'feedbackForm.sent') };
+      tokens?.onSent();
     } catch (err) {
       result = { kind: 'bad', text: errorText(err) };
     } finally {
@@ -62,7 +67,15 @@
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div class="fb" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="fb-title" data-testid="feedback-dialog">
     <form class="fb-form" onsubmit={send} novalidate>
-      {#if topic}
+      {#if tokens}
+        <h3 id="fb-title">{t('feedbackForm.aiTokens.title')}</h3>
+        <p class="lede">{t('feedbackForm.aiTokens.lede')}</p>
+        <label class="field">
+          <span>{t('feedbackForm.message')}</span>
+          <!-- svelte-ignore a11y_autofocus -->
+          <textarea rows="4" bind:value={message} maxlength="4000" autofocus placeholder={t('feedbackForm.aiTokens.placeholder')} data-testid="feedback-message"></textarea>
+        </label>
+      {:else if topic}
         <h3 id="fb-title">{t('feedbackForm.glossary.title')}</h3>
         <p class="lede">{t('feedbackForm.glossary.lede')}</p>
         <label class="field">
@@ -103,9 +116,11 @@
       {#if result}<p class="msg" class:bad={result.kind === 'bad'} role="status" data-testid="feedback-msg">{result.text}</p>{/if}
       <div class="footer">
         <button type="button" class="btn" onclick={close}>{t('account.close')}</button>
-        <button type="submit" class="btn primary" disabled={busy || !message.trim()} data-testid="feedback-send">
-          {busy ? t('account.working') : t('feedbackForm.send')}
-        </button>
+        {#if !(tokens && result?.kind === 'ok')}
+          <button type="submit" class="btn primary" disabled={busy || (!tokens && !message.trim())} data-testid="feedback-send">
+            {busy ? t('account.working') : t(tokens ? 'feedbackForm.aiTokens.send' : 'feedbackForm.send')}
+          </button>
+        {/if}
       </div>
     </form>
     </div>

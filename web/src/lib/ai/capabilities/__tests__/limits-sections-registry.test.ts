@@ -50,7 +50,12 @@ describe('sections', () => {
   });
 
   it('returns undefined for an unknown profile', () => {
-    expect(lookupSection('W 12x26')).toBeUndefined();
+    expect(lookupSection('XQ 999')).toBeUndefined();
+  });
+
+  it('takes any profile of the steel catalogue by its name, not only the listed ones', () => {
+    expect(lookupSection('HEB 160')).toMatchObject({ name: 'HEB 160', shape: 'H' });
+    expect(lookupSection('L 101.6x101.6x9.5')).toMatchObject({ shape: 'L' });
   });
 });
 
@@ -105,7 +110,7 @@ describe('registry', () => {
     const names = toolDefinitions('2d', false).map((t) => t.name);
     expect(names).toEqual([
       'create_beam', 'create_cantilever', 'create_continuous_beam', 'create_portal_frame',
-      'create_truss', 'create_multi_story_frame', 'create_model',
+      'create_truss', 'create_multi_story_frame', 'create_model', 'create_roof_truss', 'ask_before_building',
     ]);
   });
 
@@ -117,7 +122,9 @@ describe('registry', () => {
     expect(promptText('3d')).not.toContain('create_beam');
     expect(names).toContain('add_bay');
     expect(names).toContain('delete_load');
-    expect(names[names.length - 1]).toBe('create_model');
+    expect(names).toContain('create_model');
+    expect(names.at(-1)).toBe('edit_model');
+    expect(toolDefinitions('3d', false).map((t) => t.name)).not.toContain('edit_model');
   });
 
   it('every tool schema requires interpretation and maps parameter types', () => {

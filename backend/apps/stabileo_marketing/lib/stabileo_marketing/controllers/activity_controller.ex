@@ -5,7 +5,7 @@ defmodule StabileoMarketing.Controllers.ActivityController do
 
   alias StabileoMarketing.Activity
 
-  @max_milestones 3
+  @max_milestones 4
 
   def create(conn, params) do
     with {:ok, kinds} <- milestones(params["milestones"]),
@@ -31,5 +31,5 @@ defmodule StabileoMarketing.Controllers.ActivityController do
 
   defp milestones(_kinds), do: invalid()
 
-  defp invalid, do: {:error, {:validation, %{milestones: ["must be a list of at most 3 milestone names"]}}}
+  defp invalid, do: {:error, {:validation, %{milestones: ["must be a list of at most 4 milestone names"]}}}
 end

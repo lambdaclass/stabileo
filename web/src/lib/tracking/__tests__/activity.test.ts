@@ -4,6 +4,7 @@ const auth = { isAuthenticated: false, account: null as { id: string } | null };
 const sent: { path: string; body: unknown }[] = [];
 let answer: { recorded: string[] } = { recorded: [] };
 const firstSave = vi.fn();
+const activation = vi.fn();
 
 vi.mock('../../features', () => ({ accounts: () => true }));
 vi.mock('../../store/auth.svelte', () => ({ authStore: auth }));
@@ -13,7 +14,7 @@ vi.mock('../../api/client', () => ({
     return { data: answer };
   }),
 }));
-vi.mock('../tracking', () => ({ tracking: { firstSave } }));
+vi.mock('../tracking', () => ({ tracking: { firstSave, activation } }));
 
 const { milestone, reportActivity, pendingMilestones, resetActivityForTests } = await import('../activity.svelte');
 
@@ -24,6 +25,7 @@ beforeEach(() => {
   sent.length = 0;
   store.clear();
   firstSave.mockClear();
+  activation.mockClear();
   auth.isAuthenticated = false;
   auth.account = null;
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
@@ -61,6 +63,44 @@ describe('account activity', () => {
     await reportActivity();
     expect(sent).toHaveLength(2);
     expect(firstSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('activation', () => {
+  it('sends the pixel\'s Activation once the server answers it, saying what activated the account', async () => {
+    auth.isAuthenticated = true;
+    auth.account = { id: 'acc-4' };
+    answer = { recorded: ['first_tutorial', 'activation'] };
+    milestone('first_tutorial');
+    await reportActivity();
+
+    expect(sent.at(-1)?.body).toMatchObject({ milestones: ['first_tutorial'] });
+    expect(activation).toHaveBeenCalledExactlyOnceWith('acc-4', 'tutorial');
+  });
+
+  it('a solve that activates says so, and a later report without activation sends nothing', async () => {
+    auth.isAuthenticated = true;
+    auth.account = { id: 'acc-5' };
+    answer = { recorded: ['first_analysis', 'activation'] };
+    milestone('first_analysis');
+    await reportActivity();
+    expect(activation).toHaveBeenCalledExactlyOnceWith('acc-5', 'solve');
+
+    answer = { recorded: ['first_tutorial'] };
+    milestone('first_tutorial');
+    await reportActivity();
+    expect(activation).toHaveBeenCalledTimes(1);
+  });
+
+  it('the four milestones the browser reports go in one call', async () => {
+    auth.isAuthenticated = true;
+    auth.account = { id: 'acc-6' };
+    answer = { recorded: [] };
+    for (const m of ['first_analysis', 'first_save', 'first_export', 'first_tutorial'] as const) milestone(m);
+    await reportActivity();
+    const lists = sent.map((s) => (s.body as { milestones: string[] }).milestones);
+    expect(lists.flat().sort()).toEqual(['first_analysis', 'first_export', 'first_save', 'first_tutorial']);
+    expect(lists.every((l) => l.length <= 4)).toBe(true);
   });
 });
 

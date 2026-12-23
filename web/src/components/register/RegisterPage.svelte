@@ -35,7 +35,8 @@
   let step = $state<Step>({ kind: 'idle' });
   let accept = $state(false);
   let allowResearch = $state(false);
-  let shareUsage = $state(false);
+  // On unless refused, as at every other sign-up: without it the account's activity, and every conversion after the sign-up, goes unrecorded.
+  let shareUsage = $state(true);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let live = $state(false);
@@ -85,7 +86,7 @@
       } else {
         accept = false;
         allowResearch = false;
-        shareUsage = false;
+        shareUsage = true;
         tracking.signUpClick(placement);
         step = { kind: 'terms', token: outcome.token, email: outcome.email, placement };
         tracking.registrationStep('terms');

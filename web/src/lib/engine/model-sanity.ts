@@ -83,6 +83,8 @@ const KIND_OF_CATEGORY: Record<string, string> = {
   permanent: 'dead', imposed: 'live', roofImposed: 'roof_live', snow: 'snow', wind: 'wind', serviceWind: 'wind',
   seismic: 'seismic', thermal: 'temperature', other: 'other',
 };
+/** A crane's cases carry its lateral and braking forces by design, and are not the building's weight per floor. */
+const isCrane = (c: { alternatives?: string; category?: string }) => c.alternatives === 'crane' || c.category === 'crane';
 
 /** The nodes a constraint ties together, whatever its kind: every node id it names. */
 function constraintNodes(c: unknown): number[] {
@@ -160,7 +162,7 @@ export function buildSanityInput(ctx: SanityContext): { input: unknown; shellKey
   } else {
     for (const c of model.loadCases) {
       const r = ctx.perCase.get(c.id);
-      const kind = (c.category && KIND_OF_CATEGORY[c.category]) ?? KIND[c.type] ?? 'other';
+      const kind = isCrane(c) ? 'other' : (c.category && KIND_OF_CATEGORY[c.category]) ?? KIND[c.type] ?? 'other';
       const s = summed(effects, c.id, !!r && !c.spectral && !r.magnitude && ['dead', 'live', 'roof_live'].includes(kind));
       const notCheckable = c.spectral ? 'spectral' : r?.magnitude ? 'magnitude' : undefined;
       cases.push({
@@ -225,7 +227,7 @@ export function reviewModelSanity(ctx: SanityContext): { report: SanityReport; s
 type T = (k: string) => string;
 
 /** Params that are ids or counts: printed as integers, without grouping. */
-const PLAIN = new Set(['node', 'member', 'column', 'storey', 'count', 'floors', 'members', 'shells', 'nodes']);
+const PLAIN = new Set(['node', 'member', 'column', 'storey', 'level', 'count', 'floors', 'members', 'shells', 'nodes']);
 /** Params whose text is a word the app translates. */
 const WORDS = new Set(['system', 'family', 'kind', 'what']);
 
@@ -252,7 +254,9 @@ export function findingMessage(f: SanityFinding, t: T, locale: string): string {
   const key = `diag.sanity.${f.code}`;
   const template = t(key);
   if (template === key) return f.message;
-  let text = fill(template, f.params, t, locale);
+  // The engine names a storey `storey`; the templates read it as `{level}`, a word every variant of English shares.
+  const params = f.params.storey !== undefined ? { ...f.params, level: f.params.storey } : f.params;
+  let text = fill(template, params, t, locale);
   if (f.params.unit !== undefined) {
     const hint = t(`diag.sanity.hint.${f.code}`);
     if (hint !== `diag.sanity.hint.${f.code}`) text += ' ' + fill(hint, f.params, t, locale);

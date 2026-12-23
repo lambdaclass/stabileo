@@ -30,7 +30,7 @@
 import { unifiedPlates } from '../features';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
-import { LATERAL_CASES } from '../engine/detailing/service-reaction';
+import { showGravityCases } from '../store/gravity-cases-view';
 import { t } from '../i18n';
 import { windCaseReversible } from '../store/wind-reversal';
 import { generateCombinations } from '../codes/cirsoc101/combinations';
@@ -141,11 +141,6 @@ function dropEmptyCases(keep: number | undefined): void {
   }
 }
 
-/** The gravity cases shown and the wind and earthquake ones hidden, each a case to show from the list: drawn together, a building's every direction and sense crowd every member. */
-function showGravityCases(): void {
-  const cases = modelStore.model.loadCases;
-  uiStore.visibleLoadCases3D = cases.some((c) => LATERAL_CASES.has(c.type)) ? cases.filter((c) => !LATERAL_CASES.has(c.type)).map((c) => c.id) : null;
-}
 
 function stateSelfWeight(rule: ExampleSelfWeight, deadCase: number | undefined): void {
   if (rule === 'none' || deadCase === undefined) { modelStore.adoptAnalysis({ selfWeight: [] }); return; }
@@ -430,7 +425,7 @@ const CATALOGUE: readonly ProExample[] = [
   entry({ id: 'pro-court-roof', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 252, members: 623 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-sawtooth-shed', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel'], stats: { nodes: 354, members: 857 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-shed-portal', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 35, members: 58 }, selfWeight: 'all', combinations: 'regulation' }),
-  entry({ id: 'pro-shed-pratt-lattice', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 360, members: 799 }, selfWeight: 'all', combinations: 'regulation' }),
+  entry({ id: 'pro-shed-pratt-lattice', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 348, members: 775 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-shed-lean-to', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 120, members: 291 }, selfWeight: 'all', combinations: 'regulation' }),
   entry({ id: 'pro-shed-cold-formed', source: 'recipe', group: 'industrial', tags: ['pro.tagSteel', 'pro.tagWind'], stats: { nodes: 120, members: 299 }, selfWeight: 'all', combinations: 'regulation' }),
 

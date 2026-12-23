@@ -16,9 +16,10 @@
 
 <div class="ins-panel" data-testid="acquisition">
   <h2>{t('admin.ads.acq.title')}</h2>
-  <p class="acq-help">{t('admin.ads.acq.help')}</p>
+  <p class="acq-help">{t('admin.ads.acq.help')} {t('admin.ads.acq.activationHelp')}</p>
   <p class="acq-funnel" data-testid="acquisition-totals">
     <strong>{count(data.totals.accounts)}</strong> {t('admin.ads.acq.accounts')} →
+    <strong data-testid="acquisition-activated">{count(data.totals.activated ?? 0)}</strong> {t('admin.ads.acq.activated')} →
     <strong>{count(data.totals.analyzed)}</strong> {t('admin.ads.acq.analyzed')} →
     <strong>{count(data.totals.saved)}</strong> {t('admin.ads.acq.saved')} →
     <strong>{count(data.totals.exported)}</strong> {t('admin.ads.acq.exported')}
@@ -27,7 +28,7 @@
   <div class="acq-cost">
     <p class="acq-spend" data-testid="acquisition-spend">
       {t('admin.ads.cost.spent')} <strong>{money(data.totals.spend)}</strong>
-      · {tp('admin.ads.cost.per', { what: t(`admin.ads.cost.basis.${costBasis.value}`) })} <strong data-testid="acquisition-cost">{costPer(data.totals.spend, data.totals[costBasis.value])}</strong>
+      · {tp('admin.ads.cost.per', { what: t(`admin.ads.cost.basis.${costBasis.value}`) })} <strong data-testid="acquisition-cost">{costPer(data.totals.spend, data.totals[costBasis.value] ?? 0)}</strong>
     </p>
     <div class="acq-basis" role="radiogroup" aria-label={t('admin.ads.cost.basisLabel')}>
       <span>{t('admin.ads.cost.basisLabel')}</span>
@@ -53,9 +54,11 @@
             <th></th>
             <th>{t('admin.ads.acq.accounts')}</th>
             <th>{t('admin.ads.acq.paid')}</th>
+            <th>{t('admin.ads.acq.activatedRate')}</th>
             <th>{t('admin.ads.acq.analyzedRate')}</th>
             <th>{t('admin.ads.acq.savedRate')}</th>
             <th>{t('admin.ads.acq.returnedRate')}</th>
+            <th>{t('admin.ads.acq.timeToActivation')}</th>
             <th>{t('admin.ads.acq.timeToSave')}</th>
             <th>{t('admin.ads.cost.spentCol')}</th>
             <th>{tp('admin.ads.cost.perCol', { what: t(`admin.ads.cost.basis.${costBasis.value}`) })}</th>
@@ -67,12 +70,14 @@
               <td>{label}</td>
               <td class="ins-mono">{count(row.accounts)}</td>
               <td class="ins-mono">{count(row.paid)}</td>
+              <td class="ins-mono strong">{percent(rate(row.activated ?? 0, row.accounts))}</td>
               <td class="ins-mono">{percent(rate(row.analyzed, row.accounts))}</td>
               <td class="ins-mono">{percent(rate(row.saved, row.accounts))}</td>
               <td class="ins-mono">{percent(rate(row.returned, row.return_eligible))}</td>
+              <td class="ins-mono">{hours(row.median_hours_to_activation ?? null)}</td>
               <td class="ins-mono">{hours(row.median_hours_to_save)}</td>
               <td class="ins-mono">{money(row.spend)}</td>
-              <td class="ins-mono strong">{costPer(row.spend, row[costBasis.value])}</td>
+              <td class="ins-mono strong">{costPer(row.spend, row[costBasis.value] ?? 0)}</td>
             </tr>
           {/each}
         </tbody>

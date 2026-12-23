@@ -1,6 +1,7 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
   'landing.demoEb',
   'landing.badgeBeta',
+  'ai.tokens.one',
   "admin.ads.channel.email",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
