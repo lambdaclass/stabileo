@@ -45,3 +45,7 @@ Ajustes page shows the refund; Eventos shows every notification, the recovered o
 - Real Paddle: payments, notifications and refunds come from the simulator (`docs/billing/paddle-sandbox.md` covers the real sandbox).
 - The live AI proxy: the demo runs on the sandbox AI route; the live proxy does not apply spending control and is not changed.
 - Prices, refund and chargeback policies for live: the sandbox policies apply (`refund_reach = lot_only`, `refund_expired = skip`, chargebacks take everything granted).
+
+## The same circuit, in a browser
+
+`scripts/billing-sandbox/fullstack/run.sh` starts the backend, the app and the admin site on instance 7's ports with a database of its own, and drives them with Playwright (`web/e2e-fullstack/billing.spec.ts`): buying Pro, a declined card, a declined and recovered renewal, cancelling and restoring the renewal, two checkouts at once, the top-up rule, a refund in two parts from the admin site with the second answer lost, a purchase found by reconciliation, and bad, duplicate, late and reversed notifications. It needs PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER`) and stops what it started. The payment provider is the simulator, so it says nothing about Paddle itself. CI does not run it.
