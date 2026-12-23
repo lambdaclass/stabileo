@@ -1310,7 +1310,7 @@ const it: Translations = {
   'landing.showPipe3Link': "{codes} norme di {places} paesi e regioni",
   'landing.showPipe3Pre': "Calcestruzzo e acciaio secondo",
   'landing.showPipe1L3': "o chiedendolo a un’IA.",
-  'landing.showPipe1L2': "importando file (DXF, IFC e altri),",
+  'landing.showPipe1L2': "importando (DXF, IFC e altri),",
   'landing.showPipe1L1': "A mano o disegnando sopra il CAD,",
   'landing.demoH2': "a un modello verificato.",
   'landing.libColsAria': "Collezioni della libreria",

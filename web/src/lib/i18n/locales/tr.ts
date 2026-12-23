@@ -16541,7 +16541,7 @@ const tr: Translations = {
   'landing.showPipe3Link': "{places} ülke ve bölgeden {codes} yönetmelik",
   'landing.showPipe3Pre': "Betonarme ve çelik:",
   'landing.showPipe1L3': "ya da bir yapay zekâya isteyerek.",
-  'landing.showPipe1L2': "dosya içe aktararak (DXF, IFC ve daha fazlası),",
+  'landing.showPipe1L2': "içe aktararak (DXF, IFC ve dahası),",
   'landing.showPipe1L1': "Elle ya da CAD üzerine çizerek,",
   'landing.demoH2': "kontrol edilmiş bir modele.",
   'landing.libColsAria': "Kütüphane koleksiyonları",

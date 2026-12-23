@@ -16540,7 +16540,7 @@ const fr: Translations = {
   'landing.showPipe3Link': "{codes} normes de {places} pays et régions",
   'landing.showPipe3Pre': "Béton et acier selon",
   'landing.showPipe1L3': "ou en le demandant à une IA.",
-  'landing.showPipe1L2': "en important des fichiers (DXF, IFC et plus),",
+  'landing.showPipe1L2': "par import (DXF, IFC et plus),",
   'landing.showPipe1L1': "À la main ou dessiné sur un plan CAD,",
   'landing.demoH2': "à un modèle vérifié.",
   'landing.libColsAria': "Collections de la bibliothèque",

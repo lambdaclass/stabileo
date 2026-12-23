@@ -15558,7 +15558,7 @@ const hu: Translations = {
   'landing.showPipe3Link': "{places} ország és régió {codes} szabványa szerint",
   'landing.showPipe3Pre': "Vasbeton és acél",
   'landing.showPipe1L3': "vagy egy MI-nek adott utasítással.",
-  'landing.showPipe1L2': "fájlok importálásával (DXF, IFC és más),",
+  'landing.showPipe1L2': "importálással (DXF, IFC és más),",
   'landing.showPipe1L1': "Kézzel vagy CAD-rajzra rajzolva,",
   'landing.demoH2': "ellenőrzött modell.",
   'landing.libColsAria': "A könyvtár gyűjteményei",

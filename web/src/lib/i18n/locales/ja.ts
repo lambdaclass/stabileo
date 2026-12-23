@@ -16205,7 +16205,7 @@ const ja: Translations = {
   'landing.showPipe3Link': "{places} の国と地域の {codes} の基準で",
   'landing.showPipe3Pre': "コンクリートと鋼構造を",
   'landing.showPipe1L3': "または AI への指示で。",
-  'landing.showPipe1L2': "ファイルの読み込みで（DXF、IFC など）、",
+  'landing.showPipe1L2': "読み込みで（DXF、IFC など）、",
   'landing.showPipe1L1': "手入力や CAD 図面上の作図で、",
   'landing.demoH2': "検定済みのモデルへ。",
   'landing.libColsAria': "ライブラリのコレクション",

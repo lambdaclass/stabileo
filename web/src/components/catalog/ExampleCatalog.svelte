@@ -130,7 +130,8 @@
     </div>
   </div>
 {:else}
-  <ul class="cat-grid cat-grid--basic" role="tabpanel" data-testid="catalog-grid">
+  <div role="tabpanel">
+  <ul class="cat-grid cat-grid--basic" data-testid="catalog-grid">
     {#each basic as ex (ex.id)}
       <li class="cat-card" data-example={ex.id}>
         <a class="cat-open" href={basicHref(ex)}>
@@ -144,6 +145,7 @@
       </li>
     {/each}
   </ul>
+  </div>
 {/if}
 
 <style>

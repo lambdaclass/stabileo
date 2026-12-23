@@ -1224,7 +1224,7 @@ const en: Record<string, string> = {
   'landing.showPipe3Link': "{codes} codes from {places} countries and regions",
   'landing.showPipe3Pre': "Concrete and steel to",
   'landing.showPipe1L3': "or by prompting an AI.",
-  'landing.showPipe1L2': "by importing files (DXF, IFC and more),",
+  'landing.showPipe1L2': "by importing (DXF, IFC and more),",
   'landing.showPipe1L1': "By hand or drawn over CAD,",
   'landing.demoH2': "to a checked model.",
   'landing.libColsAria': "Library collections",

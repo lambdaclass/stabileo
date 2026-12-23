@@ -16104,7 +16104,7 @@ const vi: Translations = {
   'landing.showPipe3Link': "{codes} tiêu chuẩn của {places} quốc gia và khu vực",
   'landing.showPipe3Pre': "Bê tông và thép theo",
   'landing.showPipe1L3': "hoặc bằng cách nhờ AI.",
-  'landing.showPipe1L2': "bằng cách nhập tệp (DXF, IFC và hơn thế),",
+  'landing.showPipe1L2': "nhập tệp (DXF, IFC và khác),",
   'landing.showPipe1L1': "Bằng tay hoặc vẽ trên bản CAD,",
   'landing.demoH2': "đến một mô hình đã kiểm tra.",
   'landing.libColsAria': "Các bộ sưu tập của thư viện",

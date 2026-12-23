@@ -16332,7 +16332,7 @@ const nl: Translations = {
   'landing.showPipe3Link': "{codes} normen uit {places} landen en regio’s",
   'landing.showPipe3Pre': "Beton en staal volgens",
   'landing.showPipe1L3': "of door het een AI te vragen.",
-  'landing.showPipe1L2': "door bestanden te importeren (DXF, IFC en meer),",
+  'landing.showPipe1L2': "via import (DXF, IFC en meer),",
   'landing.showPipe1L1': "Met de hand of getekend over CAD,",
   'landing.demoH2': "naar een getoetst model.",
   'landing.libColsAria': "Collecties van de bibliotheek",

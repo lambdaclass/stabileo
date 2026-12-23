@@ -1222,7 +1222,7 @@ const pt: Translations = {
   'landing.showPipe3Link': "{codes} normas de {places} países e regiões",
   'landing.showPipe3Pre': "Concreto e aço segundo",
   'landing.showPipe1L3': "ou pedindo a uma IA.",
-  'landing.showPipe1L2': "importando arquivos (DXF, IFC e outros),",
+  'landing.showPipe1L2': "importando (DXF, IFC e outros),",
   'landing.showPipe1L1': "À mão ou desenhando sobre CAD,",
   'landing.demoH2': "a um modelo verificado.",
   'landing.libColsAria': "Coleções da biblioteca",

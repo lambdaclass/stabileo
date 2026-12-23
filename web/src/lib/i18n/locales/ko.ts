@@ -16205,7 +16205,7 @@ const ko: Translations = {
   'landing.showPipe3Link': "{places}개 국가와 지역의 {codes}개 기준으로",
   'landing.showPipe3Pre': "콘크리트와 강구조를",
   'landing.showPipe1L3': "AI에게 요청해서.",
-  'landing.showPipe1L2': "파일을 가져오거나(DXF, IFC 등),",
+  'landing.showPipe1L2': "가져오거나(DXF, IFC 등),",
   'landing.showPipe1L1': "직접 그리거나 CAD 위에 그리거나,",
   'landing.demoH2': "검토된 모델까지.",
   'landing.libColsAria': "라이브러리 컬렉션",

@@ -104,7 +104,8 @@
           <button type="button" role="tab" class="xb-tab" class:on={active === c.id} aria-selected={active === c.id} aria-controls="xb-panel" onclick={() => (active = c.id)} data-col={c.id}>{t(c.label)}</button>
         {/each}
       </div>
-      <ul class="xb-grid" id="xb-panel" role="tabpanel">
+      <div id="xb-panel" role="tabpanel">
+      <ul class="xb-grid">
         {#each shown as ex (ex.id)}
           <li class="xb-card" data-example={ex.id}>
             <a class="xb-open" href={`/app/pro?example=${ex.id}`}>
@@ -118,6 +119,7 @@
           </li>
         {/each}
       </ul>
+      </div>
     </div>
 
     <div class="gal-foot">

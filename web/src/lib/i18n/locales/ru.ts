@@ -16487,7 +16487,7 @@ const ru: Translations = {
   'landing.showPipe3Link': "{codes} нормам из {places} стран и регионов",
   'landing.showPipe3Pre': "Железобетон и сталь по",
   'landing.showPipe1L3': "или запросом к ИИ.",
-  'landing.showPipe1L2': "импортом файлов (DXF, IFC и другие),",
+  'landing.showPipe1L2': "импортом (DXF, IFC и другие),",
   'landing.showPipe1L1': "Вручную или поверх чертежа CAD,",
   'landing.demoH2': "к проверенной модели.",
   'landing.libColsAria': "Коллекции библиотеки",
