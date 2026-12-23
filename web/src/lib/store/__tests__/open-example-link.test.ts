@@ -17,6 +17,8 @@ import { modelStore } from '../model.svelte';
 import { exampleLinkSolves, openExampleLink } from '../open-example-link';
 import { tabManager } from '../tabs.svelte';
 import { uiStore } from '../ui.svelte';
+import '../../pro/example-catalog';
+import '../../templates/validation';
 
 const work = () => { modelStore.addNode(0, 0); modelStore.addNode(7, 0); };
 

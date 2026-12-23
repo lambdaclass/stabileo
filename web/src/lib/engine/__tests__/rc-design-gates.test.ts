@@ -13,6 +13,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyProvidedReinforcement } from '../station-design-forces';
 import type { StirrupDef } from '../../design-contract/reinforcement';
+import { PRO_EXAMPLES } from '../../data/pro-examples';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (p: string) => readFileSync(resolve(__dirname, p), 'utf8');
@@ -352,8 +353,7 @@ describe('GATE: ProPanel was decomposed', () => {
     expect(code).toContain("uiStore.proActiveTab = 'diagnostics'");
   });
 
-  it('the extracted example catalogue carries no markup and one loader per fixture', async () => {
-    const { PRO_EXAMPLES } = await import('../../data/pro-examples');
+  it('the extracted example catalogue carries no markup and one loader per fixture', () => {
     const fixtures = PRO_EXAMPLES.map(card => card.id);
     expect(fixtures.length).toBeGreaterThan(10);
     expect(new Set(fixtures).size, 'two cards loading the same fixture').toBe(fixtures.length);
