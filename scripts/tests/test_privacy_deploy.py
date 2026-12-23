@@ -30,6 +30,11 @@ class PrivacyDeploy(unittest.TestCase):
         for host in ['production', 'staging']:
             self.assertIn(paths, (ROOT / f'infra/cloud-init/{host}.yaml').read_text())
 
+    def test_a_cleanup_never_deletes_from_another_directory(self):
+        for step in DEPLOY.split('    - name: ')[1:]:
+            if 'rm -rf -- "$dir"' in step:
+                self.assertRegex(step, r'cd \{\{ \w+ \}\} \|\| exit 1')
+
     def test_a_rollback_that_would_ignore_erasures_is_refused_before_the_stop(self):
         rollback = (ROOT / 'infra/ansible/rollback.yml').read_text()
         stop = rollback.index('systemctl stop {{ service_name }}')

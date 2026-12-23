@@ -186,7 +186,7 @@
 
     - name: Cleanup old releases (keep {{ max_releases }})
       shell: |
-        cd {{ releases_dir }}
+        cd {{ releases_dir }} || exit 1
         ls -t | tail -n +{{ max_releases + 1 }} | while read -r dir; do
           rm -rf -- "$dir"
         done
@@ -196,7 +196,7 @@
 
     - name: Unpin closures no kept release needs
       shell: |
-        cd {{ gcroots_dir }}
+        cd {{ gcroots_dir }} || exit 1
         ls -t | tail -n +{{ max_releases + 2 }} | while read -r dir; do
           rm -rf -- "$dir"
         done
