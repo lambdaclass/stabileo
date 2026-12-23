@@ -127,7 +127,7 @@ describe('the usage-data page', () => {
     expect(bodies.map(([locale]) => locale)).toEqual(expect.arrayContaining(PUBLIC_LOCALES as unknown as string[]));
     for (const [locale, body] of bodies) expect(shape(body!), locale).toEqual(shape(page.i18n.en!));
     expect(JSON.stringify(page.i18n.en!.blocks)).toMatch(
-      /linked to the account, the days you use the application, your first analysis, your first save, your first export and the first tutorial you finish.*kept for as long as the account exists/,
+      /linked to the account, the days you use the application, your first analysis, your first save, your first export and the first tutorial you finish.*kept for as long as the account exists\. The privacy policy describes them in detail\. Ad platforms receive data only if you accept advertising cookies/,
     );
   });
 });

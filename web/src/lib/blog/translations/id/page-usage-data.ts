@@ -28,7 +28,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Dengan akun, pengaturan yang sama juga mencatat, terkait dengan akun tersebut, hari-hari Anda menggunakan aplikasi, analisis pertama, penyimpanan pertama, ekspor pertama, dan tutorial pertama yang Anda selesaikan. Data ini memberi tahu kami apakah Stabileo membantu akun baru untuk memulai, dan disimpan selama akun masih ada. Kebijakan privasi menjelaskannya, beserta apa yang diterima platform iklan, hanya jika Anda menerima cookie iklan."
+      "t": "Dengan akun, pengaturan yang sama juga mencatat, terkait dengan akun tersebut, hari-hari Anda menggunakan aplikasi, analisis pertama, penyimpanan pertama, ekspor pertama, dan tutorial pertama yang Anda selesaikan. Data ini memberi tahu kami apakah Stabileo membantu akun baru untuk memulai, dan disimpan selama akun masih ada. Kebijakan privasi menjelaskannya secara rinci. Platform iklan hanya menerima data jika Anda menerima cookie iklan, dan kebijakan itu menyebutkan data apa saja."
     },
     {
       "k": "h",

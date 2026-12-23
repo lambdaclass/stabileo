@@ -28,7 +28,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Con un account, la stessa preferenza registra anche, collegati all’account, i giorni in cui usi l’applicazione, la tua prima analisi, il tuo primo salvataggio, la tua prima esportazione e il primo tutorial che completi. Ci dicono se Stabileo aiuta i nuovi account a iniziare e vengono conservati finché l’account esiste. L’informativa sulla privacy li descrive, insieme a ciò che ricevono le piattaforme pubblicitarie, solo se accetti i cookie pubblicitari."
+      "t": "Con un account, la stessa preferenza registra anche, collegati all’account, i giorni in cui usi l’applicazione, la tua prima analisi, il tuo primo salvataggio, la tua prima esportazione e il primo tutorial che completi. Ci dicono se Stabileo aiuta i nuovi account a iniziare e vengono conservati finché l’account esiste. L’informativa sulla privacy li descrive nel dettaglio. Le piattaforme pubblicitarie ricevono dati solo se accetti i cookie pubblicitari, e l’informativa indica quali."
     },
     {
       "k": "h",
