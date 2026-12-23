@@ -298,7 +298,7 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob | 'steel-search';
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
@@ -397,6 +397,17 @@ export function onCaseSolved(listener: ((done: number, total: number) => void) |
   if (__PUBLIC_FEATURES__.proPlatesUnified) caseSolved = listener;
 }
 
+/** Tells whoever listens that a load case was solved outside the pool (a nonlinear session): `done` of `total`. */
+export function tellCaseSolved(done: number, total: number): void {
+  caseSolved?.(done, total);
+}
+
+/** Bound to the listener of the moment: a solve a newer one superseded keeps telling its own, never the newer one's. */
+export function caseReporter(): (done: number, total: number) => void {
+  const told = caseSolved;
+  return (done, total) => told?.(done, total);
+}
+
 export async function solveParallel(
   cases: Array<{ id: number; input: any }>,
 ): Promise<Map<number, any>> {
@@ -452,6 +463,22 @@ export async function warmPool(type: BridgeJob, warm: unknown, count: number): P
 }
 
 export async function bridgeJobsInWorkers(type: BridgeJob, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  return jobsInWorkers(type, inputs, onEach);
+}
+
+/**
+ * Sizing searches across the pool (`steel/steel-search-job.ts`), one per section group.
+ * @throws PoolUnavailableError when Workers are unavailable — caller should run them itself
+ */
+export async function steelSearchesInWorkers(inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  await ensurePool();
+  // Out of their cold start on the tiny solve, one after another, so that the searches, seconds each,
+  // all start at once rather than the first of each worker in turn.
+  for (const pw of pool.slice(0, inputs.length)) await warm(pw);
+  return jobsInWorkers('steel-search', inputs, onEach);
+}
+
+async function jobsInWorkers(type: JobType, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
   await ensurePool();
   const out: unknown[] = new Array(inputs.length);
   const queue = inputs.map((input, i) => ({ input, i }));
@@ -486,12 +513,13 @@ export function checkSolveCancelled(options: NonlinearSolveOptions): void {
 }
 
 /** Keep the first factorization on one worker across all cases and combinations. */
-export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = {}) {
+export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = {}, worker?: number) {
   checkSolveCancelled(options);
   try { await ensurePool(); }
   finally { checkSolveCancelled(options); }
-  // Reuse a warm worker; cold sessions share worker 0 rather than start WASM concurrently.
-  const target = pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
+  // A given worker, for sessions that run side by side; else a warm idle one, and cold sessions
+  // share worker 0 rather than start WASM concurrently.
+  const target = worker !== undefined && pool.length ? pool[worker % pool.length]! : pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
   const sessionId = nextId++;
   let completed = 0, closed = false;
   return {

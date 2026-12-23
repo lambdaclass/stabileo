@@ -36,6 +36,8 @@ export interface JSONModel {
     hingeStart?: boolean;
     hingeEnd?: boolean;
     behaviour?: import('../engine/member-behaviour').MemberBehaviour;
+    /** Where each flange is held against lateral-torsional buckling (a purlin's top flange by the sheeting). */
+    bracing?: import('../engine/steel/flange-bracing').SteelBracing;
     /**
      * Per-axis end releases, for a space model: `hingeStart`/`hingeEnd` are a
      * plane frame's hinge (the in-plane moment) and cannot say which axis a 3D

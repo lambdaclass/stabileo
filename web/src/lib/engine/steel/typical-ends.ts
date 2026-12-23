@@ -5,6 +5,7 @@
  * here that the project did not state: an undeclared role leaves its members as they were, and the
  * checks they need still say what is missing.
  */
+import { isSolidCircle } from '../../section/solid-circle';
 import type { HoleKind } from '../../connection/bolt-geometry';
 import type { ConnectedElements, EndConnection, MemberEnd, WeldLayout } from './tension-connection';
 import type { AngleCompressionInput } from './angle-section';
@@ -43,7 +44,7 @@ export interface TypicalAngles {
 
 export interface SteelTypicals { connections?: TypicalConnections; angles?: TypicalAngles }
 
-interface SectionLike { shape?: string; h?: number; b?: number; composition?: { arrangement?: string } }
+interface SectionLike { shape?: string; h?: number; b?: number; a?: number; t?: number; composition?: { arrangement?: string } }
 
 function grip(section: SectionLike | undefined): ConnectedElements {
   if (section?.composition?.arrangement === 'doubleBack') return 'legH';
@@ -56,6 +57,8 @@ function grip(section: SectionLike | undefined): ConnectedElements {
 
 /** The end a typical connection describes on a member of `section`. */
 export function typicalEnd(t: TypicalConnection, section: SectionLike | undefined): EndConnection {
+  // A round bar is not bolted through holes: it is threaded and nutted against the plate the typical joint bolts.
+  if (t.kind !== 'welded' && section && isSolidCircle(section as never)) return { kind: 'threaded' };
   const connected = t.connected === 'auto' ? grip(section) : 'all';
   if (t.kind === 'welded') return { kind: 'welded', connected, weld: t.weld, ...(t.lengthMm ? { lengthMm: t.lengthMm } : {}) };
   return {

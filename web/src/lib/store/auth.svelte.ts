@@ -3,6 +3,7 @@ import { authApi, type Account, type AuthConfig, type ConsentKind, type GoogleRe
 import { openGooglePopup, type PendingPopup } from '../auth/google-popup';
 import { accounts } from '../features';
 import { usageConsent } from '../telemetry/consent.svelte';
+import { welcome } from '../onboarding/welcome.svelte';
 
 export type AuthStatus = 'anonymous' | 'loading' | 'authenticated';
 
@@ -139,6 +140,7 @@ export const authStore = {
   get assignmentsEnabled() { return serverConfig?.assignments_enabled === true; },
   get saveRequiresAccount() { return userLoginEnabled && serverConfig?.google_login === true && serverConfig?.save_requires_account === true; },
   get editorRequiresAccount() { return userLoginEnabled && serverConfig?.google_login === true && serverConfig?.editor_requires_account === true; },
+  get aiServiceEnabled() { return userLoginEnabled && serverConfig?.ai_service_enabled === true; },
   get usageTelemetryEnabled() { return serverConfig?.usage_telemetry_enabled === true; },
   get termsVersion() { return serverConfig?.terms_version ?? null; },
   get googleLogin() { return serverConfig?.google_login === true; },
@@ -181,8 +183,10 @@ export const authStore = {
     return { result, cancel: pending.cancel };
   },
 
-  completeGoogleSignup(input: GoogleRegisterInput): Promise<Account> {
-    return startSession(() => authApi.googleRegister(input));
+  async completeGoogleSignup(input: GoogleRegisterInput): Promise<Account> {
+    const created = await startSession(() => authApi.googleRegister(input));
+    welcome.queue();
+    return created;
   },
 
   async logout(): Promise<void> {

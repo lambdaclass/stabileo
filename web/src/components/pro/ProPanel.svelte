@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { solveAsking } from '../../lib/actions/solve';
   import type { ReportFormat } from '../../lib/export/report-formats';
   /**
    * The PRO panel: which destination is open, and the three commands the ribbon delegates here.
@@ -39,6 +40,7 @@
    */
   import { onDestroy } from 'svelte';
   import { heldWhileMeshing } from '../../lib/store/mesh-progress.svelte';
+  import { solveRunning } from '../../lib/store/solve-progress.svelte';
   import { t } from '../../lib/i18n';
   import { activeTranslator } from '../../lib/i18n/engine-text';
   import { leaveSelfWeightRule, selfWeightRuleEffect } from '../../lib/store/self-weight-migration';
@@ -112,8 +114,9 @@
   // Expose action handlers for App.svelte's top strip via bind:this
   export function solve() { handleSolve(); }
   export function report() { handleOpenReportDialog(); }
-  export function isSolving() { return solving; }
-  export function canSolve() { return hasModel && !solving; }
+  const elsewhere = $derived(solveRunning());
+  export function isSolving() { return solving || elsewhere; }
+  export function canSolve() { return hasModel && !solving && !elsewhere; }
   export function canReport() { return !solving; }
   /**
    * The model's error count, for the ribbon's stage badge.
@@ -148,7 +151,7 @@
 
     solving = true;
     try {
-      const outcome = await runGlobalSolve();
+      const outcome = await solveAsking();
       if (!outcome.ok) {
         if (!__PUBLIC_FEATURES__.proPlatesUnified) solveError = outcome.error;
         solving = false;

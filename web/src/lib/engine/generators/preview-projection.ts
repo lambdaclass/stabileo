@@ -163,6 +163,8 @@ export const ROLE_COLOUR: Record<MemberRole, string> = {
   beam: '#6fd98f',
   purlin: '#c9d4e0',
   bracing: '#b98fe0',
+  craneBeam: '#e8c34a',
+  bracket: '#e86f4a',
 };
 
 /** Stroke width in world units, so thicker members read as more important at any zoom. */

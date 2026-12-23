@@ -14,6 +14,7 @@ export interface AdminOpsCopy {
   stepSolving: string;
   stepSignups: string;
   stepCohortBase: string;
+  stepActivated: string;
   stepAnalyzed: string;
   stepSaved: string;
   stepExported: string;
@@ -60,6 +61,7 @@ const EN: AdminOpsCopy = {
   stepSolving: 'Visits with solve',
   stepSignups: 'New signups',
   stepCohortBase: 'signup cohort',
+  stepActivated: 'Activated (first week)',
   stepAnalyzed: 'First analysis',
   stepSaved: 'Saved project',
   stepExported: 'Exported result',
@@ -106,6 +108,7 @@ const ES: AdminOpsCopy = {
   stepSolving: 'Visitas con cálculo',
   stepSignups: 'Nuevos registros',
   stepCohortBase: 'cohorte de registros',
+  stepActivated: 'Se activaron (primera semana)',
   stepAnalyzed: 'Primer análisis',
   stepSaved: 'Proyecto guardado',
   stepExported: 'Resultado exportado',
@@ -152,6 +155,7 @@ const PT: AdminOpsCopy = {
   stepSolving: 'Visitas com cálculo',
   stepSignups: 'Novos cadastros',
   stepCohortBase: 'coorte de cadastros',
+  stepActivated: 'Ativadas (primeira semana)',
   stepAnalyzed: 'Primeira análise',
   stepSaved: 'Projeto salvo',
   stepExported: 'Resultado exportado',

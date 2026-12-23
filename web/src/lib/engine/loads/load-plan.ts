@@ -383,6 +383,9 @@ export interface PlannedNodal {
   fx: number;
   fy: number;
   fz: number;
+  /** Moments about X and Y, kN·m (a crane's horizontal forces at the rail above the beam's axis). */
+  mx?: number;
+  my?: number;
   /** Moment about the vertical, kN·m (a wind torsion on a one-node level). */
   mz?: number;
   /** The member a floor's share at a re-entrant corner belongs to (`NodalLoad3D.carrier`). */

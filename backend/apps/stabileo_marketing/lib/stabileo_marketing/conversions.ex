@@ -1,7 +1,7 @@
 defmodule StabileoMarketing.Conversions do
   @moduledoc """
-  Each event id is the one the browser's pixels send (the SHA-256 of the account's id, `first_save-<that hash>`),
-  so a platform counts the event once. Nothing is queued without `"consent" => true` in `attribution`:
+  Each event id is the one the browser's pixels send (the SHA-256 of the account's id, `first_save-<that hash>`,
+  `activation-<that hash>`), so a platform counts the event once. `ReturnVisit` is the server's alone. Nothing is queued without `"consent" => true` in `attribution`:
   the browser sends it only after the person accepted advertising cookies. A platform gets a job only
   when its own settings are complete.
   """
@@ -20,7 +20,7 @@ defmodule StabileoMarketing.Conversions do
     "twclid" => {:twclid, ~r/\A[\w-]{1,200}\z/}
   }
 
-  @names %{sign_up: "CompleteRegistration", first_save: "FirstSave"}
+  @names %{sign_up: "CompleteRegistration", first_save: "FirstSave", activation: "Activation", return: "ReturnVisit"}
 
   def advertising_consent?(%{"consent" => true}), do: true
   def advertising_consent?(_attribution), do: false
@@ -40,6 +40,13 @@ defmodule StabileoMarketing.Conversions do
 
   def enqueue_first_save(%Account{} = account, attribution, page, metadata),
     do: enqueue(:first_save, "first_save-#{hash(account.id)}", account, attribution, page, metadata)
+
+  @doc "`via` is what activated the account: `solve` or `tutorial`."
+  def enqueue_activation(%Account{} = account, attribution, page, metadata, via),
+    do: enqueue(:activation, "activation-#{hash(account.id)}", account, attribution, page, metadata, %{via: via})
+
+  def enqueue_return(%Account{} = account, attribution, page, metadata),
+    do: enqueue(:return, "return-#{hash(account.id)}", account, attribution, page, metadata)
 
   def credentials do
     case {Configs.meta_pixel_id(), Configs.meta_capi_access_token()} do
@@ -65,10 +72,11 @@ defmodule StabileoMarketing.Conversions do
     end
   end
 
-  defp enqueue(kind, event_id, account, attribution, page, metadata) do
+  defp enqueue(kind, event_id, account, attribution, page, metadata, data \\ %{}) do
     if advertising_consent?(attribution) do
       conversion = %{
         kind: kind,
+        data: data,
         event_id: event_id,
         at: DateTime.utc_now(),
         url: page_url(page),
@@ -112,6 +120,7 @@ defmodule StabileoMarketing.Conversions do
       event_id: conversion.event_id,
       action_source: "website",
       event_source_url: conversion.url,
+      custom_data: if(conversion.data != %{}, do: conversion.data),
       user_data:
         compact(%{
           fbp: conversion.ids[:fbp],
@@ -138,7 +147,8 @@ defmodule StabileoMarketing.Conversions do
           ip: conversion.ip,
           user_agent: conversion.user_agent
         }),
-      page: %{url: conversion.url}
+      page: %{url: conversion.url},
+      properties: if(conversion.data != %{}, do: conversion.data)
     })
   end
 

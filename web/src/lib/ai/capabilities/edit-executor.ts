@@ -1,6 +1,9 @@
 import { isPlainObject, type BuildAction } from './actions';
 import { addBay, addStory } from './edit-grow';
+import { applyModelEdit } from './edit-model';
 import { AiActionError } from './limits';
+import { lookupSection, type SectionProps } from './sections';
+import { weldedConnectionFor, type MemberTensionConnection } from '../../engine/steel/tension-connection';
 import { supportTypesFor } from './registry';
 import {
   EPS, type Json, addDistributedLoadToSnap, arrayMut, asArray, asF64, asU64, at, columnLines,
@@ -46,6 +49,7 @@ export function applyEdit(action: BuildAction, snapshot: unknown): Json {
     }
     case 'delete_element': deleteElement(snap, action.params.element_id); break;
     case 'delete_load': deleteLoad(snap, action.params.load_id); break;
+    case 'edit_model': return applyModelEdit(snap, action.params);
     default:
       throw new AiActionError('Action is not an edit action');
   }
@@ -101,7 +105,18 @@ function changeSection(snap: Json, name: string, ids?: number[], filter?: string
     const data = at(elem, 1);
     if (!isPlainObject(data)) throw new AiActionError('snapshot is malformed: element data is not an object');
     data.sectionId = secId;
+    restateEnds(data, lookupSection(name));
   }
+}
+
+/** A member's declared welded ends read for the shape it now takes, as the app's sizing writes them. */
+export function restateEnds(data: Record<string, unknown>, props: Pick<SectionProps, 'shape' | 'h'> | undefined): void {
+  if (!props || !isPlainObject(data.tensionConnection)) return;
+  const c = weldedConnectionFor(data.tensionConnection as MemberTensionConnection, props.shape, props.h);
+  if (c === data.tensionConnection) return;
+  data.tensionConnection = c;
+  if (props.shape === 'L') data.angleCompression ??= { endCondition: 'e5aLong' };
+  else delete data.angleCompression;
 }
 
 function setAllSupports(snap: Json, type: string): void {

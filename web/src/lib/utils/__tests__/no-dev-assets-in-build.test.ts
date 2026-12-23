@@ -114,6 +114,13 @@ describe('the build carries nothing that is local-only', () => {
     300_000,
   );
 
+  it('the production bundle offers no experimental shed row: neither the crane nor several spans', () => {
+    const js = emitted().filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n');
+    expect(js.length, 'no JavaScript was emitted').toBeGreaterThan(10_000);
+    expect(js.includes('gen-spans'), 'the shed generator offers several spans with every switch off').toBe(false);
+    expect(js.includes('gen-crane'), 'the shed generator offers a crane with every switch off').toBe(false);
+  });
+
   it('the dev swap is gated on the build-time flag, so the bundler can drop it', () => {
     const src = readFileSync(resolve(WEB_ROOT, 'src/dev-favicon.ts'), 'utf8');
     expect(src).toContain('import.meta.env.DEV');

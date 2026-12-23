@@ -64,9 +64,12 @@
   import { syncFootings } from '../lib/three/footings-3d';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
   import { PlacementGhost } from '../lib/three/placement-ghost';
+  import { livePreview } from '../lib/ai/live-preview.svelte';
+  import { disposePreviewSolids, previewSolidsGroup } from '../lib/three/ai-preview-solids';
+  import { IDENTITY } from '../lib/model/edit/affine';
   import { placementStore } from '../lib/store/placement.svelte';
   import { editPreview } from '../lib/store/edit-preview.svelte';
-  import { snapToAxes } from '../lib/model/grid';
+  import { snapToAxes, axesExtent } from '../lib/model/grid';
   import { addSupportFromTool3D } from '../lib/store/support-tool-3d';
   import { resolveNodePlacement3D, memberParamOnRay, type NodePlacement3D } from '../lib/viewport/node-placement';
   import { toolStretch, loadedLength, loadedSegment } from '../lib/model/loads/load-stretch';
@@ -2622,6 +2625,37 @@
     invalidate();
   });
 
+  let aiGhost: PlacementGhost | null = null;
+  let aiSolids: THREE.Group | null = null;
+  let aiGhostExtent = '';
+  let aiGhostFramedAt = 0;
+  $effect(() => {
+    void livePreview.revision;
+    if (!scene) return;
+    const frag = livePreview.fragment;
+    disposePreviewSolids(aiSolids);
+    aiSolids = null;
+    if (!frag) { aiGhost?.hide(); aiGhostExtent = ''; invalidate(); return; }
+    if (!aiGhost) aiGhost = new PlacementGhost(scene, 0x4ecdc4);
+    if (livePreview.solids.length) {
+      aiGhost.hide();
+      aiSolids = previewSolidsGroup(livePreview.solids, 0x4ecdc4);
+      scene.add(aiSolids);
+    } else {
+      aiGhost.setFragment(frag);
+      aiGhost.showCopies([{ A: IDENTITY, t: [0, 0, 0] }], []);
+    }
+    const nodes = new Map(frag.nodes.map((n) => [n.id, n]));
+    const { center, size } = _getModelBounds(nodes);
+    const extent = [center.x, center.y, center.z, size.x, size.y, size.z].map((v) => Math.round(v / 2)).join(',');
+    if (extent !== aiGhostExtent && performance.now() - aiGhostFramedAt > 1200 && camera && controls) {
+      aiGhostExtent = extent;
+      aiGhostFramedAt = performance.now();
+      untrack(() => _zoomToFit(camera, controls, nodes as never, orthoCamera, container, { tight: true }));
+    }
+    invalidate();
+  });
+
   // ─── Find first node hit by raycast ───────────────────────
   function findNodeHit(e: MouseEvent): number | null {
     updateMouseNDC(e);
@@ -4389,17 +4423,20 @@
   }
   const OVERHEAD_TIP = 2e-6;
   const TOP_VIEW_TIP = 0.018;
+  type Box = { x0: number; x1: number; y0: number; y1: number };
+  const spanBoth = (a: Box | null, b: Box | null): Box | null =>
+    a && b ? { x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1) } : a ?? b;
   function framePlan() {
     if (!camera || !controls) return;
     let { center, maxDim } = _getModelBounds(modelStore.nodes);
-    // The plan frames the templates laid to draw over, with what is already drawn, close.
-    const laid = uiStore.analysisMode === 'pro' ? laidExtent(modelStore.underlays) : null;
+    // The plan frames what there is to draw over (the templates laid, the grid's axes) with what is already drawn, close.
+    const under = uiStore.analysisMode === 'pro' ? spanBoth(laidExtent(modelStore.underlays), axesExtent(modelStore.grid)) : null;
     let near = 1.8;
-    if (laid) {
+    if (under) {
       const h = modelStore.nodes.size ? maxDim / 2 : 0;
       const b = modelStore.nodes.size
-        ? { x0: Math.min(laid.x0, center.x - h), x1: Math.max(laid.x1, center.x + h), y0: Math.min(laid.y0, center.y - h), y1: Math.max(laid.y1, center.y + h) }
-        : laid;
+        ? { x0: Math.min(under.x0, center.x - h), x1: Math.max(under.x1, center.x + h), y0: Math.min(under.y0, center.y - h), y1: Math.max(under.y1, center.y + h) }
+        : under;
       center = new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0);
       maxDim = Math.max(b.x1 - b.x0, b.y1 - b.y0, 4);
       near = 1.45;
