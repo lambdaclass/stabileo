@@ -160,6 +160,7 @@ const none = (unit: Quantity['unit'], noteKey: string): Quantity =>
 const SYMMETRY_BY_SERIES: Record<ProfileEntry['series'], Symmetry> = {
   'i-beam': { aboutY: true, aboutZ: true },
   hollow: { aboutY: true, aboutZ: true },
+  bar: { aboutY: true, aboutZ: true },
   channel: { aboutY: true, aboutZ: false },
   tee: { aboutY: false, aboutZ: true },
   angle: { aboutY: false, aboutZ: false },

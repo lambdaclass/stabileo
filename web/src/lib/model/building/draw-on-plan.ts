@@ -1,5 +1,5 @@
 import { modelStore } from '../../store/model.svelte';
-import { rectSection } from '../../store/design-resize';
+import { rectSection } from '../../store/rect-section';
 import { computeLocalAxes3D } from '../../engine/local-axes-3d';
 import { NodeIndex } from '../edit/node-index';
 import { splitAtNodes } from '../edit/cut-members';

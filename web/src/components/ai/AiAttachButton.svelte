@@ -23,7 +23,7 @@
 >
   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
 </button>
-<input bind:this={input} type="file" accept={[...ACCEPTED_IMAGE_TYPES, ...(tray.dxfReader ? ['.dxf'] : [])].join(',')} multiple hidden onchange={picked} data-testid="ai-attach-input" />
+<input bind:this={input} type="file" accept={[...ACCEPTED_IMAGE_TYPES, ...(tray.dxfReader ? ['.dxf'] : []), ...(tray.planRouter ? ['.pdf'] : [])].join(',')} multiple hidden onchange={picked} data-testid="ai-attach-input" />
 
 <style>
   .ai-attach {

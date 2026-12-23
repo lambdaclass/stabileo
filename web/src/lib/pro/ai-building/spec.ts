@@ -25,6 +25,17 @@ export interface BuildingSpec {
   wallThickness: number;
   deadLoad: number;
   liveLoad: number;
+  /** INPRES-CIRSOC 103 seismic zone of the site, 0 to 4, when the AI knows it. */
+  seismicZone?: SeismicZoneNumber;
+}
+
+export type SeismicZoneNumber = 0 | 1 | 2 | 3 | 4;
+
+/** A seismic zone as the building tools take it: a whole number from 0 to 4, or nothing. */
+export function seismicZoneOf(v: unknown, name = 'seismic_zone'): SeismicZoneNumber | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 4) bad(`${name} must be a whole number from 0 to 4`);
+  return v as SeismicZoneNumber;
 }
 
 export const BUILDING_LIMITS = {
@@ -38,7 +49,7 @@ export const BUILDING_LIMITS = {
   maxLoad: 50,
 } as const;
 
-const SIZE_RANGES = {
+export const SIZE_RANGES = {
   'column.b': [0.15, 2], 'column.h': [0.15, 2],
   'beam.b': [0.1, 1.5], 'beam.h': [0.15, 2.5],
   slab_thickness: [0.06, 0.6], wall_thickness: [0.08, 0.8],
@@ -99,8 +110,8 @@ function axes(v: unknown, dir: 'X' | 'Y'): number[] {
   return xs;
 }
 
-const KNOWN = new Set(['axes_x', 'axes_y', 'levels', 'column_section', 'beam_section', 'slab_thickness', 'wall_thickness', 'dead_load', 'live_load']);
-const LEVEL_KNOWN = new Set(['name', 'elevation', 'columns', 'beams', 'slabs', 'walls']);
+const KNOWN = new Set(['axes_x', 'axes_y', 'levels', 'column_section', 'beam_section', 'slab_thickness', 'wall_thickness', 'dead_load', 'live_load', 'seismic_zone']);
+const LEVEL_KNOWN = new Set(['name', 'elevation', 'columns', 'beams', 'slabs', 'walls', 'same_as']);
 
 export function parseBuildingSpec(input: unknown): BuildingSpec {
   if (!isPlainObject(input)) bad('the parameters must be an object');
@@ -109,19 +120,22 @@ export function parseBuildingSpec(input: unknown): BuildingSpec {
   if (extra.length) bad(`unknown parameter ${extra.map((k) => JSON.stringify(promptLabel(k))).join(', ')}`);
   const axesX = axes(p.axes_x, 'X'), axesY = axes(p.axes_y, 'Y');
   if (!Array.isArray(p.levels)) bad('levels must be a list');
-  const levels = (p.levels as unknown[]).map((raw, k): BuildingLevel => {
+  const levels: BuildingLevel[] = [];
+  (p.levels as unknown[]).forEach((raw, k) => {
     if (!isPlainObject(raw)) bad(`levels[${k}] must be an object`);
     const o = raw as Record<string, unknown>;
     const unknownKeys = Object.keys(o).filter((key) => !LEVEL_KNOWN.has(key));
     if (unknownKeys.length) bad(`levels[${k}] has unknown field ${unknownKeys.map((key) => JSON.stringify(promptLabel(key))).join(', ')}`);
-    return {
+    const like = o.same_as === undefined ? undefined : levels.find((l) => l.name === o.same_as);
+    if (o.same_as !== undefined && !like) bad(`levels[${k}].same_as must name a level below it`);
+    levels.push({
       name: typeof o.name === 'string' && promptLabel(o.name) ? promptLabel(o.name) : `N${k}`,
       z: num(o.elevation, `levels[${k}].elevation`),
-      columns: list(o.columns, `levels[${k}].columns`, cell),
-      beams: list(o.beams, `levels[${k}].beams`, run),
-      slabs: list(o.slabs, `levels[${k}].slabs`, cell),
-      walls: list(o.walls, `levels[${k}].walls`, run),
-    };
+      columns: o.columns === undefined && like ? like.columns : list(o.columns, `levels[${k}].columns`, cell),
+      beams: o.beams === undefined && like ? like.beams : list(o.beams, `levels[${k}].beams`, run),
+      slabs: o.slabs === undefined && like ? like.slabs : list(o.slabs, `levels[${k}].slabs`, cell),
+      walls: o.walls === undefined && like ? like.walls : list(o.walls, `levels[${k}].walls`, run),
+    });
   });
   const { levels: maxLevels, minStorey, maxStorey } = BUILDING_LIMITS;
   const names = new Set(levels.map((l) => l.name));
@@ -137,6 +151,8 @@ export function parseBuildingSpec(input: unknown): BuildingSpec {
     deadLoad: optNum(p.dead_load, 'dead_load', 0),
     liveLoad: optNum(p.live_load, 'live_load', 0),
   };
+  const zone = seismicZoneOf(p.seismic_zone);
+  if (zone !== undefined) spec.seismicZone = zone;
   inRange('column.b', spec.column.b); inRange('column.h', spec.column.h);
   inRange('beam.b', spec.beam.b); inRange('beam.h', spec.beam.h);
   inRange('slab_thickness', spec.slabThickness); inRange('wall_thickness', spec.wallThickness);

@@ -189,3 +189,18 @@ describe('validateLatticeColumnParams', () => {
     expect(() => generateLatticeColumn(P({ widthM: 0 }))).toThrow(/invalid parameters/);
   });
 });
+
+describe('an interior crane column, both chords stopped at the step', () => {
+  it('brings the shaft down to the two legs along an inverted V, so the head post carries no point load in bending', () => {
+    const t = generateLatticeColumn(P({ heightM: 8, widthM: 0.7, divisions: 6, step: { chord: 'both', atM: 6.8, shaft: 'column' } }));
+    const at = (i: number) => t.nodes[i]!;
+    const shaftBase = t.nodes.findIndex((n) => Math.abs(n.x) < 1e-9 && Math.abs(n.z - 6.8) < 1e-9);
+    const below = t.members.filter((m) => m.role === 'diagonal' && (m.a === shaftBase || m.b === shaftBase));
+    expect(below).toHaveLength(2);
+    const feet = below.map((m) => at(m.a === shaftBase ? m.b : m.a));
+    expect(feet.map((n) => Math.sign(n.x)).sort()).toEqual([-1, 1]);
+    expect(feet.every((n) => n.z < 6.8 - 1e-6 && Math.abs(n.z - feet[0]!.z) < 1e-9)).toBe(true);
+    const topPanel = t.members.filter((m) => m.role === 'diagonal' && Math.min(at(m.a).z, at(m.b).z) === feet[0]!.z);
+    expect(topPanel).toHaveLength(2);
+  });
+});

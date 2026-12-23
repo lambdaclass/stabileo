@@ -4,6 +4,7 @@ import { fromApi } from './active-definition.svelte';
 import { definitionCopy, definitionRule } from './definition-copy';
 import { fmtOverview } from './overview-copy';
 import { autoresearchCopy, fillCopy } from './autoresearch-copy';
+import { formatTokens } from '../lib/ai/balance-format';
 
 const SETTING_LABEL: Record<string, string> = {
   user_login_enabled: 'admin.settings.userLogin',
@@ -13,6 +14,12 @@ const SETTING_LABEL: Record<string, string> = {
   assignments_enabled: 'admin.settings.assignments',
   editor_requires_account: 'admin.settings.editorRequiresAccount',
   cloud_projects_limit: 'admin.settings.projectLimit',
+  ai_service_enabled: 'admin.settings.aiService',
+  ai_purchases_enabled: 'admin.settings.aiPurchases',
+  ai_margin_percent: 'admin.settings.aiMargin',
+  ai_token_value_micros: 'admin.settings.aiTokenValue',
+  ai_markup_percent: 'admin.settings.aiMarkup',
+  ai_signup_grant_micros: 'admin.settings.aiSignupGrant',
 };
 
 function text(value: unknown): string {
@@ -39,6 +46,10 @@ export function auditSentence(entry: AuditEntry): string {
         status: t(`admin.feedback.status.${text(d.status)}`),
         excerpt: text(d.excerpt) || '…',
       });
+    case 'ai.model':
+      return tp('admin.audit.s.aiModel', { model: text(d.model) });
+    case 'ai.grant':
+      return tp('admin.audit.s.aiGrant', { amount: formatTokens(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
     case 'account.annotate':
       return tp('admin.audit.s.annotate', { fields: (Array.isArray(d.fields) ? d.fields : Object.keys(d)).join(', ') || '—' });
     case 'institution.create': return tp('admin.audit.s.institutionCreate', { name: text(d.name) });

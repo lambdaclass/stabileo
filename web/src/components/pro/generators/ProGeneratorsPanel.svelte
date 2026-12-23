@@ -149,6 +149,8 @@
     beam: defaultProfileSpec('IPE 200'),
     purlin: defaultProfileSpec('UPN 100'),
     bracing: defaultProfileSpec('L 50x50x5'),
+    craneBeam: defaultProfileSpec('IPE 450'),
+    bracket: defaultProfileSpec('HEB 200'),
   });
 
   /**
@@ -592,10 +594,19 @@
     <GenSection id="frames" title={t('generator.sec.frames')} summary={sumFrames}>
       <GenRow name={t('generator.ui.spanVT')} {...hint('spanVT')}><QuantityInput quantity="length" bind:value={shed.spanM} describedBy="gen-hint-spanVT" /></GenRow>
       <GenRow name={t('generator.ui.clearHeight')} {...hint('clearHeight')}><QuantityInput quantity="length" bind:value={shed.clearHeightM} describedBy="gen-hint-clearHeight" /></GenRow>
+      {#if __PUBLIC_FEATURES__.aiKnowledge}
+        <GenRow name={t('generator.ui.spans')}><input type="number" min="1" max="8" step="1" bind:value={shed.spans} data-testid="gen-spans" /></GenRow>
+      {/if}
       <GenRow name={t('generator.ui.bayVP')} {...hint('bayVP')}><QuantityInput quantity="length" bind:value={shed.bayM} describedBy="gen-hint-bayVP" /></GenRow>
       <GenRow name={t('generator.ui.frames')} {...hint('frames')}><input type="number" min="2" step="1" bind:value={shed.frames} aria-describedby="gen-hint-frames" /></GenRow>
       <GenRow name={t('generator.ui.beams')} check {...hint('beams')}><input type="checkbox" bind:checked={shed.longitudinalBeams} aria-describedby="gen-hint-beams" /></GenRow>
       <GenRow name={t('generator.ui.fixedBase')} check><input type="checkbox" bind:checked={shed.fixedBase} /></GenRow>
+      {#if __PUBLIC_FEATURES__.aiKnowledge}
+        <GenRow name={t('generator.ui.crane')} check><input type="checkbox" checked={shed.crane !== null} onchange={(e) => (shed.crane = e.currentTarget.checked ? { railHeightM: Math.max(1.5, Math.round((shed.clearHeightM - 1.5) * 10) / 10) } : null)} data-testid="gen-crane" /></GenRow>
+        {#if shed.crane}
+          <GenRow name={t('generator.ui.craneRail')}><QuantityInput quantity="length" bind:value={shed.crane.railHeightM} /></GenRow>
+        {/if}
+      {/if}
     </GenSection>
 
     <GenSection id="columns" title={t('generator.sec.columns')} summary={sumShedColumns}>

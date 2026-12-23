@@ -7,6 +7,7 @@
   import { adminProjects, adminFeedback } from './admin-insights.svelte';
   import { adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
+  import UserAiBalance from './UserAiBalance.svelte';
   import { adminInstitutions } from './admin-institutions.svelte';
   import InstitutionPicker from './InstitutionPicker.svelte';
   import type { AdminAccount } from '../lib/api/admin';
@@ -208,6 +209,8 @@
       <dt>{t('admin.detail.id')}</dt><dd class="mono">{user.id}</dd>
     </dl>
 
+    <UserAiBalance accountId={user.id} />
+
     <h3 class="adm-sub">{t('admin.detail.activity')}</h3>
     <dl class="adm-fields">
       <dt>{t('admin.col.lastActive')}</dt>
@@ -264,6 +267,7 @@
     </div>
 
     <p class="adm-actions-help">{t('admin.detail.actionsHelp')}</p>
+
 
     {#if done}
       <p class="adm-done" role="status" data-testid="admin-drawer-done">{done}</p>

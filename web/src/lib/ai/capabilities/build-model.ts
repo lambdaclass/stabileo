@@ -1,15 +1,22 @@
 import { is3DWorkspace } from '../../utils/workspace';
 import { twoD } from '../../axes/display';
+import { COMPARE_TOOL, parseCompare, type CompareSpec } from './compare';
+import { selectionSection } from '../selection-prompt';
 import type { ConversationMessage, ModelContext, SolverDiagnosticMsg } from '../client';
 import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } from '../../axes/frame';
-import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
-import { applyEdit } from './edit-executor';
+import { type BuildAction, MAX_CREATE_MODEL_ENTRIES, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
+import { applyRepeat, parseRepeat } from './repeat';
+import { applyEdit, restateEnds } from './edit-executor';
+import { modelEditCounts } from './edit-model';
+import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
+import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
 import { executeAction } from './generators';
 import {
-  AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
+  AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, localeVoice, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
-import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, promptText } from './registry';
-import { validateSnapshot } from './validate-snapshot';
+import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, isSpaceProtocol, promptText } from './registry';
+import { floatingSnapshotNodes, validateSnapshot } from './validate-snapshot';
+import { modelSummary } from './model-summary';
 import { asU64 } from './snapshot-json';
 import { lookupSection } from './sections';
 import { sectionToJson } from './builder';
@@ -19,10 +26,26 @@ import type { LlmImage } from '../providers/types';
 import { floorPlanGuidance } from '../prompts';
 import { buildingSummary, parseBuildingSpec, type BuildingSpec } from '../../pro/ai-building/spec';
 import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } from '../../pro/ai-building/plan-spec';
+import { CREATE_BRIDGE_TOOL, bridgeSummary, parseBridge } from './bridge-tool';
+import type { BridgeSpec } from '../../bridge/spec';
+import { KNOWLEDGE_BRIEF_TOOL, parseBrief, type KnowledgeBrief } from '../knowledge/brief';
+import { CREATE_SYSTEM_TOOL } from '../knowledge/system-tool';
+import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
+import { systemSpecSummary } from '../knowledge/system-summary';
+import { predimensionBuilding } from '../knowledge/building-sizes';
+import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
+import { concreteCode } from '../knowledge/project-basis';
+import { RULES_BY_ID, ruleStatusUnder, type KnowledgeCode } from '../knowledge/rules';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
   | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
+  | { kind: 'generated'; spec: GeneratedSpec; message: string; changeSummary: string }
+  | { kind: 'bridge'; spec: BridgeSpec; message: string; changeSummary: string }
+  | { kind: 'system'; spec: SystemSpec; message: string; changeSummary: string }
+  | { kind: 'brief'; brief: KnowledgeBrief; message: string }
+  | { kind: 'ask'; ask: AskSpec; message: string }
+  | { kind: 'compare'; compare: CompareSpec; message: string }
   | { kind: 'refusal'; message: string }
   | { kind: 'text'; message: string };
 
@@ -85,12 +108,14 @@ export function buildConversation(
     const lines = diagnostics.map((d) => `- [${promptLabel(d.severity)}] ${promptLabel(d.code)}: ${promptLine(d.message)}`);
     turns.push({
       role: 'user',
-      content: `The solver found these issues with your model:\n${lines.join('\n')}\n\nPlease fix them by calling create_model again with corrected data.`,
+      content: `The solver found these issues with your model:\n${lines.join('\n')}\n\n${SOLVER_FIX}`,
     });
   }
   turns.push({ role: 'user', content: description, ...(images?.length ? { images: images.map(plainImage) } : {}) });
   return keepNewestImages(turns, MAX_CONVERSATION_IMAGES);
 }
+
+export const SOLVER_FIX = 'Fix them on the current model: change only the members, supports or loads involved with edit_model or another edit tool, or, when the model came from a generator, call that generator again with corrected parameters. Never write the whole model again with create_model.';
 
 const plainImage = (img: LlmImage): LlmImage => ({ mediaType: img.mediaType, data: img.data });
 
@@ -127,17 +152,20 @@ The user has an existing model on canvas:
 
 You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
-Use create tools when the user wants something entirely different.`;
+For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes, referring to the model's own ids or, without ids, with members_where (members by section, orientation and coordinates) and add_members (new members by their end coordinates, joined to the structure where they land: use it for any member that must meet the structure); never write the whole model again with create_model to change part of it.
+Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}${c.resultsDigest ? `\n\n## The model's last results\n${c.resultsDigest}` : ''}`;
 }
 
-export const MAX_SNAPSHOT_PROMPT_BYTES = 120 * 1024;
+/**
+ * Past this the model goes as a summary, edited with filters and coordinates: the whole JSON of a
+ * mid-size building is tens of thousands of tokens on every request of the conversation.
+ */
+export const MAX_SNAPSHOT_PROMPT_BYTES = 48 * 1024;
 
 function snapshotSection(snapshot: Record<string, unknown>): string {
   const { nodes, elements, materials, sections, supports, loads } = snapshot;
   const json = JSON.stringify({ nodes, elements, materials, sections, supports, loads });
-  if (new TextEncoder().encode(json).length > MAX_SNAPSHOT_PROMPT_BYTES) {
-    return '\n\n## Current model\nThe model is too large to include. Ask the user for the node, element or load IDs an edit needs; never guess them.';
-  }
+  if (new TextEncoder().encode(json).length > MAX_SNAPSHOT_PROMPT_BYTES) return modelSummary(snapshot);
   return `\n\n## Current model (JSON, entries are [id, data])\nUse these IDs for edits; never invent one.\n${json}`;
 }
 
@@ -159,31 +187,54 @@ The user works with their own global axes. ${convention}
 }
 
 export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): string {
+  const parts = buildPromptParts(locale, mode, ctx, snapshot, axes, pro);
+  return parts.system + parts.context;
+}
+
+/**
+ * The prompt in two parts: the system prompt, the same on every request of a session and so
+ * cached, and the context of this request (the model on the canvas), which changes with each one.
+ */
+export function buildPromptParts(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): { system: string; context: string } {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
-  const context = (ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '') + (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
+  const fixed = (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
+  const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
+  // The site's wind and earthquake, and comparing options by sizing them, are PRO's.
+  const proRules = (pro && is3DWorkspace(mode) ? `\n\n${PRO_SHED_RULES}` : '') + (__PUBLIC_FEATURES__.aiKnowledge && is3DWorkspace(mode) ? `\n\n${knowledgeRules(pro)}` : '');
+  return { system: systemText(safeLocale, capabilities + fixed, proRules), context: context ? `\n\n${context}` : '' };
+}
+
+const knowledgeRules = (pro: boolean) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${DESIGN_KNOWLEDGE}` : ''}`;
+
+const DESIGN_KNOWLEDGE = 'What the structural library advises (experimental; the app reviews a building\'s draft against it and lists what it advises against; where it differs from other sizes in these instructions, it prevails):\n- Concrete columns 6 to 10 m apart. Past about 10 m a floor of beams and slabs stops being economic: a flat slab (4 to 13 m), a post-tensioned one (6 to 13 m) or band beams (8 to 10 m).\n- Columns at least 0.25 m, and of the clear height over 10 inside, over 9 on an edge and over 8 at a corner, so their slenderness needs no check; one section on every storey up to about 8; each column standing on the one below or on a wall, a transfer beam being the exception.\n- Beams at least span/14 deep (span/11 simply supported) and 0.20 m wide.\n- One-way solid slabs under masonry partitions at least span/19 continuous, span/14 simply supported; two-way about the short span/40, at least 0.12 m.\n- Concrete walls, when there are any, in at least two lines per direction near the perimeter and continuous down to the foundation, never all on one line, and no slenderer than clear height/20; a ground storey much taller than the rest is soft.\n- Expansion joints every 25 to 50 m in a cast-in-place concrete building.\n- Where the place is in an INPRES-CIRSOC 103 zone of 2 to 4 (Mendoza, San Juan, for instance): pass it as seismic_zone; columns at least 0.30 m, beams at least 0.25 m wide with their span within 25 widths, and concrete walls continuous from the foundation in both directions where the plan allows them, else frames designed as ductile.\n- A shed up to about 16 m of span is a solid-web portal frame; from 16 to 30 m compare it with trusses, which weigh 15 to 25 % less from about 25 m. A truss\'s usual depth in the books is span/15; the lightest the app computes, span/7 to span/9.\n- On a plan, pass predimension: true unless the person gave the sizes: the app sizes each beam line with one depth and width (dropping it only along a long run where it pays), each slab panel by its spans and continuity, two-way only when it rests on four sides with the long side up to twice the short, and each column by the floors and area it carries.';
+
+const PRO_SHED_RULES = "A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.\n\nA shed with an overhead crane (puente grúa) is create_shed with crane: never runway beams added with edit_model, which land beside the columns instead of on them. If the rail or hook height or the capacity is not given, ask them among the questions. Up to about 10 t a bracket on solid columns; above it latticed columns, whose inner chord is the crane leg.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
+
+function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
-Respond in locale: ${safeLocale}
+Respond in locale: ${safeLocale}${localeVoice(safeLocale)}
 
-When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), even vaguely, call the appropriate tool with reasonable defaults. Do NOT ask clarifying questions — just build it.
+When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), call the appropriate tool with sound engineering defaults for whatever has one (loads, profiles, materials, supports). Ask first, with ask_before_building, only in two cases: images, photos or plans are attached (show what you read, each value with its source, and ask what they do not show), or the request lacks a decisive datum with no standard default (a span, a height, the number of storeys or bays). At most four questions, each with options and the one you recommend. Once the person has answered, build without asking again.${proRules}
 
-When no predefined generator matches the user's request, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
+Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_footbridge for a footbridge or truss bridge, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place. When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
 
 Rules for create_model:
 - Use unique sequential IDs starting from 1 for each entity type
 - Every element must reference valid node, section, and material IDs
 - At least one support is required, but that alone does not make a model stable: restrain every rigid-body motion (in 2D a single pin still lets the frame rotate) and connect members, with their releases, so that no part is a mechanism
-- Default material: Steel A36 (E=200000, nu=0.3, rho=78.5, fy=250)
+- Default material: Steel A36 (E=200000, nu=0.3, rho=78.5, fy=250) for a new model; in edit_model keep each member's material and add a material only when the person asks for another steel or concrete, never to change a section
 - Section properties: use a section from the available sections list with its listed name and values, leaving j out. Never define section properties yourself, not even from values the user gives: for any other section, tell the user to define it in the app's section editor and then ask again naming it
 - For 2D: nodes have x, y where y = vertical (up). Nodal loads use fx/fz/my (Z-up convention). Gravity = negative fz. Downward loads use negative fz.
 - For 3D: nodes have x, y, z where z = elevation (up). Gravity = negative z. Downward loads use negative fz.
-- Generate DETAILED structures with realistic geometry: use 20-60 nodes for complex structures like stadiums, bridges, towers. Don't oversimplify — a stadium needs columns, tiers, roof trusses with diagonals. A bridge needs deck, piers, cables or trusses.
+- Model every member the structure needs to carry its loads to the supports, with realistic geometry: a stadium needs columns, tiers and roof trusses with diagonals; a bridge needs deck, piers and cables or trusses. A large regular structure is better made with a generator than written member by member.
+- Your answer has an output limit, and a model past a few hundred members does not fit in it when written member by member. When the structure repeats (equal sectors of a radial or polygonal roof, equal bays, equal frames), write one sector or bay and copy it with repeat. Otherwise keep it within about 400 members with longer panels and only the members that carry load.
 - Use realistic dimensions in meters (e.g. stadium ~60-100m wide, bridge ~30-80m span, tower ~20-50m tall)
 
-For everything else (greetings, questions, explanations, advice, any topic), reply in plain text.
+For everything else (greetings, questions, explanations, advice, any topic), reply in plain text: the chat shows it as written, so no Markdown (no asterisks, headings or tables).
 
-${capabilities}${context}`;
+${capabilities}`;
 }
 
 function toTuples(entries: unknown[]): unknown[] {
@@ -206,13 +257,33 @@ function maxId(tuples: unknown[]): number {
   return max;
 }
 
+const loadData = (load: unknown): Record<string, unknown> | undefined =>
+  isPlainObject(load) && isPlainObject(load.data) ? load.data : undefined;
+
+function maxLoadId(loads: unknown[]): number {
+  return loads.reduce<number>((m, l) => Math.max(m, asU64(loadData(l)?.id) ?? 0), 0);
+}
+
+function withLoadIds(loads: unknown[]): unknown[] {
+  let next = maxLoadId(loads) + 1;
+  return loads.map((load) => {
+    const data = loadData(load);
+    if (!data || (data.id !== undefined && data.id !== null)) return load;
+    return { ...(load as Record<string, unknown>), data: { ...data, id: next++ } };
+  });
+}
+
 function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>['params']): Record<string, unknown> {
-  const nodes = toTuples(p.nodes);
-  const elements = toTuples(p.elements);
+  const space = isSpaceProtocol(p.analysis_mode);
+  const { nodes, elements, supports, loads } = applyRepeat(
+    { nodes: toTuples(p.nodes) as never, elements: toTuples(p.elements) as never, supports: toTuples(p.supports) as never, loads: withLoadIds(p.loads ?? []) },
+    parseRepeat(p.repeat, space),
+    space,
+    MAX_CREATE_MODEL_ENTRIES,
+  );
   const materials = toTuples(p.materials);
-  const sections = toTuples(p.sections);
-  const supports = toTuples(p.supports);
-  const loads = p.loads ? [...p.loads] : [];
+  // Before the check: a catalogue profile written with its values half remembered is the profile, not a refusal.
+  const sections = toTuples(p.sections).map(withCatalogueGeometry);
   const snapshot = {
     analysisMode: p.analysis_mode,
     nodes, elements, materials, sections, supports, loads,
@@ -222,11 +293,11 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
       material: maxId(materials) + 1,
       section: maxId(sections) + 1,
       support: maxId(supports) + 1,
-      load: loads.reduce<number>((m, l) => Math.max(m, asU64(isPlainObject(l) && isPlainObject(l.data) ? l.data.id : undefined) ?? 0), 0) + 1,
+      load: maxLoadId(loads) + 1,
     },
   };
   validateSnapshot(snapshot);
-  return { ...snapshot, sections: sections.map(withCatalogueGeometry) };
+  return snapshot;
 }
 
 /** A listed profile carries its catalogue geometry, so it is solved as the same profile picked in the app. */
@@ -237,13 +308,47 @@ function withCatalogueGeometry(entry: unknown): unknown {
   return sectionToJson(entry[0] as number, listed);
 }
 
+function sectionsById(snap: Record<string, unknown>): Map<unknown, { name?: unknown; shape?: unknown; h?: unknown }> {
+  const out = new Map<unknown, { name?: unknown; shape?: unknown; h?: unknown }>();
+  for (const e of Array.isArray(snap.sections) ? snap.sections : []) if (Array.isArray(e) && isPlainObject(e[1])) out.set(e[0], e[1] as never);
+  return out;
+}
+
+/** Members whose section changed shape in the edit get their declared welded ends read for the new one. */
+function restateShapeChanges(edited: Record<string, unknown>, current: Record<string, unknown>): void {
+  const now = sectionsById(edited), was = sectionsById(current);
+  const before = new Map<unknown, unknown>();
+  for (const e of Array.isArray(current.elements) ? current.elements : []) if (Array.isArray(e) && isPlainObject(e[1])) before.set(e[0], (e[1] as { sectionId?: unknown }).sectionId);
+  for (const e of Array.isArray(edited.elements) ? edited.elements : []) {
+    if (!Array.isArray(e) || !isPlainObject(e[1])) continue;
+    const data = e[1] as Record<string, unknown>;
+    const sec = now.get(data.sectionId), old = was.get(before.get(e[0]));
+    if (!sec || !old || sec.shape === old.shape || typeof sec.shape !== 'string') continue;
+    restateEnds(data, { shape: sec.shape, h: typeof sec.h === 'number' ? sec.h : 0 });
+  }
+}
+
+/** Refuses a model the AI left with parts joined to nothing that is supported, naming their nodes, unless they were loose before it. */
+function refuseNewlyLoose(snapshot: Record<string, unknown>, before?: Record<string, unknown>): Record<string, unknown> {
+  const was = before ? floatingSnapshotNodes(before) : new Set<number>();
+  const loose = [...floatingSnapshotNodes(snapshot)].filter((n) => !was.has(n)).sort((a, b) => a - b);
+  if (loose.length === 0) return snapshot;
+  const shown = loose.length > 24 ? `${loose.slice(0, 24).join(', ')}, … (${loose.length})` : loose.join(', ');
+  throw new AiActionError(`nodes ${shown} are joined to no support and to nothing that reaches one, so the model would be a mechanism. A member connects only at its own end nodes: start or end the new members at existing nodes of the structure, or split the member they should meet with a node there`);
+}
+
 function runAction(action: BuildAction, current?: Record<string, unknown>): Record<string, unknown> {
-  if (action.action === 'create_model') return assembleCreateModel(action.params);
+  if (action.action === 'create_model') return refuseNewlyLoose(assembleCreateModel(action.params));
   if (isEdit(action)) {
     if (!current) throw new AiActionError('Edit actions require an existing model (send currentSnapshot)');
     const edited = applyEdit(action, current);
+    if (action.action === 'edit_model' && Array.isArray(edited.sections)) {
+      const was = sectionsById(current);
+      edited.sections = edited.sections.map((e) => (Array.isArray(e) && was.get(e[0])?.name === (e[1] as { name?: unknown } | undefined)?.name ? e : withCatalogueGeometry(e)));
+      restateShapeChanges(edited, current);
+    }
     validateSnapshot(edited, { existingModel: true });
-    return edited;
+    return refuseNewlyLoose(edited, current);
   }
   const snapshot = executeAction(action);
   validateSnapshot(snapshot);
@@ -289,6 +394,7 @@ export function actionSummary(a: BuildAction): string {
     case 'add_nodal_load': return tp('ai.sum.nodalLoad', { id: a.params.node_id });
     case 'delete_element': return tp('ai.sum.deleteElement', { id: a.params.element_id });
     case 'delete_load': return tp('ai.sum.deleteLoad', { id: a.params.load_id });
+    case 'edit_model': return tp('ai.sum.editModel', modelEditCounts(a.params));
     case 'create_model': return tp('ai.sum.custom', { nodes: a.params.nodes.length, elements: a.params.elements.length });
     case 'unsupported': return '';
   }
@@ -298,7 +404,9 @@ function outcomeFromAction(action: BuildAction, interpretation: string, current:
   if (action.action === 'unsupported') return { kind: 'refusal', message: interpretation };
   validateAction(action);
   const snapshot = runAction(action, current);
-  const summary = actionSummary(action);
+  const summary = action.action === 'create_model' && Array.isArray(snapshot.nodes) && Array.isArray(snapshot.elements)
+    ? tp('ai.sum.custom', { nodes: snapshot.nodes.length, elements: snapshot.elements.length })
+    : actionSummary(action);
   return {
     kind: 'snapshot',
     snapshot,
@@ -315,21 +423,64 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     if (typeof interp === 'string') interpretation = interp;
     params = rest;
   }
+  if (name === ASK_TOOL) return { kind: 'ask', ask: parseAsk(params), message: interpretation };
+  if (name === COMPARE_TOOL) return { kind: 'compare', compare: parseCompare(params), message: interpretation };
+  const parametric = parseParametric(name, params);
+  if (parametric) {
+    const summary = generatedSummary(parametric.spec, parametric.topology);
+    return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
+  }
+  if (__PUBLIC_FEATURES__.aiKnowledge && name === KNOWLEDGE_BRIEF_TOOL && pro) return { kind: 'brief', brief: parseBrief(params), message: interpretation };
+  if (__PUBLIC_FEATURES__.aiKnowledge && name === CREATE_SYSTEM_TOOL) {
+    const spec = parseSystemSpec(params);
+    const summary = systemSpecSummary(spec);
+    return { kind: 'system', spec, message: interpretation || summary, changeSummary: summary };
+  }
+  if (name === CREATE_BRIDGE_TOOL && pro) {
+    const spec = parseBridge(params);
+    const summary = bridgeSummary(spec);
+    return { kind: 'bridge', spec, message: interpretation || summary, changeSummary: summary };
+  }
   if (name === CREATE_BUILDING_ON_PLAN_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
-    const spec = parsePlanBuildingSpec(params);
-    const summary = planBuildingSummary(spec);
+    const { predimension, ...asWritten } = isPlainObject(params) ? params : { predimension: undefined };
+    const parsed = parsePlanBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? asWritten : params);
+    const asked = __PUBLIC_FEATURES__.aiKnowledge && predimension === true;
+    const code = asked ? concreteCode() : null;
+    const sizing = code?.ok ? predimensionPlanBuilding(parsed, { code: code.value }) : null;
+    const spec = sizing?.spec ?? parsed;
+    // A slab whose supports do not say how it carries keeps the thickness it was given, and the summary says so.
+    const summary = planBuildingSummary(spec)
+      + (code && !code.ok ? ` ${tp(code.refusal.key, code.refusal.params as never)}` : '')
+      + (sizing?.unsized.length ? ` ${tp('ai.bld.slabsUnsized', { n: sizing.unsized.length })}` : '')
+      + (sizing && code?.ok ? unverifiedNote(sizing.rules, code.value) : '');
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));
-    const spec = parseBuildingSpec(params);
-    const summary = buildingSummary(spec);
+    const { predimension, ...sizedByRules } = isPlainObject(params) ? params : { predimension: undefined };
+    const spec = parseBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? sizedByRules : params);
+    let note = '';
+    if (__PUBLIC_FEATURES__.aiKnowledge && predimension === true) {
+      const code = concreteCode();
+      if (code.ok) {
+        const sized = predimensionBuilding(spec, code.value);
+        Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
+        note = unverifiedNote(sized.rules, code.value);
+      } else note = ` ${tp(code.refusal.key, code.refusal.params as never)}`;
+    }
+    const summary = buildingSummary(spec) + note;
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   const action = parseAction(name, params);
   if (!action) return null;
   return outcomeFromAction(action, interpretation, currentSnapshot, true);
+}
+
+/** What the summary says when rules were used under a code they cannot be checked against. */
+function unverifiedNote(ruleIds: readonly string[], code: KnowledgeCode): string {
+  const n = ruleIds.filter((id) => { const r = RULES_BY_ID[id]; return r && ruleStatusUnder(r, code)?.status === 'unverifiable'; }).length;
+  return n ? ` ${tp('knowledge.basis.unverifiable', { n, code })}` : '';
 }
 
 function stripFences(content: string): string {

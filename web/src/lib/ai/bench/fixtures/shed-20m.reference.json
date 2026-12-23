@@ -1,0 +1,23 @@
+{
+ "id": "shed-20m",
+ "variant": "reference",
+ "mode": "pro",
+ "request": "Steel shed 20 x 30 m, 6 m clear.",
+ "expect": {
+  "building": false
+ },
+ "calls": [
+  {
+   "name": "create_shed",
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "input": {
+    "span_m": 20,
+    "bay_m": 6,
+    "frames": 6,
+    "clear_height_m": 6,
+    "interpretation": "A 20 m shed."
+   }
+  }
+ ]
+}

@@ -95,7 +95,7 @@
   .cn-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st-info); }
   .lvl-warning .cn-dot { background: var(--st-warn); }
   .refused .cn-dot { background: var(--st-danger); }
-  .cn-headline { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cn-headline { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
   .containment-notice.open { padding: 6px 8px; max-height: 60vh; overflow-y: auto; pointer-events: auto; }
   .containment-notice.open .cn-headline { white-space: normal; }
   .cn-list { display: flex; flex-direction: column; gap: 4px; }
