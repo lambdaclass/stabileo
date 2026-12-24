@@ -35,6 +35,7 @@ export function modelChecks(): SolverDiagnostic[] {
     quads: modelStore.model.quads,
     connectors: modelStore.model.connectors,
     constraints: modelStore.model.constraints,
+    groups: modelStore.model.groups,
     combinations: modelStore.combinations,
     selfWeightCaseIds: (modelStore.analysis?.selfWeight ?? []).map((w) => w.caseId),
   });

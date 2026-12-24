@@ -269,6 +269,8 @@ export function deleteCirculation(groupId: number): boolean {
     for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
     for (const p of modelStore.plates.values()) for (const n of p.nodes) used.add(n);
     for (const s of modelStore.supports.values()) used.add(s.nodeId);
+    // A plate drawn but not yet meshed holds its outline's nodes as group members only.
+    for (const other of modelStore.model.groups.values()) for (const n of other.members.nodes ?? []) used.add(n);
     for (const n of nodes) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
   });
   return true;

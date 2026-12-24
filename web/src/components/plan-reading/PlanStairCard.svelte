@@ -1,22 +1,32 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
   import { dist } from '../../lib/plan-reading/geometry';
-  import { stairLayout, stairRise } from '../../lib/plan-reading/stairs';
+  import { stairRise } from '../../lib/plan-reading/stairs';
+  import { laidLayout } from '../../lib/plan-reading/stair-study';
   import type { PlanSheet, RegionItem, StairEdit } from '../../lib/plan-reading/types';
+  import InfoTip from '../InfoTip.svelte';
+  import type { TopStair } from '../../lib/plan-reading/stair-study';
 
-  let { sheet, region, floors, onEdit }: {
+  let { sheet, region, floors, topStorey = null, roof = null, onEdit }: {
     sheet: PlanSheet;
     region: RegionItem;
     floors: Array<{ name: string; heightM: number }>;
+    /** The building's top storey, when this plan is its plan: its stair climbs no further unless taken on to the roof. */
+    topStorey?: string | null;
+    /** What the top storey's plan says of this stair and the roof: asked or declined by the engineer, or inferred, arriving or in doubt. */
+    roof?: TopStair | null;
     onEdit: (edit: StairEdit) => void;
   } = $props();
 
   const k = $derived(sheet.scale.metresPerUnit);
-  const layout = $derived(stairLayout(sheet, region));
+  const layout = $derived(laidLayout(sheet, region));
   const cm = (m: number) => (m * 100).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
   const m = (v: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   const edit = $derived(region.stairEdit ?? {});
-  const heights = $derived([...new Map(floors.map((f) => [f.heightM.toFixed(3), f])).values()]);
+  const climbsToRoof = $derived(roof?.roof === 'asked' || roof?.roof === 'inferred');
+  const climbs = $derived(floors.filter((f) => f.name !== topStorey || climbsToRoof));
+  const why = $derived(roof && roof.why !== 'edit' ? `planRead.stair.why.${roof.why}` : null);
+  const heights = $derived([...new Map(climbs.map((f) => [f.heightM.toFixed(3), f])).values()]);
 </script>
 
 <div class="stair" data-testid="plan-stair-card">
@@ -47,6 +57,8 @@
         {/each}
       </ul>
       {#if layout.by === 'outline'}<p class="pk-hint">{t('planRead.stair.outlineRisers')}</p>{/if}
+    {:else if floors.length}
+      <p class="pk-hint" data-testid="plan-stair-arrives">{t('planRead.stair.arrivesOnly')}</p>
     {:else}
       <p class="pk-hint">{t('planRead.stair.noLevel')}</p>
     {/if}
@@ -56,6 +68,24 @@
         <button type="button" class="pk-btn" class:on={!!edit.otherEnd} onclick={() => onEdit({ ...edit, otherEnd: !edit.otherEnd || undefined })} data-testid="plan-stair-other-end">{t('planRead.stair.otherEnd')}</button>
       {/if}
     </div>
+    {#if topStorey}
+      <div class="roof">
+        <label class="check">
+          <input type="checkbox" checked={climbsToRoof} onchange={(e) => onEdit({ ...edit, toRoof: e.currentTarget.checked })} data-testid="plan-stair-to-roof" />
+          <span>{t('planRead.stair.toRoof')}</span>
+        </label>
+        <InfoTip text={t('planRead.stair.toRoofHelp')} testid="plan-stair-to-roof-help" />
+      </div>
+      <p class="pk-hint" data-testid="plan-stair-roof-state">{tp(climbsToRoof ? 'planRead.stair.roofOn' : 'planRead.stair.roofOff', { level: topStorey })}</p>
+      {#if roof}
+        <p class="pk-hint" class:warn={roof.roof === 'doubt'} data-testid="plan-stair-roof-why" data-intent={roof.roof}>
+          {roof.why === 'edit' ? t('planRead.stair.why.edit') : t(why!)}
+        </p>
+        {#if roof.why === 'edit'}
+          <button type="button" class="pk-btn link" onclick={() => onEdit({ ...edit, toRoof: undefined })} data-testid="plan-stair-roof-auto">{t('planRead.stair.roofAuto')}</button>
+        {/if}
+      {/if}
+    {/if}
     <p class="pk-hint">{t('planRead.stair.hint')}</p>
   {/if}
 </div>
@@ -74,4 +104,7 @@
   .blondel { font-family: var(--st-mono); color: var(--st-text-2); white-space: nowrap; }
   .pk-row { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .pk-btn.on { border-color: var(--st-interactive); color: var(--st-interactive); }
+  .roof { display: flex; align-items: center; gap: 0.3rem; }
+  .check { display: flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; color: var(--st-text); cursor: pointer; }
+  .link { align-self: flex-start; }
 </style>

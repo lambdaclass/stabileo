@@ -20,6 +20,7 @@
  * explicit `appLocale`. That is deliberate: a name is only correct in a language.
  */
 
+import { BUILD_FEATURES } from './build-features';
 import { test, expect, clickStage, designPlace } from './fixtures';
 import type { Page } from '@playwright/test';
 
@@ -67,8 +68,7 @@ test.describe('@smoke Model — Organize, Draw, the tools on demand, and Code on
     for (const c of ['building', 'bridge', 'foundations', 'generators']) expect(await groupOf(page, c), c).toBe('automate');
     const more = await page.locator('[data-testid="pr-more-list-moreTools"] button[data-testid^="pr-cmd-"]')
       .evaluateAll((n) => n.map((x) => x.getAttribute('data-testid')));
-    // Generators close the group.
-    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-bridge', 'pr-cmd-foundations', 'pr-cmd-generators']);
+    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-bridge', 'pr-cmd-foundations', 'pr-cmd-generators', ...(BUILD_FEATURES.planReading ? ['pr-cmd-planReading'] : [])]);
     // The physical elements are Specifications' first part, not a tool of their own.
     await page.keyboard.press('Escape');
     await page.getByTestId('pr-cmd-specifications').click();

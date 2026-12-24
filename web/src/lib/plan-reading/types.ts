@@ -12,8 +12,8 @@ export type RegionKind = (typeof REGION_KINDS)[number];
 
 interface ItemBase { id: string; certainty: Certainty; source: ItemSource; note?: string }
 
-/** The engineer's corrections to how a stair is climbed: walked the other way, its landing at the flights' other end. */
-export interface StairEdit { reverse?: boolean; otherEnd?: boolean }
+/** The engineer's corrections to how a stair is climbed: walked the other way, its landing at the flights' other end; `toRoof`, whether it climbs on from the top storey to the roof, absent as the plans tell (`readStairs`). */
+export interface StairEdit { reverse?: boolean; otherEnd?: boolean; toRoof?: boolean }
 
 /** `dropM`: for a step, how far its floor lies below the floor around it (negative above), when known. */
 /** `useBy`: the room rules (`data/room-rules.json`) its use was told by. */

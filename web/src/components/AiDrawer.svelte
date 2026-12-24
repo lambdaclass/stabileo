@@ -255,7 +255,10 @@
   }
 
   function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
-    return placeDraft(() => { const placed = draftBuilding(spec); noteRefused('refused' in placed ? (placed.refused as string[]) : []); });
+    return placeDraft(() => {
+      const placed = draftBuilding(spec, { reading: chat.reading });
+      noteRefused('refused' in placed ? (placed.refused as string[]) : [], 'problems' in placed ? (placed.problems as string[]) : []);
+    });
   }
 
   /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
@@ -523,6 +526,7 @@
       const ctx = withModel ? { ...buildModelContext(modelStore), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
+      if (images.length) chat.reading = null;
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(chat.history);
@@ -1013,6 +1017,7 @@
   $effect(() => {
     if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || chat.buildLoading || modelBusy || !aiEnabled) return;
     const p = planHandoff.take()!;
+    chat.reading = p.reading;
     chat.planFiles = [];
     tray.take();
     if (chat.pendingDraft) handleCancel();

@@ -13,6 +13,7 @@ import { GRAVITY_SELF_WEIGHT } from '../../engine/analysis-settings';
 import { axisLabelX, axisLabelY, runBays, type BuildingSpec, type Cell } from './spec';
 import type { PlanBuildingSpec } from './plan-spec';
 import { placePlanBuilding } from './plan-draft';
+import type { ConfirmedReading } from '../../plan-reading/stair-study';
 
 export const DRAFT_CONCRETE_GRADE = 'cirsoc-h25';
 const SLAB_MESH_SIZE = 1;
@@ -179,12 +180,16 @@ export function fixBase(z0: number): void {
   }
 }
 
-/** The current project's structure replaced by the building, as one undo step; its templates stay. */
-export function draftBuilding(s: BuildingSpec | PlanBuildingSpec): BuildingPlaced {
+/**
+ * The current project's structure replaced by the building, as one undo step; its templates stay.
+ * A building on the plan drawn from a confirmed reading keeps to it only when `reading` is given:
+ * the reading travels with the request it was sent in, never on its own.
+ */
+export function draftBuilding(s: BuildingSpec | PlanBuildingSpec, opts: { reading?: ConfirmedReading | null } = {}): BuildingPlaced {
   let placed: BuildingPlaced = { columns: 0, beams: 0, slabs: 0, walls: 0, supports: 0, floorLoads: 0 };
   modelStore.batch(() => {
     modelStore.restore(structureFreeSnapshot(modelStore.snapshot()));
-    placed = 'kind' in s && s.kind === 'plan' ? placePlanBuilding(s) : placeBuilding(s as BuildingSpec);
+    placed = 'kind' in s && s.kind === 'plan' ? placePlanBuilding(s, opts) : placeBuilding(s as BuildingSpec);
   });
   return placed;
 }

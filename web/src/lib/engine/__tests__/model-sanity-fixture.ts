@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { readdirSync } from 'node:fs';
-import { yieldToEventLoop } from '../../../__tests__/worker-yield';
+import { settleReports, yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { historyStore } from '../../store/history.svelte';
@@ -14,6 +14,12 @@ import { CODE_EXAMPLES } from '../../templates/examples';
 import { INTENTIONALLY_UNSOLVABLE } from '../../templates/fixture-index';
 import { reviewModelSanity, type SanityReport } from '../model-sanity';
 import { setLocale } from '../../i18n';
+
+// Without workers the app falls back to solving here: one macrotask between combinations.
+vi.mock('../solver-pool', async (original) => ({
+  ...await original<typeof import('../solver-pool')>(),
+  pdelta3DInWorker: async () => { await yieldToEventLoop(); throw new Error('no workers under test'); },
+}));
 
 /** The hooks every model-sanity file runs under. */
 export function sanitySetup(): void {
@@ -95,6 +101,9 @@ export function expectOnly(id: string, r: SanityReport | null): void {
 const PARTS = 6;
 const HEAVY = [['pro-steel-chevron'], ['pro-steel-eccentric'], ['pro-steel-moment-frames'], ['pro-composite-beams'], ['pro-steel-building-slabs'], ['pro-rc-steel-columns']];
 
+/** Their second order is solved and held to its baseline in `building-examples-*.test.ts`; the review reads the cases, which are linear. */
+const SECOND_ORDER_ELSEWHERE = new Set(['pro-steel-building-slabs', 'pro-rc-steel-columns']);
+
 export function examplePart(k: number): string[] {
   const heavy = new Set(HEAVY.flat());
   const light = Object.keys(CODE_EXAMPLES).filter((id) => !heavy.has(id));
@@ -108,7 +117,8 @@ export function checkExamples(ids: string[]): void {
     it.each(ids)('PRO example %s', async (id) => {
       await yieldToEventLoop();
       await galleryExample(id).load();
-      await yieldToEventLoop();
+      if (SECOND_ORDER_ELSEWHERE.has(id)) modelStore.setAnalysis({ perCombination: 'linear' });
+      await settleReports();
       const outcome = await runGlobalSolve();
       await yieldToEventLoop();
       expect(outcome, outcome.ok ? undefined : outcome.error).toMatchObject({ ok: true, combinationsLeftOut: null });

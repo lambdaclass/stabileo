@@ -126,6 +126,8 @@ export interface SlabOnPlan {
   corners: P2[]; level: Level; thickness: number; materialId: number; typology?: string;
   /** Raised (or lowered) from the level, m: the slab keeps its nodes there, its face goes up. */
   rise?: number;
+  /** Openings inside it, each a loop in plan, left as drawn. */
+  holes?: P2[][];
 }
 export interface SlabPlaced { created: number; groupId?: number; edges: SlabEdge[]; refused?: 'size' | 'shape' }
 
@@ -195,9 +197,10 @@ export function placeSlabOnPlan(d: SlabOnPlan): SlabPlaced {
     const had = new Set(modelStore.nodes.keys());
     const nodeAt = nodeFinder();
     const outline = corners.map((p) => nodeAt(p.x, p.y, z));
-    const r = createPlate({ outline, materialId: d.materialId, thickness: d.thickness, name: nextName('L')() });
+    const holes = (d.holes ?? []).map((h) => h.map((p) => nodeAt(p.x, p.y, z)));
+    const r = createPlate({ outline, ...(holes.length ? { holes } : {}), materialId: d.materialId, thickness: d.thickness, name: nextName('L')() });
     if ('problem' in r) {
-      for (const id of new Set(outline)) if (!had.has(id)) modelStore.removeNode(id);
+      for (const id of new Set([...outline, ...holes.flat()])) if (!had.has(id)) modelStore.removeNode(id);
       out.refused = 'shape';
       return;
     }
