@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Stabileo İade Politikası",
+  "metaTitle": "Stabileo İade Politikası: tam iade için 14 gün",
   "description": "Bir Stabileo aboneliği veya kredi yüklemesi için iadenin nasıl isteneceği, süresi ve planınıza ne olacağı.",
   "eyebrow": "Hukuki",
   "lead": "Her satın alma veya yenilemeden sonraki 14 gün içinde tam iade isteyebilirsiniz. Gerekçe belirtmeniz gerekmez.",

@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Stabileo 환불 정책",
+  "metaTitle": "Stabileo 환불 정책: 14일 이내 전액 환불",
   "description": "Stabileo 구독이나 크레딧 충전의 환불 방법과 기한, 환불 후 요금제가 어떻게 되는지 안내합니다.",
   "eyebrow": "법적 고지",
   "lead": "구매 또는 갱신할 때마다 14일 이내에 전액 환불을 요청할 수 있습니다. 이유를 설명할 필요는 없습니다.",

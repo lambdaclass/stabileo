@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Kebijakan pengembalian dana Stabileo",
+  "metaTitle": "Kebijakan pengembalian dana Stabileo: batas 14 hari",
   "description": "Cara meminta pengembalian dana untuk langganan atau isi ulang kredit Stabileo, batas waktunya, dan apa yang terjadi pada paket Anda.",
   "eyebrow": "Hukum",
   "lead": "Anda dapat meminta pengembalian dana penuh dalam 14 hari setelah setiap pembelian atau perpanjangan. Anda tidak perlu menyebutkan alasan.",

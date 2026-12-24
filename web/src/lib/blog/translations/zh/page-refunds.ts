@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Stabileo 退款政策",
+  "metaTitle": "Stabileo 退款政策：14 天内可全额退款",
   "description": "如何申请 Stabileo 订阅或额度充值的退款、期限，以及退款后套餐会怎样。",
   "eyebrow": "法律",
   "lead": "每次购买或续订后 14 天内，你都可以申请全额退款，无需说明理由。",

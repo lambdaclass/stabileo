@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Erstattungsrichtlinie von Stabileo",
+  "metaTitle": "Erstattungsrichtlinie von Stabileo: 14 Tage Frist",
   "description": "So beantragen Sie die Erstattung eines Stabileo-Abonnements oder eines Credit-Pakets, in welcher Frist und was mit Ihrem Tarif geschieht.",
   "eyebrow": "Rechtliches",
   "lead": "Sie können innerhalb von 14 Tagen nach jedem Kauf und jeder Verlängerung die volle Erstattung verlangen. Gründe müssen Sie nicht angeben.",

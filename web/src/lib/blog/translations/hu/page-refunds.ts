@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "A Stabileo visszatérítési szabályzata",
+  "metaTitle": "A Stabileo visszatérítési szabályzata: 14 napos határidő",
   "description": "Hogyan kérhető vissza egy Stabileo-előfizetés vagy kreditcsomag ára, milyen határidőn belül, és mi történik a csomaggal.",
   "eyebrow": "Jogi tudnivalók",
   "lead": "Minden vásárlástól vagy megújítástól számított 14 napon belül teljes visszatérítés kérhető. Indokolni nem kell.",
