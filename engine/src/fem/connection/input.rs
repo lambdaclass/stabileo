@@ -1,0 +1,345 @@
+use serde::{Deserialize, Serialize};
+
+use crate::fem::solve::Control;
+
+/// A steel connection described by its parts in space. Lengths in metres, forces in kN.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectionInput {
+    pub steels: Vec<SteelInput>,
+    pub plates: Vec<PlateInput>,
+    #[serde(default)]
+    pub joints: Vec<JointInput>,
+    #[serde(default)]
+    pub welds: Vec<WeldInput>,
+    #[serde(default)]
+    pub bolts: Vec<BoltInput>,
+    #[serde(default)]
+    pub contacts: Vec<ContactInput>,
+    #[serde(default)]
+    pub foundations: Vec<FoundationInput>,
+    pub ends: Vec<EndInput>,
+    pub loads: Vec<EndLoadInput>,
+    #[serde(default)]
+    pub options: OptionsInput,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SteelInput {
+    pub id: String,
+    pub e: f64,
+    pub nu: f64,
+    /// Yield stress the analysis uses: the design value, with the resistance factor applied.
+    pub yield_stress: f64,
+    /// Slope after yield over the elastic modulus.
+    #[serde(default = "default_hardening")]
+    pub hardening: f64,
+}
+
+fn default_hardening() -> f64 {
+    1e-3
+}
+
+/// A flat plate: a polygon in the plane through `origin` spanned by `u` and `v`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlateInput {
+    pub id: String,
+    pub origin: [f64; 3],
+    pub u: [f64; 3],
+    pub v: [f64; 3],
+    pub outline: Vec<[f64; 2]>,
+    #[serde(default)]
+    pub openings: Vec<Vec<[f64; 2]>>,
+    pub thickness: f64,
+    pub steel: String,
+    #[serde(default)]
+    pub mesh_size: Option<f64>,
+}
+
+/// The edge nodes of `plate` that lie on the surface of `to` follow it rigidly: the junction of
+/// web and flange in a rolled section, or a full-penetration weld.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JointInput {
+    pub plate: String,
+    pub to: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WeldSides {
+    One,
+    #[default]
+    Both,
+}
+
+/// A fillet weld between the edge of `plate` and the surface of `to`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WeldInput {
+    pub id: String,
+    pub plate: String,
+    pub to: String,
+    pub throat: f64,
+    #[serde(default)]
+    pub sides: WeldSides,
+    /// Stress at which the throat yields.
+    pub strength: f64,
+    /// How the stresses on the throat combine into the one compared with `strength`.
+    #[serde(default)]
+    pub criterion: WeldCriterion,
+    /// Only the part of the edge between these two points is welded.
+    #[serde(default)]
+    pub between: Option<[[f64; 3]; 2]>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WeldCriterion {
+    /// √(σ⊥² + 3·(τ⊥² + τ∥²)) on the throat plane at 45°.
+    #[default]
+    Directional,
+    /// The force on the throat area, with `transverse` times more strength across the weld than
+    /// along it.
+    Elliptical { transverse: f64 },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoltInput {
+    pub id: String,
+    /// A point of the axis and its direction, from the head to the nut.
+    pub position: [f64; 3],
+    pub direction: [f64; 3],
+    /// The plates it clamps, from the head to the nut.
+    pub plates: Vec<String>,
+    pub diameter: f64,
+    pub hole_diameter: f64,
+    pub tensile_area: f64,
+    /// Diameter of the head or washer bearing on the plates.
+    pub head_diameter: f64,
+    #[serde(default = "default_bolt_modulus")]
+    pub e: f64,
+    pub yield_stress: f64,
+    #[serde(default)]
+    pub preload: f64,
+    /// Bearing force each plate can take from the bolt, by plate.
+    pub bearing_capacity: Vec<f64>,
+    /// Bearing stiffness of each plate, by plate.
+    pub bearing_stiffness: Vec<f64>,
+    /// The nut end is cast in concrete at this length beyond the last plate instead.
+    #[serde(default)]
+    pub anchored: Option<f64>,
+}
+
+fn default_bolt_modulus() -> f64 {
+    210e6
+}
+
+/// Two plates that can press on each other but not pull.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContactInput {
+    pub a: String,
+    pub b: String,
+}
+
+/// A plate resting on concrete on the side opposite to `normal`, which pushes back in
+/// proportion to how far the plate sinks into it and never pulls.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundationInput {
+    pub plate: String,
+    pub normal: [f64; 3],
+    /// Pressure per unit of penetration.
+    pub modulus: f64,
+}
+
+/// The cut end of a member: the nodes of its plates on the plane through `point` across `axes`'
+/// first direction move as one rigid section about `point`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EndInput {
+    pub id: String,
+    pub plates: Vec<String>,
+    pub point: [f64; 3],
+    /// Rows: the member axis pointing out of the connection, then the two section axes.
+    pub axes: [[f64; 3]; 3],
+    /// The end is held in every direction.
+    #[serde(default)]
+    pub supported: bool,
+    /// Which of the displacements along and rotations about the end's axes are held, when it is
+    /// not all of them: a member that continues is often free to slide but not to turn.
+    #[serde(default)]
+    pub held: Option<[bool; 6]>,
+}
+
+impl EndInput {
+    pub fn holds(&self) -> [bool; 6] {
+        if self.supported { [true; 6] } else { self.held.unwrap_or([false; 6]) }
+    }
+}
+
+/// Force and moment on an end, in the end's axes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EndLoadInput {
+    pub end: String,
+    pub force: [f64; 3],
+    pub moment: [f64; 3],
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct OptionsInput {
+    pub layers: usize,
+    /// Width of the ring of elements kept elastic around a bolt hole, over the bolt diameter.
+    pub bearing_ring: f64,
+    /// Equivalent plastic strain at which a plate is taken as failed.
+    pub strain_limit: f64,
+    pub control: Control,
+}
+
+impl Default for OptionsInput {
+    fn default() -> Self {
+        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() } }
+    }
+}
+
+fn finite(values: &[f64]) -> bool {
+    values.iter().all(|v| v.is_finite())
+}
+
+fn unique<'a>(ids: impl Iterator<Item = &'a String>, what: &str) -> Result<(), String> {
+    let mut seen = std::collections::BTreeSet::new();
+    for id in ids {
+        if !seen.insert(id) {
+            return Err(format!("Two {what} share the id \"{id}\""));
+        }
+    }
+    Ok(())
+}
+
+impl ConnectionInput {
+    pub fn validate(&self) -> Result<(), String> {
+        unique(self.steels.iter().map(|s| &s.id), "steels")?;
+        unique(self.plates.iter().map(|p| &p.id), "plates")?;
+        unique(self.welds.iter().map(|w| &w.id), "welds")?;
+        unique(self.bolts.iter().map(|b| &b.id), "bolts")?;
+        unique(self.ends.iter().map(|e| &e.id), "ends")?;
+        if self.plates.is_empty() {
+            return Err("A connection needs at least one plate".into());
+        }
+        let plate = |id: &String, what: &str| self.plates.iter().find(|p| &p.id == id).ok_or_else(|| format!("{what} names the plate \"{id}\", which does not exist"));
+        for steel in &self.steels {
+            if !(steel.e > 0.0 && steel.yield_stress > 0.0 && steel.hardening >= 0.0 && steel.hardening < 1.0) || !finite(&[steel.e, steel.nu, steel.yield_stress, steel.hardening]) || !(steel.nu > -1.0 && steel.nu < 0.5) {
+                return Err(format!("Steel \"{}\" needs a positive modulus and yield stress, Poisson's ratio in (-1, 0.5) and hardening in [0, 1)", steel.id));
+            }
+        }
+        for p in &self.plates {
+            if !self.steels.iter().any(|s| s.id == p.steel) {
+                return Err(format!("Plate \"{}\" names the steel \"{}\", which does not exist", p.id, p.steel));
+            }
+            if !(p.thickness > 0.0) || !finite(&[p.thickness]) || !finite(&p.origin) || !finite(&p.u) || !finite(&p.v) {
+                return Err(format!("Plate \"{}\" needs a positive thickness and finite geometry", p.id));
+            }
+            if p.mesh_size.is_some_and(|s| !(s > 0.0) || !s.is_finite()) {
+                return Err(format!("Plate \"{}\" has a mesh size that is not positive", p.id));
+            }
+            let (uu, vv, uv) = (dot(&p.u, &p.u), dot(&p.v, &p.v), dot(&p.u, &p.v));
+            if (uu - 1.0).abs() > 1e-6 || (vv - 1.0).abs() > 1e-6 || uv.abs() > 1e-6 {
+                return Err(format!("Plate \"{}\": its two axes must be perpendicular unit vectors", p.id));
+            }
+        }
+        for j in &self.joints {
+            plate(&j.plate, "A joint")?;
+            plate(&j.to, "A joint")?;
+        }
+        for w in &self.welds {
+            plate(&w.plate, &format!("Weld \"{}\"", w.id))?;
+            plate(&w.to, &format!("Weld \"{}\"", w.id))?;
+            let shape = match w.criterion {
+                WeldCriterion::Directional => true,
+                WeldCriterion::Elliptical { transverse } => transverse > 0.0 && transverse.is_finite(),
+            };
+            if !(w.throat > 0.0 && w.strength > 0.0) || !finite(&[w.throat, w.strength]) || !shape {
+                return Err(format!("Weld \"{}\" needs a positive throat and strength", w.id));
+            }
+        }
+        for b in &self.bolts {
+            if b.plates.is_empty() || b.bearing_capacity.len() != b.plates.len() || b.bearing_stiffness.len() != b.plates.len() {
+                return Err(format!("Bolt \"{}\" needs at least one plate and a bearing capacity and stiffness for each", b.id));
+            }
+            for id in &b.plates {
+                plate(id, &format!("Bolt \"{}\"", b.id))?;
+            }
+            let positive = [b.diameter, b.hole_diameter, b.tensile_area, b.head_diameter, b.e, b.yield_stress];
+            if positive.iter().chain(&b.bearing_capacity).chain(&b.bearing_stiffness).any(|v| !(*v > 0.0) || !v.is_finite()) || !(b.hole_diameter >= b.diameter) || !(b.head_diameter > b.hole_diameter) {
+                return Err(format!("Bolt \"{}\" needs positive sizes, a hole no smaller than the bolt and a head wider than the hole", b.id));
+            }
+            if !(b.preload >= 0.0) || b.preload > b.yield_stress * b.tensile_area || !finite(&b.position) || !(dot(&b.direction, &b.direction) > 0.0) {
+                return Err(format!("Bolt \"{}\" needs a direction and a preload between zero and its yield force", b.id));
+            }
+            if b.anchored.is_some_and(|l| !(l > 0.0) || !l.is_finite()) {
+                return Err(format!("Bolt \"{}\" has an anchored length that is not positive", b.id));
+            }
+        }
+        for c in &self.contacts {
+            plate(&c.a, "A contact")?;
+            plate(&c.b, "A contact")?;
+        }
+        for f in &self.foundations {
+            plate(&f.plate, "A foundation")?;
+            if !(f.modulus > 0.0) || !f.modulus.is_finite() || !(dot(&f.normal, &f.normal) > 0.0) {
+                return Err(format!("The foundation of plate \"{}\" needs a positive modulus and a normal", f.plate));
+            }
+        }
+        if !self.ends.iter().any(|e| e.holds().contains(&true)) && self.foundations.is_empty() && !self.bolts.iter().any(|b| b.anchored.is_some()) {
+            return Err("A connection needs a supported end or a foundation to hold it".into());
+        }
+        for e in &self.ends {
+            for id in &e.plates {
+                plate(id, &format!("End \"{}\"", e.id))?;
+            }
+            for i in 0..3 {
+                for j in 0..3 {
+                    if (dot(&e.axes[i], &e.axes[j]) - if i == j { 1.0 } else { 0.0 }).abs() > 1e-6 {
+                        return Err(format!("End \"{}\": its axes must be perpendicular unit vectors", e.id));
+                    }
+                }
+            }
+            if e.plates.is_empty() || !finite(&e.point) {
+                return Err(format!("End \"{}\" needs plates and a finite point", e.id));
+            }
+        }
+        for l in &self.loads {
+            let end = self.ends.iter().find(|e| e.id == l.end).ok_or_else(|| format!("A load names the end \"{}\", which does not exist", l.end))?;
+            let held = end.holds();
+            if (0..3).any(|k| (held[k] && l.force[k] != 0.0) || (held[k + 3] && l.moment[k] != 0.0)) {
+                return Err(format!("End \"{}\" is loaded in a direction it is held in", l.end));
+            }
+            if !finite(&l.force) || !finite(&l.moment) {
+                return Err(format!("The load on end \"{}\" is not finite", l.end));
+            }
+        }
+        if !(3..=7).contains(&self.options.layers) || !(self.options.bearing_ring > 0.0) || !(self.options.strain_limit > 0.0) {
+            return Err("The options need 3 to 7 layers, a positive bearing ring and a positive strain limit".into());
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn dot(a: &[f64; 3], b: &[f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+pub(super) fn cross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+pub(super) fn unit(a: &[f64; 3]) -> [f64; 3] {
+    let n = dot(a, a).sqrt();
+    [a[0] / n, a[1] / n, a[2] / n]
+}

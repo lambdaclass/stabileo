@@ -6,6 +6,7 @@ pub mod sparse;
 pub mod amd;
 pub mod rcm;
 pub mod sparse_chol;
+pub mod sparse_lu;
 pub mod lanczos;
 pub mod preconditioner;
 pub mod pcg;
@@ -29,4 +30,5 @@ pub use preconditioner::{
     Ic0Preconditioner, ShiftedIcPreconditioner, MicPreconditioner,
 };
 pub use pcg::{pcg_solve, PcgResult};
+pub use sparse_lu::{sparse_lu, symmetric_pattern_order, GeneralCsc, SparseLu};
 pub use gmres::{gmres_solve, GmresResult};
