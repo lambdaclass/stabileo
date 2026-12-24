@@ -48,3 +48,18 @@ Validation suggested that a frozen JEPA encoder with a linear readout could be u
 * Use eight disjoint blocks of 32 pair-labelled training buildings. Fit each readout on the first 4, 8, 16 and 32 buildings of each block. Reuse the identical blocks and three frozen initializations for direct response, JEPA and random features. Repeat the existing centered rank probe. Also compare the original energy heuristic.
 * Ask for a second quantity using the same frozen models. Predict how adding a pair changes horizontal roof displacement at any of the four corners. Use a shared linear readout of that corner’s predicted embedding, with intercept, in canonical plan axes. Normalize the target by the initial peak story translation, known before editing. Convert errors back to millimeters. Compare the mean magnitude of the two-component error per corner with predicting no change. No actual edited measurement, outcome-derived scaling or other proposed edit is needed to answer a single query.
 * Average over initializations, training blocks, and, where relevant, edits and corners within a building. Use the same paired bootstrap across test buildings as above. Report the distribution of hits across training blocks separately. The main exploratory comparison uses 32 labelled examples on larger plans. These are diagnostic comparisons following validation. Training examples come from a synthetic generator, and uncertainty intervals condition on the chosen training sets.
+
+## Separate follow-up at a fixed budget of 2,048 analyses
+
+After the primary comparison, test whether additional distinct buildings are worth sparser labels. Use new held-out inputs. The reference policy spends one initial analysis and all 15 pair analyses on each of 128 buildings. Compare the following policies on the same training prefix, with no pretraining.
+
+| Policy | Buildings | Pairs per building | Selection |
+|---|---:|---:|---|
+| Full | 128 | 15 | Every pair |
+| Seven | 256 | 7 | Uniform without replacement |
+| Three | 512 | 3 | Uniform without replacement |
+| Cover six | 512 | 3 | Random perfect matching of the six bays |
+
+Every policy costs 2,048 initial and edited solves combined. Reuse the existing training cache but expose only selected edits and outcomes. These are simulated acquisition budgets. The cost of generating the full training cache was higher. Use the same 400 downstream updates, 32 buildings per batch, three matched model seeds and final checkpoints as the primary from-scratch comparison. Keep selections fixed across epochs. Use nested uniform samples at each seed. For the full and three-uniform policies, also test a 0.5-weighted JEPA or direct response objective on exactly the same edits with the same architecture. No extra solves.
+
+The primary follow-up contrast is uniform three versus full enumeration, on **1,024 new larger plans** generated from IDs 170000–171023. Test **512 four-story 3×3 buildings** from IDs 180000–180511 separately as a combined extrapolation. Use the earlier rules for metrics and paired uncertainty. This is a follow-up informed by the earlier tests, with no selection based on the new holdouts. Publish misses as well as hits. Evaluate the original equal-cost and pretrained models on the new cases to put the smaller budget in context.
