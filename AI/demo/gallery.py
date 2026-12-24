@@ -8,6 +8,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CARDS = (
     (
+        "transfer.html",
+        "Graph learning",
+        "Can a model learn where to put braces?",
+        "Pick four bays out of eight. See which three layouts the model chose and compare them with all 70 Rust analyses.",
+    ),
+    (
         "revision.html",
         "Model review",
         "Why won’t this frame solve?",
@@ -116,7 +122,27 @@ def shed():
     Path("shed.html").write_text(page)
 
 
+def transfer():
+    file = Path("transfer/report.json")
+    if not file.is_file():
+        file = HERE.parent / "reference" / "transfer.json"
+    study = json.loads(file.read_text())
+    data = json.dumps(study, allow_nan=False, separators=(",", ":")).replace(
+        "<", r"\u003c"
+    )
+    page = (
+        (HERE / "transfer.html")
+        .read_text()
+        .replace("/*MEMBER_CSS*/", (HERE / "member_review.css").read_text())
+        .replace("/*DRAW_FRAME*/", (HERE / "frame.js").read_text())
+        .replace("/*TRANSFER_VIEW*/", (HERE / "transfer.js").read_text())
+        .replace("TRANSFER_DATA", data)
+    )
+    Path("transfer.html").write_text(page)
+
+
 def build():
+    transfer()
     shed()
     reliability()
     study = json.loads((HERE.parent / "reference" / "roof-preview.json").read_text())

@@ -1,5 +1,5 @@
 function drawFrame($, r, layout, height, highlight) {
-  const letter = (i) => "ABCDEF"[i];
+  const letter = (i) => "ABCDEFGH"[i];
   const a = (+$("angle").value * Math.PI) / 180,
     c = Math.cos(a),
     s = Math.sin(a);

@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stabileo · Learning where to brace</title>
+    <style>
+      /*MEMBER_CSS*/
+    </style>
+    <style>
+      main {
+        max-width: 1140px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #cfddda;
+        padding-bottom: 14px;
+        margin-bottom: 24px;
+      }
+      header b {
+        color: #16574f;
+        letter-spacing: -0.04em;
+        font-size: 21px;
+      }
+      small {
+        font-family: system-ui;
+        font-weight: 700;
+      }
+      h1 {
+        margin: 0 0 13px;
+      }
+      p {
+        max-width: 83ch;
+      }
+      .screen {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid #cfddda;
+        padding: 22px 26px;
+        margin-bottom: 32px;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 28px;
+      }
+      #bars {
+        font-variant-numeric: tabular-nums;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: minmax(150px, 1fr) 1.25fr 63px;
+        align-items: center;
+        gap: 12px;
+        padding: 7px 0;
+        font-size: 14px;
+      }
+      .bar b {
+        text-align: right;
+      }
+      .bar i {
+        border-radius: 4px;
+        display: block;
+        height: 12px;
+        background: #e8f0ef;
+      }
+      .bar em {
+        display: block;
+        height: 100%;
+        background: #73969d;
+        border-radius: 4px;
+      }
+      .bar.selected {
+        color: #006450;
+        font-weight: 700;
+      }
+      .bar.selected em {
+        background: #147865;
+      }
+      .callout {
+        padding: 18px;
+        background: #edf5f2;
+        border-radius: 11px;
+        align-self: center;
+      }
+      .callout b {
+        display: block;
+        font-size: 30px;
+        letter-spacing: -0.03em;
+      }
+      .callout p {
+        margin: 4px 0 10px;
+        font-size: 15px;
+      }
+      #compare {
+        width: 100%;
+      }
+      details {
+        padding-top: 14px;
+        border-top: 1px solid #d6e3df;
+        margin-top: 18px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .details {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        min-width: 600px;
+        width: 100%;
+        font-size: 14px;
+        margin-top: 14px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        padding: 7px 6px;
+        border-bottom: 1px solid #e2ebea;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      #view {
+        display: grid;
+        grid-template-columns: 1fr 140px;
+        align-items: center;
+      }
+      #view svg {
+        min-width: 0;
+      }
+      #map {
+        max-height: 160px;
+      }
+      #angle {
+        width: 135px;
+      }
+      #frameTitle {
+        color: #a3eddb;
+      }
+      #value {
+        font-size: 21px;
+        font-weight: 600;
+      }
+      #current {
+        color: #77f4cf;
+      }
+      #choices button span {
+        font-variant-numeric: tabular-nums;
+      }
+      #cases {
+        min-width: 220px;
+      }
+      .controls {
+        justify-content: space-between;
+        gap: 10px;
+      }
+      #reason {
+        font-size: 14px;
+        color: #45606a;
+        margin: 6px 0;
+      }
+      #browse,
+      #method {
+        width: 100%;
+      }
+      #compare,
+      #browse,
+      #method {
+        margin: 4px 0 8px;
+      }
+      #hits {
+        margin: 12px 0 0;
+      }
+      #gap {
+        font-size: 14px;
+      }
+      footer {
+        margin: 24px 0 40px;
+        border-top: 1px solid #bfcfce;
+        padding: 14px 0;
+        color: #3e5860;
+        font-size: 14px;
+      }
+      @media (max-width: 920px) {
+        .summary {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        #view {
+          grid-template-columns: 1fr 95px;
+        }
+      }
+      @media (max-width: 600px) {
+        main {
+          padding: 0 13px;
+          margin-top: 16px;
+        }
+        .screen {
+          padding: 15px;
+        }
+        .bar {
+          grid-template-columns: 124px 1fr 56px;
+          gap: 6px;
+          font-size: 13px;
+        }
+        header small {
+          font-size: 10px;
+        }
+        #view {
+          grid-template-columns: 1fr 90px;
+        }
+        nav label {
+          max-width: 100%;
+        }
+        #cases {
+          min-width: 0;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Stabileo</b><small>Research &nbsp; / &nbsp; 3D bracing</small>
+      </header>
+      <h1>Can a model learn where to put braces?</h1>
+      <p id="intro"></p>
+      <nav aria-label="Benchmark controls">
+        <label
+          >Task and test buildings<select id="family">
+            <optgroup label="Four stacks · 70 layouts">
+              <option value="repeat_wide">Larger plans · confirmation</option>
+              <option value="repeat_wide_tall">
+                Four stories · confirmation
+              </option>
+              <option value="wide">Larger plans · initial run</option>
+              <option value="wide_tall">Four stories · initial run</option>
+            </optgroup>
+            <optgroup label="Two stacks · 15 layouts">
+              <option value="large">Larger plans · two stacks</option>
+              <option value="tall">Four stories · two stacks</option>
+              <option value="same">Familiar dimensions · two stacks</option>
+            </optgroup>
+          </select></label
+        >
+        <label id="pairControl"
+          >Buildings with pair labels<select id="budget">
+            <option value="0">0 · singles and triples only</option>
+            <option>32</option>
+            <option selected>128</option>
+            <option>1024</option>
+          </select></label
+        >
+      </nav>
+      <div class="screen">
+        <small id="cohort"></small>
+        <h2>How often did each shortlist hit the target?</h2>
+        <div class="summary">
+          <div id="bars"></div>
+          <div class="callout">
+            <label>Compare JEPA with<select id="compare"></select></label>
+            <b id="delta"></b>
+            <p id="interpret"></p>
+            <div id="gap"></div>
+          </div>
+        </div>
+        <aside id="cost"></aside>
+        <details>
+          <summary>What did each method learn?</summary>
+          <p id="explanation">
+            All three large models use the same graph transformer. Two practiced
+            on 6,144 other buildings with single stacks and triples before
+            learning pairs. Direct response predicts changes in corner motion.
+            JEPA predicts changes in a learned description of the building’s
+            response. The third model learns to rank pairs from scratch.
+          </p>
+          <p>
+            The small graph network has 6,793 parameters. Its auxiliary variant
+            also learns to predict a representation of the edited frame during
+            ranking. The motion rule favors diagonals that would stretch or
+            shorten most in the initial analysis.
+          </p>
+          <div class="details">
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Exact best</th>
+                  <th>Within 1%</th>
+                  <th>Mean excess</th>
+                  <th>95th percentile</th>
+                </tr>
+              </thead>
+              <tbody id="metrics"></tbody>
+            </table>
+          </div>
+          <aside>
+            Excess is the extra peak drift above the best available layout,
+            expressed as a percentage of that minimum. The 95th percentile shows
+            how large a miss can be near the tail. Where shown, the three frozen
+            models use only a linear readout after pretraining or random
+            initialization.
+          </aside>
+        </details>
+      </div>
+      <small>Replay one building</small>
+      <h2>Where did the model put the braces?</h2>
+      <p>
+        Pick a method and inspect the layouts it sent to the solver. Use the
+        exhaustive result to see what it missed. The view shows actual Rust
+        results from the first training seed.
+      </p>
+      <nav aria-label="Case selection">
+        <label>Example<select id="cases"></select></label>
+        <button id="gain">Largest JEPA gain</button>
+        <button id="loss">Largest JEPA miss</button>
+      </nav>
+      <article>
+        <figure>
+          <div class="controls">
+            <small id="frameTitle"></small
+            ><label
+              >Rotate
+              <input id="angle" type="range" min="0" max="360" value="32"
+            /></label>
+          </div>
+          <div id="view">
+            <svg
+              id="frame"
+              viewBox="0 0 500 400"
+              role="img"
+              aria-label="The selected braces in the 3D frame"
+            ></svg>
+            <svg
+              id="map"
+              viewBox="0 0 200 150"
+              role="img"
+              aria-label="Plan showing candidate bays"
+            ></svg>
+          </div>
+          <figcaption>
+            <div id="current"></div>
+            <div id="value"></div>
+          </figcaption>
+        </figure>
+        <section>
+          <label>Show the shortlist from<select id="method"></select></label>
+          <div id="hits"></div>
+          <div id="choices"></div>
+          <button id="reveal">Show the best of all 15</button>
+          <p id="reason"></p>
+          <label>Inspect any solved layout<select id="browse"></select></label>
+        </section>
+      </article>
+      <aside id="selection"></aside>
+      <div class="screen" id="curveBlock" style="margin-top: 32px">
+        <small>All test frames · Four stacks</small>
+        <h2>What if Rust checks more layouts?</h2>
+        <p>
+          Keep the ranking fixed and check the first few layouts in order. Each
+          cell shows how often at least one checked layout was within 1% of the
+          lowest drift. The replay above always uses three.
+        </p>
+        <div class="details">
+          <table>
+            <thead>
+              <tr>
+                <th>Layouts checked</th>
+                <th>1</th>
+                <th>3</th>
+                <th>5</th>
+                <th>10</th>
+                <th>20</th>
+                <th>70</th>
+              </tr>
+            </thead>
+            <tbody id="curve"></tbody>
+          </table>
+        </div>
+        <aside>
+          All methods also use one initial solve. The last column is the full
+          sweep.
+        </aside>
+      </div>
+      <div class="screen" id="roofBlock" style="margin-top: 32px">
+        <small>Frozen features · Same test buildings as above</small>
+        <h2>Can the model predict roof movement?</h2>
+        <p>
+          Keep the graph model fixed. Fit just a linear layer using a few
+          buildings. Ask for the change in horizontal displacement at one corner
+          after adding a pair. The error below is the mean distance between
+          predicted and actual change, in millimeters. Smaller is better.
+        </p>
+        <label
+          >Labelled buildings per training sample
+          <select id="few">
+            <option>4</option>
+            <option>8</option>
+            <option>16</option>
+            <option selected>32</option>
+          </select>
+        </label>
+        <div class="details">
+          <table>
+            <thead>
+              <tr>
+                <th>Frozen model</th>
+                <th>Within 1%</th>
+                <th>Roof error</th>
+              </tr>
+            </thead>
+            <tbody id="roofScores"></tbody>
+          </table>
+        </div>
+        <aside id="roofNote"></aside>
+      </div>
+      <div class="screen" style="margin-top: 32px">
+        <small>Pair study · Separate test buildings</small>
+        <h2>How should we spend 2,048 analyses?</h2>
+        <p>
+          Labelling every pair gives us 128 training buildings. Labelling three
+          per frame lets us sample 512 buildings. These training budgets include
+          one original solve per frame. Every shortlist still gets three Rust
+          checks.
+        </p>
+        <label
+          >New test set<select id="challenge">
+            <option value="repeat">1,024 larger plans</option>
+            <option value="combined">512 larger plans with four stories</option>
+          </select></label
+        >
+        <div class="details">
+          <table>
+            <thead>
+              <tr>
+                <th>Policy</th>
+                <th>Buildings</th>
+                <th>Pairs each</th>
+                <th>Within 1%</th>
+                <th>Mean excess</th>
+              </tr>
+            </thead>
+            <tbody id="policies"></tbody>
+          </table>
+        </div>
+        <aside id="policyNote"></aside>
+      </div>
+      <div class="screen">
+        <small>Initial runs · New frames, same weights</small>
+        <h2>Can we choose three out of 70?</h2>
+        <p>
+          The models trained with six available bays. Give them eight, then ask
+          them to choose four stacks. No model trained on four-stack choices.
+          Each column uses its own minimum drift and the same three checks.
+        </p>
+        <label
+          >Layout challenge<select id="width">
+            <option value="wide">1,024 larger plans</option>
+            <option value="wide_tall">512 larger four-story frames</option>
+          </select></label
+        >
+        <div class="details">
+          <table>
+            <thead>
+              <tr>
+                <th>Within 1% of best</th>
+                <th>2 of 6 · 15 layouts</th>
+                <th>2 of 8 · 28 layouts</th>
+                <th>4 of 8 · 70 layouts</th>
+              </tr>
+            </thead>
+            <tbody id="widthScores"></tbody>
+          </table>
+        </div>
+        <aside id="widthNote"></aside>
+      </div>
+      <div class="screen">
+        <small>Stress test · 128 new buildings</small>
+        <h2>What happens with hundreds of layouts?</h2>
+        <p>
+          Use every perimeter bay on a 3 × 3 plan. The models and training seeds
+          are the same as in the confirmation. The model trained on fours has
+          seen that stack count. None has seen six stacks. Each entry is the
+          fraction of frames within 1% of the best drift at the indicated number
+          of checks.
+        </p>
+        <label
+          >Stack count<select id="scale">
+            <option value="twelve_sixes">Six of twelve · 924 layouts</option>
+            <option value="twelve_fours">Four of twelve · 495 layouts</option>
+          </select></label
+        >
+        <div class="details">
+          <table>
+            <thead>
+              <tr>
+                <th>Layouts checked</th>
+                <th>1</th>
+                <th>3</th>
+                <th>5</th>
+                <th>10</th>
+                <th>20</th>
+                <th>70</th>
+              </tr>
+            </thead>
+            <tbody id="scaleScores"></tbody>
+          </table>
+        </div>
+        <aside id="scaleNote"></aside>
+      </div>
+      <footer>
+        These are synthetic elastic frames under one loading pattern each. All
+        analyses reported a warning about unbounded second-order effects. Use
+        this comparison for research only. It does not establish stability,
+        material savings or code compliance.
+      </footer>
+    </main>
+    <script type="application/json" id="study">
+      TRANSFER_DATA
+    </script>
+    <script>
+      /*DRAW_FRAME*/
+      /*TRANSFER_VIEW*/
+    </script>
+  </body>
+</html>

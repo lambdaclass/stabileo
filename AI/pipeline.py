@@ -47,6 +47,72 @@ def run(folder, script, *args, stdout=None):
     )
 
 
+def transfer_study(check):
+    """Opt-in, CPU-only study. Run one training process at a time."""
+    run(RUNS, "bracing/test_transfer.py", *(() if check else ("--live",)))
+    if not check:
+        groups = (
+            "validation",
+            "train",
+            "pretrain",
+            "four_train",
+            "same",
+            "large",
+            "tall",
+            "extra",
+            "repeat",
+            "combined",
+        )
+        run(RUNS, "bracing/transfer_data.py", *groups)
+        run(RUNS, "bracing/transfer_features.py", *groups)
+        run(RUNS, "bracing/transfer_control.py")
+        for seed in ("11", "23", "47"):
+            for method in (
+                "scratch",
+                "response",
+                "jepa",
+                "equal_cost",
+                "rank_only",
+                "rank_response",
+                "rank_jepa",
+            ):
+                if method in ("response", "jepa"):
+                    run(RUNS, "bracing/transfer_train.py", method, seed, "--pretrain")
+                run(RUNS, "bracing/transfer_train.py", method, seed)
+    run(
+        RUNS,
+        "bracing/transfer_eval.py",
+        "validation",
+        "same",
+        "large",
+        "tall",
+        *(["--check"] if check else []),
+    )
+    run(
+        RUNS,
+        "bracing/transfer_probe.py",
+        "validation",
+        "same",
+        "large",
+        "tall",
+        *(["--check"] if check else []),
+    )
+    if not check:
+        run(RUNS, "bracing/transfer_budget.py", "fit")
+    run(RUNS, "bracing/transfer_budget.py", "check" if check else "score")
+    if not check:
+        run(RUNS, "bracing/transfer_width.py", "generate")
+    run(RUNS, "bracing/transfer_width.py", "check" if check else "score")
+    if not check:
+        run(RUNS, "bracing/transfer_width.py", "generate", "--confirm")
+        run(RUNS, "bracing/transfer_width.py", "refit")
+    run(RUNS, "bracing/transfer_width.py", "check" if check else "score", "--confirm")
+    if not check:
+        run(RUNS, "bracing/transfer_width.py", "generate", "--scale")
+    run(RUNS, "bracing/transfer_width.py", "check" if check else "score", "--scale")
+    run(RUNS, "bracing/transfer_report.py", "--check" if check else "--live")
+
+
 def member_study(folder, args):
     """Keep the large independent restoration sweep opt-in."""
     task = args.experiment
@@ -221,6 +287,7 @@ def main():
         choices=[
             "all",
             "sweep",
+            "transfer",
             "single",
             "pairs",
             "shortlist",
@@ -372,11 +439,13 @@ def main():
     has_hybrid = (hybrid / "metrics.json").exists()
     has_corners = (corners / "metrics.json").exists()
     has_debugger = (debugger / "examples.json").exists()
+    has_transfer = (RUNS / "transfer" / "report.json").is_file()
     has_shed = (RUNS / "shed" / "comparison.json").is_file()
     has_acquisition = any((RUNS / "shed" / "acquisition").rglob("results.json"))
     has_search = (RUNS / "shed" / "search" / "metrics.json").is_file()
     if task in ("verify", "demo") and not (
         has_shed
+        or has_transfer
         or (RUNS / "revisions" / "preview.json").is_file()
         or has_members
         or has_corners
@@ -409,6 +478,14 @@ def main():
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
+    if task == "transfer":
+        transfer_study(False)
+        gallery()
+        run(RUNS, "demo/transfer_check.js")
+        print((RUNS / "transfer.html").as_uri())
+        return
+    if task == "verify" and has_transfer:
+        transfer_study(True)
     if task == "stopping":
         stopping_study(members, args)
         return
@@ -574,6 +651,7 @@ def main():
         run(RUNS, "demo/sensors_check.js", "preview.html")
         run(RUNS, "demo/active_check.js")
         run(RUNS, "demo/gallery_check.js")
+        run(RUNS, "demo/transfer_check.js")
         check_tables = task == "verify" and has_shed
         run(RUNS, "shed/test_compare.py", *(["--live"] if check_tables else []))
         run(RUNS, "bracing/test_revision.py")
