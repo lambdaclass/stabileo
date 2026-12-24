@@ -2,6 +2,10 @@
 
 The original bracing experiments use the solver from Stabileo revision `7d7376d644` and average neural results over seeds 0, 1 and 2. Later experiments identify their seeds and solver comparisons separately. Training and evaluation used CPU PyTorch and NumPy with the [pinned versions](../requirements.txt). Different platforms or solver revisions can change the results. See the [pipeline instructions and engineering limits](../README.md).
 
+## Three proposals and rotated loads
+
+The [matched comparison](../SHORTLIST.md) includes a [replay](policy.json) for all 552 test buildings and three training seeds. It stores the optimum and the checked layouts for each policy. The [load rotation report](transfer-loads.json) records the maximum discrepancy against new solves and the effects of reusing previous choices. See the [research review](../../research/JEPA.md).
+
 ## Graph transfer and search budgets
 
 The [transfer protocol and results](../TRANSFER.md) describe the initial study and follow-ups. The [saved data](transfer.json) include simulation counts and warnings, individual hit counts, paired intervals, exhaustive drifts for displayed cases and the largest recorded misses for the expanded searches. Run `python3 AI/pipeline.py gallery` to inspect the saved comparison offline. Local training outputs take precedence when present. The reference contains no weights or user projects.

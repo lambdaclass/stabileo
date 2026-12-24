@@ -84,6 +84,8 @@ Compare a sweep, random sampling and a targeted search at equal cost. Replay eac
 
 ### Choose the least expensive adequate model
 
+The [JEPA review and load rotation experiment](JEPA.md) separate the structural revision from the load. For repeated queries on unchanged linear frames, benchmark reuse of basis responses and solver factorizations before training a surrogate. For edits that change the stiffness operator, compare the new graph representation with the [three-proposal study](../AI/SHORTLIST.md).
+
 The [graph transfer study](../AI/TRANSFER.md#results) supplies a baseline for a local query. On larger synthetic plans, predicting the change in horizontal roof movement gave a mean error of 0.332 mm with direct response features and 0.799 mm with JEPA features. Compare both with a reduced solve on the same retained corners and charge for preparation and verification.
 
 Begin with a repeated 3D bay and a specific query, such as displacement at a retained joint. Use the [existing Rust reduction routines](../engine/src/solver/reduction.rs) to compare static condensation with the full model. Retain interfaces, loads and queried degrees of freedom in the first test. Study Craig–Bampton reduction separately for a declared vibration frequency range.

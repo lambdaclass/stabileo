@@ -84,6 +84,10 @@ The [existing six-check search](README.md#compare-corner-motion) reached within 
 
 ## A4 · Structural JEPA and selective queries
 
+**New evidence.** In a [matched comparison](SHORTLIST.md#results-on-the-new-frames) on 384 new buildings, JEPA improved the second proposal by 4.08 percentage points over direct prediction. A team of three supervised models had the highest hit rate. Test whether the second model can improve the first pick by training directly on the added value of each choice. Keep the simulation cost, data and number of checks visible.
+
+The [JEPA research review](../research/JEPA.md) proposes a separate geometry encoder and load-dependent response predictor. Start with the linear load combinations in the review as a control. Reusing an old shortlist after the load rotated by 30° missed the target on 45 of 64 frames.
+
 **First evidence.** On [fresh synthetic buildings](TRANSFER.md#results), ranking with a JEPA objective beat ranking with direct motion prediction by 14.19 points when extrapolating to four stacks. Spending the same simulation budget on four-stack examples did better than both. Direct supervision also gave smaller errors for local roof motion. Use a task-specific ranker when the action set is known.
 
 **Search at larger scale.** In a [924-layout test](TRANSFER.md#can-a-motion-rule-complement-the-learned-ranking), giving one proposal each to two models and the motion rule reached 69.53% versus 63.28% for the stronger model alone. Repeat with two supervised models at the same compute budget. Measure whether a larger shortlist reduces large misses enough to justify the additional solves.

@@ -23,3 +23,5 @@ The [30 m shed experiment](../AI/shed/README.md) compares 6,912 planar layouts a
 The [revision comparison](../AI/MEMBER_REVIEW.md#compare-revisions-before-guessing-intent) distinguishes an approved opening from a split joint. Reconnect a brace and change a beam release independently in the offline viewer. The [adaptive measurement replay](../AI/ACTIVE_READINGS.md) compares eight ways to select readings on synthetic frames, including tests with changed loads and stiffness. It also measures how stopping at the first suggestion affects false alarms.
 
 The [graph transfer experiment](../AI/TRANSFER.md) compares training strategies when brace layouts change. Replay three suggestions against up to 70 solved alternatives in the offline gallery. The larger search benchmark compares up to 924 layouts per frame.
+
+The [three-proposal replay](../AI/SHORTLIST.md) shows all 552 test buildings and nine strategies for choosing three layouts out of 924. The [JEPA research review](../research/JEPA.md) includes a separate test of changing load direction.

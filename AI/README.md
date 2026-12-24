@@ -10,9 +10,13 @@ The [larger graph transformer experiment](TRANSFER.md#results) asks what happens
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
+The [924-layout comparison](SHORTLIST.md) tests a team of two models and a motion rule. Replacing the second model’s direct target with JEPA improved the three-check hit rate from 64.76% to 68.84% on 384 fresh frames. Three independently trained four-stack models reached 73.52%. See [recent JEPA research and the load reuse test](../research/JEPA.md).
+
 ## Open a demo without training
 
 Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. A fresh checkout needs only the Python standard library to package the [3D bracing comparison](TRANSFER.md), a [revision review](MEMBER_REVIEW.md#compare-revisions-before-guessing-intent), an [adaptive sensor replay](ACTIVE_READINGS.md), a [30 m shed comparison](shed/README.md), three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
+
+Open **Which three layouts would you check?** for the 924-layout comparison. Choose a frame, change who proposes the second option and reveal the best result. Both story groups include every tested frame.
 
 Open **Can a model learn where to put braces?** Each full-height stack adds X braces to one bay on every floor. Choose a model to see its three proposals. Rotate the building, select a proposal and reveal the best of all 70. Use the gain and loss buttons to see cases where the models disagree. The controls below show how much extra checks help.
 
@@ -100,6 +104,7 @@ For a partial run, append an argument to the last command.
 | `confirm-active` | Evaluate load and stiffness corrections on independent frames | `members/active/robust/confirmation.json` |
 | `sweep` | Solve 27 steel section combinations on a 2D frame, without training | `variants.csv` |
 | `single` | Generate 304 buildings, train six networks and replay predictions | `single/` |
+| `policy` | After transfer training, run the [matched 924-layout comparison](SHORTLIST.md) and rotated-load check | `policy.html`, `transfer/policy-report.json`, `transfer/loads.json` |
 | `transfer` | Run the [full CPU transfer study](TRANSFER.md), including fresh seeds and exhaustive tests of up to 924 layouts. This is a separate long run. | `transfer.html`, `transfer/report.json` |
 | `pairs` | Generate 536 buildings, train nine networks, evaluate and build the demo | `pairs/` |
 | `shortlist` | Use the trained paired JEPA model on a fresh frame, then solve three alternatives | `pairs/shortlist.json` |
