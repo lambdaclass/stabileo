@@ -14,7 +14,6 @@ import { torsionTheories } from './posts/torsion-theories';
 import { barsOrFiniteElements } from './posts/bars-or-finite-elements';
 import { safetyAdvisories } from './posts/safety-advisories';
 import { howStabileoChecksItsResults } from './posts/how-stabileo-checks-its-results';
-import { release030 } from './posts/release-0-3-0';
 import { endToEndCertificates } from './posts/end-to-end-certificates';
 import { sameModelSameNumbers } from './posts/same-model-same-numbers';
 import { researchToolsAndCheckingOurTests } from './posts/research-tools-and-checking-our-tests';
@@ -22,14 +21,12 @@ import { whenResultsChange } from './posts/when-results-change';
 import { stepByStepCourse } from './posts/step-by-step-course';
 import { jaie2026Talk } from './posts/jaie-2026-talk';
 import { tiic2026SecondPlace } from './posts/tiic-2026-second-place';
-import { release050 } from './posts/release-0-5-0';
-import { release060 } from './posts/release-0-6-0';
-import { release061 } from './posts/release-0-6-1';
 import { buildingCodesWorldwide } from './posts/building-codes-worldwide';
 import { tiic2026Companies } from './posts/tiic-2026-companies';
 import { stabileoAiFromDxf } from './posts/stabileo-ai-from-dxf';
 import { nineteenPapersVerifiedStructuralEngineering } from './posts/nineteen-papers-verified-structural-engineering';
 import { howDoYouSayItInYourCountry } from './posts/how-do-you-say-it-in-your-country';
+import { openSourceWorksWithYourPrograms } from './posts/open-source-that-works-with-your-programs';
 
 /**
  * By `order`, not by date.
@@ -46,7 +43,6 @@ export const POSTS: Post[] = [
   barsOrFiniteElements,
   safetyAdvisories,
   howStabileoChecksItsResults,
-  release030,
   endToEndCertificates,
   sameModelSameNumbers,
   researchToolsAndCheckingOurTests,
@@ -54,14 +50,12 @@ export const POSTS: Post[] = [
   stepByStepCourse,
   jaie2026Talk,
   tiic2026SecondPlace,
-  release050,
-  release060,
-  release061,
   buildingCodesWorldwide,
   tiic2026Companies,
   stabileoAiFromDxf,
   nineteenPapersVerifiedStructuralEngineering,
   howDoYouSayItInYourCountry,
+  openSourceWorksWithYourPrograms,
 ].sort((a, b) => a.order - b.order);
 
 addTranslations(POSTS, (p) => p.slug);

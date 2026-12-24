@@ -4,8 +4,8 @@
  * `baselines/generated/<id>.json` (`building-examples.test.ts` says what is held). Split
  * over a few files, two buildings each, for the unit job runs files side by side.
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import { yieldToEventLoop } from '../../../../__tests__/worker-yield';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { settleReports, yieldToEventLoop } from '../../../../__tests__/worker-yield';
 import { fileURLToPath } from 'node:url';
 import { setLocale } from '../../../i18n';
 import { modelStore } from '../../../store/model.svelte';
@@ -20,6 +20,12 @@ import { expectBaseline } from '../../__tests__/result-baseline';
 import { meshBeforeAnalysis } from '../../../store/mesh-policy.svelte';
 import { physicalPlates, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { syncDefinedLoadsForAnalysis } from '../../../store/defined-loads';
+
+// Without workers the app falls back to solving here: one macrotask between combinations.
+vi.mock('../../../engine/solver-pool', async (original) => ({
+  ...await original<typeof import('../../../engine/solver-pool')>(),
+  pdelta3DInWorker: async () => { await yieldToEventLoop(); throw new Error('no workers under test'); },
+}));
 
 const BASELINES = fileURLToPath(new URL('../baselines/generated/', import.meta.url));
 export const BUILDINGS = PRO_EXAMPLES.filter((e) => e.loads === 'generator');
@@ -63,8 +69,9 @@ export function describeBuildings(ids: readonly string[]): void {
           expect(side, `${p.name}: no cell narrower than a column's face from its axis`).toBeGreaterThanOrEqual(0.1 - 1e-6);
         }
       }
-      await yieldToEventLoop();
-      const r = modelStore.solveCombinations3D(true, false, true);
+      await settleReports();
+      const r = modelStore.analysis?.perCombination === 'pdelta'
+        ? await modelStore.solveCombinations3DParallel(true, false, true) : modelStore.solveCombinations3D(true, false, true);
       await yieldToEventLoop();
       if (!r || typeof r === 'string') throw new Error(`${id}: ${String(r)}`);
       expect(r.perCombo.size, 'every combination solved').toBe(modelStore.combinations.length);

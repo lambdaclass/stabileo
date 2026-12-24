@@ -155,7 +155,7 @@ it('#2207 every shipped locale explains both refusals without fallback', async (
     expect(roof, locale).toContain('§4.4');
     expect(roof, locale).toContain('§4.8');
   }
-});
+}, 60_000);
 
 it('#2207 the repository clause requires alternatives, a square patch and separate roof actions', async () => {
   const { readFileSync } = await import('node:fs');

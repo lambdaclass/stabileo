@@ -53,7 +53,7 @@ function materialTint(materialId: number | undefined): number | undefined {
 }
 import { physicalPlates, plateFaceShift } from '../store/physical-plates';
 import { asBuiltRibElements, asBuiltShellKeys, asBuiltShown } from './building-detail';
-import { byElement, memberElementColour, shellFaceColour } from './model-colours.svelte';
+import { byElement, memberElementColour, modelColours, shellFaceColour } from './model-colours.svelte';
 import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
 import { facingUp, plateGeometry, plateLoops } from '../model/physical/plate';
@@ -214,12 +214,12 @@ function* iterateIds(ni: NodesInstanced): IterableIterator<[number, number]> {
 
 /**
  * A member's colour when nothing is selected and no result owns it: its category's (section,
- * material or group, `uiStore.elementColorMode`), in PRO's solid views what it is (`model-colours`), or the type colour, frame or truss.
+ * material or group, `uiStore.elementColorMode`), in PRO what it is (`model-colours`: in the solid views, and in lines too by role), or the type colour, frame or truss.
  */
-function memberBaseColour(elem: { id: number; type?: string; materialId: number; sectionId: number; nodeI: number; nodeJ: number }, wireframe: boolean, groupOf: Map<number, number> | null): number {
+function memberBaseColour(elem: { id: number; type?: string; materialId: number; sectionId: number; nodeI: number; nodeJ: number; behaviour?: string; cablePretension?: number }, wireframe: boolean, groupOf: Map<number, number> | null): number {
   const cat = colourCategory(elem, uiStore.elementColorMode, groupOf ? (id) => groupOf.get(id) : undefined);
   if (cat !== null) return categoryHex(cat);
-  if (!wireframe && byElement()) return memberElementColour(elem);
+  if (byElement() && (!wireframe || modelColours.scheme === 'role')) return memberElementColour(elem);
   const isTruss = elem.type === 'truss';
   return wireframe ? (isTruss ? COLORS.truss : COLORS.frameWire) : (isTruss ? COLORS.truss : COLORS.frame);
 }

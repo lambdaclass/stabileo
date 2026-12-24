@@ -9,12 +9,15 @@ const source = readFileSync(join(import.meta.dirname, '../LandingAi.svelte'), 'u
 const english = Object.keys(aiTranslations.en).sort();
 
 describe('the landing AI section copy', () => {
-  it('holds every key the section reads, and the points it builds at runtime', () => {
+  it('holds every key the section reads, and the steps it builds at runtime', () => {
     const literal = [...source.matchAll(/t\('(landingAi\.[A-Za-z0-9]+)'\)/g)].map((m) => m[1]);
-    const points = [...source.matchAll(/'(aiPt\d)'/g)].map((m) => `landingAi.${m[1]}`);
-    expect(points).toHaveLength(5);
-    for (const key of [...literal, ...points]) expect(english, key).toContain(key);
-    expect(new Set([...literal, ...points])).toEqual(new Set(english));
+    const count = [...source.matchAll(/\{ n: (\d), base: '/g)].length;
+    expect(count).toBe(4);
+    const parts = [...source.matchAll(/landingAi\.step\$\{s\.n\}([A-Za-z]+)`/g)].map((m) => m[1]);
+    expect(new Set(parts)).toEqual(new Set(['H', 'P', 'Alt']));
+    const steps = Array.from({ length: count }, (_, i) => parts.map((p) => `landingAi.step${i + 1}${p}`)).flat();
+    for (const key of [...literal, ...steps]) expect(english, key).toContain(key);
+    expect(new Set([...literal, ...steps])).toEqual(new Set(english));
   });
 
   for (const locale of PUBLIC_LOCALES) {
@@ -30,9 +33,9 @@ describe('the landing AI section copy', () => {
     registerFeatureDictionaries({ es: aiTranslations.es, en: aiTranslations.en });
     const before = publicI18n.locale;
     setPublicLocale('es');
-    expect(tPublic('landingAi.aiPt1')).toBe(aiTranslations.es['landingAi.aiPt1']);
+    expect(tPublic('landingAi.step1H')).toBe(aiTranslations.es['landingAi.step1H']);
     setPublicLocale('en');
-    expect(tPublic('landingAi.aiPt1')).toBe(aiTranslations.en['landingAi.aiPt1']);
+    expect(tPublic('landingAi.step1H')).toBe(aiTranslations.en['landingAi.step1H']);
     setPublicLocale(before);
   });
 });

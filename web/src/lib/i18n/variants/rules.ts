@@ -22,7 +22,7 @@ const ANALYSE: VariantRule[] = [
 const ALUMINIUM: VariantRule[] = [['aluminum', 'aluminium']];
 
 const CONCRETE: VariantRule[] = [['hormigón', 'concreto'], ['hormigones', 'concretos']];
-const MAT: VariantRule[] = [['platea', 'losa de cimentación'], ['plateas', 'losas de cimentación']];
+const MAT: VariantRule[] = [['platea de fundación', 'losa de cimentación'], ['plateas de fundación', 'losas de cimentación'], ['platea', 'losa de cimentación'], ['plateas', 'losas de cimentación']];
 const ALBANILERIA: VariantRule[] = [['mampostería', 'albañilería'], ['mamposterías', 'albañilerías']];
 
 /** What each variant changes in its language's base dictionary. The base variants (es-AR, en-US, pt-BR) change nothing. */

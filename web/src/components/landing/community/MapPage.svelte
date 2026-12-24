@@ -7,6 +7,7 @@
   import OpenEditorButton from '../OpenEditorButton.svelte';
   import CommunityGrowthChart from './CommunityGrowthChart.svelte';
   import CommunityMap from './CommunityMap.svelte';
+  import CoverageLink from './CoverageLink.svelte';
   import '../landing.css';
 
   const DBIP = { href: 'https://db-ip.com', text: 'IP Geolocation by DB-IP' };
@@ -59,6 +60,7 @@
           <div class="community-map">
             <CommunityMap countries={data.countries} cities={data.cities} />
           </div>
+          <CoverageLink />
 
           <h2 class="community-h">{t('landing.mapCountries')}</h2>
           <ol class="community-list" data-testid="community-countries">
@@ -70,9 +72,11 @@
           <p class="community-credit"><a href={DBIP.href} rel="noopener">{DBIP.text}</a></p>
         {:else}
           <p class="community-note" role="status" data-testid="community-no-places">{t('landing.mapUnavailable')}</p>
+          <CoverageLink />
         {/if}
       {:else if settled}
         <p class="lead" role="status" data-testid="community-unavailable">{t('landing.mapUnavailable')}</p>
+        <CoverageLink />
       {:else}
         <p class="lead" aria-busy="true">{t('landing.mapLoading')}</p>
       {/if}

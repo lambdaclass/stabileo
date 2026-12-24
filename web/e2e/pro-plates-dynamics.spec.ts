@@ -143,8 +143,7 @@ test.describe('@smoke PRO plates and dynamics', () => {
 
       await page.getByTestId('pr-more-moreTools').click();
       await page.getByTestId('pr-cmd-generators').click();
-      await page.getByTestId('gen-sec-surfaces').locator('summary').click();
-      await page.getByTestId('sf-kind').selectOption('cylinder');
+      await page.getByTestId('gen-card-cylinder').click();
       await expect(page.getByTestId('sf-summary')).toBeVisible();
       await page.getByTestId('sf-place').click();
       await expect(page.getByTestId('placement-hud')).toBeVisible();

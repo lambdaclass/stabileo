@@ -63,12 +63,15 @@ export function staticsRows(): StaticsRows | null {
   const md = perCase.size > 0
     ? withCaseEffects(base, loadCases, { includeSelfWeight: uiStore.includeSelfWeight, leftHand: uiStore.axisConvention3D === 'leftHand' })
     : singleSolveModel(base, loadCases);
+  const references = new Set(modelStore.analysis?.referenceCases ?? []);
+  const onReference = new Set(references.size ? loadCases.filter((c) => !references.has(c.id)).map((c) => c.id) : []);
   const check = (reactions: Map<number | null, never>) => staticsCheck({
     model: md as never,
     reactionsByCase: reactions,
     includeSelfWeight: uiStore.includeSelfWeight,
     caseTypes: new Map(loadCases.map((c) => [c.id, c.type])),
     caseNames: new Map(loadCases.map((c) => [c.id, c.name])),
+    forcesOnly: onReference,
   });
   const cases = check(checked);
   if (perCase.size === 0) return { cases, combos: [] };

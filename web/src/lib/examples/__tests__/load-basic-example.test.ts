@@ -18,6 +18,14 @@ const load = async () => {
 };
 
 describe('loadBasicExample', () => {
+  it('names the model and its tab with the gallery title, not the name its file was written with', async () => {
+    tabManager.init();
+    modelStore.clear();
+    expect(await loadBasicExample('grid-beams', true)).toBe(true);
+    expect(modelStore.model.name).toBe('Beam grillage');
+    expect(tabManager.tabs.find((x) => x.id === tabManager.activeTabId)?.name).toBe('Beam grillage');
+  });
+
   it('leaves no timer behind when nothing on screen frames it', async () => {
     vi.stubGlobal('window', undefined);
     await load();

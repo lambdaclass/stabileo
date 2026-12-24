@@ -4461,6 +4461,11 @@ function createModelStore() {
       if (model.analysis?.selfWeight?.some((s) => s.caseId === id)) {
         model.analysis = { ...model.analysis, selfWeight: model.analysis.selfWeight.filter((s) => s.caseId !== id) };
       }
+      if (model.analysis?.referenceCases?.includes(id)) {
+        const { referenceCases, ...rest } = model.analysis;
+        const left = referenceCases.filter((c) => c !== id);
+        model.analysis = left.length ? { ...rest, referenceCases: left } : rest;
+      }
       // And the cases that take it in, or read their notional loads off it.
       for (const lc of model.loadCases) {
         if (lc.includes?.some((x) => x.caseId === id)) lc.includes = lc.includes.filter((x) => x.caseId !== id);

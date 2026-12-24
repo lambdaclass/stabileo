@@ -22,7 +22,7 @@ it('links the JAIE 2026 paper from the AI section, below the status note, in eve
     expect(links, locale).toHaveLength(1);
     expect(links[0], locale).toContain('class="link-arrow"');
     expect(links[0], locale).toContain(`>${escape(aiTranslations[locale]['landingAi.aiPaper'])}</a>`);
-    expect(html.indexOf('class="ai-paper-link"'), locale).toBeGreaterThan(html.indexOf('class="mode-note"'));
+    expect(html.indexOf('class="ai-paper-link"'), locale).toBeGreaterThan(html.indexOf('class="ai-steps"'));
   }
 });
 

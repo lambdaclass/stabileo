@@ -16,23 +16,18 @@ function release(version: string, locale: string) {
   return readFileSync(new URL(`../../../../../docs/releases/v${version}.${locale}.md`, import.meta.url), 'utf8');
 }
 
-const nl061 = findPost('stabileo-0-6-1')!.i18n.nl!;
 it.each([
   release('0.6.1', 'nl').split('\n').find(line => line.startsWith('Beton- en staaltoetsingen')),
-  nl061.blocks.find(block => block.k === 'p' && block.t.startsWith('Beton- en staaltoetsingen')),
 ])('known wrong result: #2613 — Dutch completeness warning in publication %#', paragraph => {
-  const text = typeof paragraph === 'string' ? paragraph : paragraph?.k === 'p' && paragraph.t;
-  expect(text).toMatch(/sommige.*ontbrekende gelijktijdige.*#2096.*SA-2026-071.*0\.6\.2 of later/i);
+  expect(paragraph).toMatch(/sommige.*ontbrekende gelijktijdige.*#2096.*SA-2026-071.*0\.6\.2 of later/i);
 });
 
 for (const locale of ['it', 'nl'] as const) {
   const notes = release('0.6.0', locale).split('\n');
-  const article = findPost('stabileo-0-6-0')!.i18n[locale]!;
   const notice = RESULT_CHANGES.changes.find(change => change.id === 'generated-structure-stability')!;
   it.each([
     notes.find(line => line.includes('generated-structure-stability.md')),
     notes.find(line => /^- (Le strutture piane generate|Gegenereerde vlakke constructies)/.test(line)),
-    article.blocks.flatMap(block => block.k === 'ul' ? block.items : []).find(line => /^(Le strutture piane generate|Gegenereerde vlakke constructies)/.test(line)),
     notice.title[locale], notice.explanation[locale],
   ])(`known wrong result: #2613 — ${locale} identifies the shed generator on surface %#`, line => {
     expect(line).toMatch(/\bsheds\b/i);

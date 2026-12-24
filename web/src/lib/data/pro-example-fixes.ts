@@ -7,6 +7,7 @@
  */
 import { modelStore } from '../store/model.svelte';
 import { gradeById } from './structural-grades';
+import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { wallFoundation } from '../model/foundation/wall-foundation';
 import { looseShells, platesFromShells } from '../store/plates-from-shells';
 import { physicalPlates, plateLoadDef } from '../store/physical-plates';
@@ -47,11 +48,37 @@ const GRADE_BY_NAME: Array<[RegExp, string]> = [
 ];
 export function declareSteelGrades(): void {
   for (const m of modelStore.materials.values()) {
-    if ((m as { gradeId?: string }).gradeId) continue;
-    const hit = GRADE_BY_NAME.find(([re]) => re.test(m.name));
-    const grade = hit ? gradeById(hit[1]) : undefined;
-    if (!hit || !grade) continue;
-    modelStore.updateMaterial(m.id, { gradeId: hit[1], fu: (m as { fu?: number }).fu ?? grade.fu, fy: m.fy ?? grade.fy } as never);
+    const own = (m as { gradeId?: string; fu?: number });
+    if (own.gradeId && own.fu) continue;
+    const id = own.gradeId ?? GRADE_BY_NAME.find(([re]) => re.test(m.name))?.[1];
+    const grade = id ? gradeById(id) : undefined;
+    if (!id || !grade) continue;
+    modelStore.updateMaterial(m.id, { gradeId: id, fu: own.fu ?? grade.fu, fy: m.fy ?? grade.fy } as never);
+  }
+}
+
+const WELDED_ALL_AROUND = { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' } as const;
+
+/**
+ * The library's steel members are joined by welding all around their ends, so the net area of
+ * D.3 is the gross one; its single angles are loaded through their longer leg (E.5(a)); its
+ * cold-formed members are held against twisting by the sheeting and the sag rods, their joints
+ * checked apart. Declared as project data, where the user reads and changes it.
+ */
+export function declareSteelJoints(): void {
+  const d = designData();
+  const steel = [...modelStore.elements.values()].some((e) => {
+    const m = modelStore.materials.get(e.materialId) as { fy?: number; fu?: number } | undefined;
+    return !!m?.fy && m.fy > 80 && !!m.fu;
+  });
+  if (!steel) return;
+  const own = d.steelSheets ?? {};
+  if (!own.connections || !own.angles) {
+    patchOwnDesignData({ steelSheets: { ...own, connections: own.connections ?? { column: WELDED_ALL_AROUND, beam: WELDED_ALL_AROUND, brace: WELDED_ALL_AROUND }, angles: own.angles ?? { endCondition: 'e5aLong' } } });
+  }
+  for (const e of modelStore.elements.values()) {
+    if (e.coldFormed || !isColdFormedSection(modelStore.sections.get(e.sectionId))) continue;
+    modelStore.updateElement(e.id, { coldFormed: { torsionRestrained: true, connectionsChecked: true } });
   }
 }
 
@@ -95,6 +122,7 @@ function typicalJoints(connections: Record<'column' | 'beam' | 'brace', Joint>):
 
 export const PRO_EXAMPLE_FIXES: Readonly<Record<string, Fix>> = {
   ...(wallFoundation ? { 'pro-edificio-7p': wallFoundation.holdExampleCore } : {}),
+
 
   /*
    * The runway beam carried only its own dead load: there was no crane. One case now stands the

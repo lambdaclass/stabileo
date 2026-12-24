@@ -25,14 +25,16 @@
     label: string;
     heightPx?: number;
     showLegend?: boolean;
+    mesh?: boolean;
   }
-  const { topology, view, footprint, label, heightPx = 150, showLegend = false }: Props = $props();
+  const { topology, view, footprint, label, heightPx = 150, showLegend = false, mesh = false }: Props = $props();
 
   const p = $derived(projectTopology(topology, { view, footprint }));
   const vb = $derived(`${p.viewBox.x} ${p.viewBox.y} ${p.viewBox.w} ${p.viewBox.h}`);
   const nodeR = $derived(Math.max(p.viewBox.w, p.viewBox.h) / 260);
   const supR = $derived(Math.max(p.viewBox.w, p.viewBox.h) / 90);
   const roles = $derived(rolesPresent(topology.counts));
+  const SHELL_LINE = '#5fb3b9';
 
   /** Bearing symbol: a triangle under the node, as a drawing would show it. */
   function tri(x: number, y: number, r: number): string {
@@ -52,15 +54,17 @@
     {#each p.segments as s, i (i)}
       <line
         x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2}
-        stroke={ROLE_COLOUR[s.role]}
-        stroke-width={roleWidth(s.role, p.viewBox)}
+        stroke={mesh && s.role === 'beam' ? SHELL_LINE : ROLE_COLOUR[s.role]}
+        stroke-width={mesh && s.role === 'beam' ? roleWidth('bracing', p.viewBox) * 0.7 : roleWidth(s.role, p.viewBox)}
         stroke-linecap="round"
       />
     {/each}
 
-    {#each p.nodes as n, i (i)}
-      <circle cx={n.x} cy={n.y} r={nodeR} class="node" />
-    {/each}
+    {#if !mesh}
+      {#each p.nodes as n, i (i)}
+        <circle cx={n.x} cy={n.y} r={nodeR} class="node" />
+      {/each}
+    {/if}
 
     {#each p.supports as s, i (i)}
       <polygon points={tri(s.x, s.y, supR)} class="support" class:fixed={s.type === 'fixed'} />

@@ -521,7 +521,7 @@ export function requireCombinationInput(combinations: unknown): void {
 }
 
 const analysisFields = {
-  selfWeight: true, standaloneSelfWeight: true, combinationMethod: true, perCombination: true,
+  selfWeight: true, standaloneSelfWeight: true, combinationMethod: true, perCombination: true, referenceCases: true,
   shearDeformation: true, beamTorsion: true, eigenDivisions: true,
 } satisfies Record<keyof AnalysisSettings, true>;
 
@@ -539,6 +539,7 @@ function requireAnalysisInput(value: unknown): void {
   optionalValue('analysis.standaloneSelfWeight', analysis.standaloneSelfWeight, ['gravity']);
   recordNumbers('analysis', analysis, { required: [], optional: ['beamTorsion', 'eigenDivisions'] });
   optionalValue('analysis.eigenDivisions', analysis.eigenDivisions, [...EIGEN_DIVISION_CHOICES]);
+  if (analysis.referenceCases !== undefined) arrayOf('analysis.referenceCases', analysis.referenceCases, numberAt);
   if (analysis.selfWeight === undefined) return;
   arrayOf('analysis.selfWeight', analysis.selfWeight, (path, value) => {
     const weight = recordAt(path, value);

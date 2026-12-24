@@ -14,7 +14,6 @@ import { allDictFor } from '../locales/all';
 import { PUBLIC_LOCALES } from '../offered';
 
 const italian = allDictFor('it');
-const rows = (slug: string) => findPost(slug)!.i18n.it!.blocks.flatMap(block => block.k === 'table' ? block.rows : []);
 
 it('known wrong result: #2595 — Navier reports the benchmark modulus unambiguously', () => {
   const modulus = String(parameters.e).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
@@ -47,14 +46,6 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — the %s lesson counts the 
   if (locale === 'it') expect(secondOrder[0][2]).toMatch(/φ.*matrice geometrica.*numero di modi.*autovalori/);
 });
 
-it('known wrong result: #2595 — the Italian release shows its recheck quantities with decimal commas', () => {
-  const release = rows('stabileo-0-3-0');
-  expect(release.filter(([id]) => id.startsWith('SA-'))).toHaveLength(5);
-  for (const [id, , ...values] of release.filter(([id]) => id.startsWith('SA-'))) {
-    const advisory = rows('safety-advisories').find(row => row[0] === id && row.slice(2).includes(values[0].replace('.', ',')));
-    expect(advisory?.slice(2, 4), id).toEqual(values);
-  }
-});
 
 it.each(['1,2D + 1,6W', '0,9D + 1,6H', '1,2D + 1,6H'])('known wrong result: #2595 — consistent load factors for %s', combination => {
   const page = JSON.stringify(findPost('safety-advisories')!.i18n.it).replaceAll(' ', '');

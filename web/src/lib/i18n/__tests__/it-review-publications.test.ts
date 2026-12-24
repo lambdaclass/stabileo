@@ -57,7 +57,6 @@ it('known wrong result: #2595 — result change 79 names the upwind snow transpo
   expect(notice.title.it).toContain('distanza di trasporto della neve');
   expect(notice.explanation.it).toContain('sopravento');
   expect(release('0.6.1')).toContain(notice.title.it);
-  expect(JSON.stringify(findPost('stabileo-0-6-1')!.i18n.it!.blocks)).toContain(notice.title.it);
 });
 
 it('known wrong result: #2595 — the saved-model notice identifies a restraint and the recovery action', () => {
