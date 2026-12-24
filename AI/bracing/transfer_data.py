@@ -26,6 +26,8 @@ SPLITS = {
     "large": (140000, 1024),
     "tall": (150000, 512),
     "extra": (160000, 3456),
+    "repeat": (170000, 1024),
+    "combined": (180000, 512),
 }
 TESTS = ("same", "large", "tall")
 PAIRS = list(itertools.combinations(range(6), 2))
@@ -38,11 +40,15 @@ def spec(group, offset):
         raise ValueError("Index outside the split")
     index = start + offset
     rng = random.Random(f"transfer-v1/{index}")
-    plan = rng.choice(LARGE if group == "large" else SMALL)
+    plan = (
+        (3, 3)
+        if group == "combined"
+        else rng.choice(LARGE if group in ("large", "repeat") else SMALL)
+    )
     actions = PAIRS
     if group == "pretrain":
         actions = [(i,) for i in rng.sample(range(6), 4)] + rng.sample(TRIPLES, 4)
-    return index, plan, 4 if group == "tall" else None, actions
+    return index, plan, 4 if group in ("tall", "combined") else None, actions
 
 
 def case(group, offset):

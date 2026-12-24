@@ -5,6 +5,7 @@ import json
 
 import numpy as np
 from pairs_generate import evaluate
+from transfer_budget import CHALLENGES
 from transfer_data import PAIRS, ROOT, TESTS, digest, path, rows
 from transfer_eval import excess, methods, report
 from transfer_train import BUDGETS, SEEDS, arrays, filename
@@ -87,13 +88,26 @@ def capture(group, live):
 
 def build(live):
     provenance = {}
-    for name in ("pretrain", "train", "extra", "validation", *TESTS):
+    for name in ("pretrain", "train", "extra", "validation", *TESTS, *CHALLENGES):
         record = json.loads(path(name).with_suffix(".json").read_text())
         if record["data_sha256"] != digest(path(name)):
             raise ValueError("Data changed")
         provenance[name] = record
     if len({r["solver_sha256"] for r in provenance.values()}) != 1:
         raise ValueError("Different solver versions across splits")
+    probes = {}
+    acquisition = {}
+    for g in TESTS:
+        probes[g] = json.loads((ROOT / f"probe-{g}.json").read_text())
+        if (
+            probes[g]["source"] != provenance[g]["data_sha256"]
+            or probes[g]["train"] != provenance["train"]["data_sha256"]
+        ):
+            raise ValueError("Stale frozen probe")
+    for g in CHALLENGES:
+        acquisition[g] = json.loads((ROOT / f"budget-{g}.json").read_text())
+        if acquisition[g]["data_sha256"] != provenance[g]["data_sha256"]:
+            raise ValueError("Stale cost comparison")
     params = {}
     for name in ("gnn", "jepa"):
         p = filename(name, SEEDS[0], 128).with_suffix(".json")
@@ -101,6 +115,8 @@ def build(live):
     return {
         "solves": provenance,
         "parameters": params,
+        "probes": probes,
+        "acquisition": acquisition,
         "tests": {g: capture(g, live) for g in TESTS},
     }
 

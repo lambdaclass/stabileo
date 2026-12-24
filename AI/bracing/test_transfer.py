@@ -8,6 +8,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 from pairs_generate import evaluate, invoke, prepare
+from transfer_budget import COUNTS, restrict, selections
 from transfer_data import PAIRS, SPLITS, case, spec
 from transfer_eval import compare, excess, report, ridge, top3, variance
 from transfer_features import INPUTS, layout, public, sample
@@ -20,6 +21,7 @@ from transfer_model import (
     update,
     within_size_loss,
 )
+from transfer_probe import error_mm, local_fit, roof, support
 
 LIVE = "--live" in sys.argv
 torch.set_num_threads(1)
@@ -58,11 +60,35 @@ class TransferTests(unittest.TestCase):
                     sorted(map(len, edits)),
                     [1] * 4 + [3] * 4 if group == "pretrain" else [2] * 15,
                 )
-                self.assertEqual(3 in plan, group == "large")
-                self.assertEqual(stories == 4, group == "tall")
+                self.assertEqual(3 in plan, group in ("large", "repeat", "combined"))
+                self.assertEqual(stories == 4, group in ("tall", "combined"))
             with self.assertRaises(ValueError):
                 spec(group, size)
         self.assertEqual(SPLITS["extra"][1] * 16, SPLITS["pretrain"][1] * 9)
+
+    def test_training_budgets_and_information_boundary(self):
+        policies = {k: list(selections(k, 11)) for k in COUNTS}
+        for name, groups in policies.items():
+            self.assertEqual(sum(len(edit) + 1 for edit in groups), 2048)
+            for edit in groups:
+                self.assertEqual(len(set(edit)), COUNTS[name])
+                self.assertTrue(set(edit) <= set(range(15)))
+                if name == "cover":
+                    self.assertEqual(
+                        sorted(j for i in edit for j in PAIRS[i]), list(range(6))
+                    )
+        for seven, three in zip(policies["seven"], policies["three"]):
+            self.assertEqual(seven[:3], three)
+        row = example()
+        row["results"] = [{"drift": i + 1} for i in range(15)]
+        ids = policies["three"][0]
+        selected = sample(restrict(row, ids), False)
+        self.assertEqual(selected["actions"].shape, (3, 6))
+        for i in set(range(15)) - set(ids):
+            row["results"][i] = None
+        masked = sample(restrict(row, ids), False)
+        for k in masked:
+            np.testing.assert_array_equal(masked[k], selected[k])
 
     def test_public_only_and_story_axis(self):
         row = example()
@@ -137,6 +163,30 @@ class TransferTests(unittest.TestCase):
         torch.testing.assert_close(original, within_size_loss(scores, ratios))
         with self.assertRaises(ValueError):
             within_size_loss(scores, ratios[:, :4])
+
+    def test_roof_units_and_support_sets(self):
+        row = example()
+        row["results"] = [row["base"], {"u": np.zeros_like(row["base"]["u"]).tolist()}]
+        actual, scale = roof(row)
+        np.testing.assert_allclose(actual[0], 0)
+        nodes = row["model"]["nodes"]
+        expected = max(p["z"] for p in nodes.values()) * np.hypot(2.0, 1.0)
+        np.testing.assert_allclose(np.linalg.norm(actual[1], axis=-1) * scale, expected)
+        np.testing.assert_allclose(
+            error_mm(0, actual[None], np.array([scale])), [expected / 2]
+        )
+        blocks = support(32)
+        self.assertEqual(
+            [i for b in blocks for i in range(b.start, b.stop)], list(range(256))
+        )
+        self.assertEqual([b.start for b in blocks], [b.start for b in support(4)])
+        rng = np.random.default_rng(2026)
+        z = rng.normal(size=(32, 15, 4, 12))
+        y = z[..., :2] + 2
+        w, b = local_fit(z, y)
+        self.assertLess(np.mean(abs(z @ w + b - y)), 0.02)
+        with self.assertRaises(ValueError):
+            local_fit(np.zeros_like(z), y)
 
     def test_probe_and_sampling(self):
         rng = np.random.default_rng(0)

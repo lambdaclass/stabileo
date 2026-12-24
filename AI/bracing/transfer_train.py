@@ -88,6 +88,7 @@ def fit(method, seed, n):
     group = "pretrain" if pre else "train"
     x, y, source = arrays(group, n)
     sources[group] = source
+    labels = None
     if method in ZERO:
         if not (
             torch.all(x[3][:, :4].sum(-1) == 1) and torch.all(x[3][:, 4:].sum(-1) == 3)
@@ -110,6 +111,13 @@ def fit(method, seed, n):
         x = [torch.cat((a, b)) for a, b in zip(x, extra, strict=True)]
         y = torch.cat((y, labels))
         total += EPOCHS * SPLITS["pretrain"][1] // BATCH
+    optimize(method, seed, n, model, target, x, y, sources, total, labels=labels)
+
+
+def optimize(
+    method, seed, n, model, target, x, y, sources, total, *, labels=None, after=None
+):
+    pre = n is None
     peak = 0.0005 if pre else 0.00035
     opt = torch.optim.AdamW(model.parameters(), lr=peak, weight_decay=0.01)
     rng = torch.Generator().manual_seed(9000 + seed)
@@ -129,6 +137,11 @@ def fit(method, seed, n):
                     loss = loss + 0.5 * pretext(model, target, inputs, y[ids], z)
             elif pre:
                 loss = pretext(model, target, inputs, y[ids])
+            elif after is not None:
+                z = model.represent(*inputs)
+                loss = rank_loss(model.rank(z), y[ids].float()) + 0.5 * pretext(
+                    model, target, inputs, after[ids], z
+                )
             else:
                 loss = rank_loss(model(*inputs), y[ids].float())
             opt.zero_grad(set_to_none=True)
