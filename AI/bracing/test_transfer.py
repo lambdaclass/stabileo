@@ -11,7 +11,14 @@ from pairs_generate import evaluate, prepare
 from transfer_data import PAIRS, SPLITS, case, spec
 from transfer_eval import compare, excess, report, ridge, top3, variance
 from transfer_features import INPUTS, layout, public, sample
-from transfer_model import Ranker, differences, pretext, teacher, update
+from transfer_model import (
+    Ranker,
+    differences,
+    pretext,
+    teacher,
+    update,
+    within_size_loss,
+)
 
 LIVE = "--live" in sys.argv
 torch.set_num_threads(1)
@@ -119,6 +126,16 @@ class TransferTests(unittest.TestCase):
         self.assertLess(float(differences(static).abs().max()), 0.002)
         with self.assertRaises(ValueError):
             variance(np.zeros((1, 15, 8)))
+
+    def test_rankings_within_brace_count(self):
+        scores = torch.randn(7, 8)
+        ratios = torch.rand(7, 8) + 0.01
+        original = within_size_loss(scores, ratios)
+        # A common improvement for all triples must not change this loss.
+        ratios[:, 4:] *= 0.25
+        torch.testing.assert_close(original, within_size_loss(scores, ratios))
+        with self.assertRaises(ValueError):
+            within_size_loss(scores, ratios[:, :4])
 
     def test_probe_and_sampling(self):
         rng = np.random.default_rng(0)

@@ -8,12 +8,14 @@ import torch
 from transfer_control import SMALL, initial, small_scores
 from transfer_data import PAIRS, ROOT, TESTS
 from transfer_model import Ranker
-from transfer_train import BUDGETS, METHODS, SEEDS, arrays, restore
+from transfer_train import BUDGETS, METHODS, SEEDS, ZERO, arrays, restore
 
 PROBES = ("random_probe", "response_probe", "jepa_probe")
 
 
 def methods(n):
+    if n == 0:
+        return ["motion", *METHODS]
     return ["motion", *SMALL, *METHODS, *PROBES, *(["equal_cost"] if n == 128 else [])]
 
 
@@ -121,7 +123,7 @@ def compare(a, b):
     return interval(gain)
 
 
-def evaluate(group):
+def evaluate(group, include_zero=True):
     torch.set_num_threads(1)
     x, truth, source = arrays(group)
     base = initial(group)
@@ -150,11 +152,17 @@ def evaluate(group):
         "budgets": {},
     }
     selected = {}
-    for n in BUDGETS:
+    budgets = [*BUDGETS, 0] if include_zero else list(BUDGETS)
+    for n in budgets:
         errors = {}
         for method in methods(n):
             if method == "motion":
                 scores = energy
+            elif n == 0:
+                trained = ZERO[METHODS.index(method)]
+                scores = np.stack(
+                    [predict(restore(trained, seed, None)[0], x) for seed in SEEDS]
+                )
             elif method in SMALL:
                 scores = small_scores(method, n, base)
             elif method in PROBES:
@@ -174,7 +182,7 @@ def evaluate(group):
                 if k != "jepa" and k not in PROBES
             },
             "probe_minus": {
-                k: compare(errors["jepa_probe"], errors[k]) for k in PROBES[:-1]
+                k: compare(errors["jepa_probe"], errors[k]) for k in PROBES[:-1] if n
             },
         }
         print(

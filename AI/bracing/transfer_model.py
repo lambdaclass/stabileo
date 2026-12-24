@@ -94,7 +94,9 @@ class Ranker(nn.Module):
         return self.predict(torch.cat((corner, chosen, self.local(local)), dim=-1))
 
     def forward(self, *inputs):
-        z = self.represent(*inputs)
+        return self.rank(self.represent(*inputs))
+
+    def rank(self, z):
         # Pool the worst corner smoothly. Large logits are preferred.
         return -torch.logsumexp(self.score(z).squeeze(-1), dim=2)
 
@@ -116,8 +118,9 @@ def differences(x):
     return x * torch.rsqrt(x.square().mean(dim=(1, 2, 3), keepdim=True) + 1e-7)
 
 
-def pretext(model, target, inputs, after):
-    z = model.represent(*inputs)
+def pretext(model, target, inputs, after, z=None):
+    if z is None:
+        z = model.represent(*inputs)
     if target is None:
         prediction = model.readout(z)
         reference = after[:, :, :CORNERS]
@@ -137,3 +140,10 @@ def pretext(model, target, inputs, after):
 
 def rank_loss(scores, ratios):
     return F.cross_entropy(scores, (-32 * ratios.log()).softmax(dim=1))
+
+
+def within_size_loss(scores, ratios):
+    """Separate the four single-stack rankings from the four triple rankings."""
+    if scores.shape != ratios.shape or scores.shape[1] != 8:
+        raise ValueError("Expected four single-stack and four triple edits")
+    return rank_loss(scores.reshape(-1, 4), ratios.reshape(-1, 4))

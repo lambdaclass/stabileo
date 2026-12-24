@@ -7,13 +7,14 @@ import time
 
 import numpy as np
 import torch
-from transfer_data import ROOT, SPLITS, path
+from transfer_data import ROOT, SPLITS, path, rows
 from transfer_features import INPUTS
-from transfer_model import Ranker, pretext, rank_loss, teacher, update
+from transfer_model import Ranker, pretext, rank_loss, teacher, update, within_size_loss
 
 SEEDS = (11, 23, 47)
 METHODS = ("scratch", "response", "jepa")
 BUDGETS = {32: 160, 128: 400, 1024: 1280}
+ZERO = ("rank_only", "rank_response", "rank_jepa")
 BATCH = 32
 EPOCHS = 32
 
@@ -66,10 +67,14 @@ def rate(step, total):
 
 
 def fit(method, seed, n):
+    if method in ZERO and n is not None:
+        raise ValueError("Zero-pair training must not use the pair dataset")
     matched = method == "equal_cost"
     if matched and n != 128:
         raise ValueError("The equal-cost control applies only at 128 labelled frames")
-    if method not in (*METHODS, "equal_cost") or (n is None and method == "scratch"):
+    if method not in (*METHODS, *ZERO, "equal_cost") or (
+        n is None and method == "scratch"
+    ):
         raise ValueError("Unknown training task")
     torch.manual_seed(seed)
     torch.set_num_threads(1)
@@ -79,10 +84,22 @@ def fit(method, seed, n):
     if not pre and method in ("response", "jepa"):
         model, sources = restore(method, seed, None)
     model.train()
-    target = teacher(model) if pre and method == "jepa" else None
+    target = teacher(model) if pre and method in ("jepa", "rank_jepa") else None
     group = "pretrain" if pre else "train"
     x, y, source = arrays(group, n)
     sources[group] = source
+    if method in ZERO:
+        if not (
+            torch.all(x[3][:, :4].sum(-1) == 1) and torch.all(x[3][:, 4:].sum(-1) == 3)
+        ):
+            raise ValueError("Expected singles followed by triples")
+        labels = torch.tensor(
+            [
+                [s["drift"] / r["base"]["drift"] for s in r["results"]]
+                for r in rows("pretrain")
+            ],
+            dtype=torch.float32,
+        )
     total = EPOCHS * len(y) // BATCH if pre else BUDGETS[n]
     if matched:
         # Each pretraining frame needs one initial solve and eight edits.
@@ -105,7 +122,12 @@ def fit(method, seed, n):
         for ids in torch.randperm(len(y), generator=rng).split(BATCH):
             opt.param_groups[0]["lr"] = peak * rate(step, total)
             inputs = [v[ids] for v in x]
-            if pre:
+            if method in ZERO:
+                z = model.represent(*inputs)
+                loss = within_size_loss(model.rank(z), labels[ids])
+                if method != "rank_only":
+                    loss = loss + 0.5 * pretext(model, target, inputs, y[ids], z)
+            elif pre:
                 loss = pretext(model, target, inputs, y[ids])
             else:
                 loss = rank_loss(model(*inputs), y[ids].float())
@@ -155,14 +177,14 @@ def fit(method, seed, n):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("method", choices=(*METHODS, "equal_cost"))
+    parser.add_argument("method", choices=(*METHODS, *ZERO, "equal_cost"))
     parser.add_argument("seed", type=int, choices=SEEDS)
     parser.add_argument("--pretrain", action="store_true")
     parser.add_argument(
         "--budgets", nargs="+", type=int, choices=tuple(BUDGETS), default=list(BUDGETS)
     )
     args = parser.parse_args()
-    if args.pretrain:
+    if args.pretrain or args.method in ZERO:
         fit(args.method, args.seed, None)
     else:
         for budget in [128] if args.method == "equal_cost" else args.budgets:
