@@ -1,4 +1,5 @@
 const en = {
+  soon: 'Coming soon: purchases are not open yet.',
   plan: 'PRO plan',
   adds: 'Everything that is free, plus Stabileo AI.',
   tax: 'Applicable taxes are added and shown before you pay.',
@@ -13,6 +14,7 @@ export type OfferCopy = typeof en;
 export const offerCopy: Record<string, OfferCopy> = {
   en,
   es: {
+    soon: 'Disponible próximamente: todavía no se puede comprar.',
     plan: 'Plan PRO',
     adds: 'Todo lo gratuito, más Stabileo IA.',
     tax: 'Los impuestos que correspondan se suman y se muestran antes de pagar.',
@@ -22,6 +24,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Paddle.com, nuestro revendedor, procesa la venta y emite el comprobante.',
   },
   pt: {
+    soon: 'Em breve: ainda não é possível comprar.',
     plan: 'Plano PRO',
     adds: 'Tudo o que é gratuito, mais a Stabileo IA.',
     tax: 'Os impostos aplicáveis são somados e mostrados antes do pagamento.',
@@ -31,6 +34,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'A Paddle.com, nossa revendedora, processa a venda e emite o recibo.',
   },
   de: {
+    soon: 'Demnächst verfügbar: Käufe sind noch nicht möglich.',
     plan: 'PRO-Tarif',
     adds: 'Alles Kostenlose, dazu Stabileo AI.',
     tax: 'Anfallende Steuern kommen hinzu und werden vor der Zahlung angezeigt.',
@@ -40,6 +44,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Paddle.com, unser Wiederverkäufer, wickelt den Verkauf ab und stellt den Beleg aus.',
   },
   fr: {
+    soon: 'Bientôt disponible : les achats ne sont pas encore ouverts.',
     plan: 'Offre PRO',
     adds: 'Tout ce qui est gratuit, plus Stabileo IA.',
     tax: 'Les taxes applicables s’ajoutent et sont affichées avant le paiement.',
@@ -49,6 +54,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Paddle.com, notre revendeur, traite la vente et émet le reçu.',
   },
   it: {
+    soon: 'Disponibile a breve: non è ancora possibile acquistare.',
     plan: 'Piano PRO',
     adds: 'Tutto ciò che è gratuito, più Stabileo AI.',
     tax: 'Le imposte applicabili si aggiungono e vengono mostrate prima del pagamento.',
@@ -58,6 +64,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Paddle.com, il nostro rivenditore, gestisce la vendita ed emette la ricevuta.',
   },
   nl: {
+    soon: 'Binnenkort beschikbaar: kopen kan nog niet.',
     plan: 'PRO-abonnement',
     adds: 'Alles wat gratis is, plus Stabileo AI.',
     tax: 'Toepasselijke belastingen komen erbij en worden getoond voordat je betaalt.',
@@ -67,6 +74,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Paddle.com, onze wederverkoper, verwerkt de verkoop en geeft het betaalbewijs af.',
   },
   tr: {
+    soon: 'Çok yakında: satın alma henüz açık değil.',
     plan: 'PRO planı',
     adds: 'Ücretsiz olan her şey ve Stabileo AI.',
     tax: 'Geçerli vergiler eklenir ve ödemeden önce gösterilir.',
@@ -76,6 +84,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Satışı yetkili satıcımız Paddle.com işler ve makbuzu düzenler.',
   },
   hu: {
+    soon: 'Hamarosan elérhető: vásárolni még nem lehet.',
     plan: 'PRO csomag',
     adds: 'Minden, ami ingyenes, és a Stabileo AI.',
     tax: 'Az alkalmazandó adók hozzáadódnak, és fizetés előtt láthatók.',
@@ -85,6 +94,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Az értékesítést viszonteladónk, a Paddle.com bonyolítja, és ő állítja ki a bizonylatot.',
   },
   ru: {
+    soon: 'Скоро: покупка пока недоступна.',
     plan: 'Тариф PRO',
     adds: 'Всё бесплатное и Stabileo AI.',
     tax: 'Применимые налоги добавляются и показываются до оплаты.',
@@ -94,6 +104,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Продажу проводит и чек выдаёт наш реселлер Paddle.com.',
   },
   pl: {
+    soon: 'Wkrótce dostępne: zakupy nie są jeszcze możliwe.',
     plan: 'Plan PRO',
     adds: 'Wszystko, co darmowe, oraz Stabileo AI.',
     tax: 'Należne podatki są doliczane i pokazywane przed płatnością.',
@@ -103,6 +114,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Sprzedaż obsługuje i potwierdzenie wystawia nasz odsprzedawca, Paddle.com.',
   },
   id: {
+    soon: 'Segera hadir: pembelian belum dibuka.',
     plan: 'Paket PRO',
     adds: 'Semua yang gratis, ditambah Stabileo AI.',
     tax: 'Pajak yang berlaku ditambahkan dan ditampilkan sebelum Anda membayar.',
@@ -112,6 +124,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Paddle.com, reseller kami, memproses penjualan dan menerbitkan bukti pembayaran.',
   },
   vi: {
+    soon: 'Sắp ra mắt: hiện chưa thể mua.',
     plan: 'Gói PRO',
     adds: 'Mọi thứ miễn phí, cộng thêm Stabileo AI.',
     tax: 'Thuế áp dụng được cộng thêm và hiển thị trước khi bạn thanh toán.',
@@ -121,6 +134,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: 'Paddle.com, đơn vị bán lại của chúng tôi, xử lý giao dịch và cấp biên nhận.',
   },
   ja: {
+    soon: '近日提供開始：現在はまだ購入できません。',
     plan: 'PROプラン',
     adds: '無料の機能すべてに、Stabileo AIが加わります。',
     tax: '適用される税金が加算され、お支払い前に表示されます。',
@@ -130,6 +144,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: '販売の処理と領収書の発行は、当社の再販業者であるPaddle.comが行います。',
   },
   ko: {
+    soon: '곧 제공 예정: 아직 구매할 수 없습니다.',
     plan: 'PRO 요금제',
     adds: '무료 기능 전체에 Stabileo AI가 더해집니다.',
     tax: '해당 세금이 추가되며 결제 전에 표시됩니다.',
@@ -139,6 +154,7 @@ export const offerCopy: Record<string, OfferCopy> = {
     seller: '판매 처리와 영수증 발행은 당사의 리셀러인 Paddle.com이 담당합니다.',
   },
   zh: {
+    soon: '即将推出：目前尚不能购买。',
     plan: 'PRO 套餐',
     adds: '包含全部免费功能，并加上 Stabileo AI。',
     tax: '适用的税费会另外计入，并在付款前显示。',

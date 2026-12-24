@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { OFFER, offerPrice } from '../offer';
 import { offerCopy } from '../offer-i18n';
-import { OFFER_PUBLISHED } from '../../site-offer';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
 
 const catalog = readFileSync(new URL('../../../../../backend/apps/stabileo_billing/lib/stabileo_billing/catalog.ex', import.meta.url), 'utf8');
@@ -52,8 +51,18 @@ describe('the prices the public site announces', () => {
     expect(text).not.toMatch(/\{\w+\}/);
   });
 
-  it('stays off the public page until it is approved', () => {
-    expect(OFFER_PUBLISHED).toBe(false);
+  it('says it is not on sale yet while purchases are off, and only then', async () => {
+    const { render } = await import('svelte/server');
+    const { setPublicLocale } = await import('../../i18n/store.svelte');
+    setPublicLocale('en');
+    const { default: OfferPrices } = await import('../../../components/billing/OfferPrices.svelte');
+    for (const billing of [false, true]) {
+      vi.stubGlobal('__PUBLIC_FEATURES__', { ...__PUBLIC_FEATURES__, billing });
+      expect(render(OfferPrices).body.includes(offerCopy.en.soon)).toBe(!billing);
+    }
+  });
+
+  it('is on the public page only behind the switch', () => {
     const page = readFileSync(new URL('../../../components/landing/PricesPage.svelte', import.meta.url), 'utf8');
     expect(page).toMatch(/\{#if OFFER_PUBLISHED\}.*OfferPrices.*\{\/if\}/);
   });

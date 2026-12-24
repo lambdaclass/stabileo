@@ -13,6 +13,7 @@
 <section class="sec sec--ink offer" aria-labelledby="offer-title" data-testid="offer">
   <div class="wrap">
     <h2 id="offer-title" class="display">{text['billing.tab.plans']}</h2>
+    {#if !__PUBLIC_FEATURES__.billing}<p class="lead" data-testid="offer-soon">{copy.soon}</p>{/if}
     <div class="offer-cards">
       <article>
         <h3>{copy.plan}</h3>

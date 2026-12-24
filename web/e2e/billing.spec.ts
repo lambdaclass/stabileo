@@ -90,6 +90,7 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
     await expect(page.getByTestId('billing-plan-pro')).toContainText('1000 créditos por mes');
 
     await page.getByTestId('billing-buy-credits_500').click();
+    await expect(page.getByTestId('billing-accept').getByRole('link').first()).toHaveAttribute('href', /\/terms\/$/);
     await page.getByTestId('billing-confirm').click();
     expect(backend.checkouts).toEqual([{ price_id: 'price-500' }]);
 

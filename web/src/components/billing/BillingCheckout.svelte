@@ -4,6 +4,9 @@
   import { errorText } from '../../lib/api/error-text';
   import { billingStore } from '../../lib/billing/store.svelte';
   import { formatMoney } from '../../lib/billing/format';
+  import { publicHref } from '../../lib/i18n/public-routes';
+  import { publishedLocale } from '../../lib/i18n/published';
+  import { OFFER_PUBLISHED } from '../../lib/site-offer';
 
   const flow = $derived(billingStore.flow);
   const product = $derived('product' in flow ? flow.product : null);
@@ -41,6 +44,7 @@
       {#if recurring}<li>{t('billing.confirmRenews')}</li>{/if}
       <li>{t('billing.confirmTaxes')}</li>
     </ul>
+    <p class="bl-msg info" data-testid="billing-accept">{t('billing.accept')} <a href={publicHref('/terms', publishedLocale('/terms', i18n.locale))} target="_blank" rel="noopener">{t('billing.acceptTerms')}</a>{#if OFFER_PUBLISHED}, <a href={publicHref('/refunds', publishedLocale('/refunds', i18n.locale))} target="_blank" rel="noopener">{t('billing.acceptRefunds')}</a>{/if}</p>
     <div class="bl-actions">
       <button class="bl-btn primary" onclick={() => billingStore.confirm()} data-testid="billing-confirm">
         {flow.change ? t('billing.switch') : t('billing.goToPay')}
