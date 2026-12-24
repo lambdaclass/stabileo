@@ -151,7 +151,7 @@ export class DeformedSolids {
   }
 
   private fadeShell(key: string): void {
-    const picked = key[0] === 'P' ? uiStore.selectedPlates.has(Number(key.slice(1))) : uiStore.selectedShells.has(key);
+    const picked = uiStore.selectedShells.has(key);
     for (const c of this.rest.shellGroups.get(key)?.children ?? []) {
       const m = (c as THREE.Mesh).material as THREE.Material | undefined;
       const to = c.userData.shellEdge ? REST_EDGE : c.userData.shellFace ? REST_FACE : null;

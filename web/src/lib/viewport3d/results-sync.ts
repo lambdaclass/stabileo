@@ -137,15 +137,11 @@ let structureSize: { key: string; value: number } | null = null;
 
 /** The diagonal of the structure's bounding box, for the mode shapes' scale. */
 function computeStructureBBox(): number {
-  const key = `${modelStore.modelVersion}|${projectFlag()}`;
-  if (structureSize?.key !== key) structureSize = { key, value: measureStructure() };
-  return structureSize.value;
-}
-
-function measureStructure(): number {
+  const project2D = projectFlag();
+  const key = `${modelStore.modelVersion}|${project2D}`;
+  if (structureSize?.key === key) return structureSize.value;
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-  const project2D = projectFlag();
   for (const n of structureNodes(modelStore.nodes, modelStore.elements.values(), [...modelStore.plates.values(), ...modelStore.quads.values()])) {
     const p = projectNodeToScene(n, project2D);
     if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
@@ -153,7 +149,8 @@ function measureStructure(): number {
     if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
   }
   const dx = maxX - minX, dy = maxY - minY, dz = maxZ - minZ;
-  return Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+  structureSize = { key, value: Math.sqrt(dx * dx + dy * dy + dz * dz) || 1 };
+  return structureSize.value;
 }
 
 // ─── Deformed shape ──────────────────────────────────────────

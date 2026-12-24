@@ -29,5 +29,5 @@ test('@smoke PRO phone: settings, project or the AI give way to the result picke
     await expect(page.getByTestId('pm-place')).toHaveText(/deformed/i);
   }
   await page.getByTestId('pro-settings').click();
-  await expect(page.getByTestId('pm-place'), 'the shape still drawn does not name the settings').toHaveText(/settings/i);
+  await expect(page.getByTestId('pm-place'), 'the panel on screen names itself, not the shape still drawn').toHaveText(/settings/i);
 });
