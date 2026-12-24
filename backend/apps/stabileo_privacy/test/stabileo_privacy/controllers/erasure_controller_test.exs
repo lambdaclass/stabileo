@@ -196,6 +196,12 @@ defmodule StabileoPrivacy.Controllers.ErasureControllerTest do
     assert body["error"] == "blocked"
     assert "admin_account" in body["details"]["blockers"]
     assert Repo.get!(Account, admin.id).is_active
+
+    assert Repo.all(
+             from(r in StabileoRepo.Schemas.PrivacyRequest, where: r.account_id == ^admin.id)
+           ) == []
+
+    assert Repo.aggregate(StabileoRepo.Schemas.PrivacyReauthUse, :count) == 0
   end
 
   test "an account without new terms accepted can still ask", %{account: account, token: token} do

@@ -10,7 +10,7 @@ defmodule StabileoPrivacy.Requests do
   require Logger
 
   alias StabileoAuth.Accounts
-  alias StabileoPrivacy.{Deadlines, Erasure, Tasks}
+  alias StabileoPrivacy.{Deadlines, Erasure, Impact, Tasks}
   alias StabileoRepo.{Listing, Repo}
 
   alias StabileoRepo.Schemas.{
@@ -71,7 +71,8 @@ defmodule StabileoPrivacy.Requests do
   answered: its code is spent here, once. The same code again answers the request it opened.
   """
   def erase_from_profile(%Account{} = account, reauth) do
-    with {:ok, request} <- open_from_profile(account, reauth),
+    with :ok <- unblocked(account),
+         {:ok, request} <- open_from_profile(account, reauth),
          {:ok, request} <- Erasure.restrict(request, actor_id: nil) do
       case Erasure.execute(request) do
         {:ok, executed} ->
@@ -84,6 +85,13 @@ defmodule StabileoPrivacy.Requests do
 
           {:ok, Repo.get!(PrivacyRequest, request.id)}
       end
+    end
+  end
+
+  defp unblocked(account) do
+    case Impact.compute(account).blockers do
+      [] -> :ok
+      blockers -> {:error, {:blocked, blockers}}
     end
   end
 
@@ -230,7 +238,7 @@ defmodule StabileoPrivacy.Requests do
       "channel" => attrs["channel"] || "email",
       "subject_email" => present(attrs["account_email"]) || account_email
     })
-    |> insert(server)
+    |> insert(server, mode: :savepoint)
     |> case do
       {:ok, request} -> request
       {:error, reason} -> Repo.rollback(reason)
