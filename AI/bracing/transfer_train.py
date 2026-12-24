@@ -66,14 +66,17 @@ def rate(step, total):
 
 
 def fit(method, seed, n):
-    if method not in METHODS or (n is None and method == "scratch"):
+    matched = method == "equal_cost"
+    if matched and n != 128:
+        raise ValueError("The equal-cost control applies only at 128 labelled frames")
+    if method not in (*METHODS, "equal_cost") or (n is None and method == "scratch"):
         raise ValueError("Unknown training task")
     torch.manual_seed(seed)
     torch.set_num_threads(1)
     model = Ranker()
     sources = {}
     pre = n is None
-    if not pre and method != "scratch":
+    if not pre and method in ("response", "jepa"):
         model, sources = restore(method, seed, None)
     model.train()
     target = teacher(model) if pre and method == "jepa" else None
@@ -81,6 +84,15 @@ def fit(method, seed, n):
     x, y, source = arrays(group, n)
     sources[group] = source
     total = EPOCHS * len(y) // BATCH if pre else BUDGETS[n]
+    if matched:
+        # Each pretraining frame needs one initial solve and eight edits.
+        # Each pair-labelled frame needs one initial solve and 15 edits.
+        extra, labels, sources["extra"] = arrays("extra")
+        if len(labels) * 16 != SPLITS["pretrain"][1] * 9:
+            raise ValueError("Different FEM cost")
+        x = [torch.cat((a, b)) for a, b in zip(x, extra, strict=True)]
+        y = torch.cat((y, labels))
+        total += EPOCHS * SPLITS["pretrain"][1] // BATCH
     peak = 0.0005 if pre else 0.00035
     opt = torch.optim.AdamW(model.parameters(), lr=peak, weight_decay=0.01)
     rng = torch.Generator().manual_seed(9000 + seed)
@@ -143,7 +155,7 @@ def fit(method, seed, n):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("method", choices=METHODS)
+    parser.add_argument("method", choices=(*METHODS, "equal_cost"))
     parser.add_argument("seed", type=int, choices=SEEDS)
     parser.add_argument("--pretrain", action="store_true")
     parser.add_argument(
@@ -153,5 +165,5 @@ if __name__ == "__main__":
     if args.pretrain:
         fit(args.method, args.seed, None)
     else:
-        for budget in args.budgets:
+        for budget in [128] if args.method == "equal_cost" else args.budgets:
             fit(args.method, args.seed, budget)

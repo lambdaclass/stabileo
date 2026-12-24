@@ -25,6 +25,7 @@ SPLITS = {
     "same": (130000, 512),
     "large": (140000, 1024),
     "tall": (150000, 512),
+    "extra": (160000, 3456),
 }
 TESTS = ("same", "large", "tall")
 PAIRS = list(itertools.combinations(range(6), 2))

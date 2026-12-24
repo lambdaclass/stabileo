@@ -20,3 +20,17 @@ Use the first 32, 128 and 1,024 rank training buildings as nested budgets. Keep 
 Use the same baseline solve and three additional Rust checks per decision. The offline benchmark computes all 15 results to measure misses. Pretraining uses solved transitions without pair-ranking labels. It still has a simulation cost. The extra information from these solves can also train a directly supervised response model. A win over training from scratch alone cannot establish a JEPA advantage.
 
 This experiment varies one family of synthetic frames under a single load pattern per building. Preserve solver warnings. A lower linear drift does not establish stability, code compliance or performance on real projects.
+
+### Additional cost control, specified before test evaluation
+
+What if we spend every pretraining solve on pair labels instead? The 6,144 pretraining buildings require 55,296 Rust analyses including the originals. They cost the same number of solves as 3,456 additional buildings with every pair labelled. For the 128-building comparison, train a fourth transformer directly on all 3,584 labelled frames for 6,544 optimizer updates. This matches the total number of analyses and updates. It changes the number of independent buildings, actions per building and compute per update. Compare the policies at equal analysis counts without treating them as equal timing measurements.
+
+### Training and diagnostics
+
+The encoder reads a graph of four corners and six possible brace stacks. Edges encode signed distance, shared columns and parallel orientation. Use corner and stack movements in the original solution and normalize by the original drift. The six graph-attention blocks use width 128 and four heads. The edit predictor receives pooled selected stacks and their geometry relative to each corner. The complete training module has 1,206,669 parameters including both pretraining heads.
+
+On each pretraining frame predict the effect of the eight edits. Center over edits at each corner and divide by one RMS per frame to avoid rewarding a prediction that just copies the building. The JEPA target is the four corner embeddings from a moving-average graph encoder seeing the edited motion at corners and stacks. The direct response target is the signed interstory motion at the four corners. Both use the same graphs, edited solves, optimizer schedule and 32 epochs. They use different target dimensions and the graph teacher can aggregate information from stack motions.
+
+For ranking, discard the pretraining heads and fine-tune all shared layers. All three methods get 160, 400 and 1,280 updates for 32, 128 and 1,024 frames respectively, with identical downstream batch orders for each seed. Use the final checkpoint, without selecting seeds or epochs by downstream results. Compare also with the existing one-message graph model trained on each budget and its original motion rule.
+
+As an independent check, freeze representations before any ranking updates. Use the same fixed ridge regression on differences in the mean predicted corner embedding between edits, fitted to negative log drift ratios centered within a building. Compare JEPA, direct response and random initialization. Inspect the effective rank of the centered features and the variance between actions on the validation split. A small pretraining loss alone is inconclusive if features collapse.
