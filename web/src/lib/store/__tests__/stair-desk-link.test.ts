@@ -245,6 +245,16 @@ describe('a designed stair\'s hypotheses against its flight\'s', () => {
     expect(modelRow(own)?.status).toBe('notVerified');
   });
 
+  it('in an older project, whose stair does not state its live load, the one its plates carry is compared', () => {
+    const { id } = bay(STRAIGHT, { live: 7 });
+    saveStair({ ...stairEntries()[0]!, live: 5, liveEdited: true });
+    delete (modelStore.model.groups.get(id)!.data as { circulation: { live?: number } }).circulation.live;
+    const [h, ...rest] = stairHypotheses(stairEntries()[0]!)!;
+    expect(rest).toEqual([]);
+    expect(h).toMatchObject({ what: 'live', sheet: 5, effect: 'unsafe' });
+    expect(h!.model).toBeCloseTo(7, 6);
+  });
+
   it('a live load typed above the flight\'s is on the safe side: said, and the design holds', () => {
     bay(STRAIGHT, { live: 7 });
     saveStair({ ...stairEntries()[0]!, live: 9, liveEdited: true });

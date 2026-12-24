@@ -40,7 +40,7 @@ export interface EndTransfer {
   /** What should reach the structure, kN, [dead, live]: the reaction, or the share of it beams take where the rest goes into the ground or on nothing. */
   expected: [number, number];
   actual: [number, number];
-  /** actual / expected, the least of the cases (more than 1 when loaded twice); 1 when nothing is expected. */
+  /** actual / expected, the least of the cases (more than 1 when loaded twice); where none is expected, 1 with no load and 1 plus the load over the end's whole reaction with one. */
   share: number;
 }
 
@@ -92,7 +92,7 @@ export function endTransfers(rec: AsLoadsRecord, m: TransferModel): EndTransfer[
         if (d.caseId === dead) actual[0] += (d.q ?? 0) * area; else if (d.caseId === live) actual[1] += (d.q ?? 0) * area;
       }
     }
-    const ratios = [0, 1].flatMap((c) => (expected[c]! > 1e-9 ? [actual[c]! / expected[c]!] : actual[c]! > 1e-9 ? [Infinity] : []));
+    const ratios = [0, 1].flatMap((c) => (expected[c]! > 1e-9 ? [actual[c]! / expected[c]!] : actual[c]! > 1e-9 ? [1 + actual[c]! / (full[0]! + full[1]! || actual[c]!)] : []));
     const low = ratios.length ? Math.min(...ratios) : 1, high = ratios.length ? Math.max(...ratios) : 1;
     out.push({ end, expected, actual, share: high > 1 + 1e-6 ? high : low });
   }

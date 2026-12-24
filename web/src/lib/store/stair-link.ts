@@ -12,7 +12,7 @@ import { concreteOf, onStairModelRows, saveStairs, saveStair, stairEntries, type
 import type { CheckRow } from '../design-contract';
 import type { StairSpec } from '../model/stair';
 import { findOccupancy } from '../codes/cirsoc101/live-loads';
-import type { StoredCirculation } from '../model/building/circulation-on-plan';
+import { circulationLive, type StoredCirculation } from '../model/building/circulation-on-plan';
 import { assignFlights, storedLayout } from '../model/building/circulation-flights';
 
 /** For each flight of a stair laid out again, by index, the desk's stair that was designed from it. */
@@ -198,7 +198,8 @@ export function stairHypotheses(e: StairEntry): StairHypothesis[] | null {
   if (!f) return null;
   const out: StairHypothesis[] = [];
   const near = (a: number, b: number, tol = 1e-6) => Math.abs(a - b) <= tol;
-  const live = at.circulation.live ?? 0;
+  const groups = [...modelStore.model.groups.values()].filter((g) => g.members.quads?.some((q) => at.plates.includes(q))).map((g) => g.id);
+  const live = circulationLive({ circulation: at.circulation, quads: at.plates, groups });
   if (!near(e.live, live)) out.push({ what: 'live', sheet: e.live, model: live, unit: 'kN/m²', effect: e.live > live ? 'safe' : 'unsafe', ...(!e.liveEdited && near(e.live, codeStairLive()) ? { source: 'code' as const } : {}) });
   const shells = at.plates.map((q) => modelStore.quads.get(q)).filter((q): q is NonNullable<typeof q> => !!q);
   const waist = shells.length ? Math.min(...shells.map((q) => q.thickness)) : e.waist;

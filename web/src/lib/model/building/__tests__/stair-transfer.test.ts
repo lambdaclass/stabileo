@@ -26,6 +26,7 @@ import { layoutCirculation, type CirculationSpec } from '../circulation';
 import { circulationLive, placeCirculation, placeCirculationAsLoads, storedCirculations, type CirculationEnd } from '../circulation-on-plan';
 import { editCirculationWhy } from '../element-edits';
 import { buildingIssues } from '../review';
+import { endTransfers, transferHolds } from '../stair-transfer';
 import { meshBeforeAnalysis, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { syncDefinedLoadsForAnalysis } from '../../../store/defined-loads';
 import { deserializeProjectOrThrow, serializeProject } from '../../../store/file';
@@ -187,6 +188,16 @@ describe('a stair put on its supports as loads, end by end', () => {
     expect(live.y).toBeCloseTo(2.5, 6);
     // The strip is 0.2 m into the slab from the head: its centroid 0.1 m past it.
     expect(live.x).toBeCloseTo(4.6, 6);
+  });
+
+  it('a load at an end that goes into the ground is said as a finite share, not Infinity', () => {
+    const nodes = new Map([[1, { x: 0, y: 0, z: 0 }], [2, { x: 1, y: 0, z: 0 }]]);
+    const [foot] = endTransfers(
+      { loads: [], live: 3, waist: WAIST, tag: 's', cases: [DEAD, LIVE], expected: [[10, 6], [10, 6]], ends: [{ on: 'ground', covered: 0 }, { on: 'beam', covered: 1 }] },
+      { nodes, elements: new Map([[1, { nodeI: 1, nodeJ: 2 }]]), groups: new Map(), loads: [{ type: 'distributed3d', data: { generatedBy: 's:0', caseId: DEAD, elementId: 1, qZI: -8, qZJ: -8 } }] },
+    )!;
+    expect(foot!.share).toBeCloseTo(1.5, 9);
+    expect(transferHolds(foot!)).toBe(false);
   });
 
   it('nothing at the head: all of it on nothing, said by the review, the diagnostics and the end itself', () => {
