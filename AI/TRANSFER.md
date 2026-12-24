@@ -82,3 +82,7 @@ After seeing an exploratory advantage on four-stack choices, freeze this replica
 ### Additional supervised control for the confirmation buildings
 
 Before scoring the confirmation buildings, add a separate comparison informed by the original results. If an engineer already knows the required number of stacks, should we generate labels for that exact task? Use the same 6,144 small training frames, six available bays, 55,296 analyses, 6,144 updates and confirmation seeds. Replace the four singles and four triples with eight uniformly sampled, distinct four-stack layouts from the 15 available. Train directly on a single ranking of all eight. Evaluate only on the two confirmation cohorts. This control knows the test stack count. It does not change the primary comparison between models that have never seen four stacks.
+
+### Stress test on all twelve perimeter bays
+
+Use 128 fresh 3×3 plans with two or three stories, IDs 199000–199127. Rank both four stacks out of twelve (495 layouts) and six out of twelve (924 layouts). The first isolates a larger action set at a familiar stack count for the supervised control. The second tests a count unseen by any method. Use the three confirmation seeds and the same four models without any updates. Report the original three-check metric plus coverage after 1, 5, 10, 20 and 70 checks. Compare with the motion rule and uniform sampling. Keep this exploratory test separate from the 70-layout confirmation. The exhaustive reference costs 181,760 additional Rust analyses, including each initial solve once.
