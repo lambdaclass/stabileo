@@ -7,10 +7,11 @@ from unittest.mock import patch
 
 import numpy as np
 import torch
-from pairs_generate import evaluate, prepare
+from pairs_generate import evaluate, invoke, prepare
 from transfer_data import PAIRS, SPLITS, case, spec
 from transfer_eval import compare, excess, report, ridge, top3, variance
 from transfer_features import INPUTS, layout, public, sample
+from transfer_live import decision
 from transfer_model import (
     Ranker,
     differences,
@@ -160,6 +161,30 @@ class TransferTests(unittest.TestCase):
             excess(choices * 0, truth)
         with self.assertRaises(ValueError):
             top3(scores * np.nan)
+
+    @unittest.skipUnless(LIVE, "requires the Rust solver")
+    def test_live_choices_precede_audit(self):
+        with patch("pairs_generate.invoke", wraps=invoke) as calls:
+            row = prepare(200028, plan=(2, 3))
+            net = Ranker().eval()
+            result = decision(row, net)
+            self.assertEqual(result["solves"], 4)
+            self.assertNotIn("audit", result)
+            self.assertEqual(calls.call_count, 1)
+            self.assertEqual(len(calls.call_args.args[1]["additions"]), 3)
+            audited = decision(row, net, True)
+            self.assertEqual(calls.call_count, 3)
+            self.assertEqual(
+                [len(c.args[1]["additions"]) for c in calls.call_args_list], [3, 3, 12]
+            )
+            self.assertEqual(audited["winner"], result["winner"])
+            self.assertEqual(audited["checked"], result["checked"])
+            self.assertEqual(audited["solves"], 16)
+            self.assertEqual(
+                {r["pair"] for r in result["checked"] + audited["audit"]["other"]},
+                set(range(15)),
+            )
+            self.assertGreaterEqual(audited["audit"]["excess"], 0)
 
     @unittest.skipUnless(LIVE, "requires the Rust solver")
     def test_separate_solves_and_motion(self):
