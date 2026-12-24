@@ -1,3 +1,4 @@
+import { baseLook, setBaseLook, type BaseLook } from './category-tone';
 import * as THREE from 'three';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { viewVisibility, visibleElements, visiblePlates, visibleQuads } from '../store/view-state.svelte';
@@ -12,6 +13,7 @@ import { DeformedMembers, type MemberSolid } from '../three/deformed-members';
 import { DeformedShells, type ShellSolid } from '../three/deformed-shells';
 import type { ElementsBatched } from '../three/elements-batched';
 import { memberStations, type MemberStations } from '../three/member-stations';
+import { COLORS } from '../three/selection-helpers';
 
 type Pt = { x: number; y: number; z: number };
 
@@ -25,7 +27,12 @@ export interface RestScene {
   elementGroups: Map<number, THREE.Group>;
   shellGroups: Map<string, THREE.Group>;
   elementsBatched: ElementsBatched;
+  /** The members' and shells' offset arms and outlines, which belong to the structure at rest. */
+  offsetGuides?: () => ReadonlyArray<THREE.Object3D | null>;
 }
+
+/** The mesh at rest under a deformed one, in the line views. */
+const REST_EDGE = 0.16, REST_FACE = 0.03;
 
 const profileOf = (group: THREE.Group | undefined): THREE.Mesh | null =>
   (group?.children.find((c) => c instanceof THREE.Mesh && c.children.some((e) => e.userData.sectionEdge)) as THREE.Mesh | undefined) ?? null;
@@ -44,6 +51,7 @@ export class DeformedSolids {
   private readonly elements = new Map<number, Element>();
   private readonly shellKeys: string[] = [];
   private readonly volumes = uiStore.renderMode3D === 'sections';
+  private readonly faded = new Map<THREE.Material, BaseLook & { to: number }>();
 
   static key(projected: boolean): string {
     return `${uiStore.renderMode3D}|${uiStore.planView3D}|${modelStore.modelVersion}|${viewVisibility.version}|${viewCategories.hiddenKey}|${deformedView.exact}|${projected}`;
@@ -111,8 +119,8 @@ export class DeformedSolids {
       const group = this.rest.shellGroups.get(key), face = faceOf(group);
       if (this.volumes) {
         if (!face || group!.userData.asBuilt === 'covered') return;
-        this.shellKeys.push(key);
       }
+      this.shellKeys.push(key);
       const offset = this.volumes && s.offset ? resolveShellOffsetGlobal(s.offset, corners as Pt[]) : null;
       solids.push({
         key, nodes: s.nodes, corners: corners as Pt[], thickness: s.thickness,
@@ -126,7 +134,7 @@ export class DeformedSolids {
     if (!solids.length) return;
     this.shells = new DeformedShells(solids, field.displacements, {
       look: this.volumes ? 'solid' : 'surface', curved: deformedView.exact,
-      edgeColor: this.volumes ? 0x12202e : this.surfaceColor(),
+      edgeColor: this.volumes ? COLORS.solidEdge! : this.surfaceColor(),
     }, this.scale);
     this.group.add(this.shells.group);
   }
@@ -142,9 +150,33 @@ export class DeformedSolids {
     this.shells?.recolor();
   }
 
-  /** Keep what is drawn deformed from being drawn at rest too; the members' axes stay as the reference. */
+  private fadeShell(key: string): void {
+    const picked = key[0] === 'P' ? uiStore.selectedPlates.has(Number(key.slice(1))) : uiStore.selectedShells.has(key);
+    for (const c of this.rest.shellGroups.get(key)?.children ?? []) {
+      const m = (c as THREE.Mesh).material as THREE.Material | undefined;
+      const to = c.userData.shellEdge ? REST_EDGE : c.userData.shellFace ? REST_FACE : null;
+      if (!m || to === null || picked === !this.faded.has(m)) continue;
+      if (picked) { this.unfade(m); continue; }
+      this.faded.set(m, { ...baseLook(m), to });
+      setBaseLook(m, { transparent: true, opacity: to });
+    }
+  }
+
+  private unfade(m: THREE.Material): void {
+    const was = this.faded.get(m);
+    if (was && baseLook(m).opacity === was.to) setBaseLook(m, { opacity: was.opacity, transparent: was.transparent });
+    this.faded.delete(m);
+  }
+
+  /** Keep what is drawn deformed from being drawn at rest too: gone under the volumes, their axes left as the reference, and faint under the lines. */
   hideRest(): void {
-    if (!this.volumes) return;
+    for (const g of this.rest.offsetGuides?.() ?? []) if (g) g.visible = false;
+    if (!this.volumes) {
+      if (uiStore.renderMode3D !== 'wireframe') return;
+      for (const key of this.shellKeys) this.fadeShell(key);
+      this.rest.elementsBatched.setReference(true, 1.5);
+      return;
+    }
     for (const id of this.elements.keys()) { const g = this.rest.elementGroups.get(id); if (g) g.visible = false; }
     for (const key of this.shellKeys) { const g = this.rest.shellGroups.get(key); if (g) g.visible = false; }
     this.rest.elementsBatched.setReference(true);
@@ -155,7 +187,9 @@ export class DeformedSolids {
     this.group.removeFromParent();
     this.members?.dispose();
     this.shells?.dispose();
-    if (!this.volumes) return;
+    for (const g of this.rest.offsetGuides?.() ?? []) if (g) g.visible = true;
+    for (const m of [...this.faded.keys()]) this.unfade(m);
+    if (!this.volumes) { this.rest.elementsBatched.setReference(false); return; }
     const apart = resultsStore.diagramType === 'despiece';
     for (const id of this.elements.keys()) { const g = this.rest.elementGroups.get(id); if (g) g.visible = !apart; }
     for (const key of this.shellKeys) { const g = this.rest.shellGroups.get(key); if (g) g.visible = true; }

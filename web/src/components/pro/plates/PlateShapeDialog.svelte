@@ -205,7 +205,7 @@
   .psd-overlay::backdrop { background: rgba(0, 0, 0, 0.45); }
   .psd { width: min(720px, 100%); max-height: 92vh; overflow: auto; background: var(--st-surface); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 0.76rem; }
   h3 { margin: 0; font-size: 0.9rem; color: var(--st-text); }
-  .psd-seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
+  .psd-seg { flex: none; display: inline-flex; align-self: flex-start; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .psd-seg button { padding: 3px 10px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .psd-seg button + button { border-left: 1px solid var(--st-hair-strong); }
   .psd-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }

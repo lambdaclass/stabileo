@@ -111,6 +111,7 @@ export interface ResultsSyncContext {
   deformedGroup: THREE.Group | null;
   /** The volumes drawn deformed, kept while only the field or its scale changes. */
   deformedSolids?: DeformedSolids | null;
+  offsetGuides?: () => ReadonlyArray<THREE.Object3D | null>;
   /** Whether the members at rest are faded behind a deformed shape. */
   restFaded?: boolean;
   detailDimmed?: boolean;

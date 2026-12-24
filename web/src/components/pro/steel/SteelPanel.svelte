@@ -268,7 +268,7 @@
   .census li { display: flex; justify-content: space-between; padding: 1px 0; color: var(--st-text-2); }
   .summary { margin: 0; font-size: 0.74rem; color: var(--st-text); }
   .inferred { margin: 0; font-size: 0.68rem; color: var(--st-warn); }
-  .table-wrap { overflow-x: auto; }
+  .table-wrap { flex: none; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
   th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--st-surface-3); }
   th { color: var(--st-text-2); font-weight: 600; }

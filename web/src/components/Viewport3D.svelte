@@ -1368,6 +1368,7 @@
       elementGroups,
       elementsBatched,
       shellGroups: sceneCtx.shellGroups,
+      offsetGuides: () => [sceneCtx.offsetVizGroup, sceneCtx.shellOffsetVizGroup],
       deformedGroup: null, diagramGroup: null, overlayDiagramGroup: null,
       reactionGroup: null, constraintForcesGroup: null, nodeLabelsGroup: null, elementLabelsGroup: null, lengthLabelsGroup: null, shellLabelsGroup: null, verificationLabelsGroup: null,
       lastDeformedAnimScale: null, lastDespieceSep: null,
@@ -1402,7 +1403,9 @@
   function syncElements() { perfTimed(() => _syncElements(sceneCtx)); toneDirty = true; }
   function syncSupports() { perfTimed(() => _syncSupports(sceneCtx)); toneDirty = true; }
   function syncLoads() { perfTimed(() => _syncLoads(sceneCtx)); toneDirty = true; }
-  function syncShells() { perfTimed(() => _syncShells(sceneCtx)); toneDirty = true; }
+  function syncShells() { perfTimed(() => _syncShells(sceneCtx)); restDeformed(); toneDirty = true; }
+  /** What a sync has just drawn at rest gives way again to a deformed shape on screen. */
+  function restDeformed() { resultsCtx?.deformedSolids?.hideRest(); }
   /** Set by every rebuild of a category's objects: the next frame draws them in their state again. */
   let toneDirty = true;
   function applyCategoryTones() {
@@ -1432,8 +1435,8 @@
   // the final position. 'always'-mode triads + offset arms are the dominant
   // remaining per-tick cost; this removes it from the drag.
   function syncLocalAxes() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncLocalAxes(sceneCtx)); }
-  function syncMemberOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncMemberOffsets(sceneCtx)); }
-  function syncShellOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncShellOffsets(sceneCtx)); }
+  function syncMemberOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncMemberOffsets(sceneCtx)); restDeformed(); }
+  function syncShellOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncShellOffsets(sceneCtx)); restDeformed(); }
   /** Run the drag-suppressed decorative syncs once after a node drag finishes. */
   function finalizeDecorAfterDrag() {
     // The concrete followed the drag at a lower rate: drawn once more where the node was left.
@@ -1447,6 +1450,7 @@
   }
   function syncSelection() {
     _syncSelection(sceneCtx);
+    restDeformed();
     // Drawn as members, a shell shows its offset while selected (`shell-members.ts`).
     if (meshHidden()) syncShellOffsets();
     // Re-apply color map if active (syncSelection overwrites element colors)

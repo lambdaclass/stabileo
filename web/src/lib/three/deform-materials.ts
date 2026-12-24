@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { STATION_INTERVALS } from './member-stations';
 import { SHELL_SHAPE_OPACITY } from './result-colors';
+import { COLORS } from './selection-helpers';
 
 /** The scale of a deformed shape: every material of it reads this one object. */
 export interface DeformScale { value: number }
@@ -78,7 +79,7 @@ function patch(mat: THREE.Material, kind: 'member' | 'shell', scale: DeformScale
 
 export function memberMaterials(scale: DeformScale, members: THREE.DataTexture): { face: THREE.MeshStandardMaterial; edge: THREE.LineBasicMaterial } {
   const face = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.3, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  const edge = new THREE.LineBasicMaterial({ color: 0x12202e, transparent: true, opacity: 0.55 });
+  const edge = new THREE.LineBasicMaterial({ color: COLORS.solidEdge, transparent: true, opacity: 0.55 });
   patch(face, 'member', scale, members);
   patch(edge, 'member', scale, members);
   return { face, edge };

@@ -1,3 +1,4 @@
+import { toneObject } from '../category-tone';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { modelStore, resultsStore, uiStore } from '../../store';
@@ -102,5 +103,46 @@ describe('the deformed shape in the sections view', () => {
     expect(visible(ctx)).toEqual([true, true]);
     syncDeformed(ctx, 40);
     expect(ctx.deformedSolids!.scale.value).toBe(40);
+  });
+
+  it('in the line view keeps a selected slab in full, and a halftone put on meanwhile leaves nothing faint', () => {
+    const ctx = scene();
+    uiStore.renderMode3D = 'wireframe';
+    const [key, group] = [...ctx.shellGroups][0]!;
+    const looks = () => group.children.map((c) => { const m = (c as THREE.Mesh).material as THREE.Material; return [m.transparent, m.opacity]; });
+    const before = looks();
+    show(-0.01);
+    syncDeformed(ctx);
+    expect(looks()).not.toEqual(before);
+    uiStore.selectShell(key);
+    ctx.deformedSolids!.hideRest();
+    expect(looks()).toEqual(before);
+    uiStore.clearSelection();
+    ctx.deformedSolids!.hideRest();
+    expect(looks()).not.toEqual(before);
+    toneObject(group, 'halftone');
+    resultsStore.diagramType = 'none';
+    syncDeformed(ctx);
+    toneObject(group, 'visible');
+    expect(looks()).toEqual(before);
+  });
+
+  it('in the line view draws the structure at rest faint and without its offset guides, and brings all of it back', () => {
+    const ctx = scene(), guide = new THREE.Group();
+    ctx.offsetGuides = () => [guide, null];
+    uiStore.renderMode3D = 'wireframe';
+    const look = () => [...ctx.shellGroups.values()].flatMap((g) => g.children.map((c) => { const m = (c as THREE.Mesh).material as THREE.Material; return [m.transparent, m.opacity]; }));
+    const line = () => { const m = ctx.elementsBatched.mesh.material; return [m.transparent, m.opacity, m.linewidth]; };
+    const before = { look: look(), line: line() };
+    show(-0.01);
+    syncDeformed(ctx);
+    expect(guide.visible).toBe(false);
+    look().forEach(([, opacity], i) => expect(opacity).toBeLessThan(before.look[i]![1] as number));
+    expect(line()[1]).toBeLessThan(1);
+    expect(line()[2]).toBeLessThan(before.line[2] as number);
+    resultsStore.diagramType = 'none';
+    syncDeformed(ctx);
+    expect({ look: look(), line: line() }).toEqual(before);
+    expect(guide.visible).toBe(true);
   });
 });

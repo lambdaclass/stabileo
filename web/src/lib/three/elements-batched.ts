@@ -244,11 +244,11 @@ export class ElementsBatched {
   }
 
   /** Thin and faint, as the axes a deformed shape is read against. */
-  setReference(on: boolean): void {
+  setReference(on: boolean, linewidth = 1): void {
     if (on === this.mat.transparent) return;
     this.mat.transparent = on;
     this.mat.opacity = on ? 0.5 : 1;
-    this.mat.linewidth = on ? 1 : this.linewidth;
+    this.mat.linewidth = on ? linewidth : this.linewidth;
     this.mat.needsUpdate = true;
   }
 
