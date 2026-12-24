@@ -112,8 +112,8 @@ export function pileLineClearance(cols: readonly CapColumn[], piles: readonly P2
   return least;
 }
 
-/** The cap's plan and its piles, m: the piles at the columns' resultant, kept `clear` off a line the cap is held at, the cap an edge distance past them and past the columns, its side at the line flush with the column. */
-export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number, past = 0): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[]; fits: boolean } {
+/** The cap's plan and its piles, m: the piles at the columns' resultant, kept `clear` off a line the cap is held at, the cap an edge distance past them and past the columns, its side at the line flush with the column. `least` is the size it never goes under: it grows evenly, or away from the line. */
+export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number, past = 0, least?: Pick<FootingAdopted, 'B' | 'L'>): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[]; fits: boolean } {
   const N = cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0), 0) || 1;
   const g: P2 = [cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.x, 0) / N, cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.y, 0) / N];
   const D = spec.diameter, edge = Math.max(D, D / 2 + 0.15, D / 2 + past), keep = pileLineKeep(D, clear);
@@ -122,9 +122,9 @@ export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec
   let fits = true;
   for (const k of [0, 1] as const) {
     const l = heldLines(cols, k), ps = piles.map((p) => p[k]);
-    const least = l.lo !== null ? l.lo + keep - Math.min(...ps) : -Infinity, most = l.hi !== null ? l.hi - keep - Math.max(...ps) : Infinity;
-    if (least > most + 1e-9) fits = false;
-    const shift = least > most ? (least + most) / 2 : Math.min(Math.max(0, least), most);
+    const from = l.lo !== null ? l.lo + keep - Math.min(...ps) : -Infinity, most = l.hi !== null ? l.hi - keep - Math.max(...ps) : Infinity;
+    if (from > most + 1e-9) fits = false;
+    const shift = from > most ? (from + most) / 2 : Math.min(Math.max(0, from), most);
     piles.forEach((p) => { p[k] += shift; });
     const half = (c: CapColumn) => (k === 0 ? c.b : c.h) / 2, pos = (c: CapColumn) => (k === 0 ? c.x : c.y);
     let lo = Math.min(...piles.map((p) => p[k] - edge), ...cols.map((c) => pos(c) - half(c) - 0.1));
@@ -133,6 +133,9 @@ export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec
     if (l.hi !== null) hi = l.hi;
     const len = l.lo !== null && l.hi !== null ? hi - lo : ceilTo(hi - lo);
     if (l.hi !== null && l.lo === null) lo = hi - len; else hi = lo + len;
+    const more = Math.max(0, (least ? (k === 0 ? least.B : least.L) : 0) - (hi - lo));
+    if (l.lo === null) lo -= l.hi === null ? more / 2 : more;
+    if (l.hi === null) hi += l.lo === null ? more / 2 : more;
     ext[k === 0 ? 'x' : 'y'] = { lo, hi };
   }
   const cx = (ext.x.lo + ext.x.hi) / 2, cy = (ext.y.lo + ext.y.hi) / 2;

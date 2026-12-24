@@ -5,7 +5,7 @@ if (BUILD_FEATURES.proRcSheets) {
   test.use({ locale: 'es-AR' });
 
   async function openSolved(page: Page, id: string, name: RegExp) {
-    await page.goto(`/app/pro?example=${id}`);
+    await page.goto(`/app/pro?example=${id}&e2e=1`);
     await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(name, { timeout: 45_000 });
     await page.getByTestId('pr-solve-go').click();
     await expect(page.getByTestId('solve-progress-footings')).toBeVisible({ timeout: 45_000 });
@@ -36,8 +36,12 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.setViewportSize({ width: 1500, height: 950 });
     await openSolved(page, 'pro-pile-cap-four', /Cabezal sobre cuatro|Pile cap on four/);
     await expect(page.getByTestId('foundation-results-state')).toBeVisible();
-    const view = (await page.locator('.viewport3d-wrapper').first().boundingBox())!;
-    await page.mouse.click(view.x + view.width / 2 - 60, view.y + view.height * 0.77);
+    const target = await page.evaluate(() => {
+      const h = window.__stabileo as unknown as { nodePosition(id: number): { z: number }; nodeScreenPos(id: number): { x: number; y: number } };
+      const [foot, head] = [h.nodeScreenPos(1), h.nodeScreenPos(2)], perMetre = 1 / (h.nodePosition(2).z - h.nodePosition(1).z);
+      return { x: foot.x + (foot.x - head.x) * perMetre * 0.65, y: foot.y + (foot.y - head.y) * perMetre * 0.65 };
+    });
+    await page.mouse.click(target.x, target.y);
     await expect(page.getByTestId('rc-table-footing').locator('[data-testid=rc-row][data-key="footing:n1"]')).toBeVisible({ timeout: 20_000 });
   });
 }

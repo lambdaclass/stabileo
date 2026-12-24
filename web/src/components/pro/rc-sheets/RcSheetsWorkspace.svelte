@@ -148,7 +148,7 @@
     const id = rcSheetsNav.footing;
     if (id === null || sheetsRun.progress || !sheetsRun.rows || stale) return;
     const key = foundationResults.rowKey(id);
-    untrack(() => { rcSheetsNav.clearFooting(); schedule = false; level = ''; if (key) void openFromPlan(key); });
+    untrack(() => { rcSheetsNav.clearFooting(); if (!key) return; schedule = false; level = ''; void openFromPlan(key); });
   });
   $effect(() => fullScreenWorkspace.enter(onclose));
 

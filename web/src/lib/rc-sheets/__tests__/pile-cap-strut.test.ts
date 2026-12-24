@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
-import { capStrut } from '../pile-cap';
+import { capColumns, capPlan, capStrut } from '../pile-cap';
 import type { FootingContext, FootingDemand, PileSpec } from '../footing-types';
 
 const fmt = makeFmt('.');
@@ -62,5 +62,34 @@ describe.each(['cirsoc201-2025', 'aci318-19'] as const)('a %s deep pile cap', (c
     expect(alone.status).toBe('ok');
     const among = rulesFor(code).footingRow(demand(700), ctx, undefined, fmt);
     expect(among.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(['rcSheets.u.capTie']);
+  });
+});
+
+describe('a cap that keeps at least the model\'s size', () => {
+  const edge = (sign: -1 | 0 | 1) => demand(1400, sign ? { edge: { anchor: [sign, 0], source: 'lines', balance: 'eccentric', partners: [] } } : {});
+  const plan = (sign: -1 | 0 | 1) => capPlan(capColumns(edge(sign)), [[0, -0.75], [0, 0.75]], spec, 0.5, 0, { B: 4, L: 4 });
+
+  it('grows away from the property line that holds it, and its piles stay where they were', () => {
+    for (const sign of [-1, 1] as const) {
+      const free = capPlan(capColumns(edge(sign)), [[0, -0.75], [0, 0.75]], spec, 0.5), p = plan(sign);
+      expect([p.B, p.L]).toEqual([4, 4]);
+      expect(p.ex + (sign * p.B) / 2).toBeCloseTo(sign * 0.25, 6);
+      p.piles.forEach((q, i) => {
+        expect(q[0] + p.ex).toBeCloseTo(free.piles[i]![0] + free.ex, 6);
+        expect(q[1] + p.ey).toBeCloseTo(free.piles[i]![1] + free.ey, 6);
+      });
+    }
+  });
+
+  it('grows evenly where nothing holds it', () => {
+    expect(plan(0)).toMatchObject({ B: 4, L: 4, ex: 0, ey: 0 });
+  });
+
+  it('is proposed inside the line', () => {
+    const d = { ...demand(600, { edge: edge(1).edge! }), footing: { id: 1, name: 'C1', B: 4, L: 3, h: 0.6, ex: 0, ey: 0, cover: 0.055, founding: -0.6, piles: { diameter: 0.5, length: 12, spacing: 1.5, at: [[0, 0]] as Array<[number, number]> } } };
+    const r = rulesFor('cirsoc201-2025').footingRow(d, { ...ctx, sizing: 'minimum' }, undefined, fmt)!;
+    expect(r.adopted.piles!.at.length).toBeGreaterThan(1);
+    expect(r.B).toBeGreaterThanOrEqual(4);
+    expect(r.ex + r.B / 2).toBeLessThanOrEqual(0.25 + 1e-6);
   });
 });

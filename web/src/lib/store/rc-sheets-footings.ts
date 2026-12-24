@@ -179,7 +179,9 @@ export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: 
     footings: [...modelStore.model.footings.values()],
     columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
   });
-  const read = demands.map((d) => ({ ...d, ...(demands.length === 1 ? { lone: true as const } : {}), ...(d.footing?.piles && !d.footing.outOfScope ? { piles: modelledPileSpec(d.footing.id, d.footing.piles) } : {}) }));
+  const [first] = demands, held = new Set(first ? [first.nodeId, ...(first.carried ? [first.carried.nodeId] : []), ...(first.pier?.nodes ?? [])] : []);
+  const alone = demands.length === 1 && [...modelStore.supports.values()].every((s) => held.has(s.nodeId));
+  const read = demands.map((d) => ({ ...d, ...(alone ? { lone: true as const } : {}), ...(d.footing?.piles && !d.footing.outOfScope ? { piles: modelledPileSpec(d.footing.id, d.footing.piles) } : {}) }));
   return withEdges(read, { lines: designData().propertyLines ?? {}, setup: rcSheetsData().footingSetup ?? {}, straps: strapMembers() });
 }
 
@@ -427,6 +429,7 @@ export const writableFooting = (row: FootingRow): boolean =>
 
 /** The row's footing written to the model, made where there is none, its top at the column's foot; a combined footing as one carrying both columns, in place of theirs; a pier's as one under its whole base. One undo step. */
 export function writeFootingToModel(row: FootingRow): number {
+  if (!writableFooting(row)) throw new Error(`${row.key}: the model cannot hold this pile layout`);
   if (row.demand.group) return writeGroupFooting(row, row.demand.group);
   if (row.demand.pier) return writePierFooting(row, row.demand.pier);
   const a = row.adopted, d = row.demand, o = d.carried;

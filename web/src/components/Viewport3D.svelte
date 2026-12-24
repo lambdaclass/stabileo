@@ -61,6 +61,7 @@
   import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
+  import type { RowStatus } from '../lib/rc-sheets/types';
   import { footingUnderRay, syncFootings } from '../lib/three/footings-3d';
   import { foundationResults, openFootingSheet } from '../lib/store/foundation-results.svelte';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
@@ -2045,11 +2046,13 @@
 
   // The footings, at their founding levels (PRO).
   let footingsGroup: THREE.Group | null = null;
+  // Text, so a new run that says the same of every footing draws nothing again.
+  const footingStatus = $derived(uiStore.analysisMode === 'pro' && modelStore.model.footings.size ? JSON.stringify([...foundationResults.status]) : '[]');
   $effect(() => {
     const list = uiStore.analysisMode === 'pro' ? modelStore.model.footings.values() : [];
     const nodes = modelStore.nodes;
     const color = byElement() ? modelColours.hex('footing') : undefined;
-    const status = uiStore.analysisMode === 'pro' && modelStore.model.footings.size ? foundationResults.status : undefined;
+    const status = new Map(JSON.parse(footingStatus) as Array<[number, RowStatus]>);
     if (!scene) return;
     footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color, status);
     invalidate();

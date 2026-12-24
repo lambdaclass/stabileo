@@ -66,11 +66,10 @@ export function proposeCap(d: FootingDemand, c: FootingContext, code: FootingRow
       if (!pilesHold(r)) break;
     }
   }
-  const floor = <T extends Pick<CapAdopted, 'B' | 'L'>>(plan: T): T => (own ? { ...plan, B: Math.max(plan.B, own.B), L: Math.max(plan.L, own.L) } : plan);
   for (const n of PILE_COUNTS.filter((k) => k >= Math.max(cr.footingPileMinCount, cols.length, own?.piles.length ?? 0))) {
     let holds = false;
     for (const pattern of pilePatterns(n, s, along, aspect)) {
-      let past = 0, plan = floor(capPlan(cols, pattern, spec, cr.footingPileLineClear));
+      let past = 0, plan = capPlan(cols, pattern, spec, cr.footingPileLineClear, 0, own);
       for (let h = minH; h <= CAP_MAX_H + 1e-9; h = Math.round((h + CAP_STEP_H) * 1000) / 1000) {
         const a = barred(plan, h);
         if (plan.fits || !last) last = a;
@@ -81,7 +80,7 @@ export function proposeCap(d: FootingDemand, c: FootingContext, code: FootingRow
         const short = Math.max(...[r.x, r.y].map((k) => (k.anchorage.ok ? 0 : k.anchorage.ld - k.anchorage.available)));
         if (capHolds(r, false) && k.section.pu <= k.section.phiPn + 1e-6 && pileCageFits(k.section.cage) && short > 0 && Number.isFinite(short) && past < CAP_MAX_H) {
           past = ceilTo(Math.max(spec.diameter / 2, 0.15, past) + short);
-          const wider = floor(capPlan(cols, pattern, spec, cr.footingPileLineClear, past));
+          const wider = capPlan(cols, pattern, spec, cr.footingPileLineClear, past, own);
           if (wider.B > plan.B + 1e-9 || wider.L > plan.L + 1e-9) { plan = wider; h = Math.round((h - CAP_STEP_H) * 1000) / 1000; }
         }
       }
@@ -132,7 +131,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
     out.push(check('rcSheets.v.capStmNodeColumn', t.node.column <= t.node.columnCap + 1e-6, { clause: '§23.9.1', demand: kn(t.node.column), capacity: kn(t.node.columnCap), ratio: ratioOf(t.node.column, t.node.columnCap) }));
     out.push(check('rcSheets.v.capStmNodePile', t.node.pile <= t.node.pileCap + 1e-6, { clause: '§23.4.3, §23.9.1', demand: kn(t.node.pile), capacity: kn(t.node.pileCap), ratio: ratioOf(t.node.pile, t.node.pileCap) }));
     const s = t.strut;
-    out.push(check('rcSheets.v.capStmStrut', s.stress <= s.capacity + 1e-6, { clause: '§13.4.6.6, §23.4.3', demand: `${mpa(s.stress)} · θ = ${fmt(s.theta, 1)}°`, capacity: `φ·0,85·βc·βs·f'c = ${mpa(s.capacity)} (βc = ${fmt(s.betaC, 2)} · βs = ${fmt(s.betaS, 2)})`, ratio: ratioOf(s.stress, s.capacity) }));
+    out.push(check('rcSheets.v.capStmStrut', s.stress <= s.capacity + 1e-6, { clause: '§13.4.6.6, §23.4.3', demand: `${mpa(s.stress)} · θ = ${fmt(s.theta, 1)}°`, capacity: `φ·${fmt(0.85, 2)}·βc·βs·f'c = ${mpa(s.capacity)} (βc = ${fmt(s.betaC, 2)} · βs = ${fmt(s.betaS, 2)})`, ratio: ratioOf(s.stress, s.capacity) }));
   }
   for (const x of [r.x, r.y]) {
     const X = x.dir.toUpperCase(), m = x.dir === 'x' ? a.x : a.y;
@@ -177,7 +176,7 @@ function steps(r: CapAnalysis, a: CapAdopted, fmt: Fmt, reached: boolean | null,
   const shear: Step[] = [
     ...k.punching.map((p) => ({ label: 'rcSheets.s.footPunchVc', formula: `${p.at} (§13.4.6.7)`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa`, ok: p.vu <= p.phiVc + 1e-6 })),
     ...k.shear.map((s) => ({ label: `rcSheets.s.footVu${s.dir.toUpperCase()}`, formula: `d · ${fmt(s.at, 2)} m`, value: `${fmt(s.vu, 1)} ≤ ${fmt(s.phiVc, 1)} kN`, ok: s.vu <= s.phiVc + 1e-6 })),
-    ...(k.stm ? [{ label: 'rcSheets.s.capStm', formula: 'T = Σ Ri·xi/z · θ', value: `z = ${cm(k.stm.z)} cm · θ = ${fmt(k.stm.theta, 1)}° · Tx ${fmt(k.stm.tx, 0)} · Ty ${fmt(k.stm.ty, 0)} kN`, ok: k.stm.theta >= 25 - 1e-9 }, { label: 'rcSheets.v.capStmStrut', formula: "R/(A·sen²θ) ≤ φ·0,85·βc·βs·f'c", value: `${fmt(k.stm.strut.stress, 2)} ≤ ${fmt(k.stm.strut.capacity, 2)} MPa`, ok: k.stm.strut.stress <= k.stm.strut.capacity + 1e-6 }] : []),
+    ...(k.stm ? [{ label: 'rcSheets.s.capStm', formula: 'T = Σ Ri·xi/z · θ', value: `z = ${cm(k.stm.z)} cm · θ = ${fmt(k.stm.theta, 1)}° · Tx ${fmt(k.stm.tx, 0)} · Ty ${fmt(k.stm.ty, 0)} kN`, ok: k.stm.theta >= 25 - 1e-9 }, { label: 'rcSheets.v.capStmStrut', formula: `R/(A·sin²θ) ≤ φ·${fmt(0.85, 2)}·βc·βs·f'c`, value: `${fmt(k.stm.strut.stress, 2)} ≤ ${fmt(k.stm.strut.capacity, 2)} MPa`, ok: k.stm.strut.stress <= k.stm.strut.capacity + 1e-6 }] : []),
   ];
   return [
     { title: 'rcSheets.g.pileCap', steps: size },

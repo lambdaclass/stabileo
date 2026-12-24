@@ -3,7 +3,7 @@ import * as wasmSolver from '../../engine/wasm-solver';
 import { modelStore, resultsStore } from '..';
 import { buildSheetRows } from '../rc-sheets.svelte';
 import { solvedExample } from './rc-rebar-3d-fixture';
-import { setFootingSizing, writableFooting, writeFootingToModel } from '../rc-sheets-footings';
+import { currentFootingDemands, setFootingSizing, writableFooting, writeFootingToModel } from '../rc-sheets-footings';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 const rows = () => buildSheetRows().footing;
@@ -61,6 +61,23 @@ describe('a pile cap the model holds', () => {
     expect(footing()).toMatchObject({ kind: 'pileCap', B: 3.6, L: 3.6, thickness: 1.3, piles: { count: 4, diameter: 0.6, length: 15 } });
     expect(footing().piles!.spacing).toBeCloseTo(1.8, 9);
     expect(rows()[0]!.adopted.piles!.at).toEqual(r.adopted.piles!.at);
+  });
+
+  it('is the only foundation just while no other support stands beside it, with a column on it or without', () => {
+    expect(currentFootingDemands([]).map((d) => d.lone)).toEqual([true]);
+    const wall = modelStore.addNode(6, 0, 0);
+    modelStore.addSupport(wall, 'fixed3d');
+    const after = currentFootingDemands([]);
+    expect(after).toHaveLength(1);
+    expect(after[0]!.lone).toBeUndefined();
+  });
+
+  it('is not written to the model with piles the model would lay elsewhere', () => {
+    const r = rows()[0]!, before = JSON.stringify(footing());
+    const odd = { ...r, adopted: { ...r.adopted, piles: { ...r.adopted.piles!, at: [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.2, 0.9]] as Array<[number, number]> } } };
+    expect(writableFooting(odd)).toBe(false);
+    expect(() => writeFootingToModel(odd)).toThrow();
+    expect(JSON.stringify(footing())).toBe(before);
   });
 });
 
