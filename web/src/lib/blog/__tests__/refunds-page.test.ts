@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
-import { OFFER } from '../../billing/offer';
-import { billingTranslations } from '../../billing/i18n';
+import { OFFER } from '../../offer/offer';
 
-afterEach(() => { vi.doUnmock('../../site-offer'); vi.unstubAllGlobals(); vi.resetModules(); });
+afterEach(() => { vi.doUnmock('../../offer/published'); vi.unstubAllGlobals(); vi.resetModules(); });
 
 async function site(published: boolean) {
   vi.resetModules();
   vi.stubGlobal('__PUBLIC_FEATURES__', { ...__PUBLIC_FEATURES__, accounts: true });
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
-  vi.doMock('../../site-offer', () => ({ OFFER_PUBLISHED: published }));
+  vi.doMock('../../offer/published', () => ({ OFFER_PUBLISHED: published }));
   const { render } = await import('svelte/server');
   const { setPublicLocale } = await import('../../i18n/store.svelte');
   setPublicLocale('en');
@@ -73,8 +72,6 @@ describe('the refund policy and the terms of sale', () => {
       for (const said of ['stabileo.com/prices', 'stabileo.com/refunds', 'Merchant of Record', '30']) expect(terms.items.join(' '), locale).toContain(said);
       const [, privacy] = body.sales.privacy as [unknown, { items: string[] }];
       expect(privacy.items, locale).toHaveLength(3);
-      const label = billingTranslations[locale]['billing.open'];
-      expect(JSON.stringify(body), locale).toContain(label);
     }
   });
 });

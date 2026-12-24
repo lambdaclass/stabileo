@@ -1,4 +1,4 @@
-import { OFFER_PUBLISHED } from '../../site-offer';
+import { OFFER_PUBLISHED } from '../../offer/published';
 import { inLocale, type Block } from '../types';
 import type { PublicLocale } from '../../i18n/store.svelte';
 import { refundsPage } from './refunds';

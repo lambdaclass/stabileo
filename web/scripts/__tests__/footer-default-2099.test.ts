@@ -5,7 +5,7 @@ import ProCalc from '../../src/components/landing/LandingProCalc.svelte';
 import { setPublicLocale } from '../../src/lib/i18n/store.svelte';
 import { publicPaths } from '../public-paths';
 import { publicFeatureEnabled } from '../../src/lib/features';
-import { OFFER_PUBLISHED } from '../../src/lib/site-offer';
+import { OFFER_PUBLISHED } from '../../src/lib/offer/published';
 import { routeKind } from '../../src/lib/public-route';
 
 afterEach(() => { setPublicLocale('en'); vi.unstubAllGlobals(); });

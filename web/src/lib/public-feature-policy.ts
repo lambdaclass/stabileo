@@ -1,6 +1,6 @@
 import { isMainToolPath } from './main-tool-routes';
 import { isGameRoute } from './game-routes';
-import { OFFER_PUBLISHED } from './site-offer';
+import { OFFER_PUBLISHED } from './offer/published';
 
 export type PublicFeatures = { research: boolean; tools: boolean; diagramGame: boolean; accounts?: boolean };
 

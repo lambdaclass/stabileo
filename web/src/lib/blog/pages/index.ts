@@ -14,7 +14,7 @@ import { termsPage } from './terms';
 import { privacyPage } from './privacy';
 import { usageDataPage } from './usage-data';
 import { refundsPage } from './refunds';
-import { OFFER_PUBLISHED } from '../../site-offer';
+import { OFFER_PUBLISHED } from '../../offer/published';
 
 export type { StandingPage };
 

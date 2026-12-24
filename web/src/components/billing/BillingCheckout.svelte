@@ -6,7 +6,7 @@
   import { formatMoney } from '../../lib/billing/format';
   import { publicHref } from '../../lib/i18n/public-routes';
   import { publishedLocale } from '../../lib/i18n/published';
-  import { OFFER_PUBLISHED } from '../../lib/site-offer';
+  import { OFFER_PUBLISHED } from '../../lib/offer/published';
 
   const flow = $derived(billingStore.flow);
   const product = $derived('product' in flow ? flow.product : null);

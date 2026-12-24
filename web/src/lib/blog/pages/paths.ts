@@ -1,5 +1,5 @@
 import { buildFeatures } from '../../../../config/public-features.mjs';
-import { OFFER_PUBLISHED } from '../../site-offer';
+import { OFFER_PUBLISHED } from '../../offer/published';
 
 const accountsBuilt = typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().accounts : __PUBLIC_FEATURES__.accounts;
 

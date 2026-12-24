@@ -1,33 +1,31 @@
 <script lang="ts">
   import { publicI18n } from '../../lib/i18n/store.svelte';
-  import { billingTranslations } from '../../lib/billing/i18n';
-  import { OFFER, offerPrice } from '../../lib/billing/offer';
-  import { offerCopy } from '../../lib/billing/offer-i18n';
+  import { OFFER, offerPrice } from '../../lib/offer/offer';
+  import { offerCopy } from '../../lib/offer/i18n';
 
   const copy = $derived(offerCopy[publicI18n.locale] ?? offerCopy.en);
-  const text = $derived(billingTranslations[publicI18n.locale] ?? billingTranslations.en);
   const count = (n: number) => n.toLocaleString(publicI18n.locale);
   const price = (amount: number) => offerPrice(amount, publicI18n.locale);
 </script>
 
 <section class="sec sec--ink offer" aria-labelledby="offer-title" data-testid="offer">
   <div class="wrap">
-    <h2 id="offer-title" class="display">{text['billing.tab.plans']}</h2>
-    {#if !__PUBLIC_FEATURES__.billing}<p class="lead" data-testid="offer-soon">{copy.soon}</p>{/if}
+    <h2 id="offer-title" class="display">{copy.title}</h2>
+    {#if !(__PUBLIC_FEATURES__ as { billing?: boolean }).billing}<p class="lead" data-testid="offer-soon">{copy.soon}</p>{/if}
     <div class="offer-cards">
       <article>
         <h3>{copy.plan}</h3>
         <p>{copy.adds}</p>
-        <p class="amount" data-offer="pro">{text['billing.perMonth'].replace('{price}', price(OFFER.plan.amount))}</p>
-        <p>{text['billing.creditsPerPeriod'].replace('{n}', count(OFFER.plan.credits))}</p>
+        <p class="amount" data-offer="pro">{copy.perMonth.replace('{price}', price(OFFER.plan.amount))}</p>
+        <p>{copy.credits.replace('{n}', count(OFFER.plan.credits))}</p>
         <p class="small">{copy.monthly}</p>
-        <p class="small">{text['billing.confirmRenews']}</p>
+        <p class="small">{copy.renews}</p>
       </article>
       <article>
-        <h3>{text['billing.packsTitle']}</h3>
+        <h3>{copy.packsTitle}</h3>
         <ul>
           {#each OFFER.packs as pack (pack.key)}
-            <li data-offer={pack.key}><span>{text['billing.creditsPack'].replace('{n}', count(pack.credits))}</span><strong>{price(pack.amount)}</strong></li>
+            <li data-offer={pack.key}><span>{copy.pack.replace('{n}', count(pack.credits))}</span><strong>{price(pack.amount)}</strong></li>
           {/each}
         </ul>
         <p class="small">{copy.packs}</p>
