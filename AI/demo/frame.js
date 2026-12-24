@@ -1,5 +1,32 @@
+function braceGeometry(r) {
+  const [nx, ny, nz] = r.layout;
+  const stride = (nx + 1) * (ny + 1);
+  const nodes = [],
+    edges = [];
+  for (let z = 0; z <= nz; z++)
+    for (let x = 0; x <= nx; x++)
+      for (let y = 0; y <= ny; y++) {
+        const i = nodes.push([r.bay * x, r.bay * y, r.height * z]);
+        if (z) {
+          edges.push([i - stride, i]);
+          if (x) edges.push([i - ny - 1, i]);
+          if (y) edges.push([i - 1, i]);
+        }
+      }
+  const braces = r.stacks.map(([i, j]) => {
+    const x = [];
+    for (let k = 0; k < nz; k++)
+      x.push(
+        [i + k * stride, j + (k + 1) * stride],
+        [j + k * stride, i + (k + 1) * stride],
+      );
+    return x;
+  });
+  return { nodes, edges, braces };
+}
+
 function drawFrame($, r, layout, height, highlight) {
-  const letter = (i) => "ABCDEFGH"[i];
+  const letter = (i) => "ABCDEFGHIJKL"[i];
   const a = (+$("angle").value * Math.PI) / 180,
     c = Math.cos(a),
     s = Math.sin(a);

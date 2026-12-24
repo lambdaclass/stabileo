@@ -339,39 +339,12 @@ function summary() {
   showCase();
 }
 
-function geometry(r) {
-  const [nx, ny, nz] = r.layout;
-  const stride = (nx + 1) * (ny + 1);
-  const nodes = [],
-    edges = [];
-  for (let z = 0; z <= nz; z++)
-    for (let x = 0; x <= nx; x++)
-      for (let y = 0; y <= ny; y++) {
-        const i = nodes.push([r.bay * x, r.bay * y, r.height * z]);
-        if (z) {
-          edges.push([i - stride, i]);
-          if (x) edges.push([i - ny - 1, i]);
-          if (y) edges.push([i - 1, i]);
-        }
-      }
-  const braces = r.stacks.map(([i, j]) => {
-    const x = [];
-    for (let k = 0; k < nz; k++)
-      x.push(
-        [i + k * stride, j + (k + 1) * stride],
-        [j + k * stride, i + (k + 1) * stride],
-      );
-    return x;
-  });
-  return { nodes, edges, braces };
-}
-
 let displayed;
 function choose(i) {
   const r = currentFrame();
   displayed = i;
   $("browse").value = String(i);
-  drawFrame($, geometry(r), layouts()[i], r.height);
+  drawFrame($, braceGeometry(r), layouts()[i], r.height);
   $("current").textContent = "Braced bays " + nameOf(i);
   const gap = delta(r, i);
   $("value").textContent =

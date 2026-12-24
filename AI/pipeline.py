@@ -281,6 +281,7 @@ def main():
             "all",
             "sweep",
             "transfer",
+            "policy",
             "single",
             "pairs",
             "shortlist",
@@ -442,12 +443,14 @@ def main():
     has_corners = (corners / "metrics.json").exists()
     has_debugger = (debugger / "examples.json").exists()
     has_transfer = (RUNS / "transfer" / "report.json").is_file()
+    has_policy = (RUNS / "transfer" / "policy-report.json").is_file()
     has_shed = (RUNS / "shed" / "comparison.json").is_file()
     has_acquisition = any((RUNS / "shed" / "acquisition").rglob("results.json"))
     has_search = (RUNS / "shed" / "search" / "metrics.json").is_file()
     if task in ("verify", "demo") and not (
         has_shed
         or has_transfer
+        or has_policy
         or (RUNS / "revisions" / "preview.json").is_file()
         or has_members
         or has_corners
@@ -480,6 +483,26 @@ def main():
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
+    if task == "policy":
+        if not (RUNS / "transfer" / "four_labels-137-pre.pt").is_file():
+            parser.error(
+                "Run transfer first to train the four-stack and single/triple models."
+            )
+        run(RUNS, "bracing/shortlist_policy.py", "generate")
+        run(RUNS, "bracing/shortlist_policy.py", "score")
+        run(RUNS, "bracing/transfer_loads.py")
+        gallery()
+        run(RUNS, "demo/policy_check.js")
+        print((RUNS / "policy.html").as_uri())
+        return
+    if task == "verify" and has_policy:
+        run(
+            RUNS,
+            "bracing/shortlist_policy.py",
+            "check",
+            "--workers",
+            str(args.transfer_checks),
+        )
     if task == "transfer":
         transfer_study(False)
         gallery()
@@ -654,6 +677,7 @@ def main():
         run(RUNS, "demo/active_check.js")
         run(RUNS, "demo/gallery_check.js")
         run(RUNS, "demo/transfer_check.js")
+        run(RUNS, "demo/policy_check.js")
         check_tables = task == "verify" and has_shed
         run(RUNS, "shed/test_compare.py", *(["--live"] if check_tables else []))
         run(RUNS, "bracing/test_revision.py")

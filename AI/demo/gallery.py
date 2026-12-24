@@ -8,6 +8,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CARDS = (
     (
+        "policy.html",
+        "Three solver checks",
+        "Which three layouts would you check?",
+        "Explore all 552 frames. Compare JEPA, direct prediction and other ways to choose three of 924 brace layouts.",
+    ),
+    (
         "transfer.html",
         "Graph learning",
         "Can a model learn where to put braces?",
@@ -122,27 +128,28 @@ def shed():
     Path("shed.html").write_text(page)
 
 
-def transfer():
-    file = Path("transfer/report.json")
+def bracing_demo(name, result):
+    file = Path("transfer") / result
     if not file.is_file():
-        file = HERE.parent / "reference" / "transfer.json"
+        file = HERE.parent / "reference" / f"{name}.json"
     study = json.loads(file.read_text())
     data = json.dumps(study, allow_nan=False, separators=(",", ":")).replace(
         "<", r"\u003c"
     )
     page = (
-        (HERE / "transfer.html")
+        (HERE / f"{name}.html")
         .read_text()
         .replace("/*MEMBER_CSS*/", (HERE / "member_review.css").read_text())
         .replace("/*DRAW_FRAME*/", (HERE / "frame.js").read_text())
-        .replace("/*TRANSFER_VIEW*/", (HERE / "transfer.js").read_text())
+        .replace("/*TRANSFER_VIEW*/", (HERE / f"{name}.js").read_text())
         .replace("TRANSFER_DATA", data)
     )
-    Path("transfer.html").write_text(page)
+    Path(f"{name}.html").write_text(page)
 
 
 def build():
-    transfer()
+    bracing_demo("transfer", "report.json")
+    bracing_demo("policy", "policy-report.json")
     shed()
     reliability()
     study = json.loads((HERE.parent / "reference" / "roof-preview.json").read_text())

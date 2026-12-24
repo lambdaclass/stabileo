@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stabileo · Three of 924</title>
+    <style>
+      /*MEMBER_CSS*/
+    </style>
+    <style>
+      header,
+      .controls,
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid #c4d6d2;
+        padding-bottom: 16px;
+        margin-bottom: 26px;
+      }
+      header b {
+        font-size: 22px;
+        letter-spacing: -0.04em;
+        color: #126253;
+      }
+      p {
+        max-width: 83ch;
+      }
+      select {
+        margin-top: 4px;
+      }
+      nav {
+        margin: 18px 0;
+        gap: 10px;
+      }
+      nav button {
+        background: transparent;
+        font-size: 14px;
+      }
+      nav button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #view {
+        display: grid;
+        grid-template-columns: 1fr 154px;
+        align-items: center;
+      }
+      #map text {
+        font-size: 18px;
+      }
+      #view svg {
+        min-width: 0;
+      }
+      figure small,
+      #bays {
+        color: #84f6cf;
+      }
+      #bays {
+        font: bold 16px system-ui;
+        display: block;
+      }
+      #value {
+        font-weight: 600;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      #method {
+        width: 100%;
+      }
+      #choices button {
+        padding: 10px 12px;
+      }
+      #choices b {
+        display: block;
+        font-size: 14px;
+      }
+      #choices span:last-child {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      #choices button[aria-pressed="true"] {
+        background: #e0f4ec;
+        border-color: #148874;
+      }
+      #outcome {
+        font-size: 15px;
+        min-height: 3em;
+      }
+      #outcome strong {
+        color: #146553;
+      }
+      #hint {
+        font-size: 14px;
+        color: #435e62;
+        margin: 0;
+      }
+      .panel {
+        margin: 22px 0;
+        padding: 22px 26px;
+        background: white;
+        border: 1px solid #cdd9d9;
+        border-radius: 16px;
+      }
+      #contrast {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.4fr;
+        gap: 12px;
+        margin: 18px 0;
+      }
+      #contrast div {
+        background: #edf5f2;
+        padding: 16px;
+        border-radius: 9px;
+      }
+      #contrast b {
+        display: block;
+        font-size: 29px;
+        letter-spacing: -0.035em;
+        color: #125f55;
+      }
+      #contrast span {
+        font-size: 14px;
+      }
+      .scroll {
+        overflow: auto;
+        margin-top: 16px;
+      }
+      table {
+        min-width: 680px;
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: right;
+        border-bottom: 1px solid #d9e6e3;
+        padding: 9px;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      tr.current {
+        background: #edf5f2;
+      }
+      footer {
+        color: #44606c;
+        font-size: 14px;
+        margin: 26px 0 42px;
+      }
+      @media (max-width: 960px) {
+        #view {
+          grid-template-columns: 1fr 117px;
+        }
+        #map text {
+          font-size: 20px;
+        }
+      }
+      @media (max-width: 660px) {
+        main {
+          margin-top: 18px;
+          padding: 0 12px;
+        }
+        header small {
+          font-size: 10px;
+        }
+        .panel {
+          padding: 15px;
+        }
+        #contrast {
+          grid-template-columns: 1fr 1fr;
+        }
+        #contrast div:last-child {
+          grid-column: span 2;
+        }
+        #contrast b {
+          font-size: 23px;
+        }
+        #contrast div {
+          padding: 11px;
+        }
+        #view {
+          grid-template-columns: 1fr 110px;
+        }
+        #angle {
+          width: 105px;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 9px;
+        }
+        #choices button {
+          padding: 8px;
+        }
+        #value {
+          font-size: 17px;
+        }
+        #choices b {
+          font-size: 13px;
+        }
+        #choices span {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Stabileo</b><small>Research &nbsp; / &nbsp; 3D bracing</small>
+      </header>
+      <h1>Which three layouts would you check?</h1>
+      <p>
+        Choose six of twelve exterior bays for X braces. There are 924 ways to
+        do it, each using the same amount of bracing. Each strategy picks three.
+        Rust measures how far the floors move sideways relative to each other.
+        Lower drift wins.
+      </p>
+      <nav aria-label="Replay settings">
+        <label
+          >Buildings<select id="group">
+            <option value="policy">Two or three stories</option>
+            <option value="policy_tall">Four stories</option>
+          </select></label
+        >
+        <label>Frame<select id="case"></select></label>
+        <label>Training seed<select id="seed"></select></label>
+        <button id="gain">Find a JEPA gain</button
+        ><button id="loss">Find a JEPA miss</button>
+      </nav>
+      <article>
+        <figure>
+          <div class="controls">
+            <small id="frameTitle"></small
+            ><label
+              >Rotate
+              <input type="range" id="angle" value="31" min="0" max="360"
+            /></label>
+          </div>
+          <div id="view">
+            <svg
+              id="frame"
+              role="img"
+              aria-label="Frame with six braced bays in green"
+              viewBox="0 0 500 400"
+            ></svg>
+            <svg
+              id="map"
+              role="img"
+              aria-label="Plan showing selected bays A through L"
+              viewBox="0 0 200 150"
+            ></svg>
+          </div>
+          <figcaption aria-live="polite">
+            <span id="bays"></span><span id="value"></span>
+          </figcaption>
+        </figure>
+        <section>
+          <label
+            >Who picks the three layouts?<select id="method"></select
+          ></label>
+          <div id="choices"></div>
+          <p id="outcome" aria-live="polite"></p>
+          <button id="reveal">Show the best of all 924</button>
+          <p id="hint"></p>
+        </section>
+      </article>
+      <aside>
+        The first view opens on the first frame. The gain and miss buttons find
+        a building where only one of the JEPA and direct response teams gets
+        within 1% of the minimum. Both teams use the same first model and motion
+        rule. Each proposer skips layouts already chosen.
+      </aside>
+      <div class="panel">
+        <small id="count"></small>
+        <h2>Does JEPA help with the second pick?</h2>
+        <p>
+          The first model learned to rank four-stack layouts. The second learned
+          on one and three stacks. One version also learned to predict changes
+          in a representation of the response with JEPA. The other learned to
+          predict corner motion directly. The third pick uses only the movement
+          of the original frame.
+        </p>
+        <div id="contrast"></div>
+        <aside id="paired"></aside>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Exact best</th>
+                <th>Within 1%</th>
+                <th>Mean excess</th>
+                <th>95th percentile</th>
+                <th>Worst miss</th>
+              </tr>
+            </thead>
+            <tbody id="scores"></tbody>
+          </table>
+        </div>
+        <aside id="random"></aside>
+        <aside>
+          The three-model strategy needs another network evaluation. All three
+          models trained on the same four-stack examples with different seeds.
+          Each other strategy uses at most two networks. The motion rule favors
+          the braces with the greatest predicted stretch or shortening before
+          installation.
+        </aside>
+      </div>
+      <footer>
+        Research only. These synthetic linear simulations use one load pattern
+        per building. Every solve warned about unbounded second-order effects. A
+        low drift does not establish stability, code compliance or material
+        savings.
+      </footer>
+    </main>
+    <script type="application/json" id="study">
+      TRANSFER_DATA
+    </script>
+    <script>
+      /*DRAW_FRAME*/
+      /*TRANSFER_VIEW*/
+    </script>
+  </body>
+</html>
