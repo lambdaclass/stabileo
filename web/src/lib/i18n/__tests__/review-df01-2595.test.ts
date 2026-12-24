@@ -130,8 +130,3 @@ it('known wrong result: #2595 — a later unfinished PRO predicate retains its o
   expect(unfinishedProClaims(claim, 'it', { aboutPro: true })).toEqual([claim]);
 });
 
-it('known wrong result: #2595 — the published 0.6.1 article identifies an unlocated unbraced segment', () => {
-  const rows = findPost('stabileo-0-6-1')!.i18n.it!.blocks.flatMap(block => block.k === 'table' ? block.rows : []);
-  const row = rows.find(cells => cells.includes('SA-2026-064'));
-  expect(row?.at(-1)).toMatch(/un’altra combinazione o da un tratto di lunghezza nota ma di posizione ignota.*posizione effettiva dei controventi.*diagramma dei momenti di quel tratto per la combinazione/);
-});

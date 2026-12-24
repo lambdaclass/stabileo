@@ -3,6 +3,8 @@ import type { ProExample } from '../../data/pro-examples';
 
 vi.mock('../../store/engine-action', () => ({ runEngineActionAsync: async (f: () => Promise<unknown>) => f() }));
 
+import { loadProExample } from '../load-pro-example';
+
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -13,7 +15,6 @@ describe('loadProExample', () => {
     vi.useFakeTimers();
     const fits = vi.fn();
     vi.stubGlobal('window', { dispatchEvent: (e: Event) => fits(e.type) });
-    const { loadProExample } = await import('../load-pro-example');
     const ex = { load: async () => true } as unknown as ProExample;
     expect(await loadProExample(ex)).toBe(true);
     await vi.advanceTimersByTimeAsync(100);
@@ -27,7 +28,6 @@ describe('loadProExample', () => {
     const fits = vi.fn();
     vi.stubGlobal('window', { dispatchEvent: (e: Event) => fits(e.type) });
     const { tabManager } = await import('../../store');
-    const { loadProExample } = await import('../load-pro-example');
     tabManager.init();
     const origin = tabManager.activeTabId!;
     tabManager.createTab();
@@ -45,7 +45,6 @@ describe('loadProExample', () => {
     const fits = vi.fn();
     vi.stubGlobal('window', { dispatchEvent: (e: Event) => fits(e.type) });
     const { tabManager, modelStore } = await import('../../store');
-    const { loadProExample } = await import('../load-pro-example');
     tabManager.init();
     const tab = tabManager.activeTabId;
     const ex = { load: async () => true } as unknown as ProExample;
@@ -57,7 +56,6 @@ describe('loadProExample', () => {
   });
 
   it('reports an example that did not load', async () => {
-    const { loadProExample } = await import('../load-pro-example');
     expect(await loadProExample({ load: async () => false } as unknown as ProExample)).toBe(false);
   });
 });

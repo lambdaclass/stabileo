@@ -552,7 +552,7 @@ const baseConfig = defineConfig({
           // and a suite that throws away a correct result.
           pool: 'threads',
           /*
-           * Fifteen seconds, not five.
+           * Thirty seconds, not five: beside the solver suites, tests of 8 s reach 15 on a CI runner.
            *
            * The default was never chosen with these tests in mind. The CIRSOC
            * sweeps bisect over a 400-point interaction curve at every point of
@@ -567,7 +567,7 @@ const baseConfig = defineConfig({
            * the defects they catch are a few kN·m wide, and the dead band
            * that shipped was five.
            */
-          testTimeout: 15_000,
+          testTimeout: 30_000,
         },
       },
       // The evals call a real model, so the project exists only with a key to spend.

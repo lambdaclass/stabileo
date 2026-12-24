@@ -71,6 +71,7 @@
   import ProSurfaces from '../ProSurfaces.svelte';
   import { genHelp, clearGenHelp, foldAllSections } from './gen-help.svelte';
   import type { GeneratorEntry } from '../../../lib/pro/generator-catalog';
+  import type { ShellKind } from '../../../lib/model/edit/vessels';
   import {
     DEFAULT_STRUCTURE_PARAMS, STRUCTURE_FIELDS, STRUCTURE_KINDS, generateStructure, validateStructureParams,
     type StructureKind, type StructureParams,
@@ -109,16 +110,18 @@
   let editingGroupId = $state<number | null>(null);
   let kind = $state<Kind>('truss');
   /** The list of generators, or the parameters of the one picked. */
-  let view = $state<'gallery' | 'form'>('gallery');
+  let view = $state<'gallery' | 'form' | 'shell'>('gallery');
+  let shellKind = $state<ShellKind>('groundTank');
   /** The scroller: a form opens at its top, not where the gallery was left scrolled. */
   let scrollEl = $state<HTMLDivElement | null>(null);
   function pick(e: GeneratorEntry) {
     clearGenHelp();
     foldAllSections();
     if (scrollEl) scrollEl.scrollTop = 0;
+    editingGroupId = null;
+    if (e.kind === 'shell') { shellKind = e.shellKind!; view = 'shell'; return; }
     kind = e.kind;
     if (e.structureKind) structureKind = e.structureKind;
-    editingGroupId = null;
     view = 'form';
   }
   const KIND_LABEL: Record<Exclude<Kind, 'structure'>, string> = {
@@ -492,10 +495,10 @@
     <p class="sub">{t('generator.ui.subtitle')}</p>
   </header>
 
-  {#if view === 'form'}
+  {#if view !== 'gallery'}
     <div class="gen-crumb">
       <button type="button" class="gen-back" onclick={() => { view = 'gallery'; editingGroupId = null; clearGenHelp(); }} data-testid="gen-back">← {t('generator.ui.all')}</button>
-      <span class="gen-current" data-testid="gen-current">{formTitle}</span>
+      <span class="gen-current" data-testid="gen-current">{view === 'shell' ? t(`surface.${shellKind}`) : formTitle}</span>
     </div>
   {/if}
 
@@ -510,11 +513,6 @@
   <div class="gen-scroll" bind:this={scrollEl} data-testid="gen-scroll">
   {#if view === 'gallery'}
     <GeneratorGallery onPick={pick} />
-    {#if __PUBLIC_FEATURES__.proPlatesUnified}
-      <GenSection id="surfaces" title={t('surface.title')} summary={t('surface.summaryFolded')}>
-        <ProSurfaces />
-      </GenSection>
-    {/if}
     {#if groups.length > 0}
       <h4>{t('generator.out.groupsTitle')}</h4>
       <ul class="gen-groups" data-testid="gen-groups">
@@ -531,7 +529,7 @@
       </ul>
     {/if}
     <ProTemplatesSection />
-  {:else}
+  {:else if view === 'form'}
 
   <!--
     ── The form, in sections ──
@@ -798,6 +796,9 @@
   </div><!-- /gen-form -->
 
     {#if !previewDocked}{@render preview()}{/if}
+  {/if}
+  {#if view === 'shell'}
+    {#key shellKind}<ProSurfaces kind={shellKind} />{/key}
   {/if}
   </div><!-- /gen-scroll -->
 

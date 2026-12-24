@@ -1,0 +1,523 @@
+stabileo-model 1
+# Six storeys on a corner lot in Mendoza (seismic zone 4; site SD, assumed): a full grid of columns,
+# the floors cantilevered 1.5 m over both sidewalks, and the chamfer cutting the cantilevers 4.24 m
+# long with the corner column standing on it. The earthquake comes from the load generator with its
+# accidental torsion, and the wind for V = 47.8 m/s (CIRSOC 102-2025, Table 1.5-1, risk category II).
+name "Edificio en esquina con ochava"
+mode pro
+axes zUpStrongAxis
+
+node 1 1.5 1.5 0
+node 2 1.5 1.5 3
+node 3 1.5 1.5 6
+node 4 1.5 1.5 9
+node 5 1.5 1.5 12
+node 6 1.5 1.5 15
+node 7 1.5 1.5 18
+node 8 1.5 5.5 0
+node 9 1.5 5.5 3
+node 10 1.5 5.5 6
+node 11 1.5 5.5 9
+node 12 1.5 5.5 12
+node 13 1.5 5.5 15
+node 14 1.5 5.5 18
+node 15 1.5 9.5 0
+node 16 1.5 9.5 3
+node 17 1.5 9.5 6
+node 18 1.5 9.5 9
+node 19 1.5 9.5 12
+node 20 1.5 9.5 15
+node 21 1.5 9.5 18
+node 22 1.5 13.5 0
+node 23 1.5 13.5 3
+node 24 1.5 13.5 6
+node 25 1.5 13.5 9
+node 26 1.5 13.5 12
+node 27 1.5 13.5 15
+node 28 1.5 13.5 18
+node 29 5.5 1.5 0
+node 30 5.5 1.5 3
+node 31 5.5 1.5 6
+node 32 5.5 1.5 9
+node 33 5.5 1.5 12
+node 34 5.5 1.5 15
+node 35 5.5 1.5 18
+node 36 5.5 5.5 0
+node 37 5.5 5.5 3
+node 38 5.5 5.5 6
+node 39 5.5 5.5 9
+node 40 5.5 5.5 12
+node 41 5.5 5.5 15
+node 42 5.5 5.5 18
+node 43 5.5 9.5 0
+node 44 5.5 9.5 3
+node 45 5.5 9.5 6
+node 46 5.5 9.5 9
+node 47 5.5 9.5 12
+node 48 5.5 9.5 15
+node 49 5.5 9.5 18
+node 50 5.5 13.5 0
+node 51 5.5 13.5 3
+node 52 5.5 13.5 6
+node 53 5.5 13.5 9
+node 54 5.5 13.5 12
+node 55 5.5 13.5 15
+node 56 5.5 13.5 18
+node 57 9.5 1.5 0
+node 58 9.5 1.5 3
+node 59 9.5 1.5 6
+node 60 9.5 1.5 9
+node 61 9.5 1.5 12
+node 62 9.5 1.5 15
+node 63 9.5 1.5 18
+node 64 9.5 5.5 0
+node 65 9.5 5.5 3
+node 66 9.5 5.5 6
+node 67 9.5 5.5 9
+node 68 9.5 5.5 12
+node 69 9.5 5.5 15
+node 70 9.5 5.5 18
+node 71 9.5 9.5 0
+node 72 9.5 9.5 3
+node 73 9.5 9.5 6
+node 74 9.5 9.5 9
+node 75 9.5 9.5 12
+node 76 9.5 9.5 15
+node 77 9.5 9.5 18
+node 78 9.5 13.5 0
+node 79 9.5 13.5 3
+node 80 9.5 13.5 6
+node 81 9.5 13.5 9
+node 82 9.5 13.5 12
+node 83 9.5 13.5 15
+node 84 9.5 13.5 18
+node 85 13.5 1.5 0
+node 86 13.5 1.5 3
+node 87 13.5 1.5 6
+node 88 13.5 1.5 9
+node 89 13.5 1.5 12
+node 90 13.5 1.5 15
+node 91 13.5 1.5 18
+node 92 13.5 5.5 0
+node 93 13.5 5.5 3
+node 94 13.5 5.5 6
+node 95 13.5 5.5 9
+node 96 13.5 5.5 12
+node 97 13.5 5.5 15
+node 98 13.5 5.5 18
+node 99 13.5 9.5 0
+node 100 13.5 9.5 3
+node 101 13.5 9.5 6
+node 102 13.5 9.5 9
+node 103 13.5 9.5 12
+node 104 13.5 9.5 15
+node 105 13.5 9.5 18
+node 106 13.5 13.5 0
+node 107 13.5 13.5 3
+node 108 13.5 13.5 6
+node 109 13.5 13.5 9
+node 110 13.5 13.5 12
+node 111 13.5 13.5 15
+node 112 13.5 13.5 18
+node 113 3 0 3
+node 114 5.5 0 3
+node 115 0 5.5 3
+node 116 0 3 3
+node 117 9.5 0 3
+node 118 0 9.5 3
+node 119 13.5 0 3
+node 120 0 13.5 3
+node 121 3 0 6
+node 122 5.5 0 6
+node 123 0 5.5 6
+node 124 0 3 6
+node 125 9.5 0 6
+node 126 0 9.5 6
+node 127 13.5 0 6
+node 128 0 13.5 6
+node 129 3 0 9
+node 130 5.5 0 9
+node 131 0 5.5 9
+node 132 0 3 9
+node 133 9.5 0 9
+node 134 0 9.5 9
+node 135 13.5 0 9
+node 136 0 13.5 9
+node 137 3 0 12
+node 138 5.5 0 12
+node 139 0 5.5 12
+node 140 0 3 12
+node 141 9.5 0 12
+node 142 0 9.5 12
+node 143 13.5 0 12
+node 144 0 13.5 12
+node 145 3 0 15
+node 146 5.5 0 15
+node 147 0 5.5 15
+node 148 0 3 15
+node 149 9.5 0 15
+node 150 0 9.5 15
+node 151 13.5 0 15
+node 152 0 13.5 15
+node 153 3 0 18
+node 154 5.5 0 18
+node 155 0 5.5 18
+node 156 0 3 18
+node 157 9.5 0 18
+node 158 0 9.5 18
+node 159 13.5 0 18
+node 160 0 13.5 18
+
+material 1 name="Hormigón H-25" e=23500 nu=0.2 rho=25 alpha=0.00001 fy=25
+section 1 name="Col 40×40" shape="rect" b=0.4 h=0.4 a=0.16 iy=0.002133333333 iz=0.002133333333 j=0.003605333333
+section 2 name="Viga 25×55" shape="rect" b=0.25 h=0.55 a=0.1375 iy=0.003466145833 iz=0.0007161458333 j=0.002047188982
+member 1 frame 1 2 materialId=1 sectionId=1
+member 2 frame 2 3 materialId=1 sectionId=1
+member 3 frame 3 4 materialId=1 sectionId=1
+member 4 frame 4 5 materialId=1 sectionId=1
+member 5 frame 5 6 materialId=1 sectionId=1
+member 6 frame 6 7 materialId=1 sectionId=1
+member 7 frame 8 9 materialId=1 sectionId=1
+member 8 frame 9 10 materialId=1 sectionId=1
+member 9 frame 10 11 materialId=1 sectionId=1
+member 10 frame 11 12 materialId=1 sectionId=1
+member 11 frame 12 13 materialId=1 sectionId=1
+member 12 frame 13 14 materialId=1 sectionId=1
+member 13 frame 15 16 materialId=1 sectionId=1
+member 14 frame 16 17 materialId=1 sectionId=1
+member 15 frame 17 18 materialId=1 sectionId=1
+member 16 frame 18 19 materialId=1 sectionId=1
+member 17 frame 19 20 materialId=1 sectionId=1
+member 18 frame 20 21 materialId=1 sectionId=1
+member 19 frame 22 23 materialId=1 sectionId=1
+member 20 frame 23 24 materialId=1 sectionId=1
+member 21 frame 24 25 materialId=1 sectionId=1
+member 22 frame 25 26 materialId=1 sectionId=1
+member 23 frame 26 27 materialId=1 sectionId=1
+member 24 frame 27 28 materialId=1 sectionId=1
+member 25 frame 29 30 materialId=1 sectionId=1
+member 26 frame 30 31 materialId=1 sectionId=1
+member 27 frame 31 32 materialId=1 sectionId=1
+member 28 frame 32 33 materialId=1 sectionId=1
+member 29 frame 33 34 materialId=1 sectionId=1
+member 30 frame 34 35 materialId=1 sectionId=1
+member 31 frame 36 37 materialId=1 sectionId=1
+member 32 frame 37 38 materialId=1 sectionId=1
+member 33 frame 38 39 materialId=1 sectionId=1
+member 34 frame 39 40 materialId=1 sectionId=1
+member 35 frame 40 41 materialId=1 sectionId=1
+member 36 frame 41 42 materialId=1 sectionId=1
+member 37 frame 43 44 materialId=1 sectionId=1
+member 38 frame 44 45 materialId=1 sectionId=1
+member 39 frame 45 46 materialId=1 sectionId=1
+member 40 frame 46 47 materialId=1 sectionId=1
+member 41 frame 47 48 materialId=1 sectionId=1
+member 42 frame 48 49 materialId=1 sectionId=1
+member 43 frame 50 51 materialId=1 sectionId=1
+member 44 frame 51 52 materialId=1 sectionId=1
+member 45 frame 52 53 materialId=1 sectionId=1
+member 46 frame 53 54 materialId=1 sectionId=1
+member 47 frame 54 55 materialId=1 sectionId=1
+member 48 frame 55 56 materialId=1 sectionId=1
+member 49 frame 57 58 materialId=1 sectionId=1
+member 50 frame 58 59 materialId=1 sectionId=1
+member 51 frame 59 60 materialId=1 sectionId=1
+member 52 frame 60 61 materialId=1 sectionId=1
+member 53 frame 61 62 materialId=1 sectionId=1
+member 54 frame 62 63 materialId=1 sectionId=1
+member 55 frame 64 65 materialId=1 sectionId=1
+member 56 frame 65 66 materialId=1 sectionId=1
+member 57 frame 66 67 materialId=1 sectionId=1
+member 58 frame 67 68 materialId=1 sectionId=1
+member 59 frame 68 69 materialId=1 sectionId=1
+member 60 frame 69 70 materialId=1 sectionId=1
+member 61 frame 71 72 materialId=1 sectionId=1
+member 62 frame 72 73 materialId=1 sectionId=1
+member 63 frame 73 74 materialId=1 sectionId=1
+member 64 frame 74 75 materialId=1 sectionId=1
+member 65 frame 75 76 materialId=1 sectionId=1
+member 66 frame 76 77 materialId=1 sectionId=1
+member 67 frame 78 79 materialId=1 sectionId=1
+member 68 frame 79 80 materialId=1 sectionId=1
+member 69 frame 80 81 materialId=1 sectionId=1
+member 70 frame 81 82 materialId=1 sectionId=1
+member 71 frame 82 83 materialId=1 sectionId=1
+member 72 frame 83 84 materialId=1 sectionId=1
+member 73 frame 85 86 materialId=1 sectionId=1
+member 74 frame 86 87 materialId=1 sectionId=1
+member 75 frame 87 88 materialId=1 sectionId=1
+member 76 frame 88 89 materialId=1 sectionId=1
+member 77 frame 89 90 materialId=1 sectionId=1
+member 78 frame 90 91 materialId=1 sectionId=1
+member 79 frame 92 93 materialId=1 sectionId=1
+member 80 frame 93 94 materialId=1 sectionId=1
+member 81 frame 94 95 materialId=1 sectionId=1
+member 82 frame 95 96 materialId=1 sectionId=1
+member 83 frame 96 97 materialId=1 sectionId=1
+member 84 frame 97 98 materialId=1 sectionId=1
+member 85 frame 99 100 materialId=1 sectionId=1
+member 86 frame 100 101 materialId=1 sectionId=1
+member 87 frame 101 102 materialId=1 sectionId=1
+member 88 frame 102 103 materialId=1 sectionId=1
+member 89 frame 103 104 materialId=1 sectionId=1
+member 90 frame 104 105 materialId=1 sectionId=1
+member 91 frame 106 107 materialId=1 sectionId=1
+member 92 frame 107 108 materialId=1 sectionId=1
+member 93 frame 108 109 materialId=1 sectionId=1
+member 94 frame 109 110 materialId=1 sectionId=1
+member 95 frame 110 111 materialId=1 sectionId=1
+member 96 frame 111 112 materialId=1 sectionId=1
+member 97 frame 2 30 materialId=1 sectionId=2
+member 98 frame 30 58 materialId=1 sectionId=2
+member 99 frame 58 86 materialId=1 sectionId=2
+member 100 frame 9 37 materialId=1 sectionId=2
+member 101 frame 37 65 materialId=1 sectionId=2
+member 102 frame 65 93 materialId=1 sectionId=2
+member 103 frame 16 44 materialId=1 sectionId=2
+member 104 frame 44 72 materialId=1 sectionId=2
+member 105 frame 72 100 materialId=1 sectionId=2
+member 106 frame 23 51 materialId=1 sectionId=2
+member 107 frame 51 79 materialId=1 sectionId=2
+member 108 frame 79 107 materialId=1 sectionId=2
+member 109 frame 2 9 materialId=1 sectionId=2
+member 110 frame 9 16 materialId=1 sectionId=2
+member 111 frame 16 23 materialId=1 sectionId=2
+member 112 frame 30 37 materialId=1 sectionId=2
+member 113 frame 37 44 materialId=1 sectionId=2
+member 114 frame 44 51 materialId=1 sectionId=2
+member 115 frame 58 65 materialId=1 sectionId=2
+member 116 frame 65 72 materialId=1 sectionId=2
+member 117 frame 72 79 materialId=1 sectionId=2
+member 118 frame 86 93 materialId=1 sectionId=2
+member 119 frame 93 100 materialId=1 sectionId=2
+member 120 frame 100 107 materialId=1 sectionId=2
+member 121 frame 3 31 materialId=1 sectionId=2
+member 122 frame 31 59 materialId=1 sectionId=2
+member 123 frame 59 87 materialId=1 sectionId=2
+member 124 frame 10 38 materialId=1 sectionId=2
+member 125 frame 38 66 materialId=1 sectionId=2
+member 126 frame 66 94 materialId=1 sectionId=2
+member 127 frame 17 45 materialId=1 sectionId=2
+member 128 frame 45 73 materialId=1 sectionId=2
+member 129 frame 73 101 materialId=1 sectionId=2
+member 130 frame 24 52 materialId=1 sectionId=2
+member 131 frame 52 80 materialId=1 sectionId=2
+member 132 frame 80 108 materialId=1 sectionId=2
+member 133 frame 3 10 materialId=1 sectionId=2
+member 134 frame 10 17 materialId=1 sectionId=2
+member 135 frame 17 24 materialId=1 sectionId=2
+member 136 frame 31 38 materialId=1 sectionId=2
+member 137 frame 38 45 materialId=1 sectionId=2
+member 138 frame 45 52 materialId=1 sectionId=2
+member 139 frame 59 66 materialId=1 sectionId=2
+member 140 frame 66 73 materialId=1 sectionId=2
+member 141 frame 73 80 materialId=1 sectionId=2
+member 142 frame 87 94 materialId=1 sectionId=2
+member 143 frame 94 101 materialId=1 sectionId=2
+member 144 frame 101 108 materialId=1 sectionId=2
+member 145 frame 4 32 materialId=1 sectionId=2
+member 146 frame 32 60 materialId=1 sectionId=2
+member 147 frame 60 88 materialId=1 sectionId=2
+member 148 frame 11 39 materialId=1 sectionId=2
+member 149 frame 39 67 materialId=1 sectionId=2
+member 150 frame 67 95 materialId=1 sectionId=2
+member 151 frame 18 46 materialId=1 sectionId=2
+member 152 frame 46 74 materialId=1 sectionId=2
+member 153 frame 74 102 materialId=1 sectionId=2
+member 154 frame 25 53 materialId=1 sectionId=2
+member 155 frame 53 81 materialId=1 sectionId=2
+member 156 frame 81 109 materialId=1 sectionId=2
+member 157 frame 4 11 materialId=1 sectionId=2
+member 158 frame 11 18 materialId=1 sectionId=2
+member 159 frame 18 25 materialId=1 sectionId=2
+member 160 frame 32 39 materialId=1 sectionId=2
+member 161 frame 39 46 materialId=1 sectionId=2
+member 162 frame 46 53 materialId=1 sectionId=2
+member 163 frame 60 67 materialId=1 sectionId=2
+member 164 frame 67 74 materialId=1 sectionId=2
+member 165 frame 74 81 materialId=1 sectionId=2
+member 166 frame 88 95 materialId=1 sectionId=2
+member 167 frame 95 102 materialId=1 sectionId=2
+member 168 frame 102 109 materialId=1 sectionId=2
+member 169 frame 5 33 materialId=1 sectionId=2
+member 170 frame 33 61 materialId=1 sectionId=2
+member 171 frame 61 89 materialId=1 sectionId=2
+member 172 frame 12 40 materialId=1 sectionId=2
+member 173 frame 40 68 materialId=1 sectionId=2
+member 174 frame 68 96 materialId=1 sectionId=2
+member 175 frame 19 47 materialId=1 sectionId=2
+member 176 frame 47 75 materialId=1 sectionId=2
+member 177 frame 75 103 materialId=1 sectionId=2
+member 178 frame 26 54 materialId=1 sectionId=2
+member 179 frame 54 82 materialId=1 sectionId=2
+member 180 frame 82 110 materialId=1 sectionId=2
+member 181 frame 5 12 materialId=1 sectionId=2
+member 182 frame 12 19 materialId=1 sectionId=2
+member 183 frame 19 26 materialId=1 sectionId=2
+member 184 frame 33 40 materialId=1 sectionId=2
+member 185 frame 40 47 materialId=1 sectionId=2
+member 186 frame 47 54 materialId=1 sectionId=2
+member 187 frame 61 68 materialId=1 sectionId=2
+member 188 frame 68 75 materialId=1 sectionId=2
+member 189 frame 75 82 materialId=1 sectionId=2
+member 190 frame 89 96 materialId=1 sectionId=2
+member 191 frame 96 103 materialId=1 sectionId=2
+member 192 frame 103 110 materialId=1 sectionId=2
+member 193 frame 6 34 materialId=1 sectionId=2
+member 194 frame 34 62 materialId=1 sectionId=2
+member 195 frame 62 90 materialId=1 sectionId=2
+member 196 frame 13 41 materialId=1 sectionId=2
+member 197 frame 41 69 materialId=1 sectionId=2
+member 198 frame 69 97 materialId=1 sectionId=2
+member 199 frame 20 48 materialId=1 sectionId=2
+member 200 frame 48 76 materialId=1 sectionId=2
+member 201 frame 76 104 materialId=1 sectionId=2
+member 202 frame 27 55 materialId=1 sectionId=2
+member 203 frame 55 83 materialId=1 sectionId=2
+member 204 frame 83 111 materialId=1 sectionId=2
+member 205 frame 6 13 materialId=1 sectionId=2
+member 206 frame 13 20 materialId=1 sectionId=2
+member 207 frame 20 27 materialId=1 sectionId=2
+member 208 frame 34 41 materialId=1 sectionId=2
+member 209 frame 41 48 materialId=1 sectionId=2
+member 210 frame 48 55 materialId=1 sectionId=2
+member 211 frame 62 69 materialId=1 sectionId=2
+member 212 frame 69 76 materialId=1 sectionId=2
+member 213 frame 76 83 materialId=1 sectionId=2
+member 214 frame 90 97 materialId=1 sectionId=2
+member 215 frame 97 104 materialId=1 sectionId=2
+member 216 frame 104 111 materialId=1 sectionId=2
+member 217 frame 7 35 materialId=1 sectionId=2
+member 218 frame 35 63 materialId=1 sectionId=2
+member 219 frame 63 91 materialId=1 sectionId=2
+member 220 frame 14 42 materialId=1 sectionId=2
+member 221 frame 42 70 materialId=1 sectionId=2
+member 222 frame 70 98 materialId=1 sectionId=2
+member 223 frame 21 49 materialId=1 sectionId=2
+member 224 frame 49 77 materialId=1 sectionId=2
+member 225 frame 77 105 materialId=1 sectionId=2
+member 226 frame 28 56 materialId=1 sectionId=2
+member 227 frame 56 84 materialId=1 sectionId=2
+member 228 frame 84 112 materialId=1 sectionId=2
+member 229 frame 7 14 materialId=1 sectionId=2
+member 230 frame 14 21 materialId=1 sectionId=2
+member 231 frame 21 28 materialId=1 sectionId=2
+member 232 frame 35 42 materialId=1 sectionId=2
+member 233 frame 42 49 materialId=1 sectionId=2
+member 234 frame 49 56 materialId=1 sectionId=2
+member 235 frame 63 70 materialId=1 sectionId=2
+member 236 frame 70 77 materialId=1 sectionId=2
+member 237 frame 77 84 materialId=1 sectionId=2
+member 238 frame 91 98 materialId=1 sectionId=2
+member 239 frame 98 105 materialId=1 sectionId=2
+member 240 frame 105 112 materialId=1 sectionId=2
+
+grid {"axes":[{"id":"ax-x1","name":"1","axis":"x","at":1.5},{"id":"ax-x2","name":"2","axis":"x","at":5.5},{"id":"ax-x3","name":"3","axis":"x","at":9.5},{"id":"ax-x4","name":"4","axis":"x","at":13.5},{"id":"ax-y1","name":"A","axis":"y","at":1.5},{"id":"ax-y2","name":"B","axis":"y","at":5.5},{"id":"ax-y3","name":"C","axis":"y","at":9.5},{"id":"ax-y4","name":"D","axis":"y","at":13.5}],"levels":[{"id":"lv-0","name":"PB","z":0},{"id":"lv-1","name":"1º piso","z":3},{"id":"lv-2","name":"2º piso","z":6},{"id":"lv-3","name":"3º piso","z":9},{"id":"lv-4","name":"4º piso","z":12},{"id":"lv-5","name":"5º piso","z":15},{"id":"lv-6","name":"Azotea","z":18}]}
+support 1 1 fixed3d
+support 2 8 fixed3d
+support 3 15 fixed3d
+support 4 22 fixed3d
+support 5 29 fixed3d
+support 6 36 fixed3d
+support 7 43 fixed3d
+support 8 50 fixed3d
+support 9 57 fixed3d
+support 10 64 fixed3d
+support 11 71 fixed3d
+support 12 78 fixed3d
+support 13 85 fixed3d
+support 14 92 fixed3d
+support 15 99 fixed3d
+support 16 106 fixed3d
+group 1 physicalMember "Losa 1A–2B · 1º piso" members={"nodes":[2,30,37,9]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 2 physicalMember "Losa 2A–3B · 1º piso" members={"nodes":[30,58,65,37]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 3 physicalMember "Losa 3A–4B · 1º piso" members={"nodes":[58,86,93,65]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 4 physicalMember "Losa 1B–2C · 1º piso" members={"nodes":[9,37,44,16]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 5 physicalMember "Losa 2B–3C · 1º piso" members={"nodes":[37,65,72,44]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 6 physicalMember "Losa 3B–4C · 1º piso" members={"nodes":[65,93,100,72]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 7 physicalMember "Losa 1C–2D · 1º piso" members={"nodes":[16,44,51,23]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 8 physicalMember "Losa 2C–3D · 1º piso" members={"nodes":[44,72,79,51]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 9 physicalMember "Losa 3C–4D · 1º piso" members={"nodes":[72,100,107,79]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 10 physicalMember "Voladizo ochava A · 1º piso" members={"nodes":[2,113,114,30]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 11 physicalMember "Voladizo ochava B · 1º piso" members={"nodes":[2,9,115,116]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 12 physicalMember "Voladizo calle A1 · 1º piso" members={"nodes":[114,117,58,30]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 13 physicalMember "Voladizo calle B1 · 1º piso" members={"nodes":[115,9,16,118]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 14 physicalMember "Voladizo calle A2 · 1º piso" members={"nodes":[117,119,86,58]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 15 physicalMember "Voladizo calle B2 · 1º piso" members={"nodes":[118,16,23,120]} data={"kind":"slab","typology":"solid","levelFrom":"lv-1","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 16 physicalMember "Losa 1A–2B · 2º piso" members={"nodes":[3,31,38,10]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 17 physicalMember "Losa 2A–3B · 2º piso" members={"nodes":[31,59,66,38]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 18 physicalMember "Losa 3A–4B · 2º piso" members={"nodes":[59,87,94,66]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 19 physicalMember "Losa 1B–2C · 2º piso" members={"nodes":[10,38,45,17]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 20 physicalMember "Losa 2B–3C · 2º piso" members={"nodes":[38,66,73,45]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 21 physicalMember "Losa 3B–4C · 2º piso" members={"nodes":[66,94,101,73]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 22 physicalMember "Losa 1C–2D · 2º piso" members={"nodes":[17,45,52,24]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 23 physicalMember "Losa 2C–3D · 2º piso" members={"nodes":[45,73,80,52]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 24 physicalMember "Losa 3C–4D · 2º piso" members={"nodes":[73,101,108,80]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 25 physicalMember "Voladizo ochava A · 2º piso" members={"nodes":[3,121,122,31]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 26 physicalMember "Voladizo ochava B · 2º piso" members={"nodes":[3,10,123,124]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 27 physicalMember "Voladizo calle A1 · 2º piso" members={"nodes":[122,125,59,31]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 28 physicalMember "Voladizo calle B1 · 2º piso" members={"nodes":[123,10,17,126]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 29 physicalMember "Voladizo calle A2 · 2º piso" members={"nodes":[125,127,87,59]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 30 physicalMember "Voladizo calle B2 · 2º piso" members={"nodes":[126,17,24,128]} data={"kind":"slab","typology":"solid","levelFrom":"lv-2","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 31 physicalMember "Losa 1A–2B · 3º piso" members={"nodes":[4,32,39,11]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 32 physicalMember "Losa 2A–3B · 3º piso" members={"nodes":[32,60,67,39]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 33 physicalMember "Losa 3A–4B · 3º piso" members={"nodes":[60,88,95,67]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 34 physicalMember "Losa 1B–2C · 3º piso" members={"nodes":[11,39,46,18]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 35 physicalMember "Losa 2B–3C · 3º piso" members={"nodes":[39,67,74,46]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 36 physicalMember "Losa 3B–4C · 3º piso" members={"nodes":[67,95,102,74]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 37 physicalMember "Losa 1C–2D · 3º piso" members={"nodes":[18,46,53,25]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 38 physicalMember "Losa 2C–3D · 3º piso" members={"nodes":[46,74,81,53]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 39 physicalMember "Losa 3C–4D · 3º piso" members={"nodes":[74,102,109,81]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 40 physicalMember "Voladizo ochava A · 3º piso" members={"nodes":[4,129,130,32]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 41 physicalMember "Voladizo ochava B · 3º piso" members={"nodes":[4,11,131,132]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 42 physicalMember "Voladizo calle A1 · 3º piso" members={"nodes":[130,133,60,32]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 43 physicalMember "Voladizo calle B1 · 3º piso" members={"nodes":[131,11,18,134]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 44 physicalMember "Voladizo calle A2 · 3º piso" members={"nodes":[133,135,88,60]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 45 physicalMember "Voladizo calle B2 · 3º piso" members={"nodes":[134,18,25,136]} data={"kind":"slab","typology":"solid","levelFrom":"lv-3","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 46 physicalMember "Losa 1A–2B · 4º piso" members={"nodes":[5,33,40,12]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 47 physicalMember "Losa 2A–3B · 4º piso" members={"nodes":[33,61,68,40]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 48 physicalMember "Losa 3A–4B · 4º piso" members={"nodes":[61,89,96,68]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 49 physicalMember "Losa 1B–2C · 4º piso" members={"nodes":[12,40,47,19]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 50 physicalMember "Losa 2B–3C · 4º piso" members={"nodes":[40,68,75,47]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 51 physicalMember "Losa 3B–4C · 4º piso" members={"nodes":[68,96,103,75]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 52 physicalMember "Losa 1C–2D · 4º piso" members={"nodes":[19,47,54,26]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 53 physicalMember "Losa 2C–3D · 4º piso" members={"nodes":[47,75,82,54]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 54 physicalMember "Losa 3C–4D · 4º piso" members={"nodes":[75,103,110,82]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 55 physicalMember "Voladizo ochava A · 4º piso" members={"nodes":[5,137,138,33]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 56 physicalMember "Voladizo ochava B · 4º piso" members={"nodes":[5,12,139,140]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 57 physicalMember "Voladizo calle A1 · 4º piso" members={"nodes":[138,141,61,33]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 58 physicalMember "Voladizo calle B1 · 4º piso" members={"nodes":[139,12,19,142]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 59 physicalMember "Voladizo calle A2 · 4º piso" members={"nodes":[141,143,89,61]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 60 physicalMember "Voladizo calle B2 · 4º piso" members={"nodes":[142,19,26,144]} data={"kind":"slab","typology":"solid","levelFrom":"lv-4","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 61 physicalMember "Losa 1A–2B · 5º piso" members={"nodes":[6,34,41,13]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 62 physicalMember "Losa 2A–3B · 5º piso" members={"nodes":[34,62,69,41]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 63 physicalMember "Losa 3A–4B · 5º piso" members={"nodes":[62,90,97,69]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 64 physicalMember "Losa 1B–2C · 5º piso" members={"nodes":[13,41,48,20]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 65 physicalMember "Losa 2B–3C · 5º piso" members={"nodes":[41,69,76,48]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 66 physicalMember "Losa 3B–4C · 5º piso" members={"nodes":[69,97,104,76]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 67 physicalMember "Losa 1C–2D · 5º piso" members={"nodes":[20,48,55,27]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 68 physicalMember "Losa 2C–3D · 5º piso" members={"nodes":[48,76,83,55]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 69 physicalMember "Losa 3C–4D · 5º piso" members={"nodes":[76,104,111,83]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 70 physicalMember "Voladizo ochava A · 5º piso" members={"nodes":[6,145,146,34]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 71 physicalMember "Voladizo ochava B · 5º piso" members={"nodes":[6,13,147,148]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 72 physicalMember "Voladizo calle A1 · 5º piso" members={"nodes":[146,149,62,34]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 73 physicalMember "Voladizo calle B1 · 5º piso" members={"nodes":[147,13,20,150]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 74 physicalMember "Voladizo calle A2 · 5º piso" members={"nodes":[149,151,90,62]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 75 physicalMember "Voladizo calle B2 · 5º piso" members={"nodes":[150,20,27,152]} data={"kind":"slab","typology":"solid","levelFrom":"lv-5","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 76 physicalMember "Losa 1A–2B · Azotea" members={"nodes":[7,35,42,14]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 77 physicalMember "Losa 2A–3B · Azotea" members={"nodes":[35,63,70,42]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 78 physicalMember "Losa 3A–4B · Azotea" members={"nodes":[63,91,98,70]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 79 physicalMember "Losa 1B–2C · Azotea" members={"nodes":[14,42,49,21]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 80 physicalMember "Losa 2B–3C · Azotea" members={"nodes":[42,70,77,49]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 81 physicalMember "Losa 3B–4C · Azotea" members={"nodes":[70,98,105,77]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 82 physicalMember "Losa 1C–2D · Azotea" members={"nodes":[21,49,56,28]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 83 physicalMember "Losa 2C–3D · Azotea" members={"nodes":[49,77,84,56]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 84 physicalMember "Losa 3C–4D · Azotea" members={"nodes":[77,105,112,84]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 85 physicalMember "Voladizo ochava A · Azotea" members={"nodes":[7,153,154,35]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 86 physicalMember "Voladizo ochava B · Azotea" members={"nodes":[7,14,155,156]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 87 physicalMember "Voladizo calle A1 · Azotea" members={"nodes":[154,157,63,35]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 88 physicalMember "Voladizo calle B1 · Azotea" members={"nodes":[155,14,21,158]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 89 physicalMember "Voladizo calle A2 · Azotea" members={"nodes":[157,159,91,63]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 90 physicalMember "Voladizo calle B2 · Azotea" members={"nodes":[158,21,28,160]} data={"kind":"slab","typology":"solid","levelFrom":"lv-6","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.12,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+regulations {"version":2,"roles":{"basis":{"role":"basis","adapterId":"cirsoc101-2025-basis","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"generateCombinations":true,"dialog":{"comboSet":"ultimate","comboSource":"regulation","bothSenses":true,"patternsInCompanions":false}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"loads":{"role":"loads","adapterId":"cirsoc101-2025-loads","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"occupancyKey":"vivienda","dead":[{"labelKey":"loads.dead.contrapiso_cemento","q":1.44},{"labelKey":"loads.dead.piso_baldosa_ceramica","q":0.28},{"labelKey":"loads.dead.cielo_acustico","q":0.05}],"tributaryWidth":3,"applyLiveReduction":true,"reductionElementKind":"interiorBeam","floorsSupported":1,"dialog":{"enabledRoles":{"wind":true,"snow":false,"seismic":true},"deadRows":[{"entryKey":"contrapiso_cemento","thickness":0.08,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"piso_baldosa_ceramica","thickness":0,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"cielo_acustico","thickness":0,"onBattens":false,"q":0,"isPartition":false}],"partitionLive":{"on":true,"q":0.75},"gravityMode":"panels","gravitySlab":"twoWay","gravitySpan":"x","gravityLoadEveryPanel":false,"roofCfg":{"enabled":false,"use":"maintenance","dead":null,"weight":null,"occupancyKey":"azotea_privada","slopeDeg":null},"livePatterns":"all","special":{"thermal":{"on":false,"dt":20,"grad":0},"soil":{"on":false,"gradeZ":0,"gamma":17.3,"k":0.5,"surcharge":0,"permanent":true,"sideOn":false,"sideX":0,"sideY":0},"fluid":{"on":false,"levelZ":3,"gamma":10,"insideOn":false,"insideX":0,"insideY":0}}}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"wind":{"role":"wind","adapterId":"cirsoc102-2025","nameKey":"regulations.name.cirsoc102","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"basicSpeed":47.8,"exposure":"B","enclosure":"enclosed","siteAltitudeM":0,"kzt":1,"kztSurveyed":false,"roofSlopeDeg":0,"dynamics":{"n1Source":"approximate","system":"concreteMomentFrame","beta":0.02,"rigidG":"default"},"dialog":{"windDirs":["+x","-x","+y","-y"],"windCaseSet":"all","windService":{"enabled":false,"v50":0,"mri":10},"windStructure":{"kind":"building","roof":"pitched","blocked":false,"towerSection":"square","round":false,"solidity":0.2,"diagonal":true,"members":"flat","clearance":2,"chimney":"roundRough","width":0,"diameter":0,"areaX":0,"areaY":0}}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"snow":{"role":"snow","adapterId":"cirsoc104-2005","nameKey":"regulations.name.cirsoc104","edition":"2005","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"seismic":{"role":"seismic","adapterId":"inpres103-2018","nameKey":"regulations.name.inpres103","edition":"2018","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"zone":4,"site":"SD","destinationGroup":"B","systemKey":"rc_frame_full_ductility","periodSystem":"concreteMomentFrame","regularity":"regular","occupancy":"reduced","elastic":false,"reentrantCorners":false,"nonOrthogonal":false,"dialog":{"seismicMethod":{"method":"static","vertical":true,"torsion":"low","diagonal":false},"seismicDirectionX":true,"seismicDirectionZ":true}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"thermal":{"role":"thermal","adapterId":"cirsoc101-2025-thermal","nameKey":"regulations.name.cirsoc101Thermal","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"concrete":{"role":"concrete","adapterId":"cirsoc","nameKey":"regulations.name.cirsoc201","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"steel":{"role":"steel","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"masonry":{"role":"masonry","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"timber":{"role":"timber","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]}}}
+

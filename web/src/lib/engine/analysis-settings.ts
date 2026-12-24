@@ -12,6 +12,10 @@
  *                      from its cases, each solved with its own active set ('superpose').
  *   perCombination     each combination solved linearly, or with P-Delta on its own factored
  *                      loads.
+ *   referenceCases     with P-Delta per combination, the cases (a pretension) whose second-order
+ *                      state every other case is solved on, as the increment from it: a cable
+ *                      roof or a tensegrity has no stiffness under a case on its own until its
+ *                      cables are taut.
  */
 import { isCompositeCase } from './loads/combination-cases';
 
@@ -36,6 +40,7 @@ export interface AnalysisSettings {
   standaloneSelfWeight?: 'gravity';
   combinationMethod?: CombinationMethod;
   perCombination?: PerCombination;
+  referenceCases?: number[];
   /**
    * `none`: members deform in bending only, whatever shear areas their sections carry. Absent:
    * each section says (`Section.shearAreas`).
@@ -88,7 +93,7 @@ export function editSelfWeightRule(rules: readonly SelfWeightLoad[], i: number, 
 
 /** Whether settings say anything; an empty object is stored as absent. */
 export function isEmptyAnalysis(a: AnalysisSettings | undefined): boolean {
-  return !a || ((a.selfWeight === undefined) && a.standaloneSelfWeight === undefined && a.combinationMethod === undefined && a.perCombination === undefined && a.shearDeformation === undefined && a.beamTorsion === undefined && a.eigenDivisions === undefined);
+  return !a || ((a.selfWeight === undefined) && a.standaloneSelfWeight === undefined && a.combinationMethod === undefined && a.perCombination === undefined && a.referenceCases === undefined && a.shearDeformation === undefined && a.beamTorsion === undefined && a.eigenDivisions === undefined);
 }
 
 export interface SelfWeightPlan {

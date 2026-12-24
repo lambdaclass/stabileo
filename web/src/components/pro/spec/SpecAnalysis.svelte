@@ -11,9 +11,15 @@
   import { modelStore } from '../../../lib/store';
   import EigenDivisionsPicker from '../../advanced/EigenDivisionsPicker.svelte';
   import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED } from '../../../lib/engine/analysis-settings';
+  import { caseNameShown } from '../../../lib/axes/case-names';
 
   const method = $derived(modelStore.analysis?.combinationMethod ?? 'solveEach');
   const perCombination = $derived(modelStore.analysis?.perCombination ?? 'linear');
+  const reference = $derived(modelStore.analysis?.referenceCases ?? []);
+  const setReference = (id: number, on: boolean) => {
+    const next = on ? [...reference, id] : reference.filter((c) => c !== id);
+    modelStore.setAnalysis({ referenceCases: next.length ? next : undefined });
+  };
   const shear = $derived(modelStore.analysis?.shearDeformation !== 'none');
   const beamTorsion = $derived(modelStore.analysis?.beamTorsion ?? 1);
   const eigenDivisions = $derived(eigenDivisionsOf(modelStore.analysis));
@@ -40,6 +46,14 @@
       </select>
     </label>
     {#if perCombination === 'pdelta' && oneWay}<p class="pk-warn">{t('analysisRules.pdeltaOneWay')}</p>{/if}
+    {#if perCombination === 'pdelta' || reference.length}
+      <h4 class="pk-heading">{t('analysisRules.referenceCases')}<InfoTip text={t('analysisRules.referenceCasesHint')} /></h4>
+      <div data-testid="reference-cases">
+        {#each modelStore.model.loadCases as c (c.id)}
+          <label class="pk-check"><input type="checkbox" checked={reference.includes(c.id)} onchange={(e) => setReference(c.id, e.currentTarget.checked)} /> {caseNameShown(c)}</label>
+        {/each}
+      </div>
+    {/if}
   </section>
   <section class="pk-card">
     <h4 class="pk-heading">{t('spec.analysis.shear')}<InfoTip text={t('spec.analysis.shearHint')} /></h4>

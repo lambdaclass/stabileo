@@ -81,6 +81,21 @@ function gitIn(root) {
   });
 }
 
+/** The contents of `paths` at `rev`, in one git process: a process per file takes minutes on a loaded machine. */
+function filesAt(root, rev, paths) {
+  if (!paths.length) return [];
+  const out = execFileSync('git', ['-C', root, '--git-dir=.git', 'cat-file', '--batch'], {
+    input: paths.map((path) => `${rev}:${path}\n`).join(''), maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  let at = 0;
+  return paths.map((path) => {
+    const end = out.indexOf(10, at), size = /^[0-9a-f]+ blob (\d+)$/.exec(out.toString('utf8', at, end))?.[1];
+    if (size === undefined) throw new Error(`${rev}:${path} could not be read`);
+    at = end + 1 + Number(size) + 1;
+    return out.toString('utf8', end + 1, at - 1);
+  });
+}
+
 /**
  * The fragments each first-parent commit of `rev` added, oldest first, from the commit that
  * introduced the numbered file on. A fragment added twice counts at its last addition.
@@ -177,8 +192,10 @@ export function readSourcesAt(rev, root = REPO) {
     const legacy = show(LEGACY);
     return legacy === null ? null : { schema: JSON.parse(legacy).schema, numbered: JSON.parse(legacy).changes, unnumbered: [] };
   }
-  const unnumbered = git('ls-tree', '--name-only', `${rev}:${DIR}`).split('\n').filter(Boolean)
-    .map((name) => `${DIR}/${name}`).filter(isFragmentPath).map((path) => ({ file: path, ...JSON.parse(show(path)) }));
+  const paths = git('ls-tree', '--name-only', `${rev}:${DIR}`).split('\n').filter(Boolean)
+    .map((name) => `${DIR}/${name}`).filter(isFragmentPath);
+  const contents = filesAt(root, rev, paths);
+  const unnumbered = paths.map((path, i) => ({ file: path, ...JSON.parse(contents[i]) }));
   const numbered = JSON.parse(numberedText);
   return { schema: numbered.schema, numbered: numbered.changes, unnumbered };
 }

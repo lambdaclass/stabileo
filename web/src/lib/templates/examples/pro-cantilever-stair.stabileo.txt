@@ -1,0 +1,325 @@
+stabileo-model 1
+# A stair of 11 risers of 17.5 cm on 28 cm treads cantilevered 1 m from a 15 cm concrete wall, with
+# no stringer: each tread a slab fixed along the wall, the wall one shell a tread wide and a riser high
+# so their edges meet. The wall bends out of its plane at every step. The stair's live load from the load generator.
+name "Escalera en ménsula desde tabique"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0.28 0 0
+node 3 0.28 0 0.175
+node 4 0 0 0.175
+node 5 0.28 0 0.35
+node 6 0 0 0.35
+node 7 0.28 0 0.525
+node 8 0 0 0.525
+node 9 0.28 0 0.7
+node 10 0 0 0.7
+node 11 0.28 0 0.875
+node 12 0 0 0.875
+node 13 0.28 0 1.05
+node 14 0 0 1.05
+node 15 0.28 0 1.225
+node 16 0 0 1.225
+node 17 0.28 0 1.4
+node 18 0 0 1.4
+node 19 0.28 0 1.575
+node 20 0 0 1.575
+node 21 0.28 0 1.75
+node 22 0 0 1.75
+node 23 0.28 0 1.925
+node 24 0 0 1.925
+node 25 0.56 0 0
+node 26 0.56 0 0.175
+node 27 0.56 0 0.35
+node 28 0.56 0 0.525
+node 29 0.56 0 0.7
+node 30 0.56 0 0.875
+node 31 0.56 0 1.05
+node 32 0.56 0 1.225
+node 33 0.56 0 1.4
+node 34 0.56 0 1.575
+node 35 0.56 0 1.75
+node 36 0.56 0 1.925
+node 37 0.84 0 0
+node 38 0.84 0 0.175
+node 39 0.84 0 0.35
+node 40 0.84 0 0.525
+node 41 0.84 0 0.7
+node 42 0.84 0 0.875
+node 43 0.84 0 1.05
+node 44 0.84 0 1.225
+node 45 0.84 0 1.4
+node 46 0.84 0 1.575
+node 47 0.84 0 1.75
+node 48 0.84 0 1.925
+node 49 1.12 0 0
+node 50 1.12 0 0.175
+node 51 1.12 0 0.35
+node 52 1.12 0 0.525
+node 53 1.12 0 0.7
+node 54 1.12 0 0.875
+node 55 1.12 0 1.05
+node 56 1.12 0 1.225
+node 57 1.12 0 1.4
+node 58 1.12 0 1.575
+node 59 1.12 0 1.75
+node 60 1.12 0 1.925
+node 61 1.4 0 0
+node 62 1.4 0 0.175
+node 63 1.4 0 0.35
+node 64 1.4 0 0.525
+node 65 1.4 0 0.7
+node 66 1.4 0 0.875
+node 67 1.4 0 1.05
+node 68 1.4 0 1.225
+node 69 1.4 0 1.4
+node 70 1.4 0 1.575
+node 71 1.4 0 1.75
+node 72 1.4 0 1.925
+node 73 1.68 0 0
+node 74 1.68 0 0.175
+node 75 1.68 0 0.35
+node 76 1.68 0 0.525
+node 77 1.68 0 0.7
+node 78 1.68 0 0.875
+node 79 1.68 0 1.05
+node 80 1.68 0 1.225
+node 81 1.68 0 1.4
+node 82 1.68 0 1.575
+node 83 1.68 0 1.75
+node 84 1.68 0 1.925
+node 85 1.96 0 0
+node 86 1.96 0 0.175
+node 87 1.96 0 0.35
+node 88 1.96 0 0.525
+node 89 1.96 0 0.7
+node 90 1.96 0 0.875
+node 91 1.96 0 1.05
+node 92 1.96 0 1.225
+node 93 1.96 0 1.4
+node 94 1.96 0 1.575
+node 95 1.96 0 1.75
+node 96 1.96 0 1.925
+node 97 2.24 0 0
+node 98 2.24 0 0.175
+node 99 2.24 0 0.35
+node 100 2.24 0 0.525
+node 101 2.24 0 0.7
+node 102 2.24 0 0.875
+node 103 2.24 0 1.05
+node 104 2.24 0 1.225
+node 105 2.24 0 1.4
+node 106 2.24 0 1.575
+node 107 2.24 0 1.75
+node 108 2.24 0 1.925
+node 109 2.52 0 0
+node 110 2.52 0 0.175
+node 111 2.52 0 0.35
+node 112 2.52 0 0.525
+node 113 2.52 0 0.7
+node 114 2.52 0 0.875
+node 115 2.52 0 1.05
+node 116 2.52 0 1.225
+node 117 2.52 0 1.4
+node 118 2.52 0 1.575
+node 119 2.52 0 1.75
+node 120 2.52 0 1.925
+node 121 2.8 0 0
+node 122 2.8 0 0.175
+node 123 2.8 0 0.35
+node 124 2.8 0 0.525
+node 125 2.8 0 0.7
+node 126 2.8 0 0.875
+node 127 2.8 0 1.05
+node 128 2.8 0 1.225
+node 129 2.8 0 1.4
+node 130 2.8 0 1.575
+node 131 2.8 0 1.75
+node 132 2.8 0 1.925
+node 133 3.08 0 0
+node 134 3.08 0 0.175
+node 135 3.08 0 0.35
+node 136 3.08 0 0.525
+node 137 3.08 0 0.7
+node 138 3.08 0 0.875
+node 139 3.08 0 1.05
+node 140 3.08 0 1.225
+node 141 3.08 0 1.4
+node 142 3.08 0 1.575
+node 143 3.08 0 1.75
+node 144 3.08 0 1.925
+node 145 0.28 1 0.175
+node 146 0 1 0.175
+node 147 0.56 1 0.35
+node 148 0.28 1 0.35
+node 149 0.84 1 0.525
+node 150 0.56 1 0.525
+node 151 1.12 1 0.7
+node 152 0.84 1 0.7
+node 153 1.4 1 0.875
+node 154 1.12 1 0.875
+node 155 1.68 1 1.05
+node 156 1.4 1 1.05
+node 157 1.96 1 1.225
+node 158 1.68 1 1.225
+node 159 2.24 1 1.4
+node 160 1.96 1 1.4
+node 161 2.52 1 1.575
+node 162 2.24 1 1.575
+node 163 2.8 1 1.75
+node 164 2.52 1 1.75
+node 165 3.08 1 1.925
+node 166 2.8 1 1.925
+
+material 1 name="Hormigón H-25" e=23500 nu=0.2 rho=25 alpha=0.00001 fy=25
+quad 1 [1,2,3,4] materialId=1 thickness=0.15
+quad 2 [4,3,5,6] materialId=1 thickness=0.15
+quad 3 [6,5,7,8] materialId=1 thickness=0.15
+quad 4 [8,7,9,10] materialId=1 thickness=0.15
+quad 5 [10,9,11,12] materialId=1 thickness=0.15
+quad 6 [12,11,13,14] materialId=1 thickness=0.15
+quad 7 [14,13,15,16] materialId=1 thickness=0.15
+quad 8 [16,15,17,18] materialId=1 thickness=0.15
+quad 9 [18,17,19,20] materialId=1 thickness=0.15
+quad 10 [20,19,21,22] materialId=1 thickness=0.15
+quad 11 [22,21,23,24] materialId=1 thickness=0.15
+quad 12 [2,25,26,3] materialId=1 thickness=0.15
+quad 13 [3,26,27,5] materialId=1 thickness=0.15
+quad 14 [5,27,28,7] materialId=1 thickness=0.15
+quad 15 [7,28,29,9] materialId=1 thickness=0.15
+quad 16 [9,29,30,11] materialId=1 thickness=0.15
+quad 17 [11,30,31,13] materialId=1 thickness=0.15
+quad 18 [13,31,32,15] materialId=1 thickness=0.15
+quad 19 [15,32,33,17] materialId=1 thickness=0.15
+quad 20 [17,33,34,19] materialId=1 thickness=0.15
+quad 21 [19,34,35,21] materialId=1 thickness=0.15
+quad 22 [21,35,36,23] materialId=1 thickness=0.15
+quad 23 [25,37,38,26] materialId=1 thickness=0.15
+quad 24 [26,38,39,27] materialId=1 thickness=0.15
+quad 25 [27,39,40,28] materialId=1 thickness=0.15
+quad 26 [28,40,41,29] materialId=1 thickness=0.15
+quad 27 [29,41,42,30] materialId=1 thickness=0.15
+quad 28 [30,42,43,31] materialId=1 thickness=0.15
+quad 29 [31,43,44,32] materialId=1 thickness=0.15
+quad 30 [32,44,45,33] materialId=1 thickness=0.15
+quad 31 [33,45,46,34] materialId=1 thickness=0.15
+quad 32 [34,46,47,35] materialId=1 thickness=0.15
+quad 33 [35,47,48,36] materialId=1 thickness=0.15
+quad 34 [37,49,50,38] materialId=1 thickness=0.15
+quad 35 [38,50,51,39] materialId=1 thickness=0.15
+quad 36 [39,51,52,40] materialId=1 thickness=0.15
+quad 37 [40,52,53,41] materialId=1 thickness=0.15
+quad 38 [41,53,54,42] materialId=1 thickness=0.15
+quad 39 [42,54,55,43] materialId=1 thickness=0.15
+quad 40 [43,55,56,44] materialId=1 thickness=0.15
+quad 41 [44,56,57,45] materialId=1 thickness=0.15
+quad 42 [45,57,58,46] materialId=1 thickness=0.15
+quad 43 [46,58,59,47] materialId=1 thickness=0.15
+quad 44 [47,59,60,48] materialId=1 thickness=0.15
+quad 45 [49,61,62,50] materialId=1 thickness=0.15
+quad 46 [50,62,63,51] materialId=1 thickness=0.15
+quad 47 [51,63,64,52] materialId=1 thickness=0.15
+quad 48 [52,64,65,53] materialId=1 thickness=0.15
+quad 49 [53,65,66,54] materialId=1 thickness=0.15
+quad 50 [54,66,67,55] materialId=1 thickness=0.15
+quad 51 [55,67,68,56] materialId=1 thickness=0.15
+quad 52 [56,68,69,57] materialId=1 thickness=0.15
+quad 53 [57,69,70,58] materialId=1 thickness=0.15
+quad 54 [58,70,71,59] materialId=1 thickness=0.15
+quad 55 [59,71,72,60] materialId=1 thickness=0.15
+quad 56 [61,73,74,62] materialId=1 thickness=0.15
+quad 57 [62,74,75,63] materialId=1 thickness=0.15
+quad 58 [63,75,76,64] materialId=1 thickness=0.15
+quad 59 [64,76,77,65] materialId=1 thickness=0.15
+quad 60 [65,77,78,66] materialId=1 thickness=0.15
+quad 61 [66,78,79,67] materialId=1 thickness=0.15
+quad 62 [67,79,80,68] materialId=1 thickness=0.15
+quad 63 [68,80,81,69] materialId=1 thickness=0.15
+quad 64 [69,81,82,70] materialId=1 thickness=0.15
+quad 65 [70,82,83,71] materialId=1 thickness=0.15
+quad 66 [71,83,84,72] materialId=1 thickness=0.15
+quad 67 [73,85,86,74] materialId=1 thickness=0.15
+quad 68 [74,86,87,75] materialId=1 thickness=0.15
+quad 69 [75,87,88,76] materialId=1 thickness=0.15
+quad 70 [76,88,89,77] materialId=1 thickness=0.15
+quad 71 [77,89,90,78] materialId=1 thickness=0.15
+quad 72 [78,90,91,79] materialId=1 thickness=0.15
+quad 73 [79,91,92,80] materialId=1 thickness=0.15
+quad 74 [80,92,93,81] materialId=1 thickness=0.15
+quad 75 [81,93,94,82] materialId=1 thickness=0.15
+quad 76 [82,94,95,83] materialId=1 thickness=0.15
+quad 77 [83,95,96,84] materialId=1 thickness=0.15
+quad 78 [85,97,98,86] materialId=1 thickness=0.15
+quad 79 [86,98,99,87] materialId=1 thickness=0.15
+quad 80 [87,99,100,88] materialId=1 thickness=0.15
+quad 81 [88,100,101,89] materialId=1 thickness=0.15
+quad 82 [89,101,102,90] materialId=1 thickness=0.15
+quad 83 [90,102,103,91] materialId=1 thickness=0.15
+quad 84 [91,103,104,92] materialId=1 thickness=0.15
+quad 85 [92,104,105,93] materialId=1 thickness=0.15
+quad 86 [93,105,106,94] materialId=1 thickness=0.15
+quad 87 [94,106,107,95] materialId=1 thickness=0.15
+quad 88 [95,107,108,96] materialId=1 thickness=0.15
+quad 89 [97,109,110,98] materialId=1 thickness=0.15
+quad 90 [98,110,111,99] materialId=1 thickness=0.15
+quad 91 [99,111,112,100] materialId=1 thickness=0.15
+quad 92 [100,112,113,101] materialId=1 thickness=0.15
+quad 93 [101,113,114,102] materialId=1 thickness=0.15
+quad 94 [102,114,115,103] materialId=1 thickness=0.15
+quad 95 [103,115,116,104] materialId=1 thickness=0.15
+quad 96 [104,116,117,105] materialId=1 thickness=0.15
+quad 97 [105,117,118,106] materialId=1 thickness=0.15
+quad 98 [106,118,119,107] materialId=1 thickness=0.15
+quad 99 [107,119,120,108] materialId=1 thickness=0.15
+quad 100 [109,121,122,110] materialId=1 thickness=0.15
+quad 101 [110,122,123,111] materialId=1 thickness=0.15
+quad 102 [111,123,124,112] materialId=1 thickness=0.15
+quad 103 [112,124,125,113] materialId=1 thickness=0.15
+quad 104 [113,125,126,114] materialId=1 thickness=0.15
+quad 105 [114,126,127,115] materialId=1 thickness=0.15
+quad 106 [115,127,128,116] materialId=1 thickness=0.15
+quad 107 [116,128,129,117] materialId=1 thickness=0.15
+quad 108 [117,129,130,118] materialId=1 thickness=0.15
+quad 109 [118,130,131,119] materialId=1 thickness=0.15
+quad 110 [119,131,132,120] materialId=1 thickness=0.15
+quad 111 [121,133,134,122] materialId=1 thickness=0.15
+quad 112 [122,134,135,123] materialId=1 thickness=0.15
+quad 113 [123,135,136,124] materialId=1 thickness=0.15
+quad 114 [124,136,137,125] materialId=1 thickness=0.15
+quad 115 [125,137,138,126] materialId=1 thickness=0.15
+quad 116 [126,138,139,127] materialId=1 thickness=0.15
+quad 117 [127,139,140,128] materialId=1 thickness=0.15
+quad 118 [128,140,141,129] materialId=1 thickness=0.15
+quad 119 [129,141,142,130] materialId=1 thickness=0.15
+quad 120 [130,142,143,131] materialId=1 thickness=0.15
+quad 121 [131,143,144,132] materialId=1 thickness=0.15
+
+grid {"axes":[{"id":"ax-x1","name":"1","axis":"x","at":0},{"id":"ax-x2","name":"2","axis":"x","at":3.08},{"id":"ax-y1","name":"A","axis":"y","at":0},{"id":"ax-y2","name":"B","axis":"y","at":1}],"levels":[{"id":"lv-0","name":"PB","z":0},{"id":"lv-1","name":"Entrepiso","z":1.925}]}
+support 1 1 fixed3d
+support 2 2 fixed3d
+support 3 25 fixed3d
+support 4 37 fixed3d
+support 5 49 fixed3d
+support 6 61 fixed3d
+support 7 73 fixed3d
+support 8 85 fixed3d
+support 9 97 fixed3d
+support 10 109 fixed3d
+support 11 121 fixed3d
+support 12 133 fixed3d
+group 1 physicalMember "Tabique" members={"quads":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121]} data={"kind":"wall","typology":"concrete","levelFrom":"lv-0","levelTo":"lv-1","provenance":"declared"}
+group 2 physicalMember "Peldaño 1" members={"nodes":[4,3,145,146]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 3 physicalMember "Peldaño 2" members={"nodes":[5,27,147,148]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 4 physicalMember "Peldaño 3" members={"nodes":[28,40,149,150]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 5 physicalMember "Peldaño 4" members={"nodes":[41,53,151,152]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 6 physicalMember "Peldaño 5" members={"nodes":[54,66,153,154]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 7 physicalMember "Peldaño 6" members={"nodes":[67,79,155,156]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 8 physicalMember "Peldaño 7" members={"nodes":[80,92,157,158]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 9 physicalMember "Peldaño 8" members={"nodes":[93,105,159,160]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 10 physicalMember "Peldaño 9" members={"nodes":[106,118,161,162]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 11 physicalMember "Peldaño 10" members={"nodes":[119,131,163,164]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+group 12 physicalMember "Peldaño 11" members={"nodes":[132,144,165,166]} data={"kind":"slab","typology":"solid","liveOccupancy":"escalera_otros","levelFrom":"lv-0","provenance":"declared","surface":{"loops":[4],"materialId":1,"thickness":0.15,"mesh":{"size":1,"element":"quad","followMembers":true,"pattern":"rect","sizeV":1},"edgeSupports":[]}}
+regulations {"version":2,"roles":{"basis":{"role":"basis","adapterId":"cirsoc101-2025-basis","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"generateCombinations":true,"dialog":{"comboSet":"ultimate","comboSource":"regulation","bothSenses":true,"patternsInCompanions":false}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"loads":{"role":"loads","adapterId":"cirsoc101-2025-loads","nameKey":"regulations.name.cirsoc101","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{"occupancyKey":"vivienda","dead":[{"labelKey":"loads.dead.contrapiso_cemento","q":1.44},{"labelKey":"loads.dead.piso_baldosa_ceramica","q":0.28},{"labelKey":"loads.dead.cielo_acustico","q":0.05}],"tributaryWidth":3,"applyLiveReduction":true,"reductionElementKind":"interiorBeam","floorsSupported":1,"dialog":{"enabledRoles":{"wind":false,"snow":false,"seismic":false},"deadRows":[{"entryKey":"contrapiso_cemento","thickness":0.08,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"piso_baldosa_ceramica","thickness":0,"onBattens":false,"q":0,"isPartition":false},{"entryKey":"cielo_acustico","thickness":0,"onBattens":false,"q":0,"isPartition":false}],"partitionLive":{"on":true,"q":0.75},"gravityMode":"panels","gravitySlab":"twoWay","gravitySpan":"x","gravityLoadEveryPanel":false,"roofCfg":{"enabled":false,"use":"maintenance","dead":null,"weight":null,"occupancyKey":"azotea_privada","slopeDeg":null},"livePatterns":"all","special":{"thermal":{"on":false,"dt":20,"grad":0},"soil":{"on":false,"gradeZ":0,"gamma":17.3,"k":0.5,"surcharge":0,"permanent":true,"sideOn":false,"sideX":0,"sideY":0},"fluid":{"on":false,"levelZ":3,"gamma":10,"insideOn":false,"insideX":0,"insideY":0}}}},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"wind":{"role":"wind","adapterId":"cirsoc102-2025","nameKey":"regulations.name.cirsoc102","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"snow":{"role":"snow","adapterId":"cirsoc104-2005","nameKey":"regulations.name.cirsoc104","edition":"2005","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"seismic":{"role":"seismic","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"thermal":{"role":"thermal","adapterId":"cirsoc101-2025-thermal","nameKey":"regulations.name.cirsoc101Thermal","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"concrete":{"role":"concrete","adapterId":"cirsoc","nameKey":"regulations.name.cirsoc201","edition":"2025","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"steel":{"role":"steel","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"masonry":{"role":"masonry","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"timber":{"role":"timber","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]}}}
+

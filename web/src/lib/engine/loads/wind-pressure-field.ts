@@ -259,10 +259,11 @@ export function windHeightLoads(field: WindHeightResult, fx: number, fy: number,
 }
 
 function heightMembers(model: WindModel, from: number, to: number, region?: ReadonlySet<number>) {
+  const beamNodes = new Set<number>();
   const members = [...model.elements.values()].flatMap(e => {
     const p = model.nodes.get(e.nodeI)!, q = model.nodes.get(e.nodeJ)!;
     const a = Z(p) <= Z(q) ? p : q, b = a === p ? q : p;
-    if (Z(b) - Z(a) <= 1e-8) return [];
+    if (Z(b) - Z(a) <= 1e-8) { beamNodes.add(p.id); beamNodes.add(q.id); return []; }
     return [{ a, b, e }];
   });
   const at = (m: typeof members[number], z: number) => {
@@ -288,8 +289,10 @@ function heightMembers(model: WindModel, from: number, to: number, region?: Read
     if (region && !(region.has(m.a.id) && region.has(m.b.id)) && !(region.has(m.b.id) && Z(m.a) <= from)) return [];
     const chain = chains[i]!;
     const legs = chains.filter(c => c.lo <= chain.lo && c.hi >= chain.hi && c.slope < chain.slope - 64 * Number.EPSILON * Math.max(c.slope, chain.slope));
-    const connectsLegs = legs.some(c => coincides(at(c.m, chain.lo), at(m, chain.lo))) && legs.some(c => coincides(at(c.m, chain.hi), at(m, chain.hi)));
-    return connectsLegs ? [] : [{ ...m, lo: chain.lo, hi: chain.hi, lower: chain.lower, upper: chain.upper }];
+    const onLeg = (z: number) => legs.some(c => coincides(at(c.m, z), at(m, z)));
+    const bottom = onLeg(chain.lo), top = onLeg(chain.hi);
+    const brace = (bottom && top) || (legs.length > 0 && ((bottom && beamNodes.has(chain.upper.id)) || (top && beamNodes.has(chain.lower.id))));
+    return brace ? [] : [{ ...m, lo: chain.lo, hi: chain.hi, lower: chain.lower, upper: chain.upper }];
   });
 }
 

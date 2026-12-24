@@ -54,7 +54,7 @@ function usedKeys(): string[] {
  * shortened; both sections are gone and so are their keys. Basic's four bullet
  * points are what is left.
  */
-const COMPUTED_PREFIXED = ['basicPt'];
+const COMPUTED_PREFIXED = ['basicPt', 'demoStep'];
 
 describe('public landing i18n', () => {
   const keys = usedKeys();
@@ -129,7 +129,7 @@ describe('public landing i18n', () => {
     /** Standards, formats and tools. A locale must not name a different one. */
     const TECH = /\b(?:CIRSOC|AISC|ACI|AISI|NDS|TMS|NAFEMS|ANSYS|SAP2000|STAAD|OpenSees|Code_Aster|AGPL|IFC|DXF|SVG|XLSX|PDF|WebAssembly|Rust|LRFD|DSM|BIM|KL\/r|P-Δ|Bredt|Cauchy|Saint-Venant|Navier|Jourawski|Mohr|Hermite)\b/g;
 
-    const numbers = (v: string) => (v.match(/\d+(?:[.,]\d+)?/g) ?? []).sort();
+    const numbers = (v: string) => (v.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => n.replace(',', '.')).sort();
     const tech = (v: string) => [...new Set(v.match(TECH) ?? [])].sort();
     // A Chinese character carries about what three Latin letters do and a Hangul syllable about two and a half; counted as one, every complete translation reads short.
     const visualLength = (v: string) => v.length + 2 * (v.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0) + 1.5 * (v.match(/\p{Script=Hangul}/gu)?.length ?? 0);

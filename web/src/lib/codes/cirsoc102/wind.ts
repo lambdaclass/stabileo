@@ -86,6 +86,12 @@ const REF_KZT = clause('cirsoc-102', '2025', '1.8', 'efectos topográficos');
 const REF_G = clause('cirsoc-102', '2025', '1.9.1', 'factor de efecto de ráfaga');
 const REF_GCPI = clause('cirsoc-102', '2025', 'Tabla 1.11-1', 'coeficientes de presión interna');
 const REF_CP = clause('cirsoc-102', '2025', 'Figura 2.4-1', 'coeficientes de presión externa');
+const REF_CP_ARCH = clause('cirsoc-102', '2025', 'Figura 2.4-3', 'cubiertas abovedadas');
+const REF_CN_MONO = clause('cirsoc-102', '2025', 'Figura 2.4-4', 'cubiertas aisladas de vertiente única');
+const REF_CN_ALONG = clause('cirsoc-102', '2025', 'Figura 2.4-7', 'cubiertas aisladas, viento paralelo a la cumbrera');
+const REF_TOWER = clause('cirsoc-102', '2025', 'Figura 4.5-3', 'torres reticuladas');
+const REF_SIGN = clause('cirsoc-102', '2025', 'Figura 4.4-1', 'carteles libres llenos');
+const REF_CANOPY = clause('cirsoc-102', '2025', 'Tabla C 5.9-2', 'aleros adosados a paredes, presión neta, h ≤ 20 m');
 const REF_P = clause('cirsoc-102', '2025', '2.4-1', 'presión de viento de diseño');
 const REF_MIN = clause('cirsoc-102', '2025', '2.1.5', 'cargas de viento de diseño mínimas');
 
@@ -320,6 +326,132 @@ export function flatRoofCp(hOverL: number, x: number, h: number): { cp: [number,
   const high = x <= h / 2 ? -1.3 : -0.7;
   const t = hOverL <= 0.5 ? 0 : hOverL >= 1 ? 1 : (hOverL - 0.5) / 0.5;
   return { cp: [+(low + (high - low) * t).toFixed(4), -0.18], refs: [REF_CP] };
+}
+
+/**
+ * Figura 2.4-3, wind normal to the ridge of an arched roof on an enclosed or partially enclosed
+ * building: `x` is measured on plan from the windward eave. `positive` is null wherever the figure
+ * allows only suction, which is everywhere but the windward half of zone I.
+ */
+export function archedRoofCp(rise: number, span: number, x: number): { negative: number; positive: number | null; refs: ClauseRef[] } {
+  const r = rise / span;
+  const zone = x < span / 3 ? 1 : x <= (2 * span) / 3 ? 2 : 3;
+  const negative = zone === 2 ? -0.75 : zone === 3 ? -0.5 : r < 0.1 ? -1.2 : r <= 0.3 ? +(-1.65 + 4.5 * r).toFixed(4) : -0.3;
+  const positive = x < span / 6 ? +(0.105 + 1.39 * r).toFixed(4) : null;
+  return { negative, positive, refs: [REF_CP_ARCH] };
+}
+
+const MONOSLOPE_ANGLES = [0, 7.5, 15, 22.5, 30, 37.5, 45];
+const MONOSLOPE_CN: ReadonlyArray<Record<'A' | 'B', readonly number[]>> = [
+  { A: [1.2, 0.3, -0.5, -1.2, 1.2, 0.3, -0.5, -1.2], B: [-1.1, -0.1, -1.1, -0.6, -1.1, -0.1, -1.1, -0.6] },
+  { A: [-0.6, -1, -1, -1.5, 0.9, 1.5, -0.2, -1.2], B: [-1.4, 0, -1.7, -0.8, 1.6, 0.3, 0.8, -0.3] },
+  { A: [-0.9, -1.3, -1.1, -1.5, 1.3, 1.6, 0.4, -1.1], B: [-1.9, 0, -2.1, -0.6, 1.8, 0.6, 1.2, -0.3] },
+  { A: [-1.5, -1.6, -1.5, -1.7, 1.7, 1.8, 0.5, -1], B: [-2.4, -0.3, -2.3, -0.9, 2.2, 0.7, 1.3, 0] },
+  { A: [-1.8, -1.8, -1.5, -1.8, 2.1, 2.1, 0.6, -1], B: [-2.5, -0.5, -2.3, -1.1, 2.6, 1, 1.6, 0.1] },
+  { A: [-1.8, -1.8, -1.5, -1.8, 2.1, 2.2, 0.7, -0.9], B: [-2.4, -0.6, -2.2, -1.1, 2.7, 1.1, 1.9, 0.3] },
+  { A: [-1.6, -1.8, -1.3, -1.8, 2.2, 2.5, 0.8, -0.9], B: [-2.3, -0.7, -1.9, -1.2, 2.6, 1.4, 2.1, 0.4] },
+];
+
+/**
+ * Figura 2.4-4, net pressure coefficients of an open monoslope free roof, 0,25 ≤ h/L ≤ 1, positive
+ * toward the top surface. γ = 180° is the wind blowing up the slope onto the top surface, γ = 0° the
+ * wind coming over the high edge. Null beyond 45°, which the figure does not cover.
+ */
+export function monoslopeFreeRoofCn(slopeDeg: number, gamma: 0 | 180, loadCase: 'A' | 'B', blocked: boolean): { windward: number; leeward: number; refs: ClauseRef[] } | null {
+  if (!(slopeDeg >= 0 && slopeDeg <= 45)) return null;
+  const column = (gamma === 180 ? 4 : 0) + (blocked ? 2 : 0);
+  const at = (row: number) => MONOSLOPE_CN[row]![loadCase].slice(column, column + 2) as [number, number];
+  if (slopeDeg < 7.5) { const [w, l] = at(0); return { windward: w, leeward: l, refs: [REF_CN_MONO] }; }
+  const hi = Math.min(MONOSLOPE_ANGLES.findIndex((a) => a >= slopeDeg), MONOSLOPE_ANGLES.length - 1);
+  const lo = Math.max(1, slopeDeg === MONOSLOPE_ANGLES[hi] ? hi : hi - 1);
+  const t = hi === lo ? 0 : (slopeDeg - MONOSLOPE_ANGLES[lo]!) / (MONOSLOPE_ANGLES[hi]! - MONOSLOPE_ANGLES[lo]!);
+  const [w0, l0] = at(lo), [w1, l1] = at(hi);
+  return { windward: +(w0 + (w1 - w0) * t).toFixed(4), leeward: +(l0 + (l1 - l0) * t).toFixed(4), refs: [REF_CN_MONO] };
+}
+
+/**
+ * Figura 2.4-7, net pressure coefficients of an open free roof by distance `x` from the windward
+ * edge, positive toward the top surface. They hold for wind along the ridge of any free roof up to
+ * 45°, and by its note 5 for a monoslope under 5° with the wind across it and 0,05 ≤ h/L ≤ 0,25.
+ */
+export function freeRoofCnByDistance(x: number, h: number, loadCase: 'A' | 'B', blocked: boolean): { cn: number; refs: ClauseRef[] } {
+  const band = x <= h ? 0 : x <= 2 * h ? 1 : 2;
+  const table = loadCase === 'A' ? (blocked ? [-1.2, -0.9, -0.6] : [-0.8, -0.6, -0.3]) : (blocked ? [0.5, 0.5, 0.3] : [0.8, 0.5, 0.3]);
+  return { cn: table[band]!, refs: [REF_CN_ALONG] };
+}
+
+/**
+ * Tabla C 5.9-2 (the equations of Figura 5.9-1B): the net (GC_p) of a flat canopy attached to the
+ * wall of a building up to 20 m high, for its structure, by the canopy's height over the eave's,
+ * hc/he, and the effective area A in m². Null for a building over 20 m, which takes Figura 5.9-2B.
+ */
+export function attachedCanopyGCp(hcOverHe: number, area: number, buildingHeight: number): { down: number; up: number; refs: ClauseRef[] } | null {
+  if (buildingHeight > 20) return null;
+  const lg = Math.log10(Math.min(Math.max(area, 1), 10));
+  const up = hcOverHe >= 0.9 ? -1.4 + 0.3 * lg : hcOverHe > 0.5 ? -0.9 + 0.25 * lg : -0.6 + 0.1 * lg;
+  return { down: +(0.9 - 0.25 * lg).toFixed(4), up: +up.toFixed(4), refs: [REF_CANOPY] };
+}
+
+/**
+ * Figura 4.5-3, the force coefficient of an open lattice tower on the solid area of one face, by its
+ * solidity ε; note 3's factor for round members, and note 4's for wind along a square tower's diagonal.
+ */
+export function latticeTowerCf(solidity: number, section: 'square' | 'triangle', round = false): { cf: number; diagonal: number; refs: ClauseRef[] } {
+  const e = solidity;
+  const cf = section === 'square' ? 4 * e * e - 5.9 * e + 4 : 3.4 * e * e - 4.7 * e + 3.4;
+  const k = round ? Math.min(0.51 * e * e + 0.57, 1) : 1;
+  return { cf: +(cf * k).toFixed(4), diagonal: section === 'square' ? Math.min(1 + 0.75 * e, 1.2) : 1, refs: [REF_TOWER] };
+}
+
+const SIGN_SH = [1, 0.9, 0.7, 0.5, 0.3, 0.2, 0.16];
+const SIGN_BS = [0.05, 0.1, 0.2, 0.5, 1, 2, 4, 5, 10, 20, 30, 45];
+const SIGN_AB = [
+  [1.8, 1.7, 1.65, 1.55, 1.45, 1.4, 1.35, 1.35, 1.3, 1.3, 1.3, 1.3],
+  [1.85, 1.75, 1.7, 1.6, 1.55, 1.5, 1.45, 1.45, 1.4, 1.4, 1.4, 1.4],
+  [1.9, 1.85, 1.75, 1.7, 1.65, 1.6, 1.6, 1.55, 1.55, 1.55, 1.55, 1.55],
+  [1.95, 1.85, 1.8, 1.75, 1.75, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.75],
+  [1.95, 1.9, 1.85, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.85, 1.85, 1.85],
+  [1.95, 1.9, 1.85, 1.8, 1.8, 1.8, 1.8, 1.8, 1.85, 1.9, 1.9, 1.95],
+  [1.95, 1.9, 1.85, 1.85, 1.8, 1.8, 1.85, 1.85, 1.85, 1.9, 1.9, 1.95],
+];
+const SIGN_C_BS = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+const SIGN_C = [
+  [2.25, 2.6, 2.9, 3.1, 3.3, 3.4, 3.55, 3.65, 3.75],
+  [1.5, 1.7, 1.9, 2, 2.15, 2.25, 2.3, 2.35, 2.45],
+  [NaN, 1.15, 1.3, 1.45, 1.55, 1.65, 1.7, 1.75, 1.85],
+  [NaN, NaN, 1.1, 1.05, 1.05, 1.05, 1.05, 1, 0.95],
+];
+
+const between = (xs: number[], x: number) => {
+  const v = Math.min(Math.max(x, xs[0]!), xs[xs.length - 1]!);
+  let k = 0;
+  while (k + 1 < xs.length - 1 && v > xs[k + 1]!) k++;
+  return { k, t: xs[k + 1] === xs[k] ? 0 : (v - xs[k]!) / (xs[k + 1]! - xs[k]!) };
+};
+
+/**
+ * Figura 4.4-1, cases A and B: the net force coefficient of a solid freestanding sign by its
+ * clearance ratio s/h and aspect ratio B/s, interpolated linearly in the table.
+ */
+export function solidSignCf(sOverH: number, bOverS: number): { cf: number; refs: ClauseRef[] } {
+  const rows = SIGN_SH.map((_, r) => r).reverse(), sh = [...SIGN_SH].reverse();
+  const { k: ri, t: rt } = between(sh, sOverH), { k: ci, t: ct } = between(SIGN_BS, bOverS);
+  const at = (r: number, c: number) => SIGN_AB[rows[r]!]![c]!;
+  const lo = at(ri, ci) + (at(ri, ci + 1) - at(ri, ci)) * ct, hi = at(ri + 1, ci) + (at(ri + 1, ci + 1) - at(ri + 1, ci)) * ct;
+  return { cf: +(lo + (hi - lo) * rt).toFixed(4), refs: [REF_SIGN] };
+}
+
+/**
+ * Figura 4.4-1, case C, for 2 ≤ B/s ≤ 10 and no return corner: the coefficient of each region by its
+ * distance from the windward edge in multiples of s, interpolated in B/s, with note 3's reduction
+ * (1,8 − s/h) when s/h > 0,8.
+ */
+export function solidSignCaseC(sOverH: number, bOverS: number, distanceOverS: number): { cf: number; refs: ClauseRef[] } | null {
+  if (bOverS < 2 || bOverS > 10) return null;
+  const { k, t } = between(SIGN_C_BS, bOverS);
+  const at = (c: number) => { let r = distanceOverS < 1 ? 0 : distanceOverS < 2 ? 1 : distanceOverS < 3 ? 2 : 3; while (Number.isNaN(SIGN_C[r]![c]!)) r--; return SIGN_C[r]![c]!; };
+  const cf = (at(k) + (at(k + 1) - at(k)) * t) * (sOverH > 0.8 ? 1.8 - sOverH : 1);
+  return { cf: +cf.toFixed(4), refs: [REF_SIGN] };
 }
 
 /**

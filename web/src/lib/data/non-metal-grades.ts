@@ -176,6 +176,10 @@ export const TIMBER: TimberGrade[] = [
   timber('en338-d40', 'D40', 'EU', 'EN 338', 40, 13000, 550, 660, 4.0),
   timber('en338-d50', 'D50', 'EU', 'EN 338', 50, 14000, 620, 750, 4.0),
   timber('en338-d60', 'D60', 'EU', 'EN 338', 60, 17000, 700, 840, 4.0),
+  // Homogeneous glued laminated timber, EN 14080 Table 5: the number is still fm,g,k.
+  timber('en14080-gl24h', 'GL24h', 'EU', 'EN 14080', 24, 11500, 385, 420, 3.5),
+  timber('en14080-gl28h', 'GL28h', 'EU', 'EN 14080', 28, 12600, 425, 460, 3.5),
+  timber('en14080-gl32h', 'GL32h', 'EU', 'EN 14080', 32, 14200, 440, 490, 3.5),
 ];
 
 export const ALL_CONCRETE = CONCRETE;

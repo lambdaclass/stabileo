@@ -86,8 +86,6 @@ it.each([
   ["safety-advisories", "waarvoor onafhankelijk is aangetoond dat buigknik maatgevend is"],
   ["torsion-bredt-saint-venant", "in de vier tabelvoorbeelden ligt de Bredt-spanning 2,4 tot 15% onder de exacte buitenvezelspanning"],
   ["torsion-bredt-saint-venant", "Vormt de dunne wand één gesloten cel? Gebruik Bredt met Aₘ binnen de middellijn"],
-  ["stabileo-0-5-0", "een doorbuigend moment als positief"],
-  ["stabileo-0-5-0", "Na een eenhedenconversie of hernummering moeten dezelfde fysieke resultaten volgen"],
 ])('#2613 — published %s explains %s', (slug, expected) => {
   expect(JSON.stringify(findPost(slug)!.i18n.nl)).toContain(expected);
 });

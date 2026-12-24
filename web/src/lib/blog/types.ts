@@ -29,7 +29,8 @@ export type Block =
   | { k: 'quote'; t: string }
   /** An aside: a caveat, a definition, something set apart from the argument. */
   | { k: 'note'; t: string }
-  | { k: 'table'; caption: string; head: string[]; rows: string[][] }
+  /** `text`: every cell is a phrase, set as prose rather than as a figure. */
+  | { k: 'table'; caption: string; head: string[]; rows: string[][]; text?: boolean }
   /** `src` is the file stem under public/photos, committed at 800 and 1600 px in AVIF and WebP; `w`/`h` are the larger file's pixels. */
   | { k: 'photo'; src: string; w: number; h: number; alt: string; caption: string }
   /**
@@ -58,6 +59,7 @@ export type Block =
    * reachable only from the index. Posts on neighbouring questions that point
    * at each other are how a reader — and a crawler — finds the next one.
    */
+  /** A slug that starts with `/` names a standing page (`pages/`) instead of a post. */
   | { k: 'link'; slug: string; t: string }
   /**
    * A pointer to a document outside the blog: an advisory's full text, a

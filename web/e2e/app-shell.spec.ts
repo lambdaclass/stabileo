@@ -261,6 +261,7 @@ test.describe('@smoke examples and tutorials', () => {
     await page.getByTestId('tb-open-example').click();
     await expect(page.getByTestId('ex-group-pro')).toBeVisible();
     await page.getByTestId('ex-group-pro').click();
+    await page.getByTestId('pl-shelf-all').click();
     await page.locator('[data-example="pro-guyed-tower"] .pp-ex').click();
     const confirm = page.getByTestId('pp-example-confirm');
     if (await confirm.count()) await confirm.getByRole('button').first().click();
@@ -296,7 +297,7 @@ test.describe('@smoke examples and tutorials', () => {
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-open-example').click();
     await page.getByTestId('ex-group-pro').click();
-    await page.locator('[data-testid="pp-gallery"] .pp-ex').first().click();
+    await page.locator('[data-testid="pp-gallery"] [data-example="pro-simple-shed"] .pp-ex').click();
     await expect(page.getByTestId('pp-example-confirm'), 'a PRO example from a held tab replaces nothing either').toHaveCount(0);
     await expect(page.getByTestId('tab-switcher')).toHaveAttribute('data-count', '3');
     expect((await tabModes(page))[0]).toBe('2D');

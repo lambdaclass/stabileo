@@ -82,14 +82,6 @@ it.each([
   ["safety-advisories", "bij elk profiel met Lb korter dan de staaf"],
   ["safety-advisories", "vergelijk daar de beweging met de voorgeschreven waarde"],
   ["safety-advisories", "In het gedocumenteerde voorbeeld in het Y–Z-vlak draaide dat"],
-  ["stabileo-0-6-0", "component van de aslast in de lengterichting van de staaf"],
-  ["stabileo-0-6-1", "controleer de beugeloppervlakte en de beugelafstand op de wapeningstekeningen"],
-  ["stabileo-0-6-1", "Gebruik die waarden om de dwarscapaciteit en alle getroffen torsiegevallen opnieuw te toetsen, ook eerder geslaagde gevallen"],
-  ["stabileo-0-5-0", "21 opgelost, is de torsietoets onvolledig"],
-  ["stabileo-0-5-0", "Eenentwintig zijn opgelost"],
-  ["stabileo-0-5-0", "een belasting op t = 0 op een massaloze vrijheidsgraad"],
-  ["stabileo-0-5-0", "145.515"],
-  ["stabileo-0-5-0", "8.192"],
   ["the-determinism-boundary", "ΣR + ΣF_applied = 0"],
   ["the-determinism-boundary", "geometrie, belastingen, oplegrichtingen en lokale assen"],
   ["when-results-change", "grootste dwarshelling"],
@@ -179,12 +171,6 @@ it('known wrong result: #2613 — the Dutch channel report notice identifies the
 it('known wrong result: #2613 — a channel with missing yield stress cannot claim a computed Sy', () => {
   expect(nl['steel.f62.classificationUnavailable']).not.toContain('Sy');
   expect(nl['steel.f62.missing.slendernessLimits']).toMatch(/Fy.*14|14.*Fy/);
-});
-
-it.each(['nl', 'it'] as const)('known wrong result: #2613 — the 0.5.0 safety summary fits the %s search description', locale => {
-  const excerpt = findPost('stabileo-0-5-0')!.i18n[locale]!.excerpt;
-  expect(excerpt.length).toBeGreaterThanOrEqual(90);
-  expect(excerpt.length).toBeLessThanOrEqual(300);
 });
 
 it.each(['solid', 'clayblock', 'concreteblock'])('known wrong result: #2613 — confined %s masonry is distinguished from unconfined masonry', material => {

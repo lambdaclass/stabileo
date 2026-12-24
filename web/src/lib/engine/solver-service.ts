@@ -3474,11 +3474,34 @@ function* pdeltaCombinationSteps(
     return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
   }
   if (perCombo.size === 0) return unstable.length > 0 ? t('svc.pdeltaNoneStable') : t('svc.noLoadsApplied');
+  let perCase = linear.perCase;
+  const reference = (model.analysis?.referenceCases ?? []).filter((id) => caseLoads.get(id)?.length);
+  if (reference.length) {
+    const stateLoads = reference.flatMap((id) => caseLoads.get(id)!);
+    try {
+      const state = yield { ...base, loads: stateLoads };
+      // A self-equilibrated state barely drifts, so the drift ratio `amplification` reads is noise here: only the engine's own verdict counts.
+    if (state.isStable === false) return t('svc.referenceUnstable');
+      perCase = new Map(perCase);
+      for (const c of loadCases) {
+        const own = caseLoads.get(c.id);
+        if (reference.includes(c.id) || !own?.length || !perCase.has(c.id)) continue;
+        const r = yield { ...base, loads: [...stateLoads, ...own] };
+        const amp = amplification(r);
+        if (!amp.stable) { perCase.delete(c.id); continue; }
+        const increment = combineResults3D([{ caseId: 1, factor: 1 }, { caseId: 0, factor: -1 }], new Map([[1, r.results], [0, state.results]]), model.plates ?? new Map());
+        if (!increment) return t('svc.referenceUnstable');
+        perCase.set(c.id, { ...increment, secondOrder: { converged: !!r.converged, iterations: r.iterations ?? 0, stable: amp.stable, b2: amp.b2 } });
+      }
+    } catch (err: any) {
+      return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
+    }
+  }
   const envelope = computeEnvelope3D([...perCombo.values()]);
   if (!envelope) return t('svc.envelopeError3d');
   // The engine's envelope drops shells; each combination here carries its own second-order ones.
   if (hasShells && envelope.maxAbsResults3D) Object.assign(envelope.maxAbsResults3D, envelopeShellStresses([...perCombo].map(([id, results]) => ({ source: { kind: 'combination' as const, id }, results }))));
-  return { ...pruneComboBundle3D({ perCase: linear.perCase, perCombo, envelope }, model), unstable };
+  return { ...pruneComboBundle3D({ perCase, perCombo, envelope }, model), unstable };
 }
 
 /**

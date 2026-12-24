@@ -1806,6 +1806,7 @@ const steelId: Translations = {
   "c301.g.roundBarApprox": "  Batang bulat: tidak ada pasal Bab G yang mencakupnya; ini pendekatan, bukan pemeriksaan standar: setengah luas, Aw = {Aw} mm² (d = {d} mm), tanpa tekuk (Cv = 1)",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
   ...c303Id,
+  "generator.cat.shells": "Cangkang lengkung dan bejana",
 };
 
 export default withA360(steelId, 'id');

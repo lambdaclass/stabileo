@@ -146,7 +146,7 @@ test.describe('@smoke prerender', () => {
     test(`/${locale}: what a crawler reads presents PRO as available`, async ({ browser }) => {
       const { page, close } = await crawl(browser, `/${locale}/`);
       try {
-        const section = await page.locator('#prerender [data-section="pro-calc"]').innerText();
+        const section = await page.locator('#prerender [data-section="product"]').innerText();
         expect(unfinishedProClaims(section, locale, { aboutPro: true })).toEqual([]);
         expect(unfinishedProClaims(await page.locator('#prerender').innerText(), locale, { aboutPro: false })).toEqual([]);
       } finally {

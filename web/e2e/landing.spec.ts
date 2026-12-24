@@ -67,14 +67,15 @@ const ogAlternates = (locale: Locale) => BUILD_PUBLIC_LOCALES.filter((l) => l !=
  */
 const SECTIONS = [
   'hero',
-  'fit',
-  'basic',
-  'pro-calc',
-  'pro-design',
-  'ai',
+  'demo',
+  'pipeline',
+  'examples',
   'verification',
-  'education',
+  'product',
+  'ai',
+  'connect',
   'blog',
+  'cta',
 ] as const;
 
 async function expectSectionOrder(page: Page) {
@@ -249,19 +250,25 @@ test.describe('@landing landing page', () => {
   });
 
 
-  test('the positioning block links to reliability and the SAP2000 page, and PRO Design names #532', async ({ page }) => {
+  test('the product block ends in the editor and the tools', async ({ page }) => {
     await bootLanding(page);
 
-    const fit = page.locator('section[data-section="fit"]');
-    await expect(fit.locator('.card h3')).toHaveText(['Commercial desktop packages', 'Open-source solvers', 'Teaching software']);
-    await expect(fit.locator('.card').nth(1)).toContainText('OpenSees, Code_Aster, CalculiX');
-    await expect(fit.locator('a[href*="/sap2000-alternative"]')).toBeVisible();
-    await expect(page.locator('section[data-section="basic"] .tick-list li')).toHaveCount(5);
-    await expect(page.locator('section[data-section="pro-design"] p.lead').nth(1)).toContainText('#532: 3D design demands may be taken about the wrong axis');
-    await expect(page.locator('section[data-section="pro-design"] a[href="https://github.com/lambdaclass/stabileo/issues/532"]')).toBeVisible();
+    const product = page.locator('section[data-section="product"]');
+    await expect(product.locator('.prod-card')).toHaveCount(4);
+    await expect(product.locator('.prod-card .badge-dev')).toHaveText(['FREE FOR TESTERS', 'FREE FOR TESTERS']);
+    await expect(product.locator('.prod-foot a[href="/en/tools/"]')).toHaveText('More tools');
+    await product.locator('.prod-foot').getByRole('button', { name: 'Open the main app' }).click();
+    await expect(page).toHaveURL(/\/app\//);
+  });
 
-    await fit.locator('a[href*="/reliability"]').click();
-    await expect(page).toHaveURL(/\/en\/reliability\/?$/);
+  test('the demo steps lead down to the AI section', async ({ page }) => {
+    await bootLanding(page);
+
+    const demo = page.locator('section[data-section="demo"]');
+    await expect(demo.locator('.demo-step')).toHaveText(['Describe it in one sentence', 'The AI builds the model with loads per code', 'You solve it with Stabileo’s deterministic engine']);
+    await expect(page.locator('section[data-section="ai"] .badge')).toHaveCount(0);
+    await demo.locator('a.demo-more').click();
+    await expect(page.locator('section[data-section="ai"] h2')).toBeInViewport();
   });
 
   test('every section is an accessibly-named landmark', async ({ page }) => {
@@ -418,7 +425,7 @@ test.describe('@landing landing page', () => {
       if (/fonts\.(googleapis|gstatic)\.com/.test(host)) external.push(r.url());
     });
     await bootLanding(page);
-    await page.locator('.landing [data-section="education"]').scrollIntoViewIfNeeded();
+    await page.locator('.landing [data-section="blog"]').scrollIntoViewIfNeeded();
     expect(external, `landing must not contact Google Fonts:\n${external.join('\n')}`).toEqual([]);
   });
 
@@ -1036,7 +1043,7 @@ test.describe('@landing landing page', () => {
 
   test('every landing image resolves', async ({ page }) => {
     await bootLanding(page);
-    await page.locator('.landing [data-section="education"]').scrollIntoViewIfNeeded();
+    await page.locator('.landing [data-section="blog"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
 
     const broken = await page.locator('.landing img').evaluateAll((els) =>
@@ -1099,26 +1106,33 @@ test.describe('@landing the model the deck states', () => {
     }
   });
 
-  test('the AI section shows the panel, and the panel shows a decision', async ({ page }) => {
+  test('the AI section walks the four steps of a real session, each with its own frame', async ({ page }) => {
     await bootLanding(page, { locale: 'es' });
     const ai = page.locator('section[data-section="ai"]');
     await expect(ai).toBeVisible();
-
-    // The screenshot is the argument the section makes: the agent proposes and
-    // a person applies. A picture of the agent acting alone would contradict
-    // the copy beside it.
-    const img = ai.locator('img');
-    await expect(img).toHaveCount(1);
-    await expect(img).toHaveAttribute('alt', /propone|aplicarl/i);
+    const steps = ai.locator('.ai-step');
+    await expect(steps).toHaveCount(4);
+    await expect(steps.first()).toContainText('Pregunta antes de suponer');
+    await steps.nth(3).click();
+    await expect(steps.nth(3)).toHaveAttribute('aria-pressed', 'true');
+    await expect(ai.locator('.ai-frame.on img')).toHaveAttribute('alt', /planilla de acero/i);
+    await expect(ai).toContainText('responsabilidad del ingeniero');
+    await expect(ai.locator('.ai-paper-link a')).toHaveAttribute('href', /\/paper\/$/);
   });
 
-  test('the AI section lists what the assistant does, and says it is switched off', async ({ page }) => {
+  test('the examples open each model in the editor, and every collection shows its own', async ({ page }) => {
     await bootLanding(page, { locale: 'es' });
-    const ai = page.locator('section[data-section="ai"]');
-    await expect(ai.locator('.tick-list li')).toHaveCount(4);
-    await expect(ai.locator('.tick-list li').first()).toContainText('Arma un modelo a partir de una descripción');
-    await expect(ai).toContainText('responsabilidad del ingeniero');
-    await expect(ai.locator('.mode-note')).toHaveText('El panel ya está en el editor, desactivado mientras lo probamos.');
+    const examples = page.locator('section[data-section="examples"]');
+    await expect(examples.locator('.gal-legend li')).toHaveCount(6);
+    const hrefs = await examples.locator('a.gal-open').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect(hrefs).toEqual(['/app/pro?example=la-bombonera', '/app/pro?example=pro-simple-shed', '/app/pro?example=pro-rc-party-wall']);
+    await expect(examples.locator('.xb-tab')).toHaveCount(11);
+    await examples.locator('.xb-tab[data-col="pue"]').click();
+    await expect(examples.locator('.xb-card')).toHaveCount(4);
+    await expect(examples.locator('.xb-card').first()).toHaveAttribute('data-example', 'pro-bridge-parker');
+    await expect(examples.locator('a[href="/es/examples/#pue"]')).toHaveCount(1);
+    await examples.getByRole('link', { name: /Ver todos los ejemplos/ }).click();
+    await expect(page).toHaveURL(/\/es\/examples\/?$/);
   });
 
   test('the footer links the accounts and the address, and opens none of them in place', async ({ page }) => {

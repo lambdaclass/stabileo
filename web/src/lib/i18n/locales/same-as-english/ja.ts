@@ -1,4 +1,5 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.demoEb',
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
   "admin.ads.kpi.cpc",

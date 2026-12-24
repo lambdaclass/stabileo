@@ -17,7 +17,7 @@
 <section class="sec sec--ink hero" data-section="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-heading">
-      <Eyebrow n="01" label={t('landing.ebHero')} />
+      <Eyebrow n="" label={t('landing.ebHero')} />
       <h1 id="hero-title">{#each sentences as sentence}<span class="hero-sentence">{sentence}</span>{/each}</h1>
     </div>
 

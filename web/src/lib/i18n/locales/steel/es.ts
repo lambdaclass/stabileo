@@ -1688,5 +1688,6 @@ const steelEs: Record<string, string> = {
   'steelSheet.missing.firstOrderShort': '{n} barras a confirmar con segundo orden',
   'steelSheet.proposal.noneSlender': 'Ningún perfil de la familia cumple la esbeltez: KL/r = {klr} y el límite es {limit} ({clause}). Lo cambia acortar la longitud de pandeo (arriostrar un punto intermedio, unir las cruces donde se cortan), que la barra trabaje sólo a tracción, otra familia de mayor radio de giro (tubos) o pares de ángulos con sus forros declarados.',
   'steelSheet.proposal.noneStrength': 'Ningún perfil de la familia verifica lo que gobierna ({clause}). Probá otra familia, pares de ángulos con sus forros declarados o una geometría distinta: más apoyos, menos luz o la barra arriostrada.',
+  "generator.cat.shells": "Placas curvas y depósitos",
 };
 export default withA360(steelEs, 'es');

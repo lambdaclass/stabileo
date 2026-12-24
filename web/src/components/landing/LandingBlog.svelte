@@ -1,21 +1,9 @@
 <script lang="ts">
-  /**
-   * The way into the blog, at the foot of the deck.
-   *
-   * It previews the latest post rather than describing the blog in the
-   * abstract, and the paragraph above it is post-agnostic on purpose. An
-   * earlier version described the first post in prose and then printed the
-   * newest post's title underneath, so the moment a second post existed the
-   * section argued with itself: a paragraph about determinism over a heading
-   * about torsion.
-   *
-   * Two ways out, deliberately. The post itself, for someone the title caught;
-   * the index, for someone it did not.
-   */
   import { tPublic as t, tpPublic as tp, publicI18n } from '../../lib/i18n/store.svelte';
+  import Eyebrow from './Eyebrow.svelte';
   import PublicLink from './PublicLink.svelte';
   import PostCover from '../blog/PostCover.svelte';
-  import { postCover } from '../../lib/blog/cover';
+  import { postCovers } from '../../lib/blog/cover';
   import { ensureBlogLocale, blogLocaleSettled } from '../../lib/blog/translations.svelte';
 
   let blog = $state<typeof import('../../lib/blog') | null>(null);
@@ -23,44 +11,110 @@
 
   $effect(() => { void ensureBlogLocale(publicI18n.locale).catch(() => {}); });
 
-  const latest = $derived(blog?.POSTS_NEWEST_FIRST[0]);
-  const body = $derived(blog && latest && blogLocaleSettled(publicI18n.locale) ? blog.inLocale(latest.i18n, publicI18n.locale) : undefined);
+  const posts = $derived(blog && blogLocaleSettled(publicI18n.locale) ? blog.POSTS_NEWEST_FIRST.slice(0, 3) : []);
+  const covers = $derived(posts.length ? postCovers(posts, publicI18n.locale) : null);
 </script>
 
-<section class="sec sec--ink blog-cta" data-section="blog" id="blog" aria-labelledby="blog-cta-title">
+<section class="sec sec--ink blog" data-section="blog" id="blog" aria-labelledby="blog-cta-title">
   <div class="wrap">
-    <div class="blog-cta-inner">
-      <p class="eyebrow">
-        <span class="eyebrow-rule" aria-hidden="true"></span>
-        <span class="eyebrow-label">{t('landing.blogEyebrow')}</span>
-      </p>
-      <h2 id="blog-cta-title" class="display">{t('landing.blogTitle')}</h2>
-      <p class="lead">{t('landing.blogBody')}</p>
-
-      {#if blog && latest && body}
-        <article class="blog-latest">
-          <PublicLink to={`/blog/${latest.slug}`} class="blog-latest-cover" aria-hidden="true" tabindex={-1}>
-            <PostCover cover={postCover(latest, publicI18n.locale)} sizes="(max-width: 52rem) 92vw, 420px" />
-          </PublicLink>
-          <div class="blog-latest-body">
-            <p class="kicker">{t('landing.blogLatestKicker')}</p>
-            <h3>
-              <PublicLink to={`/blog/${latest.slug}`} class="blog-latest-title">{body.title}</PublicLink>
-            </h3>
-            <p class="blog-latest-meta">
-              {blog.formatPostDate(latest.date, publicI18n.locale)}
-              <span aria-hidden="true">·</span>
-              {tp('blog.readingTime', { n: blog.postReadingMinutes(latest, publicI18n.locale) })}
-            </p>
-            <p class="blog-latest-excerpt">{body.excerpt}</p>
-            <PublicLink to={`/blog/${latest.slug}`} class="link-arrow">{t('landing.blogReadLatest')}</PublicLink>
-          </div>
-        </article>
-      {/if}
-
+    <div class="blog-head">
       <div>
-        <PublicLink to="/blog" class="btn btn-primary">{t('landing.blogLink')}</PublicLink>
+        <Eyebrow n="F" label={t('landing.blogEyebrow')} />
+        <h2 id="blog-cta-title" class="display">{t('landing.blogTitle')}</h2>
       </div>
+      <p class="lead">{t('landing.blogBody')}</p>
+    </div>
+
+    {#if blog && covers && posts.length}
+      <ul class="blog-grid">
+        {#each posts as post (post.slug)}
+          {@const body = blog.inLocale(post.i18n, publicI18n.locale)}
+          {@const cover = covers.get(post.slug)}
+          <li class="blog-card">
+            <PublicLink to={`/blog/${post.slug}`} class="blog-card-link">
+              {#if cover}<div class="blog-card-cover"><PostCover {cover} sizes="(max-width: 760px) 92vw, 30vw" /></div>{/if}
+              <div class="blog-card-body">
+                <p class="blog-card-meta">
+                  {blog.formatPostDate(post.date, publicI18n.locale)}
+                  <span aria-hidden="true">·</span>
+                  {tp('blog.readingTime', { n: blog.postReadingMinutes(post, publicI18n.locale) })}
+                </p>
+                <h3>{body.title}</h3>
+                <p class="blog-card-excerpt">{body.excerpt}</p>
+              </div>
+            </PublicLink>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <div class="blog-foot">
+      <PublicLink to="/blog" class="btn btn-primary">{t('landing.blogLink')}</PublicLink>
     </div>
   </div>
 </section>
+
+<style>
+  .blog-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 1.25rem 3.5rem;
+    align-items: end;
+  }
+  .blog-head h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.6rem); line-height: 1.03; letter-spacing: -0.025em; max-width: 16ch; }
+  .blog-head .lead { margin: 0; }
+  .blog-grid {
+    list-style: none;
+    margin: clamp(2rem, 4vw, 3rem) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+  .blog-card {
+    display: flex;
+    border: 1px solid var(--card-hair);
+    border-radius: 16px;
+    background: var(--card);
+    overflow: hidden;
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.3s, box-shadow 0.3s;
+  }
+  .blog-card:hover { transform: translateY(-3px); border-color: var(--hair); box-shadow: 0 16px 36px var(--lp-lift); }
+  .blog-card :global(.blog-card-link) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+  .blog-card-cover { aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--card-hair); background: var(--bg); }
+  .blog-card-cover :global(.post-cover) { width: 100%; height: 100%; aspect-ratio: auto; }
+  .blog-card-cover :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+  .blog-card-body { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.1rem 1.2rem 1.3rem; }
+  .blog-card-meta {
+    margin: 0;
+    font-family: var(--lp-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-2);
+  }
+  .blog-card h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; letter-spacing: -0.01em; }
+  .blog-card:hover h3 { color: var(--accent-text); }
+  .blog-card-excerpt {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--fg-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .blog-foot { margin-top: clamp(1.5rem, 3vw, 2.25rem); display: flex; justify-content: center; }
+  @media (max-width: 900px) {
+    .blog-head { grid-template-columns: 1fr; }
+    .blog-grid { grid-template-columns: 1fr; }
+  }
+</style>

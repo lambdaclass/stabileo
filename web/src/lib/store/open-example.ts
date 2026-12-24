@@ -8,6 +8,7 @@ import { runEngineActionAsync } from './engine-action';
 import { initSolver } from '../engine/wasm-solver';
 import { EngineUnavailableError } from '../engine/engine-unavailable';
 import { clearPhoneSheet } from '../examples/basic-examples';
+import { snapshotHoldsWork } from './file';
 import { modelFingerprint } from './view-base.svelte';
 
 const opensElsewhere = (target: ExampleShelf) => target !== currentWorkspace() && modeLock.locked;
@@ -26,14 +27,14 @@ async function engineReady(): Promise<boolean> {
  * them found it. The panel is shared by every tab: once no open that staged it is in flight and
  * none of them loaded, it goes back to how the first of them found it, whichever tab is active.
  */
-export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>): Promise<boolean> {
+export async function openExampleIn(target: ExampleShelf, load: () => Promise<boolean>, { keepWork = false } = {}): Promise<boolean> {
   const origin = tabManager.activeTabId;
   if (target === 'pro' && !(await engineReady())) return false;
   if (tabManager.activeTabId !== origin) return false;
   examplesUi.close();
   clearPhoneSheet();
   const was = { analysisMode: uiStore.analysisMode, proPanelVisible: uiStore.proPanelVisible };
-  const created = opensElsewhere(target);
+  const created = opensElsewhere(target) || (keepWork && snapshotHoldsWork(modelStore.snapshot()));
   if (created) tabManager.createTab();
   const opened = tabManager.activeTabId;
   if (!opened) return load();
