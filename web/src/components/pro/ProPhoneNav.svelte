@@ -10,16 +10,16 @@
   import { t } from '../../lib/i18n';
   import { uiStore } from '../../lib/store';
   import Icon from '../ribbon/Icon.svelte';
+  import { PRO_TAB_STAGE } from '../../lib/pro/stages';
+  import { PRO_TAB_TITLE } from '../../lib/pro/tab-title';
   import type { PhoneShell } from '../../lib/pro/phone-shell.svelte';
 
   const { shell }: { shell: PhoneShell } = $props();
 
-  const TAB_KEY: Record<string, string> = { ai: 'ai.title', settings: 'config.title', selection: 'ribbon.selection' };
   const stageName = $derived(shell.stage ? t(shell.stage.labelKey) : '');
   const place = $derived(
-    shell.onProject ? t('ribbon.project')
-    : shell.here ? (shell.here.label ?? t(shell.here.labelKey))
-    : TAB_KEY[uiStore.proActiveTab] ? t(TAB_KEY[uiStore.proActiveTab]!) : '',
+    shell.here && !shell.onProject ? (shell.here.label ?? t(shell.here.labelKey))
+    : PRO_TAB_TITLE[uiStore.proActiveTab] ? t(PRO_TAB_TITLE[uiStore.proActiveTab]!) : '',
   );
 </script>
 
@@ -33,7 +33,7 @@
     <div class="pm-head" class:open={shell.gridOpen}>
       {#if shell.gridOpen}
         {#if stageName}<span class="pm-stage" data-testid="pm-stage">{stageName}</span>{/if}
-        {#if shell.here && !shell.onProject}
+        {#if place && PRO_TAB_STAGE[uiStore.proActiveTab]}
           <button class="pm-toggle pm-return" onclick={() => { shell.gridOpen = false; }} aria-expanded="true"
             aria-label={place} data-testid="pm-grid-toggle">
             {@render where()}<span class="pm-arrow" aria-hidden="true">›</span>
