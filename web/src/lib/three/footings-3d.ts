@@ -8,10 +8,12 @@ import * as THREE from 'three';
 import type { Footing } from '../model/footing';
 import { pileCentres } from '../model/foundation/piles';
 import { disposeObject } from './selection-helpers';
+import { ink3 } from '../theme/ink';
 import type { RowStatus } from '../rc-sheets/types';
 
 const COLOR = 0xb8b2a7, PILE = 0x8f877a, UNSIZED = 0xd08a3a;
-const STATUS: Record<RowStatus, number | undefined> = { ok: 0x4c9a62, warn: 0x4c9a62, fail: 0xc8452f, none: undefined };
+const OK = () => ink3(0x4c9a62), FAIL = () => ink3(0xc8452f);
+const STATUS: Record<RowStatus, (() => number) | undefined> = { ok: OK, warn: OK, fail: FAIL, none: undefined };
 const NOMINAL = 0.6;
 const NO_STATUS: ReadonlyMap<number, RowStatus> = new Map();
 
@@ -25,7 +27,7 @@ export function buildFootings(footings: Iterable<Footing>, nodes: ReadonlyMap<nu
   group.userData.noPick = true;
   const solids = new Map<number, THREE.MeshStandardMaterial>();
   const solidOf = (id: number): THREE.MeshStandardMaterial => {
-    const s = status.get(id), hex = (s && STATUS[s]) ?? color;
+    const s = status.get(id), hex = (s && STATUS[s]?.()) ?? color;
     let m = solids.get(hex);
     if (!m) solids.set(hex, (m = new THREE.MeshStandardMaterial({ color: hex, transparent: true, opacity: 0.55, roughness: 0.9, depthWrite: false })));
     return m;
