@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "I Termini d’uso di Stabileo",
   "description": "Le condizioni per usare Stabileo: chi fornisce il servizio, la responsabilità professionale sui risultati, il tuo account e i tuoi progetti.",
   "eyebrow": "Note legali",
-  "lead": "Questi termini regolano l’uso di Stabileo, l’applicazione di analisi strutturale che Stabileo SAS fornisce su stabileo.com. Si applicano dal 22 dicembre 2026. Li accetti quando crei un account e, se cambiano, ti chiediamo di accettarli di nuovo prima di continuare a usarlo.",
+  "lead": "Questi termini regolano l’uso di Stabileo, l’applicazione di analisi strutturale che Stabileo SAS fornisce su stabileo.com. Si applicano dal 24 dicembre 2026. Li accetti quando crei un account e, se cambiano, ti chiediamo di accettarli di nuovo prima di continuare a usarlo.",
   "blocks": [
     {
       "k": "h",

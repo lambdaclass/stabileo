@@ -29,6 +29,8 @@ async function site(published: boolean) {
   };
 }
 
+const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)?.length ?? 0);
+
 const headings = (blocks: { k: string }[]) => blocks.filter((b): b is { k: 'h'; t: string } => b.k === 'h').map((b) => b.t);
 
 describe('the refund policy and the terms of sale', () => {
@@ -62,6 +64,8 @@ describe('the refund policy and the terms of sale', () => {
       const body = refundsPage.i18n[locale]!;
       expect(body, locale).toBeDefined();
       expect(body.description.length, locale).toBeLessThanOrEqual(160);
+      expect(width(body.metaTitle!), locale).toBeGreaterThanOrEqual(25);
+      expect(width(body.description), locale).toBeGreaterThanOrEqual(90);
       expect(body.blocks.map((b) => b.k), locale).toEqual(refundsPage.i18n.en.blocks.map((b) => b.k));
       const refund = JSON.stringify([body.lead, body.blocks]);
       expect(refund, locale).toContain(String(OFFER.refundDays));

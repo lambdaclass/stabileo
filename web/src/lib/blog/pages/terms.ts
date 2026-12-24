@@ -3,13 +3,13 @@ import { COMPANY } from './legal-company';
 
 export const termsPage: StandingPage = {
   "path": "/terms",
-  "updated": "2026-12-22",
+  "updated": "2026-12-24",
   "i18n": {
     "es": {
       "title": "Términos de uso de Stabileo",
       "description": "Las condiciones para usar Stabileo: quién presta el servicio, la responsabilidad profesional sobre los resultados, tu cuenta y tus proyectos.",
       "eyebrow": "Legal",
-      "lead": "Estos términos regulan el uso de Stabileo, la aplicación de cálculo estructural que presta Stabileo SAS en stabileo.com. Rigen desde el 22 de diciembre de 2026. Al crear una cuenta los aceptás, y si cambian te pedimos que los aceptes de nuevo antes de seguir usándola.",
+      "lead": "Estos términos regulan el uso de Stabileo, la aplicación de cálculo estructural que presta Stabileo SAS en stabileo.com. Rigen desde el 24 de diciembre de 2026. Al crear una cuenta los aceptás, y si cambian te pedimos que los aceptes de nuevo antes de seguir usándola.",
       "blocks": [
         {
           "k": "h",
@@ -132,7 +132,7 @@ export const termsPage: StandingPage = {
       "title": "The Stabileo Terms of Use",
       "description": "The conditions for using Stabileo: who provides the service, professional responsibility for results, your account and your projects.",
       "eyebrow": "Legal",
-      "lead": "These terms govern the use of Stabileo, the structural analysis application that Stabileo SAS provides at stabileo.com. They apply from December 22, 2026. You accept them when you create an account, and if they change we ask you to accept them again before you keep using it.",
+      "lead": "These terms govern the use of Stabileo, the structural analysis application that Stabileo SAS provides at stabileo.com. They apply from December 24, 2026. You accept them when you create an account, and if they change we ask you to accept them again before you keep using it.",
       "blocks": [
         {
           "k": "h",
@@ -255,7 +255,7 @@ export const termsPage: StandingPage = {
       "title": "Termos de uso do Stabileo",
       "description": "As condições para usar o Stabileo: quem presta o serviço, a responsabilidade profissional pelos resultados, sua conta e seus projetos.",
       "eyebrow": "Legal",
-      "lead": "Estes termos regulam o uso do Stabileo, o aplicativo de cálculo estrutural que a Stabileo SAS oferece em stabileo.com. Valem a partir de 22 de dezembro de 2026. Você os aceita ao criar uma conta e, se mudarem, pedimos que os aceite novamente antes de continuar usando-a.",
+      "lead": "Estes termos regulam o uso do Stabileo, o aplicativo de cálculo estrutural que a Stabileo SAS oferece em stabileo.com. Valem a partir de 24 de dezembro de 2026. Você os aceita ao criar uma conta e, se mudarem, pedimos que os aceite novamente antes de continuar usando-a.",
       "blocks": [
         {
           "k": "h",

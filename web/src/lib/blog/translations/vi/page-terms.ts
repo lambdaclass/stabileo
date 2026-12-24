@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Điều khoản sử dụng của Stabileo",
   "description": "Các điều kiện sử dụng Stabileo: ai cung cấp dịch vụ, trách nhiệm nghề nghiệp đối với kết quả, tài khoản và các dự án của bạn.",
   "eyebrow": "Pháp lý",
-  "lead": "Các điều khoản này điều chỉnh việc sử dụng Stabileo, ứng dụng phân tích kết cấu mà Stabileo SAS cung cấp tại stabileo.com. Chúng có hiệu lực từ ngày 22 tháng 12 năm 2026. Bạn chấp nhận chúng khi tạo tài khoản, và nếu chúng thay đổi, chúng tôi sẽ yêu cầu bạn chấp nhận lại trước khi tiếp tục sử dụng.",
+  "lead": "Các điều khoản này điều chỉnh việc sử dụng Stabileo, ứng dụng phân tích kết cấu mà Stabileo SAS cung cấp tại stabileo.com. Chúng có hiệu lực từ ngày 24 tháng 12 năm 2026. Bạn chấp nhận chúng khi tạo tài khoản, và nếu chúng thay đổi, chúng tôi sẽ yêu cầu bạn chấp nhận lại trước khi tiếp tục sử dụng.",
   "blocks": [
     {
       "k": "h",

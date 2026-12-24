@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Conditions d'utilisation de Stabileo",
   "description": "Les conditions d'utilisation de Stabileo : qui fournit le service, responsabilité professionnelle quant aux résultats, votre compte et vos projets.",
   "eyebrow": "Mentions légales",
-  "lead": "Les présentes conditions régissent l'utilisation de Stabileo, l'application d'analyse de structures que Stabileo SAS fournit sur stabileo.com. Elles s'appliquent à compter du 22 décembre 2026. Vous les acceptez en créant un compte et, si elles changent, nous vous demandons de les accepter de nouveau avant de continuer à l'utiliser.",
+  "lead": "Les présentes conditions régissent l'utilisation de Stabileo, l'application d'analyse de structures que Stabileo SAS fournit sur stabileo.com. Elles s'appliquent à compter du 24 décembre 2026. Vous les acceptez en créant un compte et, si elles changent, nous vous demandons de les accepter de nouveau avant de continuer à l'utiliser.",
   "blocks": [
     {
       "k": "h",
