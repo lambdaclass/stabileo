@@ -22,7 +22,7 @@ AI/.venv/bin/python AI/world/evaluate.py --check
 AI/.venv/bin/python AI/world/demo.py --check
 ```
 
-The first command creates about 142 MiB of local data, in addition to dependencies and build artifacts. It runs six training jobs in sequence with one PyTorch thread each. The example keeps A and excludes D, so 20 four-stack layouts are eligible. The planner checks nine layout/load pairs. Optional `--audit` runs the remaining 51 analyses and reports the gap. The export directory must be new. Each case file is the full selected model for one load. Letters identify bays within one generated frame. The `add` sequence includes only newly added stacks.
+The first command creates about 144 MiB of local data, in addition to dependencies and build artifacts. It runs six training jobs in sequence with one PyTorch thread each. The example keeps A and excludes D, so 20 four-stack layouts are eligible. The planner checks nine layout/load pairs. Optional `--audit` runs the remaining 51 analyses and reports the gap. The export directory must be new. Each case file is the full selected model for one load. Letters identify bays within one generated frame. The `add` sequence includes only newly added stacks.
 
 ## What the model knows
 
@@ -54,8 +54,34 @@ Across all layouts and loads, JEPA mean absolute percentage error in peak drift 
 
 [Full metrics](../reference/world-metrics.json) include individual seeds, worst misses and solver warnings. The four-step JEPA planner’s worst checked layout set missed the optimum by 2.36% on the held-out combination. Nine checks versus 210 exhaustive analyses counts only candidate evaluation. Training costs are separate and no wall-clock speedup is implied.
 
+## Which column gains the most compression?
+
+The [force experiment](forces.py) moves one X-brace stack while keeping the other three and the load fixed. Each frozen ensemble predicts the horizontal displacements of both layouts. A small linear system solves for vertical displacement at each free node using axial deformation in the braces and columns. It checks vertical equilibrium at each free node and the sum of vertical reactions. This approximation omits beam shear. Predictions for both layouts are computed before calling Rust.
+
+For an existing set of world model checkpoints, run the following from the repository root. The benchmark is also part of `AI/pipeline.py world`. Checking the force replay requires the same solver binary and local outputs.
+
+```sh
+AI/.venv/bin/python AI/world/forces.py --before ABCD --after ABCE --angle 30
+AI/.venv/bin/python AI/world/forces.py --benchmark
+AI/.venv/bin/python AI/world/forces.py --check
+AI/.venv/bin/python AI/world/forces.py --replay 360081
+```
+
+The target is the largest **increase** in column compression, comparing the same element ID before and after. Positive changes mean more compression. Both layouts are independently solved in Rust. The 288 fresh synthetic frames span indices 360000–360191 and 370000–370095. The latter group uses the withheld four-story 3 × 3 combination. The table counts frames where the column identified by Rust ranked first or within the first three.
+
+| Horizontal motion input | First, familiar / 192 | First, withheld / 96 | Top three / 288 |
+| --- | ---: | ---: | ---: |
+| Rigid floor springs | 161 | 81 | 277 |
+| Direct | 173 | 88 | 286 |
+| JEPA | 177 | 87 | 287 |
+| Rust motion, diagnostic only | 183 | 94 | 288 |
+
+The [full results](../reference/world-forces.json) include mean errors for changes in compression and vertical reactions. The small difference between learned models does not establish a JEPA advantage. Even with exact Rust horizontal displacements, the reduced calculation missed the leading column 11 times.
+
+On frame 360081, JEPA correctly ranked element 4 first. For element 1 it predicted a 14.75 kN increase while Rust calculated a 0.80 kN decrease. This was the largest individual JEPA error. On frame 360037 the leading column ranked fourth. Use the ranking to prioritize review and check all members with Rust. No speedup was measured.
+
 ## Limits and next tests
 
 Every benchmark solve reported `LIN-SECOND-ORDER-UNBOUNDED`. Additional second-order warnings are retained. These comparisons use the solver’s linear outputs only. No code, buckling, capacity, material savings or safety conclusions follow. All terminal layouts use the same brace quantity. The benchmark does not include real projects.
 
-The next useful test is a local load-path question. Hold an opening clear, move a brace, and ask which member gained the most force. Add member forces and reactions as targets, test equilibrium and rank the largest local misses against Rust. Then introduce variable sections, releases, supports and irregular geometry one family at a time. Test out-of-scope detection and routing to Rust before offering recommendations on user models. Path-dependent behavior would require a separate state and nonlinear training data.
+Next, compare this reduced calculation with direct training on signed member forces and reactions. Track sign errors and large local misses as well as ranking accuracy. Then introduce variable sections, releases, supports and irregular geometry one family at a time. Test out-of-scope detection and routing to Rust before offering recommendations on user models. Path-dependent behavior would require a separate state and nonlinear training data.

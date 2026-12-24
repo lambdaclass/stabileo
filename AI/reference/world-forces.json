@@ -1,0 +1,97 @@
+{
+  "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+  "familiar": {
+    "frames": 192,
+    "warnings": {
+      "LIN-SECOND-ORDER-UNBOUNDED": 384,
+      "LIN-SECOND-ORDER-NEAR": 68,
+      "LIN-SECOND-ORDER": 28
+    },
+    "median_gain_kN": 12.20078637616783,
+    "methods": {
+      "springs": {
+        "top1": 161,
+        "top3": 184,
+        "worst_column_error_kN": 50.53981555610892,
+        "worst_miss_kN": 33.726516440504014,
+        "column_mae_kN": 1.3946113277547874,
+        "reaction_mae_kN": 2.6361326842721504,
+        "miss_kN": 0.8052752883568884
+      },
+      "direct": {
+        "top1": 173,
+        "top3": 190,
+        "worst_column_error_kN": 13.453341708798916,
+        "worst_miss_kN": 6.777971884320422,
+        "column_mae_kN": 0.6764556409456506,
+        "reaction_mae_kN": 1.0993359888972678,
+        "miss_kN": 0.1600511455970719
+      },
+      "jepa": {
+        "top1": 177,
+        "top3": 191,
+        "worst_column_error_kN": 15.549583281761045,
+        "worst_miss_kN": 6.063576475512036,
+        "column_mae_kN": 0.6883582067829425,
+        "reaction_mae_kN": 1.1158951395804555,
+        "miss_kN": 0.13059351980928433
+      },
+      "rust_xy_diagnostic": {
+        "top1": 183,
+        "top3": 192,
+        "worst_column_error_kN": 10.50950912506788,
+        "worst_miss_kN": 6.777971884320422,
+        "column_mae_kN": 0.43805418921533157,
+        "reaction_mae_kN": 0.7381093066398985,
+        "miss_kN": 0.07612563486382136
+      }
+    }
+  },
+  "tall": {
+    "frames": 96,
+    "warnings": {
+      "LIN-SECOND-ORDER-NEAR": 50,
+      "LIN-SECOND-ORDER-UNBOUNDED": 192,
+      "LIN-SECOND-ORDER": 36
+    },
+    "median_gain_kN": 23.32629900261525,
+    "methods": {
+      "springs": {
+        "top1": 81,
+        "top3": 93,
+        "worst_column_error_kN": 53.50035276001448,
+        "worst_miss_kN": 14.1981315858051,
+        "column_mae_kN": 1.5378377510811518,
+        "reaction_mae_kN": 3.004904520474875,
+        "miss_kN": 0.6636837283225462
+      },
+      "direct": {
+        "top1": 88,
+        "top3": 96,
+        "worst_column_error_kN": 12.948263574830627,
+        "worst_miss_kN": 5.405018165499527,
+        "column_mae_kN": 0.799683628702668,
+        "reaction_mae_kN": 1.3441903483196178,
+        "miss_kN": 0.19669276670039096
+      },
+      "jepa": {
+        "top1": 87,
+        "top3": 96,
+        "worst_column_error_kN": 13.012537314838795,
+        "worst_miss_kN": 10.253802175400537,
+        "column_mae_kN": 0.7785479244625324,
+        "reaction_mae_kN": 1.257222050301214,
+        "miss_kN": 0.2821893351778444
+      },
+      "rust_xy_diagnostic": {
+        "top1": 94,
+        "top3": 96,
+        "worst_column_error_kN": 7.898807494185618,
+        "worst_miss_kN": 1.1703622392086572,
+        "column_mae_kN": 0.4805290414533274,
+        "reaction_mae_kN": 0.85111051352996,
+        "miss_kN": 0.013512451221906177
+      }
+    }
+  }
+}

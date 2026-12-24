@@ -497,6 +497,7 @@ def main():
         run(RUNS, "world/test_world.py", *(["--live"] if not flags else []))
         run(RUNS, "world/evaluate.py", *flags)
         if task == "world":
+            run(RUNS, "world/forces.py", "--benchmark")
             run(RUNS, "world/demo.py")
         gallery()
         run(RUNS, "demo/world_check.js")

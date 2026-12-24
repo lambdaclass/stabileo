@@ -11,7 +11,7 @@ from model import METHODS, SEEDS, Forecast, combine, load
 from plan import choose, peak, plan
 
 
-def springs(row, weights):
+def spring_field(row, weights, edits):
     """Rigid floor with two translations and yaw, all columns fixed against rotation."""
     nx, ny, _ = row["layout"]
     n = (nx + 1) * (ny + 1)
@@ -40,12 +40,16 @@ def springs(row, weights):
         i, j = stack[0][0] - 1, stack[1][0] - 1
         d = u[i, int(x[i] == x[j])]
         stacks.append(brace_k * np.outer(d, d))
-    stiffness = k + np.einsum("ab,bij->aij", mask(TERMINAL), stacks)
+    stiffness = k + np.einsum("ab,bij->aij", mask(edits), stacks)
     ax, ay, tx, ty, _ = weights.T[:, :, None]
     f = np.stack([ax + tx * y / ny, ay + ty * x / nx], -1)
     rhs = np.einsum("nid,cni->dc", u, f)
     q = np.linalg.solve(stiffness, rhs)
-    return np.linalg.norm(np.einsum("nid,adc->acni", u, q), axis=-1).max((1, 2))
+    return np.einsum("nid,adc->acni", u, q)
+
+
+def springs(row, weights):
+    return np.linalg.norm(spring_field(row, weights, TERMINAL), axis=-1).max((1, 2))
 
 
 def predict(row, weights, models):
