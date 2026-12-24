@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 import torch
-from transfer_data import ROOT, SPLITS, path, rows
+from transfer_data import DATASETS, ROOT, SPLITS, path, rows
 from transfer_features import INPUTS
 from transfer_model import Ranker, pretext, rank_loss, teacher, update, within_size_loss
 
@@ -29,7 +29,7 @@ def arrays(group, n=None):
             raise ValueError("Stale features")
         x = [torch.from_numpy(raw[k][:n]) for k in INPUTS]
         y = torch.from_numpy(raw["after" if group == "pretrain" else "ratio"][:n])
-    if len(y) != (n or SPLITS[group][1]) or any(len(t) != len(y) for t in x):
+    if len(y) != (n or DATASETS[group][1]) or any(len(t) != len(y) for t in x):
         raise ValueError("Bad split size")
     return x, y, source
 
@@ -67,12 +67,12 @@ def rate(step, total):
 
 
 def fit(method, seed, n):
-    if method in ZERO and n is not None:
+    if method in (*ZERO, "four_labels") and n is not None:
         raise ValueError("Zero-pair training must not use the pair dataset")
     matched = method == "equal_cost"
     if matched and n != 128:
         raise ValueError("The equal-cost control applies only at 128 labelled frames")
-    if method not in (*METHODS, *ZERO, "equal_cost") or (
+    if method not in (*METHODS, *ZERO, "equal_cost", "four_labels") or (
         n is None and method == "scratch"
     ):
         raise ValueError("Unknown training task")
@@ -86,6 +86,8 @@ def fit(method, seed, n):
     model.train()
     target = teacher(model) if pre and method in ("jepa", "rank_jepa") else None
     group = "pretrain" if pre else "train"
+    if method == "four_labels":
+        group = "four_train"
     x, y, source = arrays(group, n)
     sources[group] = source
     labels = None
@@ -135,7 +137,7 @@ def optimize(
                 loss = within_size_loss(model.rank(z), labels[ids])
                 if method != "rank_only":
                     loss = loss + 0.5 * pretext(model, target, inputs, y[ids], z)
-            elif pre:
+            elif pre and method != "four_labels":
                 loss = pretext(model, target, inputs, y[ids])
             elif after is not None:
                 z = model.represent(*inputs)

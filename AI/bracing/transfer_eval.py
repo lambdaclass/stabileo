@@ -10,6 +10,7 @@ from transfer_data import PAIRS, ROOT, TESTS
 from transfer_model import Ranker
 from transfer_train import BUDGETS, METHODS, SEEDS, ZERO, arrays, restore
 
+PAIR_COUNT = len(PAIRS)
 PROBES = ("random_probe", "response_probe", "jepa_probe")
 
 
@@ -22,8 +23,10 @@ def methods(n):
 @torch.no_grad()
 def predict(model, x, features=False):
     outputs = []
-    for start in range(0, len(x[0]), 64):
-        inputs = [a[start : start + 64] for a in x]
+    # Limit the largest action-by-corner activations for the perimeter sweep.
+    batch = 4 if x[3].size(1) > 70 else 64
+    for start in range(0, len(x[0]), batch):
+        inputs = [a[start : start + batch] for a in x]
         if features:
             z = model.represent(*inputs).mean(2)
             outputs.append(z - z.mean(1, keepdim=True))
@@ -68,27 +71,33 @@ def ridge(train, y, test):
     return test @ weight
 
 
-def top3(scores):
+def shortlist_indices(scores, choice_count, checks):
+    if not 1 <= checks <= choice_count:
+        raise ValueError("Invalid number of checks")
     if (
         not np.isfinite(scores).all()
         or scores.ndim != 3
-        or scores.shape[2] != len(PAIRS)
+        or scores.shape[2] != choice_count
     ):
         raise ValueError("Invalid scores")
-    return np.argsort(-scores, axis=-1, kind="stable")[:, :, :3]
+    return np.argsort(-scores, axis=-1, kind="stable")[:, :, :checks]
 
 
-def excess(ids, truth):
+def top3(scores, choice_count=PAIR_COUNT):
+    return shortlist_indices(scores, choice_count, 3)
+
+
+def excess(ids, truth, choice_count=PAIR_COUNT):
     if (
         ids.ndim != 3
         or ids.shape[1:] != (len(truth), 3)
         or ids.min() < 0
-        or ids.max() >= len(PAIRS)
+        or ids.max() >= choice_count
         or (np.diff(np.sort(ids, axis=-1), axis=-1) == 0).any()
     ):
         raise ValueError("Bad shortlist")
     if (
-        truth.shape != (len(truth), len(PAIRS))
+        truth.shape != (len(truth), choice_count)
         or not np.isfinite(truth).all()
         or (truth <= 0).any()
     ):

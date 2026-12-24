@@ -1,12 +1,12 @@
-"""Tokenize the four corners and six candidate stacks of a transfer frame."""
+"""Tokenize the four corners and available candidate stacks of a transfer frame."""
 
 import argparse
 import json
 
 import numpy as np
-from transfer_data import ROOT, SPLITS, digest, path, rows
+from transfer_data import DATASETS, ROOT, digest, path, rows
 
-# The first four tokens are corner column lines. Each of the remaining six
+# The first four tokens are corner column lines. Each of the remaining tokens
 # represents a potential brace stack through the height of the building.
 CORNERS = 4
 STACKS = 6
@@ -38,7 +38,11 @@ def layout(row):
     # Endpoints of each stack at ground level. The two first diagonals
     # start at opposite columns. Corners repeat their single column.
     ends = np.array([[stack[0][0] - 1, stack[1][0] - 1] for stack in row["stacks"]])
-    if ends.shape != (STACKS, 2) or ends.min() < 0 or ends.max() >= stride:
+    if (
+        ends.shape not in ((STACKS, 2), (8, 2), (12, 2))
+        or ends.min() < 0
+        or ends.max() >= stride
+    ):
         raise ValueError("Bad stack endpoints")
     corner = np.array([0, ny, nx * (ny + 1), stride - 1])
     lines = np.vstack([np.repeat(corner[:, None], 2, axis=1), ends])
@@ -57,7 +61,7 @@ def layout(row):
         delta = np.diff(u[..., :2], axis=1) / scale
         by_line = delta[:, :, lines].mean(axis=3)[:, :, :, order] * signs
         padded = np.pad(by_line, ((0, 0), (0, STORIES - nz), (0, 0), (0, 0)))
-        return padded.transpose(0, 2, 1, 3).reshape(len(u), CORNERS + STACKS, -1)
+        return padded.transpose(0, 2, 1, 3).reshape(len(u), len(lines), -1)
 
     points = (2 * plan / extent - 1)[:, order] * signs
     pos = points[lines].mean(axis=1)
@@ -119,13 +123,14 @@ def layout(row):
 def public(row):
     """No edited displacements or drift labels are required here."""
     geometry, edges, motion = layout(row)
-    actions = np.zeros((len(row["actions"]), STACKS))
+    count = len(row["stacks"])
+    actions = np.zeros((len(row["actions"]), count))
     for i, edit in enumerate(row["actions"]):
         if (
             len(edit) != len(set(edit))
             or not edit
             or min(edit) < 0
-            or max(edit) >= STACKS
+            or max(edit) >= count
         ):
             raise ValueError("Invalid edit")
         actions[i, list(edit)] = 1
@@ -186,6 +191,6 @@ def convert(group):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("groups", nargs="+", choices=tuple(SPLITS))
+    parser.add_argument("groups", nargs="+", choices=tuple(DATASETS))
     for name in parser.parse_args().groups:
         convert(name)

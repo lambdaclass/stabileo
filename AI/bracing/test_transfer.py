@@ -10,7 +10,15 @@ import torch
 from pairs_generate import evaluate, invoke, prepare
 from transfer_budget import COUNTS, restrict, selections
 from transfer_data import PAIRS, SPLITS, case, spec
-from transfer_eval import compare, excess, report, ridge, top3, variance
+from transfer_eval import (
+    compare,
+    excess,
+    report,
+    ridge,
+    shortlist_indices,
+    top3,
+    variance,
+)
 from transfer_features import INPUTS, layout, public, sample
 from transfer_live import decision
 from transfer_model import (
@@ -22,6 +30,7 @@ from transfer_model import (
     within_size_loss,
 )
 from transfer_probe import error_mm, local_fit, roof, support
+from transfer_width import FOUR, TWO, coverage, energy, uniform_hit
 
 LIVE = "--live" in sys.argv
 torch.set_num_threads(1)
@@ -65,6 +74,27 @@ class TransferTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 spec(group, size)
         self.assertEqual(SPLITS["extra"][1] * 16, SPLITS["pretrain"][1] * 9)
+
+    def test_known_size_control_and_coverage(self):
+        for i in range(SPLITS["pretrain"][1]):
+            *frame, actions = spec("four_train", i)
+            self.assertEqual(tuple(frame), spec("pretrain", i)[:3])
+            self.assertEqual(len(set(actions)), 8)
+            self.assertTrue(all(len(a) == 4 for a in actions))
+        scores = -np.arange(70)[None, None, :]
+        truth = np.full((1, 70), 2.0)
+        truth[0, 3] = 1
+        for k in (1, 3, 5, 10, 70):
+            self.assertEqual(
+                shortlist_indices(scores, 70, k).tolist(), [[list(range(k))]]
+            )
+        for k in (0, 71):
+            with self.assertRaises(ValueError):
+                shortlist_indices(scores, 70, k)
+        rates = coverage(scores, truth)
+        self.assertEqual(rates["3"], 0)
+        self.assertEqual(rates["5"], 1)
+        self.assertEqual(rates["70"], 1)
 
     def test_training_budgets_and_information_boundary(self):
         policies = {k: list(selections(k, 11)) for k in COUNTS}
@@ -129,6 +159,26 @@ class TransferTests(unittest.TestCase):
             torch.testing.assert_close(
                 scores[:, -1:], net(*inputs(row)), atol=1e-5, rtol=1e-5
             )
+
+    def test_wider_action_space(self):
+        with patch("pairs_generate.evaluate", side_effect=response):
+            row = prepare(190004, plan=(3, 2), stories=3, candidates=8)
+        net = Ranker().eval()
+        self.assertEqual(len(TWO), 28)
+        self.assertEqual(len(FOUR), 70)
+        for actions in (TWO, FOUR):
+            row["actions"] = actions
+            with torch.no_grad():
+                scores = net(*inputs(row))
+            self.assertEqual(scores.shape, (1, len(actions)))
+            self.assertTrue(torch.isfinite(scores).all())
+            self.assertEqual(energy(row, actions).shape, (len(actions),))
+            y = np.full((1, len(actions)), 2.0)
+            y[0, 0] = 1
+            self.assertAlmostEqual(uniform_hit(y), 3 / len(actions))
+            self.assertEqual(uniform_hit(y * 0 + 1), 1)
+            keys = top3(scores.numpy()[None], len(actions))
+            self.assertEqual(excess(keys, y, len(actions)).shape, (1, 1))
 
     def test_pretraining_isolated_from_ranking(self):
         x = inputs(example())
@@ -214,8 +264,13 @@ class TransferTests(unittest.TestCase):
 
     @unittest.skipUnless(LIVE, "requires the Rust solver")
     def test_live_choices_precede_audit(self):
+        for candidates, size in ((6, 15), (8, 70)):
+            with self.subTest(candidates=candidates):
+                self.check_order(candidates, size)
+
+    def check_order(self, candidates, size):
         with patch("pairs_generate.invoke", wraps=invoke) as calls:
-            row = prepare(200028, plan=(2, 3))
+            row = prepare(200028, plan=(2, 3), candidates=candidates)
             net = Ranker().eval()
             result = decision(row, net)
             self.assertEqual(result["solves"], 4)
@@ -225,14 +280,15 @@ class TransferTests(unittest.TestCase):
             audited = decision(row, net, True)
             self.assertEqual(calls.call_count, 3)
             self.assertEqual(
-                [len(c.args[1]["additions"]) for c in calls.call_args_list], [3, 3, 12]
+                [len(c.args[1]["additions"]) for c in calls.call_args_list],
+                [3, 3, size - 3],
             )
             self.assertEqual(audited["winner"], result["winner"])
             self.assertEqual(audited["checked"], result["checked"])
-            self.assertEqual(audited["solves"], 16)
+            self.assertEqual(audited["solves"], size + 1)
             self.assertEqual(
-                {r["pair"] for r in result["checked"] + audited["audit"]["other"]},
-                set(range(15)),
+                {r["index"] for r in result["checked"] + audited["audit"]["other"]},
+                set(range(size)),
             )
             self.assertGreaterEqual(audited["audit"]["excess"], 0)
 

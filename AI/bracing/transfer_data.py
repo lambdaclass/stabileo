@@ -29,13 +29,16 @@ SPLITS = {
     "repeat": (170000, 1024),
     "combined": (180000, 512),
 }
+# An alternative set of labels for the exact same training parents.
+DATASETS = {**SPLITS, "four_train": SPLITS["pretrain"]}
+FOUR_SMALL = list(itertools.combinations(range(6), 4))
 TESTS = ("same", "large", "tall")
 PAIRS = list(itertools.combinations(range(6), 2))
 TRIPLES = list(itertools.combinations(range(6), 3))
 
 
 def spec(group, offset):
-    start, count = SPLITS[group]
+    start, count = DATASETS[group]
     if offset < 0 or offset >= count:
         raise ValueError("Index outside the split")
     index = start + offset
@@ -48,6 +51,8 @@ def spec(group, offset):
     actions = PAIRS
     if group == "pretrain":
         actions = [(i,) for i in rng.sample(range(6), 4)] + rng.sample(TRIPLES, 4)
+    elif group == "four_train":
+        actions = rng.sample(FOUR_SMALL, 8)
     return index, plan, 4 if group in ("tall", "combined") else None, actions
 
 
@@ -85,7 +90,7 @@ def rows(group):
                 raise ValueError(f"Unexpected {group} row {count}")
             count += 1
             yield row
-    if count != SPLITS[group][1]:
+    if count != DATASETS[group][1]:
         raise ValueError(f"Incomplete {group} dataset")
 
 
@@ -97,7 +102,7 @@ def digest(file):
 def generate(group, workers):
     ROOT.mkdir(exist_ok=True, parents=True)
     dest = path(group)
-    n = SPLITS[group][1]
+    n = DATASETS[group][1]
     started = time.monotonic()
     warnings = Counter()
     solves = 0
@@ -145,7 +150,7 @@ def generate(group, workers):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("groups", nargs="+", choices=tuple(SPLITS))
+    parser.add_argument("groups", nargs="+", choices=tuple(DATASETS))
     parser.add_argument("--workers", type=int, choices=range(1, 13), default=2)
     args = parser.parse_args()
     for group in args.groups:

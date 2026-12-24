@@ -86,3 +86,35 @@ Before scoring the confirmation buildings, add a separate comparison informed by
 ### Stress test on all twelve perimeter bays
 
 Use 128 fresh 3×3 plans with two or three stories, IDs 199000–199127. Rank both four stacks out of twelve (495 layouts) and six out of twelve (924 layouts). The first isolates a larger action set at a familiar stack count for the supervised control. The second tests a count unseen by any method. Use the three confirmation seeds and the same four models without any updates. Report the original three-check metric plus coverage after 1, 5, 10, 20 and 70 checks. Compare with the motion rule and uniform sampling. Keep this exploratory test separate from the 70-layout confirmation. The exhaustive reference costs 181,760 additional Rust analyses, including each initial solve once.
+
+## Results
+
+A **hit** means the best layout verified by Rust has at most 1.01 times the minimum peak interstory drift in the same choice set. All candidates within a set add the same brace mass. The benchmark ranks different locations for a fixed number of stacks. It does not optimize steel tonnage. The primary analysis, successive follow-ups and confirmation use different questions and training budgets.
+
+### Pretraining and transfer to pairs
+
+On 1,024 larger plans the primary JEPA comparison against direct response was **−0.78 percentage points** with a paired 95% interval of −1.69 to +0.10 points. Both improved over training the transformer from scratch with only 128 labelled buildings. Reallocating pretraining solves to more pair labels won this comparison.
+
+| Learning strategy | Training analyses | Three checks out of 15 |
+|---|---:|---:|
+| Initial motion | 0 | 74.02% |
+| Small graph network | 2,048 | 86.20% |
+| Small graph network with auxiliary JEPA | 2,048 | 86.46% |
+| Transformer from scratch | 2,048 | 88.77% |
+| JEPA pretraining then fine-tuning | 57,344 | 91.31% |
+| Direct response pretraining then fine-tuning | 57,344 | 92.09% |
+| Transformer with extra pair labels | 57,344 | 97.17% |
+
+Without any pair labels, ranking singles and triples alone reached 96.71%. Adding direct response reached 97.20% and adding JEPA reached 96.91%. This is a different experiment, with 55,296 training analyses and a ranking loss during the initial training run.
+
+When only the readout was trained on 32 buildings, frozen direct response features reached 92.40% and JEPA reached 91.86% across eight samples. For a local roof query the mean two-component error was 0.332 mm with direct features, 0.799 mm with JEPA and 1.376 mm for a prediction of zero change. Prefer the direct response model for this query.
+
+### Spend a small labelling budget across more buildings
+
+On a separate 1,024 larger plans, spending 2,048 analyses on 512 buildings with three random pairs each gave 92.45%, versus 90.46% on 128 fully labelled buildings. The paired improvement was **1.99 points** with a 95% interval of +0.55 to +3.45. Seven random pairs on 256 buildings reached 93.07%. Three random pairs plus direct motion prediction reached 93.23%. On 512 four-story 3×3 frames the full and three-pair policies reached 87.30% and 90.10% respectively. These policies use the same number of simulation labels and different amounts of computation per update.
+
+### Choosing four stacks with no four-stack training examples
+
+In the initial larger-plan test, the two auxiliary objectives tied at 94.11% when choosing pairs from eight bays. Changing to **four stacks** on the same plans exposed a difference. Ranking with JEPA reached 76.73%, versus 65.72% with direct motion and 65.27% with ranking alone. The JEPA advantage over direct motion was 11.00 points, with a paired 95% interval of +9.38 to +12.73. The exact optimum appeared in 37.01% of JEPA shortlists. The worst miss was 29.97% above the minimum on frame 190625 with seed 47. Checking ten instead of three of the 70 alternatives raised the JEPA hit rate to 95.57%.
+
+The independent confirmation uses fresh training seeds and new buildings drawn from the same generator. The additional supervised control trains on the desired number of stacks on smaller plans. In each row, percentages average separate shortlists across three models with different initializations. No ensemble or extra checks are used.

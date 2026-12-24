@@ -10,7 +10,7 @@ from pathlib import Path
 from generate import check_response, invoke, sample, solve
 
 
-def prepare(index, *, plan=None, stories=None):
+def prepare(index, *, plan=None, stories=None, candidates=6):
     seed = 50000 + index
     rng = random.Random(seed)
     split = "train" if index < 320 else "same" if index < 416 else "larger"
@@ -49,7 +49,7 @@ def prepare(index, *, plan=None, stories=None):
                         j = ids[b, side, z + 1] if x_axis else ids[side, b, z + 1]
                         edges.append([i, j])
                 stacks.append(edges)
-    selected = rng.sample(stacks, 6)
+    selected = rng.sample(stacks, candidates)
     return {
         "id": index,
         "split": split,

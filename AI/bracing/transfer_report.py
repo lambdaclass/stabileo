@@ -9,6 +9,7 @@ from transfer_budget import CHALLENGES
 from transfer_data import PAIRS, ROOT, TESTS, digest, path, rows
 from transfer_eval import excess, methods, report
 from transfer_train import BUDGETS, SEEDS, arrays, filename
+from transfer_width import ALL_GROUPS
 
 
 def example(row, picks, live):
@@ -88,7 +89,15 @@ def capture(group, live):
 
 def build(live):
     provenance = {}
-    for name in ("pretrain", "train", "extra", "validation", *TESTS, *CHALLENGES):
+    for name in (
+        "pretrain",
+        "four_train",
+        "train",
+        "extra",
+        "validation",
+        *TESTS,
+        *CHALLENGES,
+    ):
         record = json.loads(path(name).with_suffix(".json").read_text())
         if record["data_sha256"] != digest(path(name)):
             raise ValueError("Data changed")
@@ -108,6 +117,15 @@ def build(live):
         acquisition[g] = json.loads((ROOT / f"budget-{g}.json").read_text())
         if acquisition[g]["data_sha256"] != provenance[g]["data_sha256"]:
             raise ValueError("Stale cost comparison")
+    width = {}
+    for g in ALL_GROUPS:
+        width[g] = json.loads((ROOT / f"results-{g}.json").read_text())
+        if (
+            width[g]["source"]["data_sha256"] != digest(path(g))
+            or width[g]["source"]["solver_sha256"]
+            != provenance["train"]["solver_sha256"]
+        ):
+            raise ValueError("Stale extrapolation study")
     params = {}
     for name in ("gnn", "jepa"):
         p = filename(name, SEEDS[0], 128).with_suffix(".json")
@@ -117,6 +135,8 @@ def build(live):
         "parameters": params,
         "probes": probes,
         "acquisition": acquisition,
+        "perimeter": width.pop("perimeter"),
+        "width": width,
         "tests": {g: capture(g, live) for g in TESTS},
     }
 
