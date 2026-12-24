@@ -22,7 +22,8 @@ from transfer_train import SEEDS, ZERO, restore
 GROUPS = {"wide": (190000, 1024), "wide_tall": (192000, 512)}
 CONFIRM = {"repeat_wide": (196000, 1024), "repeat_wide_tall": (198000, 512)}
 REFITS = (73, 101, 137)
-SCALE = {"perimeter": (199000, 128)}
+MIX = {"mixture": (199300, 128)}
+SCALE = {"perimeter": (199000, 128), **MIX}
 COHORTS = {**GROUPS, **CONFIRM}
 ALL_GROUPS = {**COHORTS, **SCALE}
 TWO = list(itertools.combinations(range(8), 2))
@@ -61,6 +62,8 @@ def solve(row, actions):
 
 
 def edits(group):
+    if group in MIX:
+        return PERIMETER["twelve_sixes"]
     if group in SCALE:
         return ALL_EDITS
     return FOUR if group in CONFIRM else CASES
@@ -157,6 +160,20 @@ def coverage(scores, truth):
     }
 
 
+def combine(first, second, third):
+    """One unique layout from each top three, in priority order."""
+    a, b, c = np.broadcast_arrays(first, second, third)
+    result = np.empty_like(a)
+    for i, order in enumerate((a, b, c)):
+        free = (order[..., :, None] != result[..., None, :i]).all(axis=-1)
+        if not free.any(-1).all():
+            raise ValueError("No distinct choice available")
+        result[..., i] = np.take_along_axis(
+            order, free.argmax(-1, keepdims=True), axis=-1
+        )[..., 0]
+    return result
+
+
 def evaluate(rows, task, group, seeds):
     actions = LAYOUTS[task]
     count = 6 if task == "six_pairs" else len(rows[0]["stacks"])
@@ -182,6 +199,14 @@ def evaluate(rows, task, group, seeds):
         scores[method] = np.stack(
             [predict(restore(method, seed, n)[0], x) for seed in seeds]
         )
+    choices = {method: top3(v, k) for method, v in scores.items()}
+    if group in MIX:
+        model, jepa, rule = (
+            choices[key] for key in ("four_labels", "rank_jepa", "motion")
+        )
+        choices["four_motion"] = combine(model, model, rule)
+        choices["jepa_motion"] = combine(jepa, jepa, rule)
+        choices["both_motion"] = combine(model, jepa, rule)
     # Look up the exhaustive results only once the shortlists have been fixed.
     truth = np.array([r["drifts"] for r in rows])[
         :, [edits(group).index(a) for a in actions]
@@ -189,8 +214,7 @@ def evaluate(rows, task, group, seeds):
     errors = {}
     failures = {}
     picks = {}
-    for method, values in scores.items():
-        chosen = top3(values, k)
+    for method, chosen in choices.items():
         picks[method] = chosen[0]
         err = excess(chosen, truth, k)
         errors[method] = err
@@ -224,7 +248,7 @@ def evaluate(rows, task, group, seeds):
                     "choices": {m: a[i].tolist() for m, a in picks.items()},
                 }
             )
-    return {
+    result = {
         "coverage": {key: coverage(v, truth) for key, v in scores.items()}
         if k >= len(FOUR)
         else {},
@@ -239,6 +263,16 @@ def evaluate(rows, task, group, seeds):
         },
         "worst": failures,
     }
+    if group in MIX:
+        result["changes"] = {
+            method: compare(errors[method], errors[reference])
+            for method, reference in (
+                ("four_motion", "four_labels"),
+                ("jepa_motion", "rank_jepa"),
+                ("both_motion", "four_labels"),
+            )
+        }
+    return result
 
 
 def study(group):
@@ -255,9 +289,14 @@ def study(group):
         raise ValueError("Frame order changed")
     seeds = SEEDS if group in GROUPS else REFITS
     out = {"source": info, "seeds": list(seeds), "sets": {}}
-    tasks = (
-        PERIMETER if group in SCALE else ("eight_fours",) if group in CONFIRM else SETS
-    )
+    if group in MIX:
+        tasks = ("twelve_sixes",)
+    elif group in SCALE:
+        tasks = PERIMETER
+    elif group in CONFIRM:
+        tasks = ("eight_fours",)
+    else:
+        tasks = SETS
     for task in tasks:
         result = evaluate(rows, task, group, seeds)
         out["sets"][task] = result
@@ -301,6 +340,9 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, choices=range(1, 13), default=2)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
+        "--mix", action="store_true", help="Only the second perimeter sample"
+    )
+    mode.add_argument(
         "--scale", action="store_true", help="Use all twelve perimeter bays"
     )
     mode.add_argument(
@@ -316,7 +358,14 @@ if __name__ == "__main__":
             for seed in REFITS:
                 fit(method, seed, None)
         raise SystemExit(0)
-    for group in SCALE if args.scale else CONFIRM if args.confirm else GROUPS:
+    groups = GROUPS
+    if args.mix:
+        groups = MIX
+    elif args.scale:
+        groups = SCALE
+    elif args.confirm:
+        groups = CONFIRM
+    for group in groups:
         if args.phase == "generate":
             generate(group, args.workers)
             continue

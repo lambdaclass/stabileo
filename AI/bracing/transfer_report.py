@@ -9,7 +9,7 @@ from transfer_budget import CHALLENGES
 from transfer_data import PAIRS, ROOT, TESTS, digest, path, rows
 from transfer_eval import excess, methods, report
 from transfer_train import BUDGETS, SEEDS, arrays, filename
-from transfer_width import ALL_GROUPS
+from transfer_width import ALL_GROUPS, audit
 
 
 def example(row, picks, live):
@@ -126,6 +126,10 @@ def build(live):
             != provenance["train"]["solver_sha256"]
         ):
             raise ValueError("Stale extrapolation study")
+        if live:
+            audit(g, width[g])
+    perimeter = width.pop("perimeter")
+    mixture = width.pop("mixture")
     params = {}
     for name in ("gnn", "jepa"):
         p = filename(name, SEEDS[0], 128).with_suffix(".json")
@@ -135,7 +139,8 @@ def build(live):
         "parameters": params,
         "probes": probes,
         "acquisition": acquisition,
-        "perimeter": width.pop("perimeter"),
+        "perimeter": perimeter,
+        "mixture": mixture,
         "width": width,
         "tests": {g: capture(g, live) for g in TESTS},
     }
@@ -146,7 +151,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--live",
         action="store_true",
-        help="Compare each displayed solve with an independent Rust invocation.",
+        help="Repeat displayed cases and recorded worst misses with Rust.",
     )
     parser.add_argument(
         "--check", action="store_true", help="Check against an existing local report."

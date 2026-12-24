@@ -74,6 +74,17 @@ for (const [k, n] of [
     );
   }
 }
+assert.equal(study.mixture.source.solves, 128 * 925);
+assert.equal(($("mixScores").innerHTML.match(/<tr>/g) || []).length, 3);
+const mix = study.mixture.sets.twelve_sixes;
+for (const [name, [d, lo, hi]] of Object.entries(mix.changes)) {
+  const reference = name === "jepa_motion" ? "rank_jepa" : "four_labels";
+  assert.ok(
+    Math.abs(d - mix.metrics[name].within + mix.metrics[reference].within) <
+      1e-12,
+  );
+  assert.ok(lo <= d && d <= hi);
+}
 const pairs = [];
 for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) pairs.push([i, j]);
 const pairName = (i) => pairs[i].map((k) => "ABCDEF"[k]).join(" + ");
@@ -174,7 +185,7 @@ for (const family of ["large", "tall", "same"]) {
           assert.ok($("current").textContent.endsWith(pairName(i)));
           assert.ok(
             $("value").textContent.includes(
-              (100 * r.drift[i]).toFixed(4) + "%",
+              (100 * r.drift[i]).toFixed(6) + "%",
             ),
           );
           if (r.drift[i] > Math.min(...r.drift)) {
@@ -244,7 +255,7 @@ for (const [key, group] of Object.entries(study.width)) {
     for (const [n, v] of frame.drift.entries()) {
       $("browse").value = String(n);
       $("browse").onchange();
-      assert.ok($("value").textContent.includes((100 * v).toFixed(4) + "%"));
+      assert.ok($("value").textContent.includes((100 * v).toFixed(6) + "%"));
       total++;
     }
     for (const [name, choices] of Object.entries(frame.choices)) {

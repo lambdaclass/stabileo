@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -47,7 +48,7 @@ def run(folder, script, *args, stdout=None):
     )
 
 
-def transfer_study(check):
+def transfer_study(check, workers=1):
     """Opt-in, CPU-only study. Run one training process at a time."""
     run(RUNS, "bracing/test_transfer.py", *(() if check else ("--live",)))
     if not check:
@@ -79,37 +80,29 @@ def transfer_study(check):
                 if method in ("response", "jepa"):
                     run(RUNS, "bracing/transfer_train.py", method, seed, "--pretrain")
                 run(RUNS, "bracing/transfer_train.py", method, seed)
-    run(
-        RUNS,
-        "bracing/transfer_eval.py",
-        "validation",
-        "same",
-        "large",
-        "tall",
-        *(["--check"] if check else []),
-    )
-    run(
-        RUNS,
-        "bracing/transfer_probe.py",
-        "validation",
-        "same",
-        "large",
-        "tall",
-        *(["--check"] if check else []),
-    )
-    if not check:
         run(RUNS, "bracing/transfer_budget.py", "fit")
-    run(RUNS, "bracing/transfer_budget.py", "check" if check else "score")
-    if not check:
         run(RUNS, "bracing/transfer_width.py", "generate")
-    run(RUNS, "bracing/transfer_width.py", "check" if check else "score")
-    if not check:
         run(RUNS, "bracing/transfer_width.py", "generate", "--confirm")
         run(RUNS, "bracing/transfer_width.py", "refit")
-    run(RUNS, "bracing/transfer_width.py", "check" if check else "score", "--confirm")
-    if not check:
         run(RUNS, "bracing/transfer_width.py", "generate", "--scale")
-    run(RUNS, "bracing/transfer_width.py", "check" if check else "score", "--scale")
+
+    # Each scoring process reads its own checkpoints and compares against a
+    # separate result file. Wait for every comparison before checking the report.
+    splits = ("validation", "same", "large", "tall")
+    flags = ("--check",) if check else ()
+    task = "check" if check else "score"
+    commands = [
+        ("bracing/transfer_width.py", task, "--scale"),
+        ("bracing/transfer_eval.py", *splits, *flags),
+        ("bracing/transfer_width.py", task),
+        ("bracing/transfer_probe.py", *splits, *flags),
+        ("bracing/transfer_width.py", task, "--confirm"),
+        ("bracing/transfer_budget.py", task),
+    ]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = [pool.submit(run, RUNS, *command) for command in commands]
+        for result in pending:
+            result.result()
     run(RUNS, "bracing/transfer_report.py", "--check" if check else "--live")
 
 
@@ -365,8 +358,17 @@ def main():
         default=[],
         help="Exclude a known opening during diagnosis. Repeat for multiple openings.",
     )
+    parser.add_argument(
+        "--transfer-checks",
+        type=int,
+        choices=range(1, 7),
+        default=1,
+        help="Concurrent scoring processes for the transfer study during verify (default 1).",
+    )
     args = parser.parse_args()
     task = args.experiment
+    if args.transfer_checks != 1 and task != "verify":
+        parser.error("--transfer-checks applies to verify only.")
     debugger = RUNS / "debugger"
     members = RUNS / "members"
     has_members = (members / "metrics.json").exists()
@@ -485,7 +487,7 @@ def main():
         print((RUNS / "transfer.html").as_uri())
         return
     if task == "verify" and has_transfer:
-        transfer_study(True)
+        transfer_study(True, args.transfer_checks)
     if task == "stopping":
         stopping_study(members, args)
         return

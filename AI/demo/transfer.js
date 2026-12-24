@@ -14,7 +14,7 @@ const labels = {
   jepa_probe: "Frozen JEPA",
 };
 const percent = (x) => (100 * x).toFixed(2) + "%";
-const drift = (x) => (100 * x).toFixed(4) + "%";
+const drift = (x) => (100 * x).toFixed(6) + "%";
 const points = (x) => (x > 0 ? "+" : "") + (100 * x).toFixed(2);
 const originalExplanation = $("explanation").textContent;
 function combinations(count, size, prefix = [], start = 0) {
@@ -196,6 +196,36 @@ function renderCoverage(id, result) {
           .join("") +
         "</tr>",
     )
+    .join("");
+}
+function mixture() {
+  const result = study.mixture.sets.twelve_sixes;
+  const keys = [
+    ["four_labels", "four_motion", "Two from fours + motion"],
+    ["rank_jepa", "jepa_motion", "Two from JEPA + motion"],
+    ["four_labels", "both_motion", "Fours + JEPA + motion"],
+  ];
+  $("mixScores").innerHTML = keys
+    .map(([key, method, title]) => {
+      const [d, lo, hi] = result.changes[method];
+      return (
+        "<tr><td>" +
+        labels[key] +
+        "</td><td>" +
+        percent(result.metrics[key].within) +
+        "</td><td>" +
+        title +
+        "</td><td>" +
+        percent(result.metrics[method].within) +
+        "</td><td>" +
+        points(d) +
+        " (" +
+        points(lo) +
+        " to " +
+        points(hi) +
+        ")</td></tr>"
+      );
+    })
     .join("");
 }
 function perimeter() {
@@ -427,6 +457,7 @@ $("choices").onclick = (e) => {
   const b = e.target.closest("button[data-layout]");
   if (b) choose(Number(b.dataset.layout));
 };
+mixture();
 $("scale").onchange = perimeter;
 perimeter();
 $("width").onchange = wideStudy;

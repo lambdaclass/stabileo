@@ -135,6 +135,9 @@
       #view svg {
         min-width: 0;
       }
+      #map text {
+        font-size: 18px;
+      }
       #map {
         max-height: 160px;
       }
@@ -194,7 +197,7 @@
           gap: 14px;
         }
         #view {
-          grid-template-columns: 1fr 95px;
+          grid-template-columns: 1fr 120px;
         }
       }
       @media (max-width: 600px) {
@@ -214,7 +217,10 @@
           font-size: 10px;
         }
         #view {
-          grid-template-columns: 1fr 90px;
+          grid-template-columns: 1fr 110px;
+        }
+        #map text {
+          font-size: 20px;
         }
         nav label {
           max-width: 100%;
@@ -515,6 +521,35 @@
           </table>
         </div>
         <aside id="scaleNote"></aside>
+      </div>
+      <div class="screen">
+        <small>Three checks · 128 additional buildings</small>
+        <h2>Should physics get one of the three picks?</h2>
+        <p>
+          Choose six of twelve bays. Give one check to the layout whose
+          diagonals would stretch or shorten most in the initial solve. Skip any
+          layout already picked. Compare each change with the model in the first
+          column using all three checks.
+        </p>
+        <div class="details">
+          <table>
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>All three</th>
+                <th>New shortlist</th>
+                <th>Within 1%</th>
+                <th>Change in points</th>
+              </tr>
+            </thead>
+            <tbody id="mixScores"></tbody>
+          </table>
+        </div>
+        <aside>
+          Changes include paired 95% intervals across buildings. Combining both
+          trained models requires two sets of weights. Every row uses three
+          distinct Rust evaluations after the initial solve.
+        </aside>
       </div>
       <footer>
         These are synthetic elastic frames under one loading pattern each. All

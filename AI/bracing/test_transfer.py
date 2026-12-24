@@ -30,7 +30,7 @@ from transfer_model import (
     within_size_loss,
 )
 from transfer_probe import error_mm, local_fit, roof, support
-from transfer_width import FOUR, TWO, coverage, energy, uniform_hit
+from transfer_width import FOUR, TWO, combine, coverage, energy, uniform_hit
 
 LIVE = "--live" in sys.argv
 torch.set_num_threads(1)
@@ -74,6 +74,15 @@ class TransferTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 spec(group, size)
         self.assertEqual(SPLITS["extra"][1] * 16, SPLITS["pretrain"][1] * 9)
+
+    def test_skip_duplicate_proposals(self):
+        a = np.array([[[1, 2, 3]], [[5, 4, 3]]])
+        b = np.array([[[1, 3, 2]]])
+        c = np.array([[[3, 1, 6]]])
+        self.assertEqual(combine(a, a, c).tolist(), [[[1, 2, 3]], [[5, 4, 3]]])
+        self.assertEqual(combine(a, b, c).tolist(), [[[1, 3, 6]], [[5, 1, 3]]])
+        with self.assertRaises(ValueError):
+            combine(a, a, np.ones_like(b))
 
     def test_known_size_control_and_coverage(self):
         for i in range(SPLITS["pretrain"][1]):
@@ -267,6 +276,18 @@ class TransferTests(unittest.TestCase):
         for candidates, size in ((6, 15), (8, 70)):
             with self.subTest(candidates=candidates):
                 self.check_order(candidates, size)
+
+    @unittest.skipUnless(LIVE, "requires the Rust solver")
+    def test_mixed_search(self):
+        row = prepare(200028, plan=(3, 3), candidates=12)
+        net = Ranker().eval()
+        with patch("pairs_generate.invoke", wraps=invoke) as calls:
+            result = decision(row, (net, net))
+        self.assertEqual(result["choices"], 924)
+        self.assertEqual(result["solves"], 4)
+        self.assertEqual(len({c["index"] for c in result["checked"]}), 3)
+        self.assertEqual(calls.call_count, 1)
+        self.assertEqual(len(calls.call_args.args[1]["additions"]), 3)
 
     def check_order(self, candidates, size):
         with patch("pairs_generate.invoke", wraps=invoke) as calls:

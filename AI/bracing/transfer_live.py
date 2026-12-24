@@ -11,7 +11,7 @@ from transfer_data import LARGE, PAIRS, ROOT, SMALL
 from transfer_eval import predict, shortlist_indices
 from transfer_features import INPUTS, public
 from transfer_train import BUDGETS, METHODS, SEEDS, ZERO, restore
-from transfer_width import FOUR, PERIMETER, REFITS
+from transfer_width import FOUR, PERIMETER, REFITS, combine, energy
 
 
 def available(count, four):
@@ -27,9 +27,22 @@ def layouts(row):
 def shortlist(row, model, checks):
     fields = public({**row, "actions": layouts(row)})
     inputs = [torch.tensor(fields[k], dtype=torch.float32)[None] for k in INPUTS]
-    return shortlist_indices(predict(model, inputs)[None], len(layouts(row)), checks)[
-        0, 0
-    ].tolist()
+
+    def select(scores):
+        return shortlist_indices(scores, len(layouts(row)), checks)
+
+    if isinstance(model, tuple):
+        if checks != 3:
+            raise ValueError("Mixed ranking uses exactly three checks")
+        primary, jepa = model
+        chosen = combine(
+            select(predict(primary, inputs)[None]),
+            select(predict(jepa, inputs)[None]),
+            select(energy(row, layouts(row))[None, None]),
+        )
+    else:
+        chosen = select(predict(model, inputs)[None])
+    return chosen[0, 0].tolist()
 
 
 def braces(row, index):
@@ -93,6 +106,10 @@ def decision(row, model, audit=False, checks=3):
 
 
 def load(method, seed, n):
+    if method == "mixed":
+        return restore("four_labels", seed, None)[0], restore("rank_jepa", seed, None)[
+            0
+        ]
     if method == "four_labels":
         return restore(method, seed, None)[0]
     if n == 0:
@@ -104,7 +121,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--frame", type=int, default=1)
     parser.add_argument(
-        "--method", choices=(*METHODS, "equal_cost", "four_labels"), default="jepa"
+        "--method",
+        choices=(*METHODS, "equal_cost", "four_labels", "mixed"),
+        default="jepa",
     )
     parser.add_argument("--budget", type=int, choices=(0, *BUDGETS))
     parser.add_argument(
@@ -134,13 +153,17 @@ def main():
         parser.error(
             "Select at least one check and at most the number of available layouts."
         )
+    if args.method == "mixed" and (not args.perimeter or args.four or args.checks != 3):
+        parser.error("Use mixed with --perimeter, six stacks and three checks.")
     if args.seed is None:
         args.seed = (
             REFITS[0] if args.method == "four_labels" or args.perimeter else SEEDS[0]
         )
-    if args.method == "four_labels" and (not large or args.seed not in REFITS):
+    if args.method in ("mixed", "four_labels") and (
+        not large or args.seed not in REFITS
+    ):
         parser.error(
-            "Use --four or --perimeter and a confirmation seed for four_labels."
+            "Use --four or --perimeter and a confirmation seed for this method."
         )
     if args.budget is None:
         args.budget = 0 if large else 128
@@ -170,6 +193,8 @@ def main():
     row["four"] = args.four
     report = decision(row, model, args.audit, args.checks)
     report["settings"] = vars(args)
+    if args.method == "mixed":
+        report["proposal_order"] = ["four_labels", "rank_jepa", "motion"]
     report["seconds"]["base"] = elapsed
     winner = report["winner"]
     out = ROOT / "live"
