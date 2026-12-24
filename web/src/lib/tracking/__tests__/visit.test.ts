@@ -112,6 +112,13 @@ describe('the pixel cookies', () => {
     expect(pixelCookies({ cookie: `stb_visit=${stored}` } as Document, '?fbclid=NEW', 1800000000000)).toEqual({ fbc: 'fb.1.1800000000000.NEW' });
   });
 
+  it('sends no fbclid an earlier version stored cut, and dates one with no stored date now', () => {
+    const cookie = (visit: object) => ({ cookie: `stb_visit=${encodeURIComponent(JSON.stringify(visit))}` }) as Document;
+    expect(pixelCookies(cookie({ fbclid: 'x'.repeat(200), first_seen: '2026-12-20T10:00:00.000Z' }), '', 5)).toEqual({});
+    expect(pixelCookies(cookie({ fbclid: 'IwAR' }), '', 5)).toEqual({ fbc: 'fb.1.5.IwAR' });
+    expect(pixelCookies(cookie({ fbclid: 'IwAR', first_seen: 'never' }), '', 5)).toEqual({ fbc: 'fb.1.5.IwAR' });
+  });
+
   it('keeps a long fbclid whole, as Meta needs it to match the click', () => {
     const long = 'IwZXh0bgNhZW0' + 'x'.repeat(300);
     expect(visitFrom(`?fbclid=${long}`, '', loc('/'), new Date(0)).fbclid).toBe(long);
