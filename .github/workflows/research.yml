@@ -61,6 +61,7 @@ jobs:
       - run: python3 -I research/tools/test_asset_identity.py
       - run: python3 -I research/tools/test_docker_context.py
       - run: python3 -I research/tools/test_compare_evidence.py
+      - run: python3 -I research/papers/building-codes/formal/docs.py
       - name: Research pages draw models only through the shared Stabileo viewer
         run: research/tools/check_viewer.sh
       - name: The viewer rule rejects a page with its own canvas

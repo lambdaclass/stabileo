@@ -78,6 +78,30 @@ defmodule StabileoMarketing.Lifecycle do
     end
   end
 
+  @doc """
+  The first day, from `from` up to `today`, on which `history` met `definition` counting only its
+  days of use from `from` on; nil when it has not. `history` takes `days` and `milestones`
+  (kind to local date), as `report/3` builds them.
+  """
+  def first_active_from(history, definition, from, today) do
+    kept = %{history | days: Enum.filter(history.days, &(Date.compare(&1, from) != :lt))}
+    last = Date.to_gregorian_days(today)
+
+    kept
+    |> active_runs(definition)
+    |> Enum.map(&elem(&1, 0))
+    |> Enum.filter(&(&1 <= last))
+    |> Enum.min(fn -> nil end)
+    |> then(&(&1 && Date.from_gregorian_days(&1)))
+  end
+
+  @doc """
+  The fewest days of use after `from` needed to meet `definition`, counted as days from `from`:
+  `min_days` in a period, or `min_days` in the last of `min_weeks` weeks.
+  """
+  def earliest_span(%{weeks: nil, min_days: min_days}), do: min_days
+  def earliest_span(%{min_weeks: min_weeks, min_days: min_days}), do: (min_weeks - 1) * 7 + min_days
+
   # The stretches of days on which the account was active, as {first, last} in gregorian days.
   defp active_runs(%{tracked: false}, _definition), do: []
 

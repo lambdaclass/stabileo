@@ -26,7 +26,7 @@ import { withAllRoles,
   REGULATIONS_SCHEMA_VERSION, bindRole, defaultRegulations, findOption, isLoadAffecting,
   pendingRequiresLoadRegeneration, pendingRoles, regulationStamps, roleUsable,
   validateStack, type ProjectRegulations, type RegulationRole, type RoleBinding,
-  type StackProblem, type StoredRegulations,
+  type StackProblem, type StoredRegulations, optionLabel,
 } from '../codes/roles';
 import {
   applyChange, emptyRevisions, freshness, stamp,
@@ -169,6 +169,7 @@ function createRegulationsStore() {
       const b = currentRoles().concrete;
       if (!b.adapterId) return null;
       if (!roleUsable(currentRoles(), 'concrete')) return null;
+      if (!findOption(b.adapterId)?.tools?.memberDesign) return null;
       return b.adapterId as DesignCodeId;
     },
 
@@ -190,6 +191,7 @@ function createRegulationsStore() {
       if (!roleUsable(currentRoles(), 'concrete')) {
         return msg('regulations.problem.concreteIncomplete', { adapter: b.adapterId });
       }
+      if (!opt.tools?.memberDesign) return msg('regulations.problem.concreteSheetsOnly', { name: optionLabel(opt) });
       return null;
     },
     /** Bound, supported AND configured — ready to produce results. */

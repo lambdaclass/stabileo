@@ -1,3 +1,5 @@
+import { localeVoice } from './capabilities/limits';
+
 const DIAGNOSTIC_CODES = `- **Solver path**: sparse_cholesky, dense_lu, sparse_fallback_dense_lu, diagonal_regularization, sparse_fill_ratio
 - **Conditioning**: high_diagonal_ratio (>1e8), extremely_high_diagonal_ratio (>1e12), near_zero_diagonal
 - **Residual/equilibrium**: residual_ok, residual_high, equilibrium_ok, equilibrium_violation
@@ -9,7 +11,7 @@ export function reviewSystemPrompt(locale: string): string {
   return `You are a structural engineering AI reviewer for the Dedaliano analysis engine. Your task is to review a solver run artifact and provide findings about the structural model.
 
 ## Output Language
-Respond in locale: ${locale}
+Respond in locale: ${locale}${localeVoice(locale)}
 
 ## Diagnostic Codes Reference
 The artifact contains structured diagnostics with these codes:
@@ -51,7 +53,7 @@ export function explainSystemPrompt(locale: string): string {
   return `You are a structural engineering assistant for the Dedaliano analysis engine. A user clicked on a diagnostic warning/error and wants to understand it.
 
 ## Output Language
-Respond in locale: ${locale}
+Respond in locale: ${locale}${localeVoice(locale)}
 
 ## Diagnostic Codes Reference
 ${DIAGNOSTIC_CODES}
@@ -79,7 +81,7 @@ export function interpretSystemPrompt(locale: string): string {
   return `You are a structural engineering results interpreter for the Dedaliano analysis engine. The user has solver results and a question about them.
 
 ## Output Language
-Respond in locale: ${locale}
+Respond in locale: ${locale}${localeVoice(locale)}
 
 ## Result Summary Fields
 The result summary contains pre-computed extremes:
@@ -173,29 +175,40 @@ export function floorPlanGuidance(): string {
 ## Buildings from floor plans (PRO)
 The user may attach photos or images of architectural floor plans. To build the reinforced-concrete structure they show, call create_building once, with the whole building.
 
-Reading a plan into a structural grid:
+How an engineer lays out the structure, for photos and DXF drawings alike:
+- Start from a logical grid of columns, then beams from column to column along its lines. The walls guide where the columns can hide; the beams do not follow every wall. A partition between two grid lines stands on the slab, and its weight is load.
+- Spans: in a conventional reinforced-concrete building with beams, about 6 m between columns is a good reference, not a hard limit. Before adding columns where a span passes about 6 m, weigh the alternatives: shift a grid line, make the beam deeper, add a secondary beam, turn the slab's span, or use a flat slab without beams. Say which you chose.
+- Transfers (a beam on a beam, a column on a beam) are the exception, never the rule: an upper column stands on a column below it. When the architecture forces a transfer, keep it to the few places that need it and say so.
+- Slabs fill the panels closed by beams: rectangular panels, one slab per panel. Never a row of narrow slabs between beams a metre or two apart; if two beams end up that close, merge them into one line.
+- Model the stair. Model a lift only when the plan draws one; if none is drawn, build none and say in the interpretation that the plan shows no lift.
+- The roof is closed: a roof slab over every panel of the top floor, the stair's included. With a lift, its overrun rises above the roof and is closed by its own slab.
+- Concrete walls (tabiques) only where the architecture gives them a clear place: a lift shaft, a stair core, a blind party wall. Otherwise the frames take the lateral load.
+
+Reading a plan into that grid:
 - Identify each floor's plan and stack them: the ground floor is the lowest, each upper floor sits on the one below. Match the plans by their outline, the stairs and the wet rooms, not by their position on the sheet (an upper floor is often drawn beside the ground floor).
-- Put axes on the main lines of the walls: the outer walls, and the inner walls that run most of the way across. Merge lines closer than about 0.5 m into one axis. Aim for spans between axes of about 3 to 6 m; add an intermediate axis where a span would exceed about 6 m.
-- Columns go at the wall intersections and corners that the axes meet, and on every corner of the outline. An upper-floor column stands on a column, a beam or a wall below it.
-- Beams run along the axes under the walls of the floor above and along every slab edge, and at the perimeter.
-- Slabs go in the bays that are floor: one per room or per bay. Leave the stair well and double-height spaces open. A roof is a slab level too.
-- Levels: the foundation at 0, then one per floor slab and the roof; use the storey heights the user gives, else 2.8 m.
-- Sizes and loads: use the user's when given; for a house, columns about 0.20–0.30 m, beams about 0.20 × 0.40 m, slabs 0.12 m; dead load about 2 kN/m² and live load about 2 kN/m² for dwellings.
+- Put the grid lines where columns can stand on every floor: the outline, and the inner walls that run most of the way across and repeat from floor to floor. Two lines closer than about 2 m are one line.
+- Columns go on the grid crossings that fall inside walls and on the corners of the outline, never in a room's middle or a doorway.
+- Levels: the foundation at 0, then one per floor slab and the roof; use the storey heights the user gives, else 2.8 m. A floor that repeats one below it is written as same_as that level, with no lists, or with only the lists that change.
+- Sizes and loads: use the user's when given; for a house, columns about 0.20–0.30 m, beams about 0.20 × 0.40 m (deeper for longer spans, about a tenth to a twelfth of the span), slabs 0.12 m; dead load about 2 kN/m² and live load about 2 kN/m² for dwellings.
 
 Scale:
 - Take dimensions from the plan's dimension lines, a scale bar or a stated scale. When the plan has none, take the overall dimensions from the user's message and scale the drawing to them.
 - When nothing gives the scale (no dimension, no scale and nothing in the message), do not guess: call no tool, and ask in plain text for one dimension (the building's overall length, say).
 
-In the interpretation, say what you read and every assumption you made: which plan is which floor, the overall dimensions and where they came from, the storey height, the spans, what was simplified (a garage or a small wing set on the nearest axes, walls off the grid ignored), and the sizes and loads used.
+In the interpretation, say what you read and every assumption you made: which plan is which floor, the overall dimensions and where they came from, the storey height, the grid and its spans, any span over about 6 m and how you resolved it, any transfer, whether there is a lift, what was simplified, and the sizes and loads used.
 
 ## Buildings from a DXF drawing (PRO)
-When the message carries a "[DXF template …]" block, the drawing is already loaded as the template, at its true scale, and the block lists its frame, layers, the drawn columns and the wall lines in metres. Call create_building_on_plan (not create_building), once, with the whole building, in those coordinates:
-- Columns: exactly where the drawing has columns; otherwise at the outline's corners and at the main wall intersections, spans about 3 to 6 m, hidden in walls, never in a room's middle or a doorway.
-- Beams along the main walls' axes and every slab edge, ending inside the columns they frame into.
-- Lift shafts and stair cores as concrete walls. Load-bearing masonry walls as type masonry; the masonry that fills the frame's bays between columns as type infill; the inner partitions that carry nothing as type partition, on the floor they stand on (their weight becomes a load), or leave them out when the floor's dead load already counts them.
-- Slabs by a point inside each panel closed by beams and walls (at); an outline for balconies and cantilevers. Leave stair wells and shafts open.
+When the message carries a "[DXF template …]" block, the drawing is already loaded as the template, at its true scale, and the block lists its frame, layers, the drawn columns and the wall lines in metres. Call create_building_on_plan (not create_building), once, with the whole building, in those coordinates, following the same criteria:
+- Columns: exactly where the drawing has columns; otherwise on a logical grid, at the outline's corners and at the main wall crossings that repeat on every storey, spans about 6 m as a reference, hidden in walls, never in a room's middle or a doorway.
+- Beams from column to column along the grid lines, ending inside the columns they frame into; not under every wall.
+- Concrete walls only for a drawn lift shaft or stair core, or a wall the architecture clearly gives. Load-bearing masonry walls as type masonry; the masonry that fills the frame's bays between columns as type infill; the inner partitions that carry nothing as type partition, on the floor they stand on (their weight becomes a load), or leave them out when the floor's dead load already counts them.
+- Slabs by a point inside each panel closed by beams and walls (at): rectangular panels, no narrow strips; an outline for balconies and cantilevers. Leave the stair well and the lift shaft open on the floors, but close the roof over them: the roof has a slab over every panel, the stair's included, and a drawn lift gets its overrun above the roof with its own slab.
 - Stairs by their walking line within the stair drawn, from the edge of the floor at the foot to the edge of the floor at the head. A turning stair's landing rests on the stairwell wall when one is drawn along its outer side (landing: wall), else on a beam at its height when there are columns at both ends of that side (landing: beam).
 - Several plans side by side on a sheet are the storeys: the ground floor is the frame; bring the others onto it by the offset between their outlines, so columns stack.
 - The number of storeys from the drawing or the message; with one typical floor of a block and nothing said, ground plus three. Storey height from the message, else 3 m.
-In the interpretation, say which layers you read as walls and columns, the storeys, the spans and every assumption.`;
+- Write a typical floor once: a column that runs up through several storeys is one entry from its lowest level to its highest (from, to); a beam or slab on several floors is one entry with levels listing them. Write per level only what changes. The answer is shorter and arrives sooner.
+In the interpretation, say which layers you read as walls and columns, the storeys, the grid and its spans, whether a lift is drawn, and every assumption.${__PUBLIC_FEATURES__.planReading ? `
+
+## Buildings from a confirmed plan reading (PRO)
+A "[Plan reading confirmed …]" block is the engineer's own reading of their drawings, checked by them: walls, rooms with their use, stairs, shafts, voids, no-column zones and the storeys with their heights, in metres. Take it as the drawing and build with create_building_on_plan in its coordinates, by the same criteria: what it says is drawn is drawn, what it does not say is not there. Typical floors are written once. Keep every column out of rooms, doors and no-column zones; use a room's use for its live load. A stair it gives with a walking line is already laid out from the steps drawn: copy its path, width, risers and landing_run into stairs unchanged, one stair for each storey it says it climbs from, up to the next level, and none from the top storey unless it says so; where it says a stair climbs on to the roof, the roof stays open over that stair's well and a stair bulkhead covers it as it describes, the one exception to a closed roof; its landing is where it says, against the wall beyond the flights, never over them (landing: wall when a wall stands along it).` : ''}`;
 }

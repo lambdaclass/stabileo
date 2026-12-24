@@ -1,7 +1,7 @@
 defmodule StabileoMarketing.Configs do
   @moduledoc "Deploy secrets (`META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, …); a blank or malformed one is absent."
 
-  @x_events %{sign_up: :x_sign_up_event_id, first_save: :x_first_save_event_id}
+  @x_events %{sign_up: :x_sign_up_event_id, first_save: :x_first_save_event_id, activation: :x_activation_event_id}
 
   def meta_pixel_id, do: env(:meta_pixel_id)
   def meta_capi_access_token, do: env(:meta_capi_access_token)
@@ -28,6 +28,8 @@ defmodule StabileoMarketing.Configs do
     end
   end
 
+  def x_event_id(_kind), do: nil
+
   @doc "The ad account and a token that can read it, for spend; the conversions token when no other is set."
   def meta_ads_credentials do
     case {meta_ads_account_id(), meta_ads_access_token()} do
@@ -43,7 +45,8 @@ defmodule StabileoMarketing.Configs do
       tiktok_pixel_id: tiktok_pixel_id(),
       x_pixel_id: x_pixel_id(),
       x_sign_up_event_id: x_event_id(:sign_up),
-      x_first_save_event_id: x_event_id(:first_save)
+      x_first_save_event_id: x_event_id(:first_save),
+      x_activation_event_id: x_event_id(:activation)
     }
   end
 
@@ -61,7 +64,8 @@ defmodule StabileoMarketing.Configs do
       x_pixel_id: x_pixel_id(),
       x_conversions_access_token: x_conversions_access_token() != nil,
       x_sign_up_event_id: x_event_id(:sign_up),
-      x_first_save_event_id: x_event_id(:first_save)
+      x_first_save_event_id: x_event_id(:first_save),
+      x_activation_event_id: x_event_id(:activation)
     }
   end
 

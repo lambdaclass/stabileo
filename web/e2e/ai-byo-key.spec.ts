@@ -159,8 +159,9 @@ test.describe('@smoke AI with your own key', () => {
       expect(payload).not.toContain('sk-ant-');
     }
     await page.keyboard.press('Escape');
-    if (!(await page.getByTestId('ai-key-manage').isVisible())) await page.getByTestId('ai-open').click();
+    if (!(await page.getByTestId('ai-menu').isVisible())) await page.getByTestId('ai-open').click();
 
+    await page.getByTestId('ai-menu').click();
     await page.getByTestId('ai-key-manage').click();
     await page.getByTestId('ai-key-forget').click();
     expect(await page.evaluate(() => localStorage.getItem('stabileo.ai.key.anthropic'))).toBeNull();
@@ -192,16 +193,13 @@ test.describe('@smoke AI with your own key', () => {
     expectKeyOnlyTo(traffic, OPENAI_KEY, 'api.openai.com');
   });
 
-  test('without a key every AI action is unavailable and each tab shows the key settings', async ({ page }) => {
+  test('without a key every AI action is unavailable and the panel shows the key settings', async ({ page }) => {
     const traffic = watchTraffic(page);
     await openApp(page);
-    await expect(page.locator('.ai-drawer .tab')).toHaveCount(4);
-    for (const tab of await page.locator('.ai-drawer .tab').all()) {
-      await tab.click();
-      await expect(page.getByTestId('ai-key-settings')).toBeVisible();
-      for (const action of ['[data-testid="ai-send"]', '[data-testid="ai-apply"]', '.chat-input', '.action-btn', '.draft-retry', '.fix-issues-btn']) {
-        await expect(page.locator(`.ai-drawer ${action}`), action).toHaveCount(0);
-      }
+    await expect(page.locator('.ai-drawer .tab')).toHaveCount(0);
+    await expect(page.getByTestId('ai-key-settings')).toBeVisible();
+    for (const action of ['[data-testid="ai-send"]', '[data-testid="ai-apply"]', '.chat-input', '[data-testid="ai-mode"]', '[data-testid="ai-menu"]', '.draft-retry', '.fix-issues-btn']) {
+      await expect(page.locator(`.ai-drawer ${action}`), action).toHaveCount(0);
     }
     expect(traffic.requests.filter((r) => r.host === 'api.anthropic.com' || r.host === 'api.openai.com')).toEqual([]);
   });
@@ -222,7 +220,9 @@ test.describe('@smoke AI with your own key', () => {
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     expect(seen).toHaveLength(1);
     expect(await page.evaluate(() => window.__stabileo.viewportPick().hasResults)).toBe(false);
+    await page.getByTestId('ai-menu').click();
     await expect(page.getByTestId('ai-key-manage'), 'the key cannot be changed while a draft waits').toBeDisabled();
+    await page.getByTestId('ai-menu').click();
     await expect(page.getByTestId('ai-apply')).toBeEnabled();
 
     await page.locator('.ai-drawer .draft-cancel').click();
@@ -247,7 +247,9 @@ test.describe('@smoke AI with your own key', () => {
     await page.locator('.chat-input').fill('a cantilever');
     await page.getByTestId('ai-send').click();
     await expect(page.locator('.chat-msg.chat-ai').last()).toContainText(/(Validation failed:|La validación falló:) element 1 references non-existent nodeJ=99/, { timeout: 20_000 });
-    expect(seen).toHaveLength(1);
+    // Sent back once with what was wrong; refused again, it reaches the person.
+    expect(seen).toHaveLength(2);
+    expect(JSON.stringify(seen[1])).toContain('non-existent nodeJ=99');
     await expect(page.getByTestId('ai-apply')).toHaveCount(0);
     expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(0);
   });

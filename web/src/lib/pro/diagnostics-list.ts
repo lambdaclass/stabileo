@@ -20,7 +20,7 @@ export interface DiagnosticGroup {
   items: SolverDiagnostic[];
 }
 
-function modelChecks(): SolverDiagnostic[] {
+export function modelChecks(): SolverDiagnostic[] {
   void (modelStore.nodes.size + modelStore.elements.size + modelStore.supports.size + modelStore.loads.length + modelStore.materials.size
     + modelStore.sections.size + modelStore.model.loadCases.length + (modelStore.model.plates?.size ?? 0) + (modelStore.model.quads?.size ?? 0));
   return checkModel({
@@ -35,15 +35,16 @@ function modelChecks(): SolverDiagnostic[] {
     quads: modelStore.model.quads,
     connectors: modelStore.model.connectors,
     constraints: modelStore.model.constraints,
+    groups: modelStore.model.groups,
     combinations: modelStore.combinations,
     selfWeightCaseIds: (modelStore.analysis?.selfWeight ?? []).map((w) => w.caseId),
   });
 }
 
-function sanityChecks(is3D: boolean): SolverDiagnostic[] {
-  if (!is3D) return [];
+/** The engine's sanity review of the model on the canvas and its results; null when it cannot run. */
+export function modelSanityReview() {
   const perCase = resultsStore.perCase3D;
-  const reviewed = reviewModelSanity({
+  return reviewModelSanity({
     model: { ...(modelStore.model as object), nodes: modelStore.nodes, elements: modelStore.elements, materials: modelStore.materials,
       sections: modelStore.sections, supports: modelStore.supports, loads: modelStore.loads, loadCases: modelStore.model.loadCases } as never,
     perCase,
@@ -52,6 +53,11 @@ function sanityChecks(is3D: boolean): SolverDiagnostic[] {
     includeSelfWeight: uiStore.includeSelfWeight,
     leftHand: uiStore.axisConvention3D === 'leftHand',
   });
+}
+
+function sanityChecks(is3D: boolean): SolverDiagnostic[] {
+  if (!is3D) return [];
+  const reviewed = modelSanityReview();
   return reviewed ? sanityDiagnostics(reviewed.report, reviewed.shellKeys, t, i18n.locale) : [];
 }
 

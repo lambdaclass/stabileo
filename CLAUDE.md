@@ -12,6 +12,7 @@ Structural analysis in the browser, plus the SaaS around it. Conventions follow
 | `ai-backend/` | Legacy Rust/Axum AI service. Its routes move to `backend/`, then it is deleted | — |
 | `specs/` | Backend/service specs. Read before building a feature | `specs/README.md` |
 | `research/` | Stabileo Research: experimental papers, isolated from the product | `research/CLAUDE.md` |
+| `connect/` | Stabileo Connect: the Windows program, Revit add-in and Tekla bridge that link the app with programs on the user's computer | `connect/README.md`, `make connect.test` |
 
 ## Setup
 

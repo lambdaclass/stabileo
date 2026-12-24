@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
   import ProQuickLoadCard from './loads/ProQuickLoadCard.svelte';
   import { loadCardMode } from '../../lib/store/load-card-mode.svelte';
-  import ProLoadTables from './loads/ProLoadTables.svelte';
+  import ProLoadList from './loads/ProLoadList.svelte';
+  import { loadsPanelView as panel } from '../../lib/store/loads-panel-view.svelte';
   import ProLoadCases from './ProLoadCases.svelte';
   import ProCombinationsList from './ProCombinationsList.svelte';
   import { windCaseReversible } from '../../lib/store/wind-reversal';
@@ -26,10 +28,6 @@
 
   let showAutoLoadsDialog = $state(false);
 
-  /*
-   * The case new loads go to is the active one (`uiStore.activeLoadCaseId`).
-   * Writing a load is `ProWriteLoadCard`; the tables and the operations on loads, `ProLoadTables`.
-   */
   const loadCases = $derived(modelStore.model.loadCases);
   const combinations = $derived(modelStore.model.combinations);
 
@@ -148,10 +146,29 @@
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
 
+  /** Loads picked in the model, all of one case, make that case the active one. */
+  $effect(() => {
+    const ids = [...uiStore.selectedLoads];
+    if (ids.length === 0) return;
+    untrack(() => {
+      const of = new Set(ids.map((id) => (modelStore.loads.find((l) => l.data.id === id)?.data as { caseId?: number } | undefined)?.caseId ?? 1));
+      const [c] = of;
+      if (of.size === 1 && c !== uiStore.activeLoadCaseId && loadCases.some((lc) => lc.id === c)) uiStore.activeLoadCaseId = c!;
+    });
+  });
+
   // Closed, the card goes back to the simple one for the next time it opens.
   $effect(() => { if (drawState.writing !== 'load') loadCardMode.simple(); });
 </script>
 
+<div class="lp-tabs" role="tablist">
+  <button role="tab" class:on={panel.view === 'define'} aria-selected={panel.view === 'define'} onclick={() => (panel.view = 'define')} data-testid="loads-view-define">{t('loadList.tabDefine')}</button>
+  <button role="tab" class:on={panel.view === 'list'} aria-selected={panel.view === 'list'} onclick={() => (panel.view = 'list')} data-testid="loads-view-list">{t('loadList.tabList')}<span class="lp-n">{modelStore.loads.length}</span></button>
+</div>
+
+{#if panel.view === 'list'}
+<ProLoadList />
+{:else}
 <div class="pro-loads">
   <!-- One way to add a load: its card, which says what it goes on (the selection, numbers, a
        group, a range...). Drawing a load in the model did less than the card and is gone. -->
@@ -234,8 +251,11 @@
   {/if}
 
 
-  {#if loadSection !== 'dynamics'}<ProLoadTables />{/if}
+  <button type="button" class="lp-to-list" onclick={() => (panel.view = 'list')} data-testid="loads-go-list">
+    <span>{t('loadList.goToList')}</span><span class="lp-n">{modelStore.loads.length}</span><span aria-hidden="true">→</span>
+  </button>
 </div>
+{/if}
 
 <!-- LRFD Combination Generator Modal -->
 {#if showComboModal}
@@ -310,6 +330,14 @@
 
   /* ── The load-definition selector ──────────────────────────────────── */
 
+  .lp-tabs { display: flex; margin: 8px 10px 4px; border: 1px solid var(--st-hair-strong); border-radius: 6px; overflow: hidden; }
+  .lp-tabs button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 10px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
+  .lp-tabs button + button { border-left: 1px solid var(--st-hair); }
+  .lp-tabs button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .lp-to-list { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 12px 10px; padding: 9px 12px; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); color: var(--st-text); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
+  .lp-to-list span:first-child { flex: 1; }
+  .lp-to-list:hover { border-color: var(--st-accent); color: var(--st-accent); }
+  .lp-n { font-family: var(--st-mono); font-size: 0.68rem; color: var(--st-text-3); }
   .load-tabs {
     display: flex;
     gap: 0.15rem;

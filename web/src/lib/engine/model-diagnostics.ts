@@ -2,6 +2,7 @@
  * Pre-solve model diagnostics — analyzes model data for quality issues
  * without running the solver. Returns SolverDiagnostic[] with source 'model'.
  */
+import { dofRestraintsOfType3D } from '../model/support-3d';
 import { imposedUnsupported } from './case-displacements';
 import type { SolverDiagnostic } from './types';
 import type { Node, Element, Section, Material, Support, Plate, Quad } from '../store/model.svelte';
@@ -44,6 +45,8 @@ interface ModelData {
   combinations?: ReadonlyArray<{ id: number; name: string; factors: ReadonlyArray<{ caseId: number; factor: number }> }>;
   /** Whether the project's self-weight enters some case (it counts as permanent load). */
   selfWeightCaseIds?: ReadonlyArray<number>;
+  /** The model's groups: a plate not yet meshed is one, its outline's nodes its members. */
+  groups?: ReadonlyMap<number, { members: { nodes?: readonly number[] }; data?: unknown }>;
 }
 
 function diag(
@@ -255,6 +258,8 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     }
   }
   addConstraintConnectivity(connectedNodes, m.constraints);
+  // A plate drawn but not yet meshed holds its outline's nodes as group members only.
+  for (const [, g] of m.groups ?? []) if ((g.data as { surface?: unknown } | undefined)?.surface) for (const n of g.members.nodes ?? []) connectedNodes.add(n);
   for (const [id] of m.nodes) {
     if (!connectedNodes.has(id)) {
       // Skip if it has a support (reaction point)
@@ -269,6 +274,59 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
 
   // ─── Element checks ───────────────────────────
   const edgeSet = new Set<string>();
+  // An end is held by a support, a shell, or the active frame members continuous there when they are
+  // held in turn: a column down to its base, a girder on two hinged ends. Members hinged there, bars,
+  // cables, one-way members and a member dangling from the node hold nothing, so a chain of pinned
+  // bars stays a mechanism.
+  // A support holds a pinned member's end only across the member: it must restrain every global
+  // translation that is not along the member's axis (a beam along X needs Y and Z held at its ends).
+  const supportAt = new Map([...m.supports.values()].map((x) => [x.nodeId, x] as const));
+  const planar = [...m.nodes.values()].every((n) => (n as { z?: number }).z === undefined);
+  const holdsAcross = (node: number, el: { nodeI: number; nodeJ: number }) => {
+    const sup = supportAt.get(node);
+    if (!sup) return false;
+    const a = m.nodes.get(el.nodeI), b = m.nodes.get(el.nodeJ);
+    if (!a || !b) return false;
+    const d = [b.x - a.x, b.y - a.y, ((b as { z?: number }).z ?? 0) - ((a as { z?: number }).z ?? 0)];
+    const len = Math.hypot(d[0]!, d[1]!, d[2]!) || 1;
+    const u = d.map((x) => x / len);
+    // The held directions, as the solve reads them, must span the plane across the member; a plane model holds Z by its formulation.
+    const across = (v: number[]) => { const dot = v[0]! * u[0]! + v[1]! * u[1]! + v[2]! * u[2]!; return v.map((x, j) => x - dot * u[j]!); };
+    const dirs = [...heldDirections(sup), ...(planar ? [[0, 0, 1]] : [])].map(across);
+    const cross = (p: number[], q: number[]) => Math.hypot(p[1]! * q[2]! - p[2]! * q[1]!, p[2]! * q[0]! - p[0]! * q[2]!, p[0]! * q[1]! - p[1]! * q[0]!);
+    return dirs.some((p, i) => dirs.slice(i + 1).some((q) => cross(p, q) > 1e-3));
+  };
+  const shellNodes = new Set([...(m.quads?.values() ?? []), ...(m.plates?.values() ?? [])].flatMap((sh) => [...sh.nodes]));
+  const continuous = new Map<number, Array<{ id: number; far: number; farHinged: boolean }>>();
+  for (const [, e] of m.elements) {
+    if (e.type !== 'frame' || e.behaviour) continue;
+    const atI = !e.releaseI?.my && !e.releaseI?.mz, atJ = !e.releaseJ?.my && !e.releaseJ?.mz;
+    if (atI) continuous.set(e.nodeI, [...(continuous.get(e.nodeI) ?? []), { id: e.id, far: e.nodeJ, farHinged: !atJ }]);
+    if (atJ) continuous.set(e.nodeJ, [...(continuous.get(e.nodeJ) ?? []), { id: e.id, far: e.nodeI, farHinged: !atI }]);
+  }
+  /** Whether what is continuous with the node is held: at one of its own nodes, or by two hinged ends that are held. */
+  const heldBody = (start: number, by: number, above: ReadonlySet<number> = new Set()): boolean => {
+    const body = new Set([start]);
+    const hinged = new Map<number, number>();
+    for (const node of body) {
+      if (shellNodes.has(node)) return true;
+      if (node !== start && supportAt.has(node) && holdsAll(supportAt.get(node)!, planar)) return true;
+      for (const r of continuous.get(node) ?? []) {
+        if (r.id === by) continue;
+        if (r.farHinged) hinged.set(r.far, r.id);
+        else body.add(r.far);
+      }
+    }
+    const seen = new Set([...above, ...body]);
+    let ends = 0;
+    for (const [node, id] of hinged) {
+      if (seen.has(node)) continue;
+      if (holdsAcross(node, m.elements.get(id)!) || heldBody(node, id, seen)) ends++;
+      if (ends === 2) return true;
+    }
+    return false;
+  };
+  const heldEnd = (node: number, by: number): boolean => holdsAcross(node, m.elements.get(by)!) || heldBody(node, by);
   for (const [, el] of m.elements) {
     const nI = m.nodes.get(el.nodeI);
     const nJ = m.nodes.get(el.nodeJ);
@@ -346,8 +404,8 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
       }
     }
 
-    // Double-hinged frame (mechanism unless laterally supported)
-    if (el.type === 'frame' && el.releaseI?.mz === true && el.releaseJ?.mz === true) {
+    // A member hinged at both ends is a mechanism only where an end hangs on nothing else.
+    if (el.type === 'frame' && el.behaviour !== 'inactive' && el.releaseI?.mz === true && el.releaseJ?.mz === true && !(heldEnd(el.nodeI, el.id) && heldEnd(el.nodeJ, el.id))) {
       out.push(diag('warning', 'MODEL_DOUBLE_HINGE', 'diag.model.doubleHinge', {
         elementIds: [el.id],
       }));
@@ -726,3 +784,29 @@ export function flangeTwiceWarnings(m: Pick<ModelData, 'elements' | 'sections' |
   return twice.length ? [diag('info', 'MODEL_FLANGE_TWICE', 'diag.model.flangeTwice', { elementIds: twice, details: { members: twice.length } })] : [];
 }
 
+/**
+ * The directions a support holds a node's translation in, as the solve builds it: an inclined support
+ * only along its normal; any other, its restraint flags along the global axes, which is how the solve
+ * reads them in a local frame too (`supportDofs3D`).
+ */
+function heldDirections(sup: { type: string; isInclined?: boolean; normalX?: number; normalY?: number; normalZ?: number; dofRestraints?: { tx: boolean; ty: boolean; tz: boolean } }): number[][] {
+  if (sup.isInclined) {
+    const n = [sup.normalX ?? 0, sup.normalY ?? 0, sup.normalZ ?? 0];
+    const len = Math.hypot(n[0]!, n[1]!, n[2]!);
+    return len > 1e-12 ? [n.map((x) => x / len)] : [];
+  }
+  const held = translationsHeld(sup);
+  return (['tx', 'ty', 'tz'] as const).flatMap((k, i) => (held[k] ? [[0, 1, 2].map((j) => (j === i ? 1 : 0))] : []));
+}
+
+/** Whether a support holds every translation of its node (a plane model's Z by its formulation). */
+function holdsAll(sup: Parameters<typeof heldDirections>[0], planar: boolean): boolean {
+  if (sup.isInclined) return false;
+  return Object.entries(translationsHeld(sup)).every(([k, v]) => v || (planar && k === 'tz'));
+}
+
+/** Which global translations a support restrains: by its own restraints, or its type's. */
+function translationsHeld(sup: { type: string; dofRestraints?: { tx: boolean; ty: boolean; tz: boolean } }): { tx: boolean; ty: boolean; tz: boolean } {
+  if (sup.dofRestraints) return { tx: sup.dofRestraints.tx, ty: sup.dofRestraints.ty, tz: sup.dofRestraints.tz };
+  try { const d = dofRestraintsOfType3D(sup.type as never); return { tx: d.tx, ty: d.ty, tz: d.tz }; } catch { return { tx: true, ty: true, tz: true }; }
+}

@@ -1,60 +1,39 @@
 import { modelStore } from '../../store/model.svelte';
 import type { Level } from '../../model/grid';
-import { footprintAt, placeBeamOnPlan, placeColumnOnPlan, type P2 } from '../../model/building/draw-on-plan';
+import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../../model/building/draw-on-plan';
 import { editWallSystem } from '../../model/building/wall-systems';
 import { placeWallOnPlan } from '../../model/building/wall-on-plan';
-import { placeSlabOnPlan } from '../../model/building/slab-on-plan';
 import { openPanelsAt, panelAround } from '../../model/building/slab-panels';
-import { DEFAULT_RIBS, seatSlabSystem } from '../../model/building/slab-systems';
-import { patchGroupData } from '../../model/building/declare';
-import { HOLLOW_CORE_WIDTH } from '../../model/building/slab-catalogue';
 import { layoutCirculation } from '../../model/building/circulation';
-import { placeCirculation, placeCirculationAsLoads } from '../../model/building/circulation-on-plan';
-import { circulationCarried } from '../../model/building/review';
-import { editCirculation } from '../../model/building/element-edits';
 import { addSlabLoads, concreteId, fixBase, type BuildingPlaced } from './draft';
 import type { PlanBuildingSpec, XY } from './plan-spec';
-import { slabOutlines } from '../../model/building/slab-outlines';
-import polygonClipping, { type Ring } from 'polygon-clipping';
+import type { ConfirmedReading } from '../../plan-reading/stair-study';
+import { placeOnReading } from './plan-on-reading';
+import { p2, placeSlab, placeStair } from './plan-place';
+import type { RoofExit } from './stair-checks';
 
 const WALL_MESH = 1;
-/** A stair's live load at least, kN/m² of plan. */
-const STAIR_LIVE = 3;
-/** Shared area past which a slab is on top of another, m². */
-const OVERLAP = 0.05;
 
-function ringArea(r: readonly [number, number][]): number {
-  let a = 0;
-  for (let i = 0; i < r.length; i++) { const p = r[i]!, q = r[(i + 1) % r.length]!; a += p[0] * q[1] - q[0] * p[1]; }
-  return Math.abs(a) / 2;
+export interface PlanBuildingPlaced extends BuildingPlaced {
+  /** What placing left out or changed, as warnings. */
+  refused: string[];
+  /** Where the building is other than asked (a slab left over a stair, an exit to the roof incomplete): errors. */
+  problems: string[];
+  exits: RoofExit[];
 }
 
-/** The slab already at `z` that a new outline would lie on, by name. */
-function slabUnder(corners: readonly P2[], z: number): string | null {
-  const ring: Ring = corners.map((p) => [p.x, p.y] as [number, number]);
-  for (const o of slabOutlines()) {
-    if (Math.abs(o.z - z) > 1e-6) continue;
-    const shared = polygonClipping.intersection([ring], [o.pts.map((p) => [p.x, p.y] as [number, number])]);
-    const area = shared.reduce((n, poly) => n + ringArea(poly[0]!) - poly.slice(1).reduce((h, r) => h + ringArea(r), 0), 0);
-    if (area > OVERLAP) return o.name ?? `#${o.id}`;
-  }
-  return null;
-}
-const p2 = ([x, y]: XY): P2 => ({ x, y });
-
-function ccw(pts: P2[]): P2[] {
-  const a = pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]!; return s + p.x * q.y - q.x * p.y; }, 0);
-  return a < 0 ? [...pts].reverse() : pts;
-}
-
-/** The building placed with the plan drawing's own commands, in the order a person draws it: columns, walls, beams, slabs, stairs. Expects an open `modelStore.batch`. */
-export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refused: string[] } {
+/**
+ * The building placed with the plan drawing's own commands, in the order a person draws it:
+ * columns, walls, beams, slabs, stairs. With a confirmed reading its slabs and stairs keep to it
+ * (`placeOnReading`); without one, as written. Expects an open `modelStore.batch`.
+ */
+export function placePlanBuilding(s: PlanBuildingSpec, opts: { reading?: ConfirmedReading | null } = {}): PlanBuildingPlaced {
   const levels: Level[] = s.levels.map((l, k) => ({ id: `ai-l${k}`, name: l.name, z: l.z }));
   const id = new Map(levels.map((l) => [l.name, l]));
   const base = levels[0]!.name;
   modelStore.setGrid({ axes: [], levels });
   const materialId = concreteId();
-  const out = { columns: 0, beams: 0, slabs: 0, walls: 0, supports: 0, floorLoads: 0, refused: [] as string[] };
+  const out: PlanBuildingPlaced = { columns: 0, beams: 0, slabs: 0, walls: 0, supports: 0, floorLoads: 0, refused: [], problems: [], exits: [] };
   const refuse = (what: string, i: number, why: string, where: string) => out.refused.push(`${what} ${i + 1} (${where}): ${why}`);
   const at = ([x, y]: XY) => `${+x.toFixed(2)}, ${+y.toFixed(2)}`;
 
@@ -74,32 +53,30 @@ export function placePlanBuilding(s: PlanBuildingSpec): BuildingPlaced & { refus
     const r = placeBeamOnPlan({ a: p2(b.from), b: p2(b.to), width: b.b, height: b.h, level: id.get(b.level)!, materialId, typology: b.flat ? 'flat' : 'dropped', topFlush: true });
     if (r.refused) refuse('beam', i, r.refused, `${b.level} ${at(b.from)} to ${at(b.to)}`); else out.beams++;
   });
-  s.slabs.forEach((sl, i) => {
-    const level = id.get(sl.level)!;
-    const where = `${sl.level} at ${at(sl.at ?? sl.outline![0]!)}`;
-    const corners = sl.outline ? sl.outline.map(p2) : panelAround(p2(sl.at!), level.z) ?? panelAround(p2(sl.at!), level.z, openPanelsAt(level.z));
-    if (!corners) { refuse('slab', i, 'noPanel', where); return; }
-    const under = slabUnder(corners, level.z);
-    if (under) { refuse('slab', i, `overlaps ${under}`, where); return; }
-    const r = placeSlabOnPlan({ corners: ccw(corners), level, thickness: sl.thickness, materialId, typology: sl.type });
-    if (r.refused || r.groupId === undefined) { refuse('slab', i, r.refused ?? 'shape', where); return; }
-    if (sl.type === 'hollowCore') patchGroupData(r.groupId, { precast: { depth: sl.thickness, width: HOLLOW_CORE_WIDTH } });
-    if (sl.type !== 'solid') seatSlabSystem(r.groupId, sl.type, { ...DEFAULT_RIBS, h: Math.max(sl.thickness, 0.15) }, sl.direction ?? 0);
-    out.slabs++;
-  });
-  s.stairs.forEach((st, i) => {
-    const spec = { path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08 };
-    const layout = layoutCirculation(spec);
-    const live = Math.max(s.liveLoad, STAIR_LIVE);
-    const plates = st.plates ? placeCirculation(spec, layout, { materialId, waist: 0.15, live, landing: st.landing }) : null;
-    let placed = plates ? plates.created > 0 : placeCirculationAsLoads(spec, layout, { materialId, waist: 0.15, live }).loads > 0;
-    if (plates?.groupId !== undefined && !circulationCarried(plates.groupId)) {
-      placed = editCirculation(plates.groupId, { asLoads: true }, materialId) !== null;
-      if (placed) refuse('stair', i, 'put on its supports as loads: its head rests on no beam or wall', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
-    }
-    if (!placed) refuse('stair', i, 'layout', `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
-    for (const why of plates?.landing?.refused ?? []) refuse('stair', i, `landing left free (${why})`, `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
-  });
+  if (opts.reading) {
+    const r = placeOnReading(s, levels, opts.reading, materialId);
+    out.slabs += r.slabs;
+    out.refused.push(...r.refused);
+    out.problems.push(...r.problems);
+    out.exits.push(...r.exits);
+  } else {
+    s.slabs.forEach((sl, i) => {
+      const level = id.get(sl.level)!;
+      const where = `${sl.level} at ${at(sl.at ?? sl.outline![0]!)}`;
+      const corners = sl.outline ? sl.outline.map(p2) : panelAround(p2(sl.at!), level.z) ?? panelAround(p2(sl.at!), level.z, openPanelsAt(level.z));
+      if (!corners) { refuse('slab', i, 'noPanel', where); return; }
+      const why = placeSlab(sl, level, corners, materialId);
+      if (why) refuse('slab', i, why, where); else out.slabs++;
+    });
+    s.stairs.forEach((st, i) => {
+      const risers = st.risers ? Object.fromEntries(st.risers.flatMap((r, k) => (r === null ? [] : [[k, r] as const]))) : undefined;
+      const spec = {
+        path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08,
+        ...(risers && Object.keys(risers).length ? { risers } : {}), ...(st.landingRun !== undefined ? { landingRun: st.landingRun } : {}),
+      };
+      for (const why of placeStair(st, spec, layoutCirculation(spec), materialId, s.liveLoad).notes) refuse('stair', i, why, `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
+    });
+  }
 
   fixBase(levels[0]!.z);
   const slabLevels = new Set(s.slabs.map((x) => x.level));

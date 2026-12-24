@@ -33,6 +33,7 @@ import { authoredWallStrip, remapFootingNodes, type StoredFooting } from '../fou
  * deleted support's settlement on another support, a deleted member's tendon on another member.
  */
 
+import { LINK_KIND, renumberLinkData } from '../../interop/link';
 import { selfWeightTargetClaimedByRemap, selfWeightScopeRefusal } from '../../engine/self-weight';
 import { modelStore, LOAD_TARGET, type Load } from '../../store/model.svelte';
 
@@ -212,6 +213,7 @@ export function renumber(opts: RenumberOptions): RenumberResult {
         ...(Array.isArray(members.plates) ? { plates: members.plates.map(rp) } : {}),
         ...(Array.isArray(members.quads) ? { quads: members.quads.map(rq) } : {}),
       },
+      ...(g.kind === LINK_KIND ? { data: renumberLinkData(g.data, members, { node: rn, element: re, plate: rp, quad: rq }) } : {}),
     }];
   });
   // What the project keeps beside the model and names by id: the self-weight rule's member list,

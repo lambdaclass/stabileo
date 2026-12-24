@@ -86,6 +86,23 @@ describe('a stair laid out along its walking line', () => {
     expect(oblique.flights, 'only between square turns').toHaveLength(3);
   });
 
+  it('a landing deeper than the stair is wide reaches as far as asked, the flights still ending where they did on the walking line', () => {
+    const u = layoutCirculation({ ...base, landingRun: 1.5, path: [{ x: 0, y: 0 }, { x: 3.75, y: 0 }, { x: 3.75, y: 2 }, { x: 0, y: 2 }] });
+    expect(u.flights.map((f) => f.index)).toEqual([0, 2]);
+    expect(u.flights[0]!.b.x).toBeCloseTo(3, 9);
+    expect(u.flights[1]!.a.x).toBeCloseTo(3, 9);
+    const xs = u.landings[0]!.corners.map((p) => p.x), ys = u.landings[0]!.corners.map((p) => p.y);
+    expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([3, 4.5, -0.6, 2.6].map((v) => expect.closeTo(v, 9)));
+    const inline = layoutCirculation({ ...base, landingRun: 1.6, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 6, y: 0 }] });
+    expect(inline.landings[0]!.run).toBeCloseTo(1.6, 9);
+    expect(inline.flights[0]!.b.x).toBeCloseTo(2.2, 9);
+    expect(inline.flights[1]!.a.x).toBeCloseTo(3.8, 9);
+    const turn = layoutCirculation({ ...base, landingRun: 1.6, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }] });
+    expect(turn.flights[0]!.b.x).toBeCloseTo(2.2, 9);
+    expect(turn.flights[1]!.a.y, 'the flight leaving square to it starts past half the stair\'s width').toBeCloseTo(0.6, 9);
+    expect(layoutCirculation({ ...base, landingRun: undefined, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }] })).toEqual(layoutCirculation({ ...base, landingRun: 1.2, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }] }));
+  });
+
   it('flags risers too high and treads too short', () => {
     const l = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 2, y: 0 }], riserTarget: 0.25 });
     expect(l.issues.map((i) => i.kind)).toEqual(expect.arrayContaining(['riserHigh', 'treadShort']));
@@ -155,6 +172,23 @@ describe('a stair put on its supports as loads', () => {
     expect(total).toBeCloseTo(r.head * 1.2, 6);
     expect(deleteCirculation(r.groupId!)).toBe(true);
     expect(modelStore.model.loads.filter((l) => l.type === 'distributed3d')).toHaveLength(0);
+  });
+});
+
+describe('a stair deleted beside a slab drawn but not yet meshed', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('keeps the slab\'s corner it shared: the node is the slab\'s outline as much as the stair\'s', () => {
+    // The flight's head edge runs from (4.5, -0.6) to (4.5, 0.6) at 3 m: the slab's corner is one of its ends.
+    const slab = placeSlabOnPlan({ corners: [{ x: 4.5, y: 0.6 }, { x: 8, y: 0.6 }, { x: 8, y: 4 }, { x: 4.5, y: 4 }], level: levels[1]!, thickness: 0.15, materialId: 1 });
+    const corners = () => (modelStore.model.groups.get(slab.groupId!)!.members.nodes ?? []).length;
+    expect(corners()).toBe(4);
+    const r = placeCirculation(base, layoutCirculation(base), { materialId: 1, waist: 0.15 });
+    const shared = (modelStore.model.groups.get(slab.groupId!)!.members.nodes ?? []).filter((n) => (modelStore.model.groups.get(r.groupId!)!.members.quads ?? []).some((q) => modelStore.quads.get(q)!.nodes.includes(n)));
+    expect(shared.length).toBeGreaterThan(0);
+    expect(deleteCirculation(r.groupId!)).toBe(true);
+    expect(corners()).toBe(4);
+    for (const n of modelStore.model.groups.get(slab.groupId!)!.members.nodes ?? []) expect(modelStore.nodes.has(n)).toBe(true);
   });
 });
 

@@ -194,6 +194,24 @@ fn channel_by_its_web_from_the_back_of_the_web() {
 }
 
 #[test]
+fn a_tube_welded_all_round_takes_its_gross_area() {
+    // CIRSOC 302-2005 §2.1(1)(a): a weld continuous around the perimeter, A = Ag and U = 1.
+    let chs = NetAreaSection { shape: Some("CHS".into()), a: Some(46.1e-4), h: Some(0.1683), b: Some(0.1683), t: Some(0.0071), ..Default::default() };
+    for weld in [WeldLayout::Transverse, WeldLayout::LongitudinalAndTransverse] {
+        let r = ok(&chs, &welded(Connected::All, weld, None));
+        close(r.ae, 46.1e-4, 1e-12);
+        close(r.u, 1.0, 0.0);
+        assert_eq!(r.clause, "302:2.1(1)(a)");
+    }
+    let rhs = NetAreaSection { shape: Some("RHS".into()), ..chs.clone() };
+    close(ok(&rhs, &welded(Connected::All, WeldLayout::Transverse, None)).ae, 46.1e-4, 1e-12);
+    // A slotted tube on a gusset or a pair of side plates needs the slot and the weld: refused.
+    assert_eq!(code(&chs, &welded(Connected::All, WeldLayout::Longitudinal, Some(150.0))), "tube");
+    assert_eq!(code(&chs, &bolted(Connected::All, 18.0, 2.0, 1.0, Some(50.0))), "tube");
+    assert!(matches!(geometry_answer(&chs), Ok(GeometryAnswer::Kind { kind: GeometryKind::Tube, options: [Connected::All] })));
+}
+
+#[test]
 fn refusals_by_name() {
     let b = bolted(Connected::All, 18.0, 2.0, 1.0, Some(50.0));
     let f = bolted(Connected::Flanges, 18.0, 2.0, 1.0, Some(50.0));
@@ -265,7 +283,7 @@ fn the_geometry_op_names_the_kind_and_its_connected_elements() {
     let p = geometry_answer(&plate(0.01, 0.2, 0.002)).unwrap();
     assert_eq!(serde_json::to_value(p).unwrap(), serde_json::json!({"kind": "plate", "options": ["all"]}));
     let r = geometry_answer(&NetAreaSection { shape: Some("CHS".into()), ..Default::default() }).unwrap();
-    assert_eq!(serde_json::to_value(r).unwrap(), serde_json::json!({"refused": {"code": "tube"}}));
+    assert_eq!(serde_json::to_value(r).unwrap(), serde_json::json!({"kind": "tube", "options": ["all"]}));
 }
 
 fn staggered_plate(lines: f64, pitch: f64, s: f64, g: f64) -> (NetAreaSection, EndConnection) {
@@ -319,4 +337,25 @@ fn a_stagger_not_shorter_than_the_pitch_is_refused() {
         web_lines: None, pitch_mm: None, stagger: Some(Stagger { s_mm: Some(100.0), g_mm: Some(50.0) }),
     };
     assert_eq!(ok(&p, &single).clause, "D.3(1)");
+}
+
+#[test]
+fn a_round_bar_breaks_at_its_thread_only_where_its_end_is_threaded() {
+    // Ø16: Ag = π·16²/4 = 201,06 mm²; J.3.6: Fnt = 0,75·Fu on it, at φ = 0,75, is D.2(b) on Ae = 0,75·Ag.
+    let d = 0.016;
+    let ag = std::f64::consts::PI * d * d / 4.0;
+    let rod = NetAreaSection { shape: Some("rod".into()), a: Some(ag), h: Some(d), b: Some(d), ..Default::default() };
+    let r = ok(&rod, &EndConnection::Threaded);
+    close(r.ae * 1e6, 0.75 * 201.06, 0.01);
+    assert_eq!(r.clause, "J.3.6");
+    // Welded by all of it, a round bar is any welded end: D.3(1), Ae = Ag, no thread taken.
+    let w = ok(&rod, &welded(Connected::All, WeldLayout::LongitudinalAndTransverse, None));
+    close(w.ae * 1e6, 201.06, 0.01);
+    assert_eq!(w.clause, "D.3(1)");
+    // A round bar is not bolted through, and only a round bar is threaded.
+    assert_eq!(code(&rod, &bolted(Connected::All, 18.0, 1.0, 1.0, None)), "rodBolted");
+    let plate = NetAreaSection { shape: Some("rect".into()), a: Some(0.01 * 0.1), h: Some(0.1), b: Some(0.01), ..Default::default() };
+    assert_eq!(code(&plate, &EndConnection::Threaded), "threadedNotRod");
+    let bare = NetAreaSection { shape: Some("rod".into()), a: Some(ag), ..Default::default() };
+    assert_eq!(code(&bare, &EndConnection::Threaded), "dimensions");
 }

@@ -16,10 +16,19 @@ const body: StandingPage['i18n']['en'] = {
         "Które narzędzie wybierasz (na przykład pręt, podporę lub obciążenie) i który wykres wyświetlasz.",
         "Każde obliczenie: czy się powiodło, czy nie, ile trwało, czy było 2D czy 3D, oraz wielkość modelu w przedziałach (na przykład od 11 do 50 prętów).",
         "Przykłady, które otwierasz, analizy zaawansowane i metody krok po kroku, z których korzystasz.",
+        "Samouczki, które zaczynasz i kończysz, oraz karta, na której przerywasz niedokończony samouczek.",
         "Eksporty wraz z ich formatem.",
         "Tryb (Basic lub PRO), wersja aplikacji i język.",
         "Losowy identyfikator tej wizyty. Jeśli odpowiesz na powiadomienie przyciskiem „Rozumiem”, także identyfikator tej przeglądarki, przechowywany w niej w celu liczenia różnych przeglądarek. Żaden z nich nie jest powiązany z twoim kontem."
       ]
+    },
+    {
+      "k": "h",
+      "t": "Powiązane z Twoim kontem"
+    },
+    {
+      "k": "p",
+      "t": "Jeśli masz konto, to samo ustawienie zapisuje też, w powiązaniu z nim, dni, w których korzystasz z aplikacji, Twoją pierwszą analizę, pierwszy zapis, pierwszy eksport i pierwszy ukończony samouczek. Dzięki temu wiemy, czy Stabileo pomaga nowym kontom zacząć, a dane te przechowujemy, dopóki konto istnieje. Polityka prywatności opisuje je szczegółowo. Platformy reklamowe otrzymują dane tylko wtedy, gdy zaakceptujesz reklamowe pliki cookie, a polityka wskazuje, jakie."
     },
     {
       "k": "h",

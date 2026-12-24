@@ -1,0 +1,10 @@
+import type { ConfirmedReading } from './stair-study';
+
+let pending = $state<{ shown: string; prompt: string; reading: ConfirmedReading } | null>(null);
+
+/** A confirmed reading's request, waiting for the AI panel to send it; the reading goes with it, never left behind for a later build. */
+export const planHandoff = {
+  get pending() { return pending; },
+  send(shown: string, prompt: string, reading: ConfirmedReading) { pending = { shown, prompt, reading }; },
+  take() { const p = pending; pending = null; return p; },
+};

@@ -20,7 +20,7 @@ import { slabOutlines } from './slab-outlines';
 import { insidePolygon } from './slab-panels';
 
 /** What a stair or ramp keeps of how it was drawn, to be laid out again (`storedCirculations`). */
-export type StoredCirculation = Pick<CirculationSpec, 'path' | 'kinds' | 'width' | 'zFrom' | 'zTo' | 'risers' | 'firstRiser' | 'lastRiser'> & Partial<Pick<CirculationSpec, 'riserTarget' | 'maxSlope'>> & {
+export type StoredCirculation = Pick<CirculationSpec, 'path' | 'kinds' | 'width' | 'zFrom' | 'zTo' | 'risers' | 'firstRiser' | 'lastRiser'> & Partial<Pick<CirculationSpec, 'riserTarget' | 'maxSlope' | 'landingRun'>> & {
   asLoads?: { loads: number[]; live: number; waist: number };
   /** What its landings rest on besides the flights (`landing-rest.ts`); absent, nothing. */
   landing?: LandingRest;
@@ -33,6 +33,7 @@ export type StoredCirculation = Pick<CirculationSpec, 'path' | 'kinds' | 'width'
 const stored = (spec: CirculationSpec): StoredCirculation => ({
   path: spec.path, kinds: spec.kinds ?? [], width: spec.width, zFrom: spec.zFrom, zTo: spec.zTo, riserTarget: spec.riserTarget, maxSlope: spec.maxSlope,
   ...(spec.risers ? { risers: spec.risers } : {}), ...(spec.firstRiser !== undefined ? { firstRiser: spec.firstRiser } : {}), ...(spec.lastRiser !== undefined ? { lastRiser: spec.lastRiser } : {}),
+  ...(spec.landingRun !== undefined ? { landingRun: spec.landingRun } : {}),
 });
 
 /** Whether a group is a stair or a ramp. */
@@ -268,6 +269,8 @@ export function deleteCirculation(groupId: number): boolean {
     for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
     for (const p of modelStore.plates.values()) for (const n of p.nodes) used.add(n);
     for (const s of modelStore.supports.values()) used.add(s.nodeId);
+    // A plate drawn but not yet meshed holds its outline's nodes as group members only.
+    for (const other of modelStore.model.groups.values()) for (const n of other.members.nodes ?? []) used.add(n);
     for (const n of nodes) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
   });
   return true;

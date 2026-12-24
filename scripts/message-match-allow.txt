@@ -102,6 +102,9 @@ web/src/lib/report/memoria/render.ts: const note = (s: string) => { let i = reas
 web/src/lib/store/file.ts: switch (result.failure?.kind) {
 
 ## Matches text Stabileo does not write (backend validation messages, GitHub Actions logs, browser and runtime errors, git subjects): there is no code to key on.
+web/src/lib/ai/providers/anthropic.ts: if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
+web/src/lib/ai/providers/openai.ts: if (err instanceof OpenAI.OpenAIError && STREAM_CUT.test(err.message)) return new AiProviderError('truncated');
+web/src/lib/ai/providers/types.ts: if (err instanceof TypeError && /fetch|network|load failed|terminated|aborted|reset/i.test(message ?? '')) return new AiProviderError('connection', undefined, shortDetail(message, apiKey));
 .github/scripts/revert-check.py: if not lines or not re.fullmatch(r'[0-9a-f]{40,64}', lines[0]):
 .github/scripts/select-ci.py: if SLOW_TAG.search(source):
 .github/scripts/select-ci.py: for spec in IMPORT.findall(source):
@@ -130,6 +133,10 @@ web/scripts/legacy-projects/in-version.capture.ts: if (!(e instanceof ReferenceE
 .github/scripts/slow-e2e-alert.cjs: const slowPassed = (j) => (j.steps ?? []).some((step) => step.name.startsWith('E2E slow suite') && step.conclusion === 'success');
 
 ## Not a message: ids, input labels, field names, file, HTML or source text that the name heuristic took for one.
+web/src/components/AiDrawer.svelte: return () => chat.messages.includes(msg) && modelStore.loadEpoch === epoch;
+web/src/components/AiDrawer.svelte: const at = chat.messages.indexOf(reviewed);
+web/src/components/AiDrawer.svelte: if (review && sheet && chat.messages.includes(reviewed) && held && held !== 'running') reviewed.review = withSteelSheet(held, sheet, false);
+web/src/lib/ai/conversation.ts: return /^\s*(?:please\s+|por favor\s+)?(?:clean|clear|reset|limpiar|limpiá|limpia|limpar|borrar|borrá|borra|vaciar|vaciá|vacía|apagar)(?:\s+(?:todo|el modelo|la estructura|the model|everything|all|tudo|o modelo))?\s*[.!]*\s*$/i.test(text);
 web/scripts/translation-gate.ts: return /<meta\s+name="robots"\s+content="noindex"/i.test(head) && /<meta\s+http-equiv="refresh"\s+content="0;/i.test(head);
 engine/src/certify/finite.rs: .filter(|(p, x)| !(*x == f64::INFINITY && DOCUMENTED_INFINITE.iter().any(|f| p.ends_with(&format!(".{f}")))))
 engine/src/postprocess/cirsoc301_check.rs: let long = cond.ends_with("Long");
@@ -207,3 +214,20 @@ scripts/replay-findings.py: artifact.startswith("oom-") and "tmin" not in reduct
 .github/scripts/nightly-defects.cjs: const model = body.match(/^Save as model\.json:\s+```json\n([\s\S]+?)\n```$/m)?.[1];
 .github/scripts/nightly-defects.cjs: const root = body.match(/^Root cause: (.*)$/m)?.[1];
 scripts/replay-findings.py: path = ARTIFACT_PATH_RE.fullmatch(record["path"])
+
+## Reads the keywords of another program's file format (SAP2000, ETABS and SAF table names, shapes, case and load types), not message text: these words are the format, and an unknown one is reported as a finding.
+web/src/lib/interop/csi/assemble.ts: for (const [name, rs] of t) if (rs.length && NOT_READ.test(name)) f.on('skipped', code('tableNotRead'), 'row', name, { table: name, count: rs.length });
+web/src/lib/interop/csi/assemble.ts: if (!/linear add/i.test(type)) { f.on('skipped', code('comboKind'), 'load', name, { name, kind: type }); return null; }
+web/src/lib/interop/csi/assemble.ts: if (/cold formed c|cold formed channel/.test(shape)) {
+web/src/lib/interop/csi/assemble.ts: if (/^angle|steel angle/.test(shape)) return rectanglesSection(id, id, 'L', [{ y: tw / 2, z: h / 2, w: tw, h }, { y: (b + tw) / 2, z: tf / 2, w: b - tw, h: tf }], { b, h, tf, tw });
+web/src/lib/interop/csi/assemble.ts: const shape = (r.Shape ?? '').toLowerCase().replace(/^(steel|concrete|aluminum|filled steel)\s+/, (m) => (m.startsWith('filled') ? 'filled ' : ''));
+web/src/lib/interop/csi/assemble.ts: if (/i\/wide flange|wide flange|^i$/.test(shape) && t3 && t2 && tf && tw) return finish(named(iSection(id, t3, t2, tf, tw)));
+web/src/lib/interop/csi/assemble.ts: if (/auto select/.test(shape)) { f.on('skipped', code('autoSelect'), 'row', id, { name: id }); return null; }
+web/src/lib/interop/csi/tables.ts: if (/^END TABLE DATA/i.test(t)) { current = null; continue; }
+web/src/lib/interop/etabs/read.ts: const type = /^linear static$/i.test(p.TYPE) ? 'LinStatic' : /^nonlinear static$/i.test(p.TYPE) ? 'NonStatic' : p.TYPE;
+web/src/lib/interop/saf/read.ts: if (/only|non linear/.test(v)) f.on('approximated', 'saf.nonlinearSupport', 'node', node);
+web/src/lib/interop/saf/read.ts: if (/self weight|permanent/.test(action.toLowerCase())) return 'D';
+web/src/lib/interop/saf/read.ts: const selfWeight = /self weight/i.test(loadType);
+web/src/lib/interop/saf/read.ts: if (/in node/i.test(str(r.get('force action')))) {
+web/src/lib/interop/saf/read.ts: if (!/on beam/i.test(str(r.get('force action')))) { f.on('skipped', 'saf.edgeLoad', 'row', String(r.line)); continue; }
+web/src/lib/interop/second-opinion/csi-results.ts: if (r.casetype && !STATIC.test(r.casetype)) { skip(`case:${r.casetype}`); return null; }

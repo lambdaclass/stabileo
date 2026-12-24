@@ -6,7 +6,10 @@
     "globalAxes": false,
     "proPlatesUnified": true,
     "proRcSheets": true,
-    "diagramGame": true
+    "diagramGame": true,
+    "aiKnowledge": true,
+    "planReading": true,
+    "shedCrane": false
   },
   "development": {
     "accounts": true,
@@ -15,7 +18,10 @@
     "globalAxes": true,
     "proPlatesUnified": true,
     "proRcSheets": true,
-    "diagramGame": true
+    "diagramGame": true,
+    "aiKnowledge": true,
+    "planReading": true,
+    "shedCrane": true
   },
   "test": {
     "accounts": true,
@@ -24,6 +30,9 @@
     "globalAxes": true,
     "proPlatesUnified": true,
     "proRcSheets": true,
-    "diagramGame": true
+    "diagramGame": true,
+    "aiKnowledge": true,
+    "planReading": true,
+    "shedCrane": true
   }
 }

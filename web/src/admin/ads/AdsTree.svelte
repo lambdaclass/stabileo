@@ -50,6 +50,7 @@
             <th>{t('admin.ads.kpi.ctr')}</th>
             <th>{t('admin.ads.kpi.cpc')}</th>
             <th>{t('admin.ads.acq.accounts')}</th>
+            <th>{t('admin.ads.acq.activatedRate')}</th>
             <th>{t('admin.ads.acq.analyzedRate')}</th>
             <th>{t('admin.ads.acq.savedRate')}</th>
             <th>{t('admin.ads.acq.returnedRate')}</th>
@@ -77,11 +78,12 @@
               <td class="ins-mono">{percent(ratio(line.row.clicks, line.row.impressions))}</td>
               <td class="ins-mono" data-testid="ads-cpc">{costEach(line.row.spend, line.row.clicks)}</td>
               <td class="ins-mono strong">{count(line.row.accounts)}</td>
+              <td class="ins-mono strong" data-testid="ads-activated">{percent(rate(line.row.activated ?? 0, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.analyzed, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.saved, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.returned, line.row.return_eligible))}</td>
               <td class="ins-mono">{money(line.row.spend)}</td>
-              <td class="ins-mono strong" data-testid="ads-cost">{costPer(line.row.spend, line.row[costBasis.value])}</td>
+              <td class="ins-mono strong" data-testid="ads-cost">{costPer(line.row.spend, line.row[costBasis.value] ?? 0)}</td>
             </tr>
           {/each}
         </tbody>

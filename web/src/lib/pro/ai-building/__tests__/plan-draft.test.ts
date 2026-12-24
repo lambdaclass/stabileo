@@ -6,8 +6,11 @@ import { physicalGroups } from '../../../store/physical';
 import { draftBuilding } from '../draft';
 import { parsePlanBuildingSpec, planBuildingSummary } from '../plan-spec';
 import { outcomeFromToolCall } from '../../../ai/capabilities/build-model';
+import { modelChecks } from '../../diagnostics-list';
 import { toolDefinitions } from '../../../ai/capabilities/registry';
 import { addUnderlays } from '../../../store/underlays';
+import { flight, reading } from './reading-fixture';
+import type { StoredCirculation } from '../../../model/building/circulation-on-plan';
 
 const corners: Array<[number, number]> = [[0, 0], [6, 0], [6, 5], [0, 5]];
 const house = {
@@ -47,6 +50,13 @@ describe('a building drafted by coordinates on the template', () => {
     expect(modelStore.elements.size).toBe(0);
   });
 
+  it('takes the free corners of a balcony slab, not yet meshed, for the slab\'s own nodes rather than loose ones', () => {
+    draftBuilding(parsePlanBuildingSpec({ ...house, slabs: [{ level: 'P1', outline: [[6, 1], [7.5, 1], [7.5, 4], [6, 4]], thickness: 0.15 }] }));
+    expect(modelChecks().filter((d) => d.code === 'MODEL_DISCONNECTED_NODE')).toEqual([]);
+    const loose = modelStore.addNode(20, 20, 3);
+    expect(modelChecks().filter((d) => d.code === 'MODEL_DISCONNECTED_NODE').map((d) => d.nodeIds)).toEqual([[loose]]);
+  });
+
   it('refuses a slab laid on another at the same level, naming it', () => {
     const placed = draftBuilding(parsePlanBuildingSpec({ ...house, slabs: [...house.slabs, { level: 'P1', at: [2, 2], thickness: 0.15 }] }));
     expect((placed as { refused?: string[] }).refused).toEqual([expect.stringMatching(/^slab 3 \(P1 at 2, 2\): overlaps L\d+$/)]);
@@ -84,6 +94,28 @@ describe('a building drafted by coordinates on the template', () => {
   });
 });
 
+describe('a plan building written floor by floor once', () => {
+  const levels = [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }, { name: 'P2', elevation: 6 }];
+  const columns = [[0, 0], [4, 0], [4, 3], [0, 3]].map((at) => ({ at, b: 0.3, h: 0.3, from: 'PB', to: 'P2' }));
+
+  it('a beam or slab with levels is placed on each of them', () => {
+    const s = parsePlanBuildingSpec({
+      levels, columns,
+      beams: [{ levels: ['P1', 'P2'], from: [0, 0], to: [4, 0], b: 0.2, h: 0.4 }, { level: 'P1', from: [4, 0], to: [4, 3], b: 0.2, h: 0.4 }],
+      slabs: [{ levels: ['P1', 'P2', 'P1'], outline: [[0, 0], [4, 0], [4, 3], [0, 3]], thickness: 0.12 }],
+    });
+    expect(s.beams.map((b) => [b.level, b.from[0], b.to[0]])).toEqual([['P1', 0, 4], ['P2', 0, 4], ['P1', 4, 4]]);
+    expect(s.slabs.map((x) => x.level)).toEqual(['P1', 'P2']);
+  });
+
+  it('refuses levels that are empty, unknown or the foundation', () => {
+    const beam = (lv: unknown) => ({ levels, columns, slabs: [], beams: [{ levels: lv, from: [0, 0], to: [4, 0], b: 0.2, h: 0.4 }] });
+    expect(() => parsePlanBuildingSpec(beam([]))).toThrow('beams[0].levels must list at least one level');
+    expect(() => parsePlanBuildingSpec(beam(['P9']))).toThrow(/beams\[0\]\.levels\[0\]\.level must name one of the levels/);
+    expect(() => parsePlanBuildingSpec(beam(['PB']))).toThrow();
+  });
+});
+
 describe('a stair asked of Stabileo AI', () => {
   const spec = (stair: Record<string, unknown>) => ({ levels: [{ name: 'F', elevation: 0 }, { name: 'L1', elevation: 3 }], columns: [{ at: [-1, -1], b: 0.3, h: 0.3, from: 'F', to: 'L1' }], stairs: [{ path: [[0, 0], [3, 0], [3, 2], [0, 2]], width: 1.2, bottom: 'F', top: 'L1', ...stair }] });
 
@@ -91,5 +123,41 @@ describe('a stair asked of Stabileo AI', () => {
     expect(parsePlanBuildingSpec(spec({})).stairs[0]).toMatchObject({ plates: true, landing: 'free' });
     expect(parsePlanBuildingSpec(spec({ plates: false, landing: 'wall' })).stairs[0]).toMatchObject({ plates: false, landing: 'wall' });
     expect(() => parsePlanBuildingSpec(spec({ landing: 'column' }))).toThrow(/landing/);
+  });
+
+  it('takes the risers of each side and how deep its landings are, 0 for a side crossed on a landing', () => {
+    expect(parsePlanBuildingSpec(spec({ risers: [9, 0, 9], landing_run: 1.3 })).stairs[0]).toMatchObject({ risers: [9, null, 9], landingRun: 1.3 });
+    expect(() => parsePlanBuildingSpec(spec({ risers: [9, 9] }))).toThrow(/risers/);
+    expect(() => parsePlanBuildingSpec(spec({ risers: [9, 0, 1.5] }))).toThrow(/risers/);
+    expect(() => parsePlanBuildingSpec(spec({ landing_run: 9 }))).toThrow();
+  });
+});
+
+describe('a stair Stabileo AI writes over a stair of the confirmed reading', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  const read = reading([['PB', 0], ['P1', 3]], [flight('PB', 0, 'P1')]);
+  const building = (path: number[][]) => ({
+    levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }],
+    columns: [[-0.12, -0.12], [2.58, -0.12], [2.58, 4.96], [-0.12, 4.96]].map((at) => ({ at, b: 0.24, h: 0.24, from: 'PB', to: 'P1' })),
+    beams: [[[-0.12, -0.12], [2.58, -0.12]], [[2.58, -0.12], [2.58, 4.96]], [[2.58, 4.96], [-0.12, 4.96]], [[-0.12, 4.96], [-0.12, -0.12]], [[-0.12, 1.33], [2.58, 1.33]]].map(([from, to]) => ({ level: 'P1', from, to, b: 0.2, h: 0.4 })),
+    stairs: [{ path, width: 1, bottom: 'PB', top: 'P1' }],
+  });
+  const stored = () => [...modelStore.model.groups.values()].map((g) => (g.data as { circulation?: StoredCirculation } | undefined)?.circulation).find(Boolean)!;
+
+  it('lays it on the read one: the landing against the wall beyond the flights, not halfway up them', () => {
+    draftBuilding(parsePlanBuildingSpec(building([[0.57, 1.4], [0.57, 2.5], [1.89, 2.5], [1.89, 1.4]])), { reading: read });
+    const c = stored();
+    expect(c.width).toBeCloseTo(1.14, 9);
+    expect(c.landingRun).toBeCloseTo(1.32, 9);
+    expect(c.risers).toEqual({ 0: 9, 2: 9 });
+    expect(c.path[1]!.y).toBeCloseTo(4.18, 9);
+  });
+
+  it('keeps a stair that stands elsewhere as written', () => {
+    draftBuilding(parsePlanBuildingSpec(building([[6, 0], [6, 3]])), { reading: read });
+    const c = stored();
+    expect(c.path[0]!.x).toBeCloseTo(6, 9);
+    expect(c.landingRun).toBeUndefined();
   });
 });

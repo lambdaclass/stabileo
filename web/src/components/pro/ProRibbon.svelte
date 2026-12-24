@@ -552,7 +552,7 @@
   <!--
     The stages, stacked like the mode switch: the one control that changes everything to its right. Each carries the glyph the phone bar gives it.
   -->
-  <div class="pr-stages" role="tablist" aria-orientation="vertical" aria-label={t('palette.title')}>
+  <div class="pr-stages" data-tour="pro-stages" role="tablist" aria-orientation="vertical" aria-label={t('palette.title')}>
     {#each STAGES as s (s.id)}
       {@const badge = badges[s.id]}
       <button

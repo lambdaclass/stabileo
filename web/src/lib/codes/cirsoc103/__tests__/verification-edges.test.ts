@@ -161,13 +161,14 @@ describe('§2.7.2 / §2.7.3 / Tabla 2.5: when the static method applies', () => 
   });
   // Regression: Tabla 2.5 gives group Ao line 1a of Tabla 2.4 in every zone, and line 1a of
   // Tabla 2.3 in zones 3 and 4. A medium irregularity was let through for Ao.
-  it('Tabla 2.5: group Ao with a medium irregularity is refused; groups A and B admit it (line 1b)', () => {
+  it('Tabla 2.5: group Ao needs line 1a in plan in zones 3 and 4 and in height everywhere; groups A and B admit 1b', () => {
     for (const zone of [1, 2, 3, 4] as const) {
-      const ao = staticMethodApplicable({ zone, group: 'Ao', heightM: 10, levels: 4, regularity: 'medium' });
-      expect(ao.allowed).toBe(false);
-      expect(ao.dynamicRequired).toBe(true);
+      const plan = staticMethodApplicable({ zone, group: 'Ao', heightM: 10, levels: 4, regularity: 'medium', heightRegularity: 'regular' });
+      expect(plan.allowed).toBe(zone < 3);
+      const height = staticMethodApplicable({ zone, group: 'Ao', heightM: 10, levels: 4, regularity: 'regular', heightRegularity: 'medium' });
+      expect([height.allowed, height.dynamicRequired]).toEqual([false, true]);
       for (const group of ['A', 'B'] as const) {
-        expect(staticMethodApplicable({ zone, group, heightM: 10, levels: 4, regularity: 'medium' }).allowed).toBe(true);
+        expect(staticMethodApplicable({ zone, group, heightM: 10, levels: 4, regularity: 'medium', heightRegularity: 'medium' }).allowed).toBe(true);
       }
     }
     // Under the small-building exemption the table is not read at all.

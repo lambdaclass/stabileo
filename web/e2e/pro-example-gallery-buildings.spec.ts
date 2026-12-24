@@ -154,7 +154,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await expect(page.locator('.toast-error')).toHaveCount(0);
     await page.evaluate(() => cancelAnimationFrame((window as unknown as { __exampleStepsFrame: number }).__exampleStepsFrame));
     expect((await steps()).map(([step]) => step), 'the party wall loads whole, with its generated loads').toEqual(['model', 'loads', 'draw']);
-    expect(await page.evaluate(() => window.__stabileo.plates().length)).toBe(287);
+    expect(await page.evaluate(() => window.__stabileo.plates().length)).toBe(280);
     expect(await page.evaluate(() => (window.__stabileo.loadCases() as Array<{ type?: string }>).some((c) => c.type === 'W')), 'wind cases, carried by the frame and its walls').toBe(true);
   });
 }

@@ -21,10 +21,12 @@ export interface Ec2Params {
   alphaCT: number;
   /** CRd,c = 0,18/γc, k1 and the coefficient of vmin = 0,035·k^1,5·fck^0,5 (6.2.2(1)). */
   crdc: number; k1: number; vminCoeff: number;
-  /** Limits of the strut angle, 1 ≤ cotθ ≤ 2,5 (6.2.3(2)). */
-  cotThetaMin: number; cotThetaMax: number;
+  /** Limits of the strut angle, 1 ≤ cotθ ≤ 2,5 (6.2.3(2)), and the upper one where shear acts with external axial tension (UK: 1,25). */
+  cotThetaMin: number; cotThetaMax: number; cotThetaMaxTension: number;
   /** ν1 = ν·(1 − fck/250)·factor: the strength reduction for concrete cracked in shear (6.2.3(3), 6.2.2(6)). */
   nu1Factor: number;
+  /** The fck every shear strength is computed with at most: 90 in the EN, the C50/60 value in the UK (NA to 3.1.2(2)P). */
+  shearFckMax: number;
   /** Largest neutral axis depth over d without moment redistribution, for fck ≤ 50 and above (5.5(4), δ = 1). */
   xuLimitLow: number; xuLimitHigh: number;
   highStrengthDuctilityNumerator?: number;
@@ -41,7 +43,9 @@ export interface Ec2Params {
 }
 
 export interface Ec2Material {
-  fcd: number; fcdShear: number; fctm: number; fcm: number; ecm: number;
+  fcd: number; fctm: number; fcm: number; ecm: number;
+  /** The fck and fcd shear strengths are computed with: fck capped at the set's `shearFckMax`. */
+  fckShear: number; fcdShear: number;
   fyd: number; eyd: number;
   /** Rectangular block (3.1.7(3)): depth factor λ, strength factor η; ultimate strain εcu3 and εc3. */
   lambda: number; eta: number; ecu3: number; ec3: number;
@@ -73,7 +77,8 @@ export function ec2Material(fck: number, fyk: number, p: Ec2Params): Ec2Material
   const ecu3 = ultimateConcreteStrain(fck);
   const ec3 = high ? (1.75 + 0.55 * ((fck - 50) / 40)) / 1000 : 0.00175;
   const fyd = fyk / p.gammaS;
-  return { fcd: (p.alphaCC * fck) / p.gammaC, fcdShear: (p.alphaCCShear * fck) / p.gammaC, fctm, fcm, ecm, fyd, eyd: fyd / p.es, lambda, eta, ecu3, ec3 };
+  const fckShear = Math.min(fck, p.shearFckMax);
+  return { fcd: (p.alphaCC * fck) / p.gammaC, fckShear, fcdShear: (p.alphaCCShear * fckShear) / p.gammaC, fctm, fcm, ecm, fyd, eyd: fyd / p.es, lambda, eta, ecu3, ec3 };
 }
 
 /**

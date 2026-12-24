@@ -13,6 +13,7 @@
  *   { type: 'bridge-cases' | 'bridge-influence' | 'bridge-envelopes', id, input }
  *                                                       → a job of the bridge analysis (`lib/bridge/jobs.ts`),
  *                                                         its typed arrays transferred back
+ *   { type: 'steel-search', id, input }                  → a sizing search (`steel/steel-search-job.ts`)
  *   { type: 'certify', id, name, input: args }          → any export of the registry in `wasm-solver.ts`
  *                                                         (`isCertifyExport`: certificates, bundles, the
  *                                                         discretization estimate), its results dropped
@@ -30,10 +31,13 @@ let solve_pdelta_3d: ((json: string, maxIter: number, tol: number) => string) | 
 let certify_linear_2d: ((input: any) => any) | null = null;
 let certify_linear_3d: ((input: any) => any) | null = null;
 let ready = false;
+/** The engine's linear memory: it grows to the largest job and never shrinks, so the pool reads it to know what a job costs. */
+let wasmMemory: WebAssembly.Memory | null = null;
 const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSession>>();
 /** The module's exports, for the named `certify` jobs. */
 let wasmExports: Record<string, unknown> = {};
 let bridgeEngine: BridgeEngine = {};
+let steelBound = false;
 
 function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   if (!ready || !solveFn) {
@@ -45,7 +49,7 @@ function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
     const raw = solveFn(finiteObjectWire(msg.input));
     /* Finished as the main thread finishes it (`solve-finish.ts`). */
     const result = msg.type === 'solve3d' ? finishSolve3D(raw, msg.input) : raw;
-    self.postMessage({ type: 'result', id: msg.id, result });
+    self.postMessage({ type: 'result', id: msg.id, result, wasmBytes: wasmMemory?.buffer.byteLength });
   } catch (err: any) {
     // Engine errors cross the boundary as plain strings (JsValue::from_str),
     // which have no .message — fall back to String() so they are not lost.
@@ -70,7 +74,8 @@ self.onmessage = async (e: MessageEvent) => {
       const bridgeExports = wasm as { compute_influence_matrix_3d?: BridgeEngine['influenceMatrix3D']; solve_multi_case_3d?: BridgeEngine['multiCase3D'] };
       bridgeEngine = { influenceMatrix3D: bridgeExports.compute_influence_matrix_3d, multiCase3D: bridgeExports.solve_multi_case_3d };
 
-      wasm.initSync({ module: msg.wasmModule });
+      const instance = wasm.initSync({ module: msg.wasmModule }) as { memory?: WebAssembly.Memory } | undefined;
+      wasmMemory = instance?.memory ?? null;
       ready = true;
       self.postMessage({ type: 'ready' });
     } catch (err: any) {
@@ -97,6 +102,22 @@ self.onmessage = async (e: MessageEvent) => {
       const transfer = result instanceof Float64Array ? [result.buffer]
         : Array.isArray(result) ? result.flatMap((r: { forces?: Float64Array; moves?: Float64Array }) => [r.forces?.buffer, r.moves?.buffer].filter((b): b is ArrayBuffer => !!b)) : [];
       (self as unknown as Worker).postMessage({ type: 'result', id: msg.id, result }, transfer as Transferable[]);
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (msg.type === 'steel-search') {
+    try {
+      if (!ready) throw new Error('Worker not initialized');
+      // The checker's kernels and the section engine, bound once to this worker's own instance.
+      if (!steelBound) {
+        (await import('./wasm-solver')).bindWasm(wasmExports as never);
+        steelBound = true;
+      }
+      const { runSteelSearch } = await import('./steel/steel-search-job');
+      self.postMessage({ type: 'result', id: msg.id, result: runSteelSearch(msg.input) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }

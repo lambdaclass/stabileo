@@ -7,7 +7,7 @@
   import { provideEditorActivity } from './lib/utils/editor-activity';
   // First: the English entries, before anything here renders; Root.svelte awaits the reader's language before it loads this component.
   import './lib/i18n/app-dictionaries';
-  import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
+  import { followCountry, seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
   import type { Snippet } from 'svelte';
@@ -22,6 +22,7 @@
   import { authStore } from './lib/store/auth.svelte';
   import { accounts } from './lib/features';
   import { hasLoadCarrying3D } from './lib/engine/solver-service';
+  import { solveRunning } from './lib/store/solve-progress.svelte';
   import AdoptedReinforcementNotice from './components/AdoptedReinforcementNotice.svelte';
   import ModelNoticeBoard from './components/notices/ModelNoticeBoard.svelte';
   import ContainmentBanner from './components/ContainmentBanner.svelte';
@@ -62,6 +63,7 @@
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
+  import BomboneraComplete from './components/pro/BomboneraComplete.svelte';
   import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
   import ContactMenu from './components/ContactMenu.svelte';
   import {
@@ -86,6 +88,8 @@
   import ExamplesDialog from './components/library/ExamplesDialog.svelte';
   import TutorialsDialog from './components/library/TutorialsDialog.svelte';
   import { examplesUi } from './lib/store/examples-ui.svelte';
+  import { defaultNamesNow, followLanguage } from './lib/store/default-names';
+  import InfoTip from './components/InfoTip.svelte';
   import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
   import ProjectSettingsDialog from './components/shell/ProjectSettingsDialog.svelte';
   import { projectSettings } from './lib/store/project-settings.svelte';
@@ -301,14 +305,17 @@
    */
   const aiPanelOpen = $derived(
     uiStore.appMode === 'pro'
-      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai'
+      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai' && !(uiStore.isMobile && proPhoneStage.gridOpen)
       : basicPanel === 'ai',
   );
 
   function openAiPanel() {
     if (uiStore.appMode === 'pro') {
-      if (aiPanelOpen) { uiStore.rightDrawerOpen = false; return; }
+      // Open but folded away (the panel's own close hides it): the AI button shows it again, not closes it.
+      if (aiPanelOpen && (uiStore.isMobile || uiStore.proPanelVisible)) { uiStore.rightDrawerOpen = false; return; }
       uiStore.proActiveTab = 'ai';
+      // A phone's sheet shows the stage's commands first: folded, it shows the AI, as Settings does.
+      if (uiStore.isMobile) proPhoneStage.settle();
       uiStore.rightDrawerOpen = true;
       uiStore.proPanelVisible = true;
     } else {
@@ -376,6 +383,7 @@
   import { OPEN_PANEL_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
   import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
+  import { planReading } from './lib/plan-reading/store.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
   import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
@@ -442,7 +450,10 @@
   import HelpOverlay from './components/HelpOverlay.svelte';
   import ContextMenu from './components/ContextMenu.svelte';
   import { tourStore } from './lib/store/tour.svelte';
-  import { startDemo, DEFAULT_DEMO } from './lib/tour/demos';
+  import { startDemo, demoById, lastClosedAt, DEFAULT_DEMO } from './lib/tour/demos';
+  import { welcome, whenNothingOpen } from './lib/onboarding/welcome.svelte';
+  import { tutorialProgress } from './lib/tour/progress.svelte';
+  import { engineStatus } from './lib/store/engine-status.svelte';
   import { whatIf } from './lib/store/whatif.svelte';
   import { solveSharedView } from './lib/utils/solve-shared-view';
   import { runLiveCalc, runGlobalSolve, registerLiveCalcCanceller } from './lib/engine/live-calc';
@@ -738,13 +749,44 @@
   const modeSnapshots = new Map<AppMode, ModelSnapshot>();
   let currentAppMode = $state<AppMode>(typeof window !== 'undefined' ? pathToMode(location.pathname) : 'basico');
 
+  /** The tab the last walkthrough ran in: the next one reuses it only while its model is still the one a walkthrough left. */
+  let tutorialTab: string | null = null;
+
   function startTutorial(id: string) {
-    if (uiStore.appMode === 'basico') { startDemo(id); return; }
+    const demo = demoById(id);
+    const mode = demo?.mode ?? 'basico';
+    if (mode === 'here') { startDemo(id); return; }
+    const empty = modelStore.nodes.size === 0 && modelStore.elements.size === 0;
+    const scratch = empty || (tabManager.activeTabId === tutorialTab && modelStore.modelVersion === lastClosedAt() && !demo?.startsEmpty);
+    if (scratch && mode === uiStore.appMode) {
+      tutorialTab = tabManager.activeTabId;
+      if (mode === 'pro') { uiStore.proPanelVisible = true; uiStore.rightDrawerOpen = false; }
+      startDemo(id);
+      return;
+    }
     tabManager.createTab();
-    uiStore.analysisMode = '2d';
+    tutorialTab = tabManager.activeTabId;
+    if (mode === 'pro') {
+      enterPro();
+      uiStore.proPanelVisible = true;
+      uiStore.rightDrawerOpen = false;
+    } else {
+      uiStore.analysisMode = '2d';
+    }
     syncModeRoute();
     setTimeout(() => startDemo(id), 400);
   }
+
+  $effect(() => {
+    if (!welcome.due || !engineStatus.ready || publicActive || tourStore.isActive || showAutosaveBanner || accountGate.open) return;
+    if (uiStore.embedMode || uiStore.viewerMode || examLock.room || eduStore.isHandout) return;
+    if (uiStore.appMode !== 'basico' && uiStore.appMode !== 'pro') return;
+    return whenNothingOpen(() => {
+      if (!welcome.take() || tutorialProgress.has('welcome')) return;
+      examplesUi.close();
+      startDemo('welcome');
+    });
+  });
 
   /** The address follows the mode of the tab on screen. */
   function syncModeRoute() {
@@ -781,6 +823,18 @@
         basicDataTab = next.dataTab;
         basicPanel = next.panel;
       }
+    });
+  });
+
+  let languageSeen: string | null = null;
+  $effect(() => {
+    const names = defaultNamesNow();
+    const language = `${i18n.locale}|${i18n.variant}`;
+    untrack(() => {
+      const changed = languageSeen !== null && languageSeen !== language;
+      languageSeen = language;
+      followLanguage(names, !changed);
+      if (changed && uiStore.appMode === 'pro') followCountry();
     });
   });
 
@@ -1004,6 +1058,17 @@
     const header = appHeader;
     if (!header || phoneHeader) { if (header) header.dataset.fit = '0'; return; }
     return watchHeaderFit(header);
+  });
+  /* A phone's sheets that cover the window (the design desk) start under the header, which keeps the AI and the settings within reach. */
+  $effect(() => {
+    const header = appHeader;
+    if (!header || !phoneHeader || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty('--st-app-header-h', `${header.getBoundingClientRect().height}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(header);
+    return () => { watch.disconnect(); root.style.removeProperty('--st-app-header-h'); };
   });
   /* A browser's page translator swaps out the text nodes Svelte keeps writing to, so every live value in the editor would freeze. */
   $effect(() => {
@@ -1260,12 +1325,8 @@
     if (isDemoRoute(location.pathname)) {
       history.replaceState(null, '', modeToPath(currentAppMode));
       syncRouteState();
-      /*
-       * `/demo` opens the shortest walkthrough rather than the old fourteen-step
-       * tour of everything. The rest are in Project → Tutorials, where someone
-       * who wants one can pick the question they actually have.
-       */
-      setTimeout(() => startDemo(DEFAULT_DEMO), 600);
+      // Only for a browser that has not been through it: an old bookmark must not replay it on every visit.
+      if (!tutorialProgress.has(DEFAULT_DEMO)) setTimeout(() => startDemo(DEFAULT_DEMO), 600);
     }
 
     // Check for URL hash (shared model link or embed). The link is untrusted
@@ -1427,6 +1488,8 @@
     // Cancel any pending debounced live calc so the manual solve supersedes it.
     const handleGlobalSolve = () => { cancelPendingLiveCalc(); runGlobalSolve(); };
     window.addEventListener('stabileo-solve', handleGlobalSolve);
+    const handleStartTutorial = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (typeof id === 'string') startTutorial(id); };
+    window.addEventListener('stabileo-start-tutorial', handleStartTutorial);
     /*
      * Open a right-hand panel from outside the ribbon.
      *
@@ -1451,6 +1514,7 @@
       window.removeEventListener('stabileo-import-ifc', handleIfcImportEvent);
       window.removeEventListener('stabileo-open-report', handleOpenReportEvent);
       window.removeEventListener('stabileo-solve', handleGlobalSolve);
+      window.removeEventListener('stabileo-start-tutorial', handleStartTutorial);
       window.removeEventListener('stabileo-open-panel', handleOpenPanelEvent);
       window.removeEventListener('popstate', onPopState);
     };
@@ -1562,17 +1626,16 @@
   /**
    * What `ProPanel.canSolve()` answers, for when there is no panel to ask.
    *
-   * It is `hasModel && !solving` there, and `hasModel` is exactly this — see
-   * `ProPanel.svelte`. `solving` is that component's own state and cannot be
-   * read from here, but it does not have to be: this value is only consulted
-   * when no panel is mounted, and a solve cannot be running inside a component
-   * that does not exist.
+   * It is `hasModel && !solving && !elsewhere` there, and `hasModel` is exactly
+   * this — see `ProPanel.svelte`. `solving` is that component's own state, but
+   * a solve started elsewhere (the AI panel's) runs with no panel mounted: it is
+   * read from the solve progress, as the panel reads it.
    *
    * Kept next to `proPanelRef` on purpose. If `canSolve()` there ever grows a
    * condition, this is the other half that has to learn about it.
    */
   const proMobileCanSolve = $derived(
-    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model),
+    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model) && !solveRunning(),
   );
   let proExBtnEl = $state<HTMLButtonElement | undefined>(undefined);
   /*
@@ -1754,7 +1817,7 @@
       {:else if eduStore.isHandout}
         <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title ?? (eduStore.pending && previewText(eduStore.pending.title, eduStore.pending.params))}</span>
       {:else if uiStore.isMobile}
-        <span class="msm">
+        <span class="msm" data-tour="mode-toggle-phone">
         <span class="msm-face" aria-hidden="true">{uiStore.appMode === 'educativo' ? t('app.modeEdu') : uiStore.appMode === 'pro' ? 'PRO' : uiStore.is3DWorkspace ? '3D' : '2D'}</span>
         <select
           class="mode-select-mobile"
@@ -1819,12 +1882,12 @@
       the top of the model instead; see the viewport below.
     -->
 
-    <div class="header-actions">
+    <div class="header-actions" data-tour="header-actions">
       {#if !examLock.locked}
       {#if !uiStore.isMobile && !eduStore.isHandout && (uiStore.appMode === 'basico' || uiStore.appMode === 'pro')}
         <TitleBarAside />
       {/if}
-      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={t('app.keyboardShortcuts')}>
+      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={uiStore.appMode === 'pro' ? t('help.guide.tab') : t('app.keyboardShortcuts')} data-testid="help-open">
         ?
       </button>
       {/if}
@@ -2197,7 +2260,7 @@
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
           <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onShow={() => { if (uiStore.isMobile) { basicPanel = null; uiStore.rightDrawerOpen = false; } }} />
         {/if}
-        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
+        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar /><BomboneraComplete />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
              viewport container because it points at the canvas it belongs to. -->
         <StressPickHint />
@@ -2234,6 +2297,12 @@
               </span>
               {#if (st.droppedLoads ?? 0) > 0}
                 <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
+              {/if}
+              {#if (st.approximatedMembers ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-approximated" data-count={st.approximatedMembers}>{tp('switch2d.approximated', { n: st.approximatedMembers ?? 0 })}<InfoTip text={t('switch2d.approximatedHint')} /></span>
+              {/if}
+              {#if (st.droppedConstraints ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-dropped-constraints" data-count={st.droppedConstraints}>{tp('switch2d.constraintsLeftOut', { n: st.droppedConstraints ?? 0 })}<InfoTip text={t('switch2d.constraintsLeftOutHint')} /></span>
               {/if}
             {/if}
             {#if viewBase.current}
@@ -2542,6 +2611,9 @@
 -->
 {#if pro}<pro.RebarWorkspace />{/if}
 {#if !deskDocked && pro}<pro.DesignDesk />{/if}
+{#if __PUBLIC_FEATURES__.planReading && planReading.open}
+  {#await import('./components/plan-reading/PlanReadingWorkspace.svelte') then m}<m.default />{/await}
+{/if}
 
 {#snippet proPending()}
   <div class="pro-shell-pending">
@@ -3051,6 +3123,7 @@
   .vb-title { color: var(--st-text); font-weight: 600; white-space: nowrap; }
   .simplified-stats { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text-3); }
   .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
+  .cut-note { flex: none; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--st-warn); }
   .view-badge {
     padding: 1px 6px;
     border: 1px solid var(--st-hair-strong);
@@ -4036,6 +4109,8 @@
       flex-direction: column;
       --st-sheet-bottom: 0px;
     }
+    /* Opened over the design desk's sheet (z-index 900), the panel's sheet goes above it. */
+    :global(body:has(.dd[aria-modal="true"])) .drawer-right.drawer-shared { z-index: 901; }
     .drawer-shared .drawer-sheet-top { height: 14px; }
     .drawer-shared .drawer-sheet-top :global(.grab) { height: 14px; }
     .drawer-shared .drawer-sheet-close { top: 14px; transform: none; z-index: 1; }

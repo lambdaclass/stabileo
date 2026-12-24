@@ -1,5 +1,6 @@
 import { criticalDiagramStations3D, evaluateDiagramAt } from './diagrams-3d';
 import { extractForcesAtStation } from './station-forces';
+import { isSolidCircle } from '../section/solid-circle';
 import type { DiagramStation } from './member-diagram';
 import { ConcurrentDemand } from './concurrent-demand';
 import { CompleteDemandSet, IncompleteConcurrentDemandError, requireDemandInventories, demandCoverage, memberDemandScope, type DemandCoverage } from './complete-demand-set';
@@ -42,7 +43,7 @@ import { extractBeamStationBuffer3D, extractBeamStationsGrouped3D, isSolverReady
 import { autoVerifyFromResults, type AutoVerifyModelData, type AutoVerifyOptions } from './auto-verify';
 import type { ElementVerification } from './codes/argentina/cirsoc201';
 import {
-  checkSteelInteraction, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
+  checkSteelInteraction, engineSpec, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
   type SteelVerification, type SteelDesignParams, type SteelSpec, type SteelInteractionResult, type TensionConnection,
 } from './codes/argentina/cirsoc301';
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
@@ -1066,7 +1067,7 @@ function checkCompleteSteelMember(
   };
 
   const sdp: SteelDesignParams = {
-    ...(opts.spec ? { spec: opts.spec } : {}),
+    ...(opts.spec ? { spec: engineSpec(opts.spec) } : {}),
     Fy: material.fy!,
     Fu: (material as SteelMaterialData).fu!,
     E: (material as SteelMaterialData).e!,
@@ -1124,7 +1125,8 @@ function checkCompleteSteelMember(
     // A section without a shape is not taken as an I: the adapter has the engine refuse it. The
     // load height of F.2.2 is the member's declaration (`lengths.loadPosition`); undeclared, it
     // is read as `cirsoc301-verdict.ts` says (top flange, and the web where that fails).
-    ...(section.shape !== undefined ? { shape: section.shape } : {}),
+    // A solid round bar is a CHS whose wall reaches its centre; the checker reads it as a tie.
+    ...(section.shape !== undefined ? { shape: isSolidCircle(section as never) ? 'rod' : section.shape } : {}),
     /*
      * Rolled or welded: the section's declaration (`Section.fabrication`), or, when it makes none,
      * both readings (`withUndeclaredData`, `cirsoc301-verdict.ts`). Never inferred from the

@@ -14,6 +14,7 @@ import { physicalPlates, preparePlatesForAnalysis } from '../../store/physical-p
 import { meshBeforeAnalysis } from '../../store/mesh-policy.svelte';
 import { syncStairSteps } from '../stair-steps-sync';
 import { viewVisibility } from '../../store/view-state.svelte';
+import { t } from '../../i18n';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); });
@@ -27,7 +28,7 @@ describe('the steps the viewport draws', () => {
     await galleryExample('pro-rc-party-wall').load();
     const flights = physicalPlates().filter((p) => p.physical.stair).map((p) => p.id).sort((a, b) => a - b);
     expect(flights).toHaveLength(12);
-    expect(physicalPlates().filter((p) => p.physical.stair).every((p) => p.name.startsWith('Tramo') && p.physical.stair!.steps === 9)).toBe(true);
+    expect(physicalPlates().filter((p) => p.physical.stair).every((p) => p.name.startsWith(t('exData.plate.flight').replace('{k}', '').trim()) && p.physical.stair!.steps === 9)).toBe(true);
     const parent = new THREE.Group();
     syncStairSteps(parent, 'solid', nodeAt);
     expect(drawn(parent)).toEqual(flights);

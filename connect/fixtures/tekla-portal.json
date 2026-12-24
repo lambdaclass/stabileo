@@ -1,0 +1,366 @@
+{
+  "schema": "stabileo.tekla",
+  "version": 1,
+  "tekla": "2026.0",
+  "model": {
+    "name": "Portal",
+    "path": "C:\\TeklaStructuresModels\\Portal"
+  },
+  "parts": [
+    {
+      "id": "ID-C1",
+      "kind": "column",
+      "name": "COLUMN",
+      "profile": "HEB200",
+      "material": "S355JR",
+      "materialType": "STEEL",
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        0,
+        0,
+        4
+      ],
+      "axisY": [
+        1,
+        0,
+        0
+      ],
+      "profileType": "I"
+    },
+    {
+      "id": "ID-C2",
+      "kind": "column",
+      "name": "COLUMN",
+      "profile": "HE200B",
+      "material": "S355JR",
+      "materialType": "STEEL",
+      "start": [
+        6,
+        0,
+        0
+      ],
+      "end": [
+        6,
+        0,
+        4
+      ],
+      "axisY": [
+        1,
+        0,
+        0
+      ],
+      "profileType": "I"
+    },
+    {
+      "id": "ID-G",
+      "kind": "beam",
+      "name": "BEAM",
+      "profile": "IPE300",
+      "material": "S355JR",
+      "materialType": "STEEL",
+      "start": [
+        0,
+        0,
+        4
+      ],
+      "end": [
+        6,
+        0,
+        4
+      ],
+      "axisY": [
+        0,
+        0,
+        1
+      ],
+      "profileType": "I"
+    }
+  ],
+  "plates": [],
+  "materials": [
+    {
+      "name": "S355JR",
+      "type": "STEEL",
+      "e": 210000,
+      "nu": 0.3,
+      "density": 78.5
+    }
+  ],
+  "analysis": {
+    "name": "Portal AM",
+    "nodes": [
+      {
+        "id": "1",
+        "at": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "2",
+        "at": [
+          0,
+          0,
+          4
+        ]
+      },
+      {
+        "id": "3",
+        "at": [
+          6,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "4",
+        "at": [
+          6,
+          0,
+          4
+        ]
+      }
+    ],
+    "members": [
+      {
+        "part": "ID-C1",
+        "nodes": [
+          "1",
+          "2"
+        ],
+        "start": {
+          "dofs": [
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed"
+          ],
+          "springs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "support": true
+        },
+        "end": {
+          "dofs": [
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed"
+          ],
+          "springs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "support": false
+        }
+      },
+      {
+        "part": "ID-C2",
+        "nodes": [
+          "3",
+          "4"
+        ],
+        "start": {
+          "dofs": [
+            "fixed",
+            "fixed",
+            "fixed",
+            "free",
+            "free",
+            "free"
+          ],
+          "springs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "support": true
+        },
+        "end": {
+          "dofs": [
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed"
+          ],
+          "springs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "support": false
+        }
+      },
+      {
+        "part": "ID-G",
+        "nodes": [
+          "2",
+          "4"
+        ],
+        "start": {
+          "dofs": [
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed"
+          ],
+          "springs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "support": false
+        },
+        "end": {
+          "dofs": [
+            "fixed",
+            "fixed",
+            "fixed",
+            "fixed",
+            "free",
+            "fixed"
+          ],
+          "springs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "support": false
+        }
+      }
+    ],
+    "combinations": [
+      {
+        "id": "C1",
+        "name": "ULS",
+        "factors": [
+          {
+            "group": "G1",
+            "factor": 1.35
+          },
+          {
+            "group": "G2",
+            "factor": 1.5
+          }
+        ]
+      }
+    ]
+  },
+  "loadGroups": [
+    {
+      "id": "G1",
+      "name": "DEAD",
+      "type": "EUROCODE_PERMANENT_LOAD"
+    },
+    {
+      "id": "G2",
+      "name": "LIVE",
+      "type": "EUROCODE_LIVE_LOAD_HOUSING"
+    }
+  ],
+  "loads": [
+    {
+      "id": "L1",
+      "group": "G1",
+      "kind": "line",
+      "part": "ID-G",
+      "points": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          6,
+          0,
+          4
+        ]
+      ],
+      "forces": [
+        [
+          0,
+          0,
+          -8
+        ],
+        [
+          0,
+          0,
+          -8
+        ]
+      ],
+      "moments": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "L2",
+      "group": "G2",
+      "kind": "point",
+      "part": "ID-G",
+      "points": [
+        [
+          2,
+          0,
+          4
+        ]
+      ],
+      "forces": [
+        [
+          0,
+          0,
+          -20
+        ]
+      ],
+      "moments": [
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  ]
+}

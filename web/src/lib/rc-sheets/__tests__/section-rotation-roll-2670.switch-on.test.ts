@@ -73,7 +73,7 @@ it('reads a span turned throughout as before', () => {
   expect({ b: d.b, h: d.h }).toEqual({ b: 0.5, h: 0.3 });
 });
 
-it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('refuses a span with an oblique piece in %s', (code) => {
+it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const)('refuses a span with an oblique piece in %s', (code) => {
   const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
   for (const roll of [4.9, 5.1, 45, 85.1, 84.9]) {
     const d = span([{ roll: 0, my: 50, mz: 0 }, { roll, my: 50, mz: 0 }]);

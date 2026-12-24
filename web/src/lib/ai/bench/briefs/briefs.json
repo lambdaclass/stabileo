@@ -1,0 +1,13 @@
+{
+  "about": "Requests the live evaluation sends to a real model, through the app's own path, each scored by the bench (0 to 100). minScore is the floor a change of prompt, tools or model must keep; set from the first recorded baseline.",
+  "briefs": [
+    { "id": "shed-20x30", "mode": "pro", "request": "Nave de acero de 20 x 30 m, 6 m libres al alero, zona de Buenos Aires.", "expect": { "building": false }, "minScore": 0 },
+    { "id": "shed-crane-24", "mode": "pro", "request": "Nave industrial de 24 m de luz y 60 m de largo con puente grúa de 10 t, 8 m bajo viga carril.", "expect": { "building": false }, "minScore": 0 },
+    { "id": "truss-30", "mode": "3d", "request": "Una cercha plana de 30 m de luz para cubierta liviana, separadas cada 6 m.", "expect": { "building": false }, "minScore": 0 },
+    { "id": "portal-2d", "mode": "2d", "request": "Pórtico de un vano de 8 m y 4 m de alto con una carga distribuida de 20 kN/m en la viga.", "expect": { "building": false }, "minScore": 0 },
+    { "id": "rc-4-storeys", "mode": "pro", "request": "Edificio de hormigón armado de 4 pisos de 3 m, planta de 15 x 20 m con columnas cada 5 m, losas macizas.", "expect": { "building": true, "storeys": 4 }, "minScore": 0 },
+    { "id": "rc-8-storeys-lift", "mode": "pro", "request": "Edificio de viviendas de 8 pisos, planta de 12 x 24 m, con ascensor y escalera en el centro.", "expect": { "building": true, "storeys": 8, "lift": true }, "minScore": 0 },
+    { "id": "footbridge-30", "mode": "pro", "request": "Pasarela peatonal de 30 m de luz y 2,5 m de ancho.", "expect": { "building": false }, "minScore": 0 },
+    { "id": "beam-2d", "mode": "2d", "request": "Viga simplemente apoyada de 6 m con una carga puntual de 50 kN en el centro.", "expect": { "building": false }, "minScore": 0 }
+  ]
+}

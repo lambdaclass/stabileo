@@ -1,4 +1,5 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'ai.tokens.one',
   "admin.ads.channel.email",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
@@ -713,4 +714,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "whatif.thermalTerm",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'autoLoad.familyName.peru',
+  'loads.pe.seismic.derivation.level',
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
+  'loads.pe.seismic.derivation.storey',
+  'interop.diff.field.material',
 ];

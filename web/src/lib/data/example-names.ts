@@ -44,14 +44,54 @@ const CASE = first(
 
 const MATERIAL = first(
   exact({ 'Cable de acero': 'exData.mat.cable' }),
-  pattern(/^(?:Acero|Steel) ([A-Z]+-?\d+)$/, 'exData.mat.steel', 'g'),
+  pattern(/^(?:Acero|Steel) ([A-Z].*)$/, 'exData.mat.steel', 'g'),
   pattern(/^Hormigón (H-\d+)$/, 'exData.mat.concrete', 'g'),
+  (name) => { const m = /^H-?(\d+)$/.exec(name); return m ? tp('exData.mat.concrete', { g: `H-${m[1]}` }) : null; },
 );
 
+const ROLES: Record<string, string> = {
+  'Leg': 'exData.sec.role.leg', 'Intermediate Leg': 'exData.sec.role.intermediateLeg', 'Horizontal': 'exData.sec.role.horizontal',
+  'Brace': 'exData.sec.role.brace', 'Conductor': 'exData.sec.role.conductor', 'Secondary': 'exData.sec.role.secondary',
+  'Diagrid': 'exData.sec.role.diagrid', 'Ring beam': 'exData.sec.role.ringBeam', 'Core column': 'exData.sec.role.coreColumn',
+};
+
 const SECTION = first(
-  pattern(/^(?:Viga|Beam) (\d+×\d+)$/, 'exData.sec.beam', 'd'),
-  pattern(/^Col (\d+×\d+)$/, 'exData.sec.column', 'd'),
+  pattern(/^(?:Viga|Beam|VR?) (\d+×\d+)$/, 'exData.sec.beam', 'd'),
+  pattern(/^(?:Col|C) (\d+×\d+)$/, 'exData.sec.column', 'd'),
+  pattern(/^RC Rib (\d+×\d+)$/, 'exData.sec.rib', 'd'),
+  (name) => { const m = /^(.+?) — (.+)$/.exec(name); return m && ROLES[m[1]!] ? `${t(ROLES[m[1]!]!)} — ${m[2]}` : null; },
 );
+
+const GROUP = exact({
+  'Correas': 'exData.group.purlins', 'Correas de alero': 'exData.group.eavePurlins', 'Largueros': 'exData.group.girts', 'Tensores': 'exData.group.guys',
+});
+
+const LEVEL: Rename = first(
+  exact({ 'PB': 'exData.level.ground', 'Planta alta': 'exData.level.upper', 'Azotea': 'exData.level.roof', 'Sobre-recorrido': 'exData.level.overrun' }),
+  (name) => { const m = /^(\d+)º piso$/.exec(name); return m ? tp('exData.level.floor', { n: m[1]! }) : null; },
+);
+
+const PLATE_PART = exact({ '(arriba)': 'exData.part.top', '(abajo)': 'exData.part.bottom', '(junto a la puerta)': 'exData.part.byDoor' });
+
+const PLATE_KIND: Rename = first(
+  exact({
+    'Losa de sobre-recorrido': 'exData.plate.overrunSlab', 'Tabique escalera frente': 'exData.plate.stairFront',
+    'Tabique ascensor frente': 'exData.plate.liftFront', 'Descanso': 'exData.plate.landing', 'Descanso de piso': 'exData.plate.floorLanding',
+  }),
+  pattern(/^Losa (.+)$/, 'exData.plate.slab', 'id'),
+  pattern(/^Tabique escalera (\d+)$/, 'exData.plate.stairWall', 'k'),
+  pattern(/^Tabique ascensor (\d+)$/, 'exData.plate.liftWall', 'k'),
+  pattern(/^Tabique caja (\d+)$/, 'exData.plate.shaftWall', 'k'),
+  pattern(/^Tramo (\d+)$/, 'exData.plate.flight', 'k'),
+);
+
+/** "Losa 1A–2B · 1º piso (arriba)": the member, its level and a part of it, each renamed; null unless all of them are known. */
+function plateName(name: string): string | null {
+  const m = /^(.+?) · (.+?)(?: (\([^)]+\)))?$/.exec(name);
+  if (!m) return null;
+  const kind = PLATE_KIND(m[1]!), level = LEVEL(m[2]!), part = m[3] ? PLATE_PART(m[3]) : '';
+  return kind !== null && level !== null && part !== null ? `${kind} · ${level}${part ? ` ${part}` : ''}` : null;
+}
 
 /** Rename the loaded example's project, cases, materials and sections into the app's language. */
 export function localiseExampleNames(nameKey: string): void {
@@ -68,5 +108,17 @@ export function localiseExampleNames(nameKey: string): void {
   for (const s of modelStore.sections.values()) {
     const v = SECTION(s.name);
     if (v !== null && v !== s.name) modelStore.updateSection(s.id, { name: v });
+  }
+  for (const g of [...modelStore.model.groups.values()]) {
+    const v = g.kind === 'physicalMember' ? plateName(g.name) : GROUP(g.name);
+    if (v !== null && v !== g.name) modelStore.renameGroup(g.id, v);
+  }
+  for (const c of [...modelStore.combinations]) {
+    const v = c.name.replace(/(\d),(\d)/g, '$1.$2').replace(/Grúa (\d+)/g, (_, n: string) => tp('exData.combo.crane', { n }));
+    if (v !== c.name) modelStore.updateCombination(c.id, { name: v });
+  }
+  const grid = modelStore.grid;
+  if (grid?.levels?.some((l) => { const v = LEVEL(l.name); return v !== null && v !== l.name; })) {
+    modelStore.setGrid({ ...grid, levels: grid.levels.map((l) => ({ ...l, name: LEVEL(l.name) ?? l.name })) });
   }
 }

@@ -3,6 +3,7 @@
  * belongs to the model and the results on screen. A profile changed in the sheet is an edit like
  * any other, so the check it showed is out of date until the model is solved and checked again.
  */
+import { bindSteelOfSheet } from './design-code-choice';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { regulationsStore } from './regulations.svelte';
@@ -18,7 +19,7 @@ import { DEFAULT_UNIFY, unifySteps, type UnifyCriteria, type UnifyPlan, type Uni
 import { proposalSteps, worstFirst, type Proposal } from '../steel-sheets/proposals';
 import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
 import { VERDICT_RANK, checkerFor, joinTrials, type CheckProgress, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
-import { STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
+import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
 import { bracingWrites, pieceRuns, type BracingPatch } from '../steel-sheets/bracing';
@@ -27,14 +28,16 @@ import type { SteelTypicals, TypicalAngles, TypicalConnection } from '../engine/
 import type { SteelRole } from '../steel-sheets/groups';
 
 const FROM_FOREIGN: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', aisc360: 'aisc360-22', ec3: 'en1993-1-1', 'ec3-uk': 'en1993-1-1' };
-const FROM_FAMILY: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', eurocode: 'en1993-1-1', 'aci-aisc': 'aisc360-22' };
+const FROM_FAMILY: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', eurocode: 'en1993-1-1', 'aci-aisc': 'aisc360-22', colombia: 'nsr10-f2', india: 'is800-2007', brazil: 'nbr8800-2008' };
 
-/** The project's own choice, else the steel code it designs to, else the family of its load codes, else CIRSOC 301. */
+/** The project's own choice, else the steel code it designs to, else the steel code of its regulations, else the family of its load codes, else CIRSOC 301. */
 export function steelSheetCode(): SteelSheetCode {
   const d = designData();
   const own = d.steelSheets?.code;
   if (own && STEEL_SHEET_CODES[own]) return own;
-  return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
+  const bound = (regulationsStore.roles as { steel?: { adapterId?: string | null } } | undefined)?.steel?.adapterId;
+  const fromRole = STEEL_SHEET_CODE_LIST.find((c) => STEEL_SHEET_CODES[c].adapterId === bound);
+  return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? fromRole ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
 }
 
 export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'steelSheet.error.stopped' | 'engine.unavailable' | 'steelSheet.error.engine' | NonNullable<ReturnType<typeof stationDemandBasis>['withheld']>;
@@ -82,7 +85,7 @@ export function setCutSettings(patch: { waste?: number; stock?: number; round?: 
 const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** The Calculate button's solve; true when it solved and the design can read every combination. */
-async function solveAsCalculate(): Promise<boolean> {
+export async function solveAsCalculate(): Promise<boolean> {
   const o = await runGlobalSolve();
   return o.ok && !!resultsStore.results3D && !stationDemandBasis().withheld;
 }
@@ -275,16 +278,18 @@ function createSteelSheets() {
   function pacer(run: number, rounds: boolean): Pace {
     const now = () => ({ epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration });
     let at = now();
+    // The project the run began on: another one opened between two stages stops it, before it solves or reads the other.
+    const began = at.epoch;
     let solving = false;
-    const live = () => { const n = now(); return run === paceRun && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
+    const live = () => { const n = now(); return run === paceRun && n.epoch === began && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
     return {
       async at(stage, round) {
-        if (run !== paceRun) throw new Stopped();
+        if (run !== paceRun || modelStore.loadEpoch !== began) throw new Stopped();
         // Only the solve's own results may change across it: a model edited meanwhile stops the run.
         if (solving && (modelStore.loadEpoch !== at.epoch || modelStore.modelVersion !== at.version)) throw new Stopped();
         progress = { stage, done: 0, total: 0, round: rounds ? round : null };
         await drawn();
-        if (run !== paceRun) throw new Stopped();
+        if (run !== paceRun || modelStore.loadEpoch !== began) throw new Stopped();
         at = now();
         solving = stage === 'solving';
       },
@@ -383,7 +388,9 @@ function createSteelSheets() {
     get proposing() { return proposing; },
 
     setCode(code: SteelSheetCode): Promise<void> {
-      if (code === steelSheetCode()) return Promise.resolve();
+      const before = steelSheetCode();
+      bindSteelOfSheet(code);
+      if (code === before) return Promise.resolve();
       patchOwnDesignData({ steelSheets: { ...designData().steelSheets, code } });
       fix = null;
       return resultsStore.results3D ? this.verify() : Promise.resolve();

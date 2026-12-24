@@ -106,10 +106,13 @@ export type SteelLoadHeight =
 // ---------------------------------------------------------------------------
 
 /** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
-export type SteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+/** The sheet's specification: NSR-10 F.2 and NBR 8800:2008 are checked through the AISC branch and read by `design/nsr10-f2.ts` and `design/nbr8800.ts`. */
+export type SteelSpec = EngineSteelSpec | 'nsr10-f2' | 'nbr8800-2008';
+export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' || s === 'nbr8800-2008' ? 'aisc360-22' : s);
 
 export interface SteelDesignParams {
-  spec?: SteelSpec;
+  spec?: EngineSteelSpec;
   Fy: number;    // tension de fluencia (MPa)
   Fu: number;    // tension de rotura (MPa)
   E: number;     // modulo de elasticidad (MPa)
@@ -491,7 +494,7 @@ export function statusFromRatio(ratio: number): VerifStatus {
 }
 
 /** Section family the engine classifies. Absent => 'I'. */
-export type SteelShape = 'I' | 'U' | 'T' | 'box' | 'RHS' | 'CHS' | 'solid' | 'L' | '2L';
+export type SteelShape = 'I' | 'U' | 'T' | 'box' | 'RHS' | 'CHS' | 'solid' | 'rod' | 'L' | '2L';
 
 /** Map an app shape name to the checker's family, or null for one it cannot classify. */
 export function steelShapeOf(shape: string | undefined): SteelShape | null {
@@ -503,6 +506,7 @@ export function steelShapeOf(shape: string | undefined): SteelShape | null {
     case 'RHS': return 'RHS';
     case 'CHS': return 'CHS';
     case 'rect': case 'solid': return 'solid';
+    case 'rod': return 'rod';
     case 'L': return 'L';
     case '2L': return '2L';
     default: return null; // 'C' (cold-formed, CIRSOC 303) and anything else

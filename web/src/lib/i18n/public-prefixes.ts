@@ -12,5 +12,10 @@
  * before its own body, where the registration landed. With only this subset loaded at that moment,
  * a key outside it comes back from `t()` as the key itself: every fresh Basic and PRO session named
  * its project `tabBar.newStructure` (`e2e/no-raw-i18n-keys.spec.ts`, #719).
+
+ * The same holds for a new model's load case and steel names.
  */
-export const PUBLIC_KEY_PREFIXES = ['landing.', 'blog.', 'changelog.', 'contact.', 'tabBar.newStructure', 'legal.'];
+export const PUBLIC_KEY_PREFIXES = [
+  'landing.', 'blog.', 'changelog.', 'contact.', 'tabBar.newStructure', 'legal.',
+  'loadCase.defaultDead', 'loadCase.defaultLive', 'loadCase.defaultWind', 'loadCase.defaultEarthquake', 'material.steelA36',
+];

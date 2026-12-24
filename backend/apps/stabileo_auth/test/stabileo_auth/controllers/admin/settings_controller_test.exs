@@ -18,6 +18,10 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
         "assignments_enabled" => false,
         "editor_requires_account" => false,
         "cloud_projects_limit" => 1,
+        "ai_service_enabled" => false,
+        "ai_purchases_enabled" => false,
+        "ai_markup_percent" => 50,
+        "ai_signup_grant_micros" => 0,
         "terms_version" => StabileoAuth.Consents.terms_version()
       },
       overrides
@@ -162,6 +166,47 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
     end
 
     assert StabileoRepo.Features.cloud_projects_limit() == 1
+  end
+
+  test "turns Stabileo AI on and sets its markup and starting balance", %{token: token} do
+    changes = %{
+      "ai_service_enabled" => true,
+      "ai_markup_percent" => 20,
+      "ai_signup_grant_micros" => 2_000_000
+    }
+
+    body = admin_request(:put, "/settings", changes, token) |> json_body(200)
+
+    assert Map.take(body["data"], Map.keys(changes)) == changes
+    assert StabileoRepo.Features.ai_service_enabled?()
+    assert StabileoRepo.Features.ai_markup_percent() == 20
+    assert StabileoRepo.Features.ai_signup_grant_micros() == 2_000_000
+    assert request(:get, "/config") |> json_body(200) |> Map.get("ai_service_enabled") == true
+    assert [audit] = Repo.all(StabileoRepo.Schemas.AdminAction)
+    assert audit.details == changes
+  end
+
+  test "422 for an AI markup or starting balance out of range", %{token: token} do
+    for value <- [-1, 501, 1.5, "20", true] do
+      body =
+        admin_request(:put, "/settings", %{"ai_markup_percent" => value}, token)
+        |> json_body(422)
+
+      assert body["details"]["ai_markup_percent"] == [
+               "must be a whole number from 0 to 500"
+             ]
+    end
+
+    body =
+      admin_request(:put, "/settings", %{"ai_signup_grant_micros" => 100_000_001}, token)
+      |> json_body(422)
+
+    assert body["details"]["ai_signup_grant_micros"] == [
+             "must be a whole number from 0 to 100000000"
+           ]
+
+    assert StabileoRepo.Features.ai_markup_percent() == 50
+    assert StabileoRepo.Features.ai_signup_grant_micros() == 0
   end
 
   test "422 when no known flag is given", %{token: token} do

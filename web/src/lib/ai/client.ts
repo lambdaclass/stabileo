@@ -11,7 +11,7 @@ import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '
 import { APP_VERSION } from '../build-info';
 import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
-import type { LlmImage } from './providers/types';
+import type { LlmImage, LlmProgress } from './providers/types';
 import type { BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 
@@ -73,6 +73,15 @@ export interface BuildModelResponse {
   snapshot: Record<string, unknown> | null;
   /** A building to place with the Building commands (PRO), in place of a snapshot. */
   building?: BuildingSpec | PlanBuildingSpec;
+  /** A structure of the app's generators (a shed, a truss, a vault…), in place of a snapshot. */
+  generated?: import('./capabilities/parametric').GeneratedSpec;
+  bridge?: import('../bridge/spec').BridgeSpec;
+  system?: import('./knowledge/system-spec').SystemSpec;
+  brief?: import('./knowledge/brief').KnowledgeBrief;
+  /** What the AI read and asks before building, in place of a model. */
+  ask?: import('./capabilities/ask').AskSpec;
+  /** Variants of a shed to build, size and compare, in place of a model. */
+  compare?: import('./capabilities/compare').CompareSpec;
   message: string;
   changeSummary?: string;
   scopeRefusal?: boolean;
@@ -94,6 +103,10 @@ export interface ModelContext {
   elementTypes: string[];
   floorHeights: number[];
   bayWidths: number[];
+  /** What the person has selected (`selection-context.ts`). */
+  selection?: import('./selection-prompt').SelectionContext;
+  /** The solved model in numbers, with the ids they are about (`model-digest.ts`). */
+  resultsDigest?: string;
 }
 
 /** Inputs for buildModelContext — decoupled from store for testability. */
@@ -103,7 +116,7 @@ export interface ModelStoreView {
   sections: Map<number, { id: number; name: string }>;
   materials: Map<number, { id: number; name: string }>;
   supports: Map<number, { id: number; type: string }>;
-  loads: unknown[];
+  loads: readonly unknown[];
 }
 
 /** Build a compact ModelContext from store data. */
@@ -318,8 +331,15 @@ export async function reviewModel(
   context?: string,
 ): Promise<ReviewModelResponse> {
   const creds = aiKeys.active;
-  if (creds) return (await browserProvider()).reviewModel(creds, artifact, locale, context);
-  return post('/api/ai/review-model', { artifact, locale, context });
+  const r: ReviewModelResponse = creds
+    ? await (await browserProvider()).reviewModel(creds, artifact, locale, context)
+    : await post('/api/ai/review-model', { artifact, locale, context });
+  return { ...r, findings: withContent(r.findings) };
+}
+
+/** The findings that say something: a model sometimes returns one with every field empty. */
+export function withContent(findings: readonly ReviewFinding[]): ReviewFinding[] {
+  return findings.filter((f) => [f.title, f.explanation, f.recommendation].some((x) => typeof x === 'string' && x.trim() !== ''));
 }
 
 export async function explainDiagnostic(
@@ -364,6 +384,9 @@ export interface BuildOptions {
   /** Images attached to this turn: only the browser providers take them. */
   images?: LlmImage[];
   pro?: boolean;
+  onProgress?: (p: LlmProgress) => void;
+  /** A mode the person chose: `build` always answers with a tool, `ask` never gets one. */
+  intent?: 'build' | 'ask';
 }
 
 export const aiTakesImages = (): boolean => aiKeys.active !== null;
@@ -372,6 +395,18 @@ export interface SolverDiagnosticMsg {
   code: string;
   severity: string;
   message: string;
+}
+
+export async function readPlanImage(image: LlmImage, hint: string, locale: string, brief: string, signal?: AbortSignal, onProgress?: (p: LlmProgress) => void) {
+  const creds = aiKeys.active;
+  if (!creds) throw new Error(t('planRead.err.noAi'));
+  return (await browserProvider()).readPlan(creds, image, hint, locale, brief, signal, onProgress);
+}
+
+export async function editPlanReadingText(digest: string, request: string, locale: string, signal?: AbortSignal) {
+  const creds = aiKeys.active;
+  if (!creds) throw new Error(t('planRead.err.noAi'));
+  return (await browserProvider()).editPlanReading(creds, digest, request, locale, signal);
 }
 
 export async function buildModel(

@@ -1,5 +1,9 @@
 <script lang="ts">
   import InfoTip from '../InfoTip.svelte';
+  import RebarGradeOptions from './RebarGradeOptions.svelte';
+  import { rebarRegionOfFamily } from '../../lib/data/reinforcing-steels';
+  import { loadFamilyOfRegulations } from '../../lib/codes/families/stacks';
+  import { regulationsStore } from '../../lib/store/regulations.svelte';
   /**
    * The project's design data, the ones most edited first: the reinforcing steel and the bar
    * diameters each family chooses among, each kind of element's exposure and clear cover against
@@ -68,8 +72,7 @@
     <div class="dd-row">
       <label class="dd-inline">{t('designData.grade')}
         <select value={d.rebarGrade} onchange={(e) => grade(e.currentTarget.value)} data-testid="design-data-grade">
-          {#each REBAR_GRADES as g}<option value={g.name}>{g.name}</option>{/each}
-          {#if !REBAR_GRADES.some((g) => g.name === d.rebarGrade)}<option value={d.rebarGrade}>{d.rebarGrade}</option>{/if}
+          <RebarGradeOptions current={d.rebarGrade} first={rebarRegionOfFamily(loadFamilyOfRegulations(regulationsStore.roles))} />
         </select>
       </label>
       <label class="dd-inline">fy <input type="number" min="200" step="10" value={d.rebarFy} onchange={(e) => patchDesignData({ rebarFy: Number(e.currentTarget.value) || d.rebarFy })} data-testid="design-data-fy" /> MPa</label>
