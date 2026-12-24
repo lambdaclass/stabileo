@@ -133,7 +133,7 @@
   import { updateGrid as _updateGrid, gridLayout, gridKey, createFatAxes as _createFatAxes, addAxisLabels as _addAxisLabels } from '../lib/viewport3d/grid';
   import { syncNodes as _syncNodes, syncElements as _syncElements, syncSupports as _syncSupports, syncLoads as _syncLoads, syncShells as _syncShells, syncSelection as _syncSelection, syncLocalAxes as _syncLocalAxes, syncMemberOffsets as _syncMemberOffsets, syncShellOffsets as _syncShellOffsets, applyElementVisibility, ghostDetailedSlabs, type SceneSyncContext } from '../lib/viewport3d/scene-sync';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
-  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, renderedShellContour, renderedResultLayer, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, deformedOnScreen, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
+  import { syncDeformed as _syncDeformed, dropDeformed as _dropDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, renderedShellContour, renderedResultLayer, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, deformedOnScreen, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
   import { applyLowDetail, isHeavyModel } from '../lib/viewport3d/lod';
   import { meshHidden, shellContourActive } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
@@ -160,6 +160,7 @@
   // Declared here so $effect blocks can call invalidate() from outside onMount.
   // The actual implementation is assigned inside onMount once the renderer exists.
   let invalidate: () => void = () => {};
+  let invalidateCamera: () => void = () => {};
 
   /** The bridge's roadway and lanes over its deck, while bridge mode is open. */
   let bridgeGroup: THREE.Group | null = null;
@@ -748,7 +749,7 @@
     // Sync camera state to uiStore on orbit change (throttled)
     let cameraSyncTimer: ReturnType<typeof setTimeout> | null = null;
     controls.addEventListener('change', () => {
-      invalidate(); // Re-render on orbit/pan/zoom via OrbitControls
+      invalidateCamera();
       if (cameraSyncTimer) return; // throttle
       cameraSyncTimer = setTimeout(() => {
         cameraSyncTimer = null;
@@ -798,6 +799,8 @@
     // the scene is dirty (needsRender=true) or continuous rendering is required
     // (animations, keyboard navigation, or the user override flag).
     let needsRender = true;
+    let sceneDirty = true;
+    let batchesDirty = true;
     let dampingFrames = 0; // extra frames for OrbitControls damping to settle
 
     /** Check if any animation is currently active that requires continuous rendering */
@@ -840,10 +843,18 @@
     /** Mark the scene as needing a re-render and make sure a frame is pending. */
     function _invalidate() {
       needsRender = true;
+      sceneDirty = true;
+      frame.schedule();
+    }
+
+    /** A frame for the camera alone: nothing in the scene moved, so no object's matrix is worked out again. */
+    function _invalidateCamera() {
+      needsRender = true;
       frame.schedule();
     }
     // Expose invalidate to the outer scope for use in $effect blocks
     invalidate = _invalidate;
+    invalidateCamera = _invalidateCamera;
 
     const _panVec = new THREE.Vector3();
     const _orbitSpherical = new THREE.Spherical();
@@ -906,6 +917,8 @@
     function renderOnce() {
       if (!needsRender && !needsContinuous()) return;
       needsRender = false;
+      let dirty = sceneDirty || buildTimelapse.active || uiStore.continuousRendering;
+      sceneDirty = false;
 
       // Keyboard camera movement
       handleKeyboardCamera();
@@ -931,6 +944,7 @@
         if (lastNodeDist < 0 || Math.abs(d - lastNodeDist) > lastNodeDist * 0.08) {
           lastNodeDist = d;
           applyNodeRadius();
+          dirty = true;
         }
         /*
          * The grid rebuilds when its LAYOUT would change, not when the camera has
@@ -949,6 +963,7 @@
           if (key !== lastGridKey) {
             lastGridKey = key;
             updateGrid();
+            dirty = true;
           }
         }
       }
@@ -966,6 +981,7 @@
         if (dampingFrames === 0 && !isOrbiting) {
           if (!buildTimelapse.active) renderer.setPixelRatio(idlePixelRatio);
           setLowDetail(false);
+          dirty = true;
         }
       }
 
@@ -973,6 +989,7 @@
       const _animDeformed = resultsStore.animateDeformed && _dt === 'deformed' && resultsStore.screen.results3D;
       const _animMode = _dt === 'modeShape' && resultsStore.modalResult3D;
       const _animBuckling = _dt === 'bucklingMode' && resultsStore.bucklingResult3D;
+      const drawnBefore = resultsCtx.deformedGroup;
       if (_animDeformed || _animMode || _animBuckling) {
         if (_animMode || _animBuckling) {
           // Mode shapes always animate — syncDeformed handles the sin() internally
@@ -980,20 +997,19 @@
         } else {
           const baseScale = resultsStore.deformedScale;
           const animScale = baseScale * deformedAnimationShare(performance.now(), resultsStore.animSpeed);
-          // Only rebuild if scale changed meaningfully (avoid per-frame full rebuild)
-          if (resultsCtx.lastDeformedAnimScale === null || Math.abs(animScale - resultsCtx.lastDeformedAnimScale) > baseScale * 0.02) {
-            resultsCtx.lastDeformedAnimScale = animScale;
-            syncDeformed(animScale);
-          }
+          resultsCtx.lastDeformedAnimScale = animScale;
+          syncDeformed(animScale);
         }
       } else if (deformedGroup && resultsCtx.lastDeformedAnimScale !== null) {
         // Animation was running but conditions no longer met (model cleared, example changed, etc.)
         // Clean up immediately to avoid ghost deformed shape lingering until reactive effect fires
-        resultsParent.remove(deformedGroup);
-        disposeObject(deformedGroup);
+        _dropDeformed(resultsCtx);
         deformedGroup = null;
         resultsCtx.lastDeformedAnimScale = null;
       }
+
+      if (resultsCtx.deformedGroup !== drawnBefore) dirty = true;
+      else if (!dirty && (_animDeformed || _animMode || _animBuckling)) resultsCtx.deformedGroup?.updateMatrixWorld();
 
       // Despiece pull-apart (one-shot easeOutCubic 0→1, then static).
       if (_dt === 'despiece' && resultsStore.results3D) {
@@ -1009,9 +1025,14 @@
 
       const _perfT0 = perfHud.on ? performance.now() : 0;
       nodesInstanced.setPixelRatio(renderer.getPixelRatio());
-      if (toneDirty) { toneDirty = false; applyCategoryTones(); }
+      if (toneDirty) { toneDirty = false; dirty = true; applyCategoryTones(); }
       const soloHidden = __PUBLIC_FEATURES__.proRcSheets && sceneHost.solo ? hideAllBut(scene) : null;
-      if (__PUBLIC_FEATURES__.proPlatesUnified && !isOrbiting && dampingFrames === 0) for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
+      if (dirty || soloHidden) batchesDirty = true;
+      if (__PUBLIC_FEATURES__.proPlatesUnified && batchesDirty && !isOrbiting && dampingFrames === 0) {
+        for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
+        batchesDirty = !!soloHidden;
+      }
+      scene.matrixWorldAutoUpdate = dirty;
       try {
         renderer.render(scene, camera);
         if (import.meta.env.VITE_E2E === '1') {
@@ -1123,6 +1144,7 @@
         elementsBatchedMesh: elementsBatched.mesh,
         renderMode: uiStore.renderMode3D,
       }, { resultsColoringActive, heavyModel });
+      resultsCtx.deformedSolids?.hideRest();
     }
     exitOrbitLOD = () => {
       isOrbiting = false;
@@ -1684,6 +1706,7 @@
     // Quick/exact, and the displacement labels "show displacements" adds.
     deformedView.exact;
     resultsStore.showDeformedValues;
+    uiStore.renderMode3D;
     // A time-history instant is drawn through the deformed view; scrubbing re-syncs it.
     timeHistoryView.step;
     timeHistoryView.shown;
@@ -1737,6 +1760,7 @@
     // …and after a selection, whose highlight restyles (and shows) the member meshes.
     uiStore.selectedElements; uiStore.selectedNodes;
     applyElementVisibility(elementGroups, elementsBatched?.mesh, elementsParent, hide, uiStore.renderMode3D === 'wireframe');
+    resultsCtx?.deformedSolids?.hideRest();
     invalidate();
   });
 
@@ -1961,6 +1985,7 @@
     uiStore.elementColorMode;
     if (uiStore.elementColorMode === 'byGroup') modelStore.model.groups;
     syncSelection();
+    resultsCtx?.deformedSolids?.recolor();
     invalidate();
   });
 

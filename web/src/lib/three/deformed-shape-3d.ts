@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 import { COLORS } from './selection-helpers';
-import { SHELL_SHAPE_OPACITY } from './result-colors';
+import { memberStations } from './member-stations';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Node, Element } from '../store/model.svelte';
 import { memberLocalCurve, type ElementEI, type LocalCurve } from '../engine/member-deflection';
@@ -114,6 +114,8 @@ export function createDeformedLines(
   _eiMap?: Map<number, ElementEI>,
   _leftHand?: boolean,
   sections?: Map<number, { rotation?: number }>,
+  /** Without forces, curve each member by its end rotations, as a mode shape's members bend. */
+  curved = false,
 ): THREE.Group {
   const group = new THREE.Group();
   group.userData = { type: 'deformed' };
@@ -176,6 +178,14 @@ export function createDeformedLines(
       } catch {
         p0 = []; p1 = [];
       }
+    } else if (curved && !takesNoBending(elem)) {
+      const nodeI = { x: nI.x, y: nI.y, z: nI.z ?? 0 }, nodeJ = { x: nJ.x, y: nJ.y, z: nJ.z ?? 0 };
+      const s = memberStations(elem, { nodeI, nodeJ, dispI: dI, dispJ: dJ, roll: (elem.rollAngle ?? 0) + (sections?.get(elem.sectionId)?.rotation ?? 0) });
+      s?.xi.forEach((t, i) => {
+        const at = new THREE.Vector3(nodeI.x + (nodeJ.x - nodeI.x) * t, nodeI.y + (nodeJ.y - nodeI.y) * t, nodeI.z + (nodeJ.z - nodeI.z) * t);
+        p0.push(at);
+        p1.push(new THREE.Vector3(at.x + s.u[i * 3]!, at.y + s.u[i * 3 + 1]!, at.z + s.u[i * 3 + 2]!));
+      });
     } else {
       for (let i = 0; i <= SEGMENTS_PER_ELEMENT; i++) {
         const t = i / SEGMENTS_PER_ELEMENT;
@@ -219,60 +229,5 @@ export function createDeformedLines(
   group.userData.setScale = setScale;
   group.userData.material = mat;
 
-  return group;
-}
-
-/**
- * The deformed shape of the SHELLS.
- *
- * ── Why this exists ────────────────────────────────────────────────
- *
- * `createDeformedLines` walks `elements`, which are members. A raft modelled
- * the correct way — plates with a thickness and no bars — therefore produced
- * an empty deformed shape: the slider moved and nothing on screen answered,
- * on a structure whose whole behaviour IS its deflection.
- *
- * Each face is drawn as its outline through the displaced corners, which is
- * the deformed mesh every post-processor draws and is what makes a dishing
- * raft read as a dish. Corner displacements only: the field inside a shell is
- * the element's own shape functions, and interpolating between four corners
- * is the honest approximation — the same one the stress contour makes, and
- * for the same reason.
- */
-export function createDeformedShells(
-  plates: Map<number, { nodes: readonly number[] }>,
-  quads: Map<number, { nodes: readonly number[] }>,
-  nodes: Map<number, Node>,
-  displacements: Displacement3D[],
-  scale: number,
-  color = 0x22d3a5,
-): THREE.Group {
-  const group = new THREE.Group();
-  group.userData = { type: 'deformedShells' };
-
-  const byNode = new Map<number, Displacement3D>();
-  for (const d of displacements) byNode.set(d.nodeId, d);
-
-  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: SHELL_SHAPE_OPACITY });
-
-  const outline = (ids: readonly number[]) => {
-    const pts: THREE.Vector3[] = [];
-    for (const id of ids) {
-      const n = nodes.get(id);
-      if (!n) return;
-      const d = byNode.get(id);
-      pts.push(new THREE.Vector3(
-        n.x + (d?.ux ?? 0) * scale,
-        (n.y ?? 0) + (d?.uy ?? 0) * scale,
-        ((n as { z?: number }).z ?? 0) + (d?.uz ?? 0) * scale,
-      ));
-    }
-    if (pts.length < 3) return;
-    pts.push(pts[0].clone());
-    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
-  };
-
-  for (const [, p] of plates) outline(p.nodes);
-  for (const [, q] of quads) outline(q.nodes);
   return group;
 }

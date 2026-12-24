@@ -261,6 +261,9 @@ export function syncElements(ctx: SceneSyncContext): void {
     const ls = physicalOf(id);
     return ls ? ls.map((l) => `${l.z0.toFixed(4)}:${l.z1.toFixed(4)}:${l.polygons.map((p) => p.outer.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(';')).join('/')}`).join('|') : '';
   };
+  const mapDt = resultsStore.screen.diagram;
+  const mapOwnsColors = resultsStore.screen.results3D != null
+    && (mapDt === 'axialColor' || mapDt === 'colorMap' || mapDt === 'verification');
   // Signature captures everything that forces a rebuild of the element mesh:
   // endpoint positions, type, hinges, section geometry, roll, render mode.
   for (const [id, elem] of storeElements) {
@@ -299,9 +302,6 @@ export function syncElements(ctx: SceneSyncContext): void {
        * these colours; `syncColorMap3D` sets them and turning the map off
        * restores the type default on the next sync.
        */
-      const mapDt = resultsStore.screen.diagram;
-      const mapOwnsColors = resultsStore.screen.results3D != null
-        && (mapDt === 'axialColor' || mapDt === 'colorMap' || mapDt === 'verification');
       if (!mapOwnsColors) {
         const baseColor = memberBaseColour(elem, renderMode === 'wireframe', groupOf);
         if (eb.getBaseColor(id) !== baseColor) {

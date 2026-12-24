@@ -24,6 +24,7 @@ export class ElementsBatched {
 
   private geo: LineSegmentsGeometry;
   private mat: LineMaterial;
+  private readonly linewidth: number;
 
   private capacity: number;
   public count: number = 0;
@@ -46,10 +47,11 @@ export class ElementsBatched {
     this.positions = new Float32Array(this.capacity * 6);
     this.colors = new Float32Array(this.capacity * 6);
 
+    this.linewidth = opts.linewidth ?? 3;
     this.geo = new LineSegmentsGeometry();
     this.mat = new LineMaterial({
       color: 0xffffff,
-      linewidth: opts.linewidth ?? 3,
+      linewidth: this.linewidth,
       worldUnits: false,
       resolution: fatLineResolution,
       vertexColors: true,
@@ -239,6 +241,15 @@ export class ElementsBatched {
     if (want.size || this.dimmed.size) this.colorDirty = true;
     this.dimmed = want;
     this.flush();
+  }
+
+  /** Thin and faint, as the axes a deformed shape is read against. */
+  setReference(on: boolean): void {
+    if (on === this.mat.transparent) return;
+    this.mat.transparent = on;
+    this.mat.opacity = on ? 0.5 : 1;
+    this.mat.linewidth = on ? 1 : this.linewidth;
+    this.mat.needsUpdate = true;
   }
 
   dispose(): void {

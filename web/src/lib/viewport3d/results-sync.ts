@@ -18,7 +18,8 @@ import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
 import { colourScaleSource, stressMapWithheld } from '../store/result-view';
-import { createDeformedLines, createDeformedShells, type ElementEI } from '../three/deformed-shape-3d';
+import { DeformedSolids } from './deformed-solids';
+import { createDeformedLines, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
@@ -108,6 +109,11 @@ export interface ResultsSyncContext {
 
   // Results groups (replaced on each sync)
   deformedGroup: THREE.Group | null;
+  /** The volumes drawn deformed, kept while only the field or its scale changes. */
+  deformedSolids?: DeformedSolids | null;
+  /** Whether the members at rest are faded behind a deformed shape. */
+  restFaded?: boolean;
+  detailDimmed?: boolean;
   diagramGroup: THREE.Group | null;
   overlayDiagramGroup: THREE.Group | null;
   reactionGroup: THREE.Group | null;
@@ -126,8 +132,16 @@ export interface ResultsSyncContext {
   colorMapApplied: boolean;
 }
 
-/** Compute the diagonal of the structure's bounding box (for mode shape scaling). */
+let structureSize: { key: string; value: number } | null = null;
+
+/** The diagonal of the structure's bounding box, for the mode shapes' scale. */
 function computeStructureBBox(): number {
+  const key = `${modelStore.modelVersion}|${projectFlag()}`;
+  if (structureSize?.key !== key) structureSize = { key, value: measureStructure() };
+  return structureSize.value;
+}
+
+function measureStructure(): number {
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
   const project2D = projectFlag();
@@ -166,32 +180,42 @@ export function deformedOnScreen(): boolean {
   return deformedState().showing;
 }
 
+/** Take the deformed shape off the scene and show the structure at rest again. */
+export function dropDeformed(ctx: ResultsSyncContext): void {
+  ctx.deformedSolids?.dispose();
+  ctx.deformedSolids = null;
+  dropDeformedLines(ctx);
+}
+
+function dropDeformedLines(ctx: ResultsSyncContext): void {
+  if (!ctx.deformedGroup) return;
+  ctx.deformedSolids?.group.removeFromParent();
+  ctx.resultsParent.remove(ctx.deformedGroup);
+  disposeObject(ctx.deformedGroup);
+  ctx.deformedGroup = null;
+}
+
+function fadeRest(ctx: ResultsSyncContext, faded: boolean): void {
+  if (ctx.restFaded === faded) return;
+  ctx.restFaded = faded;
+  for (const group of ctx.elementGroups.values()) {
+    group.traverse((child) => {
+      if (child.userData?.pickingHelper || child.userData?.heatmapMesh || child.userData?.sectionEdge) return;
+      const mat = (child as THREE.Mesh).material as THREE.Material | undefined;
+      if (!mat) return;
+      mat.transparent = faded;
+      mat.opacity = faded ? 0.2 : 1;
+    });
+  }
+}
+
 export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): void {
   if (!ctx.initialized) return;
 
   const { dt, thFrame, showing: showingDeformed } = deformedState();
-  dimBuildingDetail(ctx.resultsParent.parent?.getObjectByName(BUILDING_DETAIL) ?? null, showingDeformed);
-
-  // Restore element opacity when not showing deformed shape
-  for (const group of ctx.elementGroups.values()) {
-    group.traverse((child) => {
-      // Skip picking helpers, heatmap overlays and section edge outlines —
-      // they manage their own state (the edge material is transparent at a
-      // fixed 0.55; restoring it to opaque would permanently destroy it).
-      if (child.userData?.pickingHelper) return;
-      if (child.userData?.heatmapMesh) return;
-      if (child.userData?.sectionEdge) return;
-      if ((child as THREE.Mesh).material) {
-        const mat = (child as THREE.Mesh).material as THREE.Material;
-        if (showingDeformed) {
-          mat.transparent = true;
-          mat.opacity = 0.2;
-        } else {
-          mat.transparent = false;
-          mat.opacity = 1;
-        }
-      }
-    });
+  if (ctx.detailDimmed !== showingDeformed) {
+    ctx.detailDimmed = showingDeformed;
+    dimBuildingDetail(ctx.resultsParent.parent?.getObjectByName(BUILDING_DETAIL) ?? null, showingDeformed);
   }
 
   // Determine displacements source: static deformed, modal mode, or buckling mode
@@ -199,23 +223,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   let scale = scaleOverride ?? resultsStore.deformedScale;
   let modeColor: number | null = null;
 
-  /**
-   * Nothing to draw means the old shape has to GO, not merely stop updating.
-   *
-   * Every branch below bailed with a bare `return` when its data was missing —
-   * and the code that removes the previous group sits after them, on the path
-   * where the data changed. So going from "deformed on screen" to "no results"
-   * left the group in the scene: load a second model over a solved one and the
-   * previous structure's deformed shape stayed floating over it, at full size,
-   * while the status bar reported the new model's three nodes. `clear()` had
-   * dropped the results correctly; the scene was never told.
-   */
-  function dropDeformed(): void {
-    if (!ctx.deformedGroup) return;
-    ctx.resultsParent.remove(ctx.deformedGroup);
-    disposeObject(ctx.deformedGroup);
-    ctx.deformedGroup = null;
-  }
+  const nothing = () => { dropDeformed(ctx); fadeRest(ctx, false); };
 
   if (thFrame) {
     // Scaled against the structure's size and the record's own peak, so the motion reads at any
@@ -227,15 +235,15 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     modeColor = shapeColors().mode;
   } else if (dt === 'deformed') {
     const r3d = resultsStore.screen.results3D;
-    if (!r3d) { dropDeformed(); return; }
+    if (!r3d) { nothing(); return; }
     displacements = r3d.displacements;
     // Scale x1 = true physical deformation (1:1). No auto-amplification.
     // The user increases the scale slider to amplify if needed.
   } else if (dt === 'modeShape') {
     const modal = resultsStore.modalResult3D;
-    if (!modal || !modal.modes.length) { dropDeformed(); return; }
+    if (!modal || !modal.modes.length) { nothing(); return; }
     const mode = modal.modes[resultsStore.activeModeIndex];
-    if (!mode) { dropDeformed(); return; }
+    if (!mode) { nothing(); return; }
     /*
      * A mode is a shape with no physical amplitude (the eigenvector is
      * normalized to max = 1), so its largest motion spans 15 % of the structure
@@ -251,9 +259,9 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     modeColor = shapeColors().mode;
   } else if (dt === 'bucklingMode') {
     const buckling = resultsStore.bucklingResult3D;
-    if (!buckling || !buckling.modes.length) { dropDeformed(); return; }
+    if (!buckling || !buckling.modes.length) { nothing(); return; }
     const mode = buckling.modes[resultsStore.activeBucklingMode];
-    if (!mode) { dropDeformed(); return; }
+    if (!mode) { nothing(); return; }
     // As a mode shape: 15 % of the structure.
     const structureSize = computeStructureBBox();
     const modeScale = structureSize * MODE_SPAN;
@@ -262,11 +270,11 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     modeColor = shapeColors().buckling;
   } else {
     // Any other diagram — including 'none' after a model swap.
-    dropDeformed();
+    nothing();
     return;
   }
 
-  if (!displacements) { dropDeformed(); return; }
+  if (!displacements) { nothing(); return; }
 
   // In-place scale update when the underlying data is unchanged: the group
   // carries preallocated base/displacement buffers and a setScale() that
@@ -284,22 +292,26 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   const sigHand = uiStore.axisConvention3D === 'leftHand';
   // The labels' text depends on the unit system too: a change rebuilds them.
   const sigLabels = staticDeformed && resultsStore.showDeformedValues ? uiStore.unitSystem : false;
+  const field = { displacements, forces: sigForces ?? [] };
+  const surfaceColor = modeColor ?? shapeColors().shell;
+  const solidsKey = `${DeformedSolids.key(projectFlag())}|${surfaceColor}`;
   const prev = ctx.deformedGroup?.userData;
-  if (ctx.deformedGroup && prev?.sigDt === sigDt && prev?.sigDisp === sigDisp
+  if (ctx.deformedGroup && ctx.deformedSolids?.key === solidsKey && prev?.sigDt === sigDt && prev?.sigDisp === sigDisp
       && prev?.sigForces === sigForces && prev?.sigVer === sigVer && prev?.sigHand === sigHand
       && prev?.sigExact === exact && prev?.sigLabels === sigLabels) {
     prev.setScale(scale);
-    prev.material.color.setHex(modeColor ?? COLORS.deformed);
-    ctx.resultsParent.add(ctx.deformedGroup);
     return;
   }
 
-  // Remove old deformed — the data actually changed, rebuild is required.
-  if (ctx.deformedGroup) {
-    ctx.resultsParent.remove(ctx.deformedGroup);
-    disposeObject(ctx.deformedGroup);
-    ctx.deformedGroup = null;
+  dropDeformedLines(ctx);
+  if (ctx.deformedSolids?.key === solidsKey) ctx.deformedSolids.move(field);
+  else {
+    ctx.deformedSolids?.dispose();
+    ctx.deformedSolids = new DeformedSolids(ctx, getProjectedNodes(), field, solidsKey, () => surfaceColor);
   }
+  const solids = ctx.deformedSolids;
+  ctx.restFaded = undefined;
+  fadeRest(ctx, true);
 
   // Build EI map for particular solution (only for static deformed — modes don't need it)
   let eiMap: Map<number, ElementEI> | undefined;
@@ -312,7 +324,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   }
 
   ctx.deformedGroup = createDeformedLines(
-    visibleElements(),
+    new Map([...visibleElements()].filter(([id]) => !solids.has(id))),
     getProjectedNodes(),
     displacements,
     staticDeformed && exact && r3d ? r3d.elementForces : [],
@@ -320,22 +332,14 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     eiMap,
     sigHand,
     modelStore.sections,
+    !staticDeformed && exact,
   );
+  const setLinesScale = ctx.deformedGroup.userData.setScale as (s: number) => void;
+  ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.scale.value = s; };
+  solids.scale.value = scale;
   if (modeColor !== null) {
     ctx.deformedGroup.userData.material.color.setHex(modeColor);
   }
-  /*
-     The shells deform too, and only the members were being drawn: a raft with
-     no bars answered the deformation slider with an empty screen. See
-     `createDeformedShells`.
-  */
-  if (modelStore.plates.size > 0 || modelStore.quads.size > 0) {
-    ctx.deformedGroup.add(createDeformedShells(
-      visiblePlates(), visibleQuads(), getProjectedNodes(), displacements, scale,
-      modeColor ?? shapeColors().shell,
-    ));
-  }
-
   ctx.deformedGroup.userData.sigDt = sigDt;
   ctx.deformedGroup.userData.sigDisp = sigDisp;
   ctx.deformedGroup.userData.sigForces = sigForces;
@@ -369,21 +373,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     ctx.deformedGroup.userData.setScale = (s: number) => { setScale?.(s); place(s); };
   }
 
-  // Tint mode shapes with their distinctive color
-  if (modeColor !== null) {
-    const color = new THREE.Color(modeColor);
-    ctx.deformedGroup.traverse((child) => {
-      if ((child as THREE.Line).isLine && (child as THREE.Line).material) {
-        const mat = (child as THREE.Line).material as THREE.LineBasicMaterial;
-        mat.color.copy(color);
-      } else if ((child as THREE.Mesh).isMesh && (child as THREE.Mesh).material) {
-        const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
-        if (!mat.color) return;
-        mat.color.copy(color);
-      }
-    });
-  }
-
+  ctx.deformedGroup.add(solids.group);
   ctx.resultsParent.add(ctx.deformedGroup);
 }
 
