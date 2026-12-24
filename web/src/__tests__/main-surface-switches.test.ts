@@ -64,7 +64,7 @@ it('known wrong result: #1950 — switches on publish added routes and consolida
     expect(paths).toContain(path);
     expect(routeKind(new URL(`https://stabileo.test/en${path}/`)).kind).not.toBe('landing');
   }
-  expect(paths).not.toContain('/examples');
+  expect(paths).toContain('/examples');
   const { SITE_NAV } = await import('../components/site/site-nav');
   expect(SITE_NAV.map(item => item.id)).toEqual(['basic', 'tools', 'game', 'research', 'autoresearch', 'pricing', 'blog']);
   const loader = readFileSync(new URL('../components/tools/load-page.ts', import.meta.url), 'utf8');
@@ -77,14 +77,14 @@ it.each(Array.from({ length: 8 }, (_, mask) => mask))('known wrong result: #1950
   vi.stubGlobal('__PUBLIC_FEATURES__', flags);
   const paths = await publicPaths();
   const models = ['beam-frame', 'slab-on-columns', 'earthquake-frame', 'rc-column', 'outrigger', 'tower'].map(id => `/tools/${id}`);
-  const expected = [...main.routes.filter(path => !flags.tools || !path.startsWith('/examples')), ...(flags.tools ? [...models, '/tools/mohr-2d', '/tools/mohr-3d'] : []), ...(flags.diagramGame ? ['/games', '/games/diagram-game'] : [])].sort();
+  const expected = [...main.routes.filter(path => !flags.tools || !path.startsWith('/examples/')), ...(flags.tools ? [...models, '/tools/mohr-2d', '/tools/mohr-3d'] : []), ...(flags.diagramGame ? ['/games', '/games/diagram-game'] : [])].sort();
   expect(paths.sort()).toEqual(expected);
   for (const path of main.research) {
     expect(writtenIn(path).includes('hu'), path).toBe(flags.research && PUBLIC_LOCALES.includes('hu'));
     expect(publishedLocales(path, flags)).toEqual(writtenIn(path));
   }
-  const { movedPages } = await import('../lib/legacy-routes');
-  expect([...movedPages(flags)].sort()).toEqual([...(flags.diagramGame ? ['/diagram-game'] : []), ...(flags.tools ? main.routes.filter(path => path.startsWith('/examples')) : [])].sort());
+  const { movedPages, RETIRED_RELEASE_POSTS } = await import('../lib/legacy-routes');
+  expect([...movedPages(flags)].sort()).toEqual([...(flags.diagramGame ? ['/diagram-game'] : []), ...(flags.tools ? main.routes.filter(path => path.startsWith('/examples/')) : []), ...RETIRED_RELEASE_POSTS].sort());
 });
 
 it('known wrong result: #1916 — unpublished Hungarian research addresses fall back to English while retaining query and fragment', async () => {
@@ -118,7 +118,7 @@ it('keeps the original calculator and example headings translated with integrati
     const toolCopy = calculators[locale as keyof typeof calculators] ?? toolTranslations[locale];
     expect(renderPage(ToolsPage, { props: { path: '/tools' } }).body).toContain(toolCopy['tools.index']);
     const exampleCopy: Record<string, string> = { ...examples[locale as keyof typeof examples], ...exampleStrings[locale] };
-    expect(renderPage(ExamplesPage, { props: { path: '/examples' } }).body).toContain(exampleCopy['index.title']);
+    expect(renderPage(ExamplesPage, { props: { path: '/examples' } }).body).toContain(exampleCopy['beam-frame.title']);
     for (const id of ['beam-frame', 'slab-on-columns', 'earthquake-frame', 'rc-column', 'outrigger', 'tower']) {
       const title = exampleCopy[`${id}.title`];
       expect(title).toBeTruthy();

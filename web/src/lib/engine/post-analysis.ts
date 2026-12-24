@@ -23,7 +23,7 @@ export interface PostAnalysisLine {
 export interface PostAnalysisInput {
   diagnostics: readonly SolverDiagnostic[];
   /** Equilibrium of each solved case: applied plus reactions over their scale. */
-  statics: ReadonlyArray<{ caseName: string; worstRelative: number; uncovered: readonly string[] }> | null;
+  statics: ReadonlyArray<{ caseName: string; worstRelative: number; uncovered: readonly string[]; forcesOnly?: boolean }> | null;
   pdelta: { converged: boolean; iterations: number; isStable: boolean; b2Factor: number } | null;
   mechanism: { mechanismModes: number; mechanismNodes: readonly number[]; unconstrainedDofs: ReadonlyArray<{ nodeId: number }> } | null;
   /** Members the design reads that it does not approve; null with the design off. */
@@ -71,6 +71,8 @@ export function postAnalysisLines(input: PostAnalysisInput, tr: Tr): PostAnalysi
       } else balanced.push(r.worstRelative);
     }
     if (balanced.length) out.push({ part: 'analysis', severity: 'ok', text: tr(balanced.length === 1 ? 'post.balancedOne' : 'post.balanced', { n: balanced.length, residual: residualText(Math.max(...balanced)) }) });
+    const forcesOnly = input.statics.filter((r) => r.forcesOnly).map(name);
+    if (forcesOnly.length) out.push({ part: 'analysis', severity: 'info', text: tr('post.forcesOnly', { names: forcesOnly.join(', ') }) });
   }
 
   if (input.pdelta) {

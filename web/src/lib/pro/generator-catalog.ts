@@ -14,14 +14,16 @@ import { DEFAULT_TRUSS_PARAMS, generateTruss, type Topology } from '../engine/ge
 import { DEFAULT_LATTICE_COLUMN_PARAMS, generateLatticeColumn } from '../engine/generators/lattice-column';
 import { DEFAULT_SHED_PARAMS, generateShed } from '../engine/generators/shed';
 import { DEFAULT_STRUCTURE_PARAMS, generateStructure, type StructureKind } from '../engine/generators/structures';
+import { SHELL_KINDS, shellSample, type ShellKind } from '../model/edit/vessels';
 
-export type GeneratorKind = 'truss' | 'column' | 'shed' | 'structure';
+export type GeneratorKind = 'truss' | 'column' | 'shed' | 'structure' | 'shell';
 
 export interface GeneratorEntry {
   /** `truss`, `column`, `shed`, or a structure kind. */
   id: string;
   kind: GeneratorKind;
   structureKind?: StructureKind;
+  shellKind?: ShellKind;
   /** i18n key of its name. */
   labelKey: string;
   /** Drawn as an elevation (plane structures) or in isometric (space ones). */
@@ -62,6 +64,10 @@ export const GENERATOR_CATALOG: readonly GeneratorCategory[] = [
       structure('spaceTruss', 'isometric'),
     ],
   },
+  {
+    id: 'shells', labelKey: 'generator.cat.shells',
+    entries: SHELL_KINDS.map((k): GeneratorEntry => ({ id: k, kind: 'shell', shellKind: k, labelKey: `surface.${k}`, view: 'isometric' })),
+  },
 ];
 
 /** The structure kinds a listed generator covers whole, and so are not listed themselves. */
@@ -73,6 +79,7 @@ export function sampleOf(e: GeneratorEntry): Topology | null {
     if (e.kind === 'truss') return generateTruss(DEFAULT_TRUSS_PARAMS);
     if (e.kind === 'column') return generateLatticeColumn(DEFAULT_LATTICE_COLUMN_PARAMS);
     if (e.kind === 'shed') return generateShed({ ...DEFAULT_SHED_PARAMS, frames: 4 });
+    if (e.kind === 'shell') return shellSample(e.shellKind!);
     return generateStructure(e.structureKind!, DEFAULT_STRUCTURE_PARAMS[e.structureKind!]);
   } catch { return null; }
 }

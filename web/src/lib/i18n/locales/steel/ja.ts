@@ -1806,6 +1806,7 @@ const steelJa: Translations = {
   "c301.g.roundBarApprox": "  丸鋼：G章の条文は適用されません。基準の照査ではなく近似です：断面積の半分、Aw = {Aw} mm²（d = {d} mm）、座屈なし（Cv = 1）",
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
   ...c303Ja,
+  "generator.cat.shells": "曲面シェルと容器",
 };
 
 export default withA360(steelJa, 'ja');

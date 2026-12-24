@@ -32,7 +32,7 @@ export function accountSurface(out: Wrench, points: Vector[], spec: ShellLoadSpe
 
   if (spec.frame && spec.frame !== 'local' && spec.frame !== 'global' && spec.frame !== 'projected') return false;
   const direction = spec.frame === 'local' ? normal : unit(spec.frame ? (spec.dir ?? [0, 0, -1]) : [0, 0, -1]);
-  const unitForce = LoadVector.from(direction);
+  const unitForce = LoadVector.from(direction, spec.frame === 'local' ? [1, 1, 1] : undefined);
   const force = spec.frame === 'projected' ? unitForce.scale(Math.abs(spec.perPlanArea ? normal[2] : dot(direction, normal))) : unitForce;
   if (spec.qNodes) {
     if (spec.region || spec.vary || spec.qNodes.length !== points.length) return false;
@@ -195,7 +195,7 @@ export function expectedSurfaceNodeForces(points: Vector[], spec: ShellLoadSpec)
 
   const normalized = (direction: Vector) => norm(direction) === 0 ? zero() : unit(direction);
   const direction = spec.frame === 'local' ? normal : normalized(spec.frame ? spec.dir ?? [0, 0, -1] : [0, 0, -1]);
-  const force = LoadVector.from(direction).scale(spec.frame === 'projected' ? Math.abs(spec.perPlanArea ? normal[2] : dot(direction, normal)) : 1);
+  const force = LoadVector.from(direction, spec.frame === 'local' ? [1, 1, 1] : undefined).scale(spec.frame === 'projected' ? Math.abs(spec.perPlanArea ? normal[2] : dot(direction, normal)) : 1);
   const vary = spec.vary;
   if (vary && vary.c1 === vary.c2) return points.map(() => LoadVector.from(zero()));
   const axis = vary ? normalized(vary.dir) : zero();

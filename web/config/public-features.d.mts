@@ -7,6 +7,7 @@ export type BuildFeatures = Readonly<{
   proPlatesUnified: boolean;
   proRcSheets: boolean;
   aiKnowledge: boolean;
+  shedCrane: boolean;
   planReading: boolean;
 }>;
 

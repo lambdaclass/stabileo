@@ -1,0 +1,235 @@
+stabileo-model 1
+# A two-storey concrete frame of 2 x 2 bays of 5 m on nine isolated footings, each under its column on a 1 m pedestal,
+# the column bases hinged, as is usual over small footings,
+# founded 1.5 m down on a soil assumed at 200 kPa allowable: 1.7 m square, 2 m in the middle, with 10 mm bottom bars
+# long enough to anchor straight from the column face.
+name "Bases aisladas con planilla"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0 0 3
+node 3 0 0 6
+node 4 0 5 0
+node 5 0 5 3
+node 6 0 5 6
+node 7 0 10 0
+node 8 0 10 3
+node 9 0 10 6
+node 10 5 0 0
+node 11 5 0 3
+node 12 5 0 6
+node 13 5 5 0
+node 14 5 5 3
+node 15 5 5 6
+node 16 5 10 0
+node 17 5 10 3
+node 18 5 10 6
+node 19 10 0 0
+node 20 10 0 3
+node 21 10 0 6
+node 22 10 5 0
+node 23 10 5 3
+node 24 10 5 6
+node 25 10 10 0
+node 26 10 10 3
+node 27 10 10 6
+
+material 1 name="Hormigón H-25" e=23500 nu=0.2 rho=25 alpha=0.00001 fy=25
+section 1 name="C 30×30" shape="rect" b=0.3 h=0.3 a=0.09 iy=0.000675 iz=0.000675 j=0.00114075
+section 2 name="V 20×50" shape="rect" b=0.2 h=0.5 a=0.1 iy=0.002083333333 iz=0.0003333333333 j=0.0009980501333
+member 1 frame 1 2 materialId=1 sectionId=1
+member 2 frame 2 3 materialId=1 sectionId=1
+member 3 frame 4 5 materialId=1 sectionId=1
+member 4 frame 5 6 materialId=1 sectionId=1
+member 5 frame 7 8 materialId=1 sectionId=1
+member 6 frame 8 9 materialId=1 sectionId=1
+member 7 frame 10 11 materialId=1 sectionId=1
+member 8 frame 11 12 materialId=1 sectionId=1
+member 9 frame 13 14 materialId=1 sectionId=1
+member 10 frame 14 15 materialId=1 sectionId=1
+member 11 frame 16 17 materialId=1 sectionId=1
+member 12 frame 17 18 materialId=1 sectionId=1
+member 13 frame 19 20 materialId=1 sectionId=1
+member 14 frame 20 21 materialId=1 sectionId=1
+member 15 frame 22 23 materialId=1 sectionId=1
+member 16 frame 23 24 materialId=1 sectionId=1
+member 17 frame 25 26 materialId=1 sectionId=1
+member 18 frame 26 27 materialId=1 sectionId=1
+member 19 frame 2 11 materialId=1 sectionId=2
+member 20 frame 11 20 materialId=1 sectionId=2
+member 21 frame 5 14 materialId=1 sectionId=2
+member 22 frame 14 23 materialId=1 sectionId=2
+member 23 frame 8 17 materialId=1 sectionId=2
+member 24 frame 17 26 materialId=1 sectionId=2
+member 25 frame 2 5 materialId=1 sectionId=2
+member 26 frame 5 8 materialId=1 sectionId=2
+member 27 frame 11 14 materialId=1 sectionId=2
+member 28 frame 14 17 materialId=1 sectionId=2
+member 29 frame 20 23 materialId=1 sectionId=2
+member 30 frame 23 26 materialId=1 sectionId=2
+member 31 frame 3 12 materialId=1 sectionId=2
+member 32 frame 12 21 materialId=1 sectionId=2
+member 33 frame 6 15 materialId=1 sectionId=2
+member 34 frame 15 24 materialId=1 sectionId=2
+member 35 frame 9 18 materialId=1 sectionId=2
+member 36 frame 18 27 materialId=1 sectionId=2
+member 37 frame 3 6 materialId=1 sectionId=2
+member 38 frame 6 9 materialId=1 sectionId=2
+member 39 frame 12 15 materialId=1 sectionId=2
+member 40 frame 15 18 materialId=1 sectionId=2
+member 41 frame 21 24 materialId=1 sectionId=2
+member 42 frame 24 27 materialId=1 sectionId=2
+
+case 1 D "Cargas permanentes"
+case 2 L "Sobrecarga de uso"
+support 1 1 pinned3d
+support 2 4 pinned3d
+support 3 7 pinned3d
+support 4 10 pinned3d
+support 5 13 pinned3d
+support 6 16 pinned3d
+support 7 19 pinned3d
+support 8 22 pinned3d
+support 9 25 pinned3d
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+footingMatPreferences {"bottomMatDiameterXmm":10,"bottomMatDiameterYmm":10,"bottomMatSpacingPolicy":"AUTO_CODE_COMPLIANT","bottomMatLayerOrder":"AUTO"}
+geotechnical {"version":1,"defaultProfileId":1,"profiles":[{"id":1,"name":"Suelo de ejemplo","bearing":{"kind":"allowablePressure","allowableBearingKPa":200},"unitWeightKNm3":18,"subgradeModulusKNm3":30000,"groundwaterDepthM":null,"provenance":{"source":"assumed","reference":"Valor de ejemplo: lo da el estudio de suelos del sitio."}}]}
+footing 1 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z1" nodeId=1 columnElementId=1 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 2 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z2" nodeId=4 columnElementId=3 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 3 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z3" nodeId=7 columnElementId=5 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 4 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z4" nodeId=10 columnElementId=7 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 5 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z5" nodeId=13 columnElementId=9 kind="isolated" B=2 L=2 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 6 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z6" nodeId=16 columnElementId=11 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 7 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z7" nodeId=19 columnElementId=13 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 8 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z8" nodeId=22 columnElementId=15 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+footing 9 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="Z9" nodeId=25 columnElementId=17 kind="isolated" B=1.7 L=1.7 thickness=0.5 pedestal={"B":0.4,"L":0.4,"height":1} foundingElevation=-1.5 soilProfileId=1
+
+load distributed3d 1 elementId=19 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 2 elementId=19 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 3 elementId=27 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 4 elementId=27 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 5 elementId=27 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 6 elementId=27 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 7 elementId=21 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 8 elementId=21 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 9 elementId=21 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 10 elementId=21 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 11 elementId=25 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 12 elementId=25 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 13 elementId=20 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 14 elementId=20 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 15 elementId=29 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 16 elementId=29 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 17 elementId=22 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 18 elementId=22 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 19 elementId=22 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 20 elementId=22 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 21 elementId=28 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 22 elementId=28 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 23 elementId=28 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 24 elementId=28 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 25 elementId=23 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 26 elementId=23 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 27 elementId=26 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 28 elementId=26 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 29 elementId=30 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 30 elementId=30 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 31 elementId=24 qYI=0 qYJ=0 qZI=0 qZJ=-11.25 a=0 b=2.5 caseId=1
+load distributed3d 32 elementId=24 qYI=0 qYJ=0 qZI=-11.25 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 33 elementId=19 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 34 elementId=19 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 35 elementId=27 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 36 elementId=27 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 37 elementId=27 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 38 elementId=27 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 39 elementId=21 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 40 elementId=21 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 41 elementId=21 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 42 elementId=21 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 43 elementId=25 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 44 elementId=25 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 45 elementId=20 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 46 elementId=20 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 47 elementId=29 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 48 elementId=29 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 49 elementId=22 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 50 elementId=22 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 51 elementId=22 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 52 elementId=22 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 53 elementId=28 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 54 elementId=28 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 55 elementId=28 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 56 elementId=28 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 57 elementId=23 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 58 elementId=23 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 59 elementId=26 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 60 elementId=26 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 61 elementId=30 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 62 elementId=30 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 63 elementId=24 qYI=0 qYJ=0 qZI=0 qZJ=-5 a=0 b=2.5 caseId=2
+load distributed3d 64 elementId=24 qYI=0 qYJ=0 qZI=-5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 65 elementId=31 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 66 elementId=31 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 67 elementId=39 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 68 elementId=39 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 69 elementId=39 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 70 elementId=39 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 71 elementId=33 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 72 elementId=33 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 73 elementId=33 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 74 elementId=33 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 75 elementId=37 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 76 elementId=37 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 77 elementId=32 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 78 elementId=32 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 79 elementId=41 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 80 elementId=41 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 81 elementId=34 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 82 elementId=34 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 83 elementId=34 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 84 elementId=34 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 85 elementId=40 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 86 elementId=40 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 87 elementId=40 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 88 elementId=40 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 89 elementId=35 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 90 elementId=35 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 91 elementId=38 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 92 elementId=38 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 93 elementId=42 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 94 elementId=42 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 95 elementId=36 qYI=0 qYJ=0 qZI=0 qZJ=-10 a=0 b=2.5 caseId=1
+load distributed3d 96 elementId=36 qYI=0 qYJ=0 qZI=-10 qZJ=0 a=2.5 b=5 caseId=1
+load distributed3d 97 elementId=31 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 98 elementId=31 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 99 elementId=39 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 100 elementId=39 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 101 elementId=39 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 102 elementId=39 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 103 elementId=33 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 104 elementId=33 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 105 elementId=33 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 106 elementId=33 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 107 elementId=37 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 108 elementId=37 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 109 elementId=32 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 110 elementId=32 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 111 elementId=41 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 112 elementId=41 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 113 elementId=34 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 114 elementId=34 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 115 elementId=34 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 116 elementId=34 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 117 elementId=40 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 118 elementId=40 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 119 elementId=40 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 120 elementId=40 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 121 elementId=35 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 122 elementId=35 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 123 elementId=38 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 124 elementId=38 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 125 elementId=42 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 126 elementId=42 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2
+load distributed3d 127 elementId=36 qYI=0 qYJ=0 qZI=0 qZJ=-2.5 a=0 b=2.5 caseId=2
+load distributed3d 128 elementId=36 qYI=0 qYJ=0 qZI=-2.5 qZJ=0 a=2.5 b=5 caseId=2

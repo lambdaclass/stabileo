@@ -1806,6 +1806,7 @@ const steelKo: Translations = {
   "c301.g.roundBarApprox": "  원형강: G장의 어떤 조항도 적용되지 않습니다; 기준 검토가 아닌 근사입니다: 면적의 절반, Aw = {Aw} mm² (d = {d} mm), 좌굴 없음(Cv = 1)",
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
   ...c303Ko,
+  "generator.cat.shells": "곡면 셸과 용기",
 };
 
 export default withA360(steelKo, 'ko');

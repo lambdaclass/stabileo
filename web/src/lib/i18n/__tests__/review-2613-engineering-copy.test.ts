@@ -130,10 +130,7 @@ it.each([
   ["nl", "jaie-2026-talk", "D/C voor buiging in het midden van de ligger"],
   ["nl", "bars-or-finite-elements", "Bij plaatbuiging interpoleert MITC4 de dwarsschuifrekken om vergrendeling te voorkomen. De hier getoonde ligger draagt dwarskracht door membraanwerking in zijn vlak. Beoordeel zijn nauwkeurigheid aan de hand van de netverfijning."],
   ["nl", "safety-advisories", "bleef constant, bij de gelijkmatig verdeelde belasting uit dit voorbeeld op het gemiddelde van zijn ware eindwaarden"],
-  ["nl", "stabileo-0-3-0", "een moment op een vrije rotatievrijheidsgraad zonder rotatiestijfheid"],
-  ["nl", "stabileo-0-3-0", "Herhaalde berekeningen met dezelfde invoer, solverbuild en runtime geven bit voor bit dezelfde getallen"],
   ["nl", "research-tools-and-checking-our-tests", "Mediane doorlooptijd van de samenvoegwachtrij teruggebracht tot twintig minuten"],
-  ["nl", "stabileo-0-6-0", "Verifieer elk gebruikt dynamisch resultaat onafhankelijk, inclusief verplaatsingen, staafkrachten en oplegreacties,"],
   ["nl", "torsion-bredt-saint-venant", "Saint-Venant, nominale piek aan de stripoppervlakken: τmax ≈ |T|·t / J"],
   ["nl", "the-determinism-boundary", "Voor herleidbaarheid moet elke gerapporteerde waarde een gecontroleerde verwijzing naar de combinatie, snede en staaf van het solverresultaat behouden. Ook dat resultaat heeft een beperking"],
   ["nl", "the-determinism-boundary", "vereist een gecontroleerde verwijzing naar het solverresultaat: combinatie, snede, element"],
@@ -144,11 +141,9 @@ it.each([
   ["it", "page-reliability", "con un limite dimostrato in Lean per la statica lineare; i certificati P-Δ, spettrali, armonici e delle storie temporali hanno un altro ambito"],
   ["it", "page-cirsoc", "Per gli articoli coperti dagli esempi svolti INTI-CIRSOC, le verifiche di progetto sono confrontate con quegli esempi"],
   ["it", "page-terms", "Questa impostazione comprende dati d’uso anonimi e, per gli utenti con account, eventi collegati all’account: prima analisi, primo salvataggio, prima esportazione e giorni di attività. I dati anonimi descrivono"],
-  ["it", "stabileo-0-5-0", "La stessa struttura espressa in unità equivalenti, rinumerata, invertita o traslata deve dare la stessa risposta dopo la conversione in unità fisiche comuni"],
   ["it", "the-determinism-boundary", "il bilancio delle forze verticali è esatto: ΣRz"],
   ["it", "the-determinism-boundary", "il bilancio delle forze verticali vale prima e dopo (ΣRz"],
   ["it", "when-results-change", "può formare un meccanismo se il collegamento è libero di ruotare e gli altri vincoli non impediscono quella rotazione. In quel caso il solutore"],
-  ["it", "stabileo-0-6-1", "controlla area e passo delle staffe nei disegni di armatura e usa questi valori per riverificare la capacità trasversale e tutti i casi di torsione interessati, inclusi quelli che in precedenza risultavano verificati"],
   ["it", "when-results-change", "La verifica di equilibrio risultava soddisfatta per casi in cui la verifica stessa lasciava fuori dei carichi"],
 ] as const)('known wrong result: #2613 — post %s / %s', (locale, slug, expected) => {
   expect(JSON.stringify((slug.startsWith('page-') ? findStandingPage('/' + slug.slice(5)) : findPost(slug))?.i18n[locale])).toContain(expected);

@@ -4,18 +4,18 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
   import { SHOWN_EXAMPLES_2D, SHOWN_EXAMPLES_3D, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
-  import { SHOWN_PRO_EXAMPLES, proExampleGroups, type ProExample } from '../../lib/pro/example-catalog';
+  import { SHOWN_PRO_EXAMPLES, type ProExample } from '../../lib/pro/example-catalog';
   import { holdsAnotherMode, openExampleIn } from '../../lib/store/open-example';
   import type { ExampleShelf } from '../../lib/store/examples-ui.svelte';
   import { loadProExample } from '../../lib/pro/load-pro-example';
-  import ProExampleGallery from '../pro/ProExampleGallery.svelte';
+  import { openOptions } from '../../lib/pro/library/open-options';
+  import ProExampleLibrary from '../pro/library/ProExampleLibrary.svelte';
   import ExamplePreview from './ExamplePreview.svelte';
 
   let { mode, onModeChange }: { mode: 'basico' | 'pro'; onModeChange?: () => void } = $props();
 
   const shelf = $derived<ExampleShelf>(examplesUi.shelf ?? (mode === 'pro' ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane'));
   const items = $derived<readonly BasicExample[]>(shelf === 'space' ? SHOWN_EXAMPLES_3D : SHOWN_EXAMPLES_2D);
-  const groups = $derived(proExampleGroups(t));
 
   let asking = $state<string | null>(null);
   const hasModel = () => modelStore.nodes.size > 0 || modelStore.elements.size > 0;
@@ -32,7 +32,7 @@
   }
 
   function choosePro(ex: ProExample) {
-    void openIn('pro', () => loadProExample(ex));
+    void openIn('pro', () => loadProExample(ex)).finally(() => openOptions.take());
   }
 
   function onKey(e: KeyboardEvent) {
@@ -63,7 +63,7 @@
     </div>
 
     {#if shelf === 'pro'}
-      <ProExampleGallery {groups} onLoad={choosePro} replaces={() => !holdsAnotherMode('pro')} />
+      <ProExampleLibrary onLoad={choosePro} replaces={() => !holdsAnotherMode('pro')} />
     {:else}
       <div class="lib-grid" data-tour="examples-section">
         {#each items as ex (ex.id)}

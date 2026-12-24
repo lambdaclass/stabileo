@@ -88,6 +88,7 @@
   import ExamplesDialog from './components/library/ExamplesDialog.svelte';
   import TutorialsDialog from './components/library/TutorialsDialog.svelte';
   import { examplesUi } from './lib/store/examples-ui.svelte';
+  import { exampleLinkSolves, openExampleLink } from './lib/store/open-example-link';
   import { defaultNamesNow, followLanguage } from './lib/store/default-names';
   import InfoTip from './components/InfoTip.svelte';
   import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
@@ -537,8 +538,8 @@
    * `t` is the station along the member, 0 to 1, and defaults to midspan.
    *
    * It waits for results, because the panel renders a stress state and there
-   * is none until the model has been solved. The solve is dispatched by the
-   * example loader just above, and finishes whenever the engine finishes;
+   * is none until the model has been solved. The solve is dispatched when the
+   * example of an `?inspect` link opens, and finishes whenever the engine finishes;
    * polling briefly is simpler than threading a promise through it, and it
    * gives up rather than spinning if the solve never lands.
    */
@@ -792,18 +793,6 @@
   function syncModeRoute() {
     currentAppMode = uiStore.appMode;
     replaceAppUrl(currentAppMode, modelStore.model.name);
-  }
-
-  async function openValidationLink(id: string): Promise<boolean> {
-    const validation = await import('./lib/templates/validation');
-    if (!validation.isValidationModelId(id)) return false;
-    if (!uiStore.embedMode && (uiStore.appMode !== 'pro' || snapshotHoldsWork(modelStore.snapshot()))) {
-      tabManager.createTab();
-      uiStore.analysisMode = 'pro';
-      syncModeRoute();
-    }
-    await validation.loadValidationModel(id);
-    return true;
   }
 
   /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
@@ -1350,22 +1339,27 @@
     }
     if (__PUBLIC_FEATURES__.tools) openMohrFromUrl(queryParams);
 
-    // Landing demo iframe uses ?example=<id> to pre-load a sample structure; in PRO it can also name a validation model.
-    // That one waits for the restored workspace and the path it was opened on: the restore rewrites the address to the restored tab's mode.
     const exampleId = queryParams.get('example');
-    const validationLink = !!exampleId && exampleId.startsWith('validation-') && pathToMode(location.pathname) === 'pro';
+    const linkedMode = pathToMode(location.pathname);
+    const linkedTab = queryParams.get('tab');
     let workspaceRestored: Promise<void> = Promise.resolve();
     if (exampleId) {
       setTimeout(() => {
-        const loading = validationLink
-          ? workspaceRestored.then(() => openValidationLink(exampleId))
-          : modelStore.loadExample(exampleId);
+        // The restore rewrites the address to the restored tab's mode, so the link is read before it and opened after it.
+        const loading = workspaceRestored.then(async () => {
+          const reloaded = !!linkedTab && findTabBySlug(linkedTab)?.id === tabManager.activeTabId && snapshotHoldsWork(modelStore.snapshot());
+          if (reloaded || !(await openExampleLink(exampleId, linkedMode))) return false;
+          syncModeRoute();
+          return true;
+        });
         loading.then((loaded) => {
           if (!loaded) return;
           resultsStore.clear();
           resultsStore.clear3D();
-          skipNextAnalysis();
-          window.dispatchEvent(new Event('stabileo-solve'));
+          if (exampleLinkSolves(queryParams, { embedded: uiStore.embedMode || uiStore.viewerMode || framedByAnotherPage() })) {
+            skipNextAnalysis();
+            window.dispatchEvent(new Event('stabileo-solve'));
+          }
           // Fire zoom-to-fit repeatedly until the canvas has non-zero size:
           // inside an iframe the canvas is 0×0 during first paint, so a single
           // event lands before the viewport is ready.
@@ -1415,7 +1409,7 @@
       }
     }
 
-    if (!hashMode && !examCode) workspaceRestored = restoreEditorWorkspace().catch((err) => console.error('[stabileo] workspace restore failed:', err));
+    if (!hashMode && !examCode && !uiStore.embedMode) workspaceRestored = restoreEditorWorkspace().catch((err) => console.error('[stabileo] workspace restore failed:', err));
 
     // Setup autosave every 30s. Never overwrite the (single, mode-shared)
     // autosave with an empty model: the loader ignores empty snapshots anyway, and an

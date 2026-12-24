@@ -23,10 +23,10 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-open-example').click();
     const gallery = page.getByTestId('pp-gallery');
-    await expect(gallery.locator('.pg-group').first()).toHaveText('Reinforced concrete buildings');
-    await expect(gallery.locator('.pg-group').nth(1)).toHaveText('Sheds and industrial buildings');
-    const ids = await gallery.locator('.pg-card').evaluateAll((cards) => cards.slice(0, 5).map((c) => c.getAttribute('data-example')));
-    expect(ids).toEqual(['pro-rc-house', 'pro-rc-four-storey', 'pro-rc-steel-columns', 'pro-rc-lift-core', 'pro-rc-party-wall']);
+    await expect(gallery.locator('.pg-card').first()).toHaveAttribute('data-example', 'pro-rc-party-wall');
+    await page.getByTestId('pl-shelf-edif').click();
+    const ids = await gallery.locator('.pg-card').evaluateAll((cards) => cards.slice(0, 3).map((c) => c.getAttribute('data-example')));
+    expect(ids).toEqual(['pro-rc-party-wall', 'pro-corner-chamfer', 'pro-rc-house']);
 
     await page.evaluate(() => {
       const seen: Array<[string, boolean]> = [];

@@ -5,90 +5,23 @@
  * Every model is loaded and solved as the app does it, then reviewed by the engine through the
  * same adapter the Diagnostics panel uses (`model-sanity.ts`).
  */
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
-import { readdirSync } from 'node:fs';
-import { yieldToEventLoop } from '../../../__tests__/worker-yield';
+import { describe, it, expect } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
-import { historyStore } from '../../store/history.svelte';
 import { uiStore } from '../../store/ui.svelte';
-import '../../store';
-import { initSolver } from '../wasm-solver';
-import { publishCombinations3D } from '../../store/active-results';
-import { galleryExample } from '../../data/__tests__/gallery-examples';
-import { runGlobalSolve } from '../live-calc';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 import { CODE_EXAMPLES } from '../../templates/examples';
-import { INTENTIONALLY_UNSOLVABLE } from '../../templates/fixture-index';
-import { reviewModelSanity, sanityDiagnostics, type SanityReport } from '../model-sanity';
+import { reviewModelSanity, sanityDiagnostics } from '../model-sanity';
 import { setLocale, t } from '../../i18n';
+import { sanitySetup, solve, review, codes, summary, fixtures, expectOnly, examplePart, EXAMPLE_PARTS } from './model-sanity-fixture';
 
-beforeAll(async () => { await initSolver(); });
-afterAll(() => setLocale('en'));
-beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); resultsStore.clear(); });
-
-/** Solve the open model as the app does: every case and combination, or a single solve. */
-function solve(): void {
-  const r = modelStore.solveCombinations3D(uiStore.includeSelfWeight, false, true);
-  if (r && typeof r !== 'string') { publishCombinations3D(r); return; }
-  const s = modelStore.solve3D(uiStore.includeSelfWeight, false, true);
-  if (s && typeof s !== 'string') resultsStore.setResults3D(s);
-}
-
-function review(): SanityReport | null {
-  const perCase = resultsStore.perCase3D;
-  const out = reviewModelSanity({
-    model: { ...(modelStore.model as any), loads: modelStore.loads as any, loadCases: modelStore.model.loadCases },
-    perCase,
-    single: perCase.size === 0 ? resultsStore.results3D : null,
-    modal: resultsStore.modalResult3D,
-    includeSelfWeight: uiStore.includeSelfWeight,
-    leftHand: false,
-  });
-  // No structure to review: the model's own checks say why. Only a model with no members may get here.
-  if (!out) { expect(modelStore.elements.size + modelStore.quads.size + modelStore.plates.size).toBe(0); return null; }
-  return out.report;
-}
-
-const codes = (r: SanityReport | null) => (r?.findings ?? []).map((f) => f.code);
-const summary = (r: SanityReport | null) => (r?.findings ?? []).map((f) => `${f.severity} ${f.code}: ${f.message}`).join('\n');
-
-// ─── The repository's examples ───────────────────────────────────
-
-/*
- * Warnings the examples raise, each one examined and kept because it is true of the model:
- * the review is right to say it, and the example is right to be as it is. A new warning on an
- * example fails here until it is examined and justified the same way. None today: every warning
- * the review raised on an example was a modelling error in it, and was fixed.
- */
-const JUSTIFIED_WARNINGS: Record<string, string[]> = {};
-
-/*
- * Examples whose linear results are absurd, and which the review therefore reports as errors.
- * None: an example that is not a valid structure under its own loads is fixed, not pinned here.
- */
-const KNOWN_ERRORS: Record<string, string[]> = {};
-
-const fixtures = readdirSync('src/lib/templates/fixtures')
-  .filter((f) => f.endsWith('.json'))
-  .map((f) => f.replace('.json', ''))
-  .filter((f) => !INTENTIONALLY_UNSOLVABLE.has(f));
-
-function expectOnly(id: string, r: SanityReport | null): void {
-  const of = (sev: string) => (r?.findings ?? []).filter((f) => f.severity === sev).map((f) => f.code).sort();
-  expect(of('error'), summary(r)).toEqual((KNOWN_ERRORS[id] ?? []).slice().sort());
-  expect(of('warning'), summary(r)).toEqual((JUSTIFIED_WARNINGS[id] ?? []).slice().sort());
-}
+sanitySetup();
 
 describe('repository examples: no errors but the known-broken, every warning justified', () => {
-  it.each(Object.keys(CODE_EXAMPLES))('PRO example %s', async (id) => {
-    await yieldToEventLoop();
-    await galleryExample(id).load();
-    await yieldToEventLoop();
-    const outcome = await runGlobalSolve();
-    await yieldToEventLoop();
-    expect(outcome, outcome.ok ? undefined : outcome.error).toMatchObject({ ok: true, combinationsLeftOut: null });
-    expectOnly(id, review());
-  }, 600_000);
+  it('the example files take every example once (model-sanity-examples-*.test.ts)', () => {
+    const parts = Array.from({ length: EXAMPLE_PARTS }, (_, k) => examplePart(k)).flat();
+    expect(parts.slice().sort()).toEqual(Object.keys(CODE_EXAMPLES).sort());
+  });
 
   it.each(fixtures)('fixture %s', async (id) => {
     await yieldToEventLoop();

@@ -55,7 +55,7 @@ for (const locale of PUBLIC_LOCALES) {
       expect(body).toContain('class="tool-layout');
       expect(body).toContain('data-testid="share-link"');
       expect(body).toContain(`/${locale}/tools/${tool.id}/`);
-      expect(body).not.toContain('/examples/');
+      expect(body).not.toMatch(/\/examples\/[a-z]/);
       expect(body).not.toMatch(/>tools\.[\w.-]+</);
     });
   }

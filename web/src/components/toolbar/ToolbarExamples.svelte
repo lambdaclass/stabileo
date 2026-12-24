@@ -94,7 +94,7 @@
 
 <div data-tour="examples-section" class="ex-groups">
   <!--
-    PRO has its own gallery, under Project › New model (`ProExampleGallery.svelte`); a second
+    PRO has its own gallery, under Project › New model (`library/ProExampleLibrary.svelte`); a second
     PRO list here was never mounted in PRO and disagreed with it.
   -->
     <!--

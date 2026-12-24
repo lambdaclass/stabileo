@@ -395,7 +395,7 @@ load nodal3d 16 nodeId=93 fx=0 fy=3.86553721 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 17 nodeId=95 fx=0 fy=3.638152668 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 18 nodeId=82 fx=0 fy=1.705384063 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 19 elementId=157 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.1019803903 qZJ=-0.1019803903 frame="global" caseId=1
-load distributed3d 20 elementId=157 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.96 qZJ=-0.96 frame="global" caseId=2
+load distributed3d 20 elementId=157 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.396 qZJ=-0.396 frame="global" caseId=2
 load distributed3d 21 elementId=157 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8272123033 qZJ=0.8272123033 frame="global" caseId=3
 load nodal3d 22 nodeId=5 fx=-0.496327382 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 23 nodeId=29 fx=-0.496327382 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -406,7 +406,7 @@ load distributed3d 27 elementId=157 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.9202500726 qZJ
 load nodal3d 28 nodeId=5 fx=-0.5521500435 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 29 nodeId=29 fx=-0.5521500435 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 30 elementId=158 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.1019803903 qZJ=-0.1019803903 frame="global" caseId=1
-load distributed3d 31 elementId=158 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.96 qZJ=-0.96 frame="global" caseId=2
+load distributed3d 31 elementId=158 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.396 qZJ=-0.396 frame="global" caseId=2
 load distributed3d 32 elementId=158 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8272123033 qZJ=0.8272123033 frame="global" caseId=3
 load nodal3d 33 nodeId=29 fx=-0.496327382 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 34 nodeId=53 fx=-0.496327382 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -417,7 +417,7 @@ load distributed3d 38 elementId=158 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.5891548084 qZJ
 load nodal3d 39 nodeId=29 fx=-0.353492885 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 40 nodeId=53 fx=-0.353492885 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 41 elementId=159 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.1019803903 qZJ=-0.1019803903 frame="global" caseId=1
-load distributed3d 42 elementId=159 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.96 qZJ=-0.96 frame="global" caseId=2
+load distributed3d 42 elementId=159 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.396 qZJ=-0.396 frame="global" caseId=2
 load distributed3d 43 elementId=159 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8272123033 qZJ=0.8272123033 frame="global" caseId=3
 load nodal3d 44 nodeId=53 fx=-0.496327382 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 45 nodeId=77 fx=-0.496327382 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -428,7 +428,7 @@ load distributed3d 49 elementId=159 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.4236071763 qZJ
 load nodal3d 50 nodeId=53 fx=-0.2541643058 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 51 nodeId=77 fx=-0.2541643058 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 52 elementId=160 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 53 elementId=160 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 53 elementId=160 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 54 elementId=160 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 55 nodeId=11 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 56 nodeId=35 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -439,7 +439,7 @@ load distributed3d 60 elementId=160 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.840500145 qZJ=
 load nodal3d 61 nodeId=11 fx=-1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 62 nodeId=35 fx=-1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 63 elementId=161 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 64 elementId=161 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 64 elementId=161 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 65 elementId=161 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 66 nodeId=35 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 67 nodeId=59 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -450,7 +450,7 @@ load distributed3d 71 elementId=161 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.178309617 qZJ=
 load nodal3d 72 nodeId=35 fx=-0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 73 nodeId=59 fx=-0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 74 elementId=162 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 75 elementId=162 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 75 elementId=162 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 76 elementId=162 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 77 nodeId=59 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 78 nodeId=83 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -461,7 +461,7 @@ load distributed3d 82 elementId=162 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8472143525 qZJ
 load nodal3d 83 nodeId=59 fx=-0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 84 nodeId=83 fx=-0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 85 elementId=163 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 86 elementId=163 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 86 elementId=163 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 87 elementId=163 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 88 nodeId=13 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 89 nodeId=37 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -472,7 +472,7 @@ load distributed3d 93 elementId=163 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.840500145 qZJ=
 load nodal3d 94 nodeId=13 fx=-1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 95 nodeId=37 fx=-1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 96 elementId=164 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 97 elementId=164 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 97 elementId=164 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 98 elementId=164 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 99 nodeId=37 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 100 nodeId=61 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -483,7 +483,7 @@ load distributed3d 104 elementId=164 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.178309617 qZJ
 load nodal3d 105 nodeId=37 fx=-0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 106 nodeId=61 fx=-0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 107 elementId=165 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 108 elementId=165 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 108 elementId=165 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 109 elementId=165 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 110 nodeId=61 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 111 nodeId=85 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -494,7 +494,7 @@ load distributed3d 115 elementId=165 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8472143525 qZ
 load nodal3d 116 nodeId=61 fx=-0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 117 nodeId=85 fx=-0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 118 elementId=166 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 119 elementId=166 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 119 elementId=166 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 120 elementId=166 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 121 nodeId=15 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 122 nodeId=39 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -505,7 +505,7 @@ load distributed3d 126 elementId=166 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.840500145 qZJ
 load nodal3d 127 nodeId=15 fx=-1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 128 nodeId=39 fx=-1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 129 elementId=167 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 130 elementId=167 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 130 elementId=167 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 131 elementId=167 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 132 nodeId=39 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 133 nodeId=63 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -516,7 +516,7 @@ load distributed3d 137 elementId=167 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.178309617 qZJ
 load nodal3d 138 nodeId=39 fx=-0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 139 nodeId=63 fx=-0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 140 elementId=168 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 141 elementId=168 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 141 elementId=168 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 142 elementId=168 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.654424607 qZJ=1.654424607 frame="global" caseId=3
 load nodal3d 143 nodeId=63 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 144 nodeId=87 fx=-0.992654764 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -527,22 +527,22 @@ load distributed3d 148 elementId=168 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8472143525 qZ
 load nodal3d 149 nodeId=63 fx=-0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 150 nodeId=87 fx=-0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 151 elementId=169 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 152 elementId=169 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 152 elementId=169 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 153 elementId=169 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load distributed3d 154 elementId=169 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.4038291033 qZJ=0.4038291033 frame="global" caseId=4
 load distributed3d 155 elementId=169 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.840500145 qZJ=1.840500145 frame="global" caseId=5
 load distributed3d 156 elementId=170 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 157 elementId=170 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 157 elementId=170 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 158 elementId=170 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load distributed3d 159 elementId=170 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.4038291033 qZJ=0.4038291033 frame="global" caseId=4
 load distributed3d 160 elementId=170 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.178309617 qZJ=1.178309617 frame="global" caseId=5
 load distributed3d 161 elementId=171 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 162 elementId=171 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 162 elementId=171 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 163 elementId=171 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load distributed3d 164 elementId=171 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.4038291033 qZJ=0.4038291033 frame="global" caseId=4
 load distributed3d 165 elementId=171 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8472143525 qZJ=0.8472143525 frame="global" caseId=5
 load distributed3d 166 elementId=172 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 167 elementId=172 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 167 elementId=172 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 168 elementId=172 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 169 nodeId=19 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 170 nodeId=43 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -553,7 +553,7 @@ load distributed3d 174 elementId=172 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.840500145 qZJ
 load nodal3d 175 nodeId=19 fx=1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 176 nodeId=43 fx=1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 177 elementId=173 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 178 elementId=173 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 178 elementId=173 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 179 elementId=173 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 180 nodeId=43 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 181 nodeId=67 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -564,7 +564,7 @@ load distributed3d 185 elementId=173 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.178309617 qZJ
 load nodal3d 186 nodeId=43 fx=0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 187 nodeId=67 fx=0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 188 elementId=174 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 189 elementId=174 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 189 elementId=174 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 190 elementId=174 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 191 nodeId=67 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 192 nodeId=91 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -575,7 +575,7 @@ load distributed3d 196 elementId=174 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8472143525 qZ
 load nodal3d 197 nodeId=67 fx=0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 198 nodeId=91 fx=0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 199 elementId=175 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 200 elementId=175 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 200 elementId=175 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 201 elementId=175 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 202 nodeId=21 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 203 nodeId=45 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -586,7 +586,7 @@ load distributed3d 207 elementId=175 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.840500145 qZJ
 load nodal3d 208 nodeId=21 fx=1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 209 nodeId=45 fx=1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 210 elementId=176 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 211 elementId=176 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 211 elementId=176 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 212 elementId=176 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 213 nodeId=45 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 214 nodeId=69 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -597,7 +597,7 @@ load distributed3d 218 elementId=176 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.178309617 qZJ
 load nodal3d 219 nodeId=45 fx=0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 220 nodeId=69 fx=0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 221 elementId=177 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 222 elementId=177 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 222 elementId=177 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 223 elementId=177 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 224 nodeId=69 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 225 nodeId=93 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -608,7 +608,7 @@ load distributed3d 229 elementId=177 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8472143525 qZ
 load nodal3d 230 nodeId=69 fx=0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 231 nodeId=93 fx=0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 232 elementId=178 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 233 elementId=178 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 233 elementId=178 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 234 elementId=178 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 235 nodeId=23 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 236 nodeId=47 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -619,7 +619,7 @@ load distributed3d 240 elementId=178 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.840500145 qZJ
 load nodal3d 241 nodeId=23 fx=1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 242 nodeId=47 fx=1.104300087 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 243 elementId=179 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 244 elementId=179 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 244 elementId=179 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 245 elementId=179 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 246 nodeId=47 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 247 nodeId=71 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -630,7 +630,7 @@ load distributed3d 251 elementId=179 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.178309617 qZJ
 load nodal3d 252 nodeId=47 fx=0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 253 nodeId=71 fx=0.70698577 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 254 elementId=180 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.2039607805 qZJ=-0.2039607805 frame="global" caseId=1
-load distributed3d 255 elementId=180 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.92 qZJ=-1.92 frame="global" caseId=2
+load distributed3d 255 elementId=180 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.792 qZJ=-0.792 frame="global" caseId=2
 load distributed3d 256 elementId=180 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=1.104972016 qZJ=1.104972016 frame="global" caseId=3
 load nodal3d 257 nodeId=71 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 258 nodeId=95 fx=0.6629832094 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -641,7 +641,7 @@ load distributed3d 262 elementId=180 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.8472143525 qZ
 load nodal3d 263 nodeId=71 fx=0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 264 nodeId=95 fx=0.5083286115 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 265 elementId=181 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.1019803903 qZJ=-0.1019803903 frame="global" caseId=1
-load distributed3d 266 elementId=181 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.96 qZJ=-0.96 frame="global" caseId=2
+load distributed3d 266 elementId=181 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.396 qZJ=-0.396 frame="global" caseId=2
 load distributed3d 267 elementId=181 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.5524860078 qZJ=0.5524860078 frame="global" caseId=3
 load nodal3d 268 nodeId=10 fx=0.3314916047 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 269 nodeId=34 fx=0.3314916047 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -652,7 +652,7 @@ load distributed3d 273 elementId=181 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.9202500726 qZ
 load nodal3d 274 nodeId=10 fx=0.5521500435 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 275 nodeId=34 fx=0.5521500435 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 276 elementId=182 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.1019803903 qZJ=-0.1019803903 frame="global" caseId=1
-load distributed3d 277 elementId=182 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.96 qZJ=-0.96 frame="global" caseId=2
+load distributed3d 277 elementId=182 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.396 qZJ=-0.396 frame="global" caseId=2
 load distributed3d 278 elementId=182 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.5524860078 qZJ=0.5524860078 frame="global" caseId=3
 load nodal3d 279 nodeId=34 fx=0.3314916047 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 280 nodeId=58 fx=0.3314916047 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
@@ -663,7 +663,7 @@ load distributed3d 284 elementId=182 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.5891548084 qZ
 load nodal3d 285 nodeId=34 fx=0.353492885 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load nodal3d 286 nodeId=58 fx=0.353492885 fy=0 fz=0 mx=0 my=0 mz=0 caseId=5
 load distributed3d 287 elementId=183 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.1019803903 qZJ=-0.1019803903 frame="global" caseId=1
-load distributed3d 288 elementId=183 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.96 qZJ=-0.96 frame="global" caseId=2
+load distributed3d 288 elementId=183 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.396 qZJ=-0.396 frame="global" caseId=2
 load distributed3d 289 elementId=183 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=0.5524860078 qZJ=0.5524860078 frame="global" caseId=3
 load nodal3d 290 nodeId=58 fx=0.3314916047 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3
 load nodal3d 291 nodeId=82 fx=0.3314916047 fy=0 fz=0 mx=0 my=0 mz=0 caseId=3

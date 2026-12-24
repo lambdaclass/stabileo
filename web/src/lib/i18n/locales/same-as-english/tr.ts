@@ -1,5 +1,8 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.demoEb',
+  'landing.badgeBeta',
+  'library.card.tensegrity',
   'exData.sec.role.conductor',
   'exData.sec.role.diagrid',
   'loads.is.basis.title',
@@ -484,6 +487,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.peru',
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  'library.variant.pro-lattice-torus',
+  'library.variant.pro-dome-schwedler',
+  'library.variant.pro-bridge-k-truss',
+  'library.variant.pro-bridge-baltimore',
+  'library.variant.pro-bridge-parker',
+  'library.variant.pro-arch-bowstring',
+  'exData.case.forklift',
   'interop.program',
   'interop.links.beta',
   'secondOpinion.col.theirs',

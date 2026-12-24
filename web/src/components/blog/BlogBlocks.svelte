@@ -7,6 +7,7 @@
    * page — see the note on the content model in src/lib/blog/types.ts.
    */
   import { findPost, inLocale, type Block } from '../../lib/blog';
+  import { findStandingPage } from '../../lib/blog/pages';
   import { publicI18n } from '../../lib/i18n/store.svelte';
   import PostEmbed from './PostEmbed.svelte';
   import CoveragePanel from './CoveragePanel.svelte';
@@ -45,6 +46,14 @@
     <blockquote class="post-quote">{q(block.t)}</blockquote>
   {:else if block.k === 'note'}
     <aside class="post-note">{q(block.t)}</aside>
+  {:else if block.k === 'link' && block.slug.startsWith('/')}
+    {@const page = findStandingPage(block.slug)}
+    {#if page}
+      <aside class="post-link">
+        <span class="post-link-lead">{q(block.t)}</span>
+        <PublicLink to={page.path} class="link-arrow">{inLocale(page.i18n, publicI18n.locale).title}</PublicLink>
+      </aside>
+    {/if}
   {:else if block.k === 'link'}
     {@const target = findPost(block.slug)}
     <!-- A slug that resolves to nothing renders nothing: the content test
@@ -103,7 +112,7 @@
       <!-- The scroller, not the page, is what moves when a table is wider
            than a phone. -->
       <div class="post-table-scroll">
-        <table class="post-table">
+        <table class="post-table" class:post-table-text={block.text}>
           <thead>
             <tr>{#each block.head as h}<th scope="col">{h}</th>{/each}</tr>
           </thead>
@@ -118,7 +127,7 @@
                        or a phone shows only its first words. -->
                   {#if i === 0}<th scope="row">{#if paper}<PublicLink to={paper}>{cell}</PublicLink>{:else if doi && /^\d\d$/.test(cell)}<a href={`https://doi.org/${doi}`} rel="noopener" target="_blank">{cell}</a>{:else}{cell}{/if}</th>
                   {:else}
-                    <td class:post-cell-text={cell.length > 24}>
+                    <td class:post-cell-text={block.text || cell.length > 24}>
                       {#if ZENODO_DOI.test(cell)}<a href={`https://doi.org/${cell}`} rel="noopener" target="_blank">{cell}</a>
                       {:else if /^SA-\d{4}-\d+$/.test(row[0] ?? '')}
                         {#each q(cell).split(/(#\d+\b)/) as part}{#if /^#\d+$/.test(part)}<a href={'https://github.com/lambdaclass/stabileo/issues/' + part.slice(1)}>{part}</a>{:else}{part}{/if}{/each}

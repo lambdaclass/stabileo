@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.demoEb',
+  'landing.badgeBeta',
   "admin.ads.channel.email",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
@@ -411,4 +413,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.peru',
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  'library.variant.pro-dome-schwedler',
 ];

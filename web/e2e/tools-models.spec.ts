@@ -26,7 +26,7 @@ test('@smoke model tools: a slider re-solves, and the share link and editor carr
   const html = await (await request.get('/en/tools/')).text();
   expect(html).toContain('id="prerender"');
   for (const id of MODEL_IDS) expect(html).toContain(`/en/tools/${id}/`);
-  expect(html).not.toContain('/en/examples/');
+  expect(html).not.toMatch(/\/en\/examples\/[a-z]/);
   await page.goto('/en/?e2e=1');
   await page.locator('.hero').getByRole('link', { name: /Tools/ }).click();
   await expect(page).toHaveURL(/\/en\/tools\/?/);
@@ -440,12 +440,14 @@ for (const [width, height] of [[360, 640], [390, 844], [844, 390], [820, 1180], 
   });
 }
 
-for (const locale of BUILD_PUBLIC_LOCALES) test(`@smoke the old examples index in ${locale} lands on the tools index, which lists every model`, async ({ page }) => {
+for (const locale of BUILD_PUBLIC_LOCALES) test(`@smoke the examples index in ${locale} lists every model the editor opens, and its calculators lead to the tools`, async ({ page }) => {
   await page.goto(`/${locale}/examples/`);
-  await expect(page).toHaveURL(new RegExp(`/${locale}/tools/$`));
+  await expect(page).toHaveURL(new RegExp(`/${locale}/examples/$`));
   await expect(page.locator('h1')).toBeVisible();
+  await expect(page.getByTestId('catalog-tab-pro')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.cat-card').first()).toBeVisible();
   for (const id of MODEL_IDS) await expect(page.getByTestId(`card-${id}`)).toHaveCount(1);
-  await expect(page.locator('#app .site-header [data-nav="tools"]')).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#app .site-header [data-nav="examples"]')).toHaveCount(0);
+  await page.getByTestId(`card-${MODEL_IDS[0]}`).getByRole('heading').getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`/${locale}/tools/${MODEL_IDS[0]}/`));
   expect(await page.title()).toContain('Stabileo');
 });

@@ -1808,6 +1808,7 @@ const steelIt: Translations = {
   "steelSheet.proposal.noneSlender": "Nessun profilo della famiglia rispetta la snellezza: KL/r = {klr} contro un limite di {limit} ({clause}). Lo cambia una lunghezza di libera inflessione più corta (vincolare un punto intermedio, collegare le croci dove si incrociano), un'asta che lavori solo a trazione, una famiglia con raggio d'inerzia maggiore (tubi) o coppie di angolari con le imbottiture dichiarate.",
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
   ...c303It,
+  "generator.cat.shells": "Gusci curvi e serbatoi",
 };
 
 export default withA360(steelIt, 'it');

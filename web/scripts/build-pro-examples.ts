@@ -13,7 +13,17 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Model, STEEL, GRAVITY, concrete, range } from './pro-examples/model';
 import { computeWindPressures, flatRoofCp } from '../src/lib/codes/cirsoc102/wind';
+import { roofLiveLoad, roofWeightClass } from '../src/lib/codes/cirsoc101/roof-live';
 import { BUILDINGS } from './pro-examples/buildings';
+import { LIBRARY_BUILDINGS } from './pro-examples/buildings-library';
+import { BRIDGES } from './pro-examples/bridge-examples';
+import { FOUNDATIONS } from './pro-examples/foundations';
+import { FOUNDATION_SHELLS } from './pro-examples/foundations-shells';
+import { BENCH_EXAMPLES } from './pro-examples/bench-examples';
+import { CABLE_EXAMPLES } from './pro-examples/cable-roofs';
+import { STADIUM_EXAMPLES } from './pro-examples/stadium-examples';
+import { TIMBER_MASONRY_EXAMPLES } from './pro-examples/timber-masonry';
+import { MISC_EXAMPLES } from './pro-examples/misc-examples';
 
 const OUT = fileURLToPath(new URL('../src/lib/templates/examples/', import.meta.url));
 
@@ -60,7 +70,7 @@ function planeFrameSeismic(): Model {
 }
 
 // ─── 4. A light shed: portal frames with pitched roof trusses ────────────────────────────────
-function simpleShed(): Model {
+function simpleShed(roofLive: number): Model {
   const m = new Model('Galpón simple', [
     'Four portal frames at 6 m: steel columns carrying pitched roof trusses of angles, cold-formed C',
     'purlins, girts and eave struts (Pentaka) with sag rods at midspan, crossed angle bracing in the',
@@ -100,7 +110,7 @@ function simpleShed(): Model {
   const roofY = (y: number) => (along.qhNm2 / 1000) * along.factors.G.value * flatRoofCp(h / length, y, h).cp[0] - gcpi;
   const side = (x: number) => (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1);
 
-  const cladding = 0.1, roofLive = 0.96;
+  const cladding = 0.1;
   const girtHeights = [1.7, 3.4];
   const wallStations = [...girtHeights, eave];
   const wallTrib = wallStations.map((z, i) => (z - (i ? wallStations[i - 1]! : 0)) / 2 + ((wallStations[i + 1] ?? eave + depth) - z) / (i + 1 < wallStations.length ? 2 : 1));
@@ -246,7 +256,7 @@ const SHED = {
 };
 
 // ─── 5. A storehouse on concrete bearing walls ───────────────────────────────────────────────
-function concreteWallStorehouse(): Model {
+function concreteWallStorehouse(roofLive: number): Model {
   const m = new Model('Depósito con muros de hormigón', [
     'Two 20 cm concrete bearing walls, 24 m long, meshed as shells and fixed along their whole base,',
     'carry five steel roof trusses, cold-formed purlins and crossed bracing. Wind to CIRSOC 102-2025',
@@ -282,7 +292,7 @@ function concreteWallStorehouse(): Model {
   const gcpi = along.factors.gcpi.value * along.qhNm2 / 1000;
   const roofY = (y: number) => (along.qhNm2 / 1000) * along.factors.G.value * flatRoofCp(h / L, y, h).cp[0] - gcpi;
   const side = (x: number) => (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1);
-  const cladding = 0.3, roofLive = 0.96;
+  const cladding = 0.3;
 
   for (const x of [0, span]) {
     for (let i = 0; i < L / dx; i++) for (let k = 0; k < rows; k++) {
@@ -463,6 +473,293 @@ function craneHangar(): Model {
   return m;
 }
 
+interface SpanShed {
+  name: string; header: string[]; spans: number[]; frames: number; spacing: number; eave: number;
+  columns: { outer: string; inner: string }; cranes: boolean;
+}
+
+function spanShed(o: SpanShed, roofLive: number): Model {
+  const m = new Model(o.name, o.header);
+  const { spans, eave, frames, spacing } = o;
+  const rail = eave - 2.5, depth = 2, panels = 12, bracket = 0.6;
+  const width = spans[spans.length - 1]!, length = spacing * (frames - 1), roofZ = eave + depth;
+  const steel = m.material('Acero F-24', STEEL);
+  const outer = m.profile(o.columns.outer), inner = m.profile(o.columns.inner), chord = m.profile('HEB 160'), web = m.profile(HANGAR.web);
+  const purlin = m.profile(HANGAR.purlin), strut = m.profile(HANGAR.strut), brace = m.profile(HANGAR.brace);
+  const D = m.case('D', 'Cargas permanentes');
+  const Lr = m.case('Lr', 'Sobrecarga de cubierta');
+  const Wx = m.case('W', 'Viento X');
+  const WxS = m.case('W', 'Viento X (succión interior)');
+  const Wy = m.case('W', 'Viento Y');
+
+  const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', enclosure: 'enclosed', meanRoofHeight: roofZ, rigid: true } as const;
+  const across = computeWindPressures({ ...site, L: width, B: length, roofSlopeDeg: 0 });
+  const along = computeWindPressures({ ...site, L: length, B: width, roofSlopeDeg: 0 });
+  const kPa = (r: typeof across, surface: string, sign: 1 | -1, z = roofZ) => {
+    const rows = r.pressures.filter((x) => x.surface === surface && x.gcpiSign === sign);
+    const at = rows.find((x) => x.zM >= z - 1e-9) ?? rows[rows.length - 1]!;
+    return Math.min(...rows.filter((x) => x.zM === at.zM).map((x) => x.pNm2)) / 1000;
+  };
+  const roof = (r: typeof across, along: number, sign: 1 | -1, plan: number) =>
+    (r.qhNm2 / 1000) * r.factors.G.value * flatRoofCp(roofZ / plan, along, roofZ).cp[0] - sign * (r.factors.gcpi.value * r.qhNm2) / 1000;
+
+  const xs = [...new Set(spans.slice(1).flatMap((end, s) => range(panels + 1).map((k) => spans[s]! + ((end - spans[s]!) * k) / panels)))];
+  for (let f = 0; f < frames; f++) {
+    const y = f * spacing, trib = f === 0 || f === frames - 1 ? spacing / 2 : spacing;
+    for (const x of spans) {
+      const edge = x === 0 || x === width;
+      m.support(m.node(x, y, 0), 'fixed3d');
+      const levels = o.cranes ? [0, rail, eave] : [0, eave];
+      const pieces = levels.slice(1).map((z, k) => [m.member(m.node(x, y, levels[k]!), m.node(x, y, z), edge ? outer : inner, steel), levels[k]!, z] as const);
+      m.member(m.node(x, y, eave), m.node(x, y, roofZ), edge ? outer : inner, steel);
+      if (o.cranes) for (const dir of [-1, 1]) {
+        const tip = x + dir * bracket;
+        if (tip > 0 && tip < width) m.member(m.node(x, y, rail), m.node(tip, y, rail), m.profile('HEB 300'), steel);
+      }
+      if (edge) for (const [c, z0, z1] of pieces) {
+        const z = (z0 + z1) / 2;
+        m.global(c, Wx, { x: (x === 0 ? kPa(across, 'windwardWall', 1, z) : -kPa(across, 'leewardWall', 1)) * trib });
+        m.global(c, WxS, { x: (x === 0 ? kPa(across, 'windwardWall', -1, z) : -kPa(across, 'leewardWall', -1)) * trib });
+        m.global(c, Wy, { x: (x === 0 ? 1 : -1) * kPa(along, 'sideWall', 1) * trib });
+      }
+    }
+    for (let s = 0; s + 1 < spans.length; s++) {
+      const local = range(panels + 1).map((k) => spans[s]! + ((spans[s + 1]! - spans[s]!) * k) / panels);
+      const mid = (spans[s]! + spans[s + 1]!) / 2;
+      for (let k = 0; k < panels; k++) {
+        const a = local[k]!, b = local[k + 1]!;
+        m.member(m.node(a, y, roofZ), m.node(b, y, roofZ), chord, steel);
+        m.member(m.node(a, y, eave), m.node(b, y, eave), chord, steel);
+        if (k + 1 < panels) m.member(m.node(b, y, eave), m.node(b, y, roofZ), web, steel, {}, 'truss');
+        const toward = b <= mid ? [a, b] : [b, a];
+        m.member(m.node(toward[0]!, y, eave), m.node(toward[1]!, y, roofZ), web, steel, {}, 'truss');
+      }
+    }
+    if (f === 0 || f === frames - 1) {
+      const gable = f === 0 ? kPa(along, 'windwardWall', 1, eave) : -kPa(along, 'leewardWall', 1);
+      for (const [i, x] of xs.entries()) m.nodal(m.node(x, y, roofZ), Wy, { fy: (gable * ((xs[i + 1] ?? x) - (xs[i - 1] ?? x)) / 2 * roofZ) / 2 });
+    }
+  }
+  if (o.cranes) {
+    const runway = m.profile('IPE 450');
+    for (const x of spans.flatMap((c) => [c - bracket, c + bracket]).filter((x) => x > 0 && x < width)) m.line({ x, y: 0, z: rail }, { x, y: length, z: rail }, runway, steel, (frames - 1) * 4);
+  }
+
+  const purlins: number[] = [], struts: number[] = [];
+  for (const [i, x] of xs.entries()) for (let f = 0; f + 1 < frames; f++) {
+    const edge = x === 0 || x === width;
+    const el = m.member(m.node(x, f * spacing, roofZ), m.node(x, (f + 1) * spacing, roofZ), edge ? strut : purlin, steel,
+      { bracing: { top: 'continuous', bottom: [spacing / 2], Ly: spacing / 2 }, ...PURLIN_303 });
+    (edge ? struts : purlins).push(el);
+    const trib = ((xs[i + 1] ?? x) - (xs[i - 1] ?? x)) / 2;
+    m.global(el, D, { z: -0.25 * trib });
+    m.global(el, Lr, { z: -roofLive * trib });
+    m.global(el, Wx, { z: -roof(across, x, 1, width) * trib });
+    m.global(el, WxS, { z: -roof(across, x, -1, width) * trib });
+    m.global(el, Wy, { z: -roof(along, (f + 0.5) * spacing, 1, length) * trib });
+  }
+  for (const [i, x] of xs.entries()) if (i % 2 === 0 && !spans.includes(x)) for (let f = 0; f + 1 < frames; f++) m.member(m.node(x, f * spacing, eave), m.node(x, (f + 1) * spacing, eave), strut, steel, {}, 'truss');
+  for (const f of [0, frames - 2]) {
+    const y0 = f * spacing, y1 = y0 + spacing;
+    for (let k = 0; k + 2 < xs.length; k += 2) {
+      const a = xs[k]!, b = xs[k + 2]!;
+      for (const z of [roofZ, eave]) {
+        m.member(m.node(a, y0, z), m.node(b, y1, z), brace, steel, CROSSED, 'truss');
+        m.member(m.node(b, y0, z), m.node(a, y1, z), brace, steel, CROSSED, 'truss');
+      }
+    }
+    for (const x of spans) {
+      const top = o.cranes ? rail : eave;
+      m.member(m.node(x, y0, 0), m.node(x, y1, top), brace, steel, CROSSED, 'truss');
+      m.member(m.node(x, y1, 0), m.node(x, y0, top), brace, steel, CROSSED, 'truss');
+    }
+  }
+  m.group('selection', 'Correas', { elements: purlins }, undefined, 'user');
+  m.group('selection', 'Correas de alero', { elements: struts }, undefined, 'user');
+  m.setting('deflectionLimits', { rules: [1, 2].map((g) => ({ id: g, scope: { kind: 'group', groupId: g }, n: 200, direction: 'resultant' })) });
+  m.setting('designData', STEEL_SHEET_DATA);
+  m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
+  const winds = [['W', Wx], ['W (succión interior)', WxS], ['W Y', Wy]] as const;
+  m.combination('1,4 D', [[D, 1.4]]);
+  m.combination('1,2 D + 1,6 Lr', [[D, 1.2], [Lr, 1.6]]);
+  if (o.cranes) {
+    const crane = (name: string, near: number, far: number, frame: number) => {
+      const c = m.case('L', name), yc = frame * spacing, toward = Math.sign(far - near);
+      for (const y of [yc - spacing / 4, yc + spacing / 4]) {
+        m.nodal(m.node(near, y, rail), c, { fz: -110, fx: 8 * toward });
+        m.nodal(m.node(far, y, rail), c, { fz: -45 });
+      }
+      return c;
+    };
+    const middle = spans[1]!;
+    const A3 = crane('Grúa A en el pórtico 3', middle - bracket, bracket, 2);
+    const B3 = crane('Grúa B en el pórtico 3', middle + bracket, width - bracket, 2);
+    const B5 = crane('Grúa B en el pórtico 5', middle + bracket, width - bracket, 4);
+    m.combination('1,2 D + 1,6 Grúas A3 y B3 + 0,5 Lr', [[D, 1.2], [A3, 1.6], [B3, 1.6], [Lr, 0.5]]);
+    m.combination('1,2 D + 1,6 Grúas A3 y B5 + 0,5 Lr', [[D, 1.2], [A3, 1.6], [B5, 1.6], [Lr, 0.5]]);
+    for (const [n, w] of winds) m.combination(`1,2 D + 1,0 ${n} + Grúas A3 y B3 + 0,5 Lr`, [[D, 1.2], [w, 1], [A3, 1], [B3, 1], [Lr, 0.5]]);
+  } else {
+    for (const [n, w] of winds) m.combination(`1,2 D + 1,0 ${n} + 0,5 Lr`, [[D, 1.2], [w, 1], [Lr, 0.5]]);
+  }
+  m.combination('1,2 D + 1,6 Lr + 0,5 W', [[D, 1.2], [Lr, 1.6], [Wx, 0.5]]);
+  for (const [n, w] of winds) m.combination(`0,9 D + 1,0 ${n}`, [[D, 0.9], [w, 1]]);
+  return m;
+}
+
+function aircraftHangar(roofLive: number): Model {
+  const m = new Model('Hangar de aviones de 60 m', [
+    'A 60 m door spanned by a box girder: two Pratt trusses 6 m deep and 4 m apart, braced to each other',
+    'top and bottom, on doubled door columns. It carries nine roof trusses 36 m long whose other end sits',
+    'on the back wall. The door rolls on the floor and is guided at its head, so the girder takes half',
+    'its wind. Wind to CIRSOC 102-2025 on the door and along it, the door closed; every combination',
+    'solved with P-Delta.',
+  ]);
+  const door = 60, depth = 40, box = 4, head = 14, top = 20, truss = 3, bay = 7.5, panel = 3, gp = 3.75;
+  const steel = m.material('Acero F-24', STEEL);
+  const gChord = m.profile('HEB 400'), gDiag = m.profile('HEB 200'), gPost = m.profile('HEB 160'), doorCol = m.profile('HEB 500');
+  const col = m.profile('HEB 300'), chord = m.profile('HEB 160'), web = m.profile('L 102x102x9.5');
+  const purlin = m.profile(HANGAR.purlin), strut = m.profile(HANGAR.strut), brace = m.profile(HANGAR.brace);
+  const D = m.case('D', 'Cargas permanentes');
+  const Lr = m.case('Lr', 'Sobrecarga de cubierta');
+  const Wy = m.case('W', 'Viento sobre el portón');
+  const WyS = m.case('W', 'Viento sobre el portón (succión interior)');
+  const Wx = m.case('W', 'Viento a lo largo del portón');
+
+  const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', enclosure: 'enclosed', meanRoofHeight: top, rigid: true } as const;
+  const onDoor = computeWindPressures({ ...site, L: depth, B: door, roofSlopeDeg: 0 });
+  const alongDoor = computeWindPressures({ ...site, L: door, B: depth, roofSlopeDeg: 0 });
+  const kPa = (r: typeof onDoor, surface: string, sign: 1 | -1, z = top) => {
+    const rows = r.pressures.filter((x) => x.surface === surface && x.gcpiSign === sign);
+    const at = rows.find((x) => x.zM >= z - 1e-9) ?? rows[rows.length - 1]!;
+    return Math.min(...rows.filter((x) => x.zM === at.zM).map((x) => x.pNm2)) / 1000;
+  };
+  const roof = (r: typeof onDoor, from: number, sign: 1 | -1, plan: number) =>
+    (r.qhNm2 / 1000) * r.factors.G.value * flatRoofCp(top / plan, from, top).cp[0] - sign * (r.factors.gcpi.value * r.qhNm2) / 1000;
+
+  const gx = range(door / gp + 1).map((k) => k * gp);
+  const frontBottom: number[] = [];
+  const girderTop: Array<[number, number, number]> = [];
+  for (const y of [0, box]) {
+    gx.slice(1).forEach((x, k) => {
+      const el = m.member(m.node(gx[k]!, y, head), m.node(x, y, head), gChord, steel);
+      if (y === 0) frontBottom.push(el);
+      girderTop.push([m.member(m.node(gx[k]!, y, top), m.node(x, y, top), gChord, steel), y, (gx[k]! + x) / 2]);
+    });
+    gx.forEach((x, k) => {
+      if (k > 0 && k < gx.length - 1) m.member(m.node(x, y, head), m.node(x, y, top), gPost, steel, {}, 'truss');
+      if (k) { const up = x <= door / 2; m.member(m.node(up ? gx[k - 1]! : x, y, head), m.node(up ? x : gx[k - 1]!, y, top), gDiag, steel, {}, 'truss'); }
+    });
+    for (const x of [0, door]) {
+      m.support(m.node(x, y, 0), 'fixed3d');
+      const lower = m.member(m.node(x, y, 0), m.node(x, y, head), doorCol, steel);
+      m.member(m.node(x, y, head), m.node(x, y, top), doorCol, steel);
+      if (y === 0) m.global(lower, Wx, { x: x === 0 ? kPa(alongDoor, 'windwardWall', 1, head) * 2.5 : -kPa(alongDoor, 'leewardWall', 1) * 2.5 });
+    }
+  }
+  gx.forEach((x, k) => {
+    for (const z of [head, top]) m.member(m.node(x, 0, z), m.node(x, box, z), gPost, steel, {}, 'truss');
+    if (k) for (const z of [head, top]) {
+      m.member(m.node(gx[k - 1]!, 0, z), m.node(x, box, z), gDiag, steel, CROSSED, 'truss');
+      m.member(m.node(gx[k - 1]!, box, z), m.node(x, 0, z), gDiag, steel, CROSSED, 'truss');
+    }
+  });
+  for (const x of [0, door]) {
+    m.member(m.node(x, 0, 0), m.node(x, box, head), brace, steel, CROSSED, 'truss');
+    m.member(m.node(x, box, 0), m.node(x, 0, head), brace, steel, CROSSED, 'truss');
+  }
+  for (const el of frontBottom) {
+    m.global(el, Wy, { y: kPa(onDoor, 'windwardWall', 1, head) * head / 2 });
+    m.global(el, WyS, { y: kPa(onDoor, 'windwardWall', -1, head) * head / 2 });
+    m.global(el, Wx, { y: -kPa(alongDoor, 'sideWall', 1) * head / 2 });
+  }
+
+  const tx = range(door / bay + 1).map((k) => k * bay);
+  const ys = range((depth - box) / panel + 1).map((k) => box + k * panel);
+  for (const x of tx) {
+    ys.slice(1).forEach((y, k) => {
+      m.member(m.node(x, ys[k]!, top), m.node(x, y, top), chord, steel);
+      if (k > 0) m.member(m.node(x, ys[k]!, top - truss), m.node(x, y, top - truss), chord, steel);
+      const up = y <= (box + depth) / 2;
+      m.member(m.node(x, up ? ys[k]! : y, up ? top : top - truss), m.node(x, up ? y : ys[k]!, up ? top - truss : top), web, steel, {}, 'truss');
+    });
+    for (const y of ys.slice(1)) m.member(m.node(x, y, top - truss), m.node(x, y, top), web, steel, {}, 'truss');
+    m.support(m.node(x, depth, 0), 'fixed3d');
+    const back = m.member(m.node(x, depth, 0), m.node(x, depth, top - truss), col, steel);
+    const trib = x === 0 || x === door ? bay / 2 : bay;
+    m.global(back, Wy, { y: -kPa(onDoor, 'leewardWall', 1) * trib });
+    m.global(back, WyS, { y: -kPa(onDoor, 'leewardWall', -1) * trib });
+    m.global(back, Wx, { y: kPa(alongDoor, 'sideWall', 1) * trib });
+  }
+  for (const x of [0, door]) for (const y of [13, 22, 31]) {
+    m.support(m.node(x, y, 0), 'fixed3d');
+    const side = m.member(m.node(x, y, 0), m.node(x, y, top - truss), col, steel);
+    m.global(side, Wy, { x: (x === 0 ? 1 : -1) * kPa(onDoor, 'sideWall', 1) * 9 });
+    m.global(side, WyS, { x: (x === 0 ? 1 : -1) * kPa(onDoor, 'sideWall', -1) * 9 });
+    m.global(side, Wx, { x: x === 0 ? kPa(alongDoor, 'windwardWall', 1, top - truss) * 9 : -kPa(alongDoor, 'leewardWall', 1) * 9 });
+  }
+  for (const y of ys.slice(1)) for (let k = 0; k + 1 < tx.length; k++) m.member(m.node(tx[k]!, y, top - truss), m.node(tx[k + 1]!, y, top - truss), strut, steel, {}, 'truss');
+
+  const roofLoads = (el: number, y: number, x: number, trib: number) => {
+    m.global(el, D, { z: -0.25 * trib });
+    m.global(el, Lr, { z: -roofLive * trib });
+    m.global(el, Wy, { z: -roof(onDoor, y, 1, depth) * trib });
+    m.global(el, WyS, { z: -roof(onDoor, y, -1, depth) * trib });
+    m.global(el, Wx, { z: -roof(alongDoor, x, 1, door) * trib });
+  };
+  for (const [el, y, x] of girderTop) roofLoads(el, y, x, y === 0 ? box / 2 : (box + panel) / 2);
+  const purlins: number[] = [];
+  const lines = [0, ...ys];
+  for (const [i, y] of lines.entries()) for (let k = 0; k + 1 < tx.length; k++) {
+    if (y <= box) continue;
+    const el = m.member(m.node(tx[k]!, y, top), m.node(tx[k + 1]!, y, top), purlin, steel,
+      { bracing: { top: 'continuous', bottom: [bay / 2], Ly: bay / 2 }, ...PURLIN_303 });
+    purlins.push(el);
+    roofLoads(el, y, (tx[k]! + tx[k + 1]!) / 2, ((lines[i + 1] ?? y) - (lines[i - 1] ?? y)) / 2);
+  }
+  for (const [x0, x1] of [[0, bay], [door - bay, door]] as const) {
+    for (let k = 0; k + 2 < ys.length; k += 2) for (const z of [top, top - truss]) {
+      if (z < top && k === 0) continue;
+      m.member(m.node(x0, ys[k]!, z), m.node(x1, ys[k + 2]!, z), brace, steel, CROSSED, 'truss');
+      m.member(m.node(x1, ys[k]!, z), m.node(x0, ys[k + 2]!, z), brace, steel, CROSSED, 'truss');
+    }
+    m.member(m.node(x0, depth, 0), m.node(x1, depth, top - truss), brace, steel, CROSSED, 'truss');
+    m.member(m.node(x1, depth, 0), m.node(x0, depth, top - truss), brace, steel, CROSSED, 'truss');
+  }
+  for (const x of [0, door]) {
+    m.member(m.node(x, 31, 0), m.node(x, depth, top - truss), brace, steel, CROSSED, 'truss');
+    m.member(m.node(x, depth, 0), m.node(x, 31, top - truss), brace, steel, CROSSED, 'truss');
+  }
+  m.group('selection', 'Correas', { elements: purlins }, undefined, 'user');
+  m.setting('deflectionLimits', { rules: [{ id: 1, scope: { kind: 'group', groupId: 1 }, n: 200, direction: 'resultant' }] });
+  m.setting('designData', STEEL_SHEET_DATA);
+  m.setting('analysis', { selfWeight: [GRAVITY(D)], perCombination: 'pdelta' });
+  const winds = [['W portón', Wy], ['W portón (succión interior)', WyS], ['W a lo largo', Wx]] as const;
+  m.combination('1,4 D', [[D, 1.4]]);
+  m.combination('1,2 D + 1,6 Lr', [[D, 1.2], [Lr, 1.6]]);
+  m.combination('1,2 D + 1,6 Lr + 0,5 W', [[D, 1.2], [Lr, 1.6], [Wy, 0.5]]);
+  for (const [n, w] of winds) m.combination(`1,2 D + 1,0 ${n} + 0,5 Lr`, [[D, 1.2], [w, 1], [Lr, 0.5]]);
+  for (const [n, w] of winds) m.combination(`0,9 D + 1,0 ${n}`, [[D, 0.9], [w, 1]]);
+  return m;
+}
+
+const TWO_CRANES: SpanShed = {
+  name: 'Nave con dos puentes grúa', spans: [0, 24, 48], frames: 7, spacing: 7.5, eave: 10, cranes: true, columns: { outer: 'HEB 400', inner: 'HEB 500' },
+  header: [
+    'Two 24 m spans side by side on seven frames at 7.5 m, the middle column line shared, with roof',
+    'trusses, purlins, bracing and four runway beams on column brackets. Each span has its crane; the',
+    'two can stand side by side at the middle column. Wind to CIRSOC 102-2025 across the building with',
+    'both internal pressures and along it; every combination is solved with P-Delta.',
+  ],
+};
+const FOUR_SPANS: SpanShed = {
+  name: 'Nave multi-vano de 4 × 25 m', spans: [0, 25, 50, 75, 100], frames: 9, spacing: 7.5, eave: 8, cranes: false, columns: { outer: 'HEB 300', inner: 'HEB 340' },
+  header: [
+    'Four 25 m spans side by side on nine frames at 7.5 m, the inner column lines shared, with flat',
+    'roof trusses, purlins and bracing in the end bays. Wind to CIRSOC 102-2025 across the building',
+    'with both internal pressures and along it; every combination is solved with P-Delta.',
+  ],
+};
+
 /** The hangar's sections: what the steel sheet verifies for these loads. */
 const HANGAR = { web: 'L 127x127x9.5', purlin: 'Pentaka C 300x80x30x2', strut: 'Pentaka C 200x80x30x2', brace: 'L 152x152x9.5' };
 
@@ -522,11 +819,21 @@ const PRETENSION = 25;
 /** The mast's sections: what the steel sheet verifies for these loads. */
 const GUYED = { leg: 'L 89x89x9.5', diagonal: 'L 51x51x3.2' };
 
+function withRoofLive(build: (lr: number) => Model, o: { above: number; plan: number; cladding: number; atM2: number; slopePercent: number }): Model {
+  const steel = build(0).weightAbove(o.above);
+  const weight = roofWeightClass(steel / o.plan + o.cladding);
+  const lr = roofLiveLoad({ weight, atM2: o.atM2, slopePercent: o.slopePercent }).lr;
+  return build(lr);
+}
+
 const MODELS: Record<string, () => Model> = {
   'pro-plane-frame-seismic': planeFrameSeismic,
-  'pro-simple-shed': simpleShed,
-  'pro-concrete-wall-storehouse': concreteWallStorehouse,
+  'pro-simple-shed': () => withRoofLive(simpleShed, { above: 5, plan: 16 * 18, cladding: 0.1, atM2: 6 * 2, slopePercent: (100 * 1.6) / 8 }),
+  'pro-concrete-wall-storehouse': () => withRoofLive(concreteWallStorehouse, { above: 4.5, plan: 14 * 24, cladding: 0.3, atM2: 6 * 1, slopePercent: (100 * 1.8) / 7 }),
   'pro-crane-hangar': craneHangar,
+  'pro-two-crane-shed': () => withRoofLive((lr) => spanShed(TWO_CRANES, lr), { above: 10, plan: 48 * 45, cladding: 0.1, atM2: 7.5 * 2, slopePercent: 0 }),
+  'pro-aircraft-hangar': () => withRoofLive(aircraftHangar, { above: 17, plan: 60 * 40, cladding: 0.1, atM2: 7.5 * 3, slopePercent: 0 }),
+  'pro-four-span-shed': () => withRoofLive((lr) => spanShed(FOUR_SPANS, lr), { above: 8, plan: 100 * 60, cladding: 0.1, atM2: 7.5 * 25 / 12, slopePercent: 0 }),
   'pro-guyed-tower': guyedTower,
 };
 
@@ -534,6 +841,15 @@ const only = new Set(process.argv.slice(2));
 const texts: Array<[string, () => string]> = [
   ...Object.entries(MODELS).map(([id, build]) => [id, () => build().text()] as [string, () => string]),
   ...Object.entries(BUILDINGS),
+  ...Object.entries(LIBRARY_BUILDINGS),
+  ...Object.entries(BRIDGES),
+  ...Object.entries(FOUNDATIONS),
+  ...Object.entries(FOUNDATION_SHELLS),
+  ...Object.entries(BENCH_EXAMPLES),
+  ...Object.entries(CABLE_EXAMPLES),
+  ...Object.entries(STADIUM_EXAMPLES),
+  ...Object.entries(TIMBER_MASONRY_EXAMPLES),
+  ...Object.entries(MISC_EXAMPLES),
 ];
 const available = new Set(texts.map(([id]) => id));
 const unknown = [...only].filter(id => !available.has(id));

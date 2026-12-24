@@ -3,7 +3,8 @@
  * under which result) and its statics (applied, reactions and residual per case and
  * combination), as the project workbook writes them at 5 stations. Text is compared exactly and
  * numbers to 1e-9 of their column's scale (see `sameRows` for the two statics columns that differ);
- * an extreme that is round-off (1e-12 of its column) is held by its value alone, every place a tie for it.
+ * an extreme the comparison cannot tell from zero (1e-9 of its column) is held by its value alone, every
+ * place a tie for it: which support carries 3e-7 kN·m of round-off differs between machines.
  * `STABILEO_UPDATE_BASELINES=1` re-records.
  */
 import { expect } from 'vitest';
@@ -34,7 +35,7 @@ export function sameRows(label: string, got: Cell[][], want: Cell[][]) {
   };
   const value = column('value'), where = ['entity', 'end', 'x [m]', 'source', 'sourceId', 'sourceName'].map(column).filter((k) => k >= 0);
   want.forEach((w, i) => {
-    const tie = value >= 0 && typeof w[value] === 'number' && Math.abs(w[value] as number) <= 1e-12 * scale(value);
+    const tie = value >= 0 && typeof w[value] === 'number' && Math.abs(w[value] as number) <= 1e-9 * scale(value);
     w.forEach((v, c) => {
       if (tie && where.includes(c)) return;
       const g = got[i]![c];

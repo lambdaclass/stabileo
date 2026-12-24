@@ -108,7 +108,7 @@
                     {#if g.area === 'engine' && entry.advisories}
                       <p>
                         {#each entry.advisories as advisory, i (advisory.id)}
-                          {#if i > 0} · {/if}<a href={advisory.href}>{advisory.id}</a>
+                          {#if i > 0}{' · '}{/if}<a href={advisory.href}>{advisory.id}</a>
                         {/each}
                       </p>
                     {/if}

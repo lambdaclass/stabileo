@@ -81,7 +81,7 @@ const KIND: Record<string, string> = {
 };
 const KIND_OF_CATEGORY: Record<string, string> = {
   permanent: 'dead', imposed: 'live', roofImposed: 'roof_live', snow: 'snow', wind: 'wind', serviceWind: 'wind',
-  seismic: 'seismic', thermal: 'temperature',
+  seismic: 'seismic', thermal: 'temperature', other: 'other',
 };
 /** A crane's cases carry its lateral and braking forces by design, and are not the building's weight per floor. */
 const isCrane = (c: { alternatives?: string; category?: string }) => c.alternatives === 'crane' || c.category === 'crane';

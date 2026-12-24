@@ -143,7 +143,7 @@ for (const mask of [0, 1, 2, 4, 8, 15]) {
     }
     const footer = selected.get('landing-footer.spec.ts');
     for (const [path, published] of [
-      ['/en/examples/', !flags.tools],
+      ['/en/examples/', true],
       ['/en/tools/', true],
       ['/en/research/', true],
       ['/en/terms/', flags.accounts],

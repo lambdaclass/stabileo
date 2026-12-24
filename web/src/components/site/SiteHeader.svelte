@@ -57,7 +57,7 @@
 
 <nav class="nav site-header" aria-label={t('landing.navPrimary')} data-current={current ?? ''}>
   <div class="nav-inner">
-    <a class="nav-brand" href={publicHref('/', publicI18n.locale)} aria-label={path === '/' ? t('landing.navBackToTop') : undefined} onclick={(e) => { if (!plain(e)) return; if (path === '/') go('top'); else goPublic('/'); }}>
+    <a class="nav-brand" href={publicHref('/', publicI18n.locale)} aria-label={path === '/' ? t('landing.navBackToTop') : 'Stabileo'} onclick={(e) => { if (!plain(e)) return; if (path === '/') go('top'); else goPublic('/'); }}>
       <span class="nav-logo"><BrandMark /></span>
       <span class="nav-name">Stabileo</span>
     </a>

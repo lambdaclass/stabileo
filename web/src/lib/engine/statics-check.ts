@@ -86,6 +86,8 @@ export interface StaticsCheckRow {
   uncovered: string[];
   /** Self-weight was added to `applied` because the solve included it. */
   selfWeightIncluded: boolean;
+  /** Only the forces were checked: the case was solved on a deformed reference state. */
+  forcesOnly?: boolean;
 }
 
 const ZERO: Resultant6 = { fx: 0, fy: 0, fz: 0, mx: 0, my: 0, mz: 0 };
@@ -137,6 +139,11 @@ export interface StaticsCheckInput {
   caseNames?: Map<number, string>;
   /** Local member loads are entered along the displayed left-handed Y axis. */
   leftHand?: boolean;
+  /**
+   * Cases solved as increments on a deformed reference state: their moments about the undeformed
+   * geometry do not close, so only their forces are checked.
+   */
+  forcesOnly?: ReadonlySet<number>;
 }
 
 /**
@@ -146,15 +153,18 @@ export interface StaticsCheckInput {
  * rather than the model: a case that was not solved has nothing to check.
  */
 export function staticsCheck(input: StaticsCheckInput): StaticsCheckRow[] {
-  const { reactionsByCase, includeSelfWeight, caseNames, caseTypes, leftHand = false } = input;
+  const { reactionsByCase, includeSelfWeight, caseNames, caseTypes, leftHand = false, forcesOnly } = input;
   // The structure the solve had: inactive members out, and their loads with them.
   const model = activeModel(input.model);
   const rows: StaticsCheckRow[] = [];
+  const sides = [...reactionsByCase].map(([caseId, reactions]) => ({ caseId, reactions, ...appliedResultant(model, caseId, { includeSelfWeight, caseTypes, leftHand }) }));
+  const floor = negligible(sides.map((s) => s.applied), model.nodes);
 
-  for (const [caseId, reactions] of reactionsByCase) {
-    const { applied, uncovered, selfWeightIncluded } = appliedResultant(model, caseId, { includeSelfWeight, caseTypes, leftHand });
+  for (const { caseId, reactions, applied, uncovered, selfWeightIncluded } of sides) {
+    const onlyForces = caseId !== null && !!forcesOnly?.has(caseId);
     rows.push({
-      ...closeRow(applied, reactionResultant(model.nodes, reactions)),
+      ...closeRow(applied, reactionResultant(model.nodes, reactions), floor, !onlyForces),
+      ...(onlyForces ? { forcesOnly: true } : {}),
       caseId,
       caseName: caseId === null ? '' : (caseNames?.get(caseId) ?? `Case ${caseId}`),
       uncovered,
@@ -299,8 +309,23 @@ export function reactionResultant(
   return react;
 }
 
+interface Negligible { force: number; moment: number }
+
+/**
+ * Below these a side is round-off: a ten-thousandth of the largest force any case applies, and
+ * that force times the model's reach for moments. A prestress closes on forces far larger than
+ * any load. A case that applies nothing or a dome symmetric
+ * about the origin otherwise divides 1e-10 by 1e-9.
+ */
+function negligible(applied: readonly Resultant6[], nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>): Negligible {
+  const force = 1e-4 * Math.max(0, ...applied.map((a) => Math.max(Math.abs(a.fx), Math.abs(a.fy), Math.abs(a.fz))));
+  let reach = 1;
+  for (const n of nodes.values()) reach = Math.max(reach, Math.hypot(n.x, n.y, n.z ?? 0));
+  return { force, moment: force * reach };
+}
+
 /** Both sides, their difference, and the worst component of it relative to its own scale. */
-function closeRow(applied: Resultant6, react: Resultant6): Pick<StaticsCheckRow, 'applied' | 'reactions' | 'difference' | 'worstRelative'> {
+function closeRow(applied: Resultant6, react: Resultant6, floor: Negligible, moments = true): Pick<StaticsCheckRow, 'applied' | 'reactions' | 'difference' | 'worstRelative'> {
   const difference: Resultant6 = {
     fx: applied.fx + react.fx, fy: applied.fy + react.fy, fz: applied.fz + react.fz,
     mx: applied.mx + react.mx, my: applied.my + react.my, mz: applied.mz + react.mz,
@@ -313,17 +338,16 @@ function closeRow(applied: Resultant6, react: Resultant6): Pick<StaticsCheckRow,
    */
   const scale = Math.max(
     Math.abs(applied.fx), Math.abs(applied.fy), Math.abs(applied.fz),
-    Math.abs(react.fx), Math.abs(react.fy), Math.abs(react.fz), 1e-9,
+    Math.abs(react.fx), Math.abs(react.fy), Math.abs(react.fz), floor.force, 1e-9,
   );
   const mScale = Math.max(
     Math.abs(applied.mx), Math.abs(applied.my), Math.abs(applied.mz),
-    Math.abs(react.mx), Math.abs(react.my), Math.abs(react.mz), 1e-9,
+    Math.abs(react.mx), Math.abs(react.my), Math.abs(react.mz), floor.moment, 1e-9,
   );
   const worstRelative = Math.max(
     Math.abs(difference.fx) / scale, Math.abs(difference.fy) / scale,
     Math.abs(difference.fz) / scale,
-    Math.abs(difference.mx) / mScale, Math.abs(difference.my) / mScale,
-    Math.abs(difference.mz) / mScale,
+    ...(moments ? [Math.abs(difference.mx) / mScale, Math.abs(difference.my) / mScale, Math.abs(difference.mz) / mScale] : []),
   );
   return { applied, reactions: react, difference, worstRelative: +worstRelative.toFixed(6) };
 }
@@ -343,6 +367,7 @@ export function combinationStatics(
   nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>,
 ): ComboStaticsRow[] {
   const byCase = new Map(caseRows.map((r) => [r.caseId, r]));
+  const floor = negligible(caseRows.map((r) => r.applied), nodes);
   const out: ComboStaticsRow[] = [];
   for (const c of combinations) {
     const reactions = reactionsByCombo.get(c.id);
@@ -358,7 +383,7 @@ export function combinationStatics(
       selfWeight ||= r.selfWeightIncluded;
     }
     out.push({
-      ...closeRow(applied, reactionResultant(nodes, reactions)),
+      ...closeRow(applied, reactionResultant(nodes, reactions), floor),
       caseId: null, comboId: c.id, caseName: c.name,
       uncovered: [...uncovered].sort(), selfWeightIncluded: selfWeight,
     });

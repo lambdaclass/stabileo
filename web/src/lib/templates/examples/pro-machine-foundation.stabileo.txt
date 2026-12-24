@@ -1,0 +1,191 @@
+stabileo-model 1
+# A 6 x 3 m concrete block 1.5 m thick carrying a 200 kN machine, on six steel spring isolators of 5400 kN/m
+# vertically and 2700 kN/m sideways, which put its vertical frequency near 4 Hz, well below a 1500 rpm (25 Hz) machine.
+# The machine's unbalanced force, 20 kN down and across, is a static case; the frequencies come from a modal analysis.
+name "Base de máquina con aislación"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0.5 0 0
+node 3 0.5 0.5 0
+node 4 0 0.5 0
+node 5 0.5 1 0
+node 6 0 1 0
+node 7 0.5 1.5 0
+node 8 0 1.5 0
+node 9 0.5 2 0
+node 10 0 2 0
+node 11 0.5 2.5 0
+node 12 0 2.5 0
+node 13 0.5 3 0
+node 14 0 3 0
+node 15 1 0 0
+node 16 1 0.5 0
+node 17 1 1 0
+node 18 1 1.5 0
+node 19 1 2 0
+node 20 1 2.5 0
+node 21 1 3 0
+node 22 1.5 0 0
+node 23 1.5 0.5 0
+node 24 1.5 1 0
+node 25 1.5 1.5 0
+node 26 1.5 2 0
+node 27 1.5 2.5 0
+node 28 1.5 3 0
+node 29 2 0 0
+node 30 2 0.5 0
+node 31 2 1 0
+node 32 2 1.5 0
+node 33 2 2 0
+node 34 2 2.5 0
+node 35 2 3 0
+node 36 2.5 0 0
+node 37 2.5 0.5 0
+node 38 2.5 1 0
+node 39 2.5 1.5 0
+node 40 2.5 2 0
+node 41 2.5 2.5 0
+node 42 2.5 3 0
+node 43 3 0 0
+node 44 3 0.5 0
+node 45 3 1 0
+node 46 3 1.5 0
+node 47 3 2 0
+node 48 3 2.5 0
+node 49 3 3 0
+node 50 3.5 0 0
+node 51 3.5 0.5 0
+node 52 3.5 1 0
+node 53 3.5 1.5 0
+node 54 3.5 2 0
+node 55 3.5 2.5 0
+node 56 3.5 3 0
+node 57 4 0 0
+node 58 4 0.5 0
+node 59 4 1 0
+node 60 4 1.5 0
+node 61 4 2 0
+node 62 4 2.5 0
+node 63 4 3 0
+node 64 4.5 0 0
+node 65 4.5 0.5 0
+node 66 4.5 1 0
+node 67 4.5 1.5 0
+node 68 4.5 2 0
+node 69 4.5 2.5 0
+node 70 4.5 3 0
+node 71 5 0 0
+node 72 5 0.5 0
+node 73 5 1 0
+node 74 5 1.5 0
+node 75 5 2 0
+node 76 5 2.5 0
+node 77 5 3 0
+node 78 5.5 0 0
+node 79 5.5 0.5 0
+node 80 5.5 1 0
+node 81 5.5 1.5 0
+node 82 5.5 2 0
+node 83 5.5 2.5 0
+node 84 5.5 3 0
+node 85 6 0 0
+node 86 6 0.5 0
+node 87 6 1 0
+node 88 6 1.5 0
+node 89 6 2 0
+node 90 6 2.5 0
+node 91 6 3 0
+
+material 1 name="Hormigón H-30" e=25743 nu=0.2 rho=25 alpha=0.00001 fy=30
+quad 1 [1,2,3,4] materialId=1 thickness=1.5
+quad 2 [4,3,5,6] materialId=1 thickness=1.5
+quad 3 [6,5,7,8] materialId=1 thickness=1.5
+quad 4 [8,7,9,10] materialId=1 thickness=1.5
+quad 5 [10,9,11,12] materialId=1 thickness=1.5
+quad 6 [12,11,13,14] materialId=1 thickness=1.5
+quad 7 [2,15,16,3] materialId=1 thickness=1.5
+quad 8 [3,16,17,5] materialId=1 thickness=1.5
+quad 9 [5,17,18,7] materialId=1 thickness=1.5
+quad 10 [7,18,19,9] materialId=1 thickness=1.5
+quad 11 [9,19,20,11] materialId=1 thickness=1.5
+quad 12 [11,20,21,13] materialId=1 thickness=1.5
+quad 13 [15,22,23,16] materialId=1 thickness=1.5
+quad 14 [16,23,24,17] materialId=1 thickness=1.5
+quad 15 [17,24,25,18] materialId=1 thickness=1.5
+quad 16 [18,25,26,19] materialId=1 thickness=1.5
+quad 17 [19,26,27,20] materialId=1 thickness=1.5
+quad 18 [20,27,28,21] materialId=1 thickness=1.5
+quad 19 [22,29,30,23] materialId=1 thickness=1.5
+quad 20 [23,30,31,24] materialId=1 thickness=1.5
+quad 21 [24,31,32,25] materialId=1 thickness=1.5
+quad 22 [25,32,33,26] materialId=1 thickness=1.5
+quad 23 [26,33,34,27] materialId=1 thickness=1.5
+quad 24 [27,34,35,28] materialId=1 thickness=1.5
+quad 25 [29,36,37,30] materialId=1 thickness=1.5
+quad 26 [30,37,38,31] materialId=1 thickness=1.5
+quad 27 [31,38,39,32] materialId=1 thickness=1.5
+quad 28 [32,39,40,33] materialId=1 thickness=1.5
+quad 29 [33,40,41,34] materialId=1 thickness=1.5
+quad 30 [34,41,42,35] materialId=1 thickness=1.5
+quad 31 [36,43,44,37] materialId=1 thickness=1.5
+quad 32 [37,44,45,38] materialId=1 thickness=1.5
+quad 33 [38,45,46,39] materialId=1 thickness=1.5
+quad 34 [39,46,47,40] materialId=1 thickness=1.5
+quad 35 [40,47,48,41] materialId=1 thickness=1.5
+quad 36 [41,48,49,42] materialId=1 thickness=1.5
+quad 37 [43,50,51,44] materialId=1 thickness=1.5
+quad 38 [44,51,52,45] materialId=1 thickness=1.5
+quad 39 [45,52,53,46] materialId=1 thickness=1.5
+quad 40 [46,53,54,47] materialId=1 thickness=1.5
+quad 41 [47,54,55,48] materialId=1 thickness=1.5
+quad 42 [48,55,56,49] materialId=1 thickness=1.5
+quad 43 [50,57,58,51] materialId=1 thickness=1.5
+quad 44 [51,58,59,52] materialId=1 thickness=1.5
+quad 45 [52,59,60,53] materialId=1 thickness=1.5
+quad 46 [53,60,61,54] materialId=1 thickness=1.5
+quad 47 [54,61,62,55] materialId=1 thickness=1.5
+quad 48 [55,62,63,56] materialId=1 thickness=1.5
+quad 49 [57,64,65,58] materialId=1 thickness=1.5
+quad 50 [58,65,66,59] materialId=1 thickness=1.5
+quad 51 [59,66,67,60] materialId=1 thickness=1.5
+quad 52 [60,67,68,61] materialId=1 thickness=1.5
+quad 53 [61,68,69,62] materialId=1 thickness=1.5
+quad 54 [62,69,70,63] materialId=1 thickness=1.5
+quad 55 [64,71,72,65] materialId=1 thickness=1.5
+quad 56 [65,72,73,66] materialId=1 thickness=1.5
+quad 57 [66,73,74,67] materialId=1 thickness=1.5
+quad 58 [67,74,75,68] materialId=1 thickness=1.5
+quad 59 [68,75,76,69] materialId=1 thickness=1.5
+quad 60 [69,76,77,70] materialId=1 thickness=1.5
+quad 61 [71,78,79,72] materialId=1 thickness=1.5
+quad 62 [72,79,80,73] materialId=1 thickness=1.5
+quad 63 [73,80,81,74] materialId=1 thickness=1.5
+quad 64 [74,81,82,75] materialId=1 thickness=1.5
+quad 65 [75,82,83,76] materialId=1 thickness=1.5
+quad 66 [76,83,84,77] materialId=1 thickness=1.5
+quad 67 [78,85,86,79] materialId=1 thickness=1.5
+quad 68 [79,86,87,80] materialId=1 thickness=1.5
+quad 69 [80,87,88,81] materialId=1 thickness=1.5
+quad 70 [81,88,89,82] materialId=1 thickness=1.5
+quad 71 [82,89,90,83] materialId=1 thickness=1.5
+quad 72 [83,90,91,84] materialId=1 thickness=1.5
+
+case 1 D "Cargas permanentes"
+case 2 L "Fuerza dinámica de la máquina"
+support 1 1 spring3d kz=5400 kx=2700 ky=2700
+support 2 14 spring3d kz=5400 kx=2700 ky=2700
+support 3 43 spring3d kz=5400 kx=2700 ky=2700
+support 4 49 spring3d kz=5400 kx=2700 ky=2700
+support 5 85 spring3d kz=5400 kx=2700 ky=2700
+support 6 91 spring3d kz=5400 kx=2700 ky=2700
+combination 1 "1.20 D + 1.60 M" 1*1.2 2*1.6
+combination 2 "D + M" 1*1 2*1
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+
+load nodal3d 1 nodeId=38 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=1
+load nodal3d 2 nodeId=52 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=1
+load nodal3d 3 nodeId=40 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=1
+load nodal3d 4 nodeId=54 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=1
+load nodal3d 5 nodeId=46 fx=0 fy=20 fz=-20 mx=0 my=0 mz=0 caseId=2

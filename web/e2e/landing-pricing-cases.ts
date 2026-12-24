@@ -76,7 +76,7 @@ export function landingPricingTests(locale: Locale) {
         const prices = [
           [copy.free, copy.free],
           [copy.free, copy.free],
-          [`${copy.paid}*`, copy.free],
+          [`${copy.testers}*`, copy.free],
           [`${copy.atCost}**`, `${copy.atCost}**`],
           ['', copy.free],
         ];

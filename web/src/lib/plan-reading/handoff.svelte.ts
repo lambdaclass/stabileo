@@ -1,12 +1,10 @@
-import type { ReadStair } from './to-structure';
+import type { ConfirmedReading } from './stair-study';
 
-let pending = $state<{ shown: string; prompt: string } | null>(null);
-let stairs: readonly ReadStair[] = [];
+let pending = $state<{ shown: string; prompt: string; reading: ConfirmedReading } | null>(null);
 
+/** A confirmed reading's request, waiting for the AI panel to send it; the reading goes with it, never left behind for a later build. */
 export const planHandoff = {
   get pending() { return pending; },
-  /** The stairs of the reading last sent: the building drawn from it lays its stairs on them. */
-  get stairs() { return stairs; },
-  send(shown: string, prompt: string, read: readonly ReadStair[] = []) { pending = { shown, prompt }; stairs = read; },
+  send(shown: string, prompt: string, reading: ConfirmedReading) { pending = { shown, prompt, reading }; },
   take() { const p = pending; pending = null; return p; },
 };

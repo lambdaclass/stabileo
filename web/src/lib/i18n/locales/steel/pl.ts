@@ -1806,6 +1806,7 @@ const steelPl: Translations = {
   "c301.g.roundBarApprox": "  Pręt okrągły: żaden punkt rozdziału G go nie obejmuje; to przybliżenie, nie sprawdzenie normowe: połowa pola, Aw = {Aw} mm² (d = {d} mm), bez utraty stateczności (Cv = 1)",
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
   ...c303Pl,
+  "generator.cat.shells": "Powłoki zakrzywione i zbiorniki",
 };
 
 export default withA360(steelPl, 'pl');
