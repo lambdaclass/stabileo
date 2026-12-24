@@ -283,6 +283,7 @@ def main():
             "transfer",
             "policy",
             "world",
+            "force-study",
             "single",
             "pairs",
             "shortlist",
@@ -486,6 +487,20 @@ def main():
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
+    force_metrics = RUNS / "world" / "force-study" / "metrics.json"
+    if task == "force-study":
+        if not all((RUNS / "world" / f"jepa-{s}.pt").is_file() for s in (11, 23, 47)):
+            parser.error("Run world first to train the movement models.")
+        run(RUNS, "world/force_data.py")
+        for step in ("cache", "decoder", "correction"):
+            run(RUNS, "world/force_model.py", step)
+        run(RUNS, "world/test_force_study.py", "--live")
+        run(RUNS, "world/force_eval.py")
+        print(force_metrics.as_uri())
+        return
+    if task == "verify" and force_metrics.is_file():
+        run(RUNS, "world/test_force_study.py")
+        run(RUNS, "world/force_eval.py", "--check")
     if task == "world" or (task == "verify" and has_world):
         if task == "world":
             run(RUNS, "world/data.py")

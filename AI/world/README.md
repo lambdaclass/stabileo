@@ -80,8 +80,46 @@ The [full results](../reference/world-forces.json) include mean errors for chang
 
 On frame 360081, JEPA correctly ranked element 4 first. For element 1 it predicted a 14.75 kN increase while Rust calculated a 0.80 kN decrease. This was the largest individual JEPA error. On frame 360037 the leading column ranked fourth. Use the ranking to prioritize review and check all members with Rust. No speedup was measured.
 
+## Does training on signed forces help?
+
+We froze the three JEPA movement models and compared three ways to estimate changes in column compression and vertical support reaction. The reduced calculation uses the original vertical equilibrium approximation. A direct decoder learns forces from the geometry, brace selection and predicted movement. A correction model also receives the reduced estimate and predicts a residual to add to it. Both learned methods enforce the total vertical support reaction. This constraint does not enforce equilibrium at every joint.
+
+The study uses 3,072 training and 96 validation frames from the movement experiment. Each has two pairs of layouts and five force patterns from Rust. Both learned methods train for 32 epochs on identical labels, with seeds 11, 23 and 47. Validation mean absolute error in changes across columns and supports selects the checkpoint for each seed. We average predicted fields before scoring. The correction has 15 additional inputs per axis and line. This comparison measures the complete prediction methods. All use the same JEPA backbone, so the study cannot isolate the value of JEPA training.
+
+### Results on 576 new frames
+
+Each building had one four-stack layout change and three loads. Moderate wind used 15–35 kN at the roof. Strong wind used 40 kN, a 90° turn and the largest supported spatial gradients. Both included gravity. The third load used gravity alone. Rust solved the two layouts for each load independently. The 384 familiar frames and 192 four-story 3 × 3 frames gave 1,728 comparisons and 76,983 column changes.
+
+| Method | Mean absolute column error | Wrong direction at ≥1 kN | Wrong direction at ≥5 kN | Largest increase in top three | Worst column error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reduced calculation | 0.666 kN | 2,899 | 263 | 1,716 | 25.04 kN |
+| Direct decoder | 0.282 kN | 326 | 10 | 1,714 | 16.66 kN |
+| Learned correction | 0.237 kN | 191 | 5 | 1,723 | 10.51 kN |
+
+Mean error weights every frame and load equally after averaging over its columns. The 95% paired bootstrap interval for the reduction in mean error was 0.400–0.459 kN, resampling whole buildings 5,000 times with the trained models fixed. Direction counts use the magnitude of the Rust change. The denominators are 24,998 changes at or above 1 kN and 10,144 at or above 5 kN. A zero prediction counts as a miss. The thresholds are reporting choices with no design significance.
+
+The correction reduced mean absolute support reaction error from 1.073 to 0.401 kN. In 52 of 1,728 comparisons at least one column still had an error of 5 kN or more. On the earlier failure at frame 360081, it predicted +0.21 kN against −0.80 kN from Rust. It still missed the direction. That replay is separate from the test counts.
+
+### Brace moves beside a weakened column
+
+A separate stress test used 192 new four-story 3 × 3 frames. Each started with no braces touching the reduced column line. We moved the same stack to two destinations on the same facade, one touching that column and one clear of it. Both alternatives shared the starting layout and all three loads. The generator selected eligible frames by geometry before solving.
+
+The correction ranked the largest increase in its top three in 570 of 576 cases beside the weaker column and 576 of 576 controls. Mean column error was 0.298 and 0.234 kN respectively. The largest individual error beside the weaker column was 11.68 kN. These cases expose a reason to keep checking local forces with Rust even when ranking works well.
+
+### Reproduce the comparison
+
+After training the world model, run the separate force study. It uses 68,544 Rust analyses for its datasets, about 145 MiB of local files and CPU training. The live tests run additional independent spot checks. The saved replay needs the original training outputs and movement checkpoints.
+
+```sh
+AI/.venv/bin/python AI/pipeline.py force-study
+AI/.venv/bin/python AI/world/test_force_study.py --live
+AI/.venv/bin/python AI/world/force_eval.py --check
+```
+
+The [reference report](../reference/world-force-study.json) records split sizes, solver warnings, counts and worst misses. Its top-level `all` excludes the stress test. In each method, `wrong_5` conditions on a Rust change of at least 5 kN, while `false_5` counts incorrect directions among predictions that large. Per-case output is in `AI/runs/world/force-study/records.json`. The results measure accuracy only. No speedup is claimed.
+
 ## Limits and next tests
 
 Every benchmark solve reported `LIN-SECOND-ORDER-UNBOUNDED`. Additional second-order warnings are retained. These comparisons use the solver’s linear outputs only. No code, buckling, capacity, material savings or safety conclusions follow. All terminal layouts use the same brace quantity. The benchmark does not include real projects.
 
-Next, compare this reduced calculation with direct training on signed member forces and reactions. Track sign errors and large local misses as well as ranking accuracy. Then introduce variable sections, releases, supports and irregular geometry one family at a time. Test out-of-scope detection and routing to Rust before offering recommendations on user models. Path-dependent behavior would require a separate state and nonlinear training data.
+Next, test whether model disagreement can identify large local errors on fresh frames before seeing the solver result. Introduce variable sections, releases, supports and irregular geometry one family at a time. Test out-of-scope detection and routing to Rust before offering recommendations on user models. Path-dependent behavior would require a separate state and nonlinear training data.
