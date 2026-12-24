@@ -10,14 +10,18 @@ from pathlib import Path
 from generate import check_response, invoke, sample, solve
 
 
-def prepare(index):
+def prepare(index, *, plan=None, stories=None):
     seed = 50000 + index
     rng = random.Random(seed)
     split = "train" if index < 320 else "same" if index < 416 else "larger"
-    nx, ny = rng.choice(
-        [(3, 2), (2, 3)] if split == "larger" else [(1, 2), (2, 1), (2, 2)]
+    nx, ny = (
+        plan
+        if plan is not None
+        else rng.choice(
+            [(3, 2), (2, 3)] if split == "larger" else [(1, 2), (2, 1), (2, 2)]
+        )
     )
-    model, ids, nz, _ = sample(seed, plan=(nx, ny), geometry_only=True)
+    model, ids, nz, _ = sample(seed, plan=(nx, ny), geometry_only=True, stories=stories)
     # One randomly chosen column line has a smaller idealized square section.
     factor = rng.uniform(0.65, 0.95)
     sec = model["sections"][1]
