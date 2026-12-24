@@ -1,5 +1,6 @@
 import { modelStore } from '../../store/model.svelte';
 import { onAfterPlateMeshes, onConformedShells } from '../../store/physical-plates';
+import { noteShellsReplaced } from '../../store/shells-replaced';
 import { splitAtNodes } from '../edit/cut-members';
 import { PLATE_EDGE_TOL } from '../physical/plate-analysis';
 import { isCirculation, type StoredCirculation } from './circulation-on-plan';
@@ -118,6 +119,7 @@ function splitQuad(groupId: number, quadId: number, edge: number, node: number, 
   const quads = (g.members.quads ?? []).flatMap((id) => (id === quadId ? [left, right] : [id]));
   modelStore.removeQuad(quadId);
   modelStore.setGroupMembers(groupId, { ...(modelStore.model.groups.get(groupId)?.members ?? g.members), quads });
+  noteShellsReplaced([quadId], [left, right]);
   return across;
 }
 

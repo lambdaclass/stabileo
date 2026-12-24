@@ -72,6 +72,7 @@ export function placeOnReading(s: PlanBuildingSpec, levels: readonly Level[], re
     const where = `${p.st.bottom}→${p.st.top} from ${at(p.st.path[0]!)}`;
     const r = placeStair(p.st, p.spec, p.layout, materialId, s.liveLoad);
     for (const why of r.notes) note('stair', p.i, why === 'layout' && p.confirmed ? 'layout: no flight could be built; its well stays open as the reading draws it' : why, where);
+    for (const why of r.problems) missing.push(`stair ${p.i + 1} (${where}): ${why}`);
     if (r.placed) built.add(p.i);
     else if (p.confirmed) missing.push(`stair ${p.i + 1} (${where}): the reading's flight could not be built (${p.layout.issues.map((x) => x.kind).join(', ') || 'nothing carries it'}); its well is open with no stair in it`);
   }

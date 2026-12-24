@@ -18,6 +18,8 @@ import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { physicalGroups } from './physical';
 import { coverOf, designData, patchOwnDesignData } from './design-data';
 import { concreteFc } from '../model/design-data';
+import { materialFamilyOf } from '../engine/steel/material-family';
+import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { extractForcesAtStation } from '../engine/station-forces';
 import { corbelDesign, type CorbelDesign } from '../engine/design/special/corbel';
 import { couplingBeamDesign, type CouplingBeamDesign } from '../engine/design/special/coupling-beam';
@@ -98,7 +100,7 @@ export function corbelChecks(): CorbelCheck[] {
       return { entry, design: null, vu: null, rows, status: 'notVerified' };
     }
     const sustained = entry.from ? deadShearAt(entry.from.elementId, t) : entry.sustained;
-    const fc = entry.from ? concreteOf(entry.from.elementId) : (() => { for (const m of modelStore.materials.values()) { const f = concreteFc(m); if (f) return f; } return 25; })();
+    const fc = entry.from ? concreteOf(entry.from.elementId) : (() => { for (const m of modelStore.materials.values()) { if (materialFamilyOf(m, catalogueGradeFamily).family !== 'concrete') continue; const f = concreteFc(m); if (f) return f; } return 25; })();
     const design = corbelDesign({ bw: entry.bw, h: entry.h, d: entry.d, av: entry.av, Vu: vu, fc, fy, monolithic: entry.monolithic,
       ...(entry.nuc !== undefined ? { Nuc: entry.nuc } : {}), ...(sustained !== undefined ? { sustained } : {}), ...(entry.hEdge ? { hEdge: entry.hEdge } : {}),
       ...(entry.ascProvided ? { ascProvided: entry.ascProvided } : {}), ...(entry.ahProvided ? { ahProvided: entry.ahProvided } : {}) });
