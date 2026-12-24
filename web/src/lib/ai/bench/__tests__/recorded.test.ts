@@ -34,6 +34,37 @@ describe('recorded AI answers, scored without calling an LLM', () => {
     expect(summarizeRuns(results).map((v) => v.variant)).toEqual(['reference', 'walls-as-axes']);
   }, 300_000);
 
+  it('tells a valid answer, a model placed, a model solved and the model asked for apart: the solver converging without a slab or a stair\'s load, or a wall kept other than asked, is no complete run', async () => {
+    const levels = [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }];
+    const ring: Array<[number, number]> = [[0, 0], [6, 0], [6, 5], [0, 5]];
+    const input = {
+      levels, dead_load: 1, live_load: 2,
+      walls: [] as unknown[],
+      columns: ring.map((at) => ({ at, b: 0.3, h: 0.3, from: 'PB', to: 'P1' })),
+      beams: ring.map((from, k) => ({ level: 'P1', from, to: ring[(k + 1) % 4], b: 0.2, h: 0.5 })),
+      slabs: [{ level: 'P1', outline: [[0, 0], [6, 0], [6, 5], [0, 5]], thickness: 0.15 }, { level: 'P1', at: [20, 20], thickness: 0.15 }],
+      stairs: [{ path: [[8, 4.5], [8, 0.5]], width: 1, bottom: 'PB', top: 'P1', plates: false }],
+      interpretation: '',
+    };
+    const r = await runRecorded({ id: 'lossy', variant: 'negative', mode: 'pro', calls: [{ name: 'create_building_on_plan', input }] });
+    expect(r.errors).toEqual([]);
+    expect(r).toMatchObject({ valid: true, placed: true, solved: true });
+    expect(r.scope.complete).toBe(false);
+    expect(r.scope.missing).toEqual(expect.arrayContaining([
+      expect.stringMatching(/^stair 1 .*head on nothing/),
+      expect.stringMatching(/^1 of 2 slabs not placed: slab 2/),
+    ]));
+    const wall = await runRecorded({ id: 'wall', variant: 'negative', mode: 'pro', calls: [{ name: 'create_building_on_plan', input: {
+      ...input, levels: [...levels, { name: 'R', elevation: 6 }], slabs: input.slabs.slice(0, 1), stairs: [],
+      walls: [{ from: [8, 1], to: [8, 3], thickness: 0.12, bottom: 'P1', top: 'R', type: 'partition' }],
+    } }] }, { solve: false });
+    expect(wall.scope.missing).toEqual([expect.stringMatching(/^wall 1 .*kept as load-bearing masonry/)]);
+    const fine = await runRecorded({ id: 'whole', variant: 'negative', mode: 'pro', calls: [{ name: 'create_building_on_plan', input: { ...input, walls: [], slabs: input.slabs.slice(0, 1), stairs: [] } }] });
+    expect(fine).toMatchObject({ valid: true, placed: true, solved: true, scope: { complete: true, missing: [] } });
+    const broken = await runRecorded({ id: 'bad', variant: 'negative', mode: 'pro', calls: [{ name: 'no_such_tool', input: {} }] });
+    expect(broken).toMatchObject({ valid: false, placed: false, solved: null, scope: { complete: false } });
+  }, 120_000);
+
   it('scores every recorded run of a folder and writes the summary by variant', async () => {
     const results = await scoreAll(process.env.AI_BENCH_DIR || FIXTURES);
     for (const r of results) expect(r.score === null || (r.score.total >= 0 && r.score.total <= 100)).toBe(true);

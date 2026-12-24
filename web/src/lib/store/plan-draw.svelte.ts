@@ -619,7 +619,7 @@ export const planDraw = {
       if (stair.asLoads) {
         const r = placeCirculationAsLoads(spec, lay, { materialId: buildingUi.material('slab'), waist: stair.waist, live: stair.live });
         if (r.groupId === undefined) { uiStore.toast(t('planDraw.refused.shape'), 'error'); return true; }
-        if (!r.supported.every(Boolean)) uiStore.toast(t('planDraw.placed.stairUnsupported'), 'info');
+        if (!r.supported.every(Boolean)) uiStore.toast(t('planDraw.placed.stairUnsupported'), 'error');
         last = `✓ ${tp('planDraw.placed.stairLoads', { foot: r.foot.toFixed(1), head: r.head.toFixed(1) })}`;
         return true;
       }

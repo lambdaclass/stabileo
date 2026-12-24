@@ -38,6 +38,8 @@ import { projectWorld } from '../viewport3d/camera-probe';
 import { projectNodeToScene } from '../geometry/coordinate-system';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
 import { modelStore, verificationStore, uiStore, historyStore, resultsStore } from '../store';
+import { stairEntries } from '../store/stairs-pt';
+import { stairLinks, stairPlates } from '../store/stair-link';
 import { readCamera } from '../viewport3d/camera-probe';
 import { planCutCensus } from '../viewport3d/plan-cut';
 import { verificationVisual } from '../three/selection-helpers';
@@ -226,6 +228,10 @@ export interface StabileoTestHooks {
   /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
   hasDrawnResults(): boolean;
   hasAnalysisResults(): boolean;
+  /** The results on screen, case by case: the vertical reactions' sum and the point the load they balance acts at (from their moments about the origin); none solved, empty. */
+  caseReactions(): Array<{ caseId: number; type: string; fz: number; x: number; y: number }>;
+  /** The desk's stairs: name, live load, how each stands with the model, and how many plates it names. */
+  deskStairs(): Array<{ name: string; live: number; link: string; plates: number }>;
   /** What the 2D viewport draws this frame: a diagram or not, whether it is the held picture, and its largest |M|. */
   screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
   /** The largest |M| of a fresh plane solve of the model as it is now, outside the stores. */
@@ -759,6 +765,17 @@ export function installE2EHooks(): void {
     /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
     hasDrawnResults: () => viewportCanvas()?.dataset.paintedResults === 'true',
     hasAnalysisResults: () => (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null,
+    caseReactions: () => [...resultsStore.perCase3D].map(([caseId, r]) => {
+      let fz = 0, mx = 0, my = 0;
+      for (const x of r.reactions) {
+        const n = modelStore.nodes.get(x.nodeId);
+        if (!n) continue;
+        const z = n.z ?? 0;
+        fz += x.fz; mx += n.y * x.fz - z * x.fy + x.mx; my += z * x.fx - n.x * x.fz + x.my;
+      }
+      return { caseId, type: modelStore.model.loadCases.find((c) => c.id === caseId)?.type ?? '', fz, x: fz ? -my / fz : NaN, y: fz ? mx / fz : NaN };
+    }),
+    deskStairs: () => { const links = stairLinks(); return stairEntries().map((e) => ({ name: e.name, live: e.live, link: links.get(e.id) ?? 'free', plates: stairPlates(e).length })); },
     screenFrame: () => {
       const canvas = document.querySelector<HTMLCanvasElement>('.viewport2d-wrapper canvas[data-painted-diagram]');
       const diagram = canvas?.dataset.paintedDiagram ?? 'none';

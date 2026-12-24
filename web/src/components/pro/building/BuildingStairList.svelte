@@ -12,7 +12,7 @@
   import { selectPhysical } from '../../../lib/model/building/edit-physical';
   import { deleteSlopePlate, plateElements, slopeOfGroup, slopePlateIds } from '../../../lib/model/building/plate-types';
   import PlateSystemCard from '../spec/PlateSystemCard.svelte';
-  import { editCirculation, type CirculationEdit } from '../../../lib/model/building/element-edits';
+  import { editCirculationWhy, type CirculationEdit } from '../../../lib/model/building/element-edits';
   import ElementList from './elements/ElementList.svelte';
   import ElementItem from './elements/ElementItem.svelte';
   import StairDraft from './StairDraft.svelte';
@@ -33,8 +33,9 @@
 
   function apply(id: number, c: CirculationEdit) {
     const was = fold.isPicked(id);
-    const next = editCirculation(id, c, buildingUi.material('slab'));
-    if (next === null) { uiStore.toast(t('building.elements.refused.stair'), 'error'); return; }
+    const r = editCirculationWhy(id, c, buildingUi.material('slab'));
+    if (!('id' in r)) { uiStore.toast(r.refused === 'transfer' ? tp('building.elements.refused.stairTransfer', { name: modelStore.model.groups.get(id)?.name ?? '' }) : t('building.elements.refused.stair'), 'error'); return; }
+    const next = r.id;
     fold.moved(id, next);
     if (was) selectPhysical([next]);
   }

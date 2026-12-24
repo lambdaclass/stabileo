@@ -3320,12 +3320,12 @@ function createModelStore() {
 
     addDistributedLoad3D(
       elementId: number, qYI: number, qYJ: number, qZI: number, qZJ: number, a?: number, b?: number, caseId?: number,
-      opts: { frame?: import('../engine/member-loads').MemberFrame; qXI?: number; qXJ?: number } = {},
+      opts: { frame?: import('../engine/member-loads').MemberFrame; qXI?: number; qXJ?: number; generatedBy?: string } = {},
     ): number {
       if (!_undoBatching) _pushUndo?.();
       this.ensureSpaceCoordinates();
       const id = nextId.load++;
-      const data: DistributedLoad3D = { id, elementId, qYI, qYJ, qZI, qZJ };
+      const data: DistributedLoad3D = { id, elementId, qYI, qYJ, qZI, qZJ, ...(opts.generatedBy ? { generatedBy: opts.generatedBy } : {}) };
       if (opts.frame && opts.frame !== 'local') data.frame = opts.frame;
       if (opts.qXI || opts.qXJ) { data.qXI = opts.qXI ?? 0; data.qXJ = opts.qXJ ?? opts.qXI ?? 0; }
       if (a !== undefined && a > 0) data.a = a;
