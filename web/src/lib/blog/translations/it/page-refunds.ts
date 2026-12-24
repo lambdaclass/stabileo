@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Politica di rimborso di Stabileo",
+  "metaTitle": "Politica di rimborso di Stabileo: 14 giorni per richiederlo",
   "description": "Come chiedere il rimborso di un abbonamento o di una ricarica di crediti Stabileo, entro quale termine e che cosa succede al piano.",
   "eyebrow": "Note legali",
   "lead": "Puoi chiedere il rimborso totale entro 14 giorni da ogni acquisto o rinnovo, senza indicare il motivo.",

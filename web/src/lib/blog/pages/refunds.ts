@@ -12,6 +12,7 @@ export const refundsPage: RefundsPage = {
   i18n: {
     "es": {
       "title": "Política de reembolsos de Stabileo",
+      "metaTitle": "Política de reembolsos de Stabileo: 14 días para pedirlo",
       "description": "Cómo pedir el reembolso de una suscripción o de una recarga de créditos de Stabileo, en qué plazo y qué pasa con tu plan.",
       "eyebrow": "Legal",
       "lead": "Podés pedir el reembolso total dentro de los 14 días de cada compra o renovación. No hace falta explicar el motivo.",
@@ -98,6 +99,7 @@ export const refundsPage: RefundsPage = {
     },
     "en": {
       "title": "Stabileo Refund Policy",
+      "metaTitle": "Stabileo Refund Policy: 14 days for a full refund",
       "description": "How to request a refund of a Stabileo subscription or credit pack, the time limit, and what happens to your plan.",
       "eyebrow": "Legal",
       "lead": "You can request a full refund within 14 days of each purchase or renewal. You do not need to give a reason.",
@@ -184,6 +186,7 @@ export const refundsPage: RefundsPage = {
     },
     "pt": {
       "title": "Política de reembolso do Stabileo",
+      "metaTitle": "Política de reembolso do Stabileo: 14 dias para pedir",
       "description": "Como pedir o reembolso de uma assinatura ou de uma recarga de créditos do Stabileo, em que prazo e o que acontece com o seu plano.",
       "eyebrow": "Legal",
       "lead": "Você pode pedir o reembolso total em até 14 dias após cada compra ou renovação. Não é preciso explicar o motivo.",

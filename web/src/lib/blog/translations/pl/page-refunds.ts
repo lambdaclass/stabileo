@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Zasady zwrotów Stabileo",
+  "metaTitle": "Zasady zwrotów Stabileo: 14 dni na pełny zwrot",
   "description": "Jak poprosić o zwrot za subskrypcję lub doładowanie kredytów Stabileo, w jakim terminie i co dzieje się z planem.",
   "eyebrow": "Informacje prawne",
   "lead": "Możesz poprosić o pełny zwrot w ciągu 14 dni od każdego zakupu lub odnowienia. Nie trzeba podawać powodu.",

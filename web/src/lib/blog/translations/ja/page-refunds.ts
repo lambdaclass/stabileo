@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Stabileoの返金ポリシー",
+  "metaTitle": "Stabileoの返金ポリシー：14日以内は全額返金",
   "description": "Stabileoのサブスクリプションやクレジットのチャージの返金方法、期限、返金後のプランの扱いについて。",
   "eyebrow": "法務",
   "lead": "購入または更新のたびに、14日以内であれば全額の返金を請求できます。理由の説明は不要です。",

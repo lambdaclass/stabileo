@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Politique de remboursement de Stabileo",
+  "metaTitle": "Politique de remboursement de Stabileo : délai de 14 jours",
   "description": "Comment demander le remboursement d’un abonnement ou d’une recharge de crédits Stabileo, dans quel délai et ce que devient votre offre.",
   "eyebrow": "Mentions légales",
   "lead": "Vous pouvez demander un remboursement intégral dans les 14 jours suivant chaque achat ou renouvellement, sans donner de motif.",

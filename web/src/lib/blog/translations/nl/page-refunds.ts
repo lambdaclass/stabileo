@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Terugbetalingsbeleid van Stabileo",
+  "metaTitle": "Terugbetalingsbeleid van Stabileo: 14 dagen de tijd",
   "description": "Hoe je een terugbetaling van een Stabileo-abonnement of creditpakket aanvraagt, binnen welke termijn en wat er met je abonnement gebeurt.",
   "eyebrow": "Juridisch",
   "lead": "Je kunt binnen 14 dagen na elke aankoop of verlenging het volledige bedrag terugvragen. Je hoeft geen reden te geven.",

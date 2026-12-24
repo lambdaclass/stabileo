@@ -2,6 +2,7 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Chính sách hoàn tiền của Stabileo",
+  "metaTitle": "Chính sách hoàn tiền của Stabileo: thời hạn 14 ngày",
   "description": "Cách yêu cầu hoàn tiền cho gói đăng ký hoặc lần nạp tín dụng Stabileo, thời hạn và điều gì xảy ra với gói của bạn.",
   "eyebrow": "Pháp lý",
   "lead": "Bạn có thể yêu cầu hoàn tiền đầy đủ trong vòng 14 ngày sau mỗi lần mua hoặc gia hạn. Bạn không cần nêu lý do.",
