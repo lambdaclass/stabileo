@@ -1,0 +1,175 @@
+"""Tests of the transfer experiment with optional Rust replays on validation frames."""
+
+import json
+import sys
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+import torch
+from pairs_generate import evaluate, prepare
+from transfer_data import PAIRS, SPLITS, case, spec
+from transfer_eval import compare, excess, report, ridge, top3, variance
+from transfer_features import INPUTS, layout, public, sample
+from transfer_model import Ranker, differences, pretext, teacher, update
+
+LIVE = "--live" in sys.argv
+torch.set_num_threads(1)
+
+
+def response(model):
+    motion = [[0.002 * p["z"], -0.001 * p["z"], 0] for p in model["nodes"].values()]
+    return {"u": motion, "drift": np.hypot(0.002, 0.001), "warnings": []}
+
+
+def example():
+    with patch("pairs_generate.evaluate", side_effect=response):
+        r = prepare(110021, plan=(1, 2), stories=3)
+    r["actions"] = PAIRS
+    return r
+
+
+def inputs(row):
+    x = public(row)
+    return [torch.tensor(x[k], dtype=torch.float32)[None] for k in INPUTS]
+
+
+class TransferTests(unittest.TestCase):
+    def setUp(self):
+        torch.manual_seed(125)
+
+    def test_no_shared_parent_and_unseen_actions(self):
+        ids = set()
+        for group, (_, size) in SPLITS.items():
+            for offset in range(size):
+                i, plan, stories, edits = spec(group, offset)
+                self.assertNotIn(i, ids)
+                ids.add(i)
+                self.assertEqual(len(set(edits)), len(edits))
+                self.assertEqual(
+                    sorted(map(len, edits)),
+                    [1] * 4 + [3] * 4 if group == "pretrain" else [2] * 15,
+                )
+                self.assertEqual(3 in plan, group == "large")
+                self.assertEqual(stories == 4, group == "tall")
+            with self.assertRaises(ValueError):
+                spec(group, size)
+        self.assertEqual(SPLITS["extra"][1] * 16, SPLITS["pretrain"][1] * 9)
+
+    def test_public_only_and_story_axis(self):
+        row = example()
+        base = public(row)
+        np.testing.assert_allclose(
+            np.linalg.norm(base["before"].reshape(10, 4, 2), axis=2)[:, :3], 1
+        )
+        np.testing.assert_allclose(base["before"][:, 6:], 0)
+        row["results"] = [{"drift": 10.0, "u": None}] * 15
+        row["id"] = -999
+        row["split"] = "unknown"
+        trial = sample(row, False)
+        for key in INPUTS:
+            np.testing.assert_array_equal(base[key], trial[key])
+        with self.assertRaises(ValueError):
+            public({**row, "actions": [(0, 0)]})
+        with self.assertRaises(ValueError):
+            public({**row, "base": {**row["base"], "drift": 0.0}})
+
+    def test_permuting_stacks_actions_and_columns(self):
+        net = Ranker().eval()
+        row = example()
+        with torch.no_grad():
+            scores = net(*inputs(row))
+            perm = (4, 2, 0, 3, 1, 5)
+            row["stacks"] = [row["stacks"][i] for i in perm]
+            row["actions"] = [
+                tuple(perm.index(i) for i in reversed(a)) for a in reversed(PAIRS)
+            ]
+            torch.testing.assert_close(
+                scores, net(*inputs(row)).flip(1), atol=1e-5, rtol=1e-5
+            )
+            row["actions"] = row["actions"][:1]
+            torch.testing.assert_close(
+                scores[:, -1:], net(*inputs(row)), atol=1e-5, rtol=1e-5
+            )
+            row["model"]["nodes"] = dict(reversed(row["model"]["nodes"].items()))
+            torch.testing.assert_close(
+                scores[:, -1:], net(*inputs(row)), atol=1e-5, rtol=1e-5
+            )
+
+    def test_pretraining_isolated_from_ranking(self):
+        x = inputs(example())
+        after = torch.randn(1, 15, 10, 8)
+        for use_ema in (True, False):
+            net = Ranker()
+            target = teacher(net) if use_ema else None
+            loss = pretext(net, target, x, after)
+            loss.backward()
+            self.assertTrue(torch.isfinite(loss))
+            self.assertGreater(net.encoder.node.weight.grad.norm(), 0)
+            self.assertGreater(net.predict[0].weight.grad.norm(), 0)
+            self.assertTrue(all(p.grad is None for p in net.score.parameters()))
+            if use_ema:
+                self.assertTrue(all(p.grad is None for p in target.parameters()))
+                original = target.node.weight.clone()
+                with torch.no_grad():
+                    net.encoder.node.weight.add_(1)
+                update(target, net.encoder)
+                torch.testing.assert_close(target.node.weight, original + 0.01)
+        static = after[:, 0:1].expand_as(after).contiguous()
+        self.assertLess(float(differences(static).abs().max()), 0.002)
+        with self.assertRaises(ValueError):
+            variance(np.zeros((1, 15, 8)))
+
+    def test_probe_and_sampling(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=(10, 15, 8))
+        y = np.exp(-x[:, :, 0])
+        np.testing.assert_allclose(ridge(x, y, x), ridge(x * 8, y, x * 8))
+        truth = np.ones((2, 15)) * 2
+        truth[:, 0] = 1
+        truth[0, 3] = 1.005
+        scores = np.zeros((3, 2, 15))
+        scores[:, :, :3] = -1
+        choices = top3(scores)
+        self.assertEqual(choices[0, 0].tolist(), [3, 4, 5])
+        e = excess(choices, truth)
+        stats = report(e)
+        self.assertEqual(stats["within"], 0.5)
+        self.assertEqual(stats["exact"], 0.0)
+        self.assertEqual(stats["within_by_seed"], [1] * 3)
+        self.assertEqual(compare(e, e), [0.0] * 3)
+        self.assertEqual(compare(e, np.ones((1, 2)))[0], 0.5)
+        with self.assertRaises(ValueError):
+            excess(choices * 0, truth)
+        with self.assertRaises(ValueError):
+            top3(scores * np.nan)
+
+    @unittest.skipUnless(LIVE, "requires the Rust solver")
+    def test_separate_solves_and_motion(self):
+        for group in ("validation", "pretrain"):
+            row = case(group, 3)
+            for action, actual in zip(row["actions"], row["results"], strict=True):
+                braces = [pair for stack in action for pair in row["stacks"][stack]]
+                expected = evaluate(row["model"], braces)
+                self.assertAlmostEqual(actual["drift"], expected["drift"], places=12)
+                np.testing.assert_allclose(
+                    actual["u"], expected["u"], atol=1e-10, rtol=0
+                )
+            raw = json.loads(json.dumps(row))
+            for key in INPUTS:
+                np.testing.assert_array_equal(public(raw)[key], public(row)[key])
+            _, _, motion = layout(raw)
+            m = motion([s["u"] for s in raw["results"]])
+            self.assertTrue(np.isfinite(m).all())
+            labels = [s["drift"] / row["base"]["drift"] for s in raw["results"]]
+            # Every token is a column or an average of two column motions.
+            self.assertTrue(
+                (
+                    np.linalg.norm(m.reshape(len(labels), -1, 2), axis=2).max(1)
+                    <= np.array(labels) + 1e-10
+                ).all()
+            )
+
+
+if __name__ == "__main__":
+    unittest.main(argv=[sys.argv[0]])
