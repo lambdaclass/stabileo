@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { is3DWorkspace } from '../lib/utils/workspace';
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
   import { t, tp, tpn, i18n } from '../lib/i18n';
@@ -362,10 +363,17 @@
     if (buildReplay.live) void playReplay();
   }
 
+  /** To the end of the conversation, or to the start of its last message when that one is taller than the panel. */
   function scrollChatToBottom() {
     // Read again when the timer fires: the panel may have closed in between.
-    setTimeout(() => { if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight; }, 50);
+    setTimeout(() => {
+      if (!chatContainer) return;
+      const last = [...chatContainer.querySelectorAll('.chat-msg')].at(-1);
+      const start = last ? last.getBoundingClientRect().top - chatContainer.getBoundingClientRect().top + chatContainer.scrollTop - 8 : 0;
+      chatContainer.scrollTop = Math.min(chatContainer.scrollHeight, start);
+    }, 50);
   }
+  $effect(() => { if (chatContainer) untrack(scrollChatToBottom); });
 
   // ─── Validation ───
 
@@ -1908,4 +1916,28 @@
   .next-chip:hover:not(:disabled) { background: var(--st-surface-2); border-color: var(--st-interactive); }
   .next-chip:disabled { opacity: 0.45; cursor: not-allowed; }
   .next-chip.fix-issues-btn { color: var(--st-warn); border-color: color-mix(in srgb, var(--st-warn) 45%, transparent); }
+
+  /* The phone's sheet: one conversation to read and one row to write in, at sizes a thumb and an eye can use. */
+  @media (max-width: 767px) {
+    .chat-messages { min-height: 0; padding: 10px 12px; overscroll-behavior: contain; }
+    .chat-bubble { font-size: 0.9rem; line-height: 1.45; padding: 9px 13px; border-radius: 14px; }
+    .chat-user .chat-bubble { background: color-mix(in srgb, var(--st-interactive) 14%, var(--st-surface)); }
+    .chat-ai .chat-bubble { padding: 0; }
+    .chat-msg > :global(:is(.ask-card, .draft-card, .senior, .ai-review, .knowledge, .compare)) { zoom: 1.18; }
+    .chat-status { font-size: 0.8rem; }
+    .change-summary, .chat-meta, .selection-chip, .raw-response { font-size: 0.75rem; }
+    .chat-empty { flex: none; margin: auto 0; padding: 4px 0; }
+    .chat-empty-mark { display: none; }
+    .chat-empty-title { font-size: 0.95rem; }
+    .chat-empty-hint { font-size: 0.78rem; max-width: 22rem; }
+    .chat-empty-chips { max-width: none; gap: 6px; margin-top: 6px; }
+    .chat-chip { min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; line-height: 1.35; }
+    .composer-area { gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .next-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 0 10px; }
+    .next-chip { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 20px; font-size: 0.82rem; }
+    .plan-offer { margin: 0; padding: 4px 6px 4px 10px; font-size: 0.78rem; }
+    .draft-actions { gap: 8px; padding: 8px 10px 0; }
+    .draft-btn { min-height: 44px; border-radius: 10px; font-size: 0.88rem; }
+    .draft-actions ~ .composer-area { border-top: 0; }
+  }
 </style>

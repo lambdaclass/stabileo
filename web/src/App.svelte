@@ -469,6 +469,7 @@
   import { examCodeFromPath, examPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
+  import { AI_SHEET_VH } from './lib/ai/phone-sheet';
   import { theme, applyTheme } from './lib/store/theme.svelte';
   import { refreshCanvasTheme } from './lib/canvas/theme';
   import { setSceneTheme } from './lib/three/selection-helpers';
@@ -2534,7 +2535,7 @@
           model along the axis where the reader's needs pull opposite ways.
         -->
         <div class="drawer-sheet-top">
-          <SheetGrab storageKey="stabileo-pro-sheet-vh" />
+          <SheetGrab storageKey={aiPanelOpen ? 'stabileo-ai-sheet-vh' : 'stabileo-pro-sheet-vh'} initial={aiPanelOpen ? AI_SHEET_VH : undefined} />
           <button
             class="drawer-sheet-close"
             onclick={() => uiStore.rightDrawerOpen = false}
@@ -4085,12 +4086,12 @@
          that are not Basic — so the offset is unconditional here.
       */
       --st-sheet-bottom: var(--st-bar-h);
-      bottom: var(--st-sheet-bottom);
+      bottom: max(var(--st-sheet-bottom), var(--st-keyboard-h, 0px));
       left: 0;
       right: 0;
       width: 100%;
       max-width: none;
-      height: var(--st-sheet-h);
+      height: min(var(--st-sheet-h), calc(100dvh - var(--st-keyboard-h, 0px) - var(--st-app-header-h, 54px)));
       max-height: var(--st-sheet-h);
       border-left: none;
       border-top: 1px solid var(--st-hair-strong);

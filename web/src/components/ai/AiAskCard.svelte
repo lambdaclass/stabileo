@@ -115,4 +115,11 @@
   .decide-btn:hover { color: var(--st-text); border-color: var(--st-text-3); }
   .hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
   @media (pointer: coarse) { .build-btn, .decide-btn, .option { min-height: 44px; } }
+  @media (max-width: 767px) {
+    .row { grid-template-columns: 1fr; gap: 0.15rem; padding: 0.2rem 0; }
+    .row input { flex: 1; min-width: 0; min-height: 36px; font-size: 14px; }
+    .option { min-height: 38px; }
+    .option input[type='radio'] { flex: none; width: 17px; height: 17px; }
+    .other-input { min-height: 32px; font-size: 14px; }
+  }
 </style>

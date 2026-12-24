@@ -551,4 +551,7 @@
       background: var(--st-surface);
     }
   }
+  @media (max-width: 767px) {
+    .pro-content:has(> :global(.ai-docked)):not(.grid-up) { padding: 0; overflow: hidden; }
+  }
 </style>

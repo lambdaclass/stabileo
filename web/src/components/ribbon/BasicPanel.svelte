@@ -19,6 +19,7 @@
   import { fmStepsStore } from '../../lib/store/fmSteps.svelte';
   import { uiStore } from '../../lib/store/ui.svelte';
   import SheetGrab from '../SheetGrab.svelte';
+  import { AI_SHEET_VH } from '../../lib/ai/phone-sheet';
   import AiDrawer from '../AiDrawer.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
   import { panelTrail } from '../../lib/advanced/panel-trail.svelte';
@@ -210,7 +211,7 @@
     hides itself and the header keeps its own close button.
   -->
   <div class="bp-sheet-top">
-    <SheetGrab storageKey="stabileo-basic-sheet-vh" />
+    <SheetGrab storageKey={panel === 'ai' ? 'stabileo-ai-sheet-vh' : 'stabileo-basic-sheet-vh'} initial={panel === 'ai' ? AI_SHEET_VH : undefined} />
     <button
       class="bp-grab-close"
       onclick={onClose}
@@ -476,7 +477,7 @@
     .basic-panel {
       position: fixed;
       top: auto;
-      bottom: 0;
+      bottom: var(--st-keyboard-h, 0px);
       left: 0;
       right: 0;
       /* Beats the inline `style:width` the drag handle writes, which is a
@@ -485,7 +486,7 @@
       /* Written by `SheetGrab` as the reader drags; the token in
          `styles/tokens.css` is the value it starts from. `.app-body` reserves
          exactly this much, so the canvas is the size it appears to be. */
-      height: var(--st-sheet-h);
+      height: min(var(--st-sheet-h), calc(100dvh - var(--st-keyboard-h, 0px) - var(--st-app-header-h, 54px)));
       max-height: var(--st-sheet-h);
       z-index: 60;
       border-left: none;
@@ -505,6 +506,7 @@
        grid and the table 21 px of a 375 px screen for whitespace nobody reads.
        The tab strip carries its own 4 px instead.
     */
+    .basic-panel[data-panel='ai'] .bp-body { padding: 0; overflow: hidden; }
     .basic-panel[data-panel='data'] .bp-body {
       padding-left: 0;
       padding-right: 0;

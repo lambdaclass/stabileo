@@ -66,7 +66,7 @@
 
 <svelte:document onpointerdown={outside} />
 
-<div class="composer" class:correcting class:disabled data-testid="ai-composer">
+<div class="composer" class:empty={!value} class:correcting class:disabled data-testid="ai-composer">
   <textarea
     bind:this={input}
     class="chat-input"
@@ -222,5 +222,22 @@
     .send, .composer-row :global(.ai-attach) { width: 44px; height: 44px; }
     .mode-pill { height: 36px; }
     .composer-hint { display: none; }
+  }
+  /* On a phone an empty composer is one row; what is typed gets the whole width. */
+  @media (max-width: 767px) {
+    .composer { border-radius: 14px; padding: 6px; }
+    .chat-input { min-height: 32px; max-height: 104px; padding: 5px 6px; font-size: 16px; line-height: 22px; }
+    .chat-input::placeholder { font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .composer.empty { flex-direction: row; align-items: center; gap: 4px; padding: 3px 5px 3px 3px; }
+    .composer.empty .composer-row { display: contents; }
+    .composer.empty .chat-input { flex: 1; width: auto; min-width: 0; order: 1; padding: 5px 0; }
+    .composer.empty .mode-wrap { order: 2; }
+    .composer.empty .send { order: 3; }
+    .mode-pill { height: 40px; border-radius: 20px; font-size: 0.8rem; }
+    .mode-menu { left: auto; right: 0; width: min(290px, calc(100vw - 40px)); max-height: calc(var(--st-sheet-h) - 170px); overflow-y: auto; }
+    .composer:not(.empty) .mode-menu { left: 0; right: auto; }
+    .mode-menu button { flex: none; padding: 9px 12px; }
+    .mode-name { font-size: 0.88rem; }
+    .mode-desc { font-size: 0.78rem; }
   }
 </style>

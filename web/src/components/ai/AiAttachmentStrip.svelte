@@ -75,4 +75,8 @@
     animation: ai-spin 0.8s linear infinite;
   }
   @keyframes ai-spin { to { transform: rotate(360deg); } }
+  @media (max-width: 767px) {
+    .ai-strip { padding: 0; }
+    .ai-strip-note { font-size: 0.76rem; }
+  }
 </style>
