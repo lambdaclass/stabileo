@@ -165,7 +165,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo gerçekten ücretsiz mi?",
-      "a": "Tarayıcıda yapı analizi sağlayan temel program açık kaynaklıdır ve herkes için ücretsizdir. Bazı uzmanlaşmış modüller ücretlidir; üniversiteler bu modülleri ücretsiz alır. Stabileo AI ve yoğun bulut hesaplamaları, üniversiteler dahil herkes için ücretlidir; fiyatları maliyetlerini karşılayacak şekilde belirlenir."
+      "a": "Tarayıcıda yapı analizi sağlayan temel program açık kaynaklıdır ve herkes için ücretsizdir. Yönetmeliğe göre tasarım modülleri, üniversiteler ve onları test etmemize yardım edenler için ücretsizdir. Stabileo AI ve yoğun bulut hesaplamaları, üniversiteler dahil herkes için ücretlidir; fiyatları maliyetlerini karşılayacak şekilde belirlenir."
     },
     {
       "q": "Mac veya Linux'ta çalışır mı?",

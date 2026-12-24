@@ -87,7 +87,7 @@ export function response3D(result: AnalysisResults3D, rows?: ResponseRows, envel
     ...(r.magnitude || moment.bounded || shear.bounded ? { componentEnvelopeBound: true } : {}),
     moment: envelope || complete ? moment.maximum : NaN,
     shear: envelope || complete ? shear.maximum : NaN,
-    axial: envelope ? envelopePeak(envelope.axial, expected) : complete ? computeGlobalMax3D(ef, 'axial') : NaN,
+    axial: envelope ? envelopePeak(envelope.axial, expected) : complete ? undeterminedAsNaN(() => ({ maximum: computeGlobalMax3D(ef, 'axial'), bounded: true })).maximum : NaN,
     reaction: nodalPeak(rows?.supports, r.reactions, x => Math.hypot(x.fx, x.fy, x.fz)),
   };
 }

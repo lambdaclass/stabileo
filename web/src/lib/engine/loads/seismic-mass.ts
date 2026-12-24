@@ -37,7 +37,7 @@ export function massSamples(mass: SeismicMass, sample: MassSample) {
     return;
   }
   const [a, b, c, d] = mass.nodes;
-  if (mass.on === 'plate') {
+  if (mass.nodes.length === 3) {
     const size = Math.abs((b!.x - a!.x) * (c!.y - a!.y) - (b!.y - a!.y) * (c!.x - a!.x)) / 2;
     for (const i of [0, 1, 2]) {
       const shape = [0, 1, 2].map(j => i === j ? 2 / 3 : 1 / 6);
@@ -205,7 +205,7 @@ function seismicTopology(model: SeismicGeometry) {
   const plates = [...model.plates?.values() ?? []].map(q => ({ ...q, on: 'plate' as const }));
   const surfaces = [...shells, ...plates].map(q => {
     const corners = q.nodes.map(id => nodes.get(id)).filter((n): n is MassNode => n !== undefined);
-    const valid = q.nodes.length === (q.on ? 3 : 4) && corners.length === q.nodes.length
+    const valid = (q.nodes.length === 3 || (!q.on && q.nodes.length === 4)) && corners.length === q.nodes.length
       && corners.every(n => [n.x, n.y, n.z].every(Number.isFinite));
     return { q, corners: valid ? corners : undefined };
   });

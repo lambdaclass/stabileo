@@ -16,9 +16,7 @@ if (!BUILD_FEATURES.proPlatesUnified) test.describe('@slow PRO example gallery',
     await page.getByTestId('tb-open-example').click();
     const gallery = page.getByTestId('pp-gallery');
     await expect(gallery).toBeVisible();
-    await expect(gallery.locator('.pg-group')).toHaveText([
-      'Sheds and industrial buildings', 'Towers', 'Foundations', 'Scale showcase',
-    ]);
+    await page.getByTestId('pl-shelf-all').click();
     const tower = gallery.locator('[data-example="pro-guyed-tower"]');
     await expect(tower).not.toContainText('What to look at');
     await expect(tower.getByTestId('pg-info-pro-guyed-tower')).toHaveAttribute('data-tip', /What to look at: \S/);
@@ -52,6 +50,7 @@ test.describe('@slow example replacement in both galleries', () => {
       await page.getByTestId('pr-project').click();
       await page.getByTestId('tb-file').click();
       await page.getByTestId('tb-open-example').click();
+      await page.getByTestId('pl-shelf-all').click();
       return page.getByTestId('pp-gallery');
     };
     const gallery = await openGallery();

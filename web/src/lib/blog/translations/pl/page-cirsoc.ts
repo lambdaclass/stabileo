@@ -116,7 +116,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Czy Stabileo jest bezpłatne do sprawdzeń wg CIRSOC?",
-      "a": "Podstawowy program do analizy konstrukcji w przeglądarce jest otwartoźródłowy i darmowy dla wszystkich. Niektóre specjalistyczne moduły są płatne; uczelnie otrzymują je bezpłatnie. Za Stabileo AI i intensywne obliczenia w chmurze płacą wszyscy, również uczelnie, po cenie pokrywającej ich koszt."
+      "a": "Podstawowy program do analizy konstrukcji w przeglądarce jest otwartoźródłowy i darmowy dla wszystkich. Moduły wymiarowania według norm są bezpłatne dla uczelni i dla osób, które pomagają nam je testować. Za Stabileo AI i intensywne obliczenia w chmurze płacą wszyscy, również uczelnie, po cenie pokrywającej ich koszt."
     },
     {
       "q": "Czy mogę użyć Stabileo do obliczeń, które podpiszę?",

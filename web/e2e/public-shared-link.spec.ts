@@ -62,7 +62,7 @@ test('@smoke the landing brand scrolls to the top under a translated name; elsew
   await expect(page).toHaveURL(/\/es\/$/);
 
   await page.goto('/es/blog/');
-  await expect(brand).not.toHaveAttribute('aria-label', /.*/);
+  await expect(brand).toHaveAttribute('aria-label', 'Stabileo');
   await expect(brand).toHaveAttribute('href', '/es/');
   await brand.click();
   await expect(page).toHaveURL(/\/es\/$/);

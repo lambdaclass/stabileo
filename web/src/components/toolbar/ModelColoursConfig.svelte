@@ -1,21 +1,20 @@
 <script lang="ts">
   import { t } from '../../lib/i18n';
-  import { COLOUR_KEYS, colourLabel, modelColours } from '../../lib/viewport3d/model-colours.svelte';
+  import { COLOUR_SCHEMES, colourLabel, modelColours, schemeKeys, type ColourScheme } from '../../lib/viewport3d/model-colours.svelte';
 
   let open = $state(false);
 </script>
 
 <div class="mc" data-testid="cfg-model-colours">
   <label class="mc-row">{t('modelColours.title')}
-    <select value={modelColours.scheme} onchange={(e) => { modelColours.scheme = e.currentTarget.value as 'distinct' | 'realistic'; }} data-testid="cfg-model-colours-scheme">
-      <option value="distinct">{t('modelColours.distinct')}</option>
-      <option value="realistic">{t('modelColours.realistic')}</option>
+    <select value={modelColours.scheme} onchange={(e) => { modelColours.scheme = e.currentTarget.value as ColourScheme; }} data-testid="cfg-model-colours-scheme">
+      {#each COLOUR_SCHEMES as s (s)}<option value={s}>{t(`modelColours.${s}`)}</option>{/each}
     </select>
   </label>
   <button type="button" class="mc-toggle" onclick={() => (open = !open)} aria-expanded={open} data-testid="cfg-model-colours-edit">{open ? '▾' : '▸'} {t('modelColours.edit')}</button>
   {#if open}
     <ul class="mc-list">
-      {#each COLOUR_KEYS as k (k)}
+      {#each schemeKeys(modelColours.scheme) as k (k)}
         <li>
           <input type="color" value={modelColours.css(k)} oninput={(e) => modelColours.set(k, e.currentTarget.value)} aria-label={colourLabel(k)} data-testid="cfg-model-colour-{k}" />
           <span class:mc-changed={modelColours.changed(k)}>{colourLabel(k)}</span>
