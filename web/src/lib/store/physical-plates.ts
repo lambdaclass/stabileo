@@ -127,7 +127,18 @@ export const arcEdgeBetween = (a: number, b: number) => modelArcEdgeBetween(mode
  * shells on its outline are points the mesh passes through, so neighbouring meshes meet node to
  * node.
  */
-let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]>; walls: Array<[number, number]>; detached: Set<string>; chainBoxes?: Box[]; wallBoxes?: Box[] } | null = null;
+interface SharedFeatures {
+  key: unknown[];
+  owned: Set<number>;
+  shellNodes: Map<number, number>;
+  levels?: Map<number, Map<number, number>>;
+  chains: Array<[number, number]>;
+  walls: Array<[number, number]>;
+  detached: Set<string>;
+  chainBoxes?: Box[];
+  wallBoxes?: Box[];
+}
+let sharedMemo: SharedFeatures | null = null;
 
 /** What every plate's features read from the whole model, computed once per state of it. */
 function sharedFeatures() {
@@ -145,6 +156,36 @@ function sharedFeatures() {
   return sharedMemo;
 }
 
+// A node on another storey cannot meet a level slab or hang on its boundary.
+// Keep the original iteration order when several elevations are close enough.
+function shellNodesNear(geo: PlateGeometry, shared: SharedFeatures) {
+  const { o, n } = geo.frame;
+  if (n[0] !== 0 || n[1] !== 0 || Math.abs(n[2]) !== 1
+    || geo.outer.some(p => p[2] !== o[2]) || geo.holes.some(h => h.some(p => p[2] !== o[2]))) return shared.shellNodes;
+  if (!shared.levels) {
+    const levels = new Map<number, Map<number, number>>();
+    const nodes = modelStore.nodes;
+    for (const [id, count] of shared.shellNodes) {
+      const z = nodes.get(id)?.z ?? 0;
+      let floor = levels.get(z);
+      if (!floor) {
+        floor = new Map();
+        levels.set(z, floor);
+      }
+      floor.set(id, count);
+    }
+    shared.levels = levels;
+  }
+  let candidates: Map<number, number> | undefined;
+  for (const [z, floor] of shared.levels) {
+    if (!Number.isFinite(z)) return shared.shellNodes;
+    if (Math.abs(z - o[2]) > PLANE_TOL) continue;
+    if (candidates) return shared.shellNodes;
+    candidates = floor;
+  }
+  return candidates ?? new Map<number, number>();
+}
+
 function featuresOf(
   e: PlateEntry, replaced?: ReadonlyMap<number, number>,
   geo = plateMeshGeometry(modelStore.model, e.group, e.surface.mesh).geo,
@@ -153,7 +194,7 @@ function featuresOf(
   const loops = plateLoops(e.group);
   const mine = new Set(loops.owned);
   const shared = sharedFeatures();
-  const { owned, shellNodes } = shared;
+  const { owned } = shared;
   const box = plateBox(geo);
   const chains = nearPlate(shared.chains, shared.chainBoxes ??= pairBoxes(modelStore.nodes, shared.chains), box);
   const walls = nearPlate(shared.walls, shared.wallBoxes ??= pairBoxes(modelStore.nodes, shared.walls), box);
@@ -162,7 +203,8 @@ function featuresOf(
   for (const q of ids.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
   for (const p of ids.plates) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
   const neighbours = new Set<number>();
-  for (const [n, c] of shellNodes) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
+  const candidates = shellNodesNear(geo, shared);
+  for (const [n, c] of candidates) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const at = (n: number): Vec3 | null => { const p = modelStore.nodes.get(n); return p ? [p.x, p.y, p.z ?? 0] : null; };
   const near = new Set([...neighbours].filter((n) => nodeInBox(modelStore.nodes, n, box)));
