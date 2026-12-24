@@ -18,7 +18,7 @@ defmodule StabileoBilling.Fulfillment do
 
   alias StabileoAi.{CreditPolicy, Ledger}
   alias StabileoBilling.{Catalog, Checkout, Faults, Issues, Periods, Validation}
-  alias StabileoBilling.Workers.{CancelDuplicate, EnrichTransaction}
+  alias StabileoBilling.Workers.{CancelDuplicate, CancelRefunded, EnrichTransaction}
   alias StabileoRepo.Repo
 
   alias StabileoRepo.Schemas.{
@@ -618,6 +618,7 @@ defmodule StabileoBilling.Fulfillment do
         )
 
     duplicate_check(saved)
+    refund_check(saved)
     link_order(provider, mode, sub.custom_data["order_id"], saved)
     link_transactions(saved)
     ended(before, saved)
@@ -659,6 +660,47 @@ defmodule StabileoBilling.Fulfillment do
       _ -> :ok
     end
   end
+
+  defp refund_check(%BillingSubscription{} = saved) do
+    if refunded?(saved), do: CancelRefunded.enqueue(saved)
+    :ok
+  end
+
+  defp end_refunded(%BillingTransaction{external_subscription_id: nil}), do: :ok
+
+  defp end_refunded(%BillingTransaction{} = txn) do
+    case Repo.get_by(BillingSubscription,
+           provider: txn.provider,
+           mode: txn.mode,
+           external_id: txn.external_subscription_id
+         ) do
+      nil -> :ok
+      sub -> refund_check(sub)
+    end
+  end
+
+  @doc "Whether a live subscription had the payment of its current period refunded in full."
+  def refunded?(%BillingSubscription{} = sub) do
+    sub.status in BillingSubscription.live_statuses() and
+      Repo.exists?(
+        from(t in BillingTransaction,
+          join: a in BillingAdjustment,
+          on: a.transaction_id == t.id,
+          where:
+            t.provider == ^sub.provider and t.mode == ^sub.mode and
+              t.external_subscription_id == ^sub.external_id and
+              t.kind in ["subscription_first", "subscription_renewal"] and
+              a.action == "refund" and a.status == "approved" and
+              (a.type == "full" or (t.total > 0 and t.refunded_amount >= t.total)),
+          where: ^current_period(sub)
+        )
+      )
+  end
+
+  defp current_period(%BillingSubscription{current_period_start: nil}), do: true
+
+  defp current_period(%BillingSubscription{current_period_start: start}),
+    do: dynamic([t], is_nil(t.period_end) or t.period_end > ^start)
 
   defp cancel_duplicate(duplicate, kept) do
     Issues.open(
@@ -903,6 +945,7 @@ defmodule StabileoBilling.Fulfillment do
         })
       )
       |> Repo.update()
+      |> tap(fn _ -> if action == "refund", do: end_refunded(txn) end)
     end
   end
 

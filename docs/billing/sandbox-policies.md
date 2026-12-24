@@ -34,6 +34,8 @@ Withdraw the prices in the admin's catalog. New purchases are refused, while sub
 - What was already spent is not taken from other purchases. It is recorded on the adjustment (`credits_unrecovered_micros`) and raised once as a `refund_unrecovered` issue for staff to review.
 - The account is never left with a negative balance by a refund, and a pack bought later is never touched.
 
+**A plan refunded in full ends.** When refunds of the current period's payment add up to its whole price, Stabileo cancels the subscription at the provider at once (`Workers.CancelRefunded`), whoever asked for the refund. Otherwise it would renew and charge again. Credit packs are kept. A partial refund, a refund of an earlier period and a chargeback leave the plan as it is.
+
 **`refund_expired = skip`.** A refund never takes back credits that expired unused. Without this rule, refunding an expired month would charge the account for credits it could never use.
 
 **A grant still waiting for its period** (a renewal paid early) is lowered or closed by a refund before it starts. It is never posted.

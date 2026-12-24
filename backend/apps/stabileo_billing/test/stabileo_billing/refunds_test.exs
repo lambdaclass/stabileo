@@ -11,7 +11,9 @@ defmodule StabileoBilling.RefundsTest do
 
   alias StabileoAi.{CreditPolicy, Ledger}
   alias StabileoRepo.Features
-  alias StabileoRepo.Schemas.{AiCreditLot, BillingIssue, BillingTransaction}
+  alias StabileoBilling.HttpStub
+  alias StabileoBilling.Workers.CancelRefunded
+  alias StabileoRepo.Schemas.{AiCreditLot, BillingIssue, BillingSubscription, BillingTransaction}
 
   setup do
     use_provider("paddle")
@@ -62,6 +64,125 @@ defmodule StabileoBilling.RefundsTest do
 
     assert Repo.get_by!(BillingTransaction, external_id: "txn_thirds").credits_reversed_micros ==
              credits(500)
+  end
+
+  describe "a plan whose payment is refunded" do
+    setup %{account: account, pro: pro} do
+      period = {days(-2), days(28)}
+      subscribe("sub_r", period)
+      pay(account, pro, "txn_r", "sub_r", period)
+      {:ok, period: period, sub: Repo.get_by!(BillingSubscription, external_id: "sub_r")}
+    end
+
+    defp subscribe(id, period, opts \\ []) do
+      {:ok, :processed} =
+        notify(
+          Keyword.get(opts, :event, "subscription.created"),
+          sub(
+            id,
+            "ctm_f",
+            Keyword.merge([price: "pri_pro", period: period], Keyword.delete(opts, :event))
+          )
+        )
+    end
+
+    defp pay(account, pro, id, sub_id, period, opts \\ []) do
+      {:ok, :processed} =
+        notify(
+          "transaction.completed",
+          txn(
+            Keyword.merge(
+              [
+                id: id,
+                customer: "ctm_f",
+                sub: sub_id,
+                order: order(account, pro),
+                items: [item("pri_pro", pro)],
+                period: period
+              ],
+              opts
+            )
+          )
+        )
+    end
+
+    defp total(id), do: Repo.get_by!(BillingTransaction, external_id: id).total
+
+    test "ends at the provider at once, and keeps the credits of a pack",
+         %{account: account, pack: pack, sub: sub} do
+      buy_pack(account, pack, "txn_kept_pack")
+      {:ok, _} = refund("txn_r", "adj_r", amount: total("txn_r"), type: "full")
+      assert_enqueued(worker: CancelRefunded, args: %{subscription_id: sub.id})
+
+      HttpStub.put(fn :post, "/subscriptions/sub_r/cancel", _ ->
+        now = DateTime.utc_now()
+
+        {:ok, 200,
+         %{
+           "data" =>
+             sub("sub_r", "ctm_f",
+               price: "pri_pro",
+               status: "canceled",
+               canceled_at: now,
+               updated_at: now
+             )
+         }}
+      end)
+
+      assert :ok = perform_job(CancelRefunded, %{subscription_id: sub.id})
+
+      assert_received {:paddle_request, :post, "/subscriptions/sub_r/cancel",
+                       %{effective_from: "immediately"}, _}
+
+      assert Repo.reload!(sub).status == "canceled"
+      assert balance(account) == credits(500)
+
+      assert :ok = perform_job(CancelRefunded, %{subscription_id: sub.id})
+      refute_received {:paddle_request, :post, _, _, _}
+    end
+
+    test "goes on after a partial refund, and ends when the parts add up to the price",
+         %{sub: sub} do
+      half = div(total("txn_r"), 2)
+      {:ok, _} = refund("txn_r", "adj_h1", amount: half)
+      refute_enqueued(worker: CancelRefunded)
+      assert :ok = perform_job(CancelRefunded, %{subscription_id: sub.id})
+      refute_received {:paddle_request, :post, _, _, _}
+
+      {:ok, _} = refund("txn_r", "adj_h2", amount: total("txn_r") - half)
+      assert_enqueued(worker: CancelRefunded, args: %{subscription_id: sub.id})
+    end
+
+    test "goes on while the refund is not approved, and after a chargeback" do
+      {:ok, _} =
+        refund("txn_r", "adj_p", amount: total("txn_r"), type: "full", status: "pending_approval")
+
+      refute_enqueued(worker: CancelRefunded)
+
+      {:ok, _} =
+        refund("txn_r", "adj_cb", amount: total("txn_r"), type: "full", action: "chargeback")
+
+      refute_enqueued(worker: CancelRefunded)
+    end
+
+    test "goes on when what is refunded is an earlier period", %{sub: sub} do
+      subscribe("sub_r", {days(28), days(58)},
+        event: "subscription.updated",
+        updated_at: days(28)
+      )
+
+      {:ok, _} = refund("txn_r", "adj_past", amount: total("txn_r"), type: "full")
+      refute_enqueued(worker: CancelRefunded)
+      assert :ok = perform_job(CancelRefunded, %{subscription_id: sub.id})
+      refute_received {:paddle_request, :post, _, _, _}
+    end
+
+    test "is tried again when the provider refuses the cancel", %{sub: sub} do
+      {:ok, _} = refund("txn_r", "adj_e", amount: total("txn_r"), type: "full")
+      HttpStub.put(fn _, _, _ -> {:ok, 500, %{}} end)
+      assert {:error, _} = perform_job(CancelRefunded, %{subscription_id: sub.id})
+      assert Repo.reload!(sub).status == "active"
+    end
   end
 
   test "refunds that add up to more than the price never take back more than was granted",
