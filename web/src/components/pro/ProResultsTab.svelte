@@ -11,6 +11,7 @@
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import ProResultScopes from './ProResultScopes.svelte';
   import ProNonlinearReport from './ProNonlinearReport.svelte';
+  import ProFoundationResults from './ProFoundationResults.svelte';
   import ResultChecks from '../ResultChecks.svelte';
   import ResultSelfChecks from '../ResultSelfChecks.svelte';
   import { certificateStore, formatBound } from '../../lib/store/certificate.svelte';
@@ -686,6 +687,7 @@
     </div>
     </section>
 
+    <ProFoundationResults />
     <ProNonlinearReport />
     <button class="rp-export" onclick={() => window.dispatchEvent(new Event('stabileo-open-report'))} data-testid="pr-results-export-report">{t('proResults.exportReport')} →</button>
     {:else}

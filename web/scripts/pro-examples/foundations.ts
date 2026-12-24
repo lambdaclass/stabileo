@@ -101,8 +101,8 @@ export function strapAndCombined(): Model {
 /** One heavy column on a cap over four bored piles, their capacity from the strata stated. */
 export function pileCap(): Model {
   const m = new Model('Cabezal sobre cuatro pilotes', [
-    'A 6 m concrete column carrying 1800 kN dead and 900 kN live, and 60 kN of wind at its head, on a 3 m square cap,',
-    '1.2 m deep, over four bored piles 60 cm across and 15 m long at 1.8 m: soft clay over dense sand, both assumed.',
+    'A 6 m concrete column carrying 1800 kN dead and 900 kN live, and 60 kN of wind at its head, on a 3.6 m square cap,',
+    '1.3 m deep, over four bored piles 60 cm across and 15 m long at 1.8 m: soft clay over dense sand, both assumed.',
   ]);
   const hc = m.material('Hormigón H-30', concrete(30));
   const col = m.rect('C 60×60', 0.6, 0.6);
@@ -117,7 +117,7 @@ export function pileCap(): Model {
     { name: 'Arcilla blanda', thickness: 8, shaftFrictionKPa: 30, tipResistanceKPa: 0 },
     { name: 'Arena densa', thickness: 12, shaftFrictionKPa: 60, tipResistanceKPa: 3000 },
   ] });
-  m.footing({ name: 'C1', nodeId: base, columnElementId: el, kind: 'pileCap', B: 3, L: 3, thickness: 1.2, foundingElevation: -2.2, soilProfileId: 1, piles: { count: 4, diameter: 0.6, length: 15, spacing: 1.8 } });
+  m.footing({ name: 'C1', nodeId: base, columnElementId: el, kind: 'pileCap', B: 3.6, L: 3.6, thickness: 1.3, foundingElevation: -2.2, soilProfileId: 1, piles: { count: 4, diameter: 0.6, length: 15, spacing: 1.8 } });
   m.setting('analysis', { selfWeight: [GRAVITY(D)] });
   return m;
 }

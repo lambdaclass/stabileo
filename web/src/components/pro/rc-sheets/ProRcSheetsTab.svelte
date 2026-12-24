@@ -17,7 +17,7 @@
   import RcTestingNotice from './RcTestingNotice.svelte';
   import RcRebar3d from './RcRebar3d.svelte';
   import RcCodePicker from './RcCodePicker.svelte';
-  import { SHEET_CODES } from '../../../lib/rc-sheets/types';
+  import { SHEET_CODES, verifies } from '../../../lib/rc-sheets/types';
   import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { rulesFor } from '../../../lib/rc-sheets/codes';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
@@ -40,7 +40,7 @@
   const rows = $derived(solved && hasPhysical ? sheetsRun.rows : null);
   const stale = $derived(sheetsStale());
   const seismicOn = $derived.by(() => { void modelStore.designData; return rcSheetsData().seismic === true && rulesFor(code).seismic; });
-  const stat = (list: SheetRow[]) => ({ n: list.length, ok: list.filter((r) => r.status !== 'fail').length, fail: list.filter((r) => r.status === 'fail').length });
+  const stat = (list: SheetRow[]) => ({ n: list.length, ok: list.filter((r) => verifies(r.status)).length, fail: list.filter((r) => r.status === 'fail').length, none: list.filter((r) => r.status === 'none').length });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
   $effect(() => { if (rcSheetsNav.pending) openAt(rcSheetsNav.take()!); });

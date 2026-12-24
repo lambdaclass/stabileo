@@ -61,7 +61,8 @@
   import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
-  import { syncFootings } from '../lib/three/footings-3d';
+  import { footingUnderRay, syncFootings } from '../lib/three/footings-3d';
+  import { foundationResults, openFootingSheet } from '../lib/store/foundation-results.svelte';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
   import { PlacementGhost } from '../lib/three/placement-ghost';
   import { livePreview } from '../lib/ai/live-preview.svelte';
@@ -2048,8 +2049,9 @@
     const list = uiStore.analysisMode === 'pro' ? modelStore.model.footings.values() : [];
     const nodes = modelStore.nodes;
     const color = byElement() ? modelColours.hex('footing') : undefined;
+    const status = uiStore.analysisMode === 'pro' && modelStore.model.footings.size ? foundationResults.status : undefined;
     if (!scene) return;
-    footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color);
+    footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color, status);
     invalidate();
   });
 
@@ -3662,6 +3664,12 @@
     if (shellHit) quickEdit.open({ kind: shellHit.type as 'plate' | 'quad', id: shellHit.id }, e.clientX, e.clientY);
   }
 
+  const footingAt = () => uiStore.analysisMode === 'pro' && foundationResults.shown ? footingUnderRay(raycaster, footingsGroup) : null;
+  function pickFooting() {
+    const id = footingAt();
+    if (id !== null) void openFootingSheet(id);
+  }
+
   function handleSelectionClick(e: MouseEvent) {
     updateMouseNDC(e);
     if (!camera) return;
@@ -3845,7 +3853,10 @@
         hit = true;
       } else if (pick?.kind === 'load') { uiStore.selectLoad(pick.id, addToSel); hit = true; }
       if (!hit && uiStore.selectsKind('supports') && !viewCategories.isHidden('supports')) {
+        const onFooting = footingAt() !== null;
         for (const h of raycaster.intersectObjects(supportsParent.children, true)) {
+          // A line is hit from up to 1 m away, which over a footing is most of the footing.
+          if (onFooting && !(h.object instanceof THREE.Mesh)) continue;
           const ud = resolveHitUserData(h);
           if (ud?.type === 'support') {
             uiStore.selectSupport(ud.id, addToSel);
@@ -3855,7 +3866,8 @@
         }
       }
       // Plates and shells last: a node, member, load or support on them is what the click meant.
-      if (!hit && uiStore.selectsKind('shells')) pickShell();
+      if (!hit && uiStore.selectsKind('shells')) hit = pickShell();
+      if (!hit && !addToSel) pickFooting();
       return;
     }
 
@@ -3916,6 +3928,7 @@
     // Clicked on empty space → clear selection
     if (!addToSel) {
       uiStore.clearSelection();
+      pickFooting();
     }
   }
 

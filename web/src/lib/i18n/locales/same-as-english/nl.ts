@@ -585,6 +585,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.col.slabKind",
   "rcSheets.col.status",
   "rcSheets.col.type",
+  "rcSheets.country.IN",
   "rcSheets.country.EU",
   "rcSheets.coversNotice.buttonItem",
   "rcSheets.cut.doubleArea",

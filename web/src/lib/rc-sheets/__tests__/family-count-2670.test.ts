@@ -26,6 +26,12 @@ describe('family button counts', () => {
     expect(familyCountText({ n: 0, fail: 0 }, true, { t, tpn })).toBe('—');
   });
 
+  it('says how many have no data instead of "0 failing"', () => {
+    setLocale('es');
+    expect(familyCountText({ n: 1, fail: 0, none: 1 }, false, { t, tpn })).toBe('1 elemento · 1 sin datos');
+    expect(familyCountText({ n: 4, fail: 1, none: 2 }, false, { t, tpn })).toBe('4 elementos · 1 no verifica · 2 sin datos');
+  });
+
   it('has the label in every language the sheets speak, defined by that language itself', () => {
     const dictionaries: Record<string, Record<string, string>> = { en, es, pt, de, fr, hu, tr, zh };
     for (const [l, d] of Object.entries(dictionaries)) {

@@ -529,6 +529,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.bbs.sum",
   "rcSheets.bbs.total",
   "rcSheets.col.status",
+  "rcSheets.country.IN",
   "rcSheets.country.AR",
   "rcSheets.country.EU",
   "rcSheets.coversNotice.buttonItem",

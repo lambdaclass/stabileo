@@ -40,7 +40,9 @@
   import RcPlansExport from './RcPlansExport.svelte';
   import { rebarView, showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
   import type { ElementRef } from '../../../lib/rc-sheets/schedule/views';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { rcSheetsNav } from '../../../lib/store/rc-sheets-nav.svelte';
+  import { foundationResults } from '../../../lib/store/foundation-results.svelte';
   import { editedKeys, rcSheetsData, sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { designData } from '../../../lib/store/design-data';
   import { modelStore, resultsStore } from '../../../lib/store';
@@ -109,7 +111,7 @@
   const openRow = $derived(openKey ? shown.find((r) => r.key === openKey) : undefined);
   const pick = () => { highlight = []; };
   const matShare = $derived.by(() => { void modelStore.designData; return criteriaOf(designData().designOptions?.criteria).footingMatShare; });
-  const matCover = $derived.by(() => { if (footingView.some((r) => r.group?.kind === 'mat')) return null; const c = footingCover(footingView); return c && c.share > matShare ? c : null; });
+  const matCover = $derived.by(() => { if (footingView.some((r) => r.group?.kind === 'mat')) return null; const c = footingCover(footingView.filter((r) => !r.cap)); return c && c.share > matShare ? c : null; });
   const planLevels = $derived(drawableLevels({ ...rows, footing: footingView }));
   const drawable = $derived(Object.values(planLevels).some(levels => levels.length));
   const drawable3D = $derived(rows.line.length + rows.column.length + rows.wall.length + rows.slabPlan.length + footingView.length > 0
@@ -142,6 +144,12 @@
     await tick();
     document.querySelector(`[data-testid="rc-row"][data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'start' });
   }
+  $effect(() => {
+    const id = rcSheetsNav.footing;
+    if (id === null || sheetsRun.progress || !sheetsRun.rows || stale) return;
+    const key = foundationResults.rowKey(id);
+    untrack(() => { rcSheetsNav.clearFooting(); schedule = false; level = ''; if (key) void openFromPlan(key); });
+  });
   $effect(() => fullScreenWorkspace.enter(onclose));
 
   let head = $state<HTMLElement | null>(null);
