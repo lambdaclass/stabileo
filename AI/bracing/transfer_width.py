@@ -26,6 +26,9 @@ MIX = {"mixture": (199300, 128)}
 SCALE = {"perimeter": (199000, 128), **MIX}
 COHORTS = {**GROUPS, **CONFIRM}
 ALL_GROUPS = {**COHORTS, **SCALE}
+# Separate policy experiment. Keep the earlier benchmark and its report fixed.
+POLICY = {"policy": (199440, 384), "policy_tall": (199824, 168)}
+DATASETS = {**ALL_GROUPS, **POLICY}
 TWO = list(itertools.combinations(range(8), 2))
 FOUR = list(itertools.combinations(range(8), 4))
 SETS = {"six_pairs": PAIRS, "eight_pairs": TWO, "eight_fours": FOUR}
@@ -39,12 +42,17 @@ ALL_EDITS = PERIMETER["twelve_fours"] + PERIMETER["twelve_sixes"]
 
 
 def frame(group, i):
-    start, n = ALL_GROUPS[group]
+    start, n = DATASETS[group]
     if not 0 <= i < n:
         raise ValueError("Invalid frame")
     idx = start + i
-    if group in SCALE:
-        row = prepare(idx, plan=(3, 3), candidates=12)
+    if group in SCALE or group in POLICY:
+        row = prepare(
+            idx,
+            plan=(3, 3),
+            candidates=12,
+            stories=4 if group == "policy_tall" else None,
+        )
         row["split"] = group
         return row
     tall = group.endswith("_tall")
@@ -62,7 +70,7 @@ def solve(row, actions):
 
 
 def edits(group):
-    if group in MIX:
+    if group in MIX or group in POLICY:
         return PERIMETER["twelve_sixes"]
     if group in SCALE:
         return ALL_EDITS
@@ -89,11 +97,12 @@ def dest(group):
 
 def generate(group, workers):
     ROOT.mkdir(exist_ok=True, parents=True)
-    _, size = ALL_GROUPS[group]
+    _, size = DATASETS[group]
     tmp = dest(group).with_suffix(".tmp")
     alerts = Counter()
-    executor = ProcessPoolExecutor if group in SCALE else ThreadPoolExecutor
-    batch = 16 if group in SCALE else 32
+    large = group in SCALE or group in POLICY
+    executor = ProcessPoolExecutor if large else ThreadPoolExecutor
+    batch = 24 if group in POLICY else 16 if large else 32
     with (
         executor(workers) as pool,
         tmp.open("wb") as f,
@@ -111,7 +120,7 @@ def generate(group, workers):
                     ).encode()
                 )
                 alerts.update(r["warnings"])
-            if group in SCALE or (start + batch) % 128 == 0:
+            if large or (start + batch) % 128 == 0:
                 print(
                     group,
                     start + batch,

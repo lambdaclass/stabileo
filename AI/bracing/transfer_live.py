@@ -13,6 +13,19 @@ from transfer_features import INPUTS, public
 from transfer_train import BUDGETS, METHODS, SEEDS, ZERO, restore
 from transfer_width import FOUR, PERIMETER, REFITS, combine, energy
 
+PARTNERS = {
+    "jepa": "rank_jepa",
+    "response": "rank_response",
+    "ranking": "rank_only",
+    "fours": "four_labels",
+}
+
+
+def partner_info(partner, seed):
+    if partner == "fours":
+        seed = REFITS[(REFITS.index(seed) + 1) % len(REFITS)]
+    return PARTNERS[partner], seed
+
 
 def available(count, four):
     if count == 12:
@@ -34,12 +47,10 @@ def shortlist(row, model, checks):
     if isinstance(model, tuple):
         if checks != 3:
             raise ValueError("Mixed ranking uses exactly three checks")
-        primary, jepa = model
-        chosen = combine(
-            select(predict(primary, inputs)[None]),
-            select(predict(jepa, inputs)[None]),
-            select(energy(row, layouts(row))[None, None]),
-        )
+        orders = [select(predict(net, inputs)[None]) for net in model]
+        if len(orders) == 2:
+            orders.append(select(energy(row, layouts(row))[None, None]))
+        chosen = combine(*orders)
     else:
         chosen = select(predict(model, inputs)[None])
     return chosen[0, 0].tolist()
@@ -105,9 +116,17 @@ def decision(row, model, audit=False, checks=3):
     return report
 
 
-def load(method, seed, n):
+def ensemble_order(seed):
+    start = REFITS.index(seed)
+    return REFITS[start:] + REFITS[:start]
+
+
+def load(method, seed, n, partner="jepa"):
+    if method == "ensemble":
+        return tuple(restore("four_labels", s, None)[0] for s in ensemble_order(seed))
     if method == "mixed":
-        return restore("four_labels", seed, None)[0], restore("rank_jepa", seed, None)[
+        other, other_seed = partner_info(partner, seed)
+        return restore("four_labels", seed, None)[0], restore(other, other_seed, None)[
             0
         ]
     if method == "four_labels":
@@ -122,7 +141,7 @@ def main():
     parser.add_argument("--frame", type=int, default=1)
     parser.add_argument(
         "--method",
-        choices=(*METHODS, "equal_cost", "four_labels", "mixed"),
+        choices=(*METHODS, "equal_cost", "four_labels", "mixed", "ensemble"),
         default="jepa",
     )
     parser.add_argument("--budget", type=int, choices=(0, *BUDGETS))
@@ -146,20 +165,33 @@ def main():
         action="store_true",
         help="Use all twelve perimeter bays. Select six stacks by default or four with --four.",
     )
+    parser.add_argument(
+        "--partner",
+        choices=tuple(PARTNERS),
+        help="Second proposer for mixed searches. Defaults to jepa.",
+    )
     args = parser.parse_args()
+    if args.method == "mixed":
+        args.partner = args.partner or "jepa"
+    elif args.partner:
+        parser.error("--partner applies to mixed searches only.")
     large = args.four or args.perimeter
     count = 12 if args.perimeter else 8 if args.four else 6
     if not 1 <= args.checks <= len(available(count, args.four)):
         parser.error(
             "Select at least one check and at most the number of available layouts."
         )
-    if args.method == "mixed" and (not args.perimeter or args.four or args.checks != 3):
-        parser.error("Use mixed with --perimeter, six stacks and three checks.")
+    if args.method in ("mixed", "ensemble") and (
+        not args.perimeter or args.four or args.checks != 3
+    ):
+        parser.error(
+            "Use mixed or ensemble with --perimeter, six stacks and three checks."
+        )
     if args.seed is None:
         args.seed = (
             REFITS[0] if args.method == "four_labels" or args.perimeter else SEEDS[0]
         )
-    if args.method in ("mixed", "four_labels") and (
+    if args.method in ("mixed", "ensemble", "four_labels") and (
         not large or args.seed not in REFITS
     ):
         parser.error(
@@ -176,7 +208,7 @@ def main():
     if args.frame < 0 or (args.method == "equal_cost" and args.budget != 128):
         parser.error("Use a nonnegative frame number. Equal cost requires budget 128.")
     torch.set_num_threads(1)
-    model = load(args.method, args.seed, args.budget)
+    model = load(args.method, args.seed, args.budget, args.partner)
     # Reserve separate seed ranges for each family, outside all study splits.
     index = 200000 + 3 * args.frame + ("same", "large", "tall").index(args.family)
     plan = random.Random(index).choice(LARGE if args.family == "large" else SMALL)
@@ -194,7 +226,12 @@ def main():
     report = decision(row, model, args.audit, args.checks)
     report["settings"] = vars(args)
     if args.method == "mixed":
-        report["proposal_order"] = ["four_labels", "rank_jepa", "motion"]
+        name, seed = partner_info(args.partner, args.seed)
+        report["proposal_order"] = ["four_labels", name, "motion"]
+        report["partner_seed"] = seed
+    if args.method == "ensemble":
+        report["proposal_order"] = ["four_labels"] * 3
+        report["model_seeds"] = ensemble_order(args.seed)
     report["seconds"]["base"] = elapsed
     winner = report["winner"]
     out = ROOT / "live"

@@ -1,0 +1,248 @@
+{
+  "seed": 73,
+  "first_id": 199128,
+  "frames": 64,
+  "solver_sha256": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+  "solves": 22720,
+  "warnings": {
+    "LIN-SECOND-ORDER": 1638,
+    "LIN-SECOND-ORDER-UNBOUNDED": 22720,
+    "LIN-SECOND-ORDER-NEAR": 2302
+  },
+  "angles": {
+    "30": {
+      "max_abs_u_m": 2.293304435241339e-15,
+      "max_abs_drift": 2.3050138187041824e-16,
+      "methods": {
+        "jepa": {
+          "metrics": {
+            "fresh": {
+              "within": 0.765625,
+              "exact": 0.3125,
+              "mean_excess": 0.009414348008249973,
+              "p95_excess": 0.0456907258156331,
+              "within_by_seed": [
+                49
+              ]
+            },
+            "reused": {
+              "within": 0.765625,
+              "exact": 0.3125,
+              "mean_excess": 0.009414348008249973,
+              "p95_excess": 0.0456907258156331,
+              "within_by_seed": [
+                49
+              ]
+            },
+            "stale": {
+              "within": 0.296875,
+              "exact": 0.0625,
+              "mean_excess": 0.16515051657076874,
+              "p95_excess": 0.4958298089527987,
+              "within_by_seed": [
+                19
+              ]
+            }
+          },
+          "same_order": 64,
+          "fresh_minus_stale": [
+            0.46875,
+            0.3125,
+            0.625
+          ]
+        },
+        "response": {
+          "metrics": {
+            "fresh": {
+              "within": 0.6875,
+              "exact": 0.328125,
+              "mean_excess": 0.018205585740706045,
+              "p95_excess": 0.11424788567098186,
+              "within_by_seed": [
+                44
+              ]
+            },
+            "reused": {
+              "within": 0.6875,
+              "exact": 0.328125,
+              "mean_excess": 0.018205585740706045,
+              "p95_excess": 0.11424788567098186,
+              "within_by_seed": [
+                44
+              ]
+            },
+            "stale": {
+              "within": 0.25,
+              "exact": 0.078125,
+              "mean_excess": 0.19683586614820742,
+              "p95_excess": 0.5770789025909608,
+              "within_by_seed": [
+                16
+              ]
+            }
+          },
+          "same_order": 64,
+          "fresh_minus_stale": [
+            0.4375,
+            0.28125,
+            0.59375
+          ]
+        },
+        "four_labels": {
+          "metrics": {
+            "fresh": {
+              "within": 0.953125,
+              "exact": 0.71875,
+              "mean_excess": 0.002218384085433664,
+              "p95_excess": 0.009422421794874167,
+              "within_by_seed": [
+                61
+              ]
+            },
+            "reused": {
+              "within": 0.953125,
+              "exact": 0.71875,
+              "mean_excess": 0.002218384085433664,
+              "p95_excess": 0.009422421794874167,
+              "within_by_seed": [
+                61
+              ]
+            },
+            "stale": {
+              "within": 0.453125,
+              "exact": 0.125,
+              "mean_excess": 0.07442667266848872,
+              "p95_excess": 0.33067094431785776,
+              "within_by_seed": [
+                29
+              ]
+            }
+          },
+          "same_order": 64,
+          "fresh_minus_stale": [
+            0.5,
+            0.375,
+            0.625
+          ]
+        }
+      }
+    },
+    "135": {
+      "max_abs_u_m": 2.323662096070933e-15,
+      "max_abs_drift": 2.1998462079730885e-16,
+      "methods": {
+        "jepa": {
+          "metrics": {
+            "fresh": {
+              "within": 0.734375,
+              "exact": 0.296875,
+              "mean_excess": 0.00772989168632934,
+              "p95_excess": 0.0313722058193535,
+              "within_by_seed": [
+                47
+              ]
+            },
+            "reused": {
+              "within": 0.734375,
+              "exact": 0.296875,
+              "mean_excess": 0.00772989168632934,
+              "p95_excess": 0.0313722058193535,
+              "within_by_seed": [
+                47
+              ]
+            },
+            "stale": {
+              "within": 0.15625,
+              "exact": 0.015625,
+              "mean_excess": 0.2634178346823629,
+              "p95_excess": 0.9074937651756637,
+              "within_by_seed": [
+                10
+              ]
+            }
+          },
+          "same_order": 64,
+          "fresh_minus_stale": [
+            0.578125,
+            0.4375,
+            0.703125
+          ]
+        },
+        "response": {
+          "metrics": {
+            "fresh": {
+              "within": 0.703125,
+              "exact": 0.28125,
+              "mean_excess": 0.018908236540928276,
+              "p95_excess": 0.09269827538629172,
+              "within_by_seed": [
+                45
+              ]
+            },
+            "reused": {
+              "within": 0.703125,
+              "exact": 0.28125,
+              "mean_excess": 0.018908236540928276,
+              "p95_excess": 0.09269827538629172,
+              "within_by_seed": [
+                45
+              ]
+            },
+            "stale": {
+              "within": 0.109375,
+              "exact": 0.015625,
+              "mean_excess": 0.35980391741324186,
+              "p95_excess": 1.0302336771578695,
+              "within_by_seed": [
+                7
+              ]
+            }
+          },
+          "same_order": 64,
+          "fresh_minus_stale": [
+            0.59375,
+            0.46875,
+            0.71875
+          ]
+        },
+        "four_labels": {
+          "metrics": {
+            "fresh": {
+              "within": 0.9375,
+              "exact": 0.59375,
+              "mean_excess": 0.0020427918593565533,
+              "p95_excess": 0.011505623348717154,
+              "within_by_seed": [
+                60
+              ]
+            },
+            "reused": {
+              "within": 0.9375,
+              "exact": 0.59375,
+              "mean_excess": 0.0020427918593565533,
+              "p95_excess": 0.011505623348717154,
+              "within_by_seed": [
+                60
+              ]
+            },
+            "stale": {
+              "within": 0.34375,
+              "exact": 0.09375,
+              "mean_excess": 0.14824214259036744,
+              "p95_excess": 0.6932557559600595,
+              "within_by_seed": [
+                22
+              ]
+            }
+          },
+          "same_order": 64,
+          "fresh_minus_stale": [
+            0.59375,
+            0.46875,
+            0.71875
+          ]
+        }
+      }
+    }
+  }
+}

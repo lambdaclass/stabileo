@@ -8,6 +8,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 from pairs_generate import evaluate, invoke, prepare
+from shortlist_policy import effect, proposals
 from transfer_budget import COUNTS, restrict, selections
 from transfer_data import PAIRS, SPLITS, case, spec
 from transfer_eval import (
@@ -20,7 +21,7 @@ from transfer_eval import (
     variance,
 )
 from transfer_features import INPUTS, layout, public, sample
-from transfer_live import decision
+from transfer_live import decision, ensemble_order, partner_info
 from transfer_model import (
     Ranker,
     differences,
@@ -30,7 +31,18 @@ from transfer_model import (
     within_size_loss,
 )
 from transfer_probe import error_mm, local_fit, roof, support
-from transfer_width import FOUR, TWO, combine, coverage, energy, uniform_hit
+from transfer_width import (
+    DATASETS,
+    FOUR,
+    POLICY,
+    REFITS,
+    TWO,
+    combine,
+    coverage,
+    edits,
+    energy,
+    uniform_hit,
+)
 
 LIVE = "--live" in sys.argv
 torch.set_num_threads(1)
@@ -74,6 +86,47 @@ class TransferTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 spec(group, size)
         self.assertEqual(SPLITS["extra"][1] * 16, SPLITS["pretrain"][1] * 9)
+
+    def test_policy_inputs_and_cost(self):
+        occupied = set()
+        for group, (start, count) in DATASETS.items():
+            ids = set(range(start, start + count))
+            self.assertFalse(ids & occupied)
+            self.assertLess(start + count - 1, 200000)
+            occupied.update(ids)
+            if group in POLICY:
+                self.assertEqual(len(edits(group)), 924)
+                self.assertTrue(all(len(k) == 6 for k in edits(group)))
+        self.assertEqual(sum(n * 925 for _, n in POLICY.values()), 510600)
+
+    def test_policy_collisions_and_paired_counts(self):
+        primary = np.array([[[1, 2, 3]], [[1, 4, 5]], [[3, 4, 5]]])
+        picks = proposals(
+            {
+                "four_labels": primary,
+                "rank_jepa": primary,
+                "rank_response": primary[:, :, ::-1],
+                "rank_only": primary,
+                "motion": np.array([[[1, 2, 9]]]),
+            }
+        )
+        self.assertEqual(picks["mixed"][0, 0].tolist(), [1, 2, 9])
+        self.assertEqual(picks["direct"][0, 0].tolist(), [1, 3, 2])
+        self.assertEqual(picks["two_fours"][0, 0].tolist(), [1, 4, 2])
+        self.assertEqual(picks["three_fours"][2, 0].tolist(), [3, 1, 4])
+        for result in picks.values():
+            self.assertEqual(result.shape, (3, 1, 3))
+            self.assertTrue(all(len(set(r)) == 3 for r in result[:, 0]))
+        for i, seed in enumerate(REFITS):
+            self.assertEqual(
+                partner_info("fours", seed), ("four_labels", REFITS[(i + 1) % 3])
+            )
+            self.assertEqual(ensemble_order(seed), REFITS[i:] + REFITS[:i])
+            self.assertEqual(partner_info("response", seed), ("rank_response", seed))
+        diff = effect(np.array([[0, 0.01, 0.02]]), np.array([[0.3, 0.3, 0.0]]))
+        self.assertAlmostEqual(diff["points"][0], 1 / 3)
+        self.assertEqual(diff["gained"], [2])
+        self.assertEqual(diff["lost"], [1])
 
     def test_skip_duplicate_proposals(self):
         a = np.array([[[1, 2, 3]], [[5, 4, 3]]])
@@ -281,13 +334,15 @@ class TransferTests(unittest.TestCase):
     def test_mixed_search(self):
         row = prepare(200028, plan=(3, 3), candidates=12)
         net = Ranker().eval()
-        with patch("pairs_generate.invoke", wraps=invoke) as calls:
-            result = decision(row, (net, net))
-        self.assertEqual(result["choices"], 924)
-        self.assertEqual(result["solves"], 4)
-        self.assertEqual(len({c["index"] for c in result["checked"]}), 3)
-        self.assertEqual(calls.call_count, 1)
-        self.assertEqual(len(calls.call_args.args[1]["additions"]), 3)
+        for team in ((net, net), (net, net, net)):
+            with self.subTest(models=len(team)):
+                with patch("pairs_generate.invoke", wraps=invoke) as calls:
+                    result = decision(row, team)
+                self.assertEqual(result["choices"], 924)
+                self.assertEqual(result["solves"], 4)
+                self.assertEqual(len({c["index"] for c in result["checked"]}), 3)
+                self.assertEqual(calls.call_count, 1)
+                self.assertEqual(len(calls.call_args.args[1]["additions"]), 3)
 
     def check_order(self, candidates, size):
         with patch("pairs_generate.invoke", wraps=invoke) as calls:
