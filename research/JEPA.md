@@ -1,5 +1,7 @@
 # What recent JEPA research changes for Stabileo
 
+**Local follow-up.** The [structural world model](../AI/world/README.md) now predicts five signed response fields from an unsolved frame and a brace selection. It tests the geometry and load separation proposed below. JEPA and direct supervision each reached 88 hits on 96 held-out grid and story combinations when scoring every layout. The next comparison should examine errors in local member forces under edits.
+
 Research review, 22 December 2026. The linked papers are preprints. Results from other physical systems motivate experiments here. The local evidence comes from generated 3D frames and Stabileo’s Rust linear solver.
 
 **Recommendation.** Separate the parts of the building that stay fixed from the loads and edits that change. Test whether the same graph representation supports multiple queries before growing the model. For repeated combinations of an unchanged linear system, compare against reuse of Rust solutions first. For new edits, judge the model by the proposals it sends to the solver.

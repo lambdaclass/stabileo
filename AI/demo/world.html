@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What changes when you add a brace? · Stabileo</title>
+  <style>
+    /*MEMBER_CSS*/
+    #map {
+      width: 165px;
+      height: 124px;
+    }
+    #bays {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      margin: 8px 0;
+    }
+    #bays button {
+      padding: 10px 0;
+    }
+    [aria-pressed="true"],
+    #suggest {
+      color: white;
+      background: #116b5e;
+    }
+    figure .controls {
+      justify-content: space-evenly;
+    }
+    #readings {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+    #readings b {
+      display: block;
+      font-size: 23px;
+    }
+    #readings div {
+      padding: 12px;
+      border-radius: 10px;
+      background: #ecf6f3;
+    }
+    #readings div + div {
+      background: #f2f5fa;
+    }
+    #readings span {
+      font-size: 14px;
+    }
+    #note {
+      margin: 10px 0;
+      font-size: 14px;
+    }
+    nav label {
+      display: grid;
+      gap: 5px;
+    }
+    output {
+      font-size: 14px;
+      color: #102d3b;
+    }
+    #tip {
+      color: #47616b;
+      font-size: 14px;
+    }
+    @media (max-width: 420px) {
+      #readings b {
+        font-size: 19px;
+      }
+      #readings div {
+        padding: 8px;
+      }
+      main {
+        padding: 0 12px;
+      }
+    }
+  </style>
+  <main>
+    <small
+      >Stabileo &nbsp; / &nbsp; Structural world model &nbsp; / &nbsp; 01</small
+    >
+    <h1>What changes when you add a brace?</h1>
+    <p>
+      Pick a bay to brace all three stories. Turn the wind, then see how closely
+      the model predicts the frame’s movement.
+    </p>
+    <nav>
+      <label
+        >Wind direction <output id="direction"></output
+        ><input type="range" id="wind" min="0" max="360" step="5" value="30"
+      /></label>
+      <label
+        >Roof force <output id="force"></output
+        ><input type="range" id="load" min="10" max="40" value="25"
+      /></label>
+      <label
+        >Roof corner<select id="corner">
+          <option value="0">Southwest</option>
+          <option value="2">Northwest</option>
+          <option value="6">Southeast</option>
+          <option value="8">Northeast</option>
+        </select></label
+      >
+    </nav>
+    <article>
+      <figure>
+        <svg
+          id="frame"
+          role="img"
+          aria-label="Three story braced frame"
+          viewBox="0 0 500 400"
+        ></svg>
+        <div class="controls">
+          <svg
+            id="map"
+            role="img"
+            aria-label="Bay locations in plan"
+            viewBox="0 0 200 150"
+          ></svg
+          ><label
+            >Rotate view<br /><input
+              type="range"
+              id="angle"
+              min="0"
+              max="360"
+              value="32"
+          /></label>
+        </div>
+        <figcaption>
+          Green lines show selected braces. North is up in the plan. Wind at 0°
+          acts east and 90° acts north.
+        </figcaption>
+      </figure>
+      <section>
+        <small id="count"></small>
+        <div id="bays"></div>
+        <button id="suggest">Suggest four bays</button>
+        <button id="reset">Clear</button>
+        <p id="tip">
+          The model compares all 70 four-bay layouts for this wind.
+        </p>
+        <h2>Peak story movement</h2>
+        <p>
+          The largest sideways shift between adjacent floors, including the
+          first floor above ground.
+        </p>
+        <div id="readings">
+          <div>
+            <small>JEPA</small><b id="pred"></b><span id="predStory"></span>
+          </div>
+          <div>
+            <small>Rust FEM</small><b id="rust"></b><span id="rustStory"></span>
+          </div>
+        </div>
+        <p id="note" aria-live="polite"></p>
+        <h2>Roof movement</h2>
+        <p id="roof"></p>
+      </section>
+    </article>
+    <aside>
+      Offline replay of a synthetic steel frame with 5.5 m bays. Each layout has
+      its own saved model predictions and Rust solutions. Wind varies with floor
+      height, with gravity held fixed. This page combines linear responses
+      locally. The solver flagged second-order effects. These results cannot
+      establish structural safety.
+    </aside>
+  </main>
+  <script id="data" type="application/json">
+    TRANSFER_DATA
+  </script>
+  <script>
+    /*DRAW_FRAME*/
+    /*TRANSFER_VIEW*/
+  </script>
+</html>

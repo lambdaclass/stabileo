@@ -25,3 +25,5 @@ The [revision comparison](../AI/MEMBER_REVIEW.md#compare-revisions-before-guessi
 The [graph transfer experiment](../AI/TRANSFER.md) compares training strategies when brace layouts change. Replay three suggestions against up to 70 solved alternatives in the offline gallery. The larger search benchmark compares up to 924 layouts per frame.
 
 The [three-proposal replay](../AI/SHORTLIST.md) shows all 552 test buildings and nine strategies for choosing three layouts out of 924. The [JEPA research review](../research/JEPA.md) includes a separate test of changing load direction.
+
+The [structural world model](../AI/world/README.md) lets you change the wind and brace layout in a 3D replay. Compare local roof movement and peak story movement with Rust, or run the four-step planner on a fresh synthetic frame.

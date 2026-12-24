@@ -282,6 +282,7 @@ def main():
             "sweep",
             "transfer",
             "policy",
+            "world",
             "single",
             "pairs",
             "shortlist",
@@ -443,6 +444,7 @@ def main():
     has_corners = (corners / "metrics.json").exists()
     has_debugger = (debugger / "examples.json").exists()
     has_transfer = (RUNS / "transfer" / "report.json").is_file()
+    has_world = (RUNS / "world" / "demo.json").is_file()
     has_policy = (RUNS / "transfer" / "policy-report.json").is_file()
     has_shed = (RUNS / "shed" / "comparison.json").is_file()
     has_acquisition = any((RUNS / "shed" / "acquisition").rglob("results.json"))
@@ -450,6 +452,7 @@ def main():
     if task in ("verify", "demo") and not (
         has_shed
         or has_transfer
+        or has_world
         or has_policy
         or (RUNS / "revisions" / "preview.json").is_file()
         or has_members
@@ -483,6 +486,23 @@ def main():
     if task not in ("verify", "demo", "diagnose"):
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
+    if task == "world" or (task == "verify" and has_world):
+        if task == "world":
+            run(RUNS, "world/data.py")
+            for method in ("direct", "jepa"):
+                for seed in (11, 23, 47):
+                    run(RUNS, "world/train.py", method, str(seed))
+            run(RUNS, "world/audit.py")
+        flags = ["--check"] if task == "verify" else []
+        run(RUNS, "world/test_world.py", *(["--live"] if not flags else []))
+        run(RUNS, "world/evaluate.py", *flags)
+        if task == "world":
+            run(RUNS, "world/demo.py")
+        gallery()
+        run(RUNS, "demo/world_check.js")
+        if task == "world":
+            print((RUNS / "world.html").as_uri())
+            return
     if task == "policy":
         if not (RUNS / "transfer" / "four_labels-137-pre.pt").is_file():
             parser.error(

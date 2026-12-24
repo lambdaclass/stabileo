@@ -10,7 +10,8 @@ from pathlib import Path
 from generate import check_response, invoke, sample, solve
 
 
-def prepare(index, *, plan=None, stories=None, candidates=6):
+def geometry(index, *, plan=None, stories=None, candidates=6):
+    """Construct candidate stacks without requesting a Rust response."""
     seed = 50000 + index
     rng = random.Random(seed)
     split = "train" if index < 320 else "same" if index < 416 else "larger"
@@ -56,8 +57,13 @@ def prepare(index, *, plan=None, stories=None, candidates=6):
         "layout": [nx, ny, nz],
         "model": model,
         "stacks": selected,
-        "base": evaluate(model),
     }
+
+
+def prepare(index, *, plan=None, stories=None, candidates=6):
+    row = geometry(index, plan=plan, stories=stories, candidates=candidates)
+    row["base"] = evaluate(row["model"])
+    return row
 
 
 def additions(model, braces):

@@ -1,5 +1,7 @@
 # Benchmark results
 
+The [world model](../world/README.md) includes [signed fields for the offline example](world.json) and [metrics from two unseen cohorts](world-metrics.json). The example uses separate frame 350001. Recreate the local checkpoints and exhaustive audits with `python AI/pipeline.py world`.
+
 The original bracing experiments use the solver from Stabileo revision `7d7376d644` and average neural results over seeds 0, 1 and 2. Later experiments identify their seeds and solver comparisons separately. Training and evaluation used CPU PyTorch and NumPy with the [pinned versions](../requirements.txt). Different platforms or solver revisions can change the results. See the [pipeline instructions and engineering limits](../README.md).
 
 ## Three proposals and rotated loads

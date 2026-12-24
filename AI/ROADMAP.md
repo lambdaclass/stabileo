@@ -1,6 +1,6 @@
 # Structural AI experiment roadmap
 
-**Experiments and next steps · 2026-12-18** · [Existing experiments](README.md) · [Optimization research](../research/ROADMAP.md) · [Review, Fix and Optimize](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
+**Experiments and next steps · 2026-12-22** · [Existing experiments](README.md) · [Optimization research](../research/ROADMAP.md) · [Review, Fix and Optimize](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
 
 **The goal is to help an engineer make and defend a decision.** Start with a read-only reviewer. In parallel, use the [30 m shed and Rust sensitivity experiments](../research/ROADMAP.md) to build a benchmark for design search. Preserve a useful workflow even if a physics rule wins every comparison.
 
@@ -86,7 +86,9 @@ The [existing six-check search](README.md#compare-corner-motion) reached within 
 
 **New evidence.** In a [matched comparison](SHORTLIST.md#results-on-the-new-frames) on 384 new buildings, JEPA improved the second proposal by 4.08 percentage points over direct prediction. A team of three supervised models had the highest hit rate. Test whether the second model can improve the first pick by training directly on the added value of each choice. Keep the simulation cost, data and number of checks visible.
 
-The [JEPA research review](../research/JEPA.md) proposes a separate geometry encoder and load-dependent response predictor. Start with the linear load combinations in the review as a control. Reusing an old shortlist after the load rotated by 30° missed the target on 45 of 64 frames.
+The [structural world model](world/README.md) implements the geometry and load separation from the [JEPA research review](../research/JEPA.md). Its four-step planner found a layout within 1% of the minimum worst-case drift on 184 of 192 new synthetic frames and 89 of 96 frames with a held-out grid and story combination. Direct prediction tied JEPA on the latter. Keep both controls.
+
+Next, ask which member takes more force when a brace moves to clear an opening. Compare signed forces and reactions against Rust, measure the largest missed local changes and test equilibrium. Add support changes, releases and variable sections separately. Test unfamiliar geometries and abstention before connecting this to user models. History-dependent damage requires a separate experiment.
 
 **First evidence.** On [fresh synthetic buildings](TRANSFER.md#results), ranking with a JEPA objective beat ranking with direct motion prediction by 14.19 points when extrapolating to four stacks. Spending the same simulation budget on four-stack examples did better than both. Direct supervision also gave smaller errors for local roof motion. Use a task-specific ranker when the action set is known.
 

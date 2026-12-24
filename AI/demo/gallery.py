@@ -8,6 +8,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CARDS = (
     (
+        "world.html",
+        "Structural world model",
+        "What changes when you add a brace?",
+        "Change the wind, add braces and compare movement at each roof corner with Rust.",
+    ),
+    (
         "policy.html",
         "Three solver checks",
         "Which three layouts would you check?",
@@ -128,8 +134,8 @@ def shed():
     Path("shed.html").write_text(page)
 
 
-def bracing_demo(name, result):
-    file = Path("transfer") / result
+def bracing_demo(name, result, folder="transfer"):
+    file = Path(folder) / result
     if not file.is_file():
         file = HERE.parent / "reference" / f"{name}.json"
     study = json.loads(file.read_text())
@@ -148,6 +154,7 @@ def bracing_demo(name, result):
 
 
 def build():
+    bracing_demo("world", "demo.json", "world")
     bracing_demo("transfer", "report.json")
     bracing_demo("policy", "policy-report.json")
     shed()
