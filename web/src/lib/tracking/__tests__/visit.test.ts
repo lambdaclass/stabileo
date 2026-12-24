@@ -104,6 +104,18 @@ describe('the pixel cookies', () => {
     expect(pixelCookies({ cookie: '' } as Document, '?fbclid=XYZ', 1700000000000)).toEqual({ fbc: 'fb.1.1700000000000.XYZ' });
     expect(pixelCookies({ cookie: '' } as Document, '')).toEqual({});
   });
+
+  it('builds _fbc from the stored visit on a later visit, dated at the click', () => {
+    const stored = encodeURIComponent(JSON.stringify({ fbclid: 'IwAR', first_seen: '2026-12-20T10:00:00.000Z' }));
+    expect(pixelCookies({ cookie: `stb_visit=${stored}` } as Document, '', 1800000000000)).toEqual({ fbc: `fb.1.${Date.parse('2026-12-20T10:00:00.000Z')}.IwAR` });
+    expect(pixelCookies({ cookie: `stb_visit=${stored}; _fbc=fb.1.5.PIXEL` } as Document, '')).toEqual({ fbc: 'fb.1.5.PIXEL' });
+    expect(pixelCookies({ cookie: `stb_visit=${stored}` } as Document, '?fbclid=NEW', 1800000000000)).toEqual({ fbc: 'fb.1.1800000000000.NEW' });
+  });
+
+  it('keeps a long fbclid whole, as Meta needs it to match the click', () => {
+    const long = 'IwZXh0bgNhZW0' + 'x'.repeat(300);
+    expect(visitFrom(`?fbclid=${long}`, '', loc('/'), new Date(0)).fbclid).toBe(long);
+  });
 });
 
 it('known wrong result: #1251 T260 — withdrawing removes supported GA cookies and keeps preferences', () => {

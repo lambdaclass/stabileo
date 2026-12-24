@@ -18,10 +18,13 @@ export function pixelCookies(doc: Pick<Document, 'cookie'> = document, search = 
   const cookie = (name: string) => doc.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
   const params = new URLSearchParams(search);
   const visit = readVisit(doc);
-  const fbclid = params.get('fbclid');
+  // A later visit has no fbclid in its address and, if the pixel never wrote `_fbc`, no cookie either:
+  // the stored visit keeps the ad's click, so an event days after the click is still tied to the ad.
+  const fbclid = params.get('fbclid') || visit.fbclid;
+  const clickedAt = params.get('fbclid') ? now : Date.parse(visit.first_seen ?? '') || now;
   const found: PixelCookies = {
     fbp: cookie('_fbp'),
-    fbc: cookie('_fbc') ?? (fbclid ? `fb.1.${now}.${fbclid}` : undefined),
+    fbc: cookie('_fbc') ?? (fbclid ? `fb.1.${clickedAt}.${fbclid}` : undefined),
     ttp: cookie('_ttp'),
     ttclid: params.get('ttclid') || cookie('ttclid') || visit.ttclid,
     twclid: params.get('twclid') || storedTwclid(cookie('_twclid')) || visit.twclid,

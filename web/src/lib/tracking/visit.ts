@@ -3,7 +3,7 @@ const PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_
 const MAX_AGE = 30 * 24 * 60 * 60;
 const MAX_LENGTH = 200;
 const CLICK_ID_MAX_LENGTH = 1000;
-const WHOLE = new Set<string>(['ttclid', 'twclid']);
+const WHOLE = new Set<string>(['fbclid', 'ttclid', 'twclid']);
 
 export type Visit = Partial<Record<(typeof PARAMS)[number] | 'referrer' | 'landing' | 'first_seen', string>>;
 
