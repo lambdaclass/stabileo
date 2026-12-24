@@ -63,3 +63,14 @@ After the primary comparison, test whether additional distinct buildings are wor
 Every policy costs 2,048 initial and edited solves combined. Reuse the existing training cache but expose only selected edits and outcomes. These are simulated acquisition budgets. The cost of generating the full training cache was higher. Use the same 400 downstream updates, 32 buildings per batch, three matched model seeds and final checkpoints as the primary from-scratch comparison. Keep selections fixed across epochs. Use nested uniform samples at each seed. For the full and three-uniform policies, also test a 0.5-weighted JEPA or direct response objective on exactly the same edits with the same architecture. No extra solves.
 
 The primary follow-up contrast is uniform three versus full enumeration, on **1,024 new larger plans** generated from IDs 170000–171023. Test **512 four-story 3×3 buildings** from IDs 180000–180511 separately as a combined extrapolation. Use the earlier rules for metrics and paired uncertainty. This is a follow-up informed by the earlier tests, with no selection based on the new holdouts. Publish misses as well as hits. Evaluate the original equal-cost and pretrained models on the new cases to put the smaller budget in context.
+
+## Can the same network rank more actions?
+
+The zero-pair test suggested strong transfer between brace counts. A new stress test asks whether that behavior persists beyond the training range. Freeze all checkpoints and extend the graph input from six to eight available bays. Use identical trained weights with no calibration or updates. On each frame evaluate both questions separately, always with three shortlisted layouts.
+
+* Two stacks from eight give 28 equal-mass choices. The first six bays also supply the original 15 pairs as a control.
+* Four stacks from eight give 70 equal-mass choices. This goes beyond the maximum of three stacks used in any of the training actions.
+
+Use 1,024 new larger-plan buildings starting at ID 190000 and 512 new four-story 3×3 buildings starting at 192000. Predefine the four-stack comparison on the 1,024 buildings as the main extrapolation question. Compare the three single/triple rankers, the model trained on 3,584 pair-labelled frames, and the initial-motion rule. Record the probability of a hit within three checks under uniform sampling without replacement. Compute this probability from the number of qualifying layouts per case.
+
+Keep the task-specific minimum as the reference for each shortlist. No comparison of material efficiency across stack counts is implied. The tests share the initial solve. The 15-pair control reuses the subset of the 28 solves. Keep the same paired intervals and include reproducible failures. This is an exploratory extension selected after the earlier tests.
