@@ -49,7 +49,7 @@ test('@smoke PRO: a slab and its columns bend as volumes, as a surface in the li
     await expect(page.getByTestId('cam-menu-pop')).toHaveCount(0);
   };
   await page.getByTestId('solve-progress-done').click();
-  for (const dismiss of await page.locator('.toast .toast-dismiss').all()) await dismiss.click();
+  await page.evaluate(() => document.querySelectorAll<HTMLElement>('.toast .toast-dismiss').forEach((b) => b.click()));
   await expect(page.locator('.toast')).toHaveCount(0);
 
   const show = async (diagram: 'none' | 'deformed') => {
