@@ -1,3 +1,4 @@
+import { overlapsOutline, segmentIntervals } from '../edit/mesh-compatibility';
 /**
  * A plate as a physical object: an outline with holes, a material and a thickness, and the mesh it
  * is analysed with, which is made from it and can be made again.
@@ -380,6 +381,8 @@ export function memberChains(m: PlateModel, owned: ReadonlySet<number>): Array<[
  */
 export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: ReadonlySet<number>, loopNodes: ReadonlySet<number>, opts: { mine?: ReadonlySet<number>; neighbours?: ReadonlySet<number>; bare?: ReadonlySet<number>; chains?: ReadonlyArray<readonly [number, number]>; walls?: ReadonlyArray<readonly [number, number]> } = {}): { points: Vec3[]; segments: Array<[Vec3, Vec3]>; bare?: Vec3[] } {
   const chains = opts.chains ?? memberChains(m, owned);
+  const overlaps = overlapsOutline(geo.outer, PLANE_TOL);
+  const region = { outer: { kind: 'polygon' as const, points: geo.outer }, holes: geo.holes.map(points => ({ kind: 'polygon' as const, points })) };
   const pos = (id: number) => v3(m.nodes.get(id)!);
   const points: Vec3[] = [];
   const segments: Array<[Vec3, Vec3]> = [];
@@ -391,7 +394,12 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
     const pa = pos(a), pb = pos(b);
     const ia = inPlane(pa), ib = inPlane(pb);
     if (ia && ib) {
-      if ((insidePlate(geo, pa) && insidePlate(geo, pb)) || insidePlate(geo, [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2])) segments.push([pa, pb]);
+      // A short crossing can miss both endpoints and the midpoint. Pass an
+      // inconclusive clip through to the audit so it fails closed.
+      if (overlaps(pa, pb)) {
+        const intervals = segmentIntervals(region, geo.frame, [pa, pb]);
+        if (!intervals || intervals.length) segments.push([pa, pb]);
+      }
       external.add(a); external.add(b);
       continue;
     }
