@@ -1,5 +1,7 @@
 # Does predicting a structural response in latent space improve transfer?
 
+**Recommendation.** Train on the desired brace count when possible. With only singles and triples in training, adding JEPA to a ranker improved its ability to choose four stacks on new plans. The gain repeated on new seeds. Direct supervision worked better for the local roof query. See the [results](#results), [offline replay and commands](#reproduce-the-experiment) and [saved evidence](reference/transfer.json).
+
 ## Protocol fixed before training
 
 Start with a synthetic 3D frame and its unbraced linear response. Six exterior bays are available for full-height X bracing. An action selects a subset. For the downstream task, return three of the 15 equal-mass pairs to check. Each model sees only the initial frame, the initial response and the available edits at decision time.
@@ -77,7 +79,7 @@ Keep the task-specific minimum as the reference for each shortlist. No compariso
 
 ### Confirmation of four-stack transfer
 
-After seeing an exploratory advantage on four-stack choices, freeze this replication. Keep the training data, fixed epoch and all settings unchanged. Rerun ranking alone, rank plus response, and rank plus JEPA with three new initializations and minibatch orders (73, 101, 137). Use independent new generating seeds for 1,024 larger-plan cases (IDs 196000–197023) and 512 four-story 3×3 cases (IDs 198000–198511). Each gets the same eight available bays and 70 four-stack alternatives. The primary comparison is the within-1% difference of rank plus JEPA minus rank plus response on the 1,024 new larger plans. Report all seeds individually alongside pooled rates and the paired interval, even if seed results disagree. Also show the four-story results and rank-only control. This tests variation in training randomness and test frames within the same generator, not transfer to other data sources.
+After seeing an exploratory advantage on four-stack choices, freeze this replication. Keep the training data, fixed epoch and all settings unchanged. Rerun ranking alone, rank plus response, and rank plus JEPA with three new initializations and minibatch orders (73, 101, 137). Use independent new generating seeds for 1,024 larger-plan cases (IDs 196000–197023) and 512 four-story 3×3 cases (IDs 198000–198511). Each gets the same eight available bays and 70 four-stack alternatives. The primary comparison is the within-1% difference of rank plus JEPA minus rank plus response on the 1,024 new larger plans. Report all seeds individually alongside pooled rates and the paired interval, even if seed results disagree. Also show the four-story results and rank-only control. This tests variation in training randomness and test frames within the same generator. Transfer to other data sources remains open.
 
 ### Additional supervised control for the confirmation buildings
 
@@ -117,8 +119,77 @@ On a separate 1,024 larger plans, spending 2,048 analyses on 512 buildings with 
 
 In the initial larger-plan test, the two auxiliary objectives tied at 94.11% when choosing pairs from eight bays. Changing to **four stacks** on the same plans exposed a difference. Ranking with JEPA reached 76.73%, versus 65.72% with direct motion and 65.27% with ranking alone. The JEPA advantage over direct motion was 11.00 points, with a paired 95% interval of +9.38 to +12.73. The exact optimum appeared in 37.01% of JEPA shortlists. The worst miss was 29.97% above the minimum on frame 190625 with seed 47. Checking ten instead of three of the 70 alternatives raised the JEPA hit rate to 95.57%.
 
-The independent confirmation uses fresh training seeds and new buildings drawn from the same generator. The additional supervised control trains on the desired number of stacks on smaller plans. In each row, percentages average separate shortlists across three models with different initializations. No ensemble or extra checks are used.
+The independent confirmation uses fresh training seeds and new buildings drawn from the same generator. The additional supervised control trains on the desired number of stacks on smaller plans. In the first table each learned method averages separate shortlists from three training seeds. No ensemble or extra checks are used.
+
+| Test family | Rank only | Rank + response | Rank + JEPA | Trained on fours | Motion | Uniform |
+|---|---:|---:|---:|---:|---:|---:|
+| Initial larger plans | 65.27% | 65.72% | 76.73% | — | 32.52% | 27.92% |
+| Initial four stories | 55.01% | 58.79% | 69.27% | — | 30.66% | 19.58% |
+| Fresh larger plans | 55.92% | 64.03% | **78.22%** | **92.06%** | 31.74% | 29.47% |
+| Fresh four stories | 43.62% | 48.89% | **64.13%** | **80.27%** | 31.64% | 20.30% |
+
+| Confirmation | Seed | Rank only | Rank + response | Rank + JEPA | Trained on fours |
+|---|---:|---:|---:|---:|---:|
+| Larger plans | 73 | 51.95% | 59.08% | 76.76% | 90.92% |
+| Larger plans | 101 | 66.99% | 60.25% | 78.22% | 91.99% |
+| Larger plans | 137 | 48.83% | 72.75% | 79.69% | 93.26% |
+| Four stories | 73 | 39.26% | 45.31% | 63.48% | 81.64% |
+| Four stories | 101 | 46.29% | 43.55% | 63.28% | 74.80% |
+| Four stories | 137 | 45.31% | 57.81% | 65.62% | 84.38% |
+
+**The primary confirmation difference was +14.19 points** for JEPA versus the direct auxiliary target on larger plans, with a paired 95% interval of +12.24 to +16.24. On four stories the difference was +15.23 points (+12.37 to +18.03). JEPA finished ahead in all six comparisons. This is evidence for using the additional JEPA loss when learning to rank edits of unfamiliar size. The teacher also sees movements along stacks in addition to corner motions. A control matching that information would help isolate the effect of latent targets.
+
+On the fresh larger plans the JEPA shortlist found the exact optimum 39.81% of the time. Mean excess was 1.04%, the 95th percentile was 5.34% and the worst was 38.40% on frame 196539 with seed 101. Checking ten raised the within-1% rate to 95.44%. The model trained on fours reached 97.01% with ten checks and 92.06% with just three. Use the task-specific model when those labels are available.
+
+### All perimeter bays
+
+Each cell gives the within-1% rate at three checks on 128 exploratory buildings. Only the last column uses ten checks.
+
+| Layouts | Uniform | Motion | Rank only | Rank + response | Rank + JEPA | Trained on fours | Fours, ten checks |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 495 | 17.67% | 27.34% | 44.01% | 58.85% | 61.20% | 73.96% | 81.77% |
+| 924 | 18.01% | 39.06% | 39.06% | 46.35% | 53.39% | 60.16% | 68.23% |
+
+At 924 layouts the model trained on fours varied from 51.56% to 75.00% across seeds. Even 70 checks reached only 83.59% on average. With three checks, the motion rule found the exact best 18.75% of the time versus 12.76% for the model trained on fours. Its mean excess was much worse at 7.06% versus 1.30%. Both hit rates and the size of the misses matter.
 
 ### Can a motion rule complement the learned ranking?
 
 On the 128 all-perimeter frames the motion rule often identified the exact optimum even though its three-check hit rate was low. Before scoring a second sample, fix a comparison on **128 fresh 3×3 buildings**, IDs 199300–199427, selecting six out of twelve. The primary comparison replaces the third choice of the four-stack-trained ranker with the highest initial-motion layout absent from its first two. Test the same substitution with rank plus JEPA. As an exploratory comparison, also try one choice each from four-stack training, rank plus JEPA and motion, in that order. Skip duplicates within each list. Every policy still has exactly three Rust checks. The last policy requires both trained models. Use the three confirmation seeds and paired intervals as above. Each building costs one original plus 924 alternatives for the exhaustive reference.
+
+The four-stack model reached 63.28% with all three picks. Substituting the motion rule for the third reduced that to 61.20% (−2.08 points, paired interval −4.43 to 0.00). With JEPA, the substitution increased the rate from 48.96% to 50.78% (+1.82 points, −1.56 to +5.47). Neither change established a reliable gain.
+
+**One proposal from each of the two models and the rule reached 69.53%** (+6.25 points over the four-stack model, +1.82 to +10.94). Across seeds 73, 101 and 137 the mixed policy hit on 78, 88 and 101 of 128 buildings, compared with 68, 74 and 101 for the four-stack model alone. Mean excess fell from 1.55% to 1.01%. The worst mixed miss still had 11.60% excess drift. This is exploratory. It uses more training data and inference than a single model, and the comparison does not isolate the contribution of JEPA. Compare with two independently trained supervised models at matched cost before choosing a default.
+
+## Reproduce the experiment
+
+For the standalone replay, run `python3 AI/pipeline.py gallery` at the repository root and open `AI/runs/transfer.html`. The first view uses the confirmation data. Pick a method, inspect its three suggestions, and reveal the exhaustive minimum. The example selector uses one seed. It includes consecutive buildings and deliberately chosen wins and losses. The rates use the entire test set.
+
+For a fresh run, follow the [Python, Rust and Node setup](README.md#run-the-pipeline). The full experiment is opt-in and CPU-intensive. The runner trains sequentially, so allow several hours on a single CPU. Use a separate checkout to preserve existing checkpoints. The generated data, summaries and weights live under `AI/runs/transfer/`. Reference results are never overwritten by the runner.
+
+```sh
+AI/.venv/bin/python AI/pipeline.py transfer
+AI/.venv/bin/python AI/pipeline.py verify
+```
+
+For faster verification, use `AI/.venv/bin/python AI/pipeline.py verify --transfer-checks 4`. This runs up to four independent scoring processes concurrently. Each loads its own models and test features. The default is one. Training still runs sequentially.
+
+The benchmark datasets contain **804,992 Rust analyses on 17,792 distinct synthetic parent frames**. This counts both training datasets on the same 6,144 frames, including their repeated initial solves. It excludes timings, tests and replays. Each train/test split has a data digest and solver digest. The [reference report](reference/transfer.json) includes warnings, counts, paired intervals and per-seed hit counts. Verification reruns scoring from local weights, checks summaries and exercises the offline interface. The optional live tests need the Rust executable.
+
+After training, with `SOLVER` pointing at the release build of `solve_json` if using a custom Cargo target directory, try a new building.
+
+```sh
+AI/.venv/bin/python AI/bracing/test_transfer.py --live
+AI/.venv/bin/python AI/bracing/transfer_live.py --four --frame 9 --method jepa --seed 11
+AI/.venv/bin/python AI/bracing/transfer_live.py --four --frame 9 --method four_labels --checks 10 --audit
+AI/.venv/bin/python AI/bracing/transfer_live.py --perimeter --frame 9 --method mixed --audit
+```
+
+With `--four` there are 70 layouts. With `--perimeter` there are 924. Combining the flags gives 495. The mixed policy uses three checks on the 924-layout task. Other methods accept `--checks` up to the size of the actual choice set. The default without either flag uses 15 pairs and 128 labelled training buildings. Each command replaces `live/selected.json` and `live/result.json` under the local run directory. The first file is a Rust solver input. The second records candidate connectivity, selected bays, drift, warnings and solve counts. The optional audit solves all remaining layouts after fixing the winner. It leaves the selection unchanged.
+
+### Local timing and limits
+
+Run `AI/.venv/bin/python AI/bracing/transfer_time.py --four` to time the 70-layout comparison. Omit the flag for pairs. In a warm CPU run with one CPU of quota, four warmups, 96 separate frames and seed 11, the median full 70-layout Rust batch took 253.37 ms. Ranking with JEPA took 2.98 ms. Including the initial solve and three Rust checks gave 19.42 ms for the shortlist. It hit on 75 of 96 frames and missed by up to 14.62%. On 15 pairs, the two-stage JEPA model took 13.64 ms versus 32.22 ms for the full batch, with 88 hits and a worst miss of 28.92%.
+
+The full sweep requires no initial response. The shortlist pays for it. Timings include the CLI and serialization but exclude training, frame generation and model loading. The runs shared the machine with other work. These measurements describe a particular implementation and environment. The exhaustive batch can find the true minimum among the enumerated layouts.
+
+**Scope.** These are regular synthetic 3D frames and linear analyses under a single load pattern each. Every dataset solve reported `LIN-SECOND-ORDER-UNBOUNDED`. Some had additional warnings. Rust checked the stated drift objective only. The experiment cannot establish structural safety, stability, material savings, code compliance or transfer to real projects.

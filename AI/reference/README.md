@@ -2,6 +2,10 @@
 
 The original bracing experiments use the solver from Stabileo revision `7d7376d644` and average neural results over seeds 0, 1 and 2. Later experiments identify their seeds and solver comparisons separately. Training and evaluation used CPU PyTorch and NumPy with the [pinned versions](../requirements.txt). Different platforms or solver revisions can change the results. See the [pipeline instructions and engineering limits](../README.md).
 
+## Graph transfer and search budgets
+
+The [transfer protocol and results](../TRANSFER.md) describe the initial study and follow-ups. The [saved data](transfer.json) include simulation counts and warnings, individual hit counts, paired intervals, exhaustive drifts for displayed cases and the largest recorded misses for the expanded searches. Run `python3 AI/pipeline.py gallery` to inspect the saved comparison offline. Local training outputs take precedence when present. The reference contains no weights or user projects.
+
 ## One braced bay
 
 [Single-bay metrics](single.json) cover 240 training buildings with 1×1, 1×2 or 2×1 bays, and 64 held-out buildings with 2×2 bays. The solver evaluated the original and four alternatives per building, giving 1,520 analyses.

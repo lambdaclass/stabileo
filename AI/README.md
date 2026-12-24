@@ -4,15 +4,19 @@ Start with the [AI experiment roadmap](ROADMAP.md) and the [30 m shed research p
 
 Can a model use one finite-element analysis of an unbraced building to pick promising places for X braces? This offline pipeline compares a motion rule, a feedforward network and graph networks with and without an auxiliary joint-embedding predictive architecture (JEPA) loss.
 
-The paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger buildings, both graph methods included a layout within 1% of the minimum peak drift in 89.4% of cases. The motion rule achieved 79.2%. These results support further work on shortlisting. They show no clear advantage for the JEPA loss.
+The original paired benchmark asks for **three of 15 equal-mass layouts**. On 120 larger buildings, both graph methods included a layout within 1% of the minimum peak drift in 89.4% of cases. The motion rule achieved 79.2%. These results support further work on shortlisting. They show no clear advantage for the JEPA loss.
+
+The [larger graph transformer experiment](TRANSFER.md#results) asks what happens when there are 70 layouts and the model has never seen an edit this large. On 1,024 fresh frames, adding JEPA to the ranking loss raised the three-check hit rate to **78.22%**, versus **64.03%** with direct motion prediction. Training on the exact stack count reached **92.06%** at the same simulation cost. The study includes a harder test with 924 layouts.
 
 This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
 
 ## Open a demo without training
 
-Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. On a fresh checkout this uses only the Python standard library, a [revision review](MEMBER_REVIEW.md#compare-revisions-before-guessing-intent), an [adaptive sensor replay](ACTIVE_READINGS.md), a [30 m shed comparison](shed/README.md), three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
+Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. A fresh checkout needs only the Python standard library to package the [3D bracing comparison](TRANSFER.md), a [revision review](MEMBER_REVIEW.md#compare-revisions-before-guessing-intent), an [adaptive sensor replay](ACTIVE_READINGS.md), a [30 m shed comparison](shed/README.md), three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
 
-Start with **Why won’t this frame solve?** Restore the original beam connection. Rust still reports a mechanism. Connect the brace to joint 71, then toggle the beam connection again. Look at the change in end moment. Reading the opening approval explains two missing braces without changing any forces.
+Open **Can a model learn where to put braces?** Each full-height stack adds X braces to one bay on every floor. Choose a model to see its three proposals. Rotate the building, select a proposal and reveal the best of all 70. Use the gain and loss buttons to see cases where the models disagree. The controls below show how much extra checks help.
+
+Open **Why won’t this frame solve?** Restore the original beam connection. Rust still reports a mechanism. Connect the brace to joint 71, then toggle the beam connection again. Look at the change in end moment. Reading the opening approval explains two missing braces without changing any forces.
 
 Open **Where should we measure next?** and take a second reading on frame 47025. Switch to the unchanged control or change the load assumptions. The comparison below the frame shows how often the suggestions are right, wrong or withheld. The independent confirmation panel tests whether a changed load could explain the readings. [Ask for the next joint](ACTIVE_READINGS.md#ask-for-a-joint-on-one-model) to try the read-only workflow on a generated model.
 
@@ -96,6 +100,7 @@ For a partial run, append an argument to the last command.
 | `confirm-active` | Evaluate load and stiffness corrections on independent frames | `members/active/robust/confirmation.json` |
 | `sweep` | Solve 27 steel section combinations on a 2D frame, without training | `variants.csv` |
 | `single` | Generate 304 buildings, train six networks and replay predictions | `single/` |
+| `transfer` | Run the [full CPU transfer study](TRANSFER.md), including fresh seeds and exhaustive tests of up to 924 layouts. This is a separate long run. | `transfer.html`, `transfer/report.json` |
 | `pairs` | Generate 536 buildings, train nine networks, evaluate and build the demo | `pairs/` |
 | `shortlist` | Use the trained paired JEPA model on a fresh frame, then solve three alternatives | `pairs/shortlist.json` |
 | `planner` | Generate all reachable layouts, train six policies and test three-step searches | `planner/` |
