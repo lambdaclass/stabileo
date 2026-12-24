@@ -473,7 +473,7 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     const before = await hooks((h) => h.solveCount());
     await page.getByTestId('ai-apply').click();
     const status = page.getByTestId('ai-status').last();
-    await expect(status).toBeVisible({ timeout: 90_000 });
+    await expect(status).toBeVisible({ timeout: 40_000 });
     await expect(status, 'applied and solved, with nothing to correct').toHaveClass(/tone-success/);
     expect(await hooks((h) => h.hasAnalysisResults())).toBe(true);
     expect(await hooks((h) => h.solveCount())).toBeGreaterThan(before);
