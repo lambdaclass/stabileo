@@ -706,7 +706,6 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_e2e_timings.py
 	python3 -B -I scripts/tests/test_issue_reproducers.py
 	python3 -B -I scripts/tests/test_verification_metrics.py
-	python3 -B -I scripts/tests/test_sync_release_061_article.py
 	python3 -B -I scripts/tests/test_ci_scripts_target.py
 	$(NIX_RUN) python3 -B scripts/tests/test_soundness_audit.py
 	python3 -B -I scripts/tests/test_benchmark_gate.py

@@ -75,9 +75,7 @@ it.each([
   ["it", "end-to-end-certificates", "i modelli supportati di telai e reticoli"],
   ["it", "bars-or-finite-elements", "Per questi carichi e vincoli il modello a gusci prevede il 17,6%"],
   ["it", "bars-or-finite-elements", "di quello previsto dal modello a gusci"],
-  ["it", "stabileo-0-3-0", "Mensola di gusci curvi: m_x nell’elemento adiacente all’incastro"],
   ["it", "safety-advisories", "mantieni l’armatura effettiva e verifica entrambi i segni del momento. A parità di valore assoluto della domanda governa la capacità minore. Per domande diverse governa il maggiore rapporto domanda/capacità. Una disposizione simmetrica è un’opzione di riprogettazione solo se la gabbia sarà costruita così."],
-  ["it", "stabileo-0-5-0", "Riparti dal modello 3D originale e risolvi un nuovo ritaglio, oppure risolvi direttamente quel modello originale in 3D."],
   ["it", "when-results-change", "sovrastimava il fattore per la compressione crescente verso l’estremità libera e lo sottostimava per il peso proprio con compressione maggiore presso l’incastro"],
   ["it", "verificacion-flexion-cirsoc-201", "il rapporto minimo è 1,4/fy e l’area minima è As,min = (1,4/fy)·bw·d, con fy in MPa"],
   ["nl", "safety-advisories", "temperatuurverschil van 20 °C over de doorsnedehoogte: eindmoment"],
@@ -247,23 +245,12 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
 );
 
 it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
-  'known wrong result: #2613 — %s relates the unsafe compression distribution to the buckling mode slope',
-  locale => {
-    const blocks = findPost('stabileo-0-5-0')!.i18n[locale]!.blocks;
-    const rows = blocks.flatMap(block => block.k === 'table' ? block.rows : []);
-    expect(rows.find(row => row[0] === 'SA-2026-042')?.[2]).toContain('|w′|');
-  },
-);
-
-it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
-  'known wrong result: #2613 — %s safety advisories page describes SA-2026-042 as the 0.5.0 release notes do',
+  'known wrong result: #2613 — %s safety advisories page gives both SA-2026-042 errors',
   locale => {
     const row = (slug: string) => findPost(slug)!.i18n[locale]!.blocks
       .flatMap(block => block.k === 'table' ? block.rows : [])
       .find(r => r[0] === 'SA-2026-042')!;
-    const release = row('stabileo-0-5-0')[2];
     const advisory = row('safety-advisories')[1];
-    expect(advisory).toBe(release);
     expect(advisory).toMatch(/43\D[\s\S]*37\D/);
   },
 );
@@ -273,7 +260,7 @@ it.each(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh', 'it', 'nl'] as const)(
   locale => {
     const source = readFileSync(new URL('../../../../../docs/releases/v0.6.1' + (locale === 'en' ? '' : '.' + locale) + '.md', import.meta.url), 'utf8');
     expect.soft(source.split('\n').find(line => line.startsWith('| [SA-2026-064]'))).toContain('Cb = 1');
-    for (const slug of ['stabileo-0-6-1', 'safety-advisories']) {
+    for (const slug of ['safety-advisories']) {
       const rows = findPost(slug)!.i18n[locale]!.blocks.flatMap(block => block.k === 'table' ? block.rows : []);
       expect(rows.find(row => row[0] === 'SA-2026-064')?.join(' ')).toContain('Cb = 1');
     }

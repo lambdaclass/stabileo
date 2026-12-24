@@ -1808,6 +1808,7 @@ const steelNl: Translations = {
   "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
   ...c303Nl,
+  "generator.cat.shells": "Gekromde schalen en reservoirs",
 };
 
 export default withA360(steelNl, 'nl');

@@ -1,0 +1,1101 @@
+stabileo-model 1
+# A 36 × 24 m timber gridshell of double laths bolted at every crossing on a 2 m grid, pinned all round the edge. Its shape is the
+# inverted hanging net of uniform force densities under a uniform load, scaled to 7 m: a funicular shape for its own weight.
+name "Gridshell de madera laminada"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0 2 0
+node 3 2 2 0.7170439501
+node 4 0 4 0
+node 5 2 4 1.189351191
+node 6 0 6 0
+node 7 2 6 1.509557243
+node 8 0 8 0
+node 9 2 8 1.719157932
+node 10 0 10 0
+node 11 2 10 1.838511002
+node 12 0 12 0
+node 13 2 12 1.877326975
+node 14 0 14 0
+node 15 2 14 1.838511002
+node 16 0 16 0
+node 17 2 16 1.719157932
+node 18 0 18 0
+node 19 2 18 1.509557243
+node 20 0 20 0
+node 21 2 20 1.189351191
+node 22 0 22 0
+node 23 2 22 0.7170439501
+node 24 0 24 0
+node 25 2 0 0
+node 26 4 2 1.194917279
+node 27 4 4 2.046896241
+node 28 4 6 2.64581252
+node 29 4 8 3.044656152
+node 30 4 10 3.27365177
+node 31 4 12 3.348378566
+node 32 4 14 3.27365177
+node 33 4 16 3.044656152
+node 34 4 18 2.64581252
+node 35 4 20 2.046896241
+node 36 4 22 1.194917279
+node 37 2 24 0
+node 38 4 0 0
+node 39 6 2 1.531821595
+node 40 6 4 2.673596642
+node 41 6 6 3.498233113
+node 42 6 8 4.056095055
+node 43 6 10 4.379154029
+node 44 6 12 4.484976421
+node 45 6 14 4.379154029
+node 46 6 16 4.056095055
+node 47 6 18 3.498233113
+node 48 6 20 2.673596642
+node 49 6 22 1.531821595
+node 50 4 24 0
+node 51 6 0 0
+node 52 8 2 1.77486513
+node 53 8 4 3.133528289
+node 54 8 6 4.133520906
+node 55 8 8 4.818429596
+node 56 8 10 5.217985539
+node 57 8 12 5.349311731
+node 58 8 14 5.217985539
+node 59 8 16 4.818429596
+node 60 8 18 4.133520906
+node 61 8 20 3.133528289
+node 62 8 22 1.77486513
+node 63 6 24 0
+node 64 8 0 0
+node 65 10 2 1.950203305
+node 66 10 4 3.468223149
+node 67 10 6 4.599985296
+node 68 10 8 5.382209555
+node 69 10 10 5.841139469
+node 70 10 12 5.992392093
+node 71 10 14 5.841139469
+node 72 10 16 5.382209555
+node 73 10 18 4.599985296
+node 74 10 20 3.468223149
+node 75 10 22 1.950203305
+node 76 8 24 0
+node 77 10 0 0
+node 78 12 2 2.073817612
+node 79 12 4 3.705268373
+node 80 12 6 4.932080243
+node 81 12 8 5.78537653
+node 82 12 10 6.288063358
+node 83 12 12 6.454070375
+node 84 12 14 6.288063358
+node 85 12 16 5.78537653
+node 86 12 18 4.932080243
+node 87 12 20 3.705268373
+node 88 12 22 2.073817612
+node 89 10 24 0
+node 90 12 0 0
+node 91 14 2 2.15589144
+node 92 14 4 3.863045159
+node 93 14 6 5.153783443
+node 94 14 8 6.055245634
+node 95 14 10 6.587759727
+node 96 14 12 6.763855361
+node 97 14 14 6.587759727
+node 98 14 16 6.055245634
+node 99 14 18 5.153783443
+node 100 14 20 3.863045159
+node 101 14 22 2.15589144
+node 102 12 24 0
+node 103 14 0 0
+node 104 16 2 2.20279566
+node 105 16 4 3.953330048
+node 106 16 6 5.280855407
+node 107 16 8 6.210155504
+node 108 16 10 6.759967224
+node 109 16 12 6.941924285
+node 110 16 14 6.759967224
+node 111 16 16 6.210155504
+node 112 16 18 5.280855407
+node 113 16 20 3.953330048
+node 114 16 22 2.20279566
+node 115 14 24 0
+node 116 16 0 0
+node 117 18 2 2.218053822
+node 118 18 4 3.982716638
+node 119 18 6 5.322245301
+node 120 18 8 6.260646422
+node 121 18 10 6.81612205
+node 122 18 12 7
+node 123 18 14 6.81612205
+node 124 18 16 6.260646422
+node 125 18 18 5.322245301
+node 126 18 20 3.982716638
+node 127 18 22 2.218053822
+node 128 16 24 0
+node 129 18 0 0
+node 130 20 2 2.20279566
+node 131 20 4 3.953330048
+node 132 20 6 5.280855407
+node 133 20 8 6.210155504
+node 134 20 10 6.759967224
+node 135 20 12 6.941924285
+node 136 20 14 6.759967224
+node 137 20 16 6.210155504
+node 138 20 18 5.280855407
+node 139 20 20 3.953330048
+node 140 20 22 2.20279566
+node 141 18 24 0
+node 142 20 0 0
+node 143 22 2 2.15589144
+node 144 22 4 3.863045159
+node 145 22 6 5.153783443
+node 146 22 8 6.055245634
+node 147 22 10 6.587759727
+node 148 22 12 6.763855361
+node 149 22 14 6.587759727
+node 150 22 16 6.055245634
+node 151 22 18 5.153783443
+node 152 22 20 3.863045159
+node 153 22 22 2.15589144
+node 154 20 24 0
+node 155 22 0 0
+node 156 24 2 2.073817612
+node 157 24 4 3.705268373
+node 158 24 6 4.932080243
+node 159 24 8 5.78537653
+node 160 24 10 6.288063358
+node 161 24 12 6.454070375
+node 162 24 14 6.288063358
+node 163 24 16 5.78537653
+node 164 24 18 4.932080243
+node 165 24 20 3.705268373
+node 166 24 22 2.073817612
+node 167 22 24 0
+node 168 24 0 0
+node 169 26 2 1.950203305
+node 170 26 4 3.468223149
+node 171 26 6 4.599985296
+node 172 26 8 5.382209555
+node 173 26 10 5.841139469
+node 174 26 12 5.992392093
+node 175 26 14 5.841139469
+node 176 26 16 5.382209555
+node 177 26 18 4.599985296
+node 178 26 20 3.468223149
+node 179 26 22 1.950203305
+node 180 24 24 0
+node 181 26 0 0
+node 182 28 2 1.77486513
+node 183 28 4 3.133528289
+node 184 28 6 4.133520906
+node 185 28 8 4.818429596
+node 186 28 10 5.217985539
+node 187 28 12 5.349311731
+node 188 28 14 5.217985539
+node 189 28 16 4.818429596
+node 190 28 18 4.133520906
+node 191 28 20 3.133528289
+node 192 28 22 1.77486513
+node 193 26 24 0
+node 194 28 0 0
+node 195 30 2 1.531821595
+node 196 30 4 2.673596642
+node 197 30 6 3.498233113
+node 198 30 8 4.056095055
+node 199 30 10 4.379154029
+node 200 30 12 4.484976421
+node 201 30 14 4.379154029
+node 202 30 16 4.056095055
+node 203 30 18 3.498233113
+node 204 30 20 2.673596642
+node 205 30 22 1.531821595
+node 206 28 24 0
+node 207 30 0 0
+node 208 32 2 1.194917279
+node 209 32 4 2.046896241
+node 210 32 6 2.64581252
+node 211 32 8 3.044656152
+node 212 32 10 3.27365177
+node 213 32 12 3.348378566
+node 214 32 14 3.27365177
+node 215 32 16 3.044656152
+node 216 32 18 2.64581252
+node 217 32 20 2.046896241
+node 218 32 22 1.194917279
+node 219 30 24 0
+node 220 32 0 0
+node 221 34 2 0.7170439501
+node 222 34 4 1.189351191
+node 223 34 6 1.509557243
+node 224 34 8 1.719157932
+node 225 34 10 1.838511002
+node 226 34 12 1.877326975
+node 227 34 14 1.838511002
+node 228 34 16 1.719157932
+node 229 34 18 1.509557243
+node 230 34 20 1.189351191
+node 231 34 22 0.7170439501
+node 232 32 24 0
+node 233 34 0 0
+node 234 36 2 0
+node 235 36 4 0
+node 236 36 6 0
+node 237 36 8 0
+node 238 36 10 0
+node 239 36 12 0
+node 240 36 14 0
+node 241 36 16 0
+node 242 36 18 0
+node 243 36 20 0
+node 244 36 22 0
+node 245 34 24 0
+node 246 36 0 0
+node 247 36 24 0
+
+material 1 name="Madera C24" e=11000 nu=0.3 rho=4.1 alpha=0.000005 fy=24 gradeId="en338-c24"
+section 1 name="Listones 2 × 60×120" shape="rect" b=0.12 h=0.12 a=0.0144 iy=0.00001728 iz=0.00001728 j=0.0000292032
+member 1 frame 2 3 materialId=1 sectionId=1
+member 2 frame 4 5 materialId=1 sectionId=1
+member 3 frame 6 7 materialId=1 sectionId=1
+member 4 frame 8 9 materialId=1 sectionId=1
+member 5 frame 10 11 materialId=1 sectionId=1
+member 6 frame 12 13 materialId=1 sectionId=1
+member 7 frame 14 15 materialId=1 sectionId=1
+member 8 frame 16 17 materialId=1 sectionId=1
+member 9 frame 18 19 materialId=1 sectionId=1
+member 10 frame 20 21 materialId=1 sectionId=1
+member 11 frame 22 23 materialId=1 sectionId=1
+member 12 frame 25 3 materialId=1 sectionId=1
+member 13 frame 3 26 materialId=1 sectionId=1
+member 14 frame 3 5 materialId=1 sectionId=1
+member 15 frame 5 27 materialId=1 sectionId=1
+member 16 frame 5 7 materialId=1 sectionId=1
+member 17 frame 7 28 materialId=1 sectionId=1
+member 18 frame 7 9 materialId=1 sectionId=1
+member 19 frame 9 29 materialId=1 sectionId=1
+member 20 frame 9 11 materialId=1 sectionId=1
+member 21 frame 11 30 materialId=1 sectionId=1
+member 22 frame 11 13 materialId=1 sectionId=1
+member 23 frame 13 31 materialId=1 sectionId=1
+member 24 frame 13 15 materialId=1 sectionId=1
+member 25 frame 15 32 materialId=1 sectionId=1
+member 26 frame 15 17 materialId=1 sectionId=1
+member 27 frame 17 33 materialId=1 sectionId=1
+member 28 frame 17 19 materialId=1 sectionId=1
+member 29 frame 19 34 materialId=1 sectionId=1
+member 30 frame 19 21 materialId=1 sectionId=1
+member 31 frame 21 35 materialId=1 sectionId=1
+member 32 frame 21 23 materialId=1 sectionId=1
+member 33 frame 23 36 materialId=1 sectionId=1
+member 34 frame 23 37 materialId=1 sectionId=1
+member 35 frame 38 26 materialId=1 sectionId=1
+member 36 frame 26 39 materialId=1 sectionId=1
+member 37 frame 26 27 materialId=1 sectionId=1
+member 38 frame 27 40 materialId=1 sectionId=1
+member 39 frame 27 28 materialId=1 sectionId=1
+member 40 frame 28 41 materialId=1 sectionId=1
+member 41 frame 28 29 materialId=1 sectionId=1
+member 42 frame 29 42 materialId=1 sectionId=1
+member 43 frame 29 30 materialId=1 sectionId=1
+member 44 frame 30 43 materialId=1 sectionId=1
+member 45 frame 30 31 materialId=1 sectionId=1
+member 46 frame 31 44 materialId=1 sectionId=1
+member 47 frame 31 32 materialId=1 sectionId=1
+member 48 frame 32 45 materialId=1 sectionId=1
+member 49 frame 32 33 materialId=1 sectionId=1
+member 50 frame 33 46 materialId=1 sectionId=1
+member 51 frame 33 34 materialId=1 sectionId=1
+member 52 frame 34 47 materialId=1 sectionId=1
+member 53 frame 34 35 materialId=1 sectionId=1
+member 54 frame 35 48 materialId=1 sectionId=1
+member 55 frame 35 36 materialId=1 sectionId=1
+member 56 frame 36 49 materialId=1 sectionId=1
+member 57 frame 36 50 materialId=1 sectionId=1
+member 58 frame 51 39 materialId=1 sectionId=1
+member 59 frame 39 52 materialId=1 sectionId=1
+member 60 frame 39 40 materialId=1 sectionId=1
+member 61 frame 40 53 materialId=1 sectionId=1
+member 62 frame 40 41 materialId=1 sectionId=1
+member 63 frame 41 54 materialId=1 sectionId=1
+member 64 frame 41 42 materialId=1 sectionId=1
+member 65 frame 42 55 materialId=1 sectionId=1
+member 66 frame 42 43 materialId=1 sectionId=1
+member 67 frame 43 56 materialId=1 sectionId=1
+member 68 frame 43 44 materialId=1 sectionId=1
+member 69 frame 44 57 materialId=1 sectionId=1
+member 70 frame 44 45 materialId=1 sectionId=1
+member 71 frame 45 58 materialId=1 sectionId=1
+member 72 frame 45 46 materialId=1 sectionId=1
+member 73 frame 46 59 materialId=1 sectionId=1
+member 74 frame 46 47 materialId=1 sectionId=1
+member 75 frame 47 60 materialId=1 sectionId=1
+member 76 frame 47 48 materialId=1 sectionId=1
+member 77 frame 48 61 materialId=1 sectionId=1
+member 78 frame 48 49 materialId=1 sectionId=1
+member 79 frame 49 62 materialId=1 sectionId=1
+member 80 frame 49 63 materialId=1 sectionId=1
+member 81 frame 64 52 materialId=1 sectionId=1
+member 82 frame 52 65 materialId=1 sectionId=1
+member 83 frame 52 53 materialId=1 sectionId=1
+member 84 frame 53 66 materialId=1 sectionId=1
+member 85 frame 53 54 materialId=1 sectionId=1
+member 86 frame 54 67 materialId=1 sectionId=1
+member 87 frame 54 55 materialId=1 sectionId=1
+member 88 frame 55 68 materialId=1 sectionId=1
+member 89 frame 55 56 materialId=1 sectionId=1
+member 90 frame 56 69 materialId=1 sectionId=1
+member 91 frame 56 57 materialId=1 sectionId=1
+member 92 frame 57 70 materialId=1 sectionId=1
+member 93 frame 57 58 materialId=1 sectionId=1
+member 94 frame 58 71 materialId=1 sectionId=1
+member 95 frame 58 59 materialId=1 sectionId=1
+member 96 frame 59 72 materialId=1 sectionId=1
+member 97 frame 59 60 materialId=1 sectionId=1
+member 98 frame 60 73 materialId=1 sectionId=1
+member 99 frame 60 61 materialId=1 sectionId=1
+member 100 frame 61 74 materialId=1 sectionId=1
+member 101 frame 61 62 materialId=1 sectionId=1
+member 102 frame 62 75 materialId=1 sectionId=1
+member 103 frame 62 76 materialId=1 sectionId=1
+member 104 frame 77 65 materialId=1 sectionId=1
+member 105 frame 65 78 materialId=1 sectionId=1
+member 106 frame 65 66 materialId=1 sectionId=1
+member 107 frame 66 79 materialId=1 sectionId=1
+member 108 frame 66 67 materialId=1 sectionId=1
+member 109 frame 67 80 materialId=1 sectionId=1
+member 110 frame 67 68 materialId=1 sectionId=1
+member 111 frame 68 81 materialId=1 sectionId=1
+member 112 frame 68 69 materialId=1 sectionId=1
+member 113 frame 69 82 materialId=1 sectionId=1
+member 114 frame 69 70 materialId=1 sectionId=1
+member 115 frame 70 83 materialId=1 sectionId=1
+member 116 frame 70 71 materialId=1 sectionId=1
+member 117 frame 71 84 materialId=1 sectionId=1
+member 118 frame 71 72 materialId=1 sectionId=1
+member 119 frame 72 85 materialId=1 sectionId=1
+member 120 frame 72 73 materialId=1 sectionId=1
+member 121 frame 73 86 materialId=1 sectionId=1
+member 122 frame 73 74 materialId=1 sectionId=1
+member 123 frame 74 87 materialId=1 sectionId=1
+member 124 frame 74 75 materialId=1 sectionId=1
+member 125 frame 75 88 materialId=1 sectionId=1
+member 126 frame 75 89 materialId=1 sectionId=1
+member 127 frame 90 78 materialId=1 sectionId=1
+member 128 frame 78 91 materialId=1 sectionId=1
+member 129 frame 78 79 materialId=1 sectionId=1
+member 130 frame 79 92 materialId=1 sectionId=1
+member 131 frame 79 80 materialId=1 sectionId=1
+member 132 frame 80 93 materialId=1 sectionId=1
+member 133 frame 80 81 materialId=1 sectionId=1
+member 134 frame 81 94 materialId=1 sectionId=1
+member 135 frame 81 82 materialId=1 sectionId=1
+member 136 frame 82 95 materialId=1 sectionId=1
+member 137 frame 82 83 materialId=1 sectionId=1
+member 138 frame 83 96 materialId=1 sectionId=1
+member 139 frame 83 84 materialId=1 sectionId=1
+member 140 frame 84 97 materialId=1 sectionId=1
+member 141 frame 84 85 materialId=1 sectionId=1
+member 142 frame 85 98 materialId=1 sectionId=1
+member 143 frame 85 86 materialId=1 sectionId=1
+member 144 frame 86 99 materialId=1 sectionId=1
+member 145 frame 86 87 materialId=1 sectionId=1
+member 146 frame 87 100 materialId=1 sectionId=1
+member 147 frame 87 88 materialId=1 sectionId=1
+member 148 frame 88 101 materialId=1 sectionId=1
+member 149 frame 88 102 materialId=1 sectionId=1
+member 150 frame 103 91 materialId=1 sectionId=1
+member 151 frame 91 104 materialId=1 sectionId=1
+member 152 frame 91 92 materialId=1 sectionId=1
+member 153 frame 92 105 materialId=1 sectionId=1
+member 154 frame 92 93 materialId=1 sectionId=1
+member 155 frame 93 106 materialId=1 sectionId=1
+member 156 frame 93 94 materialId=1 sectionId=1
+member 157 frame 94 107 materialId=1 sectionId=1
+member 158 frame 94 95 materialId=1 sectionId=1
+member 159 frame 95 108 materialId=1 sectionId=1
+member 160 frame 95 96 materialId=1 sectionId=1
+member 161 frame 96 109 materialId=1 sectionId=1
+member 162 frame 96 97 materialId=1 sectionId=1
+member 163 frame 97 110 materialId=1 sectionId=1
+member 164 frame 97 98 materialId=1 sectionId=1
+member 165 frame 98 111 materialId=1 sectionId=1
+member 166 frame 98 99 materialId=1 sectionId=1
+member 167 frame 99 112 materialId=1 sectionId=1
+member 168 frame 99 100 materialId=1 sectionId=1
+member 169 frame 100 113 materialId=1 sectionId=1
+member 170 frame 100 101 materialId=1 sectionId=1
+member 171 frame 101 114 materialId=1 sectionId=1
+member 172 frame 101 115 materialId=1 sectionId=1
+member 173 frame 116 104 materialId=1 sectionId=1
+member 174 frame 104 117 materialId=1 sectionId=1
+member 175 frame 104 105 materialId=1 sectionId=1
+member 176 frame 105 118 materialId=1 sectionId=1
+member 177 frame 105 106 materialId=1 sectionId=1
+member 178 frame 106 119 materialId=1 sectionId=1
+member 179 frame 106 107 materialId=1 sectionId=1
+member 180 frame 107 120 materialId=1 sectionId=1
+member 181 frame 107 108 materialId=1 sectionId=1
+member 182 frame 108 121 materialId=1 sectionId=1
+member 183 frame 108 109 materialId=1 sectionId=1
+member 184 frame 109 122 materialId=1 sectionId=1
+member 185 frame 109 110 materialId=1 sectionId=1
+member 186 frame 110 123 materialId=1 sectionId=1
+member 187 frame 110 111 materialId=1 sectionId=1
+member 188 frame 111 124 materialId=1 sectionId=1
+member 189 frame 111 112 materialId=1 sectionId=1
+member 190 frame 112 125 materialId=1 sectionId=1
+member 191 frame 112 113 materialId=1 sectionId=1
+member 192 frame 113 126 materialId=1 sectionId=1
+member 193 frame 113 114 materialId=1 sectionId=1
+member 194 frame 114 127 materialId=1 sectionId=1
+member 195 frame 114 128 materialId=1 sectionId=1
+member 196 frame 129 117 materialId=1 sectionId=1
+member 197 frame 117 130 materialId=1 sectionId=1
+member 198 frame 117 118 materialId=1 sectionId=1
+member 199 frame 118 131 materialId=1 sectionId=1
+member 200 frame 118 119 materialId=1 sectionId=1
+member 201 frame 119 132 materialId=1 sectionId=1
+member 202 frame 119 120 materialId=1 sectionId=1
+member 203 frame 120 133 materialId=1 sectionId=1
+member 204 frame 120 121 materialId=1 sectionId=1
+member 205 frame 121 134 materialId=1 sectionId=1
+member 206 frame 121 122 materialId=1 sectionId=1
+member 207 frame 122 135 materialId=1 sectionId=1
+member 208 frame 122 123 materialId=1 sectionId=1
+member 209 frame 123 136 materialId=1 sectionId=1
+member 210 frame 123 124 materialId=1 sectionId=1
+member 211 frame 124 137 materialId=1 sectionId=1
+member 212 frame 124 125 materialId=1 sectionId=1
+member 213 frame 125 138 materialId=1 sectionId=1
+member 214 frame 125 126 materialId=1 sectionId=1
+member 215 frame 126 139 materialId=1 sectionId=1
+member 216 frame 126 127 materialId=1 sectionId=1
+member 217 frame 127 140 materialId=1 sectionId=1
+member 218 frame 127 141 materialId=1 sectionId=1
+member 219 frame 142 130 materialId=1 sectionId=1
+member 220 frame 130 143 materialId=1 sectionId=1
+member 221 frame 130 131 materialId=1 sectionId=1
+member 222 frame 131 144 materialId=1 sectionId=1
+member 223 frame 131 132 materialId=1 sectionId=1
+member 224 frame 132 145 materialId=1 sectionId=1
+member 225 frame 132 133 materialId=1 sectionId=1
+member 226 frame 133 146 materialId=1 sectionId=1
+member 227 frame 133 134 materialId=1 sectionId=1
+member 228 frame 134 147 materialId=1 sectionId=1
+member 229 frame 134 135 materialId=1 sectionId=1
+member 230 frame 135 148 materialId=1 sectionId=1
+member 231 frame 135 136 materialId=1 sectionId=1
+member 232 frame 136 149 materialId=1 sectionId=1
+member 233 frame 136 137 materialId=1 sectionId=1
+member 234 frame 137 150 materialId=1 sectionId=1
+member 235 frame 137 138 materialId=1 sectionId=1
+member 236 frame 138 151 materialId=1 sectionId=1
+member 237 frame 138 139 materialId=1 sectionId=1
+member 238 frame 139 152 materialId=1 sectionId=1
+member 239 frame 139 140 materialId=1 sectionId=1
+member 240 frame 140 153 materialId=1 sectionId=1
+member 241 frame 140 154 materialId=1 sectionId=1
+member 242 frame 155 143 materialId=1 sectionId=1
+member 243 frame 143 156 materialId=1 sectionId=1
+member 244 frame 143 144 materialId=1 sectionId=1
+member 245 frame 144 157 materialId=1 sectionId=1
+member 246 frame 144 145 materialId=1 sectionId=1
+member 247 frame 145 158 materialId=1 sectionId=1
+member 248 frame 145 146 materialId=1 sectionId=1
+member 249 frame 146 159 materialId=1 sectionId=1
+member 250 frame 146 147 materialId=1 sectionId=1
+member 251 frame 147 160 materialId=1 sectionId=1
+member 252 frame 147 148 materialId=1 sectionId=1
+member 253 frame 148 161 materialId=1 sectionId=1
+member 254 frame 148 149 materialId=1 sectionId=1
+member 255 frame 149 162 materialId=1 sectionId=1
+member 256 frame 149 150 materialId=1 sectionId=1
+member 257 frame 150 163 materialId=1 sectionId=1
+member 258 frame 150 151 materialId=1 sectionId=1
+member 259 frame 151 164 materialId=1 sectionId=1
+member 260 frame 151 152 materialId=1 sectionId=1
+member 261 frame 152 165 materialId=1 sectionId=1
+member 262 frame 152 153 materialId=1 sectionId=1
+member 263 frame 153 166 materialId=1 sectionId=1
+member 264 frame 153 167 materialId=1 sectionId=1
+member 265 frame 168 156 materialId=1 sectionId=1
+member 266 frame 156 169 materialId=1 sectionId=1
+member 267 frame 156 157 materialId=1 sectionId=1
+member 268 frame 157 170 materialId=1 sectionId=1
+member 269 frame 157 158 materialId=1 sectionId=1
+member 270 frame 158 171 materialId=1 sectionId=1
+member 271 frame 158 159 materialId=1 sectionId=1
+member 272 frame 159 172 materialId=1 sectionId=1
+member 273 frame 159 160 materialId=1 sectionId=1
+member 274 frame 160 173 materialId=1 sectionId=1
+member 275 frame 160 161 materialId=1 sectionId=1
+member 276 frame 161 174 materialId=1 sectionId=1
+member 277 frame 161 162 materialId=1 sectionId=1
+member 278 frame 162 175 materialId=1 sectionId=1
+member 279 frame 162 163 materialId=1 sectionId=1
+member 280 frame 163 176 materialId=1 sectionId=1
+member 281 frame 163 164 materialId=1 sectionId=1
+member 282 frame 164 177 materialId=1 sectionId=1
+member 283 frame 164 165 materialId=1 sectionId=1
+member 284 frame 165 178 materialId=1 sectionId=1
+member 285 frame 165 166 materialId=1 sectionId=1
+member 286 frame 166 179 materialId=1 sectionId=1
+member 287 frame 166 180 materialId=1 sectionId=1
+member 288 frame 181 169 materialId=1 sectionId=1
+member 289 frame 169 182 materialId=1 sectionId=1
+member 290 frame 169 170 materialId=1 sectionId=1
+member 291 frame 170 183 materialId=1 sectionId=1
+member 292 frame 170 171 materialId=1 sectionId=1
+member 293 frame 171 184 materialId=1 sectionId=1
+member 294 frame 171 172 materialId=1 sectionId=1
+member 295 frame 172 185 materialId=1 sectionId=1
+member 296 frame 172 173 materialId=1 sectionId=1
+member 297 frame 173 186 materialId=1 sectionId=1
+member 298 frame 173 174 materialId=1 sectionId=1
+member 299 frame 174 187 materialId=1 sectionId=1
+member 300 frame 174 175 materialId=1 sectionId=1
+member 301 frame 175 188 materialId=1 sectionId=1
+member 302 frame 175 176 materialId=1 sectionId=1
+member 303 frame 176 189 materialId=1 sectionId=1
+member 304 frame 176 177 materialId=1 sectionId=1
+member 305 frame 177 190 materialId=1 sectionId=1
+member 306 frame 177 178 materialId=1 sectionId=1
+member 307 frame 178 191 materialId=1 sectionId=1
+member 308 frame 178 179 materialId=1 sectionId=1
+member 309 frame 179 192 materialId=1 sectionId=1
+member 310 frame 179 193 materialId=1 sectionId=1
+member 311 frame 194 182 materialId=1 sectionId=1
+member 312 frame 182 195 materialId=1 sectionId=1
+member 313 frame 182 183 materialId=1 sectionId=1
+member 314 frame 183 196 materialId=1 sectionId=1
+member 315 frame 183 184 materialId=1 sectionId=1
+member 316 frame 184 197 materialId=1 sectionId=1
+member 317 frame 184 185 materialId=1 sectionId=1
+member 318 frame 185 198 materialId=1 sectionId=1
+member 319 frame 185 186 materialId=1 sectionId=1
+member 320 frame 186 199 materialId=1 sectionId=1
+member 321 frame 186 187 materialId=1 sectionId=1
+member 322 frame 187 200 materialId=1 sectionId=1
+member 323 frame 187 188 materialId=1 sectionId=1
+member 324 frame 188 201 materialId=1 sectionId=1
+member 325 frame 188 189 materialId=1 sectionId=1
+member 326 frame 189 202 materialId=1 sectionId=1
+member 327 frame 189 190 materialId=1 sectionId=1
+member 328 frame 190 203 materialId=1 sectionId=1
+member 329 frame 190 191 materialId=1 sectionId=1
+member 330 frame 191 204 materialId=1 sectionId=1
+member 331 frame 191 192 materialId=1 sectionId=1
+member 332 frame 192 205 materialId=1 sectionId=1
+member 333 frame 192 206 materialId=1 sectionId=1
+member 334 frame 207 195 materialId=1 sectionId=1
+member 335 frame 195 208 materialId=1 sectionId=1
+member 336 frame 195 196 materialId=1 sectionId=1
+member 337 frame 196 209 materialId=1 sectionId=1
+member 338 frame 196 197 materialId=1 sectionId=1
+member 339 frame 197 210 materialId=1 sectionId=1
+member 340 frame 197 198 materialId=1 sectionId=1
+member 341 frame 198 211 materialId=1 sectionId=1
+member 342 frame 198 199 materialId=1 sectionId=1
+member 343 frame 199 212 materialId=1 sectionId=1
+member 344 frame 199 200 materialId=1 sectionId=1
+member 345 frame 200 213 materialId=1 sectionId=1
+member 346 frame 200 201 materialId=1 sectionId=1
+member 347 frame 201 214 materialId=1 sectionId=1
+member 348 frame 201 202 materialId=1 sectionId=1
+member 349 frame 202 215 materialId=1 sectionId=1
+member 350 frame 202 203 materialId=1 sectionId=1
+member 351 frame 203 216 materialId=1 sectionId=1
+member 352 frame 203 204 materialId=1 sectionId=1
+member 353 frame 204 217 materialId=1 sectionId=1
+member 354 frame 204 205 materialId=1 sectionId=1
+member 355 frame 205 218 materialId=1 sectionId=1
+member 356 frame 205 219 materialId=1 sectionId=1
+member 357 frame 220 208 materialId=1 sectionId=1
+member 358 frame 208 221 materialId=1 sectionId=1
+member 359 frame 208 209 materialId=1 sectionId=1
+member 360 frame 209 222 materialId=1 sectionId=1
+member 361 frame 209 210 materialId=1 sectionId=1
+member 362 frame 210 223 materialId=1 sectionId=1
+member 363 frame 210 211 materialId=1 sectionId=1
+member 364 frame 211 224 materialId=1 sectionId=1
+member 365 frame 211 212 materialId=1 sectionId=1
+member 366 frame 212 225 materialId=1 sectionId=1
+member 367 frame 212 213 materialId=1 sectionId=1
+member 368 frame 213 226 materialId=1 sectionId=1
+member 369 frame 213 214 materialId=1 sectionId=1
+member 370 frame 214 227 materialId=1 sectionId=1
+member 371 frame 214 215 materialId=1 sectionId=1
+member 372 frame 215 228 materialId=1 sectionId=1
+member 373 frame 215 216 materialId=1 sectionId=1
+member 374 frame 216 229 materialId=1 sectionId=1
+member 375 frame 216 217 materialId=1 sectionId=1
+member 376 frame 217 230 materialId=1 sectionId=1
+member 377 frame 217 218 materialId=1 sectionId=1
+member 378 frame 218 231 materialId=1 sectionId=1
+member 379 frame 218 232 materialId=1 sectionId=1
+member 380 frame 233 221 materialId=1 sectionId=1
+member 381 frame 221 234 materialId=1 sectionId=1
+member 382 frame 221 222 materialId=1 sectionId=1
+member 383 frame 222 235 materialId=1 sectionId=1
+member 384 frame 222 223 materialId=1 sectionId=1
+member 385 frame 223 236 materialId=1 sectionId=1
+member 386 frame 223 224 materialId=1 sectionId=1
+member 387 frame 224 237 materialId=1 sectionId=1
+member 388 frame 224 225 materialId=1 sectionId=1
+member 389 frame 225 238 materialId=1 sectionId=1
+member 390 frame 225 226 materialId=1 sectionId=1
+member 391 frame 226 239 materialId=1 sectionId=1
+member 392 frame 226 227 materialId=1 sectionId=1
+member 393 frame 227 240 materialId=1 sectionId=1
+member 394 frame 227 228 materialId=1 sectionId=1
+member 395 frame 228 241 materialId=1 sectionId=1
+member 396 frame 228 229 materialId=1 sectionId=1
+member 397 frame 229 242 materialId=1 sectionId=1
+member 398 frame 229 230 materialId=1 sectionId=1
+member 399 frame 230 243 materialId=1 sectionId=1
+member 400 frame 230 231 materialId=1 sectionId=1
+member 401 frame 231 244 materialId=1 sectionId=1
+member 402 frame 231 245 materialId=1 sectionId=1
+
+case 1 D "Peso propio y cubierta"
+case 2 Lr "Sobrecarga de cubierta"
+support 1 1 pinned3d
+support 2 2 pinned3d
+support 3 4 pinned3d
+support 4 6 pinned3d
+support 5 8 pinned3d
+support 6 10 pinned3d
+support 7 12 pinned3d
+support 8 14 pinned3d
+support 9 16 pinned3d
+support 10 18 pinned3d
+support 11 20 pinned3d
+support 12 22 pinned3d
+support 13 24 pinned3d
+support 14 25 pinned3d
+support 15 37 pinned3d
+support 16 38 pinned3d
+support 17 50 pinned3d
+support 18 51 pinned3d
+support 19 63 pinned3d
+support 20 64 pinned3d
+support 21 76 pinned3d
+support 22 77 pinned3d
+support 23 89 pinned3d
+support 24 90 pinned3d
+support 25 102 pinned3d
+support 26 103 pinned3d
+support 27 115 pinned3d
+support 28 116 pinned3d
+support 29 128 pinned3d
+support 30 129 pinned3d
+support 31 141 pinned3d
+support 32 142 pinned3d
+support 33 154 pinned3d
+support 34 155 pinned3d
+support 35 167 pinned3d
+support 36 168 pinned3d
+support 37 180 pinned3d
+support 38 181 pinned3d
+support 39 193 pinned3d
+support 40 194 pinned3d
+support 41 206 pinned3d
+support 42 207 pinned3d
+support 43 219 pinned3d
+support 44 220 pinned3d
+support 45 232 pinned3d
+support 46 233 pinned3d
+support 47 245 pinned3d
+support 48 246 pinned3d
+support 49 234 pinned3d
+support 50 235 pinned3d
+support 51 236 pinned3d
+support 52 237 pinned3d
+support 53 238 pinned3d
+support 54 239 pinned3d
+support 55 240 pinned3d
+support 56 241 pinned3d
+support 57 242 pinned3d
+support 58 243 pinned3d
+support 59 244 pinned3d
+support 60 247 pinned3d
+combination 1 "1.4 D" 1*1.4
+combination 2 "1.2 D + 1.6 Lr" 1*1.2 2*1.6
+combination 3 "D + Lr" 1*1 2*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
+
+load nodal3d 1 nodeId=3 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 2 nodeId=3 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 3 nodeId=5 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 4 nodeId=5 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 5 nodeId=7 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 6 nodeId=7 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 7 nodeId=9 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 8 nodeId=9 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 9 nodeId=11 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 10 nodeId=11 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 11 nodeId=13 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 12 nodeId=13 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 13 nodeId=15 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 14 nodeId=15 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 15 nodeId=17 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 16 nodeId=17 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 17 nodeId=19 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 18 nodeId=19 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 19 nodeId=21 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 20 nodeId=21 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 21 nodeId=23 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 22 nodeId=23 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 23 nodeId=26 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 24 nodeId=26 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 25 nodeId=27 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 26 nodeId=27 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 27 nodeId=28 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 28 nodeId=28 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 29 nodeId=29 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 30 nodeId=29 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 31 nodeId=30 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 32 nodeId=30 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 33 nodeId=31 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 34 nodeId=31 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 35 nodeId=32 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 36 nodeId=32 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 37 nodeId=33 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 38 nodeId=33 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 39 nodeId=34 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 40 nodeId=34 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 41 nodeId=35 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 42 nodeId=35 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 43 nodeId=36 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 44 nodeId=36 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 45 nodeId=39 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 46 nodeId=39 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 47 nodeId=40 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 48 nodeId=40 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 49 nodeId=41 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 50 nodeId=41 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 51 nodeId=42 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 52 nodeId=42 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 53 nodeId=43 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 54 nodeId=43 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 55 nodeId=44 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 56 nodeId=44 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 57 nodeId=45 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 58 nodeId=45 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 59 nodeId=46 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 60 nodeId=46 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 61 nodeId=47 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 62 nodeId=47 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 63 nodeId=48 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 64 nodeId=48 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 65 nodeId=49 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 66 nodeId=49 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 67 nodeId=52 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 68 nodeId=52 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 69 nodeId=53 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 70 nodeId=53 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 71 nodeId=54 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 72 nodeId=54 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 73 nodeId=55 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 74 nodeId=55 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 75 nodeId=56 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 76 nodeId=56 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 77 nodeId=57 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 78 nodeId=57 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 79 nodeId=58 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 80 nodeId=58 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 81 nodeId=59 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 82 nodeId=59 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 83 nodeId=60 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 84 nodeId=60 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 85 nodeId=61 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 86 nodeId=61 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 87 nodeId=62 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 88 nodeId=62 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 89 nodeId=65 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 90 nodeId=65 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 91 nodeId=66 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 92 nodeId=66 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 93 nodeId=67 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 94 nodeId=67 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 95 nodeId=68 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 96 nodeId=68 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 97 nodeId=69 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 98 nodeId=69 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 99 nodeId=70 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 100 nodeId=70 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 101 nodeId=71 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 102 nodeId=71 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 103 nodeId=72 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 104 nodeId=72 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 105 nodeId=73 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 106 nodeId=73 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 107 nodeId=74 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 108 nodeId=74 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 109 nodeId=75 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 110 nodeId=75 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 111 nodeId=78 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 112 nodeId=78 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 113 nodeId=79 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 114 nodeId=79 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 115 nodeId=80 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 116 nodeId=80 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 117 nodeId=81 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 118 nodeId=81 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 119 nodeId=82 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 120 nodeId=82 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 121 nodeId=83 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 122 nodeId=83 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 123 nodeId=84 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 124 nodeId=84 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 125 nodeId=85 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 126 nodeId=85 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 127 nodeId=86 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 128 nodeId=86 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 129 nodeId=87 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 130 nodeId=87 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 131 nodeId=88 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 132 nodeId=88 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 133 nodeId=91 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 134 nodeId=91 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 135 nodeId=92 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 136 nodeId=92 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 137 nodeId=93 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 138 nodeId=93 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 139 nodeId=94 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 140 nodeId=94 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 141 nodeId=95 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 142 nodeId=95 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 143 nodeId=96 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 144 nodeId=96 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 145 nodeId=97 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 146 nodeId=97 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 147 nodeId=98 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 148 nodeId=98 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 149 nodeId=99 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 150 nodeId=99 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 151 nodeId=100 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 152 nodeId=100 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 153 nodeId=101 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 154 nodeId=101 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 155 nodeId=104 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 156 nodeId=104 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 157 nodeId=105 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 158 nodeId=105 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 159 nodeId=106 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 160 nodeId=106 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 161 nodeId=107 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 162 nodeId=107 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 163 nodeId=108 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 164 nodeId=108 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 165 nodeId=109 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 166 nodeId=109 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 167 nodeId=110 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 168 nodeId=110 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 169 nodeId=111 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 170 nodeId=111 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 171 nodeId=112 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 172 nodeId=112 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 173 nodeId=113 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 174 nodeId=113 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 175 nodeId=114 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 176 nodeId=114 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 177 nodeId=117 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 178 nodeId=117 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 179 nodeId=118 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 180 nodeId=118 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 181 nodeId=119 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 182 nodeId=119 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 183 nodeId=120 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 184 nodeId=120 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 185 nodeId=121 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 186 nodeId=121 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 187 nodeId=122 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 188 nodeId=122 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 189 nodeId=123 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 190 nodeId=123 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 191 nodeId=124 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 192 nodeId=124 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 193 nodeId=125 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 194 nodeId=125 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 195 nodeId=126 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 196 nodeId=126 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 197 nodeId=127 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 198 nodeId=127 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 199 nodeId=130 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 200 nodeId=130 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 201 nodeId=131 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 202 nodeId=131 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 203 nodeId=132 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 204 nodeId=132 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 205 nodeId=133 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 206 nodeId=133 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 207 nodeId=134 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 208 nodeId=134 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 209 nodeId=135 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 210 nodeId=135 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 211 nodeId=136 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 212 nodeId=136 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 213 nodeId=137 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 214 nodeId=137 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 215 nodeId=138 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 216 nodeId=138 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 217 nodeId=139 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 218 nodeId=139 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 219 nodeId=140 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 220 nodeId=140 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 221 nodeId=143 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 222 nodeId=143 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 223 nodeId=144 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 224 nodeId=144 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 225 nodeId=145 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 226 nodeId=145 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 227 nodeId=146 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 228 nodeId=146 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 229 nodeId=147 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 230 nodeId=147 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 231 nodeId=148 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 232 nodeId=148 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 233 nodeId=149 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 234 nodeId=149 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 235 nodeId=150 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 236 nodeId=150 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 237 nodeId=151 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 238 nodeId=151 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 239 nodeId=152 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 240 nodeId=152 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 241 nodeId=153 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 242 nodeId=153 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 243 nodeId=156 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 244 nodeId=156 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 245 nodeId=157 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 246 nodeId=157 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 247 nodeId=158 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 248 nodeId=158 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 249 nodeId=159 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 250 nodeId=159 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 251 nodeId=160 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 252 nodeId=160 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 253 nodeId=161 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 254 nodeId=161 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 255 nodeId=162 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 256 nodeId=162 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 257 nodeId=163 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 258 nodeId=163 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 259 nodeId=164 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 260 nodeId=164 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 261 nodeId=165 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 262 nodeId=165 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 263 nodeId=166 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 264 nodeId=166 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 265 nodeId=169 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 266 nodeId=169 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 267 nodeId=170 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 268 nodeId=170 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 269 nodeId=171 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 270 nodeId=171 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 271 nodeId=172 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 272 nodeId=172 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 273 nodeId=173 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 274 nodeId=173 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 275 nodeId=174 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 276 nodeId=174 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 277 nodeId=175 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 278 nodeId=175 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 279 nodeId=176 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 280 nodeId=176 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 281 nodeId=177 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 282 nodeId=177 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 283 nodeId=178 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 284 nodeId=178 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 285 nodeId=179 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 286 nodeId=179 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 287 nodeId=182 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 288 nodeId=182 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 289 nodeId=183 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 290 nodeId=183 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 291 nodeId=184 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 292 nodeId=184 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 293 nodeId=185 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 294 nodeId=185 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 295 nodeId=186 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 296 nodeId=186 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 297 nodeId=187 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 298 nodeId=187 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 299 nodeId=188 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 300 nodeId=188 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 301 nodeId=189 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 302 nodeId=189 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 303 nodeId=190 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 304 nodeId=190 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 305 nodeId=191 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 306 nodeId=191 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 307 nodeId=192 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 308 nodeId=192 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 309 nodeId=195 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 310 nodeId=195 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 311 nodeId=196 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 312 nodeId=196 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 313 nodeId=197 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 314 nodeId=197 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 315 nodeId=198 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 316 nodeId=198 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 317 nodeId=199 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 318 nodeId=199 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 319 nodeId=200 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 320 nodeId=200 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 321 nodeId=201 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 322 nodeId=201 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 323 nodeId=202 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 324 nodeId=202 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 325 nodeId=203 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 326 nodeId=203 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 327 nodeId=204 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 328 nodeId=204 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 329 nodeId=205 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 330 nodeId=205 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 331 nodeId=208 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 332 nodeId=208 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 333 nodeId=209 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 334 nodeId=209 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 335 nodeId=210 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 336 nodeId=210 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 337 nodeId=211 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 338 nodeId=211 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 339 nodeId=212 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 340 nodeId=212 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 341 nodeId=213 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 342 nodeId=213 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 343 nodeId=214 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 344 nodeId=214 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 345 nodeId=215 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 346 nodeId=215 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 347 nodeId=216 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 348 nodeId=216 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 349 nodeId=217 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 350 nodeId=217 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 351 nodeId=218 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 352 nodeId=218 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 353 nodeId=221 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 354 nodeId=221 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 355 nodeId=222 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 356 nodeId=222 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 357 nodeId=223 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 358 nodeId=223 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 359 nodeId=224 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 360 nodeId=224 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 361 nodeId=225 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 362 nodeId=225 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 363 nodeId=226 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 364 nodeId=226 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 365 nodeId=227 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 366 nodeId=227 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 367 nodeId=228 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 368 nodeId=228 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 369 nodeId=229 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 370 nodeId=229 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 371 nodeId=230 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 372 nodeId=230 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2
+load nodal3d 373 nodeId=231 fx=0 fy=0 fz=-1 mx=0 my=0 mz=0 caseId=1
+load nodal3d 374 nodeId=231 fx=0 fy=0 fz=-1.584 mx=0 my=0 mz=0 caseId=2

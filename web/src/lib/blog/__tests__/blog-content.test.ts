@@ -15,6 +15,7 @@
  *    engineering.
  */
 import safetyAdvisoriesDe from '../translations/de/safety-advisories';
+import { findStandingPage } from '../pages';
 import { describe, it, expect } from 'vitest';
 import { POSTS, findPost } from '..';
 import huAdvisories from '../translations/hu/safety-advisories';
@@ -196,7 +197,7 @@ describe('blog posts', () => {
         for (const locale of written(post)) {
           for (const b of post.i18n[locale]!.blocks) {
             if (b.k !== 'link') continue;
-            expect(findPost(b.slug), `${locale}: no post "${b.slug}"`).toBeTruthy();
+            expect(b.slug.startsWith('/') ? findStandingPage(b.slug) : findPost(b.slug), `${locale}: no post or page "${b.slug}"`).toBeTruthy();
             expect(b.slug).not.toBe(post.slug);
           }
         }

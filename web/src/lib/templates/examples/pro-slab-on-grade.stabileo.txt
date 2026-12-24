@@ -1,0 +1,1909 @@
+stabileo-model 1
+# A 24 x 24 m warehouse floor slab 20 cm thick on soil springs of a subgrade modulus of 30 000 kN/m3 (an example
+# value), loaded by three double rows of racks, 50 kN on each leg every 2 m, and a forklift's 70 kN axle in an aisle.
+name "Losa sobre terreno de depósito"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 1 0 0
+node 3 1 1 0
+node 4 0 1 0
+node 5 1 2 0
+node 6 0 2 0
+node 7 1 3 0
+node 8 0 3 0
+node 9 1 4 0
+node 10 0 4 0
+node 11 1 5 0
+node 12 0 5 0
+node 13 1 6 0
+node 14 0 6 0
+node 15 1 7 0
+node 16 0 7 0
+node 17 1 8 0
+node 18 0 8 0
+node 19 1 9 0
+node 20 0 9 0
+node 21 1 10 0
+node 22 0 10 0
+node 23 1 11 0
+node 24 0 11 0
+node 25 1 12 0
+node 26 0 12 0
+node 27 1 13 0
+node 28 0 13 0
+node 29 1 14 0
+node 30 0 14 0
+node 31 1 15 0
+node 32 0 15 0
+node 33 1 16 0
+node 34 0 16 0
+node 35 1 17 0
+node 36 0 17 0
+node 37 1 18 0
+node 38 0 18 0
+node 39 1 19 0
+node 40 0 19 0
+node 41 1 20 0
+node 42 0 20 0
+node 43 1 21 0
+node 44 0 21 0
+node 45 1 22 0
+node 46 0 22 0
+node 47 1 23 0
+node 48 0 23 0
+node 49 1 24 0
+node 50 0 24 0
+node 51 2 0 0
+node 52 2 1 0
+node 53 2 2 0
+node 54 2 3 0
+node 55 2 4 0
+node 56 2 5 0
+node 57 2 6 0
+node 58 2 7 0
+node 59 2 8 0
+node 60 2 9 0
+node 61 2 10 0
+node 62 2 11 0
+node 63 2 12 0
+node 64 2 13 0
+node 65 2 14 0
+node 66 2 15 0
+node 67 2 16 0
+node 68 2 17 0
+node 69 2 18 0
+node 70 2 19 0
+node 71 2 20 0
+node 72 2 21 0
+node 73 2 22 0
+node 74 2 23 0
+node 75 2 24 0
+node 76 3 0 0
+node 77 3 1 0
+node 78 3 2 0
+node 79 3 3 0
+node 80 3 4 0
+node 81 3 5 0
+node 82 3 6 0
+node 83 3 7 0
+node 84 3 8 0
+node 85 3 9 0
+node 86 3 10 0
+node 87 3 11 0
+node 88 3 12 0
+node 89 3 13 0
+node 90 3 14 0
+node 91 3 15 0
+node 92 3 16 0
+node 93 3 17 0
+node 94 3 18 0
+node 95 3 19 0
+node 96 3 20 0
+node 97 3 21 0
+node 98 3 22 0
+node 99 3 23 0
+node 100 3 24 0
+node 101 4 0 0
+node 102 4 1 0
+node 103 4 2 0
+node 104 4 3 0
+node 105 4 4 0
+node 106 4 5 0
+node 107 4 6 0
+node 108 4 7 0
+node 109 4 8 0
+node 110 4 9 0
+node 111 4 10 0
+node 112 4 11 0
+node 113 4 12 0
+node 114 4 13 0
+node 115 4 14 0
+node 116 4 15 0
+node 117 4 16 0
+node 118 4 17 0
+node 119 4 18 0
+node 120 4 19 0
+node 121 4 20 0
+node 122 4 21 0
+node 123 4 22 0
+node 124 4 23 0
+node 125 4 24 0
+node 126 5 0 0
+node 127 5 1 0
+node 128 5 2 0
+node 129 5 3 0
+node 130 5 4 0
+node 131 5 5 0
+node 132 5 6 0
+node 133 5 7 0
+node 134 5 8 0
+node 135 5 9 0
+node 136 5 10 0
+node 137 5 11 0
+node 138 5 12 0
+node 139 5 13 0
+node 140 5 14 0
+node 141 5 15 0
+node 142 5 16 0
+node 143 5 17 0
+node 144 5 18 0
+node 145 5 19 0
+node 146 5 20 0
+node 147 5 21 0
+node 148 5 22 0
+node 149 5 23 0
+node 150 5 24 0
+node 151 6 0 0
+node 152 6 1 0
+node 153 6 2 0
+node 154 6 3 0
+node 155 6 4 0
+node 156 6 5 0
+node 157 6 6 0
+node 158 6 7 0
+node 159 6 8 0
+node 160 6 9 0
+node 161 6 10 0
+node 162 6 11 0
+node 163 6 12 0
+node 164 6 13 0
+node 165 6 14 0
+node 166 6 15 0
+node 167 6 16 0
+node 168 6 17 0
+node 169 6 18 0
+node 170 6 19 0
+node 171 6 20 0
+node 172 6 21 0
+node 173 6 22 0
+node 174 6 23 0
+node 175 6 24 0
+node 176 7 0 0
+node 177 7 1 0
+node 178 7 2 0
+node 179 7 3 0
+node 180 7 4 0
+node 181 7 5 0
+node 182 7 6 0
+node 183 7 7 0
+node 184 7 8 0
+node 185 7 9 0
+node 186 7 10 0
+node 187 7 11 0
+node 188 7 12 0
+node 189 7 13 0
+node 190 7 14 0
+node 191 7 15 0
+node 192 7 16 0
+node 193 7 17 0
+node 194 7 18 0
+node 195 7 19 0
+node 196 7 20 0
+node 197 7 21 0
+node 198 7 22 0
+node 199 7 23 0
+node 200 7 24 0
+node 201 8 0 0
+node 202 8 1 0
+node 203 8 2 0
+node 204 8 3 0
+node 205 8 4 0
+node 206 8 5 0
+node 207 8 6 0
+node 208 8 7 0
+node 209 8 8 0
+node 210 8 9 0
+node 211 8 10 0
+node 212 8 11 0
+node 213 8 12 0
+node 214 8 13 0
+node 215 8 14 0
+node 216 8 15 0
+node 217 8 16 0
+node 218 8 17 0
+node 219 8 18 0
+node 220 8 19 0
+node 221 8 20 0
+node 222 8 21 0
+node 223 8 22 0
+node 224 8 23 0
+node 225 8 24 0
+node 226 9 0 0
+node 227 9 1 0
+node 228 9 2 0
+node 229 9 3 0
+node 230 9 4 0
+node 231 9 5 0
+node 232 9 6 0
+node 233 9 7 0
+node 234 9 8 0
+node 235 9 9 0
+node 236 9 10 0
+node 237 9 11 0
+node 238 9 12 0
+node 239 9 13 0
+node 240 9 14 0
+node 241 9 15 0
+node 242 9 16 0
+node 243 9 17 0
+node 244 9 18 0
+node 245 9 19 0
+node 246 9 20 0
+node 247 9 21 0
+node 248 9 22 0
+node 249 9 23 0
+node 250 9 24 0
+node 251 10 0 0
+node 252 10 1 0
+node 253 10 2 0
+node 254 10 3 0
+node 255 10 4 0
+node 256 10 5 0
+node 257 10 6 0
+node 258 10 7 0
+node 259 10 8 0
+node 260 10 9 0
+node 261 10 10 0
+node 262 10 11 0
+node 263 10 12 0
+node 264 10 13 0
+node 265 10 14 0
+node 266 10 15 0
+node 267 10 16 0
+node 268 10 17 0
+node 269 10 18 0
+node 270 10 19 0
+node 271 10 20 0
+node 272 10 21 0
+node 273 10 22 0
+node 274 10 23 0
+node 275 10 24 0
+node 276 11 0 0
+node 277 11 1 0
+node 278 11 2 0
+node 279 11 3 0
+node 280 11 4 0
+node 281 11 5 0
+node 282 11 6 0
+node 283 11 7 0
+node 284 11 8 0
+node 285 11 9 0
+node 286 11 10 0
+node 287 11 11 0
+node 288 11 12 0
+node 289 11 13 0
+node 290 11 14 0
+node 291 11 15 0
+node 292 11 16 0
+node 293 11 17 0
+node 294 11 18 0
+node 295 11 19 0
+node 296 11 20 0
+node 297 11 21 0
+node 298 11 22 0
+node 299 11 23 0
+node 300 11 24 0
+node 301 12 0 0
+node 302 12 1 0
+node 303 12 2 0
+node 304 12 3 0
+node 305 12 4 0
+node 306 12 5 0
+node 307 12 6 0
+node 308 12 7 0
+node 309 12 8 0
+node 310 12 9 0
+node 311 12 10 0
+node 312 12 11 0
+node 313 12 12 0
+node 314 12 13 0
+node 315 12 14 0
+node 316 12 15 0
+node 317 12 16 0
+node 318 12 17 0
+node 319 12 18 0
+node 320 12 19 0
+node 321 12 20 0
+node 322 12 21 0
+node 323 12 22 0
+node 324 12 23 0
+node 325 12 24 0
+node 326 13 0 0
+node 327 13 1 0
+node 328 13 2 0
+node 329 13 3 0
+node 330 13 4 0
+node 331 13 5 0
+node 332 13 6 0
+node 333 13 7 0
+node 334 13 8 0
+node 335 13 9 0
+node 336 13 10 0
+node 337 13 11 0
+node 338 13 12 0
+node 339 13 13 0
+node 340 13 14 0
+node 341 13 15 0
+node 342 13 16 0
+node 343 13 17 0
+node 344 13 18 0
+node 345 13 19 0
+node 346 13 20 0
+node 347 13 21 0
+node 348 13 22 0
+node 349 13 23 0
+node 350 13 24 0
+node 351 14 0 0
+node 352 14 1 0
+node 353 14 2 0
+node 354 14 3 0
+node 355 14 4 0
+node 356 14 5 0
+node 357 14 6 0
+node 358 14 7 0
+node 359 14 8 0
+node 360 14 9 0
+node 361 14 10 0
+node 362 14 11 0
+node 363 14 12 0
+node 364 14 13 0
+node 365 14 14 0
+node 366 14 15 0
+node 367 14 16 0
+node 368 14 17 0
+node 369 14 18 0
+node 370 14 19 0
+node 371 14 20 0
+node 372 14 21 0
+node 373 14 22 0
+node 374 14 23 0
+node 375 14 24 0
+node 376 15 0 0
+node 377 15 1 0
+node 378 15 2 0
+node 379 15 3 0
+node 380 15 4 0
+node 381 15 5 0
+node 382 15 6 0
+node 383 15 7 0
+node 384 15 8 0
+node 385 15 9 0
+node 386 15 10 0
+node 387 15 11 0
+node 388 15 12 0
+node 389 15 13 0
+node 390 15 14 0
+node 391 15 15 0
+node 392 15 16 0
+node 393 15 17 0
+node 394 15 18 0
+node 395 15 19 0
+node 396 15 20 0
+node 397 15 21 0
+node 398 15 22 0
+node 399 15 23 0
+node 400 15 24 0
+node 401 16 0 0
+node 402 16 1 0
+node 403 16 2 0
+node 404 16 3 0
+node 405 16 4 0
+node 406 16 5 0
+node 407 16 6 0
+node 408 16 7 0
+node 409 16 8 0
+node 410 16 9 0
+node 411 16 10 0
+node 412 16 11 0
+node 413 16 12 0
+node 414 16 13 0
+node 415 16 14 0
+node 416 16 15 0
+node 417 16 16 0
+node 418 16 17 0
+node 419 16 18 0
+node 420 16 19 0
+node 421 16 20 0
+node 422 16 21 0
+node 423 16 22 0
+node 424 16 23 0
+node 425 16 24 0
+node 426 17 0 0
+node 427 17 1 0
+node 428 17 2 0
+node 429 17 3 0
+node 430 17 4 0
+node 431 17 5 0
+node 432 17 6 0
+node 433 17 7 0
+node 434 17 8 0
+node 435 17 9 0
+node 436 17 10 0
+node 437 17 11 0
+node 438 17 12 0
+node 439 17 13 0
+node 440 17 14 0
+node 441 17 15 0
+node 442 17 16 0
+node 443 17 17 0
+node 444 17 18 0
+node 445 17 19 0
+node 446 17 20 0
+node 447 17 21 0
+node 448 17 22 0
+node 449 17 23 0
+node 450 17 24 0
+node 451 18 0 0
+node 452 18 1 0
+node 453 18 2 0
+node 454 18 3 0
+node 455 18 4 0
+node 456 18 5 0
+node 457 18 6 0
+node 458 18 7 0
+node 459 18 8 0
+node 460 18 9 0
+node 461 18 10 0
+node 462 18 11 0
+node 463 18 12 0
+node 464 18 13 0
+node 465 18 14 0
+node 466 18 15 0
+node 467 18 16 0
+node 468 18 17 0
+node 469 18 18 0
+node 470 18 19 0
+node 471 18 20 0
+node 472 18 21 0
+node 473 18 22 0
+node 474 18 23 0
+node 475 18 24 0
+node 476 19 0 0
+node 477 19 1 0
+node 478 19 2 0
+node 479 19 3 0
+node 480 19 4 0
+node 481 19 5 0
+node 482 19 6 0
+node 483 19 7 0
+node 484 19 8 0
+node 485 19 9 0
+node 486 19 10 0
+node 487 19 11 0
+node 488 19 12 0
+node 489 19 13 0
+node 490 19 14 0
+node 491 19 15 0
+node 492 19 16 0
+node 493 19 17 0
+node 494 19 18 0
+node 495 19 19 0
+node 496 19 20 0
+node 497 19 21 0
+node 498 19 22 0
+node 499 19 23 0
+node 500 19 24 0
+node 501 20 0 0
+node 502 20 1 0
+node 503 20 2 0
+node 504 20 3 0
+node 505 20 4 0
+node 506 20 5 0
+node 507 20 6 0
+node 508 20 7 0
+node 509 20 8 0
+node 510 20 9 0
+node 511 20 10 0
+node 512 20 11 0
+node 513 20 12 0
+node 514 20 13 0
+node 515 20 14 0
+node 516 20 15 0
+node 517 20 16 0
+node 518 20 17 0
+node 519 20 18 0
+node 520 20 19 0
+node 521 20 20 0
+node 522 20 21 0
+node 523 20 22 0
+node 524 20 23 0
+node 525 20 24 0
+node 526 21 0 0
+node 527 21 1 0
+node 528 21 2 0
+node 529 21 3 0
+node 530 21 4 0
+node 531 21 5 0
+node 532 21 6 0
+node 533 21 7 0
+node 534 21 8 0
+node 535 21 9 0
+node 536 21 10 0
+node 537 21 11 0
+node 538 21 12 0
+node 539 21 13 0
+node 540 21 14 0
+node 541 21 15 0
+node 542 21 16 0
+node 543 21 17 0
+node 544 21 18 0
+node 545 21 19 0
+node 546 21 20 0
+node 547 21 21 0
+node 548 21 22 0
+node 549 21 23 0
+node 550 21 24 0
+node 551 22 0 0
+node 552 22 1 0
+node 553 22 2 0
+node 554 22 3 0
+node 555 22 4 0
+node 556 22 5 0
+node 557 22 6 0
+node 558 22 7 0
+node 559 22 8 0
+node 560 22 9 0
+node 561 22 10 0
+node 562 22 11 0
+node 563 22 12 0
+node 564 22 13 0
+node 565 22 14 0
+node 566 22 15 0
+node 567 22 16 0
+node 568 22 17 0
+node 569 22 18 0
+node 570 22 19 0
+node 571 22 20 0
+node 572 22 21 0
+node 573 22 22 0
+node 574 22 23 0
+node 575 22 24 0
+node 576 23 0 0
+node 577 23 1 0
+node 578 23 2 0
+node 579 23 3 0
+node 580 23 4 0
+node 581 23 5 0
+node 582 23 6 0
+node 583 23 7 0
+node 584 23 8 0
+node 585 23 9 0
+node 586 23 10 0
+node 587 23 11 0
+node 588 23 12 0
+node 589 23 13 0
+node 590 23 14 0
+node 591 23 15 0
+node 592 23 16 0
+node 593 23 17 0
+node 594 23 18 0
+node 595 23 19 0
+node 596 23 20 0
+node 597 23 21 0
+node 598 23 22 0
+node 599 23 23 0
+node 600 23 24 0
+node 601 24 0 0
+node 602 24 1 0
+node 603 24 2 0
+node 604 24 3 0
+node 605 24 4 0
+node 606 24 5 0
+node 607 24 6 0
+node 608 24 7 0
+node 609 24 8 0
+node 610 24 9 0
+node 611 24 10 0
+node 612 24 11 0
+node 613 24 12 0
+node 614 24 13 0
+node 615 24 14 0
+node 616 24 15 0
+node 617 24 16 0
+node 618 24 17 0
+node 619 24 18 0
+node 620 24 19 0
+node 621 24 20 0
+node 622 24 21 0
+node 623 24 22 0
+node 624 24 23 0
+node 625 24 24 0
+
+material 1 name="Hormigón H-30" e=25743 nu=0.2 rho=25 alpha=0.00001 fy=30
+quad 1 [1,2,3,4] materialId=1 thickness=0.2
+quad 2 [4,3,5,6] materialId=1 thickness=0.2
+quad 3 [6,5,7,8] materialId=1 thickness=0.2
+quad 4 [8,7,9,10] materialId=1 thickness=0.2
+quad 5 [10,9,11,12] materialId=1 thickness=0.2
+quad 6 [12,11,13,14] materialId=1 thickness=0.2
+quad 7 [14,13,15,16] materialId=1 thickness=0.2
+quad 8 [16,15,17,18] materialId=1 thickness=0.2
+quad 9 [18,17,19,20] materialId=1 thickness=0.2
+quad 10 [20,19,21,22] materialId=1 thickness=0.2
+quad 11 [22,21,23,24] materialId=1 thickness=0.2
+quad 12 [24,23,25,26] materialId=1 thickness=0.2
+quad 13 [26,25,27,28] materialId=1 thickness=0.2
+quad 14 [28,27,29,30] materialId=1 thickness=0.2
+quad 15 [30,29,31,32] materialId=1 thickness=0.2
+quad 16 [32,31,33,34] materialId=1 thickness=0.2
+quad 17 [34,33,35,36] materialId=1 thickness=0.2
+quad 18 [36,35,37,38] materialId=1 thickness=0.2
+quad 19 [38,37,39,40] materialId=1 thickness=0.2
+quad 20 [40,39,41,42] materialId=1 thickness=0.2
+quad 21 [42,41,43,44] materialId=1 thickness=0.2
+quad 22 [44,43,45,46] materialId=1 thickness=0.2
+quad 23 [46,45,47,48] materialId=1 thickness=0.2
+quad 24 [48,47,49,50] materialId=1 thickness=0.2
+quad 25 [2,51,52,3] materialId=1 thickness=0.2
+quad 26 [3,52,53,5] materialId=1 thickness=0.2
+quad 27 [5,53,54,7] materialId=1 thickness=0.2
+quad 28 [7,54,55,9] materialId=1 thickness=0.2
+quad 29 [9,55,56,11] materialId=1 thickness=0.2
+quad 30 [11,56,57,13] materialId=1 thickness=0.2
+quad 31 [13,57,58,15] materialId=1 thickness=0.2
+quad 32 [15,58,59,17] materialId=1 thickness=0.2
+quad 33 [17,59,60,19] materialId=1 thickness=0.2
+quad 34 [19,60,61,21] materialId=1 thickness=0.2
+quad 35 [21,61,62,23] materialId=1 thickness=0.2
+quad 36 [23,62,63,25] materialId=1 thickness=0.2
+quad 37 [25,63,64,27] materialId=1 thickness=0.2
+quad 38 [27,64,65,29] materialId=1 thickness=0.2
+quad 39 [29,65,66,31] materialId=1 thickness=0.2
+quad 40 [31,66,67,33] materialId=1 thickness=0.2
+quad 41 [33,67,68,35] materialId=1 thickness=0.2
+quad 42 [35,68,69,37] materialId=1 thickness=0.2
+quad 43 [37,69,70,39] materialId=1 thickness=0.2
+quad 44 [39,70,71,41] materialId=1 thickness=0.2
+quad 45 [41,71,72,43] materialId=1 thickness=0.2
+quad 46 [43,72,73,45] materialId=1 thickness=0.2
+quad 47 [45,73,74,47] materialId=1 thickness=0.2
+quad 48 [47,74,75,49] materialId=1 thickness=0.2
+quad 49 [51,76,77,52] materialId=1 thickness=0.2
+quad 50 [52,77,78,53] materialId=1 thickness=0.2
+quad 51 [53,78,79,54] materialId=1 thickness=0.2
+quad 52 [54,79,80,55] materialId=1 thickness=0.2
+quad 53 [55,80,81,56] materialId=1 thickness=0.2
+quad 54 [56,81,82,57] materialId=1 thickness=0.2
+quad 55 [57,82,83,58] materialId=1 thickness=0.2
+quad 56 [58,83,84,59] materialId=1 thickness=0.2
+quad 57 [59,84,85,60] materialId=1 thickness=0.2
+quad 58 [60,85,86,61] materialId=1 thickness=0.2
+quad 59 [61,86,87,62] materialId=1 thickness=0.2
+quad 60 [62,87,88,63] materialId=1 thickness=0.2
+quad 61 [63,88,89,64] materialId=1 thickness=0.2
+quad 62 [64,89,90,65] materialId=1 thickness=0.2
+quad 63 [65,90,91,66] materialId=1 thickness=0.2
+quad 64 [66,91,92,67] materialId=1 thickness=0.2
+quad 65 [67,92,93,68] materialId=1 thickness=0.2
+quad 66 [68,93,94,69] materialId=1 thickness=0.2
+quad 67 [69,94,95,70] materialId=1 thickness=0.2
+quad 68 [70,95,96,71] materialId=1 thickness=0.2
+quad 69 [71,96,97,72] materialId=1 thickness=0.2
+quad 70 [72,97,98,73] materialId=1 thickness=0.2
+quad 71 [73,98,99,74] materialId=1 thickness=0.2
+quad 72 [74,99,100,75] materialId=1 thickness=0.2
+quad 73 [76,101,102,77] materialId=1 thickness=0.2
+quad 74 [77,102,103,78] materialId=1 thickness=0.2
+quad 75 [78,103,104,79] materialId=1 thickness=0.2
+quad 76 [79,104,105,80] materialId=1 thickness=0.2
+quad 77 [80,105,106,81] materialId=1 thickness=0.2
+quad 78 [81,106,107,82] materialId=1 thickness=0.2
+quad 79 [82,107,108,83] materialId=1 thickness=0.2
+quad 80 [83,108,109,84] materialId=1 thickness=0.2
+quad 81 [84,109,110,85] materialId=1 thickness=0.2
+quad 82 [85,110,111,86] materialId=1 thickness=0.2
+quad 83 [86,111,112,87] materialId=1 thickness=0.2
+quad 84 [87,112,113,88] materialId=1 thickness=0.2
+quad 85 [88,113,114,89] materialId=1 thickness=0.2
+quad 86 [89,114,115,90] materialId=1 thickness=0.2
+quad 87 [90,115,116,91] materialId=1 thickness=0.2
+quad 88 [91,116,117,92] materialId=1 thickness=0.2
+quad 89 [92,117,118,93] materialId=1 thickness=0.2
+quad 90 [93,118,119,94] materialId=1 thickness=0.2
+quad 91 [94,119,120,95] materialId=1 thickness=0.2
+quad 92 [95,120,121,96] materialId=1 thickness=0.2
+quad 93 [96,121,122,97] materialId=1 thickness=0.2
+quad 94 [97,122,123,98] materialId=1 thickness=0.2
+quad 95 [98,123,124,99] materialId=1 thickness=0.2
+quad 96 [99,124,125,100] materialId=1 thickness=0.2
+quad 97 [101,126,127,102] materialId=1 thickness=0.2
+quad 98 [102,127,128,103] materialId=1 thickness=0.2
+quad 99 [103,128,129,104] materialId=1 thickness=0.2
+quad 100 [104,129,130,105] materialId=1 thickness=0.2
+quad 101 [105,130,131,106] materialId=1 thickness=0.2
+quad 102 [106,131,132,107] materialId=1 thickness=0.2
+quad 103 [107,132,133,108] materialId=1 thickness=0.2
+quad 104 [108,133,134,109] materialId=1 thickness=0.2
+quad 105 [109,134,135,110] materialId=1 thickness=0.2
+quad 106 [110,135,136,111] materialId=1 thickness=0.2
+quad 107 [111,136,137,112] materialId=1 thickness=0.2
+quad 108 [112,137,138,113] materialId=1 thickness=0.2
+quad 109 [113,138,139,114] materialId=1 thickness=0.2
+quad 110 [114,139,140,115] materialId=1 thickness=0.2
+quad 111 [115,140,141,116] materialId=1 thickness=0.2
+quad 112 [116,141,142,117] materialId=1 thickness=0.2
+quad 113 [117,142,143,118] materialId=1 thickness=0.2
+quad 114 [118,143,144,119] materialId=1 thickness=0.2
+quad 115 [119,144,145,120] materialId=1 thickness=0.2
+quad 116 [120,145,146,121] materialId=1 thickness=0.2
+quad 117 [121,146,147,122] materialId=1 thickness=0.2
+quad 118 [122,147,148,123] materialId=1 thickness=0.2
+quad 119 [123,148,149,124] materialId=1 thickness=0.2
+quad 120 [124,149,150,125] materialId=1 thickness=0.2
+quad 121 [126,151,152,127] materialId=1 thickness=0.2
+quad 122 [127,152,153,128] materialId=1 thickness=0.2
+quad 123 [128,153,154,129] materialId=1 thickness=0.2
+quad 124 [129,154,155,130] materialId=1 thickness=0.2
+quad 125 [130,155,156,131] materialId=1 thickness=0.2
+quad 126 [131,156,157,132] materialId=1 thickness=0.2
+quad 127 [132,157,158,133] materialId=1 thickness=0.2
+quad 128 [133,158,159,134] materialId=1 thickness=0.2
+quad 129 [134,159,160,135] materialId=1 thickness=0.2
+quad 130 [135,160,161,136] materialId=1 thickness=0.2
+quad 131 [136,161,162,137] materialId=1 thickness=0.2
+quad 132 [137,162,163,138] materialId=1 thickness=0.2
+quad 133 [138,163,164,139] materialId=1 thickness=0.2
+quad 134 [139,164,165,140] materialId=1 thickness=0.2
+quad 135 [140,165,166,141] materialId=1 thickness=0.2
+quad 136 [141,166,167,142] materialId=1 thickness=0.2
+quad 137 [142,167,168,143] materialId=1 thickness=0.2
+quad 138 [143,168,169,144] materialId=1 thickness=0.2
+quad 139 [144,169,170,145] materialId=1 thickness=0.2
+quad 140 [145,170,171,146] materialId=1 thickness=0.2
+quad 141 [146,171,172,147] materialId=1 thickness=0.2
+quad 142 [147,172,173,148] materialId=1 thickness=0.2
+quad 143 [148,173,174,149] materialId=1 thickness=0.2
+quad 144 [149,174,175,150] materialId=1 thickness=0.2
+quad 145 [151,176,177,152] materialId=1 thickness=0.2
+quad 146 [152,177,178,153] materialId=1 thickness=0.2
+quad 147 [153,178,179,154] materialId=1 thickness=0.2
+quad 148 [154,179,180,155] materialId=1 thickness=0.2
+quad 149 [155,180,181,156] materialId=1 thickness=0.2
+quad 150 [156,181,182,157] materialId=1 thickness=0.2
+quad 151 [157,182,183,158] materialId=1 thickness=0.2
+quad 152 [158,183,184,159] materialId=1 thickness=0.2
+quad 153 [159,184,185,160] materialId=1 thickness=0.2
+quad 154 [160,185,186,161] materialId=1 thickness=0.2
+quad 155 [161,186,187,162] materialId=1 thickness=0.2
+quad 156 [162,187,188,163] materialId=1 thickness=0.2
+quad 157 [163,188,189,164] materialId=1 thickness=0.2
+quad 158 [164,189,190,165] materialId=1 thickness=0.2
+quad 159 [165,190,191,166] materialId=1 thickness=0.2
+quad 160 [166,191,192,167] materialId=1 thickness=0.2
+quad 161 [167,192,193,168] materialId=1 thickness=0.2
+quad 162 [168,193,194,169] materialId=1 thickness=0.2
+quad 163 [169,194,195,170] materialId=1 thickness=0.2
+quad 164 [170,195,196,171] materialId=1 thickness=0.2
+quad 165 [171,196,197,172] materialId=1 thickness=0.2
+quad 166 [172,197,198,173] materialId=1 thickness=0.2
+quad 167 [173,198,199,174] materialId=1 thickness=0.2
+quad 168 [174,199,200,175] materialId=1 thickness=0.2
+quad 169 [176,201,202,177] materialId=1 thickness=0.2
+quad 170 [177,202,203,178] materialId=1 thickness=0.2
+quad 171 [178,203,204,179] materialId=1 thickness=0.2
+quad 172 [179,204,205,180] materialId=1 thickness=0.2
+quad 173 [180,205,206,181] materialId=1 thickness=0.2
+quad 174 [181,206,207,182] materialId=1 thickness=0.2
+quad 175 [182,207,208,183] materialId=1 thickness=0.2
+quad 176 [183,208,209,184] materialId=1 thickness=0.2
+quad 177 [184,209,210,185] materialId=1 thickness=0.2
+quad 178 [185,210,211,186] materialId=1 thickness=0.2
+quad 179 [186,211,212,187] materialId=1 thickness=0.2
+quad 180 [187,212,213,188] materialId=1 thickness=0.2
+quad 181 [188,213,214,189] materialId=1 thickness=0.2
+quad 182 [189,214,215,190] materialId=1 thickness=0.2
+quad 183 [190,215,216,191] materialId=1 thickness=0.2
+quad 184 [191,216,217,192] materialId=1 thickness=0.2
+quad 185 [192,217,218,193] materialId=1 thickness=0.2
+quad 186 [193,218,219,194] materialId=1 thickness=0.2
+quad 187 [194,219,220,195] materialId=1 thickness=0.2
+quad 188 [195,220,221,196] materialId=1 thickness=0.2
+quad 189 [196,221,222,197] materialId=1 thickness=0.2
+quad 190 [197,222,223,198] materialId=1 thickness=0.2
+quad 191 [198,223,224,199] materialId=1 thickness=0.2
+quad 192 [199,224,225,200] materialId=1 thickness=0.2
+quad 193 [201,226,227,202] materialId=1 thickness=0.2
+quad 194 [202,227,228,203] materialId=1 thickness=0.2
+quad 195 [203,228,229,204] materialId=1 thickness=0.2
+quad 196 [204,229,230,205] materialId=1 thickness=0.2
+quad 197 [205,230,231,206] materialId=1 thickness=0.2
+quad 198 [206,231,232,207] materialId=1 thickness=0.2
+quad 199 [207,232,233,208] materialId=1 thickness=0.2
+quad 200 [208,233,234,209] materialId=1 thickness=0.2
+quad 201 [209,234,235,210] materialId=1 thickness=0.2
+quad 202 [210,235,236,211] materialId=1 thickness=0.2
+quad 203 [211,236,237,212] materialId=1 thickness=0.2
+quad 204 [212,237,238,213] materialId=1 thickness=0.2
+quad 205 [213,238,239,214] materialId=1 thickness=0.2
+quad 206 [214,239,240,215] materialId=1 thickness=0.2
+quad 207 [215,240,241,216] materialId=1 thickness=0.2
+quad 208 [216,241,242,217] materialId=1 thickness=0.2
+quad 209 [217,242,243,218] materialId=1 thickness=0.2
+quad 210 [218,243,244,219] materialId=1 thickness=0.2
+quad 211 [219,244,245,220] materialId=1 thickness=0.2
+quad 212 [220,245,246,221] materialId=1 thickness=0.2
+quad 213 [221,246,247,222] materialId=1 thickness=0.2
+quad 214 [222,247,248,223] materialId=1 thickness=0.2
+quad 215 [223,248,249,224] materialId=1 thickness=0.2
+quad 216 [224,249,250,225] materialId=1 thickness=0.2
+quad 217 [226,251,252,227] materialId=1 thickness=0.2
+quad 218 [227,252,253,228] materialId=1 thickness=0.2
+quad 219 [228,253,254,229] materialId=1 thickness=0.2
+quad 220 [229,254,255,230] materialId=1 thickness=0.2
+quad 221 [230,255,256,231] materialId=1 thickness=0.2
+quad 222 [231,256,257,232] materialId=1 thickness=0.2
+quad 223 [232,257,258,233] materialId=1 thickness=0.2
+quad 224 [233,258,259,234] materialId=1 thickness=0.2
+quad 225 [234,259,260,235] materialId=1 thickness=0.2
+quad 226 [235,260,261,236] materialId=1 thickness=0.2
+quad 227 [236,261,262,237] materialId=1 thickness=0.2
+quad 228 [237,262,263,238] materialId=1 thickness=0.2
+quad 229 [238,263,264,239] materialId=1 thickness=0.2
+quad 230 [239,264,265,240] materialId=1 thickness=0.2
+quad 231 [240,265,266,241] materialId=1 thickness=0.2
+quad 232 [241,266,267,242] materialId=1 thickness=0.2
+quad 233 [242,267,268,243] materialId=1 thickness=0.2
+quad 234 [243,268,269,244] materialId=1 thickness=0.2
+quad 235 [244,269,270,245] materialId=1 thickness=0.2
+quad 236 [245,270,271,246] materialId=1 thickness=0.2
+quad 237 [246,271,272,247] materialId=1 thickness=0.2
+quad 238 [247,272,273,248] materialId=1 thickness=0.2
+quad 239 [248,273,274,249] materialId=1 thickness=0.2
+quad 240 [249,274,275,250] materialId=1 thickness=0.2
+quad 241 [251,276,277,252] materialId=1 thickness=0.2
+quad 242 [252,277,278,253] materialId=1 thickness=0.2
+quad 243 [253,278,279,254] materialId=1 thickness=0.2
+quad 244 [254,279,280,255] materialId=1 thickness=0.2
+quad 245 [255,280,281,256] materialId=1 thickness=0.2
+quad 246 [256,281,282,257] materialId=1 thickness=0.2
+quad 247 [257,282,283,258] materialId=1 thickness=0.2
+quad 248 [258,283,284,259] materialId=1 thickness=0.2
+quad 249 [259,284,285,260] materialId=1 thickness=0.2
+quad 250 [260,285,286,261] materialId=1 thickness=0.2
+quad 251 [261,286,287,262] materialId=1 thickness=0.2
+quad 252 [262,287,288,263] materialId=1 thickness=0.2
+quad 253 [263,288,289,264] materialId=1 thickness=0.2
+quad 254 [264,289,290,265] materialId=1 thickness=0.2
+quad 255 [265,290,291,266] materialId=1 thickness=0.2
+quad 256 [266,291,292,267] materialId=1 thickness=0.2
+quad 257 [267,292,293,268] materialId=1 thickness=0.2
+quad 258 [268,293,294,269] materialId=1 thickness=0.2
+quad 259 [269,294,295,270] materialId=1 thickness=0.2
+quad 260 [270,295,296,271] materialId=1 thickness=0.2
+quad 261 [271,296,297,272] materialId=1 thickness=0.2
+quad 262 [272,297,298,273] materialId=1 thickness=0.2
+quad 263 [273,298,299,274] materialId=1 thickness=0.2
+quad 264 [274,299,300,275] materialId=1 thickness=0.2
+quad 265 [276,301,302,277] materialId=1 thickness=0.2
+quad 266 [277,302,303,278] materialId=1 thickness=0.2
+quad 267 [278,303,304,279] materialId=1 thickness=0.2
+quad 268 [279,304,305,280] materialId=1 thickness=0.2
+quad 269 [280,305,306,281] materialId=1 thickness=0.2
+quad 270 [281,306,307,282] materialId=1 thickness=0.2
+quad 271 [282,307,308,283] materialId=1 thickness=0.2
+quad 272 [283,308,309,284] materialId=1 thickness=0.2
+quad 273 [284,309,310,285] materialId=1 thickness=0.2
+quad 274 [285,310,311,286] materialId=1 thickness=0.2
+quad 275 [286,311,312,287] materialId=1 thickness=0.2
+quad 276 [287,312,313,288] materialId=1 thickness=0.2
+quad 277 [288,313,314,289] materialId=1 thickness=0.2
+quad 278 [289,314,315,290] materialId=1 thickness=0.2
+quad 279 [290,315,316,291] materialId=1 thickness=0.2
+quad 280 [291,316,317,292] materialId=1 thickness=0.2
+quad 281 [292,317,318,293] materialId=1 thickness=0.2
+quad 282 [293,318,319,294] materialId=1 thickness=0.2
+quad 283 [294,319,320,295] materialId=1 thickness=0.2
+quad 284 [295,320,321,296] materialId=1 thickness=0.2
+quad 285 [296,321,322,297] materialId=1 thickness=0.2
+quad 286 [297,322,323,298] materialId=1 thickness=0.2
+quad 287 [298,323,324,299] materialId=1 thickness=0.2
+quad 288 [299,324,325,300] materialId=1 thickness=0.2
+quad 289 [301,326,327,302] materialId=1 thickness=0.2
+quad 290 [302,327,328,303] materialId=1 thickness=0.2
+quad 291 [303,328,329,304] materialId=1 thickness=0.2
+quad 292 [304,329,330,305] materialId=1 thickness=0.2
+quad 293 [305,330,331,306] materialId=1 thickness=0.2
+quad 294 [306,331,332,307] materialId=1 thickness=0.2
+quad 295 [307,332,333,308] materialId=1 thickness=0.2
+quad 296 [308,333,334,309] materialId=1 thickness=0.2
+quad 297 [309,334,335,310] materialId=1 thickness=0.2
+quad 298 [310,335,336,311] materialId=1 thickness=0.2
+quad 299 [311,336,337,312] materialId=1 thickness=0.2
+quad 300 [312,337,338,313] materialId=1 thickness=0.2
+quad 301 [313,338,339,314] materialId=1 thickness=0.2
+quad 302 [314,339,340,315] materialId=1 thickness=0.2
+quad 303 [315,340,341,316] materialId=1 thickness=0.2
+quad 304 [316,341,342,317] materialId=1 thickness=0.2
+quad 305 [317,342,343,318] materialId=1 thickness=0.2
+quad 306 [318,343,344,319] materialId=1 thickness=0.2
+quad 307 [319,344,345,320] materialId=1 thickness=0.2
+quad 308 [320,345,346,321] materialId=1 thickness=0.2
+quad 309 [321,346,347,322] materialId=1 thickness=0.2
+quad 310 [322,347,348,323] materialId=1 thickness=0.2
+quad 311 [323,348,349,324] materialId=1 thickness=0.2
+quad 312 [324,349,350,325] materialId=1 thickness=0.2
+quad 313 [326,351,352,327] materialId=1 thickness=0.2
+quad 314 [327,352,353,328] materialId=1 thickness=0.2
+quad 315 [328,353,354,329] materialId=1 thickness=0.2
+quad 316 [329,354,355,330] materialId=1 thickness=0.2
+quad 317 [330,355,356,331] materialId=1 thickness=0.2
+quad 318 [331,356,357,332] materialId=1 thickness=0.2
+quad 319 [332,357,358,333] materialId=1 thickness=0.2
+quad 320 [333,358,359,334] materialId=1 thickness=0.2
+quad 321 [334,359,360,335] materialId=1 thickness=0.2
+quad 322 [335,360,361,336] materialId=1 thickness=0.2
+quad 323 [336,361,362,337] materialId=1 thickness=0.2
+quad 324 [337,362,363,338] materialId=1 thickness=0.2
+quad 325 [338,363,364,339] materialId=1 thickness=0.2
+quad 326 [339,364,365,340] materialId=1 thickness=0.2
+quad 327 [340,365,366,341] materialId=1 thickness=0.2
+quad 328 [341,366,367,342] materialId=1 thickness=0.2
+quad 329 [342,367,368,343] materialId=1 thickness=0.2
+quad 330 [343,368,369,344] materialId=1 thickness=0.2
+quad 331 [344,369,370,345] materialId=1 thickness=0.2
+quad 332 [345,370,371,346] materialId=1 thickness=0.2
+quad 333 [346,371,372,347] materialId=1 thickness=0.2
+quad 334 [347,372,373,348] materialId=1 thickness=0.2
+quad 335 [348,373,374,349] materialId=1 thickness=0.2
+quad 336 [349,374,375,350] materialId=1 thickness=0.2
+quad 337 [351,376,377,352] materialId=1 thickness=0.2
+quad 338 [352,377,378,353] materialId=1 thickness=0.2
+quad 339 [353,378,379,354] materialId=1 thickness=0.2
+quad 340 [354,379,380,355] materialId=1 thickness=0.2
+quad 341 [355,380,381,356] materialId=1 thickness=0.2
+quad 342 [356,381,382,357] materialId=1 thickness=0.2
+quad 343 [357,382,383,358] materialId=1 thickness=0.2
+quad 344 [358,383,384,359] materialId=1 thickness=0.2
+quad 345 [359,384,385,360] materialId=1 thickness=0.2
+quad 346 [360,385,386,361] materialId=1 thickness=0.2
+quad 347 [361,386,387,362] materialId=1 thickness=0.2
+quad 348 [362,387,388,363] materialId=1 thickness=0.2
+quad 349 [363,388,389,364] materialId=1 thickness=0.2
+quad 350 [364,389,390,365] materialId=1 thickness=0.2
+quad 351 [365,390,391,366] materialId=1 thickness=0.2
+quad 352 [366,391,392,367] materialId=1 thickness=0.2
+quad 353 [367,392,393,368] materialId=1 thickness=0.2
+quad 354 [368,393,394,369] materialId=1 thickness=0.2
+quad 355 [369,394,395,370] materialId=1 thickness=0.2
+quad 356 [370,395,396,371] materialId=1 thickness=0.2
+quad 357 [371,396,397,372] materialId=1 thickness=0.2
+quad 358 [372,397,398,373] materialId=1 thickness=0.2
+quad 359 [373,398,399,374] materialId=1 thickness=0.2
+quad 360 [374,399,400,375] materialId=1 thickness=0.2
+quad 361 [376,401,402,377] materialId=1 thickness=0.2
+quad 362 [377,402,403,378] materialId=1 thickness=0.2
+quad 363 [378,403,404,379] materialId=1 thickness=0.2
+quad 364 [379,404,405,380] materialId=1 thickness=0.2
+quad 365 [380,405,406,381] materialId=1 thickness=0.2
+quad 366 [381,406,407,382] materialId=1 thickness=0.2
+quad 367 [382,407,408,383] materialId=1 thickness=0.2
+quad 368 [383,408,409,384] materialId=1 thickness=0.2
+quad 369 [384,409,410,385] materialId=1 thickness=0.2
+quad 370 [385,410,411,386] materialId=1 thickness=0.2
+quad 371 [386,411,412,387] materialId=1 thickness=0.2
+quad 372 [387,412,413,388] materialId=1 thickness=0.2
+quad 373 [388,413,414,389] materialId=1 thickness=0.2
+quad 374 [389,414,415,390] materialId=1 thickness=0.2
+quad 375 [390,415,416,391] materialId=1 thickness=0.2
+quad 376 [391,416,417,392] materialId=1 thickness=0.2
+quad 377 [392,417,418,393] materialId=1 thickness=0.2
+quad 378 [393,418,419,394] materialId=1 thickness=0.2
+quad 379 [394,419,420,395] materialId=1 thickness=0.2
+quad 380 [395,420,421,396] materialId=1 thickness=0.2
+quad 381 [396,421,422,397] materialId=1 thickness=0.2
+quad 382 [397,422,423,398] materialId=1 thickness=0.2
+quad 383 [398,423,424,399] materialId=1 thickness=0.2
+quad 384 [399,424,425,400] materialId=1 thickness=0.2
+quad 385 [401,426,427,402] materialId=1 thickness=0.2
+quad 386 [402,427,428,403] materialId=1 thickness=0.2
+quad 387 [403,428,429,404] materialId=1 thickness=0.2
+quad 388 [404,429,430,405] materialId=1 thickness=0.2
+quad 389 [405,430,431,406] materialId=1 thickness=0.2
+quad 390 [406,431,432,407] materialId=1 thickness=0.2
+quad 391 [407,432,433,408] materialId=1 thickness=0.2
+quad 392 [408,433,434,409] materialId=1 thickness=0.2
+quad 393 [409,434,435,410] materialId=1 thickness=0.2
+quad 394 [410,435,436,411] materialId=1 thickness=0.2
+quad 395 [411,436,437,412] materialId=1 thickness=0.2
+quad 396 [412,437,438,413] materialId=1 thickness=0.2
+quad 397 [413,438,439,414] materialId=1 thickness=0.2
+quad 398 [414,439,440,415] materialId=1 thickness=0.2
+quad 399 [415,440,441,416] materialId=1 thickness=0.2
+quad 400 [416,441,442,417] materialId=1 thickness=0.2
+quad 401 [417,442,443,418] materialId=1 thickness=0.2
+quad 402 [418,443,444,419] materialId=1 thickness=0.2
+quad 403 [419,444,445,420] materialId=1 thickness=0.2
+quad 404 [420,445,446,421] materialId=1 thickness=0.2
+quad 405 [421,446,447,422] materialId=1 thickness=0.2
+quad 406 [422,447,448,423] materialId=1 thickness=0.2
+quad 407 [423,448,449,424] materialId=1 thickness=0.2
+quad 408 [424,449,450,425] materialId=1 thickness=0.2
+quad 409 [426,451,452,427] materialId=1 thickness=0.2
+quad 410 [427,452,453,428] materialId=1 thickness=0.2
+quad 411 [428,453,454,429] materialId=1 thickness=0.2
+quad 412 [429,454,455,430] materialId=1 thickness=0.2
+quad 413 [430,455,456,431] materialId=1 thickness=0.2
+quad 414 [431,456,457,432] materialId=1 thickness=0.2
+quad 415 [432,457,458,433] materialId=1 thickness=0.2
+quad 416 [433,458,459,434] materialId=1 thickness=0.2
+quad 417 [434,459,460,435] materialId=1 thickness=0.2
+quad 418 [435,460,461,436] materialId=1 thickness=0.2
+quad 419 [436,461,462,437] materialId=1 thickness=0.2
+quad 420 [437,462,463,438] materialId=1 thickness=0.2
+quad 421 [438,463,464,439] materialId=1 thickness=0.2
+quad 422 [439,464,465,440] materialId=1 thickness=0.2
+quad 423 [440,465,466,441] materialId=1 thickness=0.2
+quad 424 [441,466,467,442] materialId=1 thickness=0.2
+quad 425 [442,467,468,443] materialId=1 thickness=0.2
+quad 426 [443,468,469,444] materialId=1 thickness=0.2
+quad 427 [444,469,470,445] materialId=1 thickness=0.2
+quad 428 [445,470,471,446] materialId=1 thickness=0.2
+quad 429 [446,471,472,447] materialId=1 thickness=0.2
+quad 430 [447,472,473,448] materialId=1 thickness=0.2
+quad 431 [448,473,474,449] materialId=1 thickness=0.2
+quad 432 [449,474,475,450] materialId=1 thickness=0.2
+quad 433 [451,476,477,452] materialId=1 thickness=0.2
+quad 434 [452,477,478,453] materialId=1 thickness=0.2
+quad 435 [453,478,479,454] materialId=1 thickness=0.2
+quad 436 [454,479,480,455] materialId=1 thickness=0.2
+quad 437 [455,480,481,456] materialId=1 thickness=0.2
+quad 438 [456,481,482,457] materialId=1 thickness=0.2
+quad 439 [457,482,483,458] materialId=1 thickness=0.2
+quad 440 [458,483,484,459] materialId=1 thickness=0.2
+quad 441 [459,484,485,460] materialId=1 thickness=0.2
+quad 442 [460,485,486,461] materialId=1 thickness=0.2
+quad 443 [461,486,487,462] materialId=1 thickness=0.2
+quad 444 [462,487,488,463] materialId=1 thickness=0.2
+quad 445 [463,488,489,464] materialId=1 thickness=0.2
+quad 446 [464,489,490,465] materialId=1 thickness=0.2
+quad 447 [465,490,491,466] materialId=1 thickness=0.2
+quad 448 [466,491,492,467] materialId=1 thickness=0.2
+quad 449 [467,492,493,468] materialId=1 thickness=0.2
+quad 450 [468,493,494,469] materialId=1 thickness=0.2
+quad 451 [469,494,495,470] materialId=1 thickness=0.2
+quad 452 [470,495,496,471] materialId=1 thickness=0.2
+quad 453 [471,496,497,472] materialId=1 thickness=0.2
+quad 454 [472,497,498,473] materialId=1 thickness=0.2
+quad 455 [473,498,499,474] materialId=1 thickness=0.2
+quad 456 [474,499,500,475] materialId=1 thickness=0.2
+quad 457 [476,501,502,477] materialId=1 thickness=0.2
+quad 458 [477,502,503,478] materialId=1 thickness=0.2
+quad 459 [478,503,504,479] materialId=1 thickness=0.2
+quad 460 [479,504,505,480] materialId=1 thickness=0.2
+quad 461 [480,505,506,481] materialId=1 thickness=0.2
+quad 462 [481,506,507,482] materialId=1 thickness=0.2
+quad 463 [482,507,508,483] materialId=1 thickness=0.2
+quad 464 [483,508,509,484] materialId=1 thickness=0.2
+quad 465 [484,509,510,485] materialId=1 thickness=0.2
+quad 466 [485,510,511,486] materialId=1 thickness=0.2
+quad 467 [486,511,512,487] materialId=1 thickness=0.2
+quad 468 [487,512,513,488] materialId=1 thickness=0.2
+quad 469 [488,513,514,489] materialId=1 thickness=0.2
+quad 470 [489,514,515,490] materialId=1 thickness=0.2
+quad 471 [490,515,516,491] materialId=1 thickness=0.2
+quad 472 [491,516,517,492] materialId=1 thickness=0.2
+quad 473 [492,517,518,493] materialId=1 thickness=0.2
+quad 474 [493,518,519,494] materialId=1 thickness=0.2
+quad 475 [494,519,520,495] materialId=1 thickness=0.2
+quad 476 [495,520,521,496] materialId=1 thickness=0.2
+quad 477 [496,521,522,497] materialId=1 thickness=0.2
+quad 478 [497,522,523,498] materialId=1 thickness=0.2
+quad 479 [498,523,524,499] materialId=1 thickness=0.2
+quad 480 [499,524,525,500] materialId=1 thickness=0.2
+quad 481 [501,526,527,502] materialId=1 thickness=0.2
+quad 482 [502,527,528,503] materialId=1 thickness=0.2
+quad 483 [503,528,529,504] materialId=1 thickness=0.2
+quad 484 [504,529,530,505] materialId=1 thickness=0.2
+quad 485 [505,530,531,506] materialId=1 thickness=0.2
+quad 486 [506,531,532,507] materialId=1 thickness=0.2
+quad 487 [507,532,533,508] materialId=1 thickness=0.2
+quad 488 [508,533,534,509] materialId=1 thickness=0.2
+quad 489 [509,534,535,510] materialId=1 thickness=0.2
+quad 490 [510,535,536,511] materialId=1 thickness=0.2
+quad 491 [511,536,537,512] materialId=1 thickness=0.2
+quad 492 [512,537,538,513] materialId=1 thickness=0.2
+quad 493 [513,538,539,514] materialId=1 thickness=0.2
+quad 494 [514,539,540,515] materialId=1 thickness=0.2
+quad 495 [515,540,541,516] materialId=1 thickness=0.2
+quad 496 [516,541,542,517] materialId=1 thickness=0.2
+quad 497 [517,542,543,518] materialId=1 thickness=0.2
+quad 498 [518,543,544,519] materialId=1 thickness=0.2
+quad 499 [519,544,545,520] materialId=1 thickness=0.2
+quad 500 [520,545,546,521] materialId=1 thickness=0.2
+quad 501 [521,546,547,522] materialId=1 thickness=0.2
+quad 502 [522,547,548,523] materialId=1 thickness=0.2
+quad 503 [523,548,549,524] materialId=1 thickness=0.2
+quad 504 [524,549,550,525] materialId=1 thickness=0.2
+quad 505 [526,551,552,527] materialId=1 thickness=0.2
+quad 506 [527,552,553,528] materialId=1 thickness=0.2
+quad 507 [528,553,554,529] materialId=1 thickness=0.2
+quad 508 [529,554,555,530] materialId=1 thickness=0.2
+quad 509 [530,555,556,531] materialId=1 thickness=0.2
+quad 510 [531,556,557,532] materialId=1 thickness=0.2
+quad 511 [532,557,558,533] materialId=1 thickness=0.2
+quad 512 [533,558,559,534] materialId=1 thickness=0.2
+quad 513 [534,559,560,535] materialId=1 thickness=0.2
+quad 514 [535,560,561,536] materialId=1 thickness=0.2
+quad 515 [536,561,562,537] materialId=1 thickness=0.2
+quad 516 [537,562,563,538] materialId=1 thickness=0.2
+quad 517 [538,563,564,539] materialId=1 thickness=0.2
+quad 518 [539,564,565,540] materialId=1 thickness=0.2
+quad 519 [540,565,566,541] materialId=1 thickness=0.2
+quad 520 [541,566,567,542] materialId=1 thickness=0.2
+quad 521 [542,567,568,543] materialId=1 thickness=0.2
+quad 522 [543,568,569,544] materialId=1 thickness=0.2
+quad 523 [544,569,570,545] materialId=1 thickness=0.2
+quad 524 [545,570,571,546] materialId=1 thickness=0.2
+quad 525 [546,571,572,547] materialId=1 thickness=0.2
+quad 526 [547,572,573,548] materialId=1 thickness=0.2
+quad 527 [548,573,574,549] materialId=1 thickness=0.2
+quad 528 [549,574,575,550] materialId=1 thickness=0.2
+quad 529 [551,576,577,552] materialId=1 thickness=0.2
+quad 530 [552,577,578,553] materialId=1 thickness=0.2
+quad 531 [553,578,579,554] materialId=1 thickness=0.2
+quad 532 [554,579,580,555] materialId=1 thickness=0.2
+quad 533 [555,580,581,556] materialId=1 thickness=0.2
+quad 534 [556,581,582,557] materialId=1 thickness=0.2
+quad 535 [557,582,583,558] materialId=1 thickness=0.2
+quad 536 [558,583,584,559] materialId=1 thickness=0.2
+quad 537 [559,584,585,560] materialId=1 thickness=0.2
+quad 538 [560,585,586,561] materialId=1 thickness=0.2
+quad 539 [561,586,587,562] materialId=1 thickness=0.2
+quad 540 [562,587,588,563] materialId=1 thickness=0.2
+quad 541 [563,588,589,564] materialId=1 thickness=0.2
+quad 542 [564,589,590,565] materialId=1 thickness=0.2
+quad 543 [565,590,591,566] materialId=1 thickness=0.2
+quad 544 [566,591,592,567] materialId=1 thickness=0.2
+quad 545 [567,592,593,568] materialId=1 thickness=0.2
+quad 546 [568,593,594,569] materialId=1 thickness=0.2
+quad 547 [569,594,595,570] materialId=1 thickness=0.2
+quad 548 [570,595,596,571] materialId=1 thickness=0.2
+quad 549 [571,596,597,572] materialId=1 thickness=0.2
+quad 550 [572,597,598,573] materialId=1 thickness=0.2
+quad 551 [573,598,599,574] materialId=1 thickness=0.2
+quad 552 [574,599,600,575] materialId=1 thickness=0.2
+quad 553 [576,601,602,577] materialId=1 thickness=0.2
+quad 554 [577,602,603,578] materialId=1 thickness=0.2
+quad 555 [578,603,604,579] materialId=1 thickness=0.2
+quad 556 [579,604,605,580] materialId=1 thickness=0.2
+quad 557 [580,605,606,581] materialId=1 thickness=0.2
+quad 558 [581,606,607,582] materialId=1 thickness=0.2
+quad 559 [582,607,608,583] materialId=1 thickness=0.2
+quad 560 [583,608,609,584] materialId=1 thickness=0.2
+quad 561 [584,609,610,585] materialId=1 thickness=0.2
+quad 562 [585,610,611,586] materialId=1 thickness=0.2
+quad 563 [586,611,612,587] materialId=1 thickness=0.2
+quad 564 [587,612,613,588] materialId=1 thickness=0.2
+quad 565 [588,613,614,589] materialId=1 thickness=0.2
+quad 566 [589,614,615,590] materialId=1 thickness=0.2
+quad 567 [590,615,616,591] materialId=1 thickness=0.2
+quad 568 [591,616,617,592] materialId=1 thickness=0.2
+quad 569 [592,617,618,593] materialId=1 thickness=0.2
+quad 570 [593,618,619,594] materialId=1 thickness=0.2
+quad 571 [594,619,620,595] materialId=1 thickness=0.2
+quad 572 [595,620,621,596] materialId=1 thickness=0.2
+quad 573 [596,621,622,597] materialId=1 thickness=0.2
+quad 574 [597,622,623,598] materialId=1 thickness=0.2
+quad 575 [598,623,624,599] materialId=1 thickness=0.2
+quad 576 [599,624,625,600] materialId=1 thickness=0.2
+
+case 1 D "Cargas permanentes"
+case 2 L "Estanterías"
+case 3 L "Autoelevador"
+support 1 1 spring3d kz=7500 kx=2250 ky=2250
+support 2 2 spring3d kz=15000 kx=4500 ky=4500
+support 3 3 spring3d kz=30000 kx=9000 ky=9000
+support 4 4 spring3d kz=15000 kx=4500 ky=4500
+support 5 5 spring3d kz=30000 kx=9000 ky=9000
+support 6 6 spring3d kz=15000 kx=4500 ky=4500
+support 7 7 spring3d kz=30000 kx=9000 ky=9000
+support 8 8 spring3d kz=15000 kx=4500 ky=4500
+support 9 9 spring3d kz=30000 kx=9000 ky=9000
+support 10 10 spring3d kz=15000 kx=4500 ky=4500
+support 11 11 spring3d kz=30000 kx=9000 ky=9000
+support 12 12 spring3d kz=15000 kx=4500 ky=4500
+support 13 13 spring3d kz=30000 kx=9000 ky=9000
+support 14 14 spring3d kz=15000 kx=4500 ky=4500
+support 15 15 spring3d kz=30000 kx=9000 ky=9000
+support 16 16 spring3d kz=15000 kx=4500 ky=4500
+support 17 17 spring3d kz=30000 kx=9000 ky=9000
+support 18 18 spring3d kz=15000 kx=4500 ky=4500
+support 19 19 spring3d kz=30000 kx=9000 ky=9000
+support 20 20 spring3d kz=15000 kx=4500 ky=4500
+support 21 21 spring3d kz=30000 kx=9000 ky=9000
+support 22 22 spring3d kz=15000 kx=4500 ky=4500
+support 23 23 spring3d kz=30000 kx=9000 ky=9000
+support 24 24 spring3d kz=15000 kx=4500 ky=4500
+support 25 25 spring3d kz=30000 kx=9000 ky=9000
+support 26 26 spring3d kz=15000 kx=4500 ky=4500
+support 27 27 spring3d kz=30000 kx=9000 ky=9000
+support 28 28 spring3d kz=15000 kx=4500 ky=4500
+support 29 29 spring3d kz=30000 kx=9000 ky=9000
+support 30 30 spring3d kz=15000 kx=4500 ky=4500
+support 31 31 spring3d kz=30000 kx=9000 ky=9000
+support 32 32 spring3d kz=15000 kx=4500 ky=4500
+support 33 33 spring3d kz=30000 kx=9000 ky=9000
+support 34 34 spring3d kz=15000 kx=4500 ky=4500
+support 35 35 spring3d kz=30000 kx=9000 ky=9000
+support 36 36 spring3d kz=15000 kx=4500 ky=4500
+support 37 37 spring3d kz=30000 kx=9000 ky=9000
+support 38 38 spring3d kz=15000 kx=4500 ky=4500
+support 39 39 spring3d kz=30000 kx=9000 ky=9000
+support 40 40 spring3d kz=15000 kx=4500 ky=4500
+support 41 41 spring3d kz=30000 kx=9000 ky=9000
+support 42 42 spring3d kz=15000 kx=4500 ky=4500
+support 43 43 spring3d kz=30000 kx=9000 ky=9000
+support 44 44 spring3d kz=15000 kx=4500 ky=4500
+support 45 45 spring3d kz=30000 kx=9000 ky=9000
+support 46 46 spring3d kz=15000 kx=4500 ky=4500
+support 47 47 spring3d kz=30000 kx=9000 ky=9000
+support 48 48 spring3d kz=15000 kx=4500 ky=4500
+support 49 49 spring3d kz=15000 kx=4500 ky=4500
+support 50 50 spring3d kz=7500 kx=2250 ky=2250
+support 51 51 spring3d kz=15000 kx=4500 ky=4500
+support 52 52 spring3d kz=30000 kx=9000 ky=9000
+support 53 53 spring3d kz=30000 kx=9000 ky=9000
+support 54 54 spring3d kz=30000 kx=9000 ky=9000
+support 55 55 spring3d kz=30000 kx=9000 ky=9000
+support 56 56 spring3d kz=30000 kx=9000 ky=9000
+support 57 57 spring3d kz=30000 kx=9000 ky=9000
+support 58 58 spring3d kz=30000 kx=9000 ky=9000
+support 59 59 spring3d kz=30000 kx=9000 ky=9000
+support 60 60 spring3d kz=30000 kx=9000 ky=9000
+support 61 61 spring3d kz=30000 kx=9000 ky=9000
+support 62 62 spring3d kz=30000 kx=9000 ky=9000
+support 63 63 spring3d kz=30000 kx=9000 ky=9000
+support 64 64 spring3d kz=30000 kx=9000 ky=9000
+support 65 65 spring3d kz=30000 kx=9000 ky=9000
+support 66 66 spring3d kz=30000 kx=9000 ky=9000
+support 67 67 spring3d kz=30000 kx=9000 ky=9000
+support 68 68 spring3d kz=30000 kx=9000 ky=9000
+support 69 69 spring3d kz=30000 kx=9000 ky=9000
+support 70 70 spring3d kz=30000 kx=9000 ky=9000
+support 71 71 spring3d kz=30000 kx=9000 ky=9000
+support 72 72 spring3d kz=30000 kx=9000 ky=9000
+support 73 73 spring3d kz=30000 kx=9000 ky=9000
+support 74 74 spring3d kz=30000 kx=9000 ky=9000
+support 75 75 spring3d kz=15000 kx=4500 ky=4500
+support 76 76 spring3d kz=15000 kx=4500 ky=4500
+support 77 77 spring3d kz=30000 kx=9000 ky=9000
+support 78 78 spring3d kz=30000 kx=9000 ky=9000
+support 79 79 spring3d kz=30000 kx=9000 ky=9000
+support 80 80 spring3d kz=30000 kx=9000 ky=9000
+support 81 81 spring3d kz=30000 kx=9000 ky=9000
+support 82 82 spring3d kz=30000 kx=9000 ky=9000
+support 83 83 spring3d kz=30000 kx=9000 ky=9000
+support 84 84 spring3d kz=30000 kx=9000 ky=9000
+support 85 85 spring3d kz=30000 kx=9000 ky=9000
+support 86 86 spring3d kz=30000 kx=9000 ky=9000
+support 87 87 spring3d kz=30000 kx=9000 ky=9000
+support 88 88 spring3d kz=30000 kx=9000 ky=9000
+support 89 89 spring3d kz=30000 kx=9000 ky=9000
+support 90 90 spring3d kz=30000 kx=9000 ky=9000
+support 91 91 spring3d kz=30000 kx=9000 ky=9000
+support 92 92 spring3d kz=30000 kx=9000 ky=9000
+support 93 93 spring3d kz=30000 kx=9000 ky=9000
+support 94 94 spring3d kz=30000 kx=9000 ky=9000
+support 95 95 spring3d kz=30000 kx=9000 ky=9000
+support 96 96 spring3d kz=30000 kx=9000 ky=9000
+support 97 97 spring3d kz=30000 kx=9000 ky=9000
+support 98 98 spring3d kz=30000 kx=9000 ky=9000
+support 99 99 spring3d kz=30000 kx=9000 ky=9000
+support 100 100 spring3d kz=15000 kx=4500 ky=4500
+support 101 101 spring3d kz=15000 kx=4500 ky=4500
+support 102 102 spring3d kz=30000 kx=9000 ky=9000
+support 103 103 spring3d kz=30000 kx=9000 ky=9000
+support 104 104 spring3d kz=30000 kx=9000 ky=9000
+support 105 105 spring3d kz=30000 kx=9000 ky=9000
+support 106 106 spring3d kz=30000 kx=9000 ky=9000
+support 107 107 spring3d kz=30000 kx=9000 ky=9000
+support 108 108 spring3d kz=30000 kx=9000 ky=9000
+support 109 109 spring3d kz=30000 kx=9000 ky=9000
+support 110 110 spring3d kz=30000 kx=9000 ky=9000
+support 111 111 spring3d kz=30000 kx=9000 ky=9000
+support 112 112 spring3d kz=30000 kx=9000 ky=9000
+support 113 113 spring3d kz=30000 kx=9000 ky=9000
+support 114 114 spring3d kz=30000 kx=9000 ky=9000
+support 115 115 spring3d kz=30000 kx=9000 ky=9000
+support 116 116 spring3d kz=30000 kx=9000 ky=9000
+support 117 117 spring3d kz=30000 kx=9000 ky=9000
+support 118 118 spring3d kz=30000 kx=9000 ky=9000
+support 119 119 spring3d kz=30000 kx=9000 ky=9000
+support 120 120 spring3d kz=30000 kx=9000 ky=9000
+support 121 121 spring3d kz=30000 kx=9000 ky=9000
+support 122 122 spring3d kz=30000 kx=9000 ky=9000
+support 123 123 spring3d kz=30000 kx=9000 ky=9000
+support 124 124 spring3d kz=30000 kx=9000 ky=9000
+support 125 125 spring3d kz=15000 kx=4500 ky=4500
+support 126 126 spring3d kz=15000 kx=4500 ky=4500
+support 127 127 spring3d kz=30000 kx=9000 ky=9000
+support 128 128 spring3d kz=30000 kx=9000 ky=9000
+support 129 129 spring3d kz=30000 kx=9000 ky=9000
+support 130 130 spring3d kz=30000 kx=9000 ky=9000
+support 131 131 spring3d kz=30000 kx=9000 ky=9000
+support 132 132 spring3d kz=30000 kx=9000 ky=9000
+support 133 133 spring3d kz=30000 kx=9000 ky=9000
+support 134 134 spring3d kz=30000 kx=9000 ky=9000
+support 135 135 spring3d kz=30000 kx=9000 ky=9000
+support 136 136 spring3d kz=30000 kx=9000 ky=9000
+support 137 137 spring3d kz=30000 kx=9000 ky=9000
+support 138 138 spring3d kz=30000 kx=9000 ky=9000
+support 139 139 spring3d kz=30000 kx=9000 ky=9000
+support 140 140 spring3d kz=30000 kx=9000 ky=9000
+support 141 141 spring3d kz=30000 kx=9000 ky=9000
+support 142 142 spring3d kz=30000 kx=9000 ky=9000
+support 143 143 spring3d kz=30000 kx=9000 ky=9000
+support 144 144 spring3d kz=30000 kx=9000 ky=9000
+support 145 145 spring3d kz=30000 kx=9000 ky=9000
+support 146 146 spring3d kz=30000 kx=9000 ky=9000
+support 147 147 spring3d kz=30000 kx=9000 ky=9000
+support 148 148 spring3d kz=30000 kx=9000 ky=9000
+support 149 149 spring3d kz=30000 kx=9000 ky=9000
+support 150 150 spring3d kz=15000 kx=4500 ky=4500
+support 151 151 spring3d kz=15000 kx=4500 ky=4500
+support 152 152 spring3d kz=30000 kx=9000 ky=9000
+support 153 153 spring3d kz=30000 kx=9000 ky=9000
+support 154 154 spring3d kz=30000 kx=9000 ky=9000
+support 155 155 spring3d kz=30000 kx=9000 ky=9000
+support 156 156 spring3d kz=30000 kx=9000 ky=9000
+support 157 157 spring3d kz=30000 kx=9000 ky=9000
+support 158 158 spring3d kz=30000 kx=9000 ky=9000
+support 159 159 spring3d kz=30000 kx=9000 ky=9000
+support 160 160 spring3d kz=30000 kx=9000 ky=9000
+support 161 161 spring3d kz=30000 kx=9000 ky=9000
+support 162 162 spring3d kz=30000 kx=9000 ky=9000
+support 163 163 spring3d kz=30000 kx=9000 ky=9000
+support 164 164 spring3d kz=30000 kx=9000 ky=9000
+support 165 165 spring3d kz=30000 kx=9000 ky=9000
+support 166 166 spring3d kz=30000 kx=9000 ky=9000
+support 167 167 spring3d kz=30000 kx=9000 ky=9000
+support 168 168 spring3d kz=30000 kx=9000 ky=9000
+support 169 169 spring3d kz=30000 kx=9000 ky=9000
+support 170 170 spring3d kz=30000 kx=9000 ky=9000
+support 171 171 spring3d kz=30000 kx=9000 ky=9000
+support 172 172 spring3d kz=30000 kx=9000 ky=9000
+support 173 173 spring3d kz=30000 kx=9000 ky=9000
+support 174 174 spring3d kz=30000 kx=9000 ky=9000
+support 175 175 spring3d kz=15000 kx=4500 ky=4500
+support 176 176 spring3d kz=15000 kx=4500 ky=4500
+support 177 177 spring3d kz=30000 kx=9000 ky=9000
+support 178 178 spring3d kz=30000 kx=9000 ky=9000
+support 179 179 spring3d kz=30000 kx=9000 ky=9000
+support 180 180 spring3d kz=30000 kx=9000 ky=9000
+support 181 181 spring3d kz=30000 kx=9000 ky=9000
+support 182 182 spring3d kz=30000 kx=9000 ky=9000
+support 183 183 spring3d kz=30000 kx=9000 ky=9000
+support 184 184 spring3d kz=30000 kx=9000 ky=9000
+support 185 185 spring3d kz=30000 kx=9000 ky=9000
+support 186 186 spring3d kz=30000 kx=9000 ky=9000
+support 187 187 spring3d kz=30000 kx=9000 ky=9000
+support 188 188 spring3d kz=30000 kx=9000 ky=9000
+support 189 189 spring3d kz=30000 kx=9000 ky=9000
+support 190 190 spring3d kz=30000 kx=9000 ky=9000
+support 191 191 spring3d kz=30000 kx=9000 ky=9000
+support 192 192 spring3d kz=30000 kx=9000 ky=9000
+support 193 193 spring3d kz=30000 kx=9000 ky=9000
+support 194 194 spring3d kz=30000 kx=9000 ky=9000
+support 195 195 spring3d kz=30000 kx=9000 ky=9000
+support 196 196 spring3d kz=30000 kx=9000 ky=9000
+support 197 197 spring3d kz=30000 kx=9000 ky=9000
+support 198 198 spring3d kz=30000 kx=9000 ky=9000
+support 199 199 spring3d kz=30000 kx=9000 ky=9000
+support 200 200 spring3d kz=15000 kx=4500 ky=4500
+support 201 201 spring3d kz=15000 kx=4500 ky=4500
+support 202 202 spring3d kz=30000 kx=9000 ky=9000
+support 203 203 spring3d kz=30000 kx=9000 ky=9000
+support 204 204 spring3d kz=30000 kx=9000 ky=9000
+support 205 205 spring3d kz=30000 kx=9000 ky=9000
+support 206 206 spring3d kz=30000 kx=9000 ky=9000
+support 207 207 spring3d kz=30000 kx=9000 ky=9000
+support 208 208 spring3d kz=30000 kx=9000 ky=9000
+support 209 209 spring3d kz=30000 kx=9000 ky=9000
+support 210 210 spring3d kz=30000 kx=9000 ky=9000
+support 211 211 spring3d kz=30000 kx=9000 ky=9000
+support 212 212 spring3d kz=30000 kx=9000 ky=9000
+support 213 213 spring3d kz=30000 kx=9000 ky=9000
+support 214 214 spring3d kz=30000 kx=9000 ky=9000
+support 215 215 spring3d kz=30000 kx=9000 ky=9000
+support 216 216 spring3d kz=30000 kx=9000 ky=9000
+support 217 217 spring3d kz=30000 kx=9000 ky=9000
+support 218 218 spring3d kz=30000 kx=9000 ky=9000
+support 219 219 spring3d kz=30000 kx=9000 ky=9000
+support 220 220 spring3d kz=30000 kx=9000 ky=9000
+support 221 221 spring3d kz=30000 kx=9000 ky=9000
+support 222 222 spring3d kz=30000 kx=9000 ky=9000
+support 223 223 spring3d kz=30000 kx=9000 ky=9000
+support 224 224 spring3d kz=30000 kx=9000 ky=9000
+support 225 225 spring3d kz=15000 kx=4500 ky=4500
+support 226 226 spring3d kz=15000 kx=4500 ky=4500
+support 227 227 spring3d kz=30000 kx=9000 ky=9000
+support 228 228 spring3d kz=30000 kx=9000 ky=9000
+support 229 229 spring3d kz=30000 kx=9000 ky=9000
+support 230 230 spring3d kz=30000 kx=9000 ky=9000
+support 231 231 spring3d kz=30000 kx=9000 ky=9000
+support 232 232 spring3d kz=30000 kx=9000 ky=9000
+support 233 233 spring3d kz=30000 kx=9000 ky=9000
+support 234 234 spring3d kz=30000 kx=9000 ky=9000
+support 235 235 spring3d kz=30000 kx=9000 ky=9000
+support 236 236 spring3d kz=30000 kx=9000 ky=9000
+support 237 237 spring3d kz=30000 kx=9000 ky=9000
+support 238 238 spring3d kz=30000 kx=9000 ky=9000
+support 239 239 spring3d kz=30000 kx=9000 ky=9000
+support 240 240 spring3d kz=30000 kx=9000 ky=9000
+support 241 241 spring3d kz=30000 kx=9000 ky=9000
+support 242 242 spring3d kz=30000 kx=9000 ky=9000
+support 243 243 spring3d kz=30000 kx=9000 ky=9000
+support 244 244 spring3d kz=30000 kx=9000 ky=9000
+support 245 245 spring3d kz=30000 kx=9000 ky=9000
+support 246 246 spring3d kz=30000 kx=9000 ky=9000
+support 247 247 spring3d kz=30000 kx=9000 ky=9000
+support 248 248 spring3d kz=30000 kx=9000 ky=9000
+support 249 249 spring3d kz=30000 kx=9000 ky=9000
+support 250 250 spring3d kz=15000 kx=4500 ky=4500
+support 251 251 spring3d kz=15000 kx=4500 ky=4500
+support 252 252 spring3d kz=30000 kx=9000 ky=9000
+support 253 253 spring3d kz=30000 kx=9000 ky=9000
+support 254 254 spring3d kz=30000 kx=9000 ky=9000
+support 255 255 spring3d kz=30000 kx=9000 ky=9000
+support 256 256 spring3d kz=30000 kx=9000 ky=9000
+support 257 257 spring3d kz=30000 kx=9000 ky=9000
+support 258 258 spring3d kz=30000 kx=9000 ky=9000
+support 259 259 spring3d kz=30000 kx=9000 ky=9000
+support 260 260 spring3d kz=30000 kx=9000 ky=9000
+support 261 261 spring3d kz=30000 kx=9000 ky=9000
+support 262 262 spring3d kz=30000 kx=9000 ky=9000
+support 263 263 spring3d kz=30000 kx=9000 ky=9000
+support 264 264 spring3d kz=30000 kx=9000 ky=9000
+support 265 265 spring3d kz=30000 kx=9000 ky=9000
+support 266 266 spring3d kz=30000 kx=9000 ky=9000
+support 267 267 spring3d kz=30000 kx=9000 ky=9000
+support 268 268 spring3d kz=30000 kx=9000 ky=9000
+support 269 269 spring3d kz=30000 kx=9000 ky=9000
+support 270 270 spring3d kz=30000 kx=9000 ky=9000
+support 271 271 spring3d kz=30000 kx=9000 ky=9000
+support 272 272 spring3d kz=30000 kx=9000 ky=9000
+support 273 273 spring3d kz=30000 kx=9000 ky=9000
+support 274 274 spring3d kz=30000 kx=9000 ky=9000
+support 275 275 spring3d kz=15000 kx=4500 ky=4500
+support 276 276 spring3d kz=15000 kx=4500 ky=4500
+support 277 277 spring3d kz=30000 kx=9000 ky=9000
+support 278 278 spring3d kz=30000 kx=9000 ky=9000
+support 279 279 spring3d kz=30000 kx=9000 ky=9000
+support 280 280 spring3d kz=30000 kx=9000 ky=9000
+support 281 281 spring3d kz=30000 kx=9000 ky=9000
+support 282 282 spring3d kz=30000 kx=9000 ky=9000
+support 283 283 spring3d kz=30000 kx=9000 ky=9000
+support 284 284 spring3d kz=30000 kx=9000 ky=9000
+support 285 285 spring3d kz=30000 kx=9000 ky=9000
+support 286 286 spring3d kz=30000 kx=9000 ky=9000
+support 287 287 spring3d kz=30000 kx=9000 ky=9000
+support 288 288 spring3d kz=30000 kx=9000 ky=9000
+support 289 289 spring3d kz=30000 kx=9000 ky=9000
+support 290 290 spring3d kz=30000 kx=9000 ky=9000
+support 291 291 spring3d kz=30000 kx=9000 ky=9000
+support 292 292 spring3d kz=30000 kx=9000 ky=9000
+support 293 293 spring3d kz=30000 kx=9000 ky=9000
+support 294 294 spring3d kz=30000 kx=9000 ky=9000
+support 295 295 spring3d kz=30000 kx=9000 ky=9000
+support 296 296 spring3d kz=30000 kx=9000 ky=9000
+support 297 297 spring3d kz=30000 kx=9000 ky=9000
+support 298 298 spring3d kz=30000 kx=9000 ky=9000
+support 299 299 spring3d kz=30000 kx=9000 ky=9000
+support 300 300 spring3d kz=15000 kx=4500 ky=4500
+support 301 301 spring3d kz=15000 kx=4500 ky=4500
+support 302 302 spring3d kz=30000 kx=9000 ky=9000
+support 303 303 spring3d kz=30000 kx=9000 ky=9000
+support 304 304 spring3d kz=30000 kx=9000 ky=9000
+support 305 305 spring3d kz=30000 kx=9000 ky=9000
+support 306 306 spring3d kz=30000 kx=9000 ky=9000
+support 307 307 spring3d kz=30000 kx=9000 ky=9000
+support 308 308 spring3d kz=30000 kx=9000 ky=9000
+support 309 309 spring3d kz=30000 kx=9000 ky=9000
+support 310 310 spring3d kz=30000 kx=9000 ky=9000
+support 311 311 spring3d kz=30000 kx=9000 ky=9000
+support 312 312 spring3d kz=30000 kx=9000 ky=9000
+support 313 313 spring3d kz=30000 kx=9000 ky=9000
+support 314 314 spring3d kz=30000 kx=9000 ky=9000
+support 315 315 spring3d kz=30000 kx=9000 ky=9000
+support 316 316 spring3d kz=30000 kx=9000 ky=9000
+support 317 317 spring3d kz=30000 kx=9000 ky=9000
+support 318 318 spring3d kz=30000 kx=9000 ky=9000
+support 319 319 spring3d kz=30000 kx=9000 ky=9000
+support 320 320 spring3d kz=30000 kx=9000 ky=9000
+support 321 321 spring3d kz=30000 kx=9000 ky=9000
+support 322 322 spring3d kz=30000 kx=9000 ky=9000
+support 323 323 spring3d kz=30000 kx=9000 ky=9000
+support 324 324 spring3d kz=30000 kx=9000 ky=9000
+support 325 325 spring3d kz=15000 kx=4500 ky=4500
+support 326 326 spring3d kz=15000 kx=4500 ky=4500
+support 327 327 spring3d kz=30000 kx=9000 ky=9000
+support 328 328 spring3d kz=30000 kx=9000 ky=9000
+support 329 329 spring3d kz=30000 kx=9000 ky=9000
+support 330 330 spring3d kz=30000 kx=9000 ky=9000
+support 331 331 spring3d kz=30000 kx=9000 ky=9000
+support 332 332 spring3d kz=30000 kx=9000 ky=9000
+support 333 333 spring3d kz=30000 kx=9000 ky=9000
+support 334 334 spring3d kz=30000 kx=9000 ky=9000
+support 335 335 spring3d kz=30000 kx=9000 ky=9000
+support 336 336 spring3d kz=30000 kx=9000 ky=9000
+support 337 337 spring3d kz=30000 kx=9000 ky=9000
+support 338 338 spring3d kz=30000 kx=9000 ky=9000
+support 339 339 spring3d kz=30000 kx=9000 ky=9000
+support 340 340 spring3d kz=30000 kx=9000 ky=9000
+support 341 341 spring3d kz=30000 kx=9000 ky=9000
+support 342 342 spring3d kz=30000 kx=9000 ky=9000
+support 343 343 spring3d kz=30000 kx=9000 ky=9000
+support 344 344 spring3d kz=30000 kx=9000 ky=9000
+support 345 345 spring3d kz=30000 kx=9000 ky=9000
+support 346 346 spring3d kz=30000 kx=9000 ky=9000
+support 347 347 spring3d kz=30000 kx=9000 ky=9000
+support 348 348 spring3d kz=30000 kx=9000 ky=9000
+support 349 349 spring3d kz=30000 kx=9000 ky=9000
+support 350 350 spring3d kz=15000 kx=4500 ky=4500
+support 351 351 spring3d kz=15000 kx=4500 ky=4500
+support 352 352 spring3d kz=30000 kx=9000 ky=9000
+support 353 353 spring3d kz=30000 kx=9000 ky=9000
+support 354 354 spring3d kz=30000 kx=9000 ky=9000
+support 355 355 spring3d kz=30000 kx=9000 ky=9000
+support 356 356 spring3d kz=30000 kx=9000 ky=9000
+support 357 357 spring3d kz=30000 kx=9000 ky=9000
+support 358 358 spring3d kz=30000 kx=9000 ky=9000
+support 359 359 spring3d kz=30000 kx=9000 ky=9000
+support 360 360 spring3d kz=30000 kx=9000 ky=9000
+support 361 361 spring3d kz=30000 kx=9000 ky=9000
+support 362 362 spring3d kz=30000 kx=9000 ky=9000
+support 363 363 spring3d kz=30000 kx=9000 ky=9000
+support 364 364 spring3d kz=30000 kx=9000 ky=9000
+support 365 365 spring3d kz=30000 kx=9000 ky=9000
+support 366 366 spring3d kz=30000 kx=9000 ky=9000
+support 367 367 spring3d kz=30000 kx=9000 ky=9000
+support 368 368 spring3d kz=30000 kx=9000 ky=9000
+support 369 369 spring3d kz=30000 kx=9000 ky=9000
+support 370 370 spring3d kz=30000 kx=9000 ky=9000
+support 371 371 spring3d kz=30000 kx=9000 ky=9000
+support 372 372 spring3d kz=30000 kx=9000 ky=9000
+support 373 373 spring3d kz=30000 kx=9000 ky=9000
+support 374 374 spring3d kz=30000 kx=9000 ky=9000
+support 375 375 spring3d kz=15000 kx=4500 ky=4500
+support 376 376 spring3d kz=15000 kx=4500 ky=4500
+support 377 377 spring3d kz=30000 kx=9000 ky=9000
+support 378 378 spring3d kz=30000 kx=9000 ky=9000
+support 379 379 spring3d kz=30000 kx=9000 ky=9000
+support 380 380 spring3d kz=30000 kx=9000 ky=9000
+support 381 381 spring3d kz=30000 kx=9000 ky=9000
+support 382 382 spring3d kz=30000 kx=9000 ky=9000
+support 383 383 spring3d kz=30000 kx=9000 ky=9000
+support 384 384 spring3d kz=30000 kx=9000 ky=9000
+support 385 385 spring3d kz=30000 kx=9000 ky=9000
+support 386 386 spring3d kz=30000 kx=9000 ky=9000
+support 387 387 spring3d kz=30000 kx=9000 ky=9000
+support 388 388 spring3d kz=30000 kx=9000 ky=9000
+support 389 389 spring3d kz=30000 kx=9000 ky=9000
+support 390 390 spring3d kz=30000 kx=9000 ky=9000
+support 391 391 spring3d kz=30000 kx=9000 ky=9000
+support 392 392 spring3d kz=30000 kx=9000 ky=9000
+support 393 393 spring3d kz=30000 kx=9000 ky=9000
+support 394 394 spring3d kz=30000 kx=9000 ky=9000
+support 395 395 spring3d kz=30000 kx=9000 ky=9000
+support 396 396 spring3d kz=30000 kx=9000 ky=9000
+support 397 397 spring3d kz=30000 kx=9000 ky=9000
+support 398 398 spring3d kz=30000 kx=9000 ky=9000
+support 399 399 spring3d kz=30000 kx=9000 ky=9000
+support 400 400 spring3d kz=15000 kx=4500 ky=4500
+support 401 401 spring3d kz=15000 kx=4500 ky=4500
+support 402 402 spring3d kz=30000 kx=9000 ky=9000
+support 403 403 spring3d kz=30000 kx=9000 ky=9000
+support 404 404 spring3d kz=30000 kx=9000 ky=9000
+support 405 405 spring3d kz=30000 kx=9000 ky=9000
+support 406 406 spring3d kz=30000 kx=9000 ky=9000
+support 407 407 spring3d kz=30000 kx=9000 ky=9000
+support 408 408 spring3d kz=30000 kx=9000 ky=9000
+support 409 409 spring3d kz=30000 kx=9000 ky=9000
+support 410 410 spring3d kz=30000 kx=9000 ky=9000
+support 411 411 spring3d kz=30000 kx=9000 ky=9000
+support 412 412 spring3d kz=30000 kx=9000 ky=9000
+support 413 413 spring3d kz=30000 kx=9000 ky=9000
+support 414 414 spring3d kz=30000 kx=9000 ky=9000
+support 415 415 spring3d kz=30000 kx=9000 ky=9000
+support 416 416 spring3d kz=30000 kx=9000 ky=9000
+support 417 417 spring3d kz=30000 kx=9000 ky=9000
+support 418 418 spring3d kz=30000 kx=9000 ky=9000
+support 419 419 spring3d kz=30000 kx=9000 ky=9000
+support 420 420 spring3d kz=30000 kx=9000 ky=9000
+support 421 421 spring3d kz=30000 kx=9000 ky=9000
+support 422 422 spring3d kz=30000 kx=9000 ky=9000
+support 423 423 spring3d kz=30000 kx=9000 ky=9000
+support 424 424 spring3d kz=30000 kx=9000 ky=9000
+support 425 425 spring3d kz=15000 kx=4500 ky=4500
+support 426 426 spring3d kz=15000 kx=4500 ky=4500
+support 427 427 spring3d kz=30000 kx=9000 ky=9000
+support 428 428 spring3d kz=30000 kx=9000 ky=9000
+support 429 429 spring3d kz=30000 kx=9000 ky=9000
+support 430 430 spring3d kz=30000 kx=9000 ky=9000
+support 431 431 spring3d kz=30000 kx=9000 ky=9000
+support 432 432 spring3d kz=30000 kx=9000 ky=9000
+support 433 433 spring3d kz=30000 kx=9000 ky=9000
+support 434 434 spring3d kz=30000 kx=9000 ky=9000
+support 435 435 spring3d kz=30000 kx=9000 ky=9000
+support 436 436 spring3d kz=30000 kx=9000 ky=9000
+support 437 437 spring3d kz=30000 kx=9000 ky=9000
+support 438 438 spring3d kz=30000 kx=9000 ky=9000
+support 439 439 spring3d kz=30000 kx=9000 ky=9000
+support 440 440 spring3d kz=30000 kx=9000 ky=9000
+support 441 441 spring3d kz=30000 kx=9000 ky=9000
+support 442 442 spring3d kz=30000 kx=9000 ky=9000
+support 443 443 spring3d kz=30000 kx=9000 ky=9000
+support 444 444 spring3d kz=30000 kx=9000 ky=9000
+support 445 445 spring3d kz=30000 kx=9000 ky=9000
+support 446 446 spring3d kz=30000 kx=9000 ky=9000
+support 447 447 spring3d kz=30000 kx=9000 ky=9000
+support 448 448 spring3d kz=30000 kx=9000 ky=9000
+support 449 449 spring3d kz=30000 kx=9000 ky=9000
+support 450 450 spring3d kz=15000 kx=4500 ky=4500
+support 451 451 spring3d kz=15000 kx=4500 ky=4500
+support 452 452 spring3d kz=30000 kx=9000 ky=9000
+support 453 453 spring3d kz=30000 kx=9000 ky=9000
+support 454 454 spring3d kz=30000 kx=9000 ky=9000
+support 455 455 spring3d kz=30000 kx=9000 ky=9000
+support 456 456 spring3d kz=30000 kx=9000 ky=9000
+support 457 457 spring3d kz=30000 kx=9000 ky=9000
+support 458 458 spring3d kz=30000 kx=9000 ky=9000
+support 459 459 spring3d kz=30000 kx=9000 ky=9000
+support 460 460 spring3d kz=30000 kx=9000 ky=9000
+support 461 461 spring3d kz=30000 kx=9000 ky=9000
+support 462 462 spring3d kz=30000 kx=9000 ky=9000
+support 463 463 spring3d kz=30000 kx=9000 ky=9000
+support 464 464 spring3d kz=30000 kx=9000 ky=9000
+support 465 465 spring3d kz=30000 kx=9000 ky=9000
+support 466 466 spring3d kz=30000 kx=9000 ky=9000
+support 467 467 spring3d kz=30000 kx=9000 ky=9000
+support 468 468 spring3d kz=30000 kx=9000 ky=9000
+support 469 469 spring3d kz=30000 kx=9000 ky=9000
+support 470 470 spring3d kz=30000 kx=9000 ky=9000
+support 471 471 spring3d kz=30000 kx=9000 ky=9000
+support 472 472 spring3d kz=30000 kx=9000 ky=9000
+support 473 473 spring3d kz=30000 kx=9000 ky=9000
+support 474 474 spring3d kz=30000 kx=9000 ky=9000
+support 475 475 spring3d kz=15000 kx=4500 ky=4500
+support 476 476 spring3d kz=15000 kx=4500 ky=4500
+support 477 477 spring3d kz=30000 kx=9000 ky=9000
+support 478 478 spring3d kz=30000 kx=9000 ky=9000
+support 479 479 spring3d kz=30000 kx=9000 ky=9000
+support 480 480 spring3d kz=30000 kx=9000 ky=9000
+support 481 481 spring3d kz=30000 kx=9000 ky=9000
+support 482 482 spring3d kz=30000 kx=9000 ky=9000
+support 483 483 spring3d kz=30000 kx=9000 ky=9000
+support 484 484 spring3d kz=30000 kx=9000 ky=9000
+support 485 485 spring3d kz=30000 kx=9000 ky=9000
+support 486 486 spring3d kz=30000 kx=9000 ky=9000
+support 487 487 spring3d kz=30000 kx=9000 ky=9000
+support 488 488 spring3d kz=30000 kx=9000 ky=9000
+support 489 489 spring3d kz=30000 kx=9000 ky=9000
+support 490 490 spring3d kz=30000 kx=9000 ky=9000
+support 491 491 spring3d kz=30000 kx=9000 ky=9000
+support 492 492 spring3d kz=30000 kx=9000 ky=9000
+support 493 493 spring3d kz=30000 kx=9000 ky=9000
+support 494 494 spring3d kz=30000 kx=9000 ky=9000
+support 495 495 spring3d kz=30000 kx=9000 ky=9000
+support 496 496 spring3d kz=30000 kx=9000 ky=9000
+support 497 497 spring3d kz=30000 kx=9000 ky=9000
+support 498 498 spring3d kz=30000 kx=9000 ky=9000
+support 499 499 spring3d kz=30000 kx=9000 ky=9000
+support 500 500 spring3d kz=15000 kx=4500 ky=4500
+support 501 501 spring3d kz=15000 kx=4500 ky=4500
+support 502 502 spring3d kz=30000 kx=9000 ky=9000
+support 503 503 spring3d kz=30000 kx=9000 ky=9000
+support 504 504 spring3d kz=30000 kx=9000 ky=9000
+support 505 505 spring3d kz=30000 kx=9000 ky=9000
+support 506 506 spring3d kz=30000 kx=9000 ky=9000
+support 507 507 spring3d kz=30000 kx=9000 ky=9000
+support 508 508 spring3d kz=30000 kx=9000 ky=9000
+support 509 509 spring3d kz=30000 kx=9000 ky=9000
+support 510 510 spring3d kz=30000 kx=9000 ky=9000
+support 511 511 spring3d kz=30000 kx=9000 ky=9000
+support 512 512 spring3d kz=30000 kx=9000 ky=9000
+support 513 513 spring3d kz=30000 kx=9000 ky=9000
+support 514 514 spring3d kz=30000 kx=9000 ky=9000
+support 515 515 spring3d kz=30000 kx=9000 ky=9000
+support 516 516 spring3d kz=30000 kx=9000 ky=9000
+support 517 517 spring3d kz=30000 kx=9000 ky=9000
+support 518 518 spring3d kz=30000 kx=9000 ky=9000
+support 519 519 spring3d kz=30000 kx=9000 ky=9000
+support 520 520 spring3d kz=30000 kx=9000 ky=9000
+support 521 521 spring3d kz=30000 kx=9000 ky=9000
+support 522 522 spring3d kz=30000 kx=9000 ky=9000
+support 523 523 spring3d kz=30000 kx=9000 ky=9000
+support 524 524 spring3d kz=30000 kx=9000 ky=9000
+support 525 525 spring3d kz=15000 kx=4500 ky=4500
+support 526 526 spring3d kz=15000 kx=4500 ky=4500
+support 527 527 spring3d kz=30000 kx=9000 ky=9000
+support 528 528 spring3d kz=30000 kx=9000 ky=9000
+support 529 529 spring3d kz=30000 kx=9000 ky=9000
+support 530 530 spring3d kz=30000 kx=9000 ky=9000
+support 531 531 spring3d kz=30000 kx=9000 ky=9000
+support 532 532 spring3d kz=30000 kx=9000 ky=9000
+support 533 533 spring3d kz=30000 kx=9000 ky=9000
+support 534 534 spring3d kz=30000 kx=9000 ky=9000
+support 535 535 spring3d kz=30000 kx=9000 ky=9000
+support 536 536 spring3d kz=30000 kx=9000 ky=9000
+support 537 537 spring3d kz=30000 kx=9000 ky=9000
+support 538 538 spring3d kz=30000 kx=9000 ky=9000
+support 539 539 spring3d kz=30000 kx=9000 ky=9000
+support 540 540 spring3d kz=30000 kx=9000 ky=9000
+support 541 541 spring3d kz=30000 kx=9000 ky=9000
+support 542 542 spring3d kz=30000 kx=9000 ky=9000
+support 543 543 spring3d kz=30000 kx=9000 ky=9000
+support 544 544 spring3d kz=30000 kx=9000 ky=9000
+support 545 545 spring3d kz=30000 kx=9000 ky=9000
+support 546 546 spring3d kz=30000 kx=9000 ky=9000
+support 547 547 spring3d kz=30000 kx=9000 ky=9000
+support 548 548 spring3d kz=30000 kx=9000 ky=9000
+support 549 549 spring3d kz=30000 kx=9000 ky=9000
+support 550 550 spring3d kz=15000 kx=4500 ky=4500
+support 551 551 spring3d kz=15000 kx=4500 ky=4500
+support 552 552 spring3d kz=30000 kx=9000 ky=9000
+support 553 553 spring3d kz=30000 kx=9000 ky=9000
+support 554 554 spring3d kz=30000 kx=9000 ky=9000
+support 555 555 spring3d kz=30000 kx=9000 ky=9000
+support 556 556 spring3d kz=30000 kx=9000 ky=9000
+support 557 557 spring3d kz=30000 kx=9000 ky=9000
+support 558 558 spring3d kz=30000 kx=9000 ky=9000
+support 559 559 spring3d kz=30000 kx=9000 ky=9000
+support 560 560 spring3d kz=30000 kx=9000 ky=9000
+support 561 561 spring3d kz=30000 kx=9000 ky=9000
+support 562 562 spring3d kz=30000 kx=9000 ky=9000
+support 563 563 spring3d kz=30000 kx=9000 ky=9000
+support 564 564 spring3d kz=30000 kx=9000 ky=9000
+support 565 565 spring3d kz=30000 kx=9000 ky=9000
+support 566 566 spring3d kz=30000 kx=9000 ky=9000
+support 567 567 spring3d kz=30000 kx=9000 ky=9000
+support 568 568 spring3d kz=30000 kx=9000 ky=9000
+support 569 569 spring3d kz=30000 kx=9000 ky=9000
+support 570 570 spring3d kz=30000 kx=9000 ky=9000
+support 571 571 spring3d kz=30000 kx=9000 ky=9000
+support 572 572 spring3d kz=30000 kx=9000 ky=9000
+support 573 573 spring3d kz=30000 kx=9000 ky=9000
+support 574 574 spring3d kz=30000 kx=9000 ky=9000
+support 575 575 spring3d kz=15000 kx=4500 ky=4500
+support 576 576 spring3d kz=15000 kx=4500 ky=4500
+support 577 577 spring3d kz=30000 kx=9000 ky=9000
+support 578 578 spring3d kz=30000 kx=9000 ky=9000
+support 579 579 spring3d kz=30000 kx=9000 ky=9000
+support 580 580 spring3d kz=30000 kx=9000 ky=9000
+support 581 581 spring3d kz=30000 kx=9000 ky=9000
+support 582 582 spring3d kz=30000 kx=9000 ky=9000
+support 583 583 spring3d kz=30000 kx=9000 ky=9000
+support 584 584 spring3d kz=30000 kx=9000 ky=9000
+support 585 585 spring3d kz=30000 kx=9000 ky=9000
+support 586 586 spring3d kz=30000 kx=9000 ky=9000
+support 587 587 spring3d kz=30000 kx=9000 ky=9000
+support 588 588 spring3d kz=30000 kx=9000 ky=9000
+support 589 589 spring3d kz=30000 kx=9000 ky=9000
+support 590 590 spring3d kz=30000 kx=9000 ky=9000
+support 591 591 spring3d kz=30000 kx=9000 ky=9000
+support 592 592 spring3d kz=30000 kx=9000 ky=9000
+support 593 593 spring3d kz=30000 kx=9000 ky=9000
+support 594 594 spring3d kz=30000 kx=9000 ky=9000
+support 595 595 spring3d kz=30000 kx=9000 ky=9000
+support 596 596 spring3d kz=30000 kx=9000 ky=9000
+support 597 597 spring3d kz=30000 kx=9000 ky=9000
+support 598 598 spring3d kz=30000 kx=9000 ky=9000
+support 599 599 spring3d kz=30000 kx=9000 ky=9000
+support 600 600 spring3d kz=15000 kx=4500 ky=4500
+support 601 601 spring3d kz=7500 kx=2250 ky=2250
+support 602 602 spring3d kz=15000 kx=4500 ky=4500
+support 603 603 spring3d kz=15000 kx=4500 ky=4500
+support 604 604 spring3d kz=15000 kx=4500 ky=4500
+support 605 605 spring3d kz=15000 kx=4500 ky=4500
+support 606 606 spring3d kz=15000 kx=4500 ky=4500
+support 607 607 spring3d kz=15000 kx=4500 ky=4500
+support 608 608 spring3d kz=15000 kx=4500 ky=4500
+support 609 609 spring3d kz=15000 kx=4500 ky=4500
+support 610 610 spring3d kz=15000 kx=4500 ky=4500
+support 611 611 spring3d kz=15000 kx=4500 ky=4500
+support 612 612 spring3d kz=15000 kx=4500 ky=4500
+support 613 613 spring3d kz=15000 kx=4500 ky=4500
+support 614 614 spring3d kz=15000 kx=4500 ky=4500
+support 615 615 spring3d kz=15000 kx=4500 ky=4500
+support 616 616 spring3d kz=15000 kx=4500 ky=4500
+support 617 617 spring3d kz=15000 kx=4500 ky=4500
+support 618 618 spring3d kz=15000 kx=4500 ky=4500
+support 619 619 spring3d kz=15000 kx=4500 ky=4500
+support 620 620 spring3d kz=15000 kx=4500 ky=4500
+support 621 621 spring3d kz=15000 kx=4500 ky=4500
+support 622 622 spring3d kz=15000 kx=4500 ky=4500
+support 623 623 spring3d kz=15000 kx=4500 ky=4500
+support 624 624 spring3d kz=15000 kx=4500 ky=4500
+support 625 625 spring3d kz=7500 kx=2250 ky=2250
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+
+load nodal3d 1 nodeId=55 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 2 nodeId=105 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 3 nodeId=155 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 4 nodeId=205 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 5 nodeId=255 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 6 nodeId=305 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 7 nodeId=355 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 8 nodeId=405 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 9 nodeId=455 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 10 nodeId=505 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 11 nodeId=555 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 12 nodeId=56 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 13 nodeId=106 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 14 nodeId=156 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 15 nodeId=206 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 16 nodeId=256 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 17 nodeId=306 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 18 nodeId=356 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 19 nodeId=406 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 20 nodeId=456 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 21 nodeId=506 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 22 nodeId=556 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 23 nodeId=62 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 24 nodeId=112 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 25 nodeId=162 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 26 nodeId=212 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 27 nodeId=262 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 28 nodeId=312 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 29 nodeId=362 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 30 nodeId=412 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 31 nodeId=462 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 32 nodeId=512 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 33 nodeId=562 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 34 nodeId=63 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 35 nodeId=113 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 36 nodeId=163 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 37 nodeId=213 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 38 nodeId=263 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 39 nodeId=313 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 40 nodeId=363 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 41 nodeId=413 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 42 nodeId=463 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 43 nodeId=513 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 44 nodeId=563 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 45 nodeId=69 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 46 nodeId=119 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 47 nodeId=169 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 48 nodeId=219 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 49 nodeId=269 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 50 nodeId=319 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 51 nodeId=369 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 52 nodeId=419 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 53 nodeId=469 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 54 nodeId=519 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 55 nodeId=569 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 56 nodeId=70 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 57 nodeId=120 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 58 nodeId=170 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 59 nodeId=220 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 60 nodeId=270 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 61 nodeId=320 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 62 nodeId=370 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 63 nodeId=420 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 64 nodeId=470 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 65 nodeId=520 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 66 nodeId=570 fx=0 fy=0 fz=-50 mx=0 my=0 mz=0 caseId=2
+load nodal3d 67 nodeId=309 fx=0 fy=0 fz=-35 mx=0 my=0 mz=0 caseId=3
+load nodal3d 68 nodeId=310 fx=0 fy=0 fz=-35 mx=0 my=0 mz=0 caseId=3

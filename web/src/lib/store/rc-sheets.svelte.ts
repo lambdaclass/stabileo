@@ -24,7 +24,7 @@ import { slabOutlines } from '../model/building/slab-outlines';
 import { BRIDGE_GROUP_KIND } from '../bridge/apply';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
-import { materialFamilyOf } from '../model/material-family';
+import { materialFamilyOf, CONCRETE_E_BAND_MPA } from '../model/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { applyPlateMeshes, physicalPlates, planPlateMesh, plateEntry, plateShellKeys, plateStatus, type PlateMeshPlan } from './physical-plates';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
@@ -474,10 +474,17 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
 /** The shells a beam may take as its flange: concrete slabs, never a steel deck or a timber panel beside it. */
 const concreteQuads = () => new Map([...modelStore.quads].filter(([, q]) => inConcrete((q as { materialId?: number }).materialId)));
 
-/** A member of steel, timber or another metal is none of the sheets' business; one with no strength recorded is read as concrete. */
-function inConcrete(materialId: number | undefined): boolean {
-  const family = materialFamilyOf(materialId !== undefined ? (modelStore.materials.get(materialId) as never) : undefined, catalogueGradeFamily).family;
-  return family === 'concrete' || family === 'unknown';
+/**
+ * A member of steel, timber or another metal is none of the sheets' business; one with no strength
+ * recorded is read as concrete unless its modulus rules concrete out (an OSB sheathing panel, 3800 MPa).
+ */
+export function inConcrete(materialId: number | undefined): boolean {
+  const material = materialId !== undefined ? (modelStore.materials.get(materialId) as { e?: number } | undefined) : undefined;
+  const family = materialFamilyOf(material as never, catalogueGradeFamily).family;
+  if (family === 'concrete') return true;
+  if (family !== 'unknown') return false;
+  const e = material?.e;
+  return e === undefined || !Number.isFinite(e) || (e >= CONCRETE_E_BAND_MPA.min && e <= CONCRETE_E_BAND_MPA.max);
 }
 
 const fcOfMaterialId = (id: number | undefined) => concreteFc((id !== undefined ? modelStore.materials.get(id) : undefined) as never) ?? DEFAULT_FC;

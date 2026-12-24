@@ -69,24 +69,48 @@ export function heldBars(n: number, pitch: number, dia: number, rule: HeldRule):
   const all = Array.from({ length: n }, (_, i) => i + 1);
   if ((rule.minCount ?? 0) >= n) return all;
   const half = Math.floor(n / 2), mid = n % 2 ? (n + 1) / 2 : 0;
-  let best: { held: number[]; gap: number } | null = null;
-  for (let mask = 0; mask < 1 << half; mask++) {
+  const found: { best: { held: number[]; gap: number } | null } = { best: null };
+  const consider = (set: Set<number>) => {
+    if (set.size < (rule.minCount ?? 0)) return;
+    const at = [0, ...[...set].sort((p, q) => p - q), n + 1];
+    const runs = at.slice(1).map((x, i) => x - at[i]!);
+    if (rule.alternate && runs.some((r) => r > 2)) return;
+    if (rule.maxRun !== undefined && runs.some((r) => r * pitch > rule.maxRun! + 1e-9)) return;
+    const limit = rule.limit;
+    if (limit !== undefined && !all.filter((i) => !set.has(i)).every((i) => Math.min(...at.map((j) => Math.abs(i - j))) * pitch - dia / 1000 <= limit + 1e-9)) return;
+    const gap = Math.max(...runs);
+    const best = found.best;
+    if (!best || set.size < best.held.length || (set.size === best.held.length && gap < best.gap)) found.best = { held: at.slice(1, -1), gap };
+  };
+  // Every symmetric set is 2^(n/2) of them: past this a pier's face would hang the sheet, so only evenly stepped sets are tried.
+  const exact = half <= EXACT_HALF;
+  for (const left of exact ? symmetricHalves(half) : steppedHalves(half)) {
     for (const withMid of mid ? [false, true] : [false]) {
       const set = new Set<number>();
-      for (let i = 0; i < half; i++) if (mask & (1 << i)) { set.add(i + 1); set.add(n - i); }
+      for (const i of left) { set.add(i); set.add(n + 1 - i); }
       if (withMid) set.add(mid);
-      if (set.size < (rule.minCount ?? 0)) continue;
-      const at = [0, ...[...set].sort((p, q) => p - q), n + 1];
-      const runs = at.slice(1).map((x, i) => x - at[i]!);
-      if (rule.alternate && runs.some((r) => r > 2)) continue;
-      if (rule.maxRun !== undefined && runs.some((r) => r * pitch > rule.maxRun! + 1e-9)) continue;
-      const limit = rule.limit;
-      if (limit !== undefined && !all.filter((i) => !set.has(i)).every((i) => Math.min(...at.map((j) => Math.abs(i - j))) * pitch - dia / 1000 <= limit + 1e-9)) continue;
-      const gap = Math.max(...runs);
-      if (!best || set.size < best.held.length || (set.size === best.held.length && gap < best.gap)) best = { held: at.slice(1, -1), gap };
+      consider(set);
     }
   }
-  return best?.held ?? all;
+  return found.best?.held ?? all;
+}
+
+const EXACT_HALF = 14;
+
+function* symmetricHalves(half: number): Generator<number[]> {
+  for (let mask = 0; mask < 1 << half; mask++) {
+    const left: number[] = [];
+    for (let i = 0; i < half; i++) if (mask & (1 << i)) left.push(i + 1);
+    yield left;
+  }
+}
+
+/** The bars of a half held every `step`, counted from the corner and from the middle, for every step. */
+function* steppedHalves(half: number): Generator<number[]> {
+  for (let step = half + 1; step >= 1; step--) {
+    yield Array.from({ length: Math.floor(half / step) }, (_, k) => (k + 1) * step);
+    yield Array.from({ length: Math.floor(half / step) }, (_, k) => half - k * step).filter((i) => i >= 1);
+  }
 }
 
 /** Every distinct symmetric set of held bars a face can take under `rule`, fewest first. */

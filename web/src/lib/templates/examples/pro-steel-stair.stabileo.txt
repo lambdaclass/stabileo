@@ -1,0 +1,208 @@
+stabileo-model 1
+# A steel stair of two flights a storey up, each flight two UPN 200 stringers 1.1 m apart carrying
+# angle treads, and a landing between them cantilevered from the wall on IPE 200 beams. Its loads are
+# written in the model: the steel's weight, 0.5 kN/m² for the treads' plate and the CIRSOC 101
+# Tabla 4.1 live load for stairs, 5 kN/m², over each tread's 28 cm.
+name "Escalera metálica de zancas"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0.28 0 0.1333333333
+node 3 0.56 0 0.2666666667
+node 4 0.84 0 0.4
+node 5 1.12 0 0.5333333333
+node 6 1.4 0 0.6666666667
+node 7 1.68 0 0.8
+node 8 1.96 0 0.9333333333
+node 9 2.24 0 1.066666667
+node 10 2.52 0 1.2
+node 11 2.8 0 1.333333333
+node 12 3.08 0 1.466666667
+node 13 3.36 0 1.6
+node 14 0 1.1 0
+node 15 0.28 1.1 0.1333333333
+node 16 0.56 1.1 0.2666666667
+node 17 0.84 1.1 0.4
+node 18 1.12 1.1 0.5333333333
+node 19 1.4 1.1 0.6666666667
+node 20 1.68 1.1 0.8
+node 21 1.96 1.1 0.9333333333
+node 22 2.24 1.1 1.066666667
+node 23 2.52 1.1 1.2
+node 24 2.8 1.1 1.333333333
+node 25 3.08 1.1 1.466666667
+node 26 3.36 1.1 1.6
+node 27 3.36 2.4 1.6
+node 28 3.08 2.4 1.733333333
+node 29 2.8 2.4 1.866666667
+node 30 2.52 2.4 2
+node 31 2.24 2.4 2.133333333
+node 32 1.96 2.4 2.266666667
+node 33 1.68 2.4 2.4
+node 34 1.4 2.4 2.533333333
+node 35 1.12 2.4 2.666666667
+node 36 0.84 2.4 2.8
+node 37 0.56 2.4 2.933333333
+node 38 0.28 2.4 3.066666667
+node 39 0 2.4 3.2
+node 40 3.36 3.5 1.6
+node 41 3.08 3.5 1.733333333
+node 42 2.8 3.5 1.866666667
+node 43 2.52 3.5 2
+node 44 2.24 3.5 2.133333333
+node 45 1.96 3.5 2.266666667
+node 46 1.68 3.5 2.4
+node 47 1.4 3.5 2.533333333
+node 48 1.12 3.5 2.666666667
+node 49 0.84 3.5 2.8
+node 50 0.56 3.5 2.933333333
+node 51 0.28 3.5 3.066666667
+node 52 0 3.5 3.2
+node 53 4.56 0 1.6
+node 54 4.56 1.1 1.6
+node 55 4.56 2.4 1.6
+node 56 4.56 3.5 1.6
+
+material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
+section 1 name="UPN 200" profileFamily="UPN" shape="U" a=0.00322 iy=0.0000191 iz=0.00000148 b=0.075 h=0.2 tw=0.0085 tf=0.0115
+section 2 name="L 50x50x5" profileFamily="L" shape="L" a=0.00048 iy=1.1e-7 iz=1.1e-7 b=0.05 h=0.05 t=0.005
+section 3 name="IPE 200" profileFamily="IPE" shape="I" a=0.00285 iy=0.00001943 iz=0.00000142 b=0.1 h=0.2 tw=0.0056 tf=0.0085
+member 1 frame 1 2 materialId=1 sectionId=1
+member 2 frame 2 3 materialId=1 sectionId=1
+member 3 frame 3 4 materialId=1 sectionId=1
+member 4 frame 4 5 materialId=1 sectionId=1
+member 5 frame 5 6 materialId=1 sectionId=1
+member 6 frame 6 7 materialId=1 sectionId=1
+member 7 frame 7 8 materialId=1 sectionId=1
+member 8 frame 8 9 materialId=1 sectionId=1
+member 9 frame 9 10 materialId=1 sectionId=1
+member 10 frame 10 11 materialId=1 sectionId=1
+member 11 frame 11 12 materialId=1 sectionId=1
+member 12 frame 12 13 materialId=1 sectionId=1
+member 13 frame 14 15 materialId=1 sectionId=1
+member 14 frame 15 16 materialId=1 sectionId=1
+member 15 frame 16 17 materialId=1 sectionId=1
+member 16 frame 17 18 materialId=1 sectionId=1
+member 17 frame 18 19 materialId=1 sectionId=1
+member 18 frame 19 20 materialId=1 sectionId=1
+member 19 frame 20 21 materialId=1 sectionId=1
+member 20 frame 21 22 materialId=1 sectionId=1
+member 21 frame 22 23 materialId=1 sectionId=1
+member 22 frame 23 24 materialId=1 sectionId=1
+member 23 frame 24 25 materialId=1 sectionId=1
+member 24 frame 25 26 materialId=1 sectionId=1
+member 25 frame 2 15 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 26 frame 3 16 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 27 frame 4 17 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 28 frame 5 18 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 29 frame 6 19 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 30 frame 7 20 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 31 frame 8 21 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 32 frame 9 22 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 33 frame 10 23 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 34 frame 11 24 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 35 frame 12 25 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 36 frame 27 28 materialId=1 sectionId=1
+member 37 frame 28 29 materialId=1 sectionId=1
+member 38 frame 29 30 materialId=1 sectionId=1
+member 39 frame 30 31 materialId=1 sectionId=1
+member 40 frame 31 32 materialId=1 sectionId=1
+member 41 frame 32 33 materialId=1 sectionId=1
+member 42 frame 33 34 materialId=1 sectionId=1
+member 43 frame 34 35 materialId=1 sectionId=1
+member 44 frame 35 36 materialId=1 sectionId=1
+member 45 frame 36 37 materialId=1 sectionId=1
+member 46 frame 37 38 materialId=1 sectionId=1
+member 47 frame 38 39 materialId=1 sectionId=1
+member 48 frame 40 41 materialId=1 sectionId=1
+member 49 frame 41 42 materialId=1 sectionId=1
+member 50 frame 42 43 materialId=1 sectionId=1
+member 51 frame 43 44 materialId=1 sectionId=1
+member 52 frame 44 45 materialId=1 sectionId=1
+member 53 frame 45 46 materialId=1 sectionId=1
+member 54 frame 46 47 materialId=1 sectionId=1
+member 55 frame 47 48 materialId=1 sectionId=1
+member 56 frame 48 49 materialId=1 sectionId=1
+member 57 frame 49 50 materialId=1 sectionId=1
+member 58 frame 50 51 materialId=1 sectionId=1
+member 59 frame 51 52 materialId=1 sectionId=1
+member 60 frame 28 41 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 61 frame 29 42 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 62 frame 30 43 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 63 frame 31 44 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 64 frame 32 45 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 65 frame 33 46 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 66 frame 34 47 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 67 frame 35 48 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 68 frame 36 49 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 69 frame 37 50 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 70 frame 38 51 materialId=1 sectionId=2 releaseI={"my":true,"mz":true} releaseJ={"my":true,"mz":true}
+member 71 frame 13 53 materialId=1 sectionId=3
+member 72 frame 26 54 materialId=1 sectionId=3
+member 73 frame 27 55 materialId=1 sectionId=3
+member 74 frame 40 56 materialId=1 sectionId=3
+member 75 frame 13 26 materialId=1 sectionId=3
+member 76 frame 26 27 materialId=1 sectionId=3
+member 77 frame 27 40 materialId=1 sectionId=3
+member 78 frame 53 54 materialId=1 sectionId=3
+member 79 frame 54 55 materialId=1 sectionId=3
+member 80 frame 55 56 materialId=1 sectionId=3
+
+grid {"axes":[{"id":"ax-x1","name":"1","axis":"x","at":0},{"id":"ax-x2","name":"2","axis":"x","at":3.36},{"id":"ax-y1","name":"A","axis":"y","at":0},{"id":"ax-y2","name":"B","axis":"y","at":1.1},{"id":"ax-y3","name":"C","axis":"y","at":2.4},{"id":"ax-y4","name":"D","axis":"y","at":3.5}],"levels":[{"id":"lv-0","name":"PB","z":0},{"id":"lv-1","name":"1º piso","z":3.2}]}
+case 1 D "Cargas permanentes"
+case 2 L "Sobrecarga de uso"
+support 1 53 fixed3d
+support 2 54 fixed3d
+support 3 55 fixed3d
+support 4 56 fixed3d
+support 5 1 pinned3d
+support 6 14 pinned3d
+support 7 39 pinned3d
+support 8 52 pinned3d
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
+
+load distributed3d 1 elementId=25 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 2 elementId=25 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 3 elementId=26 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 4 elementId=26 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 5 elementId=27 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 6 elementId=27 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 7 elementId=28 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 8 elementId=28 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 9 elementId=29 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 10 elementId=29 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 11 elementId=30 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 12 elementId=30 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 13 elementId=31 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 14 elementId=31 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 15 elementId=32 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 16 elementId=32 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 17 elementId=33 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 18 elementId=33 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 19 elementId=34 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 20 elementId=34 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 21 elementId=35 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 22 elementId=35 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 23 elementId=60 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 24 elementId=60 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 25 elementId=61 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 26 elementId=61 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 27 elementId=62 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 28 elementId=62 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 29 elementId=63 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 30 elementId=63 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 31 elementId=64 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 32 elementId=64 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 33 elementId=65 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 34 elementId=65 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 35 elementId=66 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 36 elementId=66 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 37 elementId=67 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 38 elementId=67 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 39 elementId=68 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 40 elementId=68 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 41 elementId=69 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 42 elementId=69 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2
+load distributed3d 43 elementId=70 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-0.14 qZJ=-0.14 frame="global" caseId=1
+load distributed3d 44 elementId=70 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-1.4 qZJ=-1.4 frame="global" caseId=2

@@ -13,6 +13,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyProvidedReinforcement } from '../station-design-forces';
 import type { StirrupDef } from '../../design-contract/reinforcement';
+import { PRO_EXAMPLES } from '../../data/pro-examples';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (p: string) => readFileSync(resolve(__dirname, p), 'utf8');
@@ -324,7 +325,7 @@ describe('GATE: ProPanel was decomposed', () => {
     // the file had already grown past 600.
     expect(panel, 'the example catalogue is data, not panel code').not.toMatch(/PRO_EXAMPLES\s*=|entry\(\{ id:/);
     expect(read('../../../lib/data/pro-examples.ts'), 'the catalogue lives in its data module').toContain('export const PRO_EXAMPLES');
-    expect(read('../../../components/library/ExamplesDialog.svelte'), 'the example gallery is its own component').toContain('<ProExampleGallery');
+    expect(read('../../../components/library/ExamplesDialog.svelte'), 'the example gallery is its own component').toContain('<ProExampleLibrary');
     /*
      * The PROPERTY, not one module's name.
      *
@@ -352,8 +353,7 @@ describe('GATE: ProPanel was decomposed', () => {
     expect(code).toContain("uiStore.proActiveTab = 'diagnostics'");
   });
 
-  it('the extracted example catalogue carries no markup and one loader per fixture', async () => {
-    const { PRO_EXAMPLES } = await import('../../data/pro-examples');
+  it('the extracted example catalogue carries no markup and one loader per fixture', () => {
     const fixtures = PRO_EXAMPLES.map(card => card.id);
     expect(fixtures.length).toBeGreaterThan(10);
     expect(new Set(fixtures).size, 'two cards loading the same fixture').toBe(fixtures.length);

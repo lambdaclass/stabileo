@@ -517,6 +517,10 @@
   font-weight: 500;
 }
 
+.landing.blog .post-table.post-table-text thead th { text-align: left; }
+
+.landing.blog .post-table.post-table-text td.post-cell-text { min-width: 9rem; }
+
 .landing.blog .post-table td.post-cell-text {
   white-space: normal;
   text-align: left;

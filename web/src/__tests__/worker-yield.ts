@@ -1,6 +1,9 @@
-import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
+import { setImmediate as yieldToEventLoop, setTimeout as delay } from 'node:timers/promises';
 
 export { yieldToEventLoop };
+
+/** Vitest drops a run whose report waits 60 s for its answer, and it sends reports up to 100 ms late: let the last one through before a long synchronous stage. */
+export const settleReports = (): Promise<void> => delay(150);
 
 export async function runBetweenWorkerTurns<T>(run: () => T): Promise<T> {
   await yieldToEventLoop();
