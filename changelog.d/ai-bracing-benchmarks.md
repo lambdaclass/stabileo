@@ -35,3 +35,5 @@ The [review replay](../AI/world/REVIEW.md) compares ways to prioritize Rust chec
 The [three-proposal demo](../AI/sizing/PROPOSALS.md) shows why Rust can reject the lightest brace pattern. The [sizing explorer](../AI/sizing/README.md) compares 384 synthetic frames as wind direction and constraints change. The [one-observation study](../AI/world/UPDATE.md) tests whether checking one move improves the remaining forecasts.
 
 The [five-family shed benchmark](../AI/shed/README.md#five-web-families) searches 52,488 planar web and area combinations and checks the lightest match from each family against Rust under gravity and uplift.
+
+The [tube benchmark](../AI/shed/TUBES.md) records axial checks and tests how assumed bottom chord restraints change the result. It also verifies roof displacement sensitivities on redundant webs.

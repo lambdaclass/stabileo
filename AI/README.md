@@ -108,6 +108,8 @@ For a partial run, append an argument to the last command.
 |---|---|---|
 | `preview` | Build a three-frame replay from reference data with standard Python | `preview.html` |
 | `gallery` | Package the available offline demos, falling back to the preview | `index.html`, `stabileo-demos.zip` |
+| `shed-families` | Enumerate five bracing families on one grid, including redundant webs | `shed/families.json` |
+| `shed-tubes` | Check [tube sections and buckling length assumptions](shed/TUBES.md) for three clearances with independent Rust replays | `shed/tubes-*.json` |
 | `shed` | Check all 6,912 layouts and sizes at three openings and three roof load levels. Add `--resume` to reuse tables | `shed.html` |
 | `revisions` | Compare approved openings and unintended changes across model revisions | `revisions/report.json` |
 | `active` | Select the next measurement on a 3D frame and replay three examples | `active.html` |

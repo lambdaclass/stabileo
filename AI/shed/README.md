@@ -1,6 +1,6 @@
 # The 30 m shed
 
-This offline experiment asks how much extra steel a single area size costs and how that premium changes as a central opening rises. Every comparison uses the same two synthetic load patterns and a linear planar model. **Passing the two numerical filters has no design or safety meaning.** The areas have no associated section shape.
+This offline experiment asks how much extra steel a single area size costs and how that premium changes as a central opening rises. Every comparison uses the same two synthetic load patterns and a linear planar model. **Passing the two numerical filters has no design or safety meaning.** The original areas have no associated section shape. The [tube follow-up](TUBES.md) introduces explicit geometry and selected axial member checks.
 
 ## Try the saved results
 
@@ -34,7 +34,7 @@ For the 30 m flat-bottom reference, the outer winner adds two members and change
 
 Crossed webs introduce redundancy. The search solves elastic stiffness equations with updated self-weight for each candidate. The tests compare every original single-diagonal case with independent equilibrium and compatibility. Each winner is rebuilt for gravity and uplift using Rust. Every member force and vertical displacement must agree within 10⁻⁷ kN and 10⁻⁹ m respectively. The search stops on unresolved filter boundaries or unexpected diagnostics.
 
-All ten reference replays flag unbounded second-order effects. The screen omits stability, connection detailing at crossings, lateral restraints, support capacity and code compliance. The [next benchmark](../../research/ROADMAP.md#five-alternatives-for-the-30-m-shed) adds physical sections and an explicit record of each check before testing search policies.
+All ten reference replays flag unbounded second-order effects. The screen omits stability, connection detailing at crossings, lateral restraints, support capacity and code compliance. The [tube experiment](TUBES.md) adds physical sections, a record of axial checks and a test of bottom chord restraints. See the [remaining checks](../../research/ROADMAP.md#five-alternatives-for-the-30-m-shed) before testing search policies.
 
 ## Does more clearance always cost steel?
 

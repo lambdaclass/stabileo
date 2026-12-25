@@ -15,6 +15,8 @@ Build reusable solvers, datasets, optimizers and evaluation tools. Keep experime
 | P2 | [Nonlinear earthquake surrogate](#a5--spend-expensive-simulations-deliberately) | Split by building and ground motion. Measure peak and residual drift errors, missed exceedances and abstentions on unseen histories. Count the full nonlinear simulations needed to reach the same error. |
 | P3 | Offline autonomous design agent | Compose generation, sizing, planning and independent replay on unseen briefs. Require a reproducible edit history, exact constraint preservation and an explicit unresolved outcome. Compare against the best deterministic search at equal cost. |
 
+**P1 result.** The [tube benchmark](shed/TUBES.md) changes an assumed buckling length while holding forces and displacements fixed. Ten of fifteen family winners then fail an axial check under uplift. Give every search policy the same restraint information. Compare a deterministic capacity calculation with learned ranking before treating this as a learning problem.
+
 **First target.** Use the [30 m shed](../research/ROADMAP.md#five-alternatives-for-the-30-m-shed) as a shared test for these tools. The initial search measures what changes when crossed diagonals are allowed. The [3D brace study](sizing/README.md) shows why the constraints come first. Only 4 of 384 frames got lighter when the additional wind, roof and reaction limits had zero allowance.
 
 ## Longer-term example

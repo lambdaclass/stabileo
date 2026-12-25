@@ -39,12 +39,14 @@ def layout(web):
     return np.vstack([edges, *extra])
 
 
-def evaluate(brief, edges):
+def member_groups(edges):
+    # bars() lists ten top/bottom/diagonal triples, then all verticals.
+    return np.r_[np.tile([0, 1, 2], 10), np.full(len(edges) - 30, 2)]
+
+
+def solve_areas(brief, edges, areas):
     """Batched stiffness solves also work for redundant crossed webs."""
     lengths, ends, B, free = matrix(grid(brief), edges)
-    # bars() lists ten top/bottom/diagonal triples, then all verticals.
-    groups = np.r_[np.tile([0, 1, 2], 10), np.full(len(edges) - 30, 2)]
-    areas = TRIPLES[:, groups]
     mass = areas * lengths * 7850e-6
     forces = np.zeros((len(areas), 2, 44))
     forces[:, :, 1::2] = loads(brief) - (mass @ ends * 0.00981 / 2)[:, None, :]
@@ -60,6 +62,12 @@ def evaluate(brief, edges):
     rows = np.c_[mass.sum(axis=1), np.stack([stress, travel], axis=2).reshape(-1, 4)]
     if not np.isfinite(rows).all():
         raise ValueError("Incomplete response")
+    return rows, forces, axial, u, free, lengths
+
+
+def evaluate(brief, edges):
+    areas = TRIPLES[:, member_groups(edges)]
+    rows, forces, *_ = solve_areas(brief, edges, areas)
     return rows, areas, forces
 
 
