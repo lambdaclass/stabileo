@@ -3,7 +3,7 @@ import type { AnalysisResults3D, SolverInput3D } from './types-3d';
 const RESIDUAL_AREA = 1e-6;
 const UNBALANCED = 1e-4;
 
-export const isMechanismError = (e: unknown): boolean => e instanceof Error && /mechanism|singular stiffness/i.test(e.message);
+export const isCancel = (e: unknown): boolean => (e as { name?: unknown } | null)?.name === 'AbortError';
 
 /**
  * The input with its slack members left in at a millionth of their area. A panel whose two

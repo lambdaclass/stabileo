@@ -35,7 +35,7 @@ import { transverseToNodes, type MemberRef } from './member-loads';
 import { stabiliseOrphanRotations3D } from './orphan-rotations-3d';
 import { stripStabilisedReactions } from './stabilised-reactions';
 import { finishSolve3D } from './solve-finish';
-import { isMechanismError, slackHoldsLoad, withoutRowsOf, withSlackSoftened } from './slack-members';
+import { isCancel, slackHoldsLoad, withoutRowsOf, withSlackSoftened } from './slack-members';
 import { addConstraintConnectivity } from './constraint-connectivity';
 import { t } from '../i18n';
 import { G } from './dynamics/requests';
@@ -406,7 +406,7 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
 
   for (let it = 1; it <= maxIterations; it++) {
     let trial = prepared(withoutMembers(base, off));
-    let mechanism: unknown = null;
+    let refused: unknown = null;
 
     let results: AnalysisResults3D;
     if (soilSprings.length) {
@@ -423,18 +423,18 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
       results = yield { kind: 'linear', input: { ...trial, supports }, reuse: false };
     } else {
       try { results = yield* linearSolve(trial); } catch (e) {
-        if (!off.size || cables.size || !isMechanismError(e)) throw e;
-        mechanism = e;
+        if (!off.size || cables.size || isCancel(e)) throw e;
+        refused = e;
         trial = prepared(withSlackSoftened(base, off));
-        try { results = yield { kind: 'linear', input: trial, reuse: false }; } catch (again) { throw isMechanismError(again) ? e : again; }
+        try { results = yield { kind: 'linear', input: trial, reuse: false }; } catch (again) { throw isCancel(again) ? again : e; }
       }
     }
     results = stripStabilisedReactions(results, trial);
     const solvedWithout = new Set(off);
     const rows = (): AnalysisResults3D => {
-      if (mechanism && slackHoldsLoad(results, solvedWithout)) throw mechanism;
-      const lengths = [...new Set([...off, ...(mechanism ? solvedWithout : [])])].map((id) => ({ id, length: refs.get(id)?.axes.L ?? 0 }));
-      return withZeroRows(mechanism ? withoutRowsOf(results, solvedWithout) : results, lengths);
+      if (refused && slackHoldsLoad(results, solvedWithout)) throw refused;
+      const lengths = [...new Set([...off, ...(refused ? solvedWithout : [])])].map((id) => ({ id, length: refs.get(id)?.axes.L ?? 0 }));
+      return withZeroRows(refused ? withoutRowsOf(results, solvedWithout) : results, lengths);
     };
     last = rows;
 

@@ -66,6 +66,20 @@ describe('a panel whose two tension-only diagonals go slack at once', () => {
   });
 });
 
+describe('a solve that fails for a reason of its own', () => {
+  it('keeps that reason, whatever the second attempt says', async () => {
+    panel(2, [['left', 0, -100], ['right', 0, -100]]);
+    let steps = 0;
+    const step = async (s: NonlinearStep) => {
+      steps++;
+      if (steps >= 2) throw new Error(steps === 2 ? 'first reason' : 'second reason');
+      return solve3D(s.input as SolverInput3D);
+    };
+    await expect(solveNonlinear3DAsync(model(), buildSolverInput3D(model(), false, false)!, step)).rejects.toThrow('first reason');
+    expect(steps).toBe(3);
+  });
+});
+
 describe('a structure that needs the brace that went slack', () => {
   it('is still refused as a mechanism, however small its load beside the gravity', () => {
     for (const push of [5, 0.05]) {
