@@ -74,7 +74,10 @@ export function placePlanBuilding(s: PlanBuildingSpec, opts: { reading?: Confirm
         path: st.path.map(p2), width: st.width, zFrom: id.get(st.bottom)!.z, zTo: id.get(st.top)!.z, riserTarget: 0.175, maxSlope: 0.08,
         ...(risers && Object.keys(risers).length ? { risers } : {}), ...(st.landingRun !== undefined ? { landingRun: st.landingRun } : {}),
       };
-      for (const why of placeStair(st, spec, layoutCirculation(spec), materialId, s.liveLoad).notes) refuse('stair', i, why, `${st.bottom}→${st.top} from ${at(st.path[0]!)}`);
+      const where = `${st.bottom}→${st.top} from ${at(st.path[0]!)}`;
+      const r = placeStair(st, spec, layoutCirculation(spec), materialId, s.liveLoad);
+      for (const why of r.notes) refuse('stair', i, why, where);
+      for (const why of r.problems) out.problems.push(`stair ${i + 1} (${where}): ${why}`);
     });
   }
 

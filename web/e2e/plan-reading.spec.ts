@@ -427,6 +427,87 @@ if (BUILD_FEATURES.planReading) test.describe('Plan reading: drawings read, chec
     await expect(page.getByTestId('plan-stair-card').getByTestId('plan-stair-roof-why'), 'reopened, the reading still says the top stair arrives: nothing was written into it').toHaveAttribute('data-intent', 'arrives');
     expect(JSON.stringify((await saved(page)).planReading!.sheets[0]!.items.find((i) => i.kind === 'stair'))).not.toContain('toRoof');
   });
+  test('a typical floor with its stair landing on the slab\'s edge, applied: the first solve, Apply\'s own, carries the floors\' 7 kN/m² and the stair\'s head on a strip of slab, its foot into the ground, and the chat says applied', async ({ pro: page }) => {
+    let walkLength = 0;
+    type Hooks = { serializeProject(): string; solveCount(): number; hasAnalysisResults(): boolean; caseReactions(): Array<{ caseId: number; type: string; fz: number }>; deskStairs(): Array<{ name: string; live: number; link: string; plates: number }>; plates(): Array<{ name: string; status: string }> };
+    const hooks = <T,>(fn: (h: Hooks) => T) => page.evaluate(`(${fn.toString()})(window.__stabileo)`) as Promise<T>;
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
+      const body = route.request().postDataJSON() as Req;
+      if (body.tools?.[0]?.name === 'read_plan') {
+        return route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('read_plan', { sheet_role: 'plan', walls: [], rooms: [], regions: [], openings: [], uncertainties: [] }) });
+      }
+      const user = body.messages.filter((m) => m.role === 'user').at(-1)!.content;
+      const text = typeof user === 'string' ? user : user.map((b) => b.text ?? '').join('\n');
+      const names = [...text.matchAll(/^ {2}(.+?): (\d+\.\d\d), 3\.00, plan A/gm)].map((m) => m[1]!);
+      const walk = /walking line (\S+) (\S+) (\S+) (\S+), width/.exec(text)!.slice(1).map((p) => p.split(',').map(Number));
+      const [x0, y0, x1, y1] = /Stair within (\S+),(\S+) \S+ (\S+),(\S+) /.exec(text)!.slice(1).map(Number) as [number, number, number, number];
+      const ring = [[x0 - 0.2, y0 - 1.5], [x1 + 0.2, y0 - 1.5], [x1 + 0.2, y1 + 1.5], [x0 - 0.2, y1 + 1.5]];
+      const levels = [...names.map((name, k) => ({ name, elevation: 3 * k })), { name: 'Techo', elevation: 3 * names.length }];
+      const upper = levels.slice(1).map((l) => l.name);
+      walkLength = walk.slice(1).reduce((s, p, k) => s + Math.hypot(p[0]! - walk[k]![0]!, p[1]! - walk[k]![1]!), 0);
+      const building = {
+        levels, dead_load: 1, live_load: 7,
+        columns: ring.map((at) => ({ at, b: 0.25, h: 0.25, from: names[0], to: 'Techo' })),
+        beams: upper.flatMap((level) => ring.map((from, i) => ({ level, from, to: ring[(i + 1) % 4], b: 0.2, h: 0.4 }))),
+        slabs: upper.map((level) => ({ level, outline: ring, thickness: 0.12 })),
+        stairs: [{ path: walk, width: 1.14, bottom: names[0], top: names[1], plates: true }],
+        interpretation: 'Dos pisos tipo con su escalera.',
+      };
+      await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: toolUseStream('create_building_on_plan', building) });
+    });
+    await page.getByTestId('ai-open').click();
+    await page.getByTestId('ai-key-input').fill(KEY);
+    await page.getByTestId('ai-key-save').click();
+    await page.getByTestId('ai-plan-open').click();
+    await page.getByTestId('plan-load-input').setInputFiles(U_STAIR.pathname);
+    await page.getByTestId('plan-load-read').click();
+    await expect(page.getByTestId('plan-canvas')).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId('plan-tab-levels').click();
+    await page.getByTestId('plan-level-repeats').fill('2');
+    await page.getByTestId('plan-level-repeats').press('Tab');
+    await page.getByTestId('plan-confirm').click();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('ai-draft-check').locator('.finding.sev-error'), 'the draft is the building asked for').toHaveCount(0);
+
+    const before = await hooks((h) => h.solveCount());
+    await page.getByTestId('ai-apply').click();
+    const status = page.getByTestId('ai-status').last();
+    await expect(status).toBeVisible({ timeout: 40_000 });
+    await expect(status, 'applied and solved, with nothing to correct').toHaveClass(/tone-success/);
+    expect(await hooks((h) => h.hasAnalysisResults())).toBe(true);
+    expect(await hooks((h) => h.solveCount())).toBeGreaterThan(before);
+    for (const p of await hooks((h) => h.plates())) expect(p.status, p.name).toBe('current');
+
+    // The stair, with no beam at its head, goes on its supports as loads: the floors' shells carry 7 kN/m² of plan, and the head 7·S/2 per metre of its 1.14 m width.
+    const planArea = await hooks((h) => {
+      const snap = JSON.parse(h.serializeProject()).snapshot as { nodes: Array<[number, { x: number; y: number; z?: number }]>; quads?: Array<[number, { nodes: number[] }]>; plates?: Array<[number, { nodes: number[] }]> };
+      const at = new Map(snap.nodes);
+      return [...(snap.quads ?? []), ...(snap.plates ?? [])].reduce((sum, [, q]) => {
+        const p = q.nodes.map((n) => at.get(n)!);
+        return sum + Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]!; return s + a.x * b.y - b.x * a.y; }, 0)) / 2;
+      }, 0);
+    });
+    expect(planArea).toBeGreaterThan(10);
+    const live = (await hooks((h) => h.caseReactions())).find((c) => c.type === 'L')!;
+    expect(walkLength).toBeGreaterThan(3);
+    // Its ends carried on to what bears them (0.3 m at most each): the span it is solved over is its walking line as placed.
+    const span = await hooks((h) => {
+      const snap = JSON.parse(h.serializeProject()).snapshot as { groups: Array<[number, { data?: { kind?: string; circulation?: { path: Array<{ x: number; y: number }> } } }]> };
+      const path = snap.groups.find(([, g]) => g.data?.kind === 'stair')![1].data!.circulation!.path;
+      return path.slice(1).reduce((t, p, k) => t + Math.hypot(p.x - path[k]!.x, p.y - path[k]!.y), 0);
+    });
+    expect(Math.abs(span - walkLength)).toBeLessThanOrEqual(0.6 + 1e-9);
+    expect(live.fz, 'the floors\' 7 kN/m² and the head\'s half of the stair; the foot\'s half goes into the ground').toBeCloseTo(7 * planArea + 7 * span / 2 * 1.14, 3);
+
+    // Its desk stairs were designed from its plates, which are gone: kept, detached, out of the checks that hold.
+    const desk = await hooks((h) => h.deskStairs());
+    expect(desk.length).toBeGreaterThan(0);
+    for (const d of desk) expect(d, d.name).toMatchObject({ live: 7, link: 'detached', plates: 0 });
+    const dir = process.env.STAIR_EVIDENCE_DIR;
+    if (dir) await page.screenshot({ path: `${dir}/applied-first-solve.png` });
+  });
+
   test('the layer checkboxes hide and show what they name over the drawing', async ({ pro: page }) => {
     await page.route('https://api.anthropic.com/**', (route) => route.abort());
     await page.getByTestId('pr-stage-model').click();

@@ -7,7 +7,7 @@
   import { t, tp } from '../../../lib/i18n';
   import type { BuildingIssue } from '../../../lib/model/building/review';
   import { selectPhysical } from '../../../lib/model/building/edit-physical';
-  import { editCirculation } from '../../../lib/model/building/element-edits';
+  import { editCirculation, editCirculationWhy } from '../../../lib/model/building/element-edits';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
 
   let { issues }: { issues: BuildingIssue[] } = $props();
@@ -33,9 +33,17 @@
     if (editCirculation(i.group, { joined: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
   }
 
+  /** The stair's loads taken off and placed again from what it keeps, its live load as the message says: one undo step. */
+  function relay(i: BuildingIssue) {
+    if (i.group === undefined) return;
+    const r = editCirculationWhy(i.group, {}, buildingUi.material('slab'));
+    if (!('id' in r)) uiStore.toast(r.refused === 'transfer' ? tp('building.elements.refused.stairTransfer', { name: i.name ?? '' }) : t('building.elements.refused.stair'), 'error');
+  }
+
   function asLoads(i: BuildingIssue) {
     if (i.group === undefined) return;
-    if (editCirculation(i.group, { asLoads: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
+    const r = editCirculationWhy(i.group, { asLoads: true }, buildingUi.material('slab'));
+    if (!('id' in r)) uiStore.toast(r.refused === 'transfer' ? tp('building.elements.refused.stairTransfer', { name: i.name ?? '' }) : t('building.elements.refused.stair'), 'error');
   }
 </script>
 
@@ -49,8 +57,9 @@
       <ul class="br-list">
         {#each s.list as i, k (k)}
           <li class="br-row"><button class="br-item" class:err={i.severity === 'error'} class:info={i.severity === 'info'} onclick={() => go(i)} data-testid="building-issue-{i.kind}">
-            {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '', n: i.n ?? 0 })}
+            {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '', n: i.n ?? 0, live: i.live ?? 0 })}
           </button>
+          {#if i.kind === 'stairFootChanged' || i.kind === 'stairHeadChanged' || i.kind === 'stairLoadsUntraced'}<button class="pk-btn br-fix" onclick={() => relay(i)} data-testid="building-issue-relay-{i.name}">{t('building.review.stairRelay')}</button>{/if}
           {#if i.kind === 'stairOnSlab'}<button class="pk-btn br-fix" onclick={() => joinSlab(i)} data-testid="building-issue-join-{i.name}">{t('joints.stairJoin')}</button><button class="pk-btn br-fix" onclick={() => asLoads(i)} data-testid="building-issue-fix-{i.name}">{t('building.review.stairAsLoads')}</button>{/if}</li>
         {/each}
       </ul>
