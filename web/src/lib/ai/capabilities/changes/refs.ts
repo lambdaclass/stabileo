@@ -33,9 +33,9 @@ export class Refs {
     return latest ?? [...idsNamed(this.rows(key), ref)][0];
   }
 
-  private place(key: 'sections' | 'materials', fields: Data, compare: readonly string[], fresh = false): number {
+  private place(key: 'sections' | 'materials', fields: Data, compare: readonly string[]): number {
     const name = fold(String(fields.name));
-    const hit = fresh ? undefined : this.rows(key).find(([, d]) => fold(String(d.name)) === name && compare.every((k) => same(d[k], fields[k])));
+    const hit = this.rows(key).find(([, d]) => fold(String(d.name)) === name && compare.every((k) => same(d[k], fields[k])));
     const id = hit?.[0] ?? nextIn(this.snap, key);
     if (!hit) append(this.snap, key, [id, { ...fields, id }]);
     this.defined.set(`${key}:${name}`, id);
