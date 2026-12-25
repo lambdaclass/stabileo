@@ -37,7 +37,9 @@ export interface ModelledFooting {
   anchor?: [number, number];
   /** The nodes of the footings the model ties it to with strap beams. */
   straps?: number[];
-  /** Combined, strip, mat, pile cap or turned in plan: what this family does not design. */
+  /** A pile cap's piles, `at` from the cap's centroid along X and Y, m. */
+  piles?: { diameter: number; length: number; spacing: number; at: Array<[number, number]> };
+  /** Strip, mat, a cap without its piles or turned in plan: what this family does not design. */
   outOfScope?: 'kind' | 'rotated';
   /** A strip or a mat the sheets wrote under several columns: its kind, its model id and the row keys of the footings it holds; B, L, ex and ey are this column's. */
   group?: { kind: GroupKind; members: string[] };
@@ -106,7 +108,7 @@ export interface CapResult {
   group: { service: number; capacity: number };
   /** The cap is deep (every pile within twice the cap's depth over the pile heads of the column's axis, §13.2.6.5): read by struts and ties (ch. 23). */
   deep: boolean;
-  stm: { z: number; theta: number; tx: number; ty: number; asx: number; asy: number; /** Whether the ties along each axis lie in bands over lines of piles. */ banded: { x: boolean; y: boolean }; /** The steel each tie is read with, cm²: its bands' bars, or the whole mesh where there are none. */ tie: { x: number; y: number }; /** The mesh's steel between the bands, as laid, cm², where two bands or more leave room between them. */ mesh: { x: number | null; y: number | null }; /** Each band's bars centre to centre, m, and the least the code allows. */ pitch: { x: { at: number; least: number } | null; y: { at: number; least: number } | null }; node: { column: number; columnCap: number; pile: number; pileCap: number } } | null;
+  stm: { z: number; theta: number; tx: number; ty: number; asx: number; asy: number; /** Whether the ties along each axis lie in bands over lines of piles. */ banded: { x: boolean; y: boolean }; /** The steel each tie is read with, cm²: its bands' bars, or the whole mesh where there are none. */ tie: { x: number; y: number }; /** The mesh's steel between the bands, as laid, cm², where two bands or more leave room between them. */ mesh: { x: number | null; y: number | null }; /** Each band's bars centre to centre, m, and the least the code allows. */ pitch: { x: { at: number; least: number } | null; y: { at: number; least: number } | null }; /** The most stressed strut end: its stress and φ·fce, MPa, with the βs and βc it is read with (§23.4.3). */ strut: { stress: number; capacity: number; betaS: number; betaC: number; theta: number; at: 'column' | 'pile' }; node: { column: number; columnCap: number; pile: number; pileCap: number } } | null;
   shear: Array<{ dir: 'x' | 'y'; at: number; vu: number; phiVc: number }>;
   punching: Array<{ at: string; vu: number; phiVc: number; bo: number; combo: string }>;
   section: { pu: number; phiPn: number; as: number; asMin: number; cage: { clear: number; least: number } };
@@ -190,6 +192,8 @@ export interface FootingDemand {
   founding?: number;
   /** A strip or mat: the footings it holds, each a demand of its own, the first the reference `at` and `key` are read from. */
   group?: FootingGroup;
+  /** The project's only foundation: there is no other cap to tie it to. */
+  lone?: true;
   /** Founded on piles under a cap: the piles' diameter, length and capacity. */
   piles?: PileSpec;
   /** The footing of a pier or a wall: every supported node along its base (`nodeId` the one nearest its centre) and its walls by row key. */

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { yieldToEventLoop } from '../../../__tests__/worker-yield';
+import { settleReports } from '../../../__tests__/worker-yield';
 import { findPost } from '../../blog';
 import huBody from '../../blog/translations/hu/safety-advisories';
 import { readRegistry, readRegistryAt } from '../../../../scripts/result-changes/registry.mjs';
@@ -42,17 +42,17 @@ const openIssues = [2202, 2208, 2209, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 
 
 describe('release 0.6.2 disclosures', () => {
   beforeAll(async () => {
-    await yieldToEventLoop();
+    await settleReports();
     const base = readRegistryAt('v0.6.1');
     if (!base) throw new Error('Missing v0.6.1 registry');
     baseline = base;
-    await yieldToEventLoop();
+    await settleReports();
     const curr = readRegistryAt('c4c7761200759068b73a2226cb2fea7c8c7dd31c');
     if (!curr) throw new Error('Missing 0.6.2 source registry');
     current = curr;
     const previousIds = new Set(baseline.changes.map(change => change.id));
     changes = current.changes.filter(change => !previousIds.has(change.id));
-    await yieldToEventLoop();
+    await settleReports();
   }, 120_000);
 
   it('preserves the source results versions in the release build', () => {

@@ -1,6 +1,6 @@
 stabileo-model 1
-# A 6 m concrete column carrying 1800 kN dead and 900 kN live, and 60 kN of wind at its head, on a 3 m square cap,
-# 1.2 m deep, over four bored piles 60 cm across and 15 m long at 1.8 m: soft clay over dense sand, both assumed.
+# A 6 m concrete column carrying 1800 kN dead and 900 kN live, and 60 kN of wind at its head, on a 3.6 m square cap,
+# 1.3 m deep, over four bored piles 60 cm across and 15 m long at 1.8 m: soft clay over dense sand, both assumed.
 name "Cabezal sobre cuatro pilotes"
 mode pro
 axes zUpStrongAxis
@@ -18,7 +18,7 @@ case 3 W "Viento X"
 support 1 1 fixed3d
 footingMatPreferences {"bottomMatDiameterXmm":20,"bottomMatDiameterYmm":20,"bottomMatSpacingPolicy":"AUTO_CODE_COMPLIANT","bottomMatLayerOrder":"AUTO"}
 geotechnical {"version":1,"defaultProfileId":1,"profiles":[{"id":1,"name":"Suelo de ejemplo","bearing":{"kind":"allowablePressure","allowableBearingKPa":150},"unitWeightKNm3":18,"subgradeModulusKNm3":20000,"groundwaterDepthM":null,"strata":[{"name":"Arcilla blanda","thickness":8,"shaftFrictionKPa":30,"tipResistanceKPa":0},{"name":"Arena densa","thickness":12,"shaftFrictionKPa":60,"tipResistanceKPa":3000}],"provenance":{"source":"assumed","reference":"Valor de ejemplo: lo da el estudio de suelos del sitio."}}]}
-footing 1 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="C1" nodeId=1 columnElementId=1 kind="pileCap" B=3 L=3 thickness=1.2 foundingElevation=-2.2 soilProfileId=1 piles={"count":4,"diameter":0.6,"length":15,"spacing":1.8}
+footing 1 rotationDeg=0 eccentricityB=0 eccentricityL=0 concreteMaterialId=null rebarMaterialId=null cover=0.05 revision=1 name="C1" nodeId=1 columnElementId=1 kind="pileCap" B=3.6 L=3.6 thickness=1.3 foundingElevation=-2.2 soilProfileId=1 piles={"count":4,"diameter":0.6,"length":15,"spacing":1.8}
 analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
 
 load nodal3d 1 nodeId=2 fx=0 fy=0 fz=-1800 mx=0 my=0 mz=0 caseId=1

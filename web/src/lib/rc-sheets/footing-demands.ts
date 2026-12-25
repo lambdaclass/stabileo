@@ -1,3 +1,4 @@
+import { pileCentres } from '../model/foundation/piles';
 import { GRAVITY_CASES, LATERAL_CASES } from '../engine/detailing/service-reaction';
 import type { Reaction3D } from '../engine/types-3d';
 import type { FootingAction, FootingColumn, FootingDemand, FootingSoil, ModelledFooting } from './footing-types';
@@ -9,6 +10,7 @@ export interface FootingRecord {
   cover: number; foundingElevation: number; soilProfileId: number | null;
   anchor?: [number, number]; supportedNodeIds?: number[];
   straps?: Array<{ toFootingId: number; nodeId?: number }>;
+  piles?: { count: number; diameter: number; length: number; spacing: number };
 }
 
 type Reactions = { reactions?: readonly Reaction3D[] };
@@ -82,9 +84,11 @@ const offQuarter = (f: Pick<FootingRecord, 'rotationDeg'>) => { const r = ((f.ro
 
 const designedCombined = (f: FootingRecord) => f.kind === 'combined' && f.supportedNodeIds?.length === 1 && !offQuarter(f);
 
+const pilesStated = (f: FootingRecord) => f.kind === 'pileCap' && !!f.piles && f.piles.count > 0 && f.piles.diameter > 0 && f.piles.length > 0 && (f.piles.count < 2 || f.piles.spacing > 0);
+
 function modelled(f: FootingRecord, all: readonly FootingRecord[]): ModelledFooting {
   const quarter = ((Math.round(f.rotationDeg / 90) % 4) + 4) % 4;
-  const outOfScope = designedCombined(f) ? undefined : f.kind !== 'isolated' || (f.supportedNodeIds?.length ?? 0) > 0 ? 'kind' as const : offQuarter(f) ? 'rotated' as const : undefined;
+  const outOfScope = designedCombined(f) ? undefined : (f.kind !== 'isolated' && !pilesStated(f)) || (f.supportedNodeIds?.length ?? 0) > 0 ? 'kind' as const : offQuarter(f) ? 'rotated' as const : undefined;
   const straps = (f.straps ?? []).map((s) => s.nodeId ?? all.find((g) => g.id === s.toFootingId)?.nodeId).filter((n): n is number => n !== undefined);
   const [B, L] = quarter % 2 ? [f.L, f.B] : [f.B, f.L];
   const turn = (b: number, l: number): [number, number] => {
@@ -92,10 +96,11 @@ function modelled(f: FootingRecord, all: readonly FootingRecord[]): ModelledFoot
     return [b * c - l * sn, b * sn + l * c];
   };
   const [ex, ey] = turn(f.eccentricityB, f.eccentricityL);
+  const piles = pilesStated(f) ? { diameter: f.piles!.diameter, length: f.piles!.length, spacing: f.piles!.spacing, at: pileCentres(f.piles!).map(([u, v]) => turn(u, v)) } : undefined;
   const anchor = f.anchor ? turn(f.anchor[0], f.anchor[1]) : undefined;
   return {
     id: f.id, name: f.name, B, L, h: f.thickness, ex, ey,
-    cover: f.cover, founding: f.foundingElevation, ...(anchor ? { anchor } : {}), ...(straps.length ? { straps } : {}), ...(outOfScope ? { outOfScope } : {}),
+    cover: f.cover, founding: f.foundingElevation, ...(anchor ? { anchor } : {}), ...(straps.length ? { straps } : {}), ...(piles ? { piles } : {}), ...(outOfScope ? { outOfScope } : {}),
   };
 }
 
@@ -116,7 +121,7 @@ function modelledPier(p: FootingPier, all: readonly FootingRecord[], nodes: Foot
   const at = f ? nodes.get(f.nodeId) : undefined;
   if (!f || !at) return undefined;
   const c = { x: (p.box.x0 + p.box.x1) / 2, y: (p.box.y0 + p.box.y1) / 2 };
-  const m = modelled({ ...f, kind: 'isolated', supportedNodeIds: [] }, all);
+  const m = modelled({ ...f, kind: f.kind === 'pileCap' ? 'pileCap' : 'isolated', supportedNodeIds: [] }, all);
   return { ...m, ex: m.ex + at.x - c.x, ey: m.ey + at.y - c.y, ...(offQuarter(f) ? { outOfScope: 'rotated' as const } : {}) };
 }
 

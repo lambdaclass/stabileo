@@ -36,6 +36,7 @@ describe('the available piles', () => {
       used.add(r.adopted.piles!.diameter);
     }
     expect([...used].every((d) => d === 0.4 || d === 0.8)).toBe(true);
-    expect([...both.values()].some(writableFooting)).toBe(false);
+    for (const [key, r] of both) if (r.demand.carried || r.demand.group) expect(writableFooting(r), key).toBe(false);
+    expect([...both.values()].some(writableFooting)).toBe(true);
   }, 900_000);
 });
