@@ -5,6 +5,7 @@ import {
 import type { Translations } from './types';
 import { OFFERED_LOCALES, PUBLIC_LOCALES, type Locale } from './offered';
 import { baseVariant, detectVariant, findVariant } from './variants/registry';
+import { browserLanguages } from './browser-languages';
 
 // A key a language lacks renders in English. The steel keys live only in `locales/steel/*`,
 // so a bundled dictionary registered without its steel half shows raw keys instead.
@@ -153,8 +154,7 @@ function storedVariants(): Record<string, string> {
 function preferredVariant(locale: string): string {
 	const stored = findVariant(storedVariants()[locale]);
 	if (stored?.locale === locale) return stored.id;
-	const languages = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]).filter((tag): tag is string => typeof tag === 'string');
-	return detectVariant(locale, languages)?.id ?? '';
+	return detectVariant(locale, browserLanguages())?.id ?? '';
 }
 
 function applyVariant(id: string): void {
