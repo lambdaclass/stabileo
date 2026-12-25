@@ -7,6 +7,7 @@
   import { aiService } from '../../lib/ai/service.svelte';
   import { applyPlanEdit, readingDigest } from '../../lib/plan-reading/edit-tool';
   import { planReading } from '../../lib/plan-reading/store.svelte';
+  import { tabManager } from '../../lib/store/tabs.svelte';
   import { planHandoff } from '../../lib/plan-reading/handoff.svelte';
   import { readPlanFiles, type IngestProgress } from '../../lib/plan-reading/ingest';
   import { addItem, blockers, calibrate, confirm as confirmReading, deleteItems, keepPlacement, moveVertex, newId, placeAgain, placeSheet, reopen, resolveFlag, setHiddenLayers, setLevels, setSheet, setUnit, updateItem } from '../../lib/plan-reading/ops';
@@ -149,7 +150,7 @@
     const done = confirmReading(reading, new Date().toISOString());
     planReading.apply(done);
     layReadingTemplates(done);
-    planHandoff.send(structureRequestShown(done, tp), structurePrompt(done), confirmedReading(done));
+    planHandoff.send(tabManager.activeTabId, structureRequestShown(done, tp), structurePrompt(done), confirmedReading(done));
     uiStore.aiDrawerOpen = true;
     planReading.open = false;
   }

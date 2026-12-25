@@ -70,9 +70,12 @@ const SAVE_DELAY_MS = 1200;
 
 const newId = (): string => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
+interface ModelMark { epoch: number; version: number }
+
 /**
  * The conversation with the AI, held outside the panel: the panel closes whenever another
- * tool takes its place, and a request in flight still lands here.
+ * tool takes its place, and a request in flight still lands here. Each tab has its own
+ * (`chat-tabs.svelte.ts`), and what changes a model waits until its tab is on screen.
  */
 export class AiChatSession {
   id = newId();
@@ -107,15 +110,81 @@ export class AiChatSession {
   handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
   /** The confirmed plan reading this conversation was asked to build from: its buildings keep to it until the conversation changes or a drawing of another kind comes in. */
   reading: ConfirmedReading | null = null;
-  /** The tab the reading was confirmed in: another project never builds on it. */
-  readingTab: string | null = null;
+  /** Counts what was said since, so the panel showing it scrolls there: a request may outlive the panel it was sent from. */
+  said = $state(0);
+  shown = true;
+  closed = false;
+  /** Changes whenever its tab leaves the screen or comes back. */
+  visit = 0;
+  private left: ModelMark | null = null;
+  private elsewhere: ModelMark = { epoch: 0, version: 0 };
+  private waiting: Array<(here: boolean) => void> = [];
 
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopWatching: (() => void) | null = null;
   private readonly store: (c: SavedChat) => Promise<void>;
 
-  constructor(store: (c: SavedChat) => Promise<void> = storeChat) {
+  constructor(store: (c: SavedChat) => Promise<void> = storeChat, readonly tabId = '', private readonly now: () => ModelMark = () => ({ epoch: 0, version: 0 })) {
     this.store = store;
+  }
+
+  /** The tab's model by its load and version, the same after a visit to other tabs: what those loaded and changed is not counted. */
+  get mark(): ModelMark {
+    if (this.left) return this.left;
+    const at = this.now();
+    return { epoch: at.epoch - this.elsewhere.epoch, version: at.version - this.elsewhere.version };
+  }
+
+  leave(): void {
+    if (!this.shown) return;
+    this.left = this.mark;
+    this.shown = false;
+    this.visit++;
+  }
+
+  arrive(): void {
+    if (this.shown || this.closed || !this.left) return;
+    const at = this.now();
+    this.elsewhere = { epoch: at.epoch - this.left.epoch, version: at.version - this.left.version };
+    this.left = null;
+    this.shown = true;
+    this.visit++;
+    this.settle(true);
+  }
+
+  /** The tab is gone: its request is cut and the conversation kept. */
+  close(): void {
+    this.leave();
+    this.closed = true;
+    this.abortController?.abort();
+    this.settle(false);
+    void this.save();
+    this.stopWatching?.();
+    this.stopWatching = null;
+  }
+
+  private settle(here: boolean): void {
+    for (const go of this.waiting.splice(0)) go(here);
+  }
+
+  /** Resolves once its tab is on screen, at once when it is; false when the tab was closed. */
+  whenShown(): Promise<boolean> {
+    if (this.closed || this.shown) return Promise.resolve(!this.closed);
+    return new Promise((go) => this.waiting.push(go));
+  }
+
+  /** Runs work that reads the tab's model as it goes, again from the start when the tab left the screen meanwhile; null once the tab is closed. */
+  async onScreen<T>(work: () => Promise<T>): Promise<{ value: T } | null> {
+    while (await this.whenShown()) {
+      const visit = this.visit;
+      try {
+        const value = await work();
+        if (visit === this.visit) return { value };
+      } catch (err) {
+        if (visit === this.visit) throw err;
+      }
+    }
+    return null;
   }
 
   get busy(): boolean {
@@ -174,10 +243,7 @@ export class AiChatSession {
     this.justApplied = false;
     this.lastSolverDiagnostics = [];
     this.reading = null;
-    this.readingTab = null;
     this.comparedModels.clear();
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
   }
 }
-
-export const aiChat = new AiChatSession();

@@ -16,6 +16,7 @@ import { aiService, serviceBaseUrl } from './service.svelte';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
+import { EVERY_AID, projectAids } from './knowledge/project-basis';
 import { is3DWorkspace } from '../utils/workspace';
 import {
   AiActionError, AiToolCallError,
@@ -406,7 +407,8 @@ export async function buildModel(
   }
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
-  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
+  const aids = pro ? projectAids() : EVERY_AID;
+  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro, aids);
   const said = buildConversation(description, messages, solverDiagnostics, opts.images);
   const conversation = opts.intent
     ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${MODE_NOTE[opts.intent!]}` } : m))
@@ -417,7 +419,7 @@ export async function buildModel(
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: BUILD_MAX_TOKENS,
-    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro) }),
+    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro, aids) }),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,

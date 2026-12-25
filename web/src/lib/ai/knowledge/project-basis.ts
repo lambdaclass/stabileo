@@ -10,6 +10,8 @@ import { DEFAULT_STEEL_GRADE } from '../capabilities/parametric';
 import { RULE_CODES, type KnowledgeCode } from './rules';
 import type { DesignBasis } from './predimension';
 import type { EngineMessage } from '../../codes/message';
+import { bindingLabel, type RoleBinding } from '../../codes/roles';
+import { tp } from '../../i18n';
 
 const LOAD: Record<string, KnowledgeCode> = { 'cirsoc101-2025-basis': 'cirsoc-101-2025' };
 const STEEL: Record<string, KnowledgeCode> = { 'cirsoc301-2018': 'cirsoc-301-2018', 'en1993-1-1': 'en-1993-1-1' };
@@ -47,6 +49,30 @@ export function steelBasis(codes: ProjectCodes = projectCodes(), gradeId = DEFAU
   if (typeof RULE_CODES[steelCode]?.params.phiTension !== 'number') return { ok: false, refusal: { key: 'knowledge.basis.noSteelCode', params: { code: codes.steel } } };
   const fy = gradeById(gradeId)?.fy;
   return { ok: true, value: { loadCode, steelCode, ...(fy ? { steelFyMPa: fy } : {}) } };
+}
+
+const nameOf = (binding: RoleBinding): string => { const m = bindingLabel(binding); return tp(m.key, m.params as never); };
+
+/** What the panel says when the library has no options under the project's codes, each code by the name Regulations shows. */
+export function refusalText(refusal: EngineMessage): string {
+  const role = refusal.key === 'knowledge.basis.noLoadCode' ? 'basis' : refusal.key === 'knowledge.basis.noSteelCode' ? 'steel' : null;
+  const binding = role && regulationsStore.roles[role];
+  const named = binding && binding.adapterId === refusal.params?.code ? { ...refusal.params, code: nameOf(binding) } : refusal.params;
+  return tp(refusal.key, named as never);
+}
+
+/** Why a shed's wind and earthquake cannot be computed for a site under the codes bound, or null: they are computed by CIRSOC 102-2025 and INPRES-CIRSOC 103-2018, which an unbound seismic role takes. */
+export function siteProblem(): { wind: string; seismic: string } | null {
+  const { wind, seismic } = regulationsStore.roles;
+  if (wind.adapterId === 'cirsoc102-2025' && (seismic.adapterId === null || seismic.adapterId === 'inpres103-2018')) return null;
+  return { wind: nameOf(wind), seismic: nameOf(seismic) };
+}
+
+/** What the AI can be offered on this project: the studied options and the loads of a site, each only under the codes it is computed by. */
+export interface ProjectAids { library: boolean; site: true | { wind: string; seismic: string } }
+export const EVERY_AID: ProjectAids = { library: true, site: true };
+export function projectAids(): ProjectAids {
+  return { library: steelBasis().ok, site: siteProblem() ?? true };
 }
 
 /** The concrete code the rules size and review a building by. */

@@ -60,6 +60,7 @@
   import { hasLoadCarrying3D } from '../../lib/engine/solver-service';
   import { modelStore, resultsStore, uiStore, verificationStore, historyStore } from '../../lib/store';
   import AiDrawer from '../AiDrawer.svelte';
+  import { aiTabs } from '../../lib/ai/chat-tabs.svelte';
   import type { ReportConfig, ReportData } from '../../lib/engine/pro-report';
   import { exportReportAs, type ReportFigureChoices } from '../../lib/pro/report-export';
   import { tellIfEmpty } from '../../lib/export/empty-model';
@@ -342,7 +343,7 @@
         {:else if activeTab === 'generators'}
           <ProGeneratorsPanel />
         {:else if activeTab === 'ai'}
-      <AiDrawer docked />
+      {#key aiTabs.panelKey}<AiDrawer docked />{/key}
     {:else if activeTab === 'diagnostics'}
           <ProDiagnosticsTab />
         {/if}

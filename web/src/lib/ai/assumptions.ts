@@ -6,6 +6,7 @@ import type { ShedParams } from '../engine/generators/shed';
 import type { TrussParams } from '../engine/generators/truss-topology';
 import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ, type FootbridgeParams } from '../engine/generators/footbridge';
 import { WIND_SPEED_RANGE, type Site } from './site';
+import { siteProblem } from './knowledge/project-basis';
 import { TIE_PROFILE, TIE_SPACING_M } from './capabilities/chord-ties';
 
 /** Where a value in a draft came from: the person's own words, the AI's choice, or a rule of the app. */
@@ -239,7 +240,10 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
 
 /** A shed's place and what it brings: the wind and the earthquake, or that neither is there. */
 function siteAssumptions(site: Site | undefined, text: string): Assumption[] {
-  if (!site) return [{ key: 'lateral', label: t('ai.as.lateral'), value: t('ai.as.noSite'), source: 'app' }];
+  if (!site) {
+    const problem = siteProblem();
+    return [{ key: 'lateral', label: t('ai.as.lateral'), value: problem ? tp('ai.as.siteUncovered', { ...problem }) : t('ai.as.noSite'), source: 'app' }];
+  }
   const named = text.toLowerCase().includes(site.place.split(',')[0]!.trim().toLowerCase());
   return [
     { key: 'site', label: t('ai.as.site'), value: site.place, source: named ? 'message' : 'assistant' },

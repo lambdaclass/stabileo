@@ -22,6 +22,7 @@ import { t, tp } from '../i18n';
 import { AiActionError } from './capabilities/limits';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { uiStore } from '../store/ui.svelte';
+import { siteProblem } from './knowledge/project-basis';
 
 /**
  * The connections a light welded truss has, declared so the CIRSOC 301 checks can run on a draft:
@@ -119,11 +120,9 @@ export function generatedLoadCodes(spec: Pick<GeneratedSpec, 'generator' | 'site
   if (bound?.role !== 'basis' || !regulationsStore.usable('basis')) throw new AiActionError(tp('ai.codes.basisUnusable', { adapter: roles.basis.adapterId ?? '—' }));
   const basis = bound as CombinationCode;
   if (spec.generator === 'shed' && spec.site) {
-    const wind = roles.wind.adapterId, seismic = roles.seismic.adapterId;
     // The site's own values configure the wind role afterwards (`recordSite`): only the code bound matters here.
-    if (wind !== 'cirsoc102-2025' || (seismic !== null && seismic !== 'inpres103-2018')) {
-      throw new AiActionError(tp('ai.codes.siteCodes', { wind: wind ?? '—', seismic: seismic ?? '—' }));
-    }
+    const problem = siteProblem();
+    if (problem) throw new AiActionError(tp('ai.codes.siteCodes', { ...problem }));
   }
   const crane = spec.generator === 'shed' ? (spec.params as ShedParams).crane : null;
   if (crane?.capacityT && !CRANE_BASES.has(basis.family)) throw new AiActionError(tp('ai.codes.craneBasis', { adapter: basis.adapterId }));

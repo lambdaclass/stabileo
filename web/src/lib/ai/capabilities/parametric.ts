@@ -624,10 +624,10 @@ const TRUSS_SHAPE = {
 };
 
 /** The three tools, for a space model (the shed and the structures) or any (the truss). */
-export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>, pro = true) {
+export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>, pro = true, site = true) {
   const shed = {
     name: CREATE_SHED_TOOL,
-    description: `Build a complete steel shed or warehouse (galpón, nave industrial) with the app's tested generator: transverse frames along Y spaced bay_m, each a roof truss (or a solid-web rafter) on two columns, with purlins, wall, roof and between-truss bracing and fixed bases. Use it for any shed, warehouse, hangar or industrial building; prefer it to create_model. Spans, heights and spacings are in metres. Then use edit_model for what the generator does not place (crane beams, mezzanines, openings). ${pro ? 'Give site whenever the place is known: the app then loads the shed with that place\'s wind (CIRSOC 102-2025) and earthquake (INPRES-CIRSOC 103), and combines them by CIRSOC 101. ' : ''}Replaces the model on the canvas`,
+    description: `Build a complete steel shed or warehouse (galpón, nave industrial) with the app's tested generator: transverse frames along Y spaced bay_m, each a roof truss (or a solid-web rafter) on two columns, with purlins, wall, roof and between-truss bracing and fixed bases. Use it for any shed, warehouse, hangar or industrial building; prefer it to create_model. Spans, heights and spacings are in metres. Then use edit_model for what the generator does not place (crane beams, mezzanines, openings). ${pro && site ? 'Give site whenever the place is known: the app then loads the shed with that place\'s wind (CIRSOC 102-2025) and earthquake (INPRES-CIRSOC 103), and combines them by CIRSOC 101. ' : ''}Replaces the model on the canvas`,
     input_schema: {
       type: 'object',
       properties: {
@@ -663,7 +663,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
         profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter', 'column', 'beam', 'purlin', 'bracing', 'craneBeam', 'bracket']),
         ...LOADS,
         // Wind and earthquake by code are PRO's.
-        ...(pro ? { site: SITE_SCHEMA } : {}),
+        ...(pro && site ? { site: SITE_SCHEMA } : {}),
         interpretation,
       },
       required: ['span_m', 'bay_m', 'frames', 'clear_height_m', 'interpretation'],

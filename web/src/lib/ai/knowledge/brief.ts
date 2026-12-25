@@ -62,7 +62,7 @@ export function parseBrief(input: unknown): KnowledgeBrief {
   };
 }
 
-export function briefToolDefinition(interpretation: Record<string, unknown>, pro: boolean) {
+export function briefToolDefinition(interpretation: Record<string, unknown>, site: boolean) {
   return {
     name: KNOWLEDGE_BRIEF_TOOL,
     description: 'For a steel shed, warehouse or roof truss, write the brief instead of the structure: the app looks up the solutions computed ahead for similar trusses, builds two or three options with its generators, sizes and checks them with the steel sheet in the project\'s code and ranks them by the objective, with no rule of thumb. The person chooses how to go on. Use create_shed or create_roof_truss only when they ask to skip it',
@@ -81,7 +81,7 @@ export function briefToolDefinition(interpretation: Record<string, unknown>, pro
         bottom_chord_bracing: { type: 'string', enum: ['each', 'every2', 'supports'], description: 'Where the bottom chord is braced out of plane: at every node (default), every second node, or only at the supports' },
         max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' },
         objective: { type: 'string', enum: [...OBJECTIVES], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' },
-        ...(pro ? { site: SITE_SCHEMA } : {}),
+        ...(site ? { site: SITE_SCHEMA } : {}),
         interpretation,
       },
       required: ['kind', 'span_m', 'interpretation'],

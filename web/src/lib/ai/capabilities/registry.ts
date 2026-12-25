@@ -2,6 +2,7 @@ import { editModelSchema } from './edit-model';
 import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
 import { bridgeToolDefinition } from './bridge-tool';
 import { briefToolDefinition } from '../knowledge/brief';
+import { EVERY_AID, type ProjectAids } from '../knowledge/project-basis';
 import { systemToolDefinition } from '../knowledge/system-tool';
 import { compareToolDefinition } from './compare';
 import { askToolDefinition } from './ask';
@@ -368,7 +369,7 @@ export function planBuildingToolDefinition(): ToolDef {
   };
 }
 
-export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false): ToolDef[] {
+export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false, aids: ProjectAids = EVERY_AID): ToolDef[] {
   const gens = hasModel ? [...generatorCatalog(), ...editToolCatalog()] : generatorCatalog();
   const tools: ToolDef[] = [];
   for (const gen of gens) {
@@ -399,7 +400,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: createSchema,
   });
-  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION, pro);
+  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION, pro, aids.site === true);
   tools.push(...generators);
   const shed = generators.find((g) => g.name === CREATE_SHED_TOOL);
   if (shed && pro) {
@@ -408,7 +409,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
   }
   if (__PUBLIC_FEATURES__.aiKnowledge && isSpaceProtocol(analysisMode)) {
     tools.push(systemToolDefinition(INTERPRETATION));
-    if (pro) tools.push(briefToolDefinition(INTERPRETATION, pro));
+    if (pro && aids.library) tools.push(briefToolDefinition(INTERPRETATION, aids.site === true));
   }
   tools.push(askToolDefinition(INTERPRETATION));
   if (hasModel) {

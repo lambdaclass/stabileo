@@ -149,7 +149,7 @@ describe('Bug 1: 2D Displacement uses uz/ry (not uy/rz)', () => {
 
     // Whether each of these treats PRO as a space workspace is `utils/__tests__/workspace-gate.test.ts`'s:
     // every such check goes through `is3DWorkspace`.
-    expect(aiDrawer, 'AiDrawer.svelte should send canonical 3D mode to the AI backend').toContain("const aiAnalysisMode = $derived(is3DMode ? '3d' : '2d');");
+    expect(aiDrawer, 'AiDrawer.svelte should send canonical 3D mode to the AI backend').toContain("const mode = now.is3DMode ? '3d' : '2d';");
     // Basic copies and pastes through PRO's clipboard, whose fragment carries every member field
     // (the 3D frame included) and goes in through the edit layer; `node-welds.test.ts` and
     // `basic-clipboard.test.ts` pin the result.

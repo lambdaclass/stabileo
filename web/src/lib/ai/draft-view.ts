@@ -19,6 +19,11 @@ export function restoreDraftView(): void {
   saved = null;
 }
 
+/** The view as the person has it under a draft shown bare, for whoever keeps it meanwhile. */
+export function viewBeforeDraft(): Partial<Record<QuietKey, boolean>> {
+  return saved && uiStore.analysisMode === 'pro' ? { ...saved } : {};
+}
+
 export const draftViewQuiet = (): boolean => saved !== null;
 
 /** Both viewports frame the model on this event, the 3D one tight to its box; asked twice, as a loaded example is, so a panel still settling is framed too. */
