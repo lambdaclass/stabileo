@@ -53,3 +53,32 @@ capacity, fatigue, dynamics, fire, code combinations or erection safety.
 The planar model omits out-of-plane behavior and second-order effects.
 Warnings, including the inability to bound second-order effects, remain in
 the replay. No result establishes design compliance or construction readiness.
+
+## Replay the findings
+
+[Results, assumptions and comparisons](RESULTS.md) include the 3D failures
+of the original shortlist and the independent self-play benchmark.
+From `AI/`, after installing the dependencies above, use these commands.
+
+```sh
+# Build the Rust examples where necessary, run tests and render the frozen results.
+python pipeline.py arena
+# Regenerate both 32-seed searches, initial 3D screen and shortlist locally.
+python pipeline.py arena-search --shed-workers 4
+# Rerun every static and buckling case for the frozen repaired pairs.
+python -m arena.robust --workers 4
+# Train four methods with three seeds and compare the last checkpoints.
+python pipeline.py arena-train --shed-workers 4
+# Reuse those checkpoints on new briefs with a common candidate cap.
+python -m arena.anytime --workers 4
+```
+
+Open `runs/arena/index.html` locally to switch between elevation, original
+3D and repaired 3D views. The quick replay checks all repaired cases in
+NumPy and calls Rust for each repaired pair's highest ratio and lowest
+factor. The full replay calls Rust for every case. Direct module commands
+use `SOLVER` for the engine's release `solve_json` example and `ARENA_SOLVER`
+for the shed example. Set both explicitly for nondefault build directories.
+The training commands use CPU PyTorch and keep weights under ignored
+`runs/arena/`. Frozen inputs and compact reports live in
+[`reference/arena/`](../reference/arena/). Regeneration leaves those files unchanged.

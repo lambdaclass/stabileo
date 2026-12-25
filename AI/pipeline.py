@@ -12,7 +12,20 @@ HERE = Path(__file__).resolve().parent
 RUNS = HERE / "runs"
 
 
-def solver(*, sizing=False):
+def solver(*, sizing=False, arena=False):
+    if arena:
+        if os.environ.get("ARENA_SOLVER"):
+            return Path(os.environ["ARENA_SOLVER"]).resolve(strict=True)
+        return cargo_example(
+            "arena",
+            [
+                "--manifest-path",
+                str(HERE / "shed" / "Cargo.toml"),
+                "--example",
+                "arena",
+            ],
+        )
+
     variable = "SIZING_SOLVER" if sizing else "SOLVER"
     if os.environ.get(variable):
         return Path(os.environ[variable]).resolve(strict=True)
@@ -22,6 +35,10 @@ def solver(*, sizing=False):
         if sizing
         else ["-p", "dedaliano-engine", "--example", target]
     )
+    return cargo_example(target, flags)
+
+
+def cargo_example(target, flags):
     # Ask Cargo for the artifact path so custom target directories also work.
     build = subprocess.run(
         [
@@ -319,6 +336,9 @@ def main():
             "shed-interactions",
             "shed-graph",
             "shed-duel",
+            "arena",
+            "arena-search",
+            "arena-train",
             "revisions",
             "active",
             "confirm-active",
@@ -500,6 +520,45 @@ def main():
         or (task == "verify" and (has_single or has_acquisition or has_search))
     ):
         parser.error("Run a benchmark first to generate local outputs.")
+    if task in ("arena", "arena-search", "arena-train"):
+        for key in (
+            "OPENBLAS_NUM_THREADS",
+            "OMP_NUM_THREADS",
+            "MKL_NUM_THREADS",
+            "RAYON_NUM_THREADS",
+        ):
+            os.environ[key] = "1"
+
+        def module(name, *args):
+            subprocess.run([sys.executable, "-m", name, *args], cwd=HERE, check=True)
+
+        workers = ["--workers", str(args.shed_workers)]
+        if task == "arena-train":
+            module("arena.experiment", *workers)
+            return
+        os.environ["SOLVER"] = str(solver())
+        os.environ["ARENA_SOLVER"] = str(solver(arena=True))
+        if task == "arena-search":
+            for name, flags in (("layouts", []), ("locked", ["--locked"])):
+                module(
+                    "arena.optimise",
+                    "--name",
+                    name,
+                    "--count",
+                    "32",
+                    "--steps",
+                    "250",
+                    *workers,
+                    *flags,
+                )
+                module("arena.audit", "--name", name, *workers)
+            module("arena.shortlist")
+            return
+        module("unittest", "arena.test_mechanics", "arena.test_play")
+        module("arena.replay")
+        module("arena.gallery")
+        print(RUNS / "arena" / "index.html")
+        return
     if task in ("shed-interactions", "shed-graph", "shed-duel"):
         RUNS.mkdir(exist_ok=True)
         os.environ["SOLVER"] = str(solver())

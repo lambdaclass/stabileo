@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stabileo · five roof layouts</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f4f0;color:#163a4b;font:17px/1.5 system-ui;margin:auto;max-width:1100px;padding:4vw}
+h1,h2,p{margin:0 0 16px}h1{font-size:clamp(30px,5vw,52px);line-height:1.1;letter-spacing:-.04em}
+header{font-weight:700;color:#146e67;letter-spacing:.09em;margin-bottom:20px;font-size:14px}
+nav,section{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}
+button{border:1px solid #bfd0cb;border-radius:8px;background:white;color:inherit;cursor:pointer;padding:10px 14px;font:inherit}
+button[aria-pressed=true]{background:#154c58;color:white}button:hover{outline:2px solid #588}
+article{padding:22px;background:white;border-radius:15px}svg{width:100%;height:auto}
+section>div{flex:1;min-width:132px;background:#eaf3ef;padding:12px;border-radius:9px}
+strong{display:block;font-size:23px}table{border-collapse:collapse;text-align:right;width:100%;font-variant-numeric:tabular-nums}td,th{padding:9px 6px;border-bottom:1px solid #dde6e3}td:first-child,th:first-child{text-align:left}small{color:#395968}details{margin:18px 0}summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}footer{margin-top:20px}#scroll{overflow:auto}
+</style>
+<header>STABILEO &nbsp; / &nbsp; OFFLINE RESEARCH</header>
+<h1>Five ways to carry a 30 m roof</h1>
+<p>Compare the steel, member count and tube sizes for a pair of trusses six metres apart. Options A–E allow the supports to slide inward by up to 1.25 m.</p>
+<nav id="choice" aria-label="Layout"></nav>
+<article>
+<nav id="view" aria-label="View"></nav>
+<svg id="model" viewBox="0 0 920 260" role="img" aria-label="Truss geometry"></svg>
+<small>Orange marks enlarged tubes. Green lines connect the pair in 3D. Crossing members have no joint unless marked with a dot.</small>
+<section id="stats" aria-live="polite"></section>
+<h2>What broke in 3D?</h2><p id="damage"></p>
+<h2>What changed after the wind flipped?</h2>
+<p id="finding"></p>
+<h2>Original intact pair in 3D</h2>
+<div id="scroll"><table><thead><tr><th>Load</th><th>Vertical mm</th><th>Transverse mm</th><th>Axial ratio</th><th>First factor</th></tr></thead><tbody id="cases"></tbody></table></div>
+<details><summary>Inspect geometry, checks, warnings and repair indices</summary><pre id="record"></pre></details>
+</article>
+<footer>These are synthetic, linear experiments. Lifting and partial cladding are planar checks. Member loss was checked in 2D and 3D. The 3D factor describes idealized global instability. Local member resistance is screened separately. Connections, clashes, second-order effects and construction safety remain unresolved.</footer>
+<script>
+const rows=/*DATA*/null;
+const el=id=>document.getElementById(id);
+let option=0,view=2;
+function buttons(id,labels,active,fn){
+ el(id).replaceChildren(...labels.map((v,i)=>{
+  const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',i===active);
+  b.onclick=()=>{fn(i);render();el(id).children[i].focus()};return b;
+ }));
+}
+function render(){
+ buttons('choice',['A','B','C','D','E','Fixed ends','Reference'],option,i=>option=i);
+ buttons('view',['Elevation','Original 3D pair','Repaired 3D pair'],view,i=>view=i);
+ const {drawings,...r}=rows[option], p=r.pair, i=r.inventory;
+ el('model').innerHTML=drawings[view];
+ const fmt=v=>Math.round(v).toLocaleString('en-US');
+ const q=r.robust, fixed=view===2, f=q.final;
+ const mass=fixed?f.kg:p.kg, base=fixed?rows[6].robust.final.kg:rows[6].pair.kg;
+ const inventory=fixed?[[f.cases,'3D cases'],[q.sizes.length,'Members'],[new Set(q.sizes).size,'Tube sizes']]:[[fmt(i.bracing_kg)+' kg','Ties and braces'],[i.members,'Members'],[i.sizes,'Tube sizes']];
+ el('damage').textContent=q.mechanisms.length+' single losses made the original pair unstable. Cross-bracing restored stability, but the peak ratio was still '+q.uniform_cross.worst.toFixed(2)+'. After resizing, the maximum across '+f.cases+' cases was '+f.worst.toFixed(4)+' against a limit of 1. The repair added '+fmt(f.kg-p.kg)+' kg.';
+ el('stats').innerHTML=[[fmt(mass)+' kg',fixed?'Repaired pair':'Original pair'],...inventory,[(100*(1-mass/base)).toFixed(1)+'%','Steel saved']].map(([v,k])=>'<div><strong>'+v+'</strong>'+k+'</div>').join('');
+ const peak=r.initial_reverse.worst_ratio.toFixed(3), after=r.checks[1].study.worst_ratio.toFixed(3);
+ el('finding').textContent=r.changes.length?'The reversed planar check reached '+peak+' against a limit of 1. Enlarging '+r.changes.length+' tube(s) added '+(r.checks[0].study.kg-r.initial_kg).toFixed(1)+' kg per truss and brought the ratio to '+after+'.':'The reversed planar ratio was '+peak+'. No enlargement was needed.';
+ el('cases').innerHTML=p.cases.map(c=>'<tr><td>'+c.case.replaceAll('_',' ')+'</td>'+[c.max_vertical_mm,c.max_transverse_mm,c.peak_axial,c.critical_factor].map(v=>'<td>'+v.toFixed(3)+'</td>').join('')+'</tr>').join('');
+ el('record').textContent=JSON.stringify(r,null,2);
+}
+render();
+</script>
+</html>

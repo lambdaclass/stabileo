@@ -1,0 +1,128 @@
+"""Render inspectable truss geometry directly from the frozen solver inputs."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+from .mechanics import OUT, REFERENCE, Brief, Design
+from .pair import assemble
+from .resilience import Pair
+
+
+def variants(data):
+    results = {
+        row["label"]: row for row in json.loads((REFERENCE / "robust.json").read_text())
+    }
+    rows = [*data["alternatives"], data["fixed_winner"], data["reference"]]
+    for label, row in zip([*"ABCDE", "fixed", "reference"], rows, strict=True):
+        result = results[label]
+        if (
+            result["seed"] != row["seed"]
+            or result["original_pair_kg"] != row["pair"]["kg"]
+        ):
+            raise ValueError("Different shortlist")
+        yield row, result
+
+
+def diagram(row, paired=False, robust=None):
+    b = Brief(**row["brief"])
+    d = Design.make(**row["design"])
+    diff = {i for i, _, _ in row["changes"]}
+    n = len(d.points)
+    if paired:
+        if robust:
+            model = Pair(b, d).model(np.array(robust["sizes"]), 0)
+        else:
+            model, _ = assemble(b, d, 0, row["pair"]["size"], row["pair"]["pattern"])
+        points = [
+            (55 + p["x"] * 25 + p["y"] * 15, 224 - p["z"] * 25 - p["y"] * 14)
+            for p in model["nodes"].values()
+        ]
+        bars = [
+            (x["nodeI"] - 1, x["nodeJ"] - 1, x["sectionId"] - 1)
+            for x in model["elements"].values()
+        ]
+    else:
+        points = [(48 + x * 27, 162 - z * 27) for x, z in d.points]
+        bars = d.bars
+    parts = []
+    for idx in range(len(bars) - 1, -1, -1):
+        i, j, s = bars[idx]
+        if robust:
+            s = robust["sizes"][idx]
+        x, y = points[i]
+        xx, yy = points[j]
+        brace = i // n != j // n
+        change = not brace and idx % len(d.bars) in diff
+        color = (
+            "#de652d"
+            if change
+            else "#5c9f9b"
+            if brace
+            else "#1e4052"
+            if i < n
+            else "#7292a1"
+        )
+        width = (1 + s * 0.48) * (0.82 if paired else 1)
+        parts.append(
+            f'<path d="M{x:.2f} {y:.2f}L{xx:.2f} {yy:.2f}" stroke="{color}" stroke-width="{width:.2f}"><title>Member {idx}, tube {s}</title></path>'
+        )
+    for i, (x, y) in enumerate(points):
+        if i % n < 2:
+            parts.append(f'<path d="M{x:.2f} {y:.2f}l-8 12h16z" fill="#146e67"/>')
+        parts.append(
+            f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3" fill="white" stroke="#173e51" stroke-width="1.6"/>'
+        )
+    return "".join(parts)
+
+
+def summary(data):
+    all_rows = list(variants(data))
+    rows = all_rows[:5]
+    reference = all_rows[-1][1]["final"]["kg"]
+    svg = [
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1260" width="1200" height="1260" role="img" aria-labelledby="t">
+    <title id="t">Five 30 m trusses checked for reversed loading and rebuilt in 3D</title>
+    <rect width="1200" height="1260" fill="#f4f6f3"/>
+    <g fill="#183a48" font-family="DejaVu Sans, sans-serif">
+    <text x="55" y="54" font-size="16" font-weight="bold" fill="#147167">STABILEO   /   STRUCTURAL RESEARCH</text><text x="778" y="54" font-size="16" font-weight="bold" fill="#147167">30 M SPAN   ·   6 M BETWEEN TRUSSES</text>
+    <text x="52" y="112" font-size="45" font-weight="bold">Five ways to carry the same roof</text>
+    <text x="55" y="151" font-size="20">Each elevation shows one truss. Pair totals include transverse ties and bracing.</text>"""
+    ]
+    for idx, (r, robust) in enumerate(rows):
+        y = 184 + idx * 187
+        kg = robust["final"]["kg"]
+        a = {"members": len(robust["sizes"]), "sizes": len(set(robust["sizes"]))}
+        svg.append(f'''<rect x="38" y="{y}" width="1124" height="176" rx="12" fill="white"/>
+        <text x="65" y="{y + 44}" font-size="25" font-weight="bold">{"ABCDE"[idx]}</text>
+        <g transform="translate(98 {y + 2}) scale(.88)">{diagram(r, robust=robust)}</g>
+        <text x="917" y="{y + 47}" font-weight="bold" font-size="28">{kg:,.0f} kg</text>
+        <text x="917" y="{y + 81}" font-size="17">{a["members"]} members</text>
+        <text x="917" y="{y + 108}" font-size="17">{a["sizes"]} tube sizes</text>
+        <text x="917" y="{y + 140}" font-size="17" fill="#147167">{100 * (1 - kg / reference):.1f}% less steel</text>''')
+    svg.append(f"""<rect x="55" y="1140" width="22" height="5" fill="#de652d"/>
+    <text x="90" y="1150" font-size="17">Tubes enlarged after reversal</text>
+    <text x="530" y="1150" font-size="17">Repaired six-bay reference pair weighs {reference:,.0f} kg.</text>
+    <text x="55" y="1190" font-size="17">Synthetic linear checks only. The supports can move up to 1.25 m inward at either end.</text>
+    <text x="55" y="1219" font-size="17">Each pair includes cross-bracing and single-member loss checks. Code compliance remains open.</text>
+    </g></svg>""")
+    return "".join(svg)
+
+
+def main():
+    data = json.loads((REFERENCE / "shortlist.json").read_text())
+    rows = [*data["alternatives"], data["fixed_winner"], data["reference"]]
+    for r, robust in variants(data):
+        r["robust"] = robust
+        r["drawings"] = [diagram(r), diagram(r, True), diagram(r, True, robust)]
+    template = Path(__file__).with_name("gallery.html").read_text()
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "index.html").write_text(
+        template.replace("/*DATA*/null", json.dumps(rows).replace("<", "\\u003c"))
+    )
+    (OUT / "shortlist.svg").write_text(summary(data))
+
+
+if __name__ == "__main__":
+    main()
