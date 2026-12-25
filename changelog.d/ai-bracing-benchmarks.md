@@ -41,3 +41,5 @@ The [tube benchmark](../AI/shed/TUBES.md) records axial checks and tests how ass
 The [3D shed benchmark](../AI/shed/SPATIAL.md) compares 33 lower bracing layouts under gravity and uplift. A mass-ordered search finds the same result as exhaustive enumeration with six Rust solves on the reference brief.
 
 The [single-fault benchmark](../AI/shed/CHALLENGE.md) challenges shed layouts under gravity and reversed uplift, compares direct and JEPA rankings, and exports Rust replays for a redesign and an add-only repair.
+
+The [combined study](../AI/shed/RESTRAINTS.md) checks 390 combinations of brace loss, side load and bearing stiffness. It exports a Rust replay of a three-way interaction and its seven controls.

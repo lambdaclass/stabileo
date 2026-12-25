@@ -15,7 +15,9 @@ Build reusable solvers, datasets, optimizers and evaluation tools. Keep experime
 | P2 | [Nonlinear earthquake surrogate](#a5--spend-expensive-simulations-deliberately) | Split by building and ground motion. Measure peak and residual drift errors, missed exceedances and abstentions on unseen histories. Count the full nonlinear simulations needed to reach the same error. |
 | P3 | Offline autonomous design agent | Compose generation, sizing, planning and independent replay on unseen briefs. Require a reproducible edit history, exact constraint preservation and an explicit unresolved outcome. Compare against the best deterministic search at equal cost. |
 
-**P1 counterexamples.** The [single-fault study](shed/CHALLENGE.md) found 14 failures for the original layout. Checking the three longest members matched direct and JEPA ranking at 24 of 32 layouts within 1% of the worst factor. Next, hold out whole shed geometries and vary load patterns. Measure time to a threshold crossing and keep each missed fault visible.
+**P1 counterexamples.** The [single-fault study](shed/CHALLENGE.md) found 14 failures for the original layout. Checking the three longest members matched direct and JEPA ranking at 24 of 32 layouts within 1% of the worst factor. The [combined study](shed/RESTRAINTS.md) found seven add-only cases where every change was necessary to cross the cutoff. It exports all eight subsets of the strongest example.
+
+**Next ranking experiment.** Hold out whole shed geometries and vary load patterns. At equal Rust solve budgets, compare random sampling, a deterministic search ordered by the single-fault margin, direct prediction and JEPA. Measure time to the first confirmed crossing and missed interactions. Count the control solves needed to establish which changes caused it. Reserve the 390 explored cases for regression tests.
 
 **P1 search baseline.** On the [3D shed](shed/SPATIAL.md), testing uplift first and stopping in mass order cut the default search from 66 solves to six. Give the same early exit to every planning method. Charge the cost of any extra observations or ranking, and repeat with new briefs before claiming an advantage.
 

@@ -4,6 +4,8 @@
 
 **What if one brace is missing?** The [challenge and repair study](shed/CHALLENGE.md) found 14 failures in 39 cases for that winner. A reconfiguration added 137 kg and cleared all 48 of its cases. An add-only option cleared all 45 of its cases with 146 kg of extra steel. Both remain research examples.
 
+**What if three things change at once?** In the [combined study](shed/RESTRAINTS.md) the add-only repair fell below the cutoff in 7 of 130 cases. Each required a missing diagonal, a softer bearing and a side load together. The redesign stayed above the cutoff in all 130 cases tested for it.
+
 For the neural comparison, start with **Three tries to save steel**. Two models and a fixed list suggest tube sizes for a 3D frame. Rust checks the trials and keeps the original when all three fail. See [three checked proposals](sizing/PROPOSALS.md) and [what happens when the wind turns](sizing/README.md).
 
 Try the [structural world model](world/README.md) in the offline gallery. Add a brace, turn the wind and compare movement with Rust. On 192 unseen synthetic frames, the four-step JEPA planner found a layout within 1% of the lowest worst-case drift on 184 frames using three checked layouts per frame.
@@ -113,6 +115,7 @@ For a partial run, append an argument to the last command.
 | `preview` | Build a three-frame replay from reference data with standard Python | `preview.html` |
 | `gallery` | Package the available offline demos, falling back to the preview | `index.html`, `stabileo-demos.zip` |
 | `shed-families` | Enumerate five bracing families on one grid, including redundant webs | `shed/families.json` |
+| `shed-restraints` | Test 390 combinations and replay a three-way interaction with seven controls | `shed/restraints/report.json` |
 | `shed-challenge` | Challenge the original shed, compare removal rankings, reselect and test add-only repairs | `shed/challenge/report.json` |
 | `shed-spatial` | Find the lightest lower bracing pattern that clears both synthetic 3D buckling thresholds | `shed/spatial.json` |
 | `shed-tubes` | Check [tube sections and buckling length assumptions](shed/TUBES.md) for three clearances with independent Rust replays | `shed/tubes-*.json` |

@@ -96,7 +96,9 @@ Expand to joint positions only after the area test passes. Recompute geometry-de
 
 ### Challenge the winning design
 
-**First replay.** The [30 m shed challenge](../AI/shed/CHALLENGE.md) tested 1,983 load and fault combinations and compared redesign with adding bracing. The lower-plane layout that was lightest when intact failed 14 cases. Two alternatives tied on mass with different worst factors. Address the separate spring equilibrium reporting discrepancy before extending the benchmark to partial restraint stiffness.
+**First replay.** The [30 m shed challenge](../AI/shed/CHALLENGE.md) tested 1,983 load and fault combinations and compared redesign with adding bracing. The lower-plane layout that was lightest when intact failed 14 cases. Two alternatives tied on mass with different worst factors. The [combined replay](../AI/shed/RESTRAINTS.md) then tested 390 cases, including 360 with a spring connected to a fixed anchor. Seven add-only cases needed all three changes to cross the threshold. None of the 130 redesign cases crossed it.
+
+**Open solver issue.** The direct spring model includes the force at a free direction in the individual reactions and omits it from the aggregate. Use the [isolated reproducer](../AI/shed/spring_report.py) to test a future correction in the shared solver. Retain the fixed-anchor and dense controls. Before drawing conclusions about practical layouts, calibrate stiffness and loads, test other losses and repeat on independent briefs.
 
 Before optimization, define plausible ranges, correlations and exclusions for load patterns, restraint stiffness and construction stages. Reserve an independent set of scenarios. Evaluate the conventional layout and the selected candidate on the same cases, including all required combinations. Begin with one changed assumption at a time, then search combinations for the largest deterioration in a declared response or margin.
 

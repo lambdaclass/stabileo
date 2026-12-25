@@ -44,6 +44,8 @@ def energy(direction, length, section, material, frame):
 
 def dense(model):
     """Solve the preload and first positive buckling factor with no Rust inputs beyond the model."""
+    if model.get("connectors"):
+        raise ValueError("Dense reference requires direct supports")
     coords = np.array([[node[k] for k in "xyz"] for node in model["nodes"].values()])
     n = 6 * len(coords)
     elastic = np.zeros((n, n))
@@ -53,6 +55,10 @@ def dense(model):
     for s in model["supports"].values():
         i = 6 * (s["nodeId"] - 1)
         fixed[i : i + 6] = [s[k] for k in ("rx", "ry", "rz", "rrx", "rry", "rrz")]
+        if "ky" in s:
+            if s["ry"] or not np.isfinite(s["ky"]) or s["ky"] <= 0:
+                raise ValueError("Expected a positive spring on a free y direction")
+            elastic[i + 1, i + 1] += s["ky"]
     for item in model["loads"]:
         d = item["data"]
         i = 6 * (d["nodeId"] - 1)
