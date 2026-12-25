@@ -10,7 +10,7 @@ Given the envelope, supports, loads and material catalogue, find the lightest pr
 
 **First control.** The [five-family command](../AI/shed/README.md#five-web-families) enumerates 52,488 synthetic planar designs. It reproduces the original 6,912 choices and extends the search to redundant crossed webs. Adding two members and rearranging the diagonals reduced the minimum from 1,616.35 to 1,526.84 kg at zero lift. All ten finalist replays warned about unbounded second-order effects. The five outputs differ in web connectivity within one roof system. Broader roof systems and practical acceptability remain open.
 
-**Axial member checks.** The [tube study](../AI/shed/TUBES.md) uses eight circular tube sizes. At zero lift, the lightest result grows from 1,737.65 to 2,129.44 kg when axial checks are added. Doubling the assumed lateral buckling length of the bottom chord invalidates each of the five original axial winners. Check restraint assumptions against explicit 3D restraint geometry next. Keep full design eligibility blocked until the required checks below have evidence.
+**Axial member checks.** The [tube study](../AI/shed/TUBES.md) uses eight circular tube sizes. At zero lift, the lightest result grows from 1,737.65 to 2,129.44 kg when axial checks are added. Doubling the assumed lateral buckling length of the bottom chord invalidates each of the five original axial winners. The [paired-truss study](../AI/shed/SPATIAL.md) now models explicit lateral bracing. Recheck the 3D members and connections under the resulting forces and moments next. Keep full design eligibility blocked until the required checks below have evidence.
 
 | Stage | Next experiment | Test for advancing |
 |---|---|---|

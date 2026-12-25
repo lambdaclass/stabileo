@@ -313,6 +313,7 @@ def main():
             "shed",
             "shed-families",
             "shed-tubes",
+            "shed-spatial",
             "revisions",
             "active",
             "confirm-active",
@@ -487,6 +488,11 @@ def main():
         or (task == "verify" and (has_single or has_acquisition or has_search))
     ):
         parser.error("Run a benchmark first to generate local outputs.")
+    if task == "shed-spatial":
+        RUNS.mkdir(exist_ok=True)
+        os.environ["SOLVER"] = str(solver())
+        run(RUNS, "shed/spatial.py")
+        return
     if task == "shed-tubes":
         RUNS.mkdir(exist_ok=True)
         run(RUNS, "shed/test_tubes.py")

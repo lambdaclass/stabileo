@@ -37,3 +37,5 @@ The [three-proposal demo](../AI/sizing/PROPOSALS.md) shows why Rust can reject t
 The [five-family shed benchmark](../AI/shed/README.md#five-web-families) searches 52,488 planar web and area combinations and checks the lightest match from each family against Rust under gravity and uplift.
 
 The [tube benchmark](../AI/shed/TUBES.md) records axial checks and tests how assumed bottom chord restraints change the result. It also verifies roof displacement sensitivities on redundant webs.
+
+The [3D shed benchmark](../AI/shed/SPATIAL.md) compares 33 lower bracing layouts under gravity and uplift. A mass-ordered search finds the same result as exhaustive enumeration with six Rust solves on the reference brief.

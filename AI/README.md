@@ -1,6 +1,8 @@
 # Structural design experiments
 
-Start with **Three tries to save steel**. Two models and a fixed list suggest tube sizes for a 3D frame. Rust checks the trials and keeps the original when all three fail. See [three checked proposals](sizing/PROPOSALS.md) and [what happens when the wind turns](sizing/README.md).
+**Six Rust solves instead of 66.** On a 30 m shed, the [3D bracing search](shed/SPATIAL.md) found the same lightest layout as exhaustive search in 97 ms at the median. A layout with 359 kg more steel still missed the uplift threshold. Run `AI/.venv/bin/python AI/pipeline.py shed-spatial` to see which placements made the difference.
+
+For the neural comparison, start with **Three tries to save steel**. Two models and a fixed list suggest tube sizes for a 3D frame. Rust checks the trials and keeps the original when all three fail. See [three checked proposals](sizing/PROPOSALS.md) and [what happens when the wind turns](sizing/README.md).
 
 Try the [structural world model](world/README.md) in the offline gallery. Add a brace, turn the wind and compare movement with Rust. On 192 unseen synthetic frames, the four-step JEPA planner found a layout within 1% of the lowest worst-case drift on 184 frames using three checked layouts per frame.
 
@@ -109,6 +111,7 @@ For a partial run, append an argument to the last command.
 | `preview` | Build a three-frame replay from reference data with standard Python | `preview.html` |
 | `gallery` | Package the available offline demos, falling back to the preview | `index.html`, `stabileo-demos.zip` |
 | `shed-families` | Enumerate five bracing families on one grid, including redundant webs | `shed/families.json` |
+| `shed-spatial` | Find the lightest lower bracing pattern that clears both synthetic 3D buckling thresholds | `shed/spatial.json` |
 | `shed-tubes` | Check [tube sections and buckling length assumptions](shed/TUBES.md) for three clearances with independent Rust replays | `shed/tubes-*.json` |
 | `shed` | Check all 6,912 layouts and sizes at three openings and three roof load levels. Add `--resume` to reuse tables | `shed.html` |
 | `revisions` | Compare approved openings and unintended changes across model revisions | `revisions/report.json` |

@@ -1,0 +1,1669 @@
+{
+  "brief": {
+    "span": 30.0,
+    "depth": 3.5,
+    "lift": 0.0,
+    "gravity": 9.0,
+    "uplift": 12.0
+  },
+  "web": "XDDDD",
+  "tubes_mm": [
+    [
+      139.7,
+      5.0
+    ],
+    [
+      139.7,
+      5.0
+    ],
+    [
+      114.3,
+      4.0
+    ]
+  ],
+  "width_m": 6.0,
+  "tie_mm": [
+    114.3,
+    4.0
+  ],
+  "audited": true,
+  "eligible_for_design": false,
+  "threshold": 1.0,
+  "catalogue": 33,
+  "exhaustive": true,
+  "options": [
+    {
+      "stations_m": [],
+      "mass_kg": 6740.045658522858,
+      "cross_plane_kg": 2481.1679931205413,
+      "loads": {
+        "uplift": {
+          "factor": 0.11160171762072627,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 0.11160171762043414,
+          "peak_vertical_mm": 26.037963919291155,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 0.11161526020860613,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.829528353790981,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.829528353790967,
+          "peak_vertical_mm": 34.787968534149144,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.793261220275933,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": false
+    },
+    {
+      "stations_m": [
+        0,
+        30
+      ],
+      "mass_kg": 7405.813714004642,
+      "cross_plane_kg": 3146.9360486023256,
+      "loads": {
+        "uplift": {
+          "factor": 0.20974357513242034,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 0.20974357513188902,
+          "peak_vertical_mm": 23.507715597439926,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 0.2097727263334512,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.829865518529753,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.829865518529746,
+          "peak_vertical_mm": 31.368580172171686,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.793585185673405,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": false
+    },
+    {
+      "stations_m": [
+        0,
+        15,
+        30
+      ],
+      "mass_kg": 7508.459021011644,
+      "cross_plane_kg": 3249.5813556093276,
+      "loads": {
+        "uplift": {
+          "factor": 0.5006439523541283,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 0.5006439523540572,
+          "peak_vertical_mm": 23.430740617759238,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 0.500678017678057,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.772161942911044,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.772161942911029,
+          "peak_vertical_mm": 32.19155058762486,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.7363055729829435,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": false
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        21,
+        30
+      ],
+      "mass_kg": 7633.341229220333,
+      "cross_plane_kg": 3374.4635638180166,
+      "loads": {
+        "uplift": {
+          "factor": 0.932270013864898,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 0.9322700138648589,
+          "peak_vertical_mm": 23.48028853904523,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 0.9322746084082812,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.765491169153673,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.765491169153642,
+          "peak_vertical_mm": 32.32242822377641,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.729707680684723,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": false
+    },
+    {
+      "stations_m": [
+        0,
+        12,
+        18,
+        30
+      ],
+      "mass_kg": 7639.181564029273,
+      "cross_plane_kg": 3380.303898626957,
+      "loads": {
+        "uplift": {
+          "factor": 1.0537162823628077,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.0537162823627975,
+          "peak_vertical_mm": 23.959898294542896,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.0536866556575555,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.754991583901166,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.754991583901159,
+          "peak_vertical_mm": 33.18282496211111,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.719272060611209,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        24,
+        30
+      ],
+      "mass_kg": 7652.807007776927,
+      "cross_plane_kg": 3393.9293423746108,
+      "loads": {
+        "uplift": {
+          "factor": 0.7967945710724609,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 0.7967945710723767,
+          "peak_vertical_mm": 23.1605511032525,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 0.7968176270307449,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.781221676697234,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.78122167669726,
+          "peak_vertical_mm": 31.607518734390695,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.745327597932966,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": false
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        27,
+        30
+      ],
+      "mass_kg": 7700.917192087195,
+      "cross_plane_kg": 3442.0395266848786,
+      "loads": {
+        "uplift": {
+          "factor": 0.625484004830825,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 0.6254840048306637,
+          "peak_vertical_mm": 23.261262330347808,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 0.6255118179256456,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.80219604086364,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.80219604086365,
+          "peak_vertical_mm": 31.395504603139482,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.766143071607139,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": false
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        15,
+        24,
+        30
+      ],
+      "mass_kg": 7775.968223176971,
+      "cross_plane_kg": 3517.090557774655,
+      "loads": {
+        "uplift": {
+          "factor": 1.3642774253733405,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.3642774253733183,
+          "peak_vertical_mm": 23.805238319590295,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.36411583737906,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.751862722709961,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.751862722709931,
+          "peak_vertical_mm": 33.00724123808928,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.716178348623928,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        15,
+        21,
+        30
+      ],
+      "mass_kg": 7775.968223176971,
+      "cross_plane_kg": 3517.090557774655,
+      "loads": {
+        "uplift": {
+          "factor": 1.6365743064612368,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.6365743064612859,
+          "peak_vertical_mm": 24.28225506020192,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.6362195810892894,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.741952897810765,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.741952897810719,
+          "peak_vertical_mm": 33.84074244967012,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.7063383628603725,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        15,
+        27,
+        30
+      ],
+      "mass_kg": 7811.773263520305,
+      "cross_plane_kg": 3552.8955981179884,
+      "loads": {
+        "uplift": {
+          "factor": 1.056728684146738,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.0567286841467172,
+          "peak_vertical_mm": 23.509202722696717,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.0566948631040436,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.761314460955232,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.761314460955226,
+          "peak_vertical_mm": 32.43114066996544,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.7255565833023425,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        12,
+        15,
+        18,
+        30
+      ],
+      "mass_kg": 7811.773263520305,
+      "cross_plane_kg": 3552.8955981179884,
+      "loads": {
+        "uplift": {
+          "factor": 1.4933794978521895,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.4933794978521393,
+          "peak_vertical_mm": 24.12651919539053,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.4931954771084521,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.731161110960227,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.731161110960278,
+          "peak_vertical_mm": 33.806624199800936,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.695615305770726,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        12,
+        18,
+        24,
+        30
+      ],
+      "mass_kg": 7924.43555194255,
+      "cross_plane_kg": 3665.5578865402335,
+      "loads": {
+        "uplift": {
+          "factor": 2.171381738077397,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.171381738077424,
+          "peak_vertical_mm": 24.4060249330041,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.170187894103522,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.735458230506567,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.735458230506578,
+          "peak_vertical_mm": 34.11030504724022,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.699899661065696,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        12,
+        18,
+        27,
+        30
+      ],
+      "mass_kg": 7948.559922668002,
+      "cross_plane_kg": 3689.682257265686,
+      "loads": {
+        "uplift": {
+          "factor": 1.7696179570244723,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.7696179570244657,
+          "peak_vertical_mm": 24.126039716673056,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.7690680554635536,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.744912504529744,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.744912504529735,
+          "peak_vertical_mm": 33.54639940051192,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.709281898246354,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        12,
+        18,
+        21,
+        30
+      ],
+      "mass_kg": 7948.559922668002,
+      "cross_plane_kg": 3689.682257265686,
+      "loads": {
+        "uplift": {
+          "factor": 2.494458128243371,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.4944581282433345,
+          "peak_vertical_mm": 24.334795763390037,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.493109954164098,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.723845198716185,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.723845198716117,
+          "peak_vertical_mm": 34.22013030804042,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.688368509912801,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        21,
+        27,
+        30
+      ],
+      "mass_kg": 7954.400257476943,
+      "cross_plane_kg": 3695.5225920746266,
+      "loads": {
+        "uplift": {
+          "factor": 1.3393966664039563,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.339396666403926,
+          "peak_vertical_mm": 23.617304999313063,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.3392398331127005,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.755121636535345,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.755121636535412,
+          "peak_vertical_mm": 32.652408285109175,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.719424877831342,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        21,
+        24,
+        30
+      ],
+      "mass_kg": 7954.400257476943,
+      "cross_plane_kg": 3695.5225920746266,
+      "loads": {
+        "uplift": {
+          "factor": 1.6823467561782401,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.6823467561782601,
+          "peak_vertical_mm": 23.597657100356322,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.681947436876377,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.744035336305504,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.744035336305532,
+          "peak_vertical_mm": 32.81532254300084,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.7084215599378965,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 7997.99040675899,
+      "cross_plane_kg": 3739.1127413566733,
+      "loads": {
+        "uplift": {
+          "factor": 0.9665464749412643,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 0.9665464749411675,
+          "peak_vertical_mm": 23.143448219454935,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 0.9665424921802073,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.769815834587369,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.769815834587358,
+          "peak_vertical_mm": 31.73964474756078,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.734012684399651,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": false
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        15,
+        21,
+        27,
+        30
+      ],
+      "mass_kg": 8097.027251433581,
+      "cross_plane_kg": 3838.149586031265,
+      "loads": {
+        "uplift": {
+          "factor": 2.295922040109637,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.2959220401095966,
+          "peak_vertical_mm": 24.416506571836056,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.2944203230526075,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.731687945065454,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.73168794506539,
+          "peak_vertical_mm": 34.17576990960158,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.696159367105537,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        15,
+        21,
+        24,
+        30
+      ],
+      "mass_kg": 8097.027251433581,
+      "cross_plane_kg": 3838.149586031265,
+      "loads": {
+        "uplift": {
+          "factor": 2.758757675248769,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.758757675248806,
+          "peak_vertical_mm": 24.402285385356684,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.7559552070610405,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.720714069560058,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.720714069560001,
+          "peak_vertical_mm": 34.35687760203252,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.6852677001978,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        12,
+        15,
+        18,
+        24,
+        30
+      ],
+      "mass_kg": 8097.027251433581,
+      "cross_plane_kg": 3838.149586031265,
+      "loads": {
+        "uplift": {
+          "factor": 3.112274729409811,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 3.112274729409807,
+          "peak_vertical_mm": 24.553407273496692,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 3.1089900764808864,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.711819419206729,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.711819419206744,
+          "peak_vertical_mm": 34.71682015473355,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.676433309091505,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        15,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 8121.151622159034,
+      "cross_plane_kg": 3862.2739567567173,
+      "loads": {
+        "uplift": {
+          "factor": 1.6109293058556828,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.6109293058556684,
+          "peak_vertical_mm": 23.772065468500692,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.610587236336908,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.740610887744141,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.74061088774416,
+          "peak_vertical_mm": 33.12627796039445,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.705016056879375,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        12,
+        15,
+        18,
+        27,
+        30
+      ],
+      "mass_kg": 8121.151622159034,
+      "cross_plane_kg": 3862.2739567567173,
+      "loads": {
+        "uplift": {
+          "factor": 2.7595461159499406,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.7595461159500347,
+          "peak_vertical_mm": 24.27522146399187,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.757189218692436,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.721177718219202,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.7211777182192485,
+          "peak_vertical_mm": 34.14939132522107,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.685720230474073,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        12,
+        15,
+        18,
+        21,
+        30
+      ],
+      "mass_kg": 8121.151622159034,
+      "cross_plane_kg": 3862.2739567567173,
+      "loads": {
+        "uplift": {
+          "factor": 2.6197348085645435,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.6197348085645524,
+          "peak_vertical_mm": 24.54613145040945,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.6184392159606653,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.700323448055386,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.700323448055326,
+          "peak_vertical_mm": 34.922474282477765,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.665018441534047,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        12,
+        18,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 8269.618950924612,
+      "cross_plane_kg": 4010.741285522296,
+      "loads": {
+        "uplift": {
+          "factor": 2.4541563585324195,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.4541563585324586,
+          "peak_vertical_mm": 24.38368988104832,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.452264094443248,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.724274696751546,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.724274696751585,
+          "peak_vertical_mm": 34.251127079076255,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.6888053049685885,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        12,
+        18,
+        21,
+        27,
+        30
+      ],
+      "mass_kg": 8269.618950924612,
+      "cross_plane_kg": 4010.741285522296,
+      "loads": {
+        "uplift": {
+          "factor": 3.639420321471018,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 3.639420321471035,
+          "peak_vertical_mm": 24.469060784249844,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 3.632298355857717,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.713638359600748,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.713638359600752,
+          "peak_vertical_mm": 34.55829044669084,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.678247564481939,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        12,
+        18,
+        21,
+        24,
+        30
+      ],
+      "mass_kg": 8269.618950924612,
+      "cross_plane_kg": 4010.741285522296,
+      "loads": {
+        "uplift": {
+          "factor": 3.9080261768325952,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 3.9080261768326867,
+          "peak_vertical_mm": 24.502902431685463,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 3.899350483177764,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.702747968092444,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.702747968092482,
+          "peak_vertical_mm": 34.809525383488555,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.667438765159267,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        21,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 8299.583656459004,
+      "cross_plane_kg": 4040.705991056689,
+      "loads": {
+        "uplift": {
+          "factor": 1.722392407957261,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 1.7223924079572344,
+          "peak_vertical_mm": 23.606444519421178,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 1.7219685513848217,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.732780967289441,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.732780967289438,
+          "peak_vertical_mm": 32.99315737470415,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.6972574995289955,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        15,
+        21,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 8442.210650415644,
+      "cross_plane_kg": 4183.332985013327,
+      "loads": {
+        "uplift": {
+          "factor": 2.834676588911658,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 2.834676588911639,
+          "peak_vertical_mm": 24.4064816959994,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 2.8316425345928,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.709575860004938,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.709575860004903,
+          "peak_vertical_mm": 34.53679769814897,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.674218873468849,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        12,
+        15,
+        18,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 8442.210650415644,
+      "cross_plane_kg": 4183.332985013327,
+      "loads": {
+        "uplift": {
+          "factor": 4.0202967605728706,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.020296760572866,
+          "peak_vertical_mm": 24.526209304785304,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.011302108348784,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.700752757769383,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.700752757769393,
+          "peak_vertical_mm": 34.853453319194635,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.665454855155225,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        12,
+        15,
+        18,
+        21,
+        27,
+        30
+      ],
+      "mass_kg": 8442.210650415644,
+      "cross_plane_kg": 4183.332985013327,
+      "loads": {
+        "uplift": {
+          "factor": 4.976107140326459,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.976107140326537,
+          "peak_vertical_mm": 24.67862642245025,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.960668514008924,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.690225262212753,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.690225262212643,
+          "peak_vertical_mm": 35.262962676447145,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.655005171532616,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24,
+        30
+      ],
+      "mass_kg": 8442.210650415644,
+      "cross_plane_kg": 4183.332985013327,
+      "loads": {
+        "uplift": {
+          "factor": 5.6449633443759515,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 5.644963344375812,
+          "peak_vertical_mm": 24.70234471589252,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 5.628199095872878,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.679444888257337,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.679444888257281,
+          "peak_vertical_mm": 35.503746490228195,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.644305597364891,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        12,
+        18,
+        21,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 8614.802349906675,
+      "cross_plane_kg": 4355.924684504358,
+      "loads": {
+        "uplift": {
+          "factor": 3.9743270443870475,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 3.974327044387135,
+          "peak_vertical_mm": 24.49953222906296,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 3.965257821469677,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.691698300687026,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.69169830068703,
+          "peak_vertical_mm": 34.9817082390543,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.656477634135072,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24,
+        27,
+        30
+      ],
+      "mass_kg": 8787.394049397706,
+      "cross_plane_kg": 4528.516383995389,
+      "loads": {
+        "uplift": {
+          "factor": 7.041633228274919,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 7.041633228274839,
+          "peak_vertical_mm": 24.698694515977287,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 6.987432770350513,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        "gravity": {
+          "factor": 4.668506485429443,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "dense_factor": 4.668506485429382,
+          "peak_vertical_mm": 35.679194771840464,
+          "linear_warnings": [
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ],
+          "refined": 4.633454885630607,
+          "refined_warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      },
+      "above_threshold": true
+    }
+  ],
+  "lightest_match_m": [
+    0,
+    12,
+    18,
+    30
+  ],
+  "screen_solves": 66
+}
