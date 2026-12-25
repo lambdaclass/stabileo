@@ -1,18 +1,23 @@
-import { isSpaceProtocol, supportTypesFor } from './registry';
+import { isSpaceProtocol, supportTypesFor } from './protocol';
 import { AiActionError } from './limits';
+import { sectionFields } from './changes/define-section';
+import { concreteSectionNamed } from '../../data/common-concrete-sections';
 import { defaultMaterial, defaultSection, lookupSection, type SectionProps } from './sections';
 
 export type Snapshot = Record<string, unknown>;
 
-export function sectionToJson(id: number, s: SectionProps): [number, Record<string, unknown>] {
-  return [id, { id, name: s.name, a: s.a, iz: s.iz, iy: s.iy, ...(s.j !== undefined ? { j: s.j } : {}), h: s.h, b: s.b, tw: s.tw, tf: s.tf, shape: s.shape }];
-}
+export type NamedSection = SectionProps | ReturnType<typeof sectionFields>;
 
-export function resolveSection(name: string | undefined, fallback: () => SectionProps = defaultSection): SectionProps {
+export const sectionToJson = (id: number, s: NamedSection): [number, Record<string, unknown>] => [id, { id, ...s }];
+
+const noMaterial = (): never => { throw new AiActionError('a section given by its name has no material of its own'); };
+
+export function resolveSection(name: string | undefined, fallback: () => SectionProps = defaultSection): NamedSection {
   if (name === undefined) return fallback();
-  const section = lookupSection(name);
-  if (!section) throw new AiActionError(`Unknown section '${name}'`);
-  return section;
+  const listed = lookupSection(name);
+  if (listed) return listed;
+  if (concreteSectionNamed(name)) return sectionFields(name, noMaterial);
+  throw new AiActionError(`Unknown section '${name}': name a steel profile ("IPE 300") or a concrete size ("H.A. Rect 30x60 cm"); a section of any other shape goes on the members afterwards with edit_model`);
 }
 
 export function resolveSupport(name: string | undefined, fallback: string, space: boolean): string {
@@ -39,11 +44,11 @@ export class Builder {
     this.sections = sections;
   }
 
-  static new2d(beamSection: SectionProps): Builder {
+  static new2d(beamSection: NamedSection): Builder {
     return new Builder('2d', [sectionToJson(1, beamSection)]);
   }
 
-  static new3d(beamSection: SectionProps, colSection: SectionProps): Builder {
+  static new3d(beamSection: NamedSection, colSection: NamedSection): Builder {
     return new Builder('3d', [sectionToJson(1, colSection), sectionToJson(2, beamSection)]);
   }
 

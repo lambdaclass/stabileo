@@ -23,6 +23,6 @@ export function slashMode(text: string): { mode: AiMode; rest: string } | null {
 
 /** What a chosen mode adds to the person's message, so the model holds to it. */
 export const MODE_NOTE: Record<'build' | 'ask', string> = {
-  build: 'The person chose the Model mode: answer with a tool call that builds or changes the model. Ask with ask_before_building only when a decisive datum is missing.',
-  ask: 'The person chose the Ask mode: answer in plain text only. Do not build or change anything, even if the message reads like a request to.',
+  build: 'The person chose the Model mode: answer with a tool call that builds or changes the model, or that runs the app (use_app). Ask with ask_before_building only when a decisive datum is missing.',
+  ask: 'The person chose the Ask mode: answer in plain text only. Do not build or change anything, even if the message reads like a request to: then say that you do it as soon as they choose the Auto mode, not how to do it by hand.',
 };

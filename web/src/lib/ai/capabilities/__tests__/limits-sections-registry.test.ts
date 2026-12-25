@@ -98,12 +98,10 @@ describe('registry', () => {
     expect(text).toContain('Support types: fixed3d, pinned3d');
   });
 
-  it('prompt lists sections', () => {
+  it('the prompt names profiles and concrete sections, and gives no properties to copy', () => {
     const text = promptText('2d');
-    expect(text).toContain('IPE 300 (a=0.005380, iy=0.00008356, iz=0.000006040)');
-    expect(text).toContain('HEB 300 (a=0.01490, iy=0.0002517, iz=0.00008563)');
-    expect(text).toContain('leave j out');
-    expect(text).not.toMatch(/\bj=/);
+    for (const name of ['IPE 300', 'HEB 300', 'H.A. Cuad 30 cm', 'H.A. Rect 30x60 cm']) expect(text).toContain(name);
+    expect(text).not.toMatch(/\b(a|iy|iz|j)=/);
   });
 
   it('tool definitions: 2D without model has 2D generators plus create_model', () => {

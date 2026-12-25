@@ -80,6 +80,8 @@ export interface BuildModelResponse {
   brief?: import('./knowledge/brief').KnowledgeBrief;
   /** What the AI read and asks before building, in place of a model. */
   ask?: import('./capabilities/ask').AskSpec;
+  /** Steps to run in the app, in place of a model. */
+  app?: import('./capabilities/app-tool').AppCall;
   /** Variants of a shed to build, size and compare, in place of a model. */
   compare?: import('./capabilities/compare').CompareSpec;
   message: string;
@@ -386,6 +388,8 @@ export interface BuildOptions {
   images?: LlmImage[];
   pro?: boolean;
   onProgress?: (p: LlmProgress) => void;
+  /** What the assistant can run in the app, where the person is now. */
+  commands?: readonly import('./capabilities/app-tool').AppCommandDoc[];
   /** A mode the person chose: `build` always answers with a tool, `ask` never gets one. */
   intent?: 'build' | 'ask';
 }

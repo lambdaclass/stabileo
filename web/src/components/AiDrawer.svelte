@@ -18,6 +18,9 @@
   import { dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
   import type { ChatMessage } from '../lib/ai/chat-session.svelte';
   import { aiTabs } from '../lib/ai/chat-tabs.svelte';
+  import { type ChatHost, commandDocs } from '../lib/ai/app-control';
+  import { runAppTurn } from '../lib/ai/app-turn';
+  import { initSolver } from '../lib/engine/wasm-solver';
   import type { SavedChat } from '../lib/ai/chat-archive';
   import AiChatHistory from './ai/AiChatHistory.svelte';
   import { planReading } from '../lib/plan-reading/store.svelte';
@@ -495,13 +498,14 @@
   });
 
   /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
-  const needsModel = (r: BuildModelResponse) => !!(r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
+  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
 
   /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
   async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
     const resp = await aiTabs.ask(chat, run);
     if (chat.shown) clearLivePreview();
     aiTabs.announce(chat);
+    if (needsModel(resp)) await initSolver();
     return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
   }
 
@@ -509,7 +513,7 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; keepReading?: boolean } = {}) {
+  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; keepReading?: boolean; appTurn?: number } = {}) {
     if (chat.buildLoading || tray.pending > 0 || now.modelBusy || refusedByOtherTab()) return;
     const images = tray.items;
     const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
@@ -532,7 +536,7 @@
     examplesUi.dismissStart(chat.tabId);
     const balanceBefore = aiService.account?.balance_micros ?? null;
 
-    chat.messages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
+    if (!opts.appTurn) chat.messages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
     if (chat.messages.length > MAX_CHAT_HISTORY && chat.pendingIndex !== 0) {
       chat.messages.shift();
       if (chat.pendingIndex > 0) chat.pendingIndex--;
@@ -557,7 +561,7 @@
     startStream();
     const ac = new AbortController();
     chat.abortController = ac;
-    let sent = '';
+    let sent = '', next: string | null = null;
 
     try {
       const mode = now.is3DMode ? '3d' : '2d';
@@ -576,13 +580,24 @@
       const history = historyToSend(chat.history);
       const { epoch } = chat.mark;
       streamEpoch = epoch;
-      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: now.inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) }));
+      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: now.inPro, commands: commandDocs(), onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) }));
       if (!resp) return;
 
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       if (projectChanged(epoch)) return;
       rememberExchange(sent, images, resp);
       recordResponse(resp);
+
+      if (resp.app) {
+        chat.messages.push({
+          role: 'ai', text: resp.message || t('ai.app.running'), rawAiResponse: resp.rawAiResponse,
+          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+        });
+        scrollChatToBottom();
+        next = await runAppTurn(chat, resp.app, appHost, opts.appTurn ?? 0, ac.signal);
+        scrollChatToBottom();
+        return;
+      }
 
       if (resp.ask) {
         chat.messages.push({
@@ -745,8 +760,19 @@
       if (chat.shown) clearLivePreview();
       chat.buildLoading = false;
       chat.abortController = null;
+      if (next !== null && !ac.signal.aborted) void handleBuildSend({ text, prompt: next, appTurn: (opts.appTurn ?? 0) + 1 });
     }
   }
+
+  /** The draft's buttons, for the assistant when the person tells it instead of pressing them. */
+  const appHost: ChatHost = {
+    get draft() { return chat.pendingDraft !== null; },
+    async apply() {
+      await handleApply();
+      return chat.pendingDraft === null && now.hasResults ? { ok: true } : { ok: false, error: chat.buildError ?? uiStore.liveCalcError ?? t('ai.fixFailed') };
+    },
+    discard: () => handleCancel(),
+  };
 
   // ─── Apply / Retry / Cancel ───
 

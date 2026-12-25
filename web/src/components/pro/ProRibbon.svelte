@@ -3,7 +3,7 @@
   import { plateMeshSummary } from '../../lib/store/physical-plates';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
   import { openDeskAt } from '../../lib/pro/design-navigation';
-  import { showResult } from '../../lib/pro/show-result';
+  import { runProCommand } from '../../lib/pro/run-command';
   import { rememberStageTab, stageEntryTab } from '../../lib/pro/stage-memory.svelte';
   import ProCommandPalette from './ProCommandPalette.svelte';
   import { i18n, t } from '../../lib/i18n';
@@ -157,32 +157,6 @@
     if (TAB_STAGE[uiStore.proActiveTab] !== s.id) uiStore.proActiveTab = stageEntryTab(s.id, s.home);
     uiStore.proPanelVisible = true;
     deskUi.open = false;
-  }
-
-  function run(c: ProCmd) {
-    if (c.enabled && !c.enabled()) return;
-    if (c.diagram) showResult(c.diagram);
-    // A command that names a destination must SHOW it: the panel can be closed
-    // (it hides, it never unmounts), and a click that changes a hidden panel
-    // reads as a click that did nothing.
-    if (c.tab) {
-      uiStore.proActiveTab = c.tab;
-      uiStore.proPanelVisible = true;
-      // The panel it opens is beside the viewer, where design's piece sheet was.
-      deskUi.open = false;
-    }
-    /*
-     * A drawing command arms the pointer AND shows its table.
-     *
-     * Those are not two ways of working to choose between — they are the two
-     * halves of one: type the nodes with their coordinates in the panel, then
-     * click those nodes to lay members, supports and plates on them. The
-     * pointer box over the model says which tool is live and takes you back
-     * to Select, which is the one place a mode is worth announcing.
-     */
-    if (c.tool) uiStore.currentTool = c.tool as never;
-    else if (c.tab) uiStore.currentTool = 'select';
-    c.action?.();
   }
 
   /* ── Stage badges ─────────────────────────────────────────────────────
@@ -343,7 +317,7 @@
     role={inMenu ? 'menuitem' : undefined}
     class:active={isOn(c)}
     disabled={!on}
-    onclick={() => { if (inMenu) moreOpen = null; run(c); }}
+    onclick={() => { if (inMenu) moreOpen = null; runProCommand(c); }}
     title={hint ? `${t(c.labelKey)} — ${hint}` : t(c.labelKey)}
     aria-describedby={hint ? `pr-cmd-desc-${c.id}` : undefined}
     data-testid="pr-cmd-{c.id}"
@@ -450,7 +424,7 @@
         <div class="pr-more-list pr-pick-list" style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
           <ResultTiles label={t(g.labelKey)} testid={(id) => `pr-cmd-${id}`}
             tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label, name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
-            onpick={(id) => { const c = g.cmds.find((x) => x.id === id); if (c) { moreOpen = null; run(c); } }} />
+            onpick={(id) => { const c = g.cmds.find((x) => x.id === id); if (c) { moreOpen = null; runProCommand(c); } }} />
         </div>
       {/if}
     </div>
@@ -604,7 +578,7 @@
   {/if}
 </nav>
 
-<ProCommandPalette stages={STAGES} {run} bind:open={paletteOpen} />
+<ProCommandPalette stages={STAGES} run={runProCommand} bind:open={paletteOpen} />
 
 <style>
   .pro-ribbon {

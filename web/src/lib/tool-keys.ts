@@ -57,6 +57,9 @@ export const TOOL_DATA_TAB: Partial<Record<ToolKeyId, string>> = {
  */
 export const OPEN_PANEL_EVENT = 'stabileo-open-panel';
 
+/** Asked for from outside the shell, which keeps the questions a switch may need (`App.svelte`); detail: a `Workspace`. */
+export const SWITCH_WORKSPACE_EVENT = 'stabileo-switch-workspace';
+
 export interface OpenPanelRequest {
   panel: string | null;
   dataTab?: string;

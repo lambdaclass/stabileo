@@ -7,6 +7,8 @@ import { loadFamilyOfRegulations, type LoadFamilyChoice } from '../codes/familie
 import { bindingLabel } from '../codes/roles';
 import type { BridgeCode } from '../bridge/spec';
 import { tp } from '../i18n';
+import { uiStore } from '../store/ui.svelte';
+import { concreteRegion, DRAFT_CONCRETE } from './draft-concrete';
 import { siteCodesOf, SITE_ROLES, type SiteCodes, type SiteRole } from './site';
 
 /** What the assistant is told of the project it works on, read once per request: an answer is read by the codes it was asked under, whatever is on screen when it arrives. */
@@ -18,6 +20,11 @@ export interface ProjectAids {
   steelGrade: string;
   bridgeCode: BridgeCode;
   concrete: string;
+  /** The concrete taken when nobody says one: its id in `non-metal-grades`. */
+  concreteGrade: string;
+  /** Whose grades a designation in more than one catalogue means. */
+  region: string;
+  leftHand: boolean;
   /** INPRES-CIRSOC 103's zones say where the seismic minimums apply; under other codes the assistant says so by the place. */
   inpresZones: boolean;
 }
@@ -49,12 +56,16 @@ export function projectAids(): ProjectAids {
     if (title) titles[role] = title;
   }
   const concrete = bindingLabel(roles.concrete);
+  const region = concreteRegion();
   return {
     site: { codes, titles },
     roofLive: roofLiveOf(roles.loads.adapterId),
     steelGrade: family === 'turkey' ? 'en-s275' : STEEL_GRADE[steelSheetCode()],
     bridgeCode: (family && BRIDGE[family]) ?? 'aashto',
     concrete: roles.concrete.adapterId ? tp(concrete.key, concrete.params as never) : '',
+    concreteGrade: DRAFT_CONCRETE[region]!,
+    region,
+    leftHand: uiStore.axisConvention3D === 'leftHand',
     inpresZones: codes.seismic === 'inpres103-2018',
   };
 }

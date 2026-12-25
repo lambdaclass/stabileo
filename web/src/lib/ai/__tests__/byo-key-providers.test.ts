@@ -6,6 +6,7 @@ import { openaiProvider, openaiParams, mapOpenAiError, OPENAI_MODEL } from '../p
 import { AiProviderError, shortDetail, withoutKey, type LlmRequest } from '../providers/types';
 import { BUILD_MAX_TOKENS, CUT_OFF_RETRY, TOOL_FIX_RETRY, buildModel, interpretResults, parseReview } from '../browser-provider';
 import { AiActionError, AiToolCallError } from '../capabilities';
+import { snapshotAssumptions } from '../assumptions';
 import { t } from '../../i18n';
 import es from '../../i18n/locales/es';
 import en from '../../i18n/locales/en';
@@ -144,14 +145,14 @@ describe('sections the assistant may use', () => {
     stopReason: 'tool_use',
   })));
 
-  it('NEGATIVE: a section the assistant defines is refused, even with the values the user typed', async () => {
+  it('a section the person gives by its numbers is written with them, and named as theirs in the draft', async () => {
     answer('create_model', customModel());
-    const err = await buildModel(
+    const { snapshot } = await buildModel(
       { provider: 'anthropic', apiKey: KEY }, 'Build a 6 m beam with A = 123 cm2 and I = 4560 cm4', 'en', '2d', undefined, undefined,
       [{ role: 'user', content: 'My section has A = 0.0123 m2 and I = 4.56e-5 m4' }],
-    ).catch((e) => e);
-    expect(err).toBeInstanceOf(AiActionError);
-    expect(err.message).toBe('section 1: "Custom (user values)" is not a listed section. The assistant only uses listed sections; define any other section in the app\'s section editor, then ask again naming it');
+    );
+    expect((snapshot!.sections as unknown[][])[0]![1]).toMatchObject({ name: 'Custom (user values)', a: 0.0123, iy: 4.56e-5, iz: 4.56e-5 });
+    expect(snapshotAssumptions(snapshot!, '').find((a) => a.key === 'sections')!.value).toBe('Custom (user values): A = 123 cm², Iy = 4560 cm⁴, Iz = 4560 cm⁴');
   });
 
   it('an edit may use a section the user defined in the model, by its name', async () => {

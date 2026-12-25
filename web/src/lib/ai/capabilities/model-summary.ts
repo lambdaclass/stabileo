@@ -1,9 +1,5 @@
-/**
- * A model too large to send whole, summed up for the AI in a few hundred tokens: its extent, levels,
- * column lines, sections with their member counts and id ranges, supports and loads. With it and the
- * edits that take filters and coordinates (`edit-select.ts`), the AI changes a large model without ids.
- */
-import { asU64 } from './snapshot-json';
+import { asU64, isSnapshot3d } from './snapshot-json';
+import { columnParts } from './changes/columns';
 
 type Entry = [number, Record<string, unknown>];
 const list = (v: unknown): Entry[] => (Array.isArray(v) ? (v as Entry[]).filter((e) => Array.isArray(e) && typeof e[0] === 'number') : []);
@@ -51,7 +47,7 @@ export function modelSummary(snapshot: Record<string, unknown>): string {
   }
   const lines = [
     '\n\n## Current model (too large to list: a summary)',
-    'Edit it with edit_model\'s members_where (members by section, orientation and a box of coordinates) and add_members (by end coordinates, joined to the structure where they land); both need no ids. Never guess an id.',
+    'Edit it with edit_model, picking with where (by section, part, orientation and a box of coordinates) and giving new members their end coordinates: neither needs ids. Never guess an id.',
     `${nodes.size} nodes, ${elements.length} members, ${supports.length} supports, ${loads.length} loads. Extent: x ${range(0)}, y ${range(1)}, z ${range(2)} m.`,
     `Levels (z with nodes): ${distinct(pts.map((p) => p[2]), 30)}.`,
     `Column lines (feet of vertical members): x ${distinct(columnFeet.map((p) => p[0]), 40)}; y ${distinct(columnFeet.map((p) => p[1]), 40)}.`,
@@ -59,6 +55,8 @@ export function modelSummary(snapshot: Record<string, unknown>): string {
     ...[...bySection].sort((a, b) => b[1].ids.length - a[1].ids.length).slice(0, 40).map(([sid, r]) =>
       `- ${sid} ${sections.get(sid) ?? '?'}: ${r.ids.length} members (${r.v} vertical, ${r.h} horizontal, ${r.i} inclined), z ${r2(Math.min(...r.z))}..${r2(Math.max(...r.z))}, ids ${idRanges(r.ids)}`),
   ];
+  const columns = columnParts(snapshot, isSnapshot3d(snapshot));
+  if (columns.all.size) lines.push(`Columns: ${columns.all.size} members, ${columns.latticed ? `with ${columns.latticed} latticed columns, each of two chords and their lacing` : 'none latticed'}; where: {part: "column"} picks them all.`);
   const supportTypes = new Map<string, number>();
   for (const [, s] of supports) supportTypes.set(String(s.type), (supportTypes.get(String(s.type)) ?? 0) + 1);
   if (supportTypes.size) lines.push(`Supports: ${[...supportTypes].map(([t, n]) => `${n} ${t}`).join(', ')}.`);
