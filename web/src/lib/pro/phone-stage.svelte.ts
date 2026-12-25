@@ -10,8 +10,6 @@ export const proPhoneStage = {
   get gridOpen() { return gridOpen; },
   /** Folding the commands without choosing one returns the sheet to the stage of the tab it shows. */
   set gridOpen(v: boolean) { gridOpen = v; if (!v) picked = null; },
-  /** Folds the commands but keeps the stage they came from (a diagram picked from Analyse while a Model tab is open). */
-  foldKeepingStage() { gridOpen = false; },
   /** The stage the sheet is about: the one asked for from the bar, else the open tab's. */
   get shown(): string | null { return picked ?? (PRO_TAB_STAGE[uiStore.proActiveTab] || null); },
   show(stage: string) {

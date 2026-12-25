@@ -218,4 +218,9 @@
   @media (pointer: coarse) {
     .update-btn, .link-btn, .ask-fix-btn { min-height: 44px; }
   }
+  @media (max-width: 767px) {
+    .link-btn { min-height: 36px; padding: 0 0.3rem; }
+    .block-head { align-items: center; }
+    .inputs input { min-height: 34px; font-size: 14px; }
+  }
 </style>

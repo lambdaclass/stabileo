@@ -1,9 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import type { Group, Line, Mesh, MeshBasicMaterial, LineBasicMaterial } from 'three';
+import { Color, type Group, type Line, type Mesh, type MeshBasicMaterial, type LineBasicMaterial } from 'three';
 import { diagramColors, envelopeColors, shapeColors } from '../result-colors';
 import { sceneBackground, disposeObject } from '../selection-helpers';
 import { createDiagramGroup3D, createEnvelopeDiagramGroup3D, tintOverlayDiagram } from '../diagram-render-3d';
-import { createDeformedLines, createDeformedShells } from '../deformed-shape-3d';
+import { createDeformedLines } from '../deformed-shape-3d';
+import { DeformedShells } from '../deformed-shells';
 import { setInkTheme } from '../../theme/ink';
 import type { Diagram3DKind } from '../../engine/diagrams-3d';
 import type { Displacement3D, ElementForces3D } from '../../engine/types-3d';
@@ -156,7 +157,8 @@ describe('result diagrams and mode shapes in 3D', () => {
     const group = createDeformedLines(modelStore.elements, modelStore.nodes, disp, [], 1);
     const colour = shapeColors()[shape];
     group.userData.material.color.setHex(colour);
-    const shells = createDeformedShells(new Map([[1, { nodes: [a, b, a] }]]), new Map(), modelStore.nodes, disp, 1, colour);
+    const at = (id: number) => { const n = modelStore.nodes.get(id)!; return { x: n.x, y: n.y, z: n.z ?? 0 }; };
+    const shells = new DeformedShells([{ key: 'p1', nodes: [a!, b!, a!], corners: [at(a!), at(b!), at(a!)], thickness: 0.2, color: () => new Color(colour) }], disp, { look: 'surface', curved: false, edgeColor: colour }, { value: 1 }).group;
     try {
       expect(id).toBeGreaterThan(0);
       for (const g of [group, shells]) {

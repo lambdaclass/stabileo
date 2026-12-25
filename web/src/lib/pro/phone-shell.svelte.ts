@@ -34,6 +34,7 @@ import { resultsStore, uiStore, tabManager } from '../store';
 import { canOpenRebar3D, openRebar3DView, rebar3DMissingSteps } from '../store/rebar-open';
 import { buildProStages, PRO_TAB_STAGE, type ProCmd } from './stages';
 import { proPhoneStage } from './phone-stage.svelte';
+import { showResult } from './show-result';
 
 void tabManager;
 
@@ -93,8 +94,8 @@ export function createPhoneShell(deps: PhoneShellDeps) {
   const cmds = $derived(groups.flatMap((g) => g.cmds));
 
   /*
-   * A stage-less tab (Project, the assistant, settings) opened from anywhere folds the grid, or
-   * its content would render under every command of the stage. Only on a CHANGE of tab: the
+   * A tab opened from anywhere (a notice, the search, the model) folds the grid, or its content
+   * would render under every command of the stage. Only on a CHANGE of tab: the
    * panel mounts when a stage button opens the sheet, and that press asked for the grid.
    */
   let seenTab = uiStore.proActiveTab;
@@ -102,13 +103,14 @@ export function createPhoneShell(deps: PhoneShellDeps) {
     const tab = uiStore.proActiveTab;
     if (tab === seenTab) return;
     seenTab = tab;
-    if (PRO_TAB_STAGE[tab] === '') proPhoneStage.settle();
+    proPhoneStage.settle();
   });
 
   const onProject = $derived(uiStore.proActiveTab === 'project');
 
   /** Lit when this command is what the panel or the model is showing. */
   function isActive(c: ProCmd): boolean {
+    if (c.activeWhen) return c.activeWhen();
     if (c.tab) return uiStore.proActiveTab === c.tab;
     if (c.diagram) {
       const shown = resultsStore.diagramType === 'axialColor' ? 'axial' : resultsStore.diagramType;
@@ -118,22 +120,17 @@ export function createPhoneShell(deps: PhoneShellDeps) {
   }
 
   /**
-   * The command the panel is currently showing, if any.
-   *
-   * `isActive` already answers this per command — it is what lights a cell — so the head asks
-   * it rather than deciding again from `proActiveTab`. Two answers to "where am I" is how a
-   * header comes to name one place while the content shows another.
+   * The command whose content the panel is showing, if any. A diagram stays drawn on the model
+   * while the panel shows something else, so it names the panel only over the results.
    */
-  const here = $derived(cmds.find((c) => isActive(c)));
+  const here = $derived(cmds.find((c) => (c.diagram ? uiStore.proActiveTab === 'results' : c.tab === uiStore.proActiveTab) && isActive(c)));
 
   function run(c: ProCmd) {
     if (c.enabled && !c.enabled()) return;
-    if (c.diagram) resultsStore.diagramType = c.diagram as never;
-    if (c.diagram && !c.tab && uiStore.proActiveTab === 'advanced') uiStore.proActiveTab = 'results' as never;
+    if (c.diagram) showResult(c.diagram);
     if (c.tab) { deps.clearTabError(); uiStore.proActiveTab = c.tab as never; }
     if (c.action) c.action();
-    if (c.tab || c.action) proPhoneStage.settle();
-    else proPhoneStage.foldKeepingStage();
+    proPhoneStage.settle();
   }
 
   return {

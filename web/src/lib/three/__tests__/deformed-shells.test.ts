@@ -1,69 +1,102 @@
-/*
- * A raft's whole behaviour is its deflection, and the deformed shape drew
- * nothing on one.
- *
- * `createDeformedLines` walks `elements` — members — so a model made the
- * correct way, plates with a thickness and no bars, answered the deformation
- * slider with an empty screen. The report was "the deformed shape does not
- * work on plates"; it was never asked to.
- */
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createDeformedShells } from '../deformed-shape-3d';
+import { cornerShares, DeformedShells, patchBend, shellPieces, type ShellSolid } from '../deformed-shells';
+import type { Displacement3D } from '../../engine/types-3d';
 
-const NODES = new Map<number, any>([
-  [1, { id: 1, x: 0, y: 0, z: 0 }],
-  [2, { id: 2, x: 4, y: 0, z: 0 }],
-  [3, { id: 3, x: 4, y: 4, z: 0 }],
-  [4, { id: 4, x: 0, y: 4, z: 0 }],
-]);
-const QUADS = new Map<number, any>([[1, { id: 1, nodes: [1, 2, 3, 4] }]]);
-const NONE = new Map<number, any>();
+const P = (x: number, y: number, z = 0) => ({ x, y, z });
+const grey = new THREE.Color(0x808080);
+const quad = (key: string, nodes: number[], corners: ReturnType<typeof P>[], extra: Partial<ShellSolid> = {}): ShellSolid => ({ key, nodes, corners, thickness: 0.2, color: () => grey, ...extra });
+const move = (nodeId: number, d: Partial<Displacement3D>): Displacement3D => ({ nodeId, ux: 0, uy: 0, uz: 0, rx: 0, ry: 0, rz: 0, ...d }) as Displacement3D;
+const ONE = quad('q1', [1, 2, 3, 4], [P(0, 0), P(4, 0), P(4, 4), P(0, 4)]);
 
-/** Every point the group draws, flattened. */
-function points(g: THREE.Object3D): THREE.Vector3[] {
-  const out: THREE.Vector3[] = [];
-  g.traverse((c) => {
-    const geo = (c as THREE.Line).geometry as THREE.BufferGeometry | undefined;
-    if (!geo?.getAttribute) return;
-    const pos = geo.getAttribute('position');
-    if (!pos) return;
-    for (let i = 0; i < pos.count; i++) out.push(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+/** What the vertex shader draws, from the same attributes. */
+function drawn(o: THREE.Object3D, scale: number): THREE.Vector3[] {
+  const g = (o as THREE.Mesh).geometry, at = (n: string) => g.getAttribute(n);
+  return Array.from({ length: at('position').count }, (_, i) => {
+    const n = new THREE.Vector3().fromBufferAttribute(at('aDirector') as THREE.BufferAttribute, i), h = at('aDirector').getW(i);
+    const dir = n.clone().addScaledVector(new THREE.Vector3().fromBufferAttribute(at('aTilt') as THREE.BufferAttribute, i), scale).normalize();
+    return new THREE.Vector3().fromBufferAttribute(at('position') as THREE.BufferAttribute, i).addScaledVector(n, -h)
+      .addScaledVector(new THREE.Vector3().fromBufferAttribute(at('aDisp') as THREE.BufferAttribute, i), scale).addScaledVector(dir, h);
   });
-  return out;
 }
+const shells = (list: ShellSolid[], d: Displacement3D[], look: 'solid' | 'surface' = 'solid', curved = true) => new DeformedShells(list, d, { look, curved, edgeColor: 0 }, { value: 1 });
 
-describe('the deformed shape of a shell', () => {
-  it('draws a closed outline through the displaced corners', () => {
-    const disp = [{ nodeId: 3, ux: 0, uy: 0, uz: -0.01 }] as any;
-    const g = createDeformedShells(NONE, QUADS, NODES, disp, 100);
-    const pts = points(g);
-    expect(pts.length, 'four corners and back to the first').toBe(5);
-    expect(pts[0].distanceTo(pts[4]), 'the outline closes').toBeCloseTo(0, 9);
+describe('a slab drawn deformed', () => {
+  it('keeps its thickness, and at rest is the slab itself', () => {
+    const pts = drawn(shells([ONE], []).group.children[0]!, 300);
+    const box = new THREE.Box3().setFromPoints(pts);
+    expect(box.min.toArray().map((v) => +v.toFixed(6))).toEqual([0, 0, -0.1]);
+    expect(box.max.toArray().map((v) => +v.toFixed(6))).toEqual([4, 4, 0.1]);
   });
 
-  it('moves a node by its displacement times the scale, and leaves the rest', () => {
-    const disp = [{ nodeId: 3, ux: 0, uy: 0, uz: -0.01 }] as any;
-    const pts = points(createDeformedShells(NONE, QUADS, NODES, disp, 100));
-    // Node 3 is the third corner: −0.01 × 100 = −1.
-    expect(pts[2].z).toBeCloseTo(-1, 9);
-    expect(pts[0].z, 'an undisplaced corner stays put').toBeCloseTo(0, 9);
+  it('moves a corner by its node\'s displacement times the scale', () => {
+    const s = shells([ONE], [move(3, { uz: -0.01 })], 'surface', false);
+    for (const scale of [100, 200]) {
+      const corner = drawn(s.group.children[0]!, scale).filter((p) => p.x > 3.999 && p.y > 3.999);
+      expect(corner.length).toBeGreaterThan(0);
+      for (const p of corner) expect(p.z).toBeCloseTo(-0.01 * scale, 5);
+    }
   });
 
-  it('scales, which is the whole point of the slider', () => {
-    const disp = [{ nodeId: 3, ux: 0, uy: 0, uz: -0.01 }] as any;
-    const a = points(createDeformedShells(NONE, QUADS, NODES, disp, 100))[2].z;
-    const b = points(createDeformedShells(NONE, QUADS, NODES, disp, 200))[2].z;
-    expect(b / a).toBeCloseTo(2, 6);
+  it('dishes between nodes that only turn, as the members on its edges do', () => {
+    const d = [move(1, { ry: 0.01 }), move(2, { ry: -0.01 }), move(3, { ry: -0.01 }), move(4, { ry: 0.01 })];
+    const lowest = Math.min(...drawn(shells([ONE], d, 'surface').group.children[0]!, 1).map((p) => p.z));
+    expect(lowest).toBeCloseTo(-0.01, 6);
+    expect(Math.min(...drawn(shells([ONE], d, 'surface', false).group.children[0]!, 1).map((p) => p.z))).toBeCloseTo(0, 9);
   });
 
-  it('draws triangles as well as quads', () => {
-    const tri = new Map<number, any>([[1, { id: 1, nodes: [1, 2, 3] }]]);
-    expect(points(createDeformedShells(tri, NONE, NODES, [] as any, 1)).length).toBe(4);
+  it('leaves no gap where two slabs meet, whatever the scale', () => {
+    const next = quad('q2', [2, 5, 6, 3], [P(4, 0), P(8, 0), P(8, 4), P(4, 4)]);
+    const d = [move(2, { uz: -0.01, rx: 0.004, ry: 0.003 }), move(3, { uz: -0.02, rx: -0.002, ry: 0.001 }), move(6, { uz: 0.01, ry: -0.004 })];
+    const solid = shells([ONE, next], d).group.children[0] as THREE.Mesh;
+    const pts = drawn(solid, 50), base = solid.geometry.getAttribute('position');
+    const seam = new Map<string, THREE.Vector3>();
+    let shared = 0;
+    pts.forEach((p, i) => {
+      if (Math.abs(base.getX(i) - 4) > 1e-6) return;
+      const key = `${base.getY(i).toFixed(4)}|${base.getZ(i).toFixed(4)}`, other = seam.get(key);
+      if (other) { shared++; expect(other.distanceTo(p)).toBeLessThan(1e-5); } else seam.set(key, p);
+    });
+    expect(shared).toBeGreaterThan(10);
   });
 
-  it('skips a shell whose nodes are missing rather than drawing a wrong one', () => {
-    const bad = new Map<number, any>([[1, { id: 1, nodes: [1, 2, 99, 4] }]]);
-    expect(points(createDeformedShells(NONE, bad, NODES, [] as any, 1)).length).toBe(0);
+  it('draws a side only where the slab ends', () => {
+    const next = quad('q2', [2, 5, 6, 3], [P(4, 0), P(8, 0), P(8, 4), P(4, 4)]);
+    const sides = (list: ShellSolid[]) => {
+      const n = (shells(list, []).group.children[0] as THREE.Mesh).geometry.getAttribute('normal');
+      return Array.from({ length: n.count }, (_, i) => n.getZ(i)).filter((z) => Math.abs(z) < 0.5).length;
+    };
+    expect(sides([ONE, next])).toBe(1.5 * sides([ONE]));
+    expect(sides([ONE, { ...next, thickness: 0.3 }])).toBe(2 * sides([ONE]));
+  });
+
+  it('takes its volume as built when beams cut it', () => {
+    const net = new THREE.BoxGeometry(3, 3, 0.2).translate(2, 2, -0.1);
+    const pts = drawn(shells([{ ...ONE, net }], [1, 2, 3, 4].map((n) => move(n, { uz: -0.01 }))).group.children[0]!, 100);
+    const box = new THREE.Box3().setFromPoints(pts);
+    expect(box.min.toArray().map((v) => +v.toFixed(5))).toEqual([0.5, 0.5, -1.2]);
+    expect(box.max.toArray().map((v) => +v.toFixed(5))).toEqual([3.5, 3.5, -1]);
+  });
+
+  it('draws triangles, and moves the same mesh by another field', () => {
+    const tri = quad('p1', [1, 2, 3], [P(0, 0), P(4, 0), P(4, 4)]);
+    const s = shells([tri], [], 'surface');
+    const geometry = (s.group.children[0] as THREE.Mesh).geometry;
+    s.setDisplacements([move(1, { uz: 1 }), move(2, { uz: 1 }), move(3, { uz: 1 })]);
+    expect((s.group.children[0] as THREE.Mesh).geometry).toBe(geometry);
+    for (const p of drawn(s.group.children[0]!, 2)) expect(p.z).toBeCloseTo(2, 6);
+  });
+
+  it('cuts a large model\'s slabs into fewer pieces', () => {
+    expect(shellPieces(16, true)).toBe(6);
+    expect(shellPieces(19_000, true)).toBe(1);
+    expect(shellPieces(16, false)).toBe(1);
+  });
+
+  it('shares out the corners and never bends at one', () => {
+    for (const n of [3, 4]) for (const [a, b] of [[0, 0], [1, 0], [0, 1]] as const) {
+      expect(cornerShares(n, a, b).reduce((x, y) => x + y, 0)).toBe(1);
+      expect(patchBend(Array.from({ length: n }, () => [0.3, -0.2, 4]).flat(), 0, n, a, b)).toBeCloseTo(0, 12);
+    }
   });
 });

@@ -35,3 +35,20 @@ function tone(mat: THREE.Material, half: boolean): void {
     mat.needsUpdate = true;
   }
 }
+
+export type BaseLook = Pick<Tone, 'opacity' | 'transparent'>;
+
+/** A material's look apart from its category's halftone. */
+export function baseLook(mat: THREE.Material): BaseLook {
+  const { opacity, transparent } = (mat.userData.halftone as Tone | undefined) ?? mat;
+  return { opacity, transparent };
+}
+
+/** Change that look, whether or not its category is in halftone now. */
+export function setBaseLook(mat: THREE.Material, look: BaseLook): void {
+  const saved = mat.userData.halftone as Tone | undefined;
+  if (saved) Object.assign(saved, look);
+  mat.opacity = saved ? look.opacity * HALFTONE_OPACITY : look.opacity;
+  mat.transparent = !!saved || look.transparent;
+  mat.needsUpdate = true;
+}

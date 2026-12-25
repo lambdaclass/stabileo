@@ -177,4 +177,9 @@
   .incomplete { margin: 0; font-size: 0.68rem; color: var(--st-warn); font-weight: 600; }
   .incomplete-list { margin: 0; padding-left: 1.1rem; font-size: 0.66rem; color: var(--st-text-2); }
   .raised { margin: 0; font-size: 0.64rem; color: var(--st-warn); }
+  @media (max-width: 767px) {
+    .rerun { width: 38px; height: 38px; }
+    .finding-head { min-height: 38px; }
+    .more summary { padding: 8px 0; }
+  }
 </style>

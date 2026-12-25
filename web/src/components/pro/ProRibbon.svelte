@@ -3,6 +3,7 @@
   import { plateMeshSummary } from '../../lib/store/physical-plates';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
   import { openDeskAt } from '../../lib/pro/design-navigation';
+  import { showResult } from '../../lib/pro/show-result';
   import { rememberStageTab, stageEntryTab } from '../../lib/pro/stage-memory.svelte';
   import ProCommandPalette from './ProCommandPalette.svelte';
   import { i18n, t } from '../../lib/i18n';
@@ -160,9 +161,7 @@
 
   function run(c: ProCmd) {
     if (c.enabled && !c.enabled()) return;
-    if (c.diagram) resultsStore.diagramType = c.diagram as never;
-    // A result picked over an advanced analysis's panel leaves that analysis for the results.
-    if (c.diagram && !c.tab && uiStore.proActiveTab === 'advanced') uiStore.proActiveTab = 'results';
+    if (c.diagram) showResult(c.diagram);
     // A command that names a destination must SHOW it: the panel can be closed
     // (it hides, it never unmounts), and a click that changes a hidden panel
     // reads as a click that did nothing.
