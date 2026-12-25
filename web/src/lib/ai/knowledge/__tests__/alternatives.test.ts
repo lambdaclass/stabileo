@@ -74,7 +74,7 @@ describe('knowledge for a brief', () => {
     const shed = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario, Santa Fe', wind_speed_m_s: 50, seismic_zone: 1 } });
     const k = knowledgeFor(shed);
     expect(k.atlas.inDomain).toBe(false);
-    expect(!k.atlas.inDomain && k.atlas.reasons.join(' ')).toMatch(/no roof suction/);
+    expect(!k.atlas.inDomain && k.atlas.reasons).toEqual([{ key: 'knowledge.out.lateral' }]);
     expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/15', 'Solid-web portal']);
     expect(k.alternatives.every((a) => a.source === 'rules' && a.rules.length > 0)).toBe(true);
     expect(k.alternatives[0]!.spec.site?.place).toBe('Rosario, Santa Fe');

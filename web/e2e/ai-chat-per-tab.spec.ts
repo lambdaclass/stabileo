@@ -99,24 +99,6 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@smoke A phone set to «Español 
   });
 });
 
-if (BUILD_FEATURES.aiKnowledge) test.describe('@smoke A project under codes the library has no options for', () => {
-  test.use({ appCountry: 'US' });
-
-  test('the AI is not offered them, and a brief that comes anyway is built instead of refused', async ({ pro: page }) => {
-    const sent = await answerWith(page, [{ body: tool('knowledge_brief', { ...BRIEF, site: SITE }) }]);
-    await openAi(page);
-    await ask(page, 'A 24 × 60 m shed, 7 m clear, with wind and earthquake');
-    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
-    expect(sent).toHaveLength(1);
-    expect(sent[0]!.tools).not.toContain('knowledge_brief');
-    expect(sent[0]!.tools).toContain('create_shed');
-    expect(sent[0]!.body).not.toContain('wind_speed_m_s');
-    await expect(page.getByTestId('ai-status')).toContainText('ASCE');
-    await expect(page.getByTestId('ai-assumption-lateral')).toContainText('not included');
-    expect(await members(page)).toBeGreaterThan(100);
-  });
-});
-
 for (const [where, use] of [['a computer', {}], ['a phone', PHONE]] as const) {
   test.describe(`@smoke The AI in each tab, on ${where}`, () => {
     test.use(use);

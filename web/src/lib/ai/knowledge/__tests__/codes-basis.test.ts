@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
+import { setWorkingCountry } from '../../../store/working-country';
+import { bindRole, defaultRegulations, REGULATIONS_SCHEMA_VERSION, type ProjectRegulations } from '../../../codes/roles';
+import { JURISDICTIONS } from '../../../codes/jurisdictions';
 import { regulationsStore } from '../../../store/regulations.svelte';
-import { bindRole, defaultRegulations, REGULATIONS_SCHEMA_VERSION } from '../../../codes/roles';
 import '../../../store';
 import { RULES, RuleCodeError, param, paramText, ruleStatusUnder, type Rule } from '../rules';
-import { concreteCode, steelBasis } from '../project-basis';
+import { concreteRules, roofFactors, steelBasis } from '../project-basis';
 import { knowledgeFor } from '../alternatives';
 import { DEFAULT_BASIS, roofProfiles } from '../predimension';
 import { parseBrief } from '../brief';
@@ -30,25 +32,41 @@ describe('a rule under a code', () => {
   });
 });
 
-describe('the project\'s codes reaching the knowledge', () => {
-  it('the steel options are sized for the project\'s load and steel codes and the grade they are built in', () => {
-    const b = steelBasis({ load: 'cirsoc101-2025-basis', steel: 'cirsoc301-2018', concrete: 'cirsoc' });
-    expect(b).toEqual({ ok: true, value: { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 240 } });
+const HOME = defaultRegulations();
+const bound = (roles: Partial<Record<'basis' | 'concrete', string>>): ProjectRegulations => ({
+  ...HOME, ...Object.fromEntries(Object.entries(roles).map(([role, id]) => [role, { ...bindRole(role as 'basis', id), state: 'applied', configComplete: true, appliedAtRevision: 0 }])),
+} as ProjectRegulations);
+
+describe('what the steel options are sized on', () => {
+  afterEach(() => setWorkingCountry('AR'));
+
+  it('CIRSOC\'s own basis is the one the library was studied on, with no notice', () => {
+    expect(steelBasis(HOME, 'cirsoc301-2018', 'iram-f24')).toEqual({ loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 240 });
     const brief = parseBrief({ kind: 'truss', span_m: 18 });
-    expect(knowledgeFor(brief, b.ok ? b.value : DEFAULT_BASIS).basis).toEqual(b.ok ? b.value : null);
+    expect(knowledgeFor(brief, steelBasis(HOME, 'cirsoc301-2018', 'iram-f24')!).basis).toEqual({ loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 240 });
   });
 
-  it('refuses, saying which, a load or steel code the rules do not cover, never sizing under CIRSOC in its place', () => {
-    expect(steelBasis({ load: 'en1990', steel: 'en1993-1-1', concrete: 'eurocode' })).toMatchObject({ ok: false, refusal: { key: 'knowledge.basis.noLoadCode', params: { code: 'en1990' } } });
-    expect(steelBasis({ load: 'cirsoc101-2025-basis', steel: 'aisc360-22', concrete: 'cirsoc' })).toMatchObject({ ok: false, refusal: { key: 'knowledge.basis.noSteelCode', params: { code: 'aisc360-22' } } });
-    // EN 1993-1-1 has steel rules but no resistance factors in the rules file: nothing could be sized under it.
-    expect(steelBasis({ load: 'cirsoc101-2025-basis', steel: 'en1993-1-1', concrete: 'cirsoc' }).ok).toBe(false);
+  // Dead and roof live of the governing gravity combination, from each code: ASCE 7-22 2.3.1(3), EN 1990 6.10b
+  // (1.35·0.85 and 1.35·0.925 in the UK annex), TS 500, NBR 8800 Tabela 1, IS 800 Table 4, NTC-Criterios 3.4.1, NSR-10 B.2.4-3, E.090 1.4.1, NEC-SE-CG 3.4.3.
+  const FACTORS: Record<string, [number, number]> = {
+    AR: [1.2, 1.6], US: [1.2, 1.6], EU: [1.35 * 0.85, 1.5], GB: [1.35 * 0.925, 1.5], TR: [1.4, 1.6], BR: [1.4, 1.5], IN: [1.5, 1.5], MX: [1.3, 1.5], CO: [1.2, 1.6], PE: [1.2, 1.6], EC: [1.2, 1.6],
+  };
+  it.each(JURISDICTIONS.map((j) => j.id))('in a new project of %s, its own load factors, resistance and grade', (country) => {
+    setWorkingCountry(country);
+    modelStore.clear();
+    const factors = roofFactors(regulationsStore.roles)!;
+    expect([factors.dead, factors.live]).toEqual(FACTORS[country]!.map((x) => expect.closeTo(x, 9)));
+    const basis = steelBasis()!;
+    expect(basis.steelFyMPa).toBeGreaterThan(200);
+    if (country === 'AR') expect(basis.startingPoint).toBeUndefined();
+    else {
+      expect(basis).toMatchObject({ uls: factors });
+      expect(`${basis.startingPoint!.loads} ${basis.startingPoint!.steel}`).not.toContain('CIRSOC');
+    }
   });
 
-  it('the concrete code is the project\'s, and one the rules do not cover is refused', () => {
-    expect(concreteCode({ load: null, steel: 'cirsoc301-2018', concrete: 'cirsoc-2005' })).toEqual({ ok: true, value: 'cirsoc-201-2005' });
-    expect(concreteCode({ load: null, steel: 'cirsoc301-2018', concrete: 'aci-aisc' })).toEqual({ ok: true, value: 'aci-318-19' });
-    expect(concreteCode({ load: null, steel: 'cirsoc301-2018', concrete: null })).toMatchObject({ ok: false, refusal: { key: 'knowledge.basis.noConcreteCode' } });
+  it('with no basis code ready there is nothing to size by', () => {
+    expect(steelBasis({ ...HOME, basis: { ...HOME.basis, adapterId: null } } as ProjectRegulations)).toBeNull();
   });
 
   it('a lower fy asks for at least as heavy a chord: the grade reaches the sizing', () => {
@@ -58,40 +76,39 @@ describe('the project\'s codes reaching the knowledge', () => {
     expect(at(160)).not.toBe(at(355));
   });
 
-  it('a plan building sized under ACI 318-19 reads that code\'s parameters and says its rules are unverifiable there', () => {
+  it('heavier factors or a lower resistance ask for at least as much chord', () => {
+    const c = { spanM: 24, bayM: 6, heightM: 6, deadKnM2: 0.5, liveKnM2: 0.96 };
+    const at = (uls: { dead: number; live: number }, phi: number) => roofProfiles(c, { truss: 'flat', basis: { ...DEFAULT_BASIS, uls, phi } }).value.chord;
+    expect(at({ dead: 1.2, live: 1.6 }, 0.9)).toBe(roofProfiles(c, { truss: 'flat', basis: DEFAULT_BASIS }).value.chord);
+    expect(at({ dead: 2.4, live: 3.2 }, 0.45)).not.toBe(at({ dead: 1.2, live: 1.6 }, 0.9));
+  });
+});
+
+describe('the proportions of a concrete building', () => {
+  const withConcrete = (adapterId: string) => { modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: bound({ concrete: adapterId }) } as never; };
+  beforeEach(() => { modelStore.clear(); });
+  afterEach(() => setWorkingCountry('AR'));
+
+  it('CIRSOC 201\'s stand as they are; under any other code they are a start its name is said with', () => {
+    expect(concreteRules()).toEqual({ code: 'cirsoc-201-2025', note: null });
+    withConcrete('eurocode');
+    expect(concreteRules()).toMatchObject({ code: 'en-1992-1-1', note: { key: 'knowledge.basis.startingSizes', params: { code: expect.stringContaining('EN 1992') } } });
+    withConcrete('aci-aisc');
+    expect(concreteRules()).toMatchObject({ code: 'aci-318-19', note: { key: 'knowledge.basis.startingSizes', params: { code: expect.stringContaining('ACI 318') } } });
+  });
+
+  it.each(JURISDICTIONS.map((j) => j.id))('a building of %s is sized, never refused', (country) => {
+    setWorkingCountry(country);
+    modelStore.clear();
+    const { code, note } = concreteRules();
+    expect(note === null).toBe(country === 'AR');
     const s = parsePlanBuildingSpec({
       levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3 }],
       columns: [[0, 0], [5, 0], [0, 5], [5, 5]].map((at) => ({ at, b: 0.25, h: 0.25, from: 'PB', to: 'P1' })),
       beams: [[[0, 0], [5, 0]], [[0, 5], [5, 5]], [[0, 0], [0, 5]], [[5, 0], [5, 5]]].map(([from, to]) => ({ level: 'P1', from, to, b: 0.2, h: 0.3 })),
       slabs: [{ level: 'P1', at: [2.5, 2.5], thickness: 0.08 }], dead_load: 2, live_load: 2,
     });
-    const r = predimensionPlanBuilding(s, { code: 'aci-318-19' });
+    const r = predimensionPlanBuilding(s, { code });
     expect(r.rules.length).toBeGreaterThan(0);
-    expect(r.rules.some((id) => Object.values(RULES).find((x) => x.id === id) && ruleStatusUnder(Object.values(RULES).find((x) => x.id === id)!, 'aci-318-19')?.status === 'unverifiable')).toBe(true);
-  });
-});
-
-describe('the knowledge basis read from the project itself', () => {
-  const withConcrete = (adapterId: string) => {
-    const roles = defaultRegulations();
-    roles.concrete = { ...bindRole('concrete', adapterId), state: 'applied', appliedAtRevision: 0 } as never;
-    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles } as never;
-  };
-  beforeEach(() => { modelStore.clear(); });
-
-  it('a default project sizes steel by CIRSOC 101-2025 and 301-2018 and concrete by CIRSOC 201-2025', () => {
-    expect(steelBasis()).toMatchObject({ ok: true, value: { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018' } });
-    expect(concreteCode()).toEqual({ ok: true, value: 'cirsoc-201-2025' });
-  });
-
-  it("a concrete code the app does not support is refused with the project's own reason, never sized as CIRSOC", () => {
-    // CIRSOC 201-2005 cannot even be bound: its source is not supplied.
-    expect(() => withConcrete('cirsoc-2005')).toThrow(/UNAVAILABLE_SOURCE/);
-    for (const adapter of ['eurocode', 'aci-aisc']) {
-      withConcrete(adapter);
-      const r = concreteCode();
-      expect(r.ok, adapter).toBe(false);
-      if (!r.ok) expect(r.refusal.key, adapter).toBe(regulationsStore.concreteDesignProblem()!.key);
-    }
   });
 });

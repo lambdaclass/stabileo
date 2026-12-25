@@ -991,4 +991,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'secondOpinion.tab.modes',
   'secondOpinion.col.mode',
   'secondOpinion.col.direction',
+  'ai.site.list',
+  'ai.site.f.terrain',
+  'ai.site.f.altitude',
+  'ai.site.f.importance',
 ];

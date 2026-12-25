@@ -42,11 +42,11 @@
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
   import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
   import { steelSheets } from '../lib/store/steel-sheets.svelte';
-  import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
+  import { correctionSaid, correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
   import { checksContext } from '../lib/ai/review-risk';
   import { steelCoverage } from '../lib/review/senior-review';
   import type { SteelSheet } from '../lib/steel-sheets/sheet';
-  import { refusalText, siteProblem, steelBasis } from '../lib/ai/knowledge/project-basis';
+  import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
   import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
@@ -62,7 +62,9 @@
   import { buildingSummary } from '../lib/pro/ai-building/spec';
   import { planBuildingSummary } from '../lib/pro/ai-building/plan-spec';
   import { examplesUi } from '../lib/store/examples-ui.svelte';
-  import { aiExamples } from '../lib/ai/examples';
+  import { aiExamples, examplePlace } from '../lib/ai/examples';
+  import { regulationsStore } from '../lib/store/regulations.svelte';
+  import { workingCountry } from '../lib/store/working-country';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
   import { placeBridge } from '../lib/ai/bridge-place';
@@ -294,9 +296,9 @@
     const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
     const spec = generated ?? withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
     let draft: Record<string, unknown>;
-    let material = concreteName();
+    let placed: ReturnType<typeof placeGenerated> | undefined;
     try {
-      draft = generated ? placeDraft(() => { material = placeGenerated(generated, new Date().toISOString()).material; }) : placeBuilding(spec as AnyBuildingSpec);
+      draft = generated ? placeDraft(() => { placed = placeGenerated(generated, new Date().toISOString()); }) : placeBuilding(spec as AnyBuildingSpec);
     } catch (e: any) {
       restoreDraftView();
       frameModel();
@@ -317,7 +319,7 @@
       msg.building = b;
       msg.changeSummary = 'kind' in b ? planBuildingSummary(b) : buildingSummary(b);
     }
-    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material, now.inPro) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
+    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', placed!.material, now.inPro, placed!.notes) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
     msg.findings = [...draftFindings(!generated), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
     const entry = msg.turn === undefined ? undefined : chat.history[msg.turn];
@@ -472,7 +474,8 @@
 
   // ─── Model context for edit actions ───
 
-  const examples = $derived(aiExamples(now.inPro ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane', now.hasModel));
+  const examples = $derived(aiExamples(now.inPro ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane', now.hasModel, !!regulationsStore.roles.seismic.adapterId));
+  const exampleText = (key: string) => tp(key, { place: examplePlace(regulationsStore.roles, workingCountry()) });
 
   // ─── Build handler ───
 
@@ -501,11 +504,6 @@
     aiTabs.announce(chat);
     return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
   }
-
-  const withoutUncoveredSites = (c: CompareSpec): CompareSpec => ({ ...c, options: c.options.map((o) => ({ ...o, spec: withoutUncoveredSite(o.spec) })) });
-
-  /** A site is loaded only under the codes its wind and earthquake are computed by; under others the shed is built without it, and its assumptions say so. */
-  const withoutUncoveredSite = <T extends { site?: unknown }>(spec: T): T => (spec.site && siteProblem() ? { ...spec, site: undefined } : spec);
 
   /**
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
@@ -601,17 +599,15 @@
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         if (correcting) replacePending(correcting);
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
-        // The options are sized under the project's codes and steel; under codes the rules do not cover, the shape asked for is built by the generator alone and the panel says why.
         const basis = steelBasis();
-        if (!basis.ok) {
-          chat.messages.push({ role: 'system', tone: 'info', text: refusalText(basis.refusal) });
-          const { site: _, ...unplaced } = brief;
-          draftAlternative(plainAlternative(siteProblem() ? unplaced : brief), { request }, 'The library has no options under this project\'s codes, so the app built your brief with its generator');
+        if (!basis) {
+          chat.messages.push({ role: 'system', tone: 'info', text: t('knowledge.basis.none') });
+          draftAlternative(plainAlternative(brief), { request }, 'The project has no basis code to combine loads by, so no option can be sized: the app built your brief with its generator, without loads');
           return;
         }
         chat.messages.push({
           role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
-          knowledge: { brief, knowledge: knowledgeFor(brief, basis.value), chosen: null },
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis), chosen: null },
           rawAiResponse: resp.rawAiResponse,
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
         });
@@ -640,7 +636,7 @@
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
         });
         scrollChatToBottom();
-        void compareInto(chat.messages.length - 1, withoutUncoveredSites($state.snapshot(resp.compare) as CompareSpec));
+        void compareInto(chat.messages.length - 1, $state.snapshot(resp.compare) as CompareSpec);
         return;
       }
 
@@ -925,11 +921,9 @@
       // «Every profile verifies» only when nothing was held back: members still to confirm (second order, data) are said.
       // Every member not read counts, those the sheet leaves out by their section or designation included.
       const held = run.sheet ? steelCoverage(run.sheet).pending : 0;
-      const verifiedButHeld = run.stopped === 'verified' && held > 0;
+      const { key, tone } = correctionSaid(run.stopped, held);
       chat.messages.push({
-        role: 'system',
-        tone: run.stopped === 'verified' && !verifiedButHeld ? 'success' : 'warning',
-        text: verifiedButHeld ? tp('ai.steel.fix.verifiedPending', { rounds: run.rounds, n: run.changes.length, held }) : tp(`ai.steel.fix.${run.stopped}`, { rounds: run.rounds, n: run.changes.length }),
+        role: 'system', tone, text: tp(key, { rounds: run.rounds, n: run.changes.length, held }),
         ...(changes || run.stuck.length ? { detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') } : {}),
       });
       reviewed = chat.messages[chat.messages.length - 1]!;
@@ -1014,13 +1008,13 @@
       { role: 'user', content: `[${why}: ${alt.label}]` },
       { role: 'assistant', content: draftTurn(alt.summary, alt.call) },
     ];
-    let placed = { material: '', assumptionKeys: [] as string[] };
+    let placed: ReturnType<typeof placeGenerated> | undefined;
     const draft = placeDraft(() => { placed = placeGenerated(alt.spec, new Date().toISOString()); });
     chat.pendingDraft = draft;
     pushDraftMessage({
       role: 'ai', text: alt.summary, changeSummary: alt.summary, rawAiResponse: `tool_call: ${alt.call.name}(${JSON.stringify(alt.call.input)})`,
-      draft, request: from.request ?? '', generated: alt.spec, generatorAssumptions: placed.assumptionKeys,
-      assumptions: generatedAssumptions(alt.spec, from.request ?? '', placed.material, now.inPro),
+      draft, request: from.request ?? '', generated: alt.spec, generatorAssumptions: placed!.assumptionKeys,
+      assumptions: generatedAssumptions(alt.spec, from.request ?? '', placed!.material, now.inPro, placed!.notes),
     }, undefined, null);
     scrollChatToBottom();
   }
@@ -1237,11 +1231,11 @@
     scrollChatToBottom();
   }
   function showGeneratedDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
-    const spec = withoutUncoveredSite($state.snapshot(resp.generated!) as GeneratedSpec);
-    let placed = { material: '', assumptionKeys: [] as string[] };
+    const spec = $state.snapshot(resp.generated!) as GeneratedSpec;
+    let placed: ReturnType<typeof placeGenerated> | undefined;
     const draft = placeDraft(() => { placed = placeGenerated(spec, new Date().toISOString()); });
     chat.pendingDraft = draft;
-    const kept = carryHandEdits(generatedAssumptions(spec, request, placed.material, now.inPro), before?.assumptions ?? [], before?.edited ?? []);
+    const kept = carryHandEdits(generatedAssumptions(spec, request, placed!.material, now.inPro, placed!.notes), before?.assumptions ?? [], before?.edited ?? []);
     pushDraftMessage({
       role: 'ai',
       text: resp.message,
@@ -1250,7 +1244,7 @@
       draft,
       request,
       generated: spec,
-      generatorAssumptions: placed.assumptionKeys,
+      generatorAssumptions: placed!.assumptionKeys,
       assumptions: kept.list,
       ...(kept.edited.length ? { edited: kept.edited } : {}),
       meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
@@ -1482,8 +1476,8 @@
                 <button
                   class="chat-chip"
                   disabled={!now.aiEnabled}
-                  onclick={() => (chat.input = t(k))}
-                >{t(k)}</button>
+                  onclick={() => (chat.input = exampleText(k))}
+                >{exampleText(k)}</button>
               {/each}
             </div>
           </div>

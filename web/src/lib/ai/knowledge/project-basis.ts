@@ -1,84 +1,68 @@
 /**
- * The codes and steel a project designs to, as the knowledge rules name them. A code the rules do
- * not cover is no substitute for one they do: it is refused with what is missing, and the caller
- * says so instead of sizing under another code.
+ * The codes and steel a project designs to, as the knowledge rules read them. The library's
+ * configurations and proportions were studied under Argentina's codes: under any other they are
+ * where the sizing starts from, with the project's own load and resistance factors, and every
+ * member is then checked by the project's own sheet. What stands only as a start says so.
  */
 import { regulationsStore } from '../../store/regulations.svelte';
 import { steelSheetCode } from '../../store/steel-sheets.svelte';
+import { STEEL_SHEET_CODES, type SteelSheetCode } from '../../steel-sheets/codes';
 import { gradeById } from '../../data/structural-grades';
-import { DEFAULT_STEEL_GRADE } from '../capabilities/parametric';
-import { RULE_CODES, type KnowledgeCode } from './rules';
-import type { DesignBasis } from './predimension';
-import type { EngineMessage } from '../../codes/message';
-import { bindingLabel, type RoleBinding } from '../../codes/roles';
+import { loadCodeFor } from '../../codes/families';
+import type { CombinationCode } from '../../codes/families/load-codes';
+import type { CombinationInputs } from '../../codes/cirsoc101/combinations';
+import type { LoadPlanInput } from '../../engine/loads/load-plan';
+import { bindingLabel, type ProjectRegulations, type RoleBinding } from '../../codes/roles';
+import { msg, type EngineMessage } from '../../codes/message';
 import { tp } from '../../i18n';
-
-const LOAD: Record<string, KnowledgeCode> = { 'cirsoc101-2025-basis': 'cirsoc-101-2025' };
-const STEEL: Record<string, KnowledgeCode> = { 'cirsoc301-2018': 'cirsoc-301-2018', 'en1993-1-1': 'en-1993-1-1' };
-const CONCRETE: Record<string, KnowledgeCode> = { cirsoc: 'cirsoc-201-2025', 'cirsoc-2005': 'cirsoc-201-2005', eurocode: 'en-1992-1-1', 'aci-aisc': 'aci-318-19' };
-
-export type BasisFor<T> = { ok: true; value: T } | { ok: false; refusal: EngineMessage };
-
-/** Which codes a role binds, as given to the knowledge rules (the steel role read as the steel sheet reads it). */
-export interface ProjectCodes { load: string | null; steel: string; concrete: string | null }
-
-/**
- * The project's codes as the app can use them: a load basis or a concrete code only when its role is
- * usable (bound, supported, configured; `regulationsStore.usable`, `concreteDesignCode`), the steel
- * as the steel sheet reads it. A role not usable reads as none, so it is refused, not replaced.
- */
-export function projectCodes(): ProjectCodes & { concreteProblem?: EngineMessage } {
-  const roles = regulationsStore.roles as Record<string, { adapterId?: string | null } | undefined>;
-  const concrete = regulationsStore.concreteDesignCode();
-  const problem = concrete ? null : regulationsStore.concreteDesignProblem();
-  return {
-    load: regulationsStore.usable('basis') ? roles.basis?.adapterId ?? null : null,
-    steel: steelSheetCode(),
-    concrete: concrete ?? null,
-    ...(problem ? { concreteProblem: problem } : {}),
-  };
-}
-
-/** The steel basis: load factors and resistance factors the rules have, fy from the grade the options are built in. */
-export function steelBasis(codes: ProjectCodes = projectCodes(), gradeId = DEFAULT_STEEL_GRADE): BasisFor<DesignBasis> {
-  const loadCode = codes.load ? LOAD[codes.load] : undefined;
-  const steelCode = STEEL[codes.steel];
-  if (!loadCode) return { ok: false, refusal: { key: 'knowledge.basis.noLoadCode', params: { code: codes.load ?? '—' } } };
-  if (!steelCode) return { ok: false, refusal: { key: 'knowledge.basis.noSteelCode', params: { code: codes.steel } } };
-  // The steel rules size by resistance factors the rules file keeps per code; a code without them cannot be sized.
-  if (typeof RULE_CODES[steelCode]?.params.phiTension !== 'number') return { ok: false, refusal: { key: 'knowledge.basis.noSteelCode', params: { code: codes.steel } } };
-  const fy = gradeById(gradeId)?.fy;
-  return { ok: true, value: { loadCode, steelCode, ...(fy ? { steelFyMPa: fy } : {}) } };
-}
+import { projectAids } from '../project-aids';
+import { steelBasisInput } from '../site/project-codes';
+import type { KnowledgeCode } from './rules';
+import type { DesignBasis } from './predimension';
 
 const nameOf = (binding: RoleBinding): string => { const m = bindingLabel(binding); return tp(m.key, m.params as never); };
 
-/** What the panel says when the library has no options under the project's codes, each code by the name Regulations shows. */
-export function refusalText(refusal: EngineMessage): string {
-  const role = refusal.key === 'knowledge.basis.noLoadCode' ? 'basis' : refusal.key === 'knowledge.basis.noSteelCode' ? 'steel' : null;
-  const binding = role && regulationsStore.roles[role];
-  const named = binding && binding.adapterId === refusal.params?.code ? { ...refusal.params, code: nameOf(binding) } : refusal.params;
-  return tp(refusal.key, named as never);
+const CIRSOC_LOADS = 'cirsoc101-2025-basis';
+
+/** Resistance factor of yielding in tension and in bending: AISC 360-22 D2 and F1, NSR-10 F.2.4.2 and F.2.6.1, γM0 of EN 1993-1-1 6.1, γm0 of IS 800 Table 5, γa1 of NBR 8800 Tabela 3. */
+const YIELDING: Record<Exclude<SteelSheetCode, 'cirsoc301-2018'>, number> = {
+  'aisc360-22': 0.9, 'nsr10-f2': 0.9, 'en1993-1-1': 1, 'is800-2007': 1 / 1.1, 'nbr8800-2008': 1 / 1.1,
+};
+
+/** The factors a roof's dead and maintenance loads take together, the live one leading, in the project's own combinations for steel. */
+export function roofFactors(reg: ProjectRegulations): { dead: number; live: number } | null {
+  const basis = loadCodeFor(reg.basis.adapterId) as CombinationCode | undefined;
+  if (basis?.role !== 'basis') return null;
+  const present: CombinationInputs['present'] = { L: false, Lr: true, S: false, R: false, W: false, E: false, F: false, H: false };
+  const own = steelBasisInput(reg, undefined);
+  const input = { regulations: reg, codeInputs: own ? { [basis.adapterId]: own } : {}, model: { loadCases: [] }, roof: { use: 'maintenance', dead: 0 } } as unknown as LoadPlanInput;
+  const sums = basis.strength({ present, earthPressurePermanent: true }, input).combinations.map((c) => ({
+    dead: c.terms.find((x) => x.symbol === 'D')?.factor ?? 0, live: c.terms.find((x) => x.symbol === 'Lr')?.factor ?? 0,
+  }));
+  return sums.filter((f) => f.live > 0).sort((a, b) => b.live - a.live || b.dead - a.dead)[0] ?? null;
 }
 
-/** Why a shed's wind and earthquake cannot be computed for a site under the codes bound, or null: they are computed by CIRSOC 102-2025 and INPRES-CIRSOC 103-2018, which an unbound seismic role takes. */
-export function siteProblem(): { wind: string; seismic: string } | null {
-  const { wind, seismic } = regulationsStore.roles;
-  if (wind.adapterId === 'cirsoc102-2025' && (seismic.adapterId === null || seismic.adapterId === 'inpres103-2018')) return null;
-  return { wind: nameOf(wind), seismic: nameOf(seismic) };
+/** What the steel options are sized on, or null when the project binds no code ready to combine loads: nothing can be sized then. */
+export function steelBasis(reg: ProjectRegulations = regulationsStore.roles, sheet: SteelSheetCode = steelSheetCode(), gradeId = projectAids().steelGrade): DesignBasis | null {
+  const usable = regulationsStore.usable('basis') || reg !== regulationsStore.roles;
+  const uls = usable ? roofFactors(reg) : null;
+  if (!uls) return null;
+  const fy = gradeById(gradeId)?.fy;
+  const steel = fy ? { steelFyMPa: fy } : {};
+  if (reg.basis.adapterId === CIRSOC_LOADS && sheet === 'cirsoc301-2018') return { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', ...steel };
+  return {
+    steelCode: sheet === 'cirsoc301-2018' ? 'cirsoc-301-2018' : sheet === 'en1993-1-1' ? 'en-1993-1-1' : 'aisc-360-10',
+    uls, ...(sheet === 'cirsoc301-2018' ? {} : { phi: YIELDING[sheet] }), ...steel,
+    startingPoint: { loads: nameOf(reg.basis), steel: STEEL_SHEET_CODES[sheet].name },
+  };
 }
 
-/** What the AI can be offered on this project: the studied options and the loads of a site, each only under the codes it is computed by. */
-export interface ProjectAids { library: boolean; site: true | { wind: string; seismic: string } }
-export const EVERY_AID: ProjectAids = { library: true, site: true };
-export function projectAids(): ProjectAids {
-  return { library: steelBasis().ok, site: siteProblem() ?? true };
-}
+const CONCRETE: Record<string, KnowledgeCode> = { cirsoc: 'cirsoc-201-2025', eurocode: 'en-1992-1-1', 'bs-en1992-1-1': 'en-1992-1-1' };
 
-/** The concrete code the rules size and review a building by. */
-export function concreteCode(codes: ProjectCodes & { concreteProblem?: EngineMessage } = projectCodes()): BasisFor<KnowledgeCode> {
-  // The project's own reason first (unbound, unsupported, incomplete), else the rules not covering it.
-  if (!codes.concrete && codes.concreteProblem) return { ok: false, refusal: codes.concreteProblem };
-  const code = codes.concrete ? CONCRETE[codes.concrete] : undefined;
-  return code ? { ok: true, value: code } : { ok: false, refusal: { key: 'knowledge.basis.noConcreteCode', params: { code: codes.concrete ?? '—' } } };
+/** The proportions a concrete building is sized and reviewed by, and what to say of them when the project's code is not the one they were studied under. */
+export function concreteRules(concrete = regulationsStore.roles.concrete): { code: KnowledgeCode; note: EngineMessage | null } {
+  const id = concrete.adapterId;
+  if (id === 'cirsoc') return { code: 'cirsoc-201-2025', note: null };
+  const note = id ? msg('knowledge.basis.startingSizes', { code: nameOf(concrete) }) : msg('knowledge.basis.noConcreteBound');
+  return { code: (id && CONCRETE[id]) || 'aci-318-19', note };
 }

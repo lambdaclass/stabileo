@@ -8,6 +8,7 @@ import { planNecHail } from './nec-hail';
 import { necLiveInMass, planNecSeismic } from './nec-seismic';
 import { EC_ADAPTER, SEISMIC_DEFAULTS, WIND_DEFAULTS } from './inputs';
 import { NEC_CG } from './refs';
+import { necLowRise } from './low-rise';
 
 const base = { family: 'ecuador', edition: '2015' } as const;
 
@@ -40,6 +41,7 @@ export const NEC_LOADS: ImposedLoadCode = {
 export const NEC_WIND: WindCode = {
   ...base, adapterId: EC_ADAPTER.wind, role: 'wind', title: 'NEC-SE-CG', sections: { wind: '§3.2.4, Tablas 5 y 6' },
   plan: (input, levels, sink) => planNecWind(input, levels, sink),
+  lowRise: necLowRise,
   defaults: { basicSpeed: WIND_DEFAULTS.speed, exposure: WIND_DEFAULTS.exposure, enclosure: 'enclosed' },
 };
 

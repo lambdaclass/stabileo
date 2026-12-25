@@ -8,6 +8,7 @@ import { ts498Partition } from '../families/partitions';
 import { planTbdy, tbdyVertical } from './tbdy-seismic';
 import { MASS_PARTICIPATION } from './tbdy-spectrum';
 import { TR_SEISMIC, TR_SNOW, TR_WIND, type MassUse } from './inputs';
+import { ts498LowRise } from './low-rise';
 
 export const TS500_BASIS: CombinationCode = {
   adapterId: 'ts500-2000-basis', role: 'basis', family: 'turkey', edition: 'TS 500:2000 + TBDY 2018',
@@ -36,6 +37,7 @@ export const TS498_WIND: WindCode = {
   adapterId: TR_WIND, role: 'wind', family: 'turkey', edition: '1997', title: 'TS 498:1997',
   sections: { wind: 'Madde 11, Çizelge 5, Çizelge 6' },
   plan: (input, levels, sink) => planTs498Wind(input, levels, sink),
+  lowRise: ts498LowRise,
   defaults: { basicSpeed: 28, exposure: 'B', enclosure: 'enclosed' },
 };
 

@@ -86,10 +86,14 @@
               {#if editing && a.edit}
                 <span class="inputs">
                   {#each a.edit as e, i (e.field)}
-                    {#if i > 0}<span class="times">×</span>{/if}
-                    <input type="number" step="any" min="0" bind:value={values[e.field]} onkeydown={cancelOnEscape} aria-label="{a.label} {e.unit}" data-testid="ai-edit-{e.field}" />
+                    {#if e.label}
+                      <label class="named"><span>{e.label}</span><input type="number" step="any" min="0" bind:value={values[e.field]} onkeydown={cancelOnEscape} data-testid="ai-edit-{e.field}" /><span class="unit">{e.unit}</span></label>
+                    {:else}
+                      {#if i > 0}<span class="times">×</span>{/if}
+                      <input type="number" step="any" min="0" bind:value={values[e.field]} onkeydown={cancelOnEscape} aria-label="{a.label} {e.unit}" data-testid="ai-edit-{e.field}" />
+                    {/if}
                   {/each}
-                  <span class="unit">{a.edit[0]!.unit}</span>
+                  {#if !a.edit[0]!.label}<span class="unit">{a.edit[0]!.unit}</span>{/if}
                 </span>
               {:else}
                 <span class="value">{a.value}</span>
@@ -197,7 +201,8 @@
   .src-message { background: var(--st-surface-3); color: var(--st-text-2); }
   .src-assistant { background: var(--st-warn-bg); color: var(--st-warn); }
   .src-app { color: var(--st-text-3); padding-left: 0; padding-right: 0; }
-  .inputs { display: inline-flex; align-items: center; gap: 0.25rem; }
+  .inputs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+  .named { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
   .inputs input { width: 4.2rem; padding: 0.15rem 0.3rem; font: inherit; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .times, .unit { color: var(--st-text-3); }
   .edit-actions { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.2rem; }

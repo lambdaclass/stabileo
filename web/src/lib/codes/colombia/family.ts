@@ -7,6 +7,7 @@ import { planNsrHail } from './nsr-hail';
 import { nsrLiveInMass, planNsrSeismic } from './nsr-seismic';
 import { CO_ADAPTER, SEISMIC_DEFAULTS, WIND_DEFAULTS } from './inputs';
 import { UNSTUDIED_SPEED } from './nsr-wind';
+import { nsrLowRise } from './low-rise';
 
 const base = { family: 'colombia', edition: '2010' } as const;
 
@@ -34,6 +35,7 @@ export const NSR_LOADS: ImposedLoadCode = {
 export const NSR_WIND: WindCode = {
   ...base, adapterId: CO_ADAPTER.wind, role: 'wind', title: 'NSR-10 Título B', sections: { wind: 'B.6.5' },
   plan: (input, levels, sink) => planNsrWind(input, levels, sink),
+  lowRise: nsrLowRise,
   defaults: { basicSpeed: UNSTUDIED_SPEED, exposure: WIND_DEFAULTS.exposure, enclosure: 'enclosed' },
 };
 

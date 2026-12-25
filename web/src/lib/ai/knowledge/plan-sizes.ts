@@ -133,7 +133,7 @@ export function planSlabPanels(s: PlanBuildingSpec, level: string, code: Knowled
 /** The predimensioned building: the same members, every size from the rules. */
 export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: KnowledgeCode } = {}): PlanSizing {
   const code = o.code ?? DEFAULT_CODE;
-  const seismic = isSeismic(s.seismicZone, code);
+  const seismic = isSeismic(s, code);
   const partitions = s.walls.some((w) => w.type !== 'concrete');
   const rc: RcOptions = { seismic, partitions, code };
   const frame = fromPlan(s, code);

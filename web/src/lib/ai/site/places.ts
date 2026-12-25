@@ -1,0 +1,50 @@
+import { CITY_SPEED } from '../../codes/india/is-wind';
+import { TOWNS } from '../../codes/india/is-spectrum';
+import { DEPARTMENTS as CO_DEPARTMENTS, municipalitiesOf } from '../../codes/colombia/nsr-municipios';
+import { DEPARTMENTS as PE_DEPARTMENTS, districtKey, districtsOf, provincesOf } from '../../codes/peru/e030-districts';
+
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.'’]/g, '').replace(/\s+/g, ' ').trim();
+const parts = (place: string): string[] => place.split(/[,/;]/).map(plain).filter(Boolean);
+/** A table's «Bangalore (Bengaluru)» goes by both names. */
+const names = (entry: string): string[] => {
+  const m = /^(.*?)\s*\((.*)\)$/.exec(entry);
+  return (m ? [m[1]!, m[2]!] : [entry]).map(plain);
+};
+const named = (entries: readonly string[], place: string): string | undefined => {
+  for (const p of parts(place)) {
+    const hit = entries.find((e) => names(e).includes(p));
+    if (hit) return hit;
+  }
+  return undefined;
+};
+
+export const indianCity = (place: string): string | undefined => named(Object.keys(CITY_SPEED), place);
+export const indianTown = (place: string): string | undefined => named(TOWNS, place);
+
+const BOGOTA = 'bogota';
+
+/** The DIVIPOLA code of a municipality named with its department, or by a name only one municipality has. */
+export function colombianMunicipality(place: string): string | undefined {
+  const said = parts(place).map((p) => (p.startsWith(BOGOTA) ? BOGOTA : p));
+  const all = CO_DEPARTMENTS.flatMap((department) => municipalitiesOf(department));
+  const key = (name: string) => { const n = plain(name); return n.startsWith(BOGOTA) ? BOGOTA : n; };
+  for (const p of said) {
+    const hits = all.filter((m) => key(m.name) === p);
+    if (hits.length === 1) return hits[0]!.code;
+    const inDepartment = hits.filter((m) => said.some((q) => q !== p && key(m.department) === q));
+    if (inDepartment.length === 1) return inDepartment[0]!.code;
+  }
+  return undefined;
+}
+
+/** A district of Annex II named with its province or department, or by a name only one district has. */
+export function peruvianDistrict(place: string): string | undefined {
+  const said = parts(place);
+  const all = PE_DEPARTMENTS.flatMap((d) => provincesOf(d).flatMap((p) => districtsOf(d, p).map((name) => ({ d, p, name }))));
+  const [first, ...rest] = said;
+  if (!first) return undefined;
+  const hits = all.filter((x) => plain(x.name) === first);
+  const near = rest.length ? hits.filter((x) => rest.every((q) => [plain(x.p), plain(x.d), 'peru'].includes(q))) : hits;
+  const pick = near.length === 1 ? near[0] : near.find((x) => plain(x.p) === first && plain(x.d) === first) ?? near.find((x) => plain(x.p) === first);
+  return pick ? districtKey(pick.d, pick.p, pick.name) : undefined;
+}

@@ -14,7 +14,8 @@
  */
 import { craneCaseCount, estimatedWheelLoadKn, stationPositions, DEFAULT_WHEEL_BASE_M, WHEEL_PATCH } from '../crane-loads';
 import { AiActionError } from './limits';
-import { parseSite, SITE_SCHEMA, type Site } from '../site';
+import { parseSite, siteSchema, type Site } from '../site';
+import { projectAids, type ProjectAids } from '../project-aids';
 import { footbridgeSections } from './footbridge-sections';
 import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
@@ -36,8 +37,6 @@ import { resolveProfile } from '../../engine/generators/profile-resolve';
 import type { MemberRole } from '../../engine/generators/member-roles';
 import { structuralGradeSource } from '../../grades/catalogue';
 
-/** The steel when none is asked for: F-24, the grade most Argentine rolled sections come in. */
-export const DEFAULT_STEEL_GRADE = 'iram-f24';
 
 /** A catalogued hot-rolled grade by its id or designation ("F-24", "A36", "S275"), or null. */
 export function steelGradeId(asked: unknown): string | null {
@@ -60,8 +59,6 @@ const LIVE_CASE = 2;
 
 /** A roof's superimposed dead load when none is given: sheeting, insulation and fixings, kN/m². */
 export const ROOF_DEAD_DEFAULT = 0.25;
-/** The roof live load of maintenance when none is given (CIRSOC 101 §4.8.1, unreduced), kN/m². */
-export const ROOF_LIVE_DEFAULT = 0.96;
 
 /** A footbridge deck's superimposed dead load when none is given: grating or plate, and railings, kN/m². */
 export const FOOTBRIDGE_DEAD_DEFAULT = 1;
@@ -174,6 +171,10 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
 /** Starting profiles that replace the generator's own, by role: the predimensioning's, when a caller has them. */
 export interface ParseOptions {
   starting?: Partial<Record<MemberRole, string>>;
+  /** What the project's codes were when it was asked for: the project's now when absent. */
+  aids?: ProjectAids;
+  /** The site already read, in place of the call's. */
+  site?: Site;
 }
 
 function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes: { spanM?: number; bayM?: number; heightM?: number }, starting: ParseOptions['starting'] = {}) {
@@ -191,9 +192,9 @@ function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes:
   return { profiles, profilesGiven, replaced };
 }
 
-function gradeOf(o: Record<string, unknown>): { gradeId: string; gradeAsked?: string } {
+function gradeOf(o: Record<string, unknown>, aids: ProjectAids): { gradeId: string; gradeAsked?: string } {
   const id = steelGradeId(o.steel_grade);
-  return id ? { gradeId: id } : { gradeId: DEFAULT_STEEL_GRADE, ...(typeof o.steel_grade === 'string' && o.steel_grade.trim() ? { gradeAsked: o.steel_grade } : {}) };
+  return id ? { gradeId: id } : { gradeId: aids.steelGrade, ...(typeof o.steel_grade === 'string' && o.steel_grade.trim() ? { gradeAsked: o.steel_grade } : {}) };
 }
 
 /** The manufacturer's least wheel load, which cannot exceed the largest one given with it. */
@@ -316,14 +317,15 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   if (loaded) craneConsistent(params.crane!);
   problems(validateShedParams(params) as never);
   const topology = finite(generateShed(params));
-  const site = parseSite(o.site);
+  const aids = opts.aids ?? projectAids();
+  const site = opts.site ?? parseSite(o.site, aids.site.codes);
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'shed', params, ...sized, ...gradeOf(o),
+      kind: 'generated', generator: 'shed', params, ...sized, ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
-      liveLoad: loadOf(o.live_load, 'live_load', ROOF_LIVE_DEFAULT),
+      liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       ...(site ? { site } : {}),
     },
   };
@@ -336,18 +338,19 @@ export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: Gen
   problems(validateTrussParams(params) as never);
   const topology = finite(generateTruss(params));
   const spacingM = num(o.spacing_m, 'spacing_m', 5);
+  const aids = opts.aids ?? projectAids();
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }, opts.starting), ...gradeOf(o),
+      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }, opts.starting), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
-      liveLoad: loadOf(o.live_load, 'live_load', ROOF_LIVE_DEFAULT),
+      liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       spacingM,
     },
   };
 }
 
-export function parseFootbridge(input: unknown): { spec: GeneratedSpec; topology: Topology } {
+export function parseFootbridge(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
   const base = defaultFootbridge(spanM);
@@ -365,14 +368,14 @@ export function parseFootbridge(input: unknown): { spec: GeneratedSpec; topology
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'footbridge', params, ...profilesFor(topology, 'footbridge', o.profiles, { spanM, bayM: params.widthM }), ...gradeOf(o),
+      kind: 'generated', generator: 'footbridge', params, ...profilesFor(topology, 'footbridge', o.profiles, { spanM, bayM: params.widthM }), ...gradeOf(o, opts.aids ?? projectAids()),
       deadLoad: loadOf(o.dead_load, 'dead_load', FOOTBRIDGE_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', FOOTBRIDGE_LIVE_DEFAULT),
     },
   };
 }
 
-export function parseStructure(input: unknown): { spec: GeneratedSpec; topology: Topology } {
+export function parseStructure(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const kind = oneOf(o.kind, STRUCTURE_KINDS, 'kind', 'spaceFrame');
   const given = obj(o.params);
@@ -391,7 +394,7 @@ export function parseStructure(input: unknown): { spec: GeneratedSpec; topology:
   const topology = finite(generated!);
   return {
     topology: topology!,
-    spec: { kind: 'generated', generator: kind, params, ...profilesFor(topology!, kind, o.profiles, {}), ...gradeOf(o), deadLoad: null, liveLoad: null },
+    spec: { kind: 'generated', generator: kind, params, ...profilesFor(topology!, kind, o.profiles, {}), ...gradeOf(o, opts.aids ?? projectAids()), deadLoad: null, liveLoad: null },
   };
 }
 
@@ -558,9 +561,12 @@ export function generatedName(spec: GeneratedSpec): string {
   return t(`generator.structure.${spec.generator}`);
 }
 
+/** How many members the model gets: the generator's and the braces and ties it is detailed with. */
+export const memberCount = (spec: GeneratedSpec, topology: Topology): number => buildGenerated(spec, topology, '').json.elements.length;
+
 /** One line for the chat: what was generated and how many members. */
 export function generatedSummary(spec: GeneratedSpec, topology: Topology): string {
-  const members = topology.members.length;
+  const members = memberCount(spec, topology);
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
     const shed = tp('ai.gen.shedSummary', {
@@ -585,11 +591,11 @@ export function generatedSummary(spec: GeneratedSpec, topology: Topology): strin
 }
 
 /** The parsed tool call: what it asks for and the geometry, or null when the name is not one of these tools. */
-export function parseParametric(name: string, input: unknown): { spec: GeneratedSpec; topology: Topology } | null {
-  if (name === CREATE_SHED_TOOL) return parseShed(input);
-  if (name === CREATE_TRUSS_TOOL) return parseTruss(input);
-  if (name === CREATE_STRUCTURE_TOOL) return parseStructure(input);
-  if (name === CREATE_FOOTBRIDGE_TOOL) return parseFootbridge(input);
+export function parseParametric(name: string, input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } | null {
+  if (name === CREATE_SHED_TOOL) return parseShed(input, opts);
+  if (name === CREATE_TRUSS_TOOL) return parseTruss(input, opts);
+  if (name === CREATE_STRUCTURE_TOOL) return parseStructure(input, opts);
+  if (name === CREATE_FOOTBRIDGE_TOOL) return parseFootbridge(input, opts);
   return null;
 }
 
@@ -601,16 +607,16 @@ export function topologyOf(spec: GeneratedSpec): Topology {
   return generateStructure(spec.generator, spec.params as StructureParams)!;
 }
 
-const LOADS = {
+const loadsSchema = (live: ProjectAids['roofLive']) => ({
   dead_load: { type: 'number', description: 'Superimposed dead load on the roof, kN/m² of roof surface (sheeting, insulation, fixings; self-weight is added by the app). Default 0.25' },
-  live_load: { type: 'number', description: 'Roof live load, kN/m² of plan (maintenance roof: 0.96 by CIRSOC 101 §4.8.1, unreduced). Default 0.96' },
-};
+  live_load: { type: 'number', description: `Roof live load of maintenance, kN/m² of plan${live.code ? `, by ${live.code}` : ''}, unreduced. Default ${live.kNm2}` },
+});
 const profilesSchema = (roles: readonly MemberRole[]) => ({
   type: 'object',
-  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties: CIRSOC 301 D.1 waives their slenderness limit only where a pretension is declared, which the person does on each member). Leave a role out for the app\'s starting profile by span; the steel sheet checks and sizes members later, on the person\'s request',
+  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties, whose slenderness limit is waived only where a pretension is declared, which the person does on each member). Leave a role out for the app\'s starting profile by span; the steel sheet checks and sizes members later, on the person\'s request',
   properties: Object.fromEntries(roles.map((r) => [r, { type: 'string' }])),
 });
-const STEEL_GRADE = { type: 'string', description: 'Steel grade by designation: F-24 (default), F-26, F-36, A36, A572 Gr 50, S235, S275, S355…' };
+const steelGradeSchema = (id: string) => ({ type: 'string', description: `Steel grade by designation: F-24, F-26, F-36, A36, A572 Gr 50, S235, S275, S355, MR 250, E250… Default ${structuralGradeSource.byId(id)?.designation ?? id}` });
 const TRUSS_SHAPE = {
   kind: { type: 'string', enum: [...TRUSS_KINDS], description: 'trapezoidal: sloped top chord over a flat bottom chord (an apex, or a flat top with plateau_m); parallelChord: both chords sloped and parallel; pratt: flat parallel chords (a girder); arch: curved top chord; rolledPortal: a solid-web rafter instead of a truss (portal frame)' },
   web: { type: 'string', enum: [...WEB_PATTERNS], description: 'Web members: pratt (diagonals in tension under gravity), howe, warren (no posts), x (cross-braced panels), k' },
@@ -623,11 +629,18 @@ const TRUSS_SHAPE = {
   arch_curve: { type: 'string', enum: [...ARCH_CURVES] },
 };
 
+/** The actions a site brings, each with the code it is computed by: "the wind (ASCE 7-22) and the snow (ASCE 7-22)". */
+export function siteActions(aids: ProjectAids): string {
+  const { wind, snow, seismic } = aids.site.titles;
+  const list = [wind && `the wind (${wind})`, snow && `the snow or hail (${snow})`, seismic && `the earthquake (${seismic})`].filter((x): x is string => !!x);
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0] ?? 'the wind';
+}
+
 /** The three tools, for a space model (the shed and the structures) or any (the truss). */
-export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>, pro = true, site = true) {
+export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>, pro = true, aids: ProjectAids = projectAids()) {
   const shed = {
     name: CREATE_SHED_TOOL,
-    description: `Build a complete steel shed or warehouse (galpón, nave industrial) with the app's tested generator: transverse frames along Y spaced bay_m, each a roof truss (or a solid-web rafter) on two columns, with purlins, wall, roof and between-truss bracing and fixed bases. Use it for any shed, warehouse, hangar or industrial building; prefer it to create_model. Spans, heights and spacings are in metres. Then use edit_model for what the generator does not place (crane beams, mezzanines, openings). ${pro && site ? 'Give site whenever the place is known: the app then loads the shed with that place\'s wind (CIRSOC 102-2025) and earthquake (INPRES-CIRSOC 103), and combines them by CIRSOC 101. ' : ''}Replaces the model on the canvas`,
+    description: `Build a complete steel shed or warehouse (galpón, nave industrial) with the app's tested generator: transverse frames along Y spaced bay_m, each a roof truss (or a solid-web rafter) on two columns, with purlins, wall, roof and between-truss bracing and fixed bases. Use it for any shed, warehouse, hangar or industrial building; prefer it to create_model. Spans, heights and spacings are in metres. Then use edit_model for what the generator does not place (crane beams, mezzanines, openings). ${pro ? `Give site whenever the place is known: the app then loads the shed with ${siteActions(aids)} there and combines them by ${aids.site.titles.basis ?? 'the project\'s basis code'}. ` : ''}Replaces the model on the canvas`,
     input_schema: {
       type: 'object',
       properties: {
@@ -659,11 +672,11 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
           },
           required: ['rail_height_m'],
         },
-        steel_grade: STEEL_GRADE,
+        steel_grade: steelGradeSchema(aids.steelGrade),
         profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter', 'column', 'beam', 'purlin', 'bracing', 'craneBeam', 'bracket']),
-        ...LOADS,
+        ...loadsSchema(aids.roofLive),
         // Wind and earthquake by code are PRO's.
-        ...(pro && site ? { site: SITE_SCHEMA } : {}),
+        ...(pro ? { site: siteSchema(aids.site.codes, aids.site.titles) } : {}),
         interpretation,
       },
       required: ['span_m', 'bay_m', 'frames', 'clear_height_m', 'interpretation'],
@@ -674,7 +687,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
     description: 'Build one roof truss or lattice girder with the app\'s tested generator, in the XZ plane, pinned at one end and on a roller at the other, loaded at its top-chord panel points from the roof loads over spacing_m. Use it for a truss on its own; for a whole shed use create_shed',
     input_schema: {
       type: 'object',
-      properties: { span_m: { type: 'number' }, ...TRUSS_SHAPE, steel_grade: STEEL_GRADE, spacing_m: { type: 'number', description: 'Distance to the neighbouring trusses: the loaded width, m. Default 5' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter']), ...LOADS, interpretation },
+      properties: { span_m: { type: 'number' }, ...TRUSS_SHAPE, steel_grade: steelGradeSchema(aids.steelGrade), spacing_m: { type: 'number', description: 'Distance to the neighbouring trusses: the loaded width, m. Default 5' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter']), ...loadsSchema(aids.roofLive), interpretation },
       required: ['span_m', 'interpretation'],
     },
   };
@@ -683,7 +696,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
     description: `Build one of the app's generated structures: ${STRUCTURE_KINDS.join(', ')}. Bays are lists of lengths in m ("6; 6; 5", or "3x4" for three of 4 m). Fields per kind: ${STRUCTURE_KINDS.map((k) => `${k} (${STRUCTURE_FIELDS[k].map((f) => f.key).join(', ')})`).join('; ')}. It places no loads. Replaces the model on the canvas`,
     input_schema: {
       type: 'object',
-      properties: { kind: { type: 'string', enum: [...STRUCTURE_KINDS] }, steel_grade: STEEL_GRADE, params: { type: 'object', description: 'The kind\'s fields' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'column', 'beam', 'bracing']), interpretation },
+      properties: { kind: { type: 'string', enum: [...STRUCTURE_KINDS] }, steel_grade: steelGradeSchema(aids.steelGrade), params: { type: 'object', description: 'The kind\'s fields' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'column', 'beam', 'bracing']), interpretation },
       required: ['kind', 'params', 'interpretation'],
     },
   };
@@ -699,7 +712,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
         panels: { type: 'integer', description: 'Panels over the span, even. Default panels about as long as the truss is deep' },
         web: { type: 'string', enum: [...FOOTBRIDGE_WEBS], description: 'pratt: diagonals in tension under the deck load (default); howe; warren: no posts' },
         deck: { type: 'string', enum: ['bottom', 'top'], description: 'bottom: a through truss, walking between the trusses (depth_m 3 or more); top: a deck truss, walking over it. Default by depth' },
-        steel_grade: STEEL_GRADE,
+        steel_grade: steelGradeSchema(aids.steelGrade),
         profiles: profilesSchema(['chord', 'post', 'diagonal', 'beam', 'bracing']),
         dead_load: { type: 'number', description: 'Superimposed dead load of the deck, kN/m² (grating or plate and railings 1.0, the default; a 12 cm concrete slab about 3.2). Self-weight is added by the app' },
         live_load: { type: 'number', description: 'Pedestrian load, kN/m². Default 4.3 (AASHTO pedestrian bridge guide, 90 psf)' },

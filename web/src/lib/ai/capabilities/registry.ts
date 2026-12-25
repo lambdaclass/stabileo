@@ -2,7 +2,7 @@ import { editModelSchema } from './edit-model';
 import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
 import { bridgeToolDefinition } from './bridge-tool';
 import { briefToolDefinition } from '../knowledge/brief';
-import { EVERY_AID, type ProjectAids } from '../knowledge/project-basis';
+import { projectAids, type ProjectAids } from '../project-aids';
 import { systemToolDefinition } from '../knowledge/system-tool';
 import { compareToolDefinition } from './compare';
 import { askToolDefinition } from './ask';
@@ -340,7 +340,8 @@ export function buildingToolDefinition(): ToolDef {
 
 export const CREATE_BUILDING_ON_PLAN_TOOL = 'create_building_on_plan';
 
-const SEISMIC_ZONE_PROPERTY = { type: 'integer', minimum: 0, maximum: 4, description: 'INPRES-CIRSOC 103 seismic zone of the site (0 to 4) when the place is known; from 2 the sizing and the design review take the seismic minimums' };
+const INPRES_ZONE = { type: 'integer', minimum: 0, maximum: 4, description: 'INPRES-CIRSOC 103 seismic zone of the site (0 to 4) when the place is known; from 2 the sizing and the design review take the seismic minimums' };
+const SEISMIC_DESIGN = (code: string) => ({ type: 'boolean', description: `true when the place is known and ${code} asks there for ductile concrete frames or walls (moderate seismicity and up): the sizing and the design review then take the seismic minimums` });
 
 const pt = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in metres, in the template\'s coordinates' };
 const REPEAT_LEVELS = { type: 'array', items: { type: 'string' }, description: 'Every level it is on, instead of level: a typical floor written once' };
@@ -369,7 +370,7 @@ export function planBuildingToolDefinition(): ToolDef {
   };
 }
 
-export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false, aids: ProjectAids = EVERY_AID): ToolDef[] {
+export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false, aids: ProjectAids = projectAids()): ToolDef[] {
   const gens = hasModel ? [...generatorCatalog(), ...editToolCatalog()] : generatorCatalog();
   const tools: ToolDef[] = [];
   for (const gen of gens) {
@@ -400,7 +401,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: createSchema,
   });
-  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION, pro, aids.site === true);
+  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION, pro, aids);
   tools.push(...generators);
   const shed = generators.find((g) => g.name === CREATE_SHED_TOOL);
   if (shed && pro) {
@@ -409,7 +410,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
   }
   if (__PUBLIC_FEATURES__.aiKnowledge && isSpaceProtocol(analysisMode)) {
     tools.push(systemToolDefinition(INTERPRETATION));
-    if (pro && aids.library) tools.push(briefToolDefinition(INTERPRETATION, aids.site === true));
+    if (pro) tools.push(briefToolDefinition(INTERPRETATION, aids));
   }
   tools.push(askToolDefinition(INTERPRETATION));
   if (hasModel) {
@@ -424,10 +425,10 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     const onPlan = planBuildingToolDefinition();
     if (__PUBLIC_FEATURES__.aiKnowledge) {
       (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
-      for (const t of [building, onPlan]) (t.input_schema.properties as Record<string, unknown>).seismic_zone = SEISMIC_ZONE_PROPERTY;
+      for (const t of [building, onPlan]) Object.assign(t.input_schema.properties as Record<string, unknown>, aids.inpresZones ? { seismic_zone: INPRES_ZONE } : aids.site.titles.seismic && { seismic_design: SEISMIC_DESIGN(aids.site.titles.seismic) });
       (onPlan.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to let the app size every column, beam and slab from the plan by its predimensioning rules: one depth and width along each beam line but where dropping it pays, each slab panel by its spans and continuity, each column by the floors and area it carries; write sizes anyway, they are replaced' };
     }
-    tools.push(building, onPlan, bridgeToolDefinition(INTERPRETATION));
+    tools.push(building, onPlan, bridgeToolDefinition(INTERPRETATION, aids.bridgeCode));
   }
   return tools;
 }

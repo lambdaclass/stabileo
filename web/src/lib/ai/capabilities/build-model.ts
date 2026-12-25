@@ -8,7 +8,7 @@ import { type BuildAction, MAX_CREATE_MODEL_ENTRIES, isEdit, isPlainObject, pars
 import { applyRepeat, parseRepeat } from './repeat';
 import { applyEdit, restateEnds } from './edit-executor';
 import { modelEditCounts } from './edit-model';
-import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
+import { generatedSummary, parseParametric, siteActions, type GeneratedSpec } from './parametric';
 import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
 import { executeAction } from './generators';
 import {
@@ -34,8 +34,8 @@ import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
 import { systemSpecSummary } from '../knowledge/system-summary';
 import { predimensionBuilding } from '../knowledge/building-sizes';
 import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
-import { concreteCode, EVERY_AID, type ProjectAids } from '../knowledge/project-basis';
-import { RULES_BY_ID, ruleStatusUnder, type KnowledgeCode } from '../knowledge/rules';
+import { concreteRules } from '../knowledge/project-basis';
+import { projectAids, type ProjectAids } from '../project-aids';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
@@ -186,7 +186,7 @@ The user works with their own global axes. ${convention}
 - When the user gives coordinates, loads or directions, read them in their axes and convert them to model axes before calling a tool.`;
 }
 
-export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false, aids: ProjectAids = EVERY_AID): string {
+export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false, aids: ProjectAids = projectAids()): string {
   const parts = buildPromptParts(locale, mode, ctx, snapshot, axes, pro, aids);
   return parts.system + parts.context;
 }
@@ -195,7 +195,7 @@ export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelConte
  * The prompt in two parts: the system prompt, the same on every request of a session and so
  * cached, and the context of this request (the model on the canvas), which changes with each one.
  */
-export function buildPromptParts(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false, aids: ProjectAids = EVERY_AID): { system: string; context: string } {
+export function buildPromptParts(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false, aids: ProjectAids = projectAids()): { system: string; context: string } {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
   const fixed = (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
@@ -205,17 +205,17 @@ export function buildPromptParts(locale: string, mode: string, ctx?: ModelContex
   return { system: systemText(safeLocale, capabilities + fixed, proRules), context: context ? `\n\n${context}` : '' };
 }
 
-const knowledgeRules = (pro: boolean, aids: ProjectAids) => `${pro && aids.library ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${DESIGN_KNOWLEDGE}` : ''}`;
+const knowledgeRules = (pro: boolean, aids: ProjectAids) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${designKnowledge(aids)}` : ''}`;
 
-const DESIGN_KNOWLEDGE = 'What the structural library advises (experimental; the app reviews a building\'s draft against it and lists what it advises against; where it differs from other sizes in these instructions, it prevails):\n- Concrete columns 6 to 10 m apart. Past about 10 m a floor of beams and slabs stops being economic: a flat slab (4 to 13 m), a post-tensioned one (6 to 13 m) or band beams (8 to 10 m).\n- Columns at least 0.25 m, and of the clear height over 10 inside, over 9 on an edge and over 8 at a corner, so their slenderness needs no check; one section on every storey up to about 8; each column standing on the one below or on a wall, a transfer beam being the exception.\n- Beams at least span/14 deep (span/11 simply supported) and 0.20 m wide.\n- One-way solid slabs under masonry partitions at least span/19 continuous, span/14 simply supported; two-way about the short span/40, at least 0.12 m.\n- Concrete walls, when there are any, in at least two lines per direction near the perimeter and continuous down to the foundation, never all on one line, and no slenderer than clear height/20; a ground storey much taller than the rest is soft.\n- Expansion joints every 25 to 50 m in a cast-in-place concrete building.\n- Where the place is in an INPRES-CIRSOC 103 zone of 2 to 4 (Mendoza, San Juan, for instance): pass it as seismic_zone; columns at least 0.30 m, beams at least 0.25 m wide with their span within 25 widths, and concrete walls continuous from the foundation in both directions where the plan allows them, else frames designed as ductile.\n- A shed up to about 16 m of span is a solid-web portal frame; from 16 to 30 m compare it with trusses, which weigh 15 to 25 % less from about 25 m. A truss\'s usual depth in the books is span/15; the lightest the app computes, span/7 to span/9.\n- On a plan, pass predimension: true unless the person gave the sizes: the app sizes each beam line with one depth and width (dropping it only along a long run where it pays), each slab panel by its spans and continuity, two-way only when it rests on four sides with the long side up to twice the short, and each column by the floors and area it carries.';
+const designKnowledge = (aids: ProjectAids) => `${DESIGN_KNOWLEDGE.replace('{seismic}', aids.inpresZones ? 'Where the place is in an INPRES-CIRSOC 103 zone of 2 to 4 (Mendoza, San Juan, for instance): pass it as seismic_zone' : aids.site.titles.seismic ? `Where ${aids.site.titles.seismic} asks at the place for ductile frames or walls: pass seismic_design: true` : 'Where the ground shakes')}`;
 
-const SITE_RULE = "A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.";
+const DESIGN_KNOWLEDGE = 'What the structural library advises (experimental; the app reviews a building\'s draft against it and lists what it advises against; where it differs from other sizes in these instructions, it prevails):\n- Concrete columns 6 to 10 m apart. Past about 10 m a floor of beams and slabs stops being economic: a flat slab (4 to 13 m), a post-tensioned one (6 to 13 m) or band beams (8 to 10 m).\n- Columns at least 0.25 m, and of the clear height over 10 inside, over 9 on an edge and over 8 at a corner, so their slenderness needs no check; one section on every storey up to about 8; each column standing on the one below or on a wall, a transfer beam being the exception.\n- Beams at least span/14 deep (span/11 simply supported) and 0.20 m wide.\n- One-way solid slabs under masonry partitions at least span/19 continuous, span/14 simply supported; two-way about the short span/40, at least 0.12 m.\n- Concrete walls, when there are any, in at least two lines per direction near the perimeter and continuous down to the foundation, never all on one line, and no slenderer than clear height/20; a ground storey much taller than the rest is soft.\n- Expansion joints every 25 to 50 m in a cast-in-place concrete building.\n- {seismic}; columns at least 0.30 m, beams at least 0.25 m wide with their span within 25 widths, and concrete walls continuous from the foundation in both directions where the plan allows them, else frames designed as ductile.\n- A shed up to about 16 m of span is a solid-web portal frame; from 16 to 30 m compare it with trusses, which weigh 15 to 25 % less from about 25 m. A truss\'s usual depth in the books is span/15; the lightest the app computes, span/7 to span/9.\n- On a plan, pass predimension: true unless the person gave the sizes: the app sizes each beam line with one depth and width (dropping it only along a long run where it pays), each slab panel by its spans and continuity, two-way only when it rests on four sides with the long side up to twice the short, and each column by the floors and area it carries.';
 
-const uncoveredSiteRule = (c: { wind: string; seismic: string }) => `The app computes a shed's wind and earthquake by CIRSOC 102-2025 and INPRES-CIRSOC 103-2018, and this project's codes are others (wind: ${c.wind}; earthquake: ${c.seismic}). Build a shed with its gravity loads, without asking where it stands for that. When the person asked for wind or earthquake, never say the model carries them: say in the interpretation that they are left out, and that the load generator adds them under the project's codes.`;
+const siteRule = (aids: ProjectAids) => `A shed's place is decisive too: it sets ${siteActions(aids)} the app loads it with, by this project's codes. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with each value read off those codes for that place. If the person leaves the choice to you, build without site rather than invent a place. The app loads a shed with no other action and by no other code: never say the model carries one that is not in this list.`;
 
 const CRANE_AND_COMPARE_RULES = "A shed with an overhead crane (puente grúa) is create_shed with crane: never runway beams added with edit_model, which land beside the columns instead of on them. If the rail or hook height or the capacity is not given, ask them among the questions. Up to about 10 t a bracket on solid columns; above it latticed columns, whose inner chord is the crane leg.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
 
-const proShedRules = (aids: ProjectAids) => `${aids.site === true ? SITE_RULE : uncoveredSiteRule(aids.site)}\n\n${CRANE_AND_COMPARE_RULES}`;
+const proShedRules = (aids: ProjectAids) => `${siteRule(aids)}\n\n${CRANE_AND_COMPARE_RULES}`;
 
 function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
@@ -421,7 +421,7 @@ function outcomeFromAction(action: BuildAction, interpretation: string, current:
   };
 }
 
-export function outcomeFromToolCall(name: string, input: unknown, currentSnapshot?: Record<string, unknown>, pro = false): ToolOutcome | null {
+export function outcomeFromToolCall(name: string, input: unknown, currentSnapshot?: Record<string, unknown>, pro = false, aids: ProjectAids = projectAids()): ToolOutcome | null {
   let interpretation = '';
   let params: unknown = input;
   if (isPlainObject(input)) {
@@ -430,20 +430,20 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     params = rest;
   }
   if (name === ASK_TOOL) return { kind: 'ask', ask: parseAsk(params), message: interpretation };
-  if (name === COMPARE_TOOL) return { kind: 'compare', compare: parseCompare(params), message: interpretation };
-  const parametric = parseParametric(name, params);
+  if (name === COMPARE_TOOL) return { kind: 'compare', compare: parseCompare(params, { aids }), message: interpretation };
+  const parametric = parseParametric(name, params, { aids });
   if (parametric) {
     const summary = generatedSummary(parametric.spec, parametric.topology);
     return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
   }
-  if (__PUBLIC_FEATURES__.aiKnowledge && name === KNOWLEDGE_BRIEF_TOOL && pro) return { kind: 'brief', brief: parseBrief(params), message: interpretation };
+  if (__PUBLIC_FEATURES__.aiKnowledge && name === KNOWLEDGE_BRIEF_TOOL && pro) return { kind: 'brief', brief: parseBrief(params, aids), message: interpretation };
   if (__PUBLIC_FEATURES__.aiKnowledge && name === CREATE_SYSTEM_TOOL) {
     const spec = parseSystemSpec(params);
     const summary = systemSpecSummary(spec);
     return { kind: 'system', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BRIDGE_TOOL && pro) {
-    const spec = parseBridge(params);
+    const spec = parseBridge(params, aids.bridgeCode);
     const summary = bridgeSummary(spec);
     return { kind: 'bridge', spec, message: interpretation || summary, changeSummary: summary };
   }
@@ -452,14 +452,13 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const { predimension, ...asWritten } = isPlainObject(params) ? params : { predimension: undefined };
     const parsed = parsePlanBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? asWritten : params);
     const asked = __PUBLIC_FEATURES__.aiKnowledge && predimension === true;
-    const code = asked ? concreteCode() : null;
-    const sizing = code?.ok ? predimensionPlanBuilding(parsed, { code: code.value }) : null;
+    const rules = asked ? concreteRules() : null;
+    const sizing = rules ? predimensionPlanBuilding(parsed, { code: rules.code }) : null;
     const spec = sizing?.spec ?? parsed;
     // A slab whose supports do not say how it carries keeps the thickness it was given, and the summary says so.
     const summary = planBuildingSummary(spec)
-      + (code && !code.ok ? ` ${tp(code.refusal.key, code.refusal.params as never)}` : '')
       + (sizing?.unsized.length ? ` ${tp('ai.bld.slabsUnsized', { n: sizing.unsized.length })}` : '')
-      + (sizing && code?.ok ? unverifiedNote(sizing.rules, code.value) : '');
+      + (rules?.note ? ` ${tp(rules.note.key, rules.note.params as never)}` : '');
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_TOOL) {
@@ -468,12 +467,10 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const spec = parseBuildingSpec(__PUBLIC_FEATURES__.aiKnowledge && isPlainObject(params) ? sizedByRules : params);
     let note = '';
     if (__PUBLIC_FEATURES__.aiKnowledge && predimension === true) {
-      const code = concreteCode();
-      if (code.ok) {
-        const sized = predimensionBuilding(spec, code.value);
-        Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
-        note = unverifiedNote(sized.rules, code.value);
-      } else note = ` ${tp(code.refusal.key, code.refusal.params as never)}`;
+      const rules = concreteRules();
+      const sized = predimensionBuilding(spec, rules.code);
+      Object.assign(spec, { column: sized.column, beam: sized.beam, slabThickness: sized.slabThickness });
+      if (rules.note) note = ` ${tp(rules.note.key, rules.note.params as never)}`;
     }
     const summary = buildingSummary(spec) + note;
     return { kind: 'building', spec, message: interpretation || summary, changeSummary: summary };
@@ -481,12 +478,6 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
   const action = parseAction(name, params);
   if (!action) return null;
   return outcomeFromAction(action, interpretation, currentSnapshot, true);
-}
-
-/** What the summary says when rules were used under a code they cannot be checked against. */
-function unverifiedNote(ruleIds: readonly string[], code: KnowledgeCode): string {
-  const n = ruleIds.filter((id) => { const r = RULES_BY_ID[id]; return r && ruleStatusUnder(r, code)?.status === 'unverifiable'; }).length;
-  return n ? ` ${tp('knowledge.basis.unverifiable', { n, code })}` : '';
 }
 
 function stripFences(content: string): string {

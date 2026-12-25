@@ -3,6 +3,7 @@ import { generateBridge } from '../../bridge/generate';
 import { t, tp } from '../../i18n';
 import { AiActionError } from './limits';
 import { isPlainObject } from './actions';
+import { projectAids } from '../project-aids';
 
 export const CREATE_BRIDGE_TOOL = 'create_bridge';
 
@@ -20,14 +21,14 @@ function num(v: unknown, name: string, fallback: number, min: number, max: numbe
 }
 
 /** The bridge the call asks for: the app's default bridge with its spans, deck, width, code and pier height. */
-export function parseBridge(input: unknown): BridgeSpec {
+export function parseBridge(input: unknown, fallback: BridgeCode = projectAids().bridgeCode): BridgeSpec {
   const o = isPlainObject(input) ? input : {};
   const spans = o.spans_m;
   if (!Array.isArray(spans) || spans.length === 0 || spans.length > MAX_SPANS) fail(`spans_m must list 1 to ${MAX_SPANS} spans`);
   const lengths = (spans as unknown[]).map((l, i) => num(l, `spans_m[${i}]`, 0, 3, 250));
   const deck = o.deck ?? 'girders';
   if (typeof deck !== 'string' || !DECKS.includes(deck as DeckType)) fail(`deck must be one of ${DECKS.join(', ')}`);
-  const code = o.code ?? 'cirsoc801';
+  const code = o.code ?? fallback;
   if (typeof code !== 'string' || !CODES.includes(code as BridgeCode)) fail(`code must be one of ${CODES.join(', ')}`);
   const spec = defaultBridgeSpec();
   spec.code = code as BridgeCode;
@@ -59,7 +60,7 @@ export function bridgeSummary(spec: BridgeSpec): string {
   });
 }
 
-export function bridgeToolDefinition(interpretation: Record<string, unknown>) {
+export function bridgeToolDefinition(interpretation: Record<string, unknown>, fallback: BridgeCode = projectAids().bridgeCode) {
   return {
     name: CREATE_BRIDGE_TOOL,
     description: 'Build a road bridge in PRO with the app\'s bridge generator (Bridge mode): a straight concrete deck over the given spans on abutments and piers, with its design loads and checks by CIRSOC 801/802, AASHTO LRFD or the Eurocodes. girders: precast pretensioned girders under a cast slab (spans about 15 to 40 m); slab: a solid slab deck (short spans, up to about 20 m); box: a box girder (long spans). Everything else takes the app\'s defaults, which the person edits in Bridge mode. For a footbridge use create_footbridge. Replaces the model on the canvas',
@@ -70,7 +71,7 @@ export function bridgeToolDefinition(interpretation: Record<string, unknown>) {
         deck: { type: 'string', enum: [...DECKS], description: 'Deck type. Default girders' },
         width_m: { type: 'number', description: 'Deck width out to out, m. Default 11' },
         pier_height_m: { type: 'number', description: 'Column height of every pier under its cap, m. Default 6' },
-        code: { type: 'string', enum: [...CODES], description: 'Design code. Default cirsoc801' },
+        code: { type: 'string', enum: [...CODES], description: `Design code. Default ${fallback}` },
         interpretation,
       },
       required: ['spans_m', 'interpretation'],

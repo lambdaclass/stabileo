@@ -505,4 +505,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'secondOpinion.col.oursPeriod',
   'secondOpinion.program.sap2000',
   'secondOpinion.program.etabs',
+  'ai.site.leftOut',
+  'ai.site.list',
 ];

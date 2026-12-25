@@ -1,4 +1,4 @@
-import { estimatedWheelLoadKn, impactProblem, type CraneInput } from './crane-loads';
+import { estimatedWheelLoadKn, type CraneInput } from './crane-loads';
 import { isSolidCircle } from '../section/solid-circle';
 import { modelStore } from '../store/model.svelte';
 import { applyGeneratedModel } from '../store/generator-apply';
@@ -11,7 +11,10 @@ import type { ShedParams } from '../engine/generators/shed';
 import type { Topology } from '../engine/generators/truss-topology';
 import { shedGeometry, shedLoadPlan } from './shed-loads';
 import { footbridgeLoadPlan } from './footbridge-loads';
-import type { Site } from './site';
+import { SITE_ROLES, type Site } from './site';
+import { loadCodesAt } from './site/project-codes';
+import type { ProjectRegulations } from '../codes/roles';
+import { msg, type EngineMessage } from '../codes/message';
 import { applyLoadPlan } from '../store/apply-load-plan';
 import { regulationsStore } from '../store/regulations.svelte';
 import { patchOwnDesignData } from '../store/design-data';
@@ -22,7 +25,6 @@ import { t, tp } from '../i18n';
 import { AiActionError } from './capabilities/limits';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { uiStore } from '../store/ui.svelte';
-import { siteProblem } from './knowledge/project-basis';
 
 /**
  * The connections a light welded truss has, declared so the CIRSOC 301 checks can run on a draft:
@@ -105,33 +107,10 @@ function purlinDeflectionRule(roles: readonly string[]): void {
   modelStore.setDeflectionLimits({ rules: [...rules, { id, scope: { kind: 'members', ids: purlins }, n: PURLIN_DEFLECTION_N, direction: 'localZ' }] });
 }
 
-const CRANE_BASES = new Set(['cirsoc', 'aci-aisc']);
-
-/**
- * The codes a generated structure's loads are written by: the project's basis when it is usable, and
- * for a site the wind and earthquake roles the shed's loads are computed under (CIRSOC 102-2025 and
- * INPRES-CIRSOC 103-2018, which an unbound seismic role takes). Any other binding is refused with what
- * is bound, before the model is touched: nothing stands in for a code the project chose.
- */
-export function generatedLoadCodes(spec: Pick<GeneratedSpec, 'generator' | 'site' | 'params' | 'deadLoad'>): CombinationCode | null {
-  if (spec.deadLoad === null || (spec.generator !== 'shed' && spec.generator !== 'footbridge')) return null;
-  const roles = regulationsStore.roles;
-  const bound = loadCodeFor(roles.basis.adapterId);
-  if (bound?.role !== 'basis' || !regulationsStore.usable('basis')) throw new AiActionError(tp('ai.codes.basisUnusable', { adapter: roles.basis.adapterId ?? '—' }));
-  const basis = bound as CombinationCode;
-  if (spec.generator === 'shed' && spec.site) {
-    // The site's own values configure the wind role afterwards (`recordSite`): only the code bound matters here.
-    const problem = siteProblem();
-    if (problem) throw new AiActionError(tp('ai.codes.siteCodes', { ...problem }));
-  }
-  const crane = spec.generator === 'shed' ? (spec.params as ShedParams).crane : null;
-  if (crane?.capacityT && !CRANE_BASES.has(basis.family)) throw new AiActionError(tp('ai.codes.craneBasis', { adapter: basis.adapterId }));
-  if (crane?.capacityT) {
-    const problem = impactProblem({ ...crane, code: craneCode(basis) });
-    if (problem === 'serviceClass') throw new AiActionError(t('ai.codes.craneServiceClass'));
-    if (problem === 'handCirsoc') throw new AiActionError(t('ai.codes.craneHandCirsoc'));
-  }
-  return basis;
+/** The basis code a generated structure's loads are combined by, or null when the project binds none ready to: nothing stands in for it. */
+export function generatedLoadCodes(): CombinationCode | null {
+  const bound = loadCodeFor(regulationsStore.roles.basis.adapterId);
+  return bound?.role === 'basis' && regulationsStore.usable('basis') ? (bound as CombinationCode) : null;
 }
 
 /** What a project designs to, which replacing its model keeps: the regulations bound to it, the steel sheet's code and settings, the foreign codes, the editions. */
@@ -147,33 +126,36 @@ function projectChoices(): () => void {
 }
 
 /**
- * The site on the project's wind and seismic roles, as the load generator saves them, so it opens on
- * the values these loads came from. The seismic code is bound when the zone asks for one.
+ * The site on the project's roles, as the load generator saves them, so it opens on the values these
+ * loads came from: every code its own input, and CIRSOC 102 and INPRES-CIRSOC 103 the settings of
+ * their own dialogs. A role left unbound takes the family's code when the site gives it something.
  */
-function recordSite(site: Site, roofSlopeDeg: number): void {
-  if (site.seismicZone > 0 && !regulationsStore.bound('seismic')) {
-    regulationsStore.requestChange('seismic', 'inpres103-2018');
-    regulationsStore.applyPending('loadRegulation');
-  }
-  if (regulationsStore.bound('wind')) {
-    regulationsStore.configureRole('wind', {
-      basicSpeed: site.windSpeed, exposure: site.exposure, enclosure: site.enclosure, siteAltitudeM: site.altitudeM,
-      kzt: 1, kztSurveyed: false, roofSlopeDeg: Math.round(roofSlopeDeg * 10) / 10, dynamics: { ...DEFAULT_WIND_DYNAMICS, n1Source: 'declaredRigid' },
-    }, true);
-  }
-  // Bound already, it takes zone 0 too: an earlier site's zone would be the one its dialog opens on.
-  if (regulationsStore.bound('seismic')) {
-    regulationsStore.configureRole('seismic', {
-      zone: site.seismicZone, site: site.siteClass, destinationGroup: site.group, systemKey: 'steel_moment_ordinary',
-      periodSystem: 'steelMomentFrame', regularity: 'regular', occupancy: 'exceptional', elastic: false,
-    }, true);
+function recordSite(site: Site, regulations: ProjectRegulations, codeInputs: Readonly<Record<string, unknown>>, roofSlopeDeg: number): void {
+  for (const role of SITE_ROLES) {
+    const id = regulations[role]?.adapterId;
+    const read = id ? codeInputs[id] as Record<string, unknown> | undefined : undefined;
+    if (!id || (!read && role !== 'wind')) continue;
+    if (!regulationsStore.bound(role)) {
+      if (role !== 'seismic' || Number(read?.zone ?? 1) === 0) continue;
+      regulationsStore.requestChange(role, id);
+      regulationsStore.applyPending('loadRegulation');
+    }
+    const own = SETTINGS[id]?.(read ?? {}, site, Math.round(roofSlopeDeg * 10) / 10);
+    regulationsStore.configureRole(role, own ?? { codeInput: read }, true);
   }
 }
 
-/**
- * A shed's loads as the load generator writes them: roof dead and live loads on the purlins, and with
- * a site the wind and the earthquake, with the basis code's combinations (`shed-loads.ts`).
- */
+type Read = Readonly<Record<string, unknown>>;
+const SETTINGS: Readonly<Record<string, (read: Read, site: Site, roofSlopeDeg: number) => Record<string, unknown>>> = {
+  'cirsoc102-2025': (read, site, roofSlopeDeg) => ({
+    ...read, enclosure: site.enclosure, kzt: 1, kztSurveyed: false, roofSlopeDeg, dynamics: { ...DEFAULT_WIND_DYNAMICS, n1Source: 'declaredRigid' },
+  }),
+  'inpres103-2018': (read) => ({
+    ...read, systemKey: 'steel_moment_ordinary', periodSystem: 'steelMomentFrame', regularity: 'regular', occupancy: 'exceptional', elastic: false,
+  }),
+  'cirsoc104-2005': (read) => ({ pg: read.pg }),
+};
+
 /**
  * The crane's loads with the estimated values filled in, checked once filled: the least wheel load
  * the manufacturer gives cannot exceed the largest, given or estimated.
@@ -190,38 +172,49 @@ export function craneLoadsOf(p: ShedParams): CraneInput | null {
   };
 }
 
-/** Which code's crane provisions the basis writes the loads by: ASCE 7 for its family, CIRSOC 101 otherwise. */
-const craneCode = (basis: CombinationCode): 'cirsoc' | 'asce7' => (basis.family === 'aci-aisc' ? 'asce7' : 'cirsoc');
+/**
+ * Which crane provisions write the loads: ASCE 7-22's for its family, CIRSOC 101's for its own. Under any other
+ * basis, CIRSOC 101's too, which read the impact from how the crane is run, and ASCE 7's none for one run by hand.
+ */
+const craneCode = (basis: CombinationCode, crane: Pick<CraneInput, 'operation'>): 'cirsoc' | 'asce7' =>
+  (basis.family === 'aci-aisc' || (basis.family !== 'cirsoc' && crane.operation === 'hand') ? 'asce7' : 'cirsoc');
 
 function craneOf(p: ShedParams, basis: CombinationCode): Pick<Parameters<typeof shedLoadPlan>[0], 'crane' | 'craneSpans' | 'craneLayout'> {
   const loads = craneLoadsOf(p);
   if (!loads || !p.crane) return {};
-  const crane = { ...loads, code: craneCode(basis) };
+  const crane = { ...loads, code: craneCode(basis, loads) };
   return { crane, ...(p.crane.inSpans ? { craneSpans: p.crane.inSpans } : {}), craneLayout: { spanM: p.spanM, railHeightM: p.crane.railHeightM } };
 }
 
-function placeShedLoads(spec: GeneratedSpec, topology: Topology, basis: CombinationCode): void {
+/** What a draft says of its loads beside its values: the actions no code could give, and what was taken in place of a datum nobody gave. */
+export interface PlacedNotes { leftOut: EngineMessage[]; toCheck: EngineMessage[] }
+const TO_CHECK = new Set(['ai.crane.classAssumed', 'ai.crane.handAssumed', 'ai.crane.loadsReference']);
+
+function placeShedLoads(spec: GeneratedSpec, topology: Topology, basis: CombinationCode): PlacedNotes {
   const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
   // The braces `designedAsBuilt` adds come after the generator's members.
   const roles = new Map(ids.map((id, k) => [id, topology.members[k]?.role ?? 'bracing']));
   const model = { nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, materials: modelStore.materials };
   const roleOf = (id: number) => roles.get(id);
   const clearHeight = (spec.params as ShedParams).clearHeightM;
+  const codes = loadCodesAt(regulationsStore.roles, spec.site ?? undefined);
   const plan = shedLoadPlan({
     model: model as never, roleOf, clearHeight,
-    dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), basis,
+    dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), codes,
     ...craneOf(spec.params as ShedParams, basis),
   });
-  const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
+  const recorded = { ...plan, assumptions: [...plan.assumptions, ...plan.unsupportedKeys] };
+  const refused = applyLoadPlan(recorded, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
   if (refused) throw new Error(`shed loads refused: ${refused.key}`);
-  if (spec.site) recordSite(spec.site, shedGeometry(model as never, roleOf, clearHeight).slopeDeg);
+  if (spec.site) recordSite(spec.site, codes.regulations, plan.codeInputs, shedGeometry(model as never, roleOf, clearHeight).slopeDeg);
+  return { leftOut: plan.unsupportedKeys, toCheck: plan.assumptions.filter((m) => TO_CHECK.has(m.key)) };
 }
 
 /** A footbridge's deck and pedestrian loads on its floor beams, combined by the basis code. */
 function placeFootbridgeLoads(spec: GeneratedSpec, topology: Topology, basis: CombinationCode): void {
   const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
   const beams = ids.filter((_, k) => topology.members[k]?.role === 'beam').map((id) => modelStore.elements.get(id)!);
-  const plan = footbridgeLoadPlan({ nodes: modelStore.nodes, beams, dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, basis });
+  const plan = footbridgeLoadPlan({ nodes: modelStore.nodes, beams, dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, basis, codeInputs: loadCodesAt(regulationsStore.roles, undefined).codeInputs });
   const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
   if (refused) throw new Error(`footbridge loads refused: ${refused.key}`);
 }
@@ -238,7 +231,7 @@ function roofLiveCase(): void {
   modelStore.updateLoadCase(live.id, t('autoLoad.roofLiveCase'));
 }
 
-export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: string; assumptionKeys: string[] } {
+export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: string; assumptionKeys: string[]; notes: PlacedNotes } {
   const topology = topologyOf(spec);
   const built = buildGenerated(spec, topology, generatedName(spec));
   // The code's loads, their combinations and a self-weight per case are PRO's: Basic solves the
@@ -247,7 +240,9 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   const shedLoads = pro && spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
   const footbridgeLoads = pro && spec.generator === 'footbridge' && spec.deadLoad !== null;
   const g = shedLoads || footbridgeLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
-  const basis = shedLoads || footbridgeLoads ? generatedLoadCodes(spec) : null;
+  const byCode = shedLoads || footbridgeLoads;
+  const basis = byCode ? generatedLoadCodes() : null;
+  let notes: PlacedNotes = { leftOut: byCode && !basis ? [msg('ai.codes.noBasis')] : [], toCheck: [] };
   const keep = projectChoices();
   let rods = 0;
   modelStore.batch(() => {
@@ -256,8 +251,8 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
     rods = declareWeldedConnections(spec.tubeJoints).threadedRods;
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
-    if (shedLoads) placeShedLoads(spec, topology, basis!);
-    if (footbridgeLoads) placeFootbridgeLoads(spec, topology, basis!);
+    if (shedLoads && basis) notes = placeShedLoads(spec, topology, basis);
+    if (footbridgeLoads && basis) placeFootbridgeLoads(spec, topology, basis);
     // A roof's live load drafted straight onto the default live case is the roof's: typed Lr, as the shed's is.
     if (!shedLoads && !footbridgeLoads && spec.liveLoad !== null && (spec.generator === 'truss' || spec.generator === 'shed')) roofLiveCase();
     showGravityCases();
@@ -269,5 +264,5 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
       uiStore.selfWeightCaseId = null;
     }
   });
-  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])] };
+  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])], notes };
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildGenerated, generatedName, generatedSummary, parseShed, parseStructure, parseTruss, startingProfiles, ROOF_DEAD_DEFAULT, ROOF_LIVE_DEFAULT } from '../parametric';
+import { buildGenerated, generatedName, generatedSummary, parseShed, parseStructure, parseTruss, startingProfiles, ROOF_DEAD_DEFAULT } from '../parametric';
+import { ROOF_LIVE_CIRSOC } from '../../project-aids';
 import { outcomeFromToolCall } from '../build-model';
 import { toolDefinitions } from '../registry';
 import { resolveProfile } from '../../../engine/generators/profile-resolve';
@@ -28,7 +29,7 @@ describe('the app\'s generators as tools for the AI', () => {
     expect(spec.profiles.chord).toBe('IPE 160');
     expect(spec.profilesGiven).toEqual(['chord']);
     expect(spec.replaced).toEqual([{ role: 'purlin', asked: 'C 999', used: 'UPN 120' }]);
-    expect([spec.deadLoad, spec.liveLoad]).toEqual([0.3, ROOF_LIVE_DEFAULT]);
+    expect([spec.deadLoad, spec.liveLoad]).toEqual([0.3, ROOF_LIVE_CIRSOC]);
   });
 
   it('puts the whole roof load on the purlins: the dead load over the roof surface, the live load over its plan', () => {
@@ -39,7 +40,7 @@ describe('the app\'s generators as tools for the AI', () => {
     const longway = 6 * 5;
     const slope = 2 * Math.hypot(10, 2);
     expect(total(g.json.loads as Load[], 1, length)).toBeCloseTo(ROOF_DEAD_DEFAULT * slope * longway, 6);
-    expect(total(g.json.loads as Load[], 2, length)).toBeCloseTo(ROOF_LIVE_DEFAULT * 20 * longway, 6);
+    expect(total(g.json.loads as Load[], 2, length)).toBeCloseTo(ROOF_LIVE_CIRSOC * 20 * longway, 6);
     expect(g.json.loads.every((l) => l.type === 'distributed3d' && l.data.frame === 'global')).toBe(true);
   });
 
@@ -47,7 +48,7 @@ describe('the app\'s generators as tools for the AI', () => {
     const { spec, topology } = parseShed({ ...SHED, purlins: false, bracing: { roof: false } });
     const g = buildGenerated(spec, topology, 'x');
     expect(g.json.loads.every((l) => l.type === 'nodal3d')).toBe(true);
-    expect(total(g.json.loads as Load[], 2, () => 0)).toBeCloseTo(ROOF_LIVE_DEFAULT * 20 * 30, 6);
+    expect(total(g.json.loads as Load[], 2, () => 0)).toBeCloseTo(ROOF_LIVE_CIRSOC * 20 * 30, 6);
   });
 
   it('a truss on its own takes the roof over its spacing; a dome takes no loads', () => {
