@@ -571,8 +571,7 @@ export function generatedName(spec: GeneratedSpec): string {
 export const memberCount = (spec: GeneratedSpec, topology: Topology): number => buildGenerated(spec, topology, '').json.elements.length;
 
 /** One line for the chat: what was generated and how many members. */
-export function generatedSummary(spec: GeneratedSpec, topology: Topology): string {
-  const members = memberCount(spec, topology);
+export function generatedSummary(spec: GeneratedSpec, topology: Topology, members = memberCount(spec, topology)): string {
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
     const shed = tp('ai.gen.shedSummary', {

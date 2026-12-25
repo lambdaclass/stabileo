@@ -1,5 +1,5 @@
 import { t, tp } from '../../i18n';
-import { generatedSummary, parseShed, parseTruss, type GeneratedSpec } from '../capabilities/parametric';
+import { generatedSummary, memberCount, parseShed, parseTruss, type GeneratedSpec } from '../capabilities/parametric';
 import type { CompareSpec } from '../capabilities/compare';
 import type { OptionResult } from '../../review/compare-run';
 import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
@@ -51,7 +51,8 @@ function build(b: KnowledgeBrief, input: Record<string, unknown>, starting: Star
   const call = { name: b.kind === 'shed' ? 'create_shed' as const : 'create_roof_truss' as const, input: { ...input, ...(starting && Object.keys(starting).length ? { profiles: starting } : {}), interpretation: label } };
   const parsed = b.kind === 'shed' ? parseShed({ ...input, interpretation: label }, { starting, ...(b.site ? { site: b.site } : {}) }) : parseTruss({ ...input, interpretation: label }, { starting });
   const spec: GeneratedSpec = tubeJoints ? { ...parsed.spec, tubeJoints: 'perimeter' } : parsed.spec;
-  return { spec, summary: generatedSummary(parsed.spec, parsed.topology), members: parsed.topology.members.length, call };
+  const members = memberCount(parsed.spec, parsed.topology);
+  return { spec, summary: generatedSummary(parsed.spec, parsed.topology, members), members, call };
 }
 
 /** The catalogued steel with the yield stress of an atlas scenario; S275 carries E 210 000 MPa where the sweep took 200 000. */
