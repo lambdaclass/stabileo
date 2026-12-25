@@ -1,8 +1,24 @@
 # Structural optimization research roadmap
 
-**Experiments and next steps · 2026-12-18** · [Research programme](DESIGN.md) · [AI experiments](../AI/ROADMAP.md) · [Product direction](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
+**Experiments and next steps · 2026-12-25** · [Research programme](DESIGN.md) · [AI experiments](../AI/ROADMAP.md) · [Product direction](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
 
-**Start with a 30 m shed truss.** Give an engineer one span, a roof envelope and a region that must stay clear. Let them compare a familiar truss with the lightest candidate found and a simpler alternative that uses fewer different parts. When the engineer moves the opening, show exactly which members, forces, checks and quantities change.
+**Current scope.** Build independent research tools for the [P1–P3 programme](../AI/ROADMAP.md#research-priorities). Start with realistic constraints, Rust sensitivities and truss layout optimization. Keep all inputs, outputs and offline replays usable without the application. Viewer integration and product work are deferred.
+
+## Five alternatives for the 30 m shed
+
+Given the envelope, supports, loads and material catalogue, find the lightest practical alternatives in five distinct structural families. Report fewer when fewer qualify. State where the search is exhaustive and where a lighter solution could still exist.
+
+**First control.** The [five-family command](../AI/shed/README.md#five-web-families) enumerates 52,488 synthetic planar designs. It reproduces the original 6,912 choices and extends the search to redundant crossed webs. Adding two members and rearranging the diagonals reduced the minimum from 1,616.35 to 1,526.84 kg at zero lift. All ten finalist replays warned about unbounded second-order effects. The five outputs differ in web connectivity within one roof system. Broader roof systems and practical acceptability remain open.
+
+| Stage | Next experiment | Test for advancing |
+|---|---|---|
+| Freeze the brief | Specify the roof envelope and clearances, load attachment points, restraints, combinations, section geometry, grades, effective lengths and permitted connections. Record the design standard, edition and applicable assumptions. | Reject incomplete briefs for comparisons that require the missing inputs. Keep the existing area-only case as a regression fixture. |
+| Check constraints | Build a per-member and per-load record of demand, capacity, units, governing case, check source and result. Include stability, serviceability, restraints, connection and support checks. | Compare pass, failure and boundary examples with hand calculations or independent published examples. Block eligibility on any failed, unsupported or unresolved required check. |
+| Generate | Use [R1](#r1--the-shed-experiment) to optimize connectivity, then choose buildable sections. Include a conventional control. Freeze family definitions before searching. | Collapse equivalent graphs after joint renumbering and reflection where the brief permits it. Section substitutions alone never count as new layouts. Report the best checked mass and fabrication quantities per family. |
+| Improve | Use [R2](#r2--show-where-one-more-kilogram-helps) to propose size and geometry edits, then compare direct and JEPA rankings on identical edit sets. | Charge every setup, search and verification solve. Report time to first match, best verified mass, family coverage and gap to the known minimum at matched budgets. |
+| Verify and inspect | Rebuild finalists from the brief with fresh loads in Rust FEM. Store solver inputs, governing checks, warnings, rejected edits and mass breakdowns. Use an offline replay to compare geometry, load paths and constraints. | An independent run reproduces all decisions. A numerical match alone cannot establish code compliance. Preserve the original design when nothing qualifies. |
+
+Extend the benchmark to 3D braced bays before scaling the [world model and nonlinear experiments](../AI/ROADMAP.md#research-priorities). Use a separate nonlinear dataset for earthquake response. The P3 agent should be able to replay a decision from these records without access to the training process.
 
 The question worth answering is **how much material does a simpler, more usable design cost?** A useful result could be a small increase in mass that eliminates an entire section size or several connections. A failed search should explain which constraints ruled candidates out and which have yet to be checked.
 
@@ -43,9 +59,9 @@ The continuous optimum applies only to the specified idealization and candidate 
 
 ### Visualize load transfer
 
-The offline [section-cut replay](../AI/demo/shed.js) checks both sides of every panel on the saved examples. The Stabileo viewer integration remains open.
+The offline [section-cut replay](../AI/demo/shed.js) checks both sides of every panel on the saved examples. Viewer integration is deferred.
 
-**Start with the reference truss.** In the Stabileo viewer, select one solved load case and highlight the applied loads, signed axial forces and support reactions. Let the engineer cut across a panel and inspect a free-body diagram of either side. Show units, sign conventions and residual forces and moments. Repeat after a brace change and display the differences. If the edited model is unstable, show the diagnostic and stop the comparison.
+**Offline replay.** Select one solved load case and highlight the applied loads, signed axial forces and support reactions. Let the engineer cut across a panel and inspect a free-body diagram of either side. Show units, sign conventions and residual forces and moments. Repeat after a brace change and display the differences. If the edited model is unstable, show the diagnostic and stop the comparison.
 
 Use the [truss equilibrium cases](../engine/tests/validation/domains/trusses/truss_topology.rs) and a hand-calculated section cut as controls. Reverse member endpoints and change the viewing side to test the sign convention. For a redundant frame, distinguish the result of a separately solved load increment from any illustrative tracing of a route through the structure. Defer percentage attribution until the decomposition is defined and tested.
 

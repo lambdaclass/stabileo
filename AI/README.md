@@ -4,7 +4,7 @@ Start with **Three tries to save steel**. Two models and a fixed list suggest tu
 
 Try the [structural world model](world/README.md) in the offline gallery. Add a brace, turn the wind and compare movement with Rust. On 192 unseen synthetic frames, the four-step JEPA planner found a layout within 1% of the lowest worst-case drift on 184 frames using three checked layouts per frame.
 
-Start with the [AI experiment roadmap](ROADMAP.md) and the [30 m shed research plan](../research/ROADMAP.md). The [product roadmap for structural AI](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap) explains how they support Review, Fix and Optimize.
+The [research priorities](ROADMAP.md#research-priorities) start with constraints, Rust sensitivities and topology generation. Run the [five-family benchmark](shed/README.md#five-web-families) to compare 52,488 choices for the [30 m shed](../research/ROADMAP.md#five-alternatives-for-the-30-m-shed).
 
 Can a model use one finite-element analysis of an unbraced building to pick promising places for X braces? This offline pipeline compares a motion rule, a feedforward network and graph networks with and without an auxiliary joint-embedding predictive architecture (JEPA) loss.
 

@@ -2,9 +2,22 @@
 
 **Experiments and next steps · 2026-12-25** · [Existing experiments](README.md) · [Optimization research](../research/ROADMAP.md) · [Review, Fix and Optimize](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
 
-**The goal is to help an engineer make and defend a decision.** Start with a read-only reviewer. In parallel, use the [30 m shed and Rust sensitivity experiments](../research/ROADMAP.md) to build a benchmark for design search. Preserve a useful workflow even if a physics rule wins every comparison.
+## Research priorities
 
-## The experience to aim for
+Build reusable solvers, datasets, optimizers and evaluation tools. Keep experiments runnable offline. Product integration, pilots and application UI are deferred. P1–P3 set the order of work. A1–A5 below identify experiments that can supply evidence for those decisions.
+
+| Priority | Tool | Evidence required |
+|---|---|---|
+| P1 · First | [Constraint evaluator and replay](../research/ROADMAP.md#five-alternatives-for-the-30-m-shed) | A common brief, physical sections, explicit load combinations and a record of every passed, failed and unevaluated check. Reproduce a known failure and an independently checked control. |
+| P1 | [Rust adjoint sensitivities](../research/ROADMAP.md#r2--show-where-one-more-kilogram-helps) | Validate area and position derivatives with changing self-weight against finite differences. Measure factorization reuse and recompute discrete edits. |
+| P1 | [Topology generation](shed/README.md#five-web-families) | Compare five distinct structural alternatives on a common brief. Measure the gap to enumeration on small cases and preserve failures. |
+| P2 | [Larger graph world model](#a4--structural-jepa-and-selective-queries) | Hold out geometry, restraint and load families. Compare JEPA, direct supervision, gradients and reduced physics at equal verification budgets. Scale only for a replicated gain in checked quality or elapsed time. |
+| P2 | [Nonlinear earthquake surrogate](#a5--spend-expensive-simulations-deliberately) | Split by building and ground motion. Measure peak and residual drift errors, missed exceedances and abstentions on unseen histories. Count the full nonlinear simulations needed to reach the same error. |
+| P3 | Offline autonomous design agent | Compose generation, sizing, planning and independent replay on unseen briefs. Require a reproducible edit history, exact constraint preservation and an explicit unresolved outcome. Compare against the best deterministic search at equal cost. |
+
+**First target.** Use the [30 m shed](../research/ROADMAP.md#five-alternatives-for-the-30-m-shed) as a shared test for these tools. The initial search measures what changes when crossed diagonals are allowed. The [3D brace study](sizing/README.md) shows why the constraints come first. Only 4 of 384 frames got lighter when the additional wind, roof and reaction limits had zero allowance.
+
+## Longer-term example
 
 An architect raises the required clearance in a shed. The engineer locks the supports and roof line, marks the new clear zone and asks Stabileo to preserve the rest of the design.
 
@@ -25,15 +38,15 @@ Run `python3 AI/pipeline.py gallery` and open `AI/runs/index.html` for the curre
 - **A3.** The [shed benchmark](shed/README.md) compares three openings and reoptimizes under increased loads. [Adding intermediate sizes](shed/README.md#does-more-clearance-always-cost-steel) reverses which opening is lightest at +5%. Keep the candidate library fixed when comparing search methods. On [held-out briefs](shed/README.md#results-on-held-out-briefs), independent equilibrium and compatibility found all 247 available minima. Three trials got within 1% of the minimum 231 times with direct supervision and 229 with JEPA. Test generalization on redundant structures separately.
 
 - **A3 follow-up.** [Varying brace sizes by height](sizing/README.md) saved 5.83% of brace mass on a fresh set of 384 synthetic frames under three per-load drift and compression limits. The gains nearly vanished under a wider set of wind, roof and support limits. Keep the comparison brief visible and never relax limits automatically.
-- **A3 proposals.** [Reserve one slot for a common size pattern](sizing/PROPOSALS.md) and let the model choose two other trials. With the same candidate list and settings, JEPA and direct supervision delivered similar results. [On 96 new frames](sizing/PROPOSALS.md#which-search-would-we-run), the 512-pattern physics search took 104 ms at the median, versus 87 ms for the JEPA shortlist, with 4.85% versus 2.89% mean brace savings. Try a larger catalogue before integrating a ranker.
+- **A3 proposals.** [Reserve one slot for a common size pattern](sizing/PROPOSALS.md) and let the model choose two other trials. With the same candidate list and settings, JEPA and direct supervision delivered similar results. [On 96 new frames](sizing/PROPOSALS.md#which-search-would-we-run), the 512-pattern physics search took 104 ms at the median, versus 87 ms for the JEPA shortlist, with 4.85% versus 2.89% mean brace savings. Test a larger catalogue against reduced physics before scaling the ranker.
 - **A2 follow-up.** [Correct fifteen forecasts after one measured move](world/UPDATE.md). Track both mean error and large local misses. Compare with simple transfer coefficients before adding more learned state.
 
 The following decisions still need independent evidence.
 
 | Priority | Experiment | First comparison | Decision |
 |---|---|---|---|
-| **A1 · Now** | Extend the [member reviewer](MEMBER_REVIEW.md) to distinguish an omission, a disconnected joint, a wrong end release and an intentional exception. | Deterministic diagnostics, geometry rules, supervised graph networks and JEPA on the same held-out families | Pilot only if review time or recall improves at the same alert budget without more false suggestions on clean models. |
-| **A2 · Now** | Learn which question or observation best separates competing explanations. | Fixed order, random choice and largest predicted response difference against a learned policy | Prefer the cheapest policy that resolves more cases at matched false-alarm and observation budgets. |
+| **A1 · Review control** | Extend the [member reviewer](MEMBER_REVIEW.md) to distinguish an omission, a disconnected joint, a wrong end release and an intentional exception. | Deterministic diagnostics, geometry rules, supervised graph networks and JEPA on the same held-out families | Pilot only if review time or recall improves at the same alert budget without more false suggestions on clean models. |
+| **A2 · Observation selection** | Learn which question or observation best separates competing explanations. | Fixed order, random choice and largest predicted response difference against a learned policy | Prefer the cheapest policy that resolves more cases at matched false-alarm and observation budgets. |
 | **A3 · Alongside R1 and R2** | Record solver transitions and benchmark the [existing planner](README.md#follow-the-planner) against the optimizer, adjoint-guided edits and simple physics. | Same constraints, starting design, candidate space and compute budget | Keep learning in the loop only when it improves checked designs or reduces time to comparable quality. |
 | **A4 · Transfer tests underway** | Test [the graph ranker](TRANSFER.md) on unfamiliar supports and loads. Compare local queries against Rust model reduction. | Direct regression, supervised message passing, contrastive learning and graph JEPA | Scale pretraining only after demonstrating transfer across tasks and unfamiliar structures. |
 | **A5 · After a credible surrogate exists** | Select the next expensive simulation using uncertainty and diversity. | Random and space-filling sampling at the same total simulation cost | Expand to nonlinear histories only if selection reduces cost at matched error, including rare cases. |
