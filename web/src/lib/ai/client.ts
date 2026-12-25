@@ -329,11 +329,12 @@ export async function reviewModel(
   artifact: SolverRunArtifact,
   locale: string,
   context?: string,
+  signal?: AbortSignal,
 ): Promise<ReviewModelResponse> {
   const creds = aiKeys.active;
   const r: ReviewModelResponse = creds
-    ? await (await browserProvider()).reviewModel(creds, artifact, locale, context)
-    : await post('/api/ai/review-model', { artifact, locale, context });
+    ? await (await browserProvider()).reviewModel(creds, artifact, locale, context, signal)
+    : await post('/api/ai/review-model', { artifact, locale, context }, signal);
   return { ...r, findings: withContent(r.findings) };
 }
 

@@ -22,6 +22,17 @@ export function misreportedCountry(): string | null {
   return reported === workingCountry() ? null : reported;
 }
 
+const CHECKED = 'stabileo-country-checked';
+
+/** Whether this browser's saved session is still to be read for projects born under a misreported country: true once, so codes chosen since are never taken for it. */
+export function countryCheckDue(): boolean {
+  try {
+    if (localStorage.getItem(CHECKED)) return false;
+    localStorage.setItem(CHECKED, '1');
+  } catch { return false; }
+  return true;
+}
+
 /** Fix the country for this session, or clear it with null. */
 export function setWorkingCountry(country: string | null): void {
   fixed = country;

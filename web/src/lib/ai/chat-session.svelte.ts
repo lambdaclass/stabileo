@@ -116,6 +116,8 @@ export class AiChatSession {
   closed = false;
   /** Changes whenever its tab leaves the screen or comes back. */
   visit = 0;
+  /** Cuts the AI's reading of the results, asked apart from the messages. */
+  reviewAbort: AbortController | null = null;
   private left: ModelMark | null = null;
   private elsewhere: ModelMark = { epoch: 0, version: 0 };
   private waiting: Array<(here: boolean) => void> = [];
@@ -157,6 +159,7 @@ export class AiChatSession {
     this.leave();
     this.closed = true;
     this.abortController?.abort();
+    this.reviewAbort?.abort();
     this.settle(false);
     void this.save();
     this.stopWatching?.();

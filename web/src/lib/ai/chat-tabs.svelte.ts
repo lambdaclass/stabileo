@@ -7,6 +7,7 @@ import { finishReplay } from './build-replay.svelte';
 import { clearLivePreview } from './live-preview.svelte';
 import { restoreDraftView } from './draft-view';
 import { AiChatSession } from './chat-session.svelte';
+import { planHandoff } from '../plan-reading/handoff.svelte';
 
 const sessions = new Map<string, AiChatSession>();
 let replaced = $state(0);
@@ -64,6 +65,7 @@ export const aiTabs = {
 };
 
 function close(id: string): void {
+  if (planHandoff.pending?.tab === id) planHandoff.take();
   sessions.get(id)?.close();
   sessions.delete(id);
 }

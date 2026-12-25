@@ -150,7 +150,7 @@
     const done = confirmReading(reading, new Date().toISOString());
     planReading.apply(done);
     layReadingTemplates(done);
-    planHandoff.send(tabManager.activeTabId, structureRequestShown(done, tp), structurePrompt(done), confirmedReading(done));
+    planHandoff.send(tabManager.activeTabId ?? '', structureRequestShown(done, tp), structurePrompt(done), confirmedReading(done));
     uiStore.aiDrawerOpen = true;
     planReading.open = false;
   }

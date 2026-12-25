@@ -196,7 +196,9 @@ test.describe('@slow The AI in each tab, in the middle of its work', () => {
     await newTab(page);
     await showAi(page);
     await expect(chat(page).locator('.chat-msg')).toHaveCount(0);
+    await page.waitForTimeout(3_000);
     expect(await members(page)).toBe(0);
+    expect(await page.evaluate(() => window.__stabileo.hasAnalysisResults()), 'results of the tab left').toBe(false);
     await toTab(page, 0);
     await showAi(page);
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 60_000 });

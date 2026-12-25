@@ -210,6 +210,7 @@ export async function reviewModel(
   artifact: unknown,
   locale: string,
   context?: string,
+  signal?: AbortSignal,
 ): Promise<ReviewModelResponse> {
   if (context !== undefined) checkText('context', context);
   const system = reviewSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The solver run artifact');
@@ -223,6 +224,7 @@ export async function reviewModel(
     messages: [{ role: 'user', content: user }],
     maxTokens: 16000,
     json: { name: 'model_review', schema: REVIEW_SCHEMA },
+    ...(signal ? { signal } : {}),
   });
   return { ...parseReview(resp.text), meta: metaOf(resp) };
 }

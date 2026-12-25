@@ -1331,8 +1331,6 @@
       const context = checksContext(items);
       // The model's own conclusion is kept as it came; the card raises it to the checks on hand
       // whenever they change (a steel sheet read later, a correction), never at this moment only.
-      const other = aiTabs.askingElsewhere(chat);
-      if (other !== null) throw new Error(tp('ai.tabs.asking', { name: other }));
       const read = await chat.onScreen(async () => {
         if (!now.hasResults) await solveNow();
         const results = now.is3DMode ? resultsStore.results3D : resultsStore.results;
@@ -1341,7 +1339,11 @@
       });
       if (!read) return;
       const { artifact, epoch } = read.value;
-      const answer = await aiTabs.ask(chat, () => reviewModel(artifact, i18n.locale, context || undefined));
+      const other = aiTabs.askingElsewhere(chat);
+      if (other !== null) throw new Error(tp('ai.tabs.asking', { name: other }));
+      const ac = new AbortController();
+      chat.reviewAbort = ac;
+      const answer = await aiTabs.ask(chat, () => reviewModel(artifact, i18n.locale, context || undefined, ac.signal));
       aiTabs.announce(chat);
       // Another project opened while the AI read this one: its reading is of a model no longer on hand.
       if (chat.mark.epoch !== epoch) { msg.aiReview = null; msg.aiReviewError = t('ai.projectChanged'); return; }

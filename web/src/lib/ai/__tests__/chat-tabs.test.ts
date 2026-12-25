@@ -4,6 +4,7 @@ import { tabManager } from '../../store/tabs.svelte';
 import { aiTabs } from '../chat-tabs.svelte';
 import { quietDraftView, draftViewQuiet } from '../draft-view';
 import { aiKeys } from '../keys.svelte';
+import { planHandoff } from '../../plan-reading/handoff.svelte';
 import * as archive from '../chat-archive';
 
 const first = () => tabManager.tabs[0]!.id;
@@ -102,6 +103,9 @@ describe('a conversation with the AI for each tab', () => {
     b.messages.push({ role: 'user', text: 'Una torre' });
     const ac = new AbortController();
     b.abortController = ac;
+    const review = new AbortController();
+    b.reviewAbort = review;
+    planHandoff.send(b.tabId, 'x', 'x', {} as never);
     const id = b.tabId;
     tabManager.switchTab(first());
     const waiting = b.whenShown();
@@ -109,7 +113,8 @@ describe('a conversation with the AI for each tab', () => {
     tabManager.discardTab(id);
     expect(await waiting).toBe(false);
     expect(await work).toBeNull();
-    expect(ac.signal.aborted).toBe(true);
+    expect([ac.signal.aborted, review.signal.aborted]).toEqual([true, true]);
+    expect(planHandoff.pending, 'a drawing sent to it is not kept').toBeNull();
     expect(b.closed).toBe(true);
     expect(aiTabs.openIds()).not.toContain(b.id);
     stored.mockRestore();

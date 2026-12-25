@@ -13,14 +13,21 @@ function phone(languages: string[], timeZone: string) {
   vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((() => ({ resolvedOptions: () => ({ timeZone }) })) as never);
 }
 
+function storage() {
+  const kept = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+}
+
 function bornIn(country: string) {
   setWorkingCountry(country);
   modelStore.clear();
   setWorkingCountry(null);
 }
 
+const saved = () => { tabManager.init(); return JSON.parse(JSON.stringify([{ ...tabManager.tabs[0]!, modelSnapshot: modelStore.snapshot(), analysisMode: 'pro' }])); };
+
 describe('a project begun on a phone that reports «Español (Estados Unidos)»', () => {
-  beforeEach(() => { setLocale('es'); setWorkingCountry(null); historyStore.clear(); uiStore.analysisMode = 'pro'; phone(['es-US', 'es'], 'America/Argentina/Buenos_Aires'); });
+  beforeEach(() => { setLocale('es'); setWorkingCountry(null); historyStore.clear(); uiStore.analysisMode = 'pro'; phone(['es-US', 'es'], 'America/Argentina/Buenos_Aires'); storage(); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); setWorkingCountry('AR'); setLocale('en'); });
 
   it('is born with the codes of the country its clock is in', () => {
@@ -33,10 +40,9 @@ describe('a project begun on a phone that reports «Español (Estados Unidos)»'
   it('kept empty with the codes of the United States, takes its own country\'s when its tab opens again', () => {
     bornIn('US');
     seedProStarterLibrary('US');
-    tabManager.init();
-    const saved = JSON.parse(JSON.stringify([{ ...tabManager.tabs[0]!, modelSnapshot: modelStore.snapshot(), analysisMode: 'pro' }]));
-    expect(saved[0].modelSnapshot.regulations.roles.basis.adapterId).not.toBe('cirsoc101-2025-basis');
-    tabManager.restoreSession(saved, saved[0].id);
+    const tabs = saved();
+    expect(tabs[0].modelSnapshot.regulations.roles.basis.adapterId).not.toBe('cirsoc101-2025-basis');
+    tabManager.restoreSession(tabs, tabs[0].id);
     expect(modelStore.model.regulations?.roles).toEqual(regulationsForCountry('AR'));
     expect(modelStore.materials.get(2)?.gradeId).toBe('cirsoc-h30');
   });
@@ -54,6 +60,18 @@ describe('a project begun on a phone that reports «Español (Estados Unidos)»'
     modelStore.model.regulations = { ...r, roles: { ...r.roles, concrete: regulationsForCountry('DE').concrete } };
     expect(correctMisreportedCountry()).toBe(false);
     expect(modelStore.model.regulations?.roles.concrete.adapterId).toBe('eurocode');
+  });
+
+  it('codes of the United States chosen on purpose stay in an empty project, through other tabs and a saved session', () => {
+    modelStore.clear();
+    tabManager.restoreSession(saved(), tabManager.tabs[0]!.id);
+    const id = tabManager.tabs[0]!.id;
+    modelStore.model.regulations = { ...modelStore.model.regulations!, roles: regulationsForCountry('US') };
+    tabManager.createTab();
+    tabManager.switchTab(id);
+    expect(modelStore.model.regulations?.roles).toEqual(regulationsForCountry('US'));
+    tabManager.restoreSession(saved(), id);
+    expect(modelStore.model.regulations?.roles).toEqual(regulationsForCountry('US'));
   });
 
   it('is left alone where the browser reports the country worked in', () => {

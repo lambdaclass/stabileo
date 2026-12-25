@@ -18,6 +18,7 @@ import type { ViewportPresentation3D } from '../geometry/coordinate-system';
 import { t, isDefaultName } from '../i18n';
 import { hydrateProjectProvenance } from './project-provenance';
 import { correctMisreportedCountry, seedProStarterLibrary } from '../pro/pro-starter-library';
+import { countryCheckDue } from './working-country';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
 import { viewBase, type ViewBase } from './view-base.svelte';
@@ -148,6 +149,9 @@ function createTabManager() {
   let activeTabId = $state<string | null>(null);
   // A run that rewrites the active model across awaits (sizing, comparing options) holds the tab.
   let holds = $state(0);
+
+  /** Tabs of a session saved before the country was read right, until each is opened. */
+  let unreadCountry = new Set<string>();
 
   const listeners: TabListener[] = [];
   const tell = (event: 'leave' | 'inherit' | 'arrive' | 'replace') => { for (const l of listeners) l[event](); };
@@ -280,7 +284,7 @@ function createTabManager() {
       // Restore model
       modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
       modelStore.announceNewProject();
-      correctMisreportedCountry();
+      if (unreadCountry.delete(state.id)) correctMisreportedCountry();
       // Each tab is its own project, so its emission list and hand-edit set travel with it.
       // Not done by `restore()`, which is also the undo path — see project-provenance.ts.
       hydrateProjectProvenance(state.modelSnapshot);
@@ -776,6 +780,7 @@ function createTabManager() {
       if (savedTabs.length === 0) return;
       tell('leave');
       tell('replace');
+      unreadCountry = new Set(countryCheckDue() ? savedTabs.map((tab) => tab.id) : []);
       tabs = savedTabs;
       // Activate the tab that was active when session was saved
       const targetId = savedTabs.find(t => t.id === savedActiveId) ? savedActiveId : savedTabs[0].id;
