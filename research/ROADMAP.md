@@ -15,6 +15,12 @@ The [graph cut experiment](../AI/arena/BRACING.md) minimizes bracing length unde
 3. Repeat the search with geometric imperfections, local member curvature and construction sequence checks. Document required national choices and load combinations before treating an axial resistance screen as evidence for any specific code provision.
 4. Benchmark whether a [learned ranking](../AI/arena/LEARNING.md) reduces the total time to a verified spatial candidate, including failed proposals and reanalysis. Preserve the simple physics rule.
 
+## Reusing a failure across designs
+
+The [two-diagonal example](../AI/arena/PLANNING.md) isolates stiffness redistribution by holding self-weight fixed. Preserve both the failing single edits and the successful combination as regression cases. Test whether the interaction survives joint flexibility, alternative member lengths and geometric nonlinearity.
+
+The [batched incident test](../AI/arena/BATCH.md) recomputes a failing case across proposals with up to four changed members. It matched exhaustive search on 64 new synthetic truss pairs. Reuse a factorization only while connectivity, restraints and the linear load model support the update. Test more than one structural family and compare elapsed time through final verification before adopting it in another solver.
+
 ## Five alternatives for the 30 m shed
 
 Given the envelope, supports, loads and material catalogue, find the lightest practical alternatives in five distinct structural families. Report fewer when fewer qualify. State where the search is exhaustive and where a lighter solution could still exist.

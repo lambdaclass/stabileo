@@ -341,6 +341,10 @@ def main():
             "arena-train",
             "arena-learn",
             "arena-transfer",
+            "arena-play",
+            "arena-witness",
+            "arena-replicate",
+            "arena-batch",
             "revisions",
             "active",
             "confirm-active",
@@ -528,6 +532,10 @@ def main():
         "arena-train",
         "arena-learn",
         "arena-transfer",
+        "arena-play",
+        "arena-witness",
+        "arena-replicate",
+        "arena-batch",
     ):
         for key in (
             "OPENBLAS_NUM_THREADS",
@@ -551,8 +559,22 @@ def main():
             module("arena.tiny")
             module("arena.confirm", "--compact")
             return
-        if task == "arena-transfer":
-            if not (RUNS / "arena" / "siblings" / "direct-1" / "model.pt").exists():
+        if task in (
+            "arena-transfer",
+            "arena-play",
+            "arena-witness",
+            "arena-replicate",
+            "arena-batch",
+        ):
+            if task == "arena-replicate" and not all(
+                (RUNS / "arena" / "packing" / f"puct-{k}" / "model.pt").exists()
+                for k in (1, 2, 3)
+            ):
+                parser.error("Run arena-play first to train the three search policies.")
+            if (
+                task == "arena-transfer"
+                and not (RUNS / "arena" / "siblings" / "direct-1" / "model.pt").exists()
+            ):
                 parser.error("Run arena-learn first to generate the sibling models.")
             os.environ["ARENA_SOLVER"] = str(solver(arena=True))
             if not os.environ.get("PAIR_SOLVER"):
@@ -567,7 +589,26 @@ def main():
                         ],
                     )
                 )
-            module("arena.transfer", *workers)
+            if task == "arena-replicate":
+                module("arena.packing_data", "--replicate", *workers)
+                module("arena.projection", "--splits", "replication", *workers)
+                module("arena.forecast_compare")
+                module("arena.forecast_audit", *workers)
+            elif task == "arena-batch":
+                module("arena.batch_study")
+                module("arena.sequence", *workers)
+            elif task == "arena-witness":
+                os.environ["SOLVER"] = str(solver())
+                module("arena.packing_witness", "--check")
+                module("arena.packing_witness", "--check", "--margin")
+                module("arena.interaction")
+            else:
+                module(
+                    "arena.transfer"
+                    if task == "arena-transfer"
+                    else "arena.packing_study",
+                    *workers,
+                )
             return
         os.environ["SOLVER"] = str(solver())
         os.environ["ARENA_SOLVER"] = str(solver(arena=True))
@@ -593,6 +634,8 @@ def main():
             "arena.test_play",
             "arena.test_research",
             "arena.test_stock",
+            "arena.test_planning",
+            "arena.test_batch",
         )
         module("arena.replay")
         module("arena.gallery")

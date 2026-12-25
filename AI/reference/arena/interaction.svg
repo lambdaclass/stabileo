@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="698" viewBox="0 0 1080 698" role="img" aria-labelledby="title">
+    <title id="title">Two smaller roof braces together pass a check that either change alone fails</title>
+    <rect width="1080" height="698" fill="#f3f6f4"/>
+    <g font-family="DejaVu Sans, sans-serif" fill="#173d50">
+    <text x="48" y="50" font-size="15" fill="#146d65" font-weight="bold">STABILEO    /    TWO-EDIT EXPERIMENT                                       SYNTHETIC 3D TRUSS</text>
+    <text x="46" y="104" font-size="38" font-weight="bold">Two smaller braces can work together</text>
+    <text x="48" y="143" font-size="19">Remove one chord and apply half the external gravity load. Keep the surviving steel weight.</text>
+    <rect x="43" y="175" width="468" height="330" rx="15" fill="white"/>
+    <text x="67" y="211" font-size="17" font-weight="bold">Roof plan  ·  first two bays</text>
+    <path d="M102 439V269H444V439M102 439H273M273 269V439" stroke="#96aab1" fill="none" stroke-width="5"/>
+    <path d="M102 439L273 269M273 439L444 269" fill="none" stroke="#137974" stroke-width="8"/>
+    <path d="M273 439H444" stroke="#c14524" stroke-width="5" stroke-dasharray="10 7"/>
+    <text x="147" y="332" font-size="19" font-weight="bold" fill="#137974">A</text>
+    <text x="321" y="332" font-size="19" font-weight="bold" fill="#137974">B</text>
+    <text x="277" y="477" font-size="15" fill="#b64324">Removed chord</text>
+    <rect x="532" y="175" width="505" height="330" rx="15" fill="white"/>
+    <text x="558" y="211" font-size="17" font-weight="bold">Compression in each diagonal</text><circle cx="102" cy="269" r="6" fill="#173d50"/><circle cx="102" cy="439" r="6" fill="#173d50"/><circle cx="273" cy="269" r="6" fill="#173d50"/><circle cx="273" cy="439" r="6" fill="#173d50"/><circle cx="444" cy="269" r="6" fill="#173d50"/><circle cx="444" cy="439" r="6" fill="#173d50"/><text x="558" y="257" font-size="18">Original</text><text x="723" y="257" font-size="19">6.776 kN</text><text x="914" y="257" font-size="17" fill="#536c7a" font-weight="bold">PASS</text><text x="558" y="312" font-size="18">A smaller</text><text x="723" y="312" font-size="19">6.581 kN</text><text x="914" y="312" font-size="17" fill="#b64324" font-weight="bold">FAIL</text><text x="558" y="367" font-size="18">B smaller</text><text x="723" y="367" font-size="19">6.574 kN</text><text x="914" y="367" font-size="17" fill="#b64324" font-weight="bold">FAIL</text><text x="558" y="422" font-size="18">Both smaller</text><text x="723" y="422" font-size="19">6.391 kN</text><text x="914" y="422" font-size="17" fill="#137974" font-weight="bold">PASS</text><text x="558" y="477" font-size="16">Smaller tube limit in this test is 6.473 kN.</text>
+    <text x="47" y="558" font-size="24" font-weight="bold">Changing both shifts enough force to clear the limit.</text>
+    <text x="47" y="598" font-size="18">Installed steel falls by 41.8 kg. Purchased steel falls by 62.5 kg with 12 m stock.</text>
+    <text x="47" y="636" font-size="17">Each layout was replayed in 356 static and buckling cases. The displayed forces refer to one loss.</text>
+    <text x="47" y="667" font-size="16">Ideal pin joints and axial checks only. No design approval or safety margin is implied.</text>
+    </g></svg>

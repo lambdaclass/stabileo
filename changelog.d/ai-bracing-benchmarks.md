@@ -51,3 +51,5 @@ The [variable-panel experiment](../AI/shed/GRAPH_SEARCH.md) compares supervised 
 The [designer and challenger experiment](../AI/shed/DUEL.md) compares learned proposals with deterministic search. Its standalone Rust-backed replay checks every surviving candidate against the expanded damage scenarios and records why lighter alternatives were rejected.
 
 The [offline structural self-play study](../AI/arena/README.md) adds variable-joint design, Rust adjoints and all-member-loss replay for paired 3D trusses. A graph cut reduces bracing length. The local gallery and tool interface expose failed layouts, repairs and the limits of the linear checks.
+
+The [two-edit experiment](../AI/arena/PLANNING.md) compares learned tree search with a physical forecast and replays two examples where shrinking either brace alone fails. A [batch search](../AI/arena/BATCH.md) reuses the governing failure to test other designs and checks its choices against exhaustive enumeration.

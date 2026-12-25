@@ -36,6 +36,26 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}footer{margin-top
 <div id="scroll"><table><thead><tr><th>Load</th><th>Vertical mm</th><th>Transverse mm</th><th>Axial ratio</th><th>First factor</th></tr></thead><tbody id="cases"></tbody></table></div>
 <details><summary>Inspect geometry, checks, warnings and repair indices</summary><pre id="record"></pre></details>
 </article>
+<article style="margin-top:24px">
+<header>SEPARATE EXPERIMENT &nbsp; / &nbsp; 31.91 M SPAN</header>
+<!--INTERACTION-->
+<details><summary>How did we separate the two effects?</summary>
+<p>We kept the original steel weight and changed only the stiffness. Compression dropped to 6.390 kN. With only the weight updated it stayed at 6.776 kN. Stiffness redistribution explains the change in this example.</p>
+<p>The peak ratios across all incidents were 0.972 for the original, 1.017 for A alone, 1.016 for B alone and 0.987 for the two smaller diagonals together. The labels A and B in this separate example identify braces.</p>
+</details>
+</article>
+<article style="margin-top:24px">
+<header>SEPARATE EXPERIMENT &nbsp; / &nbsp; 30.43 M SPAN</header>
+<h2>Does it matter when we start trying pairs?</h2>
+<p>Both routes start with the same trusses and 12 m stock. Trying pairs from the beginning cut the final order by another 345 kg in this example. This was the largest difference in 64 trials. The two routes tied in 57.</p>
+<nav id="route" aria-label="Search method"></nav>
+<nav id="step" aria-label="Proposed design"></nav>
+<svg id="pathModel" viewBox="0 0 920 260" role="img" aria-label="Changed bars in this step"></svg>
+<small>Teal bars became smaller. Orange bars became larger. A change to a truss bar also changes its counterpart in the second truss.</small>
+<section id="progress" aria-live="polite"></section>
+<p id="description"></p>
+<small>The peak ratio must stay at or below 1 in the static checks. Rust independently replayed the final layouts. These steps compare alternatives during design. They are not a construction sequence.</small>
+</article>
 <footer>These are synthetic, linear experiments. Lifting and partial cladding are planar checks. Member loss was checked in 2D and 3D. The 3D factor describes idealized global instability. Local member resistance is screened separately. Connections, clashes, second-order effects and construction safety remain unresolved.</footer>
 <script>
 const rows=/*DATA*/null;
@@ -67,5 +87,23 @@ function render(){
  el('record').textContent=JSON.stringify(r,null,2);
 }
 render();
+const study=/*SEQUENCE*/null;
+function steps(route,step){
+ const path=study.paths[route],r=path[step];
+ buttons('route',['Pairs from the start','Single changes first'],route,i=>steps(i,0));
+ buttons('step',path.map((v,i)=>i===0?'Start':v.step==='single descent'?'After single changes':i===path.length-1?'Finish':String(i)),step,i=>steps(route,i));
+ const points=study.points.map(([x,y,z])=>[30+x*25+y*15,224-z*25-y*14]);
+ const draw=i=>{
+  const [a,b]=study.edges[i],d=r.delta[i],size=study.tubes[r.sizes[i]];
+  const color=d>0?'#cf571c':d<0?'#007e71':'#9aaeb9';
+  return '<path d="M'+points[a].join(' ')+'L'+points[b].join(' ')+'" stroke="'+color+'" stroke-width="'+(d?6:1+r.sizes[i]*0.24)+'"><title>Member '+i+', '+size.join(' × ')+' mm</title></path>';
+ };
+ el('pathModel').innerHTML=study.edges.map((_,i)=>i).sort((a,b)=>Math.abs(r.delta[a])-Math.abs(r.delta[b])).map(draw).join('');
+ const mass=v=>Math.round(v).toLocaleString('en-US')+' kg';
+ el('progress').innerHTML=[[mass(r.kg),'Purchase'],[mass(path[0].kg-r.kg),'Saved so far'],[r.peak.toFixed(4),'Peak ratio'],[mass(path.at(-1).kg),'Final order']].map(([v,k])=>'<div><strong>'+v+'</strong>'+k+'</div>').join('');
+ const n=r.delta.filter(Boolean).length;
+ el('description').textContent=!step?'Choose a step to see the members that changed.':(r.step==='single descent'?'Several single edits changed ':'This step changed ')+n+' bars and saved '+(path[step-1].kg-r.kg).toFixed(1)+' kg of purchased steel.';
+}
+steps(0,0);
 </script>
 </html>

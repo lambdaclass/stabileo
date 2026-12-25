@@ -1,5 +1,12 @@
 # Structural self-play research
 
+[Start with the two-brace counterexample](PLANNING.md) to see why multi-step
+search can matter. Run `python pipeline.py arena-witness` from `AI/` to
+rebuild both recorded examples and the stiffness controls. Run
+`python pipeline.py arena-play --shed-workers 4` for the full two-edit
+experiment. The latter builds exhaustive tables, trains nine policies
+and checks all selected winners. It can take considerably longer.
+
 This offline experiment starts with a 30 m by 4.5 m rectangle, seven fixed
 roof load points, eight circular steel tube sizes and two bearing windows.
 The six-bay crossed truss is the conventional control. Independent starts
@@ -148,3 +155,24 @@ verification outstanding for any new proposal. No tool approves a structure.
 changes the ordering of alternatives. It includes a repeatable cutting-plan
 optimizer and a separate tube revision search. Use the stock length buttons
 in the local gallery to inspect the tradeoff.
+
+## Reproduce the two-edit studies
+
+Run from `AI/` with the dependencies above. The commands keep training
+tables and model weights in `runs/arena/packing/`. The Rust batch example
+can also be supplied with `PAIR_SOLVER` for a custom Cargo target.
+
+```sh
+# Short replay of two frozen designs. No model checkpoints or tables required.
+python pipeline.py arena-witness
+# Live batch search, exhaustive comparison and multi-step Rust replay.
+python pipeline.py arena-batch --shed-workers 4
+# Train the two-edit policies and check the first test set, then replicate.
+python pipeline.py arena-play --shed-workers 4
+python pipeline.py arena-replicate --shed-workers 4
+```
+
+The last two commands are substantial CPU experiments. The replication
+uses the three PUCT checkpoints from the preceding command. The live batch
+search is independent of training. The timing loop runs serially. The
+worker flag controls the independent sequence replays in that command.

@@ -1,0 +1,99 @@
+{
+  "boards": 1024,
+  "first_passes": 433,
+  "first_predicted_pass": 444,
+  "first_false_pass": 14,
+  "first_false_failure": 3,
+  "rust_replays": 1029,
+  "rust_spatial": 366324,
+  "rust_planar": 137886,
+  "min_factor_on_passes": 8.899047460907966,
+  "warnings": [
+    "BU-ACCURACY",
+    "LIN-SECOND-ORDER-UNBOUNDED"
+  ],
+  "max_force_error": 2.722799763432704e-11,
+  "max_motion_error": 3.3514857555871913e-15,
+  "misses": [
+    {
+      "seed": 2300067,
+      "rank": 2,
+      "first": {
+        "index": 575,
+        "estimate": 0.987567126750946,
+        "peak": 1.0018334578757961,
+        "kg": 0.0
+      },
+      "best": {
+        "index": 175,
+        "estimate": 0.9875727891921997,
+        "peak": 0.98757279,
+        "kg": 38.67910025543824
+      }
+    },
+    {
+      "seed": 2300152,
+      "rank": 2,
+      "first": {
+        "index": 121,
+        "estimate": 0.9997310638427734,
+        "peak": 1.0000051380128485,
+        "kg": 0.0
+      },
+      "best": {
+        "index": 365,
+        "estimate": 0.9682767391204834,
+        "peak": 0.968295423519697,
+        "kg": 137.4928077940076
+      }
+    },
+    {
+      "seed": 2300425,
+      "rank": 9,
+      "first": {
+        "index": 117,
+        "estimate": 0.9997409582138062,
+        "peak": 1.0089397388156598,
+        "kg": 0.0
+      },
+      "best": {
+        "index": 850,
+        "estimate": 0.9998291730880737,
+        "peak": 0.9998282402859399,
+        "kg": 16.12270376370543
+      }
+    },
+    {
+      "seed": 2300694,
+      "rank": 2,
+      "first": {
+        "index": 81,
+        "estimate": 0.991936206817627,
+        "peak": 1.0071530777406579,
+        "kg": 0.0
+      },
+      "best": {
+        "index": 48,
+        "estimate": 0.9995602965354919,
+        "peak": 0.9995809788156244,
+        "kg": 38.67910025543915
+      }
+    },
+    {
+      "seed": 2300998,
+      "rank": 3,
+      "first": {
+        "index": 33,
+        "estimate": 0.999690055847168,
+        "peak": 1.0058535310428913,
+        "kg": 0.0
+      },
+      "best": {
+        "index": 888,
+        "estimate": 0.999690055847168,
+        "peak": 0.99969008,
+        "kg": 62.549461591352156
+      }
+    }
+  ]
+}

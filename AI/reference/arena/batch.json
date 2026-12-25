@@ -1,0 +1,27 @@
+{
+  "start": 2400000,
+  "count": 64,
+  "single_calls": 8721,
+  "early_spatial": 19964,
+  "pairs": 103619,
+  "complete": 1082,
+  "rejected": 100913,
+  "trials": 696630,
+  "improved": 23,
+  "better_without_filter": 3,
+  "mean_saving_kg": 30.49437920817641,
+  "mean_shared_kg": 28.83472175507748,
+  "median_ms": {
+    "setup": 197.381,
+    "exhaustive": 1299.527,
+    "batch": 135.116,
+    "early": 462.214,
+    "full_early": 666.925,
+    "full_exhaustive": 1477.33,
+    "full_batch": 329.494
+  },
+  "median_paired_speedup": 4.341031672665946,
+  "faster": 64,
+  "paired_speedup_over_early": 1.9304411770395613,
+  "faster_than_early": 64
+}

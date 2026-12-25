@@ -6,6 +6,8 @@
 
 **Does self-play improve the design?** The [three-turn game](arena/RESULTS.md) missed failures outside the selected attack. [Learning from every alternative](arena/LEARNING.md) improved ranking at small candidate budgets. The compact policy is available without training. The experiments have yet to demonstrate an advantage from paired JEPA targets.
 
+**When does it pay to change two parts together?** On one 31.91 m truss pair, making either diagonal smaller failed the damage screen. Changing both redistributed the force and saved 62.5 kg of purchased steel. [See the four solver results](arena/PLANNING.md) or run `python AI/pipeline.py arena-witness`. A [second study](arena/BATCH.md) reuses each failure to check other proposals and compares two ways to plan a longer sequence.
+
 **How much steel does a repair need?** In the [designer and challenger experiment](shed/DUEL.md), broader testing overturned 7 of 24 original selections. Six had an equal-mass alternative. The standalone search found the lightest layouts in the expanded catalogue with 3,690 checks out of 54,744 possible. Run `python3 AI/shed/duel_search.py` with NumPy and the built Rust solver.
 
 **Six Rust solves instead of 66.** On a 30 m shed, the [3D bracing search](shed/SPATIAL.md) found the same lightest layout as exhaustive search in 97 ms at the median. A layout with 359 kg more steel still missed the uplift threshold. Run `AI/.venv/bin/python AI/pipeline.py shed-spatial` to see which placements made the difference.

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from .cuts import subset
-from .mechanics import OUT, REFERENCE, Brief, Design
+from .mechanics import OUT, REFERENCE, TUBES, Brief, Design
 from .pair import assemble
 from .resilience import Pair
 
@@ -125,6 +125,49 @@ def summary(data, kind="robust"):
     return "".join(svg)
 
 
+def sequence():
+    from .loss_batch import envelope
+    from .packing_game import Board
+
+    spec = json.loads((REFERENCE / "sequence.json").read_text())["largest_gap"]
+    pair = subset(
+        Pair(Brief(**spec["brief"]), Design.make(**spec["design"])), spec["keep"]
+    )
+    board = Board(pair)
+    paths = []
+    for name in ("combined", "single_first"):
+        x = np.array(spec["start"])
+        stages = []
+        start = {"purchase_kg": spec["start_kg"], "edits": [], "method": "start"}
+        for stage in [start, *spec["paths"][name]]:
+            old = x.copy()
+            for j, size in stage["edits"]:
+                x[j] = size
+            peak = max(float(v.max()) for v in envelope(pair, x).values())
+            np.testing.assert_allclose(
+                board.purchase(x), stage["purchase_kg"], atol=1e-6
+            )
+            if peak > 1:
+                raise ValueError("Sequence failed static replay")
+            stages.append(
+                {
+                    "kg": stage["purchase_kg"],
+                    "peak": peak,
+                    "step": stage["method"],
+                    "sizes": x.tolist(),
+                    "delta": (x - old).tolist(),
+                }
+            )
+        np.testing.assert_array_equal(x, spec["sizes"][name])
+        paths.append(stages)
+    return {
+        "paths": paths,
+        "tubes": TUBES.tolist(),
+        "edges": pair.ids.tolist(),
+        "points": [[p["x"], p["y"], p["z"]] for p in pair.template["nodes"].values()],
+    }
+
+
 def main():
     data = json.loads((REFERENCE / "shortlist.json").read_text())
     rows = [*data["alternatives"], data["fixed_winner"], data["reference"]]
@@ -142,6 +185,9 @@ def main():
         r["revisions"] = [p for p in revised if p["label"] == label]
     template = Path(__file__).with_name("gallery.html").read_text()
     OUT.mkdir(parents=True, exist_ok=True)
+    interaction = (REFERENCE / "interaction.svg").read_text()
+    template = template.replace("<!--INTERACTION-->", interaction)
+    template = template.replace("/*SEQUENCE*/null", json.dumps(sequence()))
     (OUT / "index.html").write_text(
         template.replace("/*DATA*/null", json.dumps(rows).replace("<", "\\u003c"))
     )
