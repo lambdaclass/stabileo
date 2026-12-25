@@ -170,6 +170,8 @@ describe('the one request the service takes at a time', () => {
     const running = aiTabs.ask(a, () => new Promise((_, no) => { fail = no; }));
     expect(aiTabs.askingElsewhere(b)).toBe('Galpón');
     expect(aiTabs.askingElsewhere(a)).toBeNull();
+    tabManager.renameTab(b.tabId, 'Galpón');
+    expect(aiTabs.askingElsewhere(b), 'told apart when both are called the same').toBe('Galpón (1)');
     service.mockReturnValue({ provider: 'anthropic', apiKey: 'x' } as never);
     expect(aiTabs.askingElsewhere(b)).toBeNull();
     service.mockReturnValue({ provider: 'openrouter', apiKey: '', service: true } as never);

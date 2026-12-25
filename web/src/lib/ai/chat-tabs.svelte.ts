@@ -15,7 +15,12 @@ let asking = $state<string[]>([]);
 
 const mark = () => ({ epoch: modelStore.loadEpoch, version: modelStore.modelVersion });
 const shown = () => sessions.get(tabManager.activeTabId ?? '');
-const nameOf = (tabId: string) => tabManager.tabs.find((tab) => tab.id === tabId)?.name ?? '';
+/** The tab's name, with its place in the list when another has the same. */
+function nameOf(tabId: string): string {
+  const at = tabManager.tabs.findIndex((tab) => tab.id === tabId);
+  const name = tabManager.tabs[at]?.name ?? '';
+  return tabManager.tabs.some((tab, i) => i !== at && tab.name === name) ? `${name} (${at + 1})` : name;
+}
 
 /** The conversation of each tab. The account and its tokens are one for all of them. */
 export const aiTabs = {
