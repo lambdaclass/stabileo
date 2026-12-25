@@ -227,3 +227,31 @@ it('leaves the model it was given untouched', () => {
   applyChanges(s, [{ do: 'remove', what: 'member', where: { ids: [2] } }, { do: 'set', what: 'node', where: {}, data: { move: [1, 0, 0] } }]);
   expect(s).toEqual(copy);
 });
+
+describe('a sloping load on a member a new one cuts', () => {
+  const cut = (load: Record<string, unknown>, space: boolean) => {
+    const at = (x: number, up: number) => (space ? { x, y: 0, z: up } : { x, y: up });
+    const snap = {
+      analysisMode: space ? '3d' : '2d',
+      nodes: [[1, { id: 1, ...at(0, 0) }], [2, { id: 2, ...at(6, 0) }], [3, { id: 3, ...at(2, 3) }]],
+      elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }]],
+      sections: [[1, { id: 1, name: 'IPE 200' }]], materials: [[1, { id: 1, name: 'A36', e: 200000, fy: 250 }]], supports: [], loads: [load],
+    };
+    const ends = space ? { from: [2, 0, 3], to: [2, 0, 0] } : { from: [2, 3], to: [2, 0] };
+    const out = applyChanges(snap as never, [{ do: 'add', what: 'member', data: { ...ends, section: 'IPE 200' } }], DEFAULT_GRADES).snapshot;
+    return (out.loads as Array<{ data: Record<string, number> }>).map((l) => l.data);
+  };
+  it('goes on along both pieces as one line, with the same total', () => {
+    const [a, b] = cut({ type: 'distributed', data: { id: 1, elementId: 1, qI: 0, qJ: 12 } }, false);
+    expect([a!.qI, a!.qJ, b!.qI, b!.qJ].map((q) => +q!.toFixed(9))).toEqual([0, 4, 4, 12]);
+    expect(((a!.qI! + a!.qJ!) / 2) * 2 + ((b!.qI! + b!.qJ!) / 2) * 4).toBeCloseTo(36, 9);
+    expect(a!.elementId).not.toBe(b!.elementId);
+  });
+  it('in space does so on each axis', () => {
+    const [a, b] = cut({ type: 'distributed3d', data: { id: 1, elementId: 1, qYI: 3, qYJ: 3, qZI: -6, qZJ: 0, frame: 'global' } }, true);
+    expect(a).toMatchObject({ qYI: 3, qYJ: 3, qZI: -6, frame: 'global' });
+    expect(a!.qZJ).toBeCloseTo(-4, 9);
+    expect(b!.qZI).toBeCloseTo(-4, 9);
+    expect(b).toMatchObject({ qYI: 3, qYJ: 3, frame: 'global' });
+  });
+});
