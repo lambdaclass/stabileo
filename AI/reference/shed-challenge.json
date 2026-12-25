@@ -1,0 +1,1374 @@
+{
+  "eligible_for_design": false,
+  "layouts": 33,
+  "cases": 1983,
+  "intact_above_one": 26,
+  "all_above_one": 23,
+  "max_relative_mesh_change": 0.00772528,
+  "incumbent": {
+    "stations_m": [
+      0,
+      12,
+      18,
+      30
+    ],
+    "kg": 7639.18156,
+    "intact": 1.05371628,
+    "cases": 39,
+    "failed": 14,
+    "failed_by_type": {
+      "intact": 0,
+      "release": 0,
+      "loss": 14
+    },
+    "worst": {
+      "case": "uplift_left",
+      "edit": [
+        1,
+        27
+      ],
+      "factor": 0.79679471,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    }
+  },
+  "minimum_mass_ties": [
+    {
+      "stations_m": [
+        0,
+        6,
+        15,
+        24,
+        30
+      ],
+      "kg": 7775.96822,
+      "intact": 1.36420994,
+      "cases": 48,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 1.07699938,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        15,
+        21,
+        30
+      ],
+      "kg": 7775.96822,
+      "intact": 1.63656222,
+      "cases": 48,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          1,
+          26
+        ],
+        "factor": 1.39560081,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    }
+  ],
+  "redesign": {
+    "stations_m": [
+      0,
+      9,
+      15,
+      21,
+      30
+    ],
+    "kg": 7775.96822,
+    "intact": 1.63656222,
+    "cases": 48,
+    "failed": 0,
+    "failed_by_type": {
+      "intact": 0,
+      "release": 0,
+      "loss": 0
+    },
+    "worst": {
+      "case": "uplift_left",
+      "edit": [
+        1,
+        26
+      ],
+      "factor": 1.39560081,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    }
+  },
+  "layouts_by_mass": [
+    {
+      "stations_m": [],
+      "kg": 6740.04566,
+      "intact": 0.11160165,
+      "cases": 15,
+      "failed": 10,
+      "failed_by_type": {
+        "intact": 2,
+        "release": 8,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          1
+        ],
+        "factor": 0.11077113,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        30
+      ],
+      "kg": 7405.81371,
+      "intact": 0.20974326,
+      "cases": 21,
+      "failed": 14,
+      "failed_by_type": {
+        "intact": 2,
+        "release": 8,
+        "loss": 4
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          1,
+          33
+        ],
+        "factor": 0.1289498,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        15,
+        30
+      ],
+      "kg": 7508.45902,
+      "intact": 0.50064325,
+      "cases": 30,
+      "failed": 20,
+      "failed_by_type": {
+        "intact": 2,
+        "release": 8,
+        "loss": 10
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 0.34387149,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        21,
+        30
+      ],
+      "kg": 7633.34123,
+      "intact": 0.93227001,
+      "cases": 39,
+      "failed": 26,
+      "failed_by_type": {
+        "intact": 2,
+        "release": 8,
+        "loss": 16
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          4,
+          30
+        ],
+        "factor": 0.704307,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        12,
+        18,
+        30
+      ],
+      "kg": 7639.18156,
+      "intact": 1.05371628,
+      "cases": 39,
+      "failed": 14,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 14
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          1,
+          27
+        ],
+        "factor": 0.79679471,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        24,
+        30
+      ],
+      "kg": 7652.80701,
+      "intact": 0.79679457,
+      "cases": 39,
+      "failed": 26,
+      "failed_by_type": {
+        "intact": 2,
+        "release": 8,
+        "loss": 16
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          3,
+          31
+        ],
+        "factor": 0.54588758,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        27,
+        30
+      ],
+      "kg": 7700.91719,
+      "intact": 0.625484,
+      "cases": 39,
+      "failed": 26,
+      "failed_by_type": {
+        "intact": 2,
+        "release": 8,
+        "loss": 16
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          2,
+          32
+        ],
+        "factor": 0.43782647,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        15,
+        24,
+        30
+      ],
+      "kg": 7775.96822,
+      "intact": 1.36420994,
+      "cases": 48,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 1.07699938,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        15,
+        21,
+        30
+      ],
+      "kg": 7775.96822,
+      "intact": 1.63656222,
+      "cases": 48,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          1,
+          26
+        ],
+        "factor": 1.39560081,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        15,
+        27,
+        30
+      ],
+      "kg": 7811.77326,
+      "intact": 1.05667158,
+      "cases": 48,
+      "failed": 10,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 10
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 0.77742771,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        12,
+        15,
+        18,
+        30
+      ],
+      "kg": 7811.77326,
+      "intact": 1.4933795,
+      "cases": 48,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          1,
+          27
+        ],
+        "factor": 1.01227932,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        12,
+        18,
+        24,
+        30
+      ],
+      "kg": 7924.43555,
+      "intact": 2.17135877,
+      "cases": 57,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          7,
+          29
+        ],
+        "factor": 1.9495437,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        12,
+        18,
+        27,
+        30
+      ],
+      "kg": 7948.55992,
+      "intact": 1.76961211,
+      "cases": 57,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          2,
+          27
+        ],
+        "factor": 1.51979165,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        12,
+        18,
+        21,
+        30
+      ],
+      "kg": 7948.55992,
+      "intact": 2.49445813,
+      "cases": 57,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          1,
+          26
+        ],
+        "factor": 1.89043031,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        21,
+        27,
+        30
+      ],
+      "kg": 7954.40026,
+      "intact": 1.33939667,
+      "cases": 57,
+      "failed": 4,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 4
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          4,
+          30
+        ],
+        "factor": 0.97414022,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        21,
+        24,
+        30
+      ],
+      "kg": 7954.40026,
+      "intact": 1.68234676,
+      "cases": 57,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          4,
+          30
+        ],
+        "factor": 1.19492713,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        24,
+        27,
+        30
+      ],
+      "kg": 7997.99041,
+      "intact": 0.96654647,
+      "cases": 57,
+      "failed": 38,
+      "failed_by_type": {
+        "intact": 2,
+        "release": 8,
+        "loss": 28
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          3,
+          31
+        ],
+        "factor": 0.66229693,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        15,
+        21,
+        27,
+        30
+      ],
+      "kg": 8097.02725,
+      "intact": 2.29591843,
+      "cases": 66,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 2.05867849,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        15,
+        21,
+        24,
+        30
+      ],
+      "kg": 8097.02725,
+      "intact": 2.75873961,
+      "cases": 66,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 2.4258208,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        12,
+        15,
+        18,
+        24,
+        30
+      ],
+      "kg": 8097.02725,
+      "intact": 3.11206357,
+      "cases": 66,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          9,
+          31
+        ],
+        "factor": 2.73938679,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        15,
+        24,
+        27,
+        30
+      ],
+      "kg": 8121.15162,
+      "intact": 1.61087342,
+      "cases": 66,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 1.25499205,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        12,
+        15,
+        18,
+        27,
+        30
+      ],
+      "kg": 8121.15162,
+      "intact": 2.7593359,
+      "cases": 66,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          2,
+          27
+        ],
+        "factor": 2.11776187,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        9,
+        12,
+        15,
+        18,
+        21,
+        30
+      ],
+      "kg": 8121.15162,
+      "intact": 2.61973481,
+      "cases": 66,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          1,
+          26
+        ],
+        "factor": 1.94935187,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        12,
+        18,
+        24,
+        27,
+        30
+      ],
+      "kg": 8269.61895,
+      "intact": 2.45415636,
+      "cases": 75,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          5,
+          27
+        ],
+        "factor": 2.18110133,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        12,
+        18,
+        21,
+        27,
+        30
+      ],
+      "kg": 8269.61895,
+      "intact": 3.63941852,
+      "cases": 75,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          5,
+          29
+        ],
+        "factor": 3.22583709,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        12,
+        18,
+        21,
+        24,
+        30
+      ],
+      "kg": 8269.61895,
+      "intact": 3.90802618,
+      "cases": 75,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          5,
+          29
+        ],
+        "factor": 3.42501321,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        21,
+        24,
+        27,
+        30
+      ],
+      "kg": 8299.58366,
+      "intact": 1.72239241,
+      "cases": 75,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          4,
+          30
+        ],
+        "factor": 1.22169021,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        15,
+        21,
+        24,
+        27,
+        30
+      ],
+      "kg": 8442.21065,
+      "intact": 2.83464612,
+      "cases": 84,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_right",
+        "edit": [
+          6,
+          28
+        ],
+        "factor": 2.48573481,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        12,
+        15,
+        18,
+        24,
+        27,
+        30
+      ],
+      "kg": 8442.21065,
+      "intact": 4.02011166,
+      "cases": 84,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          3,
+          27
+        ],
+        "factor": 3.50754326,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        9,
+        12,
+        15,
+        18,
+        21,
+        27,
+        30
+      ],
+      "kg": 8442.21065,
+      "intact": 4.69022526,
+      "cases": 84,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          2,
+          26
+        ],
+        "factor": 4.41125572,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24,
+        30
+      ],
+      "kg": 8442.21065,
+      "intact": 4.67944489,
+      "cases": 84,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "gravity",
+        "edit": [
+          9,
+          33
+        ],
+        "factor": 4.6792436,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        12,
+        18,
+        21,
+        24,
+        27,
+        30
+      ],
+      "kg": 8614.80235,
+      "intact": 3.97432704,
+      "cases": 93,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "uplift_left",
+        "edit": [
+          5,
+          29
+        ],
+        "factor": 3.46991761,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    },
+    {
+      "stations_m": [
+        0,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21,
+        24,
+        27,
+        30
+      ],
+      "kg": 8787.39405,
+      "intact": 4.66850649,
+      "cases": 102,
+      "failed": 0,
+      "failed_by_type": {
+        "intact": 0,
+        "release": 0,
+        "loss": 0
+      },
+      "worst": {
+        "case": "gravity",
+        "edit": [
+          10,
+          33
+        ],
+        "factor": 4.66847517,
+        "warnings": [
+          "BU-ACCURACY",
+          "LIN-SECOND-ORDER-UNBOUNDED"
+        ]
+      }
+    }
+  ],
+  "retrofit": {
+    "extra": [
+      [
+        5,
+        28
+      ],
+      [
+        6,
+        27
+      ]
+    ],
+    "added_kg": 145.9793,
+    "kg": 7785.16087,
+    "cases": 45,
+    "worst": {
+      "case": "uplift_left",
+      "edit": [
+        1,
+        27
+      ],
+      "factor": 1.01266582
+    },
+    "catalogue": 163,
+    "tested": 79,
+    "screen_solves": 171
+  },
+  "ranking": {
+    "layouts": 32,
+    "distinct_edits": 320,
+    "folds": [
+      [
+        4,
+        17,
+        29,
+        23,
+        24,
+        26,
+        10,
+        13
+      ],
+      [
+        27,
+        21,
+        22,
+        31,
+        28,
+        7,
+        2,
+        12
+      ],
+      [
+        1,
+        19,
+        18,
+        14,
+        3,
+        16,
+        15,
+        25
+      ],
+      [
+        9,
+        30,
+        20,
+        6,
+        32,
+        8,
+        5,
+        11
+      ]
+    ],
+    "methods": {
+      "longest": {
+        "1": {
+          "within_one_percent": 19,
+          "mean_excess_percent": 2.9218,
+          "worst_excess_percent": 12.4365
+        },
+        "3": {
+          "within_one_percent": 24,
+          "mean_excess_percent": 0.9893,
+          "worst_excess_percent": 6.2883
+        }
+      },
+      "largest_motion": {
+        "1": {
+          "within_one_percent": 3,
+          "mean_excess_percent": 18.514,
+          "worst_excess_percent": 47.8609
+        },
+        "3": {
+          "within_one_percent": 15,
+          "mean_excess_percent": 7.7064,
+          "worst_excess_percent": 46.1738
+        }
+      },
+      "motion_difference": {
+        "1": {
+          "within_one_percent": 2,
+          "mean_excess_percent": 21.0809,
+          "worst_excess_percent": 44.9394
+        },
+        "3": {
+          "within_one_percent": 18,
+          "mean_excess_percent": 4.8355,
+          "worst_excess_percent": 27.5169
+        }
+      },
+      "direct": {
+        "1": {
+          "within_one_percent": 20,
+          "mean_excess_percent": 2.8881,
+          "worst_excess_percent": 12.4365
+        },
+        "3": {
+          "within_one_percent": 24,
+          "mean_excess_percent": 0.9399,
+          "worst_excess_percent": 6.2883
+        }
+      },
+      "jepa": {
+        "1": {
+          "within_one_percent": 20,
+          "mean_excess_percent": 2.8881,
+          "worst_excess_percent": 12.4365
+        },
+        "3": {
+          "within_one_percent": 24,
+          "mean_excess_percent": 0.9586,
+          "worst_excess_percent": 6.2883
+        }
+      }
+    },
+    "seeds": {
+      "direct": {
+        "11": {
+          "1": {
+            "within_one_percent": 20,
+            "mean_excess_percent": 3.2755,
+            "worst_excess_percent": 20.9386
+          },
+          "3": {
+            "within_one_percent": 24,
+            "mean_excess_percent": 0.9586,
+            "worst_excess_percent": 6.2883
+          }
+        },
+        "23": {
+          "1": {
+            "within_one_percent": 20,
+            "mean_excess_percent": 2.8881,
+            "worst_excess_percent": 12.4365
+          },
+          "3": {
+            "within_one_percent": 24,
+            "mean_excess_percent": 0.9586,
+            "worst_excess_percent": 6.2883
+          }
+        },
+        "47": {
+          "1": {
+            "within_one_percent": 20,
+            "mean_excess_percent": 2.8881,
+            "worst_excess_percent": 12.4365
+          },
+          "3": {
+            "within_one_percent": 24,
+            "mean_excess_percent": 0.9399,
+            "worst_excess_percent": 6.2883
+          }
+        }
+      },
+      "jepa": {
+        "11": {
+          "1": {
+            "within_one_percent": 20,
+            "mean_excess_percent": 2.8876,
+            "worst_excess_percent": 12.4365
+          },
+          "3": {
+            "within_one_percent": 24,
+            "mean_excess_percent": 0.9586,
+            "worst_excess_percent": 6.2883
+          }
+        },
+        "23": {
+          "1": {
+            "within_one_percent": 20,
+            "mean_excess_percent": 2.8881,
+            "worst_excess_percent": 12.4365
+          },
+          "3": {
+            "within_one_percent": 24,
+            "mean_excess_percent": 0.9586,
+            "worst_excess_percent": 6.2883
+          }
+        },
+        "47": {
+          "1": {
+            "within_one_percent": 20,
+            "mean_excess_percent": 2.8881,
+            "worst_excess_percent": 12.4365
+          },
+          "3": {
+            "within_one_percent": 24,
+            "mean_excess_percent": 0.9399,
+            "worst_excess_percent": 6.2883
+          }
+        }
+      }
+    }
+  }
+}

@@ -39,3 +39,5 @@ The [five-family shed benchmark](../AI/shed/README.md#five-web-families) searche
 The [tube benchmark](../AI/shed/TUBES.md) records axial checks and tests how assumed bottom chord restraints change the result. It also verifies roof displacement sensitivities on redundant webs.
 
 The [3D shed benchmark](../AI/shed/SPATIAL.md) compares 33 lower bracing layouts under gravity and uplift. A mass-ordered search finds the same result as exhaustive enumeration with six Rust solves on the reference brief.
+
+The [single-fault benchmark](../AI/shed/CHALLENGE.md) challenges shed layouts under gravity and reversed uplift, compares direct and JEPA rankings, and exports Rust replays for a redesign and an add-only repair.

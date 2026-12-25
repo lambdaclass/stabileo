@@ -96,6 +96,8 @@ Expand to joint positions only after the area test passes. Recompute geometry-de
 
 ### Challenge the winning design
 
+**First replay.** The [30 m shed challenge](../AI/shed/CHALLENGE.md) tested 1,983 load and fault combinations and compared redesign with adding bracing. The lower-plane layout that was lightest when intact failed 14 cases. Two alternatives tied on mass with different worst factors. Address the separate spring equilibrium reporting discrepancy before extending the benchmark to partial restraint stiffness.
+
 Before optimization, define plausible ranges, correlations and exclusions for load patterns, restraint stiffness and construction stages. Reserve an independent set of scenarios. Evaluate the conventional layout and the selected candidate on the same cases, including all required combinations. Begin with one changed assumption at a time, then search combinations for the largest deterioration in a declared response or margin.
 
 Compare a sweep, random sampling and a targeted search at equal cost. Replay each counterexample in a fresh full model and save the smallest change that reproduces it. Separate a verified violation, an invalid model and a solver failure. Finding no violation in the sampled cases leaves untested conditions open.

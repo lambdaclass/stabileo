@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 704" width="900" height="704" role="img" aria-labelledby="title desc">
+<title id="title">What happens when one brace is missing?</title>
+<desc id="desc">Plan views of a 30 metre shed's lower bracing. A red dashed line marks the absent member in each layout's worst case. The turquoise pair is the proposed addition.</desc>
+<rect width="900" height="704" fill="#f6f8fa" rx="16"/>
+<g font-family="DejaVu Sans, Arial, sans-serif" fill="#142d43">
+<text x="32" y="41" font-size="25" font-weight="bold">What happens when one brace is missing?</text>
+<text x="32" y="70" font-size="15">30 m shed  /  Lower bracing in plan  /  Worst case under asymmetric uplift</text>
+<path d="M32 96h37" stroke="#c5363d" stroke-width="4" stroke-dasharray="7 4"/>
+<text x="79" y="101" font-size="14">Missing member</text>
+<path d="M252 96h37" stroke="#00857a" stroke-width="4"/>
+<text x="299" y="101" font-size="14">Added pair</text>
+<text x="870" y="101" text-anchor="end" font-size="14">Study threshold &gt; 1</text>
+<text x="32" y="142" font-size="18" font-weight="bold">Original</text>
+<text x="632" y="142" text-anchor="end" font-size="16">7,639 kg</text>
+<rect x="32" y="162" width="600" height="120" fill="white" stroke="#294b67" stroke-width="3"/>
+<path d="M272 162L272 282" stroke="#52718b" stroke-width="2.5"/>
+<path d="M392 162L392 282" stroke="#52718b" stroke-width="2.5"/>
+<path d="M32 282L272 162" stroke="#52718b" stroke-width="2.5"/>
+<path d="M272 162L392 282" stroke="#52718b" stroke-width="2.5"/>
+<path d="M272 282L392 162" stroke="#52718b" stroke-width="2.5"/>
+<path d="M392 162L632 282" stroke="#52718b" stroke-width="2.5"/>
+<path d="M392 282L632 162" stroke="#52718b" stroke-width="2.5"/>
+<path d="M32 162L272 282" stroke="#c5363d" stroke-width="4" stroke-dasharray="9 5"/>
+<circle cx="32" cy="162" r="4" fill="#142d43"/>
+<circle cx="92" cy="162" r="4" fill="#142d43"/>
+<circle cx="152" cy="162" r="4" fill="#142d43"/>
+<circle cx="212" cy="162" r="4" fill="#142d43"/>
+<circle cx="272" cy="162" r="4" fill="#142d43"/>
+<circle cx="332" cy="162" r="4" fill="#142d43"/>
+<circle cx="392" cy="162" r="4" fill="#142d43"/>
+<circle cx="452" cy="162" r="4" fill="#142d43"/>
+<circle cx="512" cy="162" r="4" fill="#142d43"/>
+<circle cx="572" cy="162" r="4" fill="#142d43"/>
+<circle cx="632" cy="162" r="4" fill="#142d43"/>
+<circle cx="32" cy="282" r="4" fill="#142d43"/>
+<circle cx="92" cy="282" r="4" fill="#142d43"/>
+<circle cx="152" cy="282" r="4" fill="#142d43"/>
+<circle cx="212" cy="282" r="4" fill="#142d43"/>
+<circle cx="272" cy="282" r="4" fill="#142d43"/>
+<circle cx="332" cy="282" r="4" fill="#142d43"/>
+<circle cx="392" cy="282" r="4" fill="#142d43"/>
+<circle cx="452" cy="282" r="4" fill="#142d43"/>
+<circle cx="512" cy="282" r="4" fill="#142d43"/>
+<circle cx="572" cy="282" r="4" fill="#142d43"/>
+<circle cx="632" cy="282" r="4" fill="#142d43"/>
+<text x="667" y="183" font-size="15">Lowest factor</text>
+<text x="667" y="229" font-size="36" font-weight="bold" fill="#b52d36">0.797</text>
+<text x="667" y="265" font-size="15">14 of 39 below 1</text>
+<text x="32" y="316" font-size="18" font-weight="bold">Rearrange bracing</text>
+<text x="632" y="316" text-anchor="end" font-size="16">7,776 kg</text>
+<rect x="32" y="336" width="600" height="120" fill="white" stroke="#294b67" stroke-width="3"/>
+<path d="M212 336L212 456" stroke="#52718b" stroke-width="2.5"/>
+<path d="M332 336L332 456" stroke="#52718b" stroke-width="2.5"/>
+<path d="M452 336L452 456" stroke="#52718b" stroke-width="2.5"/>
+<path d="M32 456L212 336" stroke="#52718b" stroke-width="2.5"/>
+<path d="M212 336L332 456" stroke="#52718b" stroke-width="2.5"/>
+<path d="M212 456L332 336" stroke="#52718b" stroke-width="2.5"/>
+<path d="M332 336L452 456" stroke="#52718b" stroke-width="2.5"/>
+<path d="M332 456L452 336" stroke="#52718b" stroke-width="2.5"/>
+<path d="M452 336L632 456" stroke="#52718b" stroke-width="2.5"/>
+<path d="M452 456L632 336" stroke="#52718b" stroke-width="2.5"/>
+<path d="M32 336L212 456" stroke="#c5363d" stroke-width="4" stroke-dasharray="9 5"/>
+<circle cx="32" cy="336" r="4" fill="#142d43"/>
+<circle cx="92" cy="336" r="4" fill="#142d43"/>
+<circle cx="152" cy="336" r="4" fill="#142d43"/>
+<circle cx="212" cy="336" r="4" fill="#142d43"/>
+<circle cx="272" cy="336" r="4" fill="#142d43"/>
+<circle cx="332" cy="336" r="4" fill="#142d43"/>
+<circle cx="392" cy="336" r="4" fill="#142d43"/>
+<circle cx="452" cy="336" r="4" fill="#142d43"/>
+<circle cx="512" cy="336" r="4" fill="#142d43"/>
+<circle cx="572" cy="336" r="4" fill="#142d43"/>
+<circle cx="632" cy="336" r="4" fill="#142d43"/>
+<circle cx="32" cy="456" r="4" fill="#142d43"/>
+<circle cx="92" cy="456" r="4" fill="#142d43"/>
+<circle cx="152" cy="456" r="4" fill="#142d43"/>
+<circle cx="212" cy="456" r="4" fill="#142d43"/>
+<circle cx="272" cy="456" r="4" fill="#142d43"/>
+<circle cx="332" cy="456" r="4" fill="#142d43"/>
+<circle cx="392" cy="456" r="4" fill="#142d43"/>
+<circle cx="452" cy="456" r="4" fill="#142d43"/>
+<circle cx="512" cy="456" r="4" fill="#142d43"/>
+<circle cx="572" cy="456" r="4" fill="#142d43"/>
+<circle cx="632" cy="456" r="4" fill="#142d43"/>
+<text x="667" y="357" font-size="15">Lowest factor</text>
+<text x="667" y="403" font-size="36" font-weight="bold" fill="#006e66">1.396</text>
+<text x="667" y="439" font-size="15">0 of 48 below 1</text>
+<text x="32" y="490" font-size="18" font-weight="bold">Keep original and add one X</text>
+<text x="632" y="490" text-anchor="end" font-size="16">7,785 kg</text>
+<rect x="32" y="510" width="600" height="120" fill="white" stroke="#294b67" stroke-width="3"/>
+<path d="M272 510L272 630" stroke="#52718b" stroke-width="2.5"/>
+<path d="M392 510L392 630" stroke="#52718b" stroke-width="2.5"/>
+<path d="M32 630L272 510" stroke="#52718b" stroke-width="2.5"/>
+<path d="M272 510L392 630" stroke="#52718b" stroke-width="2.5"/>
+<path d="M272 630L392 510" stroke="#52718b" stroke-width="2.5"/>
+<path d="M392 510L632 630" stroke="#52718b" stroke-width="2.5"/>
+<path d="M392 630L632 510" stroke="#52718b" stroke-width="2.5"/>
+<path d="M272 510L332 630" stroke="#00857a" stroke-width="5"/>
+<path d="M332 510L272 630" stroke="#00857a" stroke-width="5"/>
+<path d="M32 510L272 630" stroke="#c5363d" stroke-width="4" stroke-dasharray="9 5"/>
+<circle cx="32" cy="510" r="4" fill="#142d43"/>
+<circle cx="92" cy="510" r="4" fill="#142d43"/>
+<circle cx="152" cy="510" r="4" fill="#142d43"/>
+<circle cx="212" cy="510" r="4" fill="#142d43"/>
+<circle cx="272" cy="510" r="4" fill="#142d43"/>
+<circle cx="332" cy="510" r="4" fill="#142d43"/>
+<circle cx="392" cy="510" r="4" fill="#142d43"/>
+<circle cx="452" cy="510" r="4" fill="#142d43"/>
+<circle cx="512" cy="510" r="4" fill="#142d43"/>
+<circle cx="572" cy="510" r="4" fill="#142d43"/>
+<circle cx="632" cy="510" r="4" fill="#142d43"/>
+<circle cx="32" cy="630" r="4" fill="#142d43"/>
+<circle cx="92" cy="630" r="4" fill="#142d43"/>
+<circle cx="152" cy="630" r="4" fill="#142d43"/>
+<circle cx="212" cy="630" r="4" fill="#142d43"/>
+<circle cx="272" cy="630" r="4" fill="#142d43"/>
+<circle cx="332" cy="630" r="4" fill="#142d43"/>
+<circle cx="392" cy="630" r="4" fill="#142d43"/>
+<circle cx="452" cy="630" r="4" fill="#142d43"/>
+<circle cx="512" cy="630" r="4" fill="#142d43"/>
+<circle cx="572" cy="630" r="4" fill="#142d43"/>
+<circle cx="632" cy="630" r="4" fill="#142d43"/>
+<text x="667" y="531" font-size="15">Lowest factor</text>
+<text x="667" y="577" font-size="36" font-weight="bold" fill="#006e66">1.013</text>
+<text x="667" y="613" font-size="15">0 of 45 below 1</text>
+<text x="32" y="676" font-size="14">Synthetic linearized buckling study. Connections, nonlinear stability and code compliance remain open.</text>
+</g></svg>
