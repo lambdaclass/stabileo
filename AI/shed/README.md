@@ -16,6 +16,26 @@ At zero lift a cap of 1,700 kg conflicts with the one-size requirement. Dropping
 
 The lightest layouts are 2, 1 and 5 in increasing lift order. All three fail at least one filter when the external roof loads in each case increase by 5%. The conventional option at 0.75 m still passes at 10% more load. The challenge table keeps the chosen design fixed. The selector at the top instead changes the requirements and repeats the search.
 
+## Five web families
+
+Run `OPENBLAS_NUM_THREADS=1 AI/.venv/bin/python AI/pipeline.py shed-families` with NumPy and Cargo. The command checks the [reference results](../reference/shed-families.json) and writes `AI/runs/shed/families.json`. For a different brief use `AI/.venv/bin/python AI/shed/families.py --solver target/release/examples/solve_json --lift 0.75` with a built solver. The same span, depth, lift, gravity and uplift ranges as the [brief tool](#try-a-different-brief) apply.
+
+[The search](families.py) gives each mirrored panel pair three options. Read from eave to ridge. D slopes down, U slopes up and X includes both diagonals without a joint where they cross. The outer zone covers the first two pairs, the inner zone the remaining three. This partitions all 243 webs into five disjoint families before scoring. Each web has the same 216 area triples. Both diagonals can carry compression in this idealization.
+
+| Where X panels occur | Passing / tested | Lightest web | Members | Mass (kg) |
+|---|---:|---|---:|---:|
+| None | 1,561 / 6,912 | DUDDD | 41 | 1,616.35 |
+| Outer zone only | 2,267 / 8,640 | XDUDD | 43 | 1,526.84 |
+| Inner zone only | 3,584 / 16,416 | DDXDD | 43 | 1,695.20 |
+| Both zones, partial coverage | 5,203 / 20,304 | XDXDD | 45 | 1,605.09 |
+| Every panel | 64 / 216 | XXXXX | 51 | 1,855.27 |
+
+For the 30 m flat-bottom reference, the outer winner adds two members and changes the diagonal pattern. Its bottom chord drops from 2,200 to 1,500 mm² with the same top chord and web areas. The truss is 89.51 kg lighter. Fully crossing the truss adds mass. At 1.5 m lift the mixed web wins at 2,437.99 kg. These are minima within five planar bracing families on one fixed grid. A family with no matches returns an empty result.
+
+Crossed webs introduce redundancy. The search solves elastic stiffness equations with updated self-weight for each candidate. The tests compare every original single-diagonal case with independent equilibrium and compatibility. Each winner is rebuilt for gravity and uplift using Rust. Every member force and vertical displacement must agree within 10⁻⁷ kN and 10⁻⁹ m respectively. The search stops on unresolved filter boundaries or unexpected diagnostics.
+
+All ten reference replays flag unbounded second-order effects. The screen omits stability, connection detailing at crossings, lateral restraints, support capacity and code compliance. The [next benchmark](../../research/ROADMAP.md#five-alternatives-for-the-30-m-shed) adds physical sections and an explicit record of each check before testing search policies.
+
 ## Does more clearance always cost steel?
 
 Choose **Original and +5%**, then compare **Any layout** for a flat bottom chord and a 0.75 m lift. With the six original areas, the raised version weighs **42.5 kg less**. Expand **Would more area sizes change the result?** to see why this conclusion depends on the catalogue.

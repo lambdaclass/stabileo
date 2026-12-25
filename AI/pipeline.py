@@ -311,6 +311,7 @@ def main():
             "preview",
             "gallery",
             "shed",
+            "shed-families",
             "revisions",
             "active",
             "confirm-active",
@@ -485,6 +486,12 @@ def main():
         or (task == "verify" and (has_single or has_acquisition or has_search))
     ):
         parser.error("Run a benchmark first to generate local outputs.")
+    if task == "shed-families":
+        RUNS.mkdir(exist_ok=True)
+        os.environ["SOLVER"] = str(solver())
+        run(RUNS, "shed/test_families.py", "--live")
+        run(RUNS, "shed/families.py", "--solver", os.environ["SOLVER"])
+        return
     if task == "shed":
         RUNS.mkdir(exist_ok=True)
         run(RUNS, "shed/compare.py", *(["--resume"] if args.resume else []))
