@@ -1,0 +1,407 @@
+{
+  "span": {
+    "eligible_for_design": false,
+    "held_out_spans_m": [
+      22,
+      26,
+      31,
+      34,
+      37
+    ],
+    "common_checks": 11,
+    "test_groups": 60,
+    "positive_groups": 29,
+    "positive_geometries": 13,
+    "mesh_disagreements": 2,
+    "methods": {
+      "single": {
+        "confirmed": {
+          "4": 0,
+          "8": 22,
+          "16": 25,
+          "32": 29
+        },
+        "median_extra_to_hit": 6,
+        "extra_until_hit_or_exhaustion": 1398
+      },
+      "nearest": {
+        "confirmed": {
+          "4": 25,
+          "8": 28,
+          "16": 29,
+          "32": 29
+        },
+        "median_extra_to_hit": 4,
+        "extra_until_hit_or_exhaustion": 1282
+      },
+      "frequency": {
+        "confirmed": {
+          "4": 24,
+          "8": 28,
+          "16": 29,
+          "32": 29
+        },
+        "median_extra_to_hit": 4,
+        "extra_until_hit_or_exhaustion": 1286
+      },
+      "direct": {
+        "confirmed": {
+          "4": 21,
+          "8": 28,
+          "16": 29,
+          "32": 29
+        },
+        "median_extra_to_hit": 4,
+        "extra_until_hit_or_exhaustion": 1288
+      },
+      "jepa": {
+        "confirmed": {
+          "4": 22,
+          "8": 28,
+          "16": 29,
+          "32": 29
+        },
+        "median_extra_to_hit": 4,
+        "extra_until_hit_or_exhaustion": 1287
+      }
+    },
+    "individual": {
+      "direct_11": {
+        "4": 21,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "direct_23": {
+        "4": 21,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "direct_47": {
+        "4": 20,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "direct_71": {
+        "4": 22,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "direct_97": {
+        "4": 24,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_11": {
+        "4": 19,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_23": {
+        "4": 22,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_47": {
+        "4": 23,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_71": {
+        "4": 21,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_97": {
+        "4": 22,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      }
+    },
+    "random_mean": {
+      "4": 2.34,
+      "8": 10.03,
+      "16": 20.44,
+      "32": 28.59
+    }
+  },
+  "transfer": {
+    "eligible_for_design": false,
+    "held_out_spans_m": [
+      22,
+      26,
+      31,
+      34,
+      37
+    ],
+    "common_checks": 11,
+    "test_groups": 60,
+    "positive_groups": 29,
+    "positive_geometries": 13,
+    "mesh_disagreements": 2,
+    "methods": {
+      "single": {
+        "confirmed": {
+          "4": 0,
+          "8": 22,
+          "16": 25,
+          "32": 29
+        },
+        "median_extra_to_hit": 6,
+        "extra_until_hit_or_exhaustion": 1398
+      },
+      "nearest": {
+        "confirmed": {
+          "4": 9,
+          "8": 19,
+          "16": 26,
+          "32": 29
+        },
+        "median_extra_to_hit": 7,
+        "extra_until_hit_or_exhaustion": 1387
+      },
+      "frequency": {
+        "confirmed": {
+          "4": 14,
+          "8": 25,
+          "16": 26,
+          "32": 29
+        },
+        "median_extra_to_hit": 6,
+        "extra_until_hit_or_exhaustion": 1375
+      },
+      "direct": {
+        "confirmed": {
+          "4": 13,
+          "8": 23,
+          "16": 28,
+          "32": 29
+        },
+        "median_extra_to_hit": 5,
+        "extra_until_hit_or_exhaustion": 1331
+      },
+      "jepa": {
+        "confirmed": {
+          "4": 12,
+          "8": 27,
+          "16": 29,
+          "32": 29
+        },
+        "median_extra_to_hit": 5,
+        "extra_until_hit_or_exhaustion": 1310
+      }
+    },
+    "individual": {
+      "direct_11": {
+        "4": 17,
+        "8": 25,
+        "16": 29,
+        "32": 29
+      },
+      "direct_23": {
+        "4": 17,
+        "8": 25,
+        "16": 28,
+        "32": 29
+      },
+      "direct_47": {
+        "4": 15,
+        "8": 24,
+        "16": 28,
+        "32": 29
+      },
+      "direct_71": {
+        "4": 19,
+        "8": 26,
+        "16": 28,
+        "32": 29
+      },
+      "direct_97": {
+        "4": 14,
+        "8": 25,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_11": {
+        "4": 14,
+        "8": 25,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_23": {
+        "4": 8,
+        "8": 20,
+        "16": 27,
+        "32": 29
+      },
+      "jepa_47": {
+        "4": 11,
+        "8": 27,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_71": {
+        "4": 16,
+        "8": 29,
+        "16": 29,
+        "32": 29
+      },
+      "jepa_97": {
+        "4": 25,
+        "8": 28,
+        "16": 29,
+        "32": 29
+      }
+    },
+    "random_mean": {
+      "4": 2.34,
+      "8": 10.03,
+      "16": 20.44,
+      "32": 28.59
+    }
+  },
+  "replication": {
+    "eligible_for_design": false,
+    "held_out_spans_m": [
+      21.5,
+      24.5,
+      28.5,
+      32.5,
+      37.5
+    ],
+    "common_checks": 11,
+    "test_groups": 60,
+    "positive_groups": 33,
+    "positive_geometries": 12,
+    "mesh_disagreements": 0,
+    "methods": {
+      "single": {
+        "confirmed": {
+          "4": 0,
+          "8": 26,
+          "16": 32,
+          "32": 33
+        },
+        "median_extra_to_hit": 6,
+        "extra_until_hit_or_exhaustion": 1247
+      },
+      "nearest": {
+        "confirmed": {
+          "4": 14,
+          "8": 27,
+          "16": 33,
+          "32": 33
+        },
+        "median_extra_to_hit": 5,
+        "extra_until_hit_or_exhaustion": 1204
+      },
+      "frequency": {
+        "confirmed": {
+          "4": 20,
+          "8": 33,
+          "16": 33,
+          "32": 33
+        },
+        "median_extra_to_hit": 4,
+        "extra_until_hit_or_exhaustion": 1145
+      },
+      "direct": {
+        "confirmed": {
+          "4": 23,
+          "8": 31,
+          "16": 33,
+          "32": 33
+        },
+        "median_extra_to_hit": 4,
+        "extra_until_hit_or_exhaustion": 1147
+      },
+      "jepa": {
+        "confirmed": {
+          "4": 18,
+          "8": 32,
+          "16": 33,
+          "32": 33
+        },
+        "median_extra_to_hit": 4,
+        "extra_until_hit_or_exhaustion": 1149
+      }
+    },
+    "individual": {
+      "direct_11": {
+        "4": 24,
+        "8": 32,
+        "16": 33,
+        "32": 33
+      },
+      "direct_23": {
+        "4": 23,
+        "8": 31,
+        "16": 32,
+        "32": 33
+      },
+      "direct_47": {
+        "4": 25,
+        "8": 32,
+        "16": 33,
+        "32": 33
+      },
+      "direct_71": {
+        "4": 23,
+        "8": 31,
+        "16": 33,
+        "32": 33
+      },
+      "direct_97": {
+        "4": 20,
+        "8": 32,
+        "16": 33,
+        "32": 33
+      },
+      "jepa_11": {
+        "4": 21,
+        "8": 33,
+        "16": 33,
+        "32": 33
+      },
+      "jepa_23": {
+        "4": 13,
+        "8": 25,
+        "16": 32,
+        "32": 33
+      },
+      "jepa_47": {
+        "4": 12,
+        "8": 29,
+        "16": 33,
+        "32": 33
+      },
+      "jepa_71": {
+        "4": 18,
+        "8": 31,
+        "16": 33,
+        "32": 33
+      },
+      "jepa_97": {
+        "4": 25,
+        "8": 30,
+        "16": 32,
+        "32": 33
+      }
+    },
+    "random_mean": {
+      "4": 3.18,
+      "8": 13.18,
+      "16": 24.75,
+      "32": 32.75
+    }
+  }
+}

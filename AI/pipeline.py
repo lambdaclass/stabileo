@@ -316,6 +316,7 @@ def main():
             "shed-spatial",
             "shed-challenge",
             "shed-restraints",
+            "shed-interactions",
             "revisions",
             "active",
             "confirm-active",
@@ -388,6 +389,13 @@ def main():
         choices=range(1, 13),
         default=2,
         help="Concurrent processes for the sizing studies and their replays.",
+    )
+    parser.add_argument(
+        "--shed-workers",
+        type=int,
+        choices=range(1, 9),
+        default=4,
+        help="Concurrent workers for the shed interaction study.",
     )
     args = parser.parse_args()
     task = args.experiment
@@ -490,6 +498,25 @@ def main():
         or (task == "verify" and (has_single or has_acquisition or has_search))
     ):
         parser.error("Run a benchmark first to generate local outputs.")
+    if task == "shed-interactions":
+        RUNS.mkdir(exist_ok=True)
+        os.environ["SOLVER"] = str(solver())
+        for key in (
+            "OPENBLAS_NUM_THREADS",
+            "OMP_NUM_THREADS",
+            "MKL_NUM_THREADS",
+            "RAYON_NUM_THREADS",
+        ):
+            os.environ[key] = "1"
+        workers = ["--workers", str(args.shed_workers)]
+        run(RUNS, "shed/interaction_data.py", *workers)
+        run(RUNS, "shed/interaction_data.py", *workers, "--audit")
+        run(RUNS, "shed/interaction_train.py")
+        run(RUNS, "shed/interaction_data.py", *workers, "--replication")
+        run(RUNS, "shed/interaction_data.py", *workers, "--replication", "--audit")
+        run(RUNS, "shed/interaction_train.py", "--replication")
+        run(RUNS, "shed/test_interactions.py", "--live")
+        return
     if task == "shed-restraints":
         RUNS.mkdir(exist_ok=True)
         os.environ["SOLVER"] = str(solver())

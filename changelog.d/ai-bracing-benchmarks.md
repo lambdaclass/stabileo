@@ -43,3 +43,5 @@ The [3D shed benchmark](../AI/shed/SPATIAL.md) compares 33 lower bracing layouts
 The [single-fault benchmark](../AI/shed/CHALLENGE.md) challenges shed layouts under gravity and reversed uplift, compares direct and JEPA rankings, and exports Rust replays for a redesign and an add-only repair.
 
 The [combined study](../AI/shed/RESTRAINTS.md) checks 390 combinations of brace loss, side load and bearing stiffness. It exports a Rust replay of a three-way interaction and its seven controls.
+
+The [interaction benchmark](../AI/shed/INTERACTIONS.md) trains direct and JEPA rankers, compares them with historical frequencies and replays their proposals with fresh Rust checks on held-out geometries.

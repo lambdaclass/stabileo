@@ -17,7 +17,9 @@ Build reusable solvers, datasets, optimizers and evaluation tools. Keep experime
 
 **P1 counterexamples.** The [single-fault study](shed/CHALLENGE.md) found 14 failures for the original layout. Checking the three longest members matched direct and JEPA ranking at 24 of 32 layouts within 1% of the worst factor. The [combined study](shed/RESTRAINTS.md) found seven add-only cases where every change was necessary to cross the cutoff. It exports all eight subsets of the strongest example.
 
-**Next ranking experiment.** Hold out whole shed geometries and vary load patterns. At equal Rust solve budgets, compare random sampling, a deterministic search ordered by the single-fault margin, direct prediction and JEPA. Measure time to the first confirmed crossing and missed interactions. Count the control solves needed to establish which changes caused it. Reserve the 390 explored cases for regression tests.
+**Ranking evidence.** The [interaction benchmark](shed/INTERACTIONS.md) held out spans and bracing layouts. With eight checks after the single-edit screen, JEPA found 27 of 29 positive cases, the frequency table 25 and direct prediction 23. On 20 fresh geometries the same comparison yielded 32, 33 and 31 of 33. Keep the table in every comparison. There is no reliable JEPA advantage yet.
+
+**Next ranking experiment.** Change panel counts, truss spacing and web families so the same four end-diagonal roles cannot stand in for arbitrary removals. Compare graph features with historical rates by member role. Freeze the case generator, scores and budgets before a fresh test. Measure elapsed time to confirmed discovery and charge pair controls. Keep unresolved cases and misses visible.
 
 **P1 search baseline.** On the [3D shed](shed/SPATIAL.md), testing uplift first and stopping in mass order cut the default search from 66 solves to six. Give the same early exit to every planning method. Charge the cost of any extra observations or ranking, and repeat with new briefs before claiming an advantage.
 
