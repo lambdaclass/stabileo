@@ -158,6 +158,23 @@ test('@smoke From Basic, the assistant goes to PRO by itself, solves there and a
   expect(sent[2]!.body).toContain('- check_steel');
 });
 
+test('@smoke An answer that comes before the engine has loaded waits for it', async ({ page }) => {
+  let arrived = false;
+  await page.route(/\.wasm(\?|$)/, async (route) => {
+    await new Promise((r) => setTimeout(r, 8000));
+    arrived = true;
+    await route.continue();
+  });
+  await page.goto('/app/pro?e2e=1');
+  const sent = await answerWith(page, [tool('create_shed', SMALL_SHED)]);
+  await openAi(page);
+  await ask(page, 'A small shed');
+  await expect.poll(() => sent.length).toBe(1);
+  expect(arrived, 'the engine is still on its way').toBe(false);
+  await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 30_000 });
+  await expect(chat(page)).not.toContainText('engine is not available');
+});
+
 test('@slow every analysis of PRO answers the assistant with numbers', async ({ pro: page }) => {
   test.setTimeout(300_000);
   const studies: Array<[string, Record<string, unknown>, RegExp]> = [

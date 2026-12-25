@@ -20,6 +20,7 @@
   import { aiTabs } from '../lib/ai/chat-tabs.svelte';
   import { type ChatHost, commandDocs } from '../lib/ai/app-control';
   import { runAppTurn } from '../lib/ai/app-turn';
+  import { initSolver } from '../lib/engine/wasm-solver';
   import type { SavedChat } from '../lib/ai/chat-archive';
   import AiChatHistory from './ai/AiChatHistory.svelte';
   import { planReading } from '../lib/plan-reading/store.svelte';
@@ -504,6 +505,7 @@
     const resp = await aiTabs.ask(chat, run);
     if (chat.shown) clearLivePreview();
     aiTabs.announce(chat);
+    if (needsModel(resp)) await initSolver();
     return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
   }
 
