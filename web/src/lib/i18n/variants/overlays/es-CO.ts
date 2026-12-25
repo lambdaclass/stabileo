@@ -8,6 +8,7 @@ const overlay: Record<string, string> = {
   "ai.as.concrete": "Concreto",
   "ai.attach.hintPro": "Adjuntá fotos de los planos, o el dibujo DXF mismo, y Stabileo AI arma la estructura de concreto: sobre una grilla desde imágenes, sobre el dibujo desde un DXF.",
   "ai.bestPro": "Lo que mejor hace: galpones con el viento y el sismo del lugar, comparar alternativas, edificios de concreto predimensionados, puentes y estructuras a partir de un plano.",
+  "ai.gen.columnConcrete": "de concreto reforzado de {b} × {h} cm ({grade})",
   "ai.sum.building": "Edificio de concreto sobre una grilla de {nx} × {ny} ejes, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.planBuilding": "Edificio de concreto sobre la plantilla, {levels}: {parts}{loads}.",
   "autoLoad.dead.ceiling": "Cielo raso suspendido",

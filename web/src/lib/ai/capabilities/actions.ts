@@ -69,12 +69,7 @@ const SPECS: Record<ActionName, Field[]> = {
   add_nodal_load: [req('node_id', 'u32'), opt('fx', 'f64'), opt('fy', 'f64'), opt('fz', 'f64'), opt('mx', 'f64'), opt('my', 'f64'), opt('mz', 'f64')],
   delete_element: [req('element_id', 'u32')],
   delete_load: [req('load_id', 'u32')],
-  edit_model: [
-    opt('add_materials', 'value[]'), opt('add_sections', 'value[]'), opt('add_nodes', 'value[]'), opt('add_elements', 'value[]'),
-    opt('add_supports', 'value[]'), opt('add_loads', 'value[]'), opt('update_nodes', 'value[]'), opt('update_elements', 'value[]'),
-    opt('remove_nodes', 'u32[]'), opt('remove_elements', 'u32[]'), opt('remove_supports', 'u32[]'), opt('remove_loads', 'u32[]'),
-    opt('members_where', 'value[]'), opt('add_members', 'value[]'),
-  ],
+  edit_model: [req('changes', 'value[]')],
   create_model: [
     [ 'analysis_mode', 'string', true, ['analysisMode'] ],
     req('nodes', 'value[]'), req('elements', 'value[]'), req('materials', 'value[]'),

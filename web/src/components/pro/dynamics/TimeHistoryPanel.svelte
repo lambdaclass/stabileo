@@ -33,7 +33,9 @@
   import QuantityInput from '../loads/QuantityInput.svelte';
   import GroundMotionRow from './GroundMotionRow.svelte';
   import { defaultTimeHistory, timeHistoryInput, type TimeHistorySpec } from '../../../lib/engine/dynamics/time-history-spec';
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { offerStudy } from '../../../lib/store/study-runs';
+  import { withGroundSource, type GroundSource } from '../../../lib/engine/dynamics/time-history-spec';
 
   let {
     buildDynamicInput, disabled = false, onError, spectrumSa = null,
@@ -117,7 +119,7 @@
     spec.forces = [...spec.forces, { nodeId: [...modelStore.nodes.keys()][0] ?? 1, dir: 'x', kind: 'sine', amplitude: 10, freqHz: 1 }];
   }
 
-  function run() {
+  function run(tell: (m: string) => void = () => {}) {
     timeHistoryView.clear();
     nodeId = null;
     onError(null);
@@ -137,11 +139,29 @@
     } catch (e) {
       const text = errorText(e, 'Error');
       const refusal = timeHistoryRefusal(text);
-      onError(`${t('pro.th.title')}: ${refusal ? te(refusal) : localizeEngineText(text)}`);
+      const said = `${t('pro.th.title')}: ${refusal ? te(refusal) : localizeEngineText(text)}`;
+      onError(said);
+      tell(said);
     } finally {
       running = false;
     }
   }
+
+  onMount(() => offerStudy('timeHistory', (s) => {
+    if (disabled || running) return { ok: false, error: t(disabled ? 'advanced.emptyModel' : 'pro.solving') };
+    const dir = (s.direction as 'x' | 'y' | 'z' | undefined) ?? 'x';
+    if (s.source !== undefined) {
+      const ground = withGroundSource(spec.ground[dir], s.source as GroundSource);
+      if (s.source === 'sine') ground.sine = { ampG: (s.amplitudeG as number | undefined) ?? ground.sine!.ampG, freqHz: (s.frequencyHz as number | undefined) ?? ground.sine!.freqHz };
+      spec.ground = { ...spec.ground, [dir]: ground };
+    }
+    if (s.dt !== undefined) spec.dt = s.dt as number;
+    if (s.damping !== undefined) spec.damping = s.damping as number;
+    if (s.durationS !== undefined) spec.nSteps = Math.max(1, Math.ceil((s.durationS as number) / spec.dt) + 1);
+    let failed: string | null = null;
+    run((m) => { failed = m; });
+    return result && !failed ? { ok: true, data: { ground: dir, node: nodeId, maxDisplacementM: peakDisp, peakBaseShearKN: peakBaseShear(result.peakReactions) } } : { ok: false, error: failed ?? t('pro.unknownError') };
+  }));
 
   // ── Response viewer ─────────────────────────────────────────────
 
@@ -203,7 +223,7 @@
     </div>
   {/each}
 
-  <button class="adv-run-btn" onclick={run} disabled={disabled || running} data-testid="th-run">{t('pro.run')}</button>
+  <button class="adv-run-btn" onclick={() => run()} disabled={disabled || running} data-testid="th-run">{t('pro.run')}</button>
 
   {#each containment.messages as message}<div role="alert">{message}</div>{/each}
   {#if result && !containment.refused}

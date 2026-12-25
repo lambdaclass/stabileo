@@ -128,14 +128,11 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
       const v = asF64(data[key]);
       if (v === undefined || v <= 0) throw new AiActionError(`section ${id}: ${key} must be a positive number`);
     }
-    const listed = !existingModel && typeof data.name === 'string' ? lookupSection(data.name) : undefined;
+    const listed = !existingModel && data.composition === undefined && typeof data.name === 'string' ? lookupSection(data.name) : undefined;
     for (const key of ['iy', 'j'] as const) {
       if ((!space || existingModel || (key === 'j' && listed)) && data[key] === undefined) continue;
       const v = asF64(data[key]);
       if (v === undefined || v <= 0) throw new AiActionError(`section ${id}: ${key} must be a positive number`);
-    }
-    if (!existingModel && !listed) {
-      throw new AiActionError(`section ${id}: ${JSON.stringify(data.name)} is not a listed section. The assistant only uses listed sections; define any other section in the app's section editor, then ask again naming it`);
     }
     for (const key of ['a', 'iz', 'iy'] as const) {
       const v = asF64(data[key]);

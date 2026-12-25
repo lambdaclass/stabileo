@@ -174,8 +174,10 @@
       if (!d) return;
       openBasicPanel(d.panel, { toggle: d.toggle, dataTab: d.dataTab });
     };
+    const onSwitch = (e: Event) => switchWorkspace((e as CustomEvent<Workspace>).detail);
     window.addEventListener(OPEN_PANEL_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_PANEL_EVENT, onOpen);
+    window.addEventListener(SWITCH_WORKSPACE_EVENT, onSwitch);
+    return () => { window.removeEventListener(OPEN_PANEL_EVENT, onOpen); window.removeEventListener(SWITCH_WORKSPACE_EVENT, onSwitch); };
   });
 
   function openBasicPanel(panel: string | null, opts: { toggle?: boolean; dataTab?: string } = {}) {
@@ -381,7 +383,7 @@
   import TabSwitcher from './components/TabSwitcher.svelte';
   import MobileResultsPanel from './components/MobileResultsPanel.svelte';
   import KeyboardShortcuts from './components/KeyboardShortcuts.svelte';
-  import { OPEN_PANEL_EVENT } from './lib/tool-keys';
+  import { OPEN_PANEL_EVENT, SWITCH_WORKSPACE_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
   import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
   import { planReading } from './lib/plan-reading/store.svelte';

@@ -1,19 +1,23 @@
 import { isPlainObject, type BuildAction } from './actions';
 import { addBay, addStory } from './edit-grow';
 import { applyModelEdit } from './edit-model';
+import { editContext } from './changes/apply';
+import { setMembers } from './changes/apply-members';
+import { columnParts } from './changes/columns';
+import { DEFAULT_GRADES, type EditAids, fitMaterials } from './changes/refs';
 import { AiActionError } from './limits';
 import { lookupSection, type SectionProps } from './sections';
 import { weldedConnectionFor, type MemberTensionConnection } from '../../engine/steel/tension-connection';
 import { supportTypesFor } from './registry';
 import {
   EPS, type Json, addDistributedLoadToSnap, arrayMut, asArray, asF64, asU64, at, columnLines,
-  elements, ensureSection, findNodeAt, getNodeCoords, isSnapshot3d,
+  elements, ensureSection, entryData, findNodeAt, getNodeCoords, isSnapshot3d,
   nextId, nodes, storyLevels,
 } from './snapshot-json';
 
 const COLLECTIONS = ['nodes', 'elements', 'materials', 'sections', 'supports', 'loads'] as const;
 
-export function applyEdit(action: BuildAction, snapshot: unknown): Json {
+export function applyEdit(action: BuildAction, snapshot: unknown, aids?: EditAids): Json {
   if (!isPlainObject(snapshot)) throw new AiActionError('snapshot must be a JSON object');
   for (const key of COLLECTIONS) {
     if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) {
@@ -21,21 +25,24 @@ export function applyEdit(action: BuildAction, snapshot: unknown): Json {
     }
   }
   const snap = JSON.parse(JSON.stringify(snapshot)) as Json;
+  const had = new Set(elements(snap).map((e) => asU64(at(e, 0)))), isNew = (id: number) => !had.has(id);
 
   switch (action.action) {
     case 'add_bay': {
       const p = action.params;
       addBay(snap, p.width, p.side, p.beam_section, p.column_section);
+      fitMaterials(snap, aids ?? DEFAULT_GRADES, isNew);
       break;
     }
     case 'add_story': {
       const p = action.params;
       addStory(snap, p.height, p.beam_section, p.column_section);
+      fitMaterials(snap, aids ?? DEFAULT_GRADES, isNew);
       break;
     }
     case 'change_section': {
       const p = action.params;
-      changeSection(snap, p.section, p.element_ids, p.element_filter);
+      changeSection(snap, p.section, p.element_ids, p.element_filter, aids);
       break;
     }
     case 'set_all_supports': setAllSupports(snap, action.params.support_type); break;
@@ -49,7 +56,7 @@ export function applyEdit(action: BuildAction, snapshot: unknown): Json {
     }
     case 'delete_element': deleteElement(snap, action.params.element_id); break;
     case 'delete_load': deleteLoad(snap, action.params.load_id); break;
-    case 'edit_model': return applyModelEdit(snap, action.params);
+    case 'edit_model': return applyModelEdit(snap, action.params, aids).snapshot;
     default:
       throw new AiActionError('Action is not an edit action');
   }
@@ -65,16 +72,9 @@ function isHorizontalElement(snap: Json, data: unknown): boolean {
     : Math.abs(ci.y - cj.y) < EPS;
 }
 
-function isVerticalElement(snap: Json, data: unknown): boolean {
-  const ci = getNodeCoords(snap, asU64(at(data, 'nodeI')) ?? 0);
-  const cj = getNodeCoords(snap, asU64(at(data, 'nodeJ')) ?? 0);
-  if (!ci || !cj) return false;
-  return Math.abs(ci.x - cj.x) < EPS && (!isSnapshot3d(snap) || Math.abs(ci.y - cj.y) < EPS);
-}
-
 const FILTERS = new Set(['beam', 'beams', 'column', 'columns']);
 
-function changeSection(snap: Json, name: string, ids?: number[], filter?: string): void {
+function changeSection(snap: Json, name: string, ids?: number[], filter?: string, aids?: EditAids): void {
   const elems = asArray(snap.elements);
   if (!elems) throw new AiActionError('No elements in model');
   if (ids === undefined && filter !== undefined && !FILTERS.has(filter)) {
@@ -83,7 +83,7 @@ function changeSection(snap: Json, name: string, ids?: number[], filter?: string
   const existing = new Set(elems.map((e) => asU64(at(e, 0))));
   const missing = ids?.filter((id) => !existing.has(id)) ?? [];
   if (missing.length > 0) throw new AiActionError(`Element ${missing.join(', ')} not found`);
-  const secId = ensureSection(snap, name);
+  const columns = filter?.startsWith('column') ? columnParts(snap, isSnapshot3d(snap)) : null;
   const targets = new Set<number>();
   for (const elem of elems) {
     const eid = asU64(at(elem, 0));
@@ -96,17 +96,13 @@ function changeSection(snap: Json, name: string, ids?: number[], filter?: string
     let matches = true;
     if (ids !== undefined) matches = ids.includes(eid);
     else if (filter === 'beam' || filter === 'beams') matches = isHorizontalElement(snap, at(elem, 1));
-    else if (filter === 'column' || filter === 'columns') matches = isVerticalElement(snap, at(elem, 1));
+    else if (columns) matches = columns.all.has(eid) && !columns.lacing.has(eid);
     if (matches) targets.add(eid);
   }
   if (targets.size === 0) throw new AiActionError('No element matches the section change');
-  for (const elem of elems) {
-    if (!targets.has(asU64(at(elem, 0)) ?? 0)) continue;
-    const data = at(elem, 1);
-    if (!isPlainObject(data)) throw new AiActionError('snapshot is malformed: element data is not an object');
-    data.sectionId = secId;
-    restateEnds(data, lookupSection(name));
-  }
+  const listed = lookupSection(name);
+  setMembers(editContext(snap, aids), [...targets], { section: listed ? ensureSection(snap, name) : name }, 'change_section');
+  for (const elem of elements(snap)) if (targets.has(asU64(at(elem, 0)) ?? 0)) restateEnds(entryData(elem), listed);
 }
 
 /** A member's declared welded ends read for the shape it now takes, as the app's sizing writes them. */

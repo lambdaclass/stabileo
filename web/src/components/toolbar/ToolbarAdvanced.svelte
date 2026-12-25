@@ -1,7 +1,9 @@
 <script lang="ts" module>
   import DespieceOptions from '../DespieceOptions.svelte';
   import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
-  import { tick, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { offerStudy, type StudyOutcome, type StudySettings } from '../../lib/store/study-runs';
+  import { bucklingFacts, modalFacts } from '../../lib/engine/study-facts';
   import { trackUsage } from '../../lib/telemetry/usage';
   import { uiStore, modelStore, resultsStore, dsmStepsStore, fmStepsStore } from '../../lib/store';
 
@@ -595,8 +597,29 @@
     untrack(() => { advancedList.pending = null; openFunction(id); });
   });
 
+  /** Starts one from outside the panel and, for the ones that calculate, answers with what they found. */
+  onMount(() => offerStudy('basic', async (s: StudySettings): Promise<StudyOutcome> => {
+    const id = String(s.id), space = is3D;
+    const toldBefore = Math.max(-1, ...uiStore.toasts.map((x) => x.id));
+    const found = (): Record<string, unknown> | null => {
+      const v = id === 'pdelta' ? pdR : id === 'modal' ? moR : id === 'buckling' ? buR : id === 'plastic' ? resultsStore.plasticResult : id === 'trainLoad' ? resultsStore.movingLoadEnvelope : null;
+      return v as Record<string, unknown> | null;
+    };
+    const before = found();
+    if (id === 'trainLoad' && s.train !== undefined) { openFunction(id); selectedTrainIndex = String(s.train); await handleMovingLoad(s.train as number); }
+    else if (space && id === 'modal') { openFunction(id, false); await handleModal3D(); }
+    else if (space && id === 'buckling') { openFunction(id, false); await handleBuckling3D(); }
+    else if (space && id === 'pdelta') { openFunction(id, false); await handlePDelta3D(); }
+    else openFunction(id);
+    const refused = uiStore.toasts.filter((x) => x.id > toldBefore && x.type === 'error').at(-1)?.message;
+    if (refused) return { ok: false, error: refused };
+    const now = found();
+    if (!now || now === before) return { ok: true };
+    return { ok: true, data: id === 'modal' ? modalFacts(now) : id === 'buckling' ? bucklingFacts(now) : id === 'plastic' ? { collapseFactor: now.collapseFactor, mechanism: now.isMechanism } : id === 'pdelta' ? { B2: now.b2Factor, stable: now.isStable, converged: now.converged } : {} };
+  }));
+
   /** Start a function from the list; a step-by-step topic opens the catalog at its group. */
-  function openFunction(id: string): void {
+  function openFunction(id: string, calculate = true): void {
     const fn = advFunction(id);
     if (!fn) return;
     const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults(), plastic: plasticRelease };
@@ -609,6 +632,7 @@
     advancedList.reveal(fn.group);
     noteOpening();
     selectedSecondOrder = !is3D && (id === 'buckling' || id === 'pdelta') ? id : null;
+    if (!calculate) return;
     switch (id) {
       case 'kinematic': uiStore.showKinematicPanel = true; return;
       case 'despiece':

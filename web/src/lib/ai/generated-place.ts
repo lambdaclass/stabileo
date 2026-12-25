@@ -1,6 +1,7 @@
 import { estimatedWheelLoadKn, type CraneInput } from './crane-loads';
 import { isSolidCircle } from '../section/solid-circle';
 import { modelStore } from '../store/model.svelte';
+import { familyOfMaterial } from '../model/building/typology-defaults';
 import { applyGeneratedModel } from '../store/generator-apply';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
 import { buildGenerated, generatedName, topologyOf, type GeneratedSpec } from './capabilities/parametric';
@@ -36,7 +37,8 @@ export function declareWeldedConnections(tubeJoints?: 'perimeter'): { threadedRo
   let threadedRods = 0;
   modelStore.bulkMutate(() => {
     for (const e of [...modelStore.elements.values()]) {
-      const sec = modelStore.sections.get(e.sectionId);
+      const sec = modelStore.sections.get(e.sectionId), material = modelStore.materials.get(e.materialId);
+      if (material && familyOfMaterial(material) === 'concrete') continue;
       // A tie («tensor») is a round bar threaded at its ends and held by a nut or a turnbuckle. Its
       // pretension is not declared: whether erection gives it one is the engineer's to say (D.1).
       if (sec && isSolidCircle(sec as never)) {

@@ -17,6 +17,7 @@ import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
 import { projectAids, type ProjectAids } from './project-aids';
+import type { AppCommandDoc } from './capabilities/app-tool';
 import { withReadableSites } from './capabilities/readable-sites';
 import { is3DWorkspace } from '../utils/workspace';
 import {
@@ -306,6 +307,9 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'ask') {
     return { snapshot: null, ask: outcome.ask, message: outcome.message, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'app') {
+    return { snapshot: null, app: outcome.call, message: outcome.message, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'compare') {
     return { snapshot: null, compare: outcome.compare, message: outcome.message, rawAiResponse: raw, meta };
   }
@@ -411,7 +415,8 @@ export async function buildModel(
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
   const aids = projectAids();
-  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro, aids);
+  const commands = opts.intent === 'ask' ? [] : opts.commands ?? [];
+  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro, aids, commands);
   const said = buildConversation(description, messages, solverDiagnostics, opts.images);
   const conversation = opts.intent
     ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${MODE_NOTE[opts.intent!]}` } : m))
@@ -422,14 +427,14 @@ export async function buildModel(
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: BUILD_MAX_TOKENS,
-    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro, aids) }),
+    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro, aids, commands) }),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,
   };
   const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro, aids, again);
+      return buildFromResponse(r, mode, current, pro, aids, commands, again);
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -465,14 +470,14 @@ function rawOf(resp: LlmResponse): string {
   return call ? `tool_call: ${call.name}(${JSON.stringify(call.input)})` : resp.text.trim();
 }
 
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, again: boolean): BuildModelResponse {
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean): BuildModelResponse {
   const meta = metaOf(resp);
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
   const call = resp.toolCalls[0];
   if (call) {
     const raw = rawOf(resp);
-    const outcome = outcomeFromToolCall(call.name, again ? withReadableSites(call.input, aids.site.codes) : call.input, current, pro, aids);
+    const outcome = outcomeFromToolCall(call.name, again ? withReadableSites(call.input, aids.site.codes) : call.input, current, pro, aids, commands);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
     return toBuildResponse(checked(outcome), raw, meta);
   }

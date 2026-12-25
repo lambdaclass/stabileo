@@ -17,6 +17,7 @@ import { AiActionError } from './limits';
 import { parseSite, siteSchema, type Site } from '../site';
 import { projectAids, type ProjectAids } from '../project-aids';
 import { footbridgeSections } from './footbridge-sections';
+import { concreteColumns, concreteColumnsSaid, withConcreteColumns, type ConcreteColumns } from './concrete-columns';
 import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
 import { t, tp } from '../../i18n';
@@ -89,6 +90,8 @@ export interface GeneratedSpec {
   gradeAsked?: string;
   /** Where a shed stands, for its wind and earthquake. */
   site?: Site;
+  /** A shed's columns of reinforced concrete, in place of their steel profile. */
+  concrete?: ConcreteColumns;
   /** Tube members' end joints declared welded all around (U = 1): a stated hypothesis of the knowledge path. */
   tubeJoints?: 'perimeter';
 }
@@ -283,7 +286,8 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   const spanM = num(o.span_m, 'span_m');
   const columns = obj(o.columns);
   const bracing = obj(o.bracing);
-  const columnKind = oneOf(columns.kind, ['solid', 'lattice'] as const, 'columns.kind', 'lattice');
+  const columnsOf = oneOf(columns.kind, ['solid', 'lattice', 'concrete'] as const, 'columns.kind', 'lattice');
+  const columnKind = columnsOf === 'lattice' ? 'lattice' : 'solid';
   const params: ShedParams = {
     ...DEFAULT_SHED_PARAMS,
     spanM,
@@ -319,6 +323,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   const topology = finite(generateShed(params));
   const aids = opts.aids ?? projectAids();
   const site = opts.site ?? parseSite(o.site, aids.site.codes);
+  const concrete = columnsOf === 'concrete' ? concreteColumns(columns, params.clearHeightM, aids.concreteGrade) : undefined;
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
     topology,
@@ -327,6 +332,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       ...(site ? { site } : {}),
+      ...(concrete ? { concrete } : {}),
     },
   };
 }
@@ -406,7 +412,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const emitted = emitModel(topology, { name, profiles, ...(material ? { material } : {}) });
   // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
   const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
-  const detailed = designedAsBuilt(withGrade.json, topology);
+  const detailed = designedAsBuilt(spec.concrete ? withConcreteColumns(withGrade.json, topology, spec.concrete) : withGrade.json, topology);
   // A footbridge's crosses are angles that take compression too: with no lateral load a tension-only
   // pair carries nothing, and the trusses' ends would stand on nothing but pinned webs.
   const asBuilt = spec.generator === 'footbridge'
@@ -571,7 +577,7 @@ export function generatedSummary(spec: GeneratedSpec, topology: Topology): strin
     const p = spec.params as ShedParams;
     const shed = tp('ai.gen.shedSummary', {
       span: p.spanM, frames: p.frames, bay: p.bayM, height: p.clearHeightM,
-      truss: t(`generator.truss.${p.truss.kind}`), columns: t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'),
+      truss: t(`generator.truss.${p.truss.kind}`), columns: spec.concrete ? concreteColumnsSaid(spec.concrete) : t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'),
       members,
     });
     const multi = (p.spans ?? 1) > 1 ? ` ${tp('ai.gen.shedSpans', { spans: p.spans ?? 1, width: (p.spans ?? 1) * p.spanM })}` : '';
@@ -649,7 +655,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
         bay_m: { type: 'number', description: 'Spacing between frames along the building, m' },
         frames: { type: 'integer', description: 'Number of transverse frames (length = bay_m × (frames − 1))' },
         clear_height_m: { type: 'number', description: 'Ground to the underside of the roof structure, m' },
-        columns: { type: 'object', properties: { kind: { type: 'string', enum: ['solid', 'lattice'] }, width_m: { type: 'number', description: 'Lattice column width, m' }, lacing: { type: 'string', enum: ['zigzag', 'parallel'] } } },
+        columns: { type: 'object', description: 'solid: a rolled steel profile. lattice: two steel chords and their lacing. concrete: reinforced concrete, rectangular, with the steel roof on it', properties: { kind: { type: 'string', enum: ['solid', 'lattice', 'concrete'] }, b: { type: 'number', description: 'Concrete column: width along the shed, m. Default 0.30 or height/20' }, h: { type: 'number', description: 'Concrete column: depth in the frame plane, m. Default 0.30 or height/12' }, concrete: { type: 'string', description: 'Concrete column: grade by designation. Default the project\'s' }, width_m: { type: 'number', description: 'Lattice column width, m' }, lacing: { type: 'string', enum: ['zigzag', 'parallel'] } } },
         truss: { type: 'object', properties: TRUSS_SHAPE },
         purlins: { type: 'boolean', description: 'Purlins between frames at the top-chord panel points. Default true' },
         eave_beams: { type: 'boolean', description: 'Longitudinal beams tying the column heads to the wall bracing. Default true' },
