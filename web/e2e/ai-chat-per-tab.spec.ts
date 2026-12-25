@@ -178,8 +178,8 @@ for (const [where, use] of [['a computer', {}], ['a phone', PHONE]] as const) {
       const drafted = await members(page);
       expect(drafted).toBeGreaterThan(20);
       await page.getByTestId('ai-apply').click();
-      await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 60_000 });
-      await expect.poll(() => page.evaluate(() => window.__stabileo.hasAnalysisResults()), { timeout: 60_000 }).toBe(true);
+      await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 30_000 });
+      await expect.poll(() => page.evaluate(() => window.__stabileo.hasAnalysisResults()), { timeout: 30_000 }).toBe(true);
       expect(await members(page)).toBe(drafted);
     });
   });
