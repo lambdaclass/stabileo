@@ -35,6 +35,7 @@ import { transverseToNodes, type MemberRef } from './member-loads';
 import { stabiliseOrphanRotations3D } from './orphan-rotations-3d';
 import { stripStabilisedReactions } from './stabilised-reactions';
 import { finishSolve3D } from './solve-finish';
+import { isCancel, slackHoldsLoad, withoutRowsOf, withSlackSoftened } from './slack-members';
 import { addConstraintConnectivity } from './constraint-connectivity';
 import { t } from '../i18n';
 import { G } from './dynamics/requests';
@@ -261,9 +262,12 @@ export function solveNonlinear3D(model: ModelData, input: SolverInput3D, solveLi
   let next = steps.next();
   while (!next.done) {
     const step = next.value;
-    const result = step.kind === 'linear' ? (step.reuse ? solveLinear : solve3D)(step.input)
-      : step.kind === 'ssi' ? solveSSI3D({ solver: step.input, soilSprings: step.soilSprings })
-      : solveCable3D(step.input, 50, 1e-8, step.densities, step.pretension);
+    let result: unknown;
+    try {
+      result = step.kind === 'linear' ? (step.reuse ? solveLinear : solve3D)(step.input)
+        : step.kind === 'ssi' ? solveSSI3D({ solver: step.input, soilSprings: step.soilSprings })
+        : solveCable3D(step.input, 50, 1e-8, step.densities, step.pretension);
+    } catch (e) { next = steps.throw(e); continue; }
     next = steps.next(result);
   }
   return next.value;
@@ -273,7 +277,11 @@ export function solveNonlinear3D(model: ModelData, input: SolverInput3D, solveLi
 export async function solveNonlinear3DAsync(model: ModelData, input: SolverInput3D, solveStep: (step: NonlinearStep) => Promise<any>): Promise<NonlinearResult> {
   const steps = nonlinearSteps(model, input);
   let next = steps.next();
-  while (!next.done) next = steps.next(await solveStep(next.value));
+  while (!next.done) {
+    let result: unknown;
+    try { result = await solveStep(next.value); } catch (e) { next = steps.throw(e); continue; }
+    next = steps.next(result);
+  }
   return next.value;
 }
 
@@ -376,12 +384,11 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
   const off = new Set<number>();
   const seen = new Map<string, number>();
   const stateKey = () => `${[...off].sort((a, b) => a - b).join(',')}|${[...lifted].sort((a, b) => a - b).join(',')}`;
-  let last: AnalysisResults3D | null = null;
+  let last: (() => AnalysisResults3D) | null = null;
   let prevKey = '';
   const maxIterations = Math.max(MAX_ITER, 2 * upliftNodes.length);
 
-  for (let it = 1; it <= maxIterations; it++) {
-    const trial = withoutMembers(base, off);
+  const prepared = (trial: SolverInput3D): SolverInput3D => {
     for (const [n, c] of curved) {
       for (const [sid, s] of trial.supports) {
         if (s.nodeId !== n) continue;
@@ -394,6 +401,12 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
     // A node that only one-way members held in rotation needs the same vanishing spring the
     // input builder gives any orphan rotation.
     if (oneWay.size || cables.size) stabiliseOrphanRotations3D(trial);
+    return trial;
+  };
+
+  for (let it = 1; it <= maxIterations; it++) {
+    let trial = prepared(withoutMembers(base, off));
+    let refused: unknown = null;
 
     let results: AnalysisResults3D;
     if (soilSprings.length) {
@@ -409,10 +422,21 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
       }
       results = yield { kind: 'linear', input: { ...trial, supports }, reuse: false };
     } else {
-      results = yield* linearSolve(trial);
+      try { results = yield* linearSolve(trial); } catch (e) {
+        if (!off.size || cables.size || isCancel(e)) throw e;
+        refused = e;
+        trial = prepared(withSlackSoftened(base, off));
+        try { results = yield { kind: 'linear', input: trial, reuse: false }; } catch (again) { throw isCancel(again) ? again : e; }
+      }
     }
     results = stripStabilisedReactions(results, trial);
-    last = results;
+    const solvedWithout = new Set(off);
+    const rows = (): AnalysisResults3D => {
+      if (refused && slackHoldsLoad(results, solvedWithout)) throw refused;
+      const lengths = [...new Set([...off, ...(refused ? solvedWithout : [])])].map((id) => ({ id, length: refs.get(id)?.axes.L ?? 0 }));
+      return withZeroRows(refused ? withoutRowsOf(results, solvedWithout) : results, lengths);
+    };
+    last = rows;
 
     let changed = false;
     // Members: out when they carry the wrong sign, back when their ends move the right way.
@@ -455,9 +479,8 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
     if (restore !== undefined) { lifted.delete(restore); changed = true; }
     else if (release !== undefined) { lifted.add(release); changed = true; }
 
-    const lengths = [...off].map((id) => ({ id, length: refs.get(id)?.axes.L ?? 0 }));
     if (!changed) {
-      return { results: withZeroRows(results, lengths), report: { converged: cablesConverged, iterations: it, lifted: [...lifted], slack: [...off], ...cableReport() } };
+      return { results: rows(), report: { converged: cablesConverged, iterations: it, lifted: [...lifted], slack: [...off], ...cableReport() } };
     }
     const key = stateKey();
     if (seen.has(key)) {
@@ -466,13 +489,12 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
       const a = new Set(key.split('|').flatMap((p) => p.split(',').filter(Boolean)));
       const b = new Set(prevKey.split('|').flatMap((p) => p.split(',').filter(Boolean)));
       const oscillating = [...new Set([...a, ...b])].filter((x) => !(a.has(x) && b.has(x))).map(Number);
-      return { results: withZeroRows(results, lengths), report: { converged: false, iterations: it, lifted: [...lifted], slack: [...off], oscillating, ...cableReport() } };
+      return { results: rows(), report: { converged: false, iterations: it, lifted: [...lifted], slack: [...off], oscillating, ...cableReport() } };
     }
     seen.set(key, it);
     prevKey = key;
   }
-  const lengths = [...off].map((id) => ({ id, length: refs.get(id)?.axes.L ?? 0 }));
-  return { results: withZeroRows(last!, lengths), report: { converged: false, iterations: maxIterations, lifted: [...lifted], slack: [...off], ...cableReport() } };
+  return { results: last!(), report: { converged: false, iterations: maxIterations, lifted: [...lifted], slack: [...off], ...cableReport() } };
 }
 
 // ─── The solve-only sections for stiffness modifiers ──────────────

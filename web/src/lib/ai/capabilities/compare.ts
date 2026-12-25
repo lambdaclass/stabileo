@@ -1,7 +1,7 @@
 import { AiActionError } from './limits';
 import { isPlainObject } from './actions';
 import { tp } from '../../i18n';
-import { parseShed, generatedSummary, type GeneratedSpec } from './parametric';
+import { parseShed, generatedSummary, type GeneratedSpec, type ParseOptions } from './parametric';
 
 export const COMPARE_TOOL = 'compare_shed_options';
 export const MAX_OPTIONS = 4;
@@ -27,7 +27,7 @@ function merged(base: Record<string, unknown>, changes: Record<string, unknown>)
   return out;
 }
 
-export function parseCompare(input: unknown): CompareSpec {
+export function parseCompare(input: unknown, opts: ParseOptions = {}): CompareSpec {
   const o = isPlainObject(input) ? input : {};
   const base = isPlainObject(o.base) ? o.base : fail('base is required: the create_shed parameters every option shares');
   const list = Array.isArray(o.options) ? o.options : [];
@@ -35,7 +35,7 @@ export function parseCompare(input: unknown): CompareSpec {
   const options = list.map((raw, k) => {
     const v = isPlainObject(raw) ? raw : {};
     const label = typeof v.label === 'string' && v.label.trim() ? v.label.trim().slice(0, 80) : `${k + 1}`;
-    const { spec, topology } = parseShed({ ...merged(base as Record<string, unknown>, isPlainObject(v.changes) ? v.changes : {}), interpretation: label });
+    const { spec, topology } = parseShed({ ...merged(base as Record<string, unknown>, isPlainObject(v.changes) ? v.changes : {}), interpretation: label }, opts);
     return { label, spec, summary: generatedSummary(spec, topology) };
   });
   return { options };

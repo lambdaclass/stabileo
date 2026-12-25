@@ -56,3 +56,9 @@ export async function correctSteelRun(port: SheetPort, still: () => boolean): Pr
   if (port.error && port.error !== 'steelSheet.error.stopped') return { kind: 'failed', error: port.error };
   return { kind: 'cancelled' };
 }
+
+/** How a correction ended, for the panel: nothing fails but members are held back (second order, data) is neither «every profile verifies» nor «no members to check». */
+export function correctionSaid(stopped: FixRun['stopped'], pending: number): { key: string; tone: 'success' | 'warning' } {
+  if (pending > 0 && (stopped === 'verified' || stopped === 'nothingChecked')) return { key: 'ai.steel.fix.verifiedPending', tone: 'warning' };
+  return { key: `ai.steel.fix.${stopped}`, tone: stopped === 'verified' ? 'success' : 'warning' };
+}

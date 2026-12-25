@@ -11,6 +11,7 @@ import { ecRoofLive } from './roof-live';
 import { EC_PARTITIONS, ecPartition } from '../families/partitions';
 import { msg, round } from '../message';
 import { EN1991_1_1 } from './refs';
+import { ecLowRise } from './low-rise';
 
 const TITLES: Readonly<Record<EcFamily, Record<'basis' | 'loads' | 'wind' | 'snow', string>>> = {
   eurocode: { basis: 'EN 1990', loads: 'EN 1991-1-1', wind: 'EN 1991-1-4', snow: 'EN 1991-1-3' },
@@ -61,6 +62,7 @@ function modules(f: EcFamily): AnyLoadCode[] {
     adapterId: ID[f].wind, role: 'wind', family: 'eurocode', edition: EDITION[f].wind, title: TITLES[f].wind,
     sections: { site: uk ? 'NA.2.4, 4.3, 4.5' : '4.2, 4.3, 4.5', pressure: '7.2.2' },
     plan: (input, levels, sink) => planEcWind(f, input, levels, sink),
+    lowRise: (building, codeInputs) => ecLowRise(f, building, codeInputs),
     defaults: { basicSpeed: 45, exposure: 'B', enclosure: 'enclosed' },
   };
   const snow: SnowCode = {

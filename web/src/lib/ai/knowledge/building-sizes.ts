@@ -3,8 +3,8 @@ import { rcBeam, rcColumn, rcSlab, rcSlabPanel } from './predimension';
 import { DEFAULT_CODE, framedPanel } from './rc-sizing';
 import { param, RULES, type KnowledgeCode } from './rules';
 
-/** Moderate seismicity and up (INPRES-CIRSOC 103 zones 2 to 4): where the books' seismic minimums apply. */
-export const isSeismic = (zone: number | undefined, code: KnowledgeCode = DEFAULT_CODE) => (zone ?? 0) >= param(RULES.rcBeamSeismic, 'seismicZoneFrom', code);
+/** Moderate seismicity and up, by the place's own code or INPRES-CIRSOC 103's zones 2 to 4: where the books' seismic minimums apply. */
+export const isSeismic = (s: Pick<BuildingSpec, 'seismicZone' | 'seismicDesign'>, code: KnowledgeCode = DEFAULT_CODE) => !!s.seismicDesign || (s.seismicZone ?? 0) >= param(RULES.rcBeamSeismic, 'seismicZoneFrom', code);
 
 export interface BuildingSizes {
   column: { b: number; h: number };
@@ -22,11 +22,11 @@ const gaps = (axes: readonly number[]) => axes.slice(1).map((a, i) => a - axes[i
  * foundation, and at least the side a corner column needs at the tallest storey not to be slender.
  * One size per kind, as the grid spec holds them.
  */
-export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | 'levels' | 'seismicZone'>, code: KnowledgeCode = DEFAULT_CODE): BuildingSizes {
+export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | 'levels' | 'seismicZone' | 'seismicDesign'>, code: KnowledgeCode = DEFAULT_CODE): BuildingSizes {
   const gx = gaps(s.axesX), gy = gaps(s.axesY);
   const longest = Math.max(...gx, ...gy, 1);
   const continuous = gx.length > 1 || gy.length > 1;
-  const seismic = isSeismic(s.seismicZone, code);
+  const seismic = isSeismic(s, code);
   const beam = rcBeam({ spanM: longest, continuous, seismic, code });
   // Every bay rests on its four beams (the grid spec refuses a slab edge without one); each side is continuous where a bay lies past it.
   let slab = rcSlab(1, 1, true, false, code);

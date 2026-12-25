@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ATLAS_SCHEMA, APP_WEB, atlasTable, queryAtlas, useAtlas, type AtlasTable } from '../atlas';
+import { te } from '../../../i18n/engine-text';
 import { findProfile } from '../../../engine/generators/profile-resolve';
 
 describe('the truss atlas', () => {
@@ -50,15 +51,17 @@ describe('the truss atlas', () => {
     expect(a.inDomain && a.rows[0]!.tooDeep).toBe(a.inDomain && a.rows[0]!.depthM > 3);
   });
 
-  it('never reads between scenarios: a suction not computed is out of domain, with the values that were', () => {
+  it('never reads between scenarios: a suction not computed is out of domain, and said', () => {
     const a = queryAtlas({ spanM: 24, liveKnM2: 1, suctionKnM2: 0.9 });
     expect(a.inDomain).toBe(false);
     if (a.inDomain) return;
-    expect(a.reasons[0]).toMatch(/suctionKnM2 0\.9 was not computed .*computed: 0, 0\.6, 1\.2, 1\.8/);
+    expect(a.reasons).toEqual([{ key: 'knowledge.out.suction', params: { v: 0.9 } }]);
     const lateral = queryAtlas({ spanM: 24, liveKnM2: 1, lateral: true });
-    expect(!lateral.inDomain && lateral.reasons[0]).toMatch(/no roof suction/);
+    expect(!lateral.inDomain && lateral.reasons).toEqual([{ key: 'knowledge.out.lateral' }]);
     const far = queryAtlas({ spanM: 60, liveKnM2: 1 });
-    expect(!far.inDomain && far.reasons.join(' ')).toMatch(/span 60 m is outside/);
+    expect(!far.inDomain && far.reasons).toEqual([{ key: 'knowledge.out.span', params: { v: 60, min: expect.any(Number), max: expect.any(Number) } }]);
+    const braced = queryAtlas({ spanM: 24, liveKnM2: 1, spacingM: 7, bottomBracing: 'supports' });
+    expect(!braced.inDomain && braced.reasons.map((m) => te(m))).toEqual(['truss spacing of 7 m, not among those studied']);
     expect('rows' in far).toBe(false);
   });
 

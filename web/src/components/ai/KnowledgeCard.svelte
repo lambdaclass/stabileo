@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
+  import { te } from '../../lib/i18n/engine-text';
   import type { Knowledge } from '../../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice } from '../../lib/ai/knowledge/brief';
 
@@ -53,7 +54,7 @@
   {#if best}
     <p class="line" data-testid="ai-knowledge-studied">{tp('knowledge.studied', { typology: best.typology, r: num(best.spanOverDepth), min: num(best.band[0]), max: num(best.band[1]), kg: num(best.kgM2) })}</p>
   {:else if !knowledge.atlas.inDomain}
-    <p class="line muted" data-testid="ai-knowledge-outside">{tp('knowledge.outside', { reasons: knowledge.atlas.reasons.join('; ') })}</p>
+    <p class="line muted" data-testid="ai-knowledge-outside">{tp('knowledge.outside', { reasons: knowledge.atlas.reasons.map(te).join('; ') })}</p>
   {/if}
   {#each knowledge.warnings ?? [] as w (w)}
     {#if WARN[w]}<p class="line warn" data-testid="ai-knowledge-warning">{t(WARN[w])}</p>{/if}
@@ -75,6 +76,7 @@
   {:else}
     <p class="line" data-testid="ai-knowledge-chosen">{t(`knowledge.choice.${chosen}`)}</p>
   {/if}
+  {#if knowledge.basis?.startingPoint}<p class="line warn" data-testid="ai-knowledge-start">{tp('knowledge.basis.startingPoint', knowledge.basis.startingPoint)}</p>{/if}
   <p class="line warn" data-testid="ai-knowledge-hypothesis">{t('knowledge.tubeJoints')}</p>
   <p class="hint">{t('knowledge.experimental')}</p>
 </div>

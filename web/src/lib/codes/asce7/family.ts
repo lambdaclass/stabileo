@@ -10,6 +10,7 @@ import { asce7RoofLive } from './roof-live';
 import { ASCE7_PARTITION_MIN, asce7Partition } from '../families/partitions';
 import { msg, round } from '../message';
 import { A7 } from './refs';
+import { asce7LowRise } from './low-rise';
 
 const TITLE = 'ASCE/SEI 7-22';
 const base = { family: 'aci-aisc', edition: '7-22', title: TITLE } as const;
@@ -43,6 +44,7 @@ export const ASCE7_LOADS: ImposedLoadCode = {
 export const ASCE7_WIND: WindCode = {
   ...base, adapterId: ADAPTER.wind, role: 'wind', sections: { site: '§26.5–26.10', pressures: '§27.3', cases: 'Figure 27.3-8' },
   plan: (input, levels, sink) => planAsce7Wind(input, levels, sink),
+  lowRise: asce7LowRise,
   defaults: { basicSpeed: 0, exposure: WIND_DEFAULTS.exposure, enclosure: WIND_DEFAULTS.enclosure },
 };
 

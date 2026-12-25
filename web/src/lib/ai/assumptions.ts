@@ -1,19 +1,24 @@
 import { i18n, t, tp } from '../i18n';
 import { BUILDING_LIMITS, SIZE_RANGES, buildingCounts, type BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
-import { DEFAULT_STEEL_GRADE, type GeneratedSpec } from './capabilities/parametric';
+import type { GeneratedSpec } from './capabilities/parametric';
+import { projectAids } from './project-aids';
 import type { ShedParams } from '../engine/generators/shed';
 import type { TrussParams } from '../engine/generators/truss-topology';
 import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ, type FootbridgeParams } from '../engine/generators/footbridge';
-import { WIND_SPEED_RANGE, type Site } from './site';
+import { readingText, readingsOf, siteCodesOf, SITE_ROLES, withSiteValue, type Site } from './site';
+import { loadCodeFor } from '../codes/families';
+import { te } from '../i18n/engine-text';
+import { regulationsStore } from '../store/regulations.svelte';
+import type { PlacedNotes } from './generated-place';
 import { TIE_PROFILE, TIE_SPACING_M } from './capabilities/chord-ties';
 
 /** Where a value in a draft came from: the person's own words, the AI's choice, or a rule of the app. */
 export type AssumptionSource = 'message' | 'assistant' | 'app';
 
-export type EditableField = 'column.b' | 'column.h' | 'beam.b' | 'beam.h' | 'slabThickness' | 'wallThickness' | 'deadLoad' | 'liveLoad' | 'windSpeed' | 'seismicZone';
+export type EditableField = 'column.b' | 'column.h' | 'beam.b' | 'beam.h' | 'slabThickness' | 'wallThickness' | 'deadLoad' | 'liveLoad' | `site.${string}`;
 
-export interface EditableValue { field: EditableField; value: number; unit: 'cm' | 'kN/m²' | 'm/s' | '' }
+export interface EditableValue { field: EditableField; value: number; unit: string; label?: string }
 
 export interface Assumption {
   key: string;
@@ -177,7 +182,7 @@ export function assumptionLines(list: readonly Assumption[]): string[] {
 }
 
 /** What a generated structure assumes (a shed, a truss, a vault…), each with where it came from. */
-export function generatedAssumptions(g: GeneratedSpec, text: string, material: string, pro = true): Assumption[] {
+export function generatedAssumptions(g: GeneratedSpec, text: string, material: string, pro = true, notes: PlacedNotes = { leftOut: [], toCheck: [] }): Assumption[] {
   const out: Assumption[] = [];
   const truss = (p: Omit<TrussParams, 'spanM'>) => tp('ai.as.trussValue', {
     kind: t(`generator.truss.${p.kind}`), web: t(`generator.webPattern.${p.webPattern}`),
@@ -213,7 +218,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   }
   const names = [...new Set(Object.values(g.profiles))];
   out.push({ key: 'profiles', label: t('ai.as.profiles'), value: names.join(', '), source: g.profilesGiven.length ? 'assistant' : 'app' });
-  out.push({ key: 'material', label: t('ai.as.material'), value: material, source: material && text.toLowerCase().includes(material.toLowerCase()) ? 'message' : g.gradeId !== DEFAULT_STEEL_GRADE ? 'assistant' : 'app' });
+  out.push({ key: 'material', label: t('ai.as.material'), value: material, source: material && text.toLowerCase().includes(material.toLowerCase()) ? 'message' : g.gradeId !== projectAids().steelGrade ? 'assistant' : 'app' });
   out.push({ key: 'connections', label: t('ai.as.connections'), value: t('ai.as.connectionsValue'), source: 'app' });
   if (g.generator === 'footbridge' && g.deadLoad !== null && g.liveLoad !== null) {
     out.push(
@@ -228,34 +233,38 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'dead', label: t('ai.as.roofDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },
       { key: 'live', label: t('ai.as.roofLive'), value: `${fmt(g.liveLoad)} kN/m²`, source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, unit: 'kN/m²' }] },
       { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
-      ...(g.generator === 'shed' && pro ? siteAssumptions(g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' as const }]),
+      ...(g.generator === 'shed' && pro ? siteAssumptions((g.params as ShedParams).purlins === false ? null : g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' as const }]),
     );
   } else {
     out.push({ key: 'loads', label: t('ai.as.loads'), value: t('ai.as.noLoads'), source: 'app' });
   }
+  const note = (label: string) => (m: Parameters<typeof te>[0], k: number): Assumption => ({ key: `${label}-${k}`, label: t(`ai.as.${label}`), value: te(m), source: 'app' });
+  out.push(...notes.leftOut.map(note('leftOut')), ...notes.toCheck.map(note('toCheck')));
   for (const r of g.replaced) out.push({ key: `replaced-${r.role}`, label: t('ai.as.profileReplaced'), value: tp('ai.as.profileReplacedValue', { asked: r.asked, used: r.used }), source: 'app' });
   return out;
 }
 
-/** A shed's place and what it brings: the wind and the earthquake, or that neither is there. */
-function siteAssumptions(site: Site | undefined, text: string): Assumption[] {
-  if (!site) return [{ key: 'lateral', label: t('ai.as.lateral'), value: t('ai.as.noSite'), source: 'app' }];
+/** A shed's place and what each of the project's codes reads off it, or that no action of the place is there; null for a roof with no purlins to take them. */
+function siteAssumptions(site: Site | undefined | null, text: string): Assumption[] {
+  if (!site) return [{ key: 'lateral', label: t('ai.as.lateral'), value: t(site === null ? 'ai.as.noPurlins' : 'ai.as.noSite'), source: 'app' }];
   const named = text.toLowerCase().includes(site.place.split(',')[0]!.trim().toLowerCase());
-  return [
-    { key: 'site', label: t('ai.as.site'), value: site.place, source: named ? 'message' : 'assistant' },
-    {
-      key: 'windSite', label: t('ai.as.windSite'),
-      value: tp('ai.as.windSiteValue', { v: fmt(site.windSpeed), exposure: site.exposure, enclosure: t(`ai.as.enclosure.${site.enclosure}`) }),
-      source: [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/gi)].some((m) => Number(m[1]!.replace(',', '.')) === site.windSpeed) ? 'message' : 'assistant',
-      edit: [{ field: 'windSpeed', value: site.windSpeed, unit: 'm/s' }],
-    },
-    {
-      key: 'seismic', label: t('ai.as.seismic'),
-      value: site.seismicZone === 0 ? t('ai.as.seismicZone0') : tp('ai.as.seismicValue', { zone: site.seismicZone, soil: site.siteClass, group: site.group }),
-      source: 'assistant',
-      edit: [{ field: 'seismicZone', value: site.seismicZone, unit: '' }],
-    },
-  ];
+  const speeds = [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/gi)].map((m) => Number(m[1]!.replace(',', '.')));
+  const rows = SITE_ROLES.flatMap((role): Assumption[] => {
+    const id = Object.keys(site.codes).find((x) => loadCodeFor(x)?.role === role) ?? siteCodesOf(regulationsStore.roles)[role];
+    const readings = id ? readingsOf(site, id) : [];
+    if (!id || !readings.length) return [];
+    const value = id === 'inpres103-2018' && site.codes[id]?.zone === 0 ? t('ai.as.seismicZone0') : [
+      ...readings.map((r) => readingText(r, fmt)),
+      ...(role === 'wind' ? [t(`ai.as.enclosure.${site.enclosure}`)] : []),
+    ].join(' · ');
+    const edit = readings.filter((r) => r.editable).map((r): EditableValue => ({ field: `site.${r.param}`, value: r.value as number, unit: r.unit, label: r.label }));
+    return [{
+      key: `${role}Site`, label: tp(`ai.as.siteBy.${role}`, { code: loadCodeFor(id)?.title ?? '' }), value,
+      source: role === 'wind' && readings.some((r) => r.param === 'wind_speed_m_s' && speeds.includes(r.value as number)) ? 'message' : readings.every((r) => r.fromTable) ? 'app' : 'assistant',
+      ...(edit.length ? { edit } : {}),
+    }];
+  });
+  return [{ key: 'site', label: t('ai.as.site'), value: site.place, source: named ? 'message' : 'assistant' }, ...rows];
 }
 
 /** The generated spec with the roof loads and the site values the person changed. */
@@ -263,13 +272,6 @@ export function generatedWithEdits(g: GeneratedSpec, edits: Partial<Record<Edita
   const load = (v: number | undefined, was: number | null) => (was === null || v === undefined || !Number.isFinite(v) ? was : clamp(v, [0, 20]));
   const out = { ...g, deadLoad: load(edits.deadLoad, g.deadLoad), liveLoad: load(edits.liveLoad, g.liveLoad) };
   if (!g.site) return out;
-  const speed = edits.windSpeed, zone = edits.seismicZone;
-  return {
-    ...out,
-    site: {
-      ...g.site,
-      ...(speed !== undefined && Number.isFinite(speed) ? { windSpeed: clamp(speed, WIND_SPEED_RANGE) } : {}),
-      ...(zone !== undefined && Number.isFinite(zone) ? { seismicZone: clamp(Math.round(zone), [0, 4]) as Site['seismicZone'] } : {}),
-    },
-  };
+  const site = Object.entries(edits).reduce((acc, [field, v]) => (field.startsWith('site.') && typeof v === 'number' && Number.isFinite(v) ? withSiteValue(acc, field.slice(5), v) : acc), g.site);
+  return { ...out, site };
 }

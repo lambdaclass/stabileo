@@ -1,6 +1,7 @@
 import { AiActionError } from '../capabilities/limits';
 import { isPlainObject } from '../capabilities/actions';
-import { parseSite, SITE_SCHEMA, type Site } from '../site';
+import { parseSite, siteSchema, type Site } from '../site';
+import { projectAids, type ProjectAids } from '../project-aids';
 
 export const KNOWLEDGE_BRIEF_TOOL = 'knowledge_brief';
 export const OBJECTIVES = ['weight', 'profiles', 'joints', 'deflection'] as const;
@@ -42,17 +43,17 @@ function num(v: unknown, name: string, lo: number, hi: number, fallback?: number
   return v as number;
 }
 
-export function parseBrief(input: unknown): KnowledgeBrief {
+export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): KnowledgeBrief {
   const o = isPlainObject(input) ? input : fail('must be an object');
   const kind = o.kind === 'shed' || o.kind === 'truss' ? o.kind : fail('kind must be shed or truss');
   const objective = (OBJECTIVES as readonly string[]).includes(o.objective as string) ? (o.objective as Objective) : 'weight';
   const deflection = o.deflection === undefined ? 300 : num(o.deflection, 'deflection', 0, 1000);
-  const site = kind === 'shed' && o.site !== undefined ? parseSite(o.site) : undefined;
+  const site = kind === 'shed' && o.site !== undefined ? parseSite(o.site, aids.site.codes) : undefined;
   return {
     kind, spanM: num(o.span_m, 'span_m', 3, 120),
     ...(kind === 'shed' ? { lengthM: num(o.length_m, 'length_m', 3, 400), clearHeightM: num(o.clear_height_m, 'clear_height_m', 2, 30, 6) } : {}),
     ...(o.spacing_m !== undefined ? { spacingM: num(o.spacing_m, 'spacing_m', 1, 15) } : {}),
-    liveKnM2: num(o.live_load, 'live_load', 0, 10, 0.96),
+    liveKnM2: num(o.live_load, 'live_load', 0, 10, aids.roofLive.kNm2),
     deadKnM2: num(o.dead_load, 'dead_load', 0, 10, 0.25),
     deflection, objective,
     ...(site ? { site } : {}),
@@ -62,7 +63,7 @@ export function parseBrief(input: unknown): KnowledgeBrief {
   };
 }
 
-export function briefToolDefinition(interpretation: Record<string, unknown>, pro: boolean) {
+export function briefToolDefinition(interpretation: Record<string, unknown>, aids: ProjectAids = projectAids()) {
   return {
     name: KNOWLEDGE_BRIEF_TOOL,
     description: 'For a steel shed, warehouse or roof truss, write the brief instead of the structure: the app looks up the solutions computed ahead for similar trusses, builds two or three options with its generators, sizes and checks them with the steel sheet in the project\'s code and ranks them by the objective, with no rule of thumb. The person chooses how to go on. Use create_shed or create_roof_truss only when they ask to skip it',
@@ -74,14 +75,14 @@ export function briefToolDefinition(interpretation: Record<string, unknown>, pro
         length_m: { type: 'number', description: 'A shed\'s length, m' },
         clear_height_m: { type: 'number', description: 'A shed\'s clear height, m. Default 6' },
         spacing_m: { type: 'number', description: 'Between frames or trusses, m; leave it out for the app to choose' },
-        live_load: { type: 'number', description: 'Roof live load, kN/m². Default 0.96' },
+        live_load: { type: 'number', description: `Roof live load of maintenance${aids.roofLive.code ? ` by ${aids.roofLive.code}` : ''}, kN/m². Default ${aids.roofLive.kNm2}` },
         dead_load: { type: 'number', description: 'Superimposed dead load, kN/m². Default 0.25' },
         deflection: { type: 'number', description: 'Deflection limit as the divisor of the span (300 for L/300, 0 for none). Default 300' },
         wind_suction_kn_m2: { type: 'number', description: 'Net wind suction on the roof, kN/m², when known; leave it out for gravity alone' },
         bottom_chord_bracing: { type: 'string', enum: ['each', 'every2', 'supports'], description: 'Where the bottom chord is braced out of plane: at every node (default), every second node, or only at the supports' },
         max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' },
         objective: { type: 'string', enum: [...OBJECTIVES], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' },
-        ...(pro ? { site: SITE_SCHEMA } : {}),
+        site: siteSchema(aids.site.codes, aids.site.titles),
         interpretation,
       },
       required: ['kind', 'span_m', 'interpretation'],

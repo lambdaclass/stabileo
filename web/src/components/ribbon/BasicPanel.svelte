@@ -21,6 +21,7 @@
   import SheetGrab from '../SheetGrab.svelte';
   import { AI_SHEET_VH } from '../../lib/ai/phone-sheet';
   import AiDrawer from '../AiDrawer.svelte';
+  import { aiTabs } from '../../lib/ai/chat-tabs.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
   import { panelTrail } from '../../lib/advanced/panel-trail.svelte';
 
@@ -300,7 +301,7 @@
     {:else if panel === 'project'}
       <ToolbarProject flat />
     {:else if panel === 'ai'}
-      <AiDrawer docked />
+      {#key aiTabs.panelKey}<AiDrawer docked />{/key}
     {:else if panel === 'data'}
       <DataTable bind:activeTab={dataTab} />
     {/if}

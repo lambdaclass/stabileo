@@ -3,12 +3,12 @@
   import { t, i18n } from '../../lib/i18n';
   import { forgetChat, storedChats, type SavedChat } from '../../lib/ai/chat-archive';
 
-  let { current, onResume, onBack }: { current: string; onResume: (c: SavedChat) => void; onBack: () => void } = $props();
+  let { open, onResume, onBack }: { /** The conversations on screen in some tab: not offered to a second one. */ open: string[]; onResume: (c: SavedChat) => void; onBack: () => void } = $props();
 
   let chats = $state.raw<SavedChat[] | null>(null);
 
   onMount(() => {
-    void storedChats().then((all) => { chats = all.filter((c) => c.id !== current); }).catch(() => { chats = []; });
+    void storedChats().then((all) => { chats = all.filter((c) => !open.includes(c.id)); }).catch(() => { chats = []; });
   });
 
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));

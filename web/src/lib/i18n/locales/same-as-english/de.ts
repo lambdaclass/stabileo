@@ -714,7 +714,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.aiPage.title',
   'admin.aiPage.status',
   "ai.as.storeysValue",
-  "ai.as.windSite",
   "ai.as.material",
   'ai.as.wind',
   'planRead.beta',
@@ -751,4 +750,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'secondOpinion.program.sap2000',
   'secondOpinion.program.etabs',
   'secondOpinion.col.mode',
+  'ai.as.siteBy.wind',
+  'ai.site.leftOut',
+  'ai.site.list',
 ];

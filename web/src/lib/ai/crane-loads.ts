@@ -118,20 +118,20 @@ export function estimatedWheelLoadKn(capacityT: number): number {
  * The vertical impact on the largest wheel loads. CIRSOC 101-2025 §4.9.2: 25 % run from a cab or by
  * remote control, 10 % by an electric pendant. ASCE 7-22 §4.9.3: none for a hand-geared crane, else by
  * service class (§4.9.3.1), 10 % for A, B and C, 25 % for D, E and F. The class is not read from the
- * operation: without it an ASCE 7 crane has no impact to take (`impactProblem`).
+ * operation: without it an ASCE 7 crane takes the largest, 25 % (`impactAssumed`).
  */
 export function craneImpact(input: Pick<CraneInput, 'operation' | 'code' | 'serviceClass'>): number {
   if (input.code === 'asce7') {
     if (input.operation === 'hand') return 0;
-    return input.serviceClass && 'DEF'.includes(input.serviceClass) ? 0.25 : 0.1;
+    return input.serviceClass && 'ABC'.includes(input.serviceClass) ? 0.1 : 0.25;
   }
   return input.operation === 'pendant' ? 0.1 : 0.25;
 }
 
-/** What keeps a crane's impact from being read under its code: the service class ASCE 7-22 needs, or a hand-run crane CIRSOC 101-2025 does not list. */
-export function impactProblem(input: Pick<CraneInput, 'operation' | 'code' | 'serviceClass'>): 'serviceClass' | 'handCirsoc' | null {
-  if (input.code === 'asce7') return input.operation !== 'hand' && !input.serviceClass ? 'serviceClass' : null;
-  return input.operation === 'hand' ? 'handCirsoc' : null;
+/** The datum a crane's impact is read by and nobody gave, or a hand-run crane under CIRSOC 101-2025, which does not list one: the largest impact is taken. */
+export function impactAssumed(input: Pick<CraneInput, 'operation' | 'code' | 'serviceClass'>): 'class' | 'hand' | null {
+  if (input.code === 'asce7') return input.operation !== 'hand' && !input.serviceClass ? 'class' : null;
+  return input.operation === 'hand' ? 'hand' : null;
 }
 
 /**

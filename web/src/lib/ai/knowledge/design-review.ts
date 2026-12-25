@@ -344,7 +344,7 @@ function review(f: Frame, opts: DesignOptions): DesignFinding[] {
 export function reviewBuilding(s: BuildingSpec | PlanBuildingSpec, opts: DesignOptions = {}): DesignFinding[] {
   const code = opts.code ?? DEFAULT_CODE;
   const frame = 'kind' in s ? fromPlan(s, code) : fromGrid(s, code);
-  const out = review(frame, { ...opts, code, seismic: opts.seismic ?? isSeismic(s.seismicZone, code) });
+  const out = review(frame, { ...opts, code, seismic: opts.seismic ?? isSeismic(s, code) });
   return 'kind' in s ? [...out, ...asBuilt(s, frame, code)] : out;
 }
 

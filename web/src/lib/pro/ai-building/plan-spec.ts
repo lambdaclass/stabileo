@@ -1,7 +1,7 @@
 import { tp, t } from '../../i18n';
 import { AiActionError, promptLabel } from '../../ai/capabilities/limits';
 import { isPlainObject } from '../../ai/capabilities/actions';
-import { BUILDING_LIMITS, seismicZoneOf, type SeismicZoneNumber } from './spec';
+import { BUILDING_LIMITS, seismicDesignOf, seismicZoneOf, type SeismicZoneNumber } from './spec';
 import { LANDING_RESTS, type LandingRest } from '../../model/building/landing-rest';
 
 export type XY = [number, number];
@@ -27,6 +27,8 @@ export interface PlanBuildingSpec {
   liveLoad: number;
   /** INPRES-CIRSOC 103 seismic zone of the site, 0 to 4, when the AI knows it. */
   seismicZone?: SeismicZoneNumber;
+  /** The place asks for ductile concrete by its own code, where that code has no INPRES-CIRSOC zones. */
+  seismicDesign?: boolean;
 }
 
 const SLAB_TYPES: readonly SlabType[] = ['solid', 'joist', 'waffle', 'hollowCore'];
@@ -67,7 +69,7 @@ function inRange(name: keyof typeof RANGES, value: number): number {
   return value;
 }
 
-const KNOWN = new Set(['levels', 'columns', 'walls', 'beams', 'slabs', 'stairs', 'dead_load', 'live_load', 'seismic_zone']);
+const KNOWN = new Set(['levels', 'columns', 'walls', 'beams', 'slabs', 'stairs', 'dead_load', 'live_load', 'seismic_zone', 'seismic_design']);
 
 /** A building given by coordinates on the plan (m), level by level, as the plan drawing places it. */
 export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
@@ -163,7 +165,7 @@ export function parsePlanBuildingSpec(input: unknown): PlanBuildingSpec {
   const members = columns.reduce((n, c) => n + storeys(c.from, c.to), 0) + beams.length;
   if (members > BUILDING_LIMITS.members) fail('ai.bld.tooBig', { n: members, max: BUILDING_LIMITS.members });
   const seismicZone = seismicZoneOf(p.seismic_zone);
-  return { kind: 'plan', levels, columns, walls, beams, slabs, stairs, deadLoad, liveLoad, ...(seismicZone !== undefined ? { seismicZone } : {}) };
+  return { kind: 'plan', levels, columns, walls, beams, slabs, stairs, deadLoad, liveLoad, ...(seismicZone !== undefined ? { seismicZone } : {}), ...(seismicDesignOf(p.seismic_design) ? { seismicDesign: true } : {}) };
 }
 
 const counted = (what: string, n: number) => tp(`ai.sum.bld.${what}.${n === 1 ? 'one' : 'other'}`, { n });

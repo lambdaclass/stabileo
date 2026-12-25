@@ -16,7 +16,8 @@
   import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
   import { aiTakesImages } from '../lib/ai/client';
   import { dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
-  import { aiChat, type ChatMessage } from '../lib/ai/chat-session.svelte';
+  import type { ChatMessage } from '../lib/ai/chat-session.svelte';
+  import { aiTabs } from '../lib/ai/chat-tabs.svelte';
   import type { SavedChat } from '../lib/ai/chat-archive';
   import AiChatHistory from './ai/AiChatHistory.svelte';
   import { planReading } from '../lib/plan-reading/store.svelte';
@@ -41,7 +42,7 @@
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
   import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
   import { steelSheets } from '../lib/store/steel-sheets.svelte';
-  import { correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
+  import { correctionSaid, correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
   import { checksContext } from '../lib/ai/review-risk';
   import { steelCoverage } from '../lib/review/senior-review';
   import type { SteelSheet } from '../lib/steel-sheets/sheet';
@@ -61,7 +62,9 @@
   import { buildingSummary } from '../lib/pro/ai-building/spec';
   import { planBuildingSummary } from '../lib/pro/ai-building/plan-spec';
   import { examplesUi } from '../lib/store/examples-ui.svelte';
-  import { aiExamples } from '../lib/ai/examples';
+  import { aiExamples, examplePlace } from '../lib/ai/examples';
+  import { regulationsStore } from '../lib/store/regulations.svelte';
+  import { workingCountry } from '../lib/store/working-country';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
   import { placeBridge } from '../lib/ai/bridge-place';
@@ -88,7 +91,6 @@
    */
   let { docked = false }: { docked?: boolean } = $props();
 
-  const aiEnabled = $derived(aiKeys.active !== null || aiBackendConfigured);
   let showKeySettings = $state(false);
   $effect(() => {
     if (authStore.aiServiceEnabled && authStore.isAuthenticated) void aiService.refresh();
@@ -96,7 +98,7 @@
   });
   const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' } as const;
 
-  const chat = aiChat;
+  const chat = aiTabs.current();
   const tray = chat.tray;
   const comparedModels = chat.comparedModels;
   chat.watch();
@@ -106,23 +108,26 @@
   const MAX_MESSAGE_LENGTH = 2000;
   const MAX_CHAT_HISTORY = 50;
 
-  const is3DMode = $derived(uiStore.is3DWorkspace);
-  const aiAnalysisMode = $derived(is3DMode ? '3d' : '2d');
-  const hasResults = $derived(
-    is3DMode
-      ? resultsStore.results3D !== null
-      : resultsStore.results !== null
-  );
+  /** Read as they are now: an answer may land after the panel it was asked from is gone, where a derived value no longer changes. */
+  const now = {
+    get aiEnabled() { return aiKeys.active !== null || aiBackendConfigured; },
+    get is3DMode() { return uiStore.is3DWorkspace; },
+    get hasResults() { return (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null; },
+    get inPro() { return uiStore.analysisMode === 'pro'; },
+    get hasModel() { return modelStore.nodes.size > 0 && modelStore.elements.size > 0; },
+    get modelBusy() { return chat.comparing || chat.sizingIndex >= 0 || chat.reviewing || chat.applying; },
+  };
 
-
-  $effect(() => () => restoreDraftView());
+  $effect(() => {
+    untrack(() => { if (chat.pendingDraft) quietDraftView(); });
+    return () => { if (chat.shown) restoreDraftView(); };
+  });
   const takesImages = $derived(aiTakesImages());
-  const inPro = $derived(uiStore.analysisMode === 'pro');
   let dragging = $state(false);
 
-  $effect(() => { tray.dxfReader = inPro ? dxfAttachment : null; });
+  $effect(() => { tray.dxfReader = now.inPro ? dxfAttachment : null; });
 
-  const readsPlans = $derived(__PUBLIC_FEATURES__.planReading && inPro);
+  const readsPlans = $derived(__PUBLIC_FEATURES__.planReading && now.inPro);
 
   function routePlans(files: File[]): File[] {
     const plans = files.filter((f) => planFileKind(f));
@@ -134,9 +139,9 @@
 
   function offerFiles(files: File[]) {
     if (readsPlans && files.some((f) => planFileKind(f) === 'pdf')) { void tray.add(files); return true; }
-    const images = files.filter((f) => f.type.startsWith('image/') || (inPro && isDxfFile(f)));
+    const images = files.filter((f) => f.type.startsWith('image/') || (now.inPro && isDxfFile(f)));
     if (images.length === 0) return false;
-    if (!aiEnabled || chat.buildLoading || chat.pendingDraft) return true;
+    if (!now.aiEnabled || chat.buildLoading || chat.pendingDraft) return true;
     if (!takesImages) tray.refuse('unavailable');
     else void tray.add(images);
     return true;
@@ -226,7 +231,7 @@
 
   function answerAsk(index: number, answer: { reading: string[]; choices: string[]; decideForMe: boolean }) {
     const msg = chat.messages[index];
-    if (!msg?.ask || msg.answered || chat.buildLoading) return;
+    if (!msg?.ask || msg.answered || chat.buildLoading || refusedByOtherTab()) return;
     msg.answered = true;
     const ask = $state.snapshot(msg.ask) as AskSpec;
     const corrected = ask.reading.flatMap((r, k) => { const now = answer.reading[k]?.trim() || r.value; return now !== r.value ? [`${r.label}: ${now}`] : []; });
@@ -258,13 +263,14 @@
 
   function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
     return placeDraft(() => {
-      const placed = draftBuilding(spec, { reading: chat.reading && chat.readingTab === tabManager.activeTabId ? chat.reading : null });
+      const placed = draftBuilding(spec, { reading: chat.reading });
       noteRefused('refused' in placed ? (placed.refused as string[]) : [], 'problems' in placed ? (placed.problems as string[]) : []);
     });
   }
 
   /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
   function placeDraft(place: () => void): Record<string, unknown> {
+    tabManager.dropRestoredSolve();
     const before = historyStore.lastStep;
     chat.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
     noteRefused([]);
@@ -290,9 +296,9 @@
     const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
     const spec = generated ?? withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
     let draft: Record<string, unknown>;
-    let material = concreteName();
+    let placed: ReturnType<typeof placeGenerated> | undefined;
     try {
-      draft = generated ? placeDraft(() => { material = placeGenerated(generated, new Date().toISOString()).material; }) : placeBuilding(spec as AnyBuildingSpec);
+      draft = generated ? placeDraft(() => { placed = placeGenerated(generated, new Date().toISOString()); }) : placeBuilding(spec as AnyBuildingSpec);
     } catch (e: any) {
       restoreDraftView();
       frameModel();
@@ -313,7 +319,7 @@
       msg.building = b;
       msg.changeSummary = 'kind' in b ? planBuildingSummary(b) : buildingSummary(b);
     }
-    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material, inPro) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
+    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', placed!.material, now.inPro, placed!.notes) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
     msg.findings = [...draftFindings(!generated), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
     const entry = msg.turn === undefined ? undefined : chat.history[msg.turn];
@@ -334,7 +340,7 @@
     }
   }
 
-  $effect(() => () => { finishReplay(); clearLivePreview(); });
+  $effect(() => () => { if (chat.shown) { finishReplay(); clearLivePreview(); } });
 
   function startStream() {
     chat.streamPhase = null;
@@ -345,36 +351,38 @@
   /** The project an AI answer was asked for: an answer arriving after another project opened is not placed in it. */
   let streamEpoch: number | null = null;
   function projectChanged(epoch: number): boolean {
-    if (modelStore.loadEpoch === epoch) return false;
+    if (chat.mark.epoch === epoch) return false;
     chat.messages.push({ role: 'system', tone: 'info', text: t('ai.projectChanged') });
     scrollChatToBottom();
     return true;
   }
   function onStreamProgress(p: LlmProgress) {
-    if (streamEpoch !== null && modelStore.loadEpoch !== streamEpoch) return;
+    if (streamEpoch !== null && chat.mark.epoch !== streamEpoch) return;
     chat.streamPhase = p.phase;
     if (p.input === undefined) return;
     const now = performance.now();
     if (now - chat.lastCountAt < 200) return;
     chat.lastCountAt = now;
     chat.streamCounts = countDraft(p.input);
-    if (buildReplay.live) showLivePreview(previewOf(p.tool, p.input));
+    if (chat.shown && buildReplay.live) showLivePreview(previewOf(p.tool, p.input));
   }
   function revealDraft() {
     if (buildReplay.live) void playReplay();
   }
 
   /** To the end of the conversation, or to the start of its last message when that one is taller than the panel. */
-  function scrollChatToBottom() {
-    // Read again when the timer fires: the panel may have closed in between.
-    setTimeout(() => {
+  function scrollChatToBottom() { chat.said = untrack(() => chat.said) + 1; }
+  $effect(() => {
+    void chat.said;
+    if (!chatContainer) return;
+    const timer = setTimeout(() => {
       if (!chatContainer) return;
       const last = [...chatContainer.querySelectorAll('.chat-msg')].at(-1);
       const start = last ? last.getBoundingClientRect().top - chatContainer.getBoundingClientRect().top + chatContainer.scrollTop - 8 : 0;
       chatContainer.scrollTop = Math.min(chatContainer.scrollHeight, start);
     }, 50);
-  }
-  $effect(() => { if (chatContainer) untrack(scrollChatToBottom); });
+    return () => clearTimeout(timer);
+  });
 
   // ─── Validation ───
 
@@ -466,17 +474,43 @@
 
   // ─── Model context for edit actions ───
 
-  const hasModelOnCanvas = $derived(modelStore.nodes.size > 0 && modelStore.elements.size > 0);
-  const examples = $derived(aiExamples(inPro ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane', hasModelOnCanvas));
+  const examples = $derived(aiExamples(now.inPro ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane', now.hasModel, !!regulationsStore.roles.seismic.adapterId));
+  const exampleText = (key: string) => tp(key, { place: examplePlace(regulationsStore.roles, workingCountry()) });
 
   // ─── Build handler ───
+
+  /** Stabileo's service takes one request at a time for an account: while another tab has one, this one is told and not sent. */
+  function refusedByOtherTab(): boolean {
+    const name = aiTabs.askingElsewhere(chat);
+    if (name === null) return false;
+    toldBusy = tp('ai.tabs.asking', { name });
+    chat.buildError = toldBusy;
+    return true;
+  }
+  let toldBusy: string | null = null;
+  $effect(() => {
+    if (aiTabs.askingElsewhere(chat) !== null || toldBusy === null) return;
+    if (untrack(() => chat.buildError) === toldBusy) chat.buildError = null;
+    toldBusy = null;
+  });
+
+  /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
+  const needsModel = (r: BuildModelResponse) => !!(r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
+
+  /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
+  async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
+    const resp = await aiTabs.ask(chat, run);
+    if (chat.shown) clearLivePreview();
+    aiTabs.announce(chat);
+    return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
+  }
 
   /**
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
   async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; keepReading?: boolean } = {}) {
-    if (chat.buildLoading || tray.pending > 0 || modelBusy) return;
+    if (chat.buildLoading || tray.pending > 0 || now.modelBusy || refusedByOtherTab()) return;
     const images = tray.items;
     const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
@@ -495,7 +529,7 @@
       chat.pendingDraft = null;
       chat.pendingIndex = -1;
     }
-    examplesUi.dismissStart(tabManager.activeTabId);
+    examplesUi.dismissStart(chat.tabId);
     const balanceBefore = aiService.account?.balance_micros ?? null;
 
     chat.messages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
@@ -526,12 +560,12 @@
     let sent = '';
 
     try {
-      const mode = aiAnalysisMode;
+      const mode = now.is3DMode ? '3d' : '2d';
       // A building is corrected from its parameters, which the AI has; the drafted model would only crowd it out.
       const parametric = !!(correcting?.building || correcting?.generated);
-      const withModel = hasModelOnCanvas && !parametric;
+      const withModel = now.hasModel && !parametric;
       const selection = withModel ? selectionContext() : null;
-      const digest = withModel && hasResults && !opts.checks?.length ? modelDigest(null) : '';
+      const digest = withModel && now.hasResults && !opts.checks?.length ? modelDigest(null) : '';
       const ctx = withModel ? { ...buildModelContext(modelStore), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
@@ -540,11 +574,11 @@
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
       const history = historyToSend(chat.history);
-      const epoch = modelStore.loadEpoch;
+      const { epoch } = chat.mark;
       streamEpoch = epoch;
-      const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) });
+      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: now.inPro, onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) }));
+      if (!resp) return;
 
-      clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       if (projectChanged(epoch)) return;
       rememberExchange(sent, images, resp);
@@ -565,16 +599,15 @@
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         if (correcting) replacePending(correcting);
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
-        // The options are sized under the project's codes and steel; under codes the rules do not cover, none are offered and the panel says why.
         const basis = steelBasis();
-        if (!basis.ok) {
-          chat.messages.push({ role: 'system', tone: 'warning', text: tp(basis.refusal.key, basis.refusal.params as never) });
-          scrollChatToBottom();
+        if (!basis) {
+          chat.messages.push({ role: 'system', tone: 'info', text: t('knowledge.basis.none') });
+          draftAlternative(plainAlternative(brief), { request }, 'The project has no basis code to combine loads by, so no option can be sized: the app built your brief with its generator, without loads');
           return;
         }
         chat.messages.push({
           role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
-          knowledge: { brief, knowledge: knowledgeFor(brief, basis.value), chosen: null },
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis), chosen: null },
           rawAiResponse: resp.rawAiResponse,
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
         });
@@ -692,7 +725,7 @@
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       recordFailure(e);
       if (e instanceof AiToolCallError && sent) rememberFailure(sent, images, e);
-      if (correcting && !chat.pendingDraft) {
+      if (chat.shown && correcting && !chat.pendingDraft) {
         restoreDraftView();
         frameModel();
       }
@@ -706,9 +739,10 @@
         if (e.name === 'AiServiceError' && e.status === 409) chat.messages.push({ role: 'system', tone: 'warning', text: msg, release: 'offered' });
         else chat.messages.push({ role: 'ai', text: friendly });
       }
+      aiTabs.announce(chat);
       scrollChatToBottom();
     } finally {
-      clearLivePreview();
+      if (chat.shown) clearLivePreview();
       chat.buildLoading = false;
       chat.abortController = null;
     }
@@ -747,7 +781,9 @@
     let solved: Awaited<ReturnType<typeof runGlobalSolve>> | undefined;
     try {
       // Asked here, where the draft was applied: an experimental crane or a solve past the budget.
-      solved = await solveAsking();
+      const run = await chat.onScreen(() => solveAsking());
+      if (!run) return;
+      solved = run.value;
     } catch (e: any) {
       // The draft stays pending, as it was, so it can still be applied again or cancelled.
       chat.buildError = e?.message || t('ai.fixFailed');
@@ -764,7 +800,7 @@
     chat.justApplied = true;
 
     // Capture solver diagnostics for potential "Fix issues"
-    const is3D = is3DMode;
+    const is3D = now.is3DMode;
     // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
     const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
     const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
@@ -791,10 +827,15 @@
     const msg = chat.messages[index];
     if (!msg) return Promise.resolve(undefined);
     msg.review = 'running';
-    msg.reviewedOn = modelKey();
     const pending = new Promise<SeniorReview | undefined>((done) => setTimeout(async () => {
       let review: SeniorReview | undefined;
-      try { review = await seniorReview({ startingProfiles }); } catch { review = undefined; }
+      try {
+        review = (await chat.onScreen(async () => {
+          if (!now.hasResults) await solveNow();
+          msg.reviewedOn = modelKey();
+          return seniorReview({ startingProfiles });
+        }))?.value;
+      } catch { review = undefined; }
       msg.review = review;
       scrollChatToBottom();
       done(review);
@@ -833,7 +874,7 @@
 
   const outcomeText = (r: { kind: 'cancelled' | 'busy' } | { kind: 'failed'; error: string }) => (r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled');
 
-  const modelKey = () => `${modelStore.loadEpoch}|${modelStore.modelVersion}`;
+  const modelKey = () => { void modelStore.loadEpoch; void modelStore.modelVersion; const m = chat.mark; return `${m.epoch}|${m.version}`; };
   /** A review taken of a model since edited: its steel actions would read the model as it is now, not the one reviewed. */
   const outdated = (msg: ChatMessage) => msg.reviewedOn !== undefined && msg.reviewedOn !== modelKey();
 
@@ -845,7 +886,7 @@
 
   /** Checks every steel member with the steel sheet, on request, and puts what this run read in the review it was asked from. */
   async function verifySteel(index: number) {
-    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    if (now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
     const msg = chat.messages[index];
     if (!msg || !msg.review || msg.review === 'running' || outdated(msg)) return;
     watchSteel(index);
@@ -863,7 +904,7 @@
 
   /** Corrects the failing profiles as the steel sheet does, round after round, and reviews the result of this run. */
   async function sizeSteel(index: number) {
-    if (modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    if (now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
     const msg = chat.messages[index];
     if (!msg || outdated(msg)) return;
     watchSteel(index);
@@ -880,11 +921,9 @@
       // «Every profile verifies» only when nothing was held back: members still to confirm (second order, data) are said.
       // Every member not read counts, those the sheet leaves out by their section or designation included.
       const held = run.sheet ? steelCoverage(run.sheet).pending : 0;
-      const verifiedButHeld = run.stopped === 'verified' && held > 0;
+      const { key, tone } = correctionSaid(run.stopped, held);
       chat.messages.push({
-        role: 'system',
-        tone: run.stopped === 'verified' && !verifiedButHeld ? 'success' : 'warning',
-        text: verifiedButHeld ? tp('ai.steel.fix.verifiedPending', { rounds: run.rounds, n: run.changes.length, held }) : tp(`ai.steel.fix.${run.stopped}`, { rounds: run.rounds, n: run.changes.length }),
+        role: 'system', tone, text: tp(key, { rounds: run.rounds, n: run.changes.length, held }),
         ...(changes || run.stuck.length ? { detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') } : {}),
       });
       reviewed = chat.messages[chat.messages.length - 1]!;
@@ -901,11 +940,9 @@
     if (review && sheet && chat.messages.includes(reviewed) && held && held !== 'running') reviewed.review = withSteelSheet(held, sheet, false);
   }
 
-  const modelBusy = $derived(chat.comparing || chat.sizingIndex >= 0 || chat.reviewing || chat.applying);
-
   async function compareInto(index: number, spec: CompareSpec) {
     const at = chat.messages[index];
-    if (modelBusy || chat.pendingDraft || !at) return;
+    if (now.modelBusy || chat.pendingDraft || !at) return;
     const id = ++chat.compareSeq;
     at.compareId = id;
     chat.comparing = true;
@@ -934,7 +971,7 @@
   async function takeCompared(index: number, k: number) {
     const at = chat.messages[index];
     const r = at?.compareId === undefined ? undefined : comparedModels.get(at.compareId)?.[k];
-    if (!r || !at || modelBusy || chat.pendingDraft) return;
+    if (!r || !at || now.modelBusy || chat.pendingDraft) return;
     chat.comparing = true;
     try {
       await takeOption(r);
@@ -965,19 +1002,19 @@
   }
 
   /** An option of the brief as the draft, remembered as the generator call that builds it. */
-  function draftAlternative(alt: Alternative, from: ChatMessage, choice: KnowledgeChoice) {
+  function draftAlternative(alt: Alternative, from: Pick<ChatMessage, 'request'>, why: string) {
     chat.history = [
       ...chat.history,
-      { role: 'user', content: `[The person chose "${choice}" on your brief: ${alt.label}]` },
+      { role: 'user', content: `[${why}: ${alt.label}]` },
       { role: 'assistant', content: draftTurn(alt.summary, alt.call) },
     ];
-    let placed = { material: '', assumptionKeys: [] as string[] };
+    let placed: ReturnType<typeof placeGenerated> | undefined;
     const draft = placeDraft(() => { placed = placeGenerated(alt.spec, new Date().toISOString()); });
     chat.pendingDraft = draft;
     pushDraftMessage({
       role: 'ai', text: alt.summary, changeSummary: alt.summary, rawAiResponse: `tool_call: ${alt.call.name}(${JSON.stringify(alt.call.input)})`,
-      draft, request: from.request ?? '', generated: alt.spec, generatorAssumptions: placed.assumptionKeys,
-      assumptions: generatedAssumptions(alt.spec, from.request ?? '', placed.material, inPro),
+      draft, request: from.request ?? '', generated: alt.spec, generatorAssumptions: placed!.assumptionKeys,
+      assumptions: generatedAssumptions(alt.spec, from.request ?? '', placed!.material, now.inPro, placed!.notes),
     }, undefined, null);
     scrollChatToBottom();
   }
@@ -985,7 +1022,8 @@
   async function chooseKnowledge(index: number, c: KnowledgeChoice) {
     const msg = chat.messages[index];
     const k = msg?.knowledge;
-    if (!msg || !k || k.chosen || modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    if (!msg || !k || k.chosen || now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    if (c === 'explore' && refusedByOtherTab()) return;
     k.chosen = c;
     const brief = $state.snapshot(k.brief) as KnowledgeBrief;
     const known = $state.snapshot(k.knowledge) as Knowledge;
@@ -994,7 +1032,7 @@
       return;
     }
     if (c === 'use' || c === 'plain') {
-      draftAlternative(c === 'use' ? known.alternatives[0]! : plainAlternative(brief), msg, c);
+      draftAlternative(c === 'use' ? known.alternatives[0]! : plainAlternative(brief), msg, `The person chose "${c}" on your brief`);
       return;
     }
     const alts = c === 'compare' ? known.alternatives : optimizeAlternatives(brief, known);
@@ -1023,10 +1061,10 @@
   }
 
   $effect(() => {
-    if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || chat.buildLoading || modelBusy || !aiEnabled) return;
+    if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || chat.buildLoading || now.modelBusy || !now.aiEnabled) return;
+    if (planHandoff.pending.tab !== chat.tabId || aiTabs.askingElsewhere(chat) !== null) return;
     const p = planHandoff.take()!;
     chat.reading = p.reading;
-    chat.readingTab = tabManager.activeTabId;
     chat.planFiles = [];
     tray.take();
     if (chat.pendingDraft) handleCancel();
@@ -1053,8 +1091,10 @@
   }
 
   async function handleFixIssues() {
-    if (chat.lastSolverDiagnostics.length === 0 || chat.buildLoading) return;
+    if (chat.lastSolverDiagnostics.length === 0 || chat.buildLoading || refusedByOtherTab()) return;
     chat.buildLoading = true;
+    const ac = new AbortController();
+    chat.abortController = ac;
     startStream();
     chat.buildError = null;
     chat.justApplied = false;
@@ -1065,13 +1105,13 @@
     scrollChatToBottom();
 
     try {
-      const mode = aiAnalysisMode;
-      const digest = hasModelOnCanvas && hasResults ? modelDigest(null) : '';
-      const ctx = hasModelOnCanvas ? { ...buildModelContext(modelStore), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
-      const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
-      const epoch = modelStore.loadEpoch;
+      const mode = now.is3DMode ? '3d' : '2d';
+      const digest = now.hasModel && now.hasResults ? modelDigest(null) : '';
+      const ctx = now.hasModel ? { ...buildModelContext(modelStore), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
+      const currentSnap = now.hasModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
+      const { epoch } = chat.mark;
       streamEpoch = epoch;
-      const resp = await buildModel(
+      const resp = await answered(() => buildModel(
         'Fix the solver issues in this model',
         i18n.locale,
         mode,
@@ -1079,11 +1119,11 @@
         currentSnap,
         historyToSend(chat.history),
         chat.lastSolverDiagnostics,
-        undefined,
-        { pro: inPro, onProgress: onStreamProgress },
-      );
+        ac.signal,
+        { pro: now.inPro, onProgress: onStreamProgress },
+      ));
+      if (!resp) return;
 
-      clearLivePreview();
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       if (projectChanged(epoch)) return;
 
@@ -1145,11 +1185,14 @@
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       recordFailure(e);
       if (e instanceof AiToolCallError) rememberFailure('Fix the solver issues', [], e);
-      chat.messages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
+      if (e.name === 'AbortError') chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
+      else chat.messages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
+      aiTabs.announce(chat);
       scrollChatToBottom();
     } finally {
-      clearLivePreview();
+      if (chat.shown) clearLivePreview();
       chat.buildLoading = false;
+      chat.abortController = null;
     }
   }
 
@@ -1188,11 +1231,11 @@
     scrollChatToBottom();
   }
   function showGeneratedDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
-    const spec = resp.generated!;
-    let placed = { material: '', assumptionKeys: [] as string[] };
+    const spec = $state.snapshot(resp.generated!) as GeneratedSpec;
+    let placed: ReturnType<typeof placeGenerated> | undefined;
     const draft = placeDraft(() => { placed = placeGenerated(spec, new Date().toISOString()); });
     chat.pendingDraft = draft;
-    const kept = carryHandEdits(generatedAssumptions(spec, request, placed.material, inPro), before?.assumptions ?? [], before?.edited ?? []);
+    const kept = carryHandEdits(generatedAssumptions(spec, request, placed!.material, now.inPro, placed!.notes), before?.assumptions ?? [], before?.edited ?? []);
     pushDraftMessage({
       role: 'ai',
       text: resp.message,
@@ -1201,7 +1244,7 @@
       draft,
       request,
       generated: spec,
-      generatorAssumptions: placed.assumptionKeys,
+      generatorAssumptions: placed!.assumptionKeys,
       assumptions: kept.list,
       ...(kept.edited.length ? { edited: kept.edited } : {}),
       meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
@@ -1216,12 +1259,13 @@
     // Switch analysis mode if snapshot specifies it
     const snapshotMode = (snapshot as any).analysisMode;
     const snapshotIs3D = is3DWorkspace(snapshotMode);
-    if (snapshotIs3D && !is3DMode) {
+    if (snapshotIs3D && !now.is3DMode) {
       uiStore.analysisMode = uiStore.appMode === 'pro' ? 'pro' : '3d';
-    } else if (snapshotMode === '2d' && is3DMode) {
+    } else if (snapshotMode === '2d' && now.is3DMode) {
       uiStore.analysisMode = '2d';
     }
 
+    tabManager.dropRestoredSolve();
     // Clear results and restore model atomically (preserves materialId/sectionId on elements)
     resultsStore.clear();
     modelStore.restore(snapshot);
@@ -1241,26 +1285,28 @@
 
   /** The app's review of the solved model, and the AI's reading of it when an AI is set up; solves first when there are no results. */
   async function reviewTurn(text: string) {
-    if (chat.reviewing || chat.buildLoading || chat.pendingDraft || !hasModelOnCanvas) return;
+    if (chat.reviewing || chat.buildLoading || chat.pendingDraft || !now.hasModel) return;
     chat.reviewing = true;
     chat.justApplied = false;
-    examplesUi.dismissStart(tabManager.activeTabId);
+    examplesUi.dismissStart(chat.tabId);
     chat.messages.push({ role: 'user', text: text || t('ai.chip.review') });
     scrollChatToBottom();
     try {
-      if (!hasResults) {
+      if (!now.hasResults) {
         chat.messages.push({ role: 'system', tone: 'info', text: t('ai.review.solving') });
         scrollChatToBottom();
-        const outcome = await solveNow();
+        const run = await chat.onScreen(() => solveNow());
+        if (!run) return;
+        const outcome = run.value;
         if (!outcome.ok) {
           chat.messages.push({ role: 'system', tone: 'error', text: t('ai.review.solveFailed'), detail: outcome.error });
           return;
         }
       }
-      chat.messages.push({ role: 'ai', text: t('ai.review.intro'), ...(aiEnabled ? { aiReview: 'running' as const } : {}) });
+      chat.messages.push({ role: 'ai', text: t('ai.review.intro'), ...(now.aiEnabled ? { aiReview: 'running' as const } : {}) });
       const at = chat.messages.length - 1;
       reviewInto(at);
-      if (aiEnabled) await aiReviewInto(at);
+      if (now.aiEnabled) await aiReviewInto(at);
     } finally {
       chat.reviewing = false;
       scrollChatToBottom();
@@ -1273,18 +1319,28 @@
     msg.aiReview = 'running';
     msg.aiReviewError = undefined;
     try {
-      const results = is3DMode ? resultsStore.results3D : resultsStore.results;
-      if (!results) throw new Error(t('ai.noResults'));
       // The model concludes under the app's checks: told what they found, and never below their risk.
       const senior = (await reviewsPending.get(msg)) ?? (msg.review && msg.review !== 'running' ? msg.review : undefined);
       const items = senior?.items ?? [];
       const context = checksContext(items);
       // The model's own conclusion is kept as it came; the card raises it to the checks on hand
       // whenever they change (a steel sheet read later, a correction), never at this moment only.
-      const epoch = modelStore.loadEpoch;
-      const answer = await reviewModel(buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), i18n.locale, context || undefined);
+      const read = await chat.onScreen(async () => {
+        if (!now.hasResults) await solveNow();
+        const results = now.is3DMode ? resultsStore.results3D : resultsStore.results;
+        if (!results) throw new Error(t('ai.noResults'));
+        return { artifact: buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), epoch: chat.mark.epoch };
+      });
+      if (!read) return;
+      const { artifact, epoch } = read.value;
+      const other = aiTabs.askingElsewhere(chat);
+      if (other !== null) throw new Error(tp('ai.tabs.asking', { name: other }));
+      const ac = new AbortController();
+      chat.reviewAbort = ac;
+      const answer = await aiTabs.ask(chat, () => reviewModel(artifact, i18n.locale, context || undefined, ac.signal));
+      aiTabs.announce(chat);
       // Another project opened while the AI read this one: its reading is of a model no longer on hand.
-      if (modelStore.loadEpoch !== epoch) { msg.aiReview = null; msg.aiReviewError = t('ai.projectChanged'); return; }
+      if (chat.mark.epoch !== epoch) { msg.aiReview = null; msg.aiReviewError = t('ai.projectChanged'); return; }
       msg.aiReview = answer;
     } catch (e) {
       msg.aiReview = null;
@@ -1295,7 +1351,7 @@
   /** Lets go of the account's request the service still holds, which one cut on its way leaves behind. */
   async function releaseStuck(index: number) {
     const msg = chat.messages[index];
-    if (!msg || msg.release !== 'offered') return;
+    if (!msg || msg.release !== 'offered' || refusedByOtherTab()) return;
     msg.release = 'running';
     try {
       await aiApi.releaseInFlight();
@@ -1333,12 +1389,13 @@
       if (opts.text === undefined) chat.input = '';
       return;
     }
+    if (chosen !== 'review' && refusedByOtherTab()) return;
     if (chosen === 'review' && !chat.pendingDraft) {
       if (opts.text === undefined) chat.input = '';
       void reviewTurn(text);
       return;
     }
-    if (opts.text === undefined && !chat.buildLoading && !modelBusy && tray.pending === 0) chat.input = '';
+    if (opts.text === undefined && !chat.buildLoading && !now.modelBusy && tray.pending === 0) chat.input = '';
     void handleBuildSend({ text, intent: chat.pendingDraft || chosen === 'auto' || chosen === 'review' ? undefined : chosen });
   }
 
@@ -1369,7 +1426,7 @@
     </div>
   {/if}
 
-  {#if aiEnabled}
+  {#if now.aiEnabled}
     <AiPanelHeader
       status={aiKeys.active ? (aiKeys.active.service
         ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatTokens(aiService.account?.balance_micros ?? 0, i18n.locale) })
@@ -1381,17 +1438,17 @@
       newDisabled={chat.busy || chat.messages.length === 0}
       onHistory={() => { showKeySettings = false; showChats = true; }}
       historyDisabled={chat.busy}
-      onHandoff={hasModelOnCanvas && !chat.pendingDraft && !chat.buildLoading ? copyForAssistant : undefined}
+      onHandoff={now.hasModel && !chat.pendingDraft && !chat.buildLoading ? copyForAssistant : undefined}
     />
   {/if}
 
-  {#if (!aiEnabled || showKeySettings) && !chat.pendingDraft}
+  {#if (!now.aiEnabled || showKeySettings) && !chat.pendingDraft}
     <div class="drawer-body">
-      <AiKeySettings onDone={aiEnabled ? () => (showKeySettings = false) : undefined} />
+      <AiKeySettings onDone={now.aiEnabled ? () => (showKeySettings = false) : undefined} />
     </div>
   {:else if showChats && !chat.busy}
     <div class="drawer-body">
-      <AiChatHistory current={chat.id} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
+      <AiChatHistory open={aiTabs.openIds()} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
     </div>
   {:else}
     <div
@@ -1410,17 +1467,17 @@
           <div class="chat-empty">
             <span class="chat-empty-mark" aria-hidden="true">△</span>
             <p class="chat-empty-title">
-              {hasModelOnCanvas ? t('ai.emptyChange') : t('ai.emptyBuild')}
+              {now.hasModel ? t('ai.emptyChange') : t('ai.emptyBuild')}
             </p>
             {#if examples.bestAt}<p class="chat-empty-hint" data-testid="ai-best-at">{t(examples.bestAt)}</p>{/if}
-            {#if inPro && takesImages}<p class="chat-empty-hint">{t('ai.attach.hintPro')}</p>{/if}
+            {#if now.inPro && takesImages}<p class="chat-empty-hint">{t('ai.attach.hintPro')}</p>{/if}
             <div class="chat-empty-chips">
               {#each examples.keys as k (k)}
                 <button
                   class="chat-chip"
-                  disabled={!aiEnabled}
-                  onclick={() => (chat.input = t(k))}
-                >{t(k)}</button>
+                  disabled={!now.aiEnabled}
+                  onclick={() => (chat.input = exampleText(k))}
+                >{exampleText(k)}</button>
               {/each}
             </div>
           </div>
@@ -1459,13 +1516,13 @@
             {/if}
             {#if msg.review}
               {#if outdated(msg) && msg.review !== 'running'}<p class="review-outdated" data-testid="senior-outdated">{t('ai.review.outdated')}</p>{/if}
-              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!chat.pendingDraft || outdated(msg)} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
+              <SeniorReviewCard review={msg.review} sizing={now.modelBusy} blocked={!!chat.pendingDraft || outdated(msg)} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.aiReview !== undefined}
               <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
             {/if}
             {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
-              <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
+              <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
             {/if}
             {#if msg.ask}
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !chat.buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
@@ -1504,22 +1561,22 @@
 
       {#if chat.pendingDraft}
         <div class="draft-actions">
-          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft || chat.buildLoading || chat.applying} data-testid="ai-apply">{t('pro.apply')}</button>
+          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!now.aiEnabled || editingDraft || chat.buildLoading || chat.applying} data-testid="ai-apply">{t('pro.apply')}</button>
           <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={chat.buildLoading || chat.applying} data-testid="ai-discard">{t('ai.draft.discard')}</button>
         </div>
       {/if}
 
       <AiBuildStatus waiting={chat.buildLoading} phase={chat.streamPhase} counts={chat.streamCounts} startedAt={chat.buildStartedAt} />
       <div class="composer-area">
-        {#if !chat.pendingDraft && !chat.buildLoading && !chat.reviewing && chat.messages.length > 0 && (hasModelOnCanvas || (chat.justApplied && chat.lastSolverDiagnostics.length > 0))}
+        {#if !chat.pendingDraft && !chat.buildLoading && !chat.reviewing && chat.messages.length > 0 && (now.hasModel || (chat.justApplied && chat.lastSolverDiagnostics.length > 0))}
           <div class="next-actions" data-testid="ai-next-actions">
             {#if chat.justApplied && chat.lastSolverDiagnostics.length > 0}
-              <button type="button" class="next-chip fix-issues-btn" onclick={handleFixIssues} disabled={!aiEnabled}>
+              <button type="button" class="next-chip fix-issues-btn" onclick={handleFixIssues} disabled={!now.aiEnabled}>
                 {chat.lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: chat.lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
               </button>
             {/if}
-            {#if hasModelOnCanvas}
-              <button type="button" class="next-chip" onclick={() => void reviewTurn('')} data-testid="ai-review-now">{hasResults ? t('ai.chip.review') : t('ai.chip.solveReview')}</button>
+            {#if now.hasModel}
+              <button type="button" class="next-chip" onclick={() => void reviewTurn('')} data-testid="ai-review-now">{now.hasResults ? t('ai.chip.review') : t('ai.chip.solveReview')}</button>
             {/if}
           </div>
         {/if}
@@ -1530,20 +1587,20 @@
           </div>
         {/if}
         <AiAttachmentStrip {tray} />
-        {#if hasModelOnCanvas && !chat.pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
+        {#if now.hasModel && !chat.pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
           <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
         {/if}
         <AiComposer
           bind:value={chat.input}
           bind:mode={chat.mode}
           placeholder={chat.pendingDraft ? t('ai.draft.correctPlaceholder') : t('ai.composer.placeholder')}
-          disabled={!aiEnabled || chat.buildLoading || editingDraft || modelBusy}
-          canSend={aiEnabled && (!!chat.input.trim() || tray.items.length > 0) && tray.pending === 0 && !editingDraft && !modelBusy}
+          disabled={!now.aiEnabled || chat.buildLoading || editingDraft || now.modelBusy}
+          canSend={now.aiEnabled && (!!chat.input.trim() || tray.items.length > 0) && tray.pending === 0 && !editingDraft && !now.modelBusy}
           loading={chat.buildLoading}
           correcting={!!chat.pendingDraft}
           {tray}
           {takesImages}
-          attachDisabled={!aiEnabled || chat.buildLoading || modelBusy}
+          attachDisabled={!now.aiEnabled || chat.buildLoading || now.modelBusy}
           onSend={() => send()}
           onStop={handleAbortBuild}
           onPaste={handlePaste}

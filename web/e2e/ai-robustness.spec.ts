@@ -96,16 +96,17 @@ test.describe('@slow The AI panel under the things people do', () => {
     await expect(page.getByTestId('ai-senior-review').last()).toBeVisible({ timeout: 60_000 });
   });
 
-  test('a draft still on its way when another project is opened lands in neither: the new project stays empty', async ({ pro: page }) => {
+  test('a draft still on its way when another project is opened in its tab is not placed: the project stays as it was opened', async ({ pro: page }) => {
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     await withKey(page, held);
     await ask(page);
-    await page.getByTestId('tab-switcher').click();
-    await page.getByTestId('tab-switcher-new').click();
+    await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+    const opened = await nodes(page);
+    expect(opened).toBeGreaterThan(0);
     release();
     await expect(page.getByText(/Another project was opened while the AI answered/)).toBeVisible({ timeout: 30_000 });
-    expect(await nodes(page)).toBe(0);
+    expect(await nodes(page)).toBe(opened);
     await expect(page.getByTestId('ai-apply')).toHaveCount(0);
   });
 

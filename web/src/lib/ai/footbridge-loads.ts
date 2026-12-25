@@ -9,7 +9,7 @@ import { msg } from '../codes/message';
 import type { CombinationInputs } from '../codes/cirsoc101/combinations';
 import { withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
-import type { LoadPlan, PlannedCase, PlannedDistributed } from '../engine/loads/load-plan';
+import type { LoadPlan, PlannedCase, PlannedDistributed, LoadPlanInput } from '../engine/loads/load-plan';
 
 export interface FootbridgeLoadInput {
   nodes: ReadonlyMap<number, { x: number }>;
@@ -19,6 +19,8 @@ export interface FootbridgeLoadInput {
   dead: number;
   live: number;
   basis: CombinationCode;
+  /** What the project's codes read, the basis code's combination table among them. */
+  codeInputs?: Readonly<Record<string, unknown>>;
 }
 
 export function footbridgeLoadPlan(input: FootbridgeLoadInput): LoadPlan {
@@ -44,7 +46,7 @@ export function footbridgeLoadPlan(input: FootbridgeLoadInput): LoadPlan {
     present: { L: input.live > 0, Lr: false, S: false, R: false, W: false, E: false, F: false, H: false },
     maxLoKNm2: input.live, hasGarageOrPublicAssembly: true, earthPressurePermanent: true,
   };
-  const strength = input.basis.strength(ci);
+  const strength = input.basis.strength(ci, { codeInputs: input.codeInputs ?? {}, model: { loadCases: [] } } as unknown as LoadPlanInput);
   const combinations = strength.combinations.map((c) => withOrigin(c, input.basis));
   return {
     outcome: 'READY',

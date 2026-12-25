@@ -96,7 +96,7 @@ const messages: Translations = {
   "loads.is.wind.blocked.k3": "k3 must be between 1.0 and 1.36 (6.3.3.1).",
   "loads.is.wind.blocked.area": "The tributary area must be greater than zero.",
   "loads.is.wind.blocked.slender": "h = {h} m is {ratio} times the least plan dimension d = {d} m: over 5, 9.1 asks for the dynamic analysis of wind, which is not generated here.",
-  "loads.is.wind.blocked.flexible": "With {n} storeys, T = 0.1 n = {t} s exceeds 1 s: 9.1 asks for the dynamic analysis of wind, which is not generated here.",
+  "loads.is.wind.blocked.flexible": "With {n} floors, T = 0.1 n = {t} s exceeds 1 s: 9.1 asks for the dynamic analysis of wind, which is not generated here.",
   "loads.is.wind.blocked.plan": "Plan ratio l/w = {ratio}: Table 5 covers rectangular buildings with l/w under 4.",
   "loads.is.wind.assumption.terrain": "Terrain category {terrain} is assumed.",
   "loads.is.wind.assumption.ka": "No frame tributary area given: Ka = 1.0 is taken.",

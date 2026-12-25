@@ -16,6 +16,8 @@ import { aiService, serviceBaseUrl } from './service.svelte';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
+import { projectAids, type ProjectAids } from './project-aids';
+import { withReadableSites } from './capabilities/readable-sites';
 import { is3DWorkspace } from '../utils/workspace';
 import {
   AiActionError, AiToolCallError,
@@ -209,6 +211,7 @@ export async function reviewModel(
   artifact: unknown,
   locale: string,
   context?: string,
+  signal?: AbortSignal,
 ): Promise<ReviewModelResponse> {
   if (context !== undefined) checkText('context', context);
   const system = reviewSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The solver run artifact');
@@ -222,6 +225,7 @@ export async function reviewModel(
     messages: [{ role: 'user', content: user }],
     maxTokens: 16000,
     json: { name: 'model_review', schema: REVIEW_SCHEMA },
+    ...(signal ? { signal } : {}),
   });
   return { ...parseReview(resp.text), meta: metaOf(resp) };
 }
@@ -406,7 +410,8 @@ export async function buildModel(
   }
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
-  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
+  const aids = projectAids();
+  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro, aids);
   const said = buildConversation(description, messages, solverDiagnostics, opts.images);
   const conversation = opts.intent
     ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${MODE_NOTE[opts.intent!]}` } : m))
@@ -417,14 +422,14 @@ export async function buildModel(
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: BUILD_MAX_TOKENS,
-    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro) }),
+    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro, aids) }),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,
   };
-  const parse = (r: LlmResponse): BuildModelResponse => {
+  const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro);
+      return buildFromResponse(r, mode, current, pro, aids, again);
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -444,7 +449,7 @@ export async function buildModel(
     });
     // The turn costs both calls: what the session counts and the person pays.
     resp = { ...fixed, inputTokens: first.inputTokens + fixed.inputTokens, outputTokens: first.outputTokens + fixed.outputTokens, latencyMs: first.latencyMs + fixed.latencyMs };
-    built = parse(resp);
+    built = parse(resp, true);
   }
   if ((built.snapshot || built.building || built.generated) && mentionsKey(JSON.stringify(built.snapshot ?? built.building ?? built.generated), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
   const clean = (v: string | undefined): string | undefined => (v === undefined ? v : scrubKey(v, creds.apiKey));
@@ -460,14 +465,14 @@ function rawOf(resp: LlmResponse): string {
   return call ? `tool_call: ${call.name}(${JSON.stringify(call.input)})` : resp.text.trim();
 }
 
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean): BuildModelResponse {
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, again: boolean): BuildModelResponse {
   const meta = metaOf(resp);
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
   const call = resp.toolCalls[0];
   if (call) {
     const raw = rawOf(resp);
-    const outcome = outcomeFromToolCall(call.name, call.input, current, pro);
+    const outcome = outcomeFromToolCall(call.name, again ? withReadableSites(call.input, aids.site.codes) : call.input, current, pro, aids);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
     return toBuildResponse(checked(outcome), raw, meta);
   }
