@@ -1,4 +1,5 @@
 //! Synthetic, planar, pin-jointed comparison. Units m, kN, MPa unless named.
+pub mod chs;
 use dedaliano_engine::{solver::linear, types::*};
 use serde::{Deserialize, Serialize};
 
@@ -112,7 +113,16 @@ impl Brief {
 }
 
 impl Model {
-    fn new(nodes: Vec<[f64; 2]>, bars: Vec<[usize; 2]>, areas: Vec<f64>) -> Result<Self, String> {
+    pub fn new(
+        nodes: Vec<[f64; 2]>,
+        bars: Vec<[usize; 2]>,
+        areas: Vec<f64>,
+    ) -> Result<Self, String> {
+        if nodes.iter().flatten().any(|p| !p.is_finite())
+            || bars.iter().flatten().any(|&i| i >= nodes.len())
+        {
+            return Err("invalid truss geometry".into());
+        }
         if bars.len() != areas.len() || areas.iter().any(|&a| !a.is_finite() || a <= 0.) {
             return Err("invalid areas".into());
         }
@@ -136,7 +146,7 @@ impl Model {
         })
     }
 
-    fn input(&self, loads: &[f64]) -> SolverInput {
+    fn input(&self, loads: &[f64], seats: [usize; 2]) -> SolverInput {
         let mut s = SolverInput {
             nodes: Default::default(),
             elements: Default::default(),
@@ -193,7 +203,7 @@ impl Model {
                 },
             );
         }
-        for (id, node_id, kind) in [(1, 1, "pinned"), (2, STRIDE, "rollerX")] {
+        for (id, node_id, kind) in [(1, seats[0] + 1, "pinned"), (2, seats[1] + 1, "rollerX")] {
             s.supports.insert(
                 id.to_string(),
                 SolverSupport {
@@ -213,7 +223,24 @@ impl Model {
         s
     }
 
-    pub fn solve(&self, mut loads: Vec<f64>, weight: bool) -> Result<Response, String> {
+    pub fn solve(&self, loads: Vec<f64>, weight: bool) -> Result<Response, String> {
+        self.solve_at(loads, weight, [0, PANELS])
+            .map(|(response, _)| response)
+    }
+
+    /// Use any pin and horizontal roller pair. Return horizontal motion for shape derivatives.
+    pub fn solve_at(
+        &self,
+        mut loads: Vec<f64>,
+        weight: bool,
+        seats: [usize; 2],
+    ) -> Result<(Response, Vec<f64>), String> {
+        if seats[0] == seats[1]
+            || seats.iter().any(|&i| i >= self.nodes.len())
+            || loads.iter().any(|p| !p.is_finite())
+        {
+            return Err("invalid supports or load".into());
+        }
         if loads.len() != self.nodes.len() {
             return Err("wrong load count".into());
         }
@@ -225,7 +252,7 @@ impl Model {
                 }
             }
         }
-        let out = linear::solve_2d(&self.input(&loads))?;
+        let out = linear::solve_2d(&self.input(&loads, seats))?;
         if !out.diagnostics.is_empty() || !out.solver_diagnostics.is_empty() {
             return Err(format!(
                 "review diagnostics {:?} {:?}",
@@ -251,10 +278,12 @@ impl Model {
             warnings.push(d.message);
         }
         warnings.sort();
+        let mut ux = vec![f64::NAN; self.nodes.len()];
         let mut uz = vec![f64::NAN; self.nodes.len()];
         let mut axial = vec![f64::NAN; self.bars.len()];
         let mut reactions = [f64::NAN; 2];
         for d in out.displacements {
+            ux[d.node_id - 1] = d.ux;
             uz[d.node_id - 1] = d.uz;
         }
         for f in out.element_forces {
@@ -262,13 +291,14 @@ impl Model {
         }
         for r in out.reactions {
             match r.node_id {
-                1 => reactions[0] = r.rz,
-                STRIDE => reactions[1] = r.rz,
+                id if id == seats[0] + 1 => reactions[0] = r.rz,
+                id if id == seats[1] + 1 => reactions[1] = r.rz,
                 _ => return Err("unexpected support".into()),
             }
         }
         if !uz
             .iter()
+            .chain(&ux)
             .chain(&axial)
             .chain(&reactions)
             .all(|v| v.is_finite())
@@ -276,8 +306,8 @@ impl Model {
             return Err("missing or nonfinite output".into());
         }
         let mut balance: Vec<_> = loads.iter().map(|&z| [0., z]).collect();
-        balance[0][1] += reactions[0];
-        balance[PANELS][1] += reactions[1];
+        balance[seats[0]][1] += reactions[0];
+        balance[seats[1]][1] += reactions[1];
         for (k, &[i, j]) in self.bars.iter().enumerate() {
             for axis in [0, 1] {
                 let force =
@@ -294,14 +324,17 @@ impl Model {
         if residual > 1e-6 {
             return Err(format!("unbalanced joint ({residual} kN)"));
         }
-        Ok(Response {
-            loads,
-            reactions,
-            axial,
-            uz,
-            residual,
-            warnings,
-        })
+        Ok((
+            Response {
+                loads,
+                reactions,
+                axial,
+                uz,
+                residual,
+                warnings,
+            },
+            ux,
+        ))
     }
 }
 
