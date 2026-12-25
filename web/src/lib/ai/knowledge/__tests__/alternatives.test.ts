@@ -39,6 +39,16 @@ describe('knowledge for a brief', () => {
     }
   });
 
+  it('counts and says of a shed the members its model has, with the braces and ties it is detailed with', () => {
+    const { alternatives } = knowledgeFor(parseBrief({ kind: 'shed', span_m: 14, length_m: 36, spacing_m: 6 }));
+    for (const a of alternatives) {
+      modelStore.clear();
+      placeGenerated(a.spec, 'x');
+      expect(a.members).toBe(modelStore.elements.size);
+      expect(a.summary).toMatch(new RegExp(`\\b${modelStore.elements.size}\\b`));
+    }
+  });
+
   it('beside the lightest, offers the truss at the depth the books use, and a portal for a short shed', () => {
     const k = knowledgeFor(truss);
     const usual = k.alternatives.at(-1)!;
