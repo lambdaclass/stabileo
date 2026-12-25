@@ -53,19 +53,26 @@ async function runOne(c: AppCommand, step: AppStep, host: ChatHost): Promise<Com
   return c.run(step.settings, host);
 }
 
-/** Runs the steps in order and stops at the first that fails; `still`: the person is still where they asked it. */
-export async function runApp(call: AppCall, host: ChatHost, still: () => boolean): Promise<AppReport> {
+const untilStopped = (signal?: AbortSignal): Promise<null> => new Promise((resolve) => {
+  if (signal?.aborted) resolve(null);
+  else signal?.addEventListener('abort', () => resolve(null), { once: true });
+});
+
+/** Runs the steps in order and stops at the first that fails, or lets go of a long one when the person stops it; `still`: they are still where they asked it. */
+export async function runApp(call: AppCall, host: ChatHost, still: () => boolean, signal?: AbortSignal): Promise<AppReport> {
+  const stopped = untilStopped(signal);
   const done: StepDone[] = [];
   let stays = false;
   for (const step of call.steps) {
     // Read again at each step: what one opens or solves changes what the next may do.
     const c = appCommands().find((x) => x.id === step.command);
     if (!c) { done.push({ command: step.command, label: step.command, ok: false, error: t('ai.app.notHere') }); break; }
-    let end: CommandEnd;
-    try { end = await runOne(c, step, host); } catch (e) { end = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+    let end: CommandEnd | null;
+    try { end = await Promise.race([runOne(c, step, host), stopped]); } catch (e) { end = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+    if (!end) break;
     done.push({ command: c.id, label: c.label, ok: end.ok, ...(end.error ? { error: end.error } : {}), ...(end.data ? { data: end.data } : {}) });
     stays = !!end.stays;
-    if (!end.ok || !still()) break;
+    if (!end.ok || !still() || signal?.aborted) break;
   }
   if (still() && (call.then !== null || !stays)) showChat();
   return { done, stays };

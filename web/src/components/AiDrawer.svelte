@@ -592,7 +592,7 @@
           meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
         });
         scrollChatToBottom();
-        next = await runAppTurn(chat, resp.app, appHost, opts.appTurn ?? 0);
+        next = await runAppTurn(chat, resp.app, appHost, opts.appTurn ?? 0, ac.signal);
         scrollChatToBottom();
         return;
       }

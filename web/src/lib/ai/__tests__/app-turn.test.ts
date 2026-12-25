@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { tp } from '../../i18n';
+import { t, tp } from '../../i18n';
 import { modelStore, uiStore } from '../../store';
 import { offerStudy } from '../../store/study-runs';
 import { appCommands, commandDocs } from '../app-control';
@@ -11,8 +11,8 @@ const labelOf = (id: string): string => appCommands().find((c) => c.id === id)!.
 type Said = { role: string; tone?: string; text: string; detail?: string };
 const chatOn = (shown = true) => ({ shown, messages: [] as Said[] });
 const host = { draft: false, apply: vi.fn(async () => ({ ok: true })), discard: vi.fn() };
-const turn = (chat: ReturnType<typeof chatOn>, steps: unknown[], then: string | undefined, n = 0) =>
-  runAppTurn(chat as unknown as AiChatSession, parseAppCall({ steps, then }, commandDocs()), host, n);
+const turn = (chat: ReturnType<typeof chatOn>, steps: unknown[], then: string | undefined, n = 0, signal?: AbortSignal) =>
+  runAppTurn(chat as unknown as AiChatSession, parseAppCall({ steps, then }, commandDocs()), host, n, signal);
 
 beforeEach(async () => {
   uiStore.analysisMode = 'pro';
@@ -45,5 +45,16 @@ describe('one round of the assistant running the app', () => {
     expect(await turn(chatOn(), ['nodes'], 'go on', MAX_APP_TURNS - 1)).not.toBeNull();
     expect(await turn(chatOn(), ['nodes'], 'go on', MAX_APP_TURNS)).toBeNull();
     expect(await turn(chatOn(false), ['nodes'], 'go on')).toBeNull();
+  });
+
+  it('lets go at once of an analysis that takes long when the person stops it, and asks nothing more', async () => {
+    const gone = offerStudy('harmonic', () => new Promise(() => {}));
+    const chat = chatOn(), stop = new AbortController();
+    const running = turn(chat, ['harmonic', 'nodes'], 'say the peak', 0, stop.signal);
+    setTimeout(() => stop.abort(), 20);
+    expect(await running).toBeNull();
+    gone();
+    expect(chat.messages).toEqual([expect.objectContaining({ tone: 'info', text: t('ai.requestCancelled') })]);
+    expect(await turn(chatOn(), ['nodes'], 'go on', 0, stop.signal)).toBeNull();
   });
 });
