@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="602" viewBox="0 0 940 602" role="img" aria-labelledby="title desc">
+<title id="title">Same steel mass, different response to a missing diagonal</title>
+<desc id="desc">Plan views of two 30.73 metre shed layouts. Moving the two outer bracing stations inward by one panel changes the worst linearized buckling multiplier from 0.860 to 1.053.</desc>
+<defs>
+  <g id="joints" fill="#17374e">
+    <circle cx="0" r="4"/><circle cx="60" r="4"/><circle cx="120" r="4"/><circle cx="180" r="4"/><circle cx="240" r="4"/><circle cx="300" r="4"/>
+    <circle cx="360" r="4"/><circle cx="420" r="4"/><circle cx="480" r="4"/><circle cx="540" r="4"/><circle cx="600" r="4"/>
+  </g>
+  <g id="border">
+    <rect width="600" height="118" stroke="#17374e" stroke-width="3" fill="none"/>
+    <use href="#joints"/><use href="#joints" y="118"/>
+    <circle cx="0" cy="0" r="9" fill="none" stroke="#bd7200" stroke-width="4"/>
+  </g>
+</defs>
+<rect width="940" height="602" rx="14" fill="#f2f6f9"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#17374e">
+<text x="36" y="44" font-size="26" font-weight="bold">Two layouts, 8,101 kg of steel each</text>
+<text x="36" y="74" font-size="16">30.73 m shed  /  Lower bracing in plan  /  Worst case for each layout</text>
+<g font-size="14">
+<path d="M38 105h45" stroke="#c23545" stroke-width="4" stroke-dasharray="8 4"/>
+<text x="94" y="110">Missing diagonal</text>
+<circle cx="272" cy="105" r="8" fill="none" stroke="#bd7200" stroke-width="3"/>
+<text x="291" y="110">Softer bearing</text>
+<text x="690" y="110">Study cutoff &gt; 1</text>
+</g>
+<g transform="translate(42 168)">
+<text y="-22" font-weight="bold" font-size="17">A   /   Longer bays in the middle</text>
+<rect width="600" height="118" fill="white"/>
+<path d="M120 0V118 M300 0V118 M480 0V118 M0 0L120 118 M0 118L120 0 M120 118L300 0 M300 0L480 118 M300 118L480 0 M480 0L600 118 M480 118L600 0" fill="none" stroke="#52768a" stroke-width="3"/>
+<path d="M120 0L300 118" stroke="#c23545" stroke-width="4" stroke-dasharray="9 5"/>
+<use href="#border"/>
+<g text-anchor="middle" font-size="14"><text x="60" y="143">2 panels</text><text x="210" y="143">3 panels</text><text x="390" y="143">3 panels</text><text x="540" y="143">2 panels</text></g>
+<text x="648" y="16" font-size="15">First 23 cases</text>
+<text x="844" y="16" text-anchor="end" font-size="16" font-weight="bold">1.011</text>
+<text x="648" y="58" font-size="15">All 135 cases</text>
+<text x="645" y="106" font-size="40" font-weight="bold" fill="#b42536">0.860</text>
+</g>
+<path d="M36 336H902" stroke="#c8d7e1"/>
+<g transform="translate(42 397)">
+<text y="-22" font-weight="bold" font-size="17">B   /   Longer bays at the ends</text>
+<rect width="600" height="118" fill="white"/>
+<path d="M180 0V118 M300 0V118 M420 0V118 M0 0L180 118 M180 118L300 0 M180 0L300 118 M300 0L420 118 M300 118L420 0 M420 0L600 118 M420 118L600 0" fill="none" stroke="#52768a" stroke-width="3"/>
+<path d="M0 118L180 0" stroke="#c23545" stroke-width="4" stroke-dasharray="9 5"/>
+<use href="#border"/>
+<g text-anchor="middle" font-size="14"><text x="90" y="143">3 panels</text><text x="240" y="143">2 panels</text><text x="360" y="143">2 panels</text><text x="510" y="143">3 panels</text></g>
+<text x="648" y="16" font-size="15">First 23 cases</text>
+<text x="844" y="16" text-anchor="end" font-size="16" font-weight="bold">1.053</text>
+<text x="648" y="58" font-size="15">All 135 cases</text>
+<text x="645" y="106" font-size="40" font-weight="bold" fill="#00796b">1.053</text>
+</g>
+<text x="36" y="580" font-size="14">Lowest linearized buckling multiplier across both meshes. Synthetic research example only.</text>
+</g></svg>

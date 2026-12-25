@@ -89,6 +89,8 @@ def model(spec, action, divisions=2):
         * spec["span"]
         / n
     )
+    if spec.get("gravity", False):
+        q = -9.0 * spec["span"] / n * np.r_[0.5, np.ones(n - 1), 0.5]
     forces = np.r_[np.zeros(c), q[::-1] if spec["right"] else q]
     m, _ = assemble(
         TUBES,

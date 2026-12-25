@@ -47,3 +47,5 @@ The [combined study](../AI/shed/RESTRAINTS.md) checks 390 combinations of brace 
 The [interaction benchmark](../AI/shed/INTERACTIONS.md) trains direct and JEPA rankers, compares them with historical frequencies and replays their proposals with fresh Rust checks on held-out geometries.
 
 The [variable-panel experiment](../AI/shed/GRAPH_SEARCH.md) compares supervised graph ranking with JEPA and mismatched future targets. A saved 42 m example reproduces a three-way interaction in Rust without retraining.
+
+The [designer and challenger experiment](../AI/shed/DUEL.md) compares learned proposals with deterministic search. Its standalone Rust-backed replay checks every surviving candidate against the expanded damage scenarios and records why lighter alternatives were rejected.

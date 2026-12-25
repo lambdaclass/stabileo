@@ -1,5 +1,7 @@
 # Structural design experiments
 
+**How much steel does a repair need?** In the [designer and challenger experiment](shed/DUEL.md), broader testing overturned 7 of 24 original selections. Six had an equal-mass alternative. The standalone search found the lightest layouts in the expanded catalogue with 3,690 checks out of 54,744 possible. Run `python3 AI/shed/duel_search.py` with NumPy and the built Rust solver.
+
 **Six Rust solves instead of 66.** On a 30 m shed, the [3D bracing search](shed/SPATIAL.md) found the same lightest layout as exhaustive search in 97 ms at the median. A layout with 359 kg more steel still missed the uplift threshold. Run `AI/.venv/bin/python AI/pipeline.py shed-spatial` to see which placements made the difference.
 
 **What if one brace is missing?** The [challenge and repair study](shed/CHALLENGE.md) found 14 failures in 39 cases for that winner. A reconfiguration added 137 kg and cleared all 48 of its cases. An add-only option cleared all 45 of its cases with 146 kg of extra steel. Both remain research examples.
@@ -119,6 +121,7 @@ For a partial run, append an argument to the last command.
 | `preview` | Build a three-frame replay from reference data with standard Python | `preview.html` |
 | `gallery` | Package the available offline demos, falling back to the preview | `index.html`, `stabileo-demos.zip` |
 | `shed-families` | Enumerate five bracing families on one grid, including redundant webs | `shed/families.json` |
+| `shed-duel` | Train a designer and a challenger, verify every minimum and expand the damage cases | `shed/duel/report.json` |
 | `shed-graph` | Train variable-size graph rankers and verify interactions on unseen panel counts | `shed/graph-shed/report.json` |
 | `shed-interactions` | Train and test action rankings, hold out layouts and replicate with frozen weights | `shed/interactions/summary.json` |
 | `shed-restraints` | Test 390 combinations and replay a three-way interaction with seven controls | `shed/restraints/report.json` |
