@@ -1,11 +1,12 @@
 import { hasCurrentResults, solveNow } from '../../actions/solve';
 import { i18n, setLocale, t, tp } from '../../i18n';
 import { OFFERED_LOCALES } from '../../i18n/offered';
-import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
+import { historyStore, resultsStore, uiStore } from '../../store';
 import { showDiagram } from '../../store/view-mode';
 import { showStressMap } from '../../store/result-view';
 import { bool, int, num, oneOf, text } from '../capabilities/changes/kinds';
 import { pickMembers, pickNodes, pickShells, type Where } from '../capabilities/changes/select';
+import { caseNamed, comboNamed, loadChoices } from './loads-named';
 import { snapshotNow, WHERE } from './where';
 import type { AppCommand, CommandEnd } from './types';
 
@@ -30,11 +31,10 @@ export const DIAGRAMS = ['none', 'deformed', 'N', 'My', 'Vz', 'Mz', 'Vy', 'T', '
 /** The case, the combination or the envelope on screen, by its name or its id. */
 function viewLoads(asked: string): string | null {
   if (asked === 'envelope') { resultsStore.activeView = 'envelope'; return null; }
-  const same = (x: { id: number; name: string }) => x.name.toLowerCase() === asked.toLowerCase() || String(x.id) === asked;
-  const combo = modelStore.combinations.find(same), kase = modelStore.loadCases.find(same);
+  const combo = comboNamed(asked), kase = caseNamed(asked);
   if (combo) { resultsStore.activeComboId = combo.id; resultsStore.activeView = 'combo'; return null; }
   if (kase) { resultsStore.activeCaseId = kase.id; return null; }
-  return tp('ai.app.choices', { list: ['envelope', ...modelStore.combinations.map((c) => c.name), ...modelStore.loadCases.map((c) => c.name)].join(', ') });
+  return loadChoices('envelope');
 }
 
 function showResults({ diagram, loads, scale }: Readonly<Record<string, unknown>>): CommandEnd {

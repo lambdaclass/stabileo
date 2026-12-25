@@ -160,7 +160,7 @@
     if (s.durationS !== undefined) spec.nSteps = Math.max(1, Math.ceil((s.durationS as number) / spec.dt) + 1);
     let failed: string | null = null;
     run((m) => { failed = m; });
-    return result && !failed ? { ok: true, data: { ground: dir, node: nodeId, maxDisplacementM: peakDisp, peakBaseShearKN: peakBaseShear(result.peakReactions) } } : { ok: false, error: failed ?? t('pro.unknownError') };
+    return result && !failed ? { ok: true, data: { ground: dir, node: nodeId, maxDisplacementM: peakDisp, ...(result.peakReactions?.length ? { peakBaseShearKN: peakBaseShear(result.peakReactions) } : { peakBaseShear: 'not available for this run' }) } } : { ok: false, error: failed ?? t('pro.unknownError') };
   }));
 
   // ── Response viewer ─────────────────────────────────────────────

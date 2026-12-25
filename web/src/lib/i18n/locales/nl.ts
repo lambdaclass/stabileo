@@ -12233,6 +12233,7 @@ const nl: Translations = {
   "ai.sum.deleteElement": "Element {id} verwijderd",
   "ai.sum.deleteLoad": "Belasting {id} verwijderd",
   "ai.sum.custom": "Eigen model ({nodes} knopen, {elements} elementen)",
+  "ai.app.asks": "De app vraagt hoe het verder moet: antwoord in het venster dat is geopend.",
   "ai.gen.columnConcrete": "gewapend beton, {b} × {h} cm ({grade})",
   "ai.app.open": "Een paneel openen",
   "ai.app.notHere": "Dat is niet beschikbaar in deze werkomgeving.",

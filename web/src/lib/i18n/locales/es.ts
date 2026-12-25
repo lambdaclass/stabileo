@@ -12939,6 +12939,7 @@ const es: Record<string, string> = {
   'ai.sum.deleteElement': "Se eliminó el elemento {id}",
   'ai.sum.deleteLoad': "Se eliminó la carga {id}",
   'ai.sum.custom': "Modelo propio ({nodes} nudos, {elements} elementos)",
+  "ai.app.asks": "La app te está preguntando cómo seguir: respondé en la ventana que se abrió.",
   "ai.gen.columnConcrete": "de hormigón armado de {b} × {h} cm ({grade})",
   "ai.app.open": "Abrir un panel",
   "ai.app.notHere": "Eso no está disponible en este modo de trabajo.",

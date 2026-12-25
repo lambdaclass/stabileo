@@ -12496,6 +12496,7 @@ const ru: Translations = {
   'ai.sum.deleteElement': "Удалён элемент {id}",
   'ai.sum.deleteLoad': "Удалена нагрузка {id}",
   'ai.sum.custom': "Произвольная модель (узлов: {nodes}, элементов: {elements})",
+  "ai.app.asks": "Приложение спрашивает, как продолжить: ответьте в открывшемся окне.",
   "ai.gen.columnConcrete": "железобетонные {b} × {h} см ({grade})",
   "ai.app.open": "Открыть панель",
   "ai.app.notHere": "В этом режиме работы это недоступно.",

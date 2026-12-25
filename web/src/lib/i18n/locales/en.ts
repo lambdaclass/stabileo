@@ -12950,6 +12950,7 @@ const en: Record<string, string> = {
   'ai.sum.deleteElement': "Deleted element {id}",
   'ai.sum.deleteLoad': "Deleted load {id}",
   'ai.sum.custom': "Custom model ({nodes} nodes, {elements} elements)",
+  "ai.app.asks": "The app is asking how to go on: answer in the window that opened.",
   "ai.gen.columnConcrete": "reinforced concrete, {b} × {h} cm ({grade})",
   "ai.app.open": "Open a panel",
   "ai.app.notHere": "That is not available in this workspace.",

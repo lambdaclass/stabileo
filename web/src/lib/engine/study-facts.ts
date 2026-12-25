@@ -2,7 +2,12 @@
 type Row = Record<string, unknown>;
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v as Row[] : []);
 const sig = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? Number(v.toPrecision(4)) : null);
+/** A share of the mass; what the solver leaves of a mode that moves none is 0. */
+const share = (v: unknown): number | null => (typeof v === 'number' && Math.abs(v) < 1e-4 ? 0 : sig(v));
 const MODES = 12;
+
+/** A displacement, in m; under a nanometre it is the solver's rounding, not a response. */
+export const moved = (v: unknown): number | null => (typeof v === 'number' && Math.abs(v) < 1e-9 ? 0 : sig(v));
 
 export function peakOf(displacements: unknown): number | null {
   const all = rows(displacements).map((d) => Math.hypot(Number(d.ux ?? 0), Number(d.uy ?? 0), Number(d.uz ?? 0)));
@@ -12,9 +17,9 @@ export function peakOf(displacements: unknown): number | null {
 export function modalFacts(result: Row, constrained = false): Record<string, unknown> {
   const modes = rows(result.modes).slice(0, MODES).map((m, i) => ({
     mode: i + 1, periodS: sig(m.period), frequencyHz: sig(m.frequency),
-    ...(constrained ? {} : { massRatioX: sig(m.massRatioX), massRatioY: sig(m.massRatioY), massRatioZ: sig(m.massRatioZ) }),
+    ...(constrained ? {} : { massRatioX: share(m.massRatioX), massRatioY: share(m.massRatioY), massRatioZ: share(m.massRatioZ) }),
   }));
-  return { modes, found: rows(result.modes).length, ...(constrained ? {} : { totalMassRatioX: sig(result.cumulativeMassRatioX), totalMassRatioY: sig(result.cumulativeMassRatioY), totalMassRatioZ: sig(result.cumulativeMassRatioZ) }) };
+  return { modes, found: rows(result.modes).length, ...(constrained ? {} : { totalMassRatioX: share(result.cumulativeMassRatioX), totalMassRatioY: share(result.cumulativeMassRatioY), totalMassRatioZ: share(result.cumulativeMassRatioZ) }) };
 }
 
 export const bucklingFacts = (result: Row): Record<string, unknown> => ({ criticalLoadFactors: rows(result.modes).slice(0, MODES).map((m) => sig(m.loadFactor)) });

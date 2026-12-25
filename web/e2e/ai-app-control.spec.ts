@@ -114,7 +114,7 @@ for (const [where, use] of [['a computer', {}], ['a phone', PHONE]] as const) {
       expect(sent).toHaveLength(3);
       expect(sent[1]!.tools).toContain('use_app');
       expect(sent[2]!.last).toContain('- solve: done');
-      expect(sent[2]!.last).toMatch(/- modal: done .*period/i);
+      expect(sent[2]!.last).toMatch(/- modal: done .*periodS\W+0\.\d/);
       expect(sent[2]!.last).not.toContain('FAILED');
       expect(await page.evaluate(() => window.__stabileo.hasAnalysisResults())).toBe(true);
     });
@@ -136,4 +136,54 @@ test('@smoke In Basic, the assistant solves the beam it drew and shows its momen
   expect(await page.evaluate(() => window.__stabileo.screenFrame().maxMoment)).toBeCloseTo(45, 0);
   expect(sent).toHaveLength(2);
   expect(sent[1]!.body).toContain('- plastic: run');
+});
+
+test('@smoke From Basic, the assistant goes to PRO by itself, solves there and answers in the same conversation', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  const sent = await answerWith(page, [
+    tool('create_beam', { span: 6, q: -10, interpretation: 'A 6 m beam.' }),
+    tool('use_app', { interpretation: 'Moving to PRO.', steps: [{ command: 'workspace', settings: { to: 'pro' } }, { command: 'solve' }], then: 'say it is solved' }),
+    words('Solved in PRO.'),
+  ]);
+  await openAi(page);
+  await ask(page, 'A 6 m beam with 10 kN/m');
+  await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 30_000 });
+  await apply(page);
+  await ask(page, 'Move it to PRO and solve it');
+  await expect(chat(page)).toContainText('Solved in PRO.', { timeout: 45_000 });
+  await expect(chat(page)).toContainText('A 6 m beam with 10 kN/m');
+  await expect(page.getByTestId('pr-stage-model')).toBeVisible();
+  expect(sent[2]!.last).toContain('- workspace: done');
+  expect(sent[2]!.last).toContain('- solve: done');
+  expect(sent[2]!.body).toContain('- check_steel');
+});
+
+test('@slow every analysis of PRO answers the assistant with numbers', async ({ pro: page }) => {
+  test.setTimeout(300_000);
+  const studies: Array<[string, Record<string, unknown>, RegExp]> = [
+    ['modal', { modes: 4 }, /periodS\W+0\.\d/],
+    ['buckling', { modes: 2 }, /criticalLoadFactors\W+[1-9]/],
+    ['secondOrder', { method: 'pdelta' }, /B2\W+1\.\d.*converged\W+true/],
+    ['pushover', { direction: 'X' }, /collapseFactor\W+[1-9].*mechanism\W+true/],
+    ['harmonic', { direction: 'Z', fromHz: 1, toHz: 5 }, /peakAmplitudeM\W+0\.0*[1-9]/],
+    ['influenceLines', { response: 'moment', position: 0.5 }, /max\W+0\.\d.*points\W+[1-9]/],
+    ['movingLoads', { path: { section: 'UPN 100', x: [5.9, 6.1] }, vehicle: 'AASHTO HL-93' }, /positions\W+[1-9].*largest/],
+    ['timeHistory', { source: 'sine', direction: 'x', amplitudeG: 0.1, frequencyHz: 1, durationS: 2, dt: 0.02 }, /maxDisplacementM\W+0\.00[1-9]/],
+    ['staged', { stages: [{ name: 'All', where: {}, cases: ['D'] }] }, /maxDisplacementM\W+0\.0*[1-9]/],
+  ];
+  const sent = await answerWith(page, [
+    tool('create_shed', SMALL_SHED),
+    ...studies.flatMap(([command, settings]) => [tool('use_app', { interpretation: command, steps: [{ command, settings }], then: 'say it' }), words(`Read ${command}.`)]),
+  ]);
+  await openAi(page);
+  await ask(page, 'A small shed');
+  await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 30_000 });
+  await apply(page);
+  for (const [k, [command, , found]] of studies.entries()) {
+    await ask(page, `Run ${command}`);
+    await expect(chat(page)).toContainText(`Read ${command}.`, { timeout: 60_000 });
+    const told = sent[2 + 2 * k]!.last;
+    expect(told, command).toContain(`- ${command}: done`);
+    expect(told.slice(told.indexOf(`- ${command}: done`)), command).toMatch(found);
+  }
 });

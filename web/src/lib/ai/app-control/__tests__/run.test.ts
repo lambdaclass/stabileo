@@ -60,6 +60,20 @@ describe('the assistant uses the app', () => {
     expect(wrong.done[1]).toMatchObject({ ok: false, error: expect.stringContaining('envelope') });
   });
 
+  it('takes a load case by its name, its id or its type, as edit_model does, in the results and in a stage', async () => {
+    const kase = modelStore.loadCases[0]!;
+    const asked: Array<Record<string, any>> = [];
+    const gone = offerStudy('staged', (s) => { asked.push(s); return { ok: true }; });
+    for (const cases of [[kase.name], [String(kase.id)], [kase.type]]) {
+      const report = await run([{ command: 'staged', settings: { stages: [{ name: 'All', where: {}, cases }] } }]);
+      expect(report.done[0]).toMatchObject({ ok: true });
+    }
+    gone();
+    expect(asked.map((s) => s.stages[0].cases)).toEqual([[kase.id], [kase.id], [kase.id]]);
+    expect((await run([{ command: 'staged', settings: { stages: [{ name: 'All', where: {}, cases: ['Nope'] }] } }])).done[0])
+      .toMatchObject({ ok: false, error: expect.stringContaining(kase.name) });
+  });
+
   it('runs an analysis in its panel with the loads named, and hands back its numbers', async () => {
     const asked: unknown[] = [];
     const gone = offerStudy('buckling', (s) => { asked.push(s); return { ok: true, data: { criticalLoadFactors: [4.2] } }; });

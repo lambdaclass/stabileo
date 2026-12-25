@@ -11838,6 +11838,7 @@ const vi: Translations = {
   'ai.sum.deleteElement': "Đã xóa phần tử {id}",
   'ai.sum.deleteLoad': "Đã xóa tải trọng {id}",
   'ai.sum.custom': "Mô hình tùy chỉnh ({nodes} nút, {elements} phần tử)",
+  "ai.app.asks": "Ứng dụng đang hỏi cách tiếp tục: hãy trả lời trong cửa sổ vừa mở.",
   "ai.gen.columnConcrete": "bê tông cốt thép {b} × {h} cm ({grade})",
   "ai.app.open": "Mở bảng",
   "ai.app.notHere": "Không dùng được trong chế độ làm việc này.",

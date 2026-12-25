@@ -11837,6 +11837,7 @@ const pl: Translations = {
   'ai.sum.deleteElement': "Usunięto element {id}",
   'ai.sum.deleteLoad': "Usunięto obciążenie {id}",
   'ai.sum.custom': "Model własny (węzły: {nodes}, elementy: {elements})",
+  "ai.app.asks": "Aplikacja pyta, jak kontynuować: odpowiedz w otwartym oknie.",
   "ai.gen.columnConcrete": "żelbetowe {b} × {h} cm ({grade})",
   "ai.app.open": "Otwórz panel",
   "ai.app.notHere": "To nie jest dostępne w tym trybie pracy.",

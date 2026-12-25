@@ -12311,6 +12311,7 @@ const pt: Translations = {
   'ai.sum.deleteElement': "Elemento {id} excluído",
   'ai.sum.deleteLoad': "Carga {id} excluída",
   'ai.sum.custom': "Modelo próprio ({nodes} nós, {elements} elementos)",
+  "ai.app.asks": "O app está perguntando como continuar: responda na janela que se abriu.",
   "ai.gen.columnConcrete": "de concreto armado de {b} × {h} cm ({grade})",
   "ai.app.open": "Abrir um painel",
   "ai.app.notHere": "Isso não está disponível neste modo de trabalho.",

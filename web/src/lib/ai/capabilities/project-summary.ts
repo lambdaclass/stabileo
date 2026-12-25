@@ -1,4 +1,5 @@
 import { regulationStamps, type StoredRegulations } from '../../codes/roles';
+import { PHYSICAL_GROUP_KIND } from '../../model/physical/types';
 import { te } from '../../i18n/engine-text';
 import { casesOf, combosOf, soilsOf } from './changes/select';
 import { type Data, entries } from './changes/snap';
@@ -33,7 +34,9 @@ export function projectSummary(snap: Json): string {
     }
   }
   say('Shells (slabs and walls)', [...shells.values()].map((s) => `${s.ids.length} ${s.key}, ids ${idRanges(s.ids)}`));
-  say('Groups', entries(snap, 'groups').map(([id, g]) => {
+  const groups = entries(snap, 'groups'), pieces = groups.filter(([, g]) => g.kind === PHYSICAL_GROUP_KIND);
+  if (pieces.length) lines.push(`- Whole beams, columns and braces, each a group: ${pieces.length}, named ${pieces.slice(0, 6).map(([, g]) => short(g.name)).join(', ')}${pieces.length > 6 ? '…' : ''}`);
+  say('Groups', groups.filter(([, g]) => g.kind !== PHYSICAL_GROUP_KIND).map(([id, g]) => {
     const m = (g.members ?? {}) as Record<string, number[] | undefined>;
     return `${id} ${short(g.name)} (${Object.entries(m).filter(([, ids]) => ids?.length).map(([k, ids]) => `${ids!.length} ${k}`).join(', ') || 'empty'})`;
   }));

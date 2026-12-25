@@ -11897,6 +11897,7 @@ const fr: Translations = {
   'ai.sum.deleteElement': "Élément {id} supprimé",
   'ai.sum.deleteLoad': "Charge {id} supprimée",
   'ai.sum.custom': "Modèle personnalisé ({nodes} nœuds, {elements} éléments)",
+  "ai.app.asks": "L’application demande comment continuer : répondez dans la fenêtre qui s’est ouverte.",
   "ai.gen.columnConcrete": "en béton armé de {b} × {h} cm ({grade})",
   "ai.app.open": "Ouvrir un panneau",
   "ai.app.notHere": "Ce n’est pas disponible dans cet espace de travail.",

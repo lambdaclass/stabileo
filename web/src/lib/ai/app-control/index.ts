@@ -19,7 +19,7 @@ const workspace = (): AppCommand => ({
   takes: { to: oneOf(...WORKSPACES) }, needs: ['to'],
   run: ({ to }) => {
     window.dispatchEvent(new CustomEvent(SWITCH_WORKSPACE_EVENT, { detail: to }));
-    return { ok: true };
+    return currentWorkspace() === to ? { ok: true } : { ok: false, error: t('ai.app.asks') };
   },
 });
 

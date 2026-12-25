@@ -1,9 +1,10 @@
 import type { LoadSource } from '../../engine/advanced-load-source';
-import { t, tp } from '../../i18n';
+import { t } from '../../i18n';
 import { modelStore, uiStore } from '../../store';
 import { PRO_ANALYSES, proAnalyses, type ProAnalysis } from '../../store/pro-analyses.svelte';
 import { runStudy, type StudySettings } from '../../store/study-runs';
 import { int, type Kind, list, num, object, oneOf, text } from '../capabilities/changes/kinds';
+import { caseNamed, comboNamed, loadChoices } from './loads-named';
 import { MEMBERS_OF, membersWhere } from './where';
 import type { AppCommand, CommandEnd } from './types';
 
@@ -19,11 +20,11 @@ export const STUDIES: Readonly<Record<ProAnalysis, Study>> = {
     says: 'response in time to a ground motion',
     takes: { source: oneOf('sine', 'spectrum'), direction: oneOf('x', 'y', 'z'), amplitudeG: above0('of a sine, g'), frequencyHz: above0('of a sine'), durationS: above0('s'), dt: above0('s'), damping: num('ratio', { min: 0, max: 1 }) },
   },
-  harmonic: { says: 'steady response over a range of frequencies, for machines and vibration', takes: { node: int('where it is read', 1), direction: oneOf('X', 'Y', 'Z'), fromHz: above0('Hz'), toHz: above0('Hz'), damping: num('ratio', { min: 0, max: 1 }) } },
+  harmonic: { says: 'steady response, along one direction at a node, to the loads of the model oscillating over a range of frequencies: machines and vibration', takes: { node: int('where it is read', 1), direction: oneOf('X', 'Y', 'Z'), fromHz: above0('Hz'), toHz: above0('Hz'), damping: num('ratio', { min: 0, max: 1 }) } },
   buckling: { says: 'critical load factors and buckling shapes', takes: { loads: LOADS, modes: int('how many', 1) } },
   secondOrder: { says: 'P-Δ, or large displacements', takes: { loads: LOADS, method: oneOf('pdelta', 'corotational'), imperfection: above0('out of plumb, a ratio such as 0.005'), direction: HORIZONTAL } },
   pushover: { says: 'nonlinear push to collapse with plastic hinges, for steel', takes: { loads: LOADS, pattern: oneOf('loads', 'uniform', 'triangular', 'modal'), direction: HORIZONTAL, maxHinges: int('hinges', 1) } },
-  staged: { says: 'construction in stages, each adding members and loads', takes: { stages: list(object({ name: text(), where: MEMBERS_OF, cases: list(text('load case name')) }, ['name', 'where']), { min: 1 }) } },
+  staged: { says: 'construction in stages, each adding members and loads', takes: { stages: list(object({ name: text(), where: MEMBERS_OF, cases: list(text('load case, by name or type')) }, ['name', 'where']), { min: 1 }) } },
   influenceLines: { says: 'influence line of a force or a reaction', takes: { response: oneOf('moment', 'shear', 'axial', 'reaction'), member: int('member id', 1), position: num('along the member, 0 to 1', { min: 0, max: 1 }), node: int('support node, for a reaction', 1) } },
   movingLoads: {
     says: 'envelope of a vehicle or a crane along a path of members',
@@ -31,12 +32,10 @@ export const STUDIES: Readonly<Record<ProAnalysis, Study>> = {
   },
 };
 
-const refuse = (list: string[]): CommandEnd => ({ ok: false, error: tp('ai.app.choices', { list: list.join(', ') }) });
-const named = <T extends { id: number; name: string }>(rows: readonly T[], name: string): T | undefined => rows.find((r) => r.name.toLowerCase() === name.toLowerCase() || String(r.id) === name);
 
 export function loadSourceNamed(name: string): LoadSource | null {
   if (name.toLowerCase() === 'all') return 'all';
-  const combo = named(modelStore.combinations, name), kase = named(modelStore.loadCases, name);
+  const combo = comboNamed(name), kase = caseNamed(name);
   return combo ? `combo:${combo.id}` : kase ? `case:${kase.id}` : null;
 }
 
@@ -45,7 +44,7 @@ function asPanel(s: StudySettings): StudySettings | CommandEnd {
   const out: Record<string, unknown> = { ...s };
   if (s.loads !== undefined) {
     const source = loadSourceNamed(s.loads as string);
-    if (!source) return refuse(['all', ...modelStore.combinations.map((c) => c.name), ...modelStore.loadCases.map((c) => c.name)]);
+    if (!source) return { ok: false, error: loadChoices('all') };
     out.loads = source;
   }
   if (s.member !== undefined && !modelStore.elements.has(s.member as number)) return { ok: false, error: t('ai.app.nothingThere') };
@@ -57,8 +56,8 @@ function asPanel(s: StudySettings): StudySettings | CommandEnd {
   if (s.stages !== undefined) {
     const stages = [];
     for (const g of s.stages as Array<{ name: string; where: unknown; cases?: string[] }>) {
-      const cases = (g.cases ?? []).map((c) => named(modelStore.loadCases, c)?.id);
-      if (cases.includes(undefined)) return refuse(modelStore.loadCases.map((c) => c.name));
+      const cases = (g.cases ?? []).map((c) => caseNamed(c)?.id);
+      if (cases.includes(undefined)) return { ok: false, error: loadChoices() };
       const members = membersWhere(g.where);
       if (!members.length) return { ok: false, error: t('ai.app.nothingThere') };
       stages.push({ name: g.name, members, cases });

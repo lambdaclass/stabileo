@@ -61,7 +61,7 @@
   import QuantityInput from './loads/QuantityInput.svelte';
   import { onMount, untrack } from 'svelte';
   import { offerStudy, type StudySettings } from '../../lib/store/study-runs';
-  import { bucklingFacts, influenceFacts, modalFacts, peakOf } from '../../lib/engine/study-facts';
+  import { bucklingFacts, influenceFacts, modalFacts, moved, peakOf } from '../../lib/engine/study-facts';
   import { proAnalyses, analysisGroup, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
   import { proNav } from '../../lib/store/pro-nav.svelte';
   import { loadSourceOptions, loadSourceRefusal, loadSourceNotice, withLoadSource, type LoadSource } from '../../lib/engine/advanced-load-source';
@@ -749,7 +749,7 @@
       offered('harmonic', (s) => {
         harmNodeId = given(s, 'node', harmNodeId); harmDir = given(s, 'direction', harmDir); harmDamping = given(s, 'damping', harmDamping);
         harmFMin = given(s, 'fromHz', harmFMin); harmFMax = given(s, 'toHz', harmFMax);
-      }, handleHarmonic, () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: harmResult.peakAmplitude, peakFrequencyHz: harmResult.peakFrequency }),
+      }, handleHarmonic, () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
       offered('influenceLines', (s) => {
         ilResponse = given(s, 'response', ilResponse); ilElementId = given(s, 'member', ilElementId); ilNodeId = given(s, 'node', ilNodeId); ilPosition = given(s, 'position', ilPosition);
       }, () => {

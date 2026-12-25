@@ -11940,6 +11940,7 @@ const ja: Translations = {
   'ai.sum.deleteElement': "要素 {id} を削除しました",
   'ai.sum.deleteLoad': "荷重 {id} を削除しました",
   'ai.sum.custom': "カスタムモデル (節点 {nodes}、要素 {elements})",
+  "ai.app.asks": "続け方をアプリが確認しています。開いたウィンドウで回答してください。",
   "ai.gen.columnConcrete": "鉄筋コンクリート {b} × {h} cm（{grade}）",
   "ai.app.open": "パネルを開く",
   "ai.app.notHere": "この作業モードでは使えません。",

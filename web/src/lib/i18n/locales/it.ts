@@ -12497,6 +12497,7 @@ const it: Translations = {
   'ai.sum.deleteElement': "Eliminata l’asta {id}",
   'ai.sum.deleteLoad': "Eliminato il carico {id}",
   'ai.sum.custom': "Modello personalizzato ({nodes} nodi, {elements} elementi)",
+  "ai.app.asks": "L’app chiede come proseguire: rispondi nella finestra che si è aperta.",
   "ai.gen.columnConcrete": "in cemento armato di {b} × {h} cm ({grade})",
   "ai.app.open": "Apri un pannello",
   "ai.app.notHere": "Non è disponibile in questo ambiente di lavoro.",

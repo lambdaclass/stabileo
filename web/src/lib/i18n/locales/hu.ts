@@ -11538,6 +11538,7 @@ const hu: Translations = {
   "ai.sum.deleteElement": "A(z) {id} elem törölve",
   "ai.sum.deleteLoad": "A(z) {id} teher törölve",
   "ai.sum.custom": "Egyéni modell ({nodes} csomópont, {elements} elem)",
+  "ai.app.asks": "Az alkalmazás megkérdezi, hogyan folytassa: válaszoljon a megnyílt ablakban.",
   "ai.gen.columnConcrete": "vasbeton, {b} × {h} cm ({grade})",
   "ai.app.open": "Panel megnyitása",
   "ai.app.notHere": "Ez ebben a munkakörnyezetben nem érhető el.",

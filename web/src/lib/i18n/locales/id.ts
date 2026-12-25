@@ -11940,6 +11940,7 @@ const id: Translations = {
   'ai.sum.deleteElement': "Menghapus elemen {id}",
   'ai.sum.deleteLoad': "Menghapus beban {id}",
   'ai.sum.custom': "Model kustom ({nodes} titik simpul, {elements} elemen)",
+  "ai.app.asks": "Aplikasi menanyakan cara melanjutkan: jawab di jendela yang terbuka.",
   "ai.gen.columnConcrete": "beton bertulang {b} × {h} cm ({grade})",
   "ai.app.open": "Buka panel",
   "ai.app.notHere": "Itu tidak tersedia di mode kerja ini.",

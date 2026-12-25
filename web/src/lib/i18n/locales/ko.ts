@@ -11939,6 +11939,7 @@ const ko: Translations = {
   'ai.sum.deleteElement': "요소 {id}을(를) 삭제했습니다",
   'ai.sum.deleteLoad': "하중 {id}을(를) 삭제했습니다",
   'ai.sum.custom': "사용자 모델 (절점 {nodes}개, 요소 {elements}개)",
+  "ai.app.asks": "앱이 어떻게 계속할지 묻고 있습니다. 열린 창에서 답해 주세요.",
   "ai.gen.columnConcrete": "철근콘크리트 {b} × {h} cm({grade})",
   "ai.app.open": "패널 열기",
   "ai.app.notHere": "이 작업 모드에서는 사용할 수 없습니다.",

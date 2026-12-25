@@ -12715,6 +12715,7 @@ const zh: Translations = {
   "ai.sum.deleteElement": "已删除单元 {id}",
   "ai.sum.deleteLoad": "已删除荷载 {id}",
   "ai.sum.custom": "自定义模型（{nodes} 个节点，{elements} 个单元）",
+  "ai.app.asks": "应用正在询问如何继续：请在打开的窗口中回答。",
   "ai.gen.columnConcrete": "钢筋混凝土，{b} × {h} cm（{grade}）",
   "ai.app.open": "打开面板",
   "ai.app.notHere": "当前工作模式下不可用。",

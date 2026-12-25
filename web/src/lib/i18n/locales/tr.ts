@@ -11904,6 +11904,7 @@ const tr: Translations = {
   'ai.sum.deleteElement': "{id} elemanı silindi",
   'ai.sum.deleteLoad': "{id} yükü silindi",
   'ai.sum.custom': "Özel model ({nodes} düğüm, {elements} eleman)",
+  "ai.app.asks": "Uygulama nasıl devam edileceğini soruyor: lütfen açılan pencerede yanıtlayın.",
   "ai.gen.columnConcrete": "betonarme, {b} × {h} cm ({grade})",
   "ai.app.open": "Panel aç",
   "ai.app.notHere": "Bu, bu çalışma alanında kullanılamıyor.",
