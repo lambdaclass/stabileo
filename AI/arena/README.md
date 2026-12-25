@@ -1,5 +1,7 @@
 # Structural self-play research
 
+[The hybrid world model](HYBRID.md) predicts corrections to 22 physical response ratios and compares best-first search with PUCT on up to 24 edits. Run `python -m arena.hybrid_example` from `AI/` to see a case where changing branches saved another 275 kg. The physics example requires no model weights.
+
 [Start with the two-brace counterexample](PLANNING.md) to see why multi-step
 search can matter. Run `python pipeline.py arena-witness` from `AI/` to
 rebuild both recorded examples and the stiffness controls. Run

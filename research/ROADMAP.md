@@ -21,6 +21,8 @@ The [two-diagonal example](../AI/arena/PLANNING.md) isolates stiffness redistrib
 
 The [batched incident test](../AI/arena/BATCH.md) recomputes a failing case across proposals with up to four changed members. It matched exhaustive search on 64 new synthetic truss pairs. Reuse a factorization only while connectivity, restraints and the linear load model support the update. Test more than one structural family and compare elapsed time through final verification before adopting it in another solver.
 
+The [hybrid world model](../AI/arena/HYBRID.md) predicts 22 group maxima after a set of tube changes. The fixed action set lets best-first search score promising combinations cheaply. Test topological changes that unlock later moves and require fresh stiffness assembly. Compare at matched solver budgets and elapsed time, while retaining all warnings from the independent replay.
+
 ## Five alternatives for the 30 m shed
 
 Given the envelope, supports, loads and material catalogue, find the lightest practical alternatives in five distinct structural families. Report fewer when fewer qualify. State where the search is exhaustive and where a lighter solution could still exist.

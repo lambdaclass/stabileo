@@ -1,0 +1,366 @@
+{
+  "seed": 3400001,
+  "span": 32.74731457809761,
+  "method": "jepa",
+  "initial_kg": 13341.17632007199,
+  "preparation": 111,
+  "eligible_for_design": false,
+  "routes": {
+    "best": {
+      "improvements": [
+        {
+          "checks": 1,
+          "forecasts": 47,
+          "saving_kg": 205.44017901549523,
+          "predicted_peak": 0.9792941212654114,
+          "actual_peak": 0.978849270189456,
+          "edits": [
+            0,
+            1
+          ]
+        },
+        {
+          "checks": 2,
+          "forecasts": 69,
+          "saving_kg": 274.1865829124981,
+          "predicted_peak": 0.9798182845115662,
+          "actual_peak": 0.9792899234106023,
+          "edits": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "checks": 3,
+          "forecasts": 90,
+          "saving_kg": 342.932986809501,
+          "predicted_peak": 0.9816439151763916,
+          "actual_peak": 0.9898933727583171,
+          "edits": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "checks": 32,
+          "forecasts": 530,
+          "saving_kg": 342.932986809501,
+          "predicted_peak": 0.9816439151763916,
+          "actual_peak": 0.9898933727583171,
+          "edits": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "final_changes": [
+        {
+          "edit": 0,
+          "members": [
+            29,
+            60
+          ],
+          "from_mm": [
+            168.3,
+            6.3
+          ],
+          "to_mm": [
+            139.7,
+            5.0
+          ]
+        },
+        {
+          "edit": 1,
+          "members": [
+            28,
+            59
+          ],
+          "from_mm": [
+            168.3,
+            6.3
+          ],
+          "to_mm": [
+            139.7,
+            5.0
+          ]
+        },
+        {
+          "edit": 2,
+          "members": [
+            6,
+            37
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        },
+        {
+          "edit": 3,
+          "members": [
+            5,
+            36
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        }
+      ]
+    },
+    "tree": {
+      "improvements": [
+        {
+          "checks": 1,
+          "forecasts": 47,
+          "saving_kg": 205.44017901549523,
+          "predicted_peak": 0.9792941212654114,
+          "actual_peak": 0.978849270189456,
+          "edits": [
+            0,
+            1
+          ]
+        },
+        {
+          "checks": 2,
+          "forecasts": 69,
+          "saving_kg": 274.1865829124981,
+          "predicted_peak": 0.9798182845115662,
+          "actual_peak": 0.9792899234106023,
+          "edits": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "checks": 3,
+          "forecasts": 90,
+          "saving_kg": 342.932986809501,
+          "predicted_peak": 0.9816439151763916,
+          "actual_peak": 0.9898933727583171,
+          "edits": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "checks": 11,
+          "forecasts": 245,
+          "saving_kg": 411.6793907065039,
+          "predicted_peak": 0.9803473949432373,
+          "actual_peak": 0.9796806911794306,
+          "edits": [
+            0,
+            1,
+            2,
+            4,
+            5
+          ]
+        },
+        {
+          "checks": 12,
+          "forecasts": 263,
+          "saving_kg": 480.4257946035068,
+          "predicted_peak": 0.9807499051094055,
+          "actual_peak": 0.9801116091830477,
+          "edits": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "checks": 13,
+          "forecasts": 281,
+          "saving_kg": 549.1721985005097,
+          "predicted_peak": 0.9831992983818054,
+          "actual_peak": 0.9816381036915157,
+          "edits": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "checks": 14,
+          "forecasts": 298,
+          "saving_kg": 617.9186023975126,
+          "predicted_peak": 0.981776237487793,
+          "actual_peak": 0.9812425538485754,
+          "edits": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            6,
+            7,
+            9
+          ]
+        },
+        {
+          "checks": 32,
+          "forecasts": 587,
+          "saving_kg": 617.9186023975126,
+          "predicted_peak": 0.981776237487793,
+          "actual_peak": 0.9812425538485754,
+          "edits": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            6,
+            7,
+            9
+          ]
+        }
+      ],
+      "final_changes": [
+        {
+          "edit": 0,
+          "members": [
+            29,
+            60
+          ],
+          "from_mm": [
+            168.3,
+            6.3
+          ],
+          "to_mm": [
+            139.7,
+            5.0
+          ]
+        },
+        {
+          "edit": 1,
+          "members": [
+            28,
+            59
+          ],
+          "from_mm": [
+            168.3,
+            6.3
+          ],
+          "to_mm": [
+            139.7,
+            5.0
+          ]
+        },
+        {
+          "edit": 2,
+          "members": [
+            6,
+            37
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        },
+        {
+          "edit": 4,
+          "members": [
+            0,
+            31
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        },
+        {
+          "edit": 5,
+          "members": [
+            4,
+            35
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        },
+        {
+          "edit": 6,
+          "members": [
+            23,
+            54
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        },
+        {
+          "edit": 7,
+          "members": [
+            25,
+            56
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        },
+        {
+          "edit": 9,
+          "members": [
+            9,
+            40
+          ],
+          "from_mm": [
+            139.7,
+            5.0
+          ],
+          "to_mm": [
+            114.3,
+            4.0
+          ]
+        }
+      ]
+    }
+  }
+}

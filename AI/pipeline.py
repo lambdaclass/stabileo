@@ -345,6 +345,7 @@ def main():
             "arena-witness",
             "arena-replicate",
             "arena-batch",
+            "arena-hybrid",
             "revisions",
             "active",
             "confirm-active",
@@ -536,6 +537,7 @@ def main():
         "arena-witness",
         "arena-replicate",
         "arena-batch",
+        "arena-hybrid",
     ):
         for key in (
             "OPENBLAS_NUM_THREADS",
@@ -565,6 +567,7 @@ def main():
             "arena-witness",
             "arena-replicate",
             "arena-batch",
+            "arena-hybrid",
         ):
             if task == "arena-replicate" and not all(
                 (RUNS / "arena" / "packing" / f"puct-{k}" / "model.pt").exists()
@@ -594,6 +597,14 @@ def main():
                 module("arena.projection", "--splits", "replication", *workers)
                 module("arena.forecast_compare")
                 module("arena.forecast_audit", *workers)
+            elif task == "arena-hybrid":
+                for stage in ("hybrid_data", "hybrid_model"):
+                    module(f"arena.{stage}", *workers)
+                module("arena.hybrid_eval")
+                module("arena.hybrid_audit", *workers)
+                module("arena.hybrid_live", *workers)
+                module("arena.hybrid_live", "--audit", *workers)
+                module("arena.hybrid_switch", *workers)
             elif task == "arena-batch":
                 module("arena.batch_study")
                 module("arena.sequence", *workers)
@@ -636,6 +647,7 @@ def main():
             "arena.test_stock",
             "arena.test_planning",
             "arena.test_batch",
+            "arena.test_hybrid",
         )
         module("arena.replay")
         module("arena.gallery")

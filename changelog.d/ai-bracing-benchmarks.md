@@ -53,3 +53,5 @@ The [designer and challenger experiment](../AI/shed/DUEL.md) compares learned pr
 The [offline structural self-play study](../AI/arena/README.md) adds variable-joint design, Rust adjoints and all-member-loss replay for paired 3D trusses. A graph cut reduces bracing length. The local gallery and tool interface expose failed layouts, repairs and the limits of the linear checks.
 
 The [two-edit experiment](../AI/arena/PLANNING.md) compares learned tree search with a physical forecast and replays two examples where shrinking either brace alone fails. A [batch search](../AI/arena/BATCH.md) reuses the governing failure to test other designs and checks its choices against exhaustive enumeration.
+
+The [hybrid world model](../AI/arena/HYBRID.md) learns corrections to physical forecasts and compares tree search with best-first planning over 24 possible section changes. A local example shows the edits that led to each saving.
