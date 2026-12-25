@@ -1,0 +1,174 @@
+{
+  "weights": [
+    "8d1aedd6b6a01311da4cc8d2c8d9dfc652009416d0947c64e21fa293f139b3ec",
+    "6e977ba7cdebf46e207c440ba11e22b6506d19a67244e312a7d2332525869231",
+    "0d4d4841cd3dfbcd78571273308d1437c472b18c105ac9310ea129339085cd7d",
+    "9c2436037dbdc4de9373107794062cbafdb5380550eed0163e80b5f1bdbab5a3",
+    "5afc6947cfa41ce3cb79e53f41a18ca4dc1e1b764b9e17c7a13fe0af550de5ba",
+    "60ea42f67ee945d7364f18e84fa683dda4ff8567f0369508da16792526a369ac"
+  ],
+  "1": {
+    "overall": {
+      "frames": 384,
+      "random_expected_hits": 71.19999999999999,
+      "springs": {
+        "exact": 139,
+        "missed_pct": 7.697544642857143
+      },
+      "direct": {
+        "exact": 240,
+        "missed_pct": 2.3812003968253963
+      },
+      "jepa": {
+        "exact": 232,
+        "missed_pct": 2.5389384920634916
+      },
+      "uniform_physics": {
+        "exact": 336,
+        "missed_pct": 0.8870287698412697
+      },
+      "resize_reference": {
+        "exact": 336,
+        "missed_pct": 0.8870287698412697
+      },
+      "jepa_minus_direct_pp": [
+        -2.0833333333333335,
+        -5.989583333333333,
+        1.8229166666666667
+      ]
+    },
+    "possible": {
+      "frames": 339,
+      "random_expected_hits": 26.199999999999996,
+      "springs": {
+        "exact": 94,
+        "missed_pct": 8.719342604298356
+      },
+      "direct": {
+        "exact": 195,
+        "missed_pct": 2.6972889450765547
+      },
+      "jepa": {
+        "exact": 187,
+        "missed_pct": 2.875965725523247
+      },
+      "uniform_physics": {
+        "exact": 291,
+        "missed_pct": 1.0047759516786063
+      },
+      "resize_reference": {
+        "exact": 291,
+        "missed_pct": 1.0047759516786063
+      },
+      "jepa_minus_direct_pp": [
+        -2.359882005899705,
+        -6.784660766961652,
+        2.0648967551622417
+      ]
+    }
+  },
+  "3": {
+    "overall": {
+      "frames": 384,
+      "random_expected_hits": 115.04234563390574,
+      "springs": {
+        "exact": 185,
+        "missed_pct": 6.130084325396826
+      },
+      "direct": {
+        "exact": 300,
+        "missed_pct": 1.318700396825396
+      },
+      "jepa": {
+        "exact": 293,
+        "missed_pct": 1.387772817460316
+      },
+      "uniform_physics": {
+        "exact": 351,
+        "missed_pct": 0.595734126984126
+      },
+      "jepa_minus_direct_pp": [
+        -1.8229166666666667,
+        -5.46875,
+        1.5625
+      ]
+    },
+    "possible": {
+      "frames": 339,
+      "random_expected_hits": 70.04234563390574,
+      "springs": {
+        "exact": 140,
+        "missed_pct": 6.943812333192865
+      },
+      "direct": {
+        "exact": 255,
+        "missed_pct": 1.493749122067705
+      },
+      "jepa": {
+        "exact": 248,
+        "missed_pct": 1.5719904480966411
+      },
+      "uniform_physics": {
+        "exact": 306,
+        "missed_pct": 0.6748138783537002
+      },
+      "jepa_minus_direct_pp": [
+        -2.0648967551622417,
+        -6.1946902654867255,
+        1.7699115044247788
+      ]
+    }
+  },
+  "6": {
+    "overall": {
+      "frames": 384,
+      "random_expected_hits": 164.7368890986099,
+      "springs": {
+        "exact": 226,
+        "missed_pct": 4.712549603174603
+      },
+      "direct": {
+        "exact": 351,
+        "missed_pct": 0.5694444444444436
+      },
+      "jepa": {
+        "exact": 342,
+        "missed_pct": 0.6625744047619038
+      },
+      "uniform_physics": {
+        "exact": 370,
+        "missed_pct": 0.1822916666666653
+      },
+      "jepa_minus_direct_pp": [
+        -2.34375,
+        -5.208333333333333,
+        0.5208333333333334
+      ]
+    },
+    "possible": {
+      "frames": 339,
+      "random_expected_hits": 119.73688909860991,
+      "springs": {
+        "exact": 181,
+        "missed_pct": 5.33810928501194
+      },
+      "direct": {
+        "exact": 306,
+        "missed_pct": 0.6450344149459185
+      },
+      "jepa": {
+        "exact": 297,
+        "missed_pct": 0.7505267593763157
+      },
+      "uniform_physics": {
+        "exact": 325,
+        "missed_pct": 0.20648967551622263
+      },
+      "jepa_minus_direct_pp": [
+        -2.6548672566371683,
+        -5.899705014749262,
+        0.5899705014749262
+      ]
+    }
+  }
+}

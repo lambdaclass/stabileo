@@ -29,3 +29,7 @@ The [three-proposal replay](../AI/SHORTLIST.md) shows all 552 test buildings and
 The [structural world model](../AI/world/README.md) lets you change the wind and brace layout in a 3D replay. Compare local roof movement and peak story movement with Rust, or run the four-step planner on a fresh synthetic frame.
 
 The [column compression experiment](../AI/world/README.md#which-column-gains-the-most-compression) ranks columns after a brace move and compares changes in compression and support reactions with Rust.
+
+The [review replay](../AI/world/REVIEW.md) compares ways to prioritize Rust checks across 384 synthetic buildings. Inspect a missed change in column compression and see how it responds to the review budget.
+
+The [three-proposal demo](../AI/sizing/PROPOSALS.md) shows why Rust can reject the lightest brace pattern. The [sizing explorer](../AI/sizing/README.md) compares 384 synthetic frames as wind direction and constraints change. The [one-observation study](../AI/world/UPDATE.md) tests whether checking one move improves the remaining forecasts.

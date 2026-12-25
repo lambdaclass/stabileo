@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stabileo · Three tries to save steel</title>
+    <style>
+      /*MEMBER_CSS*/
+      body {
+        font-variant-numeric: tabular-nums;
+      }
+      article {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+      }
+      main {
+        max-width: 1180px;
+      }
+      nav,
+      .spread,
+      .line,
+      .decision {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      nav {
+        margin: 20px 0 14px;
+      }
+      button[aria-pressed="true"],
+      #choices button[aria-pressed="true"] {
+        background: #e2f4ed;
+        border-color: #077863;
+        color: #084a40;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #e5a851;
+        outline-offset: 2px;
+      }
+      figure {
+        background: radial-gradient(#ffffff14 1px, transparent 1px), #102d3b;
+        background-size: 18px 18px;
+      }
+      #frame {
+        margin: auto;
+        max-height: 380px;
+      }
+      #map {
+        max-width: 140px;
+      }
+      figcaption {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      section {
+        padding: 24px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 22px;
+      }
+      #choices {
+        margin-top: 8px;
+      }
+      #choices span {
+        font-weight: 600;
+        text-align: right;
+      }
+      #choices strong {
+        font-size: 15px;
+      }
+      #choices button {
+        width: 100%;
+        padding: 11px 13px;
+      }
+      #result {
+        font-size: 27px;
+        font-weight: 700;
+        color: #006e5c;
+        letter-spacing: -0.035em;
+      }
+      .decision {
+        padding: 14px 18px;
+        border: 1px solid #c8dfd9;
+        border-radius: 12px;
+        margin: 0 0 16px;
+        background: #e1f0eb;
+      }
+      #decision {
+        max-width: 640px;
+      }
+      #hint {
+        color: #40626a;
+        font-size: 14px;
+      }
+      #tubes {
+        font-size: 14px;
+        line-height: 1.6;
+        display: grid;
+        gap: 4px;
+      }
+      #tubes strong {
+        color: #63f2ca;
+        margin-right: 14px;
+      }
+      #tubes span {
+        color: #9db8c5;
+      }
+      .foot {
+        font-size: 13px;
+        color: #bed4db;
+      }
+      .good {
+        color: #006b56;
+      }
+      .bad {
+        color: #b34f21;
+      }
+      label,
+      input {
+        vertical-align: middle;
+      }
+      figure input[type="range"] {
+        width: 120px;
+      }
+      #answer {
+        padding: 12px;
+        background: #f0f4f4;
+        border-radius: 8px;
+        min-height: 58px;
+      }
+      #answer.bad {
+        background: #fff1df;
+      }
+      table {
+        width: 100%;
+        text-align: right;
+        border-collapse: collapse;
+        margin: 10px 0 16px;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 7px 2px;
+        border-bottom: 1px solid #dbe4e1;
+      }
+      th {
+        color: #45616a;
+        font-weight: 600;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      details {
+        margin-top: 12px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      @media (max-width: 850px) {
+        article {
+          grid-template-columns: 1fr;
+        }
+        section {
+          padding: 17px;
+        }
+        #frame {
+          max-height: 260px;
+        }
+        #result {
+          font-size: 22px;
+        }
+        main {
+          margin: 20px auto;
+          padding: 0 13px;
+        }
+        nav {
+          gap: 8px;
+        }
+        .line {
+          gap: 5px;
+        }
+        button,
+        select {
+          font-size: 14px;
+          padding: 9px;
+        }
+        #map {
+          width: 36%;
+        }
+        #tubes {
+          font-size: 12px;
+        }
+        table {
+          font-size: 12px;
+        }
+        #choices button {
+          padding: 9px;
+        }
+        #choices span {
+          font-size: 12px;
+        }
+        #choices strong {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Stabileo &nbsp; / &nbsp; AI experiments</small>
+      <h1>Three tries to save steel</h1>
+      <p>
+        Keep the same four braced bays. Try smaller tubes upstairs. Rust checks
+        three new designs and keeps the lightest one that meets the study
+        limits. Select a proposal to see what changed.
+      </p>
+      <nav aria-label="Example and strategy">
+        <div class="line">
+          <button id="prev" aria-label="Previous building">←</button
+          ><select id="building" aria-label="Building"></select
+          ><button id="next" aria-label="Next building">→</button>
+        </div>
+        <div class="line">
+          <button id="fixed">Fixed list</button
+          ><button id="direct">Direct model</button
+          ><button id="jepa">JEPA model</button>
+        </div>
+      </nav>
+      <div class="decision" aria-live="polite">
+        <div id="result"></div>
+        <div id="decision"></div>
+      </div>
+      <article>
+        <figure>
+          <div class="spread">
+            <figcaption id="caption"></figcaption>
+            <label
+              >Rotate
+              <input id="angle" type="range" min="0" max="360" value="32"
+            /></label>
+          </div>
+          <svg
+            id="frame"
+            viewBox="0 0 500 400"
+            role="img"
+            aria-label="Frame with tube widths shown by line thickness"
+          ></svg>
+          <div class="spread">
+            <svg
+              id="map"
+              viewBox="0 0 200 150"
+              role="img"
+              aria-label="Braced bays on the plan"
+            ></svg>
+            <div>
+              <div class="foot">Lower → upper tubes, mm</div>
+              <div id="tubes"></div>
+            </div>
+          </div>
+        </figure>
+        <section>
+          <h2>Which changes worked?</h2>
+          <div id="hint"></div>
+          <div id="choices">
+            <button id="pick0"></button><button id="pick1"></button
+            ><button id="pick2"></button><button id="pick3"></button>
+          </div>
+          <div class="spread">
+            <b id="detail"></b><small>Original → trial</small>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Roof wind</th>
+                <th>Story movement<br />mm</th>
+                <th>Compression<br />kN</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p id="answer"></p>
+        </section>
+      </article>
+      <aside>
+        <b>Offline research replay.</b> These 32 synthetic examples use three
+        loads per design. Each strategy gets the same original plus three
+        trials, or 12 linear analyses. The search changes only the X braces. No
+        design is certified.
+        <details>
+          <summary>What the models and solver each do</summary>
+          <p>
+            The fixed list reuses three size patterns from training. Both neural
+            strategies keep the first pattern and choose two more using the
+            geometry, movements and brace forces of the starting frame. The
+            direct model learns from solved responses. JEPA adds a training
+            objective that predicts a representation of the revised forces. This
+            page replays previously computed rankings and independent Rust
+            results.
+          </p>
+          <p>
+            For each original load the largest movement between consecutive
+            floors and the highest column compression must stay within their
+            original limits. Brace stress must stay at or below 120 MPa and
+            compression at or below 50% of an ideal Euler load. Comparisons use
+            unrounded results. These experimental screens leave other wind
+            directions, local changes and many design checks open.
+          </p>
+          <p id="warnings"></p>
+        </details>
+      </aside>
+      <script type="application/json" id="study">
+        TRANSFER_DATA
+      </script>
+      <script>
+        /*DRAW_FRAME*/
+        /*TRANSFER_VIEW*/
+      </script>
+    </main>
+  </body>
+</html>

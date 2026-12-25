@@ -28,6 +28,20 @@ GROUPS = {k: SPLITS[k] for k in ("train", "dev")} | {
     "tall": (390000, 192),
     "stress": (400000, 192),
 }
+# Independent splits for prioritizing subsequent Rust checks. Each challenge
+# index maps to its own block of 100 candidate frames (430000 through 468399).
+REVIEW_GROUPS = {
+    "calibration": (470000, 576),
+    "audit": (480000, 1536),
+    "challenge": (400300, 384),
+    "alternatives": (490000, 384),
+    "repeat": (500000, 384),
+}
+UPDATE_GROUPS = {
+    "transfer": (510000, 768),
+    "oblique": (520000, 384),
+}
+ALL_GROUPS = GROUPS | REVIEW_GROUPS | UPDATE_GROUPS
 CASES = ("moderate", "edge", "gravity")
 
 
@@ -67,7 +81,7 @@ def stress_move(index):
 
 
 def scenario(group, index):
-    start, size = GROUPS[group]
+    start, size = ALL_GROUPS[group]
     if not start <= index < start + size:
         raise ValueError("Frame index outside dataset split")
     rng = random.Random(f"column-move/{index}")
@@ -90,10 +104,30 @@ def scenario(group, index):
         ]
     )
     # Keep the same load sampling sequence for every evaluation group.
-    if group == "stress":
+    if group in ("stress", "challenge"):
         row, edits = stress_move(index)
     else:
-        row = building(index, (3, 3), 4) if group == "tall" else building(index)
+        tall = group in ("tall", "oblique") or (
+            (group in REVIEW_GROUPS or group == "transfer") and (index - start) % 3 == 2
+        )
+        row = building(index, (3, 3), 4) if tall else building(index)
+    if group == "oblique":
+        # All four stories, a withheld plan/story combination and two near-parallel winds.
+        weights = np.stack(
+            [
+                case_weights(angle, 38, 1.4, -1.4),
+                case_weights(angle + 20, 32, -1.4, 1.4),
+                case_weights(0, 0),
+            ]
+        )
+    if group in ("alternatives", "repeat") or group in UPDATE_GROUPS:
+        initial = edits[0]
+        edits = [initial] + [
+            tuple(sorted((set(initial) - {outgoing}) | {incoming}))
+            for outgoing in initial
+            for incoming in range(COUNT)
+            if incoming not in initial
+        ]
     return row, edits, weights
 
 
@@ -141,7 +175,7 @@ def labels(job):
 
 
 def generate(group, workers):
-    start, size = GROUPS[group]
+    start, size = ALL_GROUPS[group]
     OUT.mkdir(exist_ok=True, parents=True)
     counts = Counter()
     rows = []
@@ -168,7 +202,7 @@ def generate(group, workers):
 def read(group):
     path = OUT / f"{group}.npy"
     meta = json.loads(path.with_suffix(".json").read_text())
-    if (meta["start"], meta["size"]) != GROUPS[group] or meta["archive"] != digest(
+    if (meta["start"], meta["size"]) != ALL_GROUPS[group] or meta["archive"] != digest(
         path
     ):
         raise ValueError("Inconsistent force labels")
@@ -178,6 +212,18 @@ def read(group):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--workers", type=int, choices=range(1, 9), default=2)
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--update",
+        action="store_true",
+        help="Generate the one-observation test frames.",
+    )
+    mode.add_argument(
+        "--review",
+        action="store_true",
+        help="Only generate independent warning study frames.",
+    )
     args = p.parse_args()
-    for group in ("dev", "train", "fresh", "tall", "stress"):
+    groups = UPDATE_GROUPS if args.update else REVIEW_GROUPS if args.review else GROUPS
+    for group in groups:
         generate(group, args.workers)

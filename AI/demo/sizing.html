@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stabileo · How light can the braces go?</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light;
+        --ink: #122d38;
+        --teal: #007968;
+        --faint: #58717a;
+        --line: #d6e2e3;
+        --rust: #b34f21;
+      }
+      body {
+        margin: 0;
+        background: #f1f5f4;
+        color: var(--ink);
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1180px;
+        margin: auto;
+        padding: 27px 24px 42px;
+      }
+      header,
+      .between,
+      .nav,
+      .group,
+      .rule,
+      .legend,
+      .switch,
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      .between,
+      .toolbar {
+        justify-content: space-between;
+      }
+      small,
+      .kicker {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.11em;
+        font-weight: 750;
+      }
+      .kicker {
+        color: var(--teal);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 44px);
+        line-height: 1.15;
+        letter-spacing: -0.045em;
+        margin: 7px 0;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+      p {
+        color: var(--faint);
+      }
+      .intro {
+        max-width: 770px;
+      }
+      button,
+      select {
+        border-radius: 9px;
+        font: inherit;
+        font-weight: 600;
+        padding: 9px 13px;
+        color: var(--ink);
+        background: white;
+        border: 1px solid #bccfce;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--teal);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #ed9d49;
+        outline-offset: 2px;
+      }
+      button[aria-pressed="true"] {
+        background: #086a5e;
+        color: white;
+        border-color: #086a5e;
+      }
+      .toolbar {
+        margin: 22px 0 11px;
+      }
+      .rule {
+        gap: 7px;
+      }
+      .rule button {
+        padding: 9px;
+        font-size: 13px;
+      }
+      #explain {
+        font-size: 15px;
+        min-height: 25px;
+        margin-bottom: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+        gap: 18px;
+        align-items: stretch;
+      }
+      article,
+      section {
+        background: white;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        padding: 22px;
+        min-width: 0;
+      }
+      article {
+        display: flex;
+        flex-direction: column;
+        background: #102e3b;
+        color: #f3fffe;
+        border-color: #102e3b;
+        background-image: radial-gradient(#ffffff13 1px, transparent 1px);
+        background-size: 16px 16px;
+      }
+      article p,
+      article label {
+        color: #c2d9df;
+        font-size: 14px;
+      }
+      .switch {
+        gap: 3px;
+        background: #08222d;
+        border-radius: 10px;
+        padding: 3px;
+      }
+      .switch button {
+        font-size: 14px;
+        background: none;
+        color: #cee2e6;
+        padding: 7px 11px;
+        border: 0;
+      }
+      .switch button[aria-pressed="true"] {
+        background: #cefff0;
+        color: #0a423b;
+      }
+      #frame {
+        width: 100%;
+        margin: auto;
+        min-height: 220px;
+        max-height: 385px;
+        display: block;
+      }
+      #map {
+        width: 145px;
+        max-width: 45%;
+        height: auto;
+      }
+      #stage {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        font-size: 14px;
+      }
+      #stage b {
+        color: #62f1c8;
+        margin-right: 5px;
+      }
+      input {
+        accent-color: #008971;
+        cursor: pointer;
+        max-width: 100%;
+        margin: 0;
+      }
+      article input {
+        accent-color: #62f1c8;
+        vertical-align: middle;
+        width: 145px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .metric span {
+        display: block;
+        font-size: 14px;
+        color: var(--faint);
+      }
+      .metric strong {
+        font-size: clamp(30px, 4vw, 44px);
+        line-height: 1.3;
+        letter-spacing: -0.045em;
+        color: var(--teal);
+      }
+      .bad,
+      .metric .bad {
+        color: var(--rust);
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--line);
+        margin: 18px 0;
+      }
+      .legend {
+        font-size: 13px;
+        color: var(--faint);
+        gap: 14px;
+      }
+      .legend i {
+        display: inline-block;
+        vertical-align: middle;
+        width: 17px;
+        border-top: 3px solid var(--teal);
+        margin-right: 4px;
+      }
+      .legend i.dash {
+        border-top: 3px dashed #657f93;
+      }
+      #plot {
+        display: block;
+        width: 100%;
+      }
+      #wind {
+        width: 100%;
+        display: block;
+      }
+      #jump {
+        font-size: 13px;
+        padding: 6px 10px;
+      }
+      #instant {
+        margin-top: 9px;
+        font-size: 15px;
+      }
+      .note {
+        padding: 12px 14px;
+        background: #ecf5f3;
+        border-radius: 10px;
+        font-size: 15px;
+        margin-top: 15px;
+      }
+      .note.warn {
+        background: #fff1e3;
+      }
+      .summary {
+        margin: 18px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: right;
+        margin-top: 9px;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 10px 7px;
+        border-bottom: 1px solid var(--line);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        font-size: 13px;
+        color: var(--faint);
+      }
+      details {
+        margin: 16px 0 0;
+      }
+      summary {
+        font-weight: 650;
+        cursor: pointer;
+      }
+      details p,
+      footer {
+        font-size: 14px;
+        margin-top: 9px;
+        color: var(--faint);
+      }
+      @media (max-width: 880px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        main {
+          max-width: 680px;
+          padding: 18px 13px;
+        }
+        .rule {
+          order: 2;
+        }
+        .nav {
+          order: 1;
+        }
+        section,
+        article {
+          padding: 16px;
+        }
+        .metric strong {
+          font-size: 32px;
+        }
+        .rule button {
+          flex: 1 0 44%;
+        }
+        #frame {
+          max-height: 300px;
+        }
+      }
+      @media (max-width: 490px) {
+        .metrics {
+          gap: 9px;
+        }
+        .metric strong {
+          font-size: 29px;
+        }
+        .metric span,
+        th,
+        td {
+          font-size: 12px;
+        }
+        td,
+        th {
+          padding: 8px 3px;
+        }
+        #stage {
+          font-size: 12px;
+          gap: 6px;
+        }
+        .group {
+          gap: 4px;
+        }
+        #map {
+          max-width: 36%;
+        }
+        .legend {
+          gap: 8px;
+        }
+        article input {
+          width: 112px;
+        }
+        .rule button {
+          font-size: 13px;
+          padding: 10px 3px;
+        }
+        .switch {
+          margin-top: 3px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="kicker">Stabileo &nbsp; / &nbsp; Structural research</div>
+        <small>384 simulated frames</small>
+      </header>
+      <h1>How light can the braces go?</h1>
+      <p class="intro">
+        Start with four identical X-brace stacks. Try lighter steel tubes, then
+        turn the wind to see what the tradeoff costs. Compare 43,750 full-height
+        options, or split the braces into two zones.
+      </p>
+      <div class="toolbar">
+        <div class="rule" role="group" aria-label="Performance target">
+          <button id="peak">Match peak drift</button
+          ><button id="guarded">Uniform wind sweep</button
+          ><button id="case">Match each load</button
+          ><button id="strict">Limit compression</button>
+          <button id="taper">Split by height</button>
+          <button id="combined">Split + wind sweep</button>
+        </div>
+        <div class="nav">
+          <button id="prev" aria-label="Previous frame">←</button
+          ><select id="building" aria-label="Building"></select
+          ><button id="next" aria-label="Next frame">→</button>
+        </div>
+      </div>
+      <p id="explain"></p>
+      <div class="grid">
+        <article>
+          <div class="between">
+            <div>
+              <h2 id="geometry"></h2>
+              <p id="dimensions"></p>
+            </div>
+            <div class="switch" role="group" aria-label="Model view">
+              <button id="before">Original</button
+              ><button id="after">Proposal</button>
+            </div>
+          </div>
+          <svg
+            id="frame"
+            viewBox="0 0 500 400"
+            role="img"
+            aria-label="3D frame with braced bays in turquoise"
+          ></svg>
+          <div class="between">
+            <label
+              >Rotate view &nbsp;<input
+                id="angle"
+                type="range"
+                min="0"
+                max="360"
+                value="31"
+            /></label>
+            <p id="shown"></p>
+          </div>
+          <div class="between">
+            <svg
+              id="map"
+              viewBox="0 0 200 150"
+              role="img"
+              aria-label="Plan of braced bays"
+            ></svg>
+            <div>
+              <p id="sectionCaption">Tube width × wall, mm</p>
+              <div id="stage"></div>
+            </div>
+          </div>
+        </article>
+        <section>
+          <div class="metrics" aria-live="polite">
+            <div class="metric">
+              <span>Brace mass saved</span><strong id="saving"></strong
+              ><span id="mass"></span>
+            </div>
+            <div class="metric">
+              <span>Peak across wind directions</span
+              ><strong id="change"></strong><span id="maximum"></span>
+            </div>
+          </div>
+          <hr />
+          <div class="between">
+            <h2>Wind from a new direction</h2>
+            <div class="legend">
+              <span><i class="dash"></i>Original</span
+              ><span><i></i>Proposal</span>
+            </div>
+          </div>
+          <p>Largest movement between floors, in mm</p>
+          <svg
+            id="plot"
+            viewBox="0 0 510 173"
+            role="img"
+            aria-label="Worst interstory movement for each wind direction"
+          ></svg>
+          <input
+            id="wind"
+            aria-label="Wind direction in degrees"
+            type="range"
+            min="0"
+            max="355"
+            step="5"
+            value="0"
+          />
+          <div class="between">
+            <b id="heading"></b><button id="jump">Show largest increase</button>
+          </div>
+          <p id="instant"></p>
+          <div class="note" id="finding"></div>
+        </section>
+      </div>
+      <section class="summary">
+        <h2>What happened under the original three loads?</h2>
+        <p>
+          Compare the largest movement between floors and the highest column
+          compression, each taken across the frame.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Wind</th>
+              <th>Original<br />mm</th>
+              <th>Proposal<br />mm</th>
+              <th>Original<br />kN</th>
+              <th>Proposal<br />kN</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <details>
+          <summary>How the experiment works</summary>
+          <p>
+            The original uses 110 × 5 mm ideal hollow square tubes in the four
+            bays with the lowest peak drift among the screened uniform 110 × 5
+            layouts. The search tries five tube sizes independently in four of
+            eight bays and includes brace self-weight. Savings cover braces
+            only. The two split options keep the original bays and try up to
+            50,625 combinations of lower and upper sections. The upper zone
+            covers the top half of the stories, rounded down.
+          </p>
+          <p>
+            The three design winds vary across each floor. The chart uses a
+            separate uniform wind with a 40 kN roof resultant, sampled every 5°.
+            Peak values use 0.5° steps. The all-direction option also applies a
+            conservative continuous bound to peak drift, axial stress and ideal
+            Euler compression. It can reject a workable design. Matching a peak
+            still allows larger movement at individual angles.
+          </p>
+          <p>
+            Each linear search reuses a Rust factorization for a frame. Every
+            displayed design was checked in separate Rust analyses for three
+            loads, gravity and two wind axes. The chart combines the latter
+            three responses. This offline page replays those results.
+          </p>
+          <p id="checks"></p>
+        </details>
+      </section>
+      <footer>
+        <b>Research only.</b> All linear analyses raised second-order warnings.
+        The screens omit connection design, code combinations, imperfections and
+        full stability checks. These synthetic designs are not approved for
+        construction.
+      </footer>
+      <script id="study" type="application/json">
+        TRANSFER_DATA
+      </script>
+      <script>
+        /*DRAW_FRAME*/
+        /*TRANSFER_VIEW*/
+      </script>
+    </main>
+  </body>
+</html>

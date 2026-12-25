@@ -1,0 +1,96 @@
+{
+  "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+  "first": 610000,
+  "savings": {
+    "frames": 384,
+    "constant": {
+      "eligible": 384,
+      "lighter": 1,
+      "mean_pct": 0.005208333333333367,
+      "median_pct": 0.0
+    },
+    "each": {
+      "eligible": 384,
+      "lighter": 333,
+      "mean_pct": 6.573991402116403,
+      "median_pct": 6.809523809523821
+    },
+    "strict": {
+      "eligible": 384,
+      "lighter": 304,
+      "mean_pct": 5.8324032738095255,
+      "median_pct": 5.4047619047619175
+    },
+    "protected": {
+      "eligible": 384,
+      "lighter": 186,
+      "mean_pct": 2.2800719246031744,
+      "median_pct": 0.0
+    }
+  },
+  "calls": {
+    "direct": 10800,
+    "pdelta": 2523,
+    "basis_rhs": 41584
+  },
+  "linear_warnings": {
+    "LIN-SECOND-ORDER-UNBOUNDED": 52384,
+    "LIN-SECOND-ORDER-NEAR": 2953,
+    "LIN-SECOND-ORDER": 2085
+  },
+  "pdelta_warnings": {
+    "equilibrium_violation": 2521
+  },
+  "strict": {
+    "roof": {
+      "worse_peak": 215,
+      "worse_one_or_more": 273,
+      "max_peak_increase_pct": 4.3165216970130205,
+      "peak_over_one_pct": 91
+    },
+    "vertical": {
+      "worse_peak": 194,
+      "worse_one_or_more": 273,
+      "max_peak_increase_pct": 2.340378778528196,
+      "peak_over_one_pct": 48
+    },
+    "pdelta": {
+      "worse_peak": 0,
+      "worse_one_or_more": 3,
+      "max_peak_increase_pct": 0.0,
+      "peak_over_one_pct": 0
+    },
+    "extra_wind": {
+      "worse_peak": 198,
+      "worse_one_or_more": 269,
+      "max_peak_increase_pct": 28.972941821386677,
+      "peak_over_one_pct": 147
+    }
+  },
+  "protected": {
+    "roof": {
+      "worse_peak": 135,
+      "worse_one_or_more": 170,
+      "max_peak_increase_pct": 3.315491578090546,
+      "peak_over_one_pct": 63
+    },
+    "vertical": {
+      "worse_peak": 113,
+      "worse_one_or_more": 142,
+      "max_peak_increase_pct": 1.8518968321419305,
+      "peak_over_one_pct": 26
+    },
+    "pdelta": {
+      "worse_peak": 0,
+      "worse_one_or_more": 0,
+      "max_peak_increase_pct": 0.0,
+      "peak_over_one_pct": 0
+    },
+    "extra_wind": {
+      "worse_peak": 55,
+      "worse_one_or_more": 116,
+      "max_peak_increase_pct": 28.90173060069854,
+      "peak_over_one_pct": 28
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Structural design experiments
 
+Start with **Three tries to save steel**. Two models and a fixed list suggest tube sizes for a 3D frame. Rust checks the trials and keeps the original when all three fail. See [three checked proposals](sizing/PROPOSALS.md) and [what happens when the wind turns](sizing/README.md).
+
 Try the [structural world model](world/README.md) in the offline gallery. Add a brace, turn the wind and compare movement with Rust. On 192 unseen synthetic frames, the four-step JEPA planner found a layout within 1% of the lowest worst-case drift on 184 frames using three checked layouts per frame.
 
 Start with the [AI experiment roadmap](ROADMAP.md) and the [30 m shed research plan](../research/ROADMAP.md). The [product roadmap for structural AI](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap) explains how they support Review, Fix and Optimize.
@@ -10,13 +12,19 @@ The original paired benchmark asks for **three of 15 equal-mass layouts**. On 12
 
 The [larger graph transformer experiment](TRANSFER.md#results) asks what happens when there are 70 layouts and the model has never seen an edit this large. On 1,024 fresh frames, adding JEPA to the ranking loss raised the three-check hit rate to **78.22%**, versus **64.03%** with direct motion prediction. Training on the exact stack count reached **92.06%** at the same simulation cost. The study includes a harder test with 924 layouts.
 
-This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The experiments do not establish code compliance, optimize concrete or steel quantities under design constraints, or measure production speedups.
+This is a synthetic research benchmark. Stabileo's [interactive AI assistant](../docs/AI_MODELING_WORKFLOW.md) runs separately. The sizing studies minimize brace mass under limited research screens. They establish no code compliance, whole-building material savings or production speedups.
 
 The [924-layout comparison](SHORTLIST.md) tests a team of two models and a motion rule. Replacing the second model’s direct target with JEPA improved the three-check hit rate from 64.76% to 68.84% on 384 fresh frames. Three independently trained four-stack models reached 73.52%. See [recent JEPA research and the load reuse test](../research/JEPA.md).
+
+The [review experiment](world/REVIEW.md) asks which predictions need a second look. Open `AI/runs/priority.html` after building the gallery. Switch from **Equal per building** to **One each, then by score** and inspect the largest missed error in 3D.
 
 ## Open a demo without training
 
 Run `python3 AI/pipeline.py gallery` from the repository root. Open `AI/runs/index.html` locally. A fresh checkout needs only the Python standard library to package the [3D bracing comparison](TRANSFER.md), a [revision review](MEMBER_REVIEW.md#compare-revisions-before-guessing-intent), an [adaptive sensor replay](ACTIVE_READINGS.md), a [30 m shed comparison](shed/README.md), three saved roof-reading cases and an interactive comparison of 1,024 test frames. To share a copy, extract `AI/runs/stabileo-demos.zip` and open `index.html`. Existing trained demos appear automatically the next time you run `gallery`.
+
+Open **Three tries to save steel** for frame 690000. Select trial 3 to see why the lightest design lost. The next frame shows all three changes failing. Open **How light can the braces go?** for the larger search. Switch from matching one peak to matching every load, then try splitting the tube sizes by height.
+
+The [one-observation study](world/UPDATE.md) tests a different use of solver feedback. One observed brace move improves predictions for fifteen remaining moves. A simple correction handles many of the largest errors.
 
 Open **Which three layouts would you check?** for the 924-layout comparison. Choose a frame, change who proposes the second option and reveal the best result. Both story groups include every tested frame.
 

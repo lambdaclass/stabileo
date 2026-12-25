@@ -8,6 +8,24 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CARDS = (
     (
+        "proposals.html",
+        "AI and Rust",
+        "Three tries to save steel",
+        "Compare the two models and a fixed list. See why the lightest proposal can lose.",
+    ),
+    (
+        "sizing.html",
+        "Brace sizing",
+        "How light can the braces go?",
+        "Try five tube sizes in four bays. Change the drift limit and turn the wind across 384 frames.",
+    ),
+    (
+        "priority.html",
+        "Checking predictions",
+        "Which brace moves need a second look?",
+        "Choose a review budget and reveal the biggest errors in 6,144 brace moves across 384 frames.",
+    ),
+    (
         "world.html",
         "Structural world model",
         "What changes when you add a brace?",
@@ -154,6 +172,9 @@ def bracing_demo(name, result, folder="transfer"):
 
 
 def build():
+    bracing_demo("proposals", "demo.json", "sizing/proposal")
+    bracing_demo("sizing", "demo.json", "sizing")
+    bracing_demo("priority", "priority.json", "world/force-study")
     bracing_demo("world", "demo.json", "world")
     bracing_demo("transfer", "report.json")
     bracing_demo("policy", "policy-report.json")

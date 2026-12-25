@@ -118,8 +118,12 @@ AI/.venv/bin/python AI/world/force_eval.py --check
 
 The [reference report](../reference/world-force-study.json) records split sizes, solver warnings, counts and worst misses. Its top-level `all` excludes the stress test. In each method, `wrong_5` conditions on a Rust change of at least 5 kN, while `false_5` counts incorrect directions among predictions that large. Per-case output is in `AI/runs/world/force-study/records.json`. The results measure accuracy only. No speedup is claimed.
 
+## One check and variable sections
+
+The [one-observation experiment](UPDATE.md) uses a checked swap to update the other fifteen predictions on that building. The [two-zone sizing study](../sizing/README.md) changes the section between floors. The [new proposal model](../sizing/PROPOSALS.md) learns from a solved starting frame and proposes three lighter assignments for independent verification.
+
 ## Limits and next tests
 
-Every benchmark solve reported `LIN-SECOND-ORDER-UNBOUNDED`. Additional second-order warnings are retained. These comparisons use the solver’s linear outputs only. No code, buckling, capacity, material savings or safety conclusions follow. All terminal layouts use the same brace quantity. The benchmark does not include real projects.
+Every benchmark solve reported `LIN-SECOND-ORDER-UNBOUNDED`. Additional second-order warnings are retained. These comparisons use the solver’s linear outputs only. No code, buckling, capacity, material savings or safety conclusions follow. All terminal layouts in the original world-model benchmark use the same brace quantity. The benchmark does not include real projects.
 
-Next, test whether model disagreement can identify large local errors on fresh frames before seeing the solver result. Introduce variable sections, releases, supports and irregular geometry one family at a time. Test out-of-scope detection and routing to Rust before offering recommendations on user models. Path-dependent behavior would require a separate state and nonlinear training data.
+The [review experiment](REVIEW.md) tests when disagreement identifies large errors before the solver runs. It includes a 3D replay and a separate repeat test. Introduce variable sections, releases, supports and irregular geometry one family at a time. Test out-of-scope detection and routing to Rust before offering recommendations on user models. Path-dependent behavior would require a separate state and nonlinear training data.

@@ -25,7 +25,7 @@ function braceGeometry(r) {
   return { nodes, edges, braces };
 }
 
-function drawFrame($, r, layout, height, highlight) {
+function drawFrame($, r, layout, height, highlight, widths) {
   const letter = (i) => "ABCDEFGHIJKL"[i];
   const a = (+$("angle").value * Math.PI) / 180,
     c = Math.cos(a),
@@ -61,10 +61,21 @@ function drawFrame($, r, layout, height, highlight) {
     w +
     '" stroke-linecap="round"/>';
   const lines = (edges, color, w) =>
-    edges.map(([i, j]) => line(xy[i - 1], xy[j - 1], color, w)).join("");
+    edges
+      .map(([i, j], k) =>
+        line(
+          xy[i - 1],
+          xy[j - 1],
+          color,
+          Array.isArray(w) ? w[Math.floor(k / 2)] : w,
+        ),
+      )
+      .join("");
   $("frame").innerHTML =
     lines(r.edges, "#90aebc", 2) +
-    layout.map((i) => lines(r.braces[i], "#62f1c8", 4)).join("") +
+    layout
+      .map((i, j) => lines(r.braces[i], "#62f1c8", widths ? widths[j] : 4))
+      .join("") +
     (highlight ? lines([highlight], "#ffc16d", 7) : "");
   const extent = [0, 1].map((i) => Math.max(...r.nodes.map((p) => p[i])));
   const zoom = Math.min(144 / extent[0], 98 / extent[1]);

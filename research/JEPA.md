@@ -1,6 +1,14 @@
 # What recent JEPA research changes for Stabileo
 
+**Variable sections.** The [three-check size experiment](../AI/sizing/PROPOSALS.md) tested a new action-conditioned latent objective on two-zone X braces. On 256 withheld frames the JEPA policy saved 5.78% of brace mass under three synthetic loads, against 4.88% for the separately tuned direct model. With the same pattern list and one common first trial, direct prediction reached 5.75%. The [wind and reaction study](../AI/sizing/README.md) shows why a three-load result cannot support claims about unchanged structural performance. Prioritize the search setup, explicit limits and Rust verification.
+
+**Decision.** For the tested small catalogue, use [reduced physics](../AI/sizing/PROPOSALS.md#which-search-would-we-run) and verify the retained design. The full search took a median of 216 ms over 96 fresh frames and saved 6.97% of brace mass on average under the three-load study limits. Keep the three-trial policy as a comparator for larger catalogues. Test a shared solver interface, new geometry families and independent stability checks before considering product use.
+
+**Learning from a check.** The [one-observation experiment](../AI/world/UPDATE.md) reduced mean absolute column error on 733 of 768 fresh frames. Transferring a fraction of the observed error based on common bays reduced the count of large misses more than the learned update when the highest warning was checked first.
+
 **Local follow-up.** The [structural world model](../AI/world/README.md) now predicts five signed response fields from an unsolved frame and a brace selection. It tests the geometry and load separation proposed below. JEPA and direct supervision each reached 88 hits on 96 held-out grid and story combinations when scoring every layout. A [follow-up on force redistribution](../AI/world/README.md#which-column-gains-the-most-compression) tests both frozen models against Rust after a single brace move. Even exact horizontal motion left errors in the reduced vertical calculation. A [signed force correction](../AI/world/README.md#does-training-on-signed-forces-help) reduced wrong directions from 263 to 5 among 10,144 column changes of at least 5 kN. The comparison used a fixed JEPA backbone throughout.
+
+The [review queue experiment](../AI/world/REVIEW.md) found strong clustering by frame. Disagreement helped prioritize a batch of projects, but fixed budgets within one project left many large errors unseen. Test a solver-conditioned update for the remaining layouts of a single frame next.
 
 Research review, 22 December 2026. The linked papers are preprints. Results from other physical systems motivate experiments here. The local evidence comes from generated 3D frames and Stabileo’s Rust linear solver.
 

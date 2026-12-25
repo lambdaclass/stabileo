@@ -12,9 +12,16 @@ HERE = Path(__file__).resolve().parent
 RUNS = HERE / "runs"
 
 
-def solver():
-    if os.environ.get("SOLVER"):
-        return Path(os.environ["SOLVER"]).resolve(strict=True)
+def solver(*, sizing=False):
+    variable = "SIZING_SOLVER" if sizing else "SOLVER"
+    if os.environ.get(variable):
+        return Path(os.environ[variable]).resolve(strict=True)
+    target = "stabileo-sizing" if sizing else "solve_json"
+    flags = (
+        ["--manifest-path", str(HERE / "sizing" / "Cargo.toml")]
+        if sizing
+        else ["-p", "dedaliano-engine", "--example", target]
+    )
     # Ask Cargo for the artifact path so custom target directories also work.
     build = subprocess.run(
         [
@@ -22,10 +29,7 @@ def solver():
             "build",
             "--locked",
             "--release",
-            "-p",
-            "dedaliano-engine",
-            "--example",
-            "solve_json",
+            *flags,
             "--message-format=json-render-diagnostics",
         ],
         cwd=HERE.parent,
@@ -35,9 +39,9 @@ def solver():
     )
     for line in build.stdout.splitlines():
         item = json.loads(line)
-        if item.get("executable") and item["target"]["name"] == "solve_json":
+        if item.get("executable") and item["target"]["name"] == target:
             return Path(item["executable"])
-    raise RuntimeError("Cargo did not report a solve_json executable")
+    raise RuntimeError(f"Cargo did not report a {target} executable")
 
 
 def run(folder, script, *args, stdout=None):
@@ -284,6 +288,11 @@ def main():
             "policy",
             "world",
             "force-study",
+            "force-review",
+            "force-update",
+            "sizing",
+            "sizing-shortlist",
+            "sizing-proposals",
             "single",
             "pairs",
             "shortlist",
@@ -368,6 +377,13 @@ def main():
         default=1,
         help="Concurrent scoring processes for the transfer study during verify (default 1).",
     )
+    parser.add_argument(
+        "--sizing-workers",
+        type=int,
+        choices=range(1, 13),
+        default=2,
+        help="Concurrent processes for the sizing studies and their replays.",
+    )
     args = parser.parse_args()
     task = args.experiment
     if args.transfer_checks != 1 and task != "verify":
@@ -445,6 +461,8 @@ def main():
     has_corners = (corners / "metrics.json").exists()
     has_debugger = (debugger / "examples.json").exists()
     has_transfer = (RUNS / "transfer" / "report.json").is_file()
+    has_proposals = (RUNS / "sizing" / "proposal" / "portfolio.json").is_file()
+    has_sizing = (RUNS / "sizing" / "metrics.json").is_file()
     has_world = (RUNS / "world" / "demo.json").is_file()
     has_policy = (RUNS / "transfer" / "policy-report.json").is_file()
     has_shed = (RUNS / "shed" / "comparison.json").is_file()
@@ -453,6 +471,8 @@ def main():
     if task in ("verify", "demo") and not (
         has_shed
         or has_transfer
+        or has_proposals
+        or has_sizing
         or has_world
         or has_policy
         or (RUNS / "revisions" / "preview.json").is_file()
@@ -488,6 +508,74 @@ def main():
         os.environ["SOLVER"] = str(solver())
     RUNS.mkdir(exist_ok=True)
     force_metrics = RUNS / "world" / "force-study" / "metrics.json"
+    review = force_metrics.parent / "review.json"
+    updates = review.parent / "updates" / "metrics.json"
+    workers = ["--workers", str(args.sizing_workers)]
+    if task == "sizing" or (task == "verify" and has_sizing):
+        os.environ["SOLVER"] = str(solver())
+        os.environ["SIZING_SOLVER"] = str(solver(sizing=True))
+        flags = workers + (["--check"] if task == "verify" else [])
+        run(RUNS, "sizing/test_sizing.py", "--live")
+        run(RUNS, "sizing/study.py", *flags)
+        run(RUNS, "sizing/second_order.py", *flags)
+        run(RUNS, "sizing/taper.py", *flags)
+        run(RUNS, "sizing/confirmation.py", *flags)
+        run(RUNS, "sizing/robust.py", *flags)
+        if task == "sizing":
+            run(RUNS, "sizing/demo.py")
+            gallery()
+            run(RUNS, "demo/sizing_check.js")
+            print((RUNS / "sizing.html").as_uri())
+            return
+    if task == "sizing-shortlist" or (
+        task == "verify" and (RUNS / "sizing" / "shortlist.json").is_file()
+    ):
+        if not has_sizing or not has_world:
+            parser.error("Run sizing and world before comparing layout shortlists.")
+        run(RUNS, "sizing/shortlist.py", *(["--check"] if task == "verify" else []))
+        if task == "sizing-shortlist":
+            return
+    if task == "sizing-proposals" or (task == "verify" and has_proposals):
+        os.environ["SOLVER"] = str(solver())
+        check = ["--check"] if task == "verify" else []
+        if not check:
+            os.environ["SIZING_SOLVER"] = str(solver(sizing=True))
+            run(RUNS, "sizing/proposal_data.py", *workers)
+            run(RUNS, "sizing/proposal.py")
+        run(RUNS, "sizing/test_proposal.py")
+        for script in ("proposal_eval", "proposal_check", "portfolio"):
+            run(RUNS, f"sizing/{script}.py", *workers, *check)
+        run(RUNS, "sizing/propose.py", "--demo", *check)
+        if not check:
+            gallery()
+            run(RUNS, "demo/proposals_check.js")
+            print((RUNS / "proposals.html").as_uri())
+            return
+    if task == "force-update":
+        if not review.is_file():
+            parser.error("Run force-review first to fit the warning scores.")
+        run(RUNS, "world/force_data.py", "--update")
+        run(RUNS, "world/force_update.py", "cache")
+        run(RUNS, "world/test_force_update.py", "--live")
+        run(RUNS, "world/force_update.py", "learn")
+        run(RUNS, "world/update_eval.py")
+        return
+    if task == "verify" and updates.is_file():
+        run(RUNS, "world/test_force_update.py")
+        run(RUNS, "world/update_eval.py", "--check")
+    if task == "force-review":
+        if not force_metrics.exists():
+            parser.error("Run force-study first to train the force predictors.")
+        run(RUNS, "world/force_data.py", "--review")
+        run(RUNS, "world/test_force_review.py", "--live")
+        run(RUNS, "world/force_review.py")
+        gallery()
+        run(RUNS, "demo/priority_check.js")
+        print((RUNS / "priority.html").as_uri())
+        return
+    if task == "verify" and review.is_file():
+        run(RUNS, "world/test_force_review.py")
+        run(RUNS, "world/force_review.py", "--check")
     if task == "force-study":
         if not all((RUNS / "world" / f"jepa-{s}.pt").is_file() for s in (11, 23, 47)):
             parser.error("Run world first to train the movement models.")
@@ -712,6 +800,9 @@ def main():
         run(RUNS, "demo/sensors_check.js", "preview.html")
         run(RUNS, "demo/active_check.js")
         run(RUNS, "demo/gallery_check.js")
+        run(RUNS, "demo/proposals_check.js")
+        run(RUNS, "demo/sizing_check.js")
+        run(RUNS, "demo/priority_check.js")
         run(RUNS, "demo/transfer_check.js")
         run(RUNS, "demo/policy_check.js")
         check_tables = task == "verify" and has_shed
