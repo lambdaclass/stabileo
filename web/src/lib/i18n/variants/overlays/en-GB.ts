@@ -434,6 +434,7 @@ const overlay: Record<string, string> = {
   "pro.noDriftDetected": "No storeys with lateral displacements detected.",
   "pro.noResultsYet": "Press Solve to analyse the structure",
   "pro.pressCalculate": "Press \"Solve\" to analyse the structure",
+  "proAnalysis.loadsNotLinear": "This combination adds its cases by SRSS or by absolute values, so it is not a load state that can be analysed. Choose another.",
   "proRibbon.solveGoDesc": "Solve the model and open Analyse with its results",
   "provenance.reproduce.table.drift": "Storey drift",
   "report.driftTitle": "Storey drift — INPRES-CIRSOC 103 §6.4",

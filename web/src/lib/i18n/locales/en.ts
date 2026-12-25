@@ -7130,7 +7130,7 @@ const en: Record<string, string> = {
   'proAnalysis.loads': "Loads",
   'proAnalysis.loadsAll': "Every static case, factor 1.0",
   'proAnalysis.loadsGone': "The chosen case or combination no longer exists.",
-  'proAnalysis.loadsNotLinear': "This combination adds its cases by SRSS or by absolute values, so it is not a load state that can be analysed. Choose another.",
+  'proAnalysis.loadsNotLinear': "This combination adds its cases by SRSS or by absolute values, so it is not a load state that can be analyzed. Choose another.",
   'proAnalysis.loadsSpectral': "A spectral case is not a static load state. Choose another source of loads.",
   'proAnalysis.ranWith': "Run with",
   'proAnalysis.staged': "Staged construction",
