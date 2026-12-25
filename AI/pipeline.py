@@ -588,7 +588,11 @@ def main():
             module("arena.shortlist")
             return
         module(
-            "unittest", "arena.test_mechanics", "arena.test_play", "arena.test_research"
+            "unittest",
+            "arena.test_mechanics",
+            "arena.test_play",
+            "arena.test_research",
+            "arena.test_stock",
         )
         module("arena.replay")
         module("arena.gallery")

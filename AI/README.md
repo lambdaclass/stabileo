@@ -2,6 +2,8 @@
 
 **Five truss pairs, tested after a member loss.** The [shorter bracing study](arena/BRACING.md) connects each free joint to a restraint by two independent paths. The lightest selected 30 m pair weighed 5,910 kg after repair, compared with 7,307 kg for the reference with the same bracing optimization. Run `python AI/pipeline.py arena` after installing [the extra dependencies](arena/README.md) to reproduce the checks and generate a standalone gallery.
 
+**Which option needs the least steel from a supplier?** The [stock purchase study](arena/STOCK.md) changes the winner when stock length changes. Includes illustrative cutting plans and fresh 3D checks after resizing.
+
 **Does self-play improve the design?** The [three-turn game](arena/RESULTS.md) missed failures outside the selected attack. [Learning from every alternative](arena/LEARNING.md) improved ranking at small candidate budgets. The compact policy is available without training. The experiments have yet to demonstrate an advantage from paired JEPA targets.
 
 **How much steel does a repair need?** In the [designer and challenger experiment](shed/DUEL.md), broader testing overturned 7 of 24 original selections. Six had an equal-mass alternative. The standalone search found the lightest layouts in the expanded catalogue with 3,690 checks out of 54,744 possible. Run `python3 AI/shed/duel_search.py` with NumPy and the built Rust solver.

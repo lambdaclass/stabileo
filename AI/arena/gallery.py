@@ -134,6 +134,12 @@ def main():
     for r, record in variants(data, "sparse"):
         r["sparse"] = record
         r["drawings"].append(diagram(r, True, record))
+    stock = json.loads((REFERENCE / "stock.json").read_text())
+    revised = json.loads((REFERENCE / "purchase.json").read_text())
+    for r in rows:
+        label = r["sparse"]["label"]
+        r["stock"] = stock[label]
+        r["revisions"] = [p for p in revised if p["label"] == label]
     template = Path(__file__).with_name("gallery.html").read_text()
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "index.html").write_text(

@@ -141,3 +141,10 @@ then re-optimizes the bracing and tries to size the pair. The live tools
 report the complete static envelope and reassemble one requested or governing
 case in Rust. A static pass leaves full independent replay and stability
 verification outstanding for any new proposal. No tool approves a structure.
+
+## Stock lengths and cutting
+
+[Stock purchase study](STOCK.md) measures how the required stock length
+changes the ordering of alternatives. It includes a repeatable cutting-plan
+optimizer and a separate tube revision search. Use the stock length buttons
+in the local gallery to inspect the tradeoff.

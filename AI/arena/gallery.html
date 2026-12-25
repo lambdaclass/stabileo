@@ -24,6 +24,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}footer{margin-top
 <svg id="model" viewBox="0 0 920 260" role="img" aria-label="Truss geometry"></svg>
 <small>Orange marks enlarged tubes. Green lines connect the pair in 3D. Crossing members have no joint unless marked with a dot.</small>
 <section id="stats" aria-live="polite"></section>
+<h2>Which layout needs the least stock?</h2>
+<p>Use the shorter bracing layouts and a 4 mm allowance between pieces. Changing stock length changes which parts fit together.</p>
+<nav id="stock" aria-label="Stock length"></nav>
+<div style="overflow:auto"><table><thead><tr><th>Pair</th><th>Installed kg</th><th>Purchased kg</th><th>Revised installed kg</th><th>Revised purchase kg</th></tr></thead><tbody id="pricing"></tbody></table></div>
+<p><small>The revision can enlarge a tube if it saves a whole stick. Centerline lengths only. The drawing above shows the original sizes for the selected stage.</small></p>
 <h2>What broke in 3D?</h2><p id="damage"></p>
 <h2>What changed after the wind flipped?</h2>
 <p id="finding"></p>
@@ -35,7 +40,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}footer{margin-top
 <script>
 const rows=/*DATA*/null;
 const el=id=>document.getElementById(id);
-let option=0,view=3;
+let option=0,view=3,stock=0;
 function buttons(id,labels,active,fn){
  el(id).replaceChildren(...labels.map((v,i)=>{
   const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',i===active);
@@ -48,6 +53,9 @@ function render(){
  const {drawings,...r}=rows[option], p=r.pair, i=r.inventory;
  el('model').innerHTML=drawings[view];
  const fmt=v=>Math.round(v).toLocaleString('en-US');
+ buttons('stock',['12 m','13.5 m'],stock,i=>stock=i);
+ const ordered=rows.map(row=>row.revisions[stock]).sort((a,b)=>a.purchased_kg-b.purchased_kg);
+ el('pricing').innerHTML=ordered.map(a=>'<tr'+(a.label===r.sparse.label?' style="background:#def2e8"':'')+'><td>'+a.label+'</td>'+[a.start_kg,a.start_purchase,a.sized_kg,a.purchased_kg].map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>').join('');
  const stage=view===3?'sparse':'robust', q=r[stage], fixed=view>=2, f=q.final;
  const mass=fixed?f.kg:p.kg, base=fixed?rows[6][stage].final.kg:rows[6].pair.kg;
  const inventory=fixed?[[f.cases,'3D cases'],[q.sizes.length,'Members'],[new Set(q.sizes).size,'Tube sizes']]:[[fmt(i.bracing_kg)+' kg','Ties and braces'],[i.members,'Members'],[i.sizes,'Tube sizes']];

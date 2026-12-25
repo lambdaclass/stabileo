@@ -87,3 +87,37 @@ the reports. A candidate cap does not guarantee equal wall time.
 Use the physical rule when planar solves are cheap. Try the small predictor
 when candidate evaluations are scarce. Check whether the advantage survives
 spatial reanalysis before recommending a policy for a new class of structures.
+
+## Do the gains survive spatial verification?
+
+We repeated the three-candidate comparison on 256 further briefs (seeds
+1200000–1200255). Each method returns a planar incumbent. We independently
+choose [lateral paths](BRACING.md), repair the sections, repeat planar
+verification and replay the spatial cases. The baseline goes through the same
+procedure. One heavier direct-model result kept the baseline. We re-use
+identical designs across methods within the same brief.
+
+| Method | Planar reduction | Reduction after 3D repair |
+| --- | ---: | ---: |
+| Tuned force threshold | 18.86% | 16.54% |
+| Compact predictor | 20.66% | 17.76% |
+| Direct graph model | 21.67% | 18.85% |
+| JEPA auxiliary | 21.33% | 18.53% |
+| Shuffled future | 21.58% | 18.66% |
+
+The [transfer records](../reference/arena/transfer.json) cover 832 distinct
+plans across briefs. Seven could not be sized under the common checks.
+For the other 825, the Rust batch runner executed **294,220 spatial static and
+buckling cases** and the planar runner reassembled 109,678 cases. The
+percentage comparisons use 251 briefs with a passing baseline. Three of
+the other five briefs had at least one passing alternative. Two remained
+unresolved. Repair failure means a bounded algorithm failed to find a plan.
+It does not establish infeasibility.
+
+Across comparable briefs the direct model improved on the tuned rule by 2.31
+percentage points (paired interval 1.68–2.97). JEPA's difference versus
+the direct model was −0.33 points (−0.67 to 0.02). Each graph method uses
+the first training seed. This experiment tests transfer of a planar ranking
+policy into a fixed 3D repair procedure. It does not train a neural spatial solver
+or establish a time saving. Initial sizes, 2D constraints, synthetic damage
+loads and bracing assumptions all affect these results.

@@ -1,0 +1,296 @@
+{
+  "A": [
+    {
+      "stock_mm": 12000,
+      "gap_mm": 4,
+      "installed_kg": 5909.650292795597,
+      "purchased_kg": 7599.599776813919,
+      "unused_kg": 1689.9494840183215,
+      "count": 59
+    },
+    {
+      "stock_mm": 12000,
+      "gap_mm": 0,
+      "installed_kg": 5909.650292795597,
+      "purchased_kg": 7204.131871279509,
+      "unused_kg": 1294.481578483912,
+      "count": 54
+    },
+    {
+      "stock_mm": 12100,
+      "gap_mm": 4,
+      "installed_kg": 5909.650292795597,
+      "purchased_kg": 6959.614999268001,
+      "unused_kg": 1049.964706472404,
+      "count": 53
+    },
+    {
+      "stock_mm": 13500,
+      "gap_mm": 4,
+      "installed_kg": 5909.650292795597,
+      "purchased_kg": 6847.370440268124,
+      "unused_kg": 937.7201474725271,
+      "count": 47
+    },
+    {
+      "stock_mm": 15000,
+      "gap_mm": 4,
+      "installed_kg": 5909.650292795597,
+      "purchased_kg": 6931.704639943282,
+      "unused_kg": 1022.0543471476849,
+      "count": 41
+    }
+  ],
+  "B": [
+    {
+      "stock_mm": 12000,
+      "gap_mm": 4,
+      "installed_kg": 6207.299796793968,
+      "purchased_kg": 7926.019421662799,
+      "unused_kg": 1718.7196248688306,
+      "count": 54
+    },
+    {
+      "stock_mm": 12000,
+      "gap_mm": 0,
+      "installed_kg": 6207.299796793968,
+      "purchased_kg": 7413.928258066697,
+      "unused_kg": 1206.6284612727286,
+      "count": 48
+    },
+    {
+      "stock_mm": 12100,
+      "gap_mm": 4,
+      "installed_kg": 6207.299796793968,
+      "purchased_kg": 7475.710993550585,
+      "unused_kg": 1268.4111967566168,
+      "count": 48
+    },
+    {
+      "stock_mm": 13500,
+      "gap_mm": 4,
+      "installed_kg": 6207.299796793968,
+      "purchased_kg": 7158.234102676857,
+      "unused_kg": 950.934305882889,
+      "count": 42
+    },
+    {
+      "stock_mm": 15000,
+      "gap_mm": 4,
+      "installed_kg": 6207.299796793968,
+      "purchased_kg": 7348.622133744822,
+      "unused_kg": 1141.3223369508542,
+      "count": 39
+    }
+  ],
+  "C": [
+    {
+      "stock_mm": 12000,
+      "gap_mm": 4,
+      "installed_kg": 6127.068727511992,
+      "purchased_kg": 7144.038695320296,
+      "unused_kg": 1016.9699678083043,
+      "count": 58
+    },
+    {
+      "stock_mm": 12000,
+      "gap_mm": 0,
+      "installed_kg": 6127.068727511992,
+      "purchased_kg": 6887.993113522245,
+      "unused_kg": 760.9243860102533,
+      "count": 55
+    },
+    {
+      "stock_mm": 12100,
+      "gap_mm": 4,
+      "installed_kg": 6127.068727511992,
+      "purchased_kg": 6945.39305613493,
+      "unused_kg": 818.3243286229381,
+      "count": 55
+    },
+    {
+      "stock_mm": 13500,
+      "gap_mm": 4,
+      "installed_kg": 6127.068727511992,
+      "purchased_kg": 7202.347364970861,
+      "unused_kg": 1075.2786374588695,
+      "count": 50
+    },
+    {
+      "stock_mm": 15000,
+      "gap_mm": 4,
+      "installed_kg": 6127.068727511992,
+      "purchased_kg": 7127.741388120089,
+      "unused_kg": 1000.6726606080974,
+      "count": 45
+    }
+  ],
+  "D": [
+    {
+      "stock_mm": 12000,
+      "gap_mm": 4,
+      "installed_kg": 6271.702407828813,
+      "purchased_kg": 7628.631297357595,
+      "unused_kg": 1356.9288895287818,
+      "count": 63
+    },
+    {
+      "stock_mm": 12000,
+      "gap_mm": 0,
+      "installed_kg": 6271.702407828813,
+      "purchased_kg": 7435.135177150894,
+      "unused_kg": 1163.4327693220812,
+      "count": 60
+    },
+    {
+      "stock_mm": 12100,
+      "gap_mm": 4,
+      "installed_kg": 6271.702407828813,
+      "purchased_kg": 7296.11942294196,
+      "unused_kg": 1024.4170151131466,
+      "count": 59
+    },
+    {
+      "stock_mm": 13500,
+      "gap_mm": 4,
+      "installed_kg": 6271.702407828813,
+      "purchased_kg": 6989.977797030491,
+      "unused_kg": 718.2753892016781,
+      "count": 51
+    },
+    {
+      "stock_mm": 15000,
+      "gap_mm": 4,
+      "installed_kg": 6271.702407828813,
+      "purchased_kg": 7322.468610523138,
+      "unused_kg": 1050.7662026943244,
+      "count": 47
+    }
+  ],
+  "E": [
+    {
+      "stock_mm": 12000,
+      "gap_mm": 4,
+      "installed_kg": 7028.577099332472,
+      "purchased_kg": 9136.139611827395,
+      "unused_kg": 2107.562512494923,
+      "count": 56
+    },
+    {
+      "stock_mm": 12000,
+      "gap_mm": 0,
+      "installed_kg": 7028.577099332472,
+      "purchased_kg": 8771.94643708866,
+      "unused_kg": 1743.3693377561876,
+      "count": 51
+    },
+    {
+      "stock_mm": 12100,
+      "gap_mm": 4,
+      "installed_kg": 7028.577099332472,
+      "purchased_kg": 8845.045990731067,
+      "unused_kg": 1816.4688913985947,
+      "count": 51
+    },
+    {
+      "stock_mm": 13500,
+      "gap_mm": 4,
+      "installed_kg": 7028.577099332472,
+      "purchased_kg": 9497.322356976623,
+      "unused_kg": 2468.745257644151,
+      "count": 49
+    },
+    {
+      "stock_mm": 15000,
+      "gap_mm": 4,
+      "installed_kg": 7028.577099332472,
+      "purchased_kg": 9600.43678390664,
+      "unused_kg": 2571.8596845741677,
+      "count": 43
+    }
+  ],
+  "fixed": [
+    {
+      "stock_mm": 12000,
+      "gap_mm": 4,
+      "installed_kg": 6825.433102305777,
+      "purchased_kg": 8774.012084523878,
+      "unused_kg": 1948.5789822181014,
+      "count": 65
+    },
+    {
+      "stock_mm": 12000,
+      "gap_mm": 0,
+      "installed_kg": 6825.433102305777,
+      "purchased_kg": 8432.61797545981,
+      "unused_kg": 1607.184873154034,
+      "count": 61
+    },
+    {
+      "stock_mm": 12100,
+      "gap_mm": 4,
+      "installed_kg": 6825.433102305777,
+      "purchased_kg": 8502.889791921976,
+      "unused_kg": 1677.4566896161996,
+      "count": 61
+    },
+    {
+      "stock_mm": 13500,
+      "gap_mm": 4,
+      "installed_kg": 6825.433102305777,
+      "purchased_kg": 8243.427013714976,
+      "unused_kg": 1417.9939114091994,
+      "count": 54
+    },
+    {
+      "stock_mm": 15000,
+      "gap_mm": 4,
+      "installed_kg": 6825.433102305777,
+      "purchased_kg": 7896.847330555836,
+      "unused_kg": 1071.4142282500598,
+      "count": 45
+    }
+  ],
+  "reference": [
+    {
+      "stock_mm": 12000,
+      "gap_mm": 4,
+      "installed_kg": 7307.332592129906,
+      "purchased_kg": 9681.316646950338,
+      "unused_kg": 2373.984054820432,
+      "count": 61
+    },
+    {
+      "stock_mm": 12000,
+      "gap_mm": 0,
+      "installed_kg": 7307.332592129906,
+      "purchased_kg": 9317.123472211602,
+      "unused_kg": 2009.7908800816967,
+      "count": 56
+    },
+    {
+      "stock_mm": 12100,
+      "gap_mm": 4,
+      "installed_kg": 7307.332592129906,
+      "purchased_kg": 9394.766167813365,
+      "unused_kg": 2087.433575683459,
+      "count": 56
+    },
+    {
+      "stock_mm": 13500,
+      "gap_mm": 4,
+      "installed_kg": 7307.332592129906,
+      "purchased_kg": 8975.720485006696,
+      "unused_kg": 1668.38789287679,
+      "count": 51
+    },
+    {
+      "stock_mm": 15000,
+      "gap_mm": 4,
+      "installed_kg": 7307.332592129906,
+      "purchased_kg": 9056.650657515147,
+      "unused_kg": 1749.3180653852414,
+      "count": 44
+    }
+  ]
+}

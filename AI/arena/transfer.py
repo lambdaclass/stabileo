@@ -160,6 +160,15 @@ def report(items):
         }
     for k, v in values.items():
         out[k]["paired_minus_tuned"] = paired(v - values["tuned"])
+    out["excluded"] = {
+        str(x["seed"]): [
+            m for m, k in x["plans"].items() if not x["rows"][k]["unresolved"]
+        ]
+        for x in items
+        if x["rows"][0]["unresolved"] is not None
+    }
+    out["jepa_minus_direct"] = paired(values["jepa"] - values["direct"])
+    out["jepa_minus_shuffled"] = paired(values["jepa"] - values["shuffled"])
     return out
 
 
