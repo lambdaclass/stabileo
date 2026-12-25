@@ -199,7 +199,7 @@ export function promptText(analysisMode: string): string {
     .map((e) => `${e.name} (${e.description})`)
     .join('; ');
   out += '\n';
-  out += `Support types: ${supportTypesFor(mode === '3d').join(', ')}\n`;
+  out += `Support types: ${supportTypesFor(isSpaceProtocol(mode)).join(', ')}\n`;
   for (const lt of LOAD_TYPES[mode]) {
     out += `  ${lt.name} — ${lt.description} [${lt.fields.join(', ')}]\n`;
   }

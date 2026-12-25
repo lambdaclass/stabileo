@@ -119,7 +119,7 @@
     spec.forces = [...spec.forces, { nodeId: [...modelStore.nodes.keys()][0] ?? 1, dir: 'x', kind: 'sine', amplitude: 10, freqHz: 1 }];
   }
 
-  function run(tell: (m: string) => void = () => {}) {
+  function run() {
     timeHistoryView.clear();
     nodeId = null;
     onError(null);
@@ -141,7 +141,7 @@
       const refusal = timeHistoryRefusal(text);
       const said = `${t('pro.th.title')}: ${refusal ? te(refusal) : localizeEngineText(text)}`;
       onError(said);
-      tell(said);
+      return said;
     } finally {
       running = false;
     }
@@ -158,8 +158,7 @@
     if (s.dt !== undefined) spec.dt = s.dt as number;
     if (s.damping !== undefined) spec.damping = s.damping as number;
     if (s.durationS !== undefined) spec.nSteps = Math.max(1, Math.ceil((s.durationS as number) / spec.dt) + 1);
-    let failed: string | null = null;
-    run((m) => { failed = m; });
+    const failed = run();
     return result && !failed ? { ok: true, data: { ground: dir, node: nodeId, maxDisplacementM: peakDisp, ...(result.peakReactions?.length ? { peakBaseShearKN: peakBaseShear(result.peakReactions) } : { peakBaseShear: 'not available for this run' }) } } : { ok: false, error: failed ?? t('pro.unknownError') };
   }));
 

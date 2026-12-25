@@ -146,7 +146,7 @@ function redirect(snap: Json, to: (n: unknown) => number): void {
     if (Array.isArray(k.slaveNodes)) k.slaveNodes = [...new Set(k.slaveNodes.map(to))];
     if (Array.isArray(k.terms)) for (const x of k.terms as Data[]) x.nodeId = to(x.nodeId);
   }
-  for (const l of loadsOf(snap)) if (l.data.nodeId !== undefined) l.data.nodeId = to(l.data.nodeId);
+  if (snap.loads !== undefined) snap.loads = loadsOf(snap).map((l) => (l.data.nodeId === undefined ? l : { ...l, data: { ...l.data, nodeId: to(l.data.nodeId) } }));
   for (const [, g] of entries(snap, 'groups')) { const m = g.members as Data | undefined; if (Array.isArray(m?.nodes)) m.nodes = [...new Set(m.nodes.map(to))]; }
   if (gone.size) snap.loads = loadsOf(snap).filter((l) => !gone.has(idOf(l.data.elementId)));
 }
