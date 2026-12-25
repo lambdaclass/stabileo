@@ -21,7 +21,7 @@ function runnerFor(id: string, waitMs: number): Promise<StudyRunner | null> {
     const queue = waiting.get(id) ?? new Set();
     waiting.set(id, queue);
     const take = (r: StudyRunner) => { clearTimeout(timer); resolve(r); };
-    const timer = setTimeout(() => { queue.delete(take); resolve(null); }, waitMs);
+    const timer = setTimeout(() => { queue.delete(take); if (!queue.size && waiting.get(id) === queue) waiting.delete(id); resolve(null); }, waitMs);
     queue.add(take);
   });
 }

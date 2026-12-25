@@ -206,6 +206,11 @@ describe('foundations and the ground', () => {
     expect(s.footings!.map(([, f]) => [f.nodeId, f.B, f.L, f.soilProfileId, f.kind, f.foundingElevation])).toEqual([[1, 1.6, 1.8, 1, 'isolated', 0], [4, 1.6, 1.8, 1, 'isolated', 0]]);
     expect(s.nextId).toMatchObject({ footing: 3, soilProfile: 2 });
   });
+  it('a node with a footing does not get a second one', () => {
+    const one = { ...footings, where: undefined, data: { ...footings.data, node: 1 } };
+    expect(() => change([one, footings])).toThrow(/node 1 already has footing 1/);
+    expect(change([one, { ...one, data: { ...one.data, node: 4 } }]).footings).toHaveLength(2);
+  });
   it('a change to one retires its design, and ground removed leaves its footings without any', () => {
     const s = change([soil, footings]), aids = DEFAULT_GRADES;
     const wide = applyChanges(s as never, [{ do: 'set', what: 'footing', where: { nodes: [4] }, data: { B: 2 } }], aids).snapshot as unknown as Snap;

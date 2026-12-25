@@ -323,7 +323,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   const topology = finite(generateShed(params));
   const aids = opts.aids ?? projectAids();
   const site = opts.site ?? parseSite(o.site, aids.site.codes);
-  const concrete = columnsOf === 'concrete' ? concreteColumns(columns, params.clearHeightM, aids.concreteGrade) : undefined;
+  const concrete = columnsOf === 'concrete' ? concreteColumns(columns, params.clearHeightM, aids.concreteGrade, aids.region) : undefined;
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
   return {
     topology,

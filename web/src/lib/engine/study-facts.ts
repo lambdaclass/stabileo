@@ -26,7 +26,8 @@ export const bucklingFacts = (result: Row): Record<string, unknown> => ({ critic
 
 export function influenceFacts(result: Row): Record<string, unknown> {
   const values = rows(result.points).map((p) => Number(p.value)).filter(Number.isFinite);
-  return { max: sig(values.reduce((a, b) => Math.max(a, b), 0)), min: sig(values.reduce((a, b) => Math.min(a, b), 0)), points: values.length };
+  const end = (pick: (a: number, b: number) => number) => (values.length ? sig(values.reduce((a, b) => pick(a, b))) : null);
+  return { max: end(Math.max), min: end(Math.min), points: values.length };
 }
 
 /** The largest of each force along the members a train crosses, and where. */

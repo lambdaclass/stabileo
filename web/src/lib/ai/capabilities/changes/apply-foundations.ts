@@ -19,6 +19,8 @@ export function addFootings(ctx: Context, where: Where | null, data: Data, at: s
   complete(FOOTING, { nodeId, ...fields }, at);
   const nodes = nodeId !== undefined ? [nodeId as number] : where ? pickNodes(ctx.snap, where) : [];
   if (!nodes.length) throw new AiActionError(`${at} needs node, or where to pick the nodes the footings go under`);
+  const held = entries(ctx.snap, 'footings').filter(([, f]) => [f.nodeId, ...((f.supportedNodeIds as number[] | undefined) ?? [])].some((n) => nodes.includes(idOf(n))));
+  if (held.length) throw new AiActionError(`${at}: ${held.map(([id, f]) => `node ${idOf(f.nodeId)} already has footing ${id}`).slice(0, 10).join(', ')}; change those with set, remove them first, or name only the nodes without one`);
   const elevation = nodeMap(ctx.snap), geo = ctx.snap.geotechnical as { defaultProfileId?: number | null } | undefined;
   const cover = (ctx.snap.designData as { covers?: { footing?: number } } | undefined)?.covers?.footing ?? defaultDesignData().covers.footing;
   for (const node of nodes) {

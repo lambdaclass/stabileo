@@ -94,6 +94,39 @@ describe('the assistant uses the app', () => {
     expect((await run(['apply_draft'])).done[0]).toMatchObject({ ok: false, error: t('ai.app.noDraft') });
   });
 
+  it('undoing several drops the draft first and takes back the rest', async () => {
+    const nodes = modelStore.nodes.size, waiting = host({ draft: true });
+    for (const x of [50, 60]) modelStore.addNode(x, 50, 0);
+    expect((await run([{ command: 'undo', settings: { times: 3 } }], undefined, waiting)).done[0]).toMatchObject({ ok: true, data: { undone: 2 } });
+    expect(waiting.discard).toHaveBeenCalledOnce();
+    expect(modelStore.nodes.size).toBe(nodes);
+  });
+
+  it('stopped while the draft is applied, starts no analysis on it', async () => {
+    const stop = new AbortController(), runner = vi.fn(() => ({ ok: true })), gone = offerStudy('modal', runner);
+    let applied = () => {};
+    const waiting = host({ draft: true, apply: () => new Promise((r) => { applied = () => r({ ok: true }); }) });
+    const report = runApp(parseAppCall({ steps: ['modal'] }, commandDocs()), waiting, () => true, stop.signal);
+    stop.abort();
+    expect((await report).done).toEqual([]);
+    applied();
+    await new Promise((r) => setTimeout(r, 0));
+    gone();
+    expect(runner).not.toHaveBeenCalled();
+  });
+
+  it('goes from the envelope to a case and back', async () => {
+    const show = (settings: Record<string, unknown>) => ({ command: 'show_results', settings }), kase = modelStore.loadCases[0]!;
+    await run(['solve', show({ loads: 'envelope' }), show({ loads: kase.name })]);
+    expect([resultsStore.activeView, resultsStore.activeCaseId]).toEqual(['single', kase.id]);
+    await run([show({ loads: 'envelope' })]);
+    expect([resultsStore.activeView, resultsStore.activeCaseId]).toEqual(['envelope', null]);
+  });
+
+  it('refuses a time step the panel does not take', () => {
+    expect(() => parseAppCall({ steps: [{ command: 'timeHistory', settings: { dt: 1e-8, durationS: 10 } }] }, commandDocs())).toThrow(/at least 0\.001/);
+  });
+
   it('stops when the person goes to another project meanwhile', async () => {
     const report = await run(['fit_view', 'nodes'], 'go on', host(), () => false);
     expect(report.done).toHaveLength(1);

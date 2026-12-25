@@ -614,7 +614,8 @@
     const refused = uiStore.toasts.filter((x) => x.id > toldBefore && x.type === 'error').at(-1)?.message;
     if (refused) return { ok: false, error: refused };
     const now = found();
-    if (!now || now === before) return { ok: true };
+    const calculates = ['pdelta', 'modal', 'buckling', 'plastic'].includes(id) || (id === 'trainLoad' && s.train !== undefined);
+    if (!now || now === before) return calculates ? { ok: false, error: t(id === 'plastic' && plasticWithheld ? plasticWithheld : 'pro.unknownError') } : { ok: true };
     return { ok: true, data: id === 'modal' ? modalFacts(now) : id === 'buckling' ? bucklingFacts(now) : id === 'plastic' ? { collapseFactor: now.collapseFactor, mechanism: now.isMechanism } : id === 'pdelta' ? { B2: now.b2Factor, stable: now.isStable, converged: now.converged } : {} };
   }));
 

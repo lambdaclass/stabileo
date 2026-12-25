@@ -18,7 +18,7 @@ export const STUDIES: Readonly<Record<ProAnalysis, Study>> = {
   modal: { says: 'natural periods, mode shapes and mass participation', takes: { modes: int('how many modes; left out, as many as move 90 % of the mass', 1) } },
   timeHistory: {
     says: 'response in time to a ground motion',
-    takes: { source: oneOf('sine', 'spectrum'), direction: oneOf('x', 'y', 'z'), amplitudeG: above0('of a sine, g'), frequencyHz: above0('of a sine'), durationS: above0('s'), dt: above0('s'), damping: num('ratio', { min: 0, max: 1 }) },
+    takes: { source: oneOf('sine', 'spectrum'), direction: oneOf('x', 'y', 'z'), amplitudeG: above0('of a sine, g'), frequencyHz: above0('of a sine'), durationS: above0('s'), dt: num('s', { min: 0.001, max: 1 }), damping: num('ratio', { min: 0, max: 1 }) },
   },
   harmonic: { says: 'steady response, along one direction at a node, to the loads of the model oscillating over a range of frequencies: machines and vibration', takes: { node: int('where it is read', 1), direction: oneOf('X', 'Y', 'Z'), fromHz: above0('Hz'), toHz: above0('Hz'), damping: num('ratio', { min: 0, max: 1 }) } },
   buckling: { says: 'critical load factors and buckling shapes', takes: { loads: LOADS, modes: int('how many', 1) } },

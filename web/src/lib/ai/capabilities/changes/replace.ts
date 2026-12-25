@@ -120,14 +120,14 @@ function replaceCluster(snap: Json, c: Cluster, fields: { sectionId: number; mat
     append(snap, 'elements', [id, { id, type: 'frame', nodeI: stations[k]!.node, nodeJ: stations[k + 1]!.node, ...fields }]);
     out.made.push(id);
   }
-  redirect(snap, to);
+  out.lostLoads += redirect(snap, to);
   mergeSupports(snap, supports.map(([id]) => id), to, how.space, out);
   carryLoads(snap, c, { t, made }, at, how, out);
   for (const id of c.members.keys()) follow(snap, id, made.map((m) => m.id));
 }
 
-/** Everything that named a node of the cluster names the one that stands for it now. */
-function redirect(snap: Json, to: (n: unknown) => number): void {
+/** Everything that named a node of the cluster names the one that stands for it now; answers with the loads of the members that closed up. */
+function redirect(snap: Json, to: (n: unknown) => number): number {
   const gone = new Set<number>(), seen = new Set<string>();
   snap.elements = entries(snap, 'elements').filter(([id, e]) => {
     const i = to(e.nodeI), j = to(e.nodeJ), was = i === e.nodeI && j === e.nodeJ;
@@ -148,7 +148,10 @@ function redirect(snap: Json, to: (n: unknown) => number): void {
   }
   if (snap.loads !== undefined) snap.loads = loadsOf(snap).map((l) => (l.data.nodeId === undefined ? l : { ...l, data: { ...l.data, nodeId: to(l.data.nodeId) } }));
   for (const [, g] of entries(snap, 'groups')) { const m = g.members as Data | undefined; if (Array.isArray(m?.nodes)) m.nodes = [...new Set(m.nodes.map(to))]; }
-  if (gone.size) snap.loads = loadsOf(snap).filter((l) => !gone.has(idOf(l.data.elementId)));
+  if (!gone.size) return 0;
+  const all = loadsOf(snap), kept = all.filter((l) => !gone.has(idOf(l.data.elementId)));
+  snap.loads = kept;
+  return all.length - kept.length;
 }
 
 /** Supports side by side held the cluster against turning as a pair; the one bar in their place is fixed. */

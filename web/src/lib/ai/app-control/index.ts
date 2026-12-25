@@ -44,11 +44,15 @@ export function showChat(): void {
   uiStore.proPanelVisible = true;
 }
 
-async function runOne(c: AppCommand, step: AppStep, host: ChatHost): Promise<CommandEnd> {
-  if (host.draft && c.id === 'undo') { host.discard(); return { ok: true }; }
+async function runOne(c: AppCommand, step: AppStep, host: ChatHost, signal?: AbortSignal): Promise<CommandEnd> {
+  if (host.draft && c.id === 'undo') {
+    const more = Number(step.settings.times ?? 1) - 1;
+    host.discard();
+    return more > 0 ? c.run({ times: more }, host) : { ok: true };
+  }
   if (host.draft && c.onModel) {
     const applied = await host.apply();
-    if (!applied.ok || c.id === 'solve') return applied;
+    if (!applied.ok || c.id === 'solve' || signal?.aborted) return applied;
   }
   return c.run(step.settings, host);
 }
@@ -68,7 +72,7 @@ export async function runApp(call: AppCall, host: ChatHost, still: () => boolean
     const c = appCommands().find((x) => x.id === step.command);
     if (!c) { done.push({ command: step.command, label: step.command, ok: false, error: t('ai.app.notHere') }); break; }
     let end: CommandEnd | null;
-    try { end = await Promise.race([runOne(c, step, host), stopped]); } catch (e) { end = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+    try { end = await Promise.race([runOne(c, step, host, signal), stopped]); } catch (e) { end = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
     if (!end) break;
     done.push({ command: c.id, label: c.label, ok: end.ok, ...(end.error ? { error: end.error } : {}), ...(end.data ? { data: end.data } : {}) });
     stays = !!end.stays;

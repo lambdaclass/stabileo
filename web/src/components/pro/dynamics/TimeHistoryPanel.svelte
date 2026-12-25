@@ -104,6 +104,7 @@
     if (snapshot !== null && storedSpec() === observed && modelStore.loadEpoch === epoch) save(snapshot);
   });
 
+  const MAX_STEPS = 20000;
   let running = $state(false);
   const result = $derived(timeHistoryView.source === 'timeHistory' ? timeHistoryView.result : null);
   const containment = $derived(knownIssueResultDisposition(timeHistoryView.source === 'timeHistory' ? timeHistoryView.storedDiagnostics : undefined));
@@ -149,15 +150,18 @@
 
   onMount(() => offerStudy('timeHistory', (s) => {
     if (disabled || running) return { ok: false, error: t(disabled ? 'advanced.emptyModel' : 'pro.solving') };
+    const dt = (s.dt as number | undefined) ?? spec.dt;
+    const steps = s.durationS === undefined ? spec.nSteps : Math.max(1, Math.ceil((s.durationS as number) / dt) + 1);
+    if (steps > MAX_STEPS) return { ok: false, error: `${t('pro.th.steps')}: ${steps} > ${MAX_STEPS}` };
     const dir = (s.direction as 'x' | 'y' | 'z' | undefined) ?? 'x';
     if (s.source !== undefined) {
       const ground = withGroundSource(spec.ground[dir], s.source as GroundSource);
       if (s.source === 'sine') ground.sine = { ampG: (s.amplitudeG as number | undefined) ?? ground.sine!.ampG, freqHz: (s.frequencyHz as number | undefined) ?? ground.sine!.freqHz };
       spec.ground = { ...spec.ground, [dir]: ground };
     }
-    if (s.dt !== undefined) spec.dt = s.dt as number;
+    spec.dt = dt;
+    spec.nSteps = steps;
     if (s.damping !== undefined) spec.damping = s.damping as number;
-    if (s.durationS !== undefined) spec.nSteps = Math.max(1, Math.ceil((s.durationS as number) / spec.dt) + 1);
     const failed = run();
     return result && !failed ? { ok: true, data: { ground: dir, node: nodeId, maxDisplacementM: peakDisp, ...(result.peakReactions?.length ? { peakBaseShearKN: peakBaseShear(result.peakReactions) } : { peakBaseShear: 'not available for this run' }) } } : { ok: false, error: failed ?? t('pro.unknownError') };
   }));
@@ -194,7 +198,7 @@
 <div class="adv-panel" data-testid="time-history">
   <div class="adv-form">
     <label class="adv-label">dt (s): <input type="number" class="adv-num" bind:value={spec.dt} min={0.001} max={1} step={0.001} /></label>
-    <label class="adv-label">{t('pro.th.steps')}: <input type="number" class="adv-num adv-num-wide" bind:value={spec.nSteps} min={1} max={20000} data-testid="th-steps" /></label>
+    <label class="adv-label">{t('pro.th.steps')}: <input type="number" class="adv-num adv-num-wide" bind:value={spec.nSteps} min={1} max={MAX_STEPS} data-testid="th-steps" /></label>
     <label class="adv-label"><span>&#x03BE;:<InfoTip text={`${t('pro.th.dampingNote')} ${t('pro.th.savedWithProject')}`} /></span><input type="number" class="adv-num" bind:value={spec.damping} min={0} max={1} step={0.01} /></label>
     <label class="adv-label">{t('pro.th.method')}: <select class="adv-sel" bind:value={spec.method}><option value="newmark">Newmark</option><option value="hht">HHT-&#x03B1;</option></select></label>
     {#if spec.method === 'hht'}

@@ -11,6 +11,8 @@ describe('what an analysis found, in the few numbers it is judged by', () => {
   it('buckling, influence lines and displacements', () => {
     expect(bucklingFacts({ modes: [{ loadFactor: 3.36512 }, { loadFactor: 4.0239 }] })).toEqual({ criticalLoadFactors: [3.365, 4.024] });
     expect(influenceFacts({ points: [{ value: 0.2 }, { value: -0.51234 }, { value: NaN }] })).toEqual({ max: 0.2, min: -0.5123, points: 2 });
+    expect(influenceFacts({ points: [{ value: -0.2 }, { value: -0.5 }] })).toEqual({ max: -0.2, min: -0.5, points: 2 });
+    expect(influenceFacts({ points: [] })).toEqual({ max: null, min: null, points: 0 });
     expect(peakOf([{ ux: 0.003, uz: -0.004 }, { ux: 0.001 }])).toBe(0.005);
     expect(peakOf(undefined)).toBeNull();
     expect([moved(1.99e-14), moved(0.00123456), moved(undefined)]).toEqual([0, 0.001235, null]);

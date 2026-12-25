@@ -7,7 +7,9 @@ import { compactSnapshotForAi } from '../../../build-model';
 import { generatedAssumptions } from '../../../assumptions';
 import { placeGenerated } from '../../../generated-place';
 import { outcomeFromToolCall } from '../../build-model';
+import { applyChanges } from '../apply';
 import { columnParts } from '../columns';
+import { DEFAULT_GRADES } from '../refs';
 
 type Rows = Array<[number, Record<string, unknown>]>;
 interface Snap { nodes: Rows; elements: Rows; sections: Rows; materials: Rows; supports: Rows; loads: Array<{ type: string; data: Record<string, number> }> }
@@ -134,6 +136,14 @@ describe('a steel shed asked for on reinforced concrete columns from the start',
     expect(sec.iy!).toBeGreaterThan(sec.iz);
   }, 60_000);
 
+  it('takes a designation timber shares, C30, as the concrete it is asked for', () => {
+    const o = outcomeFromToolCall('create_shed', { ...SHED, columns: { kind: 'concrete', concrete: 'C30' }, interpretation: 'x' }, undefined, true);
+    if (o?.kind !== 'generated') throw new Error('not generated');
+    expect(generatedAssumptions(o.spec, '', 'F-24').find((a) => a.key === 'columns')!.value).toContain('C30');
+    build({ ...SHED, columns: { kind: 'concrete', concrete: 'C30' } });
+    expect(now().materials.map(([, m]) => m).find((m) => String(m.name).includes('C30'))).toMatchObject({ nu: 0.2 });
+  });
+
   it('says it in the answer and in its assumptions, and refuses sides that are no column', () => {
     const o = outcomeFromToolCall('create_shed', { ...SHED, columns: { kind: 'concrete' }, interpretation: 'x' }, undefined, true);
     if (o?.kind !== 'generated') throw new Error('not generated');
@@ -143,4 +153,22 @@ describe('a steel shed asked for on reinforced concrete columns from the start',
     expect(said.find((a) => a.key === 'profiles')!.value).not.toContain('HEB');
     expect(() => outcomeFromToolCall('create_shed', { ...SHED, columns: { kind: 'concrete', b: 30 }, interpretation: 'x' }, undefined, true)).toThrow(/columns\.b/);
   });
+});
+
+it('says which loads went with a strut that closed up between the two chords replaced', () => {
+  const at = [[1, 0, 0], [2, 0, 4], [3, 0.4, 0], [4, 0.4, 4]] as const, bars = [[1, 1, 2], [2, 3, 4], [3, 1, 3], [4, 2, 4]] as const;
+  const model = {
+    analysisMode: '3d',
+    nodes: at.map(([id, x, z]) => [id, { id, x, y: 0, z }]),
+    elements: bars.map(([id, nodeI, nodeJ]) => [id, { id, type: 'frame', nodeI, nodeJ, sectionId: 1, materialId: 1 }]),
+    materials: [[1, { id: 1, name: 'A36', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }]],
+    sections: [[1, { id: 1, name: 'HEB 200', a: 0.00781, iy: 5.696e-5, iz: 2.003e-5, shape: 'H', h: 0.2, b: 0.2 }]],
+    supports: [[1, { id: 1, nodeId: 1, type: 'pinned3d' }], [2, { id: 2, nodeId: 3, type: 'pinned3d' }]],
+    loadCases: [{ id: 1, name: 'Dead', type: 'D' }], combinations: [],
+    loads: [{ type: 'distributed3d', data: { id: 1, elementId: 4, qYI: 0, qYJ: 0, qZI: -5, qZJ: -5, caseId: 1 } }],
+    nextId: { node: 5, element: 5, material: 2, section: 2, support: 3, load: 2, loadCase: 2, combination: 1 },
+  };
+  const { snapshot, notes } = applyChanges(model as never, [{ do: 'replace', what: 'member', where: { ids: [1, 2, 3] }, data: { section: { shape: 'rect', b: 0.3, h: 0.5 } } }], DEFAULT_GRADES);
+  expect((snapshot as unknown as Snap).elements).toHaveLength(1);
+  expect(notes.lostLoads).toBe(1);
 });

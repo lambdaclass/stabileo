@@ -175,6 +175,21 @@ test('@smoke An answer that comes before the engine has loaded waits for it', as
   await expect(chat(page)).not.toContainText('engine is not available');
 });
 
+test('@smoke A time history too long to run is refused, and the assistant is told why', async ({ pro: page }) => {
+  const sent = await answerWith(page, [
+    tool('create_shed', SMALL_SHED),
+    tool('use_app', { interpretation: 'La corro.', steps: [{ command: 'timeHistory', settings: { source: 'sine', durationS: 100, dt: 0.001 } }], then: 'say it' }),
+    words('Es demasiado larga con ese paso.'),
+  ]);
+  await openAi(page);
+  await ask(page, 'Un galpón chico de 12 m');
+  await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 30_000 });
+  await apply(page);
+  await ask(page, 'Corré 100 s con paso de 1 ms');
+  await expect(chat(page)).toContainText('Es demasiado larga con ese paso.', { timeout: 45_000 });
+  expect(sent[2]!.last).toMatch(/timeHistory: FAILED.*100001 > 20000/);
+});
+
 test('@slow every analysis of PRO answers the assistant with numbers', async ({ pro: page }) => {
   test.setTimeout(300_000);
   const studies: Array<[string, Record<string, unknown>, RegExp]> = [

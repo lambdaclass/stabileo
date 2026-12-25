@@ -30,23 +30,21 @@ export const DIAGRAMS = ['none', 'deformed', 'N', 'My', 'Vz', 'Mz', 'Vy', 'T', '
 
 /** The case, the combination or the envelope on screen, by its name or its id. */
 function viewLoads(asked: string): string | null {
-  if (asked === 'envelope') { resultsStore.activeView = 'envelope'; return null; }
+  if (asked === 'envelope') { resultsStore.activeCaseId = null; resultsStore.activeView = 'envelope'; return null; }
   const combo = comboNamed(asked), kase = caseNamed(asked);
-  if (combo) { resultsStore.activeComboId = combo.id; resultsStore.activeView = 'combo'; return null; }
+  if (combo) { resultsStore.activeCaseId = null; resultsStore.activeComboId = combo.id; resultsStore.activeView = 'combo'; return null; }
   if (kase) { resultsStore.activeCaseId = kase.id; return null; }
   return loadChoices('envelope');
 }
 
 function showResults({ diagram, loads, scale }: Readonly<Record<string, unknown>>): CommandEnd {
   if (!hasCurrentResults()) return { ok: false, error: t('ai.app.needsResults') };
+  const known: Record<string, string> = { none: 'none', deformed: 'deformed', stress: 'stress', ...(uiStore.is3DWorkspace ? SPACE : PLANE) };
+  if (diagram !== undefined && !known[diagram as string]) return { ok: false, error: tp('ai.app.choices', { list: Object.keys(known).join(', ') }) };
   if (loads !== undefined) { const wrong = viewLoads(loads as string); if (wrong) return { ok: false, error: wrong }; }
   if (scale !== undefined) resultsStore.deformedScale = scale as number;
   if (diagram === 'stress') showStressMap();
-  else if (diagram !== undefined) {
-    const known: Record<string, string> = { none: 'none', deformed: 'deformed', ...(uiStore.is3DWorkspace ? SPACE : PLANE) };
-    if (!known[diagram as string]) return { ok: false, error: tp('ai.app.choices', { list: Object.keys(known).join(', ') }) };
-    showDiagram(known[diagram as string] as never);
-  }
+  else if (diagram !== undefined) showDiagram(known[diagram as string] as never);
   return DONE;
 }
 
