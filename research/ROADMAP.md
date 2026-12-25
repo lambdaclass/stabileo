@@ -4,6 +4,17 @@
 
 **Current scope.** Build independent research tools for the [P1–P3 programme](../AI/ROADMAP.md#research-priorities). Start with realistic constraints, Rust sensitivities and truss layout optimization. Keep all inputs, outputs and offline replays usable without the application. Viewer integration and product work are deferred.
 
+## Removing one member from a spatial truss
+
+The [variable-joint search](../AI/arena/RESULTS.md) admits new joints, bars, seats and tube choices in a fixed roof envelope. The Rust adjoint checks signed displacement derivatives for every coordinate and area. Independent replay exposed a missing wind direction and lateral mechanisms in the original paired layouts.
+
+The [graph cut experiment](../AI/arena/BRACING.md) minimizes bracing length under a two-path condition for independently stable planar sides. It reproduced all seven mechanism lists. Try the following extensions in order.
+
+1. Replace the ideal cross-plane bars with admissible connection locations and explicit clearance, fabrication and splice constraints. Separate mass and installed cost objectives. Compare with the same controls at fixed support positions.
+2. Test brace slack, elastic support springs and simultaneous support and member damage. Determine when the graph condition ceases to describe the mechanism set. Preserve failed cases and verify the stability model independently.
+3. Repeat the search with geometric imperfections, local member curvature and construction sequence checks. Document required national choices and load combinations before treating an axial resistance screen as evidence for any specific code provision.
+4. Benchmark whether a [learned ranking](../AI/arena/LEARNING.md) reduces the total time to a verified spatial candidate, including failed proposals and reanalysis. Preserve the simple physics rule.
+
 ## Five alternatives for the 30 m shed
 
 Given the envelope, supports, loads and material catalogue, find the lightest practical alternatives in five distinct structural families. Report fewer when fewer qualify. State where the search is exhaustive and where a lighter solution could still exist.

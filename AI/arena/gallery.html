@@ -35,7 +35,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}footer{margin-top
 <script>
 const rows=/*DATA*/null;
 const el=id=>document.getElementById(id);
-let option=0,view=2;
+let option=0,view=3;
 function buttons(id,labels,active,fn){
  el(id).replaceChildren(...labels.map((v,i)=>{
   const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',i===active);
@@ -44,14 +44,14 @@ function buttons(id,labels,active,fn){
 }
 function render(){
  buttons('choice',['A','B','C','D','E','Fixed ends','Reference'],option,i=>option=i);
- buttons('view',['Elevation','Original 3D pair','Repaired 3D pair'],view,i=>view=i);
+ buttons('view',['Elevation','Original 3D pair','Cross-bracing','Shorter bracing'],view,i=>view=i);
  const {drawings,...r}=rows[option], p=r.pair, i=r.inventory;
  el('model').innerHTML=drawings[view];
  const fmt=v=>Math.round(v).toLocaleString('en-US');
- const q=r.robust, fixed=view===2, f=q.final;
- const mass=fixed?f.kg:p.kg, base=fixed?rows[6].robust.final.kg:rows[6].pair.kg;
+ const stage=view===3?'sparse':'robust', q=r[stage], fixed=view>=2, f=q.final;
+ const mass=fixed?f.kg:p.kg, base=fixed?rows[6][stage].final.kg:rows[6].pair.kg;
  const inventory=fixed?[[f.cases,'3D cases'],[q.sizes.length,'Members'],[new Set(q.sizes).size,'Tube sizes']]:[[fmt(i.bracing_kg)+' kg','Ties and braces'],[i.members,'Members'],[i.sizes,'Tube sizes']];
- el('damage').textContent=q.mechanisms.length+' single losses made the original pair unstable. Cross-bracing restored stability, but the peak ratio was still '+q.uniform_cross.worst.toFixed(2)+'. After resizing, the maximum across '+f.cases+' cases was '+f.worst.toFixed(4)+' against a limit of 1. The repair added '+fmt(f.kg-p.kg)+' kg.';
+ el('damage').textContent=r.robust.mechanisms.length+' different single losses made the original pair unstable. The fully cross-braced repair weighed '+fmt(r.robust.final.kg)+' kg. Using two independent paths to a support reduced the transverse member count from '+r.sparse.braces_before+' to '+r.sparse.braces_after+'. The shorter layout peaked at '+r.sparse.final.worst.toFixed(4)+' against a limit of 1 across '+r.sparse.final.cases+' cases.';
  el('stats').innerHTML=[[fmt(mass)+' kg',fixed?'Repaired pair':'Original pair'],...inventory,[(100*(1-mass/base)).toFixed(1)+'%','Steel saved']].map(([v,k])=>'<div><strong>'+v+'</strong>'+k+'</div>').join('');
  const peak=r.initial_reverse.worst_ratio.toFixed(3), after=r.checks[1].study.worst_ratio.toFixed(3);
  el('finding').textContent=r.changes.length?'The reversed planar check reached '+peak+' against a limit of 1. Enlarging '+r.changes.length+' tube(s) added '+(r.checks[0].study.kg-r.initial_kg).toFixed(1)+' kg per truss and brought the ratio to '+after+'.':'The reversed planar ratio was '+peak+'. No enlargement was needed.';

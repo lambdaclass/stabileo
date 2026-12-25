@@ -339,6 +339,8 @@ def main():
             "arena",
             "arena-search",
             "arena-train",
+            "arena-learn",
+            "arena-transfer",
             "revisions",
             "active",
             "confirm-active",
@@ -520,7 +522,13 @@ def main():
         or (task == "verify" and (has_single or has_acquisition or has_search))
     ):
         parser.error("Run a benchmark first to generate local outputs.")
-    if task in ("arena", "arena-search", "arena-train"):
+    if task in (
+        "arena",
+        "arena-search",
+        "arena-train",
+        "arena-learn",
+        "arena-transfer",
+    ):
         for key in (
             "OPENBLAS_NUM_THREADS",
             "OMP_NUM_THREADS",
@@ -535,6 +543,31 @@ def main():
         workers = ["--workers", str(args.shed_workers)]
         if task == "arena-train":
             module("arena.experiment", *workers)
+            return
+        if task == "arena-learn":
+            for stage in ("counterfactual", "imitation", "compare"):
+                module(f"arena.{stage}", *workers)
+            module("arena.confirm")
+            module("arena.tiny")
+            module("arena.confirm", "--compact")
+            return
+        if task == "arena-transfer":
+            if not (RUNS / "arena" / "siblings" / "direct-1" / "model.pt").exists():
+                parser.error("Run arena-learn first to generate the sibling models.")
+            os.environ["ARENA_SOLVER"] = str(solver(arena=True))
+            if not os.environ.get("PAIR_SOLVER"):
+                os.environ["PAIR_SOLVER"] = str(
+                    cargo_example(
+                        "arena_pair",
+                        [
+                            "--manifest-path",
+                            str(HERE / "shed" / "Cargo.toml"),
+                            "--example",
+                            "arena_pair",
+                        ],
+                    )
+                )
+            module("arena.transfer", *workers)
             return
         os.environ["SOLVER"] = str(solver())
         os.environ["ARENA_SOLVER"] = str(solver(arena=True))
@@ -554,7 +587,9 @@ def main():
                 module("arena.audit", "--name", name, *workers)
             module("arena.shortlist")
             return
-        module("unittest", "arena.test_mechanics", "arena.test_play")
+        module(
+            "unittest", "arena.test_mechanics", "arena.test_play", "arena.test_research"
+        )
         module("arena.replay")
         module("arena.gallery")
         print(RUNS / "arena" / "index.html")

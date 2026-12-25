@@ -5,21 +5,22 @@ from pathlib import Path
 
 import numpy as np
 
+from .cuts import subset
 from .mechanics import OUT, REFERENCE, Brief, Design
 from .pair import assemble
 from .resilience import Pair
 
 
-def variants(data):
+def variants(data, kind="robust"):
     results = {
-        row["label"]: row for row in json.loads((REFERENCE / "robust.json").read_text())
+        row["label"]: row
+        for row in json.loads((REFERENCE / f"{kind}.json").read_text())
     }
     rows = [*data["alternatives"], data["fixed_winner"], data["reference"]]
     for label, row in zip([*"ABCDE", "fixed", "reference"], rows, strict=True):
         result = results[label]
-        if (
-            result["seed"] != row["seed"]
-            or result["original_pair_kg"] != row["pair"]["kg"]
+        if result["seed"] != row["seed"] or (
+            kind == "robust" and result["original_pair_kg"] != row["pair"]["kg"]
         ):
             raise ValueError("Different shortlist")
         yield row, result
@@ -32,7 +33,10 @@ def diagram(row, paired=False, robust=None):
     n = len(d.points)
     if paired:
         if robust:
-            model = Pair(b, d).model(np.array(robust["sizes"]), 0)
+            pair = Pair(b, d)
+            if "keep" in robust:
+                pair = subset(pair, robust["keep"])
+            model = pair.model(np.array(robust["sizes"]), 0)
         else:
             model, _ = assemble(b, d, 0, row["pair"]["size"], row["pair"]["pattern"])
         points = [
@@ -77,8 +81,8 @@ def diagram(row, paired=False, robust=None):
     return "".join(parts)
 
 
-def summary(data):
-    all_rows = list(variants(data))
+def summary(data, kind="robust"):
+    all_rows = list(variants(data, kind))
     rows = all_rows[:5]
     reference = all_rows[-1][1]["final"]["kg"]
     svg = [
@@ -107,6 +111,17 @@ def summary(data):
     <text x="55" y="1190" font-size="17">Synthetic linear checks only. The supports can move up to 1.25 m inward at either end.</text>
     <text x="55" y="1219" font-size="17">Each pair includes cross-bracing and single-member loss checks. Code compliance remains open.</text>
     </g></svg>""")
+    if kind == "sparse":
+        return (
+            "".join(svg)
+            .replace(
+                "Each pair includes cross-bracing and single-member loss checks.",
+                "Each pair uses optimized bracing and passes the single-loss screen.",
+            )
+            .replace(
+                "Five ways to carry the same roof", "Five layouts with shorter bracing"
+            )
+        )
     return "".join(svg)
 
 
@@ -116,12 +131,16 @@ def main():
     for r, robust in variants(data):
         r["robust"] = robust
         r["drawings"] = [diagram(r), diagram(r, True), diagram(r, True, robust)]
+    for r, record in variants(data, "sparse"):
+        r["sparse"] = record
+        r["drawings"].append(diagram(r, True, record))
     template = Path(__file__).with_name("gallery.html").read_text()
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "index.html").write_text(
         template.replace("/*DATA*/null", json.dumps(rows).replace("<", "\\u003c"))
     )
     (OUT / "shortlist.svg").write_text(summary(data))
+    (OUT / "sparse.svg").write_text(summary(data, "sparse"))
 
 
 if __name__ == "__main__":

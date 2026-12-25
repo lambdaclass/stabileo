@@ -5,11 +5,13 @@ import json
 import numpy as np
 
 from .audit import reverse
+from .cuts import minimal, subset
 from .gallery import summary, variants
 from .mechanics import REFERENCE, TUBES, Brief, Design, evaluate
 from .resilience import Pair
 from .robust import design, rust_case
 from .shortlist import inventory, replay
+from .sparse import bridges
 
 
 def check(record):
@@ -65,11 +67,21 @@ def check(record):
 def damage(row, result):
     b, d = Brief(**row["brief"]), Design.make(**row["design"])
     initial = Pair(b, d, row["pair"]["pattern"], row["pair"]["size"])
-    if initial.mechanisms() != result["mechanisms"]:
+    if bridges(initial) != result.get("mechanisms", result.get("initial_bridges")):
         raise ValueError("Changed single-loss mechanisms")
     cross = Pair(b, d)
     if cross.mechanisms() or cross.evaluate(cross.sizes).clear:
         raise ValueError("Unexpected cross-brace control")
+    if "keep" in result:
+        _, certificate = minimal(cross, cross.lengths[2 * cross.chord_count :])
+        cross = subset(cross, result["keep"])
+        if bridges(cross):
+            raise ValueError("Insufficient transverse restraint")
+        np.testing.assert_allclose(
+            cross.lengths[2 * cross.chord_count :].sum(),
+            certificate["objective"],
+            rtol=1e-8,
+        )
     sizes = np.array(result["sizes"])
     final = cross.evaluate(sizes)
     for trial in (design(cross, sizes), reverse(b, design(cross, sizes))):
@@ -98,6 +110,9 @@ def main():
         raise ValueError("Expected five different joint counts")
     total = sum(check(r) for r in rows)
     cases = sum(damage(r, record) for r, record in variants(data))
+    cases += sum(damage(r, record) for r, record in variants(data, "sparse"))
+    if summary(data, "sparse") != (REFERENCE / "sparse.svg").read_text():
+        raise ValueError("Rebuild sparse figure")
     print(
         f"Recomputed {cases} 3D cases and checked each pair’s governing ratio and lowest factor in Rust."
     )

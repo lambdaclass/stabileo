@@ -6,7 +6,8 @@ import subprocess
 from itertools import pairwise
 
 import numpy as np
-from shed.spatial_reference import dense
+
+from shed.spatial_reference import dense  # isort: skip
 
 from .mechanics import AREA, R2, RHO, ROOT, G, capacity, external
 

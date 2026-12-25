@@ -82,3 +82,62 @@ for the shed example. Set both explicitly for nondefault build directories.
 The training commands use CPU PyTorch and keep weights under ignored
 `runs/arena/`. Frozen inputs and compact reports live in
 [`reference/arena/`](../reference/arena/). Regeneration leaves those files unchanged.
+
+## Choose a research question
+
+- [Can we use less bracing and keep two lateral paths?](BRACING.md) The graph
+  cut removes redundant bars. Full static and buckling replay follows sizing.
+- [Does a learned policy buy anything at three checks?](LEARNING.md) Train
+  on all attempted alternatives. Compare with a tuned force projection.
+- [What did the original self-play game miss?](RESULTS.md) A winning move
+  can still fail another incident.
+
+The initial shortlist, full X repair and shorter bracing are distinct
+design stages. The gallery defaults to the shorter bracing. The quick
+replay recomputes 5,948 single-loss and intact spatial cases for the two
+repairs and compares the governing static and buckling cases with Rust.
+Run the full studies from `AI/` using the solver paths above.
+
+```sh
+python -m arena.sparse --workers 4
+python pipeline.py arena-learn --shed-workers 4
+python pipeline.py arena-transfer --shed-workers 4
+```
+
+The learning stage generates a new set of 4,096 training briefs, saves
+compressed state/action examples, trains 12 graph models and a compact
+model, then runs the comparisons. The transfer stage needs these local
+checkpoints and builds the batch verifier. For individual stages see
+`arena.counterfactual`, `arena.imitation`, `arena.compare`, `arena.confirm`,
+`arena.tiny` and `arena.confirm --compact`. No training is required to
+inspect existing examples.
+
+## Local tools for an LLM
+
+`python -m arena.tools --schema` prints function definitions. A caller
+selects a tool and sends one JSON request on standard input. The CLI
+accepts bounded parameters and reads only the local experiment files.
+It makes no network calls and requires no language model or API key.
+
+```sh
+echo '{"name":"compare","arguments":{}}' | python -m arena.tools
+echo '{"name":"challenge","arguments":{"layout":"A"}}' | python -m arena.tools
+echo '{"name":"inspect","arguments":{"layout":"A","member":5,"load":"gravity"}}' | python -m arena.tools
+echo '{"name":"trial","arguments":{"layout":"D","member":2,"tube":0}}' | python -m arena.tools
+echo '{"name":"propose","arguments":{"layout":"A","method":"tiny","budget":3}}' | python -m arena.tools
+```
+
+The examples use the shorter bracing layouts. Member and tube indices start
+at zero. The two truss copies come first, followed by the selected transverse
+members. Resizing a truss bar resizes its twin. The optional `estimate`
+operation multiplies the measured mass and joint count by caller-supplied
+prices and the steel mass by a caller-supplied emissions factor. The simple
+proxy excludes connections, fabrication details, transport and waste.
+
+`propose` accepts the physical rule (`risk`), the frozen compact ranker
+(`tiny`) and local self-play checkpoints (`direct` or `jepa` after
+`arena-train`). The budget covers planar candidate assignments. The tool
+then re-optimizes the bracing and tries to size the pair. The live tools
+report the complete static envelope and reassemble one requested or governing
+case in Rust. A static pass leaves full independent replay and stability
+verification outstanding for any new proposal. No tool approves a structure.

@@ -5,12 +5,11 @@ import json
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from shed.spatial_reference import dense
 
 from .audit import evidence, restore
 from .generate import resize
 from .mechanics import AREA, OUT, REFERENCE, Brief, Design, save
-from .pair import solve
+from .pair import dense, solve
 from .resilience import Pair, reinforce
 
 
