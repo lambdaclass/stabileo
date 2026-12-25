@@ -88,8 +88,8 @@ def balance(model, result):
     )
 
 
-def check(
-    exe, model, reference, translations, reaction_node, spring_force, diagnostic=False
+def check_preload(
+    exe, model, translations, reaction_node, spring_force, diagnostic=False
 ):
     result = invoke(exe, model)
     eq = result["equilibrium"]
@@ -110,9 +110,18 @@ def check(
     if reaction_node is not None:
         reaction = next(r for r in result["reactions"] if r["nodeId"] == reaction_node)
         np.testing.assert_allclose(reaction["fy"], spring_force, atol=1e-7, rtol=0)
+    return eq["equilibriumOk"], warnings(result)
+
+
+def check(
+    exe, model, reference, translations, reaction_node, spring_force, diagnostic=False
+):
+    ok, notes = check_preload(
+        exe, model, translations, reaction_node, spring_force, diagnostic
+    )
     value, alerts = factor(exe, model)
     np.testing.assert_allclose(value, reference, rtol=1e-6, atol=0)
-    return value, eq["equilibriumOk"], sorted(set(alerts + warnings(result)))
+    return value, ok, sorted(set(alerts + notes))
 
 
 def evaluate(job, exe=SOLVER):

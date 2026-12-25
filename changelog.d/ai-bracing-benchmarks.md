@@ -45,3 +45,5 @@ The [single-fault benchmark](../AI/shed/CHALLENGE.md) challenges shed layouts un
 The [combined study](../AI/shed/RESTRAINTS.md) checks 390 combinations of brace loss, side load and bearing stiffness. It exports a Rust replay of a three-way interaction and its seven controls.
 
 The [interaction benchmark](../AI/shed/INTERACTIONS.md) trains direct and JEPA rankers, compares them with historical frequencies and replays their proposals with fresh Rust checks on held-out geometries.
+
+The [variable-panel experiment](../AI/shed/GRAPH_SEARCH.md) compares supervised graph ranking with JEPA and mismatched future targets. A saved 42 m example reproduces a three-way interaction in Rust without retraining.

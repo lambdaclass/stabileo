@@ -317,6 +317,7 @@ def main():
             "shed-challenge",
             "shed-restraints",
             "shed-interactions",
+            "shed-graph",
             "revisions",
             "active",
             "confirm-active",
@@ -498,7 +499,7 @@ def main():
         or (task == "verify" and (has_single or has_acquisition or has_search))
     ):
         parser.error("Run a benchmark first to generate local outputs.")
-    if task == "shed-interactions":
+    if task in ("shed-interactions", "shed-graph"):
         RUNS.mkdir(exist_ok=True)
         os.environ["SOLVER"] = str(solver())
         for key in (
@@ -509,6 +510,13 @@ def main():
         ):
             os.environ[key] = "1"
         workers = ["--workers", str(args.shed_workers)]
+        if task == "shed-graph":
+            run(RUNS, "shed/graph_cases.py", *workers)
+            for method in ("nodes", "graph", "jepa", "shuffled"):
+                run(RUNS, "shed/graph_rank.py", method)
+            run(RUNS, "shed/graph_report.py")
+            run(RUNS, "shed/test_graph_shed.py", "--live")
+            return
         run(RUNS, "shed/interaction_data.py", *workers)
         run(RUNS, "shed/interaction_data.py", *workers, "--audit")
         run(RUNS, "shed/interaction_train.py")

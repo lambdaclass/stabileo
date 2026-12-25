@@ -19,7 +19,9 @@ Build reusable solvers, datasets, optimizers and evaluation tools. Keep experime
 
 **Ranking evidence.** The [interaction benchmark](shed/INTERACTIONS.md) held out spans and bracing layouts. With eight checks after the single-edit screen, JEPA found 27 of 29 positive cases, the frequency table 25 and direct prediction 23. On 20 fresh geometries the same comparison yielded 32, 33 and 31 of 33. Keep the table in every comparison. There is no reliable JEPA advantage yet.
 
-**Next ranking experiment.** Change panel counts, truss spacing and web families so the same four end-diagonal roles cannot stand in for arbitrary removals. Compare graph features with historical rates by member role. Freeze the case generator, scores and budgets before a fresh test. Measure elapsed time to confirmed discovery and charge pair controls. Keep unresolved cases and misses visible.
+**Transfer to larger graphs.** The [variable-panel benchmark](shed/GRAPH_SEARCH.md) changed panel counts, spacing, webs and interior diagonals. With two distinct proposals the supervised graph model recovered 85.4% of the widest interaction range on 16-panel layouts. Its fixed-cutoff classifier still missed five of ten positive layouts. The JEPA control with deliberately wrong future targets performed similarly to the paired objective.
+
+**Next ranking experiment.** Keep the supervised graph model as the baseline. Train on the distance from the requested load to the interaction interval and test a policy that chooses its next query from the first result. Hold out entire web families and compare with a reduced physical calculation. Freeze budgets and target loads first. Measure elapsed time and misses, including pair controls. Require a benefit over mismatched future targets before enlarging JEPA.
 
 **P1 search baseline.** On the [3D shed](shed/SPATIAL.md), testing uplift first and stopping in mass order cut the default search from 66 solves to six. Give the same early exit to every planning method. Charge the cost of any extra observations or ranking, and repeat with new briefs before claiming an advantage.
 

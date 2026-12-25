@@ -51,6 +51,38 @@ def model(brief, design, stations, case, divisions=2):
         or divisions not in (1, 2, 4, 8)
     ):
         raise ValueError("Unsupported lift, spacing, load or chord mesh")
+    edges = layout(design["web"])
+    return assemble(
+        design,
+        stations,
+        divisions,
+        WIDTH,
+        grid(brief),
+        loads(brief)[case],
+        edges,
+        member_groups(edges),
+    )
+
+
+def assemble(design, stations, divisions, width, points, forces, edges, groups):
+    """Build two matching trusses from lower then upper chord stations."""
+    count = len(points) // 2
+    offset_y = 2 * count
+    if (
+        len(points) != offset_y
+        or count < 3
+        or not width > 0
+        or divisions < 1
+        or (
+            stations
+            and (
+                stations[0] != 0
+                or stations[-1] != count - 1
+                or list(stations) != sorted(set(stations))
+            )
+        )
+    ):
+        raise ValueError("Invalid chord grid or bracing stations")
     xyz, applied = [], []
     elements, supports = {}, {}
     sections = {i: tube(i, s) for i, s in enumerate([*design["tubes_mm"], TIE], 1)}
@@ -79,24 +111,23 @@ def model(brief, design, stations, case, divisions=2):
         if abs(xyz[a - 1][1] - xyz[b - 1][1]) > 0.99 * length:
             elements[i].update(localYx=1.0, localYy=0.0, localYz=0.0)
 
-    for y in (0.0, WIDTH):
-        for (x, z), load in zip(grid(brief), loads(brief)[case], strict=True):
+    for y in (0.0, width):
+        for (x, z), load in zip(points, forces, strict=True):
             node([x, y, z], load)
-    edges = layout(design["web"])
-    for offset in [1, 23]:
-        for i in [0, 10, 11]:
+    for offset in [1, 1 + offset_y]:
+        for i in [0, count - 1, count]:
             # Restrain one twist per continuous chord. Bottom supports pin / slide.
             n = offset + i
             supports[n] = {
                 "nodeId": n,
                 "rx": i == 0,
-                "ry": i != 11,
-                "rz": i != 11,
-                "rrx": i != 10,
+                "ry": i != count,
+                "rz": i != count,
+                "rrx": i != count - 1,
                 "rry": False,
                 "rrz": False,
             }
-        for pair, g in zip(edges, member_groups(edges), strict=True):
+        for pair, g in zip(edges, groups, strict=True):
             a, b = (offset + int(k) for k in pair)
             left = a
             if g < 2:
@@ -113,17 +144,17 @@ def model(brief, design, stations, case, divisions=2):
 
     # X panels in the roof, vertical end planes and optionally the lower plane.
     def cross(a, b):
-        add(a, b + 22, 4)
-        add(a + 22, b, 4)
+        add(a, b + offset_y, 4)
+        add(a + offset_y, b, 4)
 
-    for i in range(12, 23):
-        add(i, i + 22, 4)
-        if i > 12:
+    for i in range(count + 1, offset_y + 1):
+        add(i, i + offset_y, 4)
+        if i > count + 1:
             cross(i - 1, i)
-    for i in (1, 11):
-        cross(i, i + 11)
+    for i in (1, count):
+        cross(i, i + count)
     for i in stations[1:-1]:
-        add(i + 1, i + 23, 4)
+        add(i + 1, i + 1 + offset_y, 4)
     for a, b in itertools.pairwise(stations):
         cross(a + 1, b + 1)
     return {

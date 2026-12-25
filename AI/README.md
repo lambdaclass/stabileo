@@ -8,6 +8,8 @@
 
 **Can we find those combinations faster?** In [18,000 synthetic cases](shed/INTERACTIONS.md), we compared five rankings and random search. On fresh geometries, a table of past hit rates found a three-way interaction in 33 of 33 positive layout tests. JEPA found 32 and direct prediction found 31. Each search used 11 initial cases and up to eight additional checks, including controls.
 
+**Can a graph model handle twice as many panels?** The [variable-panel study](shed/GRAPH_SEARCH.md) trained on 8- and 10-panel trusses. On 32 fresh 16-panel layouts, two proposals from a supervised graph network recovered 85.4% of the widest three-way interaction range on average. The JEPA variant recovered 55.3%. Run `AI/.venv/bin/python AI/shed/graph_replay.py --example` with the built solver for the 42 m example.
+
 For the neural comparison, start with **Three tries to save steel**. Two models and a fixed list suggest tube sizes for a 3D frame. Rust checks the trials and keeps the original when all three fail. See [three checked proposals](sizing/PROPOSALS.md) and [what happens when the wind turns](sizing/README.md).
 
 Try the [structural world model](world/README.md) in the offline gallery. Add a brace, turn the wind and compare movement with Rust. On 192 unseen synthetic frames, the four-step JEPA planner found a layout within 1% of the lowest worst-case drift on 184 frames using three checked layouts per frame.
@@ -117,6 +119,7 @@ For a partial run, append an argument to the last command.
 | `preview` | Build a three-frame replay from reference data with standard Python | `preview.html` |
 | `gallery` | Package the available offline demos, falling back to the preview | `index.html`, `stabileo-demos.zip` |
 | `shed-families` | Enumerate five bracing families on one grid, including redundant webs | `shed/families.json` |
+| `shed-graph` | Train variable-size graph rankers and verify interactions on unseen panel counts | `shed/graph-shed/report.json` |
 | `shed-interactions` | Train and test action rankings, hold out layouts and replicate with frozen weights | `shed/interactions/summary.json` |
 | `shed-restraints` | Test 390 combinations and replay a three-way interaction with seven controls | `shed/restraints/report.json` |
 | `shed-challenge` | Challenge the original shed, compare removal rankings, reselect and test add-only repairs | `shed/challenge/report.json` |
