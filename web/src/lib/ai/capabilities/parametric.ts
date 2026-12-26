@@ -296,6 +296,10 @@ function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
   };
 }
 
+/** Below this a building's dimension is a slip, m. */
+const LEAST_LENGTH_M = 0.1;
+const MAX_COLUMN_PANELS = 60;
+
 export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
@@ -332,6 +336,8 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     ...(bracing.crane_line ? { craneLineBracing: oneOf(bracing.crane_line, ['interior', 'exterior', 'both'] as const, 'bracing.crane_line', 'both') } : {}),
     crane: craneOf(o.crane, int(o.spans, 'spans', 1)),
   };
+  for (const [name, v] of [['span_m', spanM], ['bay_m', params.bayM], ['clear_height_m', params.clearHeightM]] as const) if (!(v >= LEAST_LENGTH_M)) fail(`${name} must be at least ${LEAST_LENGTH_M} m`);
+  if (!(params.column.divisions >= 1 && params.column.divisions <= MAX_COLUMN_PANELS)) fail(`columns.panels must be between 1 and ${MAX_COLUMN_PANELS}`);
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
   // Without a capacity no crane case is made (the draft asks for it), so there is nothing to count.
   const loaded = !!params.crane?.capacityT && o.dead_load !== null;

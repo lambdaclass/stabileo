@@ -17,6 +17,9 @@ const DEPTHS: Readonly<Record<TaperedRole, readonly [string, string]>> = { rafte
 const START: Readonly<Record<TaperedRole, readonly [number, number]>> = { rafter: [1.3, 0.8], column: [0.8, 1.3] };
 const WHERE: Readonly<Record<TaperedRole, string>> = { rafter: 'truss.taper', column: 'columns.taper' };
 
+/** The thinnest plate taken, m: a millimetre. */
+const THINNEST = 0.001;
+
 const plate = (text: string) => ({ type: 'number', description: text });
 const PLATE_DOC = { b: plate('Flange width, m'), tw: plate('Web thickness, m'), tf: plate('Flange thickness, m') };
 export const RAFTER_TAPER_SCHEMA = {
@@ -43,14 +46,14 @@ export function taperEnds(role: TaperedRole, given: unknown, profile: string): r
   const read = (k: string, fallback: number): number => {
     const v = o[k];
     if (v === undefined || v === null) return fallback;
-    if (typeof v !== 'number' || !(v > 0) || v > 5) throw new AiActionError(`${at}.${k} must be a length in metres, up to 5`);
+    if (typeof v !== 'number' || !(v >= THINNEST) || v > 5) throw new AiActionError(`${at}.${k} must be a length in metres, from ${THINNEST} to 5`);
     return v;
   };
   const cm = (v: number) => Math.round(v * 100) / 100, p = own.params as Record<keyof Plates, number>;
   const b = read('b', p.b), tw = read('tw', p.tw), tf = read('tf', p.tf);
   const ends = keys.map((k, i): Plates => ({ h: read(k, cm(p.h * START[role][i]!)), b, tw, tf }));
   for (const { h } of ends) if (!(h > 2 * tf && b > tw)) throw new AiActionError(`${at}: plates of h ${h}, b ${b}, tw ${tw} and tf ${tf} m do not make an I`);
-  if (Math.abs(ends[0]!.h - ends[1]!.h) < 1e-6) throw new AiActionError(`${at}: ${keys.join(' and ')} are the same depth; for a constant section give profiles.${role}`);
+  if (Math.abs(ends[0]!.h - ends[1]!.h) < 1e-6) throw new AiActionError(`${at}: ${keys.join(' and ')} are the same depth; for a constant section give profiles.${role}, or for one of plates build the shed and then give its ${role}s that section with edit_model (where: {part: "${role}"})`);
   return [ends[0]!, ends[1]!];
 }
 

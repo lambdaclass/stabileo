@@ -26,6 +26,8 @@ function build(input: Record<string, unknown>): void {
   const o = outcomeFromToolCall('create_shed', { ...input, interpretation: 'x' }, undefined, true);
   if (o?.kind !== 'generated') throw new Error(`create_shed answered ${o?.kind}`);
   placeGenerated(o.spec, '2026-12-25T00:00:00Z');
+  // What is read here is each case's: its combinations only take time.
+  modelStore.model.combinations = [];
 }
 function edit(...changes: unknown[]) {
   const o = outcomeFromToolCall('edit_model', { changes, interpretation: 'x' }, now() as never, true);
