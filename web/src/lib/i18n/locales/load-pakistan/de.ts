@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Ein Standort im Gebirge oder in einer Schlucht braucht seine Basiswindgeschwindigkeit V aus standortspezifischen Daten (Abschn. 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt ist nicht kleiner als 1 (ASCE 7-16 Abschn. 26.8).",
+  "loads.pk.wind.blocked.elevation": "Die Geländehöhe liegt zwischen 0 und {max} m.",
   "loads.pk.wind.unsupported.otherStructure": "Dieser Plan erzeugt den BCP-Wind auf Gebäuden: andere Bauwerke nehmen die Kraftbeiwerte von ASCE 7-16 Kapitel 29.",
   "loads.pk.wind.derivation.interior": "Landesinneres Pakistans: V = 100 mph = {v} m/s (Abschn. 1609.3).",
   "loads.pk.wind.derivation.coast": "Küste: V = 120 mph = {v} m/s (Abschn. 1609.3).",

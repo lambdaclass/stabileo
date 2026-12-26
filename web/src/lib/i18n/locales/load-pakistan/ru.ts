@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Для площадки в горах или ущелье базовая скорость ветра V берётся по данным для площадки (разд. 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt не меньше 1 (ASCE 7-16 разд. 26.8).",
+  "loads.pk.wind.blocked.elevation": "Высота местности — от 0 до {max} м.",
   "loads.pk.wind.unsupported.otherStructure": "Этот план прикладывает ветер BCP к зданиям: другие сооружения берут аэродинамические коэффициенты по главе 29 ASCE 7-16.",
   "loads.pk.wind.derivation.interior": "Внутренние районы Пакистана: V = 100 mph = {v} m/s (разд. 1609.3).",
   "loads.pk.wind.derivation.coast": "Побережье: V = 120 mph = {v} m/s (разд. 1609.3).",

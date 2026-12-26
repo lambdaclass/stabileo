@@ -125,6 +125,9 @@ describe('BNBC 2020 panels', () => {
     expect(wind).toContain('bd-wind-bands');
     expect(wind).toContain((0.613 * 2.01 * (10 / 274.32) ** (2 / 9.5) * 0.85 * 65.7 ** 2 / 1000).toFixed(3));
     expect(render(BdWindInput, { props: { value: {}, onchange } }).body).toContain('bd-wind-missing');
+    const flat = render(BdWindInput, { props: { value: { location: 'Dhaka', kzt: 0.5 }, onchange } }).body;
+    expect(flat, 'V of the town stays while Kzt is refused').toMatch(/value="65\.7"/);
+    expect(flat).toContain('bd-wind-missing');
     const quake = render(BdSeismicInput, { props: { value: { location: 'Chittagong', site: 'SC' }, onchange, codeInputs: { 'bnbc2020-basis': { category: 'IV' } } } }).body;
     expect(quake).toContain('Z = 0.28, I = 1.5, S = 1.15');
     expect(quake).toContain('seismic design category D');

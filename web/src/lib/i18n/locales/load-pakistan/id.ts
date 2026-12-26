@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Situs pegunungan atau ngarai memerlukan kecepatan angin dasar V dari data spesifik situs (Bagian 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt tidak kurang dari 1 (ASCE 7-16 Bagian 26.8).",
+  "loads.pk.wind.blocked.elevation": "Elevasi tanah antara 0 dan {max} m.",
   "loads.pk.wind.unsupported.otherStructure": "Rencana ini menerapkan angin BCP pada bangunan gedung: struktur lain memakai koefisien gaya ASCE 7-16 Bab 29.",
   "loads.pk.wind.derivation.interior": "Pedalaman Pakistan: V = 100 mph = {v} m/s (Bagian 1609.3).",
   "loads.pk.wind.derivation.coast": "Garis pantai: V = 120 mph = {v} m/s (Bagian 1609.3).",

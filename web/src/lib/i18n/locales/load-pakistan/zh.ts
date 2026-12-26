@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s，Ke = {ke}。",
   "loads.pk.wind.blocked.speed": "山区或峡谷场地需按场地专项数据确定基本风速 V（第 1609.3 节）。",
   "loads.pk.wind.blocked.kzt": "Kzt 不小于 1（ASCE 7-16 第 26.8 节）。",
+  "loads.pk.wind.blocked.elevation": "场地海拔为 0 至 {max} m。",
   "loads.pk.wind.unsupported.otherStructure": "此方案将 BCP 风荷载施加于建筑物：其他结构采用 ASCE 7-16 第 29 章的力系数。",
   "loads.pk.wind.derivation.interior": "巴基斯坦内陆：V = 100 mph = {v} m/s（第 1609.3 节）。",
   "loads.pk.wind.derivation.coast": "沿海：V = 120 mph = {v} m/s（第 1609.3 节）。",

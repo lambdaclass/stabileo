@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Een locatie in de bergen of in een kloof heeft haar basiswindsnelheid V uit locatiespecifieke gegevens nodig (sectie 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt is niet kleiner dan 1 (ASCE 7-16 sectie 26.8).",
+  "loads.pk.wind.blocked.elevation": "De terreinhoogte ligt tussen 0 en {max} m.",
   "loads.pk.wind.unsupported.otherStructure": "Dit plan genereert de BCP-wind op gebouwen: andere constructies nemen de krachtcoëfficiënten van ASCE 7-16 hoofdstuk 29.",
   "loads.pk.wind.derivation.interior": "Binnenland van Pakistan: V = 100 mph = {v} m/s (sectie 1609.3).",
   "loads.pk.wind.derivation.coast": "Kust: V = 120 mph = {v} m/s (sectie 1609.3).",

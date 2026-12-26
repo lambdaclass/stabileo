@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Dağlık bölgedeki veya dar vadideki bir saha, temel rüzgâr hızı V'yi sahaya özel verilerden almalıdır (Bölüm 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt 1'den küçük değildir (ASCE 7-16 Bölüm 26.8).",
+  "loads.pk.wind.blocked.elevation": "Arazi kotu 0 ile {max} m arasındadır.",
   "loads.pk.wind.unsupported.otherStructure": "Bu plan BCP rüzgârını binalara uygular: diğer yapılar ASCE 7-16 Bölüm 29'un kuvvet katsayılarını alır.",
   "loads.pk.wind.derivation.interior": "Pakistan iç kesimleri: V = 100 mph = {v} m/s (Bölüm 1609.3).",
   "loads.pk.wind.derivation.coast": "Kıyı şeridi: V = 120 mph = {v} m/s (Bölüm 1609.3).",

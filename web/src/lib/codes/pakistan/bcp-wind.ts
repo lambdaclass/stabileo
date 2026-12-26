@@ -48,6 +48,8 @@ export function kz(zM: number, exposure: Exposure): number {
   return 2.01 * Math.pow(Math.min(Math.max(zM, Z_MIN_M), zg) / zg, 2 / alpha);
 }
 
+/** The highest ground elevation taken, m: above any building site in Pakistan. */
+export const MAX_ELEVATION_M = 6000;
 export const groundElevationKe = (zeM: number) => Math.exp(-0.000119 * zeM);
 
 /** Eq. 26.10-1 in SI, N/m² with V in m/s: qz = 0.613 Kz Kzt Kd Ke V². */
@@ -70,12 +72,13 @@ export function planPkWind(input: LoadPlanInput, allLevels: LevelMass[], sink: P
   return withoutPartialWind(sink, none, (work) => planUnchecked(input, allLevels, work) ?? none);
 }
 
-/** What keeps the wind inputs from a plan: a value outside its options, no speed, or Kzt under 1. */
+/** What keeps the wind inputs from a plan: a value outside its options, no speed, Kzt under 1, or a ground elevation out of range. */
 export function windInputRefusal(wi: PkWindInput): EngineMessage | undefined {
   const invalid = invalidField(wi, { speedRegion: [...WIND_REGIONS], exposure: [...PK_EXPOSURES], enclosure: [...PK_ENCLOSURES] });
   if (invalid) return invalid;
   if (!basicSpeed(wi)) return msg('loads.pk.wind.blocked.speed');
   if (wi.kzt !== undefined && !(wi.kzt >= 1)) return msg('loads.pk.wind.blocked.kzt');
+  if (wi.groundElevationM !== undefined && !(wi.groundElevationM >= 0 && wi.groundElevationM <= MAX_ELEVATION_M)) return msg('loads.pk.wind.blocked.elevation', { max: MAX_ELEVATION_M });
   return undefined;
 }
 
