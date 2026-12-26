@@ -21,7 +21,7 @@ export function linkFor(): { url: string; length: number } {
 const openInStabileo: McpTool = {
   name: 'open_in_stabileo',
   title: 'Open the model in Stabileo',
-  description: 'A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model.',
+  description: 'A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model. The app asks for a free Stabileo account (sign-in with Google) to edit and solve; this server needs none.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG } },
   ui: true,
   annotations: { readOnlyHint: true },
@@ -32,6 +32,7 @@ const openInStabileo: McpTool = {
       data: {
         model: m.id, revision: m.revision, url, length,
         privacy: 'The model is inside the link (after #). Opening it loads the model in the browser; whoever has the link can read the model.',
+        account: 'The app asks for a free Stabileo account (sign-in with Google) to edit and solve the model; the link opens it without one.',
         ...(length > 8000 ? { note: 'The link is long and some chat apps cut it: export_model with format "ded" writes a file the engineer can open from the app instead.' } : {}),
       },
       view: { ...modelView(m.id, m.name), link: url },

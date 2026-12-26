@@ -257,7 +257,7 @@ No arguments.
 
 ## open_in_stabileo
 
-**Open the model in Stabileo.** A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model.
+**Open the model in Stabileo.** A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model. The app asks for a free Stabileo account (sign-in with Google) to edit and solve; this server needs none.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|

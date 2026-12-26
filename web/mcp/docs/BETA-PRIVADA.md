@@ -33,7 +33,7 @@ Si responde con el momento (54 kN·m por la carga, algo más si suma el peso pro
 - Pedí las cosas como se las pedirías a un colega: "un pórtico de dos aguas de 20 m de luz", "agregá viento lateral de 0,8 kN/m en la columna izquierda", "compará con HEB 200".
 - Para revisar un número que sacaste a mano o con otro programa: "verificá que la reacción en el apoyo izquierdo es 36 kN". La respuesta dice si coincide, con qué tolerancia y si el motor demostró una cota de error para ese número.
 - Debajo de cada respuesta, el visor muestra las mismas figuras que exporta Stabileo: cargas y reacciones con sus valores, M, V y N con sus máximos, la deformada con la flecha en el tramo, y los modos de vibración y de pandeo. La pestaña 3D deja girar el modelo.
-- Para seguir en la app: "dame el enlace para abrirlo en Stabileo".
+- Para seguir en la app: "dame el enlace para abrirlo en Stabileo". El enlace abre el modelo en Stabileo PRO; para editarlo y calcularlo ahí, la app te pide una cuenta gratuita de Stabileo (entrás con Google). La extensión en sí no pide cuenta.
 - Para guardar: "guardá el modelo como galpón.ded" o "hacé un informe en PDF". Los archivos quedan en la carpeta que elegiste.
 
 Los modelos de una conversación viven en la memoria de la extensión mientras Claude Desktop está abierto. Al cerrar Claude Desktop, o al reiniciar, actualizar o desinstalar la extensión, se pierden: no vuelven en la sesión siguiente. Antes, pedí que guarde cada modelo que quieras conservar ("guardá el modelo como galpón.ded"); para retomarlo otro día, "abrí galpón.ded". Un archivo que se llegó a escribir queda escrito aunque canceles la operación que lo escribía; si reemplazaba otro, el contenido anterior no vuelve.

@@ -32,7 +32,7 @@ If it answers with the moment (54 kN·m from the load, a little more with the be
 
 - Ask as you would ask a colleague: "a duo-pitch portal frame of 20 m span", "add 0.8 kN/m of wind on the left column", "compare with HEB 200".
 - To check a number from a hand calculation or another program: "verify that the left reaction is 36 kN". The answer says whether it agrees, with what tolerance, and whether the engine proved an error bound for that number.
-- To go on in the app: "give me the link to open it in Stabileo".
+- To go on in the app: "give me the link to open it in Stabileo". The link opens the model in Stabileo PRO; to edit and solve it there, the app asks for a free Stabileo account (sign-in with Google). The extension itself asks for none.
 - To keep it: "save the model as shed.ded" or "make a PDF report". Files go to the folder you chose.
 
 A conversation's models live in the extension's memory while Claude Desktop is open. Closing Claude Desktop, or restarting, updating or uninstalling the extension, loses them: they do not come back in the next session. Before that, ask for each model you want to keep to be saved ("save the model as shed.ded"); to pick one up another day, "open shed.ded". A file that was already written stays written even if you cancel the operation that was writing it; if it replaced another, the previous content does not come back.
