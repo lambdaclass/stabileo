@@ -66,7 +66,7 @@ describe('AI panel examples', () => {
     expect([at('AR'), at('US'), at('DE'), at('PL'), at('CL'), at('jp')]).toEqual(['Córdoba', 'Salt Lake City', 'Stuttgart', "L'Aquila", 'Salt Lake City', 'Salt Lake City']);
     expect([at('AR', 'US'), at('DE', 'AR')]).toEqual(['Salt Lake City', 'Córdoba']);
     expect(JURISDICTIONS.map((j) => at(j.id)).every((p) => typeof p === 'string' && p.length > 0)).toBe(true);
-    expect(at('BD')).toBe('Sylhet');
+    expect([at('BD'), at('PK')]).toEqual(['Sylhet', 'Quetta']);
     for (const [loc, dict] of Object.entries(DICTS)) for (const key of ['ai.exShedSite', 'ai.exShedSnow']) expect(dict[key], `${key} in ${loc}`).toContain('{place}');
   });
 

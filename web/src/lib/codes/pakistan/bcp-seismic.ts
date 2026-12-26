@@ -66,7 +66,7 @@ export function planPkSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (rho > 1) sink.assumptions.push(msg('loads.pk.seismic.assumption.rho', { rho, sdc }));
   sink.refs.push(
     BCP('1613.2.1', 'mapped acceleration parameters'), BCP('Table 1613.2.3(1)', 'site coefficient Fa'), BCP('Table 1613.2.3(2)', 'site coefficient Fv'),
-    BCP('1613.2.4', 'design spectral response acceleration parameters'), BCP('1613.2.5', 'seismic design category'),
+    BCP('1613.2.4', 'design spectral acceleration parameters'), BCP('1613.2.5', 'seismic design category'),
     A716('Table 1.5-2', 'importance factors'), A716('Table 12.2-1', 'seismic force-resisting systems'), A716('12.3.4', 'redundancy'),
   );
   sink.derivation.push(msg(sp.faFromC ? 'loads.pk.seismic.derivation.siteFaC' : 'loads.pk.seismic.derivation.site', {

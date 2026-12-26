@@ -490,4 +490,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.bangladesh',
   'loads.bd.wind.preview',
   'loads.bd.seismic.derivation.period',
+  'autoLoad.familyName.pakistan',
+  'loads.pk.wind.preview',
+  'loads.pk.seismic.derivation.period',
 ];

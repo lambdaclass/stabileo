@@ -23,8 +23,8 @@ export const findPkOccupancy = (key: string) => pkOccupancies().find((o) => o.ke
 export const THRESHOLD_M2 = 37.16;
 export const HEAVY_LIMIT_KNM2 = 100 * PSF;
 
-const RULE: KllReductionRule = {
-  key: 'loads.pk.reduction', thresholdM2: THRESHOLD_M2, heavyKNm2: HEAVY_LIMIT_KNM2, assembly: 'always',
+export const PK_REDUCTION: KllReductionRule = {
+  prefix: 'loads.pk.reduction', thresholdM2: THRESHOLD_M2, heavyKNm2: HEAVY_LIMIT_KNM2, assembly: 'always',
   refs: {
     table: [BCP('Table 1607.1', 'minimum live loads')], general: BCP('1607.12.1', 'basic uniform live load reduction'),
     kll: BCP('Table 1607.12.1', 'live load element factor KLL'), heavy: BCP('1607.12.1.2', 'heavy live loads'),
@@ -33,7 +33,7 @@ const RULE: KllReductionRule = {
 };
 
 /** Section 1607.12.1, with Table 1607.1's note a keeping assembly and the uses it marks whole. */
-export const reducePk = (i: KllReductionInputs) => reduceByKll(i, RULE);
+export const reducePk = (i: KllReductionInputs) => reduceByKll(i, PK_REDUCTION);
 
 /** Section 1607.14.2.1, Eq. 16-10: Lr = 20 R1 R2 psf, 12 ≤ Lr ≤ 20. */
 export function pkRoofLive(i: RoofLiveInputs): RoofLiveResult {

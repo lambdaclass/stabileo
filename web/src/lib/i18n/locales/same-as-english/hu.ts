@@ -509,4 +509,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'ai.site.list',
   'loads.bd.wind.preview',
   'loads.bd.seismic.derivation.period',
+  'loads.pk.wind.preview',
+  'loads.pk.seismic.derivation.period',
 ];
