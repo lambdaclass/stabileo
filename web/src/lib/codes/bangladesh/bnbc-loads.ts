@@ -11,16 +11,9 @@ const T623 = BNBC('Table 6.2.3', 'minimum live loads');
 const T627 = BNBC('Table 6.2.7', 'live load element factor KLL');
 const GENERAL = BNBC('2.3.13.1', 'reduction of live loads');
 
-const table = deferred(() => {
-  const rows = occupancyRows(loadsProfile('bnbc-2020'));
-  return {
-    entries: Object.freeze(rows.map((r) => r.entry)),
-    storage: new Set(rows.filter((r) => r.row.tags?.storage === true).map((r) => r.row.key)),
-  };
-});
+const table = deferred(() => Object.freeze(occupancyRows(loadsProfile('bnbc-2020')).map((r) => r.entry)));
 
-export const bdOccupancies = (): readonly OccupancyEntry[] => table().entries;
-export const bdStorage = (): ReadonlySet<string> => table().storage;
+export const bdOccupancies = (): readonly OccupancyEntry[] => table();
 export const findBdOccupancy = (key: string) => bdOccupancies().find((o) => o.key === key);
 
 export const THRESHOLD_M2 = 37.16;

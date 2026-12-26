@@ -37,25 +37,34 @@ export const bdLiveInMass = (occupancy: string): number | undefined => {
   return o?.uniformKNm2 == null ? undefined : liveShare(o.uniformKNm2);
 };
 
+/** What keeps the seismic inputs from a plan, in the order the planner reads them: a value outside its options, a town Table 6.2.15 lacks, no zone, a site that needs a study, a damping not above 0. */
+export function seismicInputRefusal(given: BdSeismicInput, basis: BdBasisInput): EngineMessage | undefined {
+  const invalid = invalidField(given, { bnbcZone: [...ZONES], site: [...SITE_CLASSES], structure: [...PERIOD_STRUCTURES] }) ?? invalidField(basis, { category: [...CATEGORIES] });
+  if (invalid) return invalid;
+  const town = place(given.location);
+  if (given.location !== undefined && town?.z === undefined) return msg('loads.bd.seismic.blocked.location', { location: String(given.location) });
+  if (town?.z === undefined && given.bnbcZone === undefined) return msg('loads.bd.seismic.blocked.zone');
+  const site = given.site ?? SEISMIC_DEFAULTS.site;
+  if (!isSpectrumSite(site)) return msg('loads.bd.seismic.blocked.siteStudy', { site });
+  if (!((given.damping ?? SEISMIC_DEFAULTS.damping) > 0)) return msg('loads.bd.seismic.blocked.damping');
+  return undefined;
+}
+
 export function planBdSeismic(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): Out {
   const out: Out = { seismicWeight: undefined, baseShear: undefined, seismicDetail: undefined };
   if (!input.seismic?.enabled) return out;
   dropCirsocSeismic(sink);
   const given = codeInput<BdSeismicInput>(input, BD_ADAPTER.seismic);
   const block = (key: string, params?: Parameters<typeof msg>[1]) => { sink.blockedKeys.push(msg(key, params)); return out; };
-  const invalid = invalidField(given, { bnbcZone: [...ZONES], site: [...SITE_CLASSES], structure: [...PERIOD_STRUCTURES] })
-    ?? invalidField(codeInput<BdBasisInput>(input, BD_ADAPTER.basis), { category: [...CATEGORIES] });
-  if (invalid) { sink.blockedKeys.push(invalid); return out; }
+  const refusal = seismicInputRefusal(given, codeInput<BdBasisInput>(input, BD_ADAPTER.basis));
+  if (refusal) { sink.blockedKeys.push(refusal); return out; }
   const dirs = given.directions ?? { x: true, y: true };
   if (!dirs.x && !dirs.y) return block('loads.tr.noDirection');
   const town = place(given.location);
-  if (given.location !== undefined && town?.z === undefined) return block('loads.bd.seismic.blocked.location', { location: String(given.location) });
-  const zone = town?.z !== undefined ? zoneOf(town.z) : given.bnbcZone;
-  if (zone === undefined) return block('loads.bd.seismic.blocked.zone');
+  const zone = (town?.z !== undefined ? zoneOf(town.z) : given.bnbcZone)!;
   const site = given.site ?? SEISMIC_DEFAULTS.site;
-  if (!isSpectrumSite(site)) return block('loads.bd.seismic.blocked.siteStudy', { site });
+  if (!isSpectrumSite(site)) return out;
   const damping = given.damping ?? SEISMIC_DEFAULTS.damping;
-  if (!(damping > 0)) return block('loads.bd.seismic.blocked.damping');
   const sysX = findSystem(given.system ?? SEISMIC_DEFAULTS.system), sysY = findSystem(given.systemY ?? given.system ?? SEISMIC_DEFAULTS.system);
   if (!sysX || !sysY) return block('loads.bd.seismic.blocked.system', { system: (!sysX ? given.system : given.systemY) ?? '' });
   const category = categoryOf(input);
@@ -93,7 +102,7 @@ export function planBdSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   for (const x of elevated) sink.derivation.push(msg('loads.bd.seismic.derivation.level', { level: round(x.l.elevation, 2), w: round(x.w, 1) }));
 
   const hn = top - base;
-  for (const s of new Set([sysX, sysY])) {
+  for (const s of new Set([...(dirs.x ? [sysX] : []), ...(dirs.y ? [sysY] : [])])) {
     const why = systemRefusal(s, sdc, hn);
     if (why) return block(`loads.bd.seismic.blocked.${why}`, { system: msg(`loads.bd.seismic.system.${s.key}`), sdc, hn: round(hn, 1), limit: s.limits[sdc] ?? 0 });
   }
