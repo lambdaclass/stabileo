@@ -338,7 +338,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'is456-2000', role: 'concrete', edition: '2000',
     nameKey: 'regulations.name.is456Concrete', family: 'india',
-    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+    maturity: 'VALIDATED', requiresConfig: false, tools: { sheets: true },
   },
   {
     adapterId: 'nbr6118-2023', role: 'concrete', edition: '2023',
