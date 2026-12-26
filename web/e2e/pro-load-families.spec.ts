@@ -424,8 +424,12 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await alSection(page, 'seismic');
       await page.getByTestId('al-enable-seismic').check();
       await expect(page.getByTestId('bd-seismic-missing')).toBeVisible();
+      await page.getByTestId('bd-seismic-zone').selectOption('4');
       await page.getByTestId('bd-seismic-town').selectOption('Chittagong');
       await expect(page.getByTestId('bd-seismic-zone'), 'Table 6.2.15').toHaveValue('3');
+      await page.getByTestId('bd-seismic-town').selectOption('');
+      await expect(page.getByTestId('bd-seismic-zone'), 'the zone typed before the town does not come back').toHaveValue('');
+      await page.getByTestId('bd-seismic-town').selectOption('Chittagong');
       await page.getByTestId('bd-seismic-site').selectOption('SC');
       await expect(page.getByTestId('bd-seismic-preview')).toContainText('S = 1.15');
       await expect(page.getByTestId('al-nav-seismic')).toContainText('Z 0.28');

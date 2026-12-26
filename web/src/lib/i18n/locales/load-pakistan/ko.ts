@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "산지나 협곡 부지는 부지 고유 자료에서 기본 풍속 V를 정해야 합니다 (1609.3절).",
   "loads.pk.wind.blocked.kzt": "Kzt는 1보다 작지 않습니다 (ASCE 7-16 26.8절).",
+  "loads.pk.wind.blocked.elevation": "지반 표고는 0에서 {max} m까지입니다.",
   "loads.pk.wind.unsupported.otherStructure": "이 계획은 BCP 풍하중을 건물에 적용합니다: 기타 구조물은 ASCE 7-16 29장의 풍력계수를 사용합니다.",
   "loads.pk.wind.derivation.interior": "파키스탄 내륙: V = 100 mph = {v} m/s (1609.3절).",
   "loads.pk.wind.derivation.coast": "해안: V = 120 mph = {v} m/s (1609.3절).",

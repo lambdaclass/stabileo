@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Hegyvidéki vagy szurdokbeli helyszínen a V alapszélsebességet helyszínspecifikus adatokból kell venni (1609.3. szakasz).",
   "loads.pk.wind.blocked.kzt": "Kzt nem kisebb 1-nél (ASCE 7-16 26.8. szakasz).",
+  "loads.pk.wind.blocked.elevation": "A terep magassága 0 és {max} m között van.",
   "loads.pk.wind.unsupported.otherStructure": "Ez a terv a BCP szélterhét épületekre generálja: más szerkezetek az ASCE 7-16 29. fejezetének erőtényezőit kapják.",
   "loads.pk.wind.derivation.interior": "Pakisztán belseje: V = 100 mph = {v} m/s (1609.3. szakasz).",
   "loads.pk.wind.derivation.coast": "Partvidék: V = 120 mph = {v} m/s (1609.3. szakasz).",

@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Địa điểm ở vùng núi hoặc hẻm núi cần vận tốc gió cơ bản V lấy từ số liệu riêng của địa điểm (Mục 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt không nhỏ hơn 1 (ASCE 7-16 Mục 26.8).",
+  "loads.pk.wind.blocked.elevation": "Cao độ mặt đất từ 0 đến {max} m.",
   "loads.pk.wind.unsupported.otherStructure": "Kế hoạch này tạo tải gió BCP cho nhà: các công trình khác dùng hệ số lực của ASCE 7-16 Chương 29.",
   "loads.pk.wind.derivation.interior": "Nội địa Pakistan: V = 100 mph = {v} m/s (Mục 1609.3).",
   "loads.pk.wind.derivation.coast": "Ven biển: V = 120 mph = {v} m/s (Mục 1609.3).",

@@ -28,7 +28,7 @@
   <span class="al-sub-title">{t('loads.bd.seismic.siteTitle')}<InfoTip text={t('loads.bd.seismic.siteHint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.bd.seismic.town')}</span>
-      <select value={v.location ?? ''} onchange={(e) => set({ location: e.currentTarget.value || undefined })} data-testid="bd-seismic-town">
+      <select value={v.location ?? ''} onchange={(e) => set({ location: e.currentTarget.value || undefined, bnbcZone: undefined })} data-testid="bd-seismic-town">
         <option value="">—</option>
         {#each seismicPlaces() as p (p.name)}<option value={p.name}>{p.name} · Z = {p.z}</option>{/each}
       </select></label>

@@ -85,7 +85,7 @@ export function planPkSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   }
   const share = pkLiveInMass(input.occupancyKey);
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
-  const roofShare = roofKey ? pkLiveInMass(roofKey) : share;
+  const roofShare = roofKey ? pkLiveInMass(roofKey) : 0;
   const partition = (input.partitionLive ?? 0) > 0 ? Math.max(input.partitionLive!, PARTITION_MIN_KNM2) : 0;
   const weigh = familySeismicMass(input, levels, sink, -1);
   for (const lv of elevated) weigh(levels.indexOf(lv), share, roofShare, input.roof && Math.abs(lv.elevation - top) < 1e-6 ? 0 : partition, 0);
