@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stabileo · Roof and stock explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#142f39;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1240px;margin:auto;padding:24px 40px 42px}
+header,.row,.controls,.key{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{padding-bottom:18px;border-bottom:1px solid #bdc9c7}
+.tag,header{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}.brand{font:800 18px system-ui;letter-spacing:.04em}.brand svg{vertical-align:middle;margin-right:10px}h1,h2,p{margin:0}h1{font-size:clamp(34px,4.4vw,61px);letter-spacing:-.055em;line-height:1.08}h2{font-size:24px;letter-spacing:-.035em;line-height:1.25}
+.intro{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;padding:32px 0}.intro p{color:#496069;max-width:660px;margin-top:12px}.metric{text-align:right}.metric b{font-size:48px;line-height:1.15;display:block;letter-spacing:-.055em;color:#006b5e}
+.board{display:grid;grid-template-columns:1.6fr 1fr;border:1px solid #c3cfcc;border-radius:14px;overflow:hidden;background:white}.model{background:#103341;color:#f3f8f6;min-width:0}.model,.details,article{padding:22px 25px}.model .tag{color:#9ccbc6}.model select,.model button{background:#204856;color:#fff;border:1px solid #51717c}.model button:hover{background:#35606c}
+button,select{font:600 14px system-ui;padding:9px 12px;border:1px solid #b0c3c1;border-radius:6px;background:#fff;color:inherit;cursor:pointer}button:hover{background:#e6f1ef}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f2b349;outline-offset:3px}
+#scene{display:block;width:100%;cursor:grab;touch-action:none;background-image:radial-gradient(#7298a53d 1px,transparent 1px);background-size:20px 20px;margin:10px 0}#scene:active{cursor:grabbing}
+small,footer{font-size:13px;line-height:1.55;color:#52676a}.model small{color:#bcd8dc}.details .tag,.green{color:#007166}.details .row{margin:12px 0}.details h2{margin:8px 0 12px}
+.key{font-size:13px;margin:7px 0 15px}.key i{width:9px;height:9px;display:inline-block;border-radius:2px;margin-right:4px}.bar{height:45px;display:flex;overflow:hidden;border-radius:5px;background:repeating-linear-gradient(-45deg,#e9efed,#e9efed 4px,#d6e0dd 4px,#d6e0dd 6px);margin-top:24px}
+.bar span{display:grid;place-content:center;font-weight:700;font-size:14px;color:white}.primary{background:#057567}.second{background:#f5ba5f;color:#392904!important}
+#other{display:block;text-align:left;width:100%;padding:14px 16px;margin:15px 0;background:#f1f6f4;border-color:#baccc9}#other:hover{border-color:#057567}#other:disabled{cursor:default}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}article{background:white;border:1px solid #c3cfcc;border-radius:14px}article h2{margin:6px 0 12px}article p{font-size:14px;color:#496069}article .row{margin:12px 0 5px}article strong{font-size:24px;letter-spacing:-.04em}input{width:100%;margin:18px 0 5px;accent-color:#087669}footer{border-top:1px solid #bdc9c7;padding-top:18px;margin-top:22px}#batchChart{width:100%;display:block;margin:4px 0}
+@media(max-width:900px){main{padding:20px}.board,.bottom,.intro{grid-template-columns:1fr}.intro{gap:12px;padding:20px 0}.metric{text-align:left}.metric b{font-size:32px}.controls{gap:6px}.model,.details,article{padding:18px}.model button,.model select{padding:8px;font-size:13px}.model .row{gap:6px}}
+</style>
+<main>
+<header><div class="brand"><svg width="36" height="26" viewBox="0 0 36 26" aria-hidden="true"><path d="M1 22L10 4L19 22L27 4L35 22H1M10 4H27" stroke="#057567" stroke-width="2.8" fill="none"/></svg>Stabileo</div><span>Structural research &nbsp; / &nbsp; Cutting study</span></header>
+<div class="intro"><div><h1>One tube, two roofs.</h1><p id="summary"></p></div>
+<div class="metric"><b id="saving"></b><span class="tag">Less steel ordered together</span></div></div>
+<div class="board">
+<section class="model">
+<div class="row"><div class="controls"><button id="prev" aria-label="Previous roof">←</button><select aria-label="Roof" id="roof"></select><button id="next" aria-label="Next roof">→</button></div><button id="view">Top view</button></div>
+<svg viewBox="0 0 680 320" id="scene" aria-label="Rotate the truss pair by dragging. Choose a bar or use the member menu."></svg>
+<div class="row"><small id="meta"></small><small>Drag to rotate · Select a member</small></div>
+</section>
+<section class="details">
+<div class="tag">Trace a cut &nbsp; / &nbsp; <span id="stockId"></span></div>
+<div class="row"><select aria-label="Member" id="member"></select><button id="shared">Find shared cut</button></div>
+<h2 id="size"></h2>
+<small id="length"></small>
+<div class="bar" id="bar"></div>
+<div class="key"><span><i class="primary"></i>This member</span><span><i class="second"></i>Second cut</span><span id="left"></span></div>
+<button id="other"></button>
+<small id="results"></small>
+</section></div>
+<div class="bottom">
+<article>
+<div class="tag green">01 &nbsp; / &nbsp; Fabrication</div><h2>How many roofs share a batch?</h2>
+<p>Keep the same designs. Pair cuts only within consecutive groups of roofs. The drawing and cut list above follow this setting.</p>
+<div class="row"><strong id="lot"></strong><span id="tonnes"></span></div>
+<svg id="batchChart" viewBox="0 0 460 64" aria-label="Steel saved by batch size"></svg>
+<input type="range" min="0" id="batch" aria-label="Batch size">
+<div class="row"><small>One roof</small><small id="maxBatch"></small></div>
+<p id="benefit"></p>
+</article>
+<article>
+<div class="tag green">02 &nbsp; / &nbsp; Design sensitivity</div><h2>What is a restraint worth?</h2>
+<p>These separate scenarios optimize the whole order. Price one lateral restraint in equivalent kilograms of steel. This does not change the drawing.</p>
+<div class="row"><strong id="price"></strong><span id="restrained"></span></div>
+<input type="range" min="0" id="fee" aria-label="Restraint cost in kilograms of steel equivalent">
+<div class="row"><small>Free</small><small>2,500 kg equivalent</small></div>
+<div class="row"><span>Stock ordered</span><strong id="order"></strong></div>
+<p id="gap"></p>
+</article>
+</div>
+<article style="margin-top:18px">
+<div class="tag green">03 &nbsp; / &nbsp; Sensitivity</div>
+<h2>What if the loads increase?</h2>
+<p>Scale the imposed spatial loads and keep the original tubes and self-weight. The static cutoff is 1. This diagnostic uses the Python solver. The independent Rust replay covers the original loads.</p>
+<div class="row"><select id="scale" aria-label="Load increase"></select><strong id="survive"></strong><button id="weak">Inspect smallest original margin ↑</button></div>
+<p id="diagnostic"></p>
+</article>
+<footer id="scope"></footer>
+</main>
+<script>
+const data=/*DATA*/null;
+const {roofs,study,orders,audit,tubes,fee}=data, $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}), tonnes=n=>fmt(n/1000,1)+' t';
+const batches=study.joint_batches, base=batches[0].stock, total=base-batches.at(-1).stock;
+let r=0,m=0,angle=-.31,tilt=.47,topView=false,cache,drag;
+$('summary').textContent=fmt(roofs.length)+' synthetic roofs. '+fmt(study.members)+' members. Follow a cut to see how sharing 12 m stock changes the order, without changing the designs.';
+$('scope').textContent='Offline research only. The viewer uses the '+fee+' kg equivalent restraint scenario. Rust replayed '+fmt(audit.spatial)+' spatial and '+fmt(audit.planar)+' planar cases. '+audit.warnings.join(' and ')+' warnings remain. Costs exclude logistics, connections and fabrication. No construction or code approval.';
+$('roof').innerHTML=roofs.map((a,i)=>'<option value="'+i+'">Roof '+(i+1)+' · '+a.seed+'</option>').join('');
+$('batch').max=batches.length-1;$('batch').value=batches.length-1;$('maxBatch').textContent=fmt(roofs.length)+' roofs';
+orders.sort((a,b)=>a.fee-b.fee);$('fee').max=orders.length-1;$('fee').value=orders.findIndex(a=>a.fee===fee);
+function packing(){
+ const n=batches[+$('batch').value].batch,start=Math.floor(r/n)*n;
+ if(cache&&cache.n===n&&cache.start===start)return;
+ let bins=tubes.map(()=>[]),pairs=[],serial=0;
+ for(let i=start;i<Math.min(start+n,roofs.length);i++){
+  pairs[i]=[];roofs[i].bars.forEach(([u,v,k,l],j)=>bins[k].push({i,j,l}));
+ }
+ for(const items of bins){
+  items.sort((a,b)=>a.l-b.l||a.i-b.i||a.j-b.j);
+  let lo=0,hi=items.length-1;
+  while(hi>=lo){
+   let a=items[hi--],b=hi>=lo&&items[lo].l+a.l+4<=12000?items[lo++]:null;
+   pairs[a.i][a.j]={mate:b,id:++serial};
+   if(b)pairs[b.i][b.j]={mate:a,id:serial};
+  }
+ }
+ cache={n,start,pairs};
+}
+function draw(){
+ const roof=roofs[r],a=topView?0:angle,t=topView?Math.PI/2:tilt;
+ let points=roof.xyz.map(([x,y,z])=>{
+  x-=roof.xyz[8][0]/2;y-=3;z-=2.4;
+  let h=y*Math.cos(a)+x*Math.sin(a);
+  return [x*Math.cos(a)-y*Math.sin(a),h*Math.sin(t)-z*Math.cos(t),h*Math.cos(t)+z*Math.sin(t)];
+ });
+ const extent=k=>Math.max(...points.map(p=>Math.abs(p[k])));
+ const scale=Math.min(310/extent(0),136/extent(1));
+ points=points.map(([x,y,z])=>[340+scale*x,160+scale*y,z]);
+ const path=(j,width,color,opacity=1)=>{
+  const [u,v]=roof.bars[j],p=points[u],q=points[v];
+  return '<path data-j="'+j+'" d="M'+p[0]+' '+p[1]+'L'+q[0]+' '+q[1]+'" stroke="'+color+'" stroke-width="'+width+'" opacity="'+opacity+'" stroke-linecap="round"><title>Member '+(j+1)+' · '+roof.bars[j][3]+' mm</title></path>';
+ };
+ let bars=roof.bars.map(([u,v],j)=>({j,d:points[u][2]+points[v][2]})).sort((a,b)=>a.d-b.d);
+ $('scene').innerHTML=bars.map(({j})=>path(j,1.6+.43*roof.bars[j][2],j<62?'#e0eff1':'#7fc9bd',j<62?.86:.63)).join('')+
+ points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="#edf7ee" stroke="#17333a" pointer-events="none"/>').join('')+
+ path(m,10,'#103341')+path(m,6,'#55edd0')+bars.map(({j})=>path(j,12,'transparent')).join('');
+}
+function details(){
+ const a=roofs[r], [u,v,k,l]=a.bars[m], {mate:b,id}=cache.pairs[r][m], rem=12000-l-(b?b.l+4:0);
+ $('member').value=m;$('stockId').textContent='Tube '+fmt(id)+' in batch '+(cache.start/cache.n+1);
+ $('size').textContent='Ø '+tubes[k].join(' × ')+' mm';
+ $('length').textContent='Nodes '+(u+1)+'–'+(v+1)+' · '+fmt(l)+' mm · '+(b?'4 mm cutting gap':'Single piece');
+ $('bar').innerHTML='<span class="primary" style="width:'+l/120+'%">'+fmt(l)+'</span>'+(b?'<span class="second" style="width:'+b.l/120+'%">'+fmt(b.l)+'</span>':'');
+ $('left').textContent=fmt(rem)+' mm left';$('other').disabled=!b;
+ $('other').textContent=b?'Follow cut to roof '+(b.i+1)+', member '+(b.j+1)+'  →':'No second piece on this tube';
+ $('other').onclick=()=>{if(b)show(b.i,b.j)};
+ $('meta').textContent=a.kind+' · '+fmt(a.kg)+' kg · '+(a.support==='restored'?'Four lateral restraints':'Three lateral restraints');
+ $('results').textContent='Peak static ratio '+a.peak.toFixed(6)+' · Lowest ideal buckling factor '+a.factor.toFixed(2);
+ sensitivity();draw();
+}
+function show(i,j){
+ r=(i+roofs.length)%roofs.length;m=j;
+ $('roof').value=r;packing();
+ if(m===undefined){m=cache.pairs[r].findIndex(v=>v.mate&&v.mate.i!==r);if(m<0)m=0}
+ $('member').innerHTML=roofs[r].bars.map((b,k)=>'<option value="'+k+'">Member '+(k+1)+'</option>').join('');
+ details();
+}
+$('shared').onclick=()=>{const a=cache.pairs[r];for(let i=1;i<=a.length;i++){const j=(m+i)%a.length,b=a[j].mate;if(b&&(b.i!==r||cache.n===1)){m=j;details();return}}};
+$('prev').onclick=()=>show(r-1);$('next').onclick=()=>show(r+1);
+$('roof').onchange=e=>show(+e.target.value);$('member').onchange=e=>{m=+e.target.value;details()};
+$('view').onclick=()=>{topView=!topView;$('view').textContent=topView?'3D view':'Top view';draw()};
+const scene=$('scene');
+scene.onpointerdown=e=>{drag=[e.clientX,e.clientY,angle,tilt,e.target.dataset.j];scene.setPointerCapture(e.pointerId)};
+scene.onpointermove=e=>{if(!drag||topView)return;angle=drag[2]+(e.clientX-drag[0])*.009;tilt=Math.max(-1.48,Math.min(1.48,drag[3]+(e.clientY-drag[1])*.009));draw()};
+scene.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5&&drag[4]!==undefined){m=+drag[4];details()}drag=null};
+scene.onpointercancel=()=>drag=null;
+function batch(){
+ const i=+$('batch').value,b=batches[i],saved=base-b.stock;
+ $('saving').textContent=tonnes(saved);$('lot').textContent=fmt(b.batch)+(b.batch===1?' roof':' roofs');
+ $('tonnes').textContent=tonnes(b.stock)+' ordered';
+ $('benefit').textContent=fmt(100*saved/total,1)+'% of the full pooling benefit. '+fmt(b.mixed)+' tubes supply two different roofs.';
+ $('batchChart').innerHTML=batches.map((a,j)=>{let w=460/batches.length,h=2+58*(base-a.stock)/total;return '<rect rx="3" x="'+(j*w)+'" width="'+(w-5)+'" y="'+(62-h)+'" height="'+h+'" fill="'+(i===j?'#057567':'#c3dcd5')+'"><title>'+a.batch+' roofs · '+tonnes(base-a.stock)+' saved</title></rect>'}).join('');
+ show(r,m);
+}
+function prices(){
+ const o=orders[+$('fee').value];
+ $('price').textContent=fmt(o.fee)+' kg equivalent';$('restrained').textContent=fmt(o.joint.restraints)+' extra restraints';
+ $('order').textContent=tonnes(o.joint.stock);
+ $('gap').textContent='Combined objective '+fmt(o.joint.score/1000,1)+' t equivalent. Solver gap '+fmt(o.bound.gap*100,4)+'% within the shortlist.';
+}
+$('scale').innerHTML=data.margin.factors.map((v,i)=>'<option value="'+i+'">'+(i?'+'+fmt(100*(v-1),1)+'% external loads':'Original loads')+'</option>').join('');
+$('scale').value=2;
+function sensitivity(){
+ const i=+$('scale').value,a=roofs[r],v=a.peaks[i];
+ $('survive').textContent=fmt(data.margin.passed[i])+' of '+fmt(roofs.length)+' pass';
+ $('diagnostic').textContent='Roof '+(r+1)+' reaches a peak ratio of '+v.toFixed(6)+' and '+(v<=1?'passes':'exceeds')+' the static screen. Changing the load here does not resize the design.';
+}
+$('weak').onclick=()=>{show(roofs.findIndex(a=>a.seed===data.margin.worst_seed));$('scene').scrollIntoView({block:'center'})};
+$('scale').onchange=sensitivity;
+$('batch').oninput=batch;$('fee').oninput=prices;batch();show(0);prices();
+</script>
+</html>

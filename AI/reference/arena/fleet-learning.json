@@ -1,0 +1,133 @@
+{
+  "fit": 600,
+  "validation": 100,
+  "test": 300,
+  "fees": {
+    "0": {
+      "methods": {
+        "released": {
+          "mean_regret": 102.60070810726548,
+          "best": 118
+        },
+        "restored": {
+          "mean_regret": 50.92408858027307,
+          "best": 186
+        },
+        "stock": {
+          "mean_regret": 41.544056574996205,
+          "best": 209
+        },
+        "installed": {
+          "mean_regret": 43.151907610149074,
+          "best": 208
+        },
+        "direct": {
+          "mean_regret": 54.981971090570646,
+          "best": 199
+        },
+        "paired": {
+          "mean_regret": 49.315744315073616,
+          "best": 198
+        },
+        "shuffled": {
+          "mean_regret": 45.643054741979434,
+          "best": 210
+        }
+      },
+      "paired_minus_direct": [
+        -5.6662268,
+        -28.1965279,
+        10.533634
+      ],
+      "paired_minus_shuffled": [
+        3.6726896,
+        -18.7512786,
+        19.9680421
+      ]
+    },
+    "100": {
+      "methods": {
+        "released": {
+          "mean_regret": 55.45704913764193,
+          "best": 209
+        },
+        "restored": {
+          "mean_regret": 103.78042961064953,
+          "best": 91
+        },
+        "stock": {
+          "mean_regret": 65.97506115501633,
+          "best": 167
+        },
+        "installed": {
+          "mean_regret": 62.63625995201095,
+          "best": 168
+        },
+        "direct": {
+          "mean_regret": 55.332073809401564,
+          "best": 192
+        },
+        "paired": {
+          "mean_regret": 55.45704913764193,
+          "best": 209
+        },
+        "shuffled": {
+          "mean_regret": 55.394265927972334,
+          "best": 193
+        }
+      },
+      "paired_minus_direct": [
+        0.1249753,
+        -10.0544453,
+        10.7762454
+      ],
+      "paired_minus_shuffled": [
+        0.0627832,
+        -10.9676919,
+        12.5256269
+      ]
+    },
+    "500": {
+      "methods": {
+        "released": {
+          "mean_regret": 14.19723719707176,
+          "best": 288
+        },
+        "restored": {
+          "mean_regret": 462.52061767007945,
+          "best": 12
+        },
+        "stock": {
+          "mean_regret": 184.1433556103732,
+          "best": 175
+        },
+        "installed": {
+          "mean_regret": 153.09057126590127,
+          "best": 196
+        },
+        "direct": {
+          "mean_regret": 14.19723719707176,
+          "best": 288
+        },
+        "paired": {
+          "mean_regret": 14.19723719707176,
+          "best": 288
+        },
+        "shuffled": {
+          "mean_regret": 14.19723719707176,
+          "best": 288
+        }
+      },
+      "paired_minus_direct": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paired_minus_shuffled": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

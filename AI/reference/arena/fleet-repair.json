@@ -1,0 +1,18 @@
+{
+  "factor": 1.05,
+  "count": 1000,
+  "passed": 1000,
+  "unresolved": [],
+  "spatial": 3000,
+  "planar": 134000,
+  "warnings": [
+    "BU-ACCURACY",
+    "LIN-SECOND-ORDER-UNBOUNDED"
+  ],
+  "changed_designs": 946,
+  "changed_members": 4688,
+  "before_kg": 8349627.72915456,
+  "after_kg": 8504812.139628524,
+  "before_stock": 9849681.90514108,
+  "after_stock": 10088908.659989756
+}

@@ -25,7 +25,9 @@ The [hybrid world model](../AI/arena/HYBRID.md) predicts 22 group maxima after a
 
 The [roof topology experiment](../AI/arena/REWIRE.md) lets added braces unlock later removals. Permitting a third extra brace opened routes to lighter designs on eight more of 96 matched truss pairs. A single direct reversal was effective when only the endpoint mattered. Vary panel counts, charge for setup and replay, and test whether the same moves remain useful when connection constraints apply. Treat any proposed construction sequence as a separate analysis.
 
-The [matched opening study](../AI/arena/OPENINGS.md) isolated one lateral restraint on 96 roof pairs. Of 76 with passing routes in both conditions, four used less installed steel but required a larger order with the restraint. Optimize cutting and sections together next. Include the restraint, connections and support reactions in the comparison. Keep bearing conditions fixed unless the brief explicitly permits a change.
+The [matched opening study](../AI/arena/OPENINGS.md) isolated one lateral restraint on 96 roof pairs. Of 76 with passing routes in both conditions, four used less installed steel but required a larger order with the restraint. The portfolio experiment below extends this to shared stock. Include the restraint, connections and support reactions in the comparison. Keep bearing conditions fixed unless the brief explicitly permits a change.
+
+The [1,000-roof order study](../AI/arena/FLEET.md) saved 239.9 t by sharing cuts with fixed designs. Only 525 original designs passed the spatial screen with 1% more imposed load. Next, enforce a load envelope before ranking alternatives, price sorting and transport between sites and compare multiple stock lengths. Recheck the full buckling envelope after any resizing. The current two-piece packing proof assumes 12 m stock and members longer than 4 m.
 
 ## Five alternatives for the 30 m shed
 

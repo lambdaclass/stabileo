@@ -348,6 +348,7 @@ def main():
             "arena-hybrid",
             "arena-rewire",
             "arena-openings",
+            "arena-fleet",
             "revisions",
             "active",
             "confirm-active",
@@ -542,6 +543,7 @@ def main():
         "arena-hybrid",
         "arena-rewire",
         "arena-openings",
+        "arena-fleet",
     ):
         for key in (
             "OPENBLAS_NUM_THREADS",
@@ -574,6 +576,7 @@ def main():
             "arena-hybrid",
             "arena-rewire",
             "arena-openings",
+            "arena-fleet",
         ):
             if task == "arena-replicate" and not all(
                 (RUNS / "arena" / "packing" / f"puct-{k}" / "model.pt").exists()
@@ -603,6 +606,25 @@ def main():
                 module("arena.projection", "--splits", "replication", *workers)
                 module("arena.forecast_compare")
                 module("arena.forecast_audit", *workers)
+            elif task == "arena-fleet":
+                os.environ["SOLVER"] = str(solver())
+                if not all(
+                    (RUNS / "arena" / "openings" / f"predictor-{k}.pt").exists()
+                    for k in (1, 2, 3)
+                ):
+                    module(
+                        "arena.openings", "--splits", "train", "validation", *workers
+                    )
+                    module("arena.opening_model", *workers)
+                module("arena.fleet_data", *workers)
+                module("arena.fleet_order")
+                module("arena.fleet_study")
+                module("arena.fleet_learn")
+                module("arena.fleet_audit", *workers)
+                module("arena.fleet_margin", *workers)
+                module("arena.fleet_repair", *workers)
+                module("arena.fleet_export")
+                print(RUNS / "arena" / "fleet.html")
             elif task == "arena-openings":
                 if not all(
                     (RUNS / "arena" / "rewire" / f"guided-{k}" / "model.pt").exists()
@@ -679,6 +701,7 @@ def main():
             "arena.test_hybrid",
             "arena.test_rewire",
             "arena.test_openings",
+            "arena.test_fleet",
         )
         module("arena.replay")
         module("arena.gallery")

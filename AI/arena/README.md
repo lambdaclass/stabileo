@@ -1,5 +1,7 @@
 # Structural self-play research
 
+[One tube, two roofs](FLEET.md) links the 1,000-roof purchasing optimizer, cutting lists and load sensitivity study. Run `python3 -m arena.fleet_view` from `AI/` to build the standalone viewer from the recorded results with the Python standard library.
+
 [Openings and asymmetric supports](OPENINGS.md) compares searching from the start with checking the destination first. Run `python -m arena.opening_example` from `AI/` to see the same skylight with two support conditions, including the cutting order for each.
 
 [Reversing roof diagonals](REWIRE.md) shows why a planner sometimes needs to accept a heavier design. From `AI/`, run `python -m arena.rewire_example` for a live search or add `--method direct` to check only the final reversal. Both work without trained weights.

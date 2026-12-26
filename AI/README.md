@@ -1,5 +1,7 @@
 # Structural design experiments
 
+**Can 1,000 roofs share an order?** The [portfolio study](arena/FLEET.md) traces 89,019 members to 12 m tubes. Pooling cuts for the same designs saved 239.9 t in this synthetic run. From `AI/`, run `python3 -m arena.fleet_view` and open `runs/arena/fleet.html` to follow a cut between two roofs or vary the loads.
+
 **What changes when a roof needs a skylight?** The [opening experiment](arena/OPENINGS.md) compares nine planners and rankings on 192 new roofs. A matched support study shows a case where the lighter roof needs 329 kg more steel from the supplier.
 
 **Can a heavier design lead to a lighter roof?** On 42 of 43 improvable truss pairs, every passing route first added steel. The [roof study](arena/REWIRE.md) compares a learned queue, an AlphaZero-style tree and a simple rule suggested by the policy. Run `python -m arena.rewire_example` from `AI/` to try the rule without training.
