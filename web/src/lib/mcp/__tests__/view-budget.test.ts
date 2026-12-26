@@ -43,7 +43,8 @@ describe('the view a client gets', () => {
     expect(count(fa.view)).toBeGreaterThan(count(fb.view));
     expect(size(fb.view)).toBeLessThan(size(fa.view));
     expect(size(fb.view)).toBeLessThan(300_000);
-    expect(fa.view.scopes.every((s) => (s as unknown as { curves: number[][] }).curves.length > 0)).toBe(true);
+    expect(fa.view.scopes.filter((s) => (s as unknown as { kind: string }).kind !== 'envelope').every((s) => (s as unknown as { curves: number[][] }).curves.length > 0)).toBe(true);
+    expect((fa.view.scopes[0] as unknown as { kind: string }).kind).toBe('envelope');
     expect(a.content[0]!.text).toBe(b.content[0]!.text);
     await full.client.close();
     await compact.client.close();

@@ -17,15 +17,20 @@ import { amplification } from '../engine/pdelta-amplification';
 import { modalUntilMass } from '../engine/dynamics/requests';
 import { errorText } from '../utils/error-text';
 import type { AnalysisResults3D, Displacement3D, SolverInput3D } from '../engine/types-3d';
-import { findings, memberDeflections, memberExtremes, memberWeightKg, resultsFor, resultsSummary, verificationOf } from './results';
+import { findings, KINDS, memberDeflections, memberExtremes, memberWeightKg, resultsFor, resultsSummary, verificationOf } from './results';
+import { evaluateDiagramAt } from '../engine/diagrams-3d';
 import { diagramEvidence, displacementEvidence, memberForceEvidence, reactionEvidence } from './evidence';
+import { resultsStore } from '../store/results.svelte';
 import { validityFields, validityOf } from './validity';
-import { modelView, modesView, VIEW_FORMAT, type ModelView } from './view';
+import { modelView, modesView, resultsView, VIEW_FORMAT, type ModelView } from './view';
+import { casesOfCombination } from './figures';
 import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
 import { caseIdOf, loadedCases, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults, selfWeightNote, selfWeightPlan } from './answers';
 import { requireLoadedAnalysable } from './fidelity';
+import { modeCharacter } from './mode-curves';
+import type { Subdivision } from '../model/edit/analysis-subdivision';
 import { MODEL_ARG, sig, type McpTool, type ToolOutput } from './tool';
 import { withUnits } from './units';
 
@@ -50,7 +55,7 @@ const solve: McpTool = {
     const m = ws.use(args.model);
     await ws.solved(m, typeof args.self_weight === 'boolean' ? args.self_weight : undefined);
     const summary = resultsSummary();
-    const prefer = summary.combinations[0] ? `k${summary.combinations[0].id}` : undefined;
+    const prefer = summary.combinations.length > 1 ? 'env' : summary.combinations[0] ? `k${summary.combinations[0].id}` : undefined;
     return {
       data: { model: m.id, revision: m.revision, ...selfWeightNote(m.selfWeight), ...summary, findings: findings(), code_checks: 'none: this version analyses, it does not check members, connections or foundations against a design code' },
       view: modelView(m.id, m.name, { results: true, prefer }),
@@ -74,17 +79,38 @@ const MAX_LIST = 100;
 
 const MEMBER_SIGNS = 'Member local axes (x from node I to J). N positive in tension. My about local y, Mz about local z, right-handed: a simply supported beam under gravity has My positive here. The app\'s figures and 3D diagrams write bending moments with the opposite sign (the same beam reads "My -54.0 kN·m" there) and draw each diagram on the side in tension.';
 
+const ENVELOPE_ARG = { type: 'boolean', description: 'Instead of one case or combination: over every combination, the largest and smallest of each value and the combination that gives it (the envelope a design reads)' } as const;
+
+/** Every valid combination's results, named, with whether each is certified: what an envelope is taken over. */
+async function combinationResults(args: Record<string, unknown>, ws: Workspace) {
+  const m = ws.use(args.model);
+  await ws.solved(m);
+  if (args.case !== undefined || args.combination !== undefined) throw new ToolRefusal('Give envelope or a case or combination, not both.');
+  const list = [...resultsStore.perCombo3D].map(([id, r]) => ({ id, name: modelStore.combinations.find((c) => c.id === id)?.name ?? `combination ${id}`, r: r as AnalysisResults3D }));
+  if (!list.length) throw new ToolRefusal('The model has no combinations: an envelope is taken over combinations.', 'set_combinations makes them.');
+  const valid = list.filter((x) => validityOf(x.r).valid);
+  const left = list.filter((x) => !validityOf(x.r).valid).map((x) => x.name);
+  return { m, combos: valid.map((x) => ({ ...x, certified: verificationOf({ kind: 'combo', id: x.id }).status === 'certified' })), left };
+}
+
+type Extreme = { value: number; combination: string; certified: boolean };
+function keep(store: Record<string, { max?: Extreme; min?: Extreme }>, key: string, value: number, combination: string, certified: boolean) {
+  const e = (store[key] ??= {});
+  if (!e.max || value > e.max.value) e.max = { value: sig(value), combination, certified };
+  if (!e.min || value < e.min.value) e.min = { value: sig(value), combination, certified };
+}
+
 const memberResults: McpTool = {
   name: 'member_results',
   title: 'Internal forces of members',
-  description: `Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive; moments in the member\'s local axes, which the app\'s figures write with the opposite sign), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most ${MAX_LIST} members a call. Solves the model first if needed.`,
+  description: `Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several), or with envelope true over every combination, each extreme with the combination that gives it: the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive; moments in the member\'s local axes, which the app\'s figures write with the opposite sign), the end values, the forces at positions asked for (at_m), and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where, and the length over that deflection, L/δ). At most ${MAX_LIST} members a call. Solves the model first if needed.`,
   inputSchema: {
     type: 'object',
-    properties: { model: MODEL_ARG, members: { type: 'array', items: { type: 'integer' }, maxItems: MAX_LIST, description: 'Member ids' }, ...SCOPE_ARGS },
+    properties: { model: MODEL_ARG, members: { type: 'array', items: { type: 'integer' }, maxItems: MAX_LIST, description: 'Member ids' }, ...SCOPE_ARGS, envelope: ENVELOPE_ARG, at_m: { type: 'array', items: { type: 'number' }, maxItems: 50, description: 'Positions along each member, m from node I, where to give the forces too (a hand check at a section)' } },
     required: ['members'],
   },
   annotations: { readOnlyHint: true },
-  run: async (args, ws) => scoped(args, ws, (r, scope) => {
+  run: async (args, ws) => args.envelope === true ? memberEnvelope(args, ws) : scoped(args, ws, (r, scope) => {
     const want = (args.members as number[] | undefined) ?? [];
     if (want.length > MAX_LIST) throw new ToolRefusal(`At most ${MAX_LIST} members a call; ${want.length} were asked for.`);
     const ids = new Set(want);
@@ -92,6 +118,8 @@ const memberResults: McpTool = {
     const missing = want.filter((id) => !found.some((f) => f.elementId === id));
     if (!found.length) throw new ToolRefusal('None of those members is in the model.', 'get_model with part "members" lists them.');
     const bent = memberDeflections(r, ids);
+    const at = ((args.at_m as unknown[] | undefined) ?? []).map((x) => Number(x));
+    if (at.some((x) => !Number.isFinite(x) || x < 0)) throw new ToolRefusal('at_m: positions are distances from node I, in m, 0 or more.');
     return {
       sign_convention: MEMBER_SIGNS,
       members: found.map((ef) => {
@@ -100,6 +128,7 @@ const memberResults: McpTool = {
         return {
           member: ef.elementId, length_m: sig(ef.length), extremes: memberExtremes(ef),
           ...(bent.has(ef.elementId) ? { deflection: bent.get(ef.elementId) } : {}),
+          ...(at.length ? { at: at.map((x) => atPosition(ef, x)) } : {}),
           extremes_evidence: extremeBounds ? { status: 'certified', certificate: 'diagram_extreme', bounds: extremeBounds } : evid(memberForceEvidence(scope, ef.elementId, 'N', 'absmax')),
           ends: { N_kN: [ef.nStart, ef.nEnd].map(sig), Vy_kN: [ef.vyStart, ef.vyEnd].map(sig), Vz_kN: [ef.vzStart, ef.vzEnd].map(sig), T_kNm: [ef.mxStart, ef.mxEnd].map(sig), My_kNm: [ef.myStart, ef.myEnd].map(sig), Mz_kNm: [ef.mzStart, ef.mzEnd].map(sig) },
           ends_evidence: endBound.status === 'certified'
@@ -115,13 +144,13 @@ const memberResults: McpTool = {
 const nodeResults: McpTool = {
   name: 'node_results',
   title: 'Displacements and reactions',
-  description: `Displacements (mm, mrad) of given nodes, and the reactions (kN, kN·m) of the supported ones, in one load case or combination named by the caller. At most ${MAX_LIST} nodes a call; with supported true, every support's reaction instead. Solves the model first if needed.`,
+  description: `Displacements (mm, mrad) of given nodes, and the reactions (kN, kN·m) of the supported ones, in one load case or combination named by the caller, or with envelope true their largest and smallest over every combination, each with the combination that gives it. At most ${MAX_LIST} nodes a call; with supported true, every support's reaction instead. Solves the model first if needed.`,
   inputSchema: {
     type: 'object',
-    properties: { model: MODEL_ARG, nodes: { type: 'array', items: { type: 'integer' }, maxItems: MAX_LIST }, supported: { type: 'boolean', description: 'Every supported node (at most 500)' }, ...SCOPE_ARGS },
+    properties: { model: MODEL_ARG, nodes: { type: 'array', items: { type: 'integer' }, maxItems: MAX_LIST }, supported: { type: 'boolean', description: 'Every supported node (at most 500)' }, ...SCOPE_ARGS, envelope: ENVELOPE_ARG },
   },
   annotations: { readOnlyHint: true },
-  run: async (args, ws) => scoped(args, ws, (r, scope) => {
+  run: async (args, ws) => args.envelope === true ? nodeEnvelope(args, ws) : scoped(args, ws, (r, scope) => {
     const supportedNodes = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
     const want = args.supported === true ? [...supportedNodes].slice(0, 500) : ((args.nodes as number[] | undefined) ?? []);
     if (!want.length) throw new ToolRefusal('Give nodes, or supported: true.');
@@ -143,6 +172,75 @@ const nodeResults: McpTool = {
     };
   }),
 };
+
+/** A member's forces at a distance from node I, as its diagrams give them; past its end, refused. */
+function atPosition(ef: AnalysisResults3D['elementForces'][number], x: number) {
+  if (x > ef.length + 1e-9) throw new ToolRefusal(`at_m ${x} is past member ${ef.elementId}'s length (${sig(ef.length)} m).`);
+  const t = Math.min(1, x / ef.length);
+  return { at_m: sig(x), ...Object.fromEntries(KINDS.map(([kind, key]) => [key, sig(evaluateDiagramAt(ef, kind, t))])) };
+}
+
+async function memberEnvelope(args: Record<string, unknown>, ws: Workspace) {
+  const want = (args.members as number[] | undefined) ?? [];
+  if (!want.length) throw new ToolRefusal('Give members (ids).');
+  if (want.length > MAX_LIST) throw new ToolRefusal(`At most ${MAX_LIST} members a call; ${want.length} were asked for.`);
+  const { m, combos, left } = await combinationResults(args, ws);
+  const ids = new Set(want.filter((id) => modelStore.elements.has(id)));
+  if (!ids.size) throw new ToolRefusal('None of those members is in the model.', 'get_model with part "members" lists them.');
+  type Bent = { from_chord_mm: number; largest_mm: number; length_over_deflection: number | null; combination: string };
+  const members = new Map<number, { forces: Record<string, { max?: Extreme; min?: Extreme }>; deflection?: Bent }>();
+  for (const c of combos) {
+    const bent = memberDeflections(c.r, ids);
+    for (const ef of c.r.elementForces) {
+      if (!ids.has(ef.elementId)) continue;
+      const entry = members.get(ef.elementId) ?? { forces: {} };
+      for (const [key, x] of Object.entries(memberExtremes(ef))) { keep(entry.forces, key, x.max, c.name, c.certified); keep(entry.forces, key, x.min, c.name, c.certified); }
+      const d = bent.get(ef.elementId);
+      if (d && (!entry.deflection || d.from_chord_mm > entry.deflection.from_chord_mm)) entry.deflection = { from_chord_mm: d.from_chord_mm, largest_mm: d.largest_mm, length_over_deflection: d.length_over_deflection, combination: c.name };
+      members.set(ef.elementId, entry);
+    }
+  }
+  return {
+    data: {
+      model: m.id, revision: m.revision, envelope_of: combos.map((c) => c.name), ...(left.length ? { left_out: left, left_out_reason: 'not an equilibrium of the model (no convergence)' } : {}),
+      sign_convention: MEMBER_SIGNS,
+      members: [...members].map(([id, e]) => ({ member: id, extremes: e.forces, ...(e.deflection ? { largest_deflection_from_chord: e.deflection } : {}) })),
+      reading: 'max and min of each force over the combinations, each with the combination that gives it and whether that combination\'s result is certified; the extremes along each member, not only at its ends',
+    },
+  };
+}
+
+async function nodeEnvelope(args: Record<string, unknown>, ws: Workspace) {
+  const { m, combos, left } = await combinationResults(args, ws);
+  const supported = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
+  const want = args.supported === true ? [...supported].slice(0, 500) : ((args.nodes as number[] | undefined) ?? []);
+  if (!want.length) throw new ToolRefusal('Give nodes, or supported: true.');
+  const ids = new Set(want);
+  const reactions = new Map<number, Record<string, { max?: Extreme; min?: Extreme }>>();
+  const moves = new Map<number, Record<string, { max?: Extreme; min?: Extreme }>>();
+  for (const c of combos) {
+    for (const x of c.r.reactions) {
+      if (!ids.has(x.nodeId)) continue;
+      const e = reactions.get(x.nodeId) ?? {};
+      for (const k of ['fx', 'fy', 'fz', 'mx', 'my', 'mz'] as const) keep(e, `${k}_${k.startsWith('m') ? 'kNm' : 'kN'}`, x[k], c.name, c.certified);
+      reactions.set(x.nodeId, e);
+    }
+    for (const d of c.r.displacements) {
+      if (!ids.has(d.nodeId)) continue;
+      const e = moves.get(d.nodeId) ?? {};
+      for (const k of ['ux', 'uy', 'uz'] as const) keep(e, `${k}_mm`, d[k] * 1000, c.name, c.certified);
+      moves.set(d.nodeId, e);
+    }
+  }
+  return {
+    data: {
+      model: m.id, revision: m.revision, envelope_of: combos.map((c) => c.name), ...(left.length ? { left_out: left, left_out_reason: 'not an equilibrium of the model (no convergence)' } : {}),
+      reactions: [...reactions].map(([node, e]) => ({ node, ...e })),
+      displacements: [...moves].filter(([n]) => args.supported !== true || !supported.has(n)).map(([node, e]) => ({ node, ...e })),
+      reading: 'max and min of each reaction (the force the support exerts on the structure, global axes) and displacement over the combinations, each with the combination that gives it and whether its result is certified',
+    },
+  };
+}
 
 const MAX_MODES = 60;
 
@@ -174,11 +272,14 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   const kept = modelStore.model.massSource;
   modelStore.model.massSource = { kind: 'custom', factors };
   let run: ReturnType<typeof modalUntilMass<{ modes: Array<Record<string, any>>; totalMass?: number }>>;
+  let insideModal: unknown = null;
+  let meshedSub: Subdivision | null = null;
   let constrained = false;
   try {
     const { input, densities, sub } = meshedDynamicInput();
     constrained = (input.constraints?.length ?? 0) > 0;
-    const solveN = (n: number) => onMembers(solveModal3D(input, densities, n), sub) as { modes: Array<Record<string, any>>; totalMass?: number } | string;
+    meshedSub = sub;
+    const solveN = (n: number) => { const r = solveModal3D(input, densities, n); insideModal = r; return onMembers(r, sub) as { modes: Array<Record<string, any>>; totalMass?: number } | string; };
     run = untilMass && !constrained
       ? modalUntilMass(solveN, Math.max(want, 12), 0.9, MAX_MODES, ['x', 'y'])
       : modalUntilMass(solveN, Math.max(want, 12), 0, Math.max(want, 12), []);
@@ -224,8 +325,10 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
     return [d, g ? { mode: g.mode, frequency_hz: g.frequency_hz } : null];
   }));
   const shown = global.slice(0, want);
+  const insideModes = (insideModal as { modes?: Array<{ displacements: Displacement3D[] }> } | null)?.modes ?? [];
   const view = modesView(modelView(m.id, m.name), 'modal', shown.map((g) => ({
     n: g.mode, label: `${g.frequency_hz} Hz`, value: g.frequency_hz, dir: g.dominant, displacements: res.modes[g.mode - 1]!.displacements as Displacement3D[],
+    ...(insideModes[g.mode - 1] && meshedSub ? { meshed: { displacements: insideModes[g.mode - 1]!.displacements, sub: meshedSub } } : {}),
   })), { verified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null });
   return {
     raw,
@@ -297,8 +400,8 @@ export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput
   uiStore.includeSelfWeight = m.selfWeight;
   const meshed = meshedCenterlineInput();
   const input = withLoadSourceMeshed(m, scope, meshed);
-  let raw: unknown;
-  try { raw = onMembers(solveBuckling3D(input, n), meshed.sub); } catch (e) { throw new ToolRefusal(eigenRefusalText(errorText(e, 'buckling failed'), t)); }
+  let raw: unknown, inside: unknown;
+  try { inside = solveBuckling3D(input, n); raw = onMembers(inside, meshed.sub); } catch (e) { throw new ToolRefusal(eigenRefusalText(errorText(e, 'buckling failed'), t)); }
   if (typeof raw === 'string') throw new ToolRefusal(eigenRefusalText(raw, t));
   refuseKnownIssues(raw, 'buckling');
   const res = raw as { modes: Array<{ loadFactor: number; displacements: Displacement3D[] }>; certificate?: any };
@@ -310,10 +413,13 @@ export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput
       reading: c.lambdaUpper === null ? 'stable for every load factor up to first_factor_lower; no upper bound was proved' : 'stable up to first_factor_lower, unstable at first_factor_upper',
     }
       : { status: 'not_certified', reason: c.reason };
-  const view = modesView(modelView(m.id, m.name), 'buckling', res.modes.map((mode, i) => ({ n: i + 1, label: `λ = ${sig(mode.loadFactor)}`, value: mode.loadFactor, displacements: mode.displacements })), { loads: scopeLabel(scope), verified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null });
+  const insideModes = (inside as { modes?: Array<{ displacements: Displacement3D[] }> }).modes ?? [];
+  const characters = res.modes.map((_, i) => insideModes[i] ? modeCharacter(insideModes[i]!.displacements, meshed.sub) : 'flexural');
+  const view = modesView(modelView(m.id, m.name), 'buckling', res.modes.map((mode, i) => ({ n: i + 1, label: `λ = ${sig(mode.loadFactor)}`, value: mode.loadFactor, character: characters[i], displacements: mode.displacements, ...(insideModes[i] ? { meshed: { displacements: insideModes[i]!.displacements, sub: meshed.sub } } : {}) })), { loads: scopeLabel(scope), verified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null });
   return {
     data: {
-      model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), load_factors: res.modes.map((mode) => mode.loadFactor), verification,
+      model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), load_factors: res.modes.map((mode) => mode.loadFactor), mode_characters: characters, verification,
+      ...(characters[0] !== 'flexural' ? { first_mode_note: 'The first mode twists the members (torsional or flexural-torsional buckling, with the Wagner term and the warping constant the app gives open sections): it can come before the flexural Euler load, and it is a real mode for open sections such as I, H, channels and angles.' } : {}),
       reading: 'A factor λ means the structure buckles under λ times these loads; below 1 it buckles under them.',
       eigen_divisions_per_member: eigenDivisionsOf(modelStore.model.analysis),
       limitation: 'Linear (eigenvalue) buckling on the undeformed geometry, each member cut into the project\'s eigen divisions as the app does.',
@@ -362,7 +468,23 @@ export async function runPDelta(m: StoredModel, scope: Scope) {
   const topLinear = top && r.linearResults ? r.linearResults.displacements.find((d) => d.nodeId === top.nodeId) : undefined;
   const mm = (d: Displacement3D) => ({ ux_mm: sig(d.ux * 1000), uy_mm: sig(d.uy * 1000), uz_mm: sig(d.uz * 1000), total_mm: sig(disp(d) * 1000) });
   const ok = solved;
+  const peakMoment = (res?: AnalysisResults3D) => {
+    let best: { member: number; value: number } | null = null;
+    for (const ef of res?.elementForces ?? []) {
+      const x = memberExtremes(ef);
+      for (const v of [x.My_kNm!.max, x.My_kNm!.min, x.Mz_kNm!.max, x.Mz_kNm!.min]) if (!best || Math.abs(v) > Math.abs(best.value)) best = { member: ef.elementId, value: v };
+    }
+    return best;
+  };
+  const m2 = ok ? peakMoment(r.results) : null, m1 = ok ? peakMoment(r.linearResults) : null;
+  const label = scopeLabel(scope);
+  const view = ok && r.results ? resultsView(modelView(m.id, m.name), [
+    { key: 'p2', name: `${t('analysisRules.pdelta')} · ${label}`, kind: scope.kind === 'combo' ? 'combination' : 'case', res: r.results, cases: scope.kind === 'combo' ? casesOfCombination(scope.id) : [scope.id], certified: verification.status === 'certified' ? true : verification.status === 'not_certified' ? false : null },
+    ...(r.linearResults ? [{ key: 'p1', name: `${t('analysisRules.linear')} · ${label}`, kind: (scope.kind === 'combo' ? 'combination' : 'case') as 'combination' | 'case', res: r.linearResults, cases: scope.kind === 'combo' ? casesOfCombination(scope.id) : [scope.id], certified: null }] : []),
+  ], 'p2') : undefined;
   return {
+    view,
+    largest_moment_kNm: m2 && m1 ? { second_order: { member: m2.member, value: sig(m2.value) }, linear: { member: m1.member, value: sig(m1.value) }, ratio: Math.abs(m1.value) > 1e-12 ? sig(Math.abs(m2.value) / Math.abs(m1.value)) : null } : null,
     model: m.id, revision: m.revision, loads_of: scopeName(scope), ...selfWeightNote(m.selfWeight), converged: solved, iterations: r.iterations ?? 0,
     stable: amp.stable && r.isStable !== false, b2: ok && Number.isFinite(amp.b2) ? sig(amp.b2) : null,
     largest_displacement: ok && top ? { node: top.nodeId, second_order: mm(top), linear: topLinear ? mm(topLinear) : null } : null,
@@ -375,14 +497,16 @@ export async function runPDelta(m: StoredModel, scope: Scope) {
 const pdelta: McpTool = {
   name: 'pdelta',
   title: 'Second order (P-Delta)',
-  description: `Second-order (P-Delta) analysis under the loads of one load case or combination, which must be named: whether it converges, the sway amplification B2 against the linear solve, the largest displacement first and second order, and the engine's certificate (a proven bound on the fixed point). ${STATE_REQUIRED}`,
+  description: `Second-order (P-Delta) analysis under the loads of one load case or combination, which must be named: whether it converges, the sway amplification B2 against the linear solve, the largest displacement and the largest bending moment first and second order (and their ratio), the figures of both, and the engine's certificate (a proven bound on the fixed point). ${STATE_REQUIRED}`,
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, ...SCOPE_ARGS, self_weight: SELF_WEIGHT_ARG } },
+  ui: true,
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
     if (typeof args.self_weight === 'boolean') m.selfWeight = args.self_weight;
     if (args.case === undefined && args.combination === undefined) throw new ToolRefusal('Which loads? Second order needs a load case or a combination.', STATE_REQUIRED);
-    return { data: await runPDelta(m, scopeOf(args, m.selfWeight)) };
+    const { view, ...data } = await runPDelta(m, scopeOf(args, m.selfWeight));
+    return { data, ...(view ? { view } : {}) };
   },
 };
 

@@ -14,7 +14,7 @@ import { displacementEvidence, memberForceEvidence, reactionSumEvidence, resultE
 import { validityFields, validityOf } from './validity';
 
 import { sig } from './tool';
-import { memberCurves } from '../export/member-curves';
+import { memberCurves, refinedPeak } from '../export/member-curves';
 
 /**
  * The section properties the engine solves with. A catalogue section is solved with the
@@ -119,54 +119,64 @@ export function verificationOf(scope: AnyScope): Verification {
     : { status: e.status, ...(e.reason ? { reason: e.reason } : {}) };
 }
 
+/** Stations per member for the numbers an answer gives: dense enough that the peak, refined below, is within 1e-5 even next to a point load. */
+const ANSWER_SEGMENTS = 160;
+
+interface Sampled { member: number; x: number[]; d: Array<[number, number, number]> }
+
+function sampled(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, ids?: Set<number>): Sampled[] {
+  return memberCurves(r, false, false, ANSWER_SEGMENTS).filter((c) => !ids || ids.has(c.id)).map((c) => {
+    const first = c.p0[0]!;
+    return {
+      member: c.id,
+      x: c.p0.map((p) => Math.hypot(p.x - first.x, p.y - first.y, (p.z ?? 0) - (first.z ?? 0))),
+      d: c.p0.map((p, k) => { const q = c.p1[k]!; return [q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)] as [number, number, number]; }),
+    };
+  });
+}
+
 /**
  * The largest movement between nodes, read on each member's deflected curve (the one the app
- * draws): a simply supported beam of one member moves most at mid-span, where it has no node.
+ * draws, sampled densely and its peak refined): a simply supported beam of one member moves most
+ * at mid-span, where it has no node.
  */
 export function largestInSpan(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, nodalPeak: number) {
-  let best: { member: number; at: number; d: [number, number, number] } | null = null;
+  let best: { member: number; at: number; total: number; d: [number, number, number] } | null = null;
   let bestV: { member: number; at: number; uz: number } | null = null;
-  for (const c of memberCurves(r, false, false)) {
-    const first = c.p0[0]!;
-    c.p0.forEach((p, k) => {
-      if (k === 0 || k === c.p0.length - 1) return;
-      const q = c.p1[k]!;
-      const d: [number, number, number] = [q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)];
-      const at = Math.hypot(p.x - first.x, p.y - first.y, (p.z ?? 0) - (first.z ?? 0));
-      if (!best || Math.hypot(...d) > Math.hypot(...best.d)) best = { member: c.id, at, d };
-      if (!bestV || Math.abs(d[2]) > Math.abs(bestV.uz)) bestV = { member: c.id, at, uz: d[2] };
-    });
+  for (const c of sampled(r)) {
+    if (c.x.length < 3) continue;
+    const total = refinedPeak(c.x, c.d.map((d) => Math.hypot(...d)));
+    if (total.index > 0 && total.index < c.x.length - 1 && (!best || total.value > best.total)) best = { member: c.member, at: total.at, total: total.value, d: c.d[total.index]! };
+    for (const sign of [1, -1]) {
+      const v = refinedPeak(c.x, c.d.map((d) => sign * d[2]));
+      if (v.index > 0 && v.index < c.x.length - 1 && (!bestV || v.value > Math.abs(bestV.uz))) bestV = { member: c.member, at: v.at, uz: sign * v.value };
+    }
   }
-  const b = best as { member: number; at: number; d: [number, number, number] } | null;
-  if (!b || Math.hypot(...b.d) <= nodalPeak * 1.005) return null;
+  const b = best as { member: number; at: number; total: number; d: [number, number, number] } | null;
+  if (!b || b.total <= nodalPeak * (1 + 1e-9)) return null;
   const v = bestV as { member: number; at: number; uz: number } | null;
+  const k = b.total / Math.max(1e-300, Math.hypot(...b.d));
   return {
-    member: b.member, at_m: sig(b.at), total_mm: sig(Math.hypot(...b.d) * 1000), ux_mm: sig(b.d[0] * 1000), uy_mm: sig(b.d[1] * 1000), uz_mm: sig(b.d[2] * 1000),
+    member: b.member, at_m: sig(b.at), total_mm: sig(b.total * 1000), ux_mm: sig(b.d[0] * k * 1000), uy_mm: sig(b.d[1] * k * 1000), uz_mm: sig(b.d[2] * k * 1000),
     ...(v ? { largest_vertical: { member: v.member, at_m: sig(v.at), uz_mm: sig(v.uz * 1000) } } : {}),
     how: 'on the member\'s deflected curve between its nodes, as the app draws it, from the nodal displacements and the member\'s span loads; the certificate bounds the nodal displacements',
   };
 }
 
-/** Along each member asked for: its largest movement, and its largest deflection from the chord between its displaced ends. */
+/** Along each member asked for: its largest movement, its largest deflection from the chord between its displaced ends, and its length over that deflection. */
 export function memberDeflections(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, ids: Set<number>) {
-  const out = new Map<number, { largest_mm: number; at_m: number; from_chord_mm: number; from_chord_at_m: number }>();
-  for (const c of memberCurves(r, false, false)) {
-    if (!ids.has(c.id) || c.p0.length < 2) continue;
-    const first = c.p0[0]!, n = c.p0.length - 1;
-    const end = (k: number) => { const p = c.p0[k]!, q = c.p1[k]!; return [q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)]; };
-    const dI = end(0), dJ = end(n);
-    const L = Math.hypot(c.p0[n]!.x - first.x, c.p0[n]!.y - first.y, (c.p0[n]!.z ?? 0) - (first.z ?? 0)) || 1;
-    let big = { v: 0, at: 0 }, rel = { v: 0, at: 0 };
-    for (let k = 0; k <= n; k++) {
-      const p = c.p0[k]!, d = end(k);
-      const at = Math.hypot(p.x - first.x, p.y - first.y, (p.z ?? 0) - (first.z ?? 0));
-      const t = at / L;
-      const total = Math.hypot(d[0]!, d[1]!, d[2]!);
-      const off = Math.hypot(d[0]! - dI[0]! - t * (dJ[0]! - dI[0]!), d[1]! - dI[1]! - t * (dJ[1]! - dI[1]!), d[2]! - dI[2]! - t * (dJ[2]! - dI[2]!));
-      if (total > big.v) big = { v: total, at };
-      if (off > rel.v) rel = { v: off, at };
-    }
-    out.set(c.id, { largest_mm: sig(big.v * 1000), at_m: sig(big.at), from_chord_mm: sig(rel.v * 1000), from_chord_at_m: sig(rel.at) });
+  const out = new Map<number, { largest_mm: number; at_m: number; from_chord_mm: number; from_chord_at_m: number; length_over_deflection: number | null }>();
+  for (const c of sampled(r, ids)) {
+    const n = c.x.length - 1;
+    if (n < 1) continue;
+    const L = c.x[n]! || 1;
+    const dI = c.d[0]!, dJ = c.d[n]!;
+    const big = refinedPeak(c.x, c.d.map((d) => Math.hypot(...d)));
+    const rel = refinedPeak(c.x, c.d.map((d, k) => { const t = c.x[k]! / L; return Math.hypot(d[0] - dI[0] - t * (dJ[0] - dI[0]), d[1] - dI[1] - t * (dJ[1] - dI[1]), d[2] - dI[2] - t * (dJ[2] - dI[2])); }));
+    out.set(c.member, {
+      largest_mm: sig(big.value * 1000), at_m: sig(big.at), from_chord_mm: sig(rel.value * 1000), from_chord_at_m: sig(rel.at),
+      length_over_deflection: rel.value > 1e-12 ? Math.round(L / rel.value) : null,
+    });
   }
   return out;
 }

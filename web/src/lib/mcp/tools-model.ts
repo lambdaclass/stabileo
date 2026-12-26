@@ -162,7 +162,27 @@ function applyEdits(a: Record<string, any>): string[] {
     const qz = opt(l.qz, 'qz'), qy = opt(l.qy, 'qy');
     const qzj = l.qz_end === undefined ? qz : num(l.qz_end, 'qz_end'), qyj = l.qy_end === undefined ? qy : num(l.qy_end, 'qy_end');
     if (frame === 'global' && opt(l.qx, 'qx') !== 0) throw new ToolRefusal('add_member_loads: a load along global x is not offered; give the member load in the local frame (qx along the member) or as nodal loads.');
-    for (const id of list) modelStore.addDistributedLoad3D(id, qy, qyj, qz, qzj, undefined, undefined, caseRef(l.case), { frame, ...(frame === 'local' && l.qx ? { qXI: num(l.qx, 'qx'), qXJ: num(l.qx, 'qx') } : {}) });
+    const from = l.from_m === undefined ? undefined : num(l.from_m, 'from_m');
+    const to = l.to_m === undefined ? undefined : num(l.to_m, 'to_m');
+    for (const id of list) {
+      const L = modelStore.getElementLength(id);
+      const a = from ?? 0, b = to ?? L;
+      if (a < 0 || b > L + 1e-9 || !(b > a)) throw new ToolRefusal(`add_member_loads: member ${id} is ${L.toPrecision(4)} m long; from_m and to_m must satisfy 0 ≤ from_m < to_m ≤ ${L.toPrecision(4)}.`);
+      modelStore.addDistributedLoad3D(id, qy, qyj, qz, qzj, from, to === undefined || Math.abs(to - L) < 1e-12 ? undefined : to, caseRef(l.case), { frame, ...(frame === 'local' && l.qx ? { qXI: num(l.qx, 'qx'), qXJ: num(l.qx, 'qx') } : {}) });
+    }
+    loads += list.length;
+  }
+  for (const l of a.add_member_point_loads ?? []) {
+    const list = memberIdsOf(l, 'add_member_point_loads');
+    const frame = l.frame === 'local' ? 'local' : 'global';
+    const fx = opt(l.fx, 'fx'), fy = opt(l.fy, 'fy'), fz = opt(l.fz, 'fz');
+    if (!fx && !fy && !fz) throw new ToolRefusal('add_member_point_loads: give fx, fy or fz (kN).');
+    for (const id of list) {
+      const L = modelStore.getElementLength(id);
+      const at = l.at_m !== undefined ? num(l.at_m, 'at_m') : l.at_ratio !== undefined ? num(l.at_ratio, 'at_ratio') * L : NaN;
+      if (!(at >= 0 && at <= L + 1e-9)) throw new ToolRefusal(`add_member_point_loads: give at_m between 0 and ${L.toPrecision(4)} (member ${id}'s length), or at_ratio between 0 and 1.`);
+      modelStore.addPointLoadOnElement3D(id, Math.min(at, L), fy, fz, caseRef(l.case), { ...(fx ? { px: fx } : {}), ...(frame === 'global' ? { frame: 'global' } : {}) });
+    }
     loads += list.length;
   }
   for (const d of a.add_settlements ?? []) {
@@ -186,7 +206,7 @@ const caseArg = { type: 'string', description: 'Load case by id, name or type. D
 const editModel: McpTool = {
   name: 'edit_model',
   title: 'Change part of a model',
-  description: 'Change part of a model, keeping everything else as it is: add load cases, nodes and members, move nodes, set sections, end releases or tension-only behaviour, set or remove supports, add nodal loads, member loads and support settlements, remove members and loads. One call is one revision; undo goes back. Read ids with get_model first. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.',
+  description: 'Change part of a model, keeping everything else as it is: add load cases, nodes and members, move nodes, set sections, end releases or tension-only behaviour, set or remove supports, add nodal loads, member loads (over the whole member or part of it, from_m to to_m), point loads on a member without adding a node, and support settlements, remove members and loads. One call is one revision; undo goes back. Read ids with get_model first. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -202,7 +222,8 @@ const editModel: McpTool = {
       set_supports: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, type: { type: 'string', enum: SUPPORT_TYPES }, dofRestraints: { type: 'object', properties: Object.fromEntries(DOFS.map((k) => [k, { type: 'boolean' }])) } }, required: ['node', 'type'] } },
       remove_supports: { type: 'array', items: { type: 'integer' }, description: 'Node ids' },
       add_nodal_loads: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, fx: { type: 'number' }, fy: { type: 'number' }, fz: { type: 'number' }, mx: { type: 'number' }, my: { type: 'number' }, mz: { type: 'number' }, case: caseArg }, required: ['node'] } },
-      add_member_loads: { type: 'array', items: { type: 'object', properties: { ...sel, qz: { type: 'number', description: 'kN/m, global z unless frame local (negative is down)' }, qy: { type: 'number' }, qx: { type: 'number', description: 'Along the member, local frame only' }, qz_end: { type: 'number', description: 'At the J end, for a varying load' }, qy_end: { type: 'number' }, frame: { type: 'string', enum: ['global', 'local'], description: 'Default global' }, case: caseArg } } },
+      add_member_loads: { type: 'array', items: { type: 'object', properties: { ...sel, qz: { type: 'number', description: 'kN/m, global z unless frame local (negative is down)' }, qy: { type: 'number' }, qx: { type: 'number', description: 'Along the member, local frame only' }, qz_end: { type: 'number', description: 'At the J end, for a varying load' }, qy_end: { type: 'number' }, from_m: { type: 'number', description: 'Start of a partial load, m from node I. Default 0' }, to_m: { type: 'number', description: 'End of a partial load, m from node I. Default the member\'s length' }, frame: { type: 'string', enum: ['global', 'local'], description: 'Default global' }, case: caseArg } } },
+      add_member_point_loads: { type: 'array', description: 'A point load on a member, without a node there: the member stays one piece', items: { type: 'object', properties: { ...sel, at_m: { type: 'number', description: 'm from node I' }, at_ratio: { type: 'number', description: 'Or the position as a fraction of the length, 0 to 1' }, fz: { type: 'number', description: 'kN, global z unless frame local (negative is down)' }, fy: { type: 'number' }, fx: { type: 'number', description: 'Global x, or along the member in the local frame' }, frame: { type: 'string', enum: ['global', 'local'], description: 'Default global' }, case: caseArg } } },
       add_settlements: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, dx: { type: 'number' }, dy: { type: 'number' }, dz: { type: 'number', description: 'm, negative is down' }, drx: { type: 'number' }, dry: { type: 'number' }, drz: { type: 'number' }, case: caseArg }, required: ['node'] } },
       remove_loads: { type: 'array', items: { type: 'integer' }, description: 'Load ids (get_model with part "loads")' },
     },
@@ -352,7 +373,8 @@ function compareResults(a: Summary, b: Summary) {
       if (ma.length > 1 || mb.length > 1) { rows.push({ [kind === 'cases' ? 'case' : 'combination']: ra.name, not_compared: 'more than one has this name in a model, so which matches which is not known' }); continue; }
       const rb = mb[0];
       if (!rb) continue;
-      const da = ra.largest_displacement?.total_mm ?? 0, db = rb.largest_displacement?.total_mm ?? 0;
+      const largest = (x: typeof ra) => Math.max(x.largest_displacement?.total_mm ?? 0, (x as { largest_displacement_between_nodes?: { total_mm: number } }).largest_displacement_between_nodes?.total_mm ?? 0);
+      const da = largest(ra), db = largest(rb);
       rows.push({
         [kind === 'cases' ? 'case' : 'combination']: ra.name, largest_displacement_mm: [da, db], change_pct: da ? sig(((db - da) / da) * 100) : null,
         vertical_reaction_kN: [ra.reactions_sum_kN.fz, rb.reactions_sum_kN.fz], verification: [ra.verification.status, rb.verification.status], valid: [ra.valid, rb.valid],
@@ -368,7 +390,7 @@ function compareResults(a: Summary, b: Summary) {
 const compareModels: McpTool = {
   name: 'compare_models',
   title: 'Compare two models',
-  description: 'Two models side by side: members, sections, weight, and for each case and combination of the same name the largest displacement, the vertical reaction and whether each result is certified. Both are solved if they were not.',
+  description: 'Two models side by side: members, sections, weight, and for each case and combination of the same name the largest displacement (at a node or between nodes along a member), the vertical reaction and whether each result is certified. Both are solved if they were not.',
   inputSchema: { type: 'object', properties: { a: { type: 'string', description: 'Model id' }, b: { type: 'string', description: 'Model id' } }, required: ['a', 'b'] },
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {

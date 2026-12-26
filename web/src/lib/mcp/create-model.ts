@@ -55,8 +55,8 @@ export const CREATE_MODEL_SCHEMA = {
     load_cases: { type: 'array', description: 'Default: 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); the ones that end up with no load are dropped', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, type: { type: 'string', enum: [...CASE_TYPES] } }, required: ['id', 'name'] } },
     loads: {
       type: 'array',
-      description: '{"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), frame: "global" or "local", caseId}} in kN/m. Gravity is negative z',
-      items: { type: 'object', properties: { type: { type: 'string', enum: ['nodal3d', 'distributed3d'] }, data: { type: 'object' } }, required: ['type', 'data'] },
+      description: '{"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), a and b (a partial load, m from node I), frame: "global" or "local", caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z',
+      items: { type: 'object', properties: { type: { type: 'string', enum: ['nodal3d', 'distributed3d', 'pointOnElement3d'] }, data: { type: 'object' } }, required: ['type', 'data'] },
     },
   },
   required: ['nodes', 'elements', 'materials', 'sections', 'supports'],
@@ -64,7 +64,8 @@ export const CREATE_MODEL_SCHEMA = {
 
 /** The snapshot of the model the arguments describe, over the clean store's own defaults. */
 const NODAL_KEYS = ['nodeId', 'fx', 'fy', 'fz', 'mx', 'my', 'mz', 'caseId'];
-const DISTRIBUTED_KEYS = ['elementId', 'qXI', 'qXJ', 'qYI', 'qYJ', 'qZI', 'qZJ', 'frame', 'caseId'];
+const DISTRIBUTED_KEYS = ['elementId', 'qXI', 'qXJ', 'qYI', 'qYJ', 'qZI', 'qZJ', 'a', 'b', 'frame', 'caseId'];
+const POINT_KEYS = ['elementId', 'a', 'px', 'py', 'pz', 'frame', 'caseId'];
 
 export function snapshotFromSpec(spec: Obj): ModelSnapshot {
   const base = modelStore.snapshot() as unknown as Obj;
@@ -118,13 +119,17 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     }), 'load cases').values()];
   if (spec.load_cases !== undefined) cases.forEach((c, i) => checkNewName(c.name, cases.slice(0, i).map((x) => x.name as string), 'load case'));
   const caseIds = new Set(cases.map((c) => c.id as number));
+  const lengthOf = (id: number) => {
+    const e = elements.get(id) as Obj, a = nodes.get(e.nodeI) as Obj, b = nodes.get(e.nodeJ) as Obj;
+    return Math.hypot((b.x as number) - (a.x as number), (b.y as number) - (a.y as number), ((b.z as number) ?? 0) - ((a.z as number) ?? 0));
+  };
   const loads = list(spec.loads, 'loads', 50_000).map((l, i) => {
     const d = l.data as Obj | undefined;
     if (!d || typeof d !== 'object') throw new ToolRefusal(`loads[${i}] has no data.`);
     const caseId = d.caseId === undefined ? 1 : idOf(d.caseId, `loads[${i}].caseId`);
     if (!caseIds.has(caseId)) throw new ToolRefusal(`loads[${i}]: load case ${caseId} is not among the cases (${[...caseIds].join(', ')}).`);
     const f = (k: string) => (d[k] === undefined ? 0 : finite(d[k], `loads[${i}].${k}`));
-    const known = l.type === 'nodal3d' ? NODAL_KEYS : l.type === 'distributed3d' ? DISTRIBUTED_KEYS : null;
+    const known = l.type === 'nodal3d' ? NODAL_KEYS : l.type === 'distributed3d' ? DISTRIBUTED_KEYS : l.type === 'pointOnElement3d' ? POINT_KEYS : null;
     const unknown = known ? Object.keys(d).filter((k) => !known.includes(k)) : [];
     if (unknown.length) throw new ToolRefusal(`loads[${i}]: ${unknown.join(', ')} ${unknown.length > 1 ? 'are' : 'is'} not a field of a ${l.type} load, and would be ignored.`, `The fields are ${known!.join(', ')}.`);
     if (l.type === 'nodal3d') {
@@ -137,9 +142,20 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
       const qZI = f('qZI'), qYI = f('qYI'), qXI = f('qXI');
       const local = d.frame === 'local';
       if (!local && (qXI !== 0 || f('qXJ') !== 0)) throw new ToolRefusal(`loads[${i}]: a member load along global x is not offered.`, 'Give it in the local frame (frame "local", qXI along the member), or as nodal loads.');
-      return { type: 'distributed3d', data: { id: i + 1, elementId: d.elementId, qYI, qYJ: d.qYJ === undefined ? qYI : f('qYJ'), qZI, qZJ: d.qZJ === undefined ? qZI : f('qZJ'), ...(local && (qXI !== 0 || f('qXJ') !== 0) ? { qXI, qXJ: d.qXJ === undefined ? qXI : f('qXJ') } : {}), ...(local ? {} : { frame: 'global' }), caseId } };
+      const L = lengthOf(d.elementId as number);
+      const a = d.a === undefined ? undefined : f('a'), b = d.b === undefined ? undefined : f('b');
+      if ((a ?? 0) < 0 || (b ?? L) > L + 1e-9 || !((b ?? L) > (a ?? 0))) throw new ToolRefusal(`loads[${i}]: a and b must satisfy 0 ≤ a < b ≤ ${L.toPrecision(4)} (element ${d.elementId}'s length, m from node I).`);
+      return { type: 'distributed3d', data: { id: i + 1, elementId: d.elementId, qYI, qYJ: d.qYJ === undefined ? qYI : f('qYJ'), qZI, qZJ: d.qZJ === undefined ? qZI : f('qZJ'), ...(a ? { a } : {}), ...(b !== undefined && Math.abs(b - L) > 1e-12 ? { b } : {}), ...(local && (qXI !== 0 || f('qXJ') !== 0) ? { qXI, qXJ: d.qXJ === undefined ? qXI : f('qXJ') } : {}), ...(local ? {} : { frame: 'global' }), caseId } };
     }
-    throw new ToolRefusal(`loads[${i}]: type is nodal3d or distributed3d.`);
+    if (l.type === 'pointOnElement3d') {
+      if (!elements.has(d.elementId)) throw new ToolRefusal(`loads[${i}] is on element ${d.elementId}, which is not in elements.`);
+      if (d.frame !== undefined && d.frame !== 'global' && d.frame !== 'local') throw new ToolRefusal(`loads[${i}]: frame is global or local.`);
+      const L = lengthOf(d.elementId as number);
+      const a = f('a');
+      if (d.a === undefined || a < 0 || a > L + 1e-9) throw new ToolRefusal(`loads[${i}]: a is the distance from node I, 0 to ${L.toPrecision(4)} m.`);
+      return { type: 'pointOnElement3d', data: { id: i + 1, elementId: d.elementId, a: Math.min(a, L), py: f('py'), pz: f('pz'), ...(f('px') ? { px: f('px') } : {}), ...(d.frame === 'local' ? {} : { frame: 'global' }), caseId } };
+    }
+    throw new ToolRefusal(`loads[${i}]: type is nodal3d, distributed3d or pointOnElement3d.`);
   });
   const next = (m: Map<number, unknown> | number[]) => (Array.isArray(m) ? Math.max(0, ...m) : Math.max(0, ...m.keys())) + 1;
   return {

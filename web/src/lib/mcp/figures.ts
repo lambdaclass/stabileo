@@ -1,6 +1,7 @@
 import { modelStore } from '../store/model.svelte';
 import { plan2D, toSvg, DEFAULT_FIGURE_OPTIONS, type FigureContent, type FigureView } from '../export/view-figure';
 import type { AnalysisResults3D, Displacement3D } from '../engine/types-3d';
+import type { MemberCurve } from '../export/member-curves';
 
 export const RESULT_FIGURES = ['model', 'reactions', 'moment', 'shear', 'axial', 'deformed'] as const;
 export type ResultFigure = (typeof RESULT_FIGURES)[number];
@@ -44,6 +45,7 @@ export interface FigureRequest {
   values?: boolean;
   modeShape?: boolean;
   loads?: boolean;
+  curves?: readonly MemberCurve[];
 }
 
 export function figureSvg(content: FigureContent, req: FigureRequest = {}): string | null {
@@ -57,6 +59,7 @@ export function figureSvg(content: FigureContent, req: FigureRequest = {}): stri
     ...(req.loadCases ? { loadCases: req.loadCases } : {}),
     ...(req.modeShape ? { modeShape: true } : {}),
     ...(req.loads === false ? { loads: false } : {}),
+    ...(req.curves ? { curves: req.curves } : {}),
   });
   return plan ? toSvg(plan) : null;
 }
@@ -71,7 +74,7 @@ export function resultFigure(content: ResultFigure, results: AnalysisResults3D, 
     : figureSvg(content, { view, titles, results, resultsName: name, loadCases, ...(content === 'reactions' && modelStore.elements.size > LOADS_ON_REACTIONS ? { loads: false } : {}) });
 }
 
-export function modeFigure(displacements: Displacement3D[], title: string, view: FigureView, titles = false): string | null {
+export function modeFigure(displacements: Displacement3D[], title: string, view: FigureView, titles = false, curves?: readonly MemberCurve[]): string | null {
   const results = { displacements, reactions: [], elementForces: [] } as unknown as AnalysisResults3D;
-  return figureSvg('deformed', { view, results, resultsName: title, modeShape: true, values: false, titles });
+  return figureSvg('deformed', { view, results, resultsName: title, modeShape: true, values: false, titles, ...(curves ? { curves } : {}) });
 }

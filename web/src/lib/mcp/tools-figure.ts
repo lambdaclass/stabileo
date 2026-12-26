@@ -4,7 +4,7 @@ import { figureSvg, figureViewOf, viewShowing, casesOfCombination, RESULT_FIGURE
 import { modelView } from './view';
 import { viewerPage } from './viewer-source';
 import { resultsFor } from './results';
-import { scopeOf, scopeLabel, caseIdOf } from './scope';
+import { scopeOf, scopeLabel, caseIdOf, loadedCases } from './scope';
 import { writeInRoot } from './files';
 import { ToolRefusal } from './workspace';
 import { MODEL_ARG, type McpTool } from './tool';
@@ -60,7 +60,8 @@ const figure: McpTool = {
       await ws.solved(m);
       const scope = scopeOf(args, m.selfWeight);
       const r = resultsFor(scope);
-      if (!r) throw new ToolRefusal(`${scopeLabel(scope)} has no result: it carries no load.`);
+      if (!r || (scope.kind === 'case' && !loadedCases(m.selfWeight).includes(scope.id))) throw new ToolRefusal(`${scopeLabel(scope)} carries no load: there is nothing to draw for it.`);
+      if ((content === 'moment' || content === 'shear') && ![...modelStore.elements.values()].some((e) => e.type !== 'truss')) throw new ToolRefusal(`The model has truss members only: they carry no ${content === 'moment' ? 'bending moment' : 'shear'}.`, 'Draw "axial" instead.');
       label = scopeLabel(scope);
       svg = figureSvg(content, { view: asked ?? viewShowing(figureViewOf(), r.displacements), results: r, resultsName: label, loadCases: scope.kind === 'combo' ? casesOfCombination(scope.id) : [scope.id] });
     }

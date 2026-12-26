@@ -9,7 +9,7 @@ import { buildIdentity } from '../provenance/build-identity';
 import { sha256Hex } from '../provenance/sha256';
 import { computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import type { AnalysisResults3D } from '../engine/types-3d';
-import { resultsFor, resultsSummary } from './results';
+import { memberDeflections, resultsFor, resultsSummary } from './results';
 import { displacementEvidence, memberForceEvidence, reactionEvidence, reactionSumEvidence, type Evidence } from './evidence';
 import { judge } from './judgement';
 import { validityOf } from './validity';
@@ -39,6 +39,7 @@ const CONVENTION: Record<string, string> = {
   reaction: 'the force or moment the support exerts on the structure, in global axes (z up)',
   reactions_sum: 'the sum of the supports\' forces on the structure, in global axes (z up)',
   displacement: 'global axes, z up; rotations right-handed about the global axes',
+  member_deflection: 'mm, a magnitude: the largest deflection of the member from the chord between its displaced ends (component from_chord), or its largest movement (total)',
   member_force: 'member local axes (x from node I to J); N positive in tension; My about local y, Mz about local z, right-handed; the app\'s figures and 3D diagrams write bending moments with the opposite sign (a simply supported beam under gravity: My +54 here, "My -54.0 kN·m" in the figure); the diagram is drawn on the side in tension',
   frequency: 'Hz, positive',
   buckling_factor: 'the factor on the loads of the case or combination named',
@@ -110,6 +111,20 @@ async function stabileoValue(c: Claim, m: StoredModel): Promise<Value> {
       const v = at === 'max' ? g.maxValue : at === 'min' ? g.minValue : Math.abs(g.maxValue) >= Math.abs(g.minValue) ? g.maxValue : g.minValue;
       return { value: v, unit, where: `${comp} of member ${c.member}, ${at} along it`, scale, scope, evidence, invalid };
     }
+    case 'member_deflection': {
+      const { r, scope, invalid } = staticResult(c, m);
+      if (!r.elementForces.some((y) => y.elementId === c.member)) throw new ToolRefusal(`Member ${c.member} is not in the model.`);
+      const k = (c.component ?? 'from_chord').toLowerCase();
+      if (!['from_chord', 'total'].includes(k)) throw new ToolRefusal('Give the component: from_chord (the deflection from the line between the member\'s displaced ends, what L/δ is read on) or total (its largest movement).');
+      const d = memberDeflections(r, new Set([c.member!])).get(c.member!)!;
+      const value = k === 'total' ? d.largest_mm : d.from_chord_mm;
+      const all = memberDeflections(r, new Set(r.elementForces.map((y) => y.elementId)));
+      return {
+        value, unit: 'mm', where: `largest ${k === 'total' ? 'movement' : 'deflection from the chord'} of member ${c.member}, at ${k === 'total' ? d.at_m : d.from_chord_at_m} m from node I`,
+        scale: maxAbs([...all.values()].map((x) => x.largest_mm)), scope, invalid,
+        evidence: { status: 'not_certified', reason: 'read on the member\'s deflected curve between its nodes, from the nodal displacements (which the certificate bounds) and the member\'s span loads; the curve itself carries no proven bound' },
+      };
+    }
     case 'frequency': {
       const out = await runModal(m, 30);
       const pick = (n: number) => {
@@ -156,7 +171,7 @@ const evOut = (e: Evidence) => (e.status === 'certified' ? { status: e.status, c
 const verify: McpTool = {
   name: 'verify_result',
   title: 'Check reported numbers',
-  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo\'s value (default 2 %), tolerance_abs in the quantity\'s unit (default 0), and the engine\'s proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo\'s value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).',
+  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo\'s value (default 2 %), tolerance_abs in the quantity\'s unit (default 0), and the engine\'s proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo\'s value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), member_deflection (member, component from_chord or total; mm, its largest along the member), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -166,7 +181,7 @@ const verify: McpTool = {
         items: {
           type: 'object',
           properties: {
-            quantity: { type: 'string', enum: ['reaction', 'reactions_sum', 'displacement', 'member_force', 'frequency', 'buckling_factor'] },
+            quantity: { type: 'string', enum: ['reaction', 'reactions_sum', 'displacement', 'member_force', 'member_deflection', 'frequency', 'buckling_factor'] },
             node: { type: 'integer' }, member: { type: 'integer' }, component: { type: 'string' }, at: { type: 'string', enum: ['absmax', 'max', 'min', 'start', 'end'] },
             case: { type: 'string', description: 'Load case by id, name or type' }, combination: { type: 'string', description: 'Combination by id or name' }, mode: { type: 'integer' }, direction: { type: 'string', enum: ['x', 'y', 'z'] },
             value: { type: 'number' }, tolerance_pct: { type: 'number', description: 'Percent of Stabileo\'s value. Default 2' }, tolerance_abs: { type: 'number', description: 'In the quantity\'s unit (kN, kN·m, mm, mrad, Hz). Default 0' },

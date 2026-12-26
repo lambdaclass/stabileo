@@ -62,11 +62,11 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | `elements` | array | yes |  |
 | `supports` | array | yes |  |
 | `load_cases` | array |  | Default: 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); the ones that end up with no load are dropped |
-| `loads` | array |  | {"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), frame: "global" or "local", caseId}} in kN/m. Gravity is negative z |
+| `loads` | array |  | {"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), a and b (a partial load, m from node I), frame: "global" or "local", caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z |
 
 ## edit_model
 
-**Change part of a model.** Change part of a model, keeping everything else as it is: add load cases, nodes and members, move nodes, set sections, end releases or tension-only behaviour, set or remove supports, add nodal loads, member loads and support settlements, remove members and loads. One call is one revision; undo goes back. Read ids with get_model first. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.
+**Change part of a model.** Change part of a model, keeping everything else as it is: add load cases, nodes and members, move nodes, set sections, end releases or tension-only behaviour, set or remove supports, add nodal loads, member loads (over the whole member or part of it, from_m to to_m), point loads on a member without adding a node, and support settlements, remove members and loads. One call is one revision; undo goes back. Read ids with get_model first. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -83,6 +83,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | `remove_supports` | array |  | Node ids |
 | `add_nodal_loads` | array |  |  |
 | `add_member_loads` | array |  |  |
+| `add_member_point_loads` | array |  | A point load on a member, without a node there: the member stays one piece |
 | `add_settlements` | array |  |  |
 | `remove_loads` | array |  | Load ids (get_model with part "loads") |
 
@@ -147,7 +148,7 @@ No arguments.
 
 ## compare_models
 
-**Compare two models.** Two models side by side: members, sections, weight, and for each case and combination of the same name the largest displacement, the vertical reaction and whether each result is certified. Both are solved if they were not.
+**Compare two models.** Two models side by side: members, sections, weight, and for each case and combination of the same name the largest displacement (at a node or between nodes along a member), the vertical reaction and whether each result is certified. Both are solved if they were not.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -174,7 +175,7 @@ No arguments.
 
 ## member_results
 
-**Internal forces of members.** Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive; moments in the member's local axes, which the app's figures write with the opposite sign), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most 100 members a call. Solves the model first if needed.
+**Internal forces of members.** Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several), or with envelope true over every combination, each extreme with the combination that gives it: the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive; moments in the member's local axes, which the app's figures write with the opposite sign), the end values, the forces at positions asked for (at_m), and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where, and the length over that deflection, L/δ). At most 100 members a call. Solves the model first if needed.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -182,10 +183,12 @@ No arguments.
 | `members` | array | yes | Member ids |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
+| `envelope` | boolean |  | Instead of one case or combination: over every combination, the largest and smallest of each value and the combination that gives it (the envelope a design reads) |
+| `at_m` | array |  | Positions along each member, m from node I, where to give the forces too (a hand check at a section) |
 
 ## node_results
 
-**Displacements and reactions.** Displacements (mm, mrad) of given nodes, and the reactions (kN, kN·m) of the supported ones, in one load case or combination named by the caller. At most 100 nodes a call; with supported true, every support's reaction instead. Solves the model first if needed.
+**Displacements and reactions.** Displacements (mm, mrad) of given nodes, and the reactions (kN, kN·m) of the supported ones, in one load case or combination named by the caller, or with envelope true their largest and smallest over every combination, each with the combination that gives it. At most 100 nodes a call; with supported true, every support's reaction instead. Solves the model first if needed.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -194,6 +197,7 @@ No arguments.
 | `supported` | boolean |  | Every supported node (at most 500) |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
+| `envelope` | boolean |  | Instead of one case or combination: over every combination, the largest and smallest of each value and the combination that gives it (the envelope a design reads) |
 
 ## modal
 
@@ -220,7 +224,7 @@ No arguments.
 
 ## pdelta
 
-**Second order (P-Delta).** Second-order (P-Delta) analysis under the loads of one load case or combination, which must be named: whether it converges, the sway amplification B2 against the linear solve, the largest displacement first and second order, and the engine's certificate (a proven bound on the fixed point). Buckling and second order depend on the loads that act together. Name the load case or the combination (the factored loads of the limit state you check); combinations are made with set_combinations.
+**Second order (P-Delta).** Second-order (P-Delta) analysis under the loads of one load case or combination, which must be named: whether it converges, the sway amplification B2 against the linear solve, the largest displacement and the largest bending moment first and second order (and their ratio), the figures of both, and the engine's certificate (a proven bound on the fixed point). Buckling and second order depend on the loads that act together. Name the load case or the combination (the factored loads of the limit state you check); combinations are made with set_combinations.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -293,7 +297,7 @@ No arguments.
 
 ## verify_result
 
-**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo's value (default 2 %), tolerance_abs in the quantity's unit (default 0), and the engine's proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo's value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).
+**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo's value (default 2 %), tolerance_abs in the quantity's unit (default 0), and the engine's proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo's value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), member_deflection (member, component from_chord or total; mm, its largest along the member), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
