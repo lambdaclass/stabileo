@@ -18,7 +18,7 @@ const DESIGNATION_YIELD: Record<string, number> = {
   B500A: 500, B500B: 500, B500C: 500, B420C: 420, HRB400: 400, HRB400E: 400, HRB500: 500, HRB500E: 500,
   'CA-25': 250, 'CA-50': 500, 'CA-60': 600, SD295: 295, SD345: 345, SD390: 390, SD490: 490,
   'A440-280H': 280, 'A630-420H': 420, D250N: 250, D500N: 500, '400W': 400, '500W': 500, SD400: 400, SD500: 500,
-  'А400': 400, 'А500С': 500, 'ADN 500': 500,
+  'А400': 400, 'А500С': 500, 'ADN 500': 500, B420DWR: 420, B500DWR: 500, B500CWR: 500, 'B600D-R': 600,
 };
 
 describe('the steels for reinforcing concrete', () => {
@@ -72,5 +72,6 @@ describe('the steels for reinforcing concrete', () => {
     for (const s of REBAR_BARS) expect(groups.find((g) => g.region === s.region)!.grades).toContain(s);
     expect(rebarGroups()[0]!.region).toBe('AR');
     expect(rebarRegionOfFamily(null)).toBeUndefined();
+    expect(rebarGroups(rebarRegionOfFamily('bangladesh'))[0]!.grades.map((s) => s.name)).toEqual(['B420DWR', 'B500DWR', 'B500CWR', 'B600D-R']);
   });
 });

@@ -21,7 +21,7 @@ const BEST_AT: Record<ExampleWorkspace, string> = { pro: 'ai.bestPro', space: 'a
 /** A place of each country its codes give wind and an earthquake or snow for, by its name there. */
 const PLACE: Record<string, string> = {
   AR: 'Córdoba', US: 'Salt Lake City', EU: "L'Aquila", DE: 'Stuttgart', FR: 'Nice', ES: 'Granada', PT: 'Lisboa', GB: 'Aberdeen', TR: 'İzmir',
-  BR: 'Fortaleza', MX: 'Ciudad de México', IN: 'Delhi', CO: 'Manizales', PE: 'Cusco', EC: 'Quito',
+  BR: 'Fortaleza', MX: 'Ciudad de México', IN: 'Delhi', CO: 'Manizales', PE: 'Cusco', EC: 'Quito', BD: 'Sylhet',
 };
 
 /** The place the shed of the examples stands in: one of the reader's country, or of the one the project's codes are from when they are another's. */

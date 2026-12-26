@@ -8,7 +8,7 @@ import type { LoadFamilyChoice } from '../codes/families/stacks';
  * states, which is what the design reads, and none of the tensile or elongation values its standard
  * gives, until that text is read.
  */
-export type RebarRegion = 'AR' | 'IN' | 'US' | 'EU' | 'GB' | 'TR' | 'CN' | 'BR' | 'JP' | 'CL' | 'AU' | 'CA' | 'KR' | 'RU';
+export type RebarRegion = 'AR' | 'IN' | 'US' | 'EU' | 'GB' | 'TR' | 'CN' | 'BR' | 'JP' | 'CL' | 'AU' | 'CA' | 'KR' | 'RU' | 'BD';
 
 export interface ReinforcingSteel {
   name: string;
@@ -93,12 +93,16 @@ export const REINFORCING_STEELS: readonly ReinforcingSteel[] = [
   typical('SD500', 'KS D 3504', 'KR', 500),
   typical('А400', 'GOST 34028-2016', 'RU', 400),
   typical('А500С', 'GOST 34028-2016', 'RU', 500),
+  typical('B420DWR', 'BDS ISO 6935-2', 'BD', 420),
+  typical('B500DWR', 'BDS ISO 6935-2', 'BD', 500),
+  typical('B500CWR', 'BDS ISO 6935-2', 'BD', 500),
+  typical('B600D-R', 'BDS ISO 6935-2', 'BD', 600),
 ];
 
 /** The bars a project's design data may name, the Argentine ones first as the app has always offered them. */
 export const REBAR_BARS: readonly ReinforcingSteel[] = REINFORCING_STEELS.filter((s) => s.form === 'bar');
 
-const REGIONS: ReadonlySet<string> = new Set<RebarRegion>(['AR', 'IN', 'US', 'EU', 'GB', 'TR', 'CN', 'BR', 'JP', 'CL', 'AU', 'CA', 'KR', 'RU']);
+const REGIONS: ReadonlySet<string> = new Set<RebarRegion>(['AR', 'IN', 'US', 'EU', 'GB', 'TR', 'CN', 'BR', 'JP', 'CL', 'AU', 'CA', 'KR', 'RU', 'BD']);
 
 export function rebarRegionOfFamily(family: LoadFamilyChoice | null): RebarRegion | undefined {
   const id = jurisdictionOfLoadFamily(family)?.id;

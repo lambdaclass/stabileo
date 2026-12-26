@@ -753,4 +753,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'ai.as.siteBy.wind',
   'ai.site.leftOut',
   'ai.site.list',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.systemY',
+  'loads.bd.seismic.derivation.period',
 ];

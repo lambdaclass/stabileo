@@ -373,4 +373,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "xls.col.supportType",
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.derivation.period',
 ];

@@ -24,6 +24,8 @@ import { OCCUPANCY_TABLE_2025 } from '../../codes/cirsoc101/live-loads';
 import { DEAD_TABLE_2025 } from '../../codes/cirsoc101/dead-loads';
 import { BEHAVIOUR_TABLE_2018 } from '../../codes/cirsoc103/behaviour';
 import { REGULATION_ROLES, optionsForRole } from '../../codes/roles';
+import { KLL_REASONS } from '../../codes/families/kll-reduction';
+import { BD_REDUCTION } from '../../codes/bangladesh/bnbc-loads';
 
 /** Directories that must stay free of i18n imports and of prose. */
 const PURE_DIRS = ['lib/codes', 'lib/engine/loads'];
@@ -193,6 +195,17 @@ describe('locale parity for engine keys', () => {
 // ─── Table-driven keys the source harvester cannot see ───────────
 
 describe('keys built from data rather than written out', () => {
+  it('translates every reason of the shared live load reduction, for each code that uses it, in every shipped locale', () => {
+    const missing: string[] = [];
+    for (const rule of [BD_REDUCTION]) {
+      for (const reason of KLL_REASONS) {
+        const k = `${rule.prefix}.${reason}`;
+        for (const locale of shippedLocales()) if (tAt(k, locale) === k) missing.push(`${locale}: ${k}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it('translates every Table 4.1 occupancy row in English and Spanish', () => {
     // `labelKey` is built as `loads.occupancy.${key}`, so a new table row ships with a
     // silently untranslated label unless something checks the whole table.

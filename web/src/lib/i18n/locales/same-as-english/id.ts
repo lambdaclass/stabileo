@@ -725,4 +725,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'library.variant.pro-solar-carport',
   'library.variant.pro-dome-schwedler',
   'interop.diff.field.material',
+  'autoLoad.familyName.bangladesh',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.derivation.period',
 ];

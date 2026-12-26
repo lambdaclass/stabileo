@@ -13,12 +13,13 @@ export const COUNTRY_SITES: Record<Jurisdiction['id'], Record<string, unknown>> 
   CO: { place: 'Manizales, Caldas', wind_region: 2, exposure: 'C', altitude_m: 2160, aa_g: 0.25, av_g: 0.25, soil: 'D' },
   PE: { place: 'Cusco, Cusco', wind_speed_m_s: 21, ground_snow_kn_m2: 0.4, seismic_zone: 2, soil: 'S2', altitude_m: 3399 },
   EC: { place: 'Quito', wind_speed_m_s: 21, terrain: 'A', altitude_m: 2850, seismic_zone: 'V', region: 'sierra', soil: 'D' },
+  BD: { place: 'Sylhet', wind_speed_m_s: 61.1, exposure: 'B', seismic_zone: 4, soil: 'SD' },
 };
 
 /** The actions of the site each code writes a load case for at the place above, on a roof under 15 %. */
 export const COUNTRY_ACTIONS: Record<Jurisdiction['id'], string[]> = {
   AR: ['S', 'W', 'E'], US: ['S', 'W', 'E'], EU: ['S', 'W', 'E'], GB: ['S', 'W'], TR: ['S', 'W', 'E'], BR: ['W', 'E'],
-  MX: ['S', 'W', 'E'], IN: ['W', 'E'], CO: ['S', 'W', 'E'], PE: ['S', 'W', 'E'], EC: ['S', 'W', 'E'],
+  MX: ['S', 'W', 'E'], IN: ['W', 'E'], CO: ['S', 'W', 'E'], PE: ['S', 'W', 'E'], EC: ['S', 'W', 'E'], BD: ['W', 'E'],
 };
 
 const SHED = { span_m: 12, bay_m: 5, frames: 3, clear_height_m: 5, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 0.8 } };

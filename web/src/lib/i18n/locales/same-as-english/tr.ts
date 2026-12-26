@@ -504,4 +504,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'secondOpinion.program.etabs',
   'ai.site.leftOut',
   'ai.site.list',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.derivation.period',
 ];
