@@ -93,7 +93,8 @@ function traceEntity(ctx: CanvasRenderingContext2D, e: CadEntity, X: (x: number)
     case 'polyline':
       ctx.moveTo(X(e.pts[0].x), Y(e.pts[0].y));
       for (let i = 1; i < e.pts.length; i++) ctx.lineTo(X(e.pts[i].x), Y(e.pts[i].y));
-      if (e.closed) ctx.closePath();
+      // closePath in a path of many subpaths costs time in proportion to the whole path; a line back does not.
+      if (e.closed) ctx.lineTo(X(e.pts[0].x), Y(e.pts[0].y));
       return;
     case 'arc': {
       const cx = X(e.center.x), cy = Y(e.center.y), r = e.r * k;
