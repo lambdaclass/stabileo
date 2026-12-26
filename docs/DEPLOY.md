@@ -98,6 +98,12 @@ database `stabileo` and `DEPLOY_ENV=prod`.
 | `OPENROUTER_API_KEY` | secret | optional; the OpenRouter key Stabileo AI runs on (`specs/services/ai.md`). Unset, Stabileo AI is not offered |
 | `AI_PAYMENT_SOURCE` | variable | optional; `stripe` to let users buy Stabileo AI balance. Unset, there is no buying |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | secret | with `AI_PAYMENT_SOURCE=stripe`: the account's secret key (test-mode keys on staging) and the signing secret of a webhook endpoint at `https://<host>/api/v1/ai/payments/stripe/webhook` listening to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `refund.created` and `charge.dispute.created` |
+| `BILLING_PROVIDER` | variable | optional; `simulated` (no money moves) or `paddle`, for plans and credit packs (`specs/services/billing.md`). Unset, there are no plans. Never set on production until live billing is built and approved |
+| `BILLING_SIMULATOR_SECRET` | secret | optional; signs the simulator's notifications. Unset, one is derived from `SECRET_KEY_BASE` |
+| `PADDLE_ENVIRONMENT` | variable | with `BILLING_PROVIDER=paddle`: `sandbox`. `live` is refused by this build |
+| `PADDLE_API_KEY` | secret | with `BILLING_PROVIDER=paddle`: a sandbox API key (`pdl_sdbx_apikey_…`) with the permissions in `docs/billing/paddle-sandbox.md` |
+| `PADDLE_CLIENT_TOKEN` | variable | with `BILLING_PROVIDER=paddle`: the sandbox client-side token (`test_…`); public by design, it only opens checkouts |
+| `PADDLE_WEBHOOK_SECRET` | secret | with `BILLING_PROVIDER=paddle`: the secret key of the notification destination at `https://<host>/api/v1/billing/webhooks/paddle` |
 | `META_CAPI_ACCESS_TOKEN` | secret | optional; the Conversions API token (Events Manager → the pixel → Settings) |
 | `META_CAPI_TEST_EVENT_CODE` | variable | optional, staging only; Conversions API events show under Test events and do not count toward campaigns |
 | `GTM_CONTAINER_ID` | variable | optional; `GTM-XXXXXXX`. Unset, the browser loads no Google Tag Manager |

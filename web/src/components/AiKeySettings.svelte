@@ -91,6 +91,7 @@
         </button>
       {/each}
     </div>
+    {#if __PUBLIC_FEATURES__.billing}{#await import('./billing/BillingAccessNote.svelte') then { default: BillingAccessNote }}<BillingAccessNote />{/await}{/if}
   {/if}
 
   {#if source === 'stabileo'}

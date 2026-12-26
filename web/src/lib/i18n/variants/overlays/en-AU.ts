@@ -1,6 +1,7 @@
 const overlay: Record<string, string> = {
   "a360.f.aiscLoadWeb": "  Load at the shear centre or on the web: Cb = {Cb}",
   "a360.refuse.e4ShearCentre": "§E4: shear centre unknown",
+  "account.delete.subscription": "Your subscription is cancelled right away: there are no more charges, and any credits left can no longer be used. If you paid in the last 14 days, you can ask contact@stabileo.com for a refund.",
   "adv.specialModelling": "Special modelling",
   "adv.winklerAxes": "ky and kz act along the member's local y and z axes, per metre of member. With one of them at zero the member rests on nothing in that direction.",
   "advHelp.mohr.text": "Mohr's circle for a plane stress state and Mohr's three circles for a 3D state. Enter the stress components or bring them from a fibre of the section analysis: it gives the principal stresses and directions, the maximum shear, the stress on any rotated plane and the von Mises stress. It does not need a solved model. The same tool is among Stabileo's public tools, and each one opens the other with the same values.",

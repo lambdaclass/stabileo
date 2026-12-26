@@ -29,6 +29,7 @@ defmodule StabileoPrivacy.MixProject do
       {:stabileo_utils, in_umbrella: true},
       {:stabileo_auth, in_umbrella: true},
       {:stabileo_marketing, in_umbrella: true},
+      {:stabileo_billing, in_umbrella: true},
       {:stabileo_assignments, in_umbrella: true, only: :test},
       {:stabileo_projects, in_umbrella: true, only: :test},
       {:phoenix, "~> 1.7"},

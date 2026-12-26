@@ -22262,6 +22262,7 @@ const zh: Translations = {
   "account.delete.count.sessions": "已打开的会话：{count}",
   "account.delete.shared": "其中部分数据也属于他人，例如学生在您考试中的答案，或您在其他老师考试中的答案。我们现在关闭您的账户，并在删除前审核这部分内容，然后把结果告诉您。",
   "account.delete.purchases": "您的账户有 AI 余额的购买记录。我们会先审核其会计记录，再将其删除或与您的身份分离，并将结果通知您。剩余余额将无法再使用。",
+  "account.delete.subscription": "你的订阅会立即取消：不再扣款，剩余额度也无法再使用。如果你在过去 14 天内付过款，可以发邮件到 contact@stabileo.com 申请退款。",
   "account.delete.blocked": "此账户具有管理员权限，无法在此删除。请发邮件至 contact@stabileo.com。",
   "account.delete.noGoogle": "您的账户不是通过 Google 登录的，因此无法在此确认。请用账户的邮箱地址写信至 contact@stabileo.com，我们会为您处理。",
   "account.delete.keeps": "您的 Google 账户不受影响。仅保存在此浏览器或您电脑上的模型保持原样。",

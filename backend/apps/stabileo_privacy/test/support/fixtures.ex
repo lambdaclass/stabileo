@@ -12,12 +12,23 @@ defmodule StabileoPrivacy.Fixtures do
     AccountMilestone,
     AdminAction,
     AiBalance,
+    AiCreditAllocation,
+    AiCreditHold,
+    AiCreditHoldEvent,
+    AiCreditLot,
     AiLedgerEntry,
     AiPayment,
     AiRequest,
+    AiScheduledGrant,
+    AiSpendLimit,
+    AiSpendQuote,
     Assignment,
     AssignmentAttempt,
     AutoresearchSubmission,
+    BillingCustomer,
+    BillingOrder,
+    BillingSubscription,
+    BillingTransaction,
     Feedback,
     Project,
     SignupSource,
@@ -161,6 +172,135 @@ defmodule StabileoPrivacy.Fixtures do
       amount_cents: 1000,
       status: status
     })
+  end
+
+  @doc "A live Paddle Sandbox subscription, its payment, and one row in every table credits and billing hang from an account."
+  def billing(account) do
+    n = System.unique_integer([:positive])
+    owned = %{account_id: account.id, mode: "test"}
+    paddle = Map.merge(owned, %{provider: "paddle"})
+
+    Repo.insert!(
+      struct(BillingCustomer, Map.merge(paddle, %{external_id: "ctm_#{n}", email: account.email}))
+    )
+
+    subscription =
+      Repo.insert!(
+        struct(
+          BillingSubscription,
+          Map.merge(paddle, %{external_id: "sub_#{n}", status: "active"})
+        )
+      )
+
+    order =
+      Repo.insert!(
+        struct(
+          BillingOrder,
+          Map.merge(paddle, %{kind: "subscription", status: "open", external_id: "txn_open_#{n}"})
+        )
+      )
+
+    transaction =
+      Repo.insert!(
+        struct(
+          BillingTransaction,
+          Map.merge(paddle, %{
+            external_id: "txn_#{n}",
+            kind: "subscription_first",
+            status: "completed",
+            currency: "USD",
+            total: 2_000,
+            subscription_id: subscription.id,
+            external_subscription_id: subscription.external_id
+          })
+        )
+      )
+
+    entry =
+      Repo.insert!(
+        struct(
+          AiLedgerEntry,
+          Map.merge(owned, %{
+            kind: "subscription_grant",
+            amount_micros: 10,
+            balance_after_micros: 10
+          })
+        )
+      )
+
+    lot =
+      Repo.insert!(
+        struct(
+          AiCreditLot,
+          Map.merge(owned, %{origin: "subscription", granted_micros: 10, remaining_micros: 10})
+        )
+      )
+
+    Repo.insert!(%AiCreditAllocation{
+      account_id: account.id,
+      ledger_entry_id: entry.id,
+      lot_id: lot.id,
+      amount_micros: 10
+    })
+
+    Repo.insert!(
+      struct(
+        AiScheduledGrant,
+        Map.merge(owned, %{
+          kind: "subscription_grant",
+          amount_micros: 10,
+          starts_at: DateTime.utc_now(),
+          lot_origin: "subscription",
+          lot_source_type: "billing_period",
+          lot_source_id: "next-#{n}",
+          source: "billing:paddle",
+          external_id: "txn_next_#{n}"
+        })
+      )
+    )
+
+    later = DateTime.add(DateTime.utc_now(), 900)
+
+    quote =
+      Repo.insert!(
+        struct(
+          AiSpendQuote,
+          Map.merge(owned, %{
+            operation: "chat",
+            tier: "standard",
+            model: "m",
+            micros: 5,
+            needs_confirmation: false,
+            source: "assumed",
+            expires_at: later
+          })
+        )
+      )
+
+    hold =
+      Repo.insert!(
+        struct(
+          AiCreditHold,
+          Map.merge(owned, %{
+            operation: "chat",
+            idempotency_key: "key-#{n}",
+            reserved_micros: 5,
+            quote_id: quote.id,
+            expires_at: later
+          })
+        )
+      )
+
+    Repo.insert!(
+      struct(
+        AiCreditHoldEvent,
+        Map.merge(owned, %{hold_id: hold.id, kind: "reserved", micros: 5})
+      )
+    )
+
+    Repo.insert!(struct(AiSpendLimit, Map.merge(owned, %{monthly_cap_micros: 100})))
+
+    %{subscription: subscription, order: order, transaction: transaction, customer: "ctm_#{n}"}
   end
 
   def project(account, name) do

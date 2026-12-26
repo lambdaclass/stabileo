@@ -78,6 +78,22 @@ defmodule StabileoAi.PaymentsTest do
       assert PaymentsHttpStub.requests() == []
     end
 
+    test "sells no balance beside the plans: a top-up then has one door, with billing's rule", %{
+      account: account
+    } do
+      before = started(account, fn -> PaymentsHttpStub.paid_session("cs_1") end)
+      {:ok, _} = Features.set_billing_enabled(true)
+
+      assert Payments.start(account, %{"amount_cents" => 1_000}, @return) ==
+               {:error, :ai_purchases_disabled}
+
+      refute Payments.available?()
+      assert Repo.aggregate(AiPayment, :count) == 1
+
+      assert {:ok, %{status: "paid"}} = Payments.settle(before.id)
+      assert Ledger.balance(account.id) == 10_000_000
+    end
+
     test "refuses while purchases, or the service, are off", %{account: account} do
       stripe(fn -> PaymentsHttpStub.session("cs_1") end)
 

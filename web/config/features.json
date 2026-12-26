@@ -9,7 +9,8 @@
     "diagramGame": true,
     "aiKnowledge": true,
     "planReading": true,
-    "shedCrane": false
+    "shedCrane": false,
+    "billing": false
   },
   "development": {
     "accounts": true,
@@ -21,7 +22,8 @@
     "diagramGame": true,
     "aiKnowledge": true,
     "planReading": true,
-    "shedCrane": true
+    "shedCrane": true,
+    "billing": true
   },
   "test": {
     "accounts": true,
@@ -33,6 +35,7 @@
     "diagramGame": true,
     "aiKnowledge": true,
     "planReading": true,
-    "shedCrane": true
+    "shedCrane": true,
+    "billing": true
   }
 }

@@ -8,10 +8,10 @@ defmodule StabileoAi.Requests do
 
   require Logger
 
-  alias StabileoAi.{InFlight, Ledger, Pricing, RequestBody}
+  alias StabileoAi.{Bound, CreditPolicy, InFlight, Ledger, Pricing, RequestBody}
   alias StabileoAi.Workers.GenerationCost
   alias StabileoRepo.{AccountLock, Features, Listing, Repo}
-  alias StabileoRepo.Schemas.{Account, AiRequest}
+  alias StabileoRepo.Schemas.{Account, AiLedgerEntry, AiRequest}
   alias StabileoUtils.RateLimit
 
   # Longer than the upstream's whole-request timeout (`Upstream.Httpc`), or a long answer still
@@ -26,37 +26,110 @@ defmodule StabileoAi.Requests do
   Accepts a request while the service is on, the balance is above zero and the
   account has no other request in flight. Answers the request row and the body
   to forward.
+
+  While plans are on sale the answer is also cut to what the account can pay in the worst case
+  (`StabileoAi.Bound`), less what its cut requests may still cost, and to staff's caps per request
+  and per month (`per_operation_cap_credits`, `monthly_cap_credits` of the live policy). What
+  cannot pay a short answer is refused, so a request never turns paid credits into a debt.
   """
-  def start(%Account{id: account_id}, params) do
+  def start(%Account{id: account_id}, params, meta \\ %{}) do
     with :ok <- enabled(),
          {:ok, api_key} <- api_key(),
          :ok <- rate_limit(account_id),
          {:ok, prepared} <- RequestBody.prepare(params),
-         {:ok, request} <- Repo.transaction(fn -> accept(account_id, prepared) end) do
-      {:ok, %{request: request, api_key: api_key, body: prepared.body, stream?: prepared.stream?}}
+         {:ok, {request, limit}} <-
+           Repo.transaction(fn -> accept(account_id, prepared, meta) end) do
+      body = prepared.params |> Map.put("max_completion_tokens", limit) |> Jason.encode!()
+      {:ok, %{request: request, api_key: api_key, body: body, stream?: prepared.stream?}}
     end
   end
 
-  defp accept(account_id, prepared) do
+  defp accept(account_id, prepared, meta) do
     AccountLock.share!(account_id)
     balance = Ledger.lock(account_id)
     close_stale(account_id)
 
     with {:ok, balance} <- Ledger.signup_grant(balance),
          :ok <- idle(account_id),
+         {:ok, balance} <- Ledger.expire_due(balance),
          :ok <- funded(balance),
+         {:ok, limit, bound} <- affordable(balance, prepared),
          {:ok, request} <-
            %AiRequest{}
-           |> AiRequest.start_changeset(%{
-             account_id: account_id,
-             provider: @provider,
-             model: prepared.model
-           })
+           |> AiRequest.start_changeset(
+             Map.merge(classified(meta), %{
+               account_id: account_id,
+               provider: @provider,
+               model: prepared.model,
+               bound_micros: bound
+             })
+           )
            |> Repo.insert() do
-      request
+      {request, limit}
     else
       {:error, reason} -> Repo.rollback(reason)
     end
+  end
+
+  defp affordable(balance, prepared) do
+    if Features.billing_enabled?(),
+      do: within_means(balance, prepared),
+      else: {:ok, prepared.params["max_completion_tokens"], nil}
+  end
+
+  defp within_means(balance, prepared) do
+    owing = unsettled(balance.account_id)
+    available = balance.balance_micros - owing
+    capped = Enum.min([available | caps(balance.account_id, owing)])
+    markup = Features.ai_markup_percent()
+
+    with :error <- Bound.fit(prepared.model, prepared.params, capped, markup),
+         :error <- Bound.fit(prepared.model, prepared.params, available, markup) do
+      {:error, :ai_insufficient_balance}
+    else
+      {:ok, limit, bound} when bound <= capped -> {:ok, limit, bound}
+      {:ok, _limit, _bound} -> {:error, :ai_spend_cap}
+    end
+  end
+
+  defp caps(account_id, owing) do
+    policy = CreditPolicy.current("live")
+    request = policy["per_operation_cap_credits"]
+    month = policy["monthly_cap_credits"]
+    credit = Pricing.token_micros()
+
+    if(request, do: [request * credit], else: []) ++
+      if(month, do: [month * credit - spent_this_month(account_id) - owing], else: [])
+  end
+
+  # What requests cut before their cost was known may still take: OpenRouter is being asked.
+  defp unsettled(account_id) do
+    Repo.one(
+      from(r in AiRequest,
+        where: r.account_id == ^account_id and r.cost_status == "pending",
+        select: type(coalesce(sum(r.bound_micros), 0), :integer)
+      )
+    )
+  end
+
+  defp spent_this_month(account_id) do
+    start = %{
+      StabileoRepo.Clock.utc_now()
+      | day: 1,
+        hour: 0,
+        minute: 0,
+        second: 0,
+        microsecond: {0, 6}
+    }
+
+    Repo.one(
+      from(e in AiLedgerEntry,
+        where:
+          e.account_id == ^account_id and e.mode == "live" and e.kind == "usage" and
+            e.inserted_at >= ^start,
+        select: type(coalesce(-sum(e.amount_micros), 0), :integer)
+      )
+    )
   end
 
   @doc """
@@ -81,7 +154,8 @@ defmodule StabileoAi.Requests do
       balance = Ledger.lock(request.account_id)
 
       with {:ok, request} <- request |> AiRequest.finish_changeset(attrs) |> Repo.update(),
-           {:ok, _entry} <- charge(balance, request) do
+           {:ok, _entry} <- charge(balance, request),
+           {:ok, _balance} <- expire_after(request) do
         request
       else
         {:error, reason} -> Repo.rollback(reason)
@@ -182,12 +256,36 @@ defmodule StabileoAi.Requests do
       })
 
     with {:ok, request} <- request |> AiRequest.cost_changeset(attrs) |> Repo.update(),
-         {:ok, _entry} <- charge(balance, request) do
+         {:ok, _entry} <- charge(balance, request),
+         {:ok, _balance} <- expire_after(request) do
       {:ok, request}
     end
   end
 
   defp charge_pending(_balance, request, _report), do: {:ok, request}
+
+  defp expire_after(%AiRequest{account_id: account_id}),
+    do: account_id |> Ledger.lock() |> Ledger.expire_due()
+
+  @doc """
+  What the browser says the request is for, kept only when it is one of the known operations and
+  ids: never the prompt, never the model on the canvas.
+  """
+  def classified(meta) do
+    %{
+      operation:
+        if(meta[:operation] in AiRequest.operations(), do: meta[:operation], else: "other"),
+      work_session_id:
+        if(is_binary(meta[:session]) and meta[:session] =~ ~r/^[A-Za-z0-9_-]{8,64}$/,
+          do: meta[:session]
+        ),
+      attempt:
+        case Integer.parse(to_string(meta[:attempt] || "0")) do
+          {n, ""} when n in 0..99 -> n
+          _ -> 0
+        end
+    }
+  end
 
   @doc "Marks a request whose cost OpenRouter never reported: left uncharged for staff to decide."
   def cost_missing(id) do

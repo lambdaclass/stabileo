@@ -1,0 +1,57 @@
+{
+  "data": {
+    "action": "refund",
+    "created_at": "2024-04-15T08:48:20.239695Z",
+    "credit_applied_to_balance": null,
+    "currency_code": "USD",
+    "customer_id": "ctm_01hv6y1jedq4p1n0yqn5ba3ky4",
+    "id": "adj_01hvgf2s84dr6reszzg29zbvcm",
+    "items": [
+      {
+        "amount": "100",
+        "id": "adjitm_01hvgf2s84dr6reszzg2gx70gj",
+        "item_id": "txnitm_01hvcc94b7qgz60qmrqmbm19zw",
+        "proration": null,
+        "totals": {
+          "subtotal": "92",
+          "tax": "8",
+          "total": "100"
+        },
+        "type": "partial"
+      }
+    ],
+    "payout_totals": {
+      "chargeback_fee": {
+        "amount": "0",
+        "original": null
+      },
+      "currency_code": "USD",
+      "earnings": "87",
+      "fee": "5",
+      "retained_fee": "5",
+      "subtotal": "92",
+      "tax": "8",
+      "total": "100"
+    },
+    "reason": "error",
+    "status": "pending_approval",
+    "subscription_id": "sub_01hvccbx32q2gb40sqx7n42430",
+    "tax_rates_used": null,
+    "totals": {
+      "currency_code": "USD",
+      "earnings": "87",
+      "fee": "5",
+      "retained_fee": "5",
+      "subtotal": "92",
+      "tax": "8",
+      "total": "100"
+    },
+    "transaction_id": "txn_01hvcc93znj3mpqt1tenkjb04y",
+    "type": "partial",
+    "updated_at": "2024-04-15T08:54:10.646377Z"
+  },
+  "event_id": "evt_01hvgfdfepj8eaevsjh5g4swbe",
+  "event_type": "adjustment.updated",
+  "notification_id": "ntf_01hvgfdfhwncqrrjz1nz5eky9a",
+  "occurred_at": "2024-04-15T08:54:10.646377Z"
+}

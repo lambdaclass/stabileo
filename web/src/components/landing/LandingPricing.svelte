@@ -66,5 +66,6 @@
     <p class="mode-note"><span class="fn">{mark(1)}</span> {t('landing.pricingFreeNowNote')}</p>
     <p class="mode-note"><span class="fn">{mark(2)}</span> {t('landing.pricingAiNote')}</p>
     <p class="mode-note">{t('landing.pricingCommunity')}</p>
+    {#if __PUBLIC_FEATURES__.billing}{#await import('../billing/BillingPricingLink.svelte') then { default: BillingPricingLink }}<BillingPricingLink />{/await}{/if}
   </div>
 </main>

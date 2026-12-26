@@ -882,6 +882,86 @@ defmodule StabileoPrivacy.ErasureTest do
     end
   end
 
+  describe "a paid subscription" do
+    alias StabileoBilling.Workers.CloseErased
+    alias StabileoRepo.Schemas.{BillingCustomer, BillingSubscription, BillingTransaction}
+
+    setup do
+      account = Fixtures.google_account()
+      %{account: account, billing: Fixtures.billing(account)}
+    end
+
+    defp closing(account) do
+      hash = ErasedAccount.hash(account.id)
+
+      Repo.all(from(j in Oban.Job, where: like(j.worker, "%CloseErased")))
+      |> Enum.filter(&(&1.args["account_hash"] == hash))
+      |> Enum.map(&{&1.args["what"], &1.args["external_id"]})
+      |> Enum.sort()
+    end
+
+    test "the impact warns that it ends now, and counts what is unlinked", %{account: account} do
+      impact = Impact.compute(account)
+      assert "subscription_ends_now" in impact.warnings
+      assert %{key: "subscriptions", count: 1, action: "end"} in impact.categories
+      assert %{key: "payments", count: 1, action: "unlink"} in impact.categories
+      assert impact.reviews == []
+    end
+
+    test "the restriction itself leaves the jobs that end it, before anything is erased", %{
+      account: account,
+      billing: billing
+    } do
+      {:ok, request} = Erasure.restrict(Fixtures.verified_erasure(account))
+
+      assert closing(account) ==
+               [
+                 {"checkout", billing.order.external_id},
+                 {"subscription", billing.subscription.external_id}
+               ]
+
+      assert Repo.get(BillingSubscription, billing.subscription.id)
+      {:ok, done} = Erasure.execute(request)
+      assert done.status == "executed"
+      assert length(closing(account)) == 2
+      assert Repo.get(Account, account.id) == nil
+      refute Repo.exists?(BillingCustomer)
+
+      assert %{account_id: nil, total: 2_000} =
+               Repo.get!(BillingTransaction, billing.transaction.id)
+    end
+
+    test "the payment processor's task names the customer there, and does not close while a charge can still happen",
+         %{account: account, billing: billing} do
+      admin = Factory.insert(:admin)
+      request = erase(account)
+      task = tasks(request)[{"payment_processor", "verify"}]
+      assert task.details == %{"count" => 1, "customers" => [billing.customer]}
+
+      close = %{
+        "status" => "done",
+        "evidence_kind" => "records_checked",
+        "note" => "checked in the dashboard"
+      }
+
+      assert {:error, :sends_unsettled} = Tasks.update(task, close, admin)
+
+      Repo.update_all(from(j in Oban.Job, where: like(j.worker, "%CloseErased")),
+        set: [state: "completed"]
+      )
+
+      refute CloseErased.pending?(ErasedAccount.hash(account.id))
+      assert {:ok, %{status: "done"}} = Tasks.update(task, close, admin)
+    end
+
+    test "a refused restriction ends nothing" do
+      admin = Factory.insert(:admin)
+      Fixtures.billing(admin)
+      assert {:error, {:blocked, _}} = Erasure.restrict(Fixtures.verified_erasure(admin))
+      assert closing(admin) == []
+    end
+  end
+
   describe "after the erasure" do
     test "signing up again with the same Google account starts a new, unlinked account" do
       %{account: account} = Fixtures.populated(google_subject: "sub-again")

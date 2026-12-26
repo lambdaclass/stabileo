@@ -21,6 +21,9 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
     AccountActiveDay,
     AccountMilestone,
     AssignmentAttempt,
+    BillingIssue,
+    BillingSubscription,
+    BillingTransaction,
     ErasedAccount,
     PrivacyReauthUse,
     PrivacyRequest,
@@ -102,6 +105,64 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
   defp content, do: %{"v" => 1} |> Jason.encode!() |> :zlib.gzip() |> Base.encode64()
 
   defp project_params, do: %{"name" => "Late", "app_mode" => "basic", "content" => content()}
+
+  describe "billing" do
+    defp snapshot(account, billing) do
+      {:ok, sub} =
+        StabileoBilling.Paddle.Payload.subscription(%{
+          "id" => billing.subscription.external_id,
+          "status" => "active",
+          "customer_id" => billing.customer,
+          "custom_data" => %{"account_id" => account.id},
+          "items" => [%{"price" => %{"id" => "pri_race"}, "quantity" => 1}],
+          "updated_at" => DateTime.to_iso8601(DateTime.utc_now())
+        })
+
+      Repo.transaction(fn ->
+        StabileoBilling.Fulfillment.apply_subscription("paddle", "test", sub)
+      end)
+    end
+
+    defp billed do
+      account = Fixtures.google_account()
+
+      on_exit(fn ->
+        for schema <- [BillingTransaction, BillingIssue], do: Repo.delete_all(schema)
+        Repo.delete_all(from(j in Oban.Job, where: like(j.worker, "%CloseErased")))
+      end)
+
+      {account, Fixtures.billing(account)}
+    end
+
+    test "a notification holding the account's lock finishes first, and the erasure takes what it wrote" do
+      {account, billing} = billed()
+      request = restricted(account)
+      writer = paused(:shared, account.id, fn -> snapshot(account, billing) end)
+      erasing = Task.async(fn -> Erasure.execute(request) end)
+      assert waiting?(erasing)
+      assert {:ok, {:ok, _saved}} = resume(writer)
+      assert {:ok, %{status: "executed"}} = Task.await(erasing)
+      refute Repo.exists?(from(s in BillingSubscription, where: s.account_id == ^account.id))
+    end
+
+    test "a notification that waited for the erasure writes nothing back and ends the subscription" do
+      {account, billing} = billed()
+      request = restricted(account)
+      erasing = paused(:exclusive, account.id, fn -> Erasure.execute(request) end)
+      writer = Task.async(fn -> snapshot(account, billing) end)
+      assert waiting?(writer)
+      assert {:ok, %{status: "executed"}} = resume(erasing)
+      assert {:ok, {:ok, :erased}} = Task.await(writer)
+
+      refute Repo.exists?(
+               from(s in BillingSubscription,
+                 where: s.external_id == ^billing.subscription.external_id
+               )
+             )
+
+      assert StabileoBilling.Workers.CloseErased.pending?(ErasedAccount.hash(account.id))
+    end
+  end
 
   describe "projects" do
     test "a save holding the account's lock makes the restriction wait, then is erased with it" do

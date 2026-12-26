@@ -2,7 +2,8 @@ defmodule StabileoPrivacy.Erasure do
   @moduledoc """
   Restriction, execution and review of an erasure request. Each stage commits on its own, so a
   failure leaves the request in the last stage it reached and the next call resumes it. No
-  function here calls a third party.
+  function here calls a third party: ending a subscription at its provider is left to jobs that
+  commit with the restriction (`StabileoBilling.Erasure`).
 
   Lock order, shared with every writer of account data (`StabileoRepo.AccountLock`): the request
   row, then the account row, then the account's advisory locks, then its assignment rows.
@@ -20,6 +21,7 @@ defmodule StabileoPrivacy.Erasure do
   require Logger
 
   alias StabileoAuth.{Consents, Sessions}
+  alias StabileoBilling.Erasure, as: Billing
   alias StabileoPrivacy.{ConversionJobs, Impact, Ledger, Tasks}
   alias StabileoRepo.{AccountLock, Features, Repo}
 
@@ -94,6 +96,7 @@ defmodule StabileoPrivacy.Erasure do
         do: {:ok, _} = Consents.record(account, kind, false, %{})
 
     ConversionJobs.cancel_waiting(account.id, account.email)
+    :ok = Billing.stop(account.id)
   end
 
   @doc """
@@ -168,6 +171,7 @@ defmodule StabileoPrivacy.Erasure do
   defp erase_common(request, account) do
     redact_audit(request, account)
     jobs = ConversionJobs.cancel_and_scrub(account.id, account.email)
+    :ok = Billing.erase(account.id)
     Repo.delete_all(from(f in Feedback, where: f.account_id == ^account.id))
 
     Repo.delete_all(

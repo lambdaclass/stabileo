@@ -60,6 +60,12 @@ export function accounts(): boolean {
   return built && readFlag('accounts', true);
 }
 
+/** Plans, credit packs and the account's billing page: on in development and test, off in production until live billing is approved. */
+export function billing(): boolean {
+  const built = typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().billing : __PUBLIC_FEATURES__.billing;
+  return built && accounts();
+}
+
 export function researchBuilt(): boolean {
   return typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().research : __PUBLIC_FEATURES__.research;
 }

@@ -27,7 +27,7 @@ config :stabileo_auth, :admin_accounts, StabileoMarketing.AdminAccounts
 
 config :stabileo_marketing, Oban,
   repo: StabileoRepo.Repo,
-  queues: [ad_conversions: 1, ad_spend: 1, ai_payments: 1, ai_costs: 2],
+  queues: [ad_conversions: 1, ad_spend: 1, ai_payments: 1, ai_costs: 2, billing: 2],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 7 * 24 * 3600},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
@@ -35,6 +35,8 @@ config :stabileo_marketing, Oban,
      crontab: [
        {"*/5 * * * *", StabileoAi.Workers.PendingPayments},
        {"*/5 * * * *", StabileoAi.Workers.StaleRequests},
+       {"*/15 * * * *", StabileoBilling.Workers.ExpireCredits},
+       {"7 * * * *", StabileoBilling.Workers.Reconcile},
        {"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync, args: %{"scheduled" => true}}
      ]}
   ]
@@ -50,6 +52,9 @@ cors_headers = [
   "Origin",
   "X-Client-Version",
   "X-Request-Id",
+  "X-Stabileo-AI-Operation",
+  "X-Stabileo-AI-Session",
+  "X-Stabileo-AI-Attempt",
   "Anthropic-Version",
   "Anthropic-Dangerous-Direct-Browser-Access",
   "X-Stainless-Arch",

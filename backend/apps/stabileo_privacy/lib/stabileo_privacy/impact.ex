@@ -128,6 +128,7 @@ defmodule StabileoPrivacy.Impact do
 
     jobs = ConversionJobs.find(account.id, account.email)
     allowlist = allowlist(account.email)
+    billing = StabileoBilling.Erasure.impact(account.id)
     research_downloads = research_downloads(project_ids)
 
     categories = [
@@ -175,6 +176,8 @@ defmodule StabileoPrivacy.Impact do
         "delete"
       ),
       cat("ai_purchases", count(purchases(account.id)), "review"),
+      cat("subscriptions", billing.subscriptions, "end"),
+      cat("payments", billing.payments, "unlink"),
       cat("feedback", length(feedback_ids), "delete"),
       cat("assignments", length(assignment_ids) - length(shared_assignment_ids), "delete"),
       cat("assignments_with_other_students", length(shared_assignment_ids), "review"),
@@ -214,8 +217,8 @@ defmodule StabileoPrivacy.Impact do
       categories: Enum.reject(categories, &(&1.count == 0 and &1.action in ~w(review keep))),
       blockers: blockers(account, allowlist, opts[:actor_id]),
       reviews: reviews(counts),
-      external: external(jobs, research_downloads, counts["ai_purchases"]),
-      warnings: warnings(assignment_ids)
+      external: external(jobs, research_downloads, counts["ai_purchases"], billing),
+      warnings: warnings(assignment_ids, billing)
     }
   end
 
@@ -309,7 +312,7 @@ defmodule StabileoPrivacy.Impact do
     |> Enum.map(&elem(&1, 0))
   end
 
-  defp external(jobs, research_downloads, purchases) do
+  defp external(jobs, research_downloads, purchases, billing) do
     by_state = ConversionJobs.summary(jobs).own
 
     ads =
@@ -329,8 +332,15 @@ defmodule StabileoPrivacy.Impact do
         else: []
 
     payments =
-      if purchases > 0,
-        do: [%{system: "payment_processor", action: "verify", count: purchases}],
+      if purchases > 0 or billing.customers != [],
+        do: [
+          %{
+            system: "payment_processor",
+            action: "verify",
+            count: purchases + billing.payments,
+            customers: billing.customers
+          }
+        ],
         else: []
 
     ads ++
@@ -340,7 +350,7 @@ defmodule StabileoPrivacy.Impact do
           do: %{system: system, action: "verify", count: nil}
   end
 
-  defp warnings(assignment_ids) do
+  defp warnings(assignment_ids, billing) do
     now = DateTime.utc_now()
 
     open =
@@ -350,6 +360,10 @@ defmodule StabileoPrivacy.Impact do
         )
       )
 
-    if open > 0, do: ["open_assignments_continue_for_started_attempts"], else: []
+    [
+      if(open > 0, do: "open_assignments_continue_for_started_attempts"),
+      if(billing.subscriptions > 0, do: "subscription_ends_now")
+    ]
+    |> Enum.reject(&is_nil/1)
   end
 end

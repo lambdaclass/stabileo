@@ -68,6 +68,9 @@
   import { aiExamples, examplePlace } from '../lib/ai/examples';
   import { regulationsStore } from '../lib/store/regulations.svelte';
   import { workingCountry } from '../lib/store/working-country';
+  import { guarded } from '../lib/ai/spend-guard';
+  import type { SpendRun } from '../lib/ai/reservation';
+  import { KEEP_INTENT, mayHold, notRunMessage, panelIntents, spendControlState, spendErrorKey, spendOperation, spendPrompt, type KeptIntent } from '../lib/ai/spend-control.svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
   import { placeBridge } from '../lib/ai/bridge-place';
@@ -500,11 +503,41 @@
   /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
   const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
 
-  /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
-  async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
-    const resp = await aiTabs.ask(chat, run);
+  /**
+   * Runs a request under the account's spending control. The answer, once it can be used: null when its tab was
+   * closed meanwhile, or when nothing ran and the chat was told why.
+   */
+  async function paid(
+    intent: Pick<KeptIntent, 'kind' | 'text' | 'images' | 'again'>,
+    operation: ReturnType<typeof spendOperation>,
+    retry: KeptIntent | undefined,
+    signal: AbortSignal,
+    run: (spend: SpendRun | null) => Promise<BuildModelResponse>,
+  ): Promise<BuildModelResponse | null> {
+    const key = retry?.key ?? panelIntents.newKey();
+    const spend = await aiTabs.ask(chat, async () => guarded({
+      control: await spendControlState(),
+      ...operation,
+      key,
+      resume: !!retry?.mayHold,
+      signal,
+      confirm: (estimate) => spendPrompt.ask(estimate, chat.tabId, signal),
+      run,
+    }));
     if (chat.shown) clearLivePreview();
     aiTabs.announce(chat);
+    if (spend.status !== 'ran' && spend.status !== 'disabled') {
+      const stopped = notRunMessage(spend);
+      const keep = KEEP_INTENT.has(spend.status);
+      if (keep) panelIntents.keep({ ...intent, key, tabId: chat.tabId, accountId: authStore.account?.id ?? null, mayHold: !!retry?.mayHold || mayHold(spend) });
+      else panelIntents.settled(key);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
+      chat.messages.push({ role: 'system', tone: stopped?.tone ?? 'info', text: t(stopped?.key ?? 'spend.failed'), ...(keep ? { spendRetry: key } : {}) });
+      scrollChatToBottom();
+      return null;
+    }
+    panelIntents.settled(key);
+    const resp = spend.value;
     if (needsModel(resp)) await initSolver();
     return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
   }
@@ -513,9 +546,12 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; keepReading?: boolean; appTurn?: number } = {}) {
+  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; keepReading?: boolean; appTurn?: number; retry?: KeptIntent } = {}) {
     if (chat.buildLoading || tray.pending > 0 || now.modelBusy || refusedByOtherTab()) return;
-    const images = tray.items;
+    const retry = opts.retry && panelIntents.kept?.key === opts.retry.key ? opts.retry : undefined;
+    if (opts.retry && !retry) return;
+    if (retry) opts = { ...opts, ...retry.again, text: retry.text };
+    const images = retry ? retry.images : tray.items;
     const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
     if (text.length > MAX_MESSAGE_LENGTH) {
@@ -524,7 +560,10 @@
     }
 
     if (opts.text === undefined) chat.input = '';
-    tray.take();
+    if (!retry) {
+      tray.take();
+      panelIntents.drop();
+    }
     chat.planFiles = [];
     chat.buildError = null;
     chat.justApplied = false;
@@ -580,7 +619,12 @@
       const history = historyToSend(chat.history);
       const { epoch } = chat.mark;
       streamEpoch = epoch;
-      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: now.inPro, commands: commandDocs(), onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) }));
+      const { checks, prompt, digest: asked, intent, appTurn } = opts;
+      const resp = await paid(
+        { kind: 'send', text, images, again: { checks, prompt, digest: asked, intent, appTurn, keepReading: true } },
+        spendOperation(images.length, withModel, opts.intent), retry, ac.signal,
+        (spend) => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: now.inPro, commands: commandDocs(), onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}), ...(spend ? { spend } : {}) }),
+      );
       if (!resp) return;
 
       chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -744,7 +788,10 @@
         restoreDraftView();
         frameModel();
       }
-      if (e.name === 'AbortError') {
+      const spendKey = spendErrorKey(e);
+      if (spendKey) {
+        chat.messages.push({ role: 'system', tone: 'warning', text: t(spendKey) });
+      } else if (e.name === 'AbortError') {
         chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
       } else {
         const msg = e.message || t('ai.buildFailed');
@@ -1116,8 +1163,11 @@
     scrollChatToBottom();
   }
 
-  async function handleFixIssues() {
+  async function handleFixIssues(opts: { retry?: KeptIntent } = {}) {
     if (chat.lastSolverDiagnostics.length === 0 || chat.buildLoading || refusedByOtherTab()) return;
+    const retry = opts.retry && panelIntents.kept?.key === opts.retry.key ? opts.retry : undefined;
+    if (opts.retry && !retry) return;
+    if (!retry) panelIntents.drop();
     chat.buildLoading = true;
     const ac = new AbortController();
     chat.abortController = ac;
@@ -1137,17 +1187,11 @@
       const currentSnap = now.hasModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const { epoch } = chat.mark;
       streamEpoch = epoch;
-      const resp = await answered(() => buildModel(
-        'Fix the solver issues in this model',
-        i18n.locale,
-        mode,
-        ctx,
-        currentSnap,
-        historyToSend(chat.history),
-        chat.lastSolverDiagnostics,
-        ac.signal,
-        { pro: now.inPro, onProgress: onStreamProgress },
-      ));
+      const history = historyToSend(chat.history);
+      const resp = await paid(
+        { kind: 'fix', text: '', images: [] }, { operation: 'edit_model' }, retry, ac.signal,
+        (spend) => buildModel('Fix the solver issues in this model', i18n.locale, mode, ctx, currentSnap, history, chat.lastSolverDiagnostics, ac.signal, { pro: now.inPro, onProgress: onStreamProgress, ...(spend ? { spend } : {}) }),
+      );
       if (!resp) return;
 
       chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -1211,7 +1255,9 @@
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       recordFailure(e);
       if (e instanceof AiToolCallError) rememberFailure('Fix the solver issues', [], e);
-      if (e.name === 'AbortError') chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
+      const spendKey = spendErrorKey(e);
+      if (spendKey) chat.messages.push({ role: 'system', tone: 'warning', text: t(spendKey) });
+      else if (e?.name === 'AbortError') chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
       else chat.messages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
       aiTabs.announce(chat);
       scrollChatToBottom();
@@ -1306,6 +1352,11 @@
       chat.abortController.abort();
     }
   }
+
+  $effect(() => {
+    const kept = panelIntents.kept;
+    if (kept && (kept.tabId !== tabManager.activeTabId || kept.accountId !== (authStore.account?.id ?? null))) panelIntents.drop();
+  });
 
   // ─── Review, in the chat ───
 
@@ -1516,6 +1567,9 @@
                 <span class="status-body">
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
+                  {#if msg.spendRetry && panelIntents.kept?.key === msg.spendRetry}
+                    <button type="button" class="next-chip release-btn" disabled={chat.buildLoading} onclick={() => void (panelIntents.kept!.kind === 'fix' ? handleFixIssues({ retry: panelIntents.kept! }) : handleBuildSend({ retry: panelIntents.kept! }))} data-testid="ai-spend-retry">{t('spend.retry')}</button>
+                  {/if}
                   {#if msg.release && msg.release !== 'done'}
                     <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
                   {/if}
@@ -1580,6 +1634,15 @@
             {/if}
           </div>
         {/each}
+        {#if spendPrompt.pending && spendPrompt.tabId === chat.tabId}
+          <div class="spend-confirm" data-testid="ai-spend-confirm">
+            <p>{tp('spend.confirmQuestion', { n: Math.ceil(spendPrompt.pending.micros / 10_000) })}</p>
+            <div class="spend-confirm-actions">
+              <button class="spend-yes" onclick={() => spendPrompt.answer(true)} data-testid="ai-spend-yes">{t('spend.confirmYes')}</button>
+              <button onclick={() => spendPrompt.answer(false)} data-testid="ai-spend-no">{t('spend.confirmNo')}</button>
+            </div>
+          </div>
+        {/if}
         {#if chat.buildError}
           <div class="error-box">{chat.buildError}</div>
         {/if}
@@ -1597,7 +1660,7 @@
         {#if !chat.pendingDraft && !chat.buildLoading && !chat.reviewing && chat.messages.length > 0 && (now.hasModel || (chat.justApplied && chat.lastSolverDiagnostics.length > 0))}
           <div class="next-actions" data-testid="ai-next-actions">
             {#if chat.justApplied && chat.lastSolverDiagnostics.length > 0}
-              <button type="button" class="next-chip fix-issues-btn" onclick={handleFixIssues} disabled={!now.aiEnabled}>
+              <button type="button" class="next-chip fix-issues-btn" onclick={() => void handleFixIssues()} disabled={!now.aiEnabled} data-testid="ai-fix-issues">
                 {chat.lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: chat.lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
               </button>
             {/if}
@@ -2000,6 +2063,11 @@
   .next-chip:hover:not(:disabled) { background: var(--st-surface-2); border-color: var(--st-interactive); }
   .next-chip:disabled { opacity: 0.45; cursor: not-allowed; }
   .next-chip.fix-issues-btn { color: var(--st-warn); border-color: color-mix(in srgb, var(--st-warn) 45%, transparent); }
+  .spend-confirm { margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--st-warn); background: var(--st-warn-bg); font-size: 0.82rem; }
+  .spend-confirm p { margin: 0 0 6px; }
+  .spend-confirm-actions { display: flex; gap: 6px; }
+  .spend-confirm-actions button { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--st-border); background: transparent; color: inherit; cursor: pointer; }
+  .spend-confirm-actions .spend-yes { background: var(--st-accent-fill); border-color: transparent; color: var(--st-text-on-accent); }
 
   /* The phone's sheet: one conversation to read and one row to write in, at sizes a thumb and an eye can use. */
   @media (max-width: 767px) {

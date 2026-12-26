@@ -22,6 +22,13 @@ describe('what the privacy inbox says of a refusal', () => {
     }
   });
 
+  it.each(['en', 'es', 'pt'])('names what an erasure does with a subscription in %s', (locale) => {
+    const copy = privacyCopy(locale);
+    expect(copy.categories).toMatchObject({ subscriptions: expect.any(String), payments: expect.any(String) });
+    expect(copy.actions).toMatchObject({ end: expect.any(String), unlink: expect.any(String) });
+    expect(copy.warnings).toMatchObject({ subscription_ends_now: expect.any(String) });
+  });
+
   it('says a date is impossible whichever field it was', () => {
     const copy = privacyCopy('en');
     for (const field of ['received_at', 'due_at', 'receipt_sent_at', 'answered_at'])

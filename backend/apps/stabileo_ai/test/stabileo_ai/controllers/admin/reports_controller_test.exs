@@ -285,7 +285,7 @@ defmodule StabileoAi.Controllers.Admin.ReportsControllerTest do
                })
 
       assert prepared.model == "anthropic/claude-sonnet-5.5"
-      assert Jason.decode!(prepared.body)["model"] == "anthropic/claude-sonnet-5.5"
+      assert prepared.params["model"] == "anthropic/claude-sonnet-5.5"
 
       account = Factory.insert(:account, %{email: "ai-reports-user@example.com"})
       StabileoRepo.Features.set_ai_service_enabled(true)

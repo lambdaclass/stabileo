@@ -9,6 +9,7 @@ export type BuildFeatures = Readonly<{
   aiKnowledge: boolean;
   shedCrane: boolean;
   planReading: boolean;
+  billing: boolean;
 }>;
 
 export function validateFeatures(value: unknown, label: string): BuildFeatures;

@@ -22248,6 +22248,7 @@ const ja: Translations = {
   "account.delete.count.sessions": "開いているセッション: {count}",
   "account.delete.shared": "このデータの一部は他の人のものでもあります。たとえば、あなたの試験に対する学生の解答や、他の教員の試験に対するあなたの解答です。アカウントは今すぐ閉じ、その部分は削除前に確認して、結果をお知らせします。",
   "account.delete.purchases": "このアカウントには AI 残高の購入履歴があります。会計記録は、削除またはご本人の情報から切り離す前に確認し、結果をお知らせします。残っている残高は使えなくなります。",
+  "account.delete.subscription": "サブスクリプションはすぐに解約されます。以後の請求はなく、残りのクレジットは使えなくなります。過去14日以内にお支払いの場合は、contact@stabileo.com に返金を申請できます。",
   "account.delete.blocked": "このアカウントには管理者権限があるため、ここでは削除できません。contact@stabileo.com までご連絡ください。",
   "account.delete.noGoogle": "このアカウントは Google でログインしていないため、ここでは確認できません。アカウントのメールアドレスから contact@stabileo.com にご連絡いただければ、こちらで対応します。",
   "account.delete.keeps": "Google アカウントには影響しません。このブラウザやコンピューターにだけ保存したモデルはそのまま残ります。",
