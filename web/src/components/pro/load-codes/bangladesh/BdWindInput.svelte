@@ -32,7 +32,7 @@
         {#each windPlaces() as p (p.name)}<option value={p.name}>{p.name} · {p.v} m/s</option>{/each}
       </select></label>
     <label class="al-field"><span class="al-label">V [m/s]</span>
-      <input type="number" min="0" step="0.1" value={v.location ? (speed?.v ?? '') : (v.V ?? '')} disabled={v.location !== undefined} oninput={(e) => set({ V: num(e) })} data-testid="bd-wind-speed" /></label>
+      <input type="number" min="0" step="0.1" value={v.location ? (basicSpeed(v)?.v ?? '') : (v.V ?? '')} disabled={v.location !== undefined} oninput={(e) => set({ V: num(e) })} data-testid="bd-wind-speed" /></label>
     <label class="al-field"><span class="al-label">{t('loads.bd.wind.exposure')}</span>
       <select value={exposure} onchange={(e) => set({ exposure: e.currentTarget.value as BdExposure })} data-testid="bd-wind-exposure">
         {#each EXPOSURES as x (x)}<option value={x}>{x} · {t(`loads.bd.wind.exposure.${x}`)}</option>{/each}
