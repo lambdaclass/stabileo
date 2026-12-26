@@ -1899,6 +1899,7 @@ const hu: Translations = {
   "cad.unsupported.pdf": "A PDF importálása nem támogatott. Exportálja az alaprajzot DXF-ként a CAD-szoftveréből.",
   "cad.parseError": "A DXF-fájlt nem sikerült feldolgozni",
   "cad.readError": "A fájlt nem sikerült beolvasni",
+  "cad.drawnThrough": "{n} elem a blokkokkal együtt",
   "cad.read.empty": "A fájl üres.",
   "cad.read.notCad": "Ez nem DXF- vagy DWG-rajz.",
   "cad.read.binaryDxf": "Ez bináris DXF, amelyet nem olvasunk be. Mentse szöveges (ASCII) DXF-ként, vagy nyissa meg a DWG-t.",

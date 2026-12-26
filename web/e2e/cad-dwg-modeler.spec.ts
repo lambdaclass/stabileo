@@ -30,6 +30,7 @@ test.describe('DWG in the Modeler and in templates', { tag: '@smoke' }, () => {
     await page.getByTestId('cad-file').setInputFiles(REF('house-in-block-AC1032.dwg'));
     await expect(page.getByTestId('cad-origin')).toContainText('2018');
     await expect(page.getByTestId('cad-origin')).toContainText('AC1032');
+    await expect(page.getByTestId('cad-drawn-through'), 'a plan in one block says how much it draws').toBeVisible();
     await page.screenshot({ path: test.info().outputPath('dwg-wizard-step1.png') });
     await page.getByTestId('cad-next').click();
     await expect(page.locator('.layer-table')).toContainText('A-MUROS');

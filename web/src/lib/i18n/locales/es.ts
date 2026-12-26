@@ -2854,6 +2854,7 @@ const es: Record<string, string> = {
   'cad.unsupported.pdf': 'La importación PDF no está soportada. Exportá el plano como DXF desde tu CAD.',
   'cad.parseError': 'No se pudo parsear el archivo DXF',
   'cad.readError': 'No se pudo leer el archivo',
+  "cad.drawnThrough": "{n} piezas con los bloques dibujados",
   "cad.read.empty": "El archivo está vacío.",
   "cad.read.notCad": "No es un dibujo DXF ni DWG.",
   "cad.read.binaryDxf": "Es un DXF binario, que no se lee. Guardalo como DXF de texto (ASCII) o abrí el DWG.",

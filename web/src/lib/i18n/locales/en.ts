@@ -2861,6 +2861,7 @@ const en: Record<string, string> = {
   'cad.unsupported.pdf': 'PDF import is not supported. Export the plan as DXF from your CAD software.',
   'cad.parseError': 'Could not parse the DXF file',
   'cad.readError': 'Could not read the file',
+  "cad.drawnThrough": "{n} pieces with blocks drawn through",
   "cad.read.empty": "The file is empty.",
   "cad.read.notCad": "This is not a DXF or DWG drawing.",
   "cad.read.binaryDxf": "This is a binary DXF, which is not read. Save it as a text (ASCII) DXF or open the DWG.",

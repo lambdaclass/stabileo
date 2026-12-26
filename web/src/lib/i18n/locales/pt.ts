@@ -13592,6 +13592,7 @@ const pt: Translations = {
   'cad.provUnreviewed': 'Rascunho não revisado',
   'cad.quadFloors': 'quads-pavimento',
   'cad.readError': 'Não foi possível ler o arquivo',
+  "cad.drawnThrough": "{n} peças com os blocos desenhados",
   "cad.read.empty": "O arquivo está vazio.",
   "cad.read.notCad": "Não é um desenho DXF nem DWG.",
   "cad.read.binaryDxf": "É um DXF binário, que não é lido. Salve-o como DXF de texto (ASCII) ou abra o DWG.",

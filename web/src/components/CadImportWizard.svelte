@@ -914,7 +914,7 @@
                   </details>
                   <h3>{t('cad.contents')}</h3>
                   <div class="row hint">
-                    {doc.entities.length} {t('cad.entities')} · {doc.layers.length} {t('cad.layersN')}
+                    {doc.entities.length} {t('cad.entities')} · {doc.layers.length} {t('cad.layersN')}{#if flatDoc && flatDoc.entities.length !== doc.entities.length} · <span data-testid="cad-drawn-through">{tp('cad.drawnThrough', { n: flatDoc.entities.length })}</span>{/if}
                   </div>
                   {#each Object.entries(doc.unsupported) as [type, count]}
                     <div class="warn-line">⚠ {t('cad.warn.unsupportedEntity').replace('{type}', type).replace('{n}', String(count))}</div>

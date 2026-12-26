@@ -2200,6 +2200,7 @@ const pl: Translations = {
   'cad.unsupported.pdf': "Import PDF nie jest obsługiwany. Wyeksportuj rzut jako DXF ze swojego programu CAD.",
   'cad.parseError': "Nie udało się przeanalizować pliku DXF",
   'cad.readError': "Nie udało się odczytać pliku",
+  "cad.drawnThrough": "{n} elementów z rozwiniętymi blokami",
   "cad.read.empty": "Plik jest pusty.",
   "cad.read.notCad": "To nie jest rysunek DXF ani DWG.",
   "cad.read.binaryDxf": "To binarny DXF, który nie jest wczytywany. Zapisz go jako tekstowy DXF (ASCII) albo otwórz plik DWG.",

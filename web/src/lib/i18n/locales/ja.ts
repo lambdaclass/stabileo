@@ -2303,6 +2303,7 @@ const ja: Translations = {
   'cad.unsupported.pdf': "PDF のインポートには対応していません。お使いの CAD ソフトから平面図を DXF でエクスポートしてください。",
   'cad.parseError': "DXF ファイルを解析できませんでした",
   'cad.readError': "ファイルを読み取れませんでした",
+  "cad.drawnThrough": "ブロックを展開すると {n} 要素",
   "cad.read.empty": "ファイルが空です。",
   "cad.read.notCad": "DXF・DWG の図面ではありません。",
   "cad.read.binaryDxf": "バイナリ DXF は読み込めません。テキスト（ASCII）DXF で保存するか、DWG を開いてください。",

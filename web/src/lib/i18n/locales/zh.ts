@@ -2825,6 +2825,7 @@ const zh: Translations = {
   "cad.unsupported.pdf": "不支持导入 PDF。请在 CAD 软件中将平面图导出为 DXF。",
   "cad.parseError": "无法解析 DXF 文件",
   "cad.readError": "无法读取文件",
+  "cad.drawnThrough": "展开图块后共 {n} 个图元",
   "cad.read.empty": "文件为空。",
   "cad.read.notCad": "这不是 DXF 或 DWG 图纸。",
   "cad.read.binaryDxf": "这是二进制 DXF，无法读取。请另存为文本（ASCII）DXF，或打开 DWG。",

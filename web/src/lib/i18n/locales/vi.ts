@@ -2200,6 +2200,7 @@ const vi: Translations = {
   'cad.unsupported.pdf': "Không hỗ trợ nhập PDF. Hãy xuất mặt bằng sang DXF từ phần mềm CAD của bạn.",
   'cad.parseError': "Không thể phân tích tệp DXF",
   'cad.readError': "Không thể đọc tệp",
+  "cad.drawnThrough": "{n} phần tử khi vẽ cả các khối",
   "cad.read.empty": "Tệp trống.",
   "cad.read.notCad": "Đây không phải bản vẽ DXF hay DWG.",
   "cad.read.binaryDxf": "Đây là DXF nhị phân, không đọc được. Hãy lưu thành DXF văn bản (ASCII) hoặc mở tệp DWG.",

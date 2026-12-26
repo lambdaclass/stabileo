@@ -2010,6 +2010,7 @@ const fr: Translations = {
   'cad.unsupported.pdf': 'L\'import PDF n\'est pas pris en charge. Exportez le plan en DXF depuis votre logiciel de CAO.',
   'cad.parseError': 'Impossible d\'analyser le fichier DXF',
   'cad.readError': 'Impossible de lire le fichier',
+  "cad.drawnThrough": "{n} éléments avec les blocs dessinés",
   "cad.read.empty": "Le fichier est vide.",
   "cad.read.notCad": "Ce n'est pas un dessin DXF ni DWG.",
   "cad.read.binaryDxf": "C'est un DXF binaire, qui n'est pas lu. Enregistrez-le en DXF texte (ASCII) ou ouvrez le DWG.",

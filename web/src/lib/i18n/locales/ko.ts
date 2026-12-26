@@ -2303,6 +2303,7 @@ const ko: Translations = {
   'cad.unsupported.pdf': "PDF 가져오기는 지원되지 않습니다. CAD 소프트웨어에서 평면도를 DXF로 내보내십시오.",
   'cad.parseError': "DXF 파일을 분석할 수 없습니다",
   'cad.readError': "파일을 읽을 수 없습니다",
+  "cad.drawnThrough": "블록을 펼치면 {n}개 요소",
   "cad.read.empty": "파일이 비어 있습니다.",
   "cad.read.notCad": "DXF나 DWG 도면이 아닙니다.",
   "cad.read.binaryDxf": "바이너리 DXF는 읽을 수 없습니다. 텍스트(ASCII) DXF로 저장하거나 DWG를 여세요.",

@@ -2836,6 +2836,7 @@ const it: Translations = {
   'cad.unsupported.pdf': "L’importazione PDF non è supportata. Esporta la pianta in DXF dal tuo software CAD.",
   'cad.parseError': "Impossibile analizzare il file DXF",
   'cad.readError': "Impossibile leggere il file",
+  "cad.drawnThrough": "{n} pezzi con i blocchi disegnati",
   "cad.read.empty": "Il file è vuoto.",
   "cad.read.notCad": "Non è un disegno DXF né DWG.",
   "cad.read.binaryDxf": "È un DXF binario, che non viene letto. Salvalo come DXF di testo (ASCII) o apri il DWG.",

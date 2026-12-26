@@ -2657,6 +2657,7 @@ const ru: Translations = {
   'cad.unsupported.pdf': "Импорт PDF не поддерживается. Экспортируйте план в DXF из вашей CAD-программы.",
   'cad.parseError': "Не удалось разобрать файл DXF",
   'cad.readError': "Не удалось прочитать файл",
+  "cad.drawnThrough": "{n} элементов с раскрытыми блоками",
   "cad.read.empty": "Файл пустой.",
   "cad.read.notCad": "Это не чертёж DXF или DWG.",
   "cad.read.binaryDxf": "Это двоичный DXF, он не читается. Сохраните его как текстовый DXF (ASCII) или откройте DWG.",

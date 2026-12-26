@@ -2017,6 +2017,7 @@ const tr: Translations = {
   'cad.unsupported.pdf': 'PDF içe aktarma desteklenmiyor. Planı CAD yazılımınızdan DXF olarak dışa aktarın.',
   'cad.parseError': 'DXF dosyası ayrıştırılamadı',
   'cad.readError': 'Dosya okunamadı',
+  "cad.drawnThrough": "bloklar açılınca {n} parça",
   "cad.read.empty": "Dosya boş.",
   "cad.read.notCad": "Bu bir DXF veya DWG çizimi değil.",
   "cad.read.binaryDxf": "Bu ikili (binary) bir DXF ve okunmuyor. Metin (ASCII) DXF olarak kaydedin veya DWG dosyasını açın.",

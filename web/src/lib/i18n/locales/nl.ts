@@ -2584,6 +2584,7 @@ const nl: Translations = {
   "cad.unsupported.pdf": "PDF-import wordt niet ondersteund. Exporteer de plattegrond als DXF vanuit je CAD-software.",
   "cad.parseError": "Het DXF-bestand kon niet worden verwerkt",
   "cad.readError": "Het bestand kon niet worden gelezen",
+  "cad.drawnThrough": "{n} delen met de blokken uitgetekend",
   "cad.read.empty": "Het bestand is leeg.",
   "cad.read.notCad": "Dit is geen DXF- of DWG-tekening.",
   "cad.read.binaryDxf": "Dit is een binaire DXF, die niet wordt gelezen. Sla hem op als tekst-DXF (ASCII) of open de DWG.",

@@ -2010,6 +2010,7 @@ const de: Translations = {
   'cad.unsupported.pdf': 'Der Import von PDF wird nicht unterstützt. Exportieren Sie den Plan aus Ihrer CAD-Software als DXF.',
   'cad.parseError': 'Die DXF-Datei konnte nicht eingelesen werden',
   'cad.readError': 'Die Datei konnte nicht gelesen werden',
+  "cad.drawnThrough": "{n} Teile mit aufgelösten Blöcken",
   "cad.read.empty": "Die Datei ist leer.",
   "cad.read.notCad": "Das ist keine DXF- oder DWG-Zeichnung.",
   "cad.read.binaryDxf": "Das ist eine binäre DXF-Datei, die nicht gelesen wird. Speichern Sie sie als Text-DXF (ASCII) oder öffnen Sie die DWG.",

@@ -2303,6 +2303,7 @@ const id: Translations = {
   'cad.unsupported.pdf': "Impor PDF tidak didukung. Ekspor denah sebagai DXF dari perangkat lunak CAD Anda.",
   'cad.parseError': "Berkas DXF tidak dapat diurai",
   'cad.readError': "Berkas tidak dapat dibaca",
+  "cad.drawnThrough": "{n} potongan dengan blok digambar",
   "cad.read.empty": "Berkas kosong.",
   "cad.read.notCad": "Ini bukan gambar DXF atau DWG.",
   "cad.read.binaryDxf": "Ini DXF biner, yang tidak dapat dibaca. Simpan sebagai DXF teks (ASCII) atau buka DWG-nya.",
