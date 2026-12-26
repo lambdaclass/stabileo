@@ -17,8 +17,8 @@ export interface KllReductionInputs {
 }
 
 export interface KllReductionRule {
-  /** The prefix of the code's messages: `.notPermitted`, `.slabSpan`, `.assembly`, `.garage`, `.garageMulti`, `.heavy`, `.heavyMulti`, `.below`, `.applied`, `.appliedFloor`. */
-  key: string;
+  /** The prefix of the code's messages, one for each of `KLL_REASONS`. */
+  prefix: string;
   thresholdM2: number;
   heavyKNm2: number;
   /** Whether assembly keeps its load only up to the heavy limit (BNBC 2.3.13.4 a) or always (ASCE 7 §4.7.5). */
@@ -26,12 +26,15 @@ export interface KllReductionRule {
   refs: { table: ClauseRef[]; general: ClauseRef; kll: ClauseRef; heavy: ClauseRef; garage: ClauseRef; assembly: ClauseRef; slab: ClauseRef };
 }
 
+export const KLL_REASONS = ['notPermitted', 'slabSpan', 'assembly', 'garage', 'garageMulti', 'heavy', 'heavyMulti', 'below', 'applied', 'appliedFloor'] as const;
+type KllReason = (typeof KLL_REASONS)[number];
+
 export const ONE_FLOOR_SHARE = 0.5;
 export const FLOORS_SHARE = 0.4;
 
 export function reduceByKll(i: KllReductionInputs, r: KllReductionRule): { lKNm2: number; refs: ClauseRef[]; reason: EngineMessage } {
   const lo = i.loKNm2, multi = i.floorsSupported >= 2;
-  const none = (key: string, refs: ClauseRef[], params?: Record<string, number>) => ({ lKNm2: lo, refs, reason: msg(`${r.key}.${key}`, params) });
+  const none = (key: KllReason, refs: ClauseRef[], params?: Record<string, number>) => ({ lKNm2: lo, refs, reason: msg(`${r.prefix}.${key}`, params) });
   const slab = i.slab?.kind === 'oneWay' ? i.slab : undefined;
   const span = slab?.spanM;
   const spanKnown = span !== undefined && Number.isFinite(span) && span > 0;
@@ -43,9 +46,9 @@ export function reduceByKll(i: KllReductionInputs, r: KllReductionRule): { lKNm2
     const raw = lo * (0.25 + 4.57 / Math.sqrt(kllAt)), floor = (multi ? FLOORS_SHARE : ONE_FLOOR_SHARE) * lo;
     return { l: Math.min(lo, Math.max(raw, floor)), reaches: true, raw, floor };
   };
-  const byTwenty = (ref: ClauseRef, key: string, params: Record<string, number> = {}) => {
+  const byTwenty = (ref: ClauseRef, key: KllReason, params: Record<string, number> = {}) => {
     const l = Math.max(0.8 * lo, general().l);
-    return { lKNm2: l, refs: [ref, r.refs.general, ...spanRefs], reason: msg(`${r.key}.${key}`, { ...params, l: round(l, 3) }) };
+    return { lKNm2: l, refs: [ref, r.refs.general, ...spanRefs], reason: msg(`${r.prefix}.${key}`, { ...params, l: round(l, 3) }) };
   };
   if (i.noReduction) return none('notPermitted', r.refs.table);
   if ((i.elementKind === 'other' && !i.slab) || (slab && !spanKnown)) return none('slabSpan', [r.refs.slab]);
@@ -60,7 +63,7 @@ export function reduceByKll(i: KllReductionInputs, r: KllReductionRule): { lKNm2
   if (!g.reaches) return none('below', refs, { kll, at: round(area, 1), kllAt: round(kllAt, 1), threshold: r.thresholdM2 });
   return {
     lKNm2: g.l, refs,
-    reason: msg(`${r.key}.${g.raw < g.floor ? 'appliedFloor' : 'applied'}`, {
+    reason: msg(`${r.prefix}.${g.raw < g.floor ? 'appliedFloor' : 'applied'}`, {
       kll, at: round(area, 1), kllAt: round(kllAt, 1), lo: round(lo, 3), l: round(g.l, 3), floorFactor: multi ? FLOORS_SHARE : ONE_FLOOR_SHARE,
     }),
   };

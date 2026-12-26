@@ -117,7 +117,7 @@ const messages: Translations = {
   "loads.bd.wind.derivation.location": "{location}: V = {v} m/s (таблица 6.2.8).",
   "loads.bd.wind.derivation.typed": "V = {v} m/s, задано в проекте (рисунок 6.2.1).",
   "loads.bd.wind.derivation.qh": "Категория {category}: I = {i}; тип местности {exposure}, h = {h} m: Kh = {kh}, Kzt = {kzt}, Kd = {kd}, qh = {qh} N/m²; G = {g}, GCpi = ±{gcpi}.",
-  "loads.bd.wind.derivation.walls": "{dir}: L/B = {lb}, Cp = {cpw} s наветренной, {cpl} s подветренной, {cps} боковые (рисунок 6.2.6).",
+  "loads.bd.wind.derivation.walls": "{dir}: L/B = {lb}, Cp = {cpw} с наветренной, {cpl} с подветренной, {cps} боковые (рисунок 6.2.6).",
   "loads.bd.wind.derivation.cases": "Загружения по рисунку 6.2.9 ({set}): {count}.",
   "loads.bd.wind.assumption.exposure": "Принят тип местности {exposure}.",
   "loads.bd.wind.note.categoryI": "Категория I принимает I = 0,87; в циклоноопасных районах с V выше 44 m/s таблица 6.2.9 допускает 0,77.",
