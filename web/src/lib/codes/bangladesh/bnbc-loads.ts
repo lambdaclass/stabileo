@@ -1,10 +1,8 @@
 import { deferred } from '../../utils/deferred';
-import type { ElementKind, OccupancyEntry, PartitionLiveAllowance } from '../cirsoc101/live-loads';
-import { K_LL } from '../cirsoc101/live-loads';
+import type { OccupancyEntry, PartitionLiveAllowance } from '../cirsoc101/live-loads';
 import type { RoofLiveInputs, RoofLiveResult } from '../cirsoc101/roof-live';
-import type { SlabReductionBasis } from '../families/load-codes';
-import { msg, round, type EngineMessage } from '../message';
-import type { ClauseRef } from '../regulation';
+import { reduceByKll, type KllReductionInputs, type KllReductionRule } from '../families/kll-reduction';
+import { msg, round } from '../message';
 import { loadsProfile } from '../../code-profiles/registry';
 import { occupancyRows } from '../../code-profiles/adapters/occupancies';
 import { BNBC } from './refs';
@@ -27,60 +25,17 @@ export const findBdOccupancy = (key: string) => bdOccupancies().find((o) => o.ke
 
 export const THRESHOLD_M2 = 37.16;
 export const HEAVY_LIMIT_KNM2 = 4.8;
-export const ONE_FLOOR_SHARE = 0.5;
-export const FLOORS_SHARE = 0.4;
 
-export interface BdReductionInputs {
-  loKNm2: number; tributaryAreaM2: number; elementKind: ElementKind; floorsSupported: number;
-  slab?: SlabReductionBasis;
-  passengerGarage: boolean; publicAssembly: boolean; noReduction: boolean;
-}
+const RULE: KllReductionRule = {
+  key: 'loads.bd.reduction', thresholdM2: THRESHOLD_M2, heavyKNm2: HEAVY_LIMIT_KNM2, assembly: 'upToHeavy',
+  refs: {
+    table: [T623, BNBC('2.3.13.4', 'special occupancies')], general: GENERAL, kll: T627, heavy: BNBC('2.3.13.2', 'heavy live loads'),
+    garage: BNBC('2.3.13.3', 'passenger car garages'), assembly: BNBC('2.3.13.4', 'special occupancies'), slab: BNBC('2.3.13.5', 'limitations on one-way slabs'),
+  },
+};
 
-/**
- * Sec 2.3.13: L = Lo (0.25 + 4.57/√(KLL AT)) where KLL AT reaches 37.16 m², not below 0.5 Lo for one floor and 0.4 Lo
- * for more; above 4.80 kN/m² and in passenger car garages only by 20 % for two floors or more; none in assembly of
- * 4.80 kN/m² or less, in cyclone shelters and in the rows the table marks; a one-way slab's AT at most 1.5 span².
- */
-export function reduceBd(i: BdReductionInputs): { lKNm2: number; refs: ClauseRef[]; reason: EngineMessage } {
-  const lo = i.loKNm2, multi = i.floorsSupported >= 2;
-  const none = (key: string, refs: ClauseRef[], params?: Record<string, number>) => ({ lKNm2: lo, refs, reason: msg(key, params) });
-  const slab = i.slab?.kind === 'oneWay' ? i.slab : undefined;
-  const span = slab?.spanM;
-  const spanKnown = span !== undefined && Number.isFinite(span) && span > 0;
-  const area = slab && spanKnown ? Math.min(i.tributaryAreaM2, 1.5 * span ** 2) : i.tributaryAreaM2;
-  const kll = K_LL[slab ? 'other' : i.elementKind], kllAt = kll * Math.max(0, area);
-  const spanRefs = slab ? [BNBC('2.3.13.5', 'limitations on one-way slabs')] : [];
-  const general = () => {
-    if (!(kllAt >= THRESHOLD_M2)) return { l: lo, reaches: false, raw: lo, floor: lo };
-    const raw = lo * (0.25 + 4.57 / Math.sqrt(kllAt)), floor = (multi ? FLOORS_SHARE : ONE_FLOOR_SHARE) * lo;
-    return { l: Math.min(lo, Math.max(raw, floor)), reaches: true, raw, floor };
-  };
-  const byTwenty = (ref: ClauseRef, key: string, params: Record<string, number> = {}) => {
-    const l = Math.max(0.8 * lo, general().l);
-    return { lKNm2: l, refs: [ref, GENERAL, ...spanRefs], reason: msg(key, { ...params, l: round(l, 3) }) };
-  };
-  if (i.noReduction) return none('loads.bd.reduction.notPermitted', [T623, BNBC('2.3.13.4', 'special occupancies')]);
-  if ((i.elementKind === 'other' && !i.slab) || (slab && !spanKnown)) return none('loads.bd.reduction.slabSpan', [BNBC('2.3.13.5', 'limitations on one-way slabs')]);
-  if (i.publicAssembly && lo <= HEAVY_LIMIT_KNM2 + 1e-9) return none('loads.bd.reduction.assembly', [BNBC('2.3.13.4', 'special occupancies')], { limit: HEAVY_LIMIT_KNM2 });
-  if (i.passengerGarage) {
-    const ref = BNBC('2.3.13.3', 'passenger car garages');
-    return multi ? byTwenty(ref, 'loads.bd.reduction.garageMulti') : none('loads.bd.reduction.garage', [ref]);
-  }
-  if (lo > HEAVY_LIMIT_KNM2 + 1e-9) {
-    const ref = BNBC('2.3.13.2', 'heavy live loads');
-    const params = { lo: round(lo, 2), limit: HEAVY_LIMIT_KNM2 };
-    return multi ? byTwenty(ref, 'loads.bd.reduction.heavyMulti', params) : none('loads.bd.reduction.heavy', [ref], params);
-  }
-  const refs = [GENERAL, T627, ...spanRefs];
-  const g = general();
-  if (!g.reaches) return none('loads.bd.reduction.below', refs, { kll, at: round(area, 1), kllAt: round(kllAt, 1), threshold: THRESHOLD_M2 });
-  return {
-    lKNm2: g.l, refs,
-    reason: msg(g.raw < g.floor ? 'loads.bd.reduction.appliedFloor' : 'loads.bd.reduction.applied', {
-      kll, at: round(area, 1), kllAt: round(kllAt, 1), lo: round(lo, 3), l: round(g.l, 3), floorFactor: multi ? FLOORS_SHARE : ONE_FLOOR_SHARE,
-    }),
-  };
-}
+/** Sec 2.3.13, with Sec 2.3.13.4 (a) keeping public assembly whole up to 4.80 kN/m² and cyclone shelters whole. */
+export const reduceBd = (i: KllReductionInputs) => reduceByKll(i, RULE);
 
 /** Table 6.2.4, by the slope as rise over run: flat roofs take Table 6.2.3's 1.00 kN/m². */
 export function roofTableLoad(slopePercent: number): number {
