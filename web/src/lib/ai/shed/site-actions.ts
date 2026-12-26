@@ -98,7 +98,8 @@ export function addWind(at: ShedAtSite, mirrored: Record<Axis, boolean>, book: P
 
 const groundSnowOf = (at: ShedAtSite, id: string): number | undefined => {
   const field = SITE_FIELDS[id]?.find((f) => f.param === 'ground_snow_kn_m2');
-  return field ? Number(at.site.codes[id]?.[field.key] ?? field.fallback ?? 0) : undefined;
+  const given = field && (at.site.codes[id]?.[field.key] ?? field.fallback);
+  return field && (given !== undefined || field.required) ? Number(given ?? 0) : undefined;
 };
 
 export interface ShedSnow { roof: SnowOnRoof; input: Partial<SnowInput>; adapterId: string; codeInput: Record<string, unknown> }

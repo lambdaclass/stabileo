@@ -140,6 +140,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         peru: { own: /^Assembly: grandstands/, prefix: 'pe_', tables: true },
         bangladesh: { own: /^Access floor systems: office use/, prefix: 'bd_', tables: true },
         pakistan: { own: /^Access floor/, prefix: 'pk_', tables: true },
+        chile: { own: /^Offices: private, without equipment/, prefix: 'cl_', tables: true },
       };
       for (const [family, { own, prefix, tables }] of Object.entries(families)) {
         await page.getByTestId('al-family').selectOption(family);
@@ -453,6 +454,58 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('bd-basis-category'), 'the category survives reopening').toHaveValue('III');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('bd-seismic-town')).toHaveValue('Chittagong');
+    });
+
+    test('NCh: wind, snow and earthquake of Santiago from latitude, altitude and commune, combined by NCh 3171', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('chile');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('cl_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('cl-wind-missing')).toBeVisible();
+      await page.getByTestId('cl-wind-latitude').fill('33,45');
+      await page.getByTestId('cl-wind-altitude').fill('570');
+      await expect(page.getByTestId('cl-wind-latitude'), 'a decimal comma stays as typed').toHaveValue('33,45');
+      await expect(page.getByTestId('cl-wind-preview')).toContainText('zone III-A: V = 34 m/s');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 34');
+
+      await alSection(page, 'snow');
+      await page.getByTestId('al-enable-snow').check();
+      await expect(page.getByTestId('cl-snow-preview'), 'pg of the place given for the wind').toContainText('0.25 =');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('cl-seismic-missing')).toBeVisible();
+      await page.getByTestId('cl-region').selectOption('Metropolitana de Santiago');
+      await page.getByTestId('cl-comuna').selectOption('Metropolitana de Santiago/Santiago');
+      await expect(page.getByTestId('cl-zone')).toHaveValue('2');
+      await page.getByTestId('cl-site').selectOption('C');
+      await expect(page.getByTestId('cl-seismic-preview')).toContainText('A₀ = 0.3 g');
+
+      await alSection(page, 'combos');
+      await page.getByTestId('cl-basis-category').selectOption('III');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('NCh');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names.filter((n) => /^Seismic/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.6 W')), 'NCh 3171 9.1.1 (6)').toBe(true);
+      expect(combos.some((n) => /^1\.2 D \+ 1\.4 E .*0\.2 S/.test(n)), 'NCh 3171 9.1.1 (5)').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('chile');
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('cl-comuna'), 'the commune survives reopening').toHaveValue('Metropolitana de Santiago/Santiago');
     });
 
     test('BCP 2021: wind of Section 1609.3 and the ASCE 7-16 equivalent lateral force from SS and S1, combined by Section 1605.1', async ({ pro: page }) => {
