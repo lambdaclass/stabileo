@@ -23,7 +23,7 @@ import { eigenDivisionsOf } from '../engine/analysis-settings';
 import { MODEL_ARG, SERVER_VERSION, sig, type McpTool } from './tool';
 
 type Claim = {
-  quantity: 'reaction' | 'reactions_sum' | 'displacement' | 'member_force' | 'frequency' | 'buckling_factor';
+  quantity: 'reaction' | 'reactions_sum' | 'displacement' | 'member_force' | 'member_deflection' | 'frequency' | 'buckling_factor';
   node?: number; member?: number; component?: string; at?: 'absmax' | 'max' | 'min' | 'start' | 'end';
   case?: number | string; combination?: number | string; mode?: number; direction?: 'x' | 'y' | 'z';
   value: number; tolerance_pct?: number; tolerance_abs?: number;
