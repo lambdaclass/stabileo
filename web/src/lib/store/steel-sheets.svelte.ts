@@ -3,6 +3,7 @@
  * belongs to the model and the results on screen. A profile changed in the sheet is an edit like
  * any other, so the check it showed is out of date until the model is solved and checked again.
  */
+import { nextTurn, pageDrawn } from '../utils/page-turn';
 import { bindSteelOfSheet } from './design-code-choice';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
@@ -82,7 +83,6 @@ export function setCutSettings(patch: { waste?: number; stock?: number; round?: 
   patchOwnDesignData({ steelSheets: { ...d, cut: { ...d?.cut, ...patch } } });
 }
 
-const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** The Calculate button's solve; true when it solved and the design can read every combination. */
 export async function solveAsCalculate(): Promise<boolean> {
@@ -94,23 +94,12 @@ const WORK_MS = 50;
 
 class Stopped extends Error {}
 
-/** Let the page draw once: on the next frame, or after a short timer where frames do not come (a hidden tab). */
-function drawn(): Promise<void> {
-  return new Promise((resolve) => {
-    let done = false;
-    const go = () => { if (!done) { done = true; setTimeout(resolve, 0); } };
-    const raf = (globalThis as { requestAnimationFrame?: (cb: () => void) => number }).requestAnimationFrame;
-    if (raf) raf(go);
-    setTimeout(go, raf ? 50 : 0);
-  });
-}
-
 /** How long the background readings (proposals, candidates, the unified plan) work between two frames, ms. */
 const SLICE_MS = 8;
 
 /** The next slice the background readings may work in, and until when: a fixed stretch after the page has drawn, so they keep pace while the 3D view draws every frame. */
 async function nextSlice(): Promise<number> {
-  await drawn();
+  await pageDrawn();
   return performance.now() + SLICE_MS;
 }
 
@@ -237,7 +226,7 @@ function createSteelSheets() {
     proposing = { done: 0, total: groups.length };
     const out = new Map<string, Proposal | null>();
     for (const g of groups) {
-      await nextFrame();
+      await nextTurn();
       if (run !== proposalRun) return;
       if (!fresh() || !readable()) { proposing = null; return; }
       try {
@@ -288,7 +277,7 @@ function createSteelSheets() {
         // Only the solve's own results may change across it: a model edited meanwhile stops the run.
         if (solving && (modelStore.loadEpoch !== at.epoch || modelStore.modelVersion !== at.version)) throw new Stopped();
         progress = { stage, done: 0, total: 0, round: rounds ? round : null };
-        await drawn();
+        await pageDrawn();
         if (run !== paceRun || modelStore.loadEpoch !== began) throw new Stopped();
         at = now();
         solving = stage === 'solving';
@@ -301,7 +290,7 @@ function createSteelSheets() {
           while (!r.done && performance.now() < until) { r = it.next(); if (!r.done && r.value) seen = r.value; }
           if (r.done) { if (run !== paceRun) throw new Stopped(); return r.value; }
           if (seen && progress) progress = { ...progress, done: seen.done, total: seen.total };
-          await drawn();
+          await pageDrawn();
           if (!live()) throw new Stopped();
         }
       },

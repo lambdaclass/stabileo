@@ -25,6 +25,7 @@
    * each carries a glyph, a number and a word, so the state survives the colour being removed.
    * They are not chips on a saturated background; the emphasis is weight and order.
    */
+  import { pageDrawn } from '../../../lib/utils/page-turn';
   import { t, tp } from '../../../lib/i18n';
   import { verificationStore } from '../../../lib/store';
   import ActiveConcreteCode from './ActiveConcreteCode.svelte';
@@ -98,7 +99,7 @@
     opening3d = true;
     // Held across a frame so the pending state actually paints: the build is synchronous and can
     // take a noticeable moment on a large model.
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await pageDrawn();
     try {
       const res = openRebar3D({
         author: detailingAuthor.resolve(t('detailing.doc.unnamedAuthor')),

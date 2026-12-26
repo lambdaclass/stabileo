@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AI_MODES, MODE_NOTE, slashMode } from '../modes';
-import { SCOPE_NOTE } from '../capabilities';
+import { SCOPE_KEPT_NOTE, SCOPE_NOTE } from '../capabilities';
 import { buildModel } from '../browser-provider';
 
 describe('a mode named with a slash', () => {
@@ -135,6 +135,11 @@ describe('a mode chosen in the composer', () => {
     await ask('put a column at midspan', {});
     expect(bodies[0]!.tools!.map((t) => t.name)).not.toContain('choose_scope');
     bodies = answers(PORTAL);
+    for (const kept of ['modify', 'adapt'] as const) {
+      await ask('and another one', { keepsScope: kept });
+      expect(JSON.stringify(bodies.at(-1)!.messages)).toContain(SCOPE_KEPT_NOTE[kept].slice(0, 140));
+    }
+    bodies.length = 1;
     await ask('a portal frame', { mayAskScope: true }, null);
     expect(bodies[0]!.tools!.map((t) => t.name)).not.toContain('choose_scope');
   });

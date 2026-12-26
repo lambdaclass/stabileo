@@ -400,7 +400,7 @@ export interface BuildOptions {
   /** The AI may first put to the person whether to change the model or build it again. */
   mayAskScope?: boolean;
   /** The person already chose, in this conversation, to have only what they ask changed. */
-  keepsScope?: boolean;
+  keepsScope?: 'modify' | 'adapt';
   /** The model sent is not the one on the canvas: only tools that answer with a whole model work on it. */
   detached?: boolean;
 }

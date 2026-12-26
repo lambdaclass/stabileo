@@ -4,6 +4,7 @@
  * format and numbering, each with the title block from `ProjectInfo` and the rótulo. Exports a zip
  * of DXF (one per sheet) and one PDF.
  */
+import { nextTurn } from '../utils/page-turn';
 import { i18n } from '../i18n';
 import { tAt, ensureLocale } from '../i18n/store.svelte';
 import { modelStore } from './model.svelte';
@@ -119,7 +120,7 @@ export async function projectSheetSetAsync(doc: DocumentModel | null, projectNam
   for (const [i, e] of entries.entries()) {
     if (opts.signal?.aborted) return null;
     opts.onProgress?.(i, entries.length, e);
-    await new Promise((r) => setTimeout(r, 0));
+    await nextTurn();
     if (opts.signal?.aborted) return null;
     drawings.push(...entryDrawings(doc, projectName, e, named, details));
   }

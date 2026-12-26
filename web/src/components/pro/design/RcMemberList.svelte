@@ -27,6 +27,7 @@
    * `unknown` is rendered, always. Hiding it would tell someone their building has no columns
    * because they have not pressed Compute demands yet.
    */
+  import { pageDrawn } from '../../../lib/utils/page-turn';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store/model.svelte';
   import { verificationStore } from '../../../lib/store';
@@ -200,7 +201,7 @@
     opening3d = true;
     // Yielded so the pending label paints: the document build is synchronous and takes a
     // noticeable moment on a large model.
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await pageDrawn();
     try {
       const res = openRebar3D({
         author: detailingAuthor.resolve(t('detailing.doc.unnamedAuthor')),

@@ -116,6 +116,47 @@ test.describe('Changing a model without building it again', () => {
   });
 });
 
+const CRANE_WAYS = tool('choose_scope', { modify: 'Add the runway beams on brackets', keep: 'trusses, purlins, bracing and loads', affected: 'the 6 columns', adapt: 'Add the runway beams and give the 6 columns a crane leg up to them', rebuild: 'A new shed with its crane', recommended: 'adapt', interpretation: 'Three ways.' });
+const CRANE = tool('edit_model', { changes: [{ do: 'add', what: 'crane', data: { rail_height_m: 4.5, columns: 'latticed', width_m: 0.6 } }], interpretation: 'A crane on the shed.' });
+/** What the replay hides at each step, kept as it plays. */
+const watchReplay = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __totals: string[] };
+  w.__totals = [];
+  new MutationObserver(() => {
+    const said = document.querySelector('[data-testid="ai-build-status-progress"]')?.textContent?.trim();
+    if (said) w.__totals.push(said.split('/')[1]!.trim());
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+});
+
+async function addsCraneAdaptingColumns(page: Page) {
+  const sent = await shed(page, [CRANE_WAYS, CRANE]);
+  const before = await project(page), was = bars(before);
+  await ask(page, 'Add an overhead crane');
+  await expect(page.getByTestId('ai-scope-affected')).toContainText('the 6 columns', { timeout: 40_000 });
+  await expect(page.getByTestId('ai-scope-adapt')).toHaveClass(/first/);
+  await page.getByTestId('ai-live-toggle').check();
+  await watchReplay(page);
+  await page.getByTestId('ai-scope-adapt').click();
+  await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 40_000 });
+  expect(sent.at(-1)!.body).toContain('The elements to adapt: the 6 columns');
+  await expect(page.getByTestId('ai-build-status-progress')).toHaveCount(0, { timeout: 15_000 });
+  const after = await project(page), now = bars(after);
+  const touched = [...now].filter(([id, b]) => b !== was.get(id)).length;
+  const totals = new Set(await page.evaluate(() => (window as unknown as { __totals: string[] }).__totals));
+  expect([...totals], 'only the new and changed pieces go up').toEqual([String(touched)]);
+  expect(touched).toBeLessThan(now.size);
+  const z = new Map(before.nodes.map(([id, n]) => [id, n.z ?? 0]));
+  for (const [id, e] of before.elements) if (Math.min(z.get(e.nodeI)!, z.get(e.nodeJ)!) >= SHED.clear_height_m) expect(now.get(id), `roof member ${id}`).toBe(was.get(id));
+  await apply(page);
+  await expect(chat(page).locator('.tone-error')).toHaveCount(0);
+}
+
+test.describe('Adding what changes other elements', () => {
+  test('@smoke a crane on a shed that is there: the middle way is suggested, says what it affects, and only that is drawn', async ({ pro: page }) => {
+    await addsCraneAdaptingColumns(page);
+  });
+});
+
 test.describe('Model, review, correct, in that order', () => {
   test('@smoke the review leaves what to do next, and a model changed after it can be corrected from the one reviewed or reviewed again', async ({ pro: page }) => {
     const sent = await shed(page, [LONGER], LIGHT);
@@ -124,7 +165,6 @@ test.describe('Model, review, correct, in that order', () => {
     await reviewed(page, 1);
     expect(sent, 'the review spends no AI').toHaveLength(1);
     await expect(page.getByTestId('ai-fix-review')).toBeVisible();
-    await expect(page.getByTestId('ai-fix-steel')).toBeVisible();
 
     const atReview = await ids(page);
     await moveOne(page);
@@ -136,6 +176,8 @@ test.describe('Model, review, correct, in that order', () => {
     await expect(page.getByTestId('ai-stale')).toBeVisible();
     expect(sent, 'nothing is sent until they choose').toHaveLength(1);
     await page.getByTestId('ai-stale-continue').click();
+    expect(sent, 'nor until they say how far to go').toHaveLength(1);
+    await page.getByTestId('ai-scope-modify').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 40_000 });
     await expect(page.getByTestId('ai-from-reviewed')).toBeVisible();
     await expect(page.getByTestId('ai-footprint'), 'the person\'s own edit is not counted as the AI\'s').toContainText(/^\s*6 \D/);
@@ -143,7 +185,7 @@ test.describe('Model, review, correct, in that order', () => {
     await page.getByTestId('ai-discard').click();
     await expect(page.getByTestId('ai-apply')).toHaveCount(0);
     expect(await ids(page), 'discarded, the model on the canvas is back').toEqual(edited);
-    await expect(page.getByTestId('ai-fix-steel')).toBeVisible();
+    await expect(page.getByTestId('ai-fix-review')).toBeVisible();
 
     await page.getByTestId('ai-fix-review').click();
     await page.getByTestId('ai-stale-review').click();
@@ -153,19 +195,45 @@ test.describe('Model, review, correct, in that order', () => {
     expect(sent).toHaveLength(2);
   });
 
-  test('@slow after a correction the review is offered again, and it leaves fewer things to fix', async ({ pro: page }) => {
-    await shed(page, [LONGER], LIGHT);
+  test('@slow one correction goes on by itself: the AI\'s part is applied, the profiles are sized and the model reviewed again, with less left to fix', async ({ pro: page }) => {
+    const sent = await shed(page, [LONGER, words('Nothing more I can change this way.')], LIGHT);
     await page.getByTestId('ai-review-now').click();
     await reviewed(page, 1);
-    await page.getByTestId('ai-fix-steel').click();
-    await reviewed(page, 2);
-    await expect(page.getByTestId('ai-fix-steel')).toHaveCount(0);
     const fails = (k: number) => page.getByTestId('ai-senior-review').nth(k).locator('.item.s-fail').count();
-    expect(await fails(1)).toBeLessThan(await fails(0));
     await page.getByTestId('ai-fix-review').click();
+    await page.getByTestId('ai-scope-modify').click();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 40_000 });
+    expect(sent.at(-1)!.body).toContain('Do not add, move or take out elements');
     await apply(page);
-    await expect(page.getByTestId('ai-review-now')).toBeVisible();
-    await expect(page.getByTestId('ai-fix-review')).toHaveCount(0);
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
+    await expect.poll(() => page.getByTestId('ai-senior-review').count(), { timeout: 120_000 }).toBeGreaterThanOrEqual(3);
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
+    expect(await fails((await page.getByTestId('ai-senior-review').count()) - 1)).toBeLessThan(await fails(0));
+    await expect(page.locator('[data-testid="ai-senior-review"]').last()).not.toContainText('steel-g');
+    await expect(page.getByTestId('ai-apply')).toHaveCount(0);
+  });
+
+  test('@smoke started and then left out of sight, a review keeps its pace and is done when the person comes back', async ({ pro: page }) => {
+    await shed(page, [], LIGHT);
+    const took = await page.evaluate(async () => {
+      const done = () => !!document.querySelector('[data-testid="ai-senior-review"]') && !document.querySelector('[data-testid="ai-flow-run"]');
+      const later = window.setTimeout.bind(window);
+      (document.querySelector('[data-testid="ai-review-now"]') as HTMLElement).click();
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      window.requestAnimationFrame = () => 0;
+      const held = ((f: () => void, ms?: number, ...a: unknown[]) => later(f, Math.max(5_000, ms ?? 0), ...a)) as typeof window.setTimeout;
+      window.setTimeout = held;
+      document.dispatchEvent(new Event('visibilitychange'));
+      const from = performance.now();
+      while (performance.now() - from < 30_000) {
+        await new Promise((r) => later(r, 100));
+        if (performance.now() - from > 300 && done()) break;
+      }
+      return performance.now() - from;
+    });
+    expect(took, 'no step of it waits for a frame or a timer the browser holds back').toBeLessThan(15_000);
+    await expect(page.getByTestId('ai-fix-review')).toBeAttached();
   });
 
   test('@smoke a message that failed is sent again as it was, and one sent can be written again', async ({ pro: page }) => {
@@ -185,6 +253,10 @@ test.describe('Model, review, correct, in that order', () => {
 
 test.describe('The same on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('@smoke the middle way is chosen on a phone, and only the columns and the runway are drawn', async ({ pro: page }) => {
+    await addsCraneAdaptingColumns(page);
+  });
 
   test('@smoke the two ways, the draft and the review fit the panel and can be pressed', async ({ pro: page }) => {
     await changesOnlyTheColumns(page);

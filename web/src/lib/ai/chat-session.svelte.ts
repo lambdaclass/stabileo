@@ -17,6 +17,7 @@ import { savedChat, storeChat, type SavedChat } from './chat-archive';
 import type { ConfirmedReading } from '../plan-reading/stair-study';
 import type { Scope, ScopeSpec } from './capabilities/choose-scope';
 import type { Footprint } from './flow/footprint';
+import type { Repair } from './flow/repair';
 import type { ReviewedModel } from './flow/reviewed';
 import type { ReviewNow } from './flow/review-run';
 import type { Asked } from './flow/asked';
@@ -70,7 +71,7 @@ export interface ChatMessage {
   /** The service still holds a request of the account's: offered to be let go. */
   release?: 'offered' | 'running' | 'done';
   /** The two ways to take a change of the model, and the one the person chose. */
-  scope?: { spec: ScopeSpec; request: string; chosen: Scope | null };
+  scope?: { spec: ScopeSpec; request: string; chosen: Scope | null; repair?: { onReviewed: boolean } };
   /** What this draft does to the members of the model it was asked on; `whole`: it takes the place of all of them. */
   footprint?: Footprint & { whole: boolean };
   /** Names the review of `AiChatSession.reviewed`. */
@@ -119,6 +120,8 @@ export class AiChatSession {
   staleAsk = $state(false);
   /** The way changes are taken in this conversation, once the person chose it. */
   scope = $state<Scope | null>(null);
+  /** The correction of a review in course; none once the person asks for something else, cancels it or gives its draft up. */
+  repair: Repair | null = null;
   /** Where the app's own work on the model is: a review, the steel sheet. */
   runNow = $state<ReviewNow | null>(null);
   runAbort: AbortController | null = null;
@@ -284,6 +287,7 @@ export class AiChatSession {
     this.reviewed = null;
     this.staleAsk = false;
     this.scope = null;
+    this.repair = null;
     this.beforeDraft = null;
     this.generatedAs = null;
     this.lastSolverDiagnostics = [];

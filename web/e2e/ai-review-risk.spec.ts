@@ -73,7 +73,7 @@ test.describe('@slow The AI\'s review under the steel checks', () => {
 
     // The app's own review reads the profiles too, with no call to the AI.
     await page.getByTestId('ai-review-now').click();
-    const correct = page.getByTestId('ai-fix-steel');
+    const correct = page.getByTestId('ai-fix-review');
     await expect(correct).toBeVisible({ timeout: 120_000 });
     expect(reviews).toBe(0);
     // The AI's reading, asked for apart: nothing changes the checks under an answer on its way.
@@ -94,6 +94,7 @@ test.describe('@slow The AI\'s review under the steel checks', () => {
 
     // A correction cancelled midway: no new profiles, no success, the correction offered again.
     await correct.click();
+    await page.getByTestId('ai-scope-modify').last().click();
     await expect(page.getByTestId('ai-flow-run')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('ai-flow-cancel').click();
     await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 60_000 });
@@ -104,6 +105,7 @@ test.describe('@slow The AI\'s review under the steel checks', () => {
     // The correction run to its end: new profiles, and the review it adds has no failing member left.
     // The card above stays with the checks of the review it answered.
     await correct.click();
+    await page.getByTestId('ai-scope-modify').last().click();
     await expect(page.getByTestId('ai-senior-review')).toHaveCount(2, { timeout: 300_000 });
     await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
     expect(await columns()).not.toBe(before);

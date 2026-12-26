@@ -103,6 +103,34 @@ describe('the order an AI draft is revealed in', () => {
     expect(JSON.stringify(modelStore.snapshot())).toBe(before);
   });
 
+  it('with a part, hides and shows only that, and counts it alone', async () => {
+    draftBuilding(parseBuildingSpec(twoStoreys));
+    const [a, b] = [...modelStore.elements.keys()], slab = [...modelStore.quads.keys()].map((id) => `q${id}`).concat([...modelStore.plates.keys()].map((id) => `p${id}`))[0];
+    const only = { elements: new Set([a!, b!]), shells: new Set(slab ? [slab] : []) }, n = only.elements.size + only.shells.size;
+    const queue: Array<() => void> = [];
+    const done = playReplay({ schedule: (fn) => queue.push(fn), only });
+    expect(buildReplay.total).toBe(n);
+    expect([...viewVisibility.hidden!.elements].sort()).toEqual([a, b].sort());
+    while (queue.length) {
+      queue.shift()!();
+      for (const id of viewVisibility.hidden?.elements ?? []) expect(only.elements.has(id)).toBe(true);
+    }
+    await done;
+    expect(buildReplay.shown).toBe(n);
+    expect(viewVisibility.active).toBe(false);
+  });
+
+  it('one piece alone is shown going up, and nothing new plays nothing', async () => {
+    draftBuilding(parseBuildingSpec(twoStoreys));
+    const [a] = [...modelStore.elements.keys()];
+    void playReplay({ schedule: () => undefined, only: { elements: new Set([a!]), shells: new Set() } });
+    expect([...viewVisibility.hidden!.elements]).toEqual([a]);
+    finishReplay();
+    await playReplay({ schedule: () => undefined, only: { elements: new Set(), shells: new Set() } });
+    expect(buildReplay.playing).toBe(false);
+    expect(viewVisibility.active).toBe(false);
+  });
+
   it('finishReplay shows everything at once', async () => {
     draftBuilding(parseBuildingSpec(twoStoreys));
     const done = playReplay({ schedule: () => undefined });

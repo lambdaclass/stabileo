@@ -162,7 +162,7 @@ The user has an existing model on canvas:
 
 You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one, which takes its place.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
-For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes: pick what to change with where (by section, material, part, orientation and coordinates, or by the model's own ids) and give new members their end coordinates, which join them to the structure where they land; never write the whole model again with create_model to change part of it.
+For any other change to part of the model (an overhead crane, bracing, members to move, swap or take out), use edit_model with only what changes: pick what to change with where (by section, material, part, orientation and coordinates, or by the model's own ids) and give new members their end coordinates, which join them to the structure where they land; never write the whole model again with create_model to change part of it.
 Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}${c.resultsDigest ? `\n\n## The model's last results\n${c.resultsDigest}` : ''}`;
 }
 
@@ -226,7 +226,7 @@ const DESIGN_KNOWLEDGE = 'What the structural library advises (experimental; the
 
 const siteRule = (aids: ProjectAids) => `A shed's place is decisive too: it sets ${siteActions(aids)} the app loads it with, by this project's codes. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with each value read off those codes for that place. If the person leaves the choice to you, build without site rather than invent a place. The app loads a shed with no other action and by no other code: never say the model carries one that is not in this list.`;
 
-const CRANE_AND_COMPARE_RULES = "A shed with an overhead crane (puente grúa) is create_shed with crane: never runway beams added with edit_model, which land beside the columns instead of on them. If the rail or hook height or the capacity is not given, ask them among the questions. Up to about 10 t a bracket on solid columns; above it latticed columns, whose inner chord is the crane leg.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
+const CRANE_AND_COMPARE_RULES = "A new shed with an overhead crane (puente grúa) is create_shed with crane. For a crane on a shed that is already on the canvas use edit_model with {do:\"add\", what:\"crane\"}: the app puts the runway on the columns, adapts them as columns says and writes the crane's loads, and the rest of the shed stays; never write the runway beams or brackets one by one. If the rail or hook height or the capacity is not given, ask them among the questions. Up to about 10 t a bracket on solid columns; above it latticed columns, whose inner chord is the crane leg.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
 
 const proShedRules = (aids: ProjectAids) => `${siteRule(aids)}\n\n${CRANE_AND_COMPARE_RULES}`;
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageDrawn as nextFrame } from '../../lib/utils/page-turn';
   import { portal } from '../../lib/utils/portal';
   import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
@@ -379,7 +380,6 @@
    * next step (`working.cancelled`).
    */
   let working = $state<{ label: string; step: number; total: number; cancelled: boolean } | null>(null);
-  const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   /** Show a step and let it paint; false when the reader cancelled in the meantime. */
   async function stepTo(label: string, step: number, total: number): Promise<boolean> {
     if (working?.cancelled) return false;
