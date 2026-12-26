@@ -3,7 +3,7 @@
  * Each worker loads its own WASM instance and solves independently.
  *
  * Messages:
- *   { type: 'init', wasmModule: WebAssembly.Module }  → initialize WASM (pre-compiled module, structured-cloned)
+ *   { type: 'init', wasmModule: WebAssembly.Module, rehearse }  → initialize WASM (pre-compiled module, structured-cloned)
  *   { type: 'solve',   id: number, input: object }    → 2D solve (SolverInput wire object)
  *   { type: 'solve3d', id: number, input: object }    → 3D solve (SolverInput3D wire object)
  *   { type: 'pdelta3d', id, input, maxIter, tol }      → 3D P-Delta, one load set
@@ -23,6 +23,7 @@
 import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire, HARMONIC_WORKER_UNAVAILABLE } from './wasm-solver';
 import { nonlinearWorkerReply, nonlinearWorkerSession } from './nonlinear-worker-session';
 import { finishSolve3D } from './solve-finish';
+import { rehearse } from './engine-rehearsal';
 import { runBridgeJobInWorker, type BridgeEngine } from '../bridge/jobs';
 
 let solve_2d: ((input: any) => any) | null = null;
@@ -76,6 +77,7 @@ self.onmessage = async (e: MessageEvent) => {
 
       const instance = wasm.initSync({ module: msg.wasmModule }) as { memory?: WebAssembly.Memory } | undefined;
       wasmMemory = instance?.memory ?? null;
+      if (msg.rehearse) try { rehearse(wasm.solve_3d); } catch { /* a refusal here only leaves the bridges uncompiled */ }
       ready = true;
       self.postMessage({ type: 'ready' });
     } catch (err: any) {
