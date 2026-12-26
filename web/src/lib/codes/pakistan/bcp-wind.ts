@@ -1,7 +1,7 @@
 import type { Exposure } from '../cirsoc102/wind';
 import { internalPressureCoefficient } from '../cirsoc102/wind';
 import { derived, type ProvenancedValue } from '../regulation';
-import { msg, round } from '../message';
+import { msg, round, type EngineMessage } from '../message';
 import type { LevelMass, LoadPlanInput, PlanSink } from '../../engine/loads/load-plan';
 import { designPressure as sharedPressure, directionalWindCases, wallCp, windBuilding, withoutPartialWind } from '../families/directional-wind';
 import { invalidField } from '../families/code-input-guard';
@@ -70,15 +70,22 @@ export function planPkWind(input: LoadPlanInput, allLevels: LevelMass[], sink: P
   return withoutPartialWind(sink, none, (work) => planUnchecked(input, allLevels, work) ?? none);
 }
 
+/** What keeps the wind inputs from a plan: a value outside its options, no speed, or Kzt under 1. */
+export function windInputRefusal(wi: PkWindInput): EngineMessage | undefined {
+  const invalid = invalidField(wi, { speedRegion: [...WIND_REGIONS], exposure: [...PK_EXPOSURES], enclosure: [...PK_ENCLOSURES] });
+  if (invalid) return invalid;
+  if (!basicSpeed(wi)) return msg('loads.pk.wind.blocked.speed');
+  if (wi.kzt !== undefined && !(wi.kzt >= 1)) return msg('loads.pk.wind.blocked.kzt');
+  return undefined;
+}
+
 function planUnchecked(input: LoadPlanInput, allLevels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } | undefined {
   if (!input.wind?.enabled) return undefined;
   const wi = codeInput<PkWindInput>(input, PK_ADAPTER.wind);
   const { derivation, refs, unsupportedKeys, blockedKeys, assumptions } = sink;
-  const invalid = invalidField(wi, { speedRegion: [...WIND_REGIONS], exposure: [...PK_EXPOSURES], enclosure: [...PK_ENCLOSURES] });
-  if (invalid) { blockedKeys.push(invalid); return undefined; }
-  const speed = basicSpeed(wi);
-  if (!speed) { blockedKeys.push(msg('loads.pk.wind.blocked.speed')); return undefined; }
-  if (wi.kzt !== undefined && !(wi.kzt >= 1)) { blockedKeys.push(msg('loads.pk.wind.blocked.kzt')); return undefined; }
+  const refusal = windInputRefusal(wi);
+  if (refusal) { blockedKeys.push(refusal); return undefined; }
+  const speed = basicSpeed(wi)!;
   if (input.wind.structure && input.wind.structure.kind !== 'building') { unsupportedKeys.push(msg('loads.pk.wind.unsupported.otherStructure')); return undefined; }
   const b = windBuilding(input, allLevels);
   if (!b) { unsupportedKeys.push(msg('loadPlan.note.windEmptyRegion')); return undefined; }

@@ -1,7 +1,7 @@
 import type { Exposure } from '../cirsoc102/wind';
 import { internalPressureCoefficient } from '../cirsoc102/wind';
 import { derived, type ProvenancedValue } from '../regulation';
-import { msg, round } from '../message';
+import { msg, round, type EngineMessage } from '../message';
 import type { LevelMass, LoadPlanInput, PlanSink } from '../../engine/loads/load-plan';
 import { designPressure as sharedPressure, directionalWindCases, wallCp, windBuilding, withoutPartialWind } from '../families/directional-wind';
 import { invalidField } from '../families/code-input-guard';
@@ -70,16 +70,23 @@ export function planBdWind(input: LoadPlanInput, allLevels: LevelMass[], sink: P
   return withoutPartialWind(sink, none, (work) => planUnchecked(input, allLevels, work) ?? none);
 }
 
+/** What keeps the wind inputs from a plan: a value outside its options, a place Table 6.2.8 lacks, no speed, or Kzt under 1. */
+export function windInputRefusal(wi: BdWindInput, basis: BdBasisInput): EngineMessage | undefined {
+  const invalid = invalidField(wi, { exposure: [...EXPOSURES], enclosure: [...ENCLOSURES] }) ?? invalidField(basis, { category: [...CATEGORIES] });
+  if (invalid) return invalid;
+  if (wi.location !== undefined && place(wi.location)?.v === undefined) return msg('loads.bd.wind.blocked.location', { location: String(wi.location) });
+  if (!basicSpeed(wi)) return msg('loads.bd.wind.blocked.speed');
+  if (wi.kzt !== undefined && !(wi.kzt >= 1)) return msg('loads.bd.wind.blocked.kzt');
+  return undefined;
+}
+
 function planUnchecked(input: LoadPlanInput, allLevels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } | undefined {
   if (!input.wind?.enabled) return undefined;
   const wi = codeInput<BdWindInput>(input, BD_ADAPTER.wind);
   const { derivation, refs, unsupportedKeys, blockedKeys, assumptions } = sink;
-  const invalid = invalidField(wi, { exposure: [...EXPOSURES], enclosure: [...ENCLOSURES] }) ?? invalidField(codeInput<BdBasisInput>(input, BD_ADAPTER.basis), { category: [...CATEGORIES] });
-  if (invalid) { blockedKeys.push(invalid); return undefined; }
-  if (wi.location !== undefined && place(wi.location)?.v === undefined) { blockedKeys.push(msg('loads.bd.wind.blocked.location', { location: String(wi.location) })); return undefined; }
-  const speed = basicSpeed(wi);
-  if (!speed) { blockedKeys.push(msg('loads.bd.wind.blocked.speed')); return undefined; }
-  if (wi.kzt !== undefined && !(wi.kzt >= 1)) { blockedKeys.push(msg('loads.bd.wind.blocked.kzt')); return undefined; }
+  const refusal = windInputRefusal(wi, codeInput<BdBasisInput>(input, BD_ADAPTER.basis));
+  if (refusal) { blockedKeys.push(refusal); return undefined; }
+  const speed = basicSpeed(wi)!;
   if (input.wind.structure && input.wind.structure.kind !== 'building') { unsupportedKeys.push(msg('loads.bd.wind.unsupported.otherStructure')); return undefined; }
   const b = windBuilding(input, allLevels);
   if (!b) { unsupportedKeys.push(msg('loadPlan.note.windEmptyRegion')); return undefined; }

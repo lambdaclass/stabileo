@@ -4,12 +4,13 @@ import { frame, planInput, SEISMIC_ON } from '../../__tests__/family-plan-helper
 import type { CombinationInputs } from '../../cirsoc101/combinations';
 import { EngineMessageError } from '../../message';
 import { bdOccupancies, bdPartition, bdRoofLive, findBdOccupancy, reduceBd, roofReduced, roofTableLoad } from '../bnbc-loads';
-import { EXPOSURE, IMPORTANCE as WIND_IMPORTANCE, designPressure, kz, velocityPressure, wallCp } from '../bnbc-wind';
+import { EXPOSURE, IMPORTANCE as WIND_IMPORTANCE, designPressure, kz, velocityPressure, wallCp, windInputRefusal } from '../bnbc-wind';
+import { bdLowRise } from '../low-rise';
 import {
   SITE, SYSTEMS, ZONE_Z, designAcceleration, distributionK, eta, findSystem, liveShare, normalizedSpectrum, period, seismicDesignCategory, staticAllowed,
   storeyForces, systemRefusal, verticalFactor, zoneOf,
 } from '../bnbc-spectrum';
-import { bdLiveInMass } from '../bnbc-seismic';
+import { bdLiveInMass, seismicInputRefusal } from '../bnbc-seismic';
 import { bdService, bdStrength } from '../bnbc-combinations';
 import { PLACES, place, seismicPlaces, windPlaces } from '../places';
 import type { BdExposure } from '../inputs';
@@ -243,5 +244,35 @@ describe('the BNBC family plans a frame', () => {
     expect(iii / qh({ V: 50 })!).toBeCloseTo(1.15, 9);
     expect(keys(buildLoadPlan(planInput('bangladesh', { wind: windOn, codeInputs: {} })))).toContain('loads.bd.wind.blocked.speed');
     expect(keys(buildLoadPlan(planInput('bangladesh', { wind: windOn, codeInputs: { 'bnbc2020-wind': { location: 'Mongla' } } })))).toContain('loads.bd.wind.blocked.location');
+  });
+});
+
+describe('the shed path and the panels refuse the wind and seismic inputs the planner refuses', () => {
+  const shed = { wind: 'across', eaveM: 6, ridgeM: 8, meanRoofM: 7, alongM: 30, acrossM: 20, roof: 'duo', slopeDeg: 11, ontoHighWall: false, spanM: 20, enclosure: 'enclosed' } as const;
+  const lowRise = (wind: Record<string, unknown>) => bdLowRise(shed, { 'bnbc2020-wind': wind });
+  it('a stale exposure, a place Table 6.2.8 lacks and Kzt under 1 come back refused, not thrown or silently replaced', () => {
+    const blocked = (r: ReturnType<typeof lowRise>) => ('blocked' in r && r.blocked ? r.blocked.map((m) => m.key) : []);
+    expect(blocked(lowRise({ location: 'Dhaka', exposure: 'D' }))).toEqual(['loadPlan.blocked.invalidCodeInput']);
+    expect(blocked(lowRise({ location: 'Mongla', V: 60 }))).toEqual(['loads.bd.wind.blocked.location']);
+    expect(blocked(lowRise({ location: 'Dhaka', kzt: 0.9 }))).toEqual(['loads.bd.wind.blocked.kzt']);
+    expect(blocked(lowRise({}))).toEqual(['loads.bd.wind.blocked.speed']);
+    expect(blocked(lowRise({ location: 'Dhaka' }))).toEqual([]);
+    expect(windInputRefusal({ location: 'Dhaka' }, {})).toBeUndefined();
+  });
+  it('the seismic refusal reads what the planner reads: an unknown zone, a town Table 6.2.15 lacks, a site that needs a study, damping not above 0', () => {
+    expect(seismicInputRefusal({ bnbcZone: 5 as never }, {})?.key).toBe('loadPlan.blocked.invalidCodeInput');
+    expect(seismicInputRefusal({ location: 'Atlantis' }, {})?.key).toBe('loads.bd.seismic.blocked.location');
+    expect(seismicInputRefusal({}, {})?.key).toBe('loads.bd.seismic.blocked.zone');
+    expect(seismicInputRefusal({ bnbcZone: 2, site: 'S1' }, {})?.key).toBe('loads.bd.seismic.blocked.siteStudy');
+    expect(seismicInputRefusal({ bnbcZone: 2, damping: -6 }, {})?.key).toBe('loads.bd.seismic.blocked.damping');
+    expect(seismicInputRefusal({ location: 'Sylhet' }, {})).toBeUndefined();
+  });
+  it('a system the code forbids in Y does not block a plan that asks only for X', () => {
+    const at = (directions: { x: boolean; y: boolean }) => buildLoadPlan(planInput('bangladesh', {
+      model: frame(5, 6, 3), seismic: SEISMIC_ON(false),
+      codeInputs: { 'bnbc2020-seismic': { location: 'Sylhet', site: 'SD', system: 'C1', systemY: 'C6', directions } },
+    }));
+    expect(keys(at({ x: true, y: false }))).toEqual([]);
+    expect(keys(at({ x: true, y: true })).some((k) => k.startsWith('loads.bd.seismic.blocked.'))).toBe(true);
   });
 });

@@ -2,9 +2,10 @@
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
-  import { PERIOD_STRUCTURES, SEISMIC_DEFAULTS, SITE_CLASSES, ZONES, categoryOf, type BdSeismicInput, type PeriodStructure, type SeismicZone, type SiteClass } from '../../../../lib/codes/bangladesh/inputs';
-  import { IMPORTANCE, PERIOD, SITE, SYSTEMS, ZONE_Z, eta, isSpectrumSite, seismicDesignCategory, zoneOf } from '../../../../lib/codes/bangladesh/bnbc-spectrum';
+  import { BD_ADAPTER, PERIOD_STRUCTURES, SEISMIC_DEFAULTS, SITE_CLASSES, ZONES, categoryOf, type BdBasisInput, type BdSeismicInput, type PeriodStructure, type SeismicZone, type SiteClass } from '../../../../lib/codes/bangladesh/inputs';
+  import { IMPORTANCE, PERIOD, SITE, SYSTEMS, ZONE_Z, eta, seismicDesignCategory, zoneOf } from '../../../../lib/codes/bangladesh/bnbc-spectrum';
   import { place, seismicPlaces } from '../../../../lib/codes/bangladesh/places';
+  import { seismicInputRefusal } from '../../../../lib/codes/bangladesh/bnbc-seismic';
 
   let { value, onchange, codeInputs }: CodeInputProps<BdSeismicInput> = $props();
 
@@ -20,6 +21,7 @@
   const category = $derived(categoryOf({ codeInputs }));
   const town = $derived(place(v.location));
   const zone = $derived(town?.z !== undefined ? zoneOf(town.z) : v.bnbcZone);
+  const refusal = $derived(seismicInputRefusal(v, (codeInputs?.[BD_ADAPTER.basis] ?? {}) as BdBasisInput));
 </script>
 
 <div class="al-sub" data-testid="bd-seismic-input">
@@ -42,9 +44,8 @@
     <label class="al-field"><span class="al-label">ξ [%]</span>
       <input type="number" min="0" step="0.5" value={v.damping ?? ''} placeholder="5" oninput={(e) => set({ damping: num(e) })} data-testid="bd-seismic-damping" /></label>
   </div>
-  {#if zone === undefined}<p class="pk-warn" data-testid="bd-seismic-missing">{t('loads.bd.seismic.blocked.zone')}</p>
-  {:else if !isSpectrumSite(site)}<p class="pk-warn">{tp('loads.bd.seismic.blocked.siteStudy', { site })}</p>
-  {:else}<p class="pk-hint" data-testid="bd-seismic-preview">{tp('loads.bd.seismic.preview', { z: ZONE_Z[zone], i: IMPORTANCE[category], s: SITE[site].s, tb: SITE[site].tb, tc: SITE[site].tc, td: SITE[site].td, eta: eta(v.damping ?? SEISMIC_DEFAULTS.damping).toFixed(3), sdc: seismicDesignCategory(zone, site, category) })}</p>{/if}
+  {#if refusal}<p class="pk-warn" data-testid="bd-seismic-missing">{tp(refusal.key, refusal.params as Record<string, string | number>)}</p>
+  {:else if zone !== undefined}<p class="pk-hint" data-testid="bd-seismic-preview">{tp('loads.bd.seismic.preview', { z: ZONE_Z[zone], i: IMPORTANCE[category], s: SITE[site].s, tb: SITE[site].tb, tc: SITE[site].tc, td: SITE[site].td, eta: eta(v.damping ?? SEISMIC_DEFAULTS.damping).toFixed(3), sdc: seismicDesignCategory(zone, site, category) })}</p>{/if}
 </div>
 
 <div class="al-sub">

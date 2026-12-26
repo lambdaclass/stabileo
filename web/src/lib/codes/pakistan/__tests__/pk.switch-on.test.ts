@@ -5,7 +5,8 @@ import type { CombinationInputs } from '../../cirsoc101/combinations';
 import { EngineMessageError } from '../../message';
 import { LBF_KN, MPH, PSF } from '../../asce7/refs';
 import { findPkOccupancy, pkOccupancies, pkPartition, pkRoofLive, pkStorage, reducePk } from '../bcp-loads';
-import { basicSpeed, designPressure, kz, velocityPressure, wallCp } from '../bcp-wind';
+import { basicSpeed, designPressure, kz, velocityPressure, wallCp, windInputRefusal } from '../bcp-wind';
+import { pkLowRise } from '../low-rise';
 import { pkSpectrum, siteFa, siteFv, siteSpecificException } from '../bcp-spectrum';
 import { pkLiveInMass } from '../bcp-seismic';
 import { pkService, pkStrength } from '../bcp-combinations';
@@ -152,5 +153,25 @@ describe('the BCP family plans a frame', () => {
     expect(coast.factors.windQh!.value / qh).toBeCloseTo(1.44, 9);
     expect(keys(buildLoadPlan(planInput('pakistan', { wind: windOn, codeInputs: { 'bcp2021-wind': { speedRegion: 'site' } } })))).toContain('loads.pk.wind.blocked.speed');
     expect(p.combinations.map((c) => c.label)).toContain('0.9 D + 1.0 W');
+  });
+});
+
+describe('the BCP shed path and the planner refuse what they cannot read', () => {
+  const shed = { wind: 'across', eaveM: 6, ridgeM: 8, meanRoofM: 7, alongM: 30, acrossM: 20, roof: 'duo', slopeDeg: 11, ontoHighWall: false, spanM: 20, enclosure: 'enclosed' } as const;
+  const blocked = (wind: Record<string, unknown>) => { const r = pkLowRise(shed, { 'bcp2021-wind': wind }); return 'blocked' in r && r.blocked ? r.blocked.map((m) => m.key) : []; };
+  it('a stale exposure or region and Kzt under 1 come back refused on the shed path, as the planner refuses them', () => {
+    expect(blocked({ exposure: 'A' })).toEqual(['loadPlan.blocked.invalidCodeInput']);
+    expect(blocked({ speedRegion: 'mountain' })).toEqual(['loadPlan.blocked.invalidCodeInput']);
+    expect(blocked({ kzt: 0.9 })).toEqual(['loads.pk.wind.blocked.kzt']);
+    expect(blocked({})).toEqual([]);
+    expect(windInputRefusal({ speedRegion: 'site' })?.key).toBe('loads.pk.wind.blocked.speed');
+  });
+  it('an unknown period key is refused, not read off the object prototype or swapped for another', () => {
+    const plan = (periodKey: string) => buildLoadPlan(planInput('pakistan', {
+      model: frame(4, 6, 3), seismic: SEISMIC_ON(false),
+      codeInputs: { 'bcp2021-seismic': { ss: 1, s1: 0.4, periodKey } },
+    }));
+    for (const k of ['constructor', 'toString', 'nonsense']) expect(plan(k).blockedKeys.map((m) => m.key)).toEqual(['loadPlan.blocked.invalidCodeInput']);
+    expect(plan('concreteMRF').blockedKeys).toEqual([]);
   });
 });

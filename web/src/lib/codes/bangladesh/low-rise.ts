@@ -1,14 +1,15 @@
 import { directionalCases, referenceHeight } from '../cirsoc102/low-rise';
 import type { LowRiseBuilding, LowRiseWindResult } from '../families/low-rise-wind';
 import { msg, round } from '../message';
-import { BD_ADAPTER, WIND_DEFAULTS, categoryOf, type BdWindInput } from './inputs';
-import { G_RIGID, IMPORTANCE, KD, MIN_KNM2, REF, basicSpeed, designPressure, kz, velocityPressure, wallCp } from './bnbc-wind';
+import { BD_ADAPTER, WIND_DEFAULTS, categoryOf, type BdBasisInput, type BdWindInput } from './inputs';
+import { G_RIGID, IMPORTANCE, KD, MIN_KNM2, REF, basicSpeed, designPressure, kz, velocityPressure, wallCp, windInputRefusal } from './bnbc-wind';
 import { internalPressureCoefficient } from '../cirsoc102/wind';
 
 export function bdLowRise(b: LowRiseBuilding, codeInputs: Readonly<Record<string, unknown>>): LowRiseWindResult {
   const wi = (codeInputs[BD_ADAPTER.wind] ?? {}) as BdWindInput;
-  const speed = basicSpeed(wi);
-  if (!speed) return { blocked: [msg('loads.bd.wind.blocked.speed')] };
+  const refusal = windInputRefusal(wi, (codeInputs[BD_ADAPTER.basis] ?? {}) as BdBasisInput);
+  if (refusal) return { blocked: [refusal] };
+  const speed = basicSpeed(wi)!;
   const category = categoryOf({ codeInputs });
   const w = { V: speed.v, exposure: wi.exposure ?? WIND_DEFAULTS.exposure, kzt: wi.kzt ?? WIND_DEFAULTS.kzt, importance: IMPORTANCE[category] };
   const h = referenceHeight(b);

@@ -3,7 +3,7 @@
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
   import { PK_ENCLOSURES, PK_EXPOSURES, WIND_DEFAULTS, WIND_REGIONS, type PkWindInput, type WindRegion } from '../../../../lib/codes/pakistan/inputs';
-  import { basicSpeed, groundElevationKe, velocityPressure } from '../../../../lib/codes/pakistan/bcp-wind';
+  import { basicSpeed, groundElevationKe, velocityPressure, windInputRefusal } from '../../../../lib/codes/pakistan/bcp-wind';
   import type { Enclosure, Exposure } from '../../../../lib/codes/cirsoc102/wind';
 
   let { value, onchange }: CodeInputProps<PkWindInput> = $props();
@@ -17,7 +17,8 @@
   };
   const dirs = $derived(v.directions ?? { x: true, y: true });
   const region = $derived(v.speedRegion ?? WIND_DEFAULTS.region);
-  const speed = $derived(basicSpeed(v));
+  const refusal = $derived(windInputRefusal(v));
+  const speed = $derived(refusal ? undefined : basicSpeed(v));
   const exposure = $derived(v.exposure ?? WIND_DEFAULTS.exposure);
   const ke = $derived(v.groundElevationM !== undefined ? groundElevationKe(v.groundElevationM) : 1);
   const heights = [5, 10, 20, 30, 50] as const;
@@ -45,7 +46,7 @@
         {#each PK_ENCLOSURES as x (x)}<option value={x}>{t(`loads.cirsoc102.enclosure.${x}`)}</option>{/each}
       </select></label>
   </div>
-  {#if !speed}<p class="pk-warn" data-testid="pk-wind-missing">{t('loads.pk.wind.blocked.speed')}</p>
+  {#if refusal || !speed}<p class="pk-warn" data-testid="pk-wind-missing">{refusal ? tp(refusal.key, refusal.params as Record<string, string | number>) : t('loads.pk.wind.blocked.speed')}</p>
   {:else}
     <table class="pk-bands" data-testid="pk-wind-bands">
       <thead><tr><th>z [m]</th><th>q<sub>z</sub> [kN/m²]</th></tr></thead>
