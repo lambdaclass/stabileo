@@ -21,7 +21,8 @@ const cache = new WeakMap<object, Map<string, MemberCurve[]>>();
  * figures read the same ones. A result object is replaced on every solve, so a cached entry never
  * outlives the model it was drawn from.
  */
-export function memberCurves(r3d: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, project2D: boolean, modeShape = false, segments?: number): MemberCurve[] {
+export function memberCurves(r3d: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, project2D: boolean, modeShape = false, segments?: number, only?: ReadonlySet<number>): MemberCurve[] {
+  if (only) return computeCurves(r3d, project2D, modeShape, segments, only);
   const key = `${project2D}|${modeShape}|${segments ?? ''}|${modelStore.elements.size}`;
   let byKey = cache.get(r3d);
   if (!byKey) { byKey = new Map(); cache.set(r3d, byKey); }
@@ -32,11 +33,12 @@ export function memberCurves(r3d: Pick<AnalysisResults3D, 'displacements' | 'ele
   return out;
 }
 
-function computeCurves(r3d: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, project2D: boolean, modeShape: boolean, segments?: number): MemberCurve[] {
+function computeCurves(r3d: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, project2D: boolean, modeShape: boolean, segments?: number, only?: ReadonlySet<number>): MemberCurve[] {
   const disp = new Map(r3d.displacements.map((d) => [d.nodeId, d]));
   const efMap = new Map(r3d.elementForces.map((f) => [f.elementId, f]));
   const out: MemberCurve[] = [];
   for (const e of modelStore.elements.values()) {
+    if (only && !only.has(e.id)) continue;
     const nI = modelStore.nodes.get(e.nodeI), nJ = modelStore.nodes.get(e.nodeJ);
     const dI = disp.get(e.nodeI), dJ = disp.get(e.nodeJ), ef = efMap.get(e.id);
     if (!nI || !nJ || !dI || !dJ) continue;

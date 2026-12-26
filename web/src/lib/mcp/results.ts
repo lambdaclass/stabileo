@@ -125,7 +125,7 @@ const ANSWER_SEGMENTS = 160;
 interface Sampled { member: number; x: number[]; d: Array<[number, number, number]> }
 
 function sampled(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, ids?: Set<number>): Sampled[] {
-  return memberCurves(r, false, false, ANSWER_SEGMENTS).filter((c) => !ids || ids.has(c.id)).map((c) => {
+  return memberCurves(r, false, false, ANSWER_SEGMENTS, ids).map((c) => {
     const first = c.p0[0]!;
     return {
       member: c.id,
@@ -143,7 +143,14 @@ function sampled(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, 
 export function largestInSpan(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, nodalPeak: number) {
   let best: { member: number; at: number; total: number; d: [number, number, number] } | null = null;
   let bestV: { member: number; at: number; uz: number } | null = null;
-  for (const c of sampled(r)) {
+  const coarse = memberCurves(r, false, false);
+  const peakOf = (c: (typeof coarse)[number], f: (p: { x: number; y: number; z?: number }, q: { x: number; y: number; z?: number }) => number) => Math.max(0, ...c.p0.map((p, k) => f(p, c.p1[k]!)));
+  const moved = (p: { x: number; y: number; z?: number }, q: { x: number; y: number; z?: number }) => Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0));
+  const vertical = (p: { z?: number }, q: { z?: number }) => Math.abs((q.z ?? 0) - (p.z ?? 0));
+  const totals = coarse.map((c) => peakOf(c, moved)), verticals = coarse.map((c) => peakOf(c, vertical));
+  const topT = Math.max(0, ...totals), topV = Math.max(0, ...verticals);
+  const candidates = new Set(coarse.filter((_, k) => totals[k]! >= 0.9 * topT || verticals[k]! >= 0.9 * topV).map((c) => c.id));
+  for (const c of sampled(r, candidates)) {
     if (c.x.length < 3) continue;
     const total = refinedPeak(c.x, c.d.map((d) => Math.hypot(...d)));
     if (total.index > 0 && total.index < c.x.length - 1 && (!best || total.value > best.total)) best = { member: c.member, at: total.at, total: total.value, d: c.d[total.index]! };
