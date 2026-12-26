@@ -249,6 +249,7 @@ const steelNl: Translations = {
   "generator.hint.depth": "Constante hoogte tussen de gordels.",
   "generator.hint.plateau": "Lengte van het vlakke bovendeel.",
   "generator.hint.panels": "Vulvakken per helft. Meer vakken betekent kortere vulstaven en meer knopen.",
+  "generator.hint.rafterPanels": "Delen per halve overspanning. Op elk punt ligt een gording.",
   "generator.hint.height": "Totale hoogte van de kolom.",
   "generator.hint.width": "Afstand tussen de twee gordels.",
   "generator.hint.divisions": "Vakken van de vulling langs de hoogte.",

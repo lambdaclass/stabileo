@@ -297,6 +297,7 @@ const steelPt: Record<string, string> = {
   'generator.hint.depth': 'Altura constante entre banzos.',
   'generator.hint.plateau': 'Comprimento do trecho horizontal superior.',
   'generator.hint.panels': 'Painéis de alma por metade. Mais painéis significa montantes mais curtos e mais nós.',
+  'generator.hint.rafterPanels': 'Trechos por metade do vão. Em cada ponto se apoia uma terça.',
   'generator.hint.height': 'Altura total da coluna.',
   'generator.hint.width': 'Separação entre os dois banzos.',
   'generator.hint.divisions': 'Painéis de treliçamento ao longo da altura.',

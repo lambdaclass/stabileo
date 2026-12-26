@@ -276,6 +276,7 @@ const steelDe: Translations = {
   'generator.hint.depth': 'Konstante Höhe zwischen den Gurten.',
   'generator.hint.plateau': 'Länge des flachen Mittelteils.',
   'generator.hint.panels': 'Füllstabfelder je Hälfte. Mehr Felder bedeuten kürzere Füllstäbe und mehr Knoten.',
+  'generator.hint.rafterPanels': 'Abschnitte je Spannweitenhälfte. An jedem Punkt liegt eine Pfette auf.',
   'generator.hint.height': 'Gesamthöhe der Stütze.',
   'generator.hint.width': 'Abstand zwischen den beiden Gurten.',
   'generator.hint.divisions': 'Vergitterungsfelder über die Höhe.',

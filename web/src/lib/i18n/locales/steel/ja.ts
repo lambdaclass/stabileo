@@ -247,6 +247,7 @@ const steelJa: Translations = {
   "generator.hint.depth": "弦材間の一定のせい。",
   "generator.hint.plateau": "平らな頂部の長さ。",
   "generator.hint.panels": "片側のウェブのパネル数。パネルが多いほどウェブ材は短くなり、接合部が増えます。",
+  "generator.hint.rafterPanels": "半スパンあたりの区間数。各点に母屋が載ります。",
   "generator.hint.height": "柱の全高。",
   "generator.hint.width": "2 本の弦材の間の距離。",
   "generator.hint.divisions": "高さ方向のラチスのパネル数。",

@@ -247,6 +247,7 @@ const steelId: Translations = {
   "generator.hint.depth": "Tinggi konstan antar batang tepi.",
   "generator.hint.plateau": "Panjang bagian atas yang datar.",
   "generator.hint.panels": "Panel batang pengisi per setengah bentang. Panel lebih banyak berarti batang pengisi lebih pendek dan sambungan lebih banyak.",
+  "generator.hint.rafterPanels": "Ruas per setengah bentang. Satu gording bertumpu di tiap titik.",
   "generator.hint.height": "Tinggi total kolom.",
   "generator.hint.width": "Jarak antara kedua batang tepi.",
   "generator.hint.divisions": "Panel kisi-kisi sepanjang tinggi.",

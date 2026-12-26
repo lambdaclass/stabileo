@@ -247,6 +247,7 @@ const steelKo: Translations = {
   "generator.hint.depth": "현재 사이의 일정한 춤.",
   "generator.hint.plateau": "평탄한 상부의 길이.",
   "generator.hint.panels": "반쪽당 복부 패널 수. 패널이 많을수록 복부재가 짧아지고 접합부가 늘어납니다.",
+  "generator.hint.rafterPanels": "반 경간당 구간 수. 각 점에 중도리가 놓입니다.",
   "generator.hint.height": "기둥의 전체 높이.",
   "generator.hint.width": "두 현재 사이의 거리.",
   "generator.hint.divisions": "높이를 따른 레이싱 패널 수.",

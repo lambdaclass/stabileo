@@ -293,6 +293,7 @@ const steelEs: Record<string, string> = {
   'generator.hint.depth': 'Canto constante entre cordones.',
   'generator.hint.plateau': 'Largo del tramo horizontal superior.',
   'generator.hint.panels': 'Paños de alma por mitad. Más paños significa montantes más cortos y más nudos.',
+  'generator.hint.rafterPanels': 'Tramos por mitad de la luz. En cada punto apoya una correa.',
   'generator.hint.height': 'Altura total de la columna.',
   'generator.hint.width': 'Separación entre los dos cordones.',
   'generator.hint.divisions': 'Paños de celosía a lo largo de la altura.',

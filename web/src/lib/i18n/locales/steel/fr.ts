@@ -276,6 +276,7 @@ const steelFr: Translations = {
   'generator.hint.depth': 'Hauteur constante entre membrures.',
   'generator.hint.plateau': 'Longueur de la partie horizontale supérieure.',
   'generator.hint.panels': 'Panneaux de treillis par moitié. Plus de panneaux signifie des barres de treillis plus courtes et plus de nœuds.',
+  'generator.hint.rafterPanels': 'Tronçons par demi-portée. Une panne s\'appuie à chaque point.',
   'generator.hint.height': 'Hauteur totale du poteau.',
   'generator.hint.width': 'Distance entre les deux membrures.',
   'generator.hint.divisions': 'Panneaux de triangulation sur la hauteur.',

@@ -276,6 +276,7 @@ const steelTr: Translations = {
   'generator.hint.depth': 'Başlıklar arasındaki sabit yükseklik.',
   'generator.hint.plateau': 'Düz üst kısmın uzunluğu.',
   'generator.hint.panels': 'Yarı başına gövde paneli. Daha fazla panel, daha kısa gövde çubukları ve daha fazla düğüm demektir.',
+  'generator.hint.rafterPanels': 'Yarım açıklık başına parça. Her noktaya bir aşık oturur.',
   'generator.hint.height': 'Kolonun toplam yüksekliği.',
   'generator.hint.width': 'İki başlık arasındaki uzaklık.',
   'generator.hint.divisions': 'Yükseklik boyunca kafes örgüsü panelleri.',

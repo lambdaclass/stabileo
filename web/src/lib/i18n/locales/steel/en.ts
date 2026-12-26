@@ -285,6 +285,7 @@ const steelEn: Record<string, string> = {
   'generator.hint.depth': 'Constant depth between chords.',
   'generator.hint.plateau': 'Length of the flat top.',
   'generator.hint.panels': 'Web panels per half. More panels means shorter web members and more joints.',
+  'generator.hint.rafterPanels': 'Lengths per half span. A purlin bears at each point.',
   'generator.hint.height': 'Total height of the column.',
   'generator.hint.width': 'Distance between the two chords.',
   'generator.hint.divisions': 'Lacing panels along the height.',

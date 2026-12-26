@@ -249,6 +249,7 @@ const steelZh: Translations = {
   "generator.hint.depth": "弦杆之间的恒定高度。",
   "generator.hint.plateau": "平顶的长度。",
   "generator.hint.panels": "每半跨的腹杆节间数。节间越多，腹杆越短，节点越多。",
+  "generator.hint.rafterPanels": "每半跨的分段数。每个分点支承一根檩条。",
   "generator.hint.height": "柱的总高度。",
   "generator.hint.width": "两根弦杆之间的距离。",
   "generator.hint.divisions": "沿高度的缀条节间数。",

@@ -247,6 +247,7 @@ const steelVi: Translations = {
   "generator.hint.depth": "Chiều cao không đổi giữa các thanh cánh.",
   "generator.hint.plateau": "Chiều dài của đỉnh phẳng.",
   "generator.hint.panels": "Số khoang bụng mỗi nửa. Nhiều khoang hơn nghĩa là các thanh bụng ngắn hơn và nhiều nút hơn.",
+  "generator.hint.rafterPanels": "Số đoạn trên nửa nhịp. Mỗi điểm đỡ một xà gồ.",
   "generator.hint.height": "Tổng chiều cao của cột.",
   "generator.hint.width": "Khoảng cách giữa hai thanh cánh.",
   "generator.hint.divisions": "Số khoang giằng dọc theo chiều cao.",

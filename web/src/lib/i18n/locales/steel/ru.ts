@@ -247,6 +247,7 @@ const steelRu: Translations = {
   "generator.hint.depth": "Постоянная высота между поясами.",
   "generator.hint.plateau": "Длина плоской верхней части.",
   "generator.hint.panels": "Панелей решётки на половину. Больше панелей означает более короткие элементы решётки и больше узлов.",
+  "generator.hint.rafterPanels": "Участков на половину пролёта. В каждой точке опирается прогон.",
   "generator.hint.height": "Полная высота колонны.",
   "generator.hint.width": "Расстояние между двумя поясами.",
   "generator.hint.divisions": "Панелей решётки по высоте.",

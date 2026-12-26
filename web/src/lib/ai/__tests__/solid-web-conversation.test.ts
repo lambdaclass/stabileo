@@ -11,7 +11,7 @@ import { roofParts } from '../capabilities/changes/roofs';
 
 beforeAll(async () => { await initSolver(); }, 60_000);
 
-const now = () => ({ ...compactSnapshotForAi(modelStore.snapshot() as never), analysisMode: '3d' }) as unknown as Record<string, never>;
+const now = () => ({ ...(compactSnapshotForAi(modelStore.snapshot() as never) as object), analysisMode: '3d' }) as unknown as Record<string, never>;
 const edit = (...changes: unknown[]) => {
   const o = outcomeFromToolCall('edit_model', { changes, interpretation: 'x' }, now() as never, true);
   if (o?.kind !== 'snapshot') throw new Error(`answered ${o?.kind}`);

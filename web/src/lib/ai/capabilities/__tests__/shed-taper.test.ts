@@ -27,7 +27,7 @@ function place(input: object, tool = 'create_shed'): Snap {
   historyStore.clear();
   resultsStore.clear();
   placeGenerated(call(tool, input).spec, '2026-12-25T00:00:00Z');
-  return { ...compactSnapshotForAi(modelStore.snapshot() as never), analysisMode: 'pro' } as never;
+  return { ...(compactSnapshotForAi(modelStore.snapshot() as never) as object), analysisMode: 'pro' } as never;
 }
 const point = (s: Snap, id: number) => { const [, n] = s.nodes.find(([k]) => k === id)!; return [n.x, n.y, n.z ?? 0] as const; };
 const depth = (s: Snap, id: number) => Math.round(s.sections.find(([k]) => k === id)![1].h * 1000);

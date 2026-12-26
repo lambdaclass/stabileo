@@ -247,6 +247,7 @@ const steelPl: Translations = {
   "generator.hint.depth": "Stała wysokość między pasami.",
   "generator.hint.plateau": "Długość płaskiego odcinka górnego.",
   "generator.hint.panels": "Przedziały skratowania na połowę. Więcej przedziałów oznacza krótsze pręty skratowania i więcej węzłów.",
+  "generator.hint.rafterPanels": "Odcinki na połowę rozpiętości. W każdym punkcie opiera się płatew.",
   "generator.hint.height": "Całkowita wysokość słupa.",
   "generator.hint.width": "Odległość między dwoma pasami.",
   "generator.hint.divisions": "Przedziały skratowania na wysokości.",

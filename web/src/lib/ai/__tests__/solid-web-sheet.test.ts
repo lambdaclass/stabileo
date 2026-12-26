@@ -11,7 +11,7 @@ import { roofParts } from '../capabilities/changes/roofs';
 
 beforeAll(async () => { await initSolver(); }, 60_000);
 
-const now = () => ({ ...compactSnapshotForAi(modelStore.snapshot() as never), analysisMode: '3d' });
+const now = () => ({ ...(compactSnapshotForAi(modelStore.snapshot() as never) as object), analysisMode: '3d' });
 /** A shed whose trusses are replaced by one solid-web beam each, and what the steel sheet says of those beams. */
 async function sheetOf(data: object) {
   uiStore.analysisMode = 'pro';

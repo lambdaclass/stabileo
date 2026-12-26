@@ -249,6 +249,7 @@ const steelHu: Translations = {
   "generator.hint.depth": "Állandó magasság az övek között.",
   "generator.hint.plateau": "A lapos felső szakasz hossza.",
   "generator.hint.panels": "Rácsozási mezők félfelenként. Több mező rövidebb rácsrudakat és több csomópontot jelent.",
+  "generator.hint.rafterPanels": "Szakaszok fél fesztávonként. Minden ponton egy szelemen fekszik fel.",
   "generator.hint.height": "Az oszlop teljes magassága.",
   "generator.hint.width": "A két öv távolsága.",
   "generator.hint.divisions": "Rácsozási mezők a magasság mentén.",

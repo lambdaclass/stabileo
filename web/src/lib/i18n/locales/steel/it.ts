@@ -249,6 +249,7 @@ const steelIt: Translations = {
   "generator.hint.depth": "Altezza costante tra i correnti.",
   "generator.hint.plateau": "Lunghezza del tratto piano.",
   "generator.hint.panels": "Pannelli d’anima per metà. Più pannelli significano aste d’anima più corte e più nodi.",
+  "generator.hint.rafterPanels": "Tratti per mezza luce. In ogni punto appoggia un arcareccio.",
   "generator.hint.height": "Altezza totale del pilastro.",
   "generator.hint.width": "Distanza tra i due correnti.",
   "generator.hint.divisions": "Pannelli di tralicciatura lungo l’altezza.",
