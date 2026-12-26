@@ -33,7 +33,7 @@
     if (s.id === 'review') return t(solved ? 'ai.chip.review' : 'ai.chip.solveReview');
     return t(`ai.flow.${s.id}`);
   }
-  const TESTID: Record<StepId, string> = { 'fix-solver': 'ai-fix-solver', review: 'ai-review-now', fix: 'ai-fix-review', steel: 'ai-fix-steel', lighten: 'ai-lighten', shrink: 'ai-shrink', 'review-again': 'ai-review-now' };
+  const TESTID: Record<StepId, string> = { 'fix-solver': 'ai-fix-solver', review: 'ai-review-now', fix: 'ai-fix-review', lighten: 'ai-lighten', shrink: 'ai-shrink', 'review-again': 'ai-review-now' };
 </script>
 
 {#if pending && !now}

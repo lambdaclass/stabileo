@@ -53,6 +53,7 @@
   import type { AiIntent } from '../lib/ai/modes';
   import type { ToolEffect } from '../lib/ai/capabilities/tool-effect';
   import { footprintOf } from '../lib/ai/flow/footprint';
+  import { replayPart } from '../lib/ai/flow/replay-scope';
   import { nextSteps, type StepId } from '../lib/ai/flow/next-step';
   import { modelKey, reviewedAfterLoad } from '../lib/ai/flow/reviewed';
   import { reviewFlow } from '../lib/ai/flow/review-flow';
@@ -276,7 +277,7 @@
       ...(ask.reading.length && !corrected.length ? [t('ai.ask.readingOk')] : corrected),
       ...ask.questions.map((q, k) => `${q.question} ${answer.choices[k]}`),
     ].join(' · ');
-    void handleBuildSend({ text: shown, prompt: askAnswerPrompt(ask, answer), keepReading: true });
+    void handleBuildSend({ text: shown, prompt: askAnswerPrompt(ask, answer), keepReading: true, ...(chat.repair ? { repair: true } : {}), ...(msg.intent ? { intent: msg.intent } : {}) });
   }
 
   /** Takes the draft being corrected off the canvas, as the corrected one is about to take its place. */
@@ -291,6 +292,7 @@
 
   function replacePending(prev: ChatMessage) {
     finishReplay();
+    drawnOn = canvas();
     historyStore.undo();
     restoreSelfWeight();
     settleDraft(prev, 'replaced');
@@ -308,6 +310,7 @@
   /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
   function placeDraft(place: () => void): Record<string, unknown> {
     tabManager.dropRestoredSolve();
+    drawnOn ??= canvas();
     const before = historyStore.lastStep;
     chat.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
     noteRefused([]);
@@ -316,19 +319,20 @@
     } catch (err) {
       if (historyStore.lastStep !== before) historyStore.undo();
       restoreSelfWeight();
+      drawnOn = null;
       throw err;
     }
     resultsStore.clear();
-    quietDraftView();
-    frameModel();
-    revealDraft();
-    return $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
+    const draft = canvas();
+    revealDraft(draft, false);
+    return draft;
   }
 
   function handleRedraft(index: number, edits: Partial<Record<EditableField, number>>) {
     const msg = chat.messages[index];
     if (!(msg?.building || msg?.generated) || !chat.pendingDraft || index !== chat.pendingIndex) return;
     finishReplay();
+    drawnOn = canvas();
     historyStore.undo();
     const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
     const spec = generated ?? withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
@@ -404,9 +408,19 @@
     chat.streamCounts = countDraft(p.input);
     if (chat.shown && buildReplay.live) showLivePreview(previewOf(p.tool, p.input));
   }
-  function revealDraft() {
-    if (buildReplay.live) void playReplay();
+  const canvas = () => $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
+  /** What was on the canvas until the draft being placed, the draft it corrects included. */
+  let drawnOn: Record<string, unknown> | null = null;
+  /** Only what the draft adds or changes goes up; the view stays where it is when that fits in what it frames. */
+  function revealDraft(draft: Record<string, unknown>, edits: boolean) {
+    const part = replayPart(drawnOn, draft, edits);
+    const within = !!part && extentOf(nodesOf(drawnOn!)) === extentOf(nodesOf(draft));
+    drawnOn = null;
+    quietDraftView();
+    if (!within) frameModel();
+    if (buildReplay.live) void playReplay({ only: part });
   }
+  const nodesOf = (s: Record<string, unknown>) => (s.nodes as Array<[number, { x: number; y: number; z?: number }]>).map(([, n]) => n);
 
   /** To the end of the conversation, or to the start of its last message when that one is taller than the panel. */
   function scrollChatToBottom() { chat.said = untrack(() => chat.said) + 1; }
@@ -502,6 +516,7 @@
     chat.buildError = null;
     chat.staleAsk = false;
     const correcting = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
+    if (!opts.repair && !opts.appTurn && !correcting) chat.repair = null;
     if (!correcting) {
       chat.pendingDraft = null;
       chat.pendingIndex = -1;
@@ -534,7 +549,7 @@
     startStream();
     const ac = new AbortController();
     chat.abortController = ac;
-    let sent = '', next: string | null = null;
+    let sent = '', next: string | null = null, landed = false;
 
     try {
       const mode = now.is3DMode ? '3d' : '2d';
@@ -550,7 +565,7 @@
       // A confirmed reading goes with the request it came with, its answers and its corrections only.
       if (images.length || (!correcting && !opts.keepReading)) chat.reading = null;
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
-      const fixing = !correcting && (!!opts.checks?.length || !!opts.solver);
+      const fixing = !correcting && (!!opts.checks?.length || !!opts.solver || !!opts.repair);
       const asGenerated = fixing && chat.generatedAs !== null && (opts.on?.print ?? designFingerprint()) === chat.generatedAs;
       const intent = opts.intent ?? (correcting ? correcting.intent : fixing && !asGenerated ? 'modify' : undefined);
       sent = correcting ? correctionPrompt(said, parametric, opts.checks)
@@ -563,7 +578,7 @@
       streamEpoch = epoch;
       const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, opts.solver ? $state.snapshot(chat.lastSolverDiagnostics) : undefined, ac.signal, {
         images, pro: now.inPro, onProgress: onStreamProgress, ...(opts.on ? {} : { commands: commandDocs() }), ...(intent ? { intent } : {}),
-        ...(open && chat.scope === null ? { mayAskScope: true } : {}), ...(open && chat.scope === 'modify' ? { keepsScope: true } : {}), ...(opts.on ? { detached: true } : {}),
+        ...(open && chat.scope === null ? { mayAskScope: true } : {}), ...(open && chat.scope && chat.scope !== 'rebuild' ? { keepsScope: chat.scope } : {}), ...(opts.on ? { detached: true } : {}),
       }));
       if (!resp) return;
 
@@ -577,6 +592,7 @@
         chat.messages.push({ role: 'ai', text: resp.message || t('ai.app.running'), ...answer });
         scrollChatToBottom();
         next = await runAppTurn(chat, resp.app, appHost, opts.appTurn ?? 0, ac.signal);
+        landed = true;
         scrollChatToBottom();
         return;
       }
@@ -644,7 +660,8 @@
 
       const snap = resp.snapshot;
       if (resp.scopeRefusal || !hasStructure(snap)) {
-        chat.messages.push({ role: 'ai', text: resp.message || t(opts.solver ? 'ai.couldNotFix' : 'ai.tryDescribing'), ...answer });
+        chat.messages.push({ role: 'ai', text: resp.message || t(opts.solver || opts.repair ? 'ai.couldNotFix' : 'ai.tryDescribing'), ...answer });
+        landed = true;
         scrollChatToBottom();
         return;
       }
@@ -654,6 +671,7 @@
         chat.messages.push({ role: 'ai', text: resp.message || t('ai.generatedHasIssues'), ...answer });
         noteDraft({ role: 'ai', text: '', turn: chat.history.length - 1 }, `The app could not use it: ${errors.join('; ')}`);
         chat.messages.push({ role: 'system', tone: 'error', text: t('ai.validationFailed'), detail: errors.join('\n'), ...retryOf(opts, text, images, correcting) });
+        landed = true;
         scrollChatToBottom();
         return;
       }
@@ -664,7 +682,7 @@
 
       if (correcting) replacePending(correcting);
       historyStore.pushState();
-      fastRebuild(normalizedSnap as unknown as ModelSnapshot);
+      fastRebuild(normalizedSnap as unknown as ModelSnapshot, effect === 'edits');
       chat.pendingDraft = normalizedSnap;
 
       pushDraftMessage({
@@ -688,6 +706,7 @@
       if (e.name === 'AbortError') {
         chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled'), ...retryOf(opts, text, images, correcting) });
       } else {
+        landed = true;
         const msg = e.message || t('ai.buildFailed');
         const friendly = msg.includes('Could not generate')
           ? t('ai.canBuild')
@@ -702,7 +721,8 @@
       chat.buildLoading = false;
       chat.abortController = null;
       drawing = null;
-      if (next !== null && !ac.signal.aborted) void handleBuildSend({ text, prompt: next, appTurn: (opts.appTurn ?? 0) + 1 });
+      if (next !== null && !ac.signal.aborted) void handleBuildSend({ text, prompt: next, appTurn: (opts.appTurn ?? 0) + 1, ...(opts.repair ? { repair: true } : {}) });
+      else if (landed && opts.repair && !ac.signal.aborted && !chat.pendingDraft) void flow.carryOn();
     }
   }
 
@@ -741,9 +761,10 @@
     const scope = chat.messages[index]?.scope;
     if (!scope || scope.chosen || chat.buildLoading || chat.pendingDraft || now.modelBusy || refusedByOtherTab()) return;
     scope.chosen = chosen;
-    if (chosen === 'modify') chat.scope = 'modify';
+    if (scope.repair) { void flow.repair(chosen, scope.repair.onReviewed); return; }
+    if (chosen !== 'rebuild') chat.scope = chosen;
     const { spec, request } = $state.snapshot(scope);
-    void handleBuildSend({ text: t(`ai.scope.${chosen}`), prompt: scopeAnswerPrompt(request, spec, chosen), intent: chosen === 'modify' ? 'modify' : 'build' });
+    void handleBuildSend({ text: t(`ai.scope.${chosen}`), prompt: scopeAnswerPrompt(request, spec, chosen), intent: chosen === 'rebuild' ? 'build' : 'modify' });
   }
 
   /** The draft takes the place of the whole model: it is left, and only what was asked is changed. */
@@ -759,7 +780,6 @@
   function step(id: StepId) {
     if (id === 'review' || id === 'review-again') void flow.review();
     else if (id === 'fix') flow.fix();
-    else if (id === 'steel') void flow.steel('fix');
     else if (id === 'lighten') void flow.steel('lighten');
     else if (id === 'shrink') void flow.shrink();
     else if (!refusedByOtherTab()) void handleBuildSend({ text: t('ai.fixRequest'), prompt: 'Fix what the solver reports in this model.', solver: true });
@@ -790,6 +810,7 @@
     } finally {
       chat.applying = false;
     }
+    if (!chat.pendingDraft) void flow.carryOn();
   }
 
   async function applyDraft() {
@@ -976,6 +997,7 @@
 
   function handleCancel() {
     if (chat.applying) return;
+    chat.repair = null;
     settleDraft(chat.messages[chat.pendingIndex], 'discarded');
     aiTelemetry.discarded();
     finishReplay();
@@ -1053,7 +1075,7 @@
 
   // ─── Fast rebuild (no diff animation) ───
 
-  function fastRebuild(snapshot: ModelSnapshot) {
+  function fastRebuild(snapshot: ModelSnapshot, edits: boolean) {
     // Switch analysis mode if snapshot specifies it
     const snapshotMode = (snapshot as any).analysisMode;
     const snapshotIs3D = is3DWorkspace(snapshotMode);
@@ -1064,13 +1086,11 @@
     }
 
     tabManager.dropRestoredSolve();
+    drawnOn ??= canvas();
     // Clear results and restore model atomically (preserves materialId/sectionId on elements)
     resultsStore.clear();
-    modelStore.restore(snapshot);
-
-    quietDraftView();
-    frameModel();
-    revealDraft();
+    try { modelStore.restore(snapshot); } catch (err) { drawnOn = null; throw err; }
+    revealDraft(canvas(), edits);
   }
 
   function handleAbortBuild() {
@@ -1276,7 +1296,7 @@
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !chat.buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
             {/if}
             {#if msg.scope}
-              <AiScopeCard spec={msg.scope.spec} chosen={msg.scope.chosen} active={!msg.scope.chosen && !chat.busy && i === lastScopeIndex} kept={chat.scope === 'modify' && i === lastScopeIndex} onChoose={(way) => chooseScope(i, way)} onAskAgain={() => (chat.scope = null)} />
+              <AiScopeCard spec={msg.scope.spec} chosen={msg.scope.chosen} active={!msg.scope.chosen && !chat.busy && i === lastScopeIndex} repair={!!msg.scope.repair} kept={chat.scope !== null && !msg.scope.repair && i === lastScopeIndex} onChoose={(way) => chooseScope(i, way)} onAskAgain={() => (chat.scope = null)} />
             {/if}
             {#if msg.fromReviewed}<p class="starts-from" data-testid="ai-from-reviewed">{t('ai.flow.fromReviewed')}</p>
             {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}

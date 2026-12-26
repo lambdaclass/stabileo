@@ -15,6 +15,7 @@
  */
 import type { SolverDiagnostic } from '../../types';
 import { engineMember, type SteelDesignParams, type SteelVerification } from './cirsoc301';
+import { distinctCases } from './cirsoc301-cases';
 import { engineCertifyMembers, type EngineForces } from './cirsoc301-kernel';
 
 export interface SteelEngineRecheck {
@@ -65,12 +66,11 @@ export function engineGateSteelCases(
   cases: ReadonlyArray<{ params: SteelDesignParams; demands: readonly SteelDemandSet[] }>,
 ): SteelVerification & { engineRecheck: SteelEngineRecheck } {
   const id = v.elementId;
-  const res = engineCertifyMembers(
-    cases.map((k, i) => engineMember(i + 1, k.params)),
-    cases.flatMap((k, i) => k.demands.map((d) => ({ forces: { elementId: i + 1, ...d } }))),
-  );
-  const per = res ? cases.map((_, i) => res.find((r) => Number(r.elementId) === i + 1)) : [];
-  const all = res !== null && per.every((c) => !!c);
+  const { members, forces } = distinctCases(cases.flatMap((k) => k.demands.map((d) => ({ params: k.params, forces: d }))), engineMember, 1);
+  const res = engineCertifyMembers(members, forces.map((f) => ({ forces: f })));
+  const answers = new Map(res?.map((r) => [Number(r.elementId), r]));
+  const per = res && cases.every((k) => k.demands.length > 0) ? members.map((_, i) => answers.get(i + 1)) : [];
+  const all = res !== null && per.length > 0 && per.every((c) => !!c);
   const certified = all && per.every((c) => c!.certified);
   const top = certified ? per.reduce((a, c) => (c!.utilizationUpper > a!.utilizationUpper ? c : a)) : undefined;
   const why = per.find((c) => c && !c.certified && c.reason);

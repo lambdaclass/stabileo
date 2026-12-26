@@ -430,7 +430,7 @@ export async function buildModel(
   const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro, aids, commands);
   const said = buildConversation(description, messages, solverDiagnostics, opts.images);
   const mayAskScope = opts.mayAskScope === true && current !== undefined && !intent;
-  const note = intent ? MODE_NOTE[intent] : mayAskScope ? SCOPE_NOTE : opts.keepsScope && current !== undefined ? SCOPE_KEPT_NOTE : '';
+  const note = intent ? MODE_NOTE[intent] : mayAskScope ? SCOPE_NOTE : opts.keepsScope && current !== undefined ? SCOPE_KEPT_NOTE[opts.keepsScope] : '';
   const conversation = note ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${note}` } : m)) : said;
   const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined, pro, aids, commands), intent, mayAskScope, opts.detached === true);
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
