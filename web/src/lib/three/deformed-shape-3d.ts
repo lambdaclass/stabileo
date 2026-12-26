@@ -64,10 +64,11 @@ export function computeDeformedShape3DPair(
   localY?: { x: number; y: number; z: number },
   rollAngle?: number,
   _leftHand?: boolean,
+  segments = SEGMENTS_PER_ELEMENT,
 ): { p0: THREE.Vector3[]; p1: THREE.Vector3[] } {
   // The solver's own right-handed frame: the left-handed triad is how the axes are shown, not
   // how the member bends.
-  const c = memberLocalCurve(nodeI, nodeJ, dispI, dispJ, ef, eiData, localY, rollAngle, false, SEGMENTS_PER_ELEMENT);
+  const c = memberLocalCurve(nodeI, nodeJ, dispI, dispJ, ef, eiData, localY, rollAngle, false, segments);
   return c ? toGlobal(c, nodeI, nodeJ, 1) : { p0: [], p1: [] };
 }
 

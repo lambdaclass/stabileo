@@ -67,6 +67,10 @@ export interface FigureOptions {
   resultsName?: string;
   /** 3D: the load cases whose loads the model figure draws; the ones shown on screen when absent. */
   loadCases?: readonly number[];
+  /** 3D deformed figure of a mode shape: results without forces, each member curved by its end rotations. */
+  modeShape?: boolean;
+  /** 3D deformed figure: each member's displaced curve, given (a mode shape read inside the members), in place of the one drawn from the results. */
+  curves?: readonly import('./member-curves').MemberCurve[];
 }
 
 export const DEFAULT_FIGURE_OPTIONS: FigureOptions = {
