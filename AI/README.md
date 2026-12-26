@@ -1,5 +1,7 @@
 # Structural design experiments
 
+**How well do three checks transfer to unfamiliar trusses?** The [matched transfer study](shed/TRANSFER_STUDY.md) varies panel counts, webs, bearings and loads. Run its adaptive beam search on a new brief without training.
+
 **Can three checks find a light passing shed?** The [structural learning dataset](shed/LEARNING.md) separates graph inputs from solver targets for 113 briefs and includes a fixed-budget ranking benchmark.
 
 **Can 1,000 roofs share an order?** The [portfolio study](arena/FLEET.md) traces 89,019 members to 12 m tubes. Pooling cuts for the same designs saved 239.9 t in this synthetic run. From `AI/`, run `python3 -m arena.fleet_view` and open `runs/arena/fleet.html` to follow a cut between two roofs or vary the loads.

@@ -63,15 +63,15 @@ def planar(brief):
     )
 
 
-def planar_cases(points, applied_loads, roller, webs):
+def planar_cases(points, applied_loads, roller, webs, *, schedules=SIZES):
     for web, edges, groups in webs:
-        sections = SIZES[:, groups]
+        sections = schedules[:, groups]
         areas = AREA[sections]
         rows, forces, axial, _, _, lengths = solve_planar(
             points, edges, areas, applied_loads, roller
         )
         ratios, compression, tension = checks(axial, sections, lengths, groups, 1)
-        for i, sizes in enumerate(SIZES):
+        for i, sizes in enumerate(schedules):
             loads, applied = {}, {}
             for j, name in enumerate(CASES):
                 structure = solver_input(

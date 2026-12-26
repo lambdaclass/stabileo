@@ -1,0 +1,2407 @@
+{
+  "evidence_sha256": "a1c6f175fc4904781959222ea8af03056608a772bc08dbc4f11628ae462cec0e",
+  "versions": {
+    "epochs": 40,
+    "numpy": "2.5.5",
+    "seeds": [
+      11,
+      23,
+      47
+    ],
+    "torch": "2.15.0+cpu"
+  },
+  "cells": {
+    "0000": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            61
+          ],
+          "any": [
+            61
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            79
+          ],
+          "any": [
+            88
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            89,
+            89,
+            94
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            89,
+            88,
+            90
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            88
+          ],
+          "any": [
+            95
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            92,
+            93,
+            94
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            92,
+            94,
+            93
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -1.736,
+          -3.819,
+          0.0
+        ],
+        "direct minus beam": [
+          12.153,
+          4.167,
+          20.139
+        ],
+        "direct+feedback minus direct": [
+          2.431,
+          -0.347,
+          5.556
+        ],
+        "jepa+feedback minus jepa": [
+          4.167,
+          1.042,
+          7.986
+        ],
+        "beam+feedback minus beam": [
+          9.375,
+          3.125,
+          16.667
+        ]
+      }
+    },
+    "0001": {
+      "briefs": 96,
+      "feasible": 94,
+      "methods": {
+        "mass": {
+          "minimum": [
+            58
+          ],
+          "any": [
+            58
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            78
+          ],
+          "any": [
+            86
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            63,
+            75,
+            67
+          ],
+          "any": [
+            94,
+            78,
+            91
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            75,
+            74,
+            40
+          ],
+          "any": [
+            88,
+            94,
+            93
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            77
+          ],
+          "any": [
+            93
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            65,
+            77,
+            83
+          ],
+          "any": [
+            94,
+            94,
+            94
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            80,
+            79,
+            79
+          ],
+          "any": [
+            93,
+            94,
+            94
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -5.674,
+          -10.526,
+          -0.709
+        ],
+        "direct minus beam": [
+          -10.284,
+          -17.376,
+          -2.509
+        ],
+        "direct+feedback minus direct": [
+          7.092,
+          2.431,
+          11.957
+        ],
+        "jepa+feedback minus jepa": [
+          17.376,
+          12.982,
+          21.864
+        ],
+        "beam+feedback minus beam": [
+          -1.064,
+          -6.452,
+          4.301
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 94,
+        "minimum_change_pp": {
+          "mass": [
+            -3.191,
+            -7.368,
+            0.0
+          ],
+          "beam": [
+            0.0,
+            -5.263,
+            5.263
+          ],
+          "direct": [
+            -21.631,
+            -27.305,
+            -15.972
+          ],
+          "jepa": [
+            -25.532,
+            -32.639,
+            -18.246
+          ],
+          "beam+feedback": [
+            -9.574,
+            -17.391,
+            -2.105
+          ],
+          "direct+feedback": [
+            -17.021,
+            -22.695,
+            -11.456
+          ],
+          "jepa+feedback": [
+            -12.411,
+            -18.403,
+            -6.667
+          ]
+        }
+      }
+    },
+    "0010": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            76
+          ],
+          "any": [
+            76
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            77
+          ],
+          "any": [
+            90
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            93,
+            94,
+            94
+          ],
+          "any": [
+            93,
+            94,
+            94
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            94,
+            94,
+            95
+          ],
+          "any": [
+            94,
+            94,
+            95
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            90
+          ],
+          "any": [
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            93,
+            93,
+            95
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            92,
+            94,
+            93
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          0.694,
+          0.0,
+          1.736
+        ],
+        "direct minus beam": [
+          17.361,
+          10.069,
+          25.347
+        ],
+        "direct+feedback minus direct": [
+          -0.0,
+          -3.819,
+          4.167
+        ],
+        "jepa+feedback minus jepa": [
+          -1.389,
+          -5.556,
+          2.431
+        ],
+        "beam+feedback minus beam": [
+          13.542,
+          6.25,
+          21.875
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            15.625,
+            8.333,
+            22.917
+          ],
+          "beam": [
+            -2.083,
+            -12.5,
+            7.292
+          ],
+          "direct": [
+            3.125,
+            -1.736,
+            7.986
+          ],
+          "jepa": [
+            5.556,
+            0.347,
+            11.458
+          ],
+          "beam+feedback": [
+            2.083,
+            -5.208,
+            9.375
+          ],
+          "direct+feedback": [
+            0.694,
+            -2.431,
+            3.819
+          ],
+          "jepa+feedback": [
+            0.0,
+            -3.472,
+            3.472
+          ]
+        }
+      }
+    },
+    "0011": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            57
+          ],
+          "any": [
+            57
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            82
+          ],
+          "any": [
+            88
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            65,
+            57,
+            71
+          ],
+          "any": [
+            87,
+            57,
+            82
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            79,
+            71,
+            56
+          ],
+          "any": [
+            82,
+            79,
+            86
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            85
+          ],
+          "any": [
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            80,
+            75,
+            79
+          ],
+          "any": [
+            96,
+            89,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            85,
+            74,
+            83
+          ],
+          "any": [
+            93,
+            91,
+            95
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          4.514,
+          0.694,
+          8.333
+        ],
+        "direct minus beam": [
+          -18.403,
+          -27.778,
+          -8.681
+        ],
+        "direct+feedback minus direct": [
+          14.236,
+          9.028,
+          19.444
+        ],
+        "jepa+feedback minus jepa": [
+          12.5,
+          7.292,
+          17.708
+        ],
+        "beam+feedback minus beam": [
+          3.125,
+          -3.125,
+          10.417
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            -4.167,
+            -11.458,
+            3.125
+          ],
+          "beam": [
+            3.125,
+            -6.25,
+            12.5
+          ],
+          "direct": [
+            -27.431,
+            -34.375,
+            -20.833
+          ],
+          "jepa": [
+            -21.181,
+            -28.472,
+            -14.236
+          ],
+          "beam+feedback": [
+            -3.125,
+            -11.458,
+            4.167
+          ],
+          "direct+feedback": [
+            -15.625,
+            -21.875,
+            -9.722
+          ],
+          "jepa+feedback": [
+            -12.847,
+            -19.097,
+            -6.944
+          ]
+        }
+      }
+    },
+    "0100": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            35
+          ],
+          "any": [
+            35
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            88
+          ],
+          "any": [
+            89
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            62,
+            64,
+            76
+          ],
+          "any": [
+            65,
+            64,
+            91
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            67,
+            73,
+            71
+          ],
+          "any": [
+            69,
+            84,
+            74
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            88
+          ],
+          "any": [
+            92
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            68,
+            75,
+            82
+          ],
+          "any": [
+            90,
+            92,
+            93
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            76,
+            80,
+            74
+          ],
+          "any": [
+            90,
+            92,
+            92
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          3.125,
+          -0.694,
+          6.944
+        ],
+        "direct minus beam": [
+          -21.528,
+          -28.472,
+          -14.236
+        ],
+        "direct+feedback minus direct": [
+          7.986,
+          1.042,
+          14.931
+        ],
+        "jepa+feedback minus jepa": [
+          6.597,
+          -0.694,
+          13.889
+        ],
+        "beam+feedback minus beam": [
+          0.0,
+          -3.125,
+          3.125
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            -27.083,
+            -37.5,
+            -16.667
+          ],
+          "beam": [
+            9.375,
+            0.0,
+            18.75
+          ],
+          "direct": [
+            -24.306,
+            -31.944,
+            -16.667
+          ],
+          "jepa": [
+            -19.444,
+            -28.819,
+            -9.722
+          ],
+          "beam+feedback": [
+            0.0,
+            -7.292,
+            7.292
+          ],
+          "direct+feedback": [
+            -18.75,
+            -25.694,
+            -11.806
+          ],
+          "jepa+feedback": [
+            -17.014,
+            -25.0,
+            -9.375
+          ]
+        }
+      }
+    },
+    "0101": {
+      "briefs": 96,
+      "feasible": 90,
+      "methods": {
+        "mass": {
+          "minimum": [
+            18
+          ],
+          "any": [
+            18
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            78
+          ],
+          "any": [
+            78
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            46,
+            35,
+            59
+          ],
+          "any": [
+            51,
+            35,
+            75
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            34,
+            50,
+            40
+          ],
+          "any": [
+            34,
+            68,
+            83
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            77
+          ],
+          "any": [
+            83
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            62,
+            65,
+            67
+          ],
+          "any": [
+            84,
+            82,
+            87
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            61,
+            55,
+            49
+          ],
+          "any": [
+            82,
+            80,
+            89
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -5.926,
+          -11.985,
+          0.0
+        ],
+        "direct minus beam": [
+          -34.815,
+          -42.963,
+          -26.665
+        ],
+        "direct+feedback minus direct": [
+          20.0,
+          12.088,
+          28.03
+        ],
+        "jepa+feedback minus jepa": [
+          15.185,
+          7.955,
+          22.711
+        ],
+        "beam+feedback minus beam": [
+          -1.111,
+          -5.435,
+          2.299
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 90,
+        "minimum_change_pp": {
+          "mass": [
+            -47.778,
+            -58.242,
+            -37.5
+          ],
+          "beam": [
+            1.111,
+            -8.989,
+            11.239
+          ],
+          "direct": [
+            -42.222,
+            -50.187,
+            -34.409
+          ],
+          "jepa": [
+            -46.296,
+            -54.074,
+            -38.148
+          ],
+          "beam+feedback": [
+            -7.778,
+            -15.961,
+            0.0
+          ],
+          "direct+feedback": [
+            -24.815,
+            -32.967,
+            -16.854
+          ],
+          "jepa+feedback": [
+            -35.556,
+            -44.928,
+            -26.296
+          ]
+        }
+      }
+    },
+    "0110": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            21
+          ],
+          "any": [
+            21
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            80
+          ],
+          "any": [
+            80
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            25,
+            29,
+            61
+          ],
+          "any": [
+            26,
+            29,
+            72
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            23,
+            38,
+            45
+          ],
+          "any": [
+            23,
+            41,
+            45
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            87
+          ],
+          "any": [
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            55,
+            61,
+            77
+          ],
+          "any": [
+            73,
+            89,
+            95
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            60,
+            66,
+            66
+          ],
+          "any": [
+            79,
+            87,
+            82
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -3.125,
+          -7.292,
+          1.389
+        ],
+        "direct minus beam": [
+          -43.403,
+          -51.042,
+          -35.417
+        ],
+        "direct+feedback minus direct": [
+          27.083,
+          19.097,
+          35.069
+        ],
+        "jepa+feedback minus jepa": [
+          29.861,
+          20.139,
+          39.583
+        ],
+        "beam+feedback minus beam": [
+          7.292,
+          2.083,
+          13.542
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            -41.667,
+            -52.083,
+            -31.25
+          ],
+          "beam": [
+            1.042,
+            -10.417,
+            12.5
+          ],
+          "direct": [
+            -54.514,
+            -62.153,
+            -46.875
+          ],
+          "jepa": [
+            -55.903,
+            -64.931,
+            -46.528
+          ],
+          "beam+feedback": [
+            -1.042,
+            -8.359,
+            7.292
+          ],
+          "direct+feedback": [
+            -29.861,
+            -38.194,
+            -21.875
+          ],
+          "jepa+feedback": [
+            -30.208,
+            -39.583,
+            -20.833
+          ]
+        }
+      }
+    },
+    "0111": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            10
+          ],
+          "any": [
+            10
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            77
+          ],
+          "any": [
+            77
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            20,
+            11,
+            50
+          ],
+          "any": [
+            20,
+            11,
+            54
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            11,
+            36,
+            36
+          ],
+          "any": [
+            11,
+            42,
+            61
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            94
+          ],
+          "any": [
+            95
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            42,
+            44,
+            56
+          ],
+          "any": [
+            75,
+            82,
+            75
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            40,
+            51,
+            44
+          ],
+          "any": [
+            72,
+            74,
+            79
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          0.694,
+          -4.167,
+          5.556
+        ],
+        "direct minus beam": [
+          -52.083,
+          -60.417,
+          -43.75
+        ],
+        "direct+feedback minus direct": [
+          21.181,
+          13.889,
+          28.472
+        ],
+        "jepa+feedback minus jepa": [
+          18.056,
+          11.111,
+          25.0
+        ],
+        "beam+feedback minus beam": [
+          17.708,
+          10.417,
+          26.042
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            -53.125,
+            -62.5,
+            -42.708
+          ],
+          "beam": [
+            -2.083,
+            -13.542,
+            8.333
+          ],
+          "direct": [
+            -66.319,
+            -73.611,
+            -58.681
+          ],
+          "jepa": [
+            -63.889,
+            -71.528,
+            -55.556
+          ],
+          "beam+feedback": [
+            6.25,
+            1.042,
+            12.5
+          ],
+          "direct+feedback": [
+            -47.569,
+            -56.944,
+            -38.194
+          ],
+          "jepa+feedback": [
+            -50.0,
+            -60.069,
+            -39.583
+          ]
+        }
+      }
+    },
+    "1000": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            76
+          ],
+          "any": [
+            76
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            84
+          ],
+          "any": [
+            87
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            87,
+            87,
+            90
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            83,
+            81,
+            88
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            89
+          ],
+          "any": [
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            91,
+            93,
+            95
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            92,
+            93,
+            92
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -4.167,
+          -7.639,
+          -1.042
+        ],
+        "direct minus beam": [
+          4.167,
+          -3.472,
+          11.806
+        ],
+        "direct+feedback minus direct": [
+          5.208,
+          2.431,
+          8.681
+        ],
+        "jepa+feedback minus jepa": [
+          8.681,
+          4.167,
+          13.542
+        ],
+        "beam+feedback minus beam": [
+          5.208,
+          -1.042,
+          11.458
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            15.625,
+            8.333,
+            22.917
+          ],
+          "beam": [
+            5.208,
+            -4.167,
+            14.583
+          ],
+          "direct": [
+            -2.778,
+            -8.333,
+            2.431
+          ],
+          "jepa": [
+            -5.208,
+            -12.153,
+            1.736
+          ],
+          "beam+feedback": [
+            1.042,
+            -5.208,
+            7.292
+          ],
+          "direct+feedback": [
+            -0.0,
+            -3.472,
+            3.472
+          ],
+          "jepa+feedback": [
+            -0.694,
+            -5.208,
+            3.472
+          ]
+        }
+      }
+    },
+    "1001": {
+      "briefs": 96,
+      "feasible": 94,
+      "methods": {
+        "mass": {
+          "minimum": [
+            68
+          ],
+          "any": [
+            68
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            79
+          ],
+          "any": [
+            82
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            61,
+            77,
+            55
+          ],
+          "any": [
+            92,
+            81,
+            92
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            68,
+            75,
+            36
+          ],
+          "any": [
+            85,
+            94,
+            94
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            78
+          ],
+          "any": [
+            92
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            65,
+            80,
+            83
+          ],
+          "any": [
+            94,
+            94,
+            94
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            78,
+            79,
+            74
+          ],
+          "any": [
+            91,
+            94,
+            94
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -4.965,
+          -9.376,
+          -0.702
+        ],
+        "direct minus beam": [
+          -15.603,
+          -23.264,
+          -7.971
+        ],
+        "direct+feedback minus direct": [
+          12.411,
+          7.719,
+          17.193
+        ],
+        "jepa+feedback minus jepa": [
+          18.44,
+          13.406,
+          23.509
+        ],
+        "beam+feedback minus beam": [
+          -1.064,
+          -4.444,
+          2.151
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 94,
+        "minimum_change_pp": {
+          "mass": [
+            7.447,
+            1.053,
+            14.583
+          ],
+          "beam": [
+            1.064,
+            -8.333,
+            10.526
+          ],
+          "direct": [
+            -25.887,
+            -32.281,
+            -19.444
+          ],
+          "jepa": [
+            -29.078,
+            -36.88,
+            -21.052
+          ],
+          "beam+feedback": [
+            -8.511,
+            -17.021,
+            0.0
+          ],
+          "direct+feedback": [
+            -15.957,
+            -20.974,
+            -11.111
+          ],
+          "jepa+feedback": [
+            -14.894,
+            -21.277,
+            -8.772
+          ]
+        }
+      }
+    },
+    "1010": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            80
+          ],
+          "any": [
+            80
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            85
+          ],
+          "any": [
+            89
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            93,
+            93,
+            94
+          ],
+          "any": [
+            93,
+            93,
+            94
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            94,
+            95,
+            94
+          ],
+          "any": [
+            94,
+            95,
+            95
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            89
+          ],
+          "any": [
+            95
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            94,
+            92,
+            95
+          ],
+          "any": [
+            95,
+            95,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            93,
+            94,
+            96
+          ],
+          "any": [
+            96,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          1.042,
+          0.0,
+          2.778
+        ],
+        "direct minus beam": [
+          8.681,
+          2.778,
+          15.278
+        ],
+        "direct+feedback minus direct": [
+          0.347,
+          -3.125,
+          4.167
+        ],
+        "jepa+feedback minus jepa": [
+          -0.0,
+          -2.778,
+          3.125
+        ],
+        "beam+feedback minus beam": [
+          4.167,
+          0.0,
+          9.375
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            19.792,
+            12.5,
+            28.125
+          ],
+          "beam": [
+            6.25,
+            -2.083,
+            14.583
+          ],
+          "direct": [
+            2.778,
+            -2.431,
+            7.986
+          ],
+          "jepa": [
+            5.556,
+            0.0,
+            11.458
+          ],
+          "beam+feedback": [
+            1.042,
+            -6.25,
+            8.333
+          ],
+          "direct+feedback": [
+            0.694,
+            -2.431,
+            3.819
+          ],
+          "jepa+feedback": [
+            1.389,
+            -1.389,
+            4.514
+          ]
+        }
+      }
+    },
+    "1011": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            68
+          ],
+          "any": [
+            68
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            80
+          ],
+          "any": [
+            85
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            60,
+            69,
+            70
+          ],
+          "any": [
+            92,
+            69,
+            93
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            80,
+            84,
+            50
+          ],
+          "any": [
+            88,
+            90,
+            93
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            76
+          ],
+          "any": [
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            72,
+            75,
+            86
+          ],
+          "any": [
+            95,
+            91,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            81,
+            80,
+            84
+          ],
+          "any": [
+            93,
+            94,
+            96
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          5.208,
+          1.042,
+          9.375
+        ],
+        "direct minus beam": [
+          -14.236,
+          -22.222,
+          -5.556
+        ],
+        "direct+feedback minus direct": [
+          11.806,
+          6.597,
+          17.014
+        ],
+        "jepa+feedback minus jepa": [
+          10.764,
+          5.903,
+          15.278
+        ],
+        "beam+feedback minus beam": [
+          -4.167,
+          -11.458,
+          3.125
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            7.292,
+            0.0,
+            15.625
+          ],
+          "beam": [
+            1.042,
+            -8.333,
+            10.417
+          ],
+          "direct": [
+            -25.347,
+            -31.944,
+            -18.75
+          ],
+          "jepa": [
+            -18.403,
+            -24.653,
+            -12.153
+          ],
+          "beam+feedback": [
+            -12.5,
+            -21.875,
+            -2.083
+          ],
+          "direct+feedback": [
+            -15.972,
+            -22.569,
+            -10.069
+          ],
+          "jepa+feedback": [
+            -11.806,
+            -17.708,
+            -6.25
+          ]
+        }
+      }
+    },
+    "1100": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            49
+          ],
+          "any": [
+            49
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            87
+          ],
+          "any": [
+            87
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            64,
+            68,
+            62
+          ],
+          "any": [
+            69,
+            69,
+            92
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            63,
+            55,
+            70
+          ],
+          "any": [
+            72,
+            76,
+            77
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            90
+          ],
+          "any": [
+            91
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            82,
+            91,
+            89
+          ],
+          "any": [
+            93,
+            96,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            86,
+            79,
+            91
+          ],
+          "any": [
+            91,
+            93,
+            93
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -2.083,
+          -6.944,
+          2.778
+        ],
+        "direct minus beam": [
+          -23.264,
+          -30.903,
+          -15.625
+        ],
+        "direct+feedback minus direct": [
+          23.611,
+          17.014,
+          30.208
+        ],
+        "jepa+feedback minus jepa": [
+          23.611,
+          16.667,
+          31.25
+        ],
+        "beam+feedback minus beam": [
+          3.125,
+          0.0,
+          7.292
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            -12.5,
+            -22.917,
+            -2.083
+          ],
+          "beam": [
+            8.333,
+            -1.042,
+            18.75
+          ],
+          "direct": [
+            -27.083,
+            -33.681,
+            -20.139
+          ],
+          "jepa": [
+            -27.431,
+            -35.764,
+            -19.444
+          ],
+          "beam+feedback": [
+            2.083,
+            -5.208,
+            9.375
+          ],
+          "direct+feedback": [
+            -5.903,
+            -10.764,
+            -1.389
+          ],
+          "jepa+feedback": [
+            -7.986,
+            -13.889,
+            -2.083
+          ]
+        }
+      }
+    },
+    "1101": {
+      "briefs": 96,
+      "feasible": 94,
+      "methods": {
+        "mass": {
+          "minimum": [
+            40
+          ],
+          "any": [
+            40
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            82
+          ],
+          "any": [
+            83
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            63,
+            51,
+            56
+          ],
+          "any": [
+            68,
+            53,
+            88
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            53,
+            49,
+            32
+          ],
+          "any": [
+            54,
+            84,
+            91
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            86
+          ],
+          "any": [
+            93
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            78,
+            77,
+            80
+          ],
+          "any": [
+            89,
+            92,
+            94
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            77,
+            66,
+            67
+          ],
+          "any": [
+            86,
+            92,
+            94
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -12.766,
+          -18.246,
+          -7.447
+        ],
+        "direct minus beam": [
+          -26.95,
+          -33.688,
+          -20.351
+        ],
+        "direct+feedback minus direct": [
+          23.05,
+          17.376,
+          29.032
+        ],
+        "jepa+feedback minus jepa": [
+          26.95,
+          21.053,
+          32.982
+        ],
+        "beam+feedback minus beam": [
+          4.255,
+          0.0,
+          9.574
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 94,
+        "minimum_change_pp": {
+          "mass": [
+            -22.34,
+            -33.333,
+            -11.458
+          ],
+          "beam": [
+            4.255,
+            -6.383,
+            14.894
+          ],
+          "direct": [
+            -34.043,
+            -41.844,
+            -26.316
+          ],
+          "jepa": [
+            -45.035,
+            -53.333,
+            -36.231
+          ],
+          "beam+feedback": [
+            0.0,
+            -7.527,
+            7.527
+          ],
+          "direct+feedback": [
+            -13.475,
+            -20.073,
+            -7.168
+          ],
+          "jepa+feedback": [
+            -22.34,
+            -30.142,
+            -14.337
+          ]
+        }
+      }
+    },
+    "1110": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            44
+          ],
+          "any": [
+            44
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            87
+          ],
+          "any": [
+            87
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            48,
+            48,
+            65
+          ],
+          "any": [
+            48,
+            48,
+            86
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            45,
+            56,
+            59
+          ],
+          "any": [
+            45,
+            59,
+            62
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            91
+          ],
+          "any": [
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            73,
+            75,
+            81
+          ],
+          "any": [
+            86,
+            95,
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            74,
+            80,
+            79
+          ],
+          "any": [
+            86,
+            93,
+            91
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -0.347,
+          -4.861,
+          4.167
+        ],
+        "direct minus beam": [
+          -34.722,
+          -42.014,
+          -27.778
+        ],
+        "direct+feedback minus direct": [
+          23.611,
+          16.667,
+          30.556
+        ],
+        "jepa+feedback minus jepa": [
+          25.347,
+          17.708,
+          33.681
+        ],
+        "beam+feedback minus beam": [
+          4.167,
+          0.0,
+          9.375
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            -17.708,
+            -28.125,
+            -7.292
+          ],
+          "beam": [
+            8.333,
+            -1.068,
+            18.75
+          ],
+          "direct": [
+            -38.542,
+            -46.181,
+            -30.903
+          ],
+          "jepa": [
+            -37.153,
+            -46.875,
+            -27.778
+          ],
+          "beam+feedback": [
+            3.125,
+            -4.167,
+            10.417
+          ],
+          "direct+feedback": [
+            -17.361,
+            -24.653,
+            -10.069
+          ],
+          "jepa+feedback": [
+            -15.972,
+            -23.958,
+            -7.986
+          ]
+        }
+      }
+    },
+    "1111": {
+      "briefs": 96,
+      "feasible": 96,
+      "methods": {
+        "mass": {
+          "minimum": [
+            35
+          ],
+          "any": [
+            35
+          ],
+          "checks_per_run": 288
+        },
+        "beam": {
+          "minimum": [
+            89
+          ],
+          "any": [
+            90
+          ],
+          "checks_per_run": 288
+        },
+        "direct": {
+          "minimum": [
+            59,
+            37,
+            66
+          ],
+          "any": [
+            59,
+            37,
+            84
+          ],
+          "checks_per_run": 288
+        },
+        "jepa": {
+          "minimum": [
+            42,
+            57,
+            47
+          ],
+          "any": [
+            42,
+            77,
+            91
+          ],
+          "checks_per_run": 288
+        },
+        "beam+feedback": {
+          "minimum": [
+            94
+          ],
+          "any": [
+            96
+          ],
+          "checks_per_run": 288
+        },
+        "direct+feedback": {
+          "minimum": [
+            75,
+            67,
+            78
+          ],
+          "any": [
+            89,
+            96,
+            95
+          ],
+          "checks_per_run": 288
+        },
+        "jepa+feedback": {
+          "minimum": [
+            67,
+            75,
+            62
+          ],
+          "any": [
+            91,
+            91,
+            95
+          ],
+          "checks_per_run": 288
+        }
+      },
+      "paired_pp": {
+        "jepa minus direct": [
+          -5.556,
+          -10.764,
+          -0.347
+        ],
+        "direct minus beam": [
+          -36.458,
+          -43.75,
+          -29.167
+        ],
+        "direct+feedback minus direct": [
+          20.139,
+          13.542,
+          27.083
+        ],
+        "jepa+feedback minus jepa": [
+          20.139,
+          14.583,
+          26.042
+        ],
+        "beam+feedback minus beam": [
+          5.208,
+          0.0,
+          10.417
+        ]
+      },
+      "vs_0000": {
+        "jointly_feasible": 96,
+        "minimum_change_pp": {
+          "mass": [
+            -27.083,
+            -37.5,
+            -15.625
+          ],
+          "beam": [
+            10.417,
+            0.0,
+            19.792
+          ],
+          "direct": [
+            -38.194,
+            -46.528,
+            -29.514
+          ],
+          "jepa": [
+            -42.014,
+            -51.389,
+            -32.639
+          ],
+          "beam+feedback": [
+            6.25,
+            1.042,
+            12.5
+          ],
+          "direct+feedback": [
+            -20.486,
+            -28.472,
+            -12.5
+          ],
+          "jepa+feedback": [
+            -26.042,
+            -35.069,
+            -17.014
+          ]
+        }
+      }
+    }
+  }
+}
