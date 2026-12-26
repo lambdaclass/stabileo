@@ -1,7 +1,8 @@
 import { editModelSchema } from './edit-model';
 import { MATERIAL_INPUT_DOC } from './changes/define-material';
 import { SECTION_INPUT_DOC } from './changes/define-section';
-import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
+import { CREATE_SHED_TOOL } from './parametric';
+import { parametricToolDefinitions } from './parametric-tools';
 import { bridgeToolDefinition } from './bridge-tool';
 import { briefToolDefinition } from '../knowledge/brief';
 import { projectAids, type ProjectAids } from '../project-aids';
@@ -217,7 +218,7 @@ export function promptText(analysisMode: string): string {
   return out;
 }
 
-const INTERPRETATION = {
+export const INTERPRETATION = {
   type: 'string',
   description: "Brief description of what you're building, in the user's locale",
 };

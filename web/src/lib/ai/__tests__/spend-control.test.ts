@@ -57,6 +57,14 @@ describe('spend control in the AI panel', () => {
     expect(await second).toBe(true);
   });
 
+  it('changing the model, by the mode chosen or by asking for a fix, is spent as an edit, and drawings always as a reading', () => {
+    expect(spendOperation(0, true, 'modify')).toEqual({ operation: 'edit_model' });
+    expect(spendOperation(0, true, 'build')).toEqual({ operation: 'edit_model' });
+    expect(spendOperation(0, false, 'build')).toEqual({ operation: 'build_model' });
+    expect(spendOperation(0, true, 'ask')).toEqual({ operation: 'chat' });
+    expect(spendOperation(2, true, 'modify')).toEqual({ operation: 'read_plan', sheets: 2 });
+  });
+
   it('a kept intent may hold credits only once a reservation was asked for', () => {
     expect(mayHold({ status: 'unavailable', reason: 'config' })).toBe(false);
     expect(mayHold({ status: 'unavailable', reason: 'internal' })).toBe(false);

@@ -14,19 +14,21 @@
  */
 import { craneCaseCount, estimatedWheelLoadKn, stationPositions, DEFAULT_WHEEL_BASE_M, WHEEL_PATCH } from '../crane-loads';
 import { AiActionError } from './limits';
-import { parseSite, siteSchema, type Site } from '../site';
+import { parseSite, type Site } from '../site';
 import { projectAids, type ProjectAids } from '../project-aids';
 import { footbridgeSections } from './footbridge-sections';
 import { concreteColumns, concreteColumnsSaid, withConcreteColumns, type ConcreteColumns } from './concrete-columns';
 import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
+import { profileCalled } from './profile-names';
+import { taperedName, taperEnds, type Varying, wantsTaper, withTapers } from './shed-taper';
 import { t, tp } from '../../i18n';
 import {
   DEFAULT_SHED_PARAMS, generateShed, validateShedParams, MAX_SHED_FRAMES, type ShedParams,
 } from '../../engine/generators/shed';
 import {
   DEFAULT_TRUSS_PARAMS, generateTruss, validateTrussParams, TRUSS_KINDS, WEB_PATTERNS, ARCH_CURVES,
-  type TrussParams, type Topology,
+  carriesRoof, type TrussParams, type Topology,
 } from '../../engine/generators/truss-topology';
 import {
   DEFAULT_STRUCTURE_PARAMS, STRUCTURE_FIELDS, STRUCTURE_KINDS, generateStructure, validateStructureParams,
@@ -92,6 +94,8 @@ export interface GeneratedSpec {
   site?: Site;
   /** A shed's columns of reinforced concrete, in place of their steel profile. */
   concrete?: ConcreteColumns;
+  /** Its rafters and columns of variable section, by the plates at their two ends. */
+  varying?: Varying;
   /** Tube members' end joints declared welded all around (U = 1): a stated hypothesis of the knowledge path. */
   tubeJoints?: 'perimeter';
 }
@@ -121,19 +125,31 @@ function loadOf(v: unknown, name: string, fallback: number): number {
   return q;
 }
 
+/** Whether the chords go on through their nodes and the web is pinned to them, as the generators have it unless told. */
+const continuityOf = (o: Record<string, unknown>) => ({
+  chordContinuity: oneOf(o.chords, ['continuous', 'pinned'] as const, 'truss.chords', 'continuous') === 'pinned' ? 'truss' as const : 'frame' as const,
+  webContinuity: oneOf(o.web_ends, ['pinned', 'rigid'] as const, 'truss.web_ends', 'pinned') === 'rigid' ? 'frame' as const : 'truss' as const,
+});
+
 function trussOf(o: Record<string, unknown>, spanM: number): TrussParams {
+  const variableSection = wantsTaper(o.taper), kind = oneOf(o.kind, TRUSS_KINDS, 'truss.kind', variableSection ? 'rolledPortal' : DEFAULT_TRUSS_PARAMS.kind);
+  if (variableSection && kind !== 'rolledPortal') fail(`truss.taper is a solid-web rafter's, and kind is "${kind}", a lattice: give kind "rolledPortal", or shape the lattice with its depths`);
+  const halfTruss = bool(o.monopitch, false);
+  const panels = int(o.panels_per_half, 'truss.panels_per_half', Math.max(2, Math.round((halfTruss ? spanM : spanM / 2) / 1.5)));
   return {
     ...DEFAULT_TRUSS_PARAMS,
     spanM,
-    kind: oneOf(o.kind, TRUSS_KINDS, 'truss.kind', DEFAULT_TRUSS_PARAMS.kind),
+    kind,
+    ...(kind === 'rolledPortal' ? { rafterPanels: panels, ...(variableSection ? { variableSection } : {}) } : {}),
     webPattern: oneOf(o.web, WEB_PATTERNS, 'truss.web', DEFAULT_TRUSS_PARAMS.webPattern),
     archCurve: oneOf(o.arch_curve, ARCH_CURVES, 'truss.arch_curve', DEFAULT_TRUSS_PARAMS.archCurve),
     riseM: num(o.rise_m, 'truss.rise_m', Math.max(0.3, Math.round(spanM * 0.1 * 10) / 10)),
     endDepthM: num(o.end_depth_m, 'truss.end_depth_m', Math.max(0.4, Math.round(spanM / 20 * 10) / 10)),
     depthM: num(o.depth_m, 'truss.depth_m', Math.max(0.5, Math.round(spanM / 12 * 10) / 10)),
     plateauM: num(o.plateau_m, 'truss.plateau_m', 0),
-    panelsPerHalf: int(o.panels_per_half, 'truss.panels_per_half', Math.max(2, Math.round(spanM / 2 / 1.5))),
-    halfTruss: bool(o.monopitch, false),
+    panelsPerHalf: panels,
+    halfTruss,
+    ...continuityOf(o),
     subdivideDiagonals: bool(o.subdivide_diagonals, false),
   };
 }
@@ -187,10 +203,10 @@ function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes:
   const profilesGiven: MemberRole[] = [];
   const replaced: GeneratedSpec['replaced'] = [];
   for (const role of requiredRoles(t)) {
-    const name = typeof asked[role] === 'string' ? (asked[role] as string).trim() : '';
+    const given = typeof asked[role] === 'string' ? (asked[role] as string).trim() : '', name = given && (profileCalled(given)?.name ?? given);
     if (name && resolveProfile(name)) { profiles[role] = name; profilesGiven.push(role); continue; }
     profiles[role] = start[role];
-    if (name) replaced.push({ role, asked: name, used: start[role] });
+    if (name) replaced.push({ role, asked: given, used: start[role] });
   }
   return { profiles, profilesGiven, replaced };
 }
@@ -281,12 +297,25 @@ function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
   };
 }
 
+/** How many pieces a geometry is in, its members taken as what joins its nodes. */
+function parts({ nodes, members }: Topology): number {
+  const top = nodes.map((_, k) => k), find = (k: number): number => { while (top[k] !== k) k = top[k] = top[top[k]!]!; return k; };
+  for (const m of members) top[find(m.a)] = find(m.b);
+  return new Set(members.map((m) => find(m.a))).size;
+}
+
+/** Below this a building's dimension is a slip, m. */
+const LEAST_LENGTH_M = 0.1;
+const MAX_COLUMN_PANELS = 60;
+
 export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
   const columns = obj(o.columns);
   const bracing = obj(o.bracing);
-  const columnsOf = oneOf(columns.kind, ['solid', 'lattice', 'concrete'] as const, 'columns.kind', 'lattice');
+  const variableColumns = wantsTaper(columns.taper);
+  const columnsOf = oneOf(columns.kind, ['solid', 'lattice', 'concrete'] as const, 'columns.kind', variableColumns ? 'solid' : 'lattice');
+  if (variableColumns && columnsOf !== 'solid') fail(`columns.taper is a solid steel column's, and kind is "${columnsOf}": give kind "solid"`);
   const columnKind = columnsOf === 'lattice' ? 'lattice' : 'solid';
   const params: ShedParams = {
     ...DEFAULT_SHED_PARAMS,
@@ -296,10 +325,12 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     frames: int(o.frames, 'frames'),
     clearHeightM: num(o.clear_height_m, 'clear_height_m'),
     columnKind,
+    ...(variableColumns ? { variableColumns } : {}),
     column: {
       ...DEFAULT_SHED_PARAMS.column,
       widthM: num(columns.width_m, 'columns.width_m', Math.max(0.4, Math.round(spanM / 25 * 10) / 10)),
       lacing: oneOf(columns.lacing, ['zigzag', 'parallel'] as const, 'columns.lacing', 'zigzag'),
+      divisions: int(columns.panels, 'columns.panels', DEFAULT_SHED_PARAMS.column.divisions),
     },
     longitudinalBeams: bool(o.eave_beams, true),
     roof: true,
@@ -310,8 +341,12 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     trussBracing: bool(bracing.between_trusses, true),
     bracingBays: oneOf(bracing.bays, ['end', 'all'] as const, 'bracing.bays', 'end'),
     fixedBase: bool(o.fixed_base, true),
+    ...(bracing.crane_line ? { craneLineBracing: oneOf(bracing.crane_line, ['interior', 'exterior', 'both'] as const, 'bracing.crane_line', 'both') } : {}),
     crane: craneOf(o.crane, int(o.spans, 'spans', 1)),
   };
+  for (const [name, v] of [['span_m', spanM], ['bay_m', params.bayM], ['clear_height_m', params.clearHeightM]] as const) if (!(v >= LEAST_LENGTH_M)) fail(`${name} must be at least ${LEAST_LENGTH_M} m`);
+  if (!(params.column.divisions >= 1 && params.column.divisions <= MAX_COLUMN_PANELS)) fail(`columns.panels must be between 1 and ${MAX_COLUMN_PANELS}`);
+  if (!params.purlins && params.truss.kind !== 'rolledPortal') fail('purlins: false leaves the trusses with nothing between frames to hold their nodes upright, and no analysis solves that. Keep the purlins (they also stand for roof panels that span between trusses), or give truss.kind "rolledPortal", whose rafters stand without them');
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
   // Without a capacity no crane case is made (the draft asks for it), so there is nothing to count.
   const loaded = !!params.crane?.capacityT && o.dead_load !== null;
@@ -321,14 +356,19 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   if (loaded) craneConsistent(params.crane!);
   problems(validateShedParams(params) as never);
   const topology = finite(generateShed(params));
+  if (parts(topology) > 1) fail('with neither purlins nor eave beams, the frames outside the braced bays are joined to nothing: keep eave_beams (or the purlins), or give bracing.bays "all"');
   const aids = opts.aids ?? projectAids();
   const site = opts.site ?? parseSite(o.site, aids.site.codes);
   const concrete = columnsOf === 'concrete' ? concreteColumns(columns, params.clearHeightM, aids.concreteGrade, aids.region) : undefined;
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
+  const varying: Varying = {
+    ...(params.truss.variableSection ? { rafter: taperEnds('rafter', obj(o.truss).taper, sized.profiles.rafter!) } : {}),
+    ...(variableColumns ? { column: taperEnds('column', columns.taper, sized.profiles.column!) } : {}),
+  };
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'shed', params, ...sized, ...gradeOf(o, aids),
+      kind: 'generated', generator: 'shed', params, ...sized, ...(Object.keys(varying).length ? { varying } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       ...(site ? { site } : {}),
@@ -340,15 +380,16 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
 export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
-  const params = { ...trussOf(o, spanM), kind: oneOf(o.kind, TRUSS_KINDS, 'kind', 'trapezoidal') };
+  const params = trussOf(o, spanM);
   problems(validateTrussParams(params) as never);
   const topology = finite(generateTruss(params));
   const spacingM = num(o.spacing_m, 'spacing_m', 5);
   const aids = opts.aids ?? projectAids();
+  const sized = profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }, opts.starting);
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }, opts.starting), ...gradeOf(o, aids),
+      kind: 'generated', generator: 'truss', params, ...sized, ...(params.variableSection ? { varying: { rafter: taperEnds('rafter', o.taper, sized.profiles.rafter!) } } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       spacingM,
@@ -409,7 +450,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const profiles = Object.fromEntries(Object.entries(spec.profiles).map(([role, p]) => [role, defaultProfileSpec(p!)]));
   const grade = structuralGradeSource.byId(spec.gradeId);
   const material = grade ? { name: grade.designation, e: grade.eMPa, nu: grade.nu, rho: grade.rhoKNM3, fy: grade.fyMPa, gradeId: grade.id } : undefined;
-  const emitted = emitModel(topology, { name, profiles, ...(material ? { material } : {}) });
+  const emitted = emitModel(topology, { name, ...withTapers(profiles, spec.varying), ...(material ? { material } : {}) });
   // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
   const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
   const detailed = designedAsBuilt(spec.concrete ? withConcreteColumns(withGrade.json, topology, spec.concrete) : withGrade.json, topology);
@@ -432,10 +473,10 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
     if (p > 0) loads.push({ type: 'nodal3d', data: { id: id++, nodeId, fx: 0, fy: 0, fz: -p, mx: 0, my: 0, mz: 0, caseId } });
   };
   const nodes = new Map(g.json.nodes.map((n) => [n.id, n]));
-  const purlins = g.json.elements.filter((_, k) => topology.members[k]?.role === "purlin");
+  const purlins = g.json.elements.filter((_, k) => carriesRoof(topology.members[k]));
   if (purlins.length) {
     const lineOf = (e: (typeof purlins)[number]) => nodes.get(e.nodeI)!;
-    const stations = [...new Map(purlins.map((e) => { const n = lineOf(e); return [`${n.x.toFixed(3)}:${n.z.toFixed(3)}`, n]; })).values()].sort((a, b) => a.x - b.x);
+    const stations = [...new Map(purlins.map((e) => { const n = lineOf(e); return [`${n.x.toFixed(3)}:${n.z.toFixed(3)}`, n]; })).values()].sort(across);
     const widths = tributaries(stations.map((n) => [n.x, n.z] as [number, number]));
     for (const e of purlins) {
       const n = lineOf(e);
@@ -448,7 +489,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
     const frameYs = [...new Set(top.map((n) => +n.y.toFixed(3)))].sort((a, b) => a - b);
     const along = frameYs.length > 1 ? tributaries(frameYs.map((y) => [y, 0] as [number, number])).plan : [spec.spacingM ?? 5];
     for (const y of frameYs) {
-      const row = top.filter((n) => Math.abs(n.y - y) < 1e-3).sort((a, b) => a.x - b.x);
+      const row = top.filter((n) => Math.abs(n.y - y) < 1e-3).sort(across);
       const w = tributaries(row.map((n) => [n.x, n.z] as [number, number]));
       const wy = along[frameYs.indexOf(y)]!;
       row.forEach((n, k) => {
@@ -510,28 +551,32 @@ export function designedAsBuilt(json: GeneratedModel['json'], t: Topology): Gene
   };
 }
 
-/** Each station's share of the line through them: half the way to each neighbour, along the slope and in plan. */
+/** Across the building, and where one roof ends over the start of the next, the one that ends before. */
+const across = (a: { x: number; z: number }, b: { x: number; z: number }): number => (Math.abs(a.x - b.x) < 1e-6 ? b.z - a.z : a.x - b.x);
+
+/** Each station's share of the line through them: half the way to each neighbour, along the slope and in plan, with no roof straight up from one to the next. */
 function tributaries(points: Array<[number, number]>): { slope: number[]; plan: number[] } {
-  const seg = points.slice(1).map((p, k) => ({ slope: Math.hypot(p[0] - points[k]![0], p[1] - points[k]![1]), plan: Math.abs(p[0] - points[k]![0]) }));
+  const seg = points.slice(1).map((p, k) => {
+    const plan = Math.abs(p[0] - points[k]![0]);
+    return plan < 1e-6 ? { slope: 0, plan: 0 } : { slope: Math.hypot(plan, p[1] - points[k]![1]), plan };
+  });
   const at = (k: number, key: 'slope' | 'plan') => ((seg[k - 1]?.[key] ?? 0) + (seg[k]?.[key] ?? 0)) / 2;
   return { slope: points.map((_, k) => at(k, 'slope')), plan: points.map((_, k) => at(k, 'plan')) };
 }
 
-/** The highest node at each position along the span of each frame: the top chord's panel points. */
+/** The panel points of each frame's roof line: the nodes where a chord or a rafter goes on to a side with none of them above it on that side. */
 function topChordNodes(g: GeneratedModel, t: Topology) {
-  const inTruss = new Set<number>();
+  const at = new Map(g.json.nodes.map((n) => [n.id, n])), frames = new Map<string, Array<[Node, Node]>>();
+  type Node = (typeof g.json.nodes)[number];
   g.json.elements.forEach((e, k) => {
-    const role = t.members[k]?.role;
-    if (role === 'chord' || role === 'rafter') { inTruss.add(e.nodeI); inTruss.add(e.nodeJ); }
+    const role = t.members[k]?.role, a = at.get(e.nodeI)!, b = at.get(e.nodeJ)!;
+    if ((role !== 'chord' && role !== 'rafter') || Math.abs(a.x - b.x) < 1e-6) return;
+    const y = a.y.toFixed(3);
+    (frames.get(y) ?? frames.set(y, []).get(y)!).push(a.x < b.x ? [a, b] : [b, a]);
   });
-  const best = new Map<string, (typeof g.json.nodes)[number]>();
-  for (const n of g.json.nodes) {
-    if (!inTruss.has(n.id)) continue;
-    const key = `${n.x.toFixed(3)}:${n.y.toFixed(3)}`;
-    const have = best.get(key);
-    if (!have || n.z > have.z) best.set(key, n);
-  }
-  return [...best.values()];
+  const open = (bars: Array<[Node, Node]>, n: Node, side: 1 | -1) => bars.some(([a, b]) => (side > 0 ? a : b) === n)
+    && !bars.some(([a, b]) => a.x < n.x + side * 1e-6 && b.x > n.x + side * 1e-6 && a.z + ((b.z - a.z) * (n.x - a.x)) / (b.x - a.x) > n.z + 1e-6);
+  return [...frames.values()].flatMap((bars) => [...new Set(bars.flat())].filter((n) => open(bars, n, 1) || open(bars, n, -1)));
 }
 
 /**
@@ -570,13 +615,15 @@ export function generatedName(spec: GeneratedSpec): string {
 /** How many members the model gets: the generator's and the braces and ties it is detailed with. */
 export const memberCount = (spec: GeneratedSpec, topology: Topology): number => buildGenerated(spec, topology, '').json.elements.length;
 
+const named = (name: string, tapered: unknown) => (tapered ? taperedName(name) : name);
+
 /** One line for the chat: what was generated and how many members. */
 export function generatedSummary(spec: GeneratedSpec, topology: Topology, members = memberCount(spec, topology)): string {
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
     const shed = tp('ai.gen.shedSummary', {
       span: p.spanM, frames: p.frames, bay: p.bayM, height: p.clearHeightM,
-      truss: t(`generator.truss.${p.truss.kind}`), columns: spec.concrete ? concreteColumnsSaid(spec.concrete) : t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'),
+      truss: named(t(`generator.truss.${p.truss.kind}`), spec.varying?.rafter), columns: spec.concrete ? concreteColumnsSaid(spec.concrete) : named(t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'), spec.varying?.column),
       members,
     });
     const multi = (p.spans ?? 1) > 1 ? ` ${tp('ai.gen.shedSpans', { spans: p.spans ?? 1, width: (p.spans ?? 1) * p.spanM })}` : '';
@@ -590,7 +637,7 @@ export function generatedSummary(spec: GeneratedSpec, topology: Topology, member
   }
   if (spec.generator === 'truss') {
     const p = spec.params as TrussParams;
-    return tp('ai.gen.trussSummary', { truss: t(`generator.truss.${p.kind}`), span: p.spanM, members });
+    return tp('ai.gen.trussSummary', { truss: named(t(`generator.truss.${p.kind}`), spec.varying?.rafter), span: p.spanM, members });
   }
   return tp('ai.gen.structureSummary', { name: t(`generator.structure.${spec.generator}`), members });
 }
@@ -610,121 +657,4 @@ export function topologyOf(spec: GeneratedSpec): Topology {
   if (spec.generator === 'truss') return generateTruss(spec.params as TrussParams);
   if (spec.generator === 'footbridge') return generateFootbridge(spec.params as FootbridgeParams)!;
   return generateStructure(spec.generator, spec.params as StructureParams)!;
-}
-
-const loadsSchema = (live: ProjectAids['roofLive']) => ({
-  dead_load: { type: 'number', description: 'Superimposed dead load on the roof, kN/m² of roof surface (sheeting, insulation, fixings; self-weight is added by the app). Default 0.25' },
-  live_load: { type: 'number', description: `Roof live load of maintenance, kN/m² of plan${live.code ? `, by ${live.code}` : ''}, unreduced. Default ${live.kNm2}` },
-});
-const profilesSchema = (roles: readonly MemberRole[]) => ({
-  type: 'object',
-  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties, whose slenderness limit is waived only where a pretension is declared, which the person does on each member). Leave a role out for the app\'s starting profile by span; the steel sheet checks and sizes members later, on the person\'s request',
-  properties: Object.fromEntries(roles.map((r) => [r, { type: 'string' }])),
-});
-const steelGradeSchema = (id: string) => ({ type: 'string', description: `Steel grade by designation: F-24, F-26, F-36, A36, A572 Gr 50, S235, S275, S355, MR 250, E250… Default ${structuralGradeSource.byId(id)?.designation ?? id}` });
-const TRUSS_SHAPE = {
-  kind: { type: 'string', enum: [...TRUSS_KINDS], description: 'trapezoidal: sloped top chord over a flat bottom chord (an apex, or a flat top with plateau_m); parallelChord: both chords sloped and parallel; pratt: flat parallel chords (a girder); arch: curved top chord; rolledPortal: a solid-web rafter instead of a truss (portal frame)' },
-  web: { type: 'string', enum: [...WEB_PATTERNS], description: 'Web members: pratt (diagonals in tension under gravity), howe, warren (no posts), x (cross-braced panels), k' },
-  rise_m: { type: 'number', description: 'Ridge above eaves on the top chord, m (sets the roof slope with the span). Default span/10' },
-  end_depth_m: { type: 'number', description: 'Depth between chords at the support, m (trapezoidal, arch). Default span/20' },
-  depth_m: { type: 'number', description: 'Constant depth between chords, m (parallelChord, pratt). Default span/12' },
-  plateau_m: { type: 'number', description: 'Flat length of top chord at the ridge, m (trapezoidal). Default 0' },
-  panels_per_half: { type: 'integer', description: 'Panels in each half of the span (purlins sit at the top-chord panel points). Default about 1.5 m panels' },
-  monopitch: { type: 'boolean', description: 'One slope across the span' },
-  arch_curve: { type: 'string', enum: [...ARCH_CURVES] },
-};
-
-/** The actions a site brings, each with the code it is computed by: "the wind (ASCE 7-22) and the snow (ASCE 7-22)". */
-export function siteActions(aids: ProjectAids): string {
-  const { wind, snow, seismic } = aids.site.titles;
-  const list = [wind && `the wind (${wind})`, snow && `the snow or hail (${snow})`, seismic && `the earthquake (${seismic})`].filter((x): x is string => !!x);
-  return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0] ?? 'the wind';
-}
-
-/** The three tools, for a space model (the shed and the structures) or any (the truss). */
-export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>, pro = true, aids: ProjectAids = projectAids()) {
-  const shed = {
-    name: CREATE_SHED_TOOL,
-    description: `Build a complete steel shed or warehouse (galpón, nave industrial) with the app's tested generator: transverse frames along Y spaced bay_m, each a roof truss (or a solid-web rafter) on two columns, with purlins, wall, roof and between-truss bracing and fixed bases. Use it for any shed, warehouse, hangar or industrial building; prefer it to create_model. Spans, heights and spacings are in metres. Then use edit_model for what the generator does not place (crane beams, mezzanines, openings). ${pro ? `Give site whenever the place is known: the app then loads the shed with ${siteActions(aids)} there and combines them by ${aids.site.titles.basis ?? 'the project\'s basis code'}. ` : ''}Replaces the model on the canvas`,
-    input_schema: {
-      type: 'object',
-      properties: {
-        span_m: { type: 'number', description: 'Transverse span between column centrelines, m: of each span when there are several' },
-        spans: { type: 'integer', description: 'Equal spans side by side, sharing their interior columns (naves múltiples): the building is spans × span_m wide. Default 1' },
-        bay_m: { type: 'number', description: 'Spacing between frames along the building, m' },
-        frames: { type: 'integer', description: 'Number of transverse frames (length = bay_m × (frames − 1))' },
-        clear_height_m: { type: 'number', description: 'Ground to the underside of the roof structure, m' },
-        columns: { type: 'object', description: 'solid: a rolled steel profile. lattice: two steel chords and their lacing. concrete: reinforced concrete, rectangular, with the steel roof on it', properties: { kind: { type: 'string', enum: ['solid', 'lattice', 'concrete'] }, b: { type: 'number', description: 'Concrete column: width along the shed, m. Default 0.30 or height/20' }, h: { type: 'number', description: 'Concrete column: depth in the frame plane, m. Default 0.30 or height/12' }, concrete: { type: 'string', description: 'Concrete column: grade by designation. Default the project\'s' }, width_m: { type: 'number', description: 'Lattice column width, m' }, lacing: { type: 'string', enum: ['zigzag', 'parallel'] } } },
-        truss: { type: 'object', properties: TRUSS_SHAPE },
-        purlins: { type: 'boolean', description: 'Purlins between frames at the top-chord panel points. Default true' },
-        eave_beams: { type: 'boolean', description: 'Longitudinal beams tying the column heads to the wall bracing. Default true' },
-        bracing: { type: 'object', properties: { walls: { type: 'boolean' }, roof: { type: 'boolean' }, between_trusses: { type: 'boolean' }, bays: { type: 'string', enum: ['end', 'all'] } }, description: 'All on in the end bays by default' },
-        fixed_base: { type: 'boolean', description: 'Fixed column bases. Default true' },
-        crane: {
-          type: 'object',
-          description: 'An overhead crane, when the shed has one. The app places the runway beams along both column lines, each simply supported over one bay at span/12 deep, at the rail height less beam and rail. On latticed columns the inner chord is the crane leg and ends at the runway seat, and the outer chord goes on to the truss as the column shaft. On solid columns the runway sits on a bracket. Choose the columns by the crane: a bracket on a solid column up to about 10 t (a wheel reaction of about 110 kN, at most about 20 t on a portal); latticed columns with the crane leg above that. Set clear_height_m from the hook height plus the crane above the hook plus clearance, never below the rail',
-          properties: {
-            rail_height_m: { type: 'number', description: 'Top of rail above the floor, m' },
-            bracket_m: { type: 'number', description: 'Solid columns: column axis to runway axis, m. Default 0.5' },
-            capacity_t: { type: 'number', description: 'Rated capacity, t' },
-            wheel_load_kn: { type: 'number', description: 'Largest static wheel load, kN, from the manufacturer\'s data sheet. Ask for it with the capacity; when the person does not have it, leave it out and do not make one up: the app estimates it from the capacity and asks to confirm it' },
-            in_spans: { type: 'array', items: { type: 'integer' }, description: 'Which spans (1-based, from the lower x) have a crane each, when not every span has one: only those spans get runway beams. Default: one crane in every span, each moving on its own. At most 2 cranes: their positions are enumerated in every combination of trolley side, lateral and braking senses' },
-            least_wheel_load_kn: { type: 'number', description: 'Least static wheel load, kN, on the rail away from the trolley, from the manufacturer\'s data sheet. Leave it out when not given: the app estimates it and says so' },
-            trolley_t: { type: 'number', description: 'Trolley and hoist, t, from the data sheet. Ask for it: without it the lateral force misses 20 % of it, and the draft says so' },
-            wheel_base_m: { type: 'number', description: 'End-truck wheel base, m. Without it 3 m is assumed, and the draft says so' },
-            operation: { type: 'string', enum: ['cab', 'pendant', 'hand'], description: 'Run from a cab or by radio, from a pendant, or by hand (hand-geared). Under CIRSOC 101-2025 the impact comes from this: 25 % cab or radio, 10 % pendant; hand is not in CIRSOC. Default cab' },
-            service_class: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F'], description: 'CMAA service class from the data sheet. Under ASCE 7-22 the impact comes from it (10 % for A–C, 25 % for D–F) and it is required: ask for it, never infer it from how the crane is run' },
-          },
-          required: ['rail_height_m'],
-        },
-        steel_grade: steelGradeSchema(aids.steelGrade),
-        profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter', 'column', 'beam', 'purlin', 'bracing', 'craneBeam', 'bracket']),
-        ...loadsSchema(aids.roofLive),
-        // Wind and earthquake by code are PRO's.
-        ...(pro ? { site: siteSchema(aids.site.codes, aids.site.titles) } : {}),
-        interpretation,
-      },
-      required: ['span_m', 'bay_m', 'frames', 'clear_height_m', 'interpretation'],
-    },
-  };
-  const truss = {
-    name: CREATE_TRUSS_TOOL,
-    description: 'Build one roof truss or lattice girder with the app\'s tested generator, in the XZ plane, pinned at one end and on a roller at the other, loaded at its top-chord panel points from the roof loads over spacing_m. Use it for a truss on its own; for a whole shed use create_shed',
-    input_schema: {
-      type: 'object',
-      properties: { span_m: { type: 'number' }, ...TRUSS_SHAPE, steel_grade: steelGradeSchema(aids.steelGrade), spacing_m: { type: 'number', description: 'Distance to the neighbouring trusses: the loaded width, m. Default 5' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter']), ...loadsSchema(aids.roofLive), interpretation },
-      required: ['span_m', 'interpretation'],
-    },
-  };
-  const structure = {
-    name: CREATE_STRUCTURE_TOOL,
-    description: `Build one of the app's generated structures: ${STRUCTURE_KINDS.join(', ')}. Bays are lists of lengths in m ("6; 6; 5", or "3x4" for three of 4 m). Fields per kind: ${STRUCTURE_KINDS.map((k) => `${k} (${STRUCTURE_FIELDS[k].map((f) => f.key).join(', ')})`).join('; ')}. It places no loads. Replaces the model on the canvas`,
-    input_schema: {
-      type: 'object',
-      properties: { kind: { type: 'string', enum: [...STRUCTURE_KINDS] }, steel_grade: steelGradeSchema(aids.steelGrade), params: { type: 'object', description: 'The kind\'s fields' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'column', 'beam', 'bracing']), interpretation },
-      required: ['kind', 'params', 'interpretation'],
-    },
-  };
-  const footbridge = {
-    name: CREATE_FOOTBRIDGE_TOOL,
-    description: 'Build a steel truss footbridge (pasarela peatonal) with the app\'s tested generator: two flat trusses width_m apart along X, floor beams across at the deck chord\'s panel points, both chord planes braced, pinned at x = 0 and on rollers along X at the far end, the deck and pedestrian loads on the floor beams. A through truss (deck on the bottom chord, struts and bracing overhead) needs depth_m of at least 3 for headroom; below it the deck goes on the top chord. Prefer it to create_model for any footbridge or truss bridge. Replaces the model on the canvas',
-    input_schema: {
-      type: 'object',
-      properties: {
-        span_m: { type: 'number', description: 'Between bearings, m' },
-        width_m: { type: 'number', description: 'Between the trusses\' centrelines, m (a walkway\'s clear width plus about 0.3). Default 2.5' },
-        depth_m: { type: 'number', description: 'Between chord centrelines, m. Default span/10, at least 1.2' },
-        panels: { type: 'integer', description: 'Panels over the span, even. Default panels about as long as the truss is deep' },
-        web: { type: 'string', enum: [...FOOTBRIDGE_WEBS], description: 'pratt: diagonals in tension under the deck load (default); howe; warren: no posts' },
-        deck: { type: 'string', enum: ['bottom', 'top'], description: 'bottom: a through truss, walking between the trusses (depth_m 3 or more); top: a deck truss, walking over it. Default by depth' },
-        steel_grade: steelGradeSchema(aids.steelGrade),
-        profiles: profilesSchema(['chord', 'post', 'diagonal', 'beam', 'bracing']),
-        dead_load: { type: 'number', description: 'Superimposed dead load of the deck, kN/m² (grating or plate and railings 1.0, the default; a 12 cm concrete slab about 3.2). Self-weight is added by the app' },
-        live_load: { type: 'number', description: 'Pedestrian load, kN/m². Default 4.3 (AASHTO pedestrian bridge guide, 90 psf)' },
-        interpretation,
-      },
-      required: ['span_m', 'interpretation'],
-    },
-  };
-  return space ? [shed, truss, structure, footbridge] : [truss];
 }

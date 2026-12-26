@@ -8,13 +8,12 @@ import type { Json } from '../snapshot-json';
 import { gradeNamed, materialFields } from './define-material';
 import { sectionFields } from './define-section';
 import { casesOf, combosOf, idsNamed } from './select';
-import { append, type Data, type Entry, entries, fold, idOf, nextIn } from './snap';
+import { type Data, type Entry, entries, fold, idOf, placeRow, SECTION_IS } from './snap';
 
 /** The materials a project works in when a change names none: the ones its codes are from. */
-export interface EditAids { region?: string; concreteGrade: string; steelGrade: string; leftHand?: boolean }
+export interface EditAids { region?: string; concreteGrade: string; steelGrade: string; leftHand?: boolean; /** The adapter of the code the project combines its loads by. */ basis?: string }
 export const DEFAULT_GRADES: EditAids = { concreteGrade: 'cirsoc-h25', steelGrade: 'astm-a36' };
 
-const same = (a: unknown, b: unknown) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b)));
 const isConcrete = (m: Data) => familyOfMaterial(m as never) === 'concrete';
 const isSteel = (m: Data) => familyOfMaterial(m as never) === 'steel';
 
@@ -34,13 +33,13 @@ export class Refs {
   }
 
   private place(key: 'sections' | 'materials', fields: Data, compare: readonly string[]): number {
-    const name = fold(String(fields.name));
-    const hit = this.rows(key).find(([, d]) => fold(String(d.name)) === name && compare.every((k) => same(d[k], fields[k])));
-    const id = hit?.[0] ?? nextIn(this.snap, key);
-    if (!hit) append(this.snap, key, [id, { ...fields, id }]);
-    this.defined.set(`${key}:${name}`, id);
+    const id = placeRow(this.snap, key, fields, compare);
+    this.defined.set(`${key}:${fold(String(fields.name))}`, id);
     return id;
   }
+
+  /** The model's section of that name or id, if it has one. */
+  knownSection(ref: string | number): number | undefined { return this.known('sections', ref); }
 
   readonly material = (ref: unknown): number => {
     if (typeof ref === 'number' || typeof ref === 'string') {
@@ -64,7 +63,7 @@ export class Refs {
       if (typeof ref === 'number') throw new AiActionError(`section ${ref} is not in the model`);
     }
     if (isPlainObject(ref) && Object.keys(ref).length === 1 && ref.name !== undefined) return this.section(ref.name as string);
-    return this.place('sections', this.defineSection(ref), ['a', 'iy', 'iz', 'rotation']);
+    return this.place('sections', this.defineSection(ref), SECTION_IS);
   };
 
   defineSection(ref: unknown): Data {
@@ -75,7 +74,8 @@ export class Refs {
   }
   defineMaterial(ref: unknown): Data { return materialFields(ref, this.aids) as unknown as Data; }
 
-  addSection(ref: unknown): number { return this.place('sections', this.defineSection(ref), ['a', 'iy', 'iz', 'rotation']); }
+  placeSection(fields: Data): number { return this.place('sections', fields, SECTION_IS); }
+  addSection(ref: unknown): number { return this.place('sections', this.defineSection(ref), SECTION_IS); }
   addMaterial(ref: unknown): number { return this.place('materials', this.defineMaterial(ref), ['e', 'fy', 'rho']); }
 
   private of(test: (m: Data) => boolean, gradeId: string): number {

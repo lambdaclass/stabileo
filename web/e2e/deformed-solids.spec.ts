@@ -51,6 +51,9 @@ test('@smoke PRO: a slab and its columns bend as volumes, as a surface in the li
   await page.getByTestId('solve-progress-done').click();
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.toast .toast-dismiss').forEach((b) => b.click()));
   await expect(page.locator('.toast')).toHaveCount(0);
+  // It closes by itself after a few seconds, which may fall between two shots.
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-testid="containment-notice"] .cn-close')?.click());
+  await expect(page.getByTestId('containment-notice')).toHaveCount(0);
 
   const show = async (diagram: 'none' | 'deformed') => {
     await (await resultCmd(page, diagram)).click();

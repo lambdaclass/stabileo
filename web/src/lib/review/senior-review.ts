@@ -6,6 +6,7 @@
  * members it is about. It reads the model and the results on hand and never changes the model.
  */
 import { hasExperimentalCrane } from '../engine/analysis-cost';
+import { loadCasesOutOfCombinations } from '../engine/loads/uncombined-cases';
 import { buildSheet, steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
 import { steelSheetCode } from '../store/steel-sheets.svelte';
 import { stationDemandBasis } from '../store/active-results';
@@ -38,6 +39,9 @@ export interface SeniorItem {
   why?: string;
   elementIds?: number[];
   nodeIds?: number[];
+  /** Slabs and walls it is about, by their physical element, and the shell elements they are made of. */
+  plateIds?: number[];
+  shellIds?: number[];
 }
 
 export interface SeniorReview {
@@ -59,7 +63,7 @@ export interface SeniorReview {
 const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
 const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
 /** A group this far under its capacity is heavier than it needs to be. */
-const UNDERUSED = 0.35;
+export const UNDERUSED = 0.35;
 
 function engineReview(out: SeniorItem[]): void {
   const reviewed = modelSanityReview();
@@ -207,6 +211,11 @@ function generatedSpec(): Given | undefined {
   return given?.generator ? given : given?.answer;
 }
 
+function uncombinedCases(out: SeniorItem[]): void {
+  const left = loadCasesOutOfCombinations(modelStore.model as never);
+  if (left.length) out.push({ key: 'uncombined', status: 'warn', title: tp('ai.edit.uncombined', { list: left.map((c) => c.name).join(', ') }), why: t('senior.uncombinedWhy') });
+}
+
 /** Light roofs and footbridges: the gravity weight bands of buildings say nothing about them. */
 const NOT_BUILDINGS = new Set(['shed', 'truss', 'footbridge']);
 
@@ -237,9 +246,18 @@ function craneEstimate(out: SeniorItem[]): void {
   out.push({ key: 'crane-scope', status: 'pending', title: t('senior.craneScope'), why: t('senior.craneScopeWhy') });
 }
 
+/** Between one line of supports and the next, on the longer side in plan: the span as the model has it now, whatever it was drafted with. */
+function longestSpan(): number {
+  const at = [...modelStore.supports.values()].flatMap((s) => modelStore.nodes.get(s.nodeId) ?? []);
+  const lines = (['x', 'y'] as const).map((k) => [...new Set(at.map((n) => +n[k].toFixed(3)))].sort((a, b) => a - b));
+  const [line] = lines.sort((a, b) => (b.at(-1)! - b[0]!) - (a.at(-1)! - a[0]!));
+  return Math.max(0, ...line!.slice(1).map((v, k) => v - line![k]!));
+}
+
 function footbridge(out: SeniorItem[]): void {
   const spec = generatedSpec();
-  const span = spec?.generator === 'footbridge' ? spec.spanM ?? spec.params?.spanM : undefined;
+  if (spec?.generator !== 'footbridge') return;
+  const span = longestSpan();
   if (!span) return;
   const sag = (type: string) => {
     const ids = modelStore.model.loadCases.filter((c) => c.type === type).map((c) => c.id);
@@ -278,6 +296,7 @@ export async function seniorReview(opts: { startingProfiles?: boolean } = {}): P
   const deflection = deflections(out);
   footbridge(out);
   craneEstimate(out);
+  uncombinedCases(out);
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
@@ -295,6 +314,13 @@ export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' ||
 
 /** A steel item: its profiles are checked and corrected by the steel sheet, not by the AI. */
 export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-');
+/** An item the concrete sheets put in the review. */
+export const isConcreteItem = (i: SeniorItem): boolean => i.key.startsWith('concrete-');
+
+/** The review with the items `of` picks replaced by `items`, the gravest first. */
+export function withItems(r: SeniorReview, of: (i: SeniorItem) => boolean, items: readonly SeniorItem[]): SeniorReview {
+  return { ...r, items: [...r.items.filter((i) => !of(i)), ...items].sort((a, b) => ORDER[a.status] - ORDER[b.status]) };
+}
 
 /**
  * What a steel sheet read says of the profiles, as review items, in the sheet's own code: each
@@ -360,12 +386,11 @@ export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, lef
 /** The review with its steel items replaced by a steel sheet's read. */
 export function withSteelSheet(r: SeniorReview, sheet: SteelSheet, startingProfiles = r.startingProfiles ?? false): SeniorReview {
   const steel = steelSheetItems(sheet, startingProfiles);
-  const items = [...r.items.filter((i) => !isSteelItem(i)), ...steel.items].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   const c = steelCoverage(sheet);
-  return { ...r, items, utilization: steel.utilization, steelChecked: true, steelSheet: { code: STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code, checked: c.ok + c.fail, total: c.total } };
+  return { ...withItems(r, isSteelItem, steel.items), utilization: steel.utilization, steelChecked: true, steelSheet: { code: STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code, checked: c.ok + c.fail, total: c.total } };
 }
 
 /** The items that call for a change, as lines for the AI to fix, each with the members and nodes it is about. */
 export function reviewFindings(r: SeniorReview): string[] {
-  return r.items.filter((i) => callsForChange(i) && !isSteelItem(i)).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds }));
+  return r.items.filter((i) => callsForChange(i) && !isSteelItem(i)).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds, shellIds: i.shellIds }));
 }

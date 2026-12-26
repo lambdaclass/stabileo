@@ -13,7 +13,7 @@ test('@smoke PRO phone: the AI has room for the conversation, and its composer s
   const inside = async () => { const b = (await page.getByTestId('ai-composer').boundingBox())!; return b.x >= 0 && b.x + b.width <= 375 && b.y + b.height <= 667; };
   expect(await inside()).toBe(true);
   await page.getByTestId('ai-mode').click();
-  for (const mode of ['auto', 'ask']) await expect(page.getByTestId(`ai-mode-${mode}`)).toBeInViewport({ ratio: 1 });
+  for (const mode of ['auto', 'build', 'modify', 'review', 'ask']) await expect(page.getByTestId(`ai-mode-${mode}`)).toBeInViewport({ ratio: 1 });
   await page.getByTestId('ai-mode-ask').click();
   await page.locator('.chat-input').fill('Two storeys more, wind in both directions, and beams of 25 by 60 centimetres on every floor');
   expect(await inside()).toBe(true);

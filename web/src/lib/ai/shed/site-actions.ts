@@ -8,7 +8,7 @@ import { missingIn, type Site } from '../site';
 import { SITE_FIELDS } from '../site/fields';
 import { SNOW_SHARE, INPRES, inpresCoefficient, type InpresSite } from './seismic-cirsoc';
 import { seismicCodeOf, seismicSystemText, shedSeismic } from './seismic';
-import { Z, TOL, dirText, nodeAt, shares, totalAlong, type Axis, type CaseLoads, type Geometry, type Sense, type ShedLoadModel } from './geometry';
+import { Z, TOL, dirText, isStep, nodeAt, shares, stationAt, totalAlong, type Axis, type CaseLoads, type Geometry, type Sense, type ShedLoadModel } from './geometry';
 import type { ProjectLoadCodes, SnowInput } from './skeleton';
 import { snowOnRoof, type SnowOnRoof } from './snow';
 import { buildingOf, curvedRoof, minimumLoads, roofSpans, windLoads } from './wind';
@@ -77,6 +77,7 @@ export function addWind(at: ShedAtSite, mirrored: Record<Axis, boolean>, book: P
   pushOnce(book.assumptions, [...everywhere((w) => w.assumptions), msg('ai.site.windMain')]);
   pushOnce(book.unsupported, everywhere((w) => w.notCovered));
   if (mirrored.x || mirrored.y) book.assumptions.push(msg('ai.site.windSymmetry'));
+  if (g.stations.some((st, k) => k > 0 && isStep(g.stations[k - 1]!, st))) book.assumptions.push(msg('ai.site.windSteps'));
   if (curvedRoof(g.stations)) book.assumptions.push(msg('ai.site.curvedRoof', { slope: round(g.slopeDeg, 1) }));
   for (const { axis, s, wind } of read) {
     book.refs.push(...wind.refs);
@@ -128,16 +129,12 @@ export function addSnow(at: ShedAtSite, mono: boolean, book: PlanBook): ShedSnow
   }
   if (!('derivation' in roof) || roof.blocked.length) { pushOnce(book.unsupported, leftOut('snow', (code as SnowCode).title, roof.blocked)); return null; }
   if (!roof.cases.length) { book.assumptions.push(msg('ai.site.noSnow', { code: (code as SnowCode).title })); return null; }
-  const stationIndex = new Map(g.stations.map((st, k) => [st.x.toFixed(3), k]));
-  const strip = (k: number): [number, number] => {
-    const { around } = shares(g.stations), segs = around(k), x = g.stations[k]!.x;
-    return [k > 0 ? segs[0]!.mid : x, k < g.stations.length - 1 ? segs.at(-1)!.mid : x];
-  };
+  const stationOf = stationAt(g.stations), { reach } = shares(g.stations);
   for (const c of roof.cases) {
     book.addCase({ type: 'S', nameKey: c.nameKey, ...(c.nameParams ? { nameParams: c.nameParams } : {}), ...(c.alternatives ? { alternatives: c.alternatives } : {}), ...(c.pattern ? { pattern: true } : {}), ...(c.snowBasis ? { snowBasis: c.snowBasis } : {}) }, {
       distributed: g.purlins.flatMap((e) => {
-        const k = stationIndex.get(m.nodes.get(e.nodeI)!.x.toFixed(3));
-        const q = k === undefined ? 0 : c.load(...strip(k));
+        const k = stationOf(m.nodes.get(e.nodeI)!);
+        const q = k === undefined ? 0 : c.load(...reach(k));
         return q > 1e-9 ? [{ elementId: e.id, q: -q, qJ: -q, frame: 'global' as const }] : [];
       }),
       nodal: [],
@@ -168,9 +165,9 @@ function above(at: ShedAtSite, weights: Weights): Array<[number, number]> {
 /** A roof load of some kN over the plan, at the purlins' ends. */
 function onRoof(at: ShedAtSite, total: (from: number, to: number) => number): Weights {
   const { model: m, g } = at, out: Weights = new Map();
-  const { around } = shares(g.stations), bays = g.frames.map((f, k) => ((k > 0 ? f - g.frames[k - 1]! : 0) + (k < g.frames.length - 1 ? g.frames[k + 1]! - f : 0)) / 2);
+  const { reach } = shares(g.stations), bays = g.frames.map((f, k) => ((k > 0 ? f - g.frames[k - 1]! : 0) + (k < g.frames.length - 1 ? g.frames[k + 1]! - f : 0)) / 2);
   g.stations.forEach((st, k) => {
-    const segs = around(k), q = total(k > 0 ? segs[0]!.mid : st.x, k < g.stations.length - 1 ? segs.at(-1)!.mid : st.x);
+    const q = total(...reach(k));
     g.frames.forEach((f, j) => { const node = nodeAt(m, st.x, f, st.z); if (node !== undefined) out.set(node, q * bays[j]!); });
   });
   return out;

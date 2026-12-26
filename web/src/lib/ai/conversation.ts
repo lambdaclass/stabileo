@@ -98,10 +98,22 @@ export function correctionPrompt(text: string, building: boolean, checks: readon
   return `The person is correcting ${where}. It is not applied yet.\n\nTheir correction:\n${text}${found}\n\n${what} If they only ask a question, answer it in plain text, without Markdown, and build nothing.`;
 }
 
-/** A request to fix what the review of the applied model found, on the model as it is now, with its results in numbers. */
-export function reviewPrompt(text: string, findings: readonly string[], digest = ''): string {
+/**
+ * A request to fix what the review of the applied model found, on the model it was read on, with its
+ * results in numbers. `asGenerated`: that model is still just as a generator built it, so the same
+ * generator with corrected parameters gives it back with nothing else changed.
+ */
+export function reviewPrompt(text: string, findings: readonly string[], digest = '', asGenerated = false): string {
   const numbers = digest ? `\n\nThe solved model in numbers:\n${digest}` : '';
-  return `${text}\n\nThe review of the model on the canvas, after solving it, found (member and node ids in brackets):\n${findings.map((f) => `- ${f}`).join('\n')}${numbers}\n\nFix these on the current model: change part of it with edit_model or the other edit tools, or build it again with corrected parameters when it came from a generator. Keep everything else as it is, and say what you changed and why.`;
+  const how = asGenerated
+    ? 'Fix these on the current model: change part of it with edit_model or the other edit tools, or, since it is still exactly as you built it, call the same generator again with only the corrected parameters changed.'
+    : 'Fix these on the current model with edit_model or the other edit tools, changing only what they ask; do not build it again.';
+  return `${text}\n\nThe review of the model on the canvas, after solving it, found (member, node and shell ids in brackets):\n${findings.map((f) => `- ${f}`).join('\n')}${numbers}\n\n${how} Where a finding gives a size that verifies, use it. The steel profiles are sized after by the app's steel sheet: do not change them for their strength. Keep everything else as it is, and say what you changed and why.`;
+}
+
+/** A request to bring down what is far under its capacity, to the sizes the app found still verify. */
+export function smallerPrompt(text: string, findings: readonly string[]): string {
+  return `${text}\n\nThe app designed these elements again and found the smaller sizes they still verify with (member and shell ids in brackets):\n${findings.map((f) => `- ${f}`).join('\n')}\n\nGive them those sizes with edit_model, the same size to elements of one kind on one floor where that keeps the building regular and never a smaller one than found, a column never wider than the one under it. Keep everything else as it is, and say what you changed.`;
 }
 
 /** The newest turns that fit a request, whole exchanges only, starting with the person's. */

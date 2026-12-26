@@ -1,4 +1,5 @@
 import { familyToShape, profileByName, type SteelProfile } from '../../data/steel-profiles';
+import { profileCalled } from './profile-names';
 
 export interface SectionProps {
   name: string;
@@ -46,7 +47,7 @@ export function lookupSection(name: string): SectionProps | undefined {
   const normalized = name.trim().toUpperCase().replace(/\s+/g, ' ');
   const listed = SECTIONS.find((s) => s.name.toUpperCase() === normalized);
   if (listed) return listed;
-  const p = profileByName(name);
+  const p = profileCalled(name);
   return p && !('pair' in p && p.pair) ? fromCatalogue(p) : undefined;
 }
 

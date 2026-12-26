@@ -421,6 +421,18 @@ function createSteelSheets() {
       });
     },
 
+    /** Give the groups `keys` the lightest profile of their family that passes, found here, then correct what the new forces make fail, as one undo step. */
+    lighten(keys: Iterable<string>): Promise<void> {
+      const wanted = new Map([...keys].map((k) => [k, null] as const));
+      return paced({ rounds: true, edits: true }, async (pace) => {
+        if (!resultsStore.results3D) {
+          await pace.at('solving', 0);
+          if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
+        }
+        await finish(() => adoptProposals(steelSheetCode(), solveAsCalculate, wanted, undefined, proposalCriteria(), pace));
+      });
+    },
+
     /**
      * Give the groups `keys` the profiles proposed for them, then correct what the new forces make
      * fail, round after round, as one undo step (`steel-sheets/fix.ts`). A failing group whose

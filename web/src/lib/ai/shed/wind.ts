@@ -1,36 +1,38 @@
 import type { LowRiseBuilding, LowRiseCuts, LowRiseWind, LowRiseWindCase, RoofPlace } from '../../codes/families/low-rise-wind';
-import { TOL, Z, halfSpans, nodeAt, shares, type Axis, type CaseLoads, type Geometry, type Segment, type Sense, type ShedLoadModel, type Station } from './geometry';
+import { TOL, Z, halfSpans, isStep, nodeAt, shares, stationAt, type Axis, type CaseLoads, type Geometry, type Segment, type Sense, type ShedLoadModel, type Station } from './geometry';
 
 const FLAT = 1e-6;
 
 /** One span of the roof between valleys, with the two ends of its top (the same point at a ridge). */
-export interface RoofSpan { x0: number; x1: number; top0: number; top1: number }
+/** One span of the roof, `from` its first station `to` its last. */
+export interface RoofSpan { from: number; to: number; x0: number; x1: number; top0: number; top1: number }
 
 export function roofSpans(stations: readonly Station[]): RoofSpan[] {
-  const cuts = [0];
-  let falling = false;
+  const ends: Array<[number, number]> = [];
+  let start = 0, falling = false;
   stations.forEach((s, k) => {
     if (k === 0) return;
+    if (isStep(stations[k - 1]!, s)) { ends.push([start, k - 1]); start = k; falling = false; return; }
     const dz = s.z - stations[k - 1]!.z;
-    if (dz > TOL && falling) { cuts.push(k - 1); falling = false; } else if (dz < -TOL) falling = true;
+    if (dz > TOL && falling) { ends.push([start, k - 1]); start = k - 1; falling = false; } else if (dz < -TOL) falling = true;
   });
-  cuts.push(stations.length - 1);
-  return cuts.slice(1).map((end, k) => {
-    const part = stations.slice(cuts[k]!, end + 1), high = Math.max(...part.map((s) => s.z));
+  ends.push([start, stations.length - 1]);
+  return ends.map(([from, to]) => {
+    const part = stations.slice(from, to + 1), high = Math.max(...part.map((s) => s.z));
     const top = part.filter((s) => high - s.z < TOL);
-    return { x0: part[0]!.x, x1: part.at(-1)!.x, top0: top[0]!.x, top1: top.at(-1)!.x };
+    return { from, to, x0: part[0]!.x, x1: part.at(-1)!.x, top0: top[0]!.x, top1: top.at(-1)!.x };
   });
 }
 
 /** A single slope all the way across, or slopes on both sides of a ridge. */
 export function roofKind(stations: readonly Station[]): 'duo' | 'mono' {
-  const signs = new Set(stations.slice(1).map((s, k) => s.z - stations[k]!.z).filter((dz) => Math.abs(dz) > TOL).map(Math.sign));
+  const signs = new Set(shares(stations).segs.map((s) => s.b.z - s.a.z).filter((dz) => Math.abs(dz) > TOL).map(Math.sign));
   return signs.size === 1 ? 'mono' : 'duo';
 }
 
 /** Slopes that change along the span: an arch, read by its steepest stretch. */
 export function curvedRoof(stations: readonly Station[]): boolean {
-  const slopes = shares([...stations]).segs.map((s) => Math.abs(s.nx)).filter((v) => v > FLAT);
+  const slopes = shares(stations).segs.map((s) => Math.abs(s.nx)).filter((v) => v > FLAT);
   return slopes.length > 0 && Math.max(...slopes) - Math.min(...slopes) > 0.02;
 }
 
@@ -78,13 +80,22 @@ export function windLoads(m: ShedLoadModel, g: Geometry, c: LowRiseWindCase, cut
       out.distributed.push({ elementId: e.id, q: 0, qJ: 0, frame: 'global', qX: p(Z(a), k) * w * dir, qXJ: p(Z(b), k) * w * dir });
     }
     // The band of wall from the column heads to the roof's edge, on the edge purlin's frame node.
-    const top = g.faceTop[face], band = top - g.eave;
+    const top = g.faceTop[face], from = g.columnTop[face], band = top - from;
     if (band <= TOL) return;
     g.frames.forEach((f, k) => {
       const node = nodeAt(m, x0, f, top);
-      if (node !== undefined) out.nodal.push({ nodeId: node, fx: p((g.eave + top) / 2, k) * bays[k]! * band * dir, fy: 0, fz: 0 });
+      if (node !== undefined) out.nodal.push({ nodeId: node, fx: p((from + top) / 2, k) * bays[k]! * band * dir, fy: 0, fz: 0 });
     });
   };
+  // Between two roofs, the strip over the lower one is an outer wall's, half on each roof's edge.
+  const steps = (p: (z: number, frame: number) => number, dir: 1 | -1) => g.stations.forEach((low, j) => {
+    const high = g.stations[j - 1];
+    if (!high || !isStep(high, low)) return;
+    g.frames.forEach((f, k) => {
+      const half = (p((low.z + high.z) / 2, k) * bays[k]! * (high.z - low.z) * dir) / 2;
+      for (const z of [low.z, high.z]) { const node = nodeAt(m, low.x, f, z); if (node !== undefined) out.nodal.push({ nodeId: node, fx: half, fy: 0, fz: 0 }); }
+    });
+  });
   // Half of each post's load goes to its head and half to its foundation.
   const gable = (face: 'min' | 'max', p: (z: number, station: number) => number, dir: 1 | -1) => {
     const y0 = face === 'min' ? g.box.minY : g.box.maxY;
@@ -97,6 +108,7 @@ export function windLoads(m: ShedLoadModel, g: Geometry, c: LowRiseWindCase, cut
   if (axis === 'x') {
     longWall(s > 0 ? 'min' : 'max', c.windward, s);
     longWall(s > 0 ? 'max' : 'min', c.leeward, away);
+    steps(s > 0 ? c.leeward : c.windward, -1);
     const x = g.stations.map((st) => st.x), side = (_: number, k: number) => sideAt(...strip(x, k));
     gable('min', side, 1);
     gable('max', side, -1);
@@ -106,6 +118,7 @@ export function windLoads(m: ShedLoadModel, g: Geometry, c: LowRiseWindCase, cut
     const side = (_: number, k: number) => (k < 0 ? 0 : sideAt(...strip(g.frames, k)));
     longWall('min', side, 1);
     longWall('max', side, -1);
+    steps(side, -1);
   }
   roofLoads(m, g, c, cuts, axis, s, edge, out);
   return out;
@@ -113,7 +126,7 @@ export function windLoads(m: ShedLoadModel, g: Geometry, c: LowRiseWindCase, cut
 
 function roofLoads(m: ShedLoadModel, g: Geometry, c: LowRiseWindCase, cuts: LowRiseCuts, axis: Axis, s: Sense, edge: number, out: CaseLoads): void {
   const { around } = shares(g.stations);
-  const stationIndex = new Map(g.stations.map((st, k) => [st.x.toFixed(3), k]));
+  const stationOf = stationAt(g.stations);
   const spans = roofSpans(g.stations);
   const spanAt = (x: number) => spans.find((r) => x >= r.x0 - TOL && x <= r.x1 + TOL) ?? spans[0]!;
   const place = (seg: Segment, x: number, y: number): RoofPlace => {
@@ -133,7 +146,7 @@ function roofLoads(m: ShedLoadModel, g: Geometry, c: LowRiseWindCase, cuts: LowR
   const alongCuts = axis === 'x' ? inward(cuts.fromSide, g.box.minY, g.box.maxY) : steps(edge, cuts.fromEdge);
   for (const e of g.purlins) {
     const a = m.nodes.get(e.nodeI)!, b = m.nodes.get(e.nodeJ)!;
-    const k = stationIndex.get(a.x.toFixed(3));
+    const k = stationOf(a);
     if (k === undefined) continue;
     const len = Math.abs(b.y - a.y), dirY = Math.sign(b.y - a.y) || 1;
     const inside = alongCuts.map((y) => (y - a.y) * dirY).filter((t) => t > TOL && t < len - TOL);
@@ -172,9 +185,9 @@ export function minimumLoads(m: ShedLoadModel, g: Geometry, least: NonNullable<L
   out.distributed.push(...walls.distributed.filter((d) => onFace(d.elementId)));
   out.nodal.push(...walls.nodal.filter((n) => n.fx !== 0));
   const { around } = shares(g.stations);
-  const stationIndex = new Map(g.stations.map((st, k) => [st.x.toFixed(3), k]));
+  const stationOf = stationAt(g.stations);
   for (const e of g.purlins) {
-    const k = stationIndex.get(m.nodes.get(e.nodeI)!.x.toFixed(3));
+    const k = stationOf(m.nodes.get(e.nodeI)!);
     if (k === undefined) continue;
     const rise = around(k).filter((seg) => s * seg.nx < 0).reduce((sum, seg) => sum + Math.abs(seg.b.z - seg.a.z) / 2, 0);
     if (rise > 0) out.distributed.push({ elementId: e.id, q: 0, qJ: 0, frame: 'global', qX: least.roof * rise * s, qXJ: least.roof * rise * s });
