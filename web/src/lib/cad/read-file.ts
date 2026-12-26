@@ -51,17 +51,27 @@ const defaultDwgBackend: DwgBackend = async (bytes, name, opts) => {
   return decodeDwg({ bytes: new Uint8Array(bytes), name, maxDxfBytes: opts.maxDxfBytes });
 };
 
+export interface CadReadOptions { signal?: AbortSignal; limits?: Partial<CadLimits>; dwg?: DwgBackend }
+
 const aborted = () => new DOMException('aborted', 'AbortError');
 
 /**
  * A DXF or DWG file read into a `CadDocument`, told apart by its bytes. A DWG is decoded by
  * LibreDWG in a worker loaded only then. The result is a document, possibly with problems of its
- * own for `cadImportProblem`, or the reason none could be made; an abort rejects with `AbortError`.
+ * own for `cadImportProblem`, or the reason none could be made. Only an abort rejects, with `AbortError`:
+ * whatever else is thrown on the way is a file that could not be read.
  */
-export async function readCadFile(
-  file: Blob & { name: string },
-  opts: { signal?: AbortSignal; limits?: Partial<CadLimits>; dwg?: DwgBackend } = {},
-): Promise<CadRead> {
+export async function readCadFile(file: Blob & { name: string }, opts: CadReadOptions = {}): Promise<CadRead> {
+  try {
+    return await readFile(file, opts);
+  } catch (e) {
+    if (opts.signal?.aborted) throw aborted();
+    console.error(e);
+    return { ok: false, failure: 'readError', fileName: file.name, format: cadFormatOfName(file.name) };
+  }
+}
+
+async function readFile(file: Blob & { name: string }, opts: CadReadOptions): Promise<CadRead> {
   const limits = { ...CAD_LIMITS, ...opts.limits };
   const named = cadFormatOfName(file.name);
   const fail = (failure: CadReadFailure, format: CadFormat | null = named, version?: string): CadRead => ({ ok: false, failure, fileName: file.name, format, ...(version ? { version } : {}) });

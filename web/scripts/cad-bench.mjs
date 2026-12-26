@@ -13,7 +13,7 @@
  */
 import { chromium } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, dirname } from 'node:path';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args.splice(i, 2)[1] : dflt; };
@@ -68,7 +68,8 @@ async function open(page, cdp, file, requests) {
 }
 
 const browser = await chromium.launch();
-const results = { label, url, runs, when: new Date().toISOString(), files: Object.fromEntries(files.map((f) => [basename(f), { cold: [], warm: [] }])), boot: [] };
+const keyOf = (f) => (files.filter((g) => basename(g) === basename(f)).length > 1 ? `${basename(dirname(f))}/${basename(f)}` : basename(f));
+const results = { label, url, runs, when: new Date().toISOString(), files: Object.fromEntries(files.map((f) => [keyOf(f), { cold: [], warm: [] }])), boot: [] };
 for (let r = 0; r < runs; r++) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const requests = [];
@@ -79,8 +80,8 @@ for (let r = 0; r < runs; r++) {
   const cdp = await context.newCDPSession(page);
   // Alternate the order run by run, so neither end of the list always goes first.
   const order = r % 2 ? [...files].reverse() : files;
-  for (const f of order) results.files[basename(f)].cold.push(await open(page, cdp, f, requests));
-  results.files[basename(files[0])].warm.push(await open(page, cdp, files[0], requests));
+  for (const f of order) results.files[keyOf(f)].cold.push(await open(page, cdp, f, requests));
+  results.files[keyOf(files[0])].warm.push(await open(page, cdp, files[0], requests));
   await context.close();
   process.stderr.write(`run ${r + 1}/${runs}\n`);
 }

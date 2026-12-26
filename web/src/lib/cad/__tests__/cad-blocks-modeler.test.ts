@@ -76,6 +76,15 @@ describe('the Modeler\'s CAD wizard reads through blocks', () => {
     expect(suggestUnitFromExtent(coreBBox(flat), 'mm', typicalEntitySize(flat))?.suggested).toBe('m');
   });
 
+  it('gives the extent of what it draws: a turned block by its lines and not by its box, and nothing of a frozen layer', async () => {
+    const d = await doc('house-in-block-AC1032.dwg'), flat = flatDocument(d);
+    const pts = flat.entities.flatMap((e) => (e.kind === 'line' ? [e.a, e.b] : e.kind === 'polyline' ? e.pts : e.kind === 'text' ? [e.at] : e.kind === 'insert' ? [] : [{ x: e.center.x - e.r, y: e.center.y - e.r }, { x: e.center.x + e.r, y: e.center.y + e.r }]));
+    expect(flat.bbox!.minX).toBeCloseTo(Math.min(...pts.map((p) => p.x)), 6);
+    expect(flat.bbox!.maxY).toBeCloseTo(Math.max(...pts.map((p) => p.y)), 6);
+    expect(flat.bbox!.maxX - flat.bbox!.minX).toBeLessThanOrEqual(d.bbox!.maxX - d.bbox!.minX + 1e-9);
+    expect(flatDocument(d)).toBe(flat);
+  });
+
   it('draws a template of the plan in a block with its own layers, chosen and hidden like any other', async () => {
     const d = await doc('house-in-block-AC1032.dwg');
     const walls = cadSegments(d, 'm', new Set(['A-MUROS']));

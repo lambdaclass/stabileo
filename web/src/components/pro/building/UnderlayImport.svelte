@@ -10,7 +10,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem, unsupportedFileKind } from '../../../lib/cad/parse';
   import { readCadFile, cadReadFailureKey } from '../../../lib/cad/read-file';
-  import { drawnCounts, drawnLayers } from '../../../lib/cad/flatten';
+  import { drawnCounts, drawnLayers, flatDocument } from '../../../lib/cad/flatten';
   import type { CadDocument, CadUnit } from '../../../lib/cad/types';
   import { CAD_UNIT_SCALE, CAD_UNITS, CAD_UNIT_KEY } from '../../../lib/cad/types';
   import { cadSegments } from '../../../lib/model/underlay';
@@ -56,7 +56,8 @@
     fileName = f.name.replace(/\.(dxf|dwg)$/i, '') || f.name;
     doc = d;
     unit = d.suggestedUnit ?? 'm';
-    const sug = suggestUnitFromExtent(coreBBox(d), unit, typicalEntitySize(d));
+    const drawn = flatDocument(d);
+    const sug = suggestUnitFromExtent(coreBBox(drawn), unit, typicalEntitySize(drawn));
     declared = sug && d.suggestedUnit ? d.suggestedUnit : null;
     if (sug) unit = sug.suggested;
     chosen = drawnLayers(d);

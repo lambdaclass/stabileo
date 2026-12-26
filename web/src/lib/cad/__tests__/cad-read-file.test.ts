@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { readCadFile, type CadRead } from '../read-file';
 import { cadImportProblem } from '../parse';
@@ -79,6 +79,18 @@ describe('readCadFile: what it refuses, and why', () => {
     expect(decoded).toBe(0);
     expect(ok(await readCadFile(bytes('fits.dwg', dwg), { limits: { maxDwgBytes: dwg.length }, dwg: counting })).origin.format).toBe('dwg');
     expect(await readCadFile(bytes('wide.dwg', dwg), { limits: { maxDxfBytes: 30_000 }, dwg: counting })).toMatchObject({ ok: false, failure: 'tooComplex' });
+  });
+
+  it('says a file could not be read when anything else goes wrong on the way, and never rejects for it', async () => {
+    const dwg = readFileSync(new URL('./fixtures/reference/house-AC1018.dwg', import.meta.url));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const broken = async (): Promise<never> => { throw new TypeError('worker gone'); };
+    expect(await readCadFile(bytes('a.dwg', dwg), { dwg: broken })).toEqual({ ok: false, failure: 'readError', fileName: 'a.dwg', format: 'dwg' });
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+    const ac = new AbortController();
+    const cut = async (): Promise<never> => { ac.abort(); throw new TypeError('worker gone'); };
+    await expect(readCadFile(bytes('a.dwg', dwg), { signal: ac.signal, dwg: cut })).rejects.toMatchObject({ name: 'AbortError' });
   });
 
   it('rejects with AbortError when aborted, before or while decoding', async () => {

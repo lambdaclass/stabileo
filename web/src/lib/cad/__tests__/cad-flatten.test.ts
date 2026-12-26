@@ -105,11 +105,8 @@ describe('drawing blocks through: an insert stands for its block placed by hand'
         blocks: [{ name: 'IN', shapes }, { name: 'OUT', shapes: [{ t: 'insert', layer: '0', block: 'IN', at: i.at, sx: i.sx, sy: i.sy, rot: i.rot }] }],
         entities: [{ t: 'insert', layer: 'L', block: 'OUT', at: o.at, sx: o.sx, sy: o.sy, rot: o.rot }],
       }), 'x.dxf');
-      const flat = parseCadDxf(writeDxf({ blocks: [{ name: 'IN', shapes }], entities: [] }), 'y.dxf');
-      void flat;
       const expected: Sig[] = shapes.map((s) => {
         const both = (p: Pt) => place(place(p, i), o);
-        const viaBoth = { ...s } as Shape;
         if (s.t === 'line') return key([both(s.a), both(s.b)], 'line');
         if (s.t === 'poly') return key(s.pts.map(both), 'polyline');
         if (s.t === 'circle') { const c = both(s.c); return key([c, [c[0] + s.r * outer.s * inner.s, c[1]]], 'circle'); }
@@ -118,7 +115,7 @@ describe('drawing blocks through: an insert stands for its block placed by hand'
           const at = (d: number): Pt => both([s.c[0] + s.r * Math.cos((d * Math.PI) / 180), s.c[1] + s.r * Math.sin((d * Math.PI) / 180)]);
           return key([at(s.a0), at((s.a0 + a1) / 2), at(a1)], 'arc');
         }
-        return key([], String(viaBoth));
+        return key([], s.t);
       });
       expectSameShapes(signature(doc), expected);
     }), { numRuns: RUNS, seed: SEED });

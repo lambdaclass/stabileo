@@ -188,7 +188,7 @@ function bboxOfPoints(pts: CadPt[]): CadBBox | null {
   return any ? { minX, minY, maxX, maxY } : null;
 }
 
-function mergeBBox(a: CadBBox | null, b: CadBBox | null): CadBBox | null {
+export function mergeBBox(a: CadBBox | null, b: CadBBox | null): CadBBox | null {
   if (!a) return b;
   if (!b) return a;
   return {
@@ -199,7 +199,7 @@ function mergeBBox(a: CadBBox | null, b: CadBBox | null): CadBBox | null {
   };
 }
 
-function entityBBox(e: CadEntity): CadBBox | null {
+export function entityBBox(e: CadEntity): CadBBox | null {
   switch (e.kind) {
     case 'line': return bboxOfPoints([e.a, e.b]);
     case 'polyline': return bboxOfPoints(e.pts);

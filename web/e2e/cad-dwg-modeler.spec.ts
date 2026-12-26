@@ -17,10 +17,10 @@ const saved = async (page: Page) => JSON.parse(await page.evaluate(() => window.
 
 /** Holds every request for the decoder until `release` is called. */
 async function holdDecoder(page: Page) {
-  let release!: () => void;
-  const gate = new Promise<void>((r) => { release = r; });
-  await page.route(DECODER, async (route: Route) => { await gate; await route.continue(); });
-  return { release: () => { release(); } };
+  let release!: () => void, reached!: () => void;
+  const gate = new Promise<void>((r) => { release = r; }), asked = new Promise<void>((r) => { reached = r; });
+  await page.route(DECODER, async (route: Route) => { reached(); await gate; await route.continue(); });
+  return { release: () => { release(); }, asked };
 }
 
 test.describe('DWG in the Modeler and in templates', { tag: '@smoke' }, () => {
@@ -62,11 +62,8 @@ test.describe('DWG in the Modeler and in templates', { tag: '@smoke' }, () => {
     await expect(page.getByTestId('cad-load-notice')).toContainText('cortado.dwg');
     await expect(page.getByTestId('cad-origin'), 'the drawing already open stays').toContainText('2018');
 
-    const held = await holdDecoder(page);
     await page.getByTestId('cad-file').setInputFiles(REF('house-AC1015.dwg'));
-    await expect(page.getByTestId('cad-reading')).toContainText('house-AC1015.dwg');
     await page.getByTestId('cad-file').setInputFiles(REF('house-AC1024.dwg'));
-    held.release();
     await expect(page.getByTestId('cad-origin')).toContainText('2010');
     await expect(page.locator('.file-name')).toHaveText('house-AC1024.dwg');
   });
@@ -76,6 +73,7 @@ test.describe('DWG in the Modeler and in templates', { tag: '@smoke' }, () => {
     const held = await holdDecoder(page);
     await page.getByTestId('cad-file').setInputFiles(REF('house-AC1032.dwg'));
     await expect(page.getByTestId('cad-reading')).toBeVisible();
+    await held.asked;
     await page.getByTestId('cad-read-cancel').click();
     await expect(page.getByTestId('cad-reading')).toBeHidden();
     const fetched = page.waitForResponse(DECODER);

@@ -169,7 +169,7 @@
     doc = parsed;
     unit = parsed.suggestedUnit ?? 'm';
     mappings = suggestLayerMappings(parsed, unit);
-    if (parsed.bbox) cropWin = { x0: parsed.bbox.minX, x1: parsed.bbox.maxX, y0: parsed.bbox.minY, y1: parsed.bbox.maxY };
+    fullExtentCrop();
     cadView = null; hoveredLayer = null; previewMode = 'extracted';
     livePreviewDraft = null; livePreviewDiag = null; livePreviewError = null;
     floorRegions = []; detectedPlans = null; pickingRef = null; cropEnabled = false;
@@ -297,7 +297,8 @@
   }
 
   function fullExtentCrop(): void {
-    if (doc?.bbox) cropWin = { x0: doc.bbox.minX, x1: doc.bbox.maxX, y0: doc.bbox.minY, y1: doc.bbox.maxY };
+    const bb = flatDoc?.bbox;
+    if (bb) cropWin = { x0: bb.minX, x1: bb.maxX, y0: bb.minY, y1: bb.maxY };
   }
 
   /** A crop field cleared in its number input becomes `null` (Svelte 5). Coerce
@@ -308,7 +309,7 @@
     return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
   }
   function sanitizeWin(w: PlanWindow): PlanWindow {
-    const bb = doc?.bbox;
+    const bb = flatDoc?.bbox;
     return {
       x0: numOr(w.x0, bb?.minX ?? 0), x1: numOr(w.x1, bb?.maxX ?? 0),
       y0: numOr(w.y0, bb?.minY ?? 0), y1: numOr(w.y1, bb?.maxY ?? 0),
@@ -503,7 +504,7 @@
    *  metre-space plan) so pan/zoom baselines match what is drawn. */
   function currentBBox(): { minX: number; minY: number; maxX: number; maxY: number } | null {
     if (effectiveMode === 'extracted' && plan) return planBBox(plan);
-    return doc?.bbox ?? null;
+    return flatDoc?.bbox ?? null;
   }
   /** Current view, materializing the fit-to-extents default on first use. */
   function ensureView(): PreviewView {
@@ -536,13 +537,13 @@
     };
   }
   function onPreviewWheel(e: WheelEvent): void {
-    if (!canvas || !doc?.bbox || !canPanZoom) return;
+    if (!canvas || !flatDoc?.bbox || !canPanZoom) return;
     e.preventDefault();
     const { sx, sy } = canvasPoint(e);
     cadView = zoomAround(ensureView(), sx, sy, e.deltaY < 0 ? 1.15 : 1 / 1.15);
   }
   function onPreviewPointerDown(e: PointerEvent): void {
-    if (!canvas || !doc?.bbox || !canPanZoom) return;
+    if (!canvas || !flatDoc?.bbox || !canPanZoom) return;
     if (pickingRef !== null && step === 1) {
       const { sx, sy } = canvasPoint(e);
       pickRef(pickingRef, sx, sy);
@@ -851,12 +852,12 @@
                       </button>
                     </div>
                   {/if}
-                  {#if doc.bbox}
+                  {#if flatDoc?.bbox}
                     {@const k = CAD_UNIT_SCALE[unit]}
                     <div class="row hint">
                       {t('cad.extents')
-                        .replace('{w}', ((doc.bbox.maxX - doc.bbox.minX) * k).toFixed(2))
-                        .replace('{h}', ((doc.bbox.maxY - doc.bbox.minY) * k).toFixed(2))}
+                        .replace('{w}', ((flatDoc.bbox.maxX - flatDoc.bbox.minX) * k).toFixed(2))
+                        .replace('{h}', ((flatDoc.bbox.maxY - flatDoc.bbox.minY) * k).toFixed(2))}
                     </div>
                   {/if}
                   <details class="panel crop-panel">

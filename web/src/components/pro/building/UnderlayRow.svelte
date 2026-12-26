@@ -14,7 +14,7 @@
   import { modelStore } from '../../../lib/store';
   import { cadImportProblem, coreBBox, suggestUnitFromExtent, typicalEntitySize } from '../../../lib/cad/parse';
   import { readCadFile, cadReadFailureKey } from '../../../lib/cad/read-file';
-  import { drawnLayers } from '../../../lib/cad/flatten';
+  import { drawnLayers, flatDocument } from '../../../lib/cad/flatten';
   import { CAD_UNIT_KEY } from '../../../lib/cad/types';
   import type { Underlay } from '../../../lib/model/underlay';
   import type { Level } from '../../../lib/model/grid';
@@ -59,19 +59,24 @@
       ? tp('underlay.scaleMismatch', { pct: (r.scaleMismatch * 100).toFixed(1) })
       : t('underlay.aligned');
   }
-  let replacing = 0;
+  let replacing: AbortController | null = null;
+  $effect(() => () => replacing?.abort());
   /** The template keeps the unit it was laid in; a new drawing whose size says otherwise is told, not rescaled. */
   async function replace(f: File) {
-    const token = ++replacing;
+    replacing?.abort();
+    const ac = new AbortController();
+    replacing = ac;
     message = tp('cad.read.reading', { name: f.name });
     let r: Awaited<ReturnType<typeof readCadFile>>;
-    try { r = await readCadFile(f); } catch { return; }
-    if (token !== replacing) return;
+    try { r = await readCadFile(f, { signal: ac.signal }); }
+    catch { if (replacing === ac) message = null; return; }
+    if (ac.signal.aborted) return;
     if (!r.ok) { message = t(cadReadFailureKey(r.failure)); return; }
     const d = r.doc;
     if (cadImportProblem(d)) { message = t('cad.parseError'); return; }
     const kept = u.unit ?? 'm';
-    const other = suggestUnitFromExtent(coreBBox(d), kept, typicalEntitySize(d));
+    const drawn = flatDocument(d);
+    const other = suggestUnitFromExtent(coreBBox(drawn), kept, typicalEntitySize(drawn));
     const unitNote = other ? ` ${tp('underlay.otherUnit', { kept: t(CAD_UNIT_KEY[kept]), other: t(CAD_UNIT_KEY[other.suggested]) })}` : '';
     const done = replaceUnderlayDrawing(u.id, d, { unit: kept, layers: drawnLayers(d), source: f.name });
     message = done === 'locked' ? t('underlay.lockedRefused') : done === 'empty' ? `${t('underlay.replaceEmpty')}${unitNote}` : `${t('underlay.replaced')}${unitNote}`;

@@ -1,4 +1,4 @@
-import { insertCopies } from './parse';
+import { entityBBox, insertCopies, mergeBBox } from './parse';
 import type { CadBBox, CadDocument, CadEntity, CadPt } from './types';
 
 type Insert = Extract<CadEntity, { kind: 'insert' }>;
@@ -272,7 +272,8 @@ const flatDocs = new WeakMap<CadDocument, Map<string, CadDocument>>();
 
 /**
  * The document with its blocks drawn through (`flattenCad`), every insert on a layer of `keepLayers`
- * kept as one symbol: what a reader of the drawing's elements works on. Once per document and set of layers.
+ * kept as one symbol, and the extent of what it draws: what a reader of the drawing's elements works on.
+ * Once per document and set of layers.
  */
 export function flatDocument(doc: CadDocument, keepLayers: ReadonlySet<string> = new Set()): CadDocument {
   const key = [...keepLayers].sort().join('\u0000');
@@ -281,7 +282,9 @@ export function flatDocument(doc: CadDocument, keepLayers: ReadonlySet<string> =
   const known = byKey.get(key);
   if (known) return known;
   const flat = flattenCad(doc, { keep: (_insert, layer) => keepLayers.has(layer) });
-  const out: CadDocument = { ...doc, entities: flat.entities, ...(flat.truncated ? { warnings: [...doc.warnings, `flattenTruncated:${flat.entities.length}`] } : {}) };
+  let bbox: CadBBox | null = null;
+  for (const e of flat.entities) bbox = mergeBBox(bbox, entityBBox(e));
+  const out: CadDocument = { ...doc, entities: flat.entities, bbox: bbox ?? doc.bbox, ...(flat.truncated ? { warnings: [...doc.warnings, `flattenTruncated:${flat.entities.length}`] } : {}) };
   byKey.set(key, out);
   return out;
 }
