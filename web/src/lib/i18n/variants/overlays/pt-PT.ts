@@ -81,7 +81,7 @@ const overlay: Record<string, string> = {
   "building.general.noConcrete": "Sem betão no modelo",
   "building.general.otherConcrete": "{n} elementos já colocados estão em outro betão.",
   "building.site.applyHint": "Os já desenhados em outro betão passam a este, em todos os pavimentos.",
-  "cad.allMalformed": "O DXF não tem entidades utilizáveis: todas as que seriam importadas tinham números ilegíveis ou ausentes (ficheiro corrompido ou truncado): {list}",
+  "cad.allMalformed": "O desenho não tem entidades utilizáveis: todas as que seriam importadas tinham números ilegíveis ou ausentes (ficheiro corrompido ou truncado): {list}",
   "cad.assume.concrete": "Betão {grade}: f'c = {fc} MPa, E = {e} MPa. Nenhuma armadura é gerada; o dimensionamento e a verificação são uma etapa à parte.",
   "cad.concreteGrade": "Betão",
   "cad.contents": "Conteúdo do ficheiro",
