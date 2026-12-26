@@ -623,12 +623,17 @@ From **Project**:
   their columns and examples. PRO also uses the sheets for triangular plates (**Plates**),
   quadrilateral plates (**Quads**) and constraints (**Constraints**). It is the most convenient way
   to load a large model prepared in another tool.
-- **DXF plan (AutoCAD).** A four-step wizard:
-  1. the file and its units;
+- **DXF or DWG plan (AutoCAD).** A four-step wizard:
+  1. the file and its units (meters, centimeters, millimeters, inches or feet);
   2. what each drawing layer represents: grid, columns, beams, walls, slabs, openings, text;
   3. the assumptions: number of floors and storey heights, column, beam, slab and wall sizes,
      base support type, loads and slab meshing;
   4. a preview before applying.
+
+  A DWG (versions 2000 to 2018 tested) is read in the browser by LibreDWG and never sent to a
+  server. Blocks are read through, each piece on the layer it shows on: a plan drawn entirely
+  inside one block is read too, and external references (XREF), which are not fetched, are
+  reported as missing.
 
   The result is a **draft** of the structure, flagged as unreviewed, with the list of assumptions
   that were used. Slabs and walls are generated as plates. When a model is open, the draft can be

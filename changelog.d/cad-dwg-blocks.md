@@ -1,0 +1,4 @@
+### Added
+#### DWG plans open where DXF plans do, read through their blocks (2026-12-25)
+
+The Modeler's CAD import, PRO templates, plan reading and the PRO chat now open DWG files (2000 to 2018 demonstrated) as well as DXF, decoded in the browser by LibreDWG, loaded only when a DWG is opened and never sent anywhere. Drawings are read through their blocks, nested ones included, with the layer each piece shows on: a whole plan drawn inside one block is no longer read empty, and door and window blocks name the openings in the walls' gaps, leaving an opening uncertain where a block contradicts the drawing. Drawings in inches or feet keep their unit, accented text of DXF files up to 2004 reads correctly, external references and clipped blocks are reported, and plan reading can read DXF and DWG from the drawing alone, without a picture for the AI.
