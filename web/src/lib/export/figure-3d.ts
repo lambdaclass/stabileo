@@ -27,7 +27,7 @@ import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { projectNodeToScene, shouldProjectModelToXZ } from '../geometry/coordinate-system';
 import { computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLocalDirection, type Diagram3DKind, type ElementDiagram3D } from '../engine/diagrams-3d';
 import { computeDiagramDisplayDirection } from '../three/diagram-render-3d';
-import { memberCurves } from './member-curves';
+import { memberCurves, refinedPeak } from './member-curves';
 import { displayedLoads3D, despieceNote3D, despieceDrawsActions, despieceNoteText } from '../store/displayed-loads-3d';
 import { drawFreeBody, type P3 } from '../canvas/free-body';
 import { createLabelCollector } from '../canvas/label-layout';
@@ -314,17 +314,18 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         const disp = new Map(r3d.displacements.map((d) => [d.nodeId, d]));
         // Compute the actual member curves once at unit scale. Their interior movement counts
         // even when all node translations are zero (a simple span or a fixed-fixed beam).
-        const curves = memberCurves(r3d, flat(), opts.modeShape);
+        const curves = opts.curves ?? memberCurves(r3d, flat(), opts.modeShape);
         let memberDisplacement = 0;
         let inner: { p: P3; q: P3; d: number } | null = null;
         for (const pair of curves) {
-          for (let k = 0; k < pair.p0.length; k++) {
-            const p = pair.p0[k]!, q = pair.p1[k]!;
-            const moved = Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0));
-            memberDisplacement = Math.max(memberDisplacement, moved);
-            if (k > 0 && k < pair.p0.length - 1 && (!inner || moved > inner.d)) inner = { p, q, d: moved };
-          }
+          const moved = pair.p0.map((p, k) => { const q = pair.p1[k]!; return Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)); });
+          for (const d of moved) memberDisplacement = Math.max(memberDisplacement, d);
+          if (pair.p0.length < 3) continue;
+          const first = pair.p0[0]!;
+          const peak = refinedPeak(pair.p0.map((p) => Math.hypot(p.x - first.x, p.y - first.y, (p.z ?? 0) - (first.z ?? 0))), moved);
+          if (peak.index > 0 && peak.index < pair.p0.length - 1 && (!inner || peak.value > inner.d)) inner = { p: pair.p0[peak.index]!, q: pair.p1[peak.index]!, d: peak.value };
         }
+        memberDisplacement = Math.max(memberDisplacement, inner?.d ?? 0);
         const scale = deformedFigureScale(pts, r3d.displacements, resultsStore.deformedScale, memberDisplacement);
         drawShells(undefined, (id) => {
           const n = modelStore.nodes.get(id), d = disp.get(id);
