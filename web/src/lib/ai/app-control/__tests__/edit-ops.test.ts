@@ -73,6 +73,7 @@ describe('the assistant edits with the tools of the panels', () => {
 
   it('divides, joins again and flips members, and the load stays whole', async () => {
     const { beam } = portal();
+    for (const parts of [2.5, 1, 21]) expect(() => parseAppCall({ steps: [{ command: 'divide', settings: { where: { ids: [beam] }, parts } }] }, commandDocs())).toThrow(/a whole number from 2 to 20/);
     expect(await run('divide', { where: { ids: [beam] }, parts: 4 })).toMatchObject({ ok: true, data: { divided: 1 } });
     expect(modelStore.elements.size).toBe(6);
     expect(await runGlobalSolve()).toMatchObject({ ok: true });

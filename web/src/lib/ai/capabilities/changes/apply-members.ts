@@ -77,7 +77,8 @@ export function addMember(ctx: Context, data: Data, at: string): void {
   const materialId = fields.materialId ?? ctx.refs.materialFor(idOf(fields.sectionId), undefined);
   append(ctx.snap, 'elements', [id, { id, type: 'frame', ...fields, materialId }]);
   const pieces = fields.type === 'truss' || fields.behaviour !== undefined ? [id] : joinOver(ctx.snap, id);
-  vary?.(pieces);
+  const made = vary ? vary(pieces) : pieces;
+  if (made.length > 1) ctx.cuts.set(id, made);
 }
 
 /** One section for the pieces of a latticed column is not what is meant by changing the column. */
@@ -104,10 +105,9 @@ export function setMembers(ctx: Context, ids: readonly number[], data: Data, at:
     if (read.fields.sectionId !== undefined && !vary) delete row.variableSection;
   }
   if (!vary) return;
-  vary(ids);
-  const now = rowsById(ctx, 'elements');
+  const made = vary(ids), now = rowsById(ctx, 'elements');
   wholeColumns(ctx, ids, rowsById(ctx, 'sections').get(idOf(now.get(ids[0]!)!.sectionId))!, at);
-  for (const id of ids) settle(ctx, now.get(id)!);
+  for (const id of made) settle(ctx, now.get(id)!);
 }
 
 export function removeMembers(ctx: Context, ids: readonly number[]): void {
@@ -170,13 +170,17 @@ export function hostNodes(ctx: Context, where: Where | null, named: unknown, at:
   if (!where) throw new AiActionError(`${at} needs where, or data.node`);
   return pickNodes(ctx.snap, where);
 }
-export function hostMembers(ctx: Context, where: Where | null, named: unknown, at: string): number[] {
+/** The members a load goes on; `even` for one that is the same on each piece of a member as on the whole of it. */
+export function hostMembers(ctx: Context, where: Where | null, named: unknown, at: string, even: boolean): number[] {
+  const whole = (ids: readonly number[]) => ids.flatMap((id) => ctx.cuts.get(id) ?? [id]);
+  const cut = (named !== undefined ? [idOf(named)] : where?.ids ?? []).find((id) => ctx.cuts.has(id));
+  if (cut !== undefined && !even) throw new AiActionError(`${at}: member ${cut}, added in this edit, was cut at the nodes it passes over and where its section changes, into ${listed(ctx.cuts.get(cut)!)}; pick its pieces by where they are (x, y, z)`);
   if (named !== undefined) {
     if (!ctx.refs.exists('elements', named)) throw new AiActionError(`${at}.member: member ${JSON.stringify(named)} is not in the model`);
-    return [idOf(named)];
+    return whole([idOf(named)]);
   }
   if (!where) throw new AiActionError(`${at} needs where, or data.member`);
-  return pickMembers(ctx.snap, where, ctx.space);
+  return pickMembers(ctx.snap, where.ids ? { ...where, ids: whole(where.ids) } : where, ctx.space);
 }
 export const asData = (v: unknown, at: string): Data => {
   if (!isPlainObject(v)) throw new AiActionError(`${at} must be an object`);

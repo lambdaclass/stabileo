@@ -169,3 +169,43 @@ describe('a member of variable section cut by another', () => {
     expect(s.elements).toHaveLength(s0.elements.length + 2);
   });
 });
+
+describe('a member that an edit cuts', () => {
+  const columns = { do: 'add', what: 'member', data: [0, 6, 12].map((x) => ({ from: [x, 0, 0], to: [x, 0, 6], section: 'HEB 200' })) };
+  const beam = { do: 'add', what: 'member', data: { from: [0, 0, 6], to: [12, 0, 6], section: 'IPE 300' } };
+
+  it('is changed whole by the id it was given, in the same edit', () => {
+    const s = edit(base(), columns, beam, { do: 'set', what: 'member', where: { ids: [4] }, data: { section: 'IPE 400' } });
+    const pieces = s.elements.filter(([, e]) => at(s, e.nodeI)[2] === at(s, e.nodeJ)[2]);
+    expect(pieces).toHaveLength(2);
+    expect(pieces.map(([, e]) => section(s, e.sectionId).name)).toEqual(['IPE 400', 'IPE 400']);
+    expect(edit(base(), columns, beam, { do: 'remove', what: 'member', where: { ids: [4] } }).elements).toHaveLength(3);
+  });
+
+  it('never takes a load on its first piece alone', () => {
+    const even = { type: 'distributed3d', qZI: -10, qZJ: -10 };
+    const asked = (load: object) => [{ do: 'add', what: 'load', data: { ...load, member: 4 } }, { do: 'add', what: 'load', where: { ids: [4] }, data: load }];
+    for (const c of asked(even)) expect(edit(base(), columns, beam, c).loads.map((l) => l.data.elementId)).toEqual([4, 5]);
+    for (const load of [{ ...even, qZJ: 0 }, { ...even, a: 1, b: 3 }, { type: 'pointOnElement3d', a: 3, pz: -10 }]) {
+      for (const c of asked(load)) expect(() => edit(base(), columns, beam, c)).toThrow(/member 4, added in this edit, was cut .* into 4, 5/);
+    }
+  });
+
+  it('leaves what only steel declares out of every piece once it is of another material', () => {
+    const steel = edit(base(), columns, beam, { do: 'set', what: 'member', where: { ids: [1] }, data: { section: 'HEB 200' } });
+    steel.elements.find(([id]) => id === 1)![1].steelLoadHeight = 'topFlange';
+    const s = edit(steel, { do: 'set', what: 'member', where: { ids: [1] }, data: { section: { shape: 'rect', b: 0.3, h: 0.3 }, material: { name: 'H-30', e: 30000, nu: 0.2, rho: 25, fc: 30 }, taper: { stations: [{ at: 0, h: 0.6 }, { at: 0.5, h: 0.4 }, { at: 1, h: 0.3 }] } } });
+    expect(s.elements).toHaveLength(steel.elements.length + 1);
+    for (const [, e] of s.elements.filter(([, r]) => at(s, r.nodeI)[0] === 0 && at(s, r.nodeJ)[0] === 0)) expect(e).not.toHaveProperty('steelLoadHeight');
+  });
+
+  it('shares out its divisions between the pieces', () => {
+    const s = edit(base(), columns, beam, { do: 'set', what: 'member', where: { ids: [1] }, data: { taper: { stations: [{ at: 0, h: 0.5 }, { at: 1, h: 0.3 }] } } });
+    const own = s.elements.find(([id]) => id === 1)![1];
+    for (const [segments, shares] of [[undefined, [3, 9]], [40, [10, 30]]] as const) {
+      own.variableSection = { sectionJ: own.variableSection.sectionJ, ...(segments ? { segments } : {}) };
+      const cut = edit(s, { do: 'add', what: 'node', data: { x: 0, y: 0, z: 1.5 } });
+      expect(cut.elements.filter(([, e]) => e.variableSection).map(([, e]) => e.variableSection.segments)).toEqual(shares);
+    }
+  });
+});

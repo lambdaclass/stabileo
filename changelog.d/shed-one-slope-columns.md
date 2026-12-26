@@ -10,3 +10,5 @@ With several spans of one slope, Stabileo AI also shared out the roof's dead loa
 the two edges over a column were one; each is loaded on its own now, and the wall strip between them
 takes wind. A shed of flat trusses or arches with only two frames is solved instead of being refused as
 unstable, and one of trusses without purlins, which cannot stand, is no longer offered.
+  Without `panels_per_half`, the assistant now spaces their panels and purlins about 1.5 m apart, as
+  on two slopes; it left them 3 m apart.

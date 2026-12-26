@@ -134,7 +134,8 @@ const continuityOf = (o: Record<string, unknown>) => ({
 function trussOf(o: Record<string, unknown>, spanM: number): TrussParams {
   const variableSection = wantsTaper(o.taper), kind = oneOf(o.kind, TRUSS_KINDS, 'truss.kind', variableSection ? 'rolledPortal' : DEFAULT_TRUSS_PARAMS.kind);
   if (variableSection && kind !== 'rolledPortal') fail(`truss.taper is a solid-web rafter's, and kind is "${kind}", a lattice: give kind "rolledPortal", or shape the lattice with its depths`);
-  const panels = int(o.panels_per_half, 'truss.panels_per_half', Math.max(2, Math.round(spanM / 2 / 1.5)));
+  const halfTruss = bool(o.monopitch, false);
+  const panels = int(o.panels_per_half, 'truss.panels_per_half', Math.max(2, Math.round((halfTruss ? spanM : spanM / 2) / 1.5)));
   return {
     ...DEFAULT_TRUSS_PARAMS,
     spanM,
@@ -147,7 +148,7 @@ function trussOf(o: Record<string, unknown>, spanM: number): TrussParams {
     depthM: num(o.depth_m, 'truss.depth_m', Math.max(0.5, Math.round(spanM / 12 * 10) / 10)),
     plateauM: num(o.plateau_m, 'truss.plateau_m', 0),
     panelsPerHalf: panels,
-    halfTruss: bool(o.monopitch, false),
+    halfTruss,
     ...continuityOf(o),
     subdivideDiagonals: bool(o.subdivide_diagonals, false),
   };

@@ -141,7 +141,7 @@ export const editCommands = (): AppCommand[] => [
     id: 'move', label: t('transform.mode.move'), onModel: true, run: move, takes: { where: WHERE, ...HOW },
     says: 'move, turn or mirror part of the model where it is; the members that join it to the rest stretch',
   },
-  { id: 'divide', label: t('edit.subdivide'), onModel: true, run: divide, says: 'divide each member into equal parts', takes: { where: MEMBERS_OF, parts: num('2 to 20', { min: 2, max: 20 }) }, needs: ['where', 'parts'] },
+  { id: 'divide', label: t('edit.subdivide'), onModel: true, run: divide, says: 'divide each member into equal parts', takes: { where: MEMBERS_OF, parts: int('2 to 20', 2, 20) }, needs: ['where', 'parts'] },
   { id: 'connect', label: t('edit.intersect'), onModel: true, run: connect, says: 'join members where they cross and at the nodes that lie on them, which are not connected until then', takes: { where: MEMBERS_OF } },
   { id: 'join_members', label: t('edit.merge'), onModel: true, run: join, says: 'make one member of those in line with each other, where nothing else arrives between them', takes: { where: MEMBERS_OF } },
   { id: 'flip_members', label: t('edit.title'), onModel: true, says: 'exchange the ends I and J of members', takes: { where: MEMBERS_OF }, needs: ['where'], run: ({ where }) => { const ids = membersWhere(where); if (!ids.length) return nothing(); const r = flipMembers(ids); return { ok: true, data: { flipped: r.flipped.length, notFlipped: r.skipped.length } }; } },

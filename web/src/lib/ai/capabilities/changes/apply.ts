@@ -43,7 +43,7 @@ const drop = (ctx: Context, key: string, ids: readonly number[]) => { ctx.snap[k
 
 const HANDLERS: Readonly<Record<Entity, Handler>> = {
   node: { add: (c, _w, d, at) => addNode(c, asData(d, at), at), pick: (c, w) => pickNodes(c.snap, w), set: setNodes, remove: removeNodes },
-  member: { add: (c, _w, d, at) => addMember(c, asData(d, at), at), pick: (c, w) => pickMembers(c.snap, w, c.space), set: setMembers, remove: removeMembers },
+  member: { add: (c, _w, d, at) => addMember(c, asData(d, at), at), pick: (c, w) => pickMembers(c.snap, w.ids ? { ...w, ids: w.ids.flatMap((id) => c.cuts.get(id) ?? [id]) } : w, c.space), set: setMembers, remove: removeMembers },
   section: {
     add: (c, _w, d) => addSection(c, d), pick: (c, w) => pickNamed(entries(c.snap, 'sections'), w, () => sectionsInUse(c.snap)),
     set: setSections, remove: (c, ids, at) => removeUnused(c, 'sections', ids, at),
@@ -145,7 +145,7 @@ function bumpNextIds(snap: Json): void {
 }
 
 export const editContext = (snap: Json, aids: EditAids = DEFAULT_GRADES): Context =>
-  ({ snap, refs: new Refs(snap, aids), space: is3DWorkspace(String(snap.analysisMode ?? '')), leftHand: aids.leftHand ?? false, tapered: { runs: 0, plates: false } });
+  ({ snap, refs: new Refs(snap, aids), space: is3DWorkspace(String(snap.analysisMode ?? '')), leftHand: aids.leftHand ?? false, tapered: { runs: 0, plates: false }, cuts: new Map() });
 
 /** The changes, one after another on a copy of the model, then what they left behind taken out. */
 export function applyChanges(snapshot: Json, changes: readonly unknown[], aids: EditAids = DEFAULT_GRADES): EditDone {

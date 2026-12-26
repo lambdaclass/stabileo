@@ -1,3 +1,4 @@
+import { pieceSegments } from '../../../engine/variable-members';
 import { segmentFields, splitElementLoads } from '../../../model/edit/member-split';
 import type { MemberShape } from '../../../section/built-shape';
 import { sectionBetween } from '../../../section/taper';
@@ -55,8 +56,10 @@ function cut(snap: Json, id: number, e: Data, t: number, at: number): number {
   const second = { ...segmentFields(elem, 1, 2, t, 1, L), id: next, nodeI: at, nodeJ: elem.nodeJ } as unknown as Data;
   if (e.releaseI === undefined && e.releaseJ === undefined) for (const s of [first, second]) { delete s.releaseI; delete s.releaseJ; }
   if (varies) {
-    first.variableSection = { sectionJ: varies.at };
-    Object.assign(second, { sectionId: varies.at, variableSection: { sectionJ: varies.to } });
+    const whole = (e.variableSection as { segments?: number }).segments;
+    const segments = (share: number) => ({ segments: whole === undefined ? pieceSegments(share) : Math.max(2, Math.ceil(whole * share - 1e-9)) });
+    first.variableSection = { sectionJ: varies.at, ...segments(t) };
+    Object.assign(second, { sectionId: varies.at, variableSection: { sectionJ: varies.to, ...segments(1 - t) } });
   }
   let load = nextLoad(snap);
   const own = loadsOf(snap).some((l) => idOf(l.data.elementId) === id);

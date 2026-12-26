@@ -88,6 +88,14 @@ describe('a shed asked for with members of variable section from the start', () 
     }
   });
 
+  it.each(['rolledPortal', 'trapezoidal', 'parallelChord'].flatMap((kind) => [12, 24, 30].flatMap((span_m) => [false, true].map((monopitch) => [kind, span_m, monopitch] as const))))('%s of %d m, one slope %s: a purlin every metre and a half or so', (kind, span_m, monopitch) => {
+    const s = place({ ...SHED, span_m, truss: { kind, monopitch } });
+    const along = s.elements.map(([, e]) => [point(s, e.nodeI), point(s, e.nodeJ)]).filter(([a, b]) => a![0] === b![0] && a![1] !== b![1] && a![2] === b![2] && a![2]! > 7);
+    const x = [...new Set([0, span_m, ...along.map(([a]) => a![0]!)])].sort((p, q) => p - q), gaps = x.slice(1).map((v, k) => v - x[k]!);
+    expect(Math.max(...gaps)).toBeLessThan(1.8);
+    expect(Math.min(...gaps)).toBeGreaterThan(1.2);
+  });
+
   it('a rafter on its own supports, of variable depth', () => {
     const s = place({ span_m: 18, kind: 'rolledPortal', taper: { h_ends: 0.3, h_middle: 0.6 }, interpretation: 'x' }, 'create_roof_truss');
     const all = profile(s, s.elements.map(([id]) => id));

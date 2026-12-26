@@ -29,7 +29,7 @@ const TRUSS_SHAPE = {
   end_depth_m: { type: 'number', description: 'Depth between chords at the support, m (trapezoidal, arch). Default span/20' },
   depth_m: { type: 'number', description: 'Constant depth between chords, m (parallelChord, pratt). Default span/12' },
   plateau_m: { type: 'number', description: 'Flat length of top chord at the ridge, m (trapezoidal). Default 0' },
-  panels_per_half: { type: 'integer', description: 'Panels in each half of the span: a purlin sits at each of their points, on a truss\'s top chord or on a solid-web rafter. Default about 1.5 m panels' },
+  panels_per_half: { type: 'integer', description: 'Panels in each half of the span, or in the whole of it with monopitch: a purlin sits at each of their points, on a truss\'s top chord or on a solid-web rafter. Default about 1.5 m panels' },
   monopitch: { type: 'boolean', description: 'One slope across the span' },
   arch_curve: { type: 'string', enum: [...ARCH_CURVES] },
   subdivide_diagonals: { type: 'boolean', description: 'A strut from the middle of each diagonal to the top chord, which halves its panels: for heavy roofs and deep trusses. Default false' },
