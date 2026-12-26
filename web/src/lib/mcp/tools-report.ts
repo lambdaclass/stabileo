@@ -54,10 +54,10 @@ const T: Record<Lang, Record<string, string>> = {
 const fmt = (v: number, d = 2, lang: Lang = 'en') => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString(lang === 'en' ? 'en-US' : lang === 'pt' ? 'pt-BR' : 'es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 
 /** The largest displacement of a result, at a node or between nodes on a member, whichever is larger. */
-function largestCell(x: { largest_displacement: { total_mm: number; node: number } | null; largest_displacement_between_nodes?: { total_mm: number; member: number; at_m: number } }, t: { node: string; member: string }, lang: Lang): string {
+function largestCell(x: { largest_displacement: { total_mm: number; node: number } | null; largest_displacement_between_nodes?: { total_mm: number; member: number; at_m: number } }, t: Record<string, string>, lang: Lang): string {
   const between = x.largest_displacement_between_nodes;
-  if (between && (!x.largest_displacement || between.total_mm > x.largest_displacement.total_mm)) return `${fmt(between.total_mm, 1, lang)} mm (${t.member.toLowerCase()} ${between.member}, ${fmt(between.at_m, 2, lang)} m)`;
-  return x.largest_displacement ? `${fmt(x.largest_displacement.total_mm, 1, lang)} mm (${t.node.toLowerCase()} ${x.largest_displacement.node})` : '';
+  if (between && (!x.largest_displacement || between.total_mm > x.largest_displacement.total_mm)) return `${fmt(between.total_mm, 1, lang)} mm (${t.member!.toLowerCase()} ${between.member}, ${fmt(between.at_m, 2, lang)} m)`;
+  return x.largest_displacement ? `${fmt(x.largest_displacement.total_mm, 1, lang)} mm (${t.node!.toLowerCase()} ${x.largest_displacement.node})` : '';
 }
 
 /** The case or combination that moves the structure most, at its nodes or between them: the one the report draws. */

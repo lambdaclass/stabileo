@@ -27,7 +27,7 @@ function beam(pieces: number) {
 const flexural = () => {
   const s = [...modelStore.sections.values()][0]!;
   const input = modelStore.buildSolverInput3D(false, false, { expandMemberOffsets: false });
-  const solved = input.sections.get(s.id) as { iy: number };
+  const solved = input!.sections.get(s.id) as { iy: number };
   return 200e6 * solved.iy;
 };
 
@@ -97,7 +97,7 @@ describe('the viewer gets the app\'s figures', () => {
     });
     const b = await call('buckling', { case: 'P', self_weight: false });
     const input = modelStore.buildSolverInput3D(false, false, { expandMemberOffsets: false });
-    const sec = input.sections.get(1) as { iy: number; iz: number };
+    const sec = input!.sections.get(1) as { iy: number; iz: number };
     const euler = (Math.PI ** 2 * 200e6 * Math.min(sec.iy, sec.iz)) / (4 * H ** 2) / 100;
     expect(b.load_factors[0] / euler).toBeGreaterThan(0.995);
     expect(b.load_factors[0] / euler).toBeLessThan(1.01);
