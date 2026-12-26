@@ -123,7 +123,7 @@
    * thread for most of a second when this tab opened. A row the selection asks for is drawn first.
    */
   // Forty a frame: a member's row is a dozen controls, and a hundred took 60–90 ms a frame.
-  const batches = progressiveRows(() => rows, 30, 40);
+  const batches = progressiveRows(() => rows, 30, 40, 300);
   $effect(() => {
     const sel = uiStore.selectedElements;
     if (sel.size === 0 || !tableWrap) return;
@@ -151,6 +151,7 @@
 
   function addEmptyRow() {
     rows = [...rows, { id: null, nodeI: '', nodeJ: '', materialId: nextMember.resolvedMaterialId, sectionId: nextMember.resolvedSectionId }];
+    batches.reach(rows.length - 1);
   }
 
   function commitRow(idx: number) {
@@ -411,7 +412,9 @@
         </tr>
       </thead>
       <tbody>
-        {#each batches.rows as row, idx}
+        {#if batches.before}<tr use:batches.top aria-hidden="true"><td colspan="8"></td></tr>{/if}
+        {#each batches.rows as row, at (batches.offset + at)}
+          {@const idx = batches.offset + at}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <tr
             class:selected={row.id !== null && uiStore.selectedElements.has(row.id)}
@@ -468,6 +471,7 @@
             </td>
           </tr>
         {/each}
+        {#if batches.after}<tr use:batches.end aria-hidden="true"><td colspan="8"></td></tr>{/if}
         {#if rows.length === 0}
           <tr>
             <td colspan="8" class="pro-empty">{t('pro.emptyElements')}</td>
