@@ -83,6 +83,7 @@ if (BUILD_FEATURES.planReading) test.describe('DWG plans read in the browser', {
     expect(sheet!.items.filter((i) => i.kind === 'door' || i.kind === 'window').every((i) => i.certainty === 'read')).toBe(true);
     expect(sheet!.items.filter((i) => i.kind === 'room').map((r) => r.name).sort()).toEqual(['DORMITORIO', 'ESTAR']);
     await expect(page.getByTestId('plan-read-by')).toBeVisible();
+    await expect(page.getByTestId('plan-sheet-format'), 'a DWG sheet is labelled DWG, not DXF').toHaveText('DWG');
     expect(net.decoder()).toBe(1);
     expect(net.provider()).toBe(0);
     expect(net.foreign(), 'a local reading talks to no other site').toEqual([]);
