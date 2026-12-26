@@ -556,6 +556,7 @@ const overlay: Record<string, string> = {
   "loads.pe.seismic.system.rcEmdl": "Betão armado: paredes de ductilidade limitada (EMDL)",
   "loads.pe.seismic.system.rcFrames": "Betão armado: pórticos",
   "loads.pe.seismic.system.rcWalls": "Betão armado: paredes estruturais",
+  "loads.pk.seismic.assumption.system": "Supõem-se pórticos especiais de betão armado resistentes a momento.",
   "loads.tr.occ.tr_archive": "Ficheiros",
   "loads.tr.system.A11": "pórticos de betão armado de alta ductilidade",
   "loads.tr.system.A12": "paredes acopladas de betão armado de alta ductilidade",
