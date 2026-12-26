@@ -94,7 +94,7 @@ const explain: McpTool = {
   name: 'explain_stiffness_method',
   title: 'The stiffness method, step by step',
   description: 'The direct stiffness method on a small model, step by step, with every matrix: numbering of the degrees of freedom, each member\'s local stiffness, rotation and global stiffness, assembly of K, the load vector with where each term comes from, partition by supports, solution, reactions and member end forces. A model in the XZ plane is explained as a plane frame (3 degrees of freedom per node), any other as a space frame. For teaching and for checking a hand calculation. At most 10 nodes.',
-  inputSchema: { type: 'object', properties: { model: MODEL_ARG, case: { type: ['integer', 'string'], description: 'Load case, by id, name or type; needed when more than one case carries loads' }, self_weight: { type: 'boolean', description: 'Default false, to keep the numbers readable' }, full: { type: 'boolean', description: 'Every matrix even when large' } } },
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG, case: { type: 'string', description: 'Load case, by id, name or type; needed when more than one case carries loads' }, self_weight: { type: 'boolean', description: 'Default false, to keep the numbers readable' }, full: { type: 'boolean', description: 'Every matrix even when large' } } },
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);

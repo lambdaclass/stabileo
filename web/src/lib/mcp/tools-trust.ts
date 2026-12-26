@@ -168,7 +168,7 @@ const verify: McpTool = {
           properties: {
             quantity: { type: 'string', enum: ['reaction', 'reactions_sum', 'displacement', 'member_force', 'frequency', 'buckling_factor'] },
             node: { type: 'integer' }, member: { type: 'integer' }, component: { type: 'string' }, at: { type: 'string', enum: ['absmax', 'max', 'min', 'start', 'end'] },
-            case: { type: ['integer', 'string'] }, combination: { type: ['integer', 'string'] }, mode: { type: 'integer' }, direction: { type: 'string', enum: ['x', 'y', 'z'] },
+            case: { type: 'string', description: 'Load case by id, name or type' }, combination: { type: 'string', description: 'Combination by id or name' }, mode: { type: 'integer' }, direction: { type: 'string', enum: ['x', 'y', 'z'] },
             value: { type: 'number' }, tolerance_pct: { type: 'number', description: 'Percent of Stabileo\'s value. Default 2' }, tolerance_abs: { type: 'number', description: 'In the quantity\'s unit (kN, kN·m, mm, mrad, Hz). Default 0' },
           },
           required: ['quantity', 'value'],

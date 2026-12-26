@@ -42,7 +42,12 @@ const ids = (v: unknown, what: string): number[] => {
 };
 
 /** A section by its id in the model or a catalogue name, added to the model when it is not there yet. */
+/** An id written as text ("3"), as clients that allow one type per argument send it. */
+const idText = (v: unknown): number | null => (typeof v === 'string' && /^\s*\d+\s*$/.test(v) ? Number(v) : null);
+
 function sectionIdFor(v: unknown): number {
+  const asId = idText(v);
+  if (asId !== null && modelStore.sections.has(asId)) return asId;
   if (typeof v === 'number') {
     if (!modelStore.sections.has(v)) throw new ToolRefusal(`The model has no section ${v}.`);
     return v;
@@ -63,7 +68,7 @@ function memberIdsOf(sel: Record<string, unknown>, what: string): number[] {
   if (sel.section !== undefined) {
     const named = typeof sel.section === 'number' ? [] : [...modelStore.sections.values()].filter((s) => s.name.trim().toLowerCase() === String(sel.section).trim().toLowerCase());
     if (named.length > 1) throw new ToolRefusal(`${what}: ${named.length} sections are called ${JSON.stringify(sel.section)}.`, `Name one by id: ${named.map((s) => s.id).join(', ')}.`);
-    const sid = typeof sel.section === 'number' ? sel.section : named[0]?.id;
+    const sid = typeof sel.section === 'number' ? sel.section : named[0]?.id ?? idText(sel.section) ?? undefined;
     const list = [...modelStore.elements.values()].filter((e) => e.sectionId === sid).map((e) => e.id);
     if (!list.length) throw new ToolRefusal(`${what}: no member has section ${JSON.stringify(sel.section)}.`);
     return list;
@@ -175,8 +180,8 @@ function applyEdits(a: Record<string, any>): string[] {
   return done;
 }
 
-const sel = { members: { type: 'array', items: { type: 'integer' }, description: 'Member ids' }, section: { type: ['integer', 'string'], description: 'Or every member of this section (id or name)' } };
-const caseArg = { type: ['integer', 'string'], description: 'Load case by id, name or type. Default the first case' };
+const sel = { members: { type: 'array', items: { type: 'integer' }, description: 'Member ids' }, section: { type: 'string', description: 'Or every member of this section (id or name)' } };
+const caseArg = { type: 'string', description: 'Load case by id, name or type. Default the first case' };
 
 const editModel: McpTool = {
   name: 'edit_model',
@@ -189,8 +194,8 @@ const editModel: McpTool = {
       add_load_cases: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, type: { type: 'string', description: 'D, L, W, E, S, T or empty' } }, required: ['name'] } },
       add_nodes: { type: 'array', items: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' } }, required: ['x', 'y', 'z'] } },
       move_nodes: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' } }, required: ['id'] } },
-      add_members: { type: 'array', items: { type: 'object', properties: { node_i: { type: 'integer' }, node_j: { type: 'integer' }, type: { type: 'string', enum: ['frame', 'truss'] }, section: { type: ['integer', 'string'], description: 'Section id of the model or catalogue name' }, material: { type: 'integer', description: 'Material id. Default the first' } }, required: ['node_i', 'node_j', 'section'] } },
-      set_sections: { type: 'array', items: { type: 'object', properties: { members: sel.members, from_section: { type: ['integer', 'string'], description: 'Or every member that has this section now (id or name)' }, section: { type: ['integer', 'string'], description: 'The new section: id of the model or catalogue name' } }, required: ['section'] } },
+      add_members: { type: 'array', items: { type: 'object', properties: { node_i: { type: 'integer' }, node_j: { type: 'integer' }, type: { type: 'string', enum: ['frame', 'truss'] }, section: { type: 'string', description: 'Section id of the model or catalogue name' }, material: { type: 'integer', description: 'Material id. Default the first' } }, required: ['node_i', 'node_j', 'section'] } },
+      set_sections: { type: 'array', items: { type: 'object', properties: { members: sel.members, from_section: { type: 'string', description: 'Or every member that has this section now (id or name)' }, section: { type: 'string', description: 'The new section: id of the model or catalogue name' } }, required: ['section'] } },
       set_releases: { type: 'array', items: { type: 'object', properties: { ...sel, start: { type: 'string', enum: ['pinned', 'fixed'] }, end: { type: 'string', enum: ['pinned', 'fixed'] } } }, description: 'Bending released (pinned) or held (fixed) at a member\'s ends' },
       set_behaviour: { type: 'array', items: { type: 'object', properties: { ...sel, behaviour: { type: 'string', enum: ['linear', 'tensionOnly', 'compressionOnly'] } }, required: ['behaviour'] } },
       remove_members: { type: 'array', items: { type: 'integer' } },
