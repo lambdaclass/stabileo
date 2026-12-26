@@ -39,7 +39,7 @@
   const PREVIEW_ISO = '1970-01-01T00:00:00.000Z';
 
   let step = $state(1);
-  let doc = $state<CadDocument | null>(null);
+  let doc = $state.raw<CadDocument | null>(null);
   let error = $state<string | null>(null);
   let fileName = $state('');
   let unit = $state<CadUnit>('m');
@@ -182,6 +182,7 @@
     readToken++;
     reading = null;
   }
+  $effect(() => () => readAbort?.abort());
 
   function reset(): void {
     cancelRead(); loadNotice = null;

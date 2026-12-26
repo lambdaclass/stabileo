@@ -20,7 +20,7 @@
 
   let { levels, level = null, onlaid }: { levels: Level[]; level?: string | null; onlaid: (note: string) => void } = $props();
 
-  let doc = $state<CadDocument | null>(null);
+  let doc = $state.raw<CadDocument | null>(null);
   let fileName = $state('');
   let error = $state<string | null>(null);
   let unit = $state<CadUnit>('m');
