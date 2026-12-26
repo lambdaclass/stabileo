@@ -7,6 +7,8 @@ import loadMexico from './load-mexico/es';
 import loadIndia from './load-india/es';
 import loadColombia from './load-colombia/es';
 import loadPeru from './load-peru/es';
+import loadBangladesh from './load-bangladesh/es';
+import loadPakistan from './load-pakistan/es';
 const es: Record<string, string> = {
   ...loadBasis,
   ...loadEcuador,
@@ -15,6 +17,8 @@ const es: Record<string, string> = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esfuerzos axiales con signo no disponibles",
@@ -4496,6 +4500,11 @@ const es: Record<string, string> = {
   'cat.region.IN': "India",
   'cat.region.JP': "Japón",
   'cat.region.CN': "China",
+  'cat.region.MX': "México",
+  'cat.region.EC': "Ecuador",
+  'cat.region.CL': "Chile",
+  'cat.region.BD': "Bangladés",
+  'cat.region.VN': "Vietnam",
   'cat.geomApprox': 'contorno aproximado',
   'cat.missing': 'Todavía no incluidos',
   'cat.series.i-beam': 'Doble T',

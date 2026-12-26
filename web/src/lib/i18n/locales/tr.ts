@@ -7,6 +7,8 @@ import loadMexico from './load-mexico/tr';
 import loadIndia from './load-india/tr';
 import loadColombia from './load-colombia/tr';
 import loadPeru from './load-peru/tr';
+import loadBangladesh from './load-bangladesh/tr';
+import loadPakistan from './load-pakistan/tr';
 import type { Translations } from '../types';
 
 const tr: Translations = {
@@ -17,6 +19,8 @@ const tr: Translations = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Eksenel kuvvetlerin işareti belirlenemiyor",
@@ -3643,6 +3647,11 @@ const tr: Translations = {
   'cat.region.IN': "Hindistan",
   'cat.region.JP': "Japonya",
   'cat.region.CN': "Çin",
+  'cat.region.MX': "Meksika",
+  'cat.region.EC': "Ekvador",
+  'cat.region.CL': "Şili",
+  'cat.region.BD': "Bangladeş",
+  'cat.region.VN': "Vietnam",
   'cat.geomApprox': 'yaklaşık dış hat',
   'cat.missing': 'Henüz dahil değil',
   'cat.series.i-beam': 'I / H',

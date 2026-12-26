@@ -1,5 +1,5 @@
 import { msg, type EngineMessage } from '../../codes/message';
-import { colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
+import { bangladeshiSeismicTown, bangladeshiWindTown, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
 
 export type SiteValue = number | string;
 export type SiteRole = 'basis' | 'wind' | 'snow' | 'seismic';
@@ -173,5 +173,28 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     { role: 'seismic', key: 'zone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3, 4], integer: true, required: true, description: 'Seismic zone of the district, E.030 Annex II (the coast is 4)' },
     { role: 'seismic', key: 'district', param: 'place', label: msg('ai.site.f.city'), description: '', find: peruvianDistrict, gives: ['zone'] },
     soil('soil', ['S0', 'S1', 'S2', 'S3'], 'S2', 'E.030 §12'),
+  ],
+  'bnbc2020-basis': [use('basis', 'category', ['I', 'II', 'III', 'IV'], 'II', 'Occupancy category, BNBC 2020 Table 6.1.1: I low hazard, II ordinary, III assembly, schools and health care, IV essential')],
+  'bnbc2020-wind': [
+    { role: 'wind', key: 'location', param: 'place', label: msg('ai.site.f.city'), description: '', find: bangladeshiWindTown, gives: ['V'] },
+    wind('V', [38, 85], 'Basic wind speed V of the place, BNBC 2020 Table 6.2.8 or Figure 6.2.1 (e.g. Dhaka 65.7)'),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['A', 'B', 'C'], fallback: 'B', description: 'Exposure, BNBC Sec 2.4.6.3: A urban and suburban, B open terrain (the usual industrial site, and water in cyclone-prone regions), C flat unobstructed areas. Default B' },
+  ],
+  'bnbc2020-seismic': [
+    { role: 'seismic', key: 'location', param: 'place', label: msg('ai.site.f.city'), description: '', find: bangladeshiSeismicTown, gives: ['bnbcZone'] },
+    { role: 'seismic', key: 'bnbcZone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3, 4], integer: true, required: true, description: 'Seismic zone of the place, BNBC 2020 Figure 6.2.24 and Table 6.2.15: 1 is Z = 0.12, 2 is 0.20 (Dhaka), 3 is 0.28 (Chittagong), 4 is 0.36 (Sylhet)' },
+    soil('site', ['SA', 'SB', 'SC', 'SD', 'SE'], 'SD', 'BNBC Table 6.2.13'),
+  ],
+  'bcp2021-basis': [use('basis', 'riskCategory', RISK, 'II', ASCE_RISK)],
+  'bcp2021-wind': [
+    { role: 'wind', key: 'speedRegion', param: 'wind_region', label: msg('ai.site.f.windRegion'), options: ['interior', 'coast', 'site'], fallback: 'interior', description: 'BCP 2021 Section 1609.3: interior parts of Pakistan take 100 mph, the coastline 120 mph; site only for mountainous terrain and gorges, with the site value in wind_speed_m_s. Default interior' },
+    { ...wind('V', [30, 85], 'Basic wind speed of a mountainous or gorge site (wind_region site only), from site-specific data'), required: false },
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Exposure, ASCE 7-16 Section 26.7: B urban or wooded, C open terrain with scattered obstructions, D flat unobstructed coast. Default C' },
+    altitude('wind', 'groundElevationM', { fallback: 0, description: 'Ground elevation above sea level, m (Ke, ASCE 7-16 Table 26.9-1). Default 0' }),
+  ],
+  'bcp2021-seismic': [
+    acceleration('ss', 'ss_g', 'S_S', 'SS of the place from BCP 2021 Figure 1613.2.1(1), 2 % in 50 years', [0, 3]),
+    acceleration('s1', 's1_g', 'S_1', 'S1 of the place from BCP 2021 Figure 1613.2.1(2)', [0, 1.5]),
+    soil('siteClass', ['A', 'B', 'C', 'D', 'E'], 'D', 'ASCE 7-16 Chapter 20 (BCP 2021 Section 1613.2.2)'),
   ],
 };

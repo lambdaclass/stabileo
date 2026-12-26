@@ -7,6 +7,8 @@ import loadMexico from './load-mexico/pt';
 import loadIndia from './load-india/pt';
 import loadColombia from './load-colombia/pt';
 import loadPeru from './load-peru/pt';
+import loadBangladesh from './load-bangladesh/pt';
+import loadPakistan from './load-pakistan/pt';
 import type { Translations } from '../types';
 const pt: Translations = {
   ...loadBasis,
@@ -16,6 +18,8 @@ const pt: Translations = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esforços axiais com sinal indisponíveis",
@@ -2027,6 +2031,11 @@ const pt: Translations = {
   'cat.region.IN': "Índia",
   'cat.region.JP': "Japão",
   'cat.region.CN': "China",
+  'cat.region.MX': "México",
+  'cat.region.EC': "Equador",
+  'cat.region.CL': "Chile",
+  'cat.region.BD': "Bangladesh",
+  'cat.region.VN': "Vietnã",
   'cat.missing': "Ainda não incluídos",
   'cat.note.aisc': "W, HP, M, C e MC são as séries americanas, dimensionadas conforme ASTM A6/A6M. O AISC 360 cobre os tubos por ASTM A500 e A1085.",
   'cat.note.cirsoc': 'Norma de verificação; os perfis vêm das normas dimensionais que a prática local usa.',
