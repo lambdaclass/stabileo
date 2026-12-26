@@ -1,5 +1,7 @@
 # Structural design experiments
 
+**Can a heavier design lead to a lighter roof?** On 42 of 43 improvable truss pairs, every passing route first added steel. The [roof study](arena/REWIRE.md) compares a learned queue, an AlphaZero-style tree and a simple rule suggested by the policy. Run `python -m arena.rewire_example` from `AI/` to try the rule without training.
+
 **Five truss pairs, tested after a member loss.** The [shorter bracing study](arena/BRACING.md) connects each free joint to a restraint by two independent paths. The lightest selected 30 m pair weighed 5,910 kg after repair, compared with 7,307 kg for the reference with the same bracing optimization. Run `python AI/pipeline.py arena` after installing [the extra dependencies](arena/README.md) to reproduce the checks and generate a standalone gallery.
 
 **Which option needs the least steel from a supplier?** The [stock purchase study](arena/STOCK.md) changes the winner when stock length changes. Includes illustrative cutting plans and fresh 3D checks after resizing.

@@ -1,0 +1,12 @@
+{
+  "designs": 172,
+  "spatial": 61396,
+  "planar": 23048,
+  "minimum_factor": 9.669198568373965,
+  "max_force_error": 2.0122570276726037e-11,
+  "max_motion_error": 2.275957200481571e-15,
+  "warnings": [
+    "BU-ACCURACY",
+    "LIN-SECOND-ORDER-UNBOUNDED"
+  ]
+}

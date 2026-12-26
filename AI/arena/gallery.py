@@ -9,6 +9,7 @@ from .cuts import subset
 from .mechanics import OUT, REFERENCE, TUBES, Brief, Design
 from .pair import assemble
 from .resilience import Pair
+from .rewire_figure import panels
 
 
 def variants(data, kind="robust"):
@@ -188,6 +189,11 @@ def main():
     interaction = (REFERENCE / "interaction.svg").read_text()
     template = template.replace("<!--INTERACTION-->", interaction)
     template = template.replace("/*SEQUENCE*/null", json.dumps(sequence()))
+    frames = panels()
+    template = template.replace(
+        "/*ROOF*/null", json.dumps(frames).replace("<", "\\u003c")
+    )
+    (OUT / "rewire.svg").write_text(frames[-1])
     (OUT / "index.html").write_text(
         template.replace("/*DATA*/null", json.dumps(rows).replace("<", "\\u003c"))
     )

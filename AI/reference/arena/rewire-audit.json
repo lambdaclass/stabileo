@@ -1,0 +1,26 @@
+{
+  "test": {
+    "designs": 301,
+    "spatial": 107552,
+    "planar": 40334,
+    "minimum_factor": 9.675160354366877,
+    "max_force_error": 2.142996891052462e-11,
+    "max_motion_error": 2.3869795029440866e-15,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  "wide": {
+    "designs": 144,
+    "spatial": 51480,
+    "planar": 19296,
+    "minimum_factor": 9.829541813554975,
+    "max_force_error": 1.7848833522293717e-11,
+    "max_motion_error": 1.9984014443252818e-15,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  }
+}

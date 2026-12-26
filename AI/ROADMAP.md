@@ -1,6 +1,6 @@
 # Structural AI experiment roadmap
 
-**Experiments and next steps · 2026-12-25** · [Existing experiments](README.md) · [Optimization research](../research/ROADMAP.md) · [Review, Fix and Optimize](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
+**Experiments and next steps · 2026-12-26** · [Existing experiments](README.md) · [Optimization research](../research/ROADMAP.md) · [Review, Fix and Optimize](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
 
 ## Research priorities
 
@@ -21,7 +21,9 @@ Build reusable solvers, datasets, optimizers and evaluation tools. Keep experime
 
 **P2 multi-step search.** In the [two-edit game](arena/PLANNING.md), the strongest forecast combined signed responses from isolated edits. It selected a best listed pair on the first try in 433 of 438 improvable replication cases. It had already seen all the single-edit responses. The AlphaZero-style tree fell short even when given the forecast. Use [repeated incident checks](arena/BATCH.md) as a stronger solver baseline. Evaluate lookahead on cases where a larger immediate saving makes later improvements harder. Include initial sizing and failed proposals in the budget.
 
-**P2 hybrid world model.** A [residual model and 24-edit search](arena/HYBRID.md) reduced response error slightly without a specific gain from paired latent targets. Keep direct residual prediction and best-first search as controls. Test a changing action set next, where a new joint, support or brace creates new choices. Measure verified savings per unit of time and record missed failures, including those close to the acceptance limit.
+**P2 hybrid world model.** A [residual model and 24-edit search](arena/HYBRID.md) reduced response error slightly without a specific gain from paired latent targets. Keep direct residual prediction and best-first search as controls. Measure verified savings per unit of time and record missed failures, including those close to the acceptance limit.
+
+**P2 changing the load path.** The [roof planner](arena/REWIRE.md) tested up to 2,253 layouts per truss pair. A simple rule matched the learned queue’s first move on 92 of 96 fresh briefs. At 48 queries both saved more steel than the tree at similar search times. Test variable panel counts, openings and asymmetric supports next. Compare complete redesigns with direct reversal whenever intermediate feasibility is optional. Retain separate scores for purchased and installed steel.
 
 **P3 spatial planning.** In [251 comparable briefs](arena/LEARNING.md#do-the-gains-survive-spatial-verification), the direct graph model retained 18.85% mean savings after 3D repair and the tuned rule retained 16.54%. Two further briefs had no passing design. Investigate the unresolved cases and plan against purchased steel as well as installed steel. Charge for that repair, for rejected starts and for the incumbent verification. Hold out complete geometries and unseen failure modes. Keep support movement permission explicit. The [local tool interface](arena/README.md#local-tools-for-an-llm) can expose counterexamples and raw checks to an offline planner.
 

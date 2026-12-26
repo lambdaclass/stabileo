@@ -56,6 +56,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}footer{margin-top
 <p id="description"></p>
 <small>The peak ratio must stay at or below 1 in the static checks. Rust independently replayed the final layouts. These steps compare alternatives during design. They are not a construction sequence.</small>
 </article>
+<article id="roof" style="margin-top:24px">
+<header>CHANGING THE LOAD PATH &nbsp; / &nbsp; 32.95 M SPAN</header>
+<h2>Would you try a heavier design?</h2>
+<p>Reverse the roof diagonals one bar at a time. The planner can resize the roof tubes at each step. An extra brace makes it possible to remove an existing one later. The orange dots show proposals heavier than the original.</p>
+<nav id="roofNav" aria-label="Bracing sequence"></nav>
+<div id="roofPlot"></div>
+<p id="roofReadout" aria-live="polite"></p>
+<small>The Rust solver checked every intermediate design under the study loads. A direct redesign could test the last layout immediately. Both approaches leave connections and safe construction unresolved.</small>
+</article>
 <footer>These are synthetic, linear experiments. Lifting and partial cladding are planar checks. Member loss was checked in 2D and 3D. The 3D factor describes idealized global instability. Local member resistance is screened separately. Connections, clashes, second-order effects and construction safety remain unresolved.</footer>
 <script>
 const rows=/*DATA*/null;
@@ -105,5 +114,13 @@ function steps(route,step){
  el('description').textContent=!step?'Choose a step to see the members that changed.':(r.step==='single descent'?'Several single edits changed ':'This step changed ')+n+' bars and saved '+(path[step-1].kg-r.kg).toFixed(1)+' kg of purchased steel.';
 }
 steps(0,0);
+const roofFrames=/*ROOF*/null;
+function showRoof(i){
+ const last=roofFrames.length-1;
+ el('roofPlot').innerHTML=roofFrames[i];
+ el('roofReadout').textContent=i===0?'Original arrangement. Try step 6 for the heaviest design.':i===6?'Peak increase of 386 kg.':i===13?'The first design lighter than the original.':i===last?'The last design saves 184 kg installed and 275 kg purchased.':'Step '+i+' of '+last;
+ buttons('roofNav',roofFrames.map((_,k)=>k===0?'Start':k===last?'Finish':String(k)),i,showRoof);
+}
+showRoof(0);
 </script>
 </html>

@@ -55,3 +55,5 @@ The [offline structural self-play study](../AI/arena/README.md) adds variable-jo
 The [two-edit experiment](../AI/arena/PLANNING.md) compares learned tree search with a physical forecast and replays two examples where shrinking either brace alone fails. A [batch search](../AI/arena/BATCH.md) reuses the governing failure to test other designs and checks its choices against exhaustive enumeration.
 
 The [hybrid world model](../AI/arena/HYBRID.md) learns corrections to physical forecasts and compares tree search with best-first planning over 24 possible section changes. A local example shows the edits that led to each saving.
+
+The [roof planner](../AI/arena/REWIRE.md) compares one-step redesign with searches that check each intermediate layout. The local gallery shows all 16 changes on a roof that first gets heavier and finishes 184 kg lighter.

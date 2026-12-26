@@ -1,0 +1,67 @@
+{
+  "count": 96,
+  "budget": 48,
+  "extra": 3,
+  "median_setup_s": 0.07128639949951321,
+  "direct": {
+    "median_s": 0.0018820585100911558,
+    "mean_queries": 1.0,
+    "mean_installed_saving_kg": 58.76038980077623,
+    "mean_purchase_saving_kg": 89.53703682185942,
+    "lighter": 36,
+    "buy_less": 36,
+    "buy_more": 0
+  },
+  "heavy": {
+    "median_s": 0.10501704551279545,
+    "mean_queries": 48.0,
+    "mean_installed_saving_kg": 57.95219514864709,
+    "mean_purchase_saving_kg": 88.30963385086147,
+    "lighter": 36,
+    "buy_less": 36,
+    "buy_more": 0
+  },
+  "rank": {
+    "median_s": 0.10224412896786816,
+    "mean_queries": 48.0,
+    "mean_installed_saving_kg": 56.65853668238384,
+    "mean_purchase_saving_kg": 86.45582872066426,
+    "lighter": 36,
+    "buy_less": 36,
+    "buy_more": 0
+  },
+  "tree": {
+    "median_s": 0.10371595897595398,
+    "mean_queries": 48.0,
+    "mean_installed_saving_kg": 48.25749273684042,
+    "mean_purchase_saving_kg": 73.71471015654181,
+    "lighter": 30,
+    "buy_less": 30,
+    "buy_more": 0
+  },
+  "rank_minus_heavy_s": [
+    -0.0008991,
+    -0.0028717,
+    0.0020214
+  ],
+  "tree_minus_heavy_s": [
+    -0.0005077,
+    -0.0012918,
+    0.0007838
+  ],
+  "audit": {
+    "additional_designs": 1,
+    "matched_and_live": {
+      "designs": 173,
+      "spatial": 61752,
+      "planar": 23182,
+      "minimum_factor": 9.669198568373965,
+      "max_force_error": 2.0122570276726037e-11,
+      "max_motion_error": 2.275957200481571e-15,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    }
+  }
+}

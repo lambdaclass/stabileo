@@ -1,6 +1,6 @@
 # Structural optimization research roadmap
 
-**Experiments and next steps · 2026-12-25** · [Research programme](DESIGN.md) · [AI experiments](../AI/ROADMAP.md) · [Product direction](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
+**Experiments and next steps · 2026-12-26** · [Research programme](DESIGN.md) · [AI experiments](../AI/ROADMAP.md) · [Product direction](../docs/roadmap/AI_ROADMAP.md#structural-ai-research-roadmap)
 
 **Current scope.** Build independent research tools for the [P1–P3 programme](../AI/ROADMAP.md#research-priorities). Start with realistic constraints, Rust sensitivities and truss layout optimization. Keep all inputs, outputs and offline replays usable without the application. Viewer integration and product work are deferred.
 
@@ -21,7 +21,9 @@ The [two-diagonal example](../AI/arena/PLANNING.md) isolates stiffness redistrib
 
 The [batched incident test](../AI/arena/BATCH.md) recomputes a failing case across proposals with up to four changed members. It matched exhaustive search on 64 new synthetic truss pairs. Reuse a factorization only while connectivity, restraints and the linear load model support the update. Test more than one structural family and compare elapsed time through final verification before adopting it in another solver.
 
-The [hybrid world model](../AI/arena/HYBRID.md) predicts 22 group maxima after a set of tube changes. The fixed action set lets best-first search score promising combinations cheaply. Test topological changes that unlock later moves and require fresh stiffness assembly. Compare at matched solver budgets and elapsed time, while retaining all warnings from the independent replay.
+The [hybrid world model](../AI/arena/HYBRID.md) predicts 22 group maxima after a set of tube changes. The fixed action set lets best-first search score promising combinations cheaply.
+
+The [roof topology experiment](../AI/arena/REWIRE.md) lets added braces unlock later removals. Permitting a third extra brace opened routes to lighter designs on eight more of 96 matched truss pairs. A single direct reversal was effective when only the endpoint mattered. Next, vary panel counts and openings, charge for setup and replay, and test whether the same moves remain useful when connection and clearance constraints apply. Treat any proposed construction sequence as a separate analysis.
 
 ## Five alternatives for the 30 m shed
 
