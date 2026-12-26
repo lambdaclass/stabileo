@@ -56,14 +56,18 @@ test('@smoke PRO: a slab and its columns bend as volumes, as a surface in the li
     await (await resultCmd(page, diagram)).click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe(diagram);
   };
+  let before: Buffer | null = null;
   for (const bars of ['sections', 'lines'] as const) {
     await style(bars);
     await show('none');
+    // Two equal shots may both be of the view being left, on a machine slow to draw the new one.
+    if (before) { const left = before; await expect.poll(async () => (await settled(page)).equals(left), { message: `${bars}: its own view is drawn` }).toBe(false); }
     const rest = await settled(page);
     await show('deformed');
     expect((await settled(page)).equals(rest), `${bars}: the deformed shape is drawn`).toBe(false);
     await show('none');
-    expect((await settled(page)).equals(rest), `${bars}: at rest again`).toBe(true);
+    await expect.poll(async () => (await settled(page)).equals(rest), { message: `${bars}: at rest again` }).toBe(true);
+    before = rest;
   }
   expect(shaderErrors).toEqual([]);
 });
