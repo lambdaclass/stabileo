@@ -104,17 +104,25 @@ describe('judge: agrees never contradicts the tolerance it reports', () => {
     expect(judge({ claimed: 1, value: 1, scale: 1, tolerancePct: 0, toleranceAbs: 0, bound: Number.NaN }).allowed.numerical_bound).toBe(0);
   });
 
-  it('a tolerance larger than the value is said: an agreement with the opposite sign is never silent', () => {
+  it('a relative tolerance of 100 % or more never confirms: what falls inside it is inconclusive, the opposite sign said', () => {
     const j = judge({ claimed: -1, value: 1, scale: 1000, tolerancePct: 250, toleranceAbs: 0, bound: null });
-    expect(j.verdict).toBe('agrees');
+    expect(j.verdict).toBe('inconclusive');
     expect(j.sign_differs).toBe(true);
     expect(j.tolerance_admits_opposite_sign).toBe(true);
     expect(j.note).toMatch(/OPPOSITE SIGN/);
     const k = judge({ claimed: 1.2, value: 1, scale: 1000, tolerancePct: 0, toleranceAbs: 5, bound: null });
     expect(k.verdict).toBe('agrees');
     expect(k.tolerance_admits_opposite_sign).toBe(true);
-    expect(k.note).toMatch(/would also accept zero and the opposite sign/);
-    expect(judge({ claimed: 1.01, value: 1, scale: 1000, tolerancePct: 2, toleranceAbs: 0, bound: null }).tolerance_admits_opposite_sign).toBe(false);
+    expect(k.note).toMatch(/Both read as zero to within tolerance_abs/);
+    const p100 = judge({ claimed: 1.2, value: 1, scale: 1000, tolerancePct: 100, toleranceAbs: 0, bound: null });
+    expect(p100.verdict).toBe('inconclusive');
+    expect(p100.note).toMatch(/would accept zero and the opposite sign too/);
+    const zero = judge({ claimed: 0, value: 36, scale: 72, tolerancePct: 100, toleranceAbs: 0, bound: null });
+    expect(zero.verdict).toBe('inconclusive');
+    const near = judge({ claimed: 1.01, value: 1, scale: 1000, tolerancePct: 2, toleranceAbs: 0, bound: null });
+    expect(near.verdict).toBe('agrees');
+    expect(near.tolerance_admits_opposite_sign).toBe(false);
+    expect(judge({ claimed: 0.97, value: 1, scale: 1000, tolerancePct: 99, toleranceAbs: 0, bound: null }).verdict).toBe('agrees');
   });
 
   it('numbers that are not finite are not compared', () => {

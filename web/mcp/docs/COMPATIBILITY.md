@@ -1,4 +1,4 @@
-# Compatibility of 0.3.0-beta.6
+# Compatibility of 0.4.0-beta.1
 
 "Tested" means run on the packaged files, installed from the candidate folder, not on the checkout. A protocol client driving the server over stdio is not an installation inside an assistant: the last table says which clients have run it.
 
@@ -20,10 +20,11 @@ The package is JavaScript and WebAssembly with no native code, so no platform-sp
 | Client | How it starts the server | Status |
 |---|---|---|
 | Any MCP client over stdio | `stabileo-mcp` (the supervisor) | Tested with clients written to the protocol (`mcp/smoke.mjs`, the deterministic walks in `mcp/eval/`) and with the official SDK client (`mcp/viewer/harness.mjs`) |
-| Claude Desktop | `.mcpb` extension | Manifest validated with the official CLI (`@anthropic-ai/mcpb` 2.1.2, manifest 0.3) and its entry point run as the manifest says; not installed in the app yet |
+| Claude Desktop | `.mcpb` extension | Manifest validated with the official CLI (`@anthropic-ai/mcpb` 2.1.2, manifest 0.3). 0.3.0-beta.6 installed in the app on macOS on 2026-12-26: configuration, tool permissions, a first request and the viewer inside the chat worked; the viewer's own drawings were wrong and are replaced in 0.4.0-beta.1, which waits for the same installation |
 | Claude Code | `claude mcp add` | Configuration recognised by `claude mcp list` (project scope, pending approval); no session run |
 | Codex | `~/.codex/config.toml` | Not tested |
 | Cursor | `~/.cursor/mcp.json` | Not tested |
-| MCP Apps viewer (inline 3D view) | `ui://stabileo/viewer.html` | Tested in a host page speaking the MCP Apps protocol (harness); hosts without MCP Apps get the structured results and files instead |
+| Gemini CLI | `gemini mcp add` | Not run. Every tool schema stays inside the part of JSON Schema Gemini's function declarations take (`schema-portability.test.ts`). The Gemini app on the web runs only remote servers over HTTPS |
+| MCP Apps viewer (figures and 3D in the chat) | `ui://stabileo/viewer.html` | Tested in a host page speaking the MCP Apps protocol (harness) and in Claude Desktop (0.3.0-beta.6). Hosts that do not say they show apps get a compact view; `figure` writes the figures as files for them |
 
 What each client allows testing without usage or configuration changes: [CLIENTS.md](CLIENTS.md). MCP protocol version negotiated in the tests: 2025-06-18. SDK: `@modelcontextprotocol/sdk` 1.32.2.

@@ -230,8 +230,9 @@ describe('verify_result catches the usual errors of a reported number', () => {
     expect(sign.verdict).toBe('opposite_sign');
     expect(thousand.verdict).toBe('disagrees');
     expect(otherCase.verdict).toBe('disagrees');
+    expect(wide.verdict).toBe('inconclusive');
     expect(wide.tolerance_admits_opposite_sign).toBe(true);
-    expect(wide.note).toMatch(/would also accept zero and the opposite sign/);
+    expect(wide.note).toMatch(/would accept zero and the opposite sign too/);
     expect(right.verdict).toBe('agrees');
   });
 });

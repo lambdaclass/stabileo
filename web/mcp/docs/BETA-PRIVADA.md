@@ -6,13 +6,13 @@ Esta guía es para ingenieros que prueban Stabileo MCP Local antes de su publica
 
 Una extensión que le da a tu asistente de IA (Claude Desktop, por ejemplo) el motor de cálculo de Stabileo. Le pedís en lenguaje común que modele una estructura, la calcule o revise un resultado, y el cálculo se hace en tu computadora con el mismo motor de la app de Stabileo. Al final te da un enlace para abrir el modelo en stabileo.com y seguir editándolo.
 
-Durante la beta no tiene costo, tampoco para uso comercial. Las condiciones de la versión publicada se van a informar antes del lanzamiento. No pide cuenta de Stabileo, créditos ni claves de IA, y no envía datos a Stabileo.
+Stabileo MCP se mantendrá gratuito para los ingenieros y las empresas que nos ayuden a testearlo, también para uso comercial. No pide cuenta de Stabileo, créditos ni claves de IA, y no envía datos a Stabileo.
 
 ## Antes de empezar
 
 - Una computadora con macOS, Windows o Linux.
 - Claude Desktop instalado y con tu cuenta iniciada (claude.ai/download). La extensión trae lo que necesita para funcionar; no hay que instalar nada más.
-- El archivo de la extensión que te mandamos: `stabileo-mcp-0.3.0-beta.6.mcpb`.
+- El archivo de la extensión que te mandamos: `stabileo-mcp-0.4.0-beta.1.mcpb`.
 
 Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 está en el mensaje que lo acompaña. En macOS: abrí Terminal y escribí `shasum -a 256 ` seguido del archivo arrastrado a la ventana. En Windows: PowerShell, `Get-FileHash` y el archivo. Los dos números tienen que coincidir.
 
@@ -21,16 +21,18 @@ Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 est�
 1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.6.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
 2. Claude Desktop (Settings › Extensions, Configuración › Extensiones si lo tenés en español) muestra lo que pide la extensión:
    - la carpeta donde guarda modelos, informes y archivos de reproducibilidad (por defecto, `Stabileo MCP` dentro de Documentos);
-   - el idioma de los mensajes de la app (`es` para español).
+   - el idioma de los mensajes de la app: vacío toma el de tu computadora; `es`, `en` o `pt` lo fijan.
 3. Aceptá. La extensión aparece como "Stabileo MCP Local (beta)" y activada.
-4. Abrí un chat nuevo y escribí: "Con Stabileo, modelá una viga simplemente apoyada de 6 m, IPE 300, con 12 kN/m, y decime el momento máximo y la flecha."
+4. En Configuración › Extensiones › Stabileo MCP Local (beta) › Permisos de herramientas, Claude Desktop pone todas en "Pedir aprobación". Para no aprobar cada paso, poné todas en "Permitir siempre" menos "Delete a model": la extensión solo lee y escribe en su carpeta, nunca reemplaza un archivo sin que se lo pidas y no se conecta a internet. Si preferís, aprobá cada una la primera vez que aparezca con "Permitir siempre".
+5. Abrí un chat nuevo, fijate con el botón + que la extensión esté activada, y escribí: "Con Stabileo, modelá una viga simplemente apoyada de 6 m, IPE 300, con 12 kN/m, y decime el momento máximo y la flecha."
 
-Si responde con el momento (54 kN·m por la carga, algo más si suma el peso propio de la viga, que incluye salvo que le digas lo contrario), la flecha y un enlace para abrir el modelo, está funcionando.
+Si responde con el momento (54 kN·m por la carga, algo más si suma el peso propio de la viga, que incluye salvo que le digas lo contrario) y la flecha (12,1 mm sin peso propio), y debajo aparece el visor con las figuras (estructura, reacciones, M, V, N, deformada y 3D), está funcionando.
 
 ## Usar
 
 - Pedí las cosas como se las pedirías a un colega: "un pórtico de dos aguas de 20 m de luz", "agregá viento lateral de 0,8 kN/m en la columna izquierda", "compará con HEB 200".
 - Para revisar un número que sacaste a mano o con otro programa: "verificá que la reacción en el apoyo izquierdo es 36 kN". La respuesta dice si coincide, con qué tolerancia y si el motor demostró una cota de error para ese número.
+- Debajo de cada respuesta, el visor muestra las mismas figuras que exporta Stabileo: cargas y reacciones con sus valores, M, V y N con sus máximos, la deformada con la flecha en el tramo, y los modos de vibración y de pandeo. La pestaña 3D deja girar el modelo.
 - Para seguir en la app: "dame el enlace para abrirlo en Stabileo".
 - Para guardar: "guardá el modelo como galpón.ded" o "hacé un informe en PDF". Los archivos quedan en la carpeta que elegiste.
 

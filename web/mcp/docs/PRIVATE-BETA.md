@@ -6,13 +6,13 @@ This guide is for engineers trying Stabileo MCP Local before it is published. Wi
 
 An extension that gives your AI assistant (Claude Desktop, for instance) Stabileo's analysis engine. You ask in plain words for a structure to be modelled, analysed or a result checked, and the analysis runs on your computer with the same engine as the Stabileo app. At the end it gives you a link to open the model on stabileo.com and keep editing it.
 
-During the beta it has no cost, commercial use included; the terms of the published version will be announced before launch. It asks for no Stabileo account, no credits and no AI keys, and it sends no data to Stabileo.
+Stabileo MCP will stay free for the engineers and companies who help us test it, commercial use included. It asks for no Stabileo account, no credits and no AI keys, and it sends no data to Stabileo.
 
 ## Before you start
 
 - A computer with macOS, Windows or Linux.
 - Claude Desktop installed and signed in (claude.ai/download). The extension brings what it needs; nothing else to install.
-- The extension file we sent you: `stabileo-mcp-0.3.0-beta.6.mcpb`.
+- The extension file we sent you: `stabileo-mcp-0.4.0-beta.1.mcpb`.
 
 To check the file is the one we released, its SHA-256 fingerprint is in the message that came with it. On macOS: open Terminal, type `shasum -a 256 ` and drag the file into the window. On Windows: PowerShell, `Get-FileHash` and the file. The two must match.
 
@@ -21,11 +21,12 @@ To check the file is the one we released, its SHA-256 fingerprint is in the mess
 1. Double-click `stabileo-mcp-0.3.0-beta.6.mcpb`. If it does not open in Claude Desktop, open Claude Desktop, go to Settings › Extensions and drag the file into that window.
 2. Claude Desktop shows what the extension asks for:
    - the folder where it keeps models, reports and reproducibility files (by default `Stabileo MCP` in Documents);
-   - the language of the app's messages (`en`, `es` or `pt`).
+   - the language of the app's messages: empty takes your computer's; `en`, `es` or `pt` sets it.
 3. Accept. The extension shows as "Stabileo MCP Local (beta)", enabled.
-4. Open a new chat and write: "Using Stabileo, model a 6 m simply supported IPE 300 beam with 12 kN/m and give me the largest moment and the deflection."
+4. In Settings › Extensions › Stabileo MCP Local (beta) › Tool permissions, Claude Desktop sets every tool to "Needs approval". To avoid approving every step, set them all to "Always allow" except "Delete a model": the extension only reads and writes in its folder, never replaces a file unless asked and makes no network connection. Or approve each with "Always allow" the first time it comes up.
+5. Open a new chat, check with the + button that the extension is enabled, and write: "Using Stabileo, model a 6 m simply supported IPE 300 beam with 12 kN/m and give me the largest moment and the deflection."
 
-If it answers with the moment (54 kN·m from the load, a little more with the beam's self-weight, which it includes unless told not to), the deflection and a link to open the model, it works.
+If it answers with the moment (54 kN·m from the load, a little more with the beam's self-weight, which it includes unless told not to) and the deflection (12.1 mm without self-weight), and the viewer shows its figures under the answer (structure, reactions, M, V, N, deformed shape and 3D), it works.
 
 ## Use
 

@@ -63,9 +63,20 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 }
 ```
 
+### Gemini CLI
+
+```bash
+gemini mcp add -s user -e STABILEO_MCP_DIR="$HOME/Documents/Stabileo MCP" stabileo npx -y @stabileo/mcp
+gemini mcp list
+```
+
+The Gemini app on the web reaches only remote servers over HTTPS, so it cannot run this one; the CLI can.
+
+Clients that show no viewer in the chat (Claude Code, Codex, Gemini CLI, Cursor) get the figures with the `figure` tool: one figure as an SVG, or the whole viewer as a page that opens in a browser with no connection, in the server's folder.
+
 ### Any other MCP client
 
-Command `npx`, arguments `-y @stabileo/mcp`, transport stdio. Optional environment: `STABILEO_MCP_DIR` (the folder) and `STABILEO_LOCALE` (`en`, `es` or `pt`, for messages that come from the app).
+Command `npx`, arguments `-y @stabileo/mcp`, transport stdio. Optional environment: `STABILEO_MCP_DIR` (the folder) and `STABILEO_LOCALE` (`en`, `es` or `pt`, for messages that come from the app; the computer's language when unset).
 
 ## 3. Check the installation
 
@@ -74,7 +85,7 @@ npx -y @stabileo/mcp --doctor
 ```
 
 ```
-Stabileo MCP Local 0.3.0-beta.6: installation check
+Stabileo MCP Local 0.4.0-beta.1: installation check
 ok   Node.js   24.22.2
 ok   Platform  darwin arm64
 ok   Engine    0.6.2 (df9ff6c35ead), WASM SHA-256 8afdf30db4396ef5…
@@ -87,7 +98,7 @@ A failed check says what to do. `--version` prints the server version, the engin
 
 ## Updating
 
-With `npx -y @stabileo/mcp`, the assistant gets the latest version the next time it starts the server. To stay on one version, write it: `@stabileo/mcp@0.3.0-beta.6`. With a global install: `npm install -g @stabileo/mcp@latest`.
+With `npx -y @stabileo/mcp`, the assistant gets the latest version the next time it starts the server. To stay on one version, write it: `@stabileo/mcp@0.4.0-beta.1`. With a global install: `npm install -g @stabileo/mcp@latest`.
 
 ## Uninstalling
 

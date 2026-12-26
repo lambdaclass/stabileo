@@ -111,7 +111,7 @@ const manifest = {
   compatibility: { platforms: ['darwin', 'win32', 'linux'], runtimes: { node: '>=20.0.0' } },
   user_config: {
     folder: { type: 'directory', title: 'Folder for models, bundles and reports', description: 'The only folder the server reads and writes', default: '${DOCUMENTS}/Stabileo MCP', required: true },
-    language: { type: 'string', title: 'Language of messages from the app', description: 'en, es or pt', default: 'en', required: false },
+    language: { type: 'string', title: 'Language of messages from the app', description: 'en, es or pt. Empty: the computer\'s language', default: '', required: false },
   },
 };
 files['manifest.json'] = new TextEncoder().encode(JSON.stringify(manifest, null, 2));

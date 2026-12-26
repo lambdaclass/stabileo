@@ -56,7 +56,16 @@ try {
   console.error(`Stabileo MCP could not load its engine: ${e instanceof Error ? e.message : String(e)}. Run it with --doctor to see what is missing.`);
   process.exit(1);
 }
-setLocale(process.env.STABILEO_LOCALE ?? 'en');
+const OFFERED = ['es', 'en', 'pt'];
+const systemLanguage = () => {
+  for (const raw of [process.env.LC_ALL, process.env.LANG, Intl.DateTimeFormat().resolvedOptions().locale]) {
+    const code = String(raw ?? '').slice(0, 2).toLowerCase();
+    if (OFFERED.includes(code)) return code;
+  }
+  return 'en';
+};
+const asked = (process.env.STABILEO_LOCALE ?? '').trim().slice(0, 2).toLowerCase();
+setLocale(OFFERED.includes(asked) ? asked : systemLanguage());
 const parts = serverParts(new URL('.', import.meta.url));
 const { StdioServerTransport } = await import('@modelcontextprotocol/sdk/server/stdio.js');
 const { makeServer } = await import('../src/lib/mcp/server-core');

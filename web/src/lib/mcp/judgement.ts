@@ -2,10 +2,13 @@
  * How a number someone reported is compared with Stabileo's. The tolerance belongs to the quantity
  * asked about: a relative one on its own value, an absolute one in its own unit given by the
  * caller, and the engine's proven bound on that very number when there is one. `agrees` means
- * |claimed − value| ≤ allowed.total, with no exception; nothing else in the model widens it.
+ * |claimed − value| ≤ allowed.total, with no exception; nothing else in the model widens it. A
+ * relative tolerance of 100 % or more would accept zero and the opposite sign: what falls inside it
+ * is `inconclusive`. An absolute tolerance as large as the value says the caller reads it as zero,
+ * and an agreement inside it is one, with a note.
  */
 
-export type Verdict = 'agrees' | 'opposite_sign' | 'disagrees' | 'not_comparable';
+export type Verdict = 'agrees' | 'inconclusive' | 'opposite_sign' | 'disagrees' | 'not_comparable';
 
 export interface Judgement {
   verdict: Verdict;
@@ -66,9 +69,17 @@ export function judge(i: JudgeInput): Judgement {
   if (!Number.isFinite(i.value) || !Number.isFinite(i.claimed)) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'not_finite', note: 'one of the numbers is not finite' };
   if (i.invalid) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'invalid_result', note: i.invalid };
   if (Math.abs(difference) <= total) {
+    if ((signDiffers || admits) && absolute + numerical < Math.abs(i.value)) {
+      return {
+        ...base, verdict: 'inconclusive', sign_differs: signDiffers,
+        note: signDiffers
+          ? `Inside the tolerance only because it (±${total.toPrecision(3)}) is larger than the value itself: the claim has the OPPOSITE SIGN of Stabileo's ${i.value.toPrecision(6)}. Check the sign convention, or give a tolerance smaller than the value.`
+          : `The tolerance given (±${total.toPrecision(3)}) is as large as the value itself (${i.value.toPrecision(6)}): it would accept zero and the opposite sign too, so the claim is neither confirmed nor refuted. Give a tolerance smaller than the value.`,
+      };
+    }
     const note = signDiffers
-      ? `Agrees only because the tolerance given (±${total.toPrecision(3)}) is larger than the value itself: the claim has the OPPOSITE SIGN of Stabileo's ${i.value.toPrecision(6)}. Check the sign convention, or give a tolerance smaller than the value.`
-      : admits ? `The tolerance given (±${total.toPrecision(3)}) is as large as the value itself (${i.value.toPrecision(6)}): it would also accept zero and the opposite sign, so this agreement says nothing about the sign.` : undefined;
+      ? `Agrees only because tolerance_abs (±${absolute.toPrecision(3)}) is larger than Stabileo's value: both read as zero to within it, and the claim has the OPPOSITE SIGN of Stabileo's ${i.value.toPrecision(6)}.`
+      : admits ? `Both read as zero to within tolerance_abs (±${absolute.toPrecision(3)}), which is as large as Stabileo's value (${i.value.toPrecision(6)}): this agreement says nothing about the sign.` : undefined;
     return { ...base, verdict: 'agrees', sign_differs: signDiffers, ...(note ? { note } : {}) };
   }
   const needed = Math.abs(difference) - numerical;

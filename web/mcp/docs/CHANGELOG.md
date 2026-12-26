@@ -1,6 +1,27 @@
 # Changelog
 
-## 0.3.0-beta.6 (candidate for internal review, not published)
+## 0.4.0-beta.1 (candidate for the private beta, not published)
+
+After the first installation in Claude Desktop (macOS): the numbers were right, the drawings were not. One pull request against main gathers #2959, #2960, #2979 and #3026, rebased on main. Minor version because two meanings change: `verify_result`'s verdicts (`inconclusive`) and the summary field it drops. No change to the engine, its numerical formulation, its certificates or the WASM sources.
+
+What the engineer sees
+- The viewer shows the app's own vector figures (the ones its export draws) for the model, the reactions, M, V and N with their largest values and the deformed shape of every case and combination, and each mode shape. Before, it drew its own approximations: the deformed shape as straight lines between nodes (a beam cut at mid-span showed a kink there), moments as one colour per member, mode shapes as straight lines, and an axis triad over a support.
+- The 3D tab draws each member's displaced curve, the supports by type and the axes in a corner of the view. A shape that leaves a plane model's plane (a column buckling sideways, a frame swaying out of its plane) is drawn in perspective.
+- The report draws the same figures: the model, each case's loads, the reactions, M, V, N and deformed shape of the result that moves the structure most, and the mode shapes.
+- `figure` (new) writes one figure as SVG, or the whole viewer as a page that opens in a browser with no connection, for clients that show nothing in the chat: Claude Code, Codex, Gemini CLI, Cursor.
+- On models of more than 30 members a diagram writes its 12 largest values; past 40 members the reactions figure leaves the loads out.
+
+Answers
+- `solve` gives the largest displacement between nodes along a member when it is larger than at the nodes, and `member_results` each member's deflection along it and from its chord. A simply supported beam of one member reported 0 mm: the guide told the assistant to divide members to read a deflection, and the assistant did. It no longer does, and the `buckling` description no longer asks for columns to be divided: modal and buckling divide members themselves.
+- `verify_result`: a check inside a relative tolerance of 100 % or more is `inconclusive`, not `agrees` (a claim of 0 kN against 36 kN with `tolerance_pct` 100 agreed). Inside an absolute tolerance as large as the value it still agrees, with a note that both read as zero. The summary counts `inconclusive` instead of `agree_only_by_a_tolerance_past_zero`.
+- The report's results table gives the larger of the nodal and in-span displacement.
+
+Clients
+- Every argument has one type: case, combination and section ids are text ("2" reaches what 2 did, and numbers still work), and the parametric study's values are text. Gemini refuses lists of types; a test walks every schema.
+- A client that says it shows apps gets every figure; one that does not gets a compact view (120 kB at most), so a client that passes structured results to its model does not fill its context. Figures travel deflated.
+- The language of the app's messages defaults to the computer's when the setting is empty (it was English).
+
+## 0.3.0-beta.6 (candidate for internal review, not published; superseded by 0.4.0-beta.1)
 
 0.3.0-beta.5 with the corrections below (pull request #3026, on #2979). It supersedes 0.3.0-beta.5, which has no known data-safety defect: install beta.6 instead. No change to the engine, its numerical formulation, its certificates or the WASM sources.
 

@@ -1,4 +1,4 @@
-# Security of Stabileo MCP Local 0.3.0-beta.6
+# Security of Stabileo MCP Local 0.4.0-beta.1
 
 What the beta protects against, how, and what is left open. Each item points to the test that checks it.
 
