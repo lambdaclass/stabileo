@@ -9,7 +9,7 @@ import type { ProvenanceSource } from '../model/provenance';
 import { resolveProfile } from '../engine/generators/profile-resolve';
 import type { EndConnection } from '../engine/steel/tension-connection';
 import type { ShedParams } from '../engine/generators/shed';
-import type { Topology } from '../engine/generators/truss-topology';
+import { carriesRoof, type Topology } from '../engine/generators/truss-topology';
 import { shedGeometry, shedLoadPlan } from './shed-loads';
 import { footbridgeLoadPlan } from './footbridge-loads';
 import { SITE_ROLES, type Site } from './site';
@@ -195,7 +195,7 @@ const TO_CHECK = new Set(['ai.crane.classAssumed', 'ai.crane.handAssumed', 'ai.c
 function placeShedLoads(spec: GeneratedSpec, topology: Topology, basis: CombinationCode): PlacedNotes {
   const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
   // The braces `designedAsBuilt` adds come after the generator's members.
-  const roles = new Map(ids.map((id, k) => [id, topology.members[k]?.role ?? 'bracing']));
+  const roles = new Map(ids.map((id, k) => [id, carriesRoof(topology.members[k]) ? 'purlin' : topology.members[k]?.role ?? 'bracing']));
   const model = { nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, materials: modelStore.materials };
   const roleOf = (id: number) => roles.get(id);
   const clearHeight = (spec.params as ShedParams).clearHeightM;
@@ -239,7 +239,7 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   // The code's loads, their combinations and a self-weight per case are PRO's: Basic solves the
   // drafted gravity loads with its own self-weight.
   const pro = uiStore.analysisMode === 'pro';
-  const shedLoads = pro && spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
+  const shedLoads = pro && spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some(carriesRoof);
   const footbridgeLoads = pro && spec.generator === 'footbridge' && spec.deadLoad !== null;
   const g = shedLoads || footbridgeLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
   const byCode = shedLoads || footbridgeLoads;

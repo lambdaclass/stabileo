@@ -49,6 +49,10 @@ function checkOnMember(data: Data, L: number | undefined, at: string): void {
   if (data.a !== undefined && data.b !== undefined && Number(data.a) >= Number(data.b)) throw new AiActionError(`${at}: a must be before b`);
 }
 
+/** A load with the same value all along its member. */
+const evenAlong = (type: LoadType, load: Data) => type === 'thermal'
+  || (type.startsWith('distributed') && load.a === undefined && load.b === undefined && ['q', 'qX', 'qY', 'qZ'].every((k) => (load[`${k}I`] ?? 0) === (load[`${k}J`] ?? 0)));
+
 export function addLoads(ctx: Context, where: Where | null, data: Data, at: string): void {
   const { type, node, member, shell, ...given } = data;
   const types = loadTypesOf(ctx.space);
@@ -58,7 +62,7 @@ export function addLoads(ctx: Context, where: Where | null, data: Data, at: stri
   const host = NODE_LOADS.includes(kind) ? 'nodeId' : SHELL_LOADS.includes(kind) ? 'quadId' : 'elementId';
   const whole = complete(table, { ...fields, caseId: fields.caseId ?? ctx.refs.firstCase() }, at);
   const on = host === 'nodeId' ? hostNodes(ctx, where, node, at).map((id) => ({ nodeId: id }))
-    : host === 'elementId' ? hostMembers(ctx, where, member, at).map((id) => ({ elementId: id }))
+    : host === 'elementId' ? hostMembers(ctx, where, member, at, evenAlong(kind, whole)).map((id) => ({ elementId: id }))
       : pickShells(ctx.snap, shell !== undefined ? { ids: [idOf(shell)] } : where ?? {}).map((s) => ({ quadId: s.id, ...(s.key === 'plates' ? { on: 'plate' } : {}) }));
   if (!on.length) throw new AiActionError(`${at}: where matches no ${host === 'nodeId' ? 'node' : host === 'elementId' ? 'member' : 'shell'} to load`);
   const long = host === 'elementId' ? lengths(ctx) : null;

@@ -1,3 +1,5 @@
+import { supportDofs3D } from '../../../engine/support-dofs-3d';
+import type { Support } from '../../../store/model.svelte';
 import { AiActionError } from '../limits';
 import { asU64, type Json } from '../snapshot-json';
 
@@ -31,3 +33,24 @@ export const nextShell = (snap: Json): number => nextOf(SHELLS.flatMap((k) => en
 export const nextLoad = (snap: Json): number => nextOf(loadsOf(snap).map((l) => idOf(l.data.id)));
 
 export const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase().replace(/\s+/g, ' ');
+
+const alike = (a: unknown, b: unknown) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b)));
+export const SECTION_IS = ['a', 'iy', 'iz', 'rotation'] as const;
+
+/** The section or material of these fields: the one there of that name and those values, or a new one. */
+export function placeRow(snap: Json, key: 'sections' | 'materials', fields: Data, compare: readonly string[]): number {
+  const name = fold(String(fields.name)), turned = (k: string, v: unknown) => (k === 'rotation' ? Number(v ?? 0) : v);
+  const hit = entries(snap, key).find(([, d]) => fold(String(d.name)) === name && compare.every((k) => alike(turned(k, d[k]), turned(k, fields[k]))));
+  if (hit) return hit[0];
+  const id = nextIn(snap, key);
+  append(snap, key, [id, { ...fields, id }]);
+  return id;
+}
+
+/** Whether a support carries weight, which a node only held sideways does not. */
+export function bears(s: Data, space: boolean): boolean {
+  if (s.type === 'spring' || s.type === 'spring3d') return Number(s.kz ?? 0) > 0 || (!space && Number(s.ky ?? 0) > 0);
+  try { return supportDofs3D(s as unknown as Support, !space).rz; } catch { return true; }
+}
+/** The nodes that rest on a support. */
+export const bearings = (snap: Json, space: boolean): Set<number> => new Set(entries(snap, 'supports').filter(([, s]) => bears(s, space)).map(([, s]) => idOf(s.nodeId)));

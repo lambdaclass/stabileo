@@ -35,7 +35,7 @@ import { analyzeDrawn } from './drawn-properties';
 import { catalogueOutline, catalogueFamilyOf } from './canonical';
 import { toSectionFields } from './section-choice';
 import { resolveSectionState } from './state';
-import { computeSectionProperties, generateSectionName, type ShapeType } from '../data/section-shapes';
+import { templateBetween } from './built-shape';
 
 export type VariableProblem =
   | 'missing'       // a section is missing
@@ -143,6 +143,16 @@ function stationSection(base: Section, drawn: DrawnSection, name: string): Secti
   return sec;
 }
 
+/** A station between two sections of one template: its properties in closed form, as its ends' are, with no mesh to solve. */
+function templateStation(secI: Section, secJ: Section, t: number, name: string): Section | null {
+  const between = templateBetween(secI, secJ, t);
+  if (!between) return null;
+  const { canonical: _c, ...own } = secI;
+  const sec = { ...own, ...between, name } as Section;
+  sec.canonical = resolveSectionState(sec);
+  return sec.canonical?.kind === 'geometry-backed' ? sec : null;
+}
+
 /**
  * The section along a member from `secI` at end I to `secJ` at end J, or why there is none.
  * `t` runs from 0 at end I to 1 at end J.
@@ -172,7 +182,8 @@ export function variableSectionPlan(secI: Section | undefined, secJ: Section | u
       const k = `${key}|${t.toFixed(5)}`;
       let s = stationCache.get(k);
       if (!s) {
-        s = stationSection(secI, b(t), `${secI.name} → ${secJ.name} (${(t * 100).toFixed(0)} %)`);
+        const name = `${secI.name} → ${secJ.name} (${(t * 100).toFixed(0)} %)`;
+        s = templateStation(secI, secJ, t, name) ?? stationSection(secI, b(t), name);
         if (stationCache.size > 2000) stationCache.clear();
         stationCache.set(k, s);
       }
@@ -202,14 +213,7 @@ export function variableCutSection(secI: Section | undefined, secJ: Section | un
     const { id: _id, canonical: _c, ...station } = plan.at(t);
     return station;
   }
-  const bi = secI.built, bj = secJ.built;
-  if (!bi || !bj || bi.shapeType !== bj.shapeType) return null;
-  // To twelve figures, so a cut at mid-depth is 450 mm and not 449,999…, and two cuts at one place name one section.
-  const params = Object.fromEntries(Object.entries(bi.params).map(([k, v]) => [k, Number(lerp(v, bj.params[k] ?? v, t).toPrecision(12))]));
-  const props = computeSectionProperties(bi.shapeType as ShapeType, params);
-  if (!props) return null;
-  const fields = toSectionFields({ kind: 'built', name: generateSectionName(bi.shapeType as ShapeType, params), shapeType: bi.shapeType, params, props, rotationDeg: secI.rotation ?? 0 }, 0);
-  return fields ? ({ ...fields, ...(secI.shearAreas ? { shearAreas: secI.shearAreas } : {}) } as Omit<Section, 'id'>) : null;
+  return templateBetween(secI, secJ, t);
 }
 
 /**

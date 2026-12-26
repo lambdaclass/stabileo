@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildGenerated, generatedName, generatedSummary, parseShed, parseStructure, parseTruss, startingProfiles, ROOF_DEAD_DEFAULT } from '../parametric';
+import { buildGenerated, generatedName, generatedSummary, parseShed, parseStructure, parseTruss, startingProfiles, topologyOf, ROOF_DEAD_DEFAULT } from '../parametric';
 import { ROOF_LIVE_CIRSOC } from '../../project-aids';
 import { outcomeFromToolCall } from '../build-model';
 import { toolDefinitions } from '../registry';
@@ -45,8 +45,9 @@ describe('the app\'s generators as tools for the AI', () => {
   });
 
   it('without purlins, puts it on the top-chord panel points of every frame', () => {
-    const { spec, topology } = parseShed({ ...SHED, purlins: false, bracing: { roof: false } });
-    const g = buildGenerated(spec, topology, 'x');
+    const { spec } = parseShed({ ...SHED, bracing: { roof: false } });
+    (spec.params as ShedParams).purlins = false;
+    const g = buildGenerated(spec, topologyOf(spec), 'x');
     expect(g.json.loads.every((l) => l.type === 'nodal3d')).toBe(true);
     expect(total(g.json.loads as Load[], 2, () => 0)).toBeCloseTo(ROOF_LIVE_CIRSOC * 20 * 30, 6);
   });

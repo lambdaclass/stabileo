@@ -17,7 +17,7 @@ import type { LoadPlan, LoadPlanInput, PlanSink, PlannedCase, PlannedDistributed
 import type { Site } from './site';
 import { craneImpact, horizontalForces, impactAssumed, leastWheelLoadKn, DEFAULT_WHEEL_BASE_M, type CraneInput, type Runway } from './crane-loads';
 import { planCranes, type CraneLayout } from './shed/cranes';
-import { Z, selfWeightAtNodes, shares, shedGeometry, symmetric, type CaseLoads, type RoleOf, type ShedLoadModel } from './shed/geometry';
+import { Z, selfWeightAtNodes, shares, shedGeometry, stationAt, symmetric, type CaseLoads, type RoleOf, type ShedLoadModel } from './shed/geometry';
 import { seismicCodeOf } from './shed/seismic';
 import { addSeismic, addSnow, addWind, type PlanBook, type SeismicOutcome, type ShedSnow } from './shed/site-actions';
 import type { ProjectLoadCodes } from './shed/skeleton';
@@ -72,12 +72,12 @@ export function shedLoadPlan(input: ShedLoadInput): ShedLoadPlan {
   const { derivation, assumptions } = book;
 
   const { around } = shares(g.stations);
-  const stationIndex = new Map(g.stations.map((st, k) => [st.x.toFixed(3), k]));
+  const stationOf = stationAt(g.stations);
   const slopeWidth = (k: number) => around(k).reduce((w, s) => w + s.length / 2, 0);
   const planWidth = (k: number) => around(k).reduce((w, s) => w + Math.abs(s.b.x - s.a.x) / 2, 0);
   const gravity = (per: (k: number) => number): CaseLoads => ({
     distributed: g.purlins.flatMap((e) => {
-      const k = stationIndex.get(m.nodes.get(e.nodeI)!.x.toFixed(3));
+      const k = stationOf(m.nodes.get(e.nodeI)!);
       const q = k === undefined ? 0 : per(k);
       return q > 0 ? [{ elementId: e.id, q: -q, qJ: -q, frame: 'global' as const }] : [];
     }),

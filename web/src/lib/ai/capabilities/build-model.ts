@@ -9,7 +9,8 @@ import { applyRepeat, parseRepeat } from './repeat';
 import { applyEdit, restateEnds } from './edit-executor';
 import { applyModelEdit } from './edit-model';
 import { editSummary } from './edit-summary';
-import { generatedSummary, parseParametric, siteActions, type GeneratedSpec } from './parametric';
+import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
+import { siteActions } from './parametric-tools';
 import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
 import { APP_TOOL, appToolPrompt, parseAppCall, type AppCall, type AppCommandDoc } from './app-tool';
 import { executeAction } from './generators';
@@ -228,7 +229,7 @@ const CRANE_AND_COMPARE_RULES = "A shed with an overhead crane (puente grúa) is
 const proShedRules = (aids: ProjectAids) => `${siteRule(aids)}\n\n${CRANE_AND_COMPARE_RULES}`;
 
 /** The person asked the app: whatever the app can do is done by the assistant, never handed back. */
-export const NEVER_BY_HAND = `You can do anything the app can do to a model: define any section (steel profile, concrete, timber, composite, drawn from its outline) and any material, and add, change or take out nodes, members, slabs, walls, supports, loads, load cases, combinations, links and groups. So never tell the person to create, define, draw, select or change something themselves, and never ask them for the name of a section or material before using it: do it with your tools, with a usual size when they gave none (say which and why, and that they can ask for another). When they ask for a part in another material, change what is needed for it to work: latticed steel columns asked for in concrete are replaced by one concrete column each, with their loads and supports. If a tool refuses, read its message, correct the call and try again. Only when something is truly outside the app, say so in one sentence and do the nearest thing it can.`;
+export const NEVER_BY_HAND = `You can do anything the app can do to a model: define any section (steel profile, concrete, timber, composite, drawn from its outline) and any material, make a section vary along its member (tapered solid-web rafters and columns, haunches, rolled profiles in steps), and add, change or take out nodes, members, slabs, walls, supports, loads, load cases, combinations, links and groups. So never tell the person to create, define, draw, select or change something themselves, and never ask them for the name of a section or material before using it: do it with your tools, with a usual size when they gave none (say which and why, and that they can ask for another). When they ask for a part in another material, change what is needed for it to work: latticed steel columns asked for in concrete are replaced by one concrete column each, with their loads and supports; trusses asked for as solid-web beams, constant or tapered, are replaced by one beam each, with their loads and the columns taken up to it. A clear request is done in that same answer with sound values you state, not answered with questions about them. A tapered member is analysed as it is, and the steel sheet checks only members of constant section: say so in one sentence when you make one, and that you can also make it in steps, which that sheet does check. If a tool refuses, read its message, correct the call and try again. Only when something is truly outside the app, say so in one sentence and do the nearest thing it can.`;
 
 function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.

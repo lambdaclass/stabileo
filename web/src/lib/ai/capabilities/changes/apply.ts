@@ -26,7 +26,7 @@ export type Entity = (typeof ENTITIES)[number];
 export interface Change { do: Verb; what: Entity; where?: Where; data?: unknown }
 
 /** What a replacement could not keep as it was, for the person to know. */
-export interface EditNotes { lostLoads: number; fixedBases: number; movedNodes: number }
+export interface EditNotes { lostLoads: number; fixedBases: number; movedNodes: number; /** Ties and crosses that hung from the trusses replaced. */ ties: number; tapered: number; plates: boolean }
 export interface EditDone { snapshot: Json; counts: Tally[]; notes: EditNotes }
 
 export const MAX_CHANGES = 200;
@@ -43,7 +43,7 @@ const drop = (ctx: Context, key: string, ids: readonly number[]) => { ctx.snap[k
 
 const HANDLERS: Readonly<Record<Entity, Handler>> = {
   node: { add: (c, _w, d, at) => addNode(c, asData(d, at), at), pick: (c, w) => pickNodes(c.snap, w), set: setNodes, remove: removeNodes },
-  member: { add: (c, _w, d, at) => addMember(c, asData(d, at), at), pick: (c, w) => pickMembers(c.snap, w, c.space), set: setMembers, remove: removeMembers },
+  member: { add: (c, _w, d, at) => addMember(c, asData(d, at), at), pick: (c, w) => pickMembers(c.snap, w.ids ? { ...w, ids: w.ids.flatMap((id) => c.cuts.get(id) ?? [id]) } : w, c.space), set: setMembers, remove: removeMembers },
   section: {
     add: (c, _w, d) => addSection(c, d), pick: (c, w) => pickNamed(entries(c.snap, 'sections'), w, () => sectionsInUse(c.snap)),
     set: setSections, remove: (c, ids, at) => removeUnused(c, 'sections', ids, at),
@@ -110,9 +110,7 @@ function applyOne(ctx: Context, c: Change, k: number, notes: EditNotes): void {
   if (c.do === 'remove') { handler.remove!(ctx, picked as never, at); return; }
   if (c.do === 'replace') {
     const done = replaceMembersBy(ctx, picked as number[], asData(c.data, at), at);
-    notes.lostLoads += done.lostLoads;
-    notes.fixedBases += done.fixedBases;
-    notes.movedNodes += done.movedNodes;
+    for (const k of ['lostLoads', 'fixedBases', 'movedNodes', 'ties'] as const) notes[k] += done[k];
     return;
   }
   const data = asData(c.data, at);
@@ -147,7 +145,7 @@ function bumpNextIds(snap: Json): void {
 }
 
 export const editContext = (snap: Json, aids: EditAids = DEFAULT_GRADES): Context =>
-  ({ snap, refs: new Refs(snap, aids), space: is3DWorkspace(String(snap.analysisMode ?? '')), leftHand: aids.leftHand ?? false });
+  ({ snap, refs: new Refs(snap, aids), space: is3DWorkspace(String(snap.analysisMode ?? '')), leftHand: aids.leftHand ?? false, tapered: { runs: 0, plates: false }, cuts: new Map() });
 
 /** The changes, one after another on a copy of the model, then what they left behind taken out. */
 export function applyChanges(snapshot: Json, changes: readonly unknown[], aids: EditAids = DEFAULT_GRADES): EditDone {
@@ -155,11 +153,12 @@ export function applyChanges(snapshot: Json, changes: readonly unknown[], aids: 
   const snap = structuredClone(snapshot);
   const present = new Set(Object.keys(snap));
   const ctx = editContext(snap, aids);
-  const notes: EditNotes = { lostLoads: 0, fixedBases: 0, movedNodes: 0 };
+  const notes: EditNotes = { lostLoads: 0, fixedBases: 0, movedNodes: 0, ties: 0, tapered: 0, plates: false };
   changes.map(readChange).forEach((c, k) => {
     if (!ctx.space && SPACE_ONLY.has(c.what)) throw new AiActionError(`changes[${k}]: a ${c.what} is for 3D models; this one is 2D`);
     applyOne(ctx, c, k, notes);
   });
+  Object.assign(notes, { tapered: ctx.tapered.runs, plates: ctx.tapered.plates });
   sweep(snap, snapshot);
   bumpNextIds(snap);
   for (const key of Object.keys(snap)) if (!present.has(key) && Array.isArray(snap[key]) && (snap[key] as unknown[]).length === 0) delete snap[key];

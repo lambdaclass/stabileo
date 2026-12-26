@@ -2,9 +2,12 @@ import { isPlainObject } from '../actions';
 import { AiActionError } from '../limits';
 import type { Json } from '../snapshot-json';
 import { columnParts } from './columns';
+import { roofParts } from './roofs';
 import { type Data, entries, fold, idOf, type LoadEntry, loadsOf, nodeMap, type P3, pointOf, SHELLS } from './snap';
 
 export type Range = [number, number];
+export const PARTS = ['column', 'truss', 'rafter'] as const;
+export type Part = (typeof PARTS)[number];
 type Names = string | number | Array<string | number>;
 
 /** What a change picks by: every criterion given must hold, and a list holds when any of its values does. */
@@ -16,7 +19,7 @@ export interface Where {
   group?: Names;
   case?: Names;
   type?: string;
-  part?: 'column';
+  part?: Part;
   orientation?: 'vertical' | 'horizontal' | 'inclined';
   x?: Range;
   y?: Range;
@@ -45,7 +48,7 @@ export function readWhere(raw: unknown, at: string): Where {
     if (v !== undefined && !(Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && Number.isFinite(n)))) throw new AiActionError(`${at}.${k} must be [min, max] in metres`);
   }
   if (raw.orientation !== undefined && !ORIENTATIONS.includes(raw.orientation as string)) throw new AiActionError(`${at}.orientation must be one of ${ORIENTATIONS.join(', ')}`);
-  if (raw.part !== undefined && raw.part !== 'column') throw new AiActionError(`${at}.part can only be column`);
+  if (raw.part !== undefined && !(PARTS as readonly unknown[]).includes(raw.part)) throw new AiActionError(`${at}.part must be one of ${PARTS.join(', ')}`);
   return raw as Where;
 }
 
@@ -83,13 +86,20 @@ function inGroups(snap: Json, w: Where, family: 'nodes' | 'elements' | 'quads' |
   return new Set(rows.filter(([id]) => named.has(id)).flatMap(([, g]) => ((g.members as Record<string, number[]> | undefined)?.[family] ?? [])));
 }
 
+/** The members that are columns, roof trusses or solid-web rafters, whole. */
+export function membersOfPart(snap: Json, part: Part, space: boolean): Set<number> {
+  if (part === 'column') return columnParts(snap, space).all;
+  const { trusses, rafters } = roofParts(snap, space);
+  return part === 'truss' ? new Set(trusses.flat()) : rafters;
+}
+
 export function pickMembers(snap: Json, w: Where, space: boolean): number[] {
   const nodes = nodeMap(snap);
   const ids = w.ids && new Set(w.ids), group = inGroups(snap, w, 'elements');
   const sections = w.section !== undefined ? idsNamed(entries(snap, 'sections'), w.section) : null;
   const materials = w.material !== undefined ? idsNamed(entries(snap, 'materials'), w.material) : null;
   const names = w.name !== undefined ? idsNamed(entries(snap, 'elements'), w.name) : null;
-  const part = w.part ? columnParts(snap, space).all : null;
+  const part = w.part ? membersOfPart(snap, w.part, space) : null;
   const at = w.nodes && new Set(w.nodes);
   return entries(snap, 'elements').filter(([id, e]) => {
     if ((ids && !ids.has(id)) || (group && !group.has(id)) || (names && !names.has(id)) || (part && !part.has(id))) return false;

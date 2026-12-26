@@ -15,13 +15,29 @@ export const Z = (n: { z?: number }) => n.z ?? 0;
 export type Station = { x: number; z: number };
 export type Segment = { a: Station; b: Station; length: number; nx: number; nz: number; mid: number };
 
+/** Two edges of roof one over the other, on the column line where one span ends higher than the next one starts. */
+export const isStep = (a: Station, b: Station): boolean => Math.abs(b.x - a.x) < TOL;
+/** Across the building, and at a step the edge of the span that ends there before the one that starts. */
+const across = (a: Station, b: Station): number => (isStep(a, b) ? b.z - a.z : a.x - b.x);
+const stationKey = (n: { x: number; z?: number }): string => `${n.x.toFixed(3)}:${Z(n).toFixed(3)}`;
+/** The station a node of the roof is on. */
+export function stationAt(stations: readonly Station[]): (n: { x: number; z?: number }) => number | undefined {
+  const index = new Map(stations.map((st, k) => [stationKey(st), k]));
+  return (n) => index.get(stationKey(n));
+}
+
 /** Each station's share of the roof: half of each segment beside it, in slope and in plan. */
-export function shares(stations: Station[]) {
-  const segs: Segment[] = stations.slice(1).map((b, k) => {
+export function shares(stations: readonly Station[]) {
+  const at = stations.slice(1).map((b, k): Segment | null => {
     const a = stations[k]!, dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
-    return { a, b, length, nx: -dz / length, nz: dx / length, mid: (a.x + b.x) / 2 };
+    return isStep(a, b) ? null : { a, b, length, nx: -dz / length, nz: dx / length, mid: (a.x + b.x) / 2 };
   });
-  return { segs, around: (k: number) => [segs[k - 1], segs[k]].filter((s): s is Segment => !!s) };
+  return {
+    segs: at.filter((s): s is Segment => !!s),
+    around: (k: number) => [at[k - 1], at[k]].filter((s): s is Segment => !!s),
+    /** From where to where, in plan, the station takes the roof. */
+    reach: (k: number): [number, number] => [at[k - 1]?.mid ?? stations[k]!.x, at[k]?.mid ?? stations[k]!.x],
+  };
 }
 
 /** Half the distance to each neighbour, along a sorted list. */
@@ -39,11 +55,11 @@ export function shedGeometry(m: ShedLoadModel, roleOf: RoleOf, clearHeight: numb
   for (const e of purlins) {
     for (const id of [e.nodeI, e.nodeJ]) {
       const n = m.nodes.get(id)!;
-      stationOf.set(n.x.toFixed(3), { x: n.x, z: Z(n) });
+      stationOf.set(stationKey(n), { x: n.x, z: Z(n) });
       frameYs.add(+n.y.toFixed(3));
     }
   }
-  const stations = [...stationOf.values()].sort((a, b) => a.x - b.x);
+  const stations = [...stationOf.values()].sort(across);
   const frames = [...frameYs].sort((a, b) => a - b);
   const vertical = (e: { nodeI: number; nodeJ: number }) => {
     const a = m.nodes.get(e.nodeI)!, b = m.nodes.get(e.nodeJ)!;
@@ -51,7 +67,7 @@ export function shedGeometry(m: ShedLoadModel, roleOf: RoleOf, clearHeight: numb
     return l > 0 && Math.abs(Z(b) - Z(a)) / l > 0.99;
   };
   const top = (e: { nodeI: number; nodeJ: number }) => Math.max(Z(m.nodes.get(e.nodeI)!), Z(m.nodes.get(e.nodeJ)!));
-  const columns = [...m.elements.values()].filter((e) => roleOf(e.id) !== 'bracing' && roleOf(e.id) !== undefined && vertical(e) && top(e) <= clearHeight + TOL);
+  const columns = [...m.elements.values()].filter((e) => roleOf(e.id) !== 'bracing' && roleOf(e.id) !== undefined && vertical(e) && (top(e) <= clearHeight + TOL || roleOf(e.id) === 'column' || roleOf(e.id) === 'chord'));
   const eave = clearHeight;
   const edgeZ = stations.length ? Math.min(stations[0]!.z, stations.at(-1)!.z) : eave;
   const ridgeZ = stations.length ? Math.max(...stations.map((s) => s.z)) : eave;
@@ -59,10 +75,13 @@ export function shedGeometry(m: ShedLoadModel, roleOf: RoleOf, clearHeight: numb
   const slopeDeg = Math.max(0, ...segs.map((s) => (Math.atan2(Math.abs(s.b.z - s.a.z), Math.abs(s.b.x - s.a.x)) * 180) / Math.PI));
   // Each long wall rises to its own roof edge: a single slope has a low and a high one.
   const faceTop = { min: stations[0]?.z ?? eave, max: stations.at(-1)?.z ?? eave };
+  // And its columns to where the roof bears on them, which the high side of a single slope has higher.
+  const wallTop = (x: number) => Math.max(eave, ...columns.filter((e) => Math.abs(m.nodes.get(e.nodeI)!.x - x) < TOL).map(top));
+  const columnTop = { min: wallTop(box.minX), max: wallTop(box.maxX) };
   // The roof's mean height over its plan, Fig. 2.4-1's h above 10°: (eave + ridge)/2 on two slopes.
   const run = segs.reduce((sum, s) => sum + Math.abs(s.b.x - s.a.x), 0);
   const meanRoofZ = run > 0 ? segs.reduce((sum, s) => sum + Math.abs(s.b.x - s.a.x) * (s.a.z + s.b.z) / 2, 0) / run : edgeZ;
-  return { purlins, stations, frames, box, columns, eave, edgeZ, ridgeZ, slopeDeg, faceTop, meanRoofZ };
+  return { purlins, stations, frames, box, columns, eave, edgeZ, ridgeZ, slopeDeg, faceTop, columnTop, meanRoofZ };
 }
 
 export type Geometry = ReturnType<typeof shedGeometry>;
