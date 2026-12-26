@@ -166,7 +166,7 @@ export function modelView(id: string, name: string, opts: { results?: boolean; p
     const figures: Partial<Record<ResultFigure, string>> = {};
     for (const key of ['moment', 'deformed', 'reactions', 'axial', 'shear', 'model'] as const) {
       if (!room(!scopes.length && !Object.keys(figures).length)) break;
-      const svg = resultFigure(key, s.res, s.name, s.cases, shown);
+      const svg = resultFigure(key, s.res, s.name, key === 'model' && s.kind === 'combination' ? [] : s.cases, shown);
       if (!svg) continue;
       const packed = packFigure(svg);
       if (figureBytes + packed.length > budget.figures && (scopes.length || Object.keys(figures).length)) continue;
