@@ -351,10 +351,29 @@ function legendFor() {
 function esc(v: string) { return v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!); }
 function fmt(v: number) { return Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2); }
 
-function showFigure(svg: string | null | undefined) {
+const unpacked = new Map<string, Promise<string>>();
+async function unpack(packed: string): Promise<string> {
+  if (!packed.startsWith('z:')) return packed;
+  let p = unpacked.get(packed);
+  if (!p) {
+    const bytes = Uint8Array.from(atob(packed.slice(2)), (c) => c.charCodeAt(0));
+    p = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    unpacked.set(packed, p);
+  }
+  return p;
+}
+
+let shownFigure = 0;
+function showFigure(packed: string | null | undefined) {
   figBox.hidden = false; canvasBox.hidden = true; tags.hidden = true; info.hidden = true;
-  figBox.innerHTML = svg ? svg.replace(/^<\?xml[^>]*>\s*/, '') : `<p>${w().noFigure}</p>`;
-  fitFigure();
+  const ticket = ++shownFigure;
+  if (!packed) { figBox.innerHTML = `<p>${w().noFigure}</p>`; return; }
+  void unpack(packed).then((svg) => {
+    if (ticket !== shownFigure) return;
+    figBox.innerHTML = svg.replace(/^<\?xml[^>]*>\s*/, '');
+    fitFigure();
+    sendSize();
+  }, () => { if (ticket === shownFigure) figBox.innerHTML = `<p>${w().noFigure}</p>`; });
 }
 
 function fitFigure() {
@@ -492,6 +511,7 @@ function drawSweep() {
 }
 
 function takeResult(result: any) {
+  unpacked.clear();
   const v = result?.structuredContent?.view as View | undefined;
   if (!v) { status.textContent = result?.isError ? (result.content?.[0]?.text ?? '') : w().noModel; return; }
   view = v;

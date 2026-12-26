@@ -43,6 +43,7 @@ export interface FigureRequest {
   titles?: boolean;
   values?: boolean;
   modeShape?: boolean;
+  loads?: boolean;
 }
 
 export function figureSvg(content: FigureContent, req: FigureRequest = {}): string | null {
@@ -55,16 +56,20 @@ export function figureSvg(content: FigureContent, req: FigureRequest = {}): stri
     ...(req.resultsName ? { resultsName: req.resultsName } : {}),
     ...(req.loadCases ? { loadCases: req.loadCases } : {}),
     ...(req.modeShape ? { modeShape: true } : {}),
+    ...(req.loads === false ? { loads: false } : {}),
   });
   return plan ? toSvg(plan) : null;
 }
+
+/** Past this many members the reactions figure leaves the loads out: on a large model they bury the reactions. */
+const LOADS_ON_REACTIONS = 40;
 
 export function resultFigures(results: AnalysisResults3D, name: string, loadCases: readonly number[], view: FigureView, titles = true): Partial<Record<ResultFigure, string>> {
   const out: Partial<Record<ResultFigure, string>> = {};
   for (const content of RESULT_FIGURES) {
     const svg = content === 'model'
       ? figureSvg('model', { view, titles, loadCases })
-      : figureSvg(content, { view, titles, results, resultsName: name, loadCases });
+      : figureSvg(content, { view, titles, results, resultsName: name, loadCases, ...(content === 'reactions' && modelStore.elements.size > LOADS_ON_REACTIONS ? { loads: false } : {}) });
     if (svg) out[content] = svg;
   }
   return out;

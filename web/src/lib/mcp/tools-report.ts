@@ -157,7 +157,7 @@ const report: McpTool = {
     if (g) {
       const view = viewShowing(shownAs, g.r.displacements);
       const req = { view, titles: false, results: g.r, resultsName: g.name, loadCases: g.cases };
-      placeFigure(pdf, figureSvg('reactions', req), caption(`${t.figReactions} ${g.name}.`), 260);
+      placeFigure(pdf, figureSvg('reactions', { ...req, ...(modelStore.elements.size > 40 ? { loads: false } : {}) }), caption(`${t.figReactions} ${g.name}.`), 260);
       placeFigure(pdf, figureSvg('moment', req), caption(`${t.figMoment} ${g.name}.`), 300);
       placeFigure(pdf, figureSvg('shear', req), caption(`${t.figShear} ${g.name}.`), 300);
       placeFigure(pdf, figureSvg('axial', req), caption(`${t.figAxial} ${g.name}.`), 300);

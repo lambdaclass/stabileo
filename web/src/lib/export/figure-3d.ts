@@ -86,6 +86,9 @@ const COLORS: Record<string, { fill: string; stroke: string }> = {
   shearZ: { fill: 'rgba(40, 160, 150, 0.22)', stroke: '#28a096' },
   axial: { fill: 'rgba(217, 164, 65, 0.22)', stroke: '#d9a441' },
 };
+/** Past this many members a diagram writes only its largest values: one label per member hides the structure. */
+const MANY_MEMBERS = 30;
+const MOST_LABELS = 12;
 const SYM: Record<Diagram3DKind, string> = { momentY: 'My', momentZ: 'Mz', shearY: 'Vy', shearZ: 'Vz', axial: 'N', torsion: 'T' };
 
 /**
@@ -379,6 +382,8 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         for (const kind of kinds) {
           const gmax = diagramMax(r3d, kind);
           if (!(gmax > 1e-9)) continue;
+          const peaks = r3d.elementForces.map((f) => Math.max(...figureDiagrams(r3d, f, kind).map((d) => Math.abs(d.maxAbsValue)))).sort((a, b) => b - a);
+          const labelled = peaks.length > MANY_MEMBERS ? peaks[MOST_LABELS - 1] ?? 0 : 0;
           const pxPerUnit = 45 / gmax;
           const col = COLORS[kind] ?? COLORS.axial!;
           const perpDir = getDiagramLocalDirection(kind);
@@ -409,7 +414,7 @@ export function createFigure3DRenderer(): Figure2DRenderer {
               ctx.beginPath();
               dg.points.forEach((p, i) => { const s = toScreen(tip(p.t, p.value)); if (i) ctx.lineTo(s.x, s.y); else ctx.moveTo(s.x, s.y); });
               ctx.strokeStyle = col.stroke; ctx.lineWidth = 1.4; ctx.stroke();
-              if ((opts.values || dg.extrema === 'bounded') && Math.abs(dg.maxAbsValue) > 0.02 * gmax && !written(kind, dg, pI, pJ)) {
+              if ((opts.values || dg.extrema === 'bounded') && Math.abs(dg.maxAbsValue) > 0.02 * gmax && Math.abs(dg.maxAbsValue) >= labelled && !written(kind, dg, pI, pJ)) {
                 const at = dg.points.find((p) => p.value === dg.maxAbsValue) ?? dg.points[0]!;
                 const s = toScreen(tip(at.t, at.value)), sb = toScreen(base(at.t));
                 const dx = s.x - sb.x, dy = s.y - sb.y, l = Math.hypot(dx, dy) || 1;

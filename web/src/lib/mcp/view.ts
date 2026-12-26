@@ -9,6 +9,7 @@ import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { verificationOf } from './results';
 import { validityOf } from './validity';
+import { deflateRawSync } from 'node:zlib';
 import { memberCurves } from '../export/member-curves';
 import { memberFrame3D, distributedGlobalEnds } from '../engine/member-loads';
 import { pointGlobal } from '../engine/member-point-loads';
@@ -17,8 +18,17 @@ import type { FigureView } from '../export/view-figure';
 import type { AnalysisResults3D, Displacement3D } from '../engine/types-3d';
 
 export const VIEW_FORMAT = 2;
-const FIGURE_BUDGET = 3_000_000;
-const CURVE_BUDGET = 1_500_000;
+/**
+ * How much a result may carry for the viewer. A client that says it shows apps gets every figure
+ * up to a few megabytes; one that does not say so gets a compact view, so that a client passing
+ * structured results to its model does not fill the model's context with drawings.
+ */
+const BUDGETS = { full: { figures: 2_000_000, curves: 1_500_000 }, compact: { figures: 120_000, curves: 60_000 } };
+let budget = BUDGETS.full;
+
+export function setViewBudget(full: boolean): void {
+  budget = full ? BUDGETS.full : BUDGETS.compact;
+}
 const MAX_VIEW_MEMBERS = 20_000;
 
 const r = (v: number, k = 1e4) => Math.round(v * k) / k;
@@ -113,7 +123,8 @@ const certifiedOf = (scope: { kind: 'case' | 'combo'; id: number } | { kind: 'si
   return v.status === 'certified' ? true : v.status === 'not_certified' ? false : null;
 };
 
-const sizeOf = (figures: Partial<Record<string, string>>) => Object.values(figures).reduce((s, f) => s + (f?.length ?? 0), 0);
+/** An SVG as the viewer takes it: deflated and in base64 behind "z:", which the browser inflates (a figure of a large model runs to a megabyte as text). */
+export const packFigure = (svg: string): string => `z:${deflateRawSync(Buffer.from(svg, 'utf8'), { level: 9 }).toString('base64')}`;
 
 /** The model, with the figures of every case and combination when it has been solved. */
 export function modelView(id: string, name: string, opts: { results?: boolean; prefer?: string; link?: string } = {}): ModelView {
@@ -123,7 +134,8 @@ export function modelView(id: string, name: string, opts: { results?: boolean; p
     return { ...view, members: view.members.slice(0, MAX_VIEW_MEMBERS), note: `Only the first ${MAX_VIEW_MEMBERS} of ${view.members.length} members are drawn.` };
   }
   if (!opts.results) {
-    view.figure = figureSvg('model', { view: view.view, titles: false });
+    const svg = figureSvg('model', { view: view.view, titles: false });
+    view.figure = svg ? packFigure(svg) : null;
     return view;
   }
   const order = view.members.map((m) => m[0]!);
@@ -142,14 +154,22 @@ export function modelView(id: string, name: string, opts: { results?: boolean; p
   const scopes: ViewScope[] = [];
   let figureBytes = 0, curveNumbers = 0, left = 0;
   for (const s of states) {
-    if (scopes.length && figureBytes > FIGURE_BUDGET) { left++; continue; }
+    if (scopes.length && figureBytes >= budget.figures) { left++; continue; }
     const v = validityOf(s.res);
     const shown = viewShowing(view.view, s.res.displacements);
-    const figures = resultFigures(s.res, s.name, s.cases, shown, false);
-    figureBytes += sizeOf(figures);
+    const all = resultFigures(s.res, s.name, s.cases, shown, false);
+    const figures: Partial<Record<ResultFigure, string>> = {};
+    for (const key of ['moment', 'deformed', 'reactions', 'axial', 'shear', 'model'] as const) {
+      const svg = all[key];
+      if (!svg) continue;
+      const packed = packFigure(svg);
+      if (figureBytes + packed.length > budget.figures && (scopes.length || Object.keys(figures).length)) continue;
+      figures[key] = packed;
+      figureBytes += packed.length;
+    }
     const c = curvesOf(s.res, order, false);
     const n = c.curves.reduce((t, x) => t + x.length, 0);
-    const keepCurves = curveNumbers + n <= CURVE_BUDGET;
+    const keepCurves = curveNumbers + n <= budget.curves;
     if (keepCurves) curveNumbers += n;
     scopes.push({
       key: s.key, name: s.name, kind: s.kind,
@@ -166,16 +186,22 @@ export function modelView(id: string, name: string, opts: { results?: boolean; p
 /** Mode shapes (modal or buckling) on the model: the app's deformed figure of each, its members curved by their end rotations. */
 export function modesView(base: ModelView, kind: 'modal' | 'buckling', modes: Array<{ n: number; label: string; value: number; dir?: string; displacements: Displacement3D[] }>, about: { loads?: string; verified?: boolean | null } = {}): ModelView {
   const order = base.members.map((m) => m[0]!);
-  const items = modes.slice(0, 12).map((mode) => {
+  let bytes = 0, numbers = 0;
+  const items = modes.slice(0, 12).map((mode, k) => {
     const peak = Math.max(1e-30, ...mode.displacements.map((d) => Math.hypot(d.ux, d.uy, d.uz)));
     const unit = mode.displacements.map((d) => ({ ...d, ux: d.ux / peak, uy: d.uy / peak, uz: d.uz / peak, rx: d.rx / peak, ry: d.ry / peak, rz: d.rz / peak }));
     const title = `${kind === 'modal' ? 'Mode' : 'Buckling mode'} ${mode.n}: ${mode.label}`;
     const shown = viewShowing(base.view, unit);
+    const svg = k === 0 || bytes < budget.figures ? modeFigure(unit, title, shown) : null;
+    const figure = svg ? packFigure(svg) : null;
+    bytes += figure?.length ?? 0;
+    const curves = curvesOf({ displacements: unit, elementForces: [] }, order, true).curves;
+    const n = curves.reduce((t, x) => t + x.length, 0);
+    const keep = numbers + n <= budget.curves;
+    if (keep) numbers += n;
     return {
       n: mode.n, label: mode.label, value: mode.value, ...(mode.dir ? { dir: mode.dir } : {}),
-      figure: modeFigure(unit, title, shown),
-      curves: curvesOf({ displacements: unit, elementForces: [] }, order, true).curves,
-      view: shown,
+      figure, curves: keep ? curves : [], view: shown,
     };
   });
   return { ...base, modes: { kind, items, ...about } };

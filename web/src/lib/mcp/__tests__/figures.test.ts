@@ -3,10 +3,13 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { session, STEEL, ROLLER_X } from './helpers';
 import { modelStore } from '../../store/model.svelte';
 
 const Q = 12, L = 6;
+
+const svgOf = (packed: string) => (packed.startsWith('z:') ? inflateRawSync(Buffer.from(packed.slice(2), 'base64')).toString('utf8') : packed);
 
 function beam(pieces: number) {
   const nodes = Array.from({ length: pieces + 1 }, (_, i) => ({ id: i + 1, x: (L * i) / pieces, y: 0, z: 0 }));
@@ -71,11 +74,11 @@ describe('the viewer gets the app\'s figures', () => {
     const s = await call('solve', { self_weight: false });
     const scope = s.view.scopes[0];
     expect(Object.keys(scope.figures).sort()).toEqual(['axial', 'deformed', 'model', 'moment', 'reactions', 'shear']);
-    for (const svg of Object.values(scope.figures) as string[]) expect(svg).toMatch(/^<\?xml[\s\S]*<svg[\s\S]*<\/svg>\s*$/);
-    expect((scope.figures.moment.match(/54\.0 kN·m/g) ?? []).length).toBe(1);
-    expect(scope.figures.reactions).toMatch(/36\.0 kN/);
-    expect(scope.figures.deformed).toMatch(/12\.\d\d mm/);
-    expect(scope.figures.deformed).not.toMatch(/>0\.00 mm</);
+    for (const packed of Object.values(scope.figures) as string[]) expect(svgOf(packed)).toMatch(/^<\?xml[\s\S]*<svg[\s\S]*<\/svg>\s*$/);
+    expect((svgOf(scope.figures.moment).match(/54\.0 kN·m/g) ?? []).length).toBe(1);
+    expect(svgOf(scope.figures.reactions)).toMatch(/36\.0 kN/);
+    expect(svgOf(scope.figures.deformed)).toMatch(/12\.\d\d mm/);
+    expect(svgOf(scope.figures.deformed)).not.toMatch(/>0\.00 mm</);
     expect(s.view.view).toBe('front');
     const mid = scope.curves[0].slice(-6);
     expect(mid[5] * 1000).toBeCloseTo(s.cases[0].largest_displacement.uz_mm, 3);
@@ -99,7 +102,7 @@ describe('the viewer gets the app\'s figures', () => {
     expect(b.load_factors[0] / euler).toBeGreaterThan(0.995);
     expect(b.load_factors[0] / euler).toBeLessThan(1.01);
     const mode = b.view.modes.items[0];
-    expect(mode.figure).toMatch(/<svg/);
+    expect(svgOf(mode.figure)).toMatch(/<svg/);
     expect(mode.view).toBe('iso');
     const c = mode.curves[0];
     const at = (k: number) => [c[k * 6 + 3], c[k * 6 + 4], c[k * 6 + 5]];

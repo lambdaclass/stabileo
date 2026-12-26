@@ -8,6 +8,7 @@ import { modelFingerprint } from './fingerprint';
 import { differencesField } from './fidelity';
 import { errorText } from '../utils/error-text';
 import { withUnits } from './units';
+import { setViewBudget } from './view';
 import { exclusive, ToolRefusal, type Workspace } from './workspace';
 import { persistSession, stateDir, takeRecovery } from './persist';
 import { takeCallFiles, clearJournal, publications, type Publication } from './files';
@@ -54,7 +55,7 @@ export interface CallResult {
 }
 
 /** One tool call, as the MCP server answers it. `nested`: a call a tool makes inside its own, already exclusive. */
-export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean; requestId?: string | number } = {}): Promise<CallResult> {
+export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean; requestId?: string | number; fullView?: boolean } = {}): Promise<CallResult> {
   const run = async (): Promise<CallResult> => {
     const tool = mcpTools().find((t) => t.name === name);
     if (!tool) return { isError: true, content: [{ type: 'text', text: `Unknown tool "${name}". tools/list gives the tools there are.` }] };
@@ -63,6 +64,7 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
       if (JSON.stringify(rawArgs ?? {}).length > MAX_ARGS) throw new ToolRefusal(`The arguments are larger than ${MAX_ARGS / 1e6} MB: write large models as a file and import_model it.`);
       const args = withUnits((rawArgs ?? {}) as Record<string, unknown>);
       if (opts.signal?.aborted) throw new ToolRefusal('The call was cancelled.');
+      if (!opts.nested) setViewBudget(opts.fullView ?? true);
       const out = await tool.run(args, ws, { signal: opts.signal });
       const data = out.data && typeof out.data === 'object' && !Array.isArray(out.data) ? out.data as Record<string, unknown> : { result: out.data };
       const owner = typeof data.model === 'string' ? ws.models.get(data.model) : undefined;

@@ -12,6 +12,7 @@ import { callTool, mcpTools, MCP_INSTRUCTIONS } from './registry';
 import { SERVER_VERSION, VIEWER_URI } from './tool';
 
 export const UI_MIME = 'text/html;profile=mcp-app';
+export const UI_EXTENSION = 'io.modelcontextprotocol/ui';
 
 export interface McpResource {
   uri: string;
@@ -53,7 +54,11 @@ export function makeServer(parts: ServerParts, ws = new Workspace()): Server {
       ...(t.ui ? { _meta: { ui: { resourceUri: VIEWER_URI }, 'ui/resourceUri': VIEWER_URI } } : {}),
     })),
   }));
-  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => callTool(ws, req.params.name, req.params.arguments, { signal: extra.signal, requestId: extra.requestId }) as never);
+  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
+    const caps = server.getClientCapabilities() as { extensions?: Record<string, unknown>; experimental?: Record<string, unknown> } | undefined;
+    const apps = !!(caps?.extensions?.[UI_EXTENSION] ?? caps?.experimental?.[UI_EXTENSION]);
+    return callTool(ws, req.params.name, req.params.arguments, { signal: extra.signal, requestId: extra.requestId, fullView: apps }) as never;
+  });
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
     resources: parts.resources().filter((r) => !r.hidden).map((r) => ({ uri: r.uri, name: r.name, ...(r.title ? { title: r.title } : {}), description: r.description, mimeType: r.mimeType })),
   }));
