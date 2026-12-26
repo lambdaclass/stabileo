@@ -10,13 +10,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-
 from catalogue import OUTPUT, STRESS, TRAVEL, cohort
-from families import layout, member_groups, solve_areas
+from families import layout, member_groups, solve_planar
 from solver_input import solver_input
 from spatial import model
 from spatial_replay import REFERENCE, replay
 from statics import grid
+from statics import loads as nodal_loads
 from tubes import AREA, OPEN_CHECKS, TUBES, checks
 
 OUT = OUTPUT / "learning-v1"
@@ -55,18 +55,27 @@ def target(mass, loads, unevaluated, extra_check):
 
 
 def planar(brief):
-    for web in WEBS:
-        edges = layout(web)
-        groups = member_groups(edges)
+    yield from planar_cases(
+        grid(brief),
+        nodal_loads(brief),
+        10,
+        ((w, layout(w), member_groups(layout(w))) for w in WEBS),
+    )
+
+
+def planar_cases(points, applied_loads, roller, webs):
+    for web, edges, groups in webs:
         sections = SIZES[:, groups]
         areas = AREA[sections]
-        rows, forces, axial, _, _, lengths = solve_areas(brief, edges, areas)
+        rows, forces, axial, _, _, lengths = solve_planar(
+            points, edges, areas, applied_loads, roller
+        )
         ratios, compression, tension = checks(axial, sections, lengths, groups, 1)
         for i, sizes in enumerate(SIZES):
             loads, applied = {}, {}
             for j, name in enumerate(CASES):
                 structure = solver_input(
-                    grid(brief), edges, areas[i] * 1e-6, forces[i, j, 1::2]
+                    points, edges, areas[i] * 1e-6, forces[i, j, 1::2], roller
                 )
                 applied[name] = structure["loads"]
                 stress, travel = rows[i, 1 + 2 * j : 3 + 2 * j]
@@ -166,12 +175,12 @@ def encode(obj):
     ).encode()
 
 
-def write_dataset(out):
+def write_dataset(out, *, samples=None, expected=None):
     counts = {}
     seen = set()
     with ExitStack() as stack:
         streams = {}
-        for split, (inputs, labels) in groups():
+        for split, (inputs, labels) in groups() if samples is None else samples:
             identity = encode(inputs["brief"])
             if identity in seen:
                 raise ValueError("Repeated brief across dataset")
@@ -198,7 +207,9 @@ def write_dataset(out):
                 passing=sum(r["passed"] for r in rows),
                 load_cases=sum(r["cost"]["load_cases"] for r in rows),
             )
-    if {k: v["briefs"] for k, v in counts.items()} != {**SPLITS, "reference": 1}:
+    if {k: v["briefs"] for k, v in counts.items()} != (
+        expected if expected is not None else {**SPLITS, "reference": 1}
+    ):
         raise ValueError("Incomplete cohorts")
     manifest = {
         "schema": "shed-learning-v1",
@@ -228,6 +239,10 @@ def write_dataset(out):
             for p in sorted(out.glob("*.gz"))
         },
     }
+    if samples is not None:
+        manifest["sources"] = {"planar": "families.solve_planar + tubes.checks"}
+        del manifest["reference_sha256"]
+        del manifest["limits"]["spatial_factor_exclusive"]
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
 

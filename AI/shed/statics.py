@@ -40,14 +40,14 @@ def bars(mask):
     return np.array(result)
 
 
-def matrix(nodes, edges):
+def matrix(nodes, edges, roller=10):
     i, j = edges.T
     delta = nodes[j] - nodes[i]
     lengths = np.linalg.norm(delta, axis=1)
     direction = delta / lengths[:, None]
     incidence = np.eye(len(nodes))[j] - np.eye(len(nodes))[i]
     extension = (incidence[:, :, None] * direction[:, None, :]).reshape(len(edges), -1)
-    free = np.delete(np.arange(2 * len(nodes)), [0, 1, 21])
+    free = np.delete(np.arange(2 * len(nodes)), [0, 1, 2 * roller + 1])
     return lengths, abs(incidence), extension[:, free], free
 
 

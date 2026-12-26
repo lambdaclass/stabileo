@@ -1,8 +1,12 @@
-"""Assemble a solve_json input for the 22-joint study. Use SI geometry and kN."""
+"""Assemble a solve_json input for planar trusses. Use SI geometry and kN."""
 
 
-def solver_input(nodes, edges, areas_m2, vertical_kn):
-    if len(nodes) != 22 or len(vertical_kn) != 22 or len(edges) != len(areas_m2):
+def solver_input(nodes, edges, areas_m2, vertical_kn, roller=10):
+    if (
+        not 0 < roller < len(nodes)
+        or len(vertical_kn) != len(nodes)
+        or len(edges) != len(areas_m2)
+    ):
         raise ValueError("Invalid truss model dimensions")
     model = {
         "nodes": {
@@ -25,7 +29,7 @@ def solver_input(nodes, edges, areas_m2, vertical_kn):
         "materials": {"1": {"id": 1, "e": 200000.0, "nu": 0.3}},
         "supports": {
             "1": {"id": 1, "nodeId": 1, "type": "pinned"},
-            "2": {"id": 2, "nodeId": 11, "type": "rollerX"},
+            "2": {"id": 2, "nodeId": roller + 1, "type": "rollerX"},
         },
     }
     model["loads"] = [

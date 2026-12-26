@@ -36,13 +36,16 @@ def features(candidate):
     tube = np.abs(sections[:, None] - AREA).argmin(1)
     np.testing.assert_allclose(AREA[tube], sections)
     compression = resistance(length, tube)
-    # The v1 planar generator numbers the eleven lower nodes first.
-    top = (edges >= 11).all(1)
-    bottom = (edges < 11).all(1)
+    # Two equal rows of joints with the lower chord first.
+    c = len(xy) // 2
+    roller = next(s["nodeId"] - 1 for s in graph["supports"] if s["type"] == "rollerX")
+    support = xy[roller, 0]
+    top = (edges >= c).all(1)
+    bottom = (edges < c).all(1)
     diag = ~(top | bottom) & (a[:, 0] != b[:, 0])
-    depth = np.interp(x, xy[:11, 0], xy[11:, 1] - xy[:11, 1])
-    panel = np.floor(x * 10 / span).astype(int)
-    count = np.bincount(panel[diag], minlength=11)[panel].clip(min=1)
+    depth = np.interp(x, xy[:c, 0], xy[c:, 1] - xy[:c, 1])
+    panel = np.floor(x * (c - 1) / span).astype(int)
+    count = np.bincount(panel[diag], minlength=c)[panel].clip(min=1)
     slope = (b[:, 1] - a[:, 1]) * np.sign(b[:, 0] - a[:, 0]) / length
     columns = [
         x / span,
@@ -59,10 +62,11 @@ def features(candidate):
     risk = 0.0
     for name in CASES:
         p = np.array([l["data"]["fz"] for l in candidate["loads"][name]])
-        left = -p @ (1 - xy[:, 0] / span)
+        left = -p @ (1 - xy[:, 0] / support)
+        right = -p.sum() - left
         arm = x[:, None] - xy[:, 0]
-        moment = left * x + arm.clip(min=0) @ p
-        shear = left + (arm > 0) @ p
+        moment = left * x + arm.clip(min=0) @ p + right * np.maximum(x - support, 0)
+        shear = left + (arm > 0) @ p + right * (x > support)
         force = moment / depth * (bottom.astype(float) - top)
         force[diag] = -shear[diag] / (slope[diag] * count[diag])
         ratio = np.maximum(

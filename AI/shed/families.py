@@ -46,10 +46,17 @@ def member_groups(edges):
 
 def solve_areas(brief, edges, areas):
     """Batched stiffness solves also work for redundant crossed webs."""
-    lengths, ends, B, free = matrix(grid(brief), edges)
+    return solve_planar(grid(brief), edges, areas, loads(brief), 10)
+
+
+def solve_planar(points, edges, areas, applied, roller):
+    """Left pin, vertical roller and two nodal load cases. Roller is zero-based."""
+    if not 0 < roller < len(points):
+        raise ValueError("Invalid roller")
+    lengths, ends, B, free = matrix(points, edges, roller)
     mass = areas * lengths * 7850e-6
-    forces = np.zeros((len(areas), 2, 44))
-    forces[:, :, 1::2] = loads(brief) - (mass @ ends * 0.00981 / 2)[:, None, :]
+    forces = np.zeros((len(areas), 2, 2 * len(points)))
+    forces[:, :, 1::2] = applied - (mass @ ends * 0.00981 / 2)[:, None, :]
     k = areas * 200 / lengths
     K = B.T @ (k[:, :, None] * B)
     u = np.linalg.solve(K, forces[:, :, free].transpose(0, 2, 1))
