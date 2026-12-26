@@ -8,6 +8,8 @@ import { ntcOccupancies } from '../mexico/ntc-loads';
 import { isOccupancies } from '../india/is-loads';
 import { nsrOccupancies } from '../colombia/nsr-loads';
 import { peOccupancies } from '../peru/e020-loads';
+import { bdOccupancies } from '../bangladesh/bnbc-loads';
+import { pkOccupancies } from '../pakistan/bcp-loads';
 
 const tables = new Map<string, readonly OccupancyEntry[]>([['cirsoc101-2025-loads', OCCUPANCY_TABLE_2025]]);
 tables.set('en1991-1-1', occupancyTable('eurocode'));
@@ -20,6 +22,8 @@ tables.set('ntc23-loads', ntcOccupancies());
 tables.set('is875-loads', isOccupancies());
 tables.set('nsr10-loads', nsrOccupancies());
 tables.set('e020-loads', peOccupancies());
+tables.set('bnbc2020-loads', bdOccupancies());
+tables.set('bcp2021-loads', pkOccupancies());
 
 export function occupancyTableFor(loadsAdapterId: string | null | undefined): readonly OccupancyEntry[] {
   return (loadsAdapterId && tables.get(loadsAdapterId)) || OCCUPANCY_TABLE_2025;

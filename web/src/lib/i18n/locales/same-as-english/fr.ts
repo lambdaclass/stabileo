@@ -995,4 +995,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'ai.site.f.terrain',
   'ai.site.f.altitude',
   'ai.site.f.importance',
+  'autoLoad.familyName.bangladesh',
+  'loads.bd.wind.preview',
+  'autoLoad.familyName.pakistan',
+  'loads.pk.wind.preview',
 ];

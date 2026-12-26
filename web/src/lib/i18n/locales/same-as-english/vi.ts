@@ -414,4 +414,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
   'library.variant.pro-dome-schwedler',
+  'autoLoad.familyName.bangladesh',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.derivation.period',
 ];

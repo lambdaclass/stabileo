@@ -8,6 +8,8 @@ import loadMexico from './load-mexico/de';
 import loadIndia from './load-india/de';
 import loadColombia from './load-colombia/de';
 import loadPeru from './load-peru/de';
+import loadBangladesh from './load-bangladesh/de';
+import loadPakistan from './load-pakistan/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
@@ -18,6 +20,8 @@ const de: Translations = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,
