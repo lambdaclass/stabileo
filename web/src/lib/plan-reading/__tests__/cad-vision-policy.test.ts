@@ -70,6 +70,13 @@ describe('the picture of a drawing to scale: when it is sent and what it adds', 
     expect(sheet.items.filter((i) => i.kind === 'room').map((r) => (r as { name?: string }).name).sort()).toEqual(['DORMITORIO', 'ESTAR']);
   });
 
+  it('read from the drawing alone, the stair and the void the layers mark are kept, floor by floor', async () => {
+    const out = await readPlanFiles([file('two-storeys-AC1032.dwg')], { locale: 'es', brief: '', useAi: true, vectorOnly: true });
+    expect(sent).toHaveLength(0);
+    const kinds = out.reading.sheets.map((s) => s.items.filter((i) => i.kind === 'stair' || i.kind === 'void').map((i) => `${i.kind}:${i.source}`));
+    expect(kinds).toEqual([['stair:code'], ['void:code']]);
+  });
+
   it('with the AI off, a drawing is read with no picture and no request', async () => {
     const out = await readPlanFiles([file('house-AC1018.dxf'), file('house-AC1018.dwg')], { locale: 'es', brief: '', useAi: false });
     expect(out.aiCalls).toBe(0);

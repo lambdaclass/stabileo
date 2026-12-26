@@ -105,6 +105,12 @@ describe('openings read from gaps and blocks: the counterexamples', () => {
     expect(openings(s)).toHaveLength(1);
   });
 
+  it('a window block placed twice over an unbroken wall is one opening', () => {
+    const twice: Shape = { t: 'insert', layer: 'VENTANAS', block: 'VENTANA', at: [5, 4.8], sx: 1.2, sy: 1 };
+    const s = room({ blocks: [WINDOW], layers: [{ name: 'VENTANAS' }], extra: [twice, twice] });
+    expect(openings(s)).toHaveLength(1);
+  });
+
   it('a door block\'s closed leaf drawn on a wall layer is not a wall: the gap stays open and is read as a door', () => {
     const leaf: BlockDef = { name: 'D-DOOR', shapes: [{ t: 'line', layer: '0', a: [0, 0], b: [0.9, 0] }, { t: 'line', layer: '0', a: [0, 0.06], b: [0.9, 0.06] }, { t: 'line', layer: '0', a: [0, 0], b: [0, 0.06] }, { t: 'line', layer: '0', a: [0.9, 0], b: [0.9, 0.06] }] };
     const s = room({ south: [[1, 1.9]], blocks: [leaf], extra: [{ t: 'insert', layer: 'MUROS', block: 'D-DOOR', at: [1, 0.07] }] });
