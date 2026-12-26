@@ -50,3 +50,22 @@ export function readBlockName(name: string, attributes: ReadonlyArray<{ tag: str
   if (window) return { kind: 'window', word: window, confidence: 'high' };
   return null;
 }
+
+/** Furniture and fixtures, by whole words of a block or layer name: their arcs are not door swings. */
+const FURNISHING = new Set([
+  'MESA', 'MESAS', 'SILLA', 'SILLAS', 'SILLON', 'SOFA', 'CAMA', 'CAMAS', 'MUEBLE', 'MUEBLES', 'MOBILIARIO', 'MOBILIARIOS', 'EQUIPAMIENTO',
+  'SANITARIO', 'SANITARIOS', 'INODORO', 'BIDET', 'LAVATORIO', 'BANERA', 'DUCHA', 'ARTEFACTOS',
+  'TABLE', 'TABLES', 'CHAIR', 'CHAIRS', 'BED', 'BEDS', 'COUCH', 'FURNITURE', 'FURN', 'FIXTURE', 'FIXTURES', 'TOILET', 'WC', 'SINK', 'BATH', 'BATHTUB', 'SHOWER',
+  'MOVEIS', 'MOBILIA', 'CADEIRA', 'VASO', 'PIA', 'CHUVEIRO',
+]);
+
+const furnishingSeen = new Map<string, boolean>();
+export function isFurnishing(name: string): boolean {
+  let v = furnishingSeen.get(name);
+  if (v === undefined) {
+    v = nameWords(name).some((w) => FURNISHING.has(w));
+    if (furnishingSeen.size > 4096) furnishingSeen.clear();
+    furnishingSeen.set(name, v);
+  }
+  return v;
+}

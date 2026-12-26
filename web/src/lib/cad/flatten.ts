@@ -55,8 +55,8 @@ export interface Flattened {
   instances: Map<string, number>;
   /** Stopped at `maxEntities`. */
   truncated: boolean;
-  /** Inserts not drawn: nested deeper than `maxDepth`, or closing a loop of blocks. */
-  cut: { depth: number; cycle: number };
+  /** Inserts not drawn: nested deeper than `maxDepth`, closing a loop of blocks, or scaled to nothing. */
+  cut: { depth: number; cycle: number; degenerate: number };
 }
 
 export interface FlattenOptions {
@@ -167,7 +167,7 @@ export function flattenCad(doc: CadDocument, opts: FlattenOptions = {}): Flatten
   const maxDepth = opts.maxDepth ?? FLATTEN_MAX_DEPTH;
   const hidden = new Map(doc.layers.flatMap((l) => (l.hidden ? [[l.name, l.hidden] as const] : [])));
   const shows = (layer: string) => opts.includeHidden || !hidden.has(layer);
-  const out: Flattened = { entities: [], origin: new Map(), instances: new Map(), truncated: false, cut: { depth: 0, cycle: 0 } };
+  const out: Flattened = { entities: [], origin: new Map(), instances: new Map(), truncated: false, cut: { depth: 0, cycle: 0, degenerate: 0 } };
   const push = (e: CadEntity, origin: FlatOrigin | null) => {
     if (out.entities.length >= maxEntities) { out.truncated = true; return false; }
     out.entities.push(e);
@@ -191,6 +191,8 @@ export function flattenCad(doc: CadDocument, opts: FlattenOptions = {}): Flatten
         return;
       }
       const mm = compose(m, insertMap(e, block.base, at));
+      // A scale of zero squashes the block to nothing, as CAD programs draw it.
+      if (!(Math.abs(det(mm)) > 1e-18)) { out.cut.degenerate++; return; }
       block.entities.forEach((child, i) => {
         if (out.truncated) return;
         const childLayer = child.layer === '0' ? layer : child.layer;

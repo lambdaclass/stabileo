@@ -12,6 +12,7 @@ import { unitFromDoors } from './units';
 import type { CadDocument, CadEntity } from '../cad/types';
 import { flattenCad } from '../cad/flatten';
 import { openingInstances, withBlockEvidence } from './dxf-blocks';
+import { isFurnishing } from '../cad/block-names';
 import { newId } from './ops';
 import { ROOM_USES, type Certainty, type PlanFlag, type OpeningItem, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
 
@@ -88,7 +89,9 @@ export function readCadDoc(source: CadDocument, name: string): { parts: DxfPart[
   const items: PlanItem[] = [];
   const blocks = openingInstances(source, flat, k);
   const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), k, blocks.pieces);
-  const arcs = doc.entities.flatMap((e) => (e.kind === 'arc' ? [{ c: [e.center.x * k, e.center.y * k] as Pt, r: e.r * k, sweepDeg: ((((e.endAngle - e.startAngle) * 180) / Math.PI) % 360 + 360) % 360 }] : []));
+  // A sofa's or a toilet's arc beside a gap is not a door's swing.
+  const furnishing = (e: CadEntity) => isFurnishing(e.layer) || (flat.origin.get(e)?.blocks.some(isFurnishing) ?? false);
+  const arcs = doc.entities.flatMap((e) => (e.kind === 'arc' && !furnishing(e) ? [{ c: [e.center.x * k, e.center.y * k] as Pt, r: e.r * k, sweepDeg: ((((e.endAngle - e.startAngle) * 180) / Math.PI) % 360 + 360) % 360 }] : []));
   const guessed = unitFromDoors(arcs.filter((c) => c.sweepDeg >= 60 && c.sweepDeg <= 120).map((c) => c.r / k));
   const openings = withBlockEvidence(gapOpenings(walls, arcs), blocks.instances, walls)
     .map((o): OpeningItem => ({ id: newId('o'), kind: o.kind, a: o.a, b: o.b, certainty: o.certainty, source: 'code', ...(o.note ? { note: o.note } : {}) }));
