@@ -58,7 +58,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Wanneer je de AI-functies gebruikt, wordt het deel van het model waar je verzoek over gaat naar de aanbieder van het taalmodel gestuurd om het antwoord te genereren."
+      "t": "Wanneer je de AI-functies gebruikt, worden wat je schrijft, de bestanden die je toevoegt en de modelgegevens die nodig zijn om te antwoorden naar een externe aanbieder gestuurd. Bij Stabileo AI gaan ze via onze servers, die die inhoud niet bewaren, naar OpenRouter (Verenigde Staten), dat ze doorstuurt naar het bedrijf van het taalmodel, zoals Anthropic of OpenAI. We voegen je naam en e-mailadres niet toe. Van elk verzoek bewaren we, zolang het account bestaat, de datum, het taalmodel, het aantal tokens, de kosten en het kenmerk dat OpenRouter eraan geeft, plus de mutaties van je saldo. Gebruik je je eigen sleutel, dan stuurt je browser alles rechtstreeks naar de aanbieder die je koos, onder de voorwaarden van die aanbieder. Vermeld geen persoonsgegevens die niet nodig zijn."
     },
     {
       "k": "h",

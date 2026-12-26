@@ -38,6 +38,26 @@ defmodule StabileoMarketing.SuppressionTest do
     assert Suppression.sendable(:tiktok, tiktok) == []
   end
 
+  test "the accounts of a batch are found through the index", %{active: a} do
+    Repo.query!("SET LOCAL enable_seqscan = off")
+    event = %{"event_id" => hash(a.id), "user_data" => %{"external_id" => hash(a.id)}}
+    ref = make_ref()
+    parent = self()
+
+    :telemetry.attach(
+      ref,
+      [:stabileo_repo, :repo, :query],
+      fn _event, _measures, meta, _config -> send(parent, {ref, meta.query, meta.params}) end,
+      nil
+    )
+
+    assert Suppression.sendable(:meta, [event]) == [event]
+    :telemetry.detach(ref)
+    assert_received {^ref, sql, params}
+    plan = Repo.query!("EXPLAIN " <> sql, params).rows |> List.flatten() |> Enum.join("\n")
+    assert plan =~ "accounts_id_hash_index"
+  end
+
   test "a worker sends nothing about a restricted account, and only the others' events of a mixed job",
        %{active: a, restricted: r} do
     configure(%{

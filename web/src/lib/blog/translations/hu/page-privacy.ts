@@ -58,7 +58,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Az MI-funkciók használatakor a modell kéréshez kapcsolódó részét elküldjük a nyelvi modell szolgáltatójának a válasz előállításához."
+      "t": "Az MI-funkciók használatakor az Ön által írt szöveget, a csatolt fájlokat és a válaszhoz szükséges modelladatokat külső szolgáltatónak küldjük el. A Stabileo AI esetén ezek a szervereinken haladnak át, amelyek ezt a tartalmat nem tárolják, majd az OpenRouterhez (Egyesült Államok) kerülnek, amely továbbítja őket a nyelvi modell cégének, például az Anthropicnak vagy az OpenAI-nak. Az Ön nevét és e-mail-címét nem tesszük hozzá. Minden kérésről megőrizzük a fiók fennállásáig a dátumot, a nyelvi modellt, a tokenek számát, a költséget és az OpenRouter által adott azonosítót, valamint az egyenleg mozgásait. Ha saját kulcsot használ, a böngészője mindent közvetlenül az Ön által választott szolgáltatónak küld el, annak feltételei szerint. Ne adjon meg szükségtelen személyes adatokat."
     },
     {
       "k": "h",

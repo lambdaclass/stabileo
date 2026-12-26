@@ -62,7 +62,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Cuando usás las funciones de inteligencia artificial, el contenido del modelo que corresponde a tu consulta se envía al proveedor del modelo de lenguaje para generar la respuesta."
+          "t": "Cuando usás las funciones de inteligencia artificial, lo que escribís, los archivos que adjuntás y los datos del modelo que hacen falta para responder se envían a un proveedor externo. Con Stabileo IA pasan por nuestros servidores, que no guardan ese contenido, hacia OpenRouter (Estados Unidos), que los deriva a la empresa del modelo de lenguaje, como Anthropic u OpenAI. No agregamos tu nombre ni tu email. De cada consulta guardamos, mientras exista la cuenta, la fecha, el modelo de lenguaje, la cantidad de tokens, el costo y el identificador que le da OpenRouter, además de los movimientos de tu saldo. Si usás tu propia clave, tu navegador envía todo directamente al proveedor que elegiste, según las condiciones de ese proveedor. No incluyas datos personales que no hagan falta."
         },
         {
           "k": "h",
@@ -210,7 +210,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "When you use the AI features, the part of the model your request is about is sent to the language model provider to generate the answer."
+          "t": "When you use the AI features, what you write, the files you attach and the model data needed to answer are sent to an outside provider. With Stabileo AI they pass through our servers, which do not store that content, to OpenRouter (United States), which forwards them to the language model company, such as Anthropic or OpenAI. We do not add your name or email. For each request we keep, while the account exists, the date, the language model, the number of tokens, the cost and the identifier OpenRouter gives it, along with the movements of your balance. If you use your own key, your browser sends everything directly to the provider you chose, under that provider's terms. Do not include personal data that is not needed."
         },
         {
           "k": "h",
@@ -358,7 +358,7 @@ export const privacyPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Quando você usa as funções de inteligência artificial, a parte do modelo a que a sua consulta se refere é enviada ao provedor do modelo de linguagem para gerar a resposta."
+          "t": "Quando você usa as funções de inteligência artificial, o que você escreve, os arquivos que anexa e os dados do modelo necessários para responder são enviados a um provedor externo. Com a Stabileo IA, eles passam pelos nossos servidores, que não guardam esse conteúdo, até a OpenRouter (Estados Unidos), que os encaminha à empresa do modelo de linguagem, como Anthropic ou OpenAI. Não acrescentamos seu nome nem seu e-mail. De cada consulta guardamos, enquanto a conta existir, a data, o modelo de linguagem, a quantidade de tokens, o custo e o identificador atribuído pela OpenRouter, além da movimentação do seu saldo. Se você usa sua própria chave, seu navegador envia tudo diretamente ao provedor que você escolheu, segundo as condições desse provedor. Não inclua dados pessoais desnecessários."
         },
         {
           "k": "h",

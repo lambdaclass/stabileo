@@ -58,7 +58,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Saat Anda menggunakan fitur AI, bagian model yang menjadi pokok permintaan Anda dikirim ke penyedia model bahasa untuk menghasilkan jawaban."
+      "t": "Saat Anda menggunakan fitur AI, tulisan Anda, berkas yang Anda lampirkan, dan data model yang diperlukan untuk menjawab dikirim ke penyedia eksternal. Dengan Stabileo AI, semuanya melewati server kami, yang tidak menyimpan isi tersebut, menuju OpenRouter (Amerika Serikat), yang meneruskannya ke perusahaan model bahasa, seperti Anthropic atau OpenAI. Kami tidak menambahkan nama atau email Anda. Untuk setiap permintaan, selama akun ada, kami menyimpan tanggal, model bahasa, jumlah token, biaya, dan pengenal yang diberikan OpenRouter, serta mutasi saldo Anda. Jika Anda memakai kunci sendiri, browser Anda mengirim semuanya langsung ke penyedia yang Anda pilih, sesuai ketentuan penyedia tersebut. Jangan sertakan data pribadi yang tidak diperlukan."
     },
     {
       "k": "h",

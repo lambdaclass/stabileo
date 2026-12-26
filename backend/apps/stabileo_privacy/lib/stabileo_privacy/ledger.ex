@@ -687,7 +687,7 @@ defmodule StabileoPrivacy.Ledger do
   @doc "The accounts, one at most, whose id has that hash."
   def by_hash(hash) do
     from(a in Account,
-      where: fragment("encode(sha256(convert_to(?::text, 'UTF8')), 'hex')", a.id) == ^hash
+      where: fragment("encode(sha256(?::text::bytea), 'hex')", a.id) == ^hash
     )
   end
 

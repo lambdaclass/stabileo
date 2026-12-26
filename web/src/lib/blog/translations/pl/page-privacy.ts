@@ -58,7 +58,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Gdy korzystasz z funkcji AI, część modelu, której dotyczy twoje zapytanie, jest wysyłana do dostawcy modelu językowego w celu wygenerowania odpowiedzi."
+      "t": "Gdy korzystasz z funkcji AI, to, co piszesz, dołączone pliki i dane modelu potrzebne do odpowiedzi są wysyłane do zewnętrznego dostawcy. W Stabileo AI przechodzą przez nasze serwery, które nie zapisują tych treści, do OpenRouter (Stany Zjednoczone), który przekazuje je firmie modelu językowego, np. Anthropic lub OpenAI. Nie dodajemy twojego imienia i nazwiska ani adresu e-mail. O każdym zapytaniu przechowujemy, dopóki istnieje konto, datę, model językowy, liczbę tokenów, koszt i identyfikator nadany przez OpenRouter, a także zmiany twojego salda. Jeśli używasz własnego klucza, przeglądarka wysyła wszystko bezpośrednio do wybranego dostawcy, na jego warunkach. Nie podawaj danych osobowych, które nie są potrzebne."
     },
     {
       "k": "h",

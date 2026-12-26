@@ -26,9 +26,8 @@ defmodule StabileoMarketing.Suppression do
   defp allowed(hashes) do
     from(a in Account,
       where: a.is_active and is_nil(a.restricted_at),
-      where:
-        fragment("encode(sha256(convert_to(?::text, 'UTF8')), 'hex')", a.id) in ^hashes,
-      select: fragment("encode(sha256(convert_to(?::text, 'UTF8')), 'hex')", a.id)
+      where: fragment("encode(sha256(?::text::bytea), 'hex')", a.id) in ^hashes,
+      select: fragment("encode(sha256(?::text::bytea), 'hex')", a.id)
     )
     |> Repo.all()
     |> MapSet.new()
