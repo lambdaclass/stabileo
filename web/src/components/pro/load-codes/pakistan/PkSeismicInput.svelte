@@ -18,7 +18,7 @@
   const dirs = $derived(v.directions ?? { x: true, y: true });
   const site = $derived(v.siteClass ?? SEISMIC_DEFAULTS.siteClass);
   const rc = $derived(riskOf({ codeInputs }));
-  const sp = $derived(v.ss !== undefined && v.s1 !== undefined && v.ss >= 0 && v.s1 >= 0 ? pkSpectrum(site, v.ss, v.s1, v.siteClass === undefined) : undefined);
+  const sp = $derived(PK_SITE_CLASSES.includes(site) && v.ss !== undefined && v.s1 !== undefined && v.ss >= 0 && v.s1 >= 0 ? pkSpectrum(site, v.ss, v.s1, v.siteClass === undefined) : undefined);
 </script>
 
 <div class="al-sub" data-testid="pk-seismic-input">

@@ -4,12 +4,13 @@ import { internalPressureCoefficient } from '../cirsoc102/wind';
 import { msg, round } from '../message';
 import { MPH } from '../asce7/refs';
 import { PK_ADAPTER, WIND_DEFAULTS, type PkWindInput } from './inputs';
-import { G_RIGID, KD, MIN_ROOF_KNM2, MIN_WALL_KNM2, REF, basicSpeed, designPressure, groundElevationKe, kz, velocityPressure, wallCp } from './bcp-wind';
+import { G_RIGID, KD, MIN_ROOF_KNM2, MIN_WALL_KNM2, REF, basicSpeed, designPressure, groundElevationKe, kz, velocityPressure, wallCp, windInputRefusal } from './bcp-wind';
 
 export function pkLowRise(b: LowRiseBuilding, codeInputs: Readonly<Record<string, unknown>>): LowRiseWindResult {
   const wi = (codeInputs[PK_ADAPTER.wind] ?? {}) as PkWindInput;
-  const speed = basicSpeed(wi);
-  if (!speed) return { blocked: [msg('loads.pk.wind.blocked.speed')] };
+  const refusal = windInputRefusal(wi);
+  if (refusal) return { blocked: [refusal] };
+  const speed = basicSpeed(wi)!;
   const w = { V: speed.v, exposure: wi.exposure ?? WIND_DEFAULTS.exposure, kzt: wi.kzt ?? WIND_DEFAULTS.kzt, ke: wi.groundElevationM !== undefined ? groundElevationKe(wi.groundElevationM) : 1 };
   const h = referenceHeight(b);
   const q = (z: number) => velocityPressure(Math.max(z, 0), w) / 1000;

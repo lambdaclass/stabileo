@@ -55,7 +55,9 @@ export function planPkSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (!(tl > 0)) return block('loads.pk.seismic.blocked.tl');
   const keyX = ci.systemKey ?? SEISMIC_DEFAULTS.systemKey, keyY = ci.systemKeyY ?? keyX;
   for (const k of [keyX, keyY]) if (!Object.hasOwn(SYSTEMS, k)) return block('loads.pk.seismic.blocked.system', { system: k });
-  const period = PERIOD_PARAMETERS[ci.periodKey ?? SEISMIC_DEFAULTS.periodKey] ?? PERIOD_PARAMETERS.other!;
+  const badPeriod = invalidField(ci, { periodKey: (v) => typeof v === 'string' && Object.hasOwn(PERIOD_PARAMETERS, v) });
+  if (badPeriod) { sink.blockedKeys.push(badPeriod); return out; }
+  const period = PERIOD_PARAMETERS[ci.periodKey ?? SEISMIC_DEFAULTS.periodKey]!;
   const rc = riskOf(input);
   const ie = IMPORTANCE_SEISMIC[rc];
   const sdc = designCategory(sp.sds, sp.sd1, ci.s1, rc);
