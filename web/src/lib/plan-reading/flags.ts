@@ -8,7 +8,7 @@ export function flagShown(text: string): string {
   const bar = text.indexOf('|');
   const key = bar < 0 ? text : text.slice(0, bar);
   if (bar < 0) return t(key);
-  // A parameter written `use:<room use>` is shown as that use's name in the person's language.
-  const [p = '', q = ''] = text.slice(bar + 1).split('|').map((v) => (v.startsWith('use:') ? t(`planRead.use.${v.slice(4)}`) : v));
+  // A parameter written `use:<room use>` is shown as that use's name in the person's language, `t:<key>` as that key's text.
+  const [p = '', q = ''] = text.slice(bar + 1).split('|').map((v) => (v.startsWith('use:') ? t(`planRead.use.${v.slice(4)}`) : v.startsWith('t:') ? t(v.slice(2)) : v));
   return p ? tp(key, { p, q }) : t(key);
 }
