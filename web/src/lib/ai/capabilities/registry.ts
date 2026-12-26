@@ -1,7 +1,8 @@
 import { editModelSchema } from './edit-model';
 import { MATERIAL_INPUT_DOC } from './changes/define-material';
 import { SECTION_INPUT_DOC } from './changes/define-section';
-import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
+import { CREATE_SHED_TOOL } from './parametric';
+import { parametricToolDefinitions } from './parametric-tools';
 import { bridgeToolDefinition } from './bridge-tool';
 import { briefToolDefinition } from '../knowledge/brief';
 import { projectAids, type ProjectAids } from '../project-aids';
