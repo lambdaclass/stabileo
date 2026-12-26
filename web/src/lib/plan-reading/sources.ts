@@ -1,5 +1,5 @@
 import { parseCadDxf, cadImportProblem, coreBBox } from '../cad/parse';
-import { CAD_UNIT_SCALE } from '../cad/types';
+import { CAD_UNIT_KEY, CAD_UNIT_SCALE } from '../cad/types';
 import { suggestLayerMappings, extractArchPlan } from '../cad/classify';
 import { cadSegments } from '../model/underlay';
 import { drawingUnit } from '../pro/ai-building/dxf-template';
@@ -9,7 +9,10 @@ import { cluesOf, resolveRoomUses, type AiRoomClaim } from './room-uses';
 import { gapOpenings, wallsFromFaces, type FaceSeg } from './dxf-walls';
 import { floorBoxes, floorItems, floorOf, floorTitles, lineFloorBoxes } from './dxf-floors';
 import { unitFromDoors } from './units';
-import type { CadDocument } from '../cad/types';
+import type { CadDocument, CadEntity } from '../cad/types';
+import { flattenCad } from '../cad/flatten';
+import { openingInstances, withBlockEvidence } from './dxf-blocks';
+import { isFurnishing } from '../cad/block-names';
 import { newId } from './ops';
 import { ROOM_USES, type Certainty, type PlanFlag, type OpeningItem, type PlanItem, type PlanSheet, type Pt, type RegionItem, type RoomUse, type WallItem } from './types';
 
@@ -68,17 +71,30 @@ export interface DxfPart { sheet: PlanSheet; texts: Array<{ at: Pt; value: strin
 export function readDxf(text: string, name: string): { parts: DxfPart[] } | { refused: 'unreadable' | 'empty' } {
   let doc;
   try { doc = parseCadDxf(text, name); } catch { return { refused: 'unreadable' }; }
-  const problem = cadImportProblem(doc);
+  return readCadDoc(doc, name);
+}
+
+/** `readDxf` for a drawing already read, from a DXF or a DWG (`readCadFile`). */
+export function readCadDoc(source: CadDocument, name: string): { parts: DxfPart[] } | { refused: 'unreadable' | 'empty' } {
+  const problem = cadImportProblem(source);
   if (problem) return { refused: problem === 'emptyFile' ? 'empty' : 'unreadable' };
-  const unit = drawingUnit(doc);
-  const mappings = suggestLayerMappings(doc, unit);
+  const unit = drawingUnit(source);
+  const mappings = suggestLayerMappings(source, unit);
+  const roles = new Map(mappings.map((m) => [m.layer, m.role]));
+  // Blocks drawn through, each piece on the layer it shows on; a column symbol stays one column.
+  const flat = flattenCad(source, { keep: (_insert, layer) => roles.get(layer) === 'column' });
+  const doc: CadDocument = { ...source, entities: flat.entities };
   const plan = extractArchPlan(doc, mappings, unit);
   const k = CAD_UNIT_SCALE[unit];
   const items: PlanItem[] = [];
-  const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), k);
-  const arcs = doc.entities.flatMap((e) => (e.kind === 'arc' ? [{ c: [e.center.x * k, e.center.y * k] as Pt, r: e.r * k, sweepDeg: ((((e.endAngle - e.startAngle) * 180) / Math.PI) % 360 + 360) % 360 }] : []));
+  const blocks = openingInstances(source, flat, k);
+  const walls = dxfWalls(doc, new Set(mappings.filter((m) => m.role === 'wall').map((m) => m.layer)), k, blocks.pieces);
+  // A sofa's or a toilet's arc beside a gap is not a door's swing.
+  const furnishing = (e: CadEntity) => isFurnishing(e.layer) || (flat.origin.get(e)?.blocks.some(isFurnishing) ?? false);
+  const arcs = doc.entities.flatMap((e) => (e.kind === 'arc' && !furnishing(e) ? [{ c: [e.center.x * k, e.center.y * k] as Pt, r: e.r * k, sweepDeg: ((((e.endAngle - e.startAngle) * 180) / Math.PI) % 360 + 360) % 360 }] : []));
   const guessed = unitFromDoors(arcs.filter((c) => c.sweepDeg >= 60 && c.sweepDeg <= 120).map((c) => c.r / k));
-  const openings = gapOpenings(walls, arcs).map((o): OpeningItem => ({ id: newId('o'), kind: o.kind, a: o.a, b: o.b, certainty: o.certainty, source: 'code' }));
+  const openings = withBlockEvidence(gapOpenings(walls, arcs), blocks.instances, walls)
+    .map((o): OpeningItem => ({ id: newId('o'), kind: o.kind, a: o.a, b: o.b, certainty: o.certainty, source: 'code', ...(o.note ? { note: o.note } : {}) }));
   items.push(...walls, ...openings, ...dxfStairs(doc, k));
   for (const c of plan.columns) items.push({ id: newId('c'), kind: 'column', at: [c.at.x, c.at.y], ...(c.b ? { bM: c.b } : {}), ...(c.h ? { hM: c.h } : {}), ...(c.mark ? { label: c.mark } : {}), certainty: 'read', source: 'code' });
   for (const g of plan.gridLines) items.push({ id: newId('g'), kind: 'grid', a: [g.a.x, g.a.y], b: [g.b.x, g.b.y], certainty: 'read', source: 'code' });
@@ -94,9 +110,12 @@ export function readDxf(text: string, name: string): { parts: DxfPart[] } | { re
     const hint = part?.title ? { name: part.title } : undefined;
     let sheet: PlanSheet = {
       id: newId('s'), name: sheetName, role: part?.role ?? 'plan',
-      source: { kind: 'dxf', fileName: name, lines: lines.xy, lineLayers: lines.layer, layerNames, ...(part ? { part: part.n } : {}) },
+      source: { kind: 'dxf', fileName: name, ...(doc.origin?.format === 'dwg' ? { format: 'dwg' as const } : {}), lines: lines.xy, lineLayers: lines.layer, layerNames, ...(part ? { part: part.n } : {}) },
       scale: { metresPerUnit: 1, by: 'dxf', unit, ...(guessed && guessed !== unit ? { suggestedUnit: guessed } : {}) },
-      items: own, flags: guessed && guessed !== unit ? [flag('planRead.flag.unitSuggest')] : [], ...(hint ? { levelHint: hint } : {}),
+      items: own, flags: [
+        ...(guessed && guessed !== unit ? [flag('planRead.flag.unitSuggest')] : []),
+        ...(source.suggestedUnit && source.suggestedUnit !== unit ? [flag(`planRead.flag.unitDeclared|t:${CAD_UNIT_KEY[source.suggestedUnit]}|t:${CAD_UNIT_KEY[unit]}`)] : []),
+      ], ...(hint ? { levelHint: hint } : {}),
     };
     sheet = withRooms(sheet, ownLabels, 1);
     sheet = { ...sheet, items: stairsFromRooms(sheet.items) };
@@ -299,11 +318,11 @@ const PAIRED_DRAWING = 0.5;
  * in a drawing of double-line walls the faces left over are ends, jambs and returns, and only a long
  * one is kept, to check. A drawing of single-line walls keeps every line.
  */
-function straightLines(doc: CadDocument, layers: ReadonlySet<string>, k: number): FaceSeg[] {
+function straightLines(doc: CadDocument, layers: ReadonlySet<string>, k: number, skip?: ReadonlyMap<CadEntity, unknown>): FaceSeg[] {
   const out: FaceSeg[] = [];
   const p = (q: { x: number; y: number }): Pt => [q.x * k, q.y * k];
   for (const e of doc.entities) {
-    if (!layers.has(e.layer)) continue;
+    if (!layers.has(e.layer) || skip?.has(e)) continue;
     if (e.kind === 'line') out.push({ a: p(e.a), b: p(e.b) });
     else if (e.kind === 'polyline') {
       const n = e.closed ? e.pts.length : e.pts.length - 1;
@@ -314,8 +333,9 @@ function straightLines(doc: CadDocument, layers: ReadonlySet<string>, k: number)
 }
 
 
-function dxfWalls(doc: CadDocument, layers: ReadonlySet<string>, k: number): WallItem[] {
-  const { walls, leftover, pairedShare } = wallsFromFaces(straightLines(doc, layers, k));
+/** `skip`: pieces of door and window blocks, which are not walls whatever layer they show on. */
+function dxfWalls(doc: CadDocument, layers: ReadonlySet<string>, k: number, skip?: ReadonlyMap<CadEntity, unknown>): WallItem[] {
+  const { walls, leftover, pairedShare } = wallsFromFaces(straightLines(doc, layers, k, skip));
   const double = pairedShare >= PAIRED_DRAWING;
   const items: WallItem[] = [
     ...walls.map((w): WallItem => ({ id: newId('w'), kind: 'wall', a: w.a, b: w.b, thicknessM: w.thicknessM, bearing: 'unknown', certainty: 'read', source: 'code' })),

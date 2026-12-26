@@ -27,8 +27,7 @@
   import AiChatHistory from './ai/AiChatHistory.svelte';
   import { planReading } from '../lib/plan-reading/store.svelte';
   import { planHandoff } from '../lib/plan-reading/handoff.svelte';
-  import { planFileKind } from '../lib/plan-reading/ingest';
-  import { dxfAttachment } from '../lib/ai/dxf-attachment';
+  import { planFileKind } from '../lib/plan-reading/file-kind';
   import { draftBuilding } from '../lib/pro/ai-building/draft';
   import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
   import AiComposer from './ai/AiComposer.svelte';
@@ -149,7 +148,9 @@
   const takesImages = $derived(aiTakesImages());
   let dragging = $state(false);
 
-  $effect(() => { tray.dxfReader = now.inPro ? dxfAttachment : null; });
+  // The drawing reader loads with the first drawing attached, not with the chat.
+  const readDrawing = (file: File) => import('../lib/ai/dxf-attachment').then((m) => m.dxfAttachment(file));
+  $effect(() => { tray.dxfReader = now.inPro ? readDrawing : null; });
 
   const readsPlans = $derived(__PUBLIC_FEATURES__.planReading && now.inPro);
 

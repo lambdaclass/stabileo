@@ -1,10 +1,12 @@
 <script lang="ts">
   import { t, tp } from '../../lib/i18n';
   import { planFileKind, type IngestProgress } from '../../lib/plan-reading/ingest';
+  import InfoTip from '../InfoTip.svelte';
 
   let {
     files = $bindable(),
     brief = $bindable(),
+    vectorOnly = $bindable(false),
     aiReady,
     progress,
     error,
@@ -13,6 +15,7 @@
   }: {
     files: File[];
     brief: string;
+    vectorOnly?: boolean;
     aiReady: boolean;
     progress: IngestProgress | null;
     error: string | null;
@@ -32,7 +35,9 @@
     files = [...files, ...ok.filter((f) => !names.has(f.name))].slice(0, 8);
   }
 
-  const needsAi = $derived(files.some((f) => planFileKind(f) !== 'dxf'));
+  const isCad = (f: File) => planFileKind(f) === 'dxf' || planFileKind(f) === 'dwg';
+  const needsAi = $derived(files.some((f) => !isCad(f)));
+  const anyCad = $derived(files.some(isCad));
   let startedAt = $state(0);
   let now = $state(0);
   $effect(() => {
@@ -67,7 +72,7 @@
     <strong>{t('planRead.load.drop')}</strong>
     <span>{t('planRead.load.kinds')}</span>
   </button>
-  <input bind:this={picker} type="file" multiple accept=".dxf,.pdf,image/png,image/jpeg,image/webp" hidden onchange={(e) => { take(e.currentTarget.files); e.currentTarget.value = ''; }} data-testid="plan-load-input" />
+  <input bind:this={picker} type="file" multiple accept=".dxf,.dwg,.pdf,image/png,image/jpeg,image/webp" hidden onchange={(e) => { take(e.currentTarget.files); e.currentTarget.value = ''; }} data-testid="plan-load-input" />
 
   {#if refused.length}<p class="pk-warn">{tp('planRead.load.refused', { names: refused.join(', ') })}</p>{/if}
 
@@ -90,6 +95,15 @@
   </label>
 
   {#if needsAi && !aiReady}<p class="pk-warn">{t('planRead.load.noAi')}</p>{/if}
+  {#if anyCad && aiReady}
+    <label class="vector" data-testid="plan-load-vector">
+      <input type="checkbox" bind:checked={vectorOnly} disabled={!!progress} />
+      <span>{t('planRead.load.vectorOnly')}</span>
+      <InfoTip text={t('planRead.load.vectorOnlyTip')} />
+    </label>
+  {:else if anyCad}
+    <p class="pk-hint" data-testid="plan-load-vector-noai">{t('planRead.load.vectorNoAi')}</p>
+  {/if}
   {#if error}<p class="pk-warn" role="alert">{error}</p>{/if}
 
   <div class="actions">
@@ -109,6 +123,7 @@
               {:else}<span class="spinner" aria-hidden="true"></span>{/if}
               <span class="sname">{s.name}</span>
               <span class="sstate">{t(`planRead.load.state.${s.state}`)}</span>
+              {#if s.vision}<span class="vision" data-testid="plan-load-vision" data-vision={s.vision}>{t(`planRead.load.vision.${s.vision}`)}</span>{/if}
               {#if s.counts && (s.state === 'writing' || s.state === 'done')}<span class="counts">{tp('planRead.load.counts', s.counts)}</span>{/if}
               {#if s.error}<span class="serr" role="alert">{s.error}</span>{/if}
             </li>
@@ -125,6 +140,8 @@
 </div>
 
 <style>
+  .vision { color: var(--st-text-3); font-size: 0.66rem; }
+  .vector { display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--st-text-2); }
   .load { max-width: 560px; margin: 0 auto; padding: 2.5rem 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
   .intro h2 { margin: 0 0 0.3rem; font-size: 1rem; font-weight: 600; color: var(--st-text); }
   .intro p { margin: 0; font-size: 0.74rem; line-height: 1.5; color: var(--st-text-2); }

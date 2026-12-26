@@ -99,6 +99,8 @@ export function blockers(r: PlanReading): Array<{ key: string; sheetId?: string 
   if (!r.levels.length) out.push({ key: 'planRead.block.noLevels' });
   for (const l of r.levels) if (!l.sheetId || !r.sheets.some((s) => s.id === l.sheetId)) out.push({ key: 'planRead.block.levelWithoutSheet' });
   for (const s of alignmentUnchecked(r)) out.push({ key: 'planRead.block.alignCheck', sheetId: s.id });
+  // A file of the batch that could not be read leaves the reading partial until the engineer settles its flag.
+  for (const s of r.sheets) if (s.flags.some((f) => !f.resolved && f.text.startsWith('planRead.flag.unreadable'))) out.push({ key: 'planRead.block.unreadable', sheetId: s.id });
   return out;
 }
 

@@ -69,13 +69,18 @@ describe('parseCadDxf — CadDocument IR', () => {
     else throw new Error('expected polyline');
   });
 
-  it('suggests mm for $INSUNITS=4 and null for unknown units (with warning)', () => {
+  it('suggests mm for $INSUNITS=4, inches and feet for 1 and 2, and null for unknown units (with warning)', () => {
     const mm = parseCadDxf(buildDxf({ insunits: 4, entities: dxfLine('A', 0, 0, 1, 1) }), 'x.dxf');
     expect(mm.suggestedUnit).toBe('mm');
 
     const inches = parseCadDxf(buildDxf({ insunits: 1, entities: dxfLine('A', 0, 0, 1, 1) }), 'x.dxf');
-    expect(inches.suggestedUnit).toBeNull();
-    expect(inches.warnings).toContain('insunitsUnknown:1');
+    expect(inches.suggestedUnit).toBe('in');
+    expect(inches.warnings).not.toContain('insunitsUnknown:1');
+    expect(parseCadDxf(buildDxf({ insunits: 2, entities: dxfLine('A', 0, 0, 1, 1) }), 'x.dxf').suggestedUnit).toBe('ft');
+
+    const miles = parseCadDxf(buildDxf({ insunits: 3, entities: dxfLine('A', 0, 0, 1, 1) }), 'x.dxf');
+    expect(miles.suggestedUnit).toBeNull();
+    expect(miles.warnings).toContain('insunitsUnknown:3');
   });
 
   it('counts entities per layer, including layers missing from the table', () => {
@@ -132,7 +137,7 @@ describe('parseCadDxf — CadDocument IR', () => {
   });
 
   it('names unsupported file kinds honestly', () => {
-    expect(unsupportedFileKind('plano.dwg')).toBe('dwg');
+    expect(unsupportedFileKind('plano.dwg')).toBeNull();
     expect(unsupportedFileKind('plano.svg')).toBe('svg');
     expect(unsupportedFileKind('plano.pdf')).toBe('pdf');
     expect(unsupportedFileKind('plano.dxf')).toBeNull();

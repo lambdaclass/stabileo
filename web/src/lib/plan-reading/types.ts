@@ -41,6 +41,10 @@ export interface SheetScale {
 export interface SheetSource {
   kind: 'image' | 'pdf' | 'dxf';
   fileName: string;
+  /** A drawing to scale read from a DWG; absent for a DXF. */
+  format?: 'dwg';
+  /** A drawing to scale read by the code alone, or also by the AI looking at a picture of it. */
+  readBy?: 'drawing' | 'drawingAndPicture';
   page?: number;
   image?: string;
   widthPx?: number;

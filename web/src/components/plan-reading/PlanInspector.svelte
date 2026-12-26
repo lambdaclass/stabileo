@@ -3,6 +3,7 @@
   import { area, dist } from '../../lib/plan-reading/geometry';
   import { ROOM_USES, REGION_KINDS, type PlanItem, type PlanSheet, type Pt, type RegionItem } from '../../lib/plan-reading/types';
   import { PLAN_UNITS, type PlanUnit } from '../../lib/plan-reading/units';
+  import { flagShown } from '../../lib/plan-reading/flags';
   import PlanStairCard from './PlanStairCard.svelte';
   import type { TopStair } from '../../lib/plan-reading/stair-study';
 
@@ -141,6 +142,7 @@
           {/each}
         </div>
         <span class="pk-hint">{t(`planRead.source.${one.source}`)}</span>
+        {#if one.note?.startsWith('planRead.')}<span class="pk-hint why" data-testid="plan-item-note">{flagShown(one.note)}</span>{/if}
       </div>
       <div class="pk-row pk-row-end"><button type="button" class="pk-btn" onclick={() => onDelete([one.id])} data-testid="plan-insp-delete">{t('planRead.delete')}</button></div>
     </section>
@@ -171,8 +173,9 @@
         {/if}
       {/if}
       <dl>
+        {#if sheet.source.readBy}<dt>{t('planRead.f.readBy')}</dt><dd data-testid="plan-read-by">{t(`planRead.readBy.${sheet.source.readBy}`)}</dd>{/if}
         <dt>{t('planRead.f.scale')}</dt>
-        <dd class:missing={!k} data-testid="plan-scale">{k ? t(`planRead.scaleBy.${sheet.scale.by}`) : t('planRead.noScaleShort')}</dd>
+        <dd class:missing={!k} data-testid="plan-scale">{k ? t(`planRead.scaleBy.${sheet.scale.by === 'dxf' && sheet.source.format === 'dwg' ? 'dwg' : sheet.scale.by}`) : t('planRead.noScaleShort')}</dd>
         {#if sheet.scale.spread !== undefined}<dt>{t('planRead.f.spread')}</dt><dd class:missing={sheet.scale.spread > 0.05}>{fmt(sheet.scale.spread * 100, 1)} %</dd>{/if}
         <dt>{t('planRead.f.rooms')}</dt><dd>{rooms.length}</dd>
         {#if totalM2 !== null}<dt>{t('planRead.f.roomArea')}</dt><dd>{fmt(totalM2, 1)} m²</dd>{/if}
@@ -196,6 +199,7 @@
   dd { margin: 0; color: var(--st-text); font-family: var(--st-mono); text-align: right; }
   dd.missing { color: var(--st-warn); }
   .certainty { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.4rem 0 0.6rem; }
+  .why { color: var(--st-warn); }
   .cal .pk-row { margin-top: 0.4rem; }
   .suggest { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem; margin-bottom: 0.45rem; border: 1px solid var(--st-warn); border-radius: var(--st-radius); background: var(--st-warn-bg); font-size: 0.7rem; color: var(--st-text); }
   .suggest .pk-btn { align-self: flex-start; }
