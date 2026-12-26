@@ -14480,6 +14480,7 @@ const pt: Translations = {
   "ai.site.systems": "{x} em X e {y} em Y",
   "ai.site.windFriction": "Não foi carregado o atrito do vento em paredes e cobertura (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Pressões para a estrutura principal. Telhas, fixações e as pressões locais de bordas e cantos são verificadas à parte.",
+  "ai.site.windSteps": "As faixas de parede entre uma cobertura e a mais baixa ao lado foram carregadas como paredes externas, sem contar abrigo.",
   "ai.site.windMonoTall": "uma cobertura de uma água com altura {ratio} vezes a largura fica fora da tabela da norma, que vai até {limit}",
   "ai.site.windNoInternal": "A norma não dá pressão interna para um edifício fechado: não foi carregada.",
   "ai.site.windOneCase": "Vento nas quatro direções com as pressões completas. Não foram gerados os casos com torção nem na diagonal.",

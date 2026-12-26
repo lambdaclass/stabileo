@@ -13187,6 +13187,7 @@ const hu: Translations = {
   "ai.site.systems": "X irányban {x}, Y irányban {y}",
   "ai.site.windFriction": "A szél súrlódása a falakon és a tetőn nincs terhelve (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Nyomások a fő tartószerkezetre. A lemezeket, a rögzítéseket, valamint a szélek és sarkok helyi nyomásait külön kell ellenőrizni.",
+  "ai.site.windSteps": "Egy tető és a mellette lévő alacsonyabb közötti falsávokat külső falként terheltük, árnyékolás figyelembevétele nélkül.",
   "ai.site.windMonoTall": "a szélességénél {ratio}-szer magasabb félnyeregtető kívül esik a szabvány táblázatán, amely {limit} értékig tart",
   "ai.site.windNoInternal": "A szabvány zárt épületre nem ad belső nyomást: nem került a modellre.",
   "ai.site.windOneCase": "Szél a négy irányból teljes nyomásokkal. A csavarásos és az átlós esetek nem készültek el.",

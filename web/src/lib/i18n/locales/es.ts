@@ -14827,6 +14827,7 @@ const es: Record<string, string> = {
   "ai.site.systems": "{x} en X y {y} en Y",
   "ai.site.windFriction": "No se cargó el rozamiento del viento sobre muros y cubierta (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Presiones para la estructura principal. Chapas, fijaciones y las presiones locales de bordes y esquinas se verifican aparte.",
+  "ai.site.windSteps": "Las franjas de pared entre un techo y el más bajo de al lado se cargaron como paredes exteriores, sin contar resguardo.",
   "ai.site.windMonoTall": "una cubierta a un agua con altura {ratio} veces el ancho queda fuera de la tabla del reglamento, que llega a {limit}",
   "ai.site.windNoInternal": "El reglamento no da presión interior para un edificio cerrado: no se cargó.",
   "ai.site.windOneCase": "Viento en las cuatro direcciones con las presiones completas. No se generaron los casos con torsión ni en diagonal.",

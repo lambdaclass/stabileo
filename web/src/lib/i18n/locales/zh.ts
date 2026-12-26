@@ -14385,6 +14385,7 @@ const zh: Translations = {
   "ai.site.systems": "X 向 {x}，Y 向 {y}",
   "ai.site.windFriction": "未加载风对墙面和屋面的摩擦力（EN 1991-1-4 §7.5）。",
   "ai.site.windMain": "压力用于主体结构。压型板、连接件以及边缘和角部的局部压力需另行验算。",
+  "ai.site.windSteps": "屋面与相邻较低屋面之间的墙带按外墙加载，未计遮挡。",
   "ai.site.windMonoTall": "高度为宽度 {ratio} 倍的单坡屋面超出规范表格，表格上限为 {limit}",
   "ai.site.windNoInternal": "规范未给出封闭建筑的内压：未加载。",
   "ai.site.windOneCase": "四个方向的风，按全部压力加载。未生成带扭转和斜向的工况。",

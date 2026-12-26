@@ -13747,6 +13747,7 @@ const nl: Translations = {
   "ai.site.systems": "{x} in X en {y} in Y",
   "ai.site.windFriction": "De windwrijving langs wanden en dak is niet aangebracht (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Drukken voor de hoofddraagconstructie. Beplating, bevestigingen en de plaatselijke drukken bij randen en hoeken worden apart getoetst.",
+  "ai.site.windSteps": "De wandstroken tussen een dak en het lagere ernaast zijn belast als buitenwanden, zonder beschutting mee te rekenen.",
   "ai.site.windMonoTall": "een lessenaarsdak met een hoogte van {ratio} keer de breedte valt buiten de tabel van de norm, die tot {limit} gaat",
   "ai.site.windNoInternal": "De norm geeft geen inwendige druk voor een gesloten gebouw: er is geen aangebracht.",
   "ai.site.windOneCase": "Wind in de vier richtingen met volledige drukken. De gevallen met torsie en in de diagonaal zijn niet gegenereerd.",

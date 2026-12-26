@@ -13785,6 +13785,7 @@ const fr: Translations = {
   "ai.site.systems": "{x} en X et {y} en Y",
   "ai.site.windFriction": "Le frottement du vent sur les murs et la toiture n'a pas été chargé (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Pressions pour la structure principale. Bacs, fixations et pressions locales des bords et des angles se vérifient à part.",
+  "ai.site.windSteps": "Les bandes de paroi entre une toiture et celle, plus basse, d'à côté ont été chargées comme des parois extérieures, sans compter d'abri.",
   "ai.site.windMonoTall": "une toiture à un versant de hauteur {ratio} fois sa largeur sort du tableau de la norme, qui va jusqu'à {limit}",
   "ai.site.windNoInternal": "La norme ne donne pas de pression intérieure pour un bâtiment fermé : aucune n'a été chargée.",
   "ai.site.windOneCase": "Vent dans les quatre directions avec les pressions complètes. Les cas avec torsion et en diagonale n'ont pas été générés.",

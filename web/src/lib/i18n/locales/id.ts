@@ -20355,6 +20355,7 @@ const id: Translations = {
   "ai.site.systems": "{x} di X dan {y} di Y",
   "ai.site.windFriction": "Gesekan angin pada dinding dan atap tidak dibebankan (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Tekanan untuk struktur utama. Penutup, pengencang, dan tekanan lokal di tepi dan sudut diperiksa terpisah.",
+  "ai.site.windSteps": "Jalur dinding antara satu atap dan atap yang lebih rendah di sebelahnya dibebani sebagai dinding luar, tanpa memperhitungkan perlindungan.",
   "ai.site.windMonoTall": "atap satu kemiringan setinggi {ratio} kali lebarnya berada di luar tabel standar, yang sampai {limit}",
   "ai.site.windNoInternal": "Standar tidak memberi tekanan dalam untuk bangunan tertutup: tidak dibebankan.",
   "ai.site.windOneCase": "Angin dari empat arah dengan tekanan penuh. Kasus dengan torsi dan arah diagonal tidak dibuat.",

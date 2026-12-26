@@ -20355,6 +20355,7 @@ const ja: Translations = {
   "ai.site.systems": "X 方向は {x}、Y 方向は {y}",
   "ai.site.windFriction": "壁と屋根に沿う風の摩擦は載荷していません（EN 1991-1-4 §7.5）。",
   "ai.site.windMain": "主架構用の風圧です。外装材、留め具、端部と隅部の局部風圧は別途検定してください。",
+  "ai.site.windSteps": "屋根と隣の低い屋根との間の壁面は、遮蔽を考慮せず外壁として載荷しました。",
   "ai.site.windMonoTall": "高さが幅の {ratio} 倍の片流れ屋根は、{limit} までの規準の表の範囲外です",
   "ai.site.windNoInternal": "規準は閉鎖型建物の内圧を定めていないため、載荷していません。",
   "ai.site.windOneCase": "4 方向の風を全風圧で載荷しました。ねじりを伴うケースと斜め方向は生成していません。",

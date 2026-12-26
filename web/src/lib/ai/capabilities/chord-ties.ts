@@ -96,7 +96,18 @@ export function withChordTies(input: Json, t: Topology, clearHeight: number): Js
     }
   }
   if (!added.some((e) => e.sectionId === sectionId)) return json;
-  return { ...json, sections: [...json.sections, tieSection(sectionId)], elements: [...json.elements, ...added] };
+  const elements = [...json.elements, ...added], sections = [...json.sections, tieSection(sectionId)];
+  if (frames.length > 2) return { ...json, sections, elements };
+  // With one bay, the roof's weight slackens every tension-only cross at once and nothing holds the
+  // tops of the trusses along the building: the middle cross is of struts.
+  const middle = (stations[0]! + stations.at(-1)!) / 2, x = [...chosen].reduce((best, v) => (Math.abs(v - middle) < Math.abs(best - middle) ? v : best));
+  const [y0, y1] = [frames[0]!, frames[1]!], pair = (a: number, b: number) => `${Math.min(a, b)}-${Math.max(a, b)}`;
+  const stiff = new Set([pair(topAt(x, y0)!.id, bottomAt(x, y1)!.id), pair(bottomAt(x, y0)!.id, topAt(x, y1)!.id)]);
+  return { ...json, sections, elements: elements.map((e) => {
+    if (!stiff.has(pair(e.nodeI, e.nodeJ))) return e;
+    const { behaviour: _slack, ...strut } = e;
+    return { ...strut, sectionId };
+  }) };
 }
 
 /**
@@ -107,7 +118,7 @@ export function withChordTies(input: Json, t: Topology, clearHeight: number): Js
 export function eaveBracesToBearing(json: Json, t: Topology, clearHeight: number): Json {
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-4;
   const at = new Map(json.nodes.map((n) => [n.id, n]));
-  const headAt = (x: number, y: number) => json.nodes.find((n) => near(n.x, x) && near(n.y, y) && near(n.z, clearHeight));
+  const headAt = (x: number, y: number, below: number) => json.nodes.filter((n) => near(n.x, x) && near(n.y, y) && n.z > clearHeight - 1e-4 && n.z < below - 0.05).reduce<Json['nodes'][number] | undefined>((top, n) => (top && top.z > n.z ? top : n), undefined);
   let changed = false;
   const elements = json.elements.map((e, k) => {
     if (t.members[k]?.role !== 'bracing') return e;
@@ -115,7 +126,7 @@ export function eaveBracesToBearing(json: Json, t: Topology, clearHeight: number
     if (!near(a.x, b.x) || near(a.y, b.y)) return e;
     const [low, high] = a.z < b.z ? [a, b] : [b, a];
     if (low.z > 1e-4 || high.z <= clearHeight + 0.05) return e;
-    const head = headAt(low.x, low.y);
+    const head = headAt(low.x, low.y, high.z);
     if (!head) return e;
     changed = true;
     return low === a ? { ...e, nodeI: head.id } : { ...e, nodeJ: head.id };

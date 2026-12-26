@@ -296,6 +296,13 @@ function craneOf(raw: unknown, spans = 1): ShedParams['crane'] {
   };
 }
 
+/** How many pieces a geometry is in, its members taken as what joins its nodes. */
+function parts({ nodes, members }: Topology): number {
+  const top = nodes.map((_, k) => k), find = (k: number): number => { while (top[k] !== k) k = top[k] = top[top[k]!]!; return k; };
+  for (const m of members) top[find(m.a)] = find(m.b);
+  return new Set(members.map((m) => find(m.a))).size;
+}
+
 /** Below this a building's dimension is a slip, m. */
 const LEAST_LENGTH_M = 0.1;
 const MAX_COLUMN_PANELS = 60;
@@ -338,6 +345,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   };
   for (const [name, v] of [['span_m', spanM], ['bay_m', params.bayM], ['clear_height_m', params.clearHeightM]] as const) if (!(v >= LEAST_LENGTH_M)) fail(`${name} must be at least ${LEAST_LENGTH_M} m`);
   if (!(params.column.divisions >= 1 && params.column.divisions <= MAX_COLUMN_PANELS)) fail(`columns.panels must be between 1 and ${MAX_COLUMN_PANELS}`);
+  if (!params.purlins && params.truss.kind !== 'rolledPortal') fail('purlins: false leaves the trusses with nothing between frames to hold their nodes upright, and no analysis solves that. Keep the purlins (they also stand for roof panels that span between trusses), or give truss.kind "rolledPortal", whose rafters stand without them');
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
   // Without a capacity no crane case is made (the draft asks for it), so there is nothing to count.
   const loaded = !!params.crane?.capacityT && o.dead_load !== null;
@@ -347,6 +355,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   if (loaded) craneConsistent(params.crane!);
   problems(validateShedParams(params) as never);
   const topology = finite(generateShed(params));
+  if (parts(topology) > 1) fail('with neither purlins nor eave beams, the frames outside the braced bays are joined to nothing: keep eave_beams (or the purlins), or give bracing.bays "all"');
   const aids = opts.aids ?? projectAids();
   const site = opts.site ?? parseSite(o.site, aids.site.codes);
   const concrete = columnsOf === 'concrete' ? concreteColumns(columns, params.clearHeightM, aids.concreteGrade, aids.region) : undefined;
@@ -466,7 +475,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const purlins = g.json.elements.filter((_, k) => carriesRoof(topology.members[k]));
   if (purlins.length) {
     const lineOf = (e: (typeof purlins)[number]) => nodes.get(e.nodeI)!;
-    const stations = [...new Map(purlins.map((e) => { const n = lineOf(e); return [`${n.x.toFixed(3)}:${n.z.toFixed(3)}`, n]; })).values()].sort((a, b) => a.x - b.x);
+    const stations = [...new Map(purlins.map((e) => { const n = lineOf(e); return [`${n.x.toFixed(3)}:${n.z.toFixed(3)}`, n]; })).values()].sort(across);
     const widths = tributaries(stations.map((n) => [n.x, n.z] as [number, number]));
     for (const e of purlins) {
       const n = lineOf(e);
@@ -479,7 +488,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
     const frameYs = [...new Set(top.map((n) => +n.y.toFixed(3)))].sort((a, b) => a - b);
     const along = frameYs.length > 1 ? tributaries(frameYs.map((y) => [y, 0] as [number, number])).plan : [spec.spacingM ?? 5];
     for (const y of frameYs) {
-      const row = top.filter((n) => Math.abs(n.y - y) < 1e-3).sort((a, b) => a.x - b.x);
+      const row = top.filter((n) => Math.abs(n.y - y) < 1e-3).sort(across);
       const w = tributaries(row.map((n) => [n.x, n.z] as [number, number]));
       const wy = along[frameYs.indexOf(y)]!;
       row.forEach((n, k) => {
@@ -541,14 +550,20 @@ export function designedAsBuilt(json: GeneratedModel['json'], t: Topology): Gene
   };
 }
 
-/** Each station's share of the line through them: half the way to each neighbour, along the slope and in plan. */
+/** Across the building, and where one roof ends over the start of the next, the one that ends before. */
+const across = (a: { x: number; z: number }, b: { x: number; z: number }): number => (Math.abs(a.x - b.x) < 1e-6 ? b.z - a.z : a.x - b.x);
+
+/** Each station's share of the line through them: half the way to each neighbour, along the slope and in plan, with no roof straight up from one to the next. */
 function tributaries(points: Array<[number, number]>): { slope: number[]; plan: number[] } {
-  const seg = points.slice(1).map((p, k) => ({ slope: Math.hypot(p[0] - points[k]![0], p[1] - points[k]![1]), plan: Math.abs(p[0] - points[k]![0]) }));
+  const seg = points.slice(1).map((p, k) => {
+    const plan = Math.abs(p[0] - points[k]![0]);
+    return plan < 1e-6 ? { slope: 0, plan: 0 } : { slope: Math.hypot(plan, p[1] - points[k]![1]), plan };
+  });
   const at = (k: number, key: 'slope' | 'plan') => ((seg[k - 1]?.[key] ?? 0) + (seg[k]?.[key] ?? 0)) / 2;
   return { slope: points.map((_, k) => at(k, 'slope')), plan: points.map((_, k) => at(k, 'plan')) };
 }
 
-/** The panel points of each frame's roof line: the nodes of its chords and rafters with none of them above. */
+/** The panel points of each frame's roof line: the nodes where a chord or a rafter goes on to a side with none of them above it on that side. */
 function topChordNodes(g: GeneratedModel, t: Topology) {
   const at = new Map(g.json.nodes.map((n) => [n.id, n])), frames = new Map<string, Array<[Node, Node]>>();
   type Node = (typeof g.json.nodes)[number];
@@ -558,7 +573,9 @@ function topChordNodes(g: GeneratedModel, t: Topology) {
     const y = a.y.toFixed(3);
     (frames.get(y) ?? frames.set(y, []).get(y)!).push(a.x < b.x ? [a, b] : [b, a]);
   });
-  return [...frames.values()].flatMap((bars) => [...new Set(bars.flat())].filter((n) => !bars.some(([a, b]) => n.x > a.x - 1e-6 && n.x < b.x + 1e-6 && a.z + ((b.z - a.z) * (n.x - a.x)) / (b.x - a.x) > n.z + 1e-6)));
+  const open = (bars: Array<[Node, Node]>, n: Node, side: 1 | -1) => bars.some(([a, b]) => (side > 0 ? a : b) === n)
+    && !bars.some(([a, b]) => a.x < n.x + side * 1e-6 && b.x > n.x + side * 1e-6 && a.z + ((b.z - a.z) * (n.x - a.x)) / (b.x - a.x) > n.z + 1e-6);
+  return [...frames.values()].flatMap((bars) => [...new Set(bars.flat())].filter((n) => open(bars, n, 1) || open(bars, n, -1)));
 }
 
 /**

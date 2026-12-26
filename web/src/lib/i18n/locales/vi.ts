@@ -20355,6 +20355,7 @@ const vi: Translations = {
   "ai.site.systems": "{x} theo X và {y} theo Y",
   "ai.site.windFriction": "Chưa đặt lực ma sát của gió dọc tường và mái (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Áp lực dùng cho kết cấu chính. Tấm lợp, liên kết và áp lực cục bộ ở mép và góc được kiểm tra riêng.",
+  "ai.site.windSteps": "Dải tường giữa một mái và mái thấp hơn bên cạnh được đặt tải như tường ngoài, không xét che chắn.",
   "ai.site.windMonoTall": "mái một dốc có chiều cao bằng {ratio} lần chiều rộng nằm ngoài bảng của tiêu chuẩn, vốn chỉ đến {limit}",
   "ai.site.windNoInternal": "Tiêu chuẩn không cho áp lực trong của nhà kín: chưa đặt.",
   "ai.site.windOneCase": "Gió theo bốn hướng với áp lực đầy đủ. Chưa tạo các trường hợp có xoắn và theo phương chéo.",

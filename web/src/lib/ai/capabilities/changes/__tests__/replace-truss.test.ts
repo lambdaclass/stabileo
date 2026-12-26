@@ -64,6 +64,8 @@ describe('the trusses of a shed asked for as solid-web beams', () => {
     ['on latticed columns', { section: 'IPE 500' }, { columns: { kind: 'lattice' } }],
     ['over two spans', TAPER, { spans: 2 }],
     ['in place of parallel chords', TAPER, { truss: { kind: 'parallelChord', depth_m: 1.5 } }],
+    ['of one slope', TAPER, { truss: { kind: 'trapezoidal', monopitch: true } }],
+    ['of one slope with parallel chords', { section: 'IPE 500' }, { truss: { kind: 'parallelChord', depth_m: 1.5, monopitch: true } }],
   ])('%s: every load stays, where it was, and the building solves', async (_n, data, over: { columns?: object; spans?: number; truss?: object }) => {
     build({ ...SHED, ...over, site: SITE });
     const before = await resultants(), was = now(), had = roofParts(was as never, true).trusses.length;
@@ -74,7 +76,7 @@ describe('the trusses of a shed asked for as solid-web beams', () => {
     expect(lonely(snap)).toEqual([]);
     expect(new Set(snap.supports.map(([, s]) => s.nodeId)).size).toBe(snap.supports.length);
     const runs = memberRuns(snap as never, after.rafters, true);
-    expect(runs.length % 2).toBe(0);
+    expect(runs.length % (over.truss && 'monopitch' in over.truss ? SHED.frames : 2)).toBe(0);
     const heads = columnParts(snap as never, true).all;
     expect([...heads].map((id) => nameOf(snap, snap.elements.find(([k]) => k === id)![1].sectionId)).filter((n) => n.startsWith('L '))).toEqual(over.columns ? expect.any(Array) : []);
     const seismic = new Set(modelStore.model.loadCases.filter((c) => c.type === 'E').map((c) => c.id)), depth = 3.7;

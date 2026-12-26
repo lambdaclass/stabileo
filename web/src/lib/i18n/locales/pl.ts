@@ -20355,6 +20355,7 @@ const pl: Translations = {
   "ai.site.systems": "{x} w X i {y} w Y",
   "ai.site.windFriction": "Nie przyłożono tarcia wiatru o ściany i dach (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Ciśnienia dla konstrukcji głównej. Blachy, łączniki oraz ciśnienia lokalne przy krawędziach i narożach sprawdza się osobno.",
+  "ai.site.windSteps": "Pasy ściany między dachem a niższym dachem obok obciążono jak ściany zewnętrzne, bez uwzględnienia osłonięcia.",
   "ai.site.windMonoTall": "dach jednospadowy o wysokości równej {ratio} szerokości wykracza poza tablicę normy, która sięga {limit}",
   "ai.site.windNoInternal": "Norma nie podaje ciśnienia wewnętrznego dla budynku zamkniętego: nie przyłożono go.",
   "ai.site.windOneCase": "Wiatr z czterech kierunków z pełnymi ciśnieniami. Nie wygenerowano przypadków ze skręcaniem ani po przekątnej.",

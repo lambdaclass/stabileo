@@ -13785,6 +13785,7 @@ const de: Translations = {
   "ai.site.systems": "{x} in X und {y} in Y",
   "ai.site.windFriction": "Die Windreibung an Wänden und Dach wurde nicht angesetzt (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Drücke für das Haupttragwerk. Bleche, Befestigungen und die örtlichen Drücke an Rändern und Ecken werden gesondert nachgewiesen.",
+  "ai.site.windSteps": "Die Wandstreifen zwischen einem Dach und dem niedrigeren daneben wurden wie Außenwände belastet, ohne Abschattung anzusetzen.",
   "ai.site.windMonoTall": "ein Pultdach mit einer Höhe von {ratio} mal der Breite liegt außerhalb der Tabelle der Norm, die bis {limit} reicht",
   "ai.site.windNoInternal": "Die Norm nennt keinen Innendruck für ein geschlossenes Gebäude: Es wurde keiner angesetzt.",
   "ai.site.windOneCase": "Wind in den vier Richtungen mit vollen Drücken. Die Fälle mit Torsion und in Diagonalrichtung wurden nicht erzeugt.",

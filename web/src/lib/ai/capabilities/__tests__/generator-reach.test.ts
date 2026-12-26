@@ -59,4 +59,11 @@ describe('the parameters reach the geometry', () => {
     expect(() => members({ bracing: { crane_line: 'some' } })).toThrow(/crane_line must be one of/);
     expect(parseTruss({ span_m: 12, chords: 'pinned' }).topology.members.filter((m) => m.role === 'chord').every((m) => m.type === 'truss')).toBe(true);
   });
+  it('trusses with nothing between them are refused with what to do, since no analysis solves them', () => {
+    expect(() => parseShed({ ...base, purlins: false })).toThrow(/Keep the purlins .* or give truss.kind "rolledPortal"/);
+    const loose = { ...base, purlins: false, eave_beams: false, truss: { kind: 'rolledPortal' } };
+    expect(() => parseShed(loose)).toThrow(/joined to nothing: keep eave_beams/);
+    expect(() => parseShed({ ...loose, bracing: { bays: 'all' } })).not.toThrow();
+    expect(parseShed({ ...base, purlins: false, truss: { kind: 'rolledPortal' } }).topology.members.some((m) => m.role === 'purlin')).toBe(false);
+  });
 });

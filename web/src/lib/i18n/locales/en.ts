@@ -14838,6 +14838,7 @@ const en: Record<string, string> = {
   "ai.site.systems": "{x} in X and {y} in Y",
   "ai.site.windFriction": "Wind friction along walls and roof was not loaded (EN 1991-1-4 Sec. 7.5).",
   "ai.site.windMain": "Pressures for the main structure. Sheeting, fixings and the local pressures at edges and corners are checked apart.",
+  "ai.site.windSteps": "The wall strips between a roof and the lower one beside it were loaded as outer walls, with no shelter counted.",
   "ai.site.windMonoTall": "a single-slope roof {ratio} times as high as it is wide is outside the code's table, which reaches {limit}",
   "ai.site.windNoInternal": "The code gives no internal pressure for a closed building: none was loaded.",
   "ai.site.windOneCase": "Wind in the four directions with full pressures. The cases with torsion and on the diagonal were not generated.",

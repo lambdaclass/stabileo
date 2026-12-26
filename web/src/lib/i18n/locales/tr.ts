@@ -13795,6 +13795,7 @@ const tr: Translations = {
   "ai.site.systems": "X'te {x}, Y'de {y}",
   "ai.site.windFriction": "Duvar ve çatı boyunca rüzgâr sürtünmesi yüklenmedi (EN 1991-1-4 §7.5).",
   "ai.site.windMain": "Basınçlar ana taşıyıcı sistem içindir. Kaplama, bağlantılar ve kenar ile köşelerdeki yerel basınçlar ayrıca kontrol edilir.",
+  "ai.site.windSteps": "Bir çatı ile yanındaki daha alçak çatı arasındaki duvar şeritleri, korunma hesaba katılmadan dış duvar gibi yüklendi.",
   "ai.site.windMonoTall": "yüksekliği genişliğinin {ratio} katı olan tek eğimli çatı, {limit} değerine kadar giden yönetmelik tablosunun dışında",
   "ai.site.windNoInternal": "Yönetmelik kapalı bina için iç basınç vermiyor: yüklenmedi.",
   "ai.site.windOneCase": "Dört doğrultuda tam basınçlarla rüzgâr. Burulmalı ve çapraz durumlar oluşturulmadı.",

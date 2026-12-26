@@ -20355,6 +20355,7 @@ const ko: Translations = {
   "ai.site.systems": "X방향 {x}, Y방향 {y}",
   "ai.site.windFriction": "벽과 지붕의 바람 마찰은 재하하지 않았습니다(EN 1991-1-4 §7.5).",
   "ai.site.windMain": "주구조용 풍압입니다. 외장재, 고정재, 가장자리와 모서리의 국부 풍압은 따로 검토하세요.",
+  "ai.site.windSteps": "지붕과 옆의 낮은 지붕 사이의 벽면은 차폐를 고려하지 않고 외벽으로 재하했습니다.",
   "ai.site.windMonoTall": "높이가 폭의 {ratio}배인 외쪽지붕은 {limit}까지인 기준 표의 범위를 벗어납니다",
   "ai.site.windNoInternal": "기준에 밀폐형 건물의 내압이 없어 재하하지 않았습니다.",
   "ai.site.windOneCase": "네 방향 풍하중을 전체 풍압으로 재하했습니다. 비틀림과 대각선 방향 케이스는 생성하지 않았습니다.",
