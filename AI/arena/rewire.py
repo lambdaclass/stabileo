@@ -23,7 +23,7 @@ class Moves:
 
 
 @lru_cache(maxsize=12)
-def moves(edges, root, extra=2):
+def moves(edges, root, extra=2, blocked=()):
     """Each bar can be toggled once. Every reachable prefix survives the rank test."""
     if violations(edges, root):
         raise ValueError("Unstable starting topology")
@@ -35,7 +35,7 @@ def moves(edges, root, extra=2):
     for current in queue:
         options = []
         for i in ROOF:
-            if i in current ^ start:
+            if i in current ^ start or (i in blocked and i not in current):
                 continue
             nxt = current ^ {i}
             if len(nxt) > len(start) + extra or nxt in rejected:
@@ -64,12 +64,15 @@ class Game:
             keep = sorted(i ^ 1 if 12 <= i < 28 else i for i in keep)
             p = subset(self.ground, keep)
             x = improve(p)
+        self.setup(p, x, keep, moves(tuple(graph(self.ground)), tuple(keep), extra))
+
+    def setup(self, p, x, keep, space):
         self.p = p
         self.x = x
         self.start = p.evaluate(x)
         if not self.start.clear:
             raise ValueError("Failed initial screen")
-        self.space = moves(tuple(graph(self.ground)), tuple(keep), extra)
+        self.space = space
         self.offset = 2 * p.chord_count
         self.initial = np.ones(self.ground.m, dtype=int)
         self.initial[: self.offset] = x[: self.offset]

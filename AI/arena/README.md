@@ -1,5 +1,7 @@
 # Structural self-play research
 
+[Openings and asymmetric supports](OPENINGS.md) compares searching from the start with checking the destination first. Run `python -m arena.opening_example` from `AI/` to see the same skylight with two support conditions, including the cutting order for each.
+
 [Reversing roof diagonals](REWIRE.md) shows why a planner sometimes needs to accept a heavier design. From `AI/`, run `python -m arena.rewire_example` for a live search or add `--method direct` to check only the final reversal. Both work without trained weights.
 
 [The hybrid world model](HYBRID.md) predicts corrections to 22 physical response ratios and compares best-first search with PUCT on up to 24 edits. Run `python -m arena.hybrid_example` from `AI/` to see a case where changing branches saved another 275 kg. The physics example requires no model weights.

@@ -347,6 +347,7 @@ def main():
             "arena-batch",
             "arena-hybrid",
             "arena-rewire",
+            "arena-openings",
             "revisions",
             "active",
             "confirm-active",
@@ -540,6 +541,7 @@ def main():
         "arena-batch",
         "arena-hybrid",
         "arena-rewire",
+        "arena-openings",
     ):
         for key in (
             "OPENBLAS_NUM_THREADS",
@@ -571,6 +573,7 @@ def main():
             "arena-batch",
             "arena-hybrid",
             "arena-rewire",
+            "arena-openings",
         ):
             if task == "arena-replicate" and not all(
                 (RUNS / "arena" / "packing" / f"puct-{k}" / "model.pt").exists()
@@ -600,6 +603,21 @@ def main():
                 module("arena.projection", "--splits", "replication", *workers)
                 module("arena.forecast_compare")
                 module("arena.forecast_audit", *workers)
+            elif task == "arena-openings":
+                if not all(
+                    (RUNS / "arena" / "rewire" / f"guided-{k}" / "model.pt").exists()
+                    for k in (1, 2, 3)
+                ):
+                    module("arena.rewire", "--splits", "train", "validation", *workers)
+                    module("arena.rewire_train", "--guided-only", *workers)
+                for name in (
+                    "openings",
+                    "opening_model",
+                    "opening_eval",
+                    "opening_pair",
+                    "opening_audit",
+                ):
+                    module(f"arena.{name}", *workers)
             elif task == "arena-rewire":
                 module("arena.rewire", *workers)
                 module("arena.rewire_train", *workers)
@@ -660,6 +678,7 @@ def main():
             "arena.test_batch",
             "arena.test_hybrid",
             "arena.test_rewire",
+            "arena.test_openings",
         )
         module("arena.replay")
         module("arena.gallery")

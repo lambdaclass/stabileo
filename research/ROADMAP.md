@@ -23,7 +23,9 @@ The [batched incident test](../AI/arena/BATCH.md) recomputes a failing case acro
 
 The [hybrid world model](../AI/arena/HYBRID.md) predicts 22 group maxima after a set of tube changes. The fixed action set lets best-first search score promising combinations cheaply.
 
-The [roof topology experiment](../AI/arena/REWIRE.md) lets added braces unlock later removals. Permitting a third extra brace opened routes to lighter designs on eight more of 96 matched truss pairs. A single direct reversal was effective when only the endpoint mattered. Next, vary panel counts and openings, charge for setup and replay, and test whether the same moves remain useful when connection and clearance constraints apply. Treat any proposed construction sequence as a separate analysis.
+The [roof topology experiment](../AI/arena/REWIRE.md) lets added braces unlock later removals. Permitting a third extra brace opened routes to lighter designs on eight more of 96 matched truss pairs. A single direct reversal was effective when only the endpoint mattered. Vary panel counts, charge for setup and replay, and test whether the same moves remain useful when connection constraints apply. Treat any proposed construction sequence as a separate analysis.
+
+The [matched opening study](../AI/arena/OPENINGS.md) isolated one lateral restraint on 96 roof pairs. Of 76 with passing routes in both conditions, four used less installed steel but required a larger order with the restraint. Optimize cutting and sections together next. Include the restraint, connections and support reactions in the comparison. Keep bearing conditions fixed unless the brief explicitly permits a change.
 
 ## Five alternatives for the 30 m shed
 

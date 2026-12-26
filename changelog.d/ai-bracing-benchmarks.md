@@ -57,3 +57,5 @@ The [two-edit experiment](../AI/arena/PLANNING.md) compares learned tree search 
 The [hybrid world model](../AI/arena/HYBRID.md) learns corrections to physical forecasts and compares tree search with best-first planning over 24 possible section changes. A local example shows the edits that led to each saving.
 
 The [roof planner](../AI/arena/REWIRE.md) compares one-step redesign with searches that check each intermediate layout. The local gallery shows all 16 changes on a roof that first gets heavier and finishes 184 kg lighter.
+
+The [roof opening experiment](../AI/arena/OPENINGS.md) checks skylight and service clearances with asymmetric supports. A local example shows how a lighter layout can require a larger steel order.

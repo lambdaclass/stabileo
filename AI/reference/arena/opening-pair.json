@@ -1,0 +1,222 @@
+{
+  "count": 96,
+  "route": {
+    "restored": 90,
+    "released": 80,
+    "both": 76,
+    "released_minus_restored_kg": [
+      546.2688799,
+      418.9780911,
+      682.8525255
+    ],
+    "released_minus_restored_stock": [
+      774.2697495,
+      576.0027325,
+      987.5439747
+    ],
+    "starting_difference_kg": [
+      480.8053234,
+      357.6848174,
+      613.1365458
+    ],
+    "incremental_difference_kg": [
+      65.4635564,
+      38.1340869,
+      92.7815075
+    ],
+    "restored_lighter_but_buys_more": 4
+  },
+  "endpoint": {
+    "restored": 90,
+    "released": 89,
+    "both": 85,
+    "released_minus_restored_kg": [
+      546.1191137,
+      434.5757875,
+      665.5516127
+    ],
+    "released_minus_restored_stock": [
+      762.3756328,
+      592.0717667,
+      946.8009547
+    ],
+    "starting_difference_kg": [
+      502.1153552,
+      388.0287704,
+      621.209324
+    ],
+    "incremental_difference_kg": [
+      44.0037586,
+      23.3052176,
+      64.7856785
+    ],
+    "restored_lighter_but_buys_more": 5
+  },
+  "families": {
+    "service": {
+      "count": 32,
+      "route": {
+        "restored": 32,
+        "released": 31,
+        "both": 31,
+        "released_minus_restored_kg": [
+          699.4103148,
+          461.4140589,
+          973.0032826
+        ],
+        "released_minus_restored_stock": [
+          968.7348055,
+          611.1730387,
+          1376.4464357
+        ],
+        "starting_difference_kg": [
+          607.6526718,
+          378.5239296,
+          861.7220218
+        ],
+        "incremental_difference_kg": [
+          91.757643,
+          45.7095346,
+          140.1291089
+        ],
+        "restored_lighter_but_buys_more": 1
+      },
+      "endpoint": {
+        "restored": 32,
+        "released": 32,
+        "both": 32,
+        "released_minus_restored_kg": [
+          657.5594167,
+          434.1132235,
+          912.4058816
+        ],
+        "released_minus_restored_stock": [
+          913.6267235,
+          573.2875225,
+          1299.3914361
+        ],
+        "starting_difference_kg": [
+          603.0031427,
+          376.9215215,
+          858.3581446
+        ],
+        "incremental_difference_kg": [
+          54.556274,
+          18.8639263,
+          86.5169834
+        ],
+        "restored_lighter_but_buys_more": 1
+      }
+    },
+    "paired": {
+      "count": 32,
+      "route": {
+        "restored": 31,
+        "released": 28,
+        "both": 27,
+        "released_minus_restored_kg": [
+          526.6270977,
+          357.3094573,
+          712.3511868
+        ],
+        "released_minus_restored_stock": [
+          778.7565363,
+          514.7283167,
+          1067.6937885
+        ],
+        "starting_difference_kg": [
+          438.6985906,
+          272.649637,
+          625.227454
+        ],
+        "incremental_difference_kg": [
+          87.9285072,
+          49.5950458,
+          123.8829589
+        ],
+        "restored_lighter_but_buys_more": 1
+      },
+      "endpoint": {
+        "restored": 31,
+        "released": 32,
+        "both": 31,
+        "released_minus_restored_kg": [
+          541.1137606,
+          387.0638646,
+          706.6870198
+        ],
+        "released_minus_restored_stock": [
+          779.7497355,
+          543.9414652,
+          1027.3626395
+        ],
+        "starting_difference_kg": [
+          463.3972642,
+          307.2268111,
+          632.9352241
+        ],
+        "incremental_difference_kg": [
+          77.7164963,
+          47.8707005,
+          104.6147911
+        ],
+        "restored_lighter_but_buys_more": 1
+      }
+    },
+    "skylight": {
+      "count": 32,
+      "route": {
+        "restored": 27,
+        "released": 21,
+        "both": 18,
+        "released_minus_restored_kg": [
+          311.9879707,
+          136.7292356,
+          507.2551648
+        ],
+        "released_minus_restored_stock": [
+          432.6275284,
+          127.9907145,
+          778.5914221
+        ],
+        "starting_difference_kg": [
+          325.5061006,
+          133.8248119,
+          531.8103739
+        ],
+        "incremental_difference_kg": [
+          -13.5181298,
+          -55.1770188,
+          26.146934
+        ],
+        "restored_lighter_but_buys_more": 2
+      },
+      "endpoint": {
+        "restored": 27,
+        "released": 25,
+        "both": 22,
+        "released_minus_restored_kg": [
+          391.0771253,
+          208.533004,
+          593.5497842
+        ],
+        "released_minus_restored_stock": [
+          517.892356,
+          233.5056368,
+          821.3110988
+        ],
+        "starting_difference_kg": [
+          409.9267924,
+          215.5879745,
+          625.7623871
+        ],
+        "incremental_difference_kg": [
+          -18.849667,
+          -54.8606956,
+          15.7732422
+        ],
+        "restored_lighter_but_buys_more": 3
+      }
+    }
+  }
+}

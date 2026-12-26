@@ -1,0 +1,2628 @@
+{
+  "budgets": [
+    8,
+    16,
+    24,
+    48
+  ],
+  "test": {
+    "count": 96,
+    "route": 78,
+    "endpoint": 79,
+    "heavy": [
+      {
+        "found": 7,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": 225.90802440249965
+      },
+      {
+        "found": 56,
+        "best": 39,
+        "within_25kg": 39,
+        "mean_regret_if_found": 35.0310950763667
+      },
+      {
+        "found": 68,
+        "best": 61,
+        "within_25kg": 61,
+        "mean_regret_if_found": 18.70958390194631
+      },
+      {
+        "found": 73,
+        "best": 65,
+        "within_25kg": 65,
+        "mean_regret_if_found": 17.94779363433939
+      }
+    ],
+    "transfer": [
+      {
+        "found": 7,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": 225.90802440249965
+      },
+      {
+        "found": 53,
+        "best": 39,
+        "within_25kg": 39,
+        "mean_regret_if_found": 33.33339064950159
+      },
+      {
+        "found": 67,
+        "best": 61,
+        "within_25kg": 61,
+        "mean_regret_if_found": 17.03215584094432
+      },
+      {
+        "found": 73,
+        "best": 66,
+        "within_25kg": 66,
+        "mean_regret_if_found": 20.807074297115783
+      }
+    ],
+    "nominal": [
+      {
+        "found": 3,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": 362.0242390040985
+      },
+      {
+        "found": 40,
+        "best": 24,
+        "within_25kg": 24,
+        "mean_regret_if_found": 76.3570223388496
+      },
+      {
+        "found": 60,
+        "best": 49,
+        "within_25kg": 50,
+        "mean_regret_if_found": 36.96408064883687
+      },
+      {
+        "found": 74,
+        "best": 63,
+        "within_25kg": 65,
+        "mean_regret_if_found": 26.205212420685527
+      }
+    ],
+    "nominal_back": [
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 32,
+        "best": 32,
+        "within_25kg": 32,
+        "mean_regret_if_found": 0.0
+      },
+      {
+        "found": 57,
+        "best": 57,
+        "within_25kg": 57,
+        "mean_regret_if_found": 0.0
+      },
+      {
+        "found": 63,
+        "best": 63,
+        "within_25kg": 63,
+        "mean_regret_if_found": 0.0
+      }
+    ],
+    "forward": [
+      {
+        "found": 4,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": 221.26439689957897
+      },
+      {
+        "found": 54,
+        "best": 40,
+        "within_25kg": 40,
+        "mean_regret_if_found": 64.33285275584818
+      },
+      {
+        "found": 65,
+        "best": 51,
+        "within_25kg": 51,
+        "mean_regret_if_found": 33.652459382298844
+      },
+      {
+        "found": 75,
+        "best": 69,
+        "within_25kg": 69,
+        "mean_regret_if_found": 7.990643618352673
+      }
+    ],
+    "backward": [
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 44,
+        "best": 42,
+        "within_25kg": 42,
+        "mean_regret_if_found": 3.2400463370444497
+      },
+      {
+        "found": 61,
+        "best": 56,
+        "within_25kg": 56,
+        "mean_regret_if_found": 6.560327471253913
+      },
+      {
+        "found": 74,
+        "best": 68,
+        "within_25kg": 72,
+        "mean_regret_if_found": 2.7539328922005653
+      }
+    ],
+    "tree": [
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 2,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": 407.7300224029441
+      }
+    ],
+    "nominal_direct": [
+      {
+        "found": 75,
+        "best": 67,
+        "within_25kg": 67,
+        "mean_regret_if_found": 23.634955790140083
+      },
+      {
+        "found": 79,
+        "best": 73,
+        "within_25kg": 73,
+        "mean_regret_if_found": 17.053999502043105
+      },
+      {
+        "found": 79,
+        "best": 74,
+        "within_25kg": 74,
+        "mean_regret_if_found": 10.876157642889504
+      },
+      {
+        "found": 79,
+        "best": 75,
+        "within_25kg": 75,
+        "mean_regret_if_found": 5.2439552354939964
+      }
+    ],
+    "learned_direct": [
+      {
+        "found": 65,
+        "best": 64,
+        "within_25kg": 64,
+        "mean_regret_if_found": 2.7141899435577495
+      },
+      {
+        "found": 73,
+        "best": 71,
+        "within_25kg": 71,
+        "mean_regret_if_found": 1.951076844096387
+      },
+      {
+        "found": 77,
+        "best": 73,
+        "within_25kg": 76,
+        "mean_regret_if_found": 1.7171156836434716
+      },
+      {
+        "found": 79,
+        "best": 77,
+        "within_25kg": 78,
+        "mean_regret_if_found": 0.4235895348018961
+      }
+    ],
+    "families": {
+      "service": {
+        "count": 32,
+        "route": 32,
+        "endpoint": 32,
+        "heavy": [
+          {
+            "found": 7,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 225.90802440249965
+          },
+          {
+            "found": 22,
+            "best": 13,
+            "within_25kg": 13,
+            "mean_regret_if_found": 57.329533088986494
+          },
+          {
+            "found": 28,
+            "best": 23,
+            "within_25kg": 23,
+            "mean_regret_if_found": 41.07687060692846
+          },
+          {
+            "found": 29,
+            "best": 24,
+            "within_25kg": 24,
+            "mean_regret_if_found": 32.632171239926215
+          }
+        ],
+        "transfer": [
+          {
+            "found": 7,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 225.90802440249965
+          },
+          {
+            "found": 23,
+            "best": 14,
+            "within_25kg": 14,
+            "mean_regret_if_found": 54.063513346617306
+          },
+          {
+            "found": 27,
+            "best": 22,
+            "within_25kg": 22,
+            "mean_regret_if_found": 41.27117817462062
+          },
+          {
+            "found": 29,
+            "best": 24,
+            "within_25kg": 24,
+            "mean_regret_if_found": 48.89775763486965
+          }
+        ],
+        "nominal": [
+          {
+            "found": 3,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 362.0242390040985
+          },
+          {
+            "found": 21,
+            "best": 10,
+            "within_25kg": 10,
+            "mean_regret_if_found": 131.33839539340295
+          },
+          {
+            "found": 25,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 77.52182687165121
+          },
+          {
+            "found": 30,
+            "best": 22,
+            "within_25kg": 23,
+            "mean_regret_if_found": 55.31288506639324
+          }
+        ],
+        "nominal_back": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 10,
+            "best": 10,
+            "within_25kg": 10,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 23,
+            "best": 23,
+            "within_25kg": 23,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "forward": [
+          {
+            "found": 4,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 221.26439689957897
+          },
+          {
+            "found": 24,
+            "best": 13,
+            "within_25kg": 13,
+            "mean_regret_if_found": 119.18852411715586
+          },
+          {
+            "found": 26,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 63.255645905248215
+          },
+          {
+            "found": 31,
+            "best": 26,
+            "within_25kg": 26,
+            "mean_regret_if_found": 18.466633572514123
+          }
+        ],
+        "backward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 14,
+            "best": 12,
+            "within_25kg": 12,
+            "mean_regret_if_found": 10.18300277356827
+          },
+          {
+            "found": 24,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 16.674165656103696
+          },
+          {
+            "found": 31,
+            "best": 25,
+            "within_25kg": 29,
+            "mean_regret_if_found": 6.573904323317477
+          }
+        ],
+        "tree": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 2,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 407.7300224029441
+          }
+        ],
+        "nominal_direct": [
+          {
+            "found": 29,
+            "best": 22,
+            "within_25kg": 22,
+            "mean_regret_if_found": 57.703533063133804
+          },
+          {
+            "found": 32,
+            "best": 26,
+            "within_25kg": 26,
+            "mean_regret_if_found": 42.10206127066891
+          },
+          {
+            "found": 32,
+            "best": 27,
+            "within_25kg": 27,
+            "mean_regret_if_found": 26.850514180883465
+          },
+          {
+            "found": 32,
+            "best": 28,
+            "within_25kg": 28,
+            "mean_regret_if_found": 12.946014487625803
+          }
+        ],
+        "learned_direct": [
+          {
+            "found": 23,
+            "best": 22,
+            "within_25kg": 22,
+            "mean_regret_if_found": 7.670536797011032
+          },
+          {
+            "found": 27,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 5.275133689593935
+          },
+          {
+            "found": 31,
+            "best": 27,
+            "within_25kg": 30,
+            "mean_regret_if_found": 4.265093794856365
+          },
+          {
+            "found": 32,
+            "best": 30,
+            "within_25kg": 31,
+            "mean_regret_if_found": 1.045736664042181
+          }
+        ]
+      },
+      "paired": {
+        "count": 32,
+        "route": 27,
+        "endpoint": 27,
+        "heavy": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 19,
+            "best": 11,
+            "within_25kg": 11,
+            "mean_regret_if_found": 36.86797875362275
+          },
+          {
+            "found": 23,
+            "best": 21,
+            "within_25kg": 21,
+            "mean_regret_if_found": 5.308666449493577
+          },
+          {
+            "found": 25,
+            "best": 22,
+            "within_25kg": 22,
+            "mean_regret_if_found": 14.554238773956603
+          }
+        ],
+        "transfer": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 17,
+            "best": 12,
+            "within_25kg": 12,
+            "mean_regret_if_found": 30.776993967728604
+          },
+          {
+            "found": 23,
+            "best": 22,
+            "within_25kg": 22,
+            "mean_regret_if_found": 1.1666361142831547
+          },
+          {
+            "found": 25,
+            "best": 23,
+            "within_25kg": 23,
+            "mean_regret_if_found": 4.03525809112929
+          }
+        ],
+        "nominal": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 11,
+            "best": 7,
+            "within_25kg": 7,
+            "mean_regret_if_found": 24.3469592586145
+          },
+          {
+            "found": 22,
+            "best": 20,
+            "within_25kg": 21,
+            "mean_regret_if_found": 11.429142213234957
+          },
+          {
+            "found": 25,
+            "best": 23,
+            "within_25kg": 24,
+            "mean_regret_if_found": 10.057645147646763
+          }
+        ],
+        "nominal_back": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 7,
+            "best": 7,
+            "within_25kg": 7,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 18,
+            "best": 18,
+            "within_25kg": 18,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 21,
+            "best": 21,
+            "within_25kg": 21,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "forward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 16,
+            "best": 14,
+            "within_25kg": 14,
+            "mean_regret_if_found": 34.5738350757826
+          },
+          {
+            "found": 22,
+            "best": 18,
+            "within_25kg": 18,
+            "mean_regret_if_found": 23.38204672114584
+          },
+          {
+            "found": 25,
+            "best": 24,
+            "within_25kg": 24,
+            "mean_regret_if_found": 1.0733052251405024
+          }
+        ],
+        "backward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 13,
+            "best": 13,
+            "within_25kg": 13,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 18,
+            "best": 18,
+            "within_25kg": 18,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 24,
+            "best": 24,
+            "within_25kg": 24,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "tree": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          }
+        ],
+        "nominal_direct": [
+          {
+            "found": 26,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 3.8161240549856164
+          },
+          {
+            "found": 27,
+            "best": 27,
+            "within_25kg": 27,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 27,
+            "best": 27,
+            "within_25kg": 27,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 27,
+            "best": 27,
+            "within_25kg": 27,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "learned_direct": [
+          {
+            "found": 22,
+            "best": 22,
+            "within_25kg": 22,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 26,
+            "best": 26,
+            "within_25kg": 26,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 26,
+            "best": 26,
+            "within_25kg": 26,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 27,
+            "best": 27,
+            "within_25kg": 27,
+            "mean_regret_if_found": 0.0
+          }
+        ]
+      },
+      "skylight": {
+        "count": 32,
+        "route": 19,
+        "endpoint": 20,
+        "heavy": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 15,
+            "best": 15,
+            "within_25kg": 15,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 17,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "transfer": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 13,
+            "best": 13,
+            "within_25kg": 13,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 17,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "nominal": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 8,
+            "best": 7,
+            "within_25kg": 7,
+            "mean_regret_if_found": 3.544754805970342
+          },
+          {
+            "found": 13,
+            "best": 12,
+            "within_25kg": 12,
+            "mean_regret_if_found": 2.1813875729048258
+          },
+          {
+            "found": 19,
+            "best": 18,
+            "within_25kg": 18,
+            "mean_regret_if_found": 1.4925283393559337
+          }
+        ],
+        "nominal_back": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 15,
+            "best": 15,
+            "within_25kg": 15,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "forward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 14,
+            "best": 13,
+            "within_25kg": 13,
+            "mean_regret_if_found": 4.30486491368135
+          },
+          {
+            "found": 17,
+            "best": 16,
+            "within_25kg": 16,
+            "mean_regret_if_found": 1.6681199086919258
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "backward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 17,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "tree": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          }
+        ],
+        "nominal_direct": [
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "learned_direct": [
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          }
+        ]
+      }
+    },
+    "paired": {
+      "backward_minus_nominal": [
+        {
+          "found_rate": [
+            -0.03125,
+            -0.0729167,
+            0.0
+          ],
+          "within_25kg_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            0.0416667,
+            -0.0625,
+            0.1458333
+          ],
+          "within_25kg_rate": [
+            0.1875,
+            0.1041667,
+            0.28125
+          ],
+          "both": 30,
+          "kg_when_both": [
+            -29.481833,
+            -56.3115635,
+            -8.7270878
+          ]
+        },
+        {
+          "found_rate": [
+            0.0104167,
+            -0.0833333,
+            0.1041667
+          ],
+          "within_25kg_rate": [
+            0.0625,
+            -0.0208333,
+            0.1458333
+          ],
+          "both": 51,
+          "kg_when_both": [
+            -20.8329578,
+            -41.6104813,
+            -3.4546181
+          ]
+        },
+        {
+          "found_rate": [
+            0.0,
+            -0.0416667,
+            0.0416667
+          ],
+          "within_25kg_rate": [
+            0.0729167,
+            0.0104167,
+            0.1458333
+          ],
+          "both": 72,
+          "kg_when_both": [
+            -24.3655847,
+            -42.1380151,
+            -10.0259546
+          ]
+        }
+      ],
+      "backward_minus_nominal_back": [
+        {
+          "found_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "within_25kg_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            0.125,
+            0.0520833,
+            0.2083333
+          ],
+          "within_25kg_rate": [
+            0.1041667,
+            0.03125,
+            0.1770833
+          ],
+          "both": 30,
+          "kg_when_both": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "found_rate": [
+            0.0416667,
+            -0.03125,
+            0.1145833
+          ],
+          "within_25kg_rate": [
+            -0.0104167,
+            -0.0625,
+            0.0416667
+          ],
+          "both": 53,
+          "kg_when_both": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "found_rate": [
+            0.1145833,
+            0.0520833,
+            0.1770833
+          ],
+          "within_25kg_rate": [
+            0.09375,
+            0.03125,
+            0.1666667
+          ],
+          "both": 63,
+          "kg_when_both": [
+            1.7164264,
+            0.0,
+            4.9972655
+          ]
+        }
+      ],
+      "backward_minus_forward": [
+        {
+          "found_rate": [
+            -0.0416667,
+            -0.0833333,
+            -0.0104167
+          ],
+          "within_25kg_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.1041667,
+            -0.1875,
+            -0.0208333
+          ],
+          "within_25kg_rate": [
+            0.0208333,
+            -0.03125,
+            0.0833333
+          ],
+          "both": 40,
+          "kg_when_both": [
+            -2.2673677,
+            -11.0569776,
+            5.7615772
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0416667,
+            -0.1145833,
+            0.03125
+          ],
+          "within_25kg_rate": [
+            0.0520833,
+            -0.0208333,
+            0.125
+          ],
+          "both": 56,
+          "kg_when_both": [
+            -13.3836054,
+            -28.3818358,
+            -1.3009292
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0104167,
+            -0.0520833,
+            0.0208333
+          ],
+          "within_25kg_rate": [
+            0.03125,
+            -0.0208333,
+            0.0833333
+          ],
+          "both": 73,
+          "kg_when_both": [
+            -5.677187,
+            -12.7968446,
+            -0.5311113
+          ]
+        }
+      ],
+      "tree_minus_forward": [
+        {
+          "found_rate": [
+            -0.0416667,
+            -0.0833333,
+            -0.0104167
+          ],
+          "within_25kg_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.5625,
+            -0.6666667,
+            -0.4583333
+          ],
+          "within_25kg_rate": [
+            -0.4166667,
+            -0.5208333,
+            -0.3125
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.6770833,
+            -0.7708333,
+            -0.5833333
+          ],
+          "within_25kg_rate": [
+            -0.53125,
+            -0.6354167,
+            -0.4270833
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.7604167,
+            -0.84375,
+            -0.6666667
+          ],
+          "within_25kg_rate": [
+            -0.71875,
+            -0.8020833,
+            -0.625
+          ],
+          "both": 2,
+          "kg_when_both": [
+            407.7300224,
+            118.8577983,
+            696.6022465
+          ]
+        }
+      ],
+      "learned_direct_minus_nominal_direct": [
+        {
+          "found_rate": [
+            -0.1041667,
+            -0.1666667,
+            -0.0520833
+          ],
+          "within_25kg_rate": [
+            -0.03125,
+            -0.0729167,
+            0.0
+          ],
+          "both": 65,
+          "kg_when_both": [
+            -1.2077086,
+            -3.6231258,
+            0.0
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0625,
+            -0.1145833,
+            -0.0208333
+          ],
+          "within_25kg_rate": [
+            -0.0208333,
+            -0.0729167,
+            0.03125
+          ],
+          "both": 73,
+          "kg_when_both": [
+            -7.1636929,
+            -18.7635275,
+            1.5647014
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0208333,
+            -0.0520833,
+            0.0
+          ],
+          "within_25kg_rate": [
+            0.0208333,
+            -0.03125,
+            0.0729167
+          ],
+          "both": 77,
+          "kg_when_both": [
+            -7.7485445,
+            -19.0465705,
+            0.6312314
+          ]
+        },
+        {
+          "found_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "within_25kg_rate": [
+            0.03125,
+            -0.0104167,
+            0.0833333
+          ],
+          "both": 79,
+          "kg_when_both": [
+            -4.8203657,
+            -11.1834682,
+            0.0658724
+          ]
+        }
+      ]
+    }
+  },
+  "released": {
+    "count": 96,
+    "route": 80,
+    "endpoint": 89,
+    "heavy": [
+      {
+        "found": 12,
+        "best": 2,
+        "within_25kg": 2,
+        "mean_regret_if_found": 283.44003787965704
+      },
+      {
+        "found": 58,
+        "best": 26,
+        "within_25kg": 27,
+        "mean_regret_if_found": 72.76124841385898
+      },
+      {
+        "found": 70,
+        "best": 33,
+        "within_25kg": 36,
+        "mean_regret_if_found": 69.56764055980616
+      },
+      {
+        "found": 75,
+        "best": 45,
+        "within_25kg": 49,
+        "mean_regret_if_found": 43.44324672487298
+      }
+    ],
+    "transfer": [
+      {
+        "found": 9,
+        "best": 2,
+        "within_25kg": 2,
+        "mean_regret_if_found": 293.12498928381126
+      },
+      {
+        "found": 44,
+        "best": 22,
+        "within_25kg": 24,
+        "mean_regret_if_found": 60.55688597199014
+      },
+      {
+        "found": 62,
+        "best": 37,
+        "within_25kg": 38,
+        "mean_regret_if_found": 45.93687054362386
+      },
+      {
+        "found": 75,
+        "best": 52,
+        "within_25kg": 56,
+        "mean_regret_if_found": 32.46532122070957
+      }
+    ],
+    "nominal": [
+      {
+        "found": 11,
+        "best": 1,
+        "within_25kg": 1,
+        "mean_regret_if_found": 233.07579876126536
+      },
+      {
+        "found": 46,
+        "best": 33,
+        "within_25kg": 37,
+        "mean_regret_if_found": 35.519309678534505
+      },
+      {
+        "found": 58,
+        "best": 44,
+        "within_25kg": 50,
+        "mean_regret_if_found": 17.61663729513036
+      },
+      {
+        "found": 71,
+        "best": 66,
+        "within_25kg": 66,
+        "mean_regret_if_found": 5.353260387230504
+      }
+    ],
+    "nominal_back": [
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 47,
+        "best": 40,
+        "within_25kg": 45,
+        "mean_regret_if_found": 3.0564855349115763
+      },
+      {
+        "found": 64,
+        "best": 60,
+        "within_25kg": 63,
+        "mean_regret_if_found": 1.3189213645325708
+      },
+      {
+        "found": 71,
+        "best": 71,
+        "within_25kg": 71,
+        "mean_regret_if_found": 0.0
+      }
+    ],
+    "forward": [
+      {
+        "found": 9,
+        "best": 2,
+        "within_25kg": 2,
+        "mean_regret_if_found": 145.84226827164477
+      },
+      {
+        "found": 45,
+        "best": 30,
+        "within_25kg": 33,
+        "mean_regret_if_found": 39.876725588768224
+      },
+      {
+        "found": 58,
+        "best": 38,
+        "within_25kg": 39,
+        "mean_regret_if_found": 47.178802099123885
+      },
+      {
+        "found": 73,
+        "best": 61,
+        "within_25kg": 62,
+        "mean_regret_if_found": 17.897635646479127
+      }
+    ],
+    "backward": [
+      {
+        "found": 2,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": 284.0074346344413
+      },
+      {
+        "found": 44,
+        "best": 35,
+        "within_25kg": 39,
+        "mean_regret_if_found": 18.67762664723866
+      },
+      {
+        "found": 56,
+        "best": 47,
+        "within_25kg": 49,
+        "mean_regret_if_found": 14.77039067504568
+      },
+      {
+        "found": 73,
+        "best": 67,
+        "within_25kg": 68,
+        "mean_regret_if_found": 8.003423720362026
+      }
+    ],
+    "tree": [
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 0,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": null
+      },
+      {
+        "found": 3,
+        "best": 0,
+        "within_25kg": 0,
+        "mean_regret_if_found": 323.57487123143045
+      },
+      {
+        "found": 9,
+        "best": 1,
+        "within_25kg": 1,
+        "mean_regret_if_found": 188.68662593605677
+      }
+    ],
+    "nominal_direct": [
+      {
+        "found": 87,
+        "best": 85,
+        "within_25kg": 85,
+        "mean_regret_if_found": 3.119179167136751
+      },
+      {
+        "found": 89,
+        "best": 87,
+        "within_25kg": 88,
+        "mean_regret_if_found": 0.6781086752185381
+      },
+      {
+        "found": 89,
+        "best": 87,
+        "within_25kg": 89,
+        "mean_regret_if_found": 0.29203648449076985
+      },
+      {
+        "found": 89,
+        "best": 88,
+        "within_25kg": 89,
+        "mean_regret_if_found": 0.19852910085243688
+      }
+    ],
+    "learned_direct": [
+      {
+        "found": 87,
+        "best": 86,
+        "within_25kg": 86,
+        "mean_regret_if_found": 2.0821253408637483
+      },
+      {
+        "found": 87,
+        "best": 86,
+        "within_25kg": 86,
+        "mean_regret_if_found": 0.4179720343632527
+      },
+      {
+        "found": 87,
+        "best": 87,
+        "within_25kg": 87,
+        "mean_regret_if_found": 0.0
+      },
+      {
+        "found": 89,
+        "best": 89,
+        "within_25kg": 89,
+        "mean_regret_if_found": 0.0
+      }
+    ],
+    "families": {
+      "service": {
+        "count": 32,
+        "route": 31,
+        "endpoint": 32,
+        "heavy": [
+          {
+            "found": 12,
+            "best": 2,
+            "within_25kg": 2,
+            "mean_regret_if_found": 283.44003787965704
+          },
+          {
+            "found": 25,
+            "best": 5,
+            "within_25kg": 6,
+            "mean_regret_if_found": 125.59496954243139
+          },
+          {
+            "found": 28,
+            "best": 6,
+            "within_25kg": 7,
+            "mean_regret_if_found": 117.31459758974675
+          },
+          {
+            "found": 30,
+            "best": 9,
+            "within_25kg": 10,
+            "mean_regret_if_found": 92.141166600202
+          }
+        ],
+        "transfer": [
+          {
+            "found": 9,
+            "best": 2,
+            "within_25kg": 2,
+            "mean_regret_if_found": 293.12498928381126
+          },
+          {
+            "found": 16,
+            "best": 3,
+            "within_25kg": 4,
+            "mean_regret_if_found": 123.11766396884661
+          },
+          {
+            "found": 23,
+            "best": 9,
+            "within_25kg": 9,
+            "mean_regret_if_found": 89.12913680620841
+          },
+          {
+            "found": 29,
+            "best": 13,
+            "within_25kg": 14,
+            "mean_regret_if_found": 72.91144973923204
+          }
+        ],
+        "nominal": [
+          {
+            "found": 11,
+            "best": 1,
+            "within_25kg": 1,
+            "mean_regret_if_found": 233.07579876126536
+          },
+          {
+            "found": 19,
+            "best": 12,
+            "within_25kg": 13,
+            "mean_regret_if_found": 75.83543598892352
+          },
+          {
+            "found": 25,
+            "best": 17,
+            "within_25kg": 20,
+            "mean_regret_if_found": 33.08585434866771
+          },
+          {
+            "found": 26,
+            "best": 23,
+            "within_25kg": 23,
+            "mean_regret_if_found": 9.16527347009518
+          }
+        ],
+        "nominal_back": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 15,
+            "best": 13,
+            "within_25kg": 14,
+            "mean_regret_if_found": 3.8908826460017734
+          },
+          {
+            "found": 21,
+            "best": 20,
+            "within_25kg": 21,
+            "mean_regret_if_found": 0.9393334297497599
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "forward": [
+          {
+            "found": 9,
+            "best": 2,
+            "within_25kg": 2,
+            "mean_regret_if_found": 145.84226827164477
+          },
+          {
+            "found": 17,
+            "best": 7,
+            "within_25kg": 9,
+            "mean_regret_if_found": 68.5550342800022
+          },
+          {
+            "found": 22,
+            "best": 9,
+            "within_25kg": 10,
+            "mean_regret_if_found": 75.78662782516044
+          },
+          {
+            "found": 28,
+            "best": 20,
+            "within_25kg": 21,
+            "mean_regret_if_found": 36.259204941483596
+          }
+        ],
+        "backward": [
+          {
+            "found": 2,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 284.0074346344413
+          },
+          {
+            "found": 16,
+            "best": 8,
+            "within_25kg": 11,
+            "mean_regret_if_found": 51.21903434489536
+          },
+          {
+            "found": 19,
+            "best": 11,
+            "within_25kg": 13,
+            "mean_regret_if_found": 40.55576059717379
+          },
+          {
+            "found": 26,
+            "best": 21,
+            "within_25kg": 22,
+            "mean_regret_if_found": 19.171675819646786
+          }
+        ],
+        "tree": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 3,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 323.57487123143045
+          },
+          {
+            "found": 8,
+            "best": 1,
+            "within_25kg": 1,
+            "mean_regret_if_found": 208.95845045755675
+          }
+        ],
+        "nominal_direct": [
+          {
+            "found": 30,
+            "best": 29,
+            "within_25kg": 29,
+            "mean_regret_if_found": 6.038163488504869
+          },
+          {
+            "found": 32,
+            "best": 30,
+            "within_25kg": 31,
+            "mean_regret_if_found": 1.8859897529515592
+          },
+          {
+            "found": 32,
+            "best": 30,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.8122264724899537
+          },
+          {
+            "found": 32,
+            "best": 31,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.5521590617458401
+          }
+        ],
+        "learned_direct": [
+          {
+            "found": 30,
+            "best": 29,
+            "within_25kg": 29,
+            "mean_regret_if_found": 6.038163488504869
+          },
+          {
+            "found": 30,
+            "best": 29,
+            "within_25kg": 29,
+            "mean_regret_if_found": 1.212118899653433
+          },
+          {
+            "found": 30,
+            "best": 30,
+            "within_25kg": 30,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          }
+        ]
+      },
+      "paired": {
+        "count": 32,
+        "route": 28,
+        "endpoint": 32,
+        "heavy": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 18,
+            "best": 6,
+            "within_25kg": 6,
+            "mean_regret_if_found": 60.01545385794644
+          },
+          {
+            "found": 24,
+            "best": 10,
+            "within_25kg": 12,
+            "mean_regret_if_found": 63.08897974189923
+          },
+          {
+            "found": 27,
+            "best": 18,
+            "within_25kg": 21,
+            "mean_regret_if_found": 18.296611346644937
+          }
+        ],
+        "transfer": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 14,
+            "best": 5,
+            "within_25kg": 6,
+            "mean_regret_if_found": 49.615739947572884
+          },
+          {
+            "found": 21,
+            "best": 11,
+            "within_25kg": 12,
+            "mean_regret_if_found": 34.63453496637833
+          },
+          {
+            "found": 28,
+            "best": 21,
+            "within_25kg": 24,
+            "mean_regret_if_found": 11.445251754124586
+          }
+        ],
+        "nominal": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 16,
+            "best": 11,
+            "within_25kg": 14,
+            "mean_regret_if_found": 7.639023034693707
+          },
+          {
+            "found": 18,
+            "best": 13,
+            "within_25kg": 16,
+            "mean_regret_if_found": 6.879333974051507
+          },
+          {
+            "found": 26,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 3.4701416494519717
+          }
+        ],
+        "nominal_back": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 19,
+            "best": 14,
+            "within_25kg": 18,
+            "mean_regret_if_found": 4.489030550043026
+          },
+          {
+            "found": 23,
+            "best": 20,
+            "within_25kg": 22,
+            "mean_regret_if_found": 2.812389795884329
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "forward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 13,
+            "best": 9,
+            "within_25kg": 10,
+            "mean_regret_if_found": 42.94049814358396
+          },
+          {
+            "found": 19,
+            "best": 14,
+            "within_25kg": 14,
+            "mean_regret_if_found": 50.071752619173964
+          },
+          {
+            "found": 25,
+            "best": 21,
+            "within_25kg": 21,
+            "mean_regret_if_found": 11.650786553257422
+          }
+        ],
+        "backward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 11,
+            "best": 10,
+            "within_25kg": 11,
+            "mean_regret_if_found": 0.21009299637956824
+          },
+          {
+            "found": 18,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 3.1434681364586745
+          },
+          {
+            "found": 26,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 3.2994753952158273
+          }
+        ],
+        "tree": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 1,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": 26.512029764056933
+          }
+        ],
+        "nominal_direct": [
+          {
+            "found": 32,
+            "best": 31,
+            "within_25kg": 31,
+            "mean_regret_if_found": 2.819490090179727
+          },
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "learned_direct": [
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 32,
+            "best": 32,
+            "within_25kg": 32,
+            "mean_regret_if_found": 0.0
+          }
+        ]
+      },
+      "skylight": {
+        "count": 32,
+        "route": 21,
+        "endpoint": 25,
+        "heavy": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 15,
+            "best": 15,
+            "within_25kg": 15,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 18,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 3.932810714885616
+          },
+          {
+            "found": 18,
+            "best": 18,
+            "within_25kg": 18,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "transfer": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 14,
+            "best": 14,
+            "within_25kg": 14,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 18,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 3.932810714885616
+          },
+          {
+            "found": 18,
+            "best": 18,
+            "within_25kg": 18,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "nominal": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 11,
+            "best": 10,
+            "within_25kg": 10,
+            "mean_regret_if_found": 6.435508442540098
+          },
+          {
+            "found": 15,
+            "best": 14,
+            "within_25kg": 14,
+            "mean_regret_if_found": 4.719372857862739
+          },
+          {
+            "found": 19,
+            "best": 18,
+            "within_25kg": 18,
+            "mean_regret_if_found": 2.7137207571126245
+          }
+        ],
+        "nominal_back": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 13,
+            "best": 13,
+            "within_25kg": 13,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 21,
+            "best": 21,
+            "within_25kg": 21,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "forward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 15,
+            "best": 14,
+            "within_25kg": 14,
+            "mean_regret_if_found": 4.719372857862739
+          },
+          {
+            "found": 17,
+            "best": 15,
+            "within_25kg": 15,
+            "mean_regret_if_found": 6.9236123430206025
+          },
+          {
+            "found": 20,
+            "best": 20,
+            "within_25kg": 20,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "backward": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 17,
+            "best": 17,
+            "within_25kg": 17,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 19,
+            "best": 19,
+            "within_25kg": 19,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 21,
+            "best": 21,
+            "within_25kg": 21,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "tree": [
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          },
+          {
+            "found": 0,
+            "best": 0,
+            "within_25kg": 0,
+            "mean_regret_if_found": null
+          }
+        ],
+        "nominal_direct": [
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          }
+        ],
+        "learned_direct": [
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          },
+          {
+            "found": 25,
+            "best": 25,
+            "within_25kg": 25,
+            "mean_regret_if_found": 0.0
+          }
+        ]
+      }
+    },
+    "paired": {
+      "backward_minus_nominal": [
+        {
+          "found_rate": [
+            -0.09375,
+            -0.1666667,
+            -0.0208333
+          ],
+          "within_25kg_rate": [
+            -0.0104167,
+            -0.03125,
+            0.0
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.0208333,
+            -0.1354167,
+            0.09375
+          ],
+          "within_25kg_rate": [
+            0.0208333,
+            -0.0833333,
+            0.125
+          ],
+          "both": 29,
+          "kg_when_both": [
+            3.7460284,
+            -32.1502916,
+            35.1519518
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0208333,
+            -0.1145833,
+            0.0729167
+          ],
+          "within_25kg_rate": [
+            -0.0104167,
+            -0.125,
+            0.09375
+          ],
+          "both": 46,
+          "kg_when_both": [
+            9.9006392,
+            -4.9392823,
+            28.0252311
+          ]
+        },
+        {
+          "found_rate": [
+            0.0208333,
+            -0.03125,
+            0.0729167
+          ],
+          "within_25kg_rate": [
+            0.0208333,
+            -0.03125,
+            0.0833333
+          ],
+          "both": 69,
+          "kg_when_both": [
+            1.1070067,
+            -4.4133559,
+            8.3958606
+          ]
+        }
+      ],
+      "backward_minus_nominal_back": [
+        {
+          "found_rate": [
+            0.0208333,
+            0.0,
+            0.0520833
+          ],
+          "within_25kg_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.03125,
+            -0.1354167,
+            0.0729167
+          ],
+          "within_25kg_rate": [
+            -0.0625,
+            -0.1666667,
+            0.0416667
+          ],
+          "both": 33,
+          "kg_when_both": [
+            12.2786318,
+            -2.979049,
+            33.6987284
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0833333,
+            -0.1666667,
+            0.0
+          ],
+          "within_25kg_rate": [
+            -0.1458333,
+            -0.2291667,
+            -0.0625
+          ],
+          "both": 52,
+          "kg_when_both": [
+            12.3078984,
+            0.4894301,
+            26.7298222
+          ]
+        },
+        {
+          "found_rate": [
+            0.0208333,
+            -0.0208333,
+            0.0625
+          ],
+          "within_25kg_rate": [
+            -0.03125,
+            -0.09375,
+            0.03125
+          ],
+          "both": 70,
+          "kg_when_both": [
+            8.0454266,
+            1.5315804,
+            16.9610205
+          ]
+        }
+      ],
+      "backward_minus_forward": [
+        {
+          "found_rate": [
+            -0.0729167,
+            -0.125,
+            -0.0208333
+          ],
+          "within_25kg_rate": [
+            -0.0208333,
+            -0.0520833,
+            0.0
+          ],
+          "both": 2,
+          "kg_when_both": [
+            19.2997165,
+            0.0,
+            38.599433
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0104167,
+            -0.09375,
+            0.0729167
+          ],
+          "within_25kg_rate": [
+            0.0625,
+            0.0,
+            0.125
+          ],
+          "both": 37,
+          "kg_when_both": [
+            -4.0648822,
+            -13.7390234,
+            1.5443769
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0208333,
+            -0.1041667,
+            0.0625
+          ],
+          "within_25kg_rate": [
+            0.1041667,
+            0.03125,
+            0.1770833
+          ],
+          "both": 49,
+          "kg_when_both": [
+            -4.9790887,
+            -10.5163874,
+            -0.4640745
+          ]
+        },
+        {
+          "found_rate": [
+            0.0,
+            -0.0416667,
+            0.0416667
+          ],
+          "within_25kg_rate": [
+            0.0625,
+            0.0,
+            0.125
+          ],
+          "both": 71,
+          "kg_when_both": [
+            -8.2088297,
+            -16.5961773,
+            -1.0964204
+          ]
+        }
+      ],
+      "tree_minus_forward": [
+        {
+          "found_rate": [
+            -0.09375,
+            -0.15625,
+            -0.0416667
+          ],
+          "within_25kg_rate": [
+            -0.0208333,
+            -0.0520833,
+            0.0
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.46875,
+            -0.5729167,
+            -0.375
+          ],
+          "within_25kg_rate": [
+            -0.34375,
+            -0.4479167,
+            -0.25
+          ],
+          "both": 0,
+          "kg_when_both": null
+        },
+        {
+          "found_rate": [
+            -0.5729167,
+            -0.6666667,
+            -0.4791667
+          ],
+          "within_25kg_rate": [
+            -0.40625,
+            -0.5104167,
+            -0.3125
+          ],
+          "both": 3,
+          "kg_when_both": [
+            163.6739287,
+            119.599307,
+            191.7183309
+          ]
+        },
+        {
+          "found_rate": [
+            -0.6666667,
+            -0.7604167,
+            -0.5729167
+          ],
+          "within_25kg_rate": [
+            -0.6354167,
+            -0.7291667,
+            -0.5416667
+          ],
+          "both": 9,
+          "kg_when_both": [
+            167.3428317,
+            82.0805866,
+            256.7422869
+          ]
+        }
+      ],
+      "learned_direct_minus_nominal_direct": [
+        {
+          "found_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "within_25kg_rate": [
+            0.0104167,
+            0.0,
+            0.03125
+          ],
+          "both": 87,
+          "kg_when_both": [
+            -1.0370538,
+            -3.1111615,
+            0.0
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0208333,
+            -0.0520833,
+            0.0
+          ],
+          "within_25kg_rate": [
+            -0.0208333,
+            -0.0520833,
+            0.0
+          ],
+          "both": 87,
+          "kg_when_both": [
+            -0.1800684,
+            -0.5402051,
+            0.0
+          ]
+        },
+        {
+          "found_rate": [
+            -0.0208333,
+            -0.0520833,
+            0.0
+          ],
+          "within_25kg_rate": [
+            -0.0208333,
+            -0.0520833,
+            0.0
+          ],
+          "both": 87,
+          "kg_when_both": [
+            -0.203093,
+            -0.609279,
+            0.0
+          ]
+        },
+        {
+          "found_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "within_25kg_rate": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "both": 89,
+          "kg_when_both": [
+            -0.1985291,
+            -0.5955873,
+            0.0
+          ]
+        }
+      ]
+    }
+  }
+}
