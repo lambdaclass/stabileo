@@ -63,14 +63,18 @@ test.describe('A shed taken from trusses to tapered solid-web beams by asking', 
 
 test.describe('Tapered from the start, on a phone', () => {
   test.use(PHONE);
-  test('@smoke a tapered portal shed is placed, calculated and copied beside itself by asking', async ({ pro: page }) => {
+  test('@smoke a tapered portal shed is placed, calculated and made twice as long by asking', async ({ pro: page }) => {
     const tapered = { ...shed(3), columns: { kind: 'solid', taper: {} }, truss: { taper: { h_ends: 0.7, h_middle: 0.4 } } };
-    const sent = await answerWith(page, [tool('create_shed', tapered), tool('use_app', { steps: [{ command: 'copy', settings: { by: [0, 30, 0] } }, { command: 'solve' }], interpretation: 'Copio la nave al lado.' }), words('Listo: quedaron dos naves iguales.')]);
+    const sent = await answerWith(page, [tool('create_shed', tapered), tool('use_app', { steps: [{ command: 'copy', settings: { by: [0, 12, 0] } }, { command: 'solve' }], interpretation: 'La repito a continuación.', then: 'say how long it is' }), words('Listo: ahora mide 24 m de largo.')]);
     await openAi(page);
     const [one] = await converse(page, ['A tapered portal shed, 24 × 12 m, in Salt Lake City']);
     expect(rafters(one!).every(([, e]) => e.variableSection)).toBe(true);
-    await ask(page, 'Copiame la nave al lado, a 30 m');
-    await expect.poll(async () => (await project(page)).elements.length, { timeout: 45_000 }).toBe(2 * one!.elements.length);
+    await ask(page, 'Hacela el doble de larga');
+    await expect(chat(page)).toContainText('Listo: ahora mide 24 m de largo.', { timeout: 45_000 });
+    const long = await project(page);
+    expect(Math.max(...long.nodes.map(([, n]) => n.y))).toBeCloseTo(24, 6);
+    expect(rafters(long)).toHaveLength((rafters(one!).length / 3) * 5);
+    expect(rafters(long).every(([, e]) => e.variableSection)).toBe(true);
     await solved(page);
     await expect(chat(page).locator('.tone-error')).toHaveCount(0);
     expect(sent.length).toBeGreaterThanOrEqual(2);
