@@ -2,31 +2,34 @@
   import { t, tp } from '../../lib/i18n';
   import type { Scope, ScopeSpec } from '../../lib/ai/capabilities/choose-scope';
 
-  let { spec, chosen, active, kept = false, onChoose, onAskAgain }: {
+  let { spec, chosen, active, kept = false, repair = false, onChoose, onAskAgain }: {
     spec: ScopeSpec;
     chosen: Scope | null;
     /** The person can still choose. */
     active: boolean;
     /** The choice holds for the rest of the conversation. */
     kept?: boolean;
+    /** The ways are to correct what a review found. */
+    repair?: boolean;
     onChoose: (s: Scope) => void;
     onAskAgain: () => void;
   } = $props();
 
-  const WAYS: Scope[] = ['modify', 'rebuild'];
-  const order = $derived(spec.recommended === 'rebuild' ? [...WAYS].reverse() : WAYS);
+  const ways = $derived<Scope[]>(spec.adapt ? ['modify', 'adapt', 'rebuild'] : ['modify', 'rebuild']);
+  const order = $derived(spec.recommended === 'rebuild' ? ways.toReversed() : ways);
 </script>
 
 <div class="scope" data-testid="ai-scope-card">
   {#each order as way (way)}
     <button type="button" class="way" class:chosen={chosen === way} class:first={!chosen && way === spec.recommended} disabled={!active} onclick={() => onChoose(way)} data-testid="ai-scope-{way}">
-      <span class="name">{t(`ai.scope.${way}`)}{#if way === spec.recommended}<span class="recommended">{t('ai.ask.recommended')}</span>{/if}</span>
-      <span class="what">{way === 'modify' ? spec.modify : spec.rebuild}</span>
-      {#if way === 'modify' && spec.keep}<span class="keep">{tp('ai.scope.keep', { what: spec.keep })}</span>{/if}
+      <span class="name">{t(`${repair ? 'ai.repair.way' : 'ai.scope'}.${way}`)}{#if way === spec.recommended}<span class="recommended">{t('ai.ask.recommended')}</span>{/if}</span>
+      <span class="what">{spec[way]}</span>
+      {#if way === 'adapt' && spec.affected}<span class="affected" data-testid="ai-scope-affected">{tp('ai.scope.affected', { what: spec.affected })}</span>{/if}
+      {#if way !== 'rebuild' && way === spec.recommended && spec.keep}<span class="keep">{tp('ai.scope.keep', { what: spec.keep })}</span>{/if}
     </button>
   {/each}
-  {#if kept && chosen === 'modify'}
-    <p class="hint">{t('ai.scope.kept')} <button type="button" class="link" onclick={onAskAgain} data-testid="ai-scope-ask-again">{t('ai.scope.askAgain')}</button></p>
+  {#if kept && chosen && chosen !== 'rebuild'}
+    <p class="hint">{t(chosen === 'adapt' ? 'ai.scope.keptAdapt' : 'ai.scope.kept')} <button type="button" class="link" onclick={onAskAgain} data-testid="ai-scope-ask-again">{t('ai.scope.askAgain')}</button></p>
   {/if}
 </div>
 
@@ -39,6 +42,7 @@
   .way:disabled:not(.chosen) { opacity: 0.5; }
   .name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--st-text); }
   .recommended { font-size: 0.6rem; font-weight: 500; color: var(--st-ok); }
+  .affected { color: var(--st-text); }
   .keep { color: var(--st-text-3); }
   .hint { margin: 0; font-size: 0.65rem; color: var(--st-text-3); }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--st-interactive); cursor: pointer; }

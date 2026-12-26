@@ -1,4 +1,5 @@
 import { t, tp } from '../../i18n';
+import { te } from '../../i18n/engine-text';
 import type { EditDone } from './changes/apply';
 import type { EntityKind } from './changes/sweep';
 
@@ -20,7 +21,8 @@ export function editSummary({ counts, notes }: EditDone): string {
     notes.ties && tp('ai.edit.ties', { n: notes.ties }),
     notes.tapered && tp('ai.edit.tapered', { n: notes.tapered }),
     notes.plates && t('ai.edit.plates'),
+    ...notes.crane.map((m) => te(m)),
     notes.uncombined.length && tp('ai.edit.uncombined', { list: notes.uncombined.join(', ') }),
-  ].filter(Boolean);
-  return [line || t('ai.edit.projectOnly'), ...said].join('. ');
+  ].filter((x): x is string => !!x);
+  return [line || t('ai.edit.projectOnly'), ...said].map((x) => x.replace(/[.。]$/, '')).join('. ');
 }

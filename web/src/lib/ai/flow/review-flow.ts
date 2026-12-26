@@ -6,7 +6,7 @@ import { uiStore } from '../../store/ui.svelte';
 import { designFingerprint } from '../../store/design-fingerprint';
 import { plainDeepCopy } from '../../utils/plain-deep-copy';
 import { steelSheets } from '../../store/steel-sheets.svelte';
-import { steelCoverage, reviewFindings, UNDERUSED, type SeniorReview } from '../../review/senior-review';
+import { callsForChange, isSteelItem, steelCoverage, UNDERUSED, type SeniorReview } from '../../review/senior-review';
 import type { SteelSheet } from '../../steel-sheets/sheet';
 import type { FixRun } from '../../steel-sheets/fix';
 import type { AiChatSession, ChatMessage } from '../chat-session.svelte';
@@ -18,6 +18,8 @@ import { checksContext } from '../review-risk';
 import { correctionSaid, correctSteelRun } from '../steel-run';
 import type { Asked } from './asked';
 import { readingsToFix, reviewFacts, type ReviewFacts } from './next-step';
+import type { Scope } from '../capabilities/choose-scope';
+import { goesOn, nextMove, repairLines, repairPrompt, repairSpec, signature, type Repair, type RepairMove } from './repair';
 import { changedSince, modelKey, type ReviewedModel } from './reviewed';
 import { runReview, sliced, type ReviewNow } from './review-run';
 
@@ -30,6 +32,9 @@ export interface FlowHost {
   scroll(): void;
   send(asked: Asked): void;
 }
+
+/** How the steel sheet's correction ended; `more`: its rounds ran out with profiles still to change. */
+interface SteelRan { how: 'done' | 'more' | 'failed' | 'cut'; failing?: number }
 
 const POLL_MS = 250;
 const tonnes = (kg: number) => (kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 2 });
@@ -135,27 +140,87 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
     }
   }
 
-  /** Sends what the review found to the AI; a model edited since asks first which one to start from. */
+  const reviewIssues = (): { issues: string[]; readings: string[] } => {
+    const m = reviewedMessage();
+    return {
+      issues: chat.reviewed?.issues ?? [],
+      readings: m ? readingsToFix(reading(m)).map((f) => findingLine({ text: [f.title, f.recommendation].filter(Boolean).join(': ') })) : [],
+    };
+  };
+
+  /** Asks how far the correction of what the review found may go; a model edited since asks first which one to start from. */
   function fix(): void {
-    const r = chat.reviewed;
-    if (!r || !free()) return;
-    if (changedSince(chat, r)) { chat.staleAsk = true; return; }
-    sendFix(r, false);
+    const r = chat.reviewed, m = reviewedMessage()?.review;
+    if (!r || !m || m === 'running' || !free()) return;
+    const forAi = m.items.some((i) => callsForChange(i) && !isSteelItem(i)) || reviewIssues().issues.length + reviewIssues().readings.length > 0;
+    if (forAi && changedSince(chat, r)) { chat.staleAsk = true; return; }
+    askWay(m, false);
   }
   function fixReviewed(): void {
-    if (chat.reviewed && free()) sendFix(chat.reviewed, true);
+    const m = reviewedMessage()?.review;
+    if (m && m !== 'running' && free()) askWay(m, true);
   }
-  function sendFix(r: ReviewedModel, onReviewed: boolean): void {
+  function askWay(review: SeniorReview, onReviewed: boolean, tried?: Scope): void {
     chat.staleAsk = false;
-    const m = reviewedMessage();
-    if (!m?.review || m.review === 'running') return;
-    const read = readingsToFix(reading(m)).map((f) => findingLine({ text: [f.title, f.recommendation].filter(Boolean).join(': ') }));
-    host.send({ text: t('senior.askFixMessage'), checks: [...reviewFindings(m.review), ...r.issues, ...read], digest: r.digest, ...(onReviewed ? { on: r } : {}) });
+    say({ role: 'ai', text: t(tried ? 'ai.repair.further' : 'ai.repair.intro'), scope: { spec: repairSpec(review, tried), request: '', chosen: null, repair: { onReviewed } } });
+  }
+
+  /** Corrects what the review found, as far as the person let it, until it all verifies or nothing more can be done. */
+  async function repair(way: Scope, onReviewed = false): Promise<void> {
+    if (!free()) return;
+    chat.staleAsk = false;
+    chat.repair = { way, asked: [], rounds: 0, sized: false, ...(onReviewed && chat.reviewed ? { on: chat.reviewed } : {}) };
+    await carryOn();
+  }
+
+  /** The next step of the correction in course, once the last one landed on the model. */
+  async function carryOn(): Promise<void> {
+    const r = chat.repair;
+    while (r && chat.repair === r && free()) {
+      if (!(await chat.whenShown()) || chat.repair !== r) return;
+      const was = chat.reviewed;
+      if (!r.on && (!was || !facts() || changedSince(chat, was))) {
+        r.sized = false;
+        delete r.failing;
+        if (!(await review({ after: true }))) { if (chat.repair === r) chat.repair = null; return; }
+      }
+      if (chat.repair !== r) return;
+      const m = reviewedMessage()?.review, sheet = uiStore.analysisMode === 'pro' && !r.on;
+      if (!m || m === 'running') { chat.repair = null; return; }
+      const said = reviewIssues(), move = nextMove(r, m, said, sheet);
+      if (move.do === 'ai') { askAi(r, move); return; }
+      if (move.do === 'end') { finish(r, m, said.issues); return; }
+      const ran = await steel('fix');
+      if (chat.repair !== r) return;
+      if (ran.how === 'cut') { chat.repair = null; return; }
+      r.sized = !goesOn(r, ran);
+      r.failing = ran.failing;
+    }
+  }
+
+  function askAi(r: Repair, move: Extract<RepairMove, { do: 'ai' }>): void {
+    const reviewed = chat.reviewed!, on = r.on, first = r.rounds === 0, way = r.way;
+    r.rounds++;
+    r.asked.push(signature(move.items, move.extra));
+    const asGenerated = chat.generatedAs !== null && reviewed.print === chat.generatedAs;
+    const prompt = repairPrompt(way, repairLines(move), { digest: reviewed.digest, asGenerated, sized: r.sized });
+    delete r.on;
+    if (way === 'rebuild') r.way = 'adapt';
+    host.send({ text: t(first ? `ai.repair.way.${way}` : 'senior.askFixMessage'), prompt, repair: true, intent: way === 'rebuild' ? 'build' : 'modify', ...(on ? { on } : {}) });
+  }
+
+  function finish(r: Repair, review: SeniorReview, issues: readonly string[]): void {
+    chat.repair = null;
+    const left = [...review.items.filter(callsForChange).map((i) => i.title), ...issues], pending = review.items.filter((i) => i.status === 'pending').length;
+    const waits = pending ? { detail: tpn('ai.review.incomplete', pending) } : {};
+    if (!left.length) { say({ role: 'system', tone: 'success', text: t('ai.repair.done'), ...waits }); return; }
+    say({ role: 'system', tone: 'warning', text: tpn('ai.repair.left', left.length), detail: left.join(' · ') });
+    if (r.way === 'modify') askWay(review, false, 'modify');
   }
 
   /** The steel sheet's own correction of the profiles, or lighter ones where they are far under capacity, and the review again on what it left. */
-  async function steel(what: 'fix' | 'lighten'): Promise<void> {
-    if (!free()) return;
+  async function steel(what: 'fix' | 'lighten'): Promise<SteelRan> {
+    if (!free()) return { how: 'cut' };
     const before = reviewedMessage()?.review as SeniorReview | undefined, epoch = modelStore.loadEpoch, id = chat.id;
     const light = () => (steelSheets.sheet?.groups ?? []).filter((g) => g.verdict === 'ok' && g.ratio !== null && g.ratio < UNDERUSED).map((g) => g.key);
     const poll = () => { const p = steelSheets.progress; if (p) tell({ stage: 'steel', done: p.done, total: p.total, secondsLeft: null }); };
@@ -166,9 +231,10 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
     cut.signal.addEventListener('abort', () => steelSheets.cancel());
     tell({ stage: 'steel', done: 0, total: 0, secondsLeft: null });
     const timer = setInterval(poll, POLL_MS);
-    let run: FixRun | null = null;
+    let run: FixRun | null = null, failed = false;
     try {
       const r = await correctSteelRun(steelSheets, () => modelStore.loadEpoch === epoch && chat.id === id, what === 'lighten' ? () => steelSheets.lighten(light()) : undefined);
+      failed = r.kind === 'failed';
       if (r.kind === 'done') run = r.value;
       else if (r.kind !== 'stale') say({ role: 'system', tone: r.kind === 'failed' ? 'warning' : 'info', text: t(r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled') });
     } finally {
@@ -178,13 +244,14 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
       chat.runAbort = null;
       host.scroll();
     }
-    if (!run) { if (chat.reviewed && changedSince(chat, chat.reviewed)) chat.toReview = true; return; }
+    if (!run) { if (chat.reviewed && changedSince(chat, chat.reviewed)) chat.toReview = true; return { how: failed ? 'failed' : 'cut' }; }
     const changes = run.changes.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.elementIds.length)})`).join('; ');
     const held = steelCoverage(run.sheet).pending;
     const { key, tone } = correctionSaid(run.stopped, held);
     const said = say({ role: 'system', tone, text: tp(key, { rounds: run.rounds, n: run.changes.length, held }), detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') });
     const after = await review({ after: true, sheet: run.sheet });
     if (before?.steelKg && after?.steelKg && run.changes.length) said.detail = [tp('ai.flow.steelWeight', { from: tonnes(before.steelKg), to: tonnes(after.steelKg) }), said.detail].filter(Boolean).join(' · ');
+    return after ? { how: run.stopped === 'maxRounds' ? 'more' : 'done', failing: steelCoverage(run.sheet).fail } : { how: 'cut' };
   }
 
   /** Looks for the smaller sizes that still verify, and has the AI give them. */
@@ -204,7 +271,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
     host.send({ text: t('ai.flow.shrinkMessage'), checks: found.map((i) => findingLine({ text: `${i.title}. ${i.detail ?? ''}`, elementIds: i.elementIds, shellIds: i.shellIds })), smaller: true, intent: 'modify' });
   }
 
-  const cancel = () => { chat.runAbort?.abort(); chat.reviewAbort?.abort(); };
+  const cancel = () => { chat.repair = null; chat.runAbort?.abort(); chat.reviewAbort?.abort(); };
 
-  return { facts, review, readWithAi, fix, fixReviewed, steel, shrink, cancel };
+  return { facts, review, readWithAi, fix, fixReviewed, repair, carryOn, steel, shrink, cancel };
 }

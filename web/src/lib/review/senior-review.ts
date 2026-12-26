@@ -391,6 +391,8 @@ export function withSteelSheet(r: SeniorReview, sheet: SteelSheet, startingProfi
 }
 
 /** The items that call for a change, as lines for the AI to fix, each with the members and nodes it is about. */
-export function reviewFindings(r: SeniorReview): string[] {
-  return r.items.filter((i) => callsForChange(i) && !isSteelItem(i)).map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds, shellIds: i.shellIds }));
+export const reviewFindings = (r: SeniorReview): string[] => reviewLines(r.items.filter((i) => callsForChange(i) && !isSteelItem(i)));
+
+export function reviewLines(items: readonly SeniorItem[]): string[] {
+  return items.map((i) => findingLine({ text: i.detail ? `${i.title} (${i.detail})` : i.title, elementIds: i.elementIds, nodeIds: i.nodeIds, shellIds: i.shellIds }));
 }

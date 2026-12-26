@@ -1,5 +1,6 @@
 import { loadTypesOf } from './apply-loads';
 import { entitiesOf, type Entity, MAX_CHANGES, VERBS, verbsOf } from './apply';
+import { CRANE_DOC } from './crane';
 import { MATERIAL_INPUT_DOC } from './define-material';
 import { SECTION_INPUT_DOC } from './define-section';
 import { COMBINATION, fieldDoc, FOOTING, GROUP, LINKS, LOAD_CASE, LOADS, MATERIAL, MEMBER, NODE, PROJECT, SHELL, SOIL, SPRING_LINK, SUPPORT, supportTypesOf } from './fields';
@@ -21,6 +22,7 @@ const DOCS: Readonly<Record<Entity, (space: boolean) => string>> = {
   footing: () => `under the nodes where picks, or node; sizes in metres: ${fieldDoc(FOOTING)}`,
   soil: () => `the ground footings bear on; the first one is the project's: ${fieldDoc(SOIL)}`,
   group: () => `${fieldDoc(GROUP)}; where picks what it holds`,
+  crane: () => CRANE_DOC,
   project: () => `settings of the project: ${fieldDoc(PROJECT)}`,
 };
 

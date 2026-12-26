@@ -63,12 +63,22 @@ describe('the one place that says what comes next', () => {
   it('calls the review by what it does, and says what spends AI', () => {
     expect(words(bar({ steps: nextSteps(state()) }))).toContain(t('ai.chip.review'));
     expect(words(bar({ steps: nextSteps(state()), solved: false }))).toContain(t('ai.chip.solveReview'));
-    const all: StepId[] = ['fix-solver', 'review', 'fix', 'steel', 'lighten', 'shrink', 'review-again'];
+    const all: StepId[] = ['fix-solver', 'review', 'fix', 'lighten', 'shrink', 'review-again'];
     for (const id of all) {
       const html = bar({ steps: [{ id, primary: true, n: 2 }] });
       expect(words(html), id).not.toMatch(/ai\.(flow|chip)\./);
       expect(buttons(html), id).toHaveLength(1 + (html.includes('data-testid="ai-flow-cost"') ? 1 : 0));
     }
+  });
+});
+
+describe('the ways to correct what a review found', () => {
+  it('names the three by how far they go, the recommended one marked, in the words of a correction', () => {
+    const spec = { modify: 'Sizes', keep: '', adapt: 'And bracing', rebuild: 'All of it', recommended: 'adapt' as const };
+    const html = render(AiScopeCard, { props: { spec, repair: true, chosen: null, active: true, onChoose: nothing, onAskAgain: nothing } as never }).body;
+    expect(ids(html)).toEqual(['ai-scope-card', 'ai-scope-modify', 'ai-scope-adapt', 'ai-scope-rebuild']);
+    for (const way of ['modify', 'adapt', 'rebuild']) expect(words(html)).toContain(t(`ai.repair.way.${way}`));
+    expect(buttons(html).find((b) => b.includes('"ai-scope-adapt"'))).toMatch(/\bfirst\b/);
   });
 });
 
@@ -80,6 +90,17 @@ describe('the two ways to take a change', () => {
     expect(ids(card())).toEqual(['ai-scope-card', 'ai-scope-modify', 'ai-scope-rebuild']);
     expect(ids(card({ spec: { ...spec, recommended: 'rebuild' } }))).toEqual(['ai-scope-card', 'ai-scope-rebuild', 'ai-scope-modify']);
     for (const said of [spec.modify, spec.rebuild, tp('ai.scope.keep', { what: spec.keep }), t('ai.ask.recommended')]) expect(words(card())).toContain(said);
+  });
+
+  it('puts adapting the affected elements in the middle, says which they are, and drops it when there are none', () => {
+    const three = { ...spec, affected: 'the 10 columns', adapt: 'Latticed columns under the runway', recommended: 'adapt' as const };
+    const html = card({ spec: three });
+    expect(ids(html).filter((id) => id !== 'ai-scope-affected')).toEqual(['ai-scope-card', 'ai-scope-modify', 'ai-scope-adapt', 'ai-scope-rebuild']);
+    expect(words(html)).toContain(tp('ai.scope.affected', { what: three.affected }));
+    expect(buttons(html).find((b) => b.includes('"ai-scope-adapt"'))).toMatch(/\bfirst\b/);
+    expect(words(html).split(t('ai.ask.recommended'))).toHaveLength(2);
+    expect(ids(card())).not.toContain('ai-scope-adapt');
+    expect(words(card({ spec: three, chosen: 'adapt', active: false, kept: true }))).toContain(t('ai.scope.keptAdapt'));
   });
 
   it('stays as a record once answered, and lets the choice be asked again only where it still holds', () => {

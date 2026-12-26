@@ -77,7 +77,8 @@ function panel() {
     scroll: () => {}, send: (a) => { sent.push(a); },
   });
   const steps = () => nextSteps({ hasModel: modelStore.elements.size > 0, busy: chat.busy || chat.staleAsk, solverIssues: 0, applied: chat.toReview, review: flow.facts() }).map((s) => s.id);
-  return { chat, flow, sent, steps };
+  const asked = () => chat.messages.filter((m) => m.scope?.repair).at(-1)?.scope;
+  return { chat, flow, sent, steps, asked };
 }
 const lastReview = (chat: AiChatSession) => chat.messages.filter((m) => m.review).at(-1)!.review as SeniorReview;
 const move = (node: number) => { const n = modelStore.nodes.get(node)!; modelStore.updateNode(node, n.x + 0.4, n.y, n.z ?? 0); };
@@ -94,7 +95,7 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     expect(chat.reviewed).toMatchObject({ id: chat.messages[1]!.reviewId, print });
     expect([chat.reviewing, chat.runNow, chat.toReview]).toEqual([false, null, false]);
     expect(flow.facts()).toMatchObject({ steelFails: true, stale: false, partial: false });
-    expect(steps()).toContain('steel');
+    expect(steps()).toContain('fix');
     expect(steps()).not.toContain('review');
     expect(sent).toEqual([]);
   });
@@ -126,20 +127,24 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
 
   it('sends the findings of the review on the model as it is when nothing changed', async () => {
     await building(0.2);
-    const { chat, flow, sent } = panel();
+    const { chat, flow, sent, asked } = panel();
     await flow.review();
     flow.fix();
     expect(chat.staleAsk).toBe(false);
+    expect(sent).toEqual([]);
+    expect(asked()).toMatchObject({ chosen: null, repair: { onReviewed: false }, spec: { recommended: 'adapt' } });
+    await flow.repair('modify');
     expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ repair: true, intent: 'modify' });
     expect(sent[0]!.on).toBeUndefined();
-    expect(sent[0]!.checks!.length).toBe(flow.facts()!.toFix);
-    expect(sent[0]!.checks!.some((c) => /\[members \d+/.test(c))).toBe(true);
-    expect(sent[0]!.digest).not.toBe('');
+    expect(sent[0]!.prompt!.split('\n- ')).toHaveLength(flow.facts()!.toFix + 1);
+    expect(sent[0]!.prompt).toMatch(/\[members \d+/);
+    expect(sent[0]!.prompt).toContain(chat.reviewed!.digest);
   });
 
   it('asks which model to start from once it was edited; both ways work and neither touches the canvas', async () => {
     await building(0.2);
-    const { chat, flow, sent } = panel();
+    const { chat, flow, sent, asked } = panel();
     await flow.review();
     const reviewed = chat.reviewed!, was = designFingerprint();
     move([...modelStore.nodes.keys()][0]!);
@@ -151,6 +156,8 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     expect(sent).toEqual([]);
     flow.fixReviewed();
     expect(chat.staleAsk).toBe(false);
+    expect(asked()!.repair).toEqual({ onReviewed: true });
+    await flow.repair('modify', true);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.on).toBe(reviewed);
     expect(designFingerprint()).toBe(edited);
@@ -163,6 +170,7 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     expect(chat.reviewed!.print).toBe(edited);
     flow.fix();
     expect(chat.staleAsk).toBe(false);
+    await flow.repair('modify');
     expect(sent.at(-1)!.on).toBeUndefined();
   });
 
@@ -180,14 +188,14 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
 
   it('an edit undone is no change: it is not asked about', async () => {
     await building(0.2);
-    const { chat, flow, sent } = panel();
+    const { chat, flow, asked } = panel();
     await flow.review();
     historyStore.pushState();
     move([...modelStore.nodes.keys()][0]!);
     historyStore.undo();
     flow.fix();
     expect(chat.staleAsk).toBe(false);
-    expect(sent).toHaveLength(1);
+    expect(asked()).toMatchObject({ chosen: null });
   });
 
   it('a correction given up, or applied and undone, leaves the review and what it offers as they were', async () => {
@@ -195,7 +203,7 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     const { chat, flow, steps } = panel();
     await flow.review();
     const offered = steps(), was = chat.reviewed!, said = chat.messages.find((m) => m.reviewId === was.id)!;
-    expect(offered).toContain('steel');
+    expect(offered).toContain('fix');
     const other = modelStore.snapshot();
     other.nodes = other.nodes.map(([id, n]) => [id, { ...n, x: n.x + 1 }]) as typeof other.nodes;
     const draw = () => { historyStore.pushState(); modelStore.restore(other); chat.pendingDraft = other as never; reviewedAfterLoad(chat); };
@@ -258,6 +266,7 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     chat.pendingDraft = {};
     expect(await flow.review()).toBeNull();
     flow.fix();
+    await flow.repair('adapt');
     await flow.steel('fix');
     expect(chat.messages).toHaveLength(n);
     expect(sent).toEqual([]);
@@ -277,7 +286,7 @@ describe('the profiles, by the steel sheet', { timeout: 60_000 }, () => {
     expect(chat.messages.filter((m) => m.review)).toHaveLength(2);
     expect(after.steelKg!).toBeGreaterThan(kg);
     expect(flow.facts()).toMatchObject({ steelFails: false, stale: false });
-    expect(steps()).not.toContain('steel');
+    expect(steps()).not.toContain('fix-solver');
     expect(chat.messages.find((m) => m.role === 'system')!.detail).toMatch(/\d/);
     historyStore.undo();
     expect(designFingerprint()).toBe(print);
@@ -324,5 +333,92 @@ describe('concrete far under its capacity', { timeout: 60_000 }, () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ smaller: true, intent: 'modify' });
     expect(sent[0]!.checks!.every((c) => /\d+/.test(c) && /\[(members|shells) /.test(c))).toBe(true);
+  });
+});
+
+describe('correcting all of it', { timeout: 60_000 }, () => {
+  /** The AI's answer landing on the model, as the panel applies it. */
+  const applied = (chat: AiChatSession, change: () => void) => { change(); expect(solveForDesign()).toBe(true); chat.toReview = true; };
+  const lateral = () => {
+    const id = modelStore.addLoadCase('Wind', 'W');
+    modelStore.addNodalLoad3D([...modelStore.nodes.values()].find((n) => n.z === 4)!.id, 5, 0, 0, 0, 0, 0, id);
+  };
+  const open = (chat: AiChatSession) => lastReview(chat).items.filter((i) => i.status === 'fail' || i.status === 'warn');
+
+  it('has the AI change what is not a profile, sizes the profiles for the model it left, reviews, and says all is fixed', async () => {
+    portal();
+    const { chat, flow, sent, steps } = panel();
+    await flow.review();
+    expect(open(chat).some((i) => i.key.startsWith('steel-'))).toBe(true);
+    await flow.repair('adapt');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.prompt!.split('The solved model in numbers')[0]).not.toMatch(/IPE/);
+    applied(chat, lateral);
+    await flow.carryOn();
+    expect(sent).toHaveLength(1);
+    expect(open(chat)).toEqual([]);
+    expect(flow.facts()).toMatchObject({ toFix: 0, steelFails: false, stale: false });
+    expect(chat.messages.at(-1)).toMatchObject({ role: 'system', tone: 'success' });
+    expect(chat.repair).toBeNull();
+    expect(steps()).not.toContain('fix');
+  });
+
+  it('spends no AI when only profiles fail', async () => {
+    portal();
+    lateral();
+    expect(solveForDesign()).toBe(true);
+    const { chat, flow, sent, asked } = panel();
+    await flow.review();
+    flow.fix();
+    expect(asked()!.spec.recommended).toBe('modify');
+    await flow.repair('modify');
+    expect(sent).toEqual([]);
+    expect(open(chat)).toEqual([]);
+    expect(chat.messages.at(-1)).toMatchObject({ tone: 'success' });
+  });
+
+  it('an AI that changes nothing is not asked the same again: the profiles are still corrected, what is left is named and a wider way offered', async () => {
+    portal();
+    const { chat, flow, sent, asked } = panel();
+    await flow.review();
+    await flow.repair('modify');
+    await flow.carryOn();
+    expect(sent).toHaveLength(1);
+    const left = open(chat);
+    expect(left.length).toBeGreaterThan(0);
+    expect(left.some((i) => i.key.startsWith('steel-'))).toBe(false);
+    const said = chat.messages.filter((m) => m.role === 'system').at(-1)!;
+    expect(said.tone).toBe('warning');
+    for (const i of left) expect(said.detail).toContain(i.title);
+    expect(asked()).toMatchObject({ chosen: null, spec: { recommended: 'adapt' } });
+    expect(chat.repair).toBeNull();
+  });
+
+  it('built again, it goes on correcting the new model without building it once more', async () => {
+    portal();
+    const { chat, flow, sent } = panel();
+    await flow.review();
+    await flow.repair('rebuild');
+    expect(sent[0]).toMatchObject({ intent: 'build', repair: true });
+    applied(chat, () => { portal(2); lateral(); });
+    await flow.carryOn();
+    expect(sent.slice(1).every((a) => a.intent === 'modify')).toBe(true);
+    expect(open(chat)).toEqual([]);
+  });
+
+  it('stopped on its way it corrects nothing more, and what comes after a stop is not carried on', async () => {
+    portal();
+    lateral();
+    expect(solveForDesign()).toBe(true);
+    const { chat, flow, sent } = panel();
+    await flow.review();
+    const n = chat.messages.filter((m) => m.review).length;
+    const run = flow.repair('modify');
+    flow.cancel();
+    await run;
+    expect([chat.repair, chat.busy]).toEqual([null, false]);
+    await flow.carryOn();
+    expect(sent).toEqual([]);
+    expect(chat.messages.filter((m) => m.review)).toHaveLength(n);
   });
 });

@@ -1,3 +1,4 @@
+import type { EngineMessage } from '../../../codes/message';
 import { is3DWorkspace } from '../../../utils/workspace';
 import { isPlainObject } from '../actions';
 import { AiActionError } from '../limits';
@@ -8,6 +9,7 @@ import {
   addGroup, addLink, addMaterial, addSection, addSpringLink, pickLinks, pickSpringLinks, removeLinks, removeUnused, setGroups, setMaterials, setProject, setSections, setSpringLinks,
 } from './apply-project';
 import { addFootings, addSoil, pickFootings, removeSoils, setFootings, setSoils } from './apply-foundations';
+import { addCrane } from './crane';
 import { combineLeftOut } from './combine-cases';
 import type { Context } from './read-fields';
 import { DEFAULT_GRADES, type EditAids, Refs } from './refs';
@@ -18,16 +20,16 @@ import { type Data, entries, idOf, keepIds, loadsOf, SHELLS } from './snap';
 import { sweep, type Tally, tally } from './sweep';
 
 export const VERBS = ['add', 'set', 'remove', 'replace'] as const;
-export const ENTITIES = ['node', 'member', 'section', 'material', 'support', 'load', 'load_case', 'combination', 'shell', 'link', 'spring_link', 'footing', 'soil', 'group', 'project'] as const;
-/** Slabs, footings and their ground are of space models only. */
-const SPACE_ONLY: ReadonlySet<Entity> = new Set<Entity>(['shell', 'footing', 'soil']);
+export const ENTITIES = ['node', 'member', 'section', 'material', 'support', 'load', 'load_case', 'combination', 'shell', 'link', 'spring_link', 'footing', 'soil', 'group', 'crane', 'project'] as const;
+/** Slabs, footings, their ground and cranes are of space models only. */
+const SPACE_ONLY: ReadonlySet<Entity> = new Set<Entity>(['shell', 'footing', 'soil', 'crane']);
 export const entitiesOf = (space: boolean): Entity[] => ENTITIES.filter((e) => space || !SPACE_ONLY.has(e));
 export type Verb = (typeof VERBS)[number];
 export type Entity = (typeof ENTITIES)[number];
 export interface Change { do: Verb; what: Entity; where?: Where; data?: unknown }
 
 /** What a replacement could not keep as it was, for the person to know. */
-export interface EditNotes { lostLoads: number; fixedBases: number; movedNodes: number; /** Ties and crosses that hung from the trusses replaced. */ ties: number; tapered: number; plates: boolean; /** Load cases with loads that no combination takes. */ uncombined: string[] }
+export interface EditNotes { lostLoads: number; fixedBases: number; movedNodes: number; /** Ties and crosses that hung from the trusses replaced. */ ties: number; tapered: number; plates: boolean; /** Load cases with loads that no combination takes. */ uncombined: string[]; crane: EngineMessage[] }
 export interface EditDone { snapshot: Json; counts: Tally[]; notes: EditNotes }
 
 export const MAX_CHANGES = 200;
@@ -75,6 +77,7 @@ const HANDLERS: Readonly<Record<Entity, Handler>> = {
   footing: { add: (c, w, d, at) => addFootings(c, w, asData(d, at), at), pick: pickFootings, set: setFootings, remove: (c, ids) => drop(c, 'footings', ids) },
   soil: { add: (c, _w, d, at) => addSoil(c, asData(d, at), at), pick: (c, w) => pickNamed(soilsOf(c.snap), w, () => new Set(entries(c.snap, 'footings').map(([, f]) => idOf(f.soilProfileId)))), set: setSoils, remove: removeSoils },
   group: { add: (c, w, d, at) => addGroup(c, w, asData(d, at), at), pick: (c, w) => pickNamed(entries(c.snap, 'groups'), w, () => new Set()), set: setGroups, remove: (c, ids) => drop(c, 'groups', ids) },
+  crane: { add: (c, _w, d, at) => { c.crane.push(...addCrane(c, asData(d, at), at)); } },
   project: { set: (c, _picked, d, at) => setProject(c, d, at) },
 };
 
@@ -146,7 +149,7 @@ function bumpNextIds(snap: Json): void {
 }
 
 export const editContext = (snap: Json, aids: EditAids = DEFAULT_GRADES): Context =>
-  ({ snap, refs: new Refs(snap, aids), space: is3DWorkspace(String(snap.analysisMode ?? '')), leftHand: aids.leftHand ?? false, tapered: { runs: 0, plates: false }, cuts: new Map() });
+  ({ snap, refs: new Refs(snap, aids), space: is3DWorkspace(String(snap.analysisMode ?? '')), leftHand: aids.leftHand ?? false, tapered: { runs: 0, plates: false }, cuts: new Map(), crane: [], ...(aids.basis ? { basis: aids.basis } : {}) });
 
 /** The changes, one after another on a copy of the model, then what they left behind taken out. */
 export function applyChanges(snapshot: Json, changes: readonly unknown[], aids: EditAids = DEFAULT_GRADES): EditDone {
@@ -154,13 +157,13 @@ export function applyChanges(snapshot: Json, changes: readonly unknown[], aids: 
   const snap = structuredClone(snapshot);
   const present = new Set(Object.keys(snap));
   const ctx = editContext(snap, aids);
-  const notes: EditNotes = { lostLoads: 0, fixedBases: 0, movedNodes: 0, ties: 0, tapered: 0, plates: false, uncombined: [] };
+  const notes: EditNotes = { lostLoads: 0, fixedBases: 0, movedNodes: 0, ties: 0, tapered: 0, plates: false, uncombined: [], crane: [] };
   changes.map(readChange).forEach((c, k) => {
     if (!ctx.space && SPACE_ONLY.has(c.what)) throw new AiActionError(`changes[${k}]: a ${c.what} is for 3D models; this one is 2D`);
     keepIds(snap, { loadCases: casesOf(snap).map(([id]) => id), combinations: combosOf(snap).map(([id]) => id), soils: soilsOf(snap).map(([id]) => id) });
     applyOne(ctx, c, k, notes);
   });
-  Object.assign(notes, { tapered: ctx.tapered.runs, plates: ctx.tapered.plates });
+  Object.assign(notes, { tapered: ctx.tapered.runs, plates: ctx.tapered.plates, crane: ctx.crane });
   sweep(snap, snapshot);
   notes.uncombined = combineLeftOut(snap, snapshot, aids.basis);
   bumpNextIds(snap);

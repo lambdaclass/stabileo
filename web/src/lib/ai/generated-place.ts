@@ -1,4 +1,3 @@
-import { estimatedWheelLoadKn, type CraneInput } from './crane-loads';
 import { isSolidCircle } from '../section/solid-circle';
 import { modelStore } from '../store/model.svelte';
 import { familyOfMaterial } from '../model/building/typology-defaults';
@@ -23,7 +22,7 @@ import { loadCodeFor } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import { DEFAULT_WIND_DYNAMICS } from '../engine/loads/wind-dynamics';
 import { t, tp } from '../i18n';
-import { AiActionError } from './capabilities/limits';
+import { craneCode, craneLoadsOf } from './capabilities/crane-input';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { uiStore } from '../store/ui.svelte';
 
@@ -158,31 +157,8 @@ const SETTINGS: Readonly<Record<string, (read: Read, site: Site, roofSlopeDeg: n
   'cirsoc104-2005': (read) => ({ pg: read.pg }),
 };
 
-/**
- * The crane's loads with the estimated values filled in, checked once filled: the least wheel load
- * the manufacturer gives cannot exceed the largest, given or estimated.
- */
-export function craneLoadsOf(p: ShedParams): CraneInput | null {
-  const c = p.crane;
-  if (!c?.capacityT) return null;
-  const wheelLoadKn = c.wheelLoadKn || estimatedWheelLoadKn(c.capacityT);
-  if (c.leastWheelLoadKn !== undefined && c.leastWheelLoadKn > wheelLoadKn) throw new AiActionError(tp('ai.crane.leastAboveLargest', { least: c.leastWheelLoadKn, largest: wheelLoadKn }));
-  return {
-    capacityT: c.capacityT, wheelLoadKn, ...(c.wheelLoadKn ? {} : { wheelLoadEstimated: true }),
-    ...(c.leastWheelLoadKn !== undefined ? { leastWheelLoadKn: c.leastWheelLoadKn } : {}), ...(c.trolleyT !== undefined ? { trolleyT: c.trolleyT } : {}),
-    ...(c.wheelBaseM ? { wheelBaseM: c.wheelBaseM } : {}), ...(c.operation ? { operation: c.operation } : {}), ...(c.serviceClass ? { serviceClass: c.serviceClass } : {}),
-  };
-}
-
-/**
- * Which crane provisions write the loads: ASCE 7-22's for its family, CIRSOC 101's for its own. Under any other
- * basis, CIRSOC 101's too, which read the impact from how the crane is run, and ASCE 7's none for one run by hand.
- */
-const craneCode = (basis: CombinationCode, crane: Pick<CraneInput, 'operation'>): 'cirsoc' | 'asce7' =>
-  (basis.family === 'aci-aisc' || (basis.family !== 'cirsoc' && crane.operation === 'hand') ? 'asce7' : 'cirsoc');
-
 function craneOf(p: ShedParams, basis: CombinationCode): Pick<Parameters<typeof shedLoadPlan>[0], 'crane' | 'craneSpans' | 'craneLayout'> {
-  const loads = craneLoadsOf(p);
+  const loads = craneLoadsOf(p.crane);
   if (!loads || !p.crane) return {};
   const crane = { ...loads, code: craneCode(basis, loads) };
   return { crane, ...(p.crane.inSpans ? { craneSpans: p.crane.inSpans } : {}), craneLayout: { spanM: p.spanM, railHeightM: p.crane.railHeightM } };

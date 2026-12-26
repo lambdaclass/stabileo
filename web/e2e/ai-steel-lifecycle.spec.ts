@@ -89,14 +89,15 @@ test.describe('@slow The steel sheet\'s actions from the chat, interrupted and t
     await page.getByTestId('ai-flow-cancel').click();
     await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId('senior-steel-unread')).toBeVisible();
-    await expect(page.getByTestId('ai-fix-steel')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="senior-steel-"].s-fail')).toHaveCount(0);
     // 9. Relaunched: it finishes and offers the correction of the failing columns.
     await page.getByTestId('ai-review-now').click();
-    await expect(page.getByTestId('ai-fix-steel')).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator('[data-testid^="senior-steel-"].s-fail').first()).toBeVisible({ timeout: 120_000 });
     // 12. A full correction, undone and redone.
     const before = await sections(page);
     const reviews = await page.getByTestId('ai-senior-review').count();
-    await page.getByTestId('ai-fix-steel').click();
+    await page.getByTestId('ai-fix-review').click();
+    await page.getByTestId('ai-scope-modify').click();
     await expect(page.getByTestId('ai-senior-review')).toHaveCount(reviews + 1, { timeout: 300_000 });
     await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
     const corrected = await sections(page);
@@ -112,9 +113,10 @@ test.describe('@slow The steel sheet\'s actions from the chat, interrupted and t
     await send(page);
     await apply(page);
     await page.getByTestId('ai-review-now').click();
-    await expect(page.getByTestId('ai-fix-steel')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId('ai-fix-review')).toBeVisible({ timeout: 120_000 });
     const before = await sections(page);
-    await page.getByTestId('ai-fix-steel').click();
+    await page.getByTestId('ai-fix-review').click();
+    await page.getByTestId('ai-scope-modify').click();
     await expect(page.getByTestId('ai-flow-run')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('tab-switcher').click();
     await page.getByTestId('tab-switcher-new').click();
