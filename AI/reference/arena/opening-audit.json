@@ -1,0 +1,38 @@
+{
+  "test": {
+    "designs": 269,
+    "spatial": 96400,
+    "planar": 36046,
+    "minimum_factor": 7.633920995410262,
+    "max_force_error": 2.0691004465334117e-11,
+    "max_motion_error": 2.491062911502695e-15,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  "released": {
+    "designs": 346,
+    "spatial": 124532,
+    "planar": 46364,
+    "minimum_factor": 1.9875020218238366,
+    "max_force_error": 2.205524651799351e-11,
+    "max_motion_error": 1.4689638394571602e-14,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  "restored": {
+    "designs": 186,
+    "spatial": 66384,
+    "planar": 24924,
+    "minimum_factor": 8.302585242006074,
+    "max_force_error": 1.9895196601282805e-11,
+    "max_motion_error": 2.157996004115148e-15,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  }
+}

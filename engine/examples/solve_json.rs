@@ -6,6 +6,11 @@
 //!                                     dimension is auto-detected unless
 //!                                     forced) and print AnalysisResults JSON
 //!
+//!   solve_json --3d-batch [FILE]    solve independent sets of added members
+//!   {"model": SolverInput3D, "additions": [[SolverElement3D, ...], ...]}
+//! Returns ordered displacement, reaction and diagnostic data for each set.
+//! An empty set requests the base solution. A failed case fails the batch.
+//!
 //! A JSON object with an "analysis" key selects another solver (the
 //! dimension is detected on the model):
 //!
@@ -93,13 +98,44 @@ fn solve_analysis(mut v: serde_json::Value, force: Option<bool>) -> Result<Strin
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Batch {
+    model: SolverInput3D,
+    additions: Vec<Vec<dedaliano_engine::types::SolverElement3D>>,
+}
+
+fn solve_batch(batch: Batch) -> Result<String, String> {
+    let mut results = Vec::with_capacity(batch.additions.len());
+    for (index, additions) in batch.additions.into_iter().enumerate() {
+        let mut model = batch.model.clone();
+        for member in additions {
+            let id = member.id;
+            if model.elements.insert(id.to_string(), member).is_some() {
+                return Err(format!("case {index}: duplicate member {id}"));
+            }
+        }
+        let result = solve_3d(&model).map_err(|e| format!("case {index}: {e}"))?;
+        results.push(serde_json::json!({
+            "displacements": result.displacements,
+            "reactions": result.reactions,
+            "diagnostics": result.diagnostics,
+            "solverDiagnostics": result.solver_diagnostics,
+            "structuredDiagnostics": result.structured_diagnostics,
+        }));
+    }
+    serde_json::to_string(&results).map_err(|e| e.to_string())
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut batch = false;
     let mut force: Option<bool> = None;
     let mut file: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
+            "--3d-batch" => batch = true,
             "--2d" => force = Some(false),
             "--3d" => force = Some(true),
             "--gen2d" | "--gen3d" => {
@@ -135,7 +171,9 @@ fn main() {
     let value: serde_json::Value =
         serde_json::from_str(&text).unwrap_or_else(|e| fail(&format!("parse: {e}"), 1));
 
-    let out = if value.get("analysis").is_some() {
+    let out = if batch {
+        solve_batch(parse(value, "3D batch"))
+    } else if value.get("analysis").is_some() {
         solve_analysis(value, force)
     } else if force.unwrap_or_else(|| is_3d(&value)) {
         let input: SolverInput3D = serde_json::from_value(value)

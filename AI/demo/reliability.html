@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stabileo · When to withhold a guess</title>
+    <style>
+      /*MEMBER_CSS*/
+    </style>
+    <style>
+      main {
+        max-width: 1100px;
+      }
+      h1 {
+        line-height: 1.07;
+      }
+      .paper {
+        background: white;
+        border: 1px solid #cdd9d9;
+        border-radius: 16px;
+        overflow: hidden;
+        margin: 16px 0;
+      }
+      .summary {
+        background: #102d3b;
+        color: #cde4eb;
+        padding: 22px 26px;
+      }
+      .summary p {
+        margin: 5px 0;
+      }
+      .summary strong {
+        color: #85eccb;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        min-width: 790px;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        padding: 15px 12px;
+        border-bottom: 1px solid #dde5e5;
+        text-align: right;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        padding-left: 22px;
+      }
+      th:last-child,
+      td:last-child {
+        padding-right: 22px;
+      }
+      thead {
+        font-size: 13px;
+        color: #365563;
+      }
+      tbody th {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      tbody th span {
+        font-size: 13px;
+        color: #557283;
+        display: block;
+        font-weight: 400;
+      }
+      tr.picked {
+        background: #e9f7f1;
+      }
+      tr:last-child td,
+      tr:last-child th {
+        border-bottom: none;
+      }
+      .bar {
+        height: 15px;
+        display: flex;
+        border-radius: 4px;
+        overflow: hidden;
+        min-width: 140px;
+        background: #d5dfe3;
+      }
+      .bar i:nth-child(1),
+      .legend i:nth-of-type(1) {
+        background: #107d68;
+      }
+      .bar i:nth-child(2),
+      .legend i:nth-of-type(2) {
+        background: #d85b25;
+      }
+      .legend i:nth-of-type(3) {
+        background: #d5dfe3;
+      }
+      .legend i {
+        display: inline-block;
+        margin: 0 5px 0 10px;
+        width: 11px;
+        height: 11px;
+        border-radius: 2px;
+      }
+      .legend {
+        font-size: 14px;
+        color: #365563;
+      }
+      #meaning {
+        min-height: 3em;
+      }
+      footer {
+        margin: 24px 0 12px;
+        font-size: 14px;
+        color: #4e6772;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Stabileo · Roof readings · METRIC_SOURCE</small>
+      <h1>When should the model withhold a guess?</h1>
+      <p id="intro"></p>
+      <nav>
+        <label
+          >Reference structure or readings
+          <select id="condition">
+            <option value="same">Same properties and loads</option>
+            <option value="uniform">All loads +2%</option>
+            <option value="split">Horizontal +10%, vertical −5%</option>
+            <option value="localized">Vertical +10% on one side</option>
+            <option value="columns">Column bending stiffness −5%</option>
+            <option value="bias">One reading biased by 0.05 mm</option>
+          </select>
+        </label>
+        <label
+          >Decision rule
+          <select id="rule">
+            <option value="consistent">Require a fit within noise</option>
+            <option value="improved">
+              Accept any improvement above the screen
+            </option>
+            <option value="verified">Always choose the closest of three</option>
+          </select>
+        </label>
+      </nav>
+      <p id="meaning"></p>
+      <div class="legend"><i></i>Correct <i></i>Wrong <i></i>Withheld</div>
+      <div class="paper">
+        <div class="summary" id="summary" aria-live="polite"></div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Outcomes</th>
+                <th>Correct</th>
+                <th>Wrong</th>
+                <th>Withheld</th>
+                <th>False matches<br />on controls</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <p>
+        <label
+          ><input id="details" type="checkbox" /> Include the geometry, direct
+          and contrastive comparisons</label
+        >
+      </p>
+      <p id="comparison"></p>
+      <section class="paper">
+        <h2>What if omissions are rare?</h2>
+        <label for="rate"
+          >Assumed percentage of models with one omission ·
+          <span id="percent"></span
+        ></label>
+        <input
+          id="rate"
+          type="range"
+          min="1"
+          max="50"
+          step="1"
+          value="1"
+          style="width: 100%"
+        />
+        <p id="projection" aria-live="polite"></p>
+        <aside>
+          This illustration reweights the simulated cases and controls for the
+          adjusted ranking. The percentage is an assumption. The rates in a real
+          project are unknown.
+        </aside>
+      </section>
+      <footer>
+        <p>
+          Each row uses the same synthetic frames and the same noise draws. The
+          final column counts false matches on a separate set of paired controls
+          with no member missing. An always-guess rule necessarily mislabels
+          every control. Maximum analyses include the supplied model and three
+          independent additions.
+        </p>
+        <p>
+          The two-factor methods estimate horizontal and vertical load scales
+          independently. The adjusted model learned to match what remains after
+          fitting those two factors. All simulations are first-order elastic and
+          raised second-order warnings. These results cannot establish
+          structural safety.
+        </p>
+      </footer>
+    </main>
+    <script id="study" type="application/json">
+      PROJECTED_DATA
+    </script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const report = JSON.parse($("study").textContent);
+      const n = report.n;
+      $("rate").value = 1;
+      $("intro").textContent =
+        "We removed a member from each of " +
+        n.toLocaleString("en-US") +
+        " synthetic frames. Each method uses four roof instruments to pick three possible gaps. Rust checks how closely the simulated restorations match the readings. Try changing the loads or the decision rule.";
+      $("condition").value = "split";
+      $("rule").value = "consistent";
+      const labels = {
+        fixed: ["Fixed loads", "Original ranking · up to 4 analyses"],
+        uniform: ["One load scale", "Original ranking · up to 4 analyses"],
+        standard: ["Two load scales", "Original ranking · up to 8 analyses"],
+        pattern: ["Geometry and loads", "Two scales · up to 8 analyses"],
+        contrastive: [
+          "Contrastive + geometry",
+          "Two scales · up to 8 analyses",
+        ],
+        vector: [
+          "Direct prediction + geometry",
+          "Two scales · up to 8 analyses",
+        ],
+        jepa: ["JEPA + geometry", "Two scales · up to 8 analyses"],
+      };
+      function outcomes(scores, rule) {
+        const always = rule === "verified";
+        const total = always ? n : scores[rule];
+        const right = always ? scores.verified : scores["correct_" + rule];
+        return {
+          right,
+          wrong: total - right,
+          skip: n - total,
+          control: always ? n : scores["null_" + rule],
+        };
+      }
+      function render() {
+        const state = report[$("condition").value],
+          rule = $("rule").value;
+        const selected = report.selected.model;
+        const shown = ["fixed", "uniform", "standard", selected];
+        if ($("details").checked)
+          shown.push(
+            ...["pattern", "vector", "contrastive", "jepa"].filter(
+              (name) => name !== selected,
+            ),
+          );
+        const cutoff = (report.cutoff * report.noise_mm).toFixed(4);
+        $("meaning").textContent = {
+          consistent:
+            "Withhold a guess when the original model already fits, or when none of the three additions brings the error within " +
+            cutoff +
+            " mm. If several fit, score the closest.",
+          improved:
+            "Stop if the original model already fits within " +
+            cutoff +
+            " mm. Otherwise take the closest addition that lowers the error, even if the remaining error is large.",
+          verified:
+            "Choose the closest of three additions every time, even when none improves the original model.",
+        }[rule];
+        const chosen = outcomes(state.scores[selected], rule);
+        const rate = Number($("rate").value);
+        $("percent").textContent = rate + "%";
+        const omitted = 100 * rate;
+        const expectedRight = (omitted * chosen.right) / n;
+        const expectedWrong =
+          (omitted * chosen.wrong) / n +
+          ((10000 - omitted) * chosen.control) / n;
+        const suggestions = expectedRight + expectedWrong;
+        $("projection").textContent =
+          suggestions > 0
+            ? "In 10,000 hypothetical models, about " +
+              Math.round(expectedRight) +
+              " suggestions would identify the right member and " +
+              Math.round(expectedWrong) +
+              " would be incorrect. About " +
+              ((100 * expectedRight) / suggestions).toFixed(1) +
+              "% of suggestions would be right."
+            : "This setting produced no suggestions in either simulated group, so the fraction correct is undefined.";
+
+        $("summary").innerHTML =
+          "<p>Using the adjusted " +
+          selected.toUpperCase() +
+          " ranking, <strong>" +
+          chosen.right +
+          " of " +
+          n +
+          "</strong> omissions were identified correctly. The model was wrong on " +
+          chosen.wrong +
+          " and withheld " +
+          chosen.skip +
+          " guesses.</p><p>It also reported <strong>" +
+          chosen.control +
+          " false matches</strong> on " +
+          n +
+          " controls.</p>";
+        $("rows").innerHTML = shown
+          .map((key) => {
+            const { right, wrong, skip, control } = outcomes(
+              state.scores[key],
+              rule,
+            );
+            const [title, caption] = labels[key];
+            return `<tr class="${key === selected ? "picked" : ""}"><th scope="row">${title}<span>${caption}</span></th><td><div class="bar" aria-hidden="true"><i style="width:${(100 * right) / n}%"></i><i style="width:${(100 * wrong) / n}%"></i></div></td><td>${right}</td><td>${wrong}</td><td>${skip}</td><td>${control}</td></tr>`;
+          })
+          .join("");
+        const [effect, lo, hi] = state.jepa_minus_contrastive_verified.map(
+          (x) => (100 * x).toFixed(2),
+        );
+        $("comparison").textContent = $("details").checked
+          ? "Before either screen, adding the JEPA loss to the adjusted contrastive model changed closest-match accuracy by " +
+            effect +
+            " percentage points. The paired 95% bootstrap interval runs from " +
+            lo +
+            " to " +
+            hi +
+            " points."
+          : "";
+      }
+      $("rate").oninput = render;
+      for (const id of ["condition", "rule", "details"])
+        $(id).onchange = render;
+      render();
+    </script>
+  </body>
+</html>

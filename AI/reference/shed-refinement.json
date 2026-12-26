@@ -1,0 +1,871 @@
+[
+  {
+    "sizes_mm2": [
+      600,
+      1000,
+      1500,
+      2200,
+      3200,
+      4600
+    ],
+    "designs": 6912,
+    "results": [
+      {
+        "lift": 0.0,
+        "percent": 100,
+        "passing": 1561,
+        "layout": 2,
+        "areas_mm2": [
+          1500,
+          2200,
+          1000
+        ],
+        "kg": 1616.35361987,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.0,
+        "percent": 105,
+        "passing": 1152,
+        "layout": 0,
+        "areas_mm2": [
+          2200,
+          2200,
+          1500
+        ],
+        "kg": 2149.20565278,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.0,
+        "percent": 110,
+        "passing": 1152,
+        "layout": 0,
+        "areas_mm2": [
+          2200,
+          2200,
+          1500
+        ],
+        "kg": 2149.20565278,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 100,
+        "passing": 1142,
+        "layout": 1,
+        "areas_mm2": [
+          2200,
+          2200,
+          1500
+        ],
+        "kg": 2102.12022747,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 105,
+        "passing": 1125,
+        "layout": 5,
+        "areas_mm2": [
+          2200,
+          2200,
+          1500
+        ],
+        "kg": 2106.68111907,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 110,
+        "passing": 1099,
+        "layout": 5,
+        "areas_mm2": [
+          2200,
+          2200,
+          1500
+        ],
+        "kg": 2106.68111907,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 100,
+        "passing": 367,
+        "layout": 5,
+        "areas_mm2": [
+          3200,
+          3200,
+          1500
+        ],
+        "kg": 2540.77086229,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 105,
+        "passing": 306,
+        "layout": 4,
+        "areas_mm2": [
+          4600,
+          3200,
+          1500
+        ],
+        "kg": 2867.17297251,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 110,
+        "passing": 268,
+        "layout": 5,
+        "areas_mm2": [
+          4600,
+          3200,
+          1500
+        ],
+        "kg": 2871.52421961,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "sizes_mm2": [
+      600,
+      800,
+      1000,
+      1250,
+      1500,
+      1850,
+      2200,
+      2700,
+      3200,
+      3900,
+      4600
+    ],
+    "designs": 42592,
+    "results": [
+      {
+        "lift": 0.0,
+        "percent": 100,
+        "passing": 10880,
+        "layout": 26,
+        "areas_mm2": [
+          1500,
+          1850,
+          1000
+        ],
+        "kg": 1540.17969834,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.0,
+        "percent": 105,
+        "passing": 9217,
+        "layout": 17,
+        "areas_mm2": [
+          1850,
+          1500,
+          1250
+        ],
+        "kg": 1724.00800953,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.0,
+        "percent": 110,
+        "passing": 9207,
+        "layout": 1,
+        "areas_mm2": [
+          1850,
+          1850,
+          1250
+        ],
+        "kg": 1802.49328986,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 100,
+        "passing": 7778,
+        "layout": 5,
+        "areas_mm2": [
+          2200,
+          2200,
+          1250
+        ],
+        "kg": 1929.07498706,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 105,
+        "passing": 6437,
+        "layout": 5,
+        "areas_mm2": [
+          2200,
+          2200,
+          1250
+        ],
+        "kg": 1929.07498706,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 110,
+        "passing": 6082,
+        "layout": 5,
+        "areas_mm2": [
+          2700,
+          2200,
+          1250
+        ],
+        "kg": 2047.2011861,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 100,
+        "passing": 2204,
+        "layout": 5,
+        "areas_mm2": [
+          3900,
+          3200,
+          1250
+        ],
+        "kg": 2537.25202334,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 105,
+        "passing": 1817,
+        "layout": 5,
+        "areas_mm2": [
+          4600,
+          3200,
+          1250
+        ],
+        "kg": 2702.628702,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 110,
+        "passing": 1460,
+        "layout": 5,
+        "areas_mm2": [
+          4600,
+          3200,
+          1500
+        ],
+        "kg": 2871.52421961,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "sizes_mm2": [
+      600,
+      700,
+      800,
+      900,
+      1000,
+      1125,
+      1250,
+      1375,
+      1500,
+      1675,
+      1850,
+      2025,
+      2200,
+      2450,
+      2700,
+      2950,
+      3200,
+      3550,
+      3900,
+      4250,
+      4600
+    ],
+    "designs": 296352,
+    "results": [
+      {
+        "lift": 0.0,
+        "percent": 100,
+        "passing": 80588,
+        "layout": 10,
+        "areas_mm2": [
+          1675,
+          1675,
+          1000
+        ],
+        "kg": 1537.15959227,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.0,
+        "percent": 105,
+        "passing": 73525,
+        "layout": 5,
+        "areas_mm2": [
+          1675,
+          1675,
+          1125
+        ],
+        "kg": 1630.38215356,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.0,
+        "percent": 110,
+        "passing": 67872,
+        "layout": 10,
+        "areas_mm2": [
+          1675,
+          2025,
+          1125
+        ],
+        "kg": 1712.95638296,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 100,
+        "passing": 55508,
+        "layout": 5,
+        "areas_mm2": [
+          2200,
+          2025,
+          1125
+        ],
+        "kg": 1798.80574652,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 105,
+        "passing": 48961,
+        "layout": 5,
+        "areas_mm2": [
+          2450,
+          2200,
+          1125
+        ],
+        "kg": 1899.33502058,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 0.75,
+        "percent": 110,
+        "passing": 42834,
+        "layout": 5,
+        "areas_mm2": [
+          2450,
+          2200,
+          1250
+        ],
+        "kg": 1988.13808658,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 100,
+        "passing": 14718,
+        "layout": 5,
+        "areas_mm2": [
+          3900,
+          3200,
+          1250
+        ],
+        "kg": 2537.25202334,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 105,
+        "passing": 11431,
+        "layout": 5,
+        "areas_mm2": [
+          3550,
+          2950,
+          1675
+        ],
+        "kg": 2681.42121373,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      },
+      {
+        "lift": 1.5,
+        "percent": 110,
+        "passing": 8624,
+        "layout": 5,
+        "areas_mm2": [
+          4250,
+          3550,
+          1375
+        ],
+        "kg": 2788.75891178,
+        "linear_warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    ]
+  }
+]

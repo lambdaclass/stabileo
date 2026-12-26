@@ -1,0 +1,3144 @@
+{
+  "movable": {
+    "regular": {
+      "starts": 32,
+      "generated": 32,
+      "best_kg": 2180.007866,
+      "median_kg": 2276.1351765,
+      "reverse_failures": 32,
+      "paired": 32,
+      "best_pair_kg": 6024.366318164422,
+      "median_pair_kg": 6246.910351042141,
+      "accepted_edits": {
+        "move": 434,
+        "shape": 159,
+        "resize": 10,
+        "seat": 40,
+        "cut": 20,
+        "birth": 7,
+        "death": 2,
+        "swap": 2,
+        "connect": 1
+      }
+    },
+    "free": {
+      "starts": 32,
+      "generated": 27,
+      "best_kg": 2241.466566,
+      "median_kg": 2398.640976,
+      "reverse_failures": 26,
+      "paired": 24,
+      "best_pair_kg": 6208.2254251332415,
+      "median_pair_kg": 6635.83303201586,
+      "accepted_edits": {
+        "connect": 56,
+        "resize": 29,
+        "birth": 21,
+        "seat": 56,
+        "move": 404,
+        "shape": 144,
+        "cut": 29,
+        "death": 28,
+        "swap": 11
+      }
+    },
+    "lp": {
+      "starts": 32,
+      "generated": 31,
+      "best_kg": 2288.378919,
+      "median_kg": 2421.98146,
+      "reverse_failures": 29,
+      "paired": 24,
+      "best_pair_kg": 6154.174261885167,
+      "median_pair_kg": 6838.149347281867,
+      "accepted_edits": {
+        "connect": 85,
+        "seat": 75,
+        "resize": 47,
+        "swap": 24,
+        "shape": 172,
+        "move": 475,
+        "death": 29,
+        "birth": 33,
+        "cut": 34
+      }
+    }
+  },
+  "locked": {
+    "regular": {
+      "starts": 32,
+      "generated": 32,
+      "best_kg": 2399.10179,
+      "median_kg": 2630.5932974999996,
+      "reverse_failures": 29,
+      "paired": 31,
+      "best_pair_kg": 6382.049299534014,
+      "median_pair_kg": 6997.2329136855205,
+      "accepted_edits": {
+        "move": 455,
+        "shape": 136,
+        "birth": 21,
+        "cut": 12,
+        "resize": 8,
+        "death": 1,
+        "swap": 1,
+        "connect": 1
+      }
+    },
+    "free": {
+      "starts": 32,
+      "generated": 28,
+      "best_kg": 2550.257357,
+      "median_kg": 2753.621541,
+      "reverse_failures": 24,
+      "paired": 23,
+      "best_pair_kg": 6764.833833624249,
+      "median_pair_kg": 7260.207289794657,
+      "accepted_edits": {
+        "death": 23,
+        "resize": 49,
+        "move": 442,
+        "shape": 123,
+        "birth": 45,
+        "cut": 57,
+        "connect": 73,
+        "swap": 25
+      }
+    },
+    "lp": {
+      "starts": 32,
+      "generated": 27,
+      "best_kg": 2582.287198,
+      "median_kg": 2762.069169,
+      "reverse_failures": 26,
+      "paired": 26,
+      "best_pair_kg": 6956.262541993093,
+      "median_pair_kg": 7449.772404170046,
+      "accepted_edits": {
+        "shape": 116,
+        "move": 379,
+        "birth": 31,
+        "death": 23,
+        "connect": 60,
+        "cut": 33,
+        "resize": 38,
+        "swap": 16
+      }
+    }
+  },
+  "tubes_mm": [
+    [
+      60.3,
+      3.2
+    ],
+    [
+      76.1,
+      4.0
+    ],
+    [
+      88.9,
+      4.0
+    ],
+    [
+      114.3,
+      4.0
+    ],
+    [
+      139.7,
+      5.0
+    ],
+    [
+      168.3,
+      6.3
+    ],
+    [
+      193.7,
+      8.0
+    ],
+    [
+      219.1,
+      10.0
+    ]
+  ],
+  "reference": {
+    "seed": 0,
+    "mode": "baseline",
+    "brief": {
+      "span": 30.0,
+      "depth": 4.5,
+      "gravity": 9.0,
+      "uplift": 12.0,
+      "travel_mm": 45.0,
+      "stress_mpa": 160.0,
+      "seat_zone": 1.25,
+      "max_length": 9.5
+    },
+    "design": {
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          30.0,
+          0.0
+        ],
+        [
+          0.0,
+          4.5
+        ],
+        [
+          5.0,
+          4.5
+        ],
+        [
+          10.0,
+          4.5
+        ],
+        [
+          15.0,
+          4.5
+        ],
+        [
+          20.0,
+          4.5
+        ],
+        [
+          25.0,
+          4.5
+        ],
+        [
+          30.0,
+          4.5
+        ],
+        [
+          5.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ],
+        [
+          15.0,
+          0.0
+        ],
+        [
+          20.0,
+          0.0
+        ],
+        [
+          25.0,
+          0.0
+        ]
+      ],
+      "bars": [
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          3,
+          4
+        ],
+        [
+          0,
+          9,
+          3
+        ],
+        [
+          1,
+          7,
+          4
+        ],
+        [
+          1,
+          8,
+          3
+        ],
+        [
+          1,
+          13,
+          3
+        ],
+        [
+          2,
+          3,
+          3
+        ],
+        [
+          2,
+          9,
+          4
+        ],
+        [
+          3,
+          4,
+          4
+        ],
+        [
+          3,
+          9,
+          3
+        ],
+        [
+          3,
+          10,
+          4
+        ],
+        [
+          4,
+          5,
+          5
+        ],
+        [
+          4,
+          9,
+          5
+        ],
+        [
+          4,
+          10,
+          3
+        ],
+        [
+          4,
+          11,
+          5
+        ],
+        [
+          5,
+          6,
+          5
+        ],
+        [
+          5,
+          10,
+          5
+        ],
+        [
+          5,
+          11,
+          3
+        ],
+        [
+          5,
+          12,
+          5
+        ],
+        [
+          6,
+          7,
+          4
+        ],
+        [
+          6,
+          11,
+          5
+        ],
+        [
+          6,
+          12,
+          3
+        ],
+        [
+          6,
+          13,
+          5
+        ],
+        [
+          7,
+          8,
+          3
+        ],
+        [
+          7,
+          12,
+          4
+        ],
+        [
+          7,
+          13,
+          3
+        ],
+        [
+          8,
+          13,
+          4
+        ],
+        [
+          9,
+          10,
+          4
+        ],
+        [
+          10,
+          11,
+          4
+        ],
+        [
+          11,
+          12,
+          4
+        ],
+        [
+          12,
+          13,
+          4
+        ]
+      ]
+    },
+    "initial_kg": 2958.036599,
+    "initial_reverse": {
+      "kg": 2958.036599,
+      "members": 31,
+      "cases": 67,
+      "worst_ratio": 1.04342364,
+      "clear": false,
+      "controlling": "missing_uplift",
+      "removed": 1,
+      "intact": 0.81716638,
+      "construction": 0.58720921,
+      "damage": 1.04342364
+    },
+    "changes": [
+      [
+        26,
+        3,
+        4
+      ]
+    ],
+    "checks": [
+      {
+        "study": {
+          "kg": 2996.573611,
+          "members": 31,
+          "cases": 67,
+          "worst_ratio": 0.86425756,
+          "clear": true,
+          "controlling": "missing_gravity",
+          "removed": 30,
+          "intact": 0.7955757,
+          "construction": 0.547047,
+          "damage": 0.86425756
+        },
+        "rust_cases": 67,
+        "max_joint_residual_kn": 1.5063505998114124e-12,
+        "max_ratio_error": 3.608224830031759e-14,
+        "eligible_for_design": false,
+        "rotation_warnings": 14,
+        "other_warnings": [
+          "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+        ]
+      },
+      {
+        "study": {
+          "kg": 2996.573611,
+          "members": 31,
+          "cases": 67,
+          "worst_ratio": 0.86425756,
+          "clear": true,
+          "controlling": "missing_gravity",
+          "removed": 30,
+          "intact": 0.7955757,
+          "construction": 0.547047,
+          "damage": 0.86425756
+        },
+        "rust_cases": 67,
+        "max_joint_residual_kn": 1.7034070477066688e-12,
+        "max_ratio_error": 4.374278717023117e-14,
+        "eligible_for_design": false,
+        "rotation_warnings": 14,
+        "other_warnings": [
+          "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+        ]
+      }
+    ],
+    "inventory": {
+      "joints": 28,
+      "members": 88,
+      "sizes": 4,
+      "bracing_kg": 1513.5634407760936
+    },
+    "pair": {
+      "kg": 7506.710661494307,
+      "pattern": "zig",
+      "size": 2,
+      "cases": [
+        {
+          "case": "transverse",
+          "kg": 7506.710661494307,
+          "critical_factor": 56.598700354609775,
+          "max_vertical_mm": 26.872547326638127,
+          "max_transverse_mm": 4.098076753207817,
+          "peak_axial": 0.8036131335081501,
+          "governing_member": 8,
+          "governs_in_braces": false,
+          "factor_error": 1.0729195309977513e-12,
+          "displacement_error": 5.967448757360216e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        {
+          "case": "gravity",
+          "kg": 7506.710661494307,
+          "critical_factor": 56.756621565544634,
+          "max_vertical_mm": 26.51765848378533,
+          "max_transverse_mm": 1.5681925918719788,
+          "peak_axial": 0.7693261811730999,
+          "governing_member": 39,
+          "governs_in_braces": false,
+          "factor_error": 1.2931877790833823e-12,
+          "displacement_error": 5.828670879282072e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        {
+          "case": "uplift_left",
+          "kg": 7506.710661494307,
+          "critical_factor": 162.1853601394154,
+          "max_vertical_mm": 18.42026532757648,
+          "max_transverse_mm": 1.2486397081920166,
+          "peak_axial": 0.7740053869959478,
+          "governing_member": 59,
+          "governs_in_braces": false,
+          "factor_error": 2.8137492336099967e-12,
+          "displacement_error": 4.0592529337857286e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        {
+          "case": "uplift_right",
+          "kg": 7506.710661494307,
+          "critical_factor": 162.10876690647714,
+          "max_vertical_mm": 18.445339706099453,
+          "max_transverse_mm": 1.0940592300295147,
+          "peak_axial": 0.7778011618219406,
+          "governing_member": 60,
+          "governs_in_braces": false,
+          "factor_error": 2.7284841053187847e-12,
+          "displacement_error": 4.0245584642661925e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      ],
+      "rejections": [
+        [
+          "zig",
+          0,
+          "transverse",
+          2.58492
+        ],
+        [
+          "zig",
+          1,
+          "transverse",
+          1.09134
+        ],
+        [
+          "cross",
+          0,
+          "transverse",
+          2.35212
+        ]
+      ]
+    }
+  },
+  "fixed_winner": {
+    "seed": 122,
+    "mode": "regular",
+    "brief": {
+      "span": 30.0,
+      "depth": 4.5,
+      "gravity": 9.0,
+      "uplift": 12.0,
+      "travel_mm": 45.0,
+      "stress_mpa": 160.0,
+      "seat_zone": 0,
+      "max_length": 9.5
+    },
+    "design": {
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          30.0,
+          0.0
+        ],
+        [
+          0.0,
+          4.5
+        ],
+        [
+          5.0,
+          4.5
+        ],
+        [
+          10.0,
+          4.5
+        ],
+        [
+          15.0,
+          4.5
+        ],
+        [
+          20.0,
+          4.5
+        ],
+        [
+          25.0,
+          4.5
+        ],
+        [
+          30.0,
+          4.5
+        ],
+        [
+          5.128165479100126,
+          0.9374911228553529
+        ],
+        [
+          10.246073463735613,
+          0.5148543869170683
+        ],
+        [
+          15.106622689676362,
+          0.7108043007798388
+        ],
+        [
+          20.137836483773825,
+          0.35852740277852657
+        ],
+        [
+          25.265561590094887,
+          0.9287072148516852
+        ],
+        [
+          13.916741414553101,
+          4.367059994022032
+        ],
+        [
+          15.016219156843638,
+          0.03464940293524674
+        ]
+      ],
+      "bars": [
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          3,
+          4
+        ],
+        [
+          0,
+          9,
+          3
+        ],
+        [
+          1,
+          7,
+          4
+        ],
+        [
+          1,
+          8,
+          3
+        ],
+        [
+          1,
+          13,
+          3
+        ],
+        [
+          2,
+          3,
+          3
+        ],
+        [
+          2,
+          9,
+          4
+        ],
+        [
+          3,
+          4,
+          4
+        ],
+        [
+          3,
+          9,
+          2
+        ],
+        [
+          3,
+          10,
+          4
+        ],
+        [
+          4,
+          5,
+          4
+        ],
+        [
+          4,
+          9,
+          4
+        ],
+        [
+          4,
+          10,
+          3
+        ],
+        [
+          4,
+          11,
+          3
+        ],
+        [
+          4,
+          14,
+          3
+        ],
+        [
+          5,
+          6,
+          4
+        ],
+        [
+          5,
+          11,
+          0
+        ],
+        [
+          5,
+          12,
+          2
+        ],
+        [
+          5,
+          14,
+          0
+        ],
+        [
+          5,
+          15,
+          0
+        ],
+        [
+          6,
+          7,
+          4
+        ],
+        [
+          6,
+          11,
+          2
+        ],
+        [
+          6,
+          12,
+          3
+        ],
+        [
+          6,
+          13,
+          4
+        ],
+        [
+          6,
+          14,
+          4
+        ],
+        [
+          7,
+          8,
+          3
+        ],
+        [
+          7,
+          12,
+          4
+        ],
+        [
+          7,
+          13,
+          2
+        ],
+        [
+          8,
+          13,
+          3
+        ],
+        [
+          9,
+          10,
+          4
+        ],
+        [
+          10,
+          11,
+          3
+        ],
+        [
+          10,
+          15,
+          4
+        ],
+        [
+          11,
+          12,
+          3
+        ],
+        [
+          11,
+          14,
+          0
+        ],
+        [
+          11,
+          15,
+          0
+        ],
+        [
+          12,
+          13,
+          4
+        ],
+        [
+          12,
+          15,
+          4
+        ],
+        [
+          14,
+          15,
+          0
+        ]
+      ]
+    },
+    "initial_kg": 2399.10179,
+    "initial_reverse": {
+      "kg": 2399.10179,
+      "members": 39,
+      "cases": 83,
+      "worst_ratio": 1.25061692,
+      "clear": false,
+      "controlling": "missing_uplift",
+      "removed": 24,
+      "intact": 0.99592098,
+      "construction": 0.61687013,
+      "damage": 1.25061692
+    },
+    "changes": [
+      [
+        32,
+        3,
+        4
+      ],
+      [
+        37,
+        3,
+        4
+      ]
+    ],
+    "checks": [
+      {
+        "study": {
+          "kg": 2455.967115,
+          "members": 39,
+          "cases": 83,
+          "worst_ratio": 0.99796049,
+          "clear": true,
+          "controlling": "missing_gravity",
+          "removed": 30,
+          "intact": 0.9702128,
+          "construction": 0.80739595,
+          "damage": 0.99796049
+        },
+        "rust_cases": 83,
+        "max_joint_residual_kn": 5.066169705969514e-12,
+        "max_ratio_error": 7.227551890309769e-14,
+        "eligible_for_design": false,
+        "rotation_warnings": 16,
+        "other_warnings": [
+          "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+        ]
+      },
+      {
+        "study": {
+          "kg": 2455.967115,
+          "members": 39,
+          "cases": 83,
+          "worst_ratio": 0.99796049,
+          "clear": true,
+          "controlling": "missing_gravity",
+          "removed": 30,
+          "intact": 0.9702128,
+          "construction": 0.61900354,
+          "damage": 0.99796049
+        },
+        "rust_cases": 83,
+        "max_joint_residual_kn": 2.212452443473012e-12,
+        "max_ratio_error": 2.9531932455029164e-14,
+        "eligible_for_design": false,
+        "rotation_warnings": 16,
+        "other_warnings": [
+          "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+        ]
+      }
+    ],
+    "inventory": {
+      "joints": 32,
+      "members": 108,
+      "sizes": 5,
+      "bracing_kg": 1470.1150682261377
+    },
+    "pair": {
+      "kg": 6382.049299534014,
+      "pattern": "zig",
+      "size": 1,
+      "cases": [
+        {
+          "case": "transverse",
+          "kg": 6382.049299534014,
+          "critical_factor": 13.91959585558514,
+          "max_vertical_mm": 29.857084869864632,
+          "max_transverse_mm": 4.687223378390447,
+          "peak_axial": 0.9756767564850365,
+          "governing_member": 93,
+          "governs_in_braces": true,
+          "factor_error": 2.1316282072803006e-14,
+          "displacement_error": 2.3245294578089215e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        {
+          "case": "gravity",
+          "kg": 6382.049299534014,
+          "critical_factor": 13.956600458819402,
+          "max_vertical_mm": 29.82566228873024,
+          "max_transverse_mm": 1.8935584958256513,
+          "peak_axial": 0.9331718131123369,
+          "governing_member": 47,
+          "governs_in_braces": false,
+          "factor_error": 5.329070518200751e-15,
+          "displacement_error": 2.3592239273284576e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        {
+          "case": "uplift_left",
+          "kg": 6382.049299534014,
+          "critical_factor": 69.02181171215227,
+          "max_vertical_mm": 21.30919612031344,
+          "max_transverse_mm": 1.7417454093056737,
+          "peak_axial": 0.8575554087505407,
+          "governing_member": 69,
+          "governs_in_braces": false,
+          "factor_error": 3.126388037344441e-13,
+          "displacement_error": 1.5612511283791264e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        },
+        {
+          "case": "uplift_right",
+          "kg": 6382.049299534014,
+          "critical_factor": 83.20034909712169,
+          "max_vertical_mm": 22.190855688562653,
+          "max_transverse_mm": 1.8173103025503639,
+          "peak_axial": 0.9430187469190515,
+          "governing_member": 68,
+          "governs_in_braces": false,
+          "factor_error": 5.684341886080801e-13,
+          "displacement_error": 1.8388068845354155e-16,
+          "clear": true,
+          "warnings": [
+            "BU-ACCURACY",
+            "LIN-SECOND-ORDER-UNBOUNDED"
+          ]
+        }
+      ],
+      "rejections": [
+        [
+          "zig",
+          0,
+          "transverse",
+          2.41162
+        ]
+      ]
+    }
+  },
+  "alternatives": [
+    {
+      "seed": 113,
+      "mode": "regular",
+      "brief": {
+        "span": 30.0,
+        "depth": 4.5,
+        "gravity": 9.0,
+        "uplift": 12.0,
+        "travel_mm": 45.0,
+        "stress_mpa": 160.0,
+        "seat_zone": 1.25,
+        "max_length": 9.5
+      },
+      "design": {
+        "points": [
+          [
+            1.25,
+            0.0
+          ],
+          [
+            28.75,
+            0.0
+          ],
+          [
+            0.0,
+            4.5
+          ],
+          [
+            5.0,
+            4.5
+          ],
+          [
+            10.0,
+            4.5
+          ],
+          [
+            15.0,
+            4.5
+          ],
+          [
+            20.0,
+            4.5
+          ],
+          [
+            25.0,
+            4.5
+          ],
+          [
+            30.0,
+            4.5
+          ],
+          [
+            4.073361053385071,
+            2.1290761832247154
+          ],
+          [
+            8.990992155503243,
+            1.0502496297327841
+          ],
+          [
+            14.818975403133,
+            0.0
+          ],
+          [
+            20.414596395334097,
+            0.0
+          ],
+          [
+            24.664966519556927,
+            1.9084310513615734
+          ],
+          [
+            12.559962005186485,
+            2.840041801839981
+          ]
+        ],
+        "bars": [
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            9,
+            2
+          ],
+          [
+            0,
+            10,
+            4
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            1,
+            8,
+            1
+          ],
+          [
+            1,
+            12,
+            4
+          ],
+          [
+            1,
+            13,
+            3
+          ],
+          [
+            2,
+            3,
+            2
+          ],
+          [
+            2,
+            9,
+            2
+          ],
+          [
+            3,
+            4,
+            4
+          ],
+          [
+            3,
+            9,
+            0
+          ],
+          [
+            3,
+            10,
+            2
+          ],
+          [
+            4,
+            5,
+            5
+          ],
+          [
+            4,
+            9,
+            4
+          ],
+          [
+            4,
+            10,
+            2
+          ],
+          [
+            4,
+            14,
+            2
+          ],
+          [
+            5,
+            6,
+            4
+          ],
+          [
+            5,
+            11,
+            3
+          ],
+          [
+            5,
+            12,
+            4
+          ],
+          [
+            5,
+            14,
+            3
+          ],
+          [
+            6,
+            7,
+            3
+          ],
+          [
+            6,
+            11,
+            4
+          ],
+          [
+            6,
+            12,
+            3
+          ],
+          [
+            6,
+            13,
+            4
+          ],
+          [
+            7,
+            8,
+            2
+          ],
+          [
+            7,
+            13,
+            0
+          ],
+          [
+            8,
+            13,
+            3
+          ],
+          [
+            9,
+            10,
+            3
+          ],
+          [
+            10,
+            11,
+            4
+          ],
+          [
+            10,
+            14,
+            3
+          ],
+          [
+            11,
+            12,
+            4
+          ],
+          [
+            11,
+            14,
+            3
+          ],
+          [
+            12,
+            13,
+            3
+          ]
+        ]
+      },
+      "initial_kg": 2180.007866,
+      "initial_reverse": {
+        "kg": 2180.007866,
+        "members": 34,
+        "cases": 73,
+        "worst_ratio": 1.1585915,
+        "clear": false,
+        "controlling": "missing_uplift",
+        "removed": 2,
+        "intact": 0.99727003,
+        "construction": 0.77837798,
+        "damage": 1.1585915
+      },
+      "changes": [
+        [
+          27,
+          2,
+          3
+        ],
+        [
+          33,
+          2,
+          3
+        ]
+      ],
+      "checks": [
+        {
+          "study": {
+            "kg": 2206.543091,
+            "members": 34,
+            "cases": 73,
+            "worst_ratio": 0.98394377,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 17,
+            "intact": 0.96195626,
+            "construction": 0.57750372,
+            "damage": 0.98394377
+          },
+          "rust_cases": 73,
+          "max_joint_residual_kn": 2.5011104298755527e-12,
+          "max_ratio_error": 2.3647750424515834e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 15,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        },
+        {
+          "study": {
+            "kg": 2206.543091,
+            "members": 34,
+            "cases": 73,
+            "worst_ratio": 0.98394377,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 12,
+            "intact": 0.96195626,
+            "construction": 0.81511057,
+            "damage": 0.98394377
+          },
+          "rust_cases": 73,
+          "max_joint_residual_kn": 1.4743761767022079e-12,
+          "max_ratio_error": 4.451994328746878e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 15,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        }
+      ],
+      "inventory": {
+        "joints": 30,
+        "members": 96,
+        "sizes": 6,
+        "bracing_kg": 1611.280135998074
+      },
+      "pair": {
+        "kg": 6024.366318164422,
+        "pattern": "zig",
+        "size": 2,
+        "cases": [
+          {
+            "case": "transverse",
+            "kg": 6024.366318164422,
+            "critical_factor": 49.008870387346434,
+            "max_vertical_mm": 23.26558386571463,
+            "max_transverse_mm": 4.271292182016102,
+            "peak_axial": 0.9626460642836856,
+            "governing_member": 39,
+            "governs_in_braces": false,
+            "factor_error": 9.237055564881302e-14,
+            "displacement_error": 2.0469737016526324e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "gravity",
+            "kg": 6024.366318164422,
+            "critical_factor": 49.031158947205455,
+            "max_vertical_mm": 22.910428468185533,
+            "max_transverse_mm": 1.6088365117939682,
+            "peak_axial": 0.9513647295811639,
+            "governing_member": 39,
+            "governs_in_braces": false,
+            "factor_error": 3.197442310920451e-13,
+            "displacement_error": 2.220446049250313e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_left",
+            "kg": 6024.366318164422,
+            "critical_factor": 136.44686329905664,
+            "max_vertical_mm": 17.31964062747504,
+            "max_transverse_mm": 1.3898611043886302,
+            "peak_axial": 0.9365621399058317,
+            "governing_member": 63,
+            "governs_in_braces": false,
+            "factor_error": 1.4779288903810084e-12,
+            "displacement_error": 1.700029006457271e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_right",
+            "kg": 6024.366318164422,
+            "critical_factor": 151.22980094297006,
+            "max_vertical_mm": 16.807872443071304,
+            "max_transverse_mm": 1.458931392059236,
+            "peak_axial": 0.9378108380539372,
+            "governing_member": 40,
+            "governs_in_braces": false,
+            "factor_error": 1.5063505998114124e-12,
+            "displacement_error": 1.5959455978986625e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          }
+        ],
+        "rejections": [
+          [
+            "zig",
+            0,
+            "transverse",
+            2.58043
+          ],
+          [
+            "zig",
+            1,
+            "transverse",
+            1.05745
+          ],
+          [
+            "cross",
+            0,
+            "transverse",
+            2.18204
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 112,
+      "mode": "regular",
+      "brief": {
+        "span": 30.0,
+        "depth": 4.5,
+        "gravity": 9.0,
+        "uplift": 12.0,
+        "travel_mm": 45.0,
+        "stress_mpa": 160.0,
+        "seat_zone": 1.25,
+        "max_length": 9.5
+      },
+      "design": {
+        "points": [
+          [
+            1.25,
+            0.0
+          ],
+          [
+            28.75,
+            0.0
+          ],
+          [
+            0.0,
+            4.5
+          ],
+          [
+            5.0,
+            4.5
+          ],
+          [
+            10.0,
+            4.5
+          ],
+          [
+            15.0,
+            4.5
+          ],
+          [
+            20.0,
+            4.5
+          ],
+          [
+            25.0,
+            4.5
+          ],
+          [
+            30.0,
+            4.5
+          ],
+          [
+            4.481048524551763,
+            0.43862471965672567
+          ],
+          [
+            10.307706577241127,
+            0.3858412324888999
+          ],
+          [
+            15.104577561756047,
+            0.3760270796572421
+          ],
+          [
+            19.9480810774537,
+            0.5131309644878276
+          ],
+          [
+            25.29790256316556,
+            1.2718032246721547
+          ]
+        ],
+        "bars": [
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            9,
+            2
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            1,
+            8,
+            3
+          ],
+          [
+            1,
+            13,
+            2
+          ],
+          [
+            2,
+            3,
+            2
+          ],
+          [
+            2,
+            9,
+            3
+          ],
+          [
+            3,
+            4,
+            4
+          ],
+          [
+            3,
+            10,
+            4
+          ],
+          [
+            4,
+            5,
+            4
+          ],
+          [
+            4,
+            9,
+            4
+          ],
+          [
+            4,
+            10,
+            3
+          ],
+          [
+            4,
+            11,
+            4
+          ],
+          [
+            5,
+            6,
+            4
+          ],
+          [
+            5,
+            10,
+            4
+          ],
+          [
+            5,
+            11,
+            3
+          ],
+          [
+            5,
+            12,
+            4
+          ],
+          [
+            6,
+            7,
+            4
+          ],
+          [
+            6,
+            11,
+            4
+          ],
+          [
+            6,
+            12,
+            3
+          ],
+          [
+            6,
+            13,
+            4
+          ],
+          [
+            7,
+            8,
+            3
+          ],
+          [
+            7,
+            12,
+            4
+          ],
+          [
+            8,
+            13,
+            4
+          ],
+          [
+            9,
+            10,
+            4
+          ],
+          [
+            10,
+            11,
+            4
+          ],
+          [
+            11,
+            12,
+            4
+          ],
+          [
+            12,
+            13,
+            4
+          ]
+        ]
+      },
+      "initial_kg": 2245.668557,
+      "initial_reverse": {
+        "kg": 2245.668557,
+        "members": 29,
+        "cases": 63,
+        "worst_ratio": 1.39736004,
+        "clear": false,
+        "controlling": "missing_uplift",
+        "removed": 0,
+        "intact": 0.97302668,
+        "construction": 0.52867894,
+        "damage": 1.39736004
+      },
+      "changes": [
+        [
+          5,
+          1,
+          2
+        ],
+        [
+          24,
+          3,
+          4
+        ]
+      ],
+      "checks": [
+        {
+          "study": {
+            "kg": 2282.988943,
+            "members": 29,
+            "cases": 63,
+            "worst_ratio": 0.97820624,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 8,
+            "intact": 0.89006164,
+            "construction": 0.52417408,
+            "damage": 0.97820624
+          },
+          "rust_cases": 63,
+          "max_joint_residual_kn": 2.2097879082139116e-12,
+          "max_ratio_error": 1.3211653993039363e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 14,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        },
+        {
+          "study": {
+            "kg": 2282.988943,
+            "members": 29,
+            "cases": 63,
+            "worst_ratio": 0.97820624,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 18,
+            "intact": 0.89006164,
+            "construction": 0.5391078,
+            "damage": 0.97820624
+          },
+          "rust_cases": 63,
+          "max_joint_residual_kn": 2.0801138589376933e-12,
+          "max_ratio_error": 4.651834473179406e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 14,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        }
+      ],
+      "inventory": {
+        "joints": 28,
+        "members": 84,
+        "sizes": 3,
+        "bracing_kg": 1505.5607310843907
+      },
+      "pair": {
+        "kg": 6071.538616602804,
+        "pattern": "zig",
+        "size": 2,
+        "cases": [
+          {
+            "case": "transverse",
+            "kg": 6071.538616602804,
+            "critical_factor": 49.24863949161462,
+            "max_vertical_mm": 26.56107829393039,
+            "max_transverse_mm": 4.778828636912497,
+            "peak_axial": 0.980378041633749,
+            "governing_member": 14,
+            "governs_in_braces": false,
+            "factor_error": 4.689582056016661e-13,
+            "displacement_error": 2.5326962749261384e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "gravity",
+            "kg": 6071.538616602804,
+            "critical_factor": 49.41806298041721,
+            "max_vertical_mm": 25.972412473325647,
+            "max_transverse_mm": 1.5927238544637883,
+            "peak_axial": 0.9155530991873001,
+            "governing_member": 43,
+            "governs_in_braces": false,
+            "factor_error": 1.4921397450962104e-13,
+            "displacement_error": 2.6020852139652106e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_left",
+            "kg": 6071.538616602804,
+            "critical_factor": 170.06382873707145,
+            "max_vertical_mm": 18.929091057161507,
+            "max_transverse_mm": 1.316465107668562,
+            "peak_axial": 0.7227636948084548,
+            "governing_member": 54,
+            "governs_in_braces": false,
+            "factor_error": 1.2221335055073723e-12,
+            "displacement_error": 2.0122792321330962e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_right",
+            "kg": 6071.538616602804,
+            "critical_factor": 168.8553583979264,
+            "max_vertical_mm": 19.226176970272938,
+            "max_transverse_mm": 1.2521297681856935,
+            "peak_axial": 0.744175147155942,
+            "governing_member": 56,
+            "governs_in_braces": false,
+            "factor_error": 1.3926637620897964e-12,
+            "displacement_error": 2.0469737016526324e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          }
+        ],
+        "rejections": [
+          [
+            "zig",
+            0,
+            "transverse",
+            2.7326
+          ],
+          [
+            "zig",
+            1,
+            "transverse",
+            1.15108
+          ],
+          [
+            "cross",
+            0,
+            "transverse",
+            2.60336
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 125,
+      "mode": "regular",
+      "brief": {
+        "span": 30.0,
+        "depth": 4.5,
+        "gravity": 9.0,
+        "uplift": 12.0,
+        "travel_mm": 45.0,
+        "stress_mpa": 160.0,
+        "seat_zone": 1.25,
+        "max_length": 9.5
+      },
+      "design": {
+        "points": [
+          [
+            1.25,
+            0.0
+          ],
+          [
+            28.75,
+            0.0
+          ],
+          [
+            0.0,
+            4.5
+          ],
+          [
+            5.0,
+            4.5
+          ],
+          [
+            10.0,
+            4.5
+          ],
+          [
+            15.0,
+            4.5
+          ],
+          [
+            20.0,
+            4.5
+          ],
+          [
+            25.0,
+            4.5
+          ],
+          [
+            30.0,
+            4.5
+          ],
+          [
+            5.5534891301200275,
+            1.7016596591974968
+          ],
+          [
+            10.276506373853124,
+            1.4532935647285878
+          ],
+          [
+            14.733344435040504,
+            1.0414788082820627
+          ],
+          [
+            18.986607885189954,
+            1.1060032520243355
+          ],
+          [
+            24.396497922389116,
+            1.5191004165171715
+          ],
+          [
+            14.199229549568555,
+            3.8816538289515172
+          ],
+          [
+            14.337790304803516,
+            0.552376282780324
+          ]
+        ],
+        "bars": [
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            9,
+            3
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            1,
+            8,
+            3
+          ],
+          [
+            1,
+            13,
+            3
+          ],
+          [
+            2,
+            3,
+            3
+          ],
+          [
+            2,
+            9,
+            4
+          ],
+          [
+            3,
+            4,
+            4
+          ],
+          [
+            3,
+            9,
+            1
+          ],
+          [
+            3,
+            10,
+            4
+          ],
+          [
+            4,
+            5,
+            4
+          ],
+          [
+            4,
+            9,
+            4
+          ],
+          [
+            4,
+            10,
+            1
+          ],
+          [
+            4,
+            11,
+            1
+          ],
+          [
+            4,
+            14,
+            3
+          ],
+          [
+            5,
+            6,
+            4
+          ],
+          [
+            5,
+            10,
+            1
+          ],
+          [
+            5,
+            11,
+            0
+          ],
+          [
+            5,
+            12,
+            1
+          ],
+          [
+            5,
+            14,
+            0
+          ],
+          [
+            5,
+            15,
+            0
+          ],
+          [
+            6,
+            7,
+            4
+          ],
+          [
+            6,
+            11,
+            2
+          ],
+          [
+            6,
+            12,
+            1
+          ],
+          [
+            6,
+            13,
+            4
+          ],
+          [
+            6,
+            14,
+            4
+          ],
+          [
+            7,
+            8,
+            3
+          ],
+          [
+            7,
+            12,
+            4
+          ],
+          [
+            7,
+            13,
+            1
+          ],
+          [
+            8,
+            13,
+            4
+          ],
+          [
+            9,
+            10,
+            4
+          ],
+          [
+            10,
+            11,
+            3
+          ],
+          [
+            10,
+            14,
+            0
+          ],
+          [
+            10,
+            15,
+            3
+          ],
+          [
+            11,
+            12,
+            3
+          ],
+          [
+            11,
+            14,
+            0
+          ],
+          [
+            11,
+            15,
+            0
+          ],
+          [
+            12,
+            13,
+            4
+          ],
+          [
+            12,
+            15,
+            3
+          ],
+          [
+            14,
+            15,
+            0
+          ]
+        ]
+      },
+      "initial_kg": 2254.843325,
+      "initial_reverse": {
+        "kg": 2254.843325,
+        "members": 41,
+        "cases": 87,
+        "worst_ratio": 1.307398,
+        "clear": false,
+        "controlling": "missing_uplift",
+        "removed": 1,
+        "intact": 0.99589422,
+        "construction": 0.58667709,
+        "damage": 1.307398
+      },
+      "changes": [
+        [
+          30,
+          3,
+          4
+        ]
+      ],
+      "checks": [
+        {
+          "study": {
+            "kg": 2291.20471,
+            "members": 41,
+            "cases": 87,
+            "worst_ratio": 0.99031795,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 32,
+            "intact": 0.93211465,
+            "construction": 0.72943953,
+            "damage": 0.99031795
+          },
+          "rust_cases": 87,
+          "max_joint_residual_kn": 3.397282455352979e-12,
+          "max_ratio_error": 3.430589146091734e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 16,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        },
+        {
+          "study": {
+            "kg": 2291.20471,
+            "members": 41,
+            "cases": 87,
+            "worst_ratio": 0.99031795,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 32,
+            "intact": 0.93211465,
+            "construction": 0.58370243,
+            "damage": 0.99031795
+          },
+          "rust_cases": 87,
+          "max_joint_residual_kn": 3.069544618483633e-12,
+          "max_ratio_error": 4.6074255521943996e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 16,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        }
+      ],
+      "inventory": {
+        "joints": 32,
+        "members": 112,
+        "sizes": 5,
+        "bracing_kg": 1714.8886756317615
+      },
+      "pair": {
+        "kg": 6297.298094730452,
+        "pattern": "zig",
+        "size": 2,
+        "cases": [
+          {
+            "case": "transverse",
+            "kg": 6297.298094730452,
+            "critical_factor": 21.359084600538285,
+            "max_vertical_mm": 32.30193465268696,
+            "max_transverse_mm": 4.089265758741491,
+            "peak_axial": 0.9857839836128319,
+            "governing_member": 8,
+            "governs_in_braces": false,
+            "factor_error": 7.105427357601002e-14,
+            "displacement_error": 5.169475958410885e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "gravity",
+            "kg": 6297.298094730452,
+            "critical_factor": 21.385359182099975,
+            "max_vertical_mm": 31.875485797111455,
+            "max_transverse_mm": 1.7603654634909274,
+            "peak_axial": 0.968792700167249,
+            "governing_member": 49,
+            "governs_in_braces": false,
+            "factor_error": 2.7711166694643907e-13,
+            "displacement_error": 5.412337245047638e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_left",
+            "kg": 6297.298094730452,
+            "critical_factor": 89.59146297606003,
+            "max_vertical_mm": 23.473061111630113,
+            "max_transverse_mm": 1.5313308222586544,
+            "peak_axial": 0.8189794599931598,
+            "governing_member": 80,
+            "governs_in_braces": false,
+            "factor_error": 1.5916157281026244e-12,
+            "displacement_error": 4.0245584642661925e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_right",
+            "kg": 6297.298094730452,
+            "critical_factor": 99.30463714098532,
+            "max_vertical_mm": 22.956819625247768,
+            "max_transverse_mm": 1.4907749514391306,
+            "peak_axial": 0.8597006154888448,
+            "governing_member": 38,
+            "governs_in_braces": false,
+            "factor_error": 1.5347723092418164e-12,
+            "displacement_error": 3.8163916471489756e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          }
+        ],
+        "rejections": [
+          [
+            "zig",
+            0,
+            "transverse",
+            2.69541
+          ],
+          [
+            "zig",
+            1,
+            "transverse",
+            1.12387
+          ],
+          [
+            "cross",
+            0,
+            "transverse",
+            2.75872
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 103,
+      "mode": "lp",
+      "brief": {
+        "span": 30.0,
+        "depth": 4.5,
+        "gravity": 9.0,
+        "uplift": 12.0,
+        "travel_mm": 45.0,
+        "stress_mpa": 160.0,
+        "seat_zone": 1.25,
+        "max_length": 9.5
+      },
+      "design": {
+        "points": [
+          [
+            1.25,
+            0.0
+          ],
+          [
+            28.75,
+            0.0
+          ],
+          [
+            0.0,
+            4.5
+          ],
+          [
+            5.0,
+            4.5
+          ],
+          [
+            10.0,
+            4.5
+          ],
+          [
+            15.0,
+            4.5
+          ],
+          [
+            20.0,
+            4.5
+          ],
+          [
+            25.0,
+            4.5
+          ],
+          [
+            30.0,
+            4.5
+          ],
+          [
+            4.738085059965112,
+            0.7172771735214098
+          ],
+          [
+            9.150031634840708,
+            1.5123759450791552
+          ],
+          [
+            11.604798918697462,
+            0.29060893009490263
+          ],
+          [
+            14.801743465425183,
+            0.5664774702913631
+          ],
+          [
+            19.03426466894611,
+            0.0
+          ],
+          [
+            22.965788331058274,
+            2.261719011329053
+          ],
+          [
+            25.80068267404895,
+            0.5668805548013017
+          ],
+          [
+            18.786969422215783,
+            2.6729043238560233
+          ]
+        ],
+        "bars": [
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            9,
+            2
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            1,
+            8,
+            3
+          ],
+          [
+            1,
+            15,
+            1
+          ],
+          [
+            2,
+            3,
+            3
+          ],
+          [
+            2,
+            9,
+            3
+          ],
+          [
+            3,
+            4,
+            4
+          ],
+          [
+            3,
+            10,
+            3
+          ],
+          [
+            4,
+            5,
+            4
+          ],
+          [
+            4,
+            9,
+            4
+          ],
+          [
+            4,
+            10,
+            1
+          ],
+          [
+            4,
+            11,
+            1
+          ],
+          [
+            4,
+            12,
+            4
+          ],
+          [
+            5,
+            6,
+            4
+          ],
+          [
+            5,
+            10,
+            4
+          ],
+          [
+            5,
+            11,
+            1
+          ],
+          [
+            5,
+            12,
+            1
+          ],
+          [
+            5,
+            13,
+            2
+          ],
+          [
+            5,
+            16,
+            3
+          ],
+          [
+            6,
+            7,
+            4
+          ],
+          [
+            6,
+            12,
+            3
+          ],
+          [
+            6,
+            14,
+            2
+          ],
+          [
+            6,
+            16,
+            0
+          ],
+          [
+            7,
+            8,
+            2
+          ],
+          [
+            7,
+            13,
+            4
+          ],
+          [
+            7,
+            14,
+            1
+          ],
+          [
+            7,
+            15,
+            1
+          ],
+          [
+            8,
+            15,
+            3
+          ],
+          [
+            9,
+            11,
+            4
+          ],
+          [
+            10,
+            11,
+            1
+          ],
+          [
+            10,
+            12,
+            2
+          ],
+          [
+            11,
+            12,
+            1
+          ],
+          [
+            11,
+            13,
+            4
+          ],
+          [
+            12,
+            13,
+            2
+          ],
+          [
+            12,
+            16,
+            1
+          ],
+          [
+            13,
+            15,
+            4
+          ],
+          [
+            13,
+            16,
+            1
+          ],
+          [
+            14,
+            15,
+            3
+          ],
+          [
+            14,
+            16,
+            3
+          ]
+        ]
+      },
+      "initial_kg": 2330.855055,
+      "initial_reverse": {
+        "kg": 2330.855055,
+        "members": 41,
+        "cases": 87,
+        "worst_ratio": 1.15380862,
+        "clear": false,
+        "controlling": "missing_uplift",
+        "removed": 37,
+        "intact": 0.96188663,
+        "construction": 0.581212,
+        "damage": 1.15380862
+      },
+      "changes": [
+        [
+          26,
+          3,
+          4
+        ],
+        [
+          36,
+          0,
+          1
+        ],
+        [
+          38,
+          0,
+          1
+        ]
+      ],
+      "checks": [
+        {
+          "study": {
+            "kg": 2392.408634,
+            "members": 41,
+            "cases": 87,
+            "worst_ratio": 0.98905868,
+            "clear": true,
+            "controlling": "missing_uplift",
+            "removed": 8,
+            "intact": 0.95987178,
+            "construction": 0.47817655,
+            "damage": 0.98905868
+          },
+          "rust_cases": 87,
+          "max_joint_residual_kn": 1.8687273950490635e-12,
+          "max_ratio_error": 2.1538326677728037e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 17,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        },
+        {
+          "study": {
+            "kg": 2392.408634,
+            "members": 41,
+            "cases": 87,
+            "worst_ratio": 0.95987178,
+            "clear": true,
+            "controlling": "right_uplift",
+            "removed": null,
+            "intact": 0.95987178,
+            "construction": 0.47068658,
+            "damage": 0.94367876
+          },
+          "rust_cases": 87,
+          "max_joint_residual_kn": 1.8047785488306545e-12,
+          "max_ratio_error": 1.9095836023552692e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 17,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        }
+      ],
+      "inventory": {
+        "joints": 34,
+        "members": 114,
+        "sizes": 5,
+        "bracing_kg": 1801.4246511016736
+      },
+      "pair": {
+        "kg": 6586.241920811035,
+        "pattern": "zig",
+        "size": 2,
+        "cases": [
+          {
+            "case": "transverse",
+            "kg": 6586.241920811035,
+            "critical_factor": 32.64806287446269,
+            "max_vertical_mm": 22.66122081877453,
+            "max_transverse_mm": 4.5303865968859895,
+            "peak_axial": 0.8665049132608903,
+            "governing_member": 10,
+            "governs_in_braces": false,
+            "factor_error": 2.0605739337042905e-13,
+            "displacement_error": 6.071532165918825e-17,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "gravity",
+            "kg": 6586.241920811035,
+            "critical_factor": 32.76741433038044,
+            "max_vertical_mm": 21.897737566914046,
+            "max_transverse_mm": 1.3001893471275896,
+            "peak_axial": 0.8129654119804209,
+            "governing_member": 51,
+            "governs_in_braces": false,
+            "factor_error": 2.5579538487363607e-13,
+            "displacement_error": 5.898059818321144e-17,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_left",
+            "kg": 6586.241920811035,
+            "critical_factor": 172.6695831175747,
+            "max_vertical_mm": 15.61145999124398,
+            "max_transverse_mm": 1.0469335701366904,
+            "peak_axial": 0.9398244411560539,
+            "governing_member": 30,
+            "governs_in_braces": false,
+            "factor_error": 6.252776074688882e-13,
+            "displacement_error": 4.5102810375396984e-17,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_right",
+            "kg": 6586.241920811035,
+            "critical_factor": 161.08280924187736,
+            "max_vertical_mm": 15.445298906747743,
+            "max_transverse_mm": 1.0700793479399995,
+            "peak_axial": 0.8417116804771058,
+            "governing_member": 37,
+            "governs_in_braces": false,
+            "factor_error": 5.684341886080802e-14,
+            "displacement_error": 3.642919299551295e-17,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          }
+        ],
+        "rejections": [
+          [
+            "zig",
+            0,
+            "transverse",
+            2.91467
+          ],
+          [
+            "zig",
+            1,
+            "transverse",
+            1.27342
+          ],
+          [
+            "cross",
+            0,
+            "transverse",
+            2.42614
+          ]
+        ]
+      }
+    },
+    {
+      "seed": 119,
+      "mode": "lp",
+      "brief": {
+        "span": 30.0,
+        "depth": 4.5,
+        "gravity": 9.0,
+        "uplift": 12.0,
+        "travel_mm": 45.0,
+        "stress_mpa": 160.0,
+        "seat_zone": 1.25,
+        "max_length": 9.5
+      },
+      "design": {
+        "points": [
+          [
+            1.25,
+            0.0
+          ],
+          [
+            28.75,
+            0.0
+          ],
+          [
+            0.0,
+            4.5
+          ],
+          [
+            5.0,
+            4.5
+          ],
+          [
+            10.0,
+            4.5
+          ],
+          [
+            15.0,
+            4.5
+          ],
+          [
+            20.0,
+            4.5
+          ],
+          [
+            25.0,
+            4.5
+          ],
+          [
+            30.0,
+            4.5
+          ],
+          [
+            6.873097776747294,
+            1.1118131105275149
+          ],
+          [
+            12.618606109722137,
+            0.3058323947719054
+          ],
+          [
+            17.314526095338096,
+            0.18012517181557702
+          ],
+          [
+            23.99309355560663,
+            0.645545657401478
+          ]
+        ],
+        "bars": [
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            9,
+            3
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            1,
+            8,
+            3
+          ],
+          [
+            1,
+            12,
+            3
+          ],
+          [
+            2,
+            3,
+            3
+          ],
+          [
+            2,
+            9,
+            4
+          ],
+          [
+            3,
+            4,
+            4
+          ],
+          [
+            3,
+            9,
+            2
+          ],
+          [
+            3,
+            10,
+            5
+          ],
+          [
+            4,
+            5,
+            4
+          ],
+          [
+            4,
+            9,
+            3
+          ],
+          [
+            4,
+            10,
+            3
+          ],
+          [
+            4,
+            11,
+            5
+          ],
+          [
+            5,
+            6,
+            4
+          ],
+          [
+            5,
+            10,
+            3
+          ],
+          [
+            5,
+            11,
+            3
+          ],
+          [
+            6,
+            7,
+            4
+          ],
+          [
+            6,
+            10,
+            5
+          ],
+          [
+            6,
+            11,
+            3
+          ],
+          [
+            6,
+            12,
+            4
+          ],
+          [
+            7,
+            8,
+            3
+          ],
+          [
+            7,
+            11,
+            5
+          ],
+          [
+            7,
+            12,
+            1
+          ],
+          [
+            8,
+            12,
+            4
+          ],
+          [
+            9,
+            10,
+            4
+          ],
+          [
+            10,
+            11,
+            4
+          ],
+          [
+            11,
+            12,
+            4
+          ]
+        ]
+      },
+      "initial_kg": 2541.188027,
+      "initial_reverse": {
+        "kg": 2541.188027,
+        "members": 29,
+        "cases": 63,
+        "worst_ratio": 1.45367322,
+        "clear": false,
+        "controlling": "missing_uplift",
+        "removed": 1,
+        "intact": 0.98715299,
+        "construction": 0.51275288,
+        "damage": 1.45367322
+      },
+      "changes": [
+        [
+          5,
+          2,
+          3
+        ],
+        [
+          23,
+          4,
+          5
+        ],
+        [
+          25,
+          3,
+          4
+        ]
+      ],
+      "checks": [
+        {
+          "study": {
+            "kg": 2669.572267,
+            "members": 29,
+            "cases": 63,
+            "worst_ratio": 0.99479867,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 11,
+            "intact": 0.96562909,
+            "construction": 0.58162983,
+            "damage": 0.99479867
+          },
+          "rust_cases": 63,
+          "max_joint_residual_kn": 1.5631940186722204e-12,
+          "max_ratio_error": 1.7430501486614958e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 13,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        },
+        {
+          "study": {
+            "kg": 2669.572267,
+            "members": 29,
+            "cases": 63,
+            "worst_ratio": 0.99479867,
+            "clear": true,
+            "controlling": "missing_gravity",
+            "removed": 15,
+            "intact": 0.96562909,
+            "construction": 0.49875546,
+            "damage": 0.99479867
+          },
+          "rust_cases": 63,
+          "max_joint_residual_kn": 2.5721647034515627e-12,
+          "max_ratio_error": 3.2307490016592055e-14,
+          "eligible_for_design": false,
+          "rotation_warnings": 13,
+          "other_warnings": [
+            "Members are in compression and the critical load could not be bounded from the members alone, so it is unknown whether second-order effects amplify these linear displacements and moments by more than 10 %. Run a P-Delta or second-order analysis before using these moments for design (known issue #1551, LIN-SECOND-ORDER-UNBOUNDED)"
+          ]
+        }
+      ],
+      "inventory": {
+        "joints": 26,
+        "members": 82,
+        "sizes": 5,
+        "bracing_kg": 1415.4402439976602
+      },
+      "pair": {
+        "kg": 6754.58477693474,
+        "pattern": "zig",
+        "size": 2,
+        "cases": [
+          {
+            "case": "transverse",
+            "kg": 6754.58477693474,
+            "critical_factor": 50.590297022369555,
+            "max_vertical_mm": 26.16281826281999,
+            "max_transverse_mm": 4.496134181012524,
+            "peak_axial": 0.9775986668464076,
+            "governing_member": 11,
+            "governs_in_braces": false,
+            "factor_error": 7.887024366937112e-13,
+            "displacement_error": 2.7755575615628914e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "gravity",
+            "kg": 6754.58477693474,
+            "critical_factor": 50.689315478621936,
+            "max_vertical_mm": 25.625876594851274,
+            "max_transverse_mm": 1.5178113632336139,
+            "peak_axial": 0.9143595992795267,
+            "governing_member": 40,
+            "governs_in_braces": false,
+            "factor_error": 7.176481631177012e-13,
+            "displacement_error": 3.157196726277789e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_left",
+            "kg": 6754.58477693474,
+            "critical_factor": 181.34227078879334,
+            "max_vertical_mm": 18.440960010306593,
+            "max_transverse_mm": 1.3025897245716833,
+            "peak_axial": 0.8412367762107967,
+            "governing_member": 55,
+            "governs_in_braces": false,
+            "factor_error": 5.968558980384842e-13,
+            "displacement_error": 2.1510571102112408e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          },
+          {
+            "case": "uplift_right",
+            "kg": 6754.58477693474,
+            "critical_factor": 186.00692940164842,
+            "max_vertical_mm": 18.104887359740967,
+            "max_transverse_mm": 1.2651912057223131,
+            "peak_axial": 0.9471581608860844,
+            "governing_member": 57,
+            "governs_in_braces": false,
+            "factor_error": 9.663381206337363e-13,
+            "displacement_error": 2.2898349882893854e-16,
+            "clear": true,
+            "warnings": [
+              "BU-ACCURACY",
+              "LIN-SECOND-ORDER-UNBOUNDED"
+            ]
+          }
+        ],
+        "rejections": [
+          [
+            "zig",
+            0,
+            "transverse",
+            2.59332
+          ],
+          [
+            "zig",
+            1,
+            "transverse",
+            1.06232
+          ],
+          [
+            "cross",
+            0,
+            "transverse",
+            2.57594
+          ]
+        ]
+      }
+    }
+  ],
+  "derivatives": {
+    "shape_components": 30,
+    "areas": 34,
+    "max_shape_error": 2.359991062707116e-11,
+    "max_area_error": 4.0121799453965434e-08
+  },
+  "eligible_for_design": false
+}

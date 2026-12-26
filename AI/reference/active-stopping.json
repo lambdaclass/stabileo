@@ -1,0 +1,327 @@
+{
+  "version": "cb0e2b7fc7e70bcb24fa5fea2878dc2254d31039d9eb617ac25718ff884d80ab",
+  "frames": 1023,
+  "excluded": [
+    67888
+  ],
+  "trials_per_condition": 8184,
+  "solver_calls": 32806,
+  "calibration": {
+    "adjusted_response": {
+      "fixed": [
+        0.5,
+        0.5133922478274897,
+        0.5585579611830976,
+        0.5489469238190399
+      ],
+      "trajectory": 0.7254730163009919,
+      "calibration_false_alarms": 81
+    },
+    "adjusted_jepa": {
+      "fixed": [
+        0.5,
+        0.5126945870206973,
+        0.5679637939940727,
+        0.5690588510664981
+      ],
+      "trajectory": 0.7276055078020596,
+      "calibration_false_alarms": 81
+    }
+  },
+  "results": {
+    "adjusted_response": {
+      "counts": {
+        "fourth": {
+          "matched": {
+            "false_alarm": 86,
+            "correct": 7185,
+            "wrong": 28,
+            "withheld": 971,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "side": {
+            "false_alarm": 76,
+            "correct": 7175,
+            "wrong": 28,
+            "withheld": 981,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "inertia": {
+            "false_alarm": 87,
+            "correct": 7202,
+            "wrong": 28,
+            "withheld": 954,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "combined": {
+            "false_alarm": 277,
+            "correct": 7088,
+            "wrong": 62,
+            "withheld": 1034,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "top": {
+            "false_alarm": 691,
+            "correct": 6483,
+            "wrong": 135,
+            "withheld": 1566,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          }
+        },
+        "first": {
+          "matched": {
+            "false_alarm": 212,
+            "correct": 7061,
+            "wrong": 200,
+            "withheld": 923,
+            "unchanged_readings": 32460,
+            "changed_readings": 15938
+          },
+          "side": {
+            "false_alarm": 208,
+            "correct": 7063,
+            "wrong": 216,
+            "withheld": 905,
+            "unchanged_readings": 32444,
+            "changed_readings": 15785
+          },
+          "inertia": {
+            "false_alarm": 208,
+            "correct": 7079,
+            "wrong": 206,
+            "withheld": 899,
+            "unchanged_readings": 32467,
+            "changed_readings": 15916
+          },
+          "combined": {
+            "false_alarm": 2216,
+            "correct": 6371,
+            "wrong": 1070,
+            "withheld": 743,
+            "unchanged_readings": 27207,
+            "changed_readings": 15184
+          },
+          "top": {
+            "false_alarm": 1566,
+            "correct": 6599,
+            "wrong": 662,
+            "withheld": 923,
+            "unchanged_readings": 30168,
+            "changed_readings": 15838
+          }
+        },
+        "calibrated_first": {
+          "matched": {
+            "false_alarm": 78,
+            "correct": 7022,
+            "wrong": 80,
+            "withheld": 1082,
+            "unchanged_readings": 32637,
+            "changed_readings": 16946
+          },
+          "side": {
+            "false_alarm": 74,
+            "correct": 7024,
+            "wrong": 73,
+            "withheld": 1087,
+            "unchanged_readings": 32641,
+            "changed_readings": 16864
+          },
+          "inertia": {
+            "false_alarm": 80,
+            "correct": 7032,
+            "wrong": 81,
+            "withheld": 1071,
+            "unchanged_readings": 32630,
+            "changed_readings": 16978
+          },
+          "combined": {
+            "false_alarm": 1215,
+            "correct": 6592,
+            "wrong": 594,
+            "withheld": 998,
+            "unchanged_readings": 29769,
+            "changed_readings": 16760
+          },
+          "top": {
+            "false_alarm": 1109,
+            "correct": 6578,
+            "wrong": 439,
+            "withheld": 1167,
+            "unchanged_readings": 31081,
+            "changed_readings": 17053
+          }
+        }
+      },
+      "paired_matched_points": {
+        "false_alarm": [
+          -1.637,
+          -1.918,
+          -1.368
+        ],
+        "correct": [
+          -0.477,
+          -0.978,
+          0.061
+        ],
+        "wrong": [
+          -1.466,
+          -1.894,
+          -1.075
+        ]
+      }
+    },
+    "adjusted_jepa": {
+      "counts": {
+        "fourth": {
+          "matched": {
+            "false_alarm": 73,
+            "correct": 7164,
+            "wrong": 25,
+            "withheld": 995,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "side": {
+            "false_alarm": 64,
+            "correct": 7153,
+            "wrong": 24,
+            "withheld": 1007,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "inertia": {
+            "false_alarm": 82,
+            "correct": 7163,
+            "wrong": 27,
+            "withheld": 994,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "combined": {
+            "false_alarm": 258,
+            "correct": 7098,
+            "wrong": 58,
+            "withheld": 1028,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          },
+          "top": {
+            "false_alarm": 630,
+            "correct": 6420,
+            "wrong": 128,
+            "withheld": 1636,
+            "unchanged_readings": 32736,
+            "changed_readings": 32736
+          }
+        },
+        "first": {
+          "matched": {
+            "false_alarm": 196,
+            "correct": 7035,
+            "wrong": 205,
+            "withheld": 944,
+            "unchanged_readings": 32469,
+            "changed_readings": 15980
+          },
+          "side": {
+            "false_alarm": 192,
+            "correct": 7048,
+            "wrong": 213,
+            "withheld": 923,
+            "unchanged_readings": 32458,
+            "changed_readings": 15848
+          },
+          "inertia": {
+            "false_alarm": 195,
+            "correct": 7037,
+            "wrong": 208,
+            "withheld": 939,
+            "unchanged_readings": 32470,
+            "changed_readings": 15990
+          },
+          "combined": {
+            "false_alarm": 2152,
+            "correct": 6389,
+            "wrong": 1036,
+            "withheld": 759,
+            "unchanged_readings": 27351,
+            "changed_readings": 15212
+          },
+          "top": {
+            "false_alarm": 1507,
+            "correct": 6576,
+            "wrong": 650,
+            "withheld": 958,
+            "unchanged_readings": 30231,
+            "changed_readings": 15854
+          }
+        },
+        "calibrated_first": {
+          "matched": {
+            "false_alarm": 76,
+            "correct": 7022,
+            "wrong": 70,
+            "withheld": 1092,
+            "unchanged_readings": 32636,
+            "changed_readings": 17008
+          },
+          "side": {
+            "false_alarm": 70,
+            "correct": 7015,
+            "wrong": 72,
+            "withheld": 1097,
+            "unchanged_readings": 32642,
+            "changed_readings": 16922
+          },
+          "inertia": {
+            "false_alarm": 78,
+            "correct": 7007,
+            "wrong": 78,
+            "withheld": 1099,
+            "unchanged_readings": 32631,
+            "changed_readings": 17038
+          },
+          "combined": {
+            "false_alarm": 1186,
+            "correct": 6618,
+            "wrong": 575,
+            "withheld": 991,
+            "unchanged_readings": 29844,
+            "changed_readings": 16772
+          },
+          "top": {
+            "false_alarm": 1081,
+            "correct": 6579,
+            "wrong": 427,
+            "withheld": 1178,
+            "unchanged_readings": 31112,
+            "changed_readings": 17089
+          }
+        }
+      },
+      "paired_matched_points": {
+        "false_alarm": [
+          -1.466,
+          -1.723,
+          -1.21
+        ],
+        "correct": [
+          -0.159,
+          -0.635,
+          0.367
+        ],
+        "wrong": [
+          -1.65,
+          -2.114,
+          -1.222
+        ]
+      }
+    }
+  }
+}

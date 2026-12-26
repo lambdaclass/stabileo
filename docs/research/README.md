@@ -2,6 +2,8 @@
 
 This folder is for comparative notes, external landscape analysis, and longer-form research that should not live in the main product, benchmark, or roadmap docs.
 
+See the [structural AI research roadmap](../roadmap/AI_ROADMAP.md#structural-ai-research-roadmap) for proposed engineering workflows and the [offline experiments](../../AI/README.md) for reproducible results.
+
 Current documents:
 
 - [solver_safety_and_validation_hardening.md](solver_safety_and_validation_hardening.md)

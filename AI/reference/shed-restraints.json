@@ -1,0 +1,117 @@
+{
+  "eligible_for_design": false,
+  "cases": 390,
+  "max_relative_mesh_change": 0.00024518,
+  "native_equilibrium_false": 360,
+  "warnings": [
+    "BU-ACCURACY",
+    "LIN-SECOND-ORDER-UNBOUNDED"
+  ],
+  "incumbent": {
+    "removed_bar": [
+      1,
+      27
+    ],
+    "cases": 130,
+    "at_or_below_one": 71,
+    "intact_at_or_below_one": 6,
+    "minimal_combinations": 7,
+    "minimum": 0.76610488
+  },
+  "retrofit": {
+    "removed_bar": [
+      1,
+      27
+    ],
+    "cases": 130,
+    "at_or_below_one": 7,
+    "intact_at_or_below_one": 0,
+    "minimal_combinations": 7,
+    "minimum": 0.98175182
+  },
+  "redesign": {
+    "removed_bar": [
+      1,
+      26
+    ],
+    "cases": 130,
+    "at_or_below_one": 0,
+    "intact_at_or_below_one": 0,
+    "minimal_combinations": 0,
+    "minimum": 1.33616619
+  },
+  "replay": [
+    {
+      "option": "retrofit",
+      "damaged": false,
+      "force_kn": 0,
+      "bearing": null,
+      "ky_kn_m": null,
+      "factor": 1.48182953,
+      "refined": 1.48167961
+    },
+    {
+      "option": "retrofit",
+      "damaged": false,
+      "force_kn": 0,
+      "bearing": 23,
+      "ky_kn_m": 100,
+      "factor": 1.43143677,
+      "refined": 1.43130697
+    },
+    {
+      "option": "retrofit",
+      "damaged": false,
+      "force_kn": -90,
+      "bearing": null,
+      "ky_kn_m": null,
+      "factor": 1.45839395,
+      "refined": 1.4582677
+    },
+    {
+      "option": "retrofit",
+      "damaged": false,
+      "force_kn": -90,
+      "bearing": 23,
+      "ky_kn_m": 100,
+      "factor": 1.52382338,
+      "refined": 1.52364076
+    },
+    {
+      "option": "retrofit",
+      "damaged": true,
+      "force_kn": 0,
+      "bearing": null,
+      "ky_kn_m": null,
+      "factor": 1.01266582,
+      "refined": 1.0126256
+    },
+    {
+      "option": "retrofit",
+      "damaged": true,
+      "force_kn": 0,
+      "bearing": 23,
+      "ky_kn_m": 100,
+      "factor": 1.00801404,
+      "refined": 1.00797356
+    },
+    {
+      "option": "retrofit",
+      "damaged": true,
+      "force_kn": -90,
+      "bearing": null,
+      "ky_kn_m": null,
+      "factor": 1.01488921,
+      "refined": 1.01484304
+    },
+    {
+      "option": "retrofit",
+      "damaged": true,
+      "force_kn": -90,
+      "bearing": 23,
+      "ky_kn_m": 100,
+      "factor": 0.98175182,
+      "refined": 0.98170768
+    }
+  ]
+}

@@ -1,0 +1,2414 @@
+[
+  {
+    "brief": {
+      "span": 30.0,
+      "depth": 3.5,
+      "lift": 0.0,
+      "gravity": 9.0,
+      "uplift": 12.0
+    },
+    "sections_mm": [
+      [
+        60.3,
+        3.2
+      ],
+      [
+        76.1,
+        4.0
+      ],
+      [
+        88.9,
+        4.0
+      ],
+      [
+        114.3,
+        4.0
+      ],
+      [
+        139.7,
+        5.0
+      ],
+      [
+        168.3,
+        6.3
+      ],
+      [
+        193.7,
+        8.0
+      ],
+      [
+        219.1,
+        10.0
+      ]
+    ],
+    "designs": 124416,
+    "assumptions": {
+      "E_mpa": 200000,
+      "fy_mpa": 235,
+      "fu_mpa": 360,
+      "net_area": "gross",
+      "gamma_m0_m1_m2": [
+        1,
+        1,
+        1.25
+      ],
+      "buckling_curve": "c",
+      "section_class": 1,
+      "load_cases": [
+        "gravity",
+        "uplift"
+      ],
+      "with_self_weight": true,
+      "max_mpa": 160.0,
+      "max_mm": 45.0,
+      "bottom_lateral_length_factors": [
+        1,
+        2
+      ]
+    },
+    "eligible_for_design": false,
+    "unevaluated": [
+      "design_load_combinations",
+      "restraint_verification",
+      "global_stability",
+      "connection_design",
+      "support_capacity",
+      "applicable_serviceability_limits"
+    ],
+    "families": {
+      "single": {
+        "linear": {
+          "count": 2923,
+          "best": {
+            "web": "DDDDD",
+            "kg": 1788.61854,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                88.9,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 149.38644,
+                "max_mm": 41.94556,
+                "member": 31,
+                "axial_kn": -143.38499,
+                "peak_ratio": 1.424914,
+                "failed": 6
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 146.94497,
+                "max_mm": 34.84777,
+                "member": 3,
+                "axial_kn": -156.77336,
+                "peak_ratio": 2.365656,
+                "failed": 4
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 2048,
+          "best": {
+            "web": "DDDDD",
+            "kg": 2565.80645,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 112.95946,
+                "max_mm": 34.70809,
+                "member": 19,
+                "axial_kn": -239.0067,
+                "peak_ratio": 0.657156,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 93.70188,
+                "max_mm": 26.82548,
+                "member": 3,
+                "axial_kn": -152.65269,
+                "peak_ratio": 0.603786,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 112.95946,
+              "max_mm": 34.70809,
+              "member": 19,
+              "axial_kn": -239.0067,
+              "peak_ratio": 0.657156,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 93.70188,
+              "max_mm": 26.82548,
+              "member": 14,
+              "axial_kn": -197.6289,
+              "peak_ratio": 1.106739,
+              "failed": 2
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 1744,
+          "best": {
+            "web": "DDDDD",
+            "kg": 2822.60667,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 113.92358,
+                "max_mm": 31.43566,
+                "member": 19,
+                "axial_kn": -241.04664,
+                "peak_ratio": 0.662765,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 92.73776,
+                "max_mm": 23.79429,
+                "member": 3,
+                "axial_kn": -151.2554,
+                "peak_ratio": 0.59826,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "outer": {
+        "linear": {
+          "count": 4136,
+          "best": {
+            "web": "XDDDD",
+            "kg": 1737.64621,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 122.2563,
+                "max_mm": 38.02346,
+                "member": 42,
+                "axial_kn": -106.15014,
+                "peak_ratio": 2.649663,
+                "failed": 6
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 116.9603,
+                "max_mm": 31.82205,
+                "member": 6,
+                "axial_kn": -102.50424,
+                "peak_ratio": 2.558656,
+                "failed": 6
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 2816,
+          "best": {
+            "web": "XDDDD",
+            "kg": 2129.43883,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 111.01251,
+                "max_mm": 33.99304,
+                "member": 42,
+                "axial_kn": -106.60035,
+                "peak_ratio": 0.879484,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 95.64883,
+                "max_mm": 27.412,
+                "member": 6,
+                "axial_kn": -101.16229,
+                "peak_ratio": 0.834618,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 111.01251,
+              "max_mm": 33.99304,
+              "member": 42,
+              "axial_kn": -106.60035,
+              "peak_ratio": 0.879484,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 95.64883,
+              "max_mm": 27.412,
+              "member": 14,
+              "axial_kn": -201.73527,
+              "peak_ratio": 1.129735,
+              "failed": 2
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 2394,
+          "best": {
+            "web": "XDDDD",
+            "kg": 2386.23906,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 111.97663,
+                "max_mm": 30.69546,
+                "member": 43,
+                "axial_kn": -109.40199,
+                "peak_ratio": 0.902598,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 94.68472,
+                "max_mm": 24.25564,
+                "member": 6,
+                "axial_kn": -100.18775,
+                "peak_ratio": 0.826578,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "inner": {
+        "linear": {
+          "count": 6874,
+          "best": {
+            "web": "DDXDD",
+            "kg": 1875.34521,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                88.9,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 149.87789,
+                "max_mm": 39.39504,
+                "member": 41,
+                "axial_kn": -143.81038,
+                "peak_ratio": 1.429141,
+                "failed": 4
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 146.45351,
+                "max_mm": 32.50908,
+                "member": 3,
+                "axial_kn": -156.24904,
+                "peak_ratio": 2.357745,
+                "failed": 4
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 4864,
+          "best": {
+            "web": "DDXDD",
+            "kg": 2737.80412,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 113.63211,
+                "max_mm": 33.48635,
+                "member": 19,
+                "axial_kn": -240.42993,
+                "peak_ratio": 0.661069,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 93.02924,
+                "max_mm": 25.50552,
+                "member": 3,
+                "axial_kn": -151.61284,
+                "peak_ratio": 0.599673,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 113.63211,
+              "max_mm": 33.48635,
+              "member": 19,
+              "axial_kn": -240.42993,
+              "peak_ratio": 0.661069,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 93.02924,
+              "max_mm": 25.50552,
+              "member": 14,
+              "axial_kn": -196.21021,
+              "peak_ratio": 1.098795,
+              "failed": 3
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 4304,
+          "best": {
+            "web": "DDXDD",
+            "kg": 2994.60435,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 114.59622,
+                "max_mm": 29.84858,
+                "member": 19,
+                "axial_kn": -242.46987,
+                "peak_ratio": 0.666678,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 92.06512,
+                "max_mm": 22.25135,
+                "member": 3,
+                "axial_kn": -150.21555,
+                "peak_ratio": 0.594147,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "mixed": {
+        "linear": {
+          "count": 9696,
+          "best": {
+            "web": "XDXDD",
+            "kg": 1811.29748,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 122.70581,
+                "max_mm": 34.99547,
+                "member": 42,
+                "axial_kn": -106.44036,
+                "peak_ratio": 2.656907,
+                "failed": 4
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 116.63999,
+                "max_mm": 29.12061,
+                "member": 6,
+                "axial_kn": -102.09698,
+                "peak_ratio": 2.54849,
+                "failed": 4
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 6608,
+          "best": {
+            "web": "XDXDD",
+            "kg": 2242.11199,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 111.45315,
+                "max_mm": 32.02892,
+                "member": 42,
+                "axial_kn": -107.04113,
+                "peak_ratio": 0.88312,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 95.20819,
+                "max_mm": 25.577,
+                "member": 6,
+                "axial_kn": -100.53924,
+                "peak_ratio": 0.829478,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 111.45315,
+              "max_mm": 32.02892,
+              "member": 42,
+              "axial_kn": -107.04113,
+              "peak_ratio": 0.88312,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 95.20819,
+              "max_mm": 25.577,
+              "member": 14,
+              "axial_kn": -200.80591,
+              "peak_ratio": 1.124531,
+              "failed": 3
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 5814,
+          "best": {
+            "web": "XDXDD",
+            "kg": 2498.91222,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 112.41726,
+                "max_mm": 28.37817,
+                "member": 42,
+                "axial_kn": -109.85074,
+                "peak_ratio": 0.9063,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 94.24408,
+                "max_mm": 22.19091,
+                "member": 6,
+                "axial_kn": -99.5647,
+                "peak_ratio": 0.821438,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "full": {
+        "linear": {
+          "count": 112,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2037.96817,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 110.30171,
+                "max_mm": 31.85447,
+                "member": 51,
+                "axial_kn": -98.24227,
+                "peak_ratio": 2.452271,
+                "failed": 8
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 106.40693,
+                "max_mm": 25.61274,
+                "member": 3,
+                "axial_kn": -62.69024,
+                "peak_ratio": 1.462545,
+                "failed": 2
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 80,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2588.87728,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 112.36548,
+                "max_mm": 30.09523,
+                "member": 42,
+                "axial_kn": -99.45218,
+                "peak_ratio": 0.820509,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 93.62488,
+                "max_mm": 23.06535,
+                "member": 11,
+                "axial_kn": -198.09738,
+                "peak_ratio": 0.543669,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 112.36548,
+              "max_mm": 30.09523,
+              "member": 42,
+              "axial_kn": -99.45218,
+              "peak_ratio": 0.820509,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 93.62488,
+              "max_mm": 23.06535,
+              "member": 11,
+              "axial_kn": -198.09738,
+              "peak_ratio": 1.109363,
+              "failed": 3
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 72,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2845.67751,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 112.2579,
+                "max_mm": 25.96816,
+                "member": 51,
+                "axial_kn": -101.60617,
+                "peak_ratio": 0.83828,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 88.91385,
+                "max_mm": 19.50322,
+                "member": 11,
+                "axial_kn": -198.00973,
+                "peak_ratio": 0.568441,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "brief": {
+      "span": 30.0,
+      "depth": 3.5,
+      "lift": 0.75,
+      "gravity": 9.0,
+      "uplift": 12.0
+    },
+    "sections_mm": [
+      [
+        60.3,
+        3.2
+      ],
+      [
+        76.1,
+        4.0
+      ],
+      [
+        88.9,
+        4.0
+      ],
+      [
+        114.3,
+        4.0
+      ],
+      [
+        139.7,
+        5.0
+      ],
+      [
+        168.3,
+        6.3
+      ],
+      [
+        193.7,
+        8.0
+      ],
+      [
+        219.1,
+        10.0
+      ]
+    ],
+    "designs": 124416,
+    "assumptions": {
+      "E_mpa": 200000,
+      "fy_mpa": 235,
+      "fu_mpa": 360,
+      "net_area": "gross",
+      "gamma_m0_m1_m2": [
+        1,
+        1,
+        1.25
+      ],
+      "buckling_curve": "c",
+      "section_class": 1,
+      "load_cases": [
+        "gravity",
+        "uplift"
+      ],
+      "with_self_weight": true,
+      "max_mpa": 160.0,
+      "max_mm": 45.0,
+      "bottom_lateral_length_factors": [
+        1,
+        2
+      ]
+    },
+    "eligible_for_design": false,
+    "unevaluated": [
+      "design_load_combinations",
+      "restraint_verification",
+      "global_stability",
+      "connection_design",
+      "support_capacity",
+      "applicable_serviceability_limits"
+    ],
+    "families": {
+      "single": {
+        "linear": {
+          "count": 2826,
+          "best": {
+            "web": "UDUDD",
+            "kg": 1985.92898,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 133.03246,
+                "max_mm": 42.8123,
+                "member": 3,
+                "axial_kn": -166.81137,
+                "peak_ratio": 1.376242,
+                "failed": 2
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 116.88576,
+                "max_mm": 34.49174,
+                "member": 6,
+                "axial_kn": -101.38212,
+                "peak_ratio": 0.836432,
+                "failed": 0
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 2048,
+          "best": {
+            "web": "DDDDD",
+            "kg": 2491.81985,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 135.25396,
+                "max_mm": 43.59262,
+                "member": 10,
+                "axial_kn": -286.17879,
+                "peak_ratio": 0.786857,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 113.18528,
+                "max_mm": 33.88303,
+                "member": 14,
+                "axial_kn": -238.72183,
+                "peak_ratio": 0.655161,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 135.25396,
+              "max_mm": 43.59262,
+              "member": 10,
+              "axial_kn": -286.17879,
+              "peak_ratio": 0.786857,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 113.18528,
+              "max_mm": 33.88303,
+              "member": 14,
+              "axial_kn": -238.72183,
+              "peak_ratio": 1.336863,
+              "failed": 3
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 1544,
+          "best": {
+            "web": "DDDDD",
+            "kg": 2750.20076,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 136.42338,
+                "max_mm": 39.61259,
+                "member": 19,
+                "axial_kn": -288.65313,
+                "peak_ratio": 0.79366,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 112.01586,
+                "max_mm": 30.21014,
+                "member": 14,
+                "axial_kn": -236.25537,
+                "peak_ratio": 0.678235,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "outer": {
+        "linear": {
+          "count": 4048,
+          "best": {
+            "web": "XXUDD",
+            "kg": 1781.36934,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 131.80917,
+                "max_mm": 43.79771,
+                "member": 42,
+                "axial_kn": -98.15471,
+                "peak_ratio": 2.450085,
+                "failed": 8
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 116.63007,
+                "max_mm": 36.26111,
+                "member": 21,
+                "axial_kn": -89.25524,
+                "peak_ratio": 2.064761,
+                "failed": 5
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 2678,
+          "best": {
+            "web": "XDDDD",
+            "kg": 2082.02918,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 133.10697,
+                "max_mm": 44.0329,
+                "member": 43,
+                "axial_kn": -106.41488,
+                "peak_ratio": 0.877954,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 115.33227,
+                "max_mm": 35.48969,
+                "member": 6,
+                "axial_kn": -101.42445,
+                "peak_ratio": 0.836781,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 133.10697,
+              "max_mm": 44.0329,
+              "member": 43,
+              "axial_kn": -106.41488,
+              "peak_ratio": 0.877954,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 115.33227,
+              "max_mm": 35.48969,
+              "member": 14,
+              "axial_kn": -243.25009,
+              "peak_ratio": 1.362222,
+              "failed": 3
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 2028,
+          "best": {
+            "web": "XDDDD",
+            "kg": 2340.41008,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 134.27639,
+                "max_mm": 40.04648,
+                "member": 42,
+                "axial_kn": -109.21946,
+                "peak_ratio": 0.901092,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 114.16285,
+                "max_mm": 31.67587,
+                "member": 6,
+                "axial_kn": -100.44117,
+                "peak_ratio": 0.828669,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "inner": {
+        "linear": {
+          "count": 6686,
+          "best": {
+            "web": "UDUXD",
+            "kg": 1849.20481,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                88.9,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 155.72203,
+                "max_mm": 43.4801,
+                "member": 30,
+                "axial_kn": -166.13747,
+                "peak_ratio": 2.673484,
+                "failed": 4
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 152.48677,
+                "max_mm": 35.85591,
+                "member": 6,
+                "axial_kn": -101.72203,
+                "peak_ratio": 1.636911,
+                "failed": 2
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 4816,
+          "best": {
+            "web": "DDDDX",
+            "kg": 2656.58932,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 136.49338,
+                "max_mm": 44.00104,
+                "member": 10,
+                "axial_kn": -288.80125,
+                "peak_ratio": 0.794068,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 111.94586,
+                "max_mm": 33.51752,
+                "member": 14,
+                "axial_kn": -226.94741,
+                "peak_ratio": 0.622846,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 136.49338,
+              "max_mm": 44.00104,
+              "member": 10,
+              "axial_kn": -288.80125,
+              "peak_ratio": 0.794068,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 111.94586,
+              "max_mm": 33.51752,
+              "member": 14,
+              "axial_kn": -226.94741,
+              "peak_ratio": 1.270926,
+              "failed": 3
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 3744,
+          "best": {
+            "web": "DDDDX",
+            "kg": 2914.97023,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 137.66281,
+                "max_mm": 39.8191,
+                "member": 19,
+                "axial_kn": -291.27559,
+                "peak_ratio": 0.800871,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 110.77643,
+                "max_mm": 29.75134,
+                "member": 14,
+                "axial_kn": -229.26243,
+                "peak_ratio": 0.65816,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "mixed": {
+        "linear": {
+          "count": 9557,
+          "best": {
+            "web": "XUDXD",
+            "kg": 1786.87267,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 131.68636,
+                "max_mm": 44.64413,
+                "member": 6,
+                "axial_kn": -115.42069,
+                "peak_ratio": 3.081632,
+                "failed": 10
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 117.30275,
+                "max_mm": 37.47522,
+                "member": 3,
+                "axial_kn": -70.87013,
+                "peak_ratio": 1.653379,
+                "failed": 5
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 6373,
+          "best": {
+            "web": "XDDDX",
+            "kg": 2189.96725,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 133.9189,
+                "max_mm": 44.33565,
+                "member": 45,
+                "axial_kn": -106.83714,
+                "peak_ratio": 0.881437,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 114.52034,
+                "max_mm": 35.24654,
+                "member": 6,
+                "axial_kn": -100.82758,
+                "peak_ratio": 0.831857,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 133.9189,
+              "max_mm": 44.33565,
+              "member": 45,
+              "axial_kn": -106.83714,
+              "peak_ratio": 0.881437,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 114.52034,
+              "max_mm": 35.24654,
+              "member": 14,
+              "axial_kn": -232.38426,
+              "peak_ratio": 1.301372,
+              "failed": 3
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 4971,
+          "best": {
+            "web": "XDDDX",
+            "kg": 2448.34815,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 135.08832,
+                "max_mm": 40.18186,
+                "member": 42,
+                "axial_kn": -109.64936,
+                "peak_ratio": 0.904639,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 113.35092,
+                "max_mm": 31.3383,
+                "member": 6,
+                "axial_kn": -99.8443,
+                "peak_ratio": 0.823744,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "full": {
+        "linear": {
+          "count": 111,
+          "best": {
+            "web": "XXXXX",
+            "kg": 1999.28115,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 132.88283,
+                "max_mm": 40.63761,
+                "member": 42,
+                "axial_kn": -98.29636,
+                "peak_ratio": 2.453621,
+                "failed": 10
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 110.47539,
+                "max_mm": 32.64437,
+                "member": 3,
+                "axial_kn": -62.63128,
+                "peak_ratio": 1.461169,
+                "failed": 4
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 79,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2528.0681,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                139.7,
+                5.0
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 135.17994,
+                "max_mm": 38.14468,
+                "member": 51,
+                "axial_kn": -99.41482,
+                "peak_ratio": 0.820201,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 108.07018,
+                "max_mm": 29.44929,
+                "member": 14,
+                "axial_kn": -226.13746,
+                "peak_ratio": 0.620624,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 135.17994,
+              "max_mm": 38.14468,
+              "member": 51,
+              "axial_kn": -99.41482,
+              "peak_ratio": 0.820201,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 108.07018,
+              "max_mm": 29.44929,
+              "member": 11,
+              "axial_kn": -220.62403,
+              "peak_ratio": 1.292279,
+              "failed": 5
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 64,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2786.44901,
+            "tubes_mm": [
+              [
+                139.7,
+                5.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 134.69693,
+                "max_mm": 33.02115,
+                "member": 51,
+                "axial_kn": -101.57847,
+                "peak_ratio": 0.838052,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 105.56028,
+                "max_mm": 24.98257,
+                "member": 11,
+                "axial_kn": -221.25498,
+                "peak_ratio": 0.66025,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "brief": {
+      "span": 30.0,
+      "depth": 3.5,
+      "lift": 1.5,
+      "gravity": 9.0,
+      "uplift": 12.0
+    },
+    "sections_mm": [
+      [
+        60.3,
+        3.2
+      ],
+      [
+        76.1,
+        4.0
+      ],
+      [
+        88.9,
+        4.0
+      ],
+      [
+        114.3,
+        4.0
+      ],
+      [
+        139.7,
+        5.0
+      ],
+      [
+        168.3,
+        6.3
+      ],
+      [
+        193.7,
+        8.0
+      ],
+      [
+        219.1,
+        10.0
+      ]
+    ],
+    "designs": 124416,
+    "assumptions": {
+      "E_mpa": 200000,
+      "fy_mpa": 235,
+      "fu_mpa": 360,
+      "net_area": "gross",
+      "gamma_m0_m1_m2": [
+        1,
+        1,
+        1.25
+      ],
+      "buckling_curve": "c",
+      "section_class": 1,
+      "load_cases": [
+        "gravity",
+        "uplift"
+      ],
+      "with_self_weight": true,
+      "max_mpa": 160.0,
+      "max_mm": 45.0,
+      "bottom_lateral_length_factors": [
+        1,
+        2
+      ]
+    },
+    "eligible_for_design": false,
+    "unevaluated": [
+      "design_load_combinations",
+      "restraint_verification",
+      "global_stability",
+      "connection_design",
+      "support_capacity",
+      "applicable_serviceability_limits"
+    ],
+    "families": {
+      "single": {
+        "linear": {
+          "count": 1176,
+          "best": {
+            "web": "UDDDD",
+            "kg": 2807.72645,
+            "tubes_mm": [
+              [
+                193.7,
+                8.0
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 135.7874,
+                "max_mm": 44.8429,
+                "member": 30,
+                "axial_kn": -171.43837,
+                "peak_ratio": 1.414416,
+                "failed": 4
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 113.54755,
+                "max_mm": 34.59013,
+                "member": 21,
+                "axial_kn": -144.33565,
+                "peak_ratio": 0.948141,
+                "failed": 0
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 990,
+          "best": {
+            "web": "UDDDD",
+            "kg": 2953.41473,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 113.43082,
+                "max_mm": 43.64525,
+                "member": 3,
+                "axial_kn": -172.1466,
+                "peak_ratio": 0.713168,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 92.05622,
+                "max_mm": 32.8541,
+                "member": 21,
+                "axial_kn": -143.70369,
+                "peak_ratio": 0.49552,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 113.43082,
+              "max_mm": 43.64525,
+              "member": 3,
+              "axial_kn": -172.1466,
+              "peak_ratio": 0.713168,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 92.05622,
+              "max_mm": 32.8541,
+              "member": 14,
+              "axial_kn": -294.22072,
+              "peak_ratio": 0.84464,
+              "failed": 0
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 926,
+          "best": {
+            "web": "UDDDD",
+            "kg": 2953.41473,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 113.43082,
+                "max_mm": 43.64525,
+                "member": 3,
+                "axial_kn": -172.1466,
+                "peak_ratio": 0.713168,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 92.05622,
+                "max_mm": 32.8541,
+                "member": 14,
+                "axial_kn": -294.22072,
+                "peak_ratio": 0.84464,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "outer": {
+        "linear": {
+          "count": 1524,
+          "best": {
+            "web": "XDUDD",
+            "kg": 2567.12852,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 134.32622,
+                "max_mm": 44.55931,
+                "member": 42,
+                "axial_kn": -108.93132,
+                "peak_ratio": 0.898715,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 105.59415,
+                "max_mm": 34.74984,
+                "member": 21,
+                "axial_kn": -146.36096,
+                "peak_ratio": 0.961445,
+                "failed": 0
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 1282,
+          "best": {
+            "web": "XDUDD",
+            "kg": 2567.12852,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 134.32622,
+                "max_mm": 44.55931,
+                "member": 42,
+                "axial_kn": -108.93132,
+                "peak_ratio": 0.898715,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 105.59415,
+                "max_mm": 34.74984,
+                "member": 21,
+                "axial_kn": -146.36096,
+                "peak_ratio": 0.961445,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 134.32622,
+              "max_mm": 44.55931,
+              "member": 42,
+              "axial_kn": -108.93132,
+              "peak_ratio": 0.898715,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 105.59415,
+              "max_mm": 34.74984,
+              "member": 21,
+              "axial_kn": -146.36096,
+              "peak_ratio": 0.961445,
+              "failed": 0
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 1216,
+          "best": {
+            "web": "XDUDD",
+            "kg": 2567.12852,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 134.32622,
+                "max_mm": 44.55931,
+                "member": 42,
+                "axial_kn": -108.93132,
+                "peak_ratio": 0.898715,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 105.59415,
+                "max_mm": 34.74984,
+                "member": 21,
+                "axial_kn": -146.36096,
+                "peak_ratio": 0.961445,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "inner": {
+        "linear": {
+          "count": 3160,
+          "best": {
+            "web": "UDUXD",
+            "kg": 2583.78285,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 122.82723,
+                "max_mm": 42.75495,
+                "member": 3,
+                "axial_kn": -170.24722,
+                "peak_ratio": 1.404589,
+                "failed": 2
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 114.40692,
+                "max_mm": 33.47484,
+                "member": 6,
+                "axial_kn": -98.96857,
+                "peak_ratio": 0.816519,
+                "failed": 0
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 2535,
+          "best": {
+            "web": "UDDDX",
+            "kg": 3099.12483,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 114.33738,
+                "max_mm": 44.07188,
+                "member": 30,
+                "axial_kn": -173.06283,
+                "peak_ratio": 0.716964,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 91.14966,
+                "max_mm": 32.56436,
+                "member": 21,
+                "axial_kn": -141.85009,
+                "peak_ratio": 0.489128,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 114.33738,
+              "max_mm": 44.07188,
+              "member": 30,
+              "axial_kn": -173.06283,
+              "peak_ratio": 0.716964,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 91.14966,
+              "max_mm": 32.56436,
+              "member": 14,
+              "axial_kn": -277.12022,
+              "peak_ratio": 0.795549,
+              "failed": 0
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 2496,
+          "best": {
+            "web": "UDDDX",
+            "kg": 3099.12483,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                139.7,
+                5.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 114.33738,
+                "max_mm": 44.07188,
+                "member": 30,
+                "axial_kn": -173.06283,
+                "peak_ratio": 0.716964,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 91.14966,
+                "max_mm": 32.56436,
+                "member": 14,
+                "axial_kn": -277.12022,
+                "peak_ratio": 0.795549,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "mixed": {
+        "linear": {
+          "count": 4365,
+          "best": {
+            "web": "XXUXD",
+            "kg": 2355.43916,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 140.72418,
+                "max_mm": 44.95368,
+                "member": 47,
+                "axial_kn": -100.44616,
+                "peak_ratio": 2.507283,
+                "failed": 12
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 110.9087,
+                "max_mm": 36.61632,
+                "member": 21,
+                "axial_kn": -100.4872,
+                "peak_ratio": 1.885727,
+                "failed": 5
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 3360,
+          "best": {
+            "web": "XDUDX",
+            "kg": 2662.58107,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 135.20226,
+                "max_mm": 44.91083,
+                "member": 45,
+                "axial_kn": -109.30739,
+                "peak_ratio": 0.901818,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 104.7181,
+                "max_mm": 34.48508,
+                "member": 21,
+                "axial_kn": -145.14669,
+                "peak_ratio": 0.953469,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 135.20226,
+              "max_mm": 44.91083,
+              "member": 45,
+              "axial_kn": -109.30739,
+              "peak_ratio": 0.901818,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 104.7181,
+              "max_mm": 34.48508,
+              "member": 21,
+              "axial_kn": -145.14669,
+              "peak_ratio": 0.953469,
+              "failed": 0
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 3310,
+          "best": {
+            "web": "XDUDX",
+            "kg": 2662.58107,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 135.20226,
+                "max_mm": 44.91083,
+                "member": 45,
+                "axial_kn": -109.30739,
+                "peak_ratio": 0.901818,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 104.7181,
+                "max_mm": 34.48508,
+                "member": 21,
+                "axial_kn": -145.14669,
+                "peak_ratio": 0.953469,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      },
+      "full": {
+        "linear": {
+          "count": 63,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2488.73019,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                76.1,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 137.40253,
+                "max_mm": 44.95365,
+                "member": 42,
+                "axial_kn": -100.51001,
+                "peak_ratio": 2.508877,
+                "failed": 12
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 108.21406,
+                "max_mm": 35.05524,
+                "member": 21,
+                "axial_kn": -98.04576,
+                "peak_ratio": 1.839911,
+                "failed": 5
+              }
+            ]
+          }
+        },
+        "axial": {
+          "count": 45,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2996.46745,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 113.42781,
+                "max_mm": 40.22002,
+                "member": 51,
+                "axial_kn": -101.70829,
+                "peak_ratio": 0.839123,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 87.88023,
+                "max_mm": 30.03672,
+                "member": 21,
+                "axial_kn": -96.54978,
+                "peak_ratio": 0.634236,
+                "failed": 0
+              }
+            ]
+          },
+          "fixed_under_longer_bottom": [
+            {
+              "load": "gravity",
+              "max_mpa": 113.42781,
+              "max_mm": 40.22002,
+              "member": 51,
+              "axial_kn": -101.70829,
+              "peak_ratio": 0.839123,
+              "failed": 0
+            },
+            {
+              "load": "uplift",
+              "max_mpa": 87.88023,
+              "max_mm": 30.03672,
+              "member": 11,
+              "axial_kn": -250.9137,
+              "peak_ratio": 0.835252,
+              "failed": 0
+            }
+          ]
+        },
+        "longer_bottom": {
+          "count": 45,
+          "best": {
+            "web": "XXXXX",
+            "kg": 2996.46745,
+            "tubes_mm": [
+              [
+                168.3,
+                6.3
+              ],
+              [
+                168.3,
+                6.3
+              ],
+              [
+                114.3,
+                4.0
+              ]
+            ],
+            "cases": [
+              {
+                "load": "gravity",
+                "max_mpa": 113.42781,
+                "max_mm": 40.22002,
+                "member": 51,
+                "axial_kn": -101.70829,
+                "peak_ratio": 0.839123,
+                "failed": 0
+              },
+              {
+                "load": "uplift",
+                "max_mpa": 87.88023,
+                "max_mm": 30.03672,
+                "member": 11,
+                "axial_kn": -250.9137,
+                "peak_ratio": 0.835252,
+                "failed": 0
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+]

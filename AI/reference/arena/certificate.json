@@ -1,0 +1,19 @@
+{
+  "candidate_count": 319386,
+  "checked": 229467,
+  "rejected": 229304,
+  "full": 182,
+  "single_queries": 175438,
+  "planar_failures": 53954,
+  "preparation": 17541536,
+  "cases": 5329684,
+  "exhaustive_spatial": 113701416,
+  "boards": 384,
+  "winners": 163,
+  "rust_spatial": 58028,
+  "rust_planar": 21842,
+  "min_factor": 9.15141683051252,
+  "max_regret_kg": 0.0,
+  "median_prep_s": 0.07456611048837658,
+  "median_search_s": 0.07222603748959955
+}

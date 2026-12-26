@@ -1,0 +1,84 @@
+{
+  "start": 3500000,
+  "count": 96,
+  "budget": 32,
+  "preparation": 10180,
+  "audit": {
+    "designs": 138,
+    "spatial": 49128,
+    "planar": 18492,
+    "minimum_factor": 9.180237318195143,
+    "max_force_error": 1.9952040020143613e-11,
+    "max_motion_error": 2.373101715136272e-15,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  "methods": {
+    "physics-best": {
+      "kg": 789.4375014947183,
+      "forecasts": 486.8333333333333
+    },
+    "physics-tree": {
+      "kg": 766.1559335269517,
+      "forecasts": 526.4270833333334
+    },
+    "physics-switch": {
+      "kg": 780.3993691593033,
+      "forecasts": 743.1666666666666
+    },
+    "jepa-best": {
+      "kg": 789.0190574539225,
+      "forecasts": 486.6354166666667
+    },
+    "jepa-tree": {
+      "kg": 765.4398251530246,
+      "forecasts": 526.125
+    },
+    "jepa-switch": {
+      "kg": 783.1833445036578,
+      "forecasts": 742.0104166666666
+    }
+  },
+  "physics_tree_minus_best": {
+    "paired": [
+      -23.281568,
+      -37.6993805,
+      -10.8763807
+    ],
+    "wins": 1,
+    "ties": 75,
+    "losses": 20
+  },
+  "physics_switch_minus_best": {
+    "paired": [
+      -9.0381323,
+      -20.0557818,
+      -0.6658606
+    ],
+    "wins": 1,
+    "ties": 88,
+    "losses": 7
+  },
+  "jepa_tree_minus_best": {
+    "paired": [
+      -23.5792323,
+      -38.0503383,
+      -11.0392329
+    ],
+    "wins": 1,
+    "ties": 75,
+    "losses": 20
+  },
+  "jepa_switch_minus_best": {
+    "paired": [
+      -5.835713,
+      -11.7006051,
+      -0.3757796
+    ],
+    "wins": 1,
+    "ties": 88,
+    "losses": 7
+  }
+}

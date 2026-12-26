@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stabileo · Find the missing brace</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f5f0;
+      color: #143441;
+      font: 16px/1.45 system-ui;
+    }
+    main {
+      max-width: 1140px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+    h1 {
+      font-size: clamp(30px, 4vw, 44px);
+      letter-spacing: -0.04em;
+      margin: 6px 0;
+    }
+    p {
+      margin: 4px 0 14px;
+    }
+    small,
+    label {
+      font: 600 12px/1.5 monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #31695f;
+    }
+    nav,
+    section {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: end;
+      margin: 20px 0;
+    }
+    button,
+    select {
+      border: 1px solid #acc3c5;
+      border-radius: 7px;
+      background: #fff;
+      color: inherit;
+      padding: 10px;
+      font: 15px system-ui;
+      cursor: pointer;
+    }
+    select {
+      display: block;
+    }
+    button:hover,
+    select:hover {
+      border-color: #156d61;
+    }
+    input {
+      accent-color: #126b60;
+    }
+    nav label:last-child {
+      padding: 10px 0;
+    }
+    article {
+      border-radius: 14px;
+      border: 1px solid #d4e0df;
+      background: white;
+      overflow: hidden;
+    }
+    figure {
+      background: #102c39;
+      color: white;
+      margin: 0;
+      padding: 20px;
+    }
+    #faces {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    svg {
+      width: 100%;
+      display: block;
+    }
+    figcaption {
+      color: #c3dbe1;
+      font-size: 14px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    section {
+      padding: 0 20px;
+      align-items: center;
+    }
+    #options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #options button[aria-pressed="true"] {
+      background: #fff3dc;
+      border-color: #d89223;
+    }
+    #reveal {
+      background: #126b60;
+      color: white;
+      border-color: #126b60;
+      margin-left: auto;
+    }
+    #result {
+      margin: 0 20px 18px;
+    }
+    aside {
+      font-size: 14px;
+      margin-top: 14px;
+      color: #475b60;
+    }
+    @media (max-width: 750px) {
+      #faces {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      figure {
+        padding: 10px;
+      }
+      #reveal {
+        margin-left: 0;
+      }
+    }
+  </style>
+  <main>
+    <small>Stabileo · Model review</small>
+    <h1>Find the missing brace</h1>
+    <p>
+      One diagonal was removed from a six-story frame. The model ranks places to
+      check. Select a guess to see it in orange, then reveal what changed.
+    </p>
+    <nav>
+      <label>Building<select id="case"></select></label>
+      <label
+        >Method<select id="method">
+          <option value="jepa">Masked JEPA</option>
+          <option value="masked_ce">Masked classifier</option>
+          <option value="repeat">Repeating pattern</option>
+          <option value="neighbors">Adjacent stories</option>
+        </select></label
+      >
+      <label
+        >Frame<select id="state">
+          <option value="1">One brace removed</option>
+          <option value="0">Intended design</option>
+        </select></label
+      >
+      <button id="next">Next building →</button>
+      <label><input type="checkbox" id="gaps" /> Mark planned openings</label>
+    </nav>
+    <article>
+      <figure>
+        <div id="faces"></div>
+        <figcaption id="legend"></figcaption>
+      </figure>
+      <section>
+        <div id="options"></div>
+        <button id="reveal">Reveal answer</button>
+      </section>
+      <p id="result" aria-live="polite"></p>
+    </article>
+    <aside>
+      These are ranked suggestions. An unusual gap can be intentional. Bays run
+      in increasing X on south and north faces, and increasing Y on west and
+      east faces. Stories count up from the base. The Rust solver measured peak
+      relative sideways movement under one load. All examples are synthetic
+      first-order analyses with second-order warnings. They cannot establish
+      safety.
+    </aside>
+  </main>
+  <script id="study" type="application/json">
+    DEBUG_DATA
+  </script>
+  <script>
+    /*DEBUG_JS*/
+  </script>
+</html>

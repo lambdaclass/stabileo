@@ -1,0 +1,120 @@
+{
+  "n": 800,
+  "weight": 0.05,
+  "scores": {
+    "corners": {
+      "1": {
+        "optimal": 0.33625,
+        "within_1pct": 0.7325,
+        "mean_excess": 0.015833709724158943,
+        "p95_excess": 0.08488040982554666
+      },
+      "3": {
+        "optimal": 0.705,
+        "within_1pct": 0.88375,
+        "mean_excess": 0.006160986843832259,
+        "p95_excess": 0.03320279043891409
+      },
+      "6": {
+        "optimal": 0.89875,
+        "within_1pct": 0.95875,
+        "mean_excess": 0.0014651998622082344,
+        "p95_excess": 0.00470610055158066
+      }
+    },
+    "corners_jepa": {
+      "1": {
+        "optimal": 0.3175,
+        "within_1pct": 0.715,
+        "mean_excess": 0.015424088737931736,
+        "p95_excess": 0.08219862486578537
+      },
+      "3": {
+        "optimal": 0.69875,
+        "within_1pct": 0.88875,
+        "mean_excess": 0.005147822882639322,
+        "p95_excess": 0.027083396522094617
+      },
+      "6": {
+        "optimal": 0.8925,
+        "within_1pct": 0.95625,
+        "mean_excess": 0.0014720729181068586,
+        "p95_excess": 0.005663368410893971
+      }
+    },
+    "corners_diverse": {
+      "6": {
+        "optimal": 0.85375,
+        "within_1pct": 0.9725,
+        "mean_excess": 0.0012382817093312968,
+        "p95_excess": 0.0033526917478683897
+      }
+    },
+    "corners_jepa_diverse": {
+      "6": {
+        "optimal": 0.86625,
+        "within_1pct": 0.97,
+        "mean_excess": 0.0011535478133544788,
+        "p95_excess": 0.0033556649775879945
+      }
+    },
+    "rolling_motion": {
+      "6": {
+        "optimal": 0.72375,
+        "within_1pct": 0.9325,
+        "mean_excess": 0.002397883814386015,
+        "p95_excess": 0.013740727065101144
+      }
+    },
+    "direct:jepa": {
+      "6": {
+        "optimal": 0.74125,
+        "within_1pct": 0.90625,
+        "mean_excess": 0.004439785016326335,
+        "p95_excess": 0.026034644297972316
+      }
+    }
+  },
+  "jepa_minus_at_six": {
+    "corners": [
+      -0.0025,
+      -0.01125,
+      0.00625
+    ],
+    "corners_diverse": [
+      -0.01625,
+      -0.0275,
+      -0.005
+    ],
+    "corners_jepa_diverse": [
+      -0.01375,
+      -0.02625,
+      -0.00125
+    ],
+    "rolling_motion": [
+      0.02375,
+      0.00375,
+      0.04375
+    ],
+    "direct:jepa": [
+      0.05,
+      0.03,
+      0.07
+    ]
+  },
+  "diverse_jepa_minus_supervised": [
+    -0.0025,
+    -0.01125,
+    0.006281249999999546
+  ],
+  "diverse_jepa_minus_physics": [
+    0.0375,
+    0.02,
+    0.055
+  ],
+  "warnings": {
+    "LIN-SECOND-ORDER-UNBOUNDED": 33600,
+    "LIN-SECOND-ORDER-NEAR": 3728,
+    "LIN-SECOND-ORDER": 1879
+  }
+}

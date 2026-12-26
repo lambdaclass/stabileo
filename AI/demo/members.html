@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stabileo · Two ways to review a gap</title>
+  <style>
+    /*MEMBER_CSS*/
+  </style>
+  <main>
+    <small>Stabileo · Beam &amp; column review</small>
+    <h1>Which gap deserves a closer look?</h1>
+    <p>
+      One member was removed from a frame that already had planned gaps. Try to
+      find the omission, then switch questions to see whether another gap has a
+      bigger effect on movement.
+    </p>
+    <nav>
+      <label>Frame<select id="case"></select></label>
+      <label
+        >Question<select id="task">
+          <option value="0">Which member was removed?</option>
+          <option value="1">Which addition has the largest effect?</option>
+        </select></label
+      >
+      <label
+        >Method<select id="method">
+          <option value="context">Geometry and loads</option>
+          <option value="response">Including solver response</option>
+          <option value="jepa">Response with JEPA</option>
+          <option value="continuity">Vertical continuity</option>
+          <option value="movement">Relative movement</option>
+          <option value="stiffness">Stiffness estimate</option>
+        </select></label
+      >
+      <button id="next">Next frame →</button>
+    </nav>
+    <article>
+      <figure>
+        <figcaption id="caption"></figcaption>
+        <svg
+          id="view"
+          viewBox="0 0 580 412"
+          role="img"
+          aria-label="3D wireframe of the selected gap"
+        ></svg>
+        <div id="legend"></div>
+        <div class="controls">
+          <label
+            >Rotate <input id="angle" type="range" min="0" max="360" value="32"
+          /></label>
+          <label><input id="whole" type="checkbox" /> Whole frame</label>
+        </div>
+      </figure>
+      <section>
+        <small id="count"></small>
+        <h2 id="heading"></h2>
+        <p id="hint"></p>
+        <div id="choices"></div>
+        <button id="reveal">Reveal answer</button>
+        <p id="answer" aria-live="polite"></p>
+      </section>
+    </article>
+    <aside>
+      Rust evaluated the frame and each possible restoration independently. The
+      effect is the percentage drop in load-weighted movement, calculated by
+      multiplying each force by its displacement in the force direction and
+      summing over joints. All cases are synthetic and the linear solver raised
+      second-order warnings. The ranking cannot establish design intent or
+      structural safety.
+    </aside>
+  </main>
+  <script id="study" type="application/json">
+    MEMBER_DATA
+  </script>
+  <script>
+    /*MEMBERS_JS*/
+  </script>
+</html>

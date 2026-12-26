@@ -1,0 +1,182 @@
+{
+  "brief_m_kn_per_m": {
+    "span": 30.0,
+    "depth": 3.5,
+    "lift": 0.0,
+    "gravity": 9.0,
+    "uplift": 12.0
+  },
+  "catalogue_mm2": [
+    600,
+    1000,
+    1500,
+    2200,
+    3200,
+    4600
+  ],
+  "max_mpa": 160.0,
+  "max_vertical_mm": 45.0,
+  "scope": "Linear planar study only. Stability, connections, lateral restraints, support capacity and code compliance unevaluated.",
+  "families": {
+    "single": {
+      "tested": 6912,
+      "passing": 1561,
+      "best": {
+        "web": "DUDDD",
+        "members": 41,
+        "areas_mm2": [
+          1500,
+          2200,
+          1000
+        ],
+        "kg": 1616.35362,
+        "gravity_mpa_mm": [
+          158.4495,
+          44.91173
+        ],
+        "uplift_mpa_mm": [
+          157.70199,
+          37.37531
+        ],
+        "warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    },
+    "outer": {
+      "tested": 8640,
+      "passing": 2267,
+      "best": {
+        "web": "XDUDD",
+        "members": 43,
+        "areas_mm2": [
+          1500,
+          1500,
+          1000
+        ],
+        "kg": 1526.843698,
+        "gravity_mpa_mm": [
+          153.52384,
+          44.59121
+        ],
+        "uplift_mpa_mm": [
+          137.9875,
+          37.44179
+        ],
+        "warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    },
+    "inner": {
+      "tested": 16416,
+      "passing": 3584,
+      "best": {
+        "web": "DDXDD",
+        "members": 43,
+        "areas_mm2": [
+          2200,
+          1500,
+          1000
+        ],
+        "kg": 1695.195148,
+        "gravity_mpa_mm": [
+          158.92584,
+          44.02266
+        ],
+        "uplift_mpa_mm": [
+          157.22565,
+          36.91253
+        ],
+        "warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    },
+    "mixed": {
+      "tested": 20304,
+      "passing": 5203,
+      "best": {
+        "web": "XDXDD",
+        "members": 45,
+        "areas_mm2": [
+          1500,
+          1500,
+          1000
+        ],
+        "kg": 1605.092725,
+        "gravity_mpa_mm": [
+          153.95549,
+          44.09435
+        ],
+        "uplift_mpa_mm": [
+          137.55585,
+          36.83318
+        ],
+        "warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    },
+    "full": {
+      "tested": 216,
+      "passing": 64,
+      "best": {
+        "web": "XXXXX",
+        "members": 51,
+        "areas_mm2": [
+          1500,
+          1500,
+          1000
+        ],
+        "kg": 1855.271375,
+        "gravity_mpa_mm": [
+          154.65343,
+          41.3067
+        ],
+        "uplift_mpa_mm": [
+          135.80762,
+          33.4878
+        ],
+        "warnings": [
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          },
+          {
+            "unrestrained_truss_rotation": 22,
+            "LIN-SECOND-ORDER-UNBOUNDED": 1
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Which predictions need a second look? · Stabileo</title>
+  <style>
+    /*MEMBER_CSS*/
+    article {
+      grid-template-columns: 1fr 1fr;
+    }
+    nav {
+      gap: 16px;
+    }
+    nav label {
+      display: grid;
+      gap: 4px;
+    }
+    nav button {
+      color: #11665b;
+    }
+    #stats {
+      background: #e2f0ec;
+      border-radius: 12px;
+      padding: 15px 20px;
+      margin: 16px 0;
+    }
+    #bar {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #c5d9d5;
+      margin-top: 10px;
+    }
+    #fill {
+      height: 100%;
+      background: #107d67;
+    }
+    #map {
+      width: 164px;
+      height: 120px;
+    }
+    .controls {
+      justify-content: space-evenly;
+      gap: 10px;
+    }
+    #stage {
+      background: transparent;
+      color: #dce9eb;
+      font-size: 14px;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin: 12px 0;
+    }
+    #grid button {
+      display: grid;
+      gap: 4px;
+      padding: 8px 3px;
+      font-size: 15px;
+      font-weight: 650;
+    }
+    #grid span {
+      font-size: 12px;
+      font-weight: 500;
+    }
+    #grid .chosen {
+      background: #d0f1e5;
+      border-color: #1e8e74;
+    }
+    #grid .miss {
+      background: #ffe5da;
+      border-color: #b9552a;
+    }
+    #grid [aria-pressed="true"] {
+      outline: 2px solid #122f3a;
+      outline-offset: 1px;
+    }
+    #detail {
+      font-size: 15px;
+      margin-bottom: 0;
+    }
+    #reveal {
+      margin-top: 12px;
+    }
+    #key {
+      font-size: 14px;
+      color: #465f69;
+      margin: 10px 0 0;
+    }
+    figure small {
+      color: #71dfc8;
+    }
+    @media (max-width: 780px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+      main {
+        padding: 0 12px;
+      }
+      nav {
+        gap: 9px;
+      }
+      #grid button {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <main>
+    <small
+      >Stabileo &nbsp; / &nbsp; Structural world model &nbsp; / &nbsp; 02</small
+    >
+    <h1>Which predictions need a second look?</h1>
+    <p>
+      Moving a brace can change the compression in a column. The model predicts
+      the change for 16 possible moves. Pick how many to check first and see how
+      often those checks find the biggest mistakes.
+    </p>
+    <nav>
+      <label>Building<select id="building"></select></label>
+      <label
+        >Check first by<select id="method">
+          <option value="combined">Combined warning score</option>
+          <option value="disagreement">Two models disagree</option>
+          <option value="spread">Three training runs disagree</option>
+          <option value="magnitude">Largest force change</option>
+          <option value="adjustment">Largest correction</option>
+        </select></label
+      >
+      <label
+        >Allocate checks<select id="allocation">
+          <option value="fixed">Equal per building</option>
+          <option value="shared">One each, then by score</option>
+          <option value="pooled">By score only</option>
+        </select></label
+      >
+      <label
+        >Average checks <output id="amount"></output
+        ><input type="range" id="budget" min="1" max="16" value="3"
+      /></label>
+      <button id="caught">Largest catch</button
+      ><button id="missed">Largest miss</button>
+    </nav>
+    <div id="stats">
+      <div id="summary"></div>
+      <div id="bar"><div id="fill"></div></div>
+    </div>
+    <article>
+      <figure>
+        <small id="move"></small>
+        <svg
+          id="frame"
+          viewBox="0 0 500 400"
+          role="img"
+          aria-label="Braced frame and selected column"
+        ></svg>
+        <div class="controls">
+          <svg
+            id="map"
+            viewBox="0 0 200 150"
+            role="img"
+            aria-label="Locations of brace bays"
+          ></svg>
+          <div>
+            <label
+              >Rotate<br /><input
+                type="range"
+                id="angle"
+                min="0"
+                max="360"
+                value="32" /></label
+            ><br /><button id="stage">Show original</button>
+          </div>
+        </div>
+        <figcaption id="legend"></figcaption>
+      </figure>
+      <section>
+        <small>Choose a move</small>
+        <h2 id="title"></h2>
+        <div id="grid"></div>
+        <p id="key"></p>
+        <button id="reveal">Reveal Rust results</button>
+        <p id="detail" aria-live="polite"></p>
+      </section>
+    </article>
+    <aside>
+      Offline replay of synthetic linear analyses. A large error means a
+      difference of at least 5 kN in the predicted change in compression for any
+      column under any of three loads. Each check covers one move under all
+      three loads. Every layout was solved in Rust to measure misses. The
+      threshold is for research only. The solver flagged second-order effects.
+      All designs still require independent verification.
+    </aside>
+  </main>
+  <script id="data" type="application/json">
+    TRANSFER_DATA
+  </script>
+  <script>
+    /*DRAW_FRAME*/
+    /*TRANSFER_VIEW*/
+  </script>
+</html>

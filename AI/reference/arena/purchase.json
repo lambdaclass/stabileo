@@ -1,0 +1,638 @@
+[
+  {
+    "label": "A",
+    "stock_mm": 12000,
+    "gap_mm": 4,
+    "start_kg": 5909.650292795597,
+    "start_purchase": 7599.599776813919,
+    "sized_kg": 5951.229364299649,
+    "purchased_kg": 7469.031918874368,
+    "sticks": 58,
+    "steps": [
+      {
+        "members": [
+          32,
+          66
+        ],
+        "before": 3,
+        "after": 4,
+        "purchase": 7469.031918874368,
+        "installed": 5951.229364299649
+      }
+    ],
+    "rejected": 54,
+    "planar_cases": 146,
+    "checks": {
+      "cases": 388,
+      "min_factor": 13.72979513004616,
+      "lowest_index": 377,
+      "dense_error": 2.1316282072803006e-14,
+      "force_error": 4.831690603168681e-12,
+      "motion_error": 7.025630077706069e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9764485912001621,
+    "eligible_for_design": false
+  },
+  {
+    "label": "B",
+    "stock_mm": 12000,
+    "gap_mm": 4,
+    "start_kg": 6207.299796793968,
+    "start_purchase": 7926.019421662799,
+    "sized_kg": 6380.86713771283,
+    "purchased_kg": 7411.738316659732,
+    "sticks": 51,
+    "steps": [
+      {
+        "members": [
+          26,
+          55
+        ],
+        "before": 4,
+        "after": 5,
+        "purchase": 7726.705159826244,
+        "installed": 6289.422471486777
+      },
+      {
+        "members": [
+          27,
+          56
+        ],
+        "before": 4,
+        "after": 5,
+        "purchase": 7527.39089798969,
+        "installed": 6372.376538381382
+      },
+      {
+        "members": [
+          70
+        ],
+        "before": 2,
+        "after": 3,
+        "purchase": 7426.890343691703,
+        "installed": 6391.427816295758
+      },
+      {
+        "members": [
+          79
+        ],
+        "before": 2,
+        "after": 1,
+        "purchase": 7411.738316659732,
+        "installed": 6380.86713771283
+      }
+    ],
+    "rejected": 77,
+    "planar_cases": 126,
+    "checks": {
+      "cases": 340,
+      "min_factor": 14.999514045403677,
+      "lowest_index": 332,
+      "dense_error": 8.171241461241152e-14,
+      "force_error": 4.035882739117369e-12,
+      "motion_error": 9.992007221626409e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9791125295138194,
+    "eligible_for_design": false
+  },
+  {
+    "label": "C",
+    "stock_mm": 12000,
+    "gap_mm": 4,
+    "start_kg": 6127.068727511992,
+    "start_purchase": 7144.038695320296,
+    "sized_kg": 6112.874214351579,
+    "purchased_kg": 7043.538141022309,
+    "sticks": 57,
+    "steps": [
+      {
+        "members": [
+          17,
+          58
+        ],
+        "before": 2,
+        "after": 1,
+        "purchase": 7043.538141022309,
+        "installed": 6112.874214351579
+      }
+    ],
+    "rejected": 47,
+    "planar_cases": 174,
+    "checks": {
+      "cases": 452,
+      "min_factor": 7.490655225516798,
+      "lowest_index": 106,
+      "dense_error": 7.904787935331115e-14,
+      "force_error": 7.702283255639486e-12,
+      "motion_error": 9.749145934989656e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9840307344196952,
+    "eligible_for_design": false
+  },
+  {
+    "label": "D",
+    "stock_mm": 12000,
+    "gap_mm": 4,
+    "start_kg": 6271.702407828813,
+    "start_purchase": 7628.631297357595,
+    "sized_kg": 6428.875028526812,
+    "purchased_kg": 7151.579196272924,
+    "sticks": 59,
+    "steps": [
+      {
+        "members": [
+          23,
+          64
+        ],
+        "before": 3,
+        "after": 4,
+        "purchase": 7498.063439418044,
+        "installed": 6314.274947461205
+      },
+      {
+        "members": [
+          0,
+          41
+        ],
+        "before": 3,
+        "after": 4,
+        "purchase": 7367.495581478493,
+        "installed": 6367.786981236016
+      },
+      {
+        "members": [
+          4,
+          45
+        ],
+        "before": 3,
+        "after": 4,
+        "purchase": 7236.927723538942,
+        "installed": 6421.299015010827
+      },
+      {
+        "members": [
+          87
+        ],
+        "before": 1,
+        "after": 2,
+        "purchase": 7151.5791962729245,
+        "installed": 6428.875028526812
+      }
+    ],
+    "rejected": 43,
+    "planar_cases": 174,
+    "checks": {
+      "cases": 460,
+      "min_factor": 11.184130993668546,
+      "lowest_index": 107,
+      "dense_error": 7.105427357601002e-15,
+      "force_error": 4.689582056016661e-12,
+      "motion_error": 6.626643678231403e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9905291331454283,
+    "eligible_for_design": false
+  },
+  {
+    "label": "E",
+    "stock_mm": 12000,
+    "gap_mm": 4,
+    "start_kg": 7028.577099332472,
+    "start_purchase": 9136.139611827395,
+    "sized_kg": 6971.288429418304,
+    "purchased_kg": 9067.393207930392,
+    "sticks": 56,
+    "steps": [
+      {
+        "members": [
+          6,
+          35
+        ],
+        "before": 4,
+        "after": 3,
+        "purchase": 9067.393207930392,
+        "installed": 6971.288429418304
+      }
+    ],
+    "rejected": 56,
+    "planar_cases": 126,
+    "checks": {
+      "cases": 332,
+      "min_factor": 13.530766625658059,
+      "lowest_index": 322,
+      "dense_error": 1.652011860642233e-13,
+      "force_error": 4.547473508864641e-12,
+      "motion_error": 8.638922910364499e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9935374008292867,
+    "eligible_for_design": false
+  },
+  {
+    "label": "fixed",
+    "stock_mm": 12000,
+    "gap_mm": 4,
+    "start_kg": 6825.433102305777,
+    "start_purchase": 8774.012084523878,
+    "sized_kg": 6994.362944596068,
+    "purchased_kg": 8321.309764380427,
+    "sticks": 62,
+    "steps": [
+      {
+        "members": [
+          15,
+          54
+        ],
+        "before": 4,
+        "after": 5,
+        "purchase": 8574.697822687323,
+        "installed": 6892.526386935903
+      },
+      {
+        "members": [
+          32,
+          71
+        ],
+        "before": 4,
+        "after": 5,
+        "purchase": 8375.383560850769,
+        "installed": 6974.6041143319535
+      },
+      {
+        "members": [
+          17,
+          56
+        ],
+        "before": 0,
+        "after": 1,
+        "purchase": 8321.309764380427,
+        "installed": 6994.362944596068
+      }
+    ],
+    "rejected": 67,
+    "planar_cases": 166,
+    "checks": {
+      "cases": 436,
+      "min_factor": 5.744472764123968,
+      "lowest_index": 102,
+      "dense_error": 2.220446049250313e-14,
+      "force_error": 7.389644451905042e-12,
+      "motion_error": 1.0096090630185017e-15,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.973648010816415,
+    "eligible_for_design": false
+  },
+  {
+    "label": "reference",
+    "stock_mm": 12000,
+    "gap_mm": 4,
+    "start_kg": 7307.332592129906,
+    "start_purchase": 9681.316646950338,
+    "sized_kg": 7307.3325921299065,
+    "purchased_kg": 9681.316646950338,
+    "sticks": 61,
+    "steps": [],
+    "rejected": 44,
+    "planar_cases": 134,
+    "checks": {
+      "cases": 356,
+      "min_factor": 13.269849215237036,
+      "lowest_index": 347,
+      "dense_error": 0.0,
+      "force_error": 8.895995051716454e-12,
+      "motion_error": 9.367506770274758e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9906104337556991,
+    "eligible_for_design": false
+  },
+  {
+    "label": "A",
+    "stock_mm": 13500,
+    "gap_mm": 4,
+    "start_kg": 5909.650292795597,
+    "start_purchase": 6847.370440268124,
+    "sized_kg": 5907.6295332773625,
+    "purchased_kg": 6639.648579056996,
+    "sticks": 45,
+    "steps": [
+      {
+        "members": [
+          16,
+          50
+        ],
+        "before": 3,
+        "after": 2,
+        "purchase": 6700.481600086131,
+        "installed": 5894.360850701632
+      },
+      {
+        "members": [
+          11,
+          45
+        ],
+        "before": 0,
+        "after": 1,
+        "purchase": 6639.648579056996,
+        "installed": 5907.6295332773625
+      }
+    ],
+    "rejected": 84,
+    "planar_cases": 146,
+    "checks": {
+      "cases": 388,
+      "min_factor": 13.690971781302666,
+      "lowest_index": 377,
+      "dense_error": 7.460698725481052e-14,
+      "force_error": 5.087485988042317e-12,
+      "motion_error": 6.140921104957897e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9923378003512939,
+    "eligible_for_design": false
+  },
+  {
+    "label": "B",
+    "stock_mm": 13500,
+    "gap_mm": 4,
+    "start_kg": 6207.299796793968,
+    "start_purchase": 7158.234102676857,
+    "sized_kg": 6207.299796793969,
+    "purchased_kg": 7158.234102676857,
+    "sticks": 42,
+    "steps": [],
+    "rejected": 23,
+    "planar_cases": 126,
+    "checks": {
+      "cases": 340,
+      "min_factor": 14.758403373459116,
+      "lowest_index": 332,
+      "dense_error": 1.8474111129762605e-13,
+      "force_error": 2.7995383788947947e-12,
+      "motion_error": 1.0408340855860843e-15,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9710110213647191,
+    "eligible_for_design": false
+  },
+  {
+    "label": "C",
+    "stock_mm": 13500,
+    "gap_mm": 4,
+    "start_kg": 6127.068727511992,
+    "start_purchase": 7202.347364970861,
+    "sized_kg": 6078.436239911912,
+    "purchased_kg": 7125.0076605867325,
+    "sticks": 50,
+    "steps": [
+      {
+        "members": [
+          15,
+          56
+        ],
+        "before": 4,
+        "after": 3,
+        "purchase": 7125.0076605867325,
+        "installed": 6078.436239911912
+      }
+    ],
+    "rejected": 48,
+    "planar_cases": 174,
+    "checks": {
+      "cases": 452,
+      "min_factor": 8.096071031344604,
+      "lowest_index": 106,
+      "dense_error": 1.3500311979441904e-13,
+      "force_error": 8.043343768804334e-12,
+      "motion_error": 8.777700788442644e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9989589268691569,
+    "eligible_for_design": false
+  },
+  {
+    "label": "D",
+    "stock_mm": 13500,
+    "gap_mm": 4,
+    "start_kg": 6271.702407828813,
+    "start_purchase": 6989.977797030491,
+    "sized_kg": 6218.943994204926,
+    "purchased_kg": 6573.715066115828,
+    "sticks": 48,
+    "steps": [
+      {
+        "members": [
+          39,
+          80
+        ],
+        "before": 3,
+        "after": 4,
+        "purchase": 6843.088956848496,
+        "installed": 6309.546079208938
+      },
+      {
+        "members": [
+          36,
+          77
+        ],
+        "before": 1,
+        "after": 0,
+        "purchase": 6747.071863674228,
+        "installed": 6286.050068240198
+      },
+      {
+        "members": [
+          5,
+          46
+        ],
+        "before": 1,
+        "after": 2,
+        "purchase": 6651.054770499957,
+        "installed": 6293.634421829889
+      },
+      {
+        "members": [
+          22,
+          63
+        ],
+        "before": 4,
+        "after": 3,
+        "purchase": 6573.71506611583,
+        "installed": 6218.943994204926
+      }
+    ],
+    "rejected": 30,
+    "planar_cases": 174,
+    "checks": {
+      "cases": 460,
+      "min_factor": 11.046111540262686,
+      "lowest_index": 107,
+      "dense_error": 1.0658141036401503e-14,
+      "force_error": 3.552713678800501e-12,
+      "motion_error": 7.546047120499111e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9945258941673196,
+    "eligible_for_design": false
+  },
+  {
+    "label": "E",
+    "stock_mm": 13500,
+    "gap_mm": 4,
+    "start_kg": 7028.577099332472,
+    "start_purchase": 9497.322356976623,
+    "sized_kg": 7051.7114498675255,
+    "purchased_kg": 9195.75410802637,
+    "sticks": 48,
+    "steps": [
+      {
+        "members": [
+          27,
+          56
+        ],
+        "before": 4,
+        "after": 5,
+        "purchase": 9273.0938124105,
+        "installed": 7109.0001197816955
+      },
+      {
+        "members": [
+          6,
+          35
+        ],
+        "before": 4,
+        "after": 3,
+        "purchase": 9195.75410802637,
+        "installed": 7051.7114498675255
+      }
+    ],
+    "rejected": 59,
+    "planar_cases": 126,
+    "checks": {
+      "cases": 332,
+      "min_factor": 13.468946682024285,
+      "lowest_index": 322,
+      "dense_error": 2.042810365310288e-13,
+      "force_error": 3.069544618483633e-12,
+      "motion_error": 1.1587952819525071e-15,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9952181214122012,
+    "eligible_for_design": false
+  },
+  {
+    "label": "fixed",
+    "stock_mm": 13500,
+    "gap_mm": 4,
+    "start_kg": 6825.433102305777,
+    "start_purchase": 8243.427013714976,
+    "sized_kg": 6845.19193256989,
+    "purchased_kg": 8182.593992685842,
+    "sticks": 53,
+    "steps": [
+      {
+        "members": [
+          17,
+          56
+        ],
+        "before": 0,
+        "after": 1,
+        "purchase": 8182.593992685842,
+        "installed": 6845.19193256989
+      }
+    ],
+    "rejected": 54,
+    "planar_cases": 166,
+    "checks": {
+      "cases": 436,
+      "min_factor": 6.406264582056596,
+      "lowest_index": 102,
+      "dense_error": 7.105427357601002e-15,
+      "force_error": 6.366462912410498e-12,
+      "motion_error": 1.4502288259166107e-15,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9733051287285752,
+    "eligible_for_design": false
+  },
+  {
+    "label": "reference",
+    "stock_mm": 13500,
+    "gap_mm": 4,
+    "start_kg": 7307.332592129906,
+    "start_purchase": 8975.720485006696,
+    "sized_kg": 7322.969957527744,
+    "purchased_kg": 8914.88746397756,
+    "sticks": 50,
+    "steps": [
+      {
+        "members": [
+          65
+        ],
+        "before": 0,
+        "after": 1,
+        "purchase": 8914.88746397756,
+        "installed": 7322.969957527744
+      }
+    ],
+    "rejected": 81,
+    "planar_cases": 134,
+    "checks": {
+      "cases": 356,
+      "min_factor": 13.326801602109764,
+      "lowest_index": 347,
+      "dense_error": 1.9539925233402755e-14,
+      "force_error": 6.480149750132114e-12,
+      "motion_error": 6.522560269672795e-16,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
+    },
+    "peak": 0.9986086652802354,
+    "eligible_for_design": false
+  }
+]

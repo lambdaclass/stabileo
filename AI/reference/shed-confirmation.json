@@ -1,0 +1,142 @@
+{
+  "permutations": [
+    20261218,
+    20261219,
+    20261220
+  ],
+  "metrics": [
+    "pass",
+    "within_one_percent",
+    "exact"
+  ],
+  "groups": {
+    "regular": {
+      "briefs": 512,
+      "eligible": 512,
+      "rust_load_cases": 5206,
+      "counts": {
+        "coverage_jepa": [
+          [
+            509,
+            463,
+            444
+          ],
+          [
+            510,
+            466,
+            444
+          ],
+          [
+            509,
+            469,
+            445
+          ]
+        ],
+        "random_jepa": [
+          [
+            506,
+            468,
+            444
+          ],
+          [
+            511,
+            469,
+            443
+          ],
+          [
+            510,
+            468,
+            437
+          ]
+        ],
+        "coverage_direct": [
+          [
+            508,
+            464,
+            445
+          ],
+          [
+            509,
+            465,
+            444
+          ],
+          [
+            509,
+            463,
+            443
+          ]
+        ]
+      }
+    },
+    "long": {
+      "briefs": 512,
+      "eligible": 461,
+      "rust_load_cases": 6552,
+      "counts": {
+        "coverage_jepa": [
+          [
+            427,
+            402,
+            390
+          ],
+          [
+            444,
+            411,
+            383
+          ],
+          [
+            419,
+            401,
+            394
+          ]
+        ],
+        "random_jepa": [
+          [
+            415,
+            380,
+            366
+          ],
+          [
+            407,
+            386,
+            362
+          ],
+          [
+            439,
+            394,
+            334
+          ]
+        ],
+        "coverage_direct": [
+          [
+            449,
+            426,
+            389
+          ],
+          [
+            455,
+            413,
+            362
+          ],
+          [
+            433,
+            409,
+            382
+          ]
+        ]
+      }
+    }
+  },
+  "paired_points": {
+    "coverage_jepa minus random_jepa": [
+      1.61,
+      0.754,
+      2.501
+    ],
+    "coverage_jepa minus coverage_direct": [
+      -0.959,
+      -1.918,
+      -0.034
+    ]
+  }
+}

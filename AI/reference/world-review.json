@@ -1,0 +1,985 @@
+{
+  "inputs": {
+    "fresh": {
+      "start": 380000,
+      "size": 384,
+      "solves": 2304,
+      "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+      "archive": "aabe86cbf50ab3e5bb656d020de1b9cb40559d97483868bec4ec194f5d599291",
+      "warnings": {
+        "LIN-SECOND-ORDER-NEAR": 350,
+        "LIN-SECOND-ORDER-UNBOUNDED": 2304,
+        "LIN-SECOND-ORDER": 197
+      }
+    },
+    "tall": {
+      "start": 390000,
+      "size": 192,
+      "solves": 1152,
+      "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+      "archive": "37d77a9c51b87b87a5a8b5379cb96259290c7a274441fddeb3cee83d55d56d34",
+      "warnings": {
+        "LIN-SECOND-ORDER-UNBOUNDED": 1152,
+        "LIN-SECOND-ORDER-NEAR": 343,
+        "LIN-SECOND-ORDER": 201
+      }
+    },
+    "calibration": {
+      "start": 470000,
+      "size": 576,
+      "solves": 3456,
+      "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+      "archive": "2a45d248fe0d8eb76232c6ed2b7600c5037dc1c596366264122ca186974ed323",
+      "warnings": {
+        "LIN-SECOND-ORDER-UNBOUNDED": 3456,
+        "LIN-SECOND-ORDER": 366,
+        "LIN-SECOND-ORDER-NEAR": 733
+      }
+    },
+    "audit": {
+      "start": 480000,
+      "size": 1536,
+      "solves": 9216,
+      "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+      "archive": "5be2ce5b579245586c80fe4acf9031c5dd3f8aec7df78e41d4a2fd723cd37643",
+      "warnings": {
+        "LIN-SECOND-ORDER-UNBOUNDED": 9216,
+        "LIN-SECOND-ORDER": 889,
+        "LIN-SECOND-ORDER-NEAR": 1794
+      }
+    },
+    "challenge": {
+      "start": 400300,
+      "size": 384,
+      "solves": 3456,
+      "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+      "archive": "5ec3ea4ca9100a9efa771b3f6cd3d4d0deb78e5bd9054acaf3f645b2dadf2e40",
+      "warnings": {
+        "LIN-SECOND-ORDER-NEAR": 835,
+        "LIN-SECOND-ORDER-UNBOUNDED": 3456,
+        "LIN-SECOND-ORDER": 643
+      }
+    },
+    "alternatives": {
+      "start": 490000,
+      "size": 384,
+      "solves": 19584,
+      "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+      "archive": "e9a4f7552a4f0f3564e6e0d3092e708ec6d2c37a5656e1176386f7cd7d5461b6",
+      "warnings": {
+        "LIN-SECOND-ORDER-UNBOUNDED": 19584,
+        "LIN-SECOND-ORDER-NEAR": 3624,
+        "LIN-SECOND-ORDER": 1815
+      }
+    },
+    "repeat": {
+      "start": 500000,
+      "size": 384,
+      "solves": 19584,
+      "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+      "archive": "7b12e5f58f9c30d5942c3aba3affcef29cca1a94a1f6caeebe4d81dc90229233",
+      "warnings": {
+        "LIN-SECOND-ORDER-UNBOUNDED": 19584,
+        "LIN-SECOND-ORDER-NEAR": 3233,
+        "LIN-SECOND-ORDER": 2070
+      }
+    }
+  },
+  "fit": {
+    "coefficients": {
+      "magnitude": 0.1579486089889835,
+      "spread": 0.5175583903672583,
+      "disagreement": 0.46287031159278447,
+      "adjustment": 0.0473570324263996,
+      "support_gap": 0.16850128711719967,
+      "support_spread": 0.13239970284984978,
+      "gravity_gap": -0.13384349146465857,
+      "gravity_adjustment": 0.33214278877732795,
+      "weakness": -0.03392914688658049,
+      "touch": -0.2900232387214029,
+      "stories": 0.10998332142051594,
+      "lines": -0.043329858371709544
+    },
+    "intercept": -1.4834706137131546
+  },
+  "multiplier": 1.7812048782227656,
+  "limit_kN": 5.0,
+  "audit": {
+    "frames": 1536,
+    "large": 80,
+    "wrong_direction": 11,
+    "covered": 1475,
+    "warning": {
+      "checked": 282,
+      "caught": 75,
+      "missed": 5,
+      "sign_misses": 1,
+      "worst_unchecked": 7.071721650386152
+    },
+    "budgets": {
+      "10": {
+        "magnitude": {
+          "checked": 154,
+          "caught": 32,
+          "missed": 48,
+          "sign_misses": 5,
+          "worst_unchecked": 12.072809900228535
+        },
+        "spread": {
+          "checked": 154,
+          "caught": 47,
+          "missed": 33,
+          "sign_misses": 3,
+          "worst_unchecked": 11.388760608351902
+        },
+        "disagreement": {
+          "checked": 154,
+          "caught": 58,
+          "missed": 22,
+          "sign_misses": 1,
+          "worst_unchecked": 7.576219658473931
+        },
+        "adjustment": {
+          "checked": 154,
+          "caught": 30,
+          "missed": 50,
+          "sign_misses": 8,
+          "worst_unchecked": 16.915215335549576
+        },
+        "combined": {
+          "checked": 154,
+          "caught": 63,
+          "missed": 17,
+          "sign_misses": 1,
+          "worst_unchecked": 8.337458467848819
+        }
+      },
+      "20": {
+        "magnitude": {
+          "checked": 308,
+          "caught": 42,
+          "missed": 38,
+          "sign_misses": 5,
+          "worst_unchecked": 12.072809900228535
+        },
+        "spread": {
+          "checked": 308,
+          "caught": 70,
+          "missed": 10,
+          "sign_misses": 1,
+          "worst_unchecked": 7.071721650386152
+        },
+        "disagreement": {
+          "checked": 308,
+          "caught": 73,
+          "missed": 7,
+          "sign_misses": 1,
+          "worst_unchecked": 7.071721650386152
+        },
+        "adjustment": {
+          "checked": 308,
+          "caught": 42,
+          "missed": 38,
+          "sign_misses": 6,
+          "worst_unchecked": 12.072809900228535
+        },
+        "combined": {
+          "checked": 308,
+          "caught": 75,
+          "missed": 5,
+          "sign_misses": 1,
+          "worst_unchecked": 7.071721650386152
+        }
+      },
+      "40": {
+        "magnitude": {
+          "checked": 615,
+          "caught": 68,
+          "missed": 12,
+          "sign_misses": 3,
+          "worst_unchecked": 11.081492490761391
+        },
+        "spread": {
+          "checked": 615,
+          "caught": 80,
+          "missed": 0,
+          "sign_misses": 0,
+          "worst_unchecked": 4.814983129845473
+        },
+        "disagreement": {
+          "checked": 615,
+          "caught": 79,
+          "missed": 1,
+          "sign_misses": 0,
+          "worst_unchecked": 5.009855223272467
+        },
+        "adjustment": {
+          "checked": 615,
+          "caught": 65,
+          "missed": 15,
+          "sign_misses": 2,
+          "worst_unchecked": 11.081492490761391
+        },
+        "combined": {
+          "checked": 615,
+          "caught": 80,
+          "missed": 0,
+          "sign_misses": 0,
+          "worst_unchecked": 4.609650137414647
+        }
+      }
+    }
+  },
+  "alternatives": {
+    "frames": 384,
+    "large": 314,
+    "wrong_direction": 31,
+    "affected": 71,
+    "budgets": {
+      "1": {
+        "magnitude": {
+          "checked": 384,
+          "caught": 30,
+          "missed": 284,
+          "sign_misses": 28,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 30,
+          "frames_fully_caught": 7
+        },
+        "spread": {
+          "checked": 384,
+          "caught": 25,
+          "missed": 289,
+          "sign_misses": 25,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 25,
+          "frames_fully_caught": 3
+        },
+        "disagreement": {
+          "checked": 384,
+          "caught": 40,
+          "missed": 274,
+          "sign_misses": 25,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 40,
+          "frames_fully_caught": 7
+        },
+        "adjustment": {
+          "checked": 384,
+          "caught": 19,
+          "missed": 295,
+          "sign_misses": 29,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 19,
+          "frames_fully_caught": 1
+        },
+        "combined": {
+          "checked": 384,
+          "caught": 35,
+          "missed": 279,
+          "sign_misses": 24,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 35,
+          "frames_fully_caught": 6
+        }
+      },
+      "3": {
+        "magnitude": {
+          "checked": 1152,
+          "caught": 74,
+          "missed": 240,
+          "sign_misses": 23,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 41,
+          "frames_fully_caught": 9
+        },
+        "spread": {
+          "checked": 1152,
+          "caught": 81,
+          "missed": 233,
+          "sign_misses": 17,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 44,
+          "frames_fully_caught": 9
+        },
+        "disagreement": {
+          "checked": 1152,
+          "caught": 101,
+          "missed": 213,
+          "sign_misses": 14,
+          "worst_unchecked": 16.44395876645197,
+          "frames_caught": 53,
+          "frames_fully_caught": 17
+        },
+        "adjustment": {
+          "checked": 1152,
+          "caught": 67,
+          "missed": 247,
+          "sign_misses": 27,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 35,
+          "frames_fully_caught": 7
+        },
+        "combined": {
+          "checked": 1152,
+          "caught": 104,
+          "missed": 210,
+          "sign_misses": 15,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 56,
+          "frames_fully_caught": 18
+        }
+      },
+      "6": {
+        "magnitude": {
+          "checked": 2304,
+          "caught": 139,
+          "missed": 175,
+          "sign_misses": 17,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 49,
+          "frames_fully_caught": 17
+        },
+        "spread": {
+          "checked": 2304,
+          "caught": 140,
+          "missed": 174,
+          "sign_misses": 12,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 53,
+          "frames_fully_caught": 16
+        },
+        "disagreement": {
+          "checked": 2304,
+          "caught": 168,
+          "missed": 146,
+          "sign_misses": 10,
+          "worst_unchecked": 16.44395876645197,
+          "frames_caught": 60,
+          "frames_fully_caught": 27
+        },
+        "adjustment": {
+          "checked": 2304,
+          "caught": 125,
+          "missed": 189,
+          "sign_misses": 20,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 49,
+          "frames_fully_caught": 15
+        },
+        "combined": {
+          "checked": 2304,
+          "caught": 172,
+          "missed": 142,
+          "sign_misses": 10,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 64,
+          "frames_fully_caught": 30
+        }
+      },
+      "10": {
+        "magnitude": {
+          "checked": 3840,
+          "caught": 209,
+          "missed": 105,
+          "sign_misses": 9,
+          "worst_unchecked": 14.192106942744644,
+          "frames_caught": 59,
+          "frames_fully_caught": 26
+        },
+        "spread": {
+          "checked": 3840,
+          "caught": 217,
+          "missed": 97,
+          "sign_misses": 6,
+          "worst_unchecked": 16.44395876645197,
+          "frames_caught": 60,
+          "frames_fully_caught": 29
+        },
+        "disagreement": {
+          "checked": 3840,
+          "caught": 238,
+          "missed": 76,
+          "sign_misses": 2,
+          "worst_unchecked": 16.44395876645197,
+          "frames_caught": 67,
+          "frames_fully_caught": 41
+        },
+        "adjustment": {
+          "checked": 3840,
+          "caught": 196,
+          "missed": 118,
+          "sign_misses": 13,
+          "worst_unchecked": 18.660138941927414,
+          "frames_caught": 58,
+          "frames_fully_caught": 24
+        },
+        "combined": {
+          "checked": 3840,
+          "caught": 243,
+          "missed": 71,
+          "sign_misses": 2,
+          "worst_unchecked": 12.371750722308903,
+          "frames_caught": 65,
+          "frames_fully_caught": 41
+        }
+      }
+    },
+    "allocation": {
+      "three_each": {
+        "checked": 1152,
+        "caught": 104,
+        "missed": 210,
+        "sign_misses": 15,
+        "worst_unchecked": 18.660138941927414,
+        "frames_reviewed": 384,
+        "frames_caught": 56,
+        "frames_fully_caught": 18
+      },
+      "pooled": {
+        "checked": 1152,
+        "caught": 294,
+        "missed": 20,
+        "sign_misses": 0,
+        "worst_unchecked": 6.483213258216352,
+        "frames_reviewed": 157,
+        "frames_caught": 60,
+        "frames_fully_caught": 53
+      },
+      "one_then_global": {
+        "checked": 1152,
+        "caught": 285,
+        "missed": 29,
+        "sign_misses": 0,
+        "worst_unchecked": 9.659926869795143,
+        "frames_reviewed": 384,
+        "frames_caught": 58,
+        "frames_fully_caught": 49
+      },
+      "one_then_escalate": {
+        "checked": 1152,
+        "caught": 283,
+        "missed": 31,
+        "sign_misses": 0,
+        "worst_unchecked": 16.44395876645197,
+        "frames_reviewed": 384,
+        "frames_caught": 49,
+        "frames_fully_caught": 49
+      }
+    },
+    "three_check_advantage_pp": {
+      "magnitude": [
+        9.554140127388536,
+        4.129396773832195,
+        16.376735020277607
+      ],
+      "disagreement": [
+        0.9554140127388535,
+        -2.590748234310373,
+        4.4118806828725186
+      ]
+    }
+  },
+  "repeat": {
+    "frames": 384,
+    "large": 400,
+    "wrong_direction": 18,
+    "affected": 82,
+    "budgets": {
+      "1": {
+        "magnitude": {
+          "checked": 384,
+          "caught": 28,
+          "missed": 372,
+          "sign_misses": 15,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 28,
+          "frames_fully_caught": 6
+        },
+        "spread": {
+          "checked": 384,
+          "caught": 30,
+          "missed": 370,
+          "sign_misses": 16,
+          "worst_unchecked": 15.00647046244245,
+          "frames_caught": 30,
+          "frames_fully_caught": 2
+        },
+        "disagreement": {
+          "checked": 384,
+          "caught": 54,
+          "missed": 346,
+          "sign_misses": 13,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 54,
+          "frames_fully_caught": 11
+        },
+        "adjustment": {
+          "checked": 384,
+          "caught": 31,
+          "missed": 369,
+          "sign_misses": 17,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 31,
+          "frames_fully_caught": 3
+        },
+        "combined": {
+          "checked": 384,
+          "caught": 43,
+          "missed": 357,
+          "sign_misses": 13,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 43,
+          "frames_fully_caught": 6
+        }
+      },
+      "3": {
+        "magnitude": {
+          "checked": 1152,
+          "caught": 94,
+          "missed": 306,
+          "sign_misses": 13,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 56,
+          "frames_fully_caught": 15
+        },
+        "spread": {
+          "checked": 1152,
+          "caught": 80,
+          "missed": 320,
+          "sign_misses": 16,
+          "worst_unchecked": 14.626540062908788,
+          "frames_caught": 45,
+          "frames_fully_caught": 5
+        },
+        "disagreement": {
+          "checked": 1152,
+          "caught": 130,
+          "missed": 270,
+          "sign_misses": 8,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 65,
+          "frames_fully_caught": 19
+        },
+        "adjustment": {
+          "checked": 1152,
+          "caught": 86,
+          "missed": 314,
+          "sign_misses": 14,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 46,
+          "frames_fully_caught": 4
+        },
+        "combined": {
+          "checked": 1152,
+          "caught": 116,
+          "missed": 284,
+          "sign_misses": 8,
+          "worst_unchecked": 15.00647046244245,
+          "frames_caught": 62,
+          "frames_fully_caught": 16
+        }
+      },
+      "6": {
+        "magnitude": {
+          "checked": 2304,
+          "caught": 178,
+          "missed": 222,
+          "sign_misses": 10,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 67,
+          "frames_fully_caught": 20
+        },
+        "spread": {
+          "checked": 2304,
+          "caught": 166,
+          "missed": 234,
+          "sign_misses": 13,
+          "worst_unchecked": 13.265227923736916,
+          "frames_caught": 61,
+          "frames_fully_caught": 10
+        },
+        "disagreement": {
+          "checked": 2304,
+          "caught": 218,
+          "missed": 182,
+          "sign_misses": 5,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 74,
+          "frames_fully_caught": 25
+        },
+        "adjustment": {
+          "checked": 2304,
+          "caught": 169,
+          "missed": 231,
+          "sign_misses": 14,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 63,
+          "frames_fully_caught": 11
+        },
+        "combined": {
+          "checked": 2304,
+          "caught": 209,
+          "missed": 191,
+          "sign_misses": 5,
+          "worst_unchecked": 10.08330690397409,
+          "frames_caught": 74,
+          "frames_fully_caught": 25
+        }
+      },
+      "10": {
+        "magnitude": {
+          "checked": 3840,
+          "caught": 271,
+          "missed": 129,
+          "sign_misses": 6,
+          "worst_unchecked": 15.00647046244245,
+          "frames_caught": 75,
+          "frames_fully_caught": 28
+        },
+        "spread": {
+          "checked": 3840,
+          "caught": 275,
+          "missed": 125,
+          "sign_misses": 6,
+          "worst_unchecked": 13.228877223829969,
+          "frames_caught": 72,
+          "frames_fully_caught": 25
+        },
+        "disagreement": {
+          "checked": 3840,
+          "caught": 302,
+          "missed": 98,
+          "sign_misses": 2,
+          "worst_unchecked": 9.548570877703355,
+          "frames_caught": 77,
+          "frames_fully_caught": 39
+        },
+        "adjustment": {
+          "checked": 3840,
+          "caught": 263,
+          "missed": 137,
+          "sign_misses": 9,
+          "worst_unchecked": 17.87313410711721,
+          "frames_caught": 73,
+          "frames_fully_caught": 25
+        },
+        "combined": {
+          "checked": 3840,
+          "caught": 304,
+          "missed": 96,
+          "sign_misses": 2,
+          "worst_unchecked": 9.548570877703355,
+          "frames_caught": 76,
+          "frames_fully_caught": 38
+        }
+      }
+    },
+    "allocation": {
+      "three_each": {
+        "checked": 1152,
+        "caught": 116,
+        "missed": 284,
+        "sign_misses": 8,
+        "worst_unchecked": 15.00647046244245,
+        "frames_reviewed": 384,
+        "frames_caught": 62,
+        "frames_fully_caught": 16
+      },
+      "pooled": {
+        "checked": 1152,
+        "caught": 366,
+        "missed": 34,
+        "sign_misses": 1,
+        "worst_unchecked": 8.433611880924488,
+        "frames_reviewed": 144,
+        "frames_caught": 73,
+        "frames_fully_caught": 59
+      },
+      "one_then_global": {
+        "checked": 1152,
+        "caught": 345,
+        "missed": 55,
+        "sign_misses": 1,
+        "worst_unchecked": 8.433611880924488,
+        "frames_reviewed": 384,
+        "frames_caught": 70,
+        "frames_fully_caught": 48
+      },
+      "one_then_escalate": {
+        "checked": 1152,
+        "caught": 341,
+        "missed": 59,
+        "sign_misses": 0,
+        "worst_unchecked": 8.202449597621666,
+        "frames_reviewed": 384,
+        "frames_caught": 51,
+        "frames_fully_caught": 51
+      }
+    },
+    "three_check_advantage_pp": {
+      "magnitude": [
+        5.5,
+        0.9851611575749507,
+        10.48067131044035
+      ],
+      "disagreement": [
+        -3.5,
+        -7.0082087723597155,
+        -0.21094830337198162
+      ]
+    }
+  },
+  "near": {
+    "frames": 384,
+    "large": 38,
+    "wrong_direction": 1,
+    "covered": 365,
+    "warning": {
+      "checked": 138,
+      "caught": 35,
+      "missed": 3,
+      "sign_misses": 0,
+      "worst_unchecked": 6.897625891199354
+    },
+    "budgets": {
+      "10": {
+        "magnitude": {
+          "checked": 39,
+          "caught": 14,
+          "missed": 24,
+          "sign_misses": 1,
+          "worst_unchecked": 8.288197740027542
+        },
+        "spread": {
+          "checked": 39,
+          "caught": 15,
+          "missed": 23,
+          "sign_misses": 0,
+          "worst_unchecked": 8.288197740027542
+        },
+        "disagreement": {
+          "checked": 39,
+          "caught": 16,
+          "missed": 22,
+          "sign_misses": 0,
+          "worst_unchecked": 8.19647477762777
+        },
+        "adjustment": {
+          "checked": 39,
+          "caught": 9,
+          "missed": 29,
+          "sign_misses": 1,
+          "worst_unchecked": 8.19647477762777
+        },
+        "combined": {
+          "checked": 39,
+          "caught": 20,
+          "missed": 18,
+          "sign_misses": 0,
+          "worst_unchecked": 7.142103900297741
+        }
+      },
+      "20": {
+        "magnitude": {
+          "checked": 77,
+          "caught": 20,
+          "missed": 18,
+          "sign_misses": 1,
+          "worst_unchecked": 7.073778881093062
+        },
+        "spread": {
+          "checked": 77,
+          "caught": 23,
+          "missed": 15,
+          "sign_misses": 0,
+          "worst_unchecked": 8.288197740027542
+        },
+        "disagreement": {
+          "checked": 77,
+          "caught": 28,
+          "missed": 10,
+          "sign_misses": 0,
+          "worst_unchecked": 6.969661766614195
+        },
+        "adjustment": {
+          "checked": 77,
+          "caught": 16,
+          "missed": 22,
+          "sign_misses": 1,
+          "worst_unchecked": 8.19647477762777
+        },
+        "combined": {
+          "checked": 77,
+          "caught": 27,
+          "missed": 11,
+          "sign_misses": 0,
+          "worst_unchecked": 6.969661766614195
+        }
+      },
+      "40": {
+        "magnitude": {
+          "checked": 154,
+          "caught": 29,
+          "missed": 9,
+          "sign_misses": 0,
+          "worst_unchecked": 6.8281852777527945
+        },
+        "spread": {
+          "checked": 154,
+          "caught": 33,
+          "missed": 5,
+          "sign_misses": 0,
+          "worst_unchecked": 6.969661766614195
+        },
+        "disagreement": {
+          "checked": 154,
+          "caught": 33,
+          "missed": 5,
+          "sign_misses": 0,
+          "worst_unchecked": 6.897625891199354
+        },
+        "adjustment": {
+          "checked": 154,
+          "caught": 28,
+          "missed": 10,
+          "sign_misses": 1,
+          "worst_unchecked": 7.073778881093062
+        },
+        "combined": {
+          "checked": 154,
+          "caught": 36,
+          "missed": 2,
+          "sign_misses": 0,
+          "worst_unchecked": 6.670734529156903
+        }
+      }
+    }
+  },
+  "control": {
+    "frames": 384,
+    "large": 25,
+    "wrong_direction": 0,
+    "covered": 352,
+    "warning": {
+      "checked": 98,
+      "caught": 17,
+      "missed": 8,
+      "sign_misses": 0,
+      "worst_unchecked": 9.56849627276857
+    },
+    "budgets": {
+      "10": {
+        "magnitude": {
+          "checked": 39,
+          "caught": 11,
+          "missed": 14,
+          "sign_misses": 0,
+          "worst_unchecked": 7.714912212356978
+        },
+        "spread": {
+          "checked": 39,
+          "caught": 8,
+          "missed": 17,
+          "sign_misses": 0,
+          "worst_unchecked": 9.56849627276857
+        },
+        "disagreement": {
+          "checked": 39,
+          "caught": 14,
+          "missed": 11,
+          "sign_misses": 0,
+          "worst_unchecked": 9.56849627276857
+        },
+        "adjustment": {
+          "checked": 39,
+          "caught": 10,
+          "missed": 15,
+          "sign_misses": 0,
+          "worst_unchecked": 7.714912212356978
+        },
+        "combined": {
+          "checked": 39,
+          "caught": 12,
+          "missed": 13,
+          "sign_misses": 0,
+          "worst_unchecked": 9.56849627276857
+        }
+      },
+      "20": {
+        "magnitude": {
+          "checked": 77,
+          "caught": 15,
+          "missed": 10,
+          "sign_misses": 0,
+          "worst_unchecked": 7.714912212356978
+        },
+        "spread": {
+          "checked": 77,
+          "caught": 13,
+          "missed": 12,
+          "sign_misses": 0,
+          "worst_unchecked": 9.56849627276857
+        },
+        "disagreement": {
+          "checked": 77,
+          "caught": 15,
+          "missed": 10,
+          "sign_misses": 0,
+          "worst_unchecked": 9.56849627276857
+        },
+        "adjustment": {
+          "checked": 77,
+          "caught": 13,
+          "missed": 12,
+          "sign_misses": 0,
+          "worst_unchecked": 7.714912212356978
+        },
+        "combined": {
+          "checked": 77,
+          "caught": 16,
+          "missed": 9,
+          "sign_misses": 0,
+          "worst_unchecked": 9.56849627276857
+        }
+      },
+      "40": {
+        "magnitude": {
+          "checked": 154,
+          "caught": 20,
+          "missed": 5,
+          "sign_misses": 0,
+          "worst_unchecked": 7.714912212356978
+        },
+        "spread": {
+          "checked": 154,
+          "caught": 21,
+          "missed": 4,
+          "sign_misses": 0,
+          "worst_unchecked": 7.714912212356978
+        },
+        "disagreement": {
+          "checked": 154,
+          "caught": 19,
+          "missed": 6,
+          "sign_misses": 0,
+          "worst_unchecked": 9.56849627276857
+        },
+        "adjustment": {
+          "checked": 154,
+          "caught": 21,
+          "missed": 4,
+          "sign_misses": 0,
+          "worst_unchecked": 7.582173213921266
+        },
+        "combined": {
+          "checked": 154,
+          "caught": 23,
+          "missed": 2,
+          "sign_misses": 0,
+          "worst_unchecked": 5.551502904188439
+        }
+      }
+    }
+  }
+}

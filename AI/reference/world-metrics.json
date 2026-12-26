@@ -1,0 +1,220 @@
+{
+  "train": {
+    "start": 310000,
+    "size": 3072,
+    "solves": 215040,
+    "warnings": {
+      "LIN-SECOND-ORDER-UNBOUNDED": 215040,
+      "LIN-SECOND-ORDER-NEAR": 7161,
+      "LIN-SECOND-ORDER": 3402
+    },
+    "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+    "archive": "ee9dee67d2ea10cbd3ec159693ea8b88a24a67d097c0a8c60054598ff852314d"
+  },
+  "dev": {
+    "start": 320000,
+    "size": 96,
+    "solves": 6720,
+    "warnings": {
+      "LIN-SECOND-ORDER-UNBOUNDED": 6720,
+      "LIN-SECOND-ORDER": 150,
+      "LIN-SECOND-ORDER-NEAR": 193
+    },
+    "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+    "archive": "4d95757b40591b3a13260943ca528aae5518d1ccf97a3a89a3dbafa3bbc19da3"
+  },
+  "test": {
+    "start": 330000,
+    "size": 192,
+    "solves": 40320,
+    "warnings": {
+      "LIN-SECOND-ORDER-NEAR": 6034,
+      "LIN-SECOND-ORDER-UNBOUNDED": 40320,
+      "LIN-SECOND-ORDER": 3698
+    },
+    "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+    "archive": "99acc7ada593ff484ec5a332979b7fe04fb32760bfc0273dd03a1533787bfa6c"
+  },
+  "tall": {
+    "start": 340000,
+    "size": 96,
+    "solves": 20160,
+    "warnings": {
+      "LIN-SECOND-ORDER-UNBOUNDED": 20160,
+      "LIN-SECOND-ORDER": 3776,
+      "LIN-SECOND-ORDER-NEAR": 6051
+    },
+    "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+    "archive": "c5c2e636b9a452122dd8441ce61ae97aee564d1365a3b05cbd1b4aa4284c9b9b"
+  },
+  "test-metrics": {
+    "frames": 192,
+    "warnings": {
+      "LIN-SECOND-ORDER-NEAR": 6034,
+      "LIN-SECOND-ORDER-UNBOUNDED": 40320,
+      "LIN-SECOND-ORDER": 3698
+    },
+    "strategies": {
+      "springs": {
+        "hits": 104,
+        "mean_excess_pct": 6.573256325726064,
+        "max_excess_pct": 82.89177244312975
+      },
+      "direct-11": {
+        "hits": 178,
+        "mean_excess_pct": 0.24858488012265653,
+        "max_excess_pct": 5.025250675282411
+      },
+      "direct-23": {
+        "hits": 172,
+        "mean_excess_pct": 0.2765980183065892,
+        "max_excess_pct": 2.849203650547949
+      },
+      "direct-47": {
+        "hits": 170,
+        "mean_excess_pct": 0.38268158965341487,
+        "max_excess_pct": 7.645950231818666
+      },
+      "direct": {
+        "hits": 181,
+        "mean_excess_pct": 0.17986222545995817,
+        "max_excess_pct": 4.773205615598708
+      },
+      "direct-beam": {
+        "hits": 180,
+        "mean_excess_pct": 0.18190853801185344,
+        "max_excess_pct": 4.773205615598708
+      },
+      "jepa-11": {
+        "hits": 167,
+        "mean_excess_pct": 0.4245111091489091,
+        "max_excess_pct": 5.0907047534088035
+      },
+      "jepa-23": {
+        "hits": 180,
+        "mean_excess_pct": 0.21612142213930083,
+        "max_excess_pct": 2.7888784234731734
+      },
+      "jepa-47": {
+        "hits": 172,
+        "mean_excess_pct": 0.33967285421170507,
+        "max_excess_pct": 5.2608837918760365
+      },
+      "jepa": {
+        "hits": 184,
+        "mean_excess_pct": 0.16596080318978534,
+        "max_excess_pct": 1.8361700334219355
+      },
+      "jepa-beam": {
+        "hits": 184,
+        "mean_excess_pct": 0.16814888120465385,
+        "max_excess_pct": 1.8361700334219355
+      }
+    },
+    "expected_random_hits": 58.94676653270003,
+    "jepa_minus_direct_pp": [
+      1.5625,
+      0.0,
+      3.6458333333333335
+    ],
+    "errors": {
+      "direct": {
+        "peak_mape_pct": 1.1253087077770305,
+        "roof_mean_distance_mm": 0.048659315185548356,
+        "story_accuracy_pct": 98.9781746031746,
+        "field_relative_l2_pct": 2.983729899347196
+      },
+      "jepa": {
+        "peak_mape_pct": 1.1678507500069586,
+        "roof_mean_distance_mm": 0.049689821109160724,
+        "story_accuracy_pct": 98.96329365079366,
+        "field_relative_l2_pct": 3.005340434870329
+      }
+    }
+  },
+  "tall-metrics": {
+    "frames": 96,
+    "warnings": {
+      "LIN-SECOND-ORDER-UNBOUNDED": 20160,
+      "LIN-SECOND-ORDER": 3776,
+      "LIN-SECOND-ORDER-NEAR": 6051
+    },
+    "strategies": {
+      "springs": {
+        "hits": 56,
+        "mean_excess_pct": 6.113454323313777,
+        "max_excess_pct": 45.20007284165297
+      },
+      "direct-11": {
+        "hits": 90,
+        "mean_excess_pct": 0.26081247573738425,
+        "max_excess_pct": 5.560828677763441
+      },
+      "direct-23": {
+        "hits": 85,
+        "mean_excess_pct": 0.301258954858289,
+        "max_excess_pct": 2.4152893238906126
+      },
+      "direct-47": {
+        "hits": 89,
+        "mean_excess_pct": 0.22072117020553012,
+        "max_excess_pct": 2.153067216029303
+      },
+      "direct": {
+        "hits": 88,
+        "mean_excess_pct": 0.23869607471775078,
+        "max_excess_pct": 2.153067216029303
+      },
+      "direct-beam": {
+        "hits": 89,
+        "mean_excess_pct": 0.22916342892312092,
+        "max_excess_pct": 2.153067216029303
+      },
+      "jepa-11": {
+        "hits": 87,
+        "mean_excess_pct": 0.2910065925271899,
+        "max_excess_pct": 2.487349653976989
+      },
+      "jepa-23": {
+        "hits": 92,
+        "mean_excess_pct": 0.18905266766268994,
+        "max_excess_pct": 2.052342373793792
+      },
+      "jepa-47": {
+        "hits": 87,
+        "mean_excess_pct": 0.3328632207446912,
+        "max_excess_pct": 3.890611219971807
+      },
+      "jepa": {
+        "hits": 88,
+        "mean_excess_pct": 0.2518027932253163,
+        "max_excess_pct": 2.412278998437012
+      },
+      "jepa-beam": {
+        "hits": 89,
+        "mean_excess_pct": 0.22841871943916278,
+        "max_excess_pct": 2.3588187591475407
+      }
+    },
+    "expected_random_hits": 26.22661673364999,
+    "jepa_minus_direct_pp": [
+      0.0,
+      -6.25,
+      5.208333333333333
+    ],
+    "errors": {
+      "direct": {
+        "peak_mape_pct": 1.1682556222734999,
+        "roof_mean_distance_mm": 0.06519594545079406,
+        "story_accuracy_pct": 100.0,
+        "field_relative_l2_pct": 3.3777430790319607
+      },
+      "jepa": {
+        "peak_mape_pct": 1.213198015856294,
+        "roof_mean_distance_mm": 0.06354382960294658,
+        "story_accuracy_pct": 99.96031746031747,
+        "field_relative_l2_pct": 3.3767160704445573
+      }
+    }
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "eligible_for_design": false,
+  "rounds": 8,
+  "training_queries": 3980,
+  "training_rejections": 71,
+  "new": {
+    "briefs": 12,
+    "catalogue_checks": 4140,
+    "minimum_found": 12,
+    "intact_only": 14,
+    "bound": 328,
+    "mesh_disagreements": 0,
+    "methods": {
+      "ordered": {
+        "first_total": 410,
+        "first_median": 31.0,
+        "first_lightest": 12,
+        "proof_total": 410,
+        "proof_median": 31.0,
+        "proof_max": 49,
+        "at_bound": 2
+      },
+      "reuse": {
+        "first_total": 364,
+        "first_median": 28.0,
+        "first_lightest": 12,
+        "proof_total": 364,
+        "proof_median": 28.0,
+        "proof_max": 41,
+        "at_bound": 2
+      },
+      "end_first": {
+        "first_total": 330,
+        "first_median": 27.0,
+        "first_lightest": 12,
+        "proof_total": 330,
+        "proof_median": 27.0,
+        "proof_max": 32,
+        "at_bound": 10
+      },
+      "challenger": {
+        "first_total": 335,
+        "first_median": 27.0,
+        "first_lightest": 12,
+        "proof_total": 335,
+        "proof_median": 27.0,
+        "proof_max": 34,
+        "at_bound": 10
+      },
+      "designer": {
+        "first_total": 285,
+        "first_median": 23.0,
+        "first_lightest": 9,
+        "proof_total": 399,
+        "proof_median": 29.0,
+        "proof_max": 51,
+        "at_bound": 8
+      },
+      "duel": {
+        "first_total": 284,
+        "first_median": 23.0,
+        "first_lightest": 9,
+        "proof_total": 404,
+        "proof_median": 29.0,
+        "proof_max": 54,
+        "at_bound": 8
+      }
+    },
+    "example": {
+      "index": 3,
+      "brief": {
+        "panels": 10,
+        "span": 31.7417,
+        "depth": 3.0882,
+        "width": 5.5826,
+        "web": "XUUUX",
+        "force": 60,
+        "stiffness": 9932.8704,
+        "far": false,
+        "right": true
+      },
+      "intact_layout": 6,
+      "intact_stations": [
+        0,
+        3,
+        5,
+        7,
+        10
+      ],
+      "intact_kg": 7853.055736,
+      "intact_min": 1.1385160349906966,
+      "worst_case": 22,
+      "worst_factor": 0.9450849510070145,
+      "winner": 12,
+      "stations": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10
+      ],
+      "kg": 7985.280933,
+      "worst_after": 1.410048644710768
+    },
+    "expanded": {
+      "extra_checks": 1936,
+      "proof_checks": 1866,
+      "full_grid": 27372,
+      "changes": [
+        {
+          "index": 0,
+          "before": 5,
+          "after": 6,
+          "added_kg": 0.0,
+          "before_minimum": 0.8601198,
+          "after_minimum": 1.0529477
+        },
+        {
+          "index": 2,
+          "before": 5,
+          "after": 6,
+          "added_kg": 0.0,
+          "before_minimum": 0.8129387,
+          "after_minimum": 1.016361
+        },
+        {
+          "index": 7,
+          "before": 5,
+          "after": 6,
+          "added_kg": 0.0,
+          "before_minimum": 0.9357733,
+          "after_minimum": 1.0620519
+        },
+        {
+          "index": 8,
+          "before": 5,
+          "after": 6,
+          "added_kg": 0.0,
+          "before_minimum": 0.9798726,
+          "after_minimum": 1.2235117
+        },
+        {
+          "index": 9,
+          "before": 5,
+          "after": 6,
+          "added_kg": 0.0,
+          "before_minimum": 0.9380679,
+          "after_minimum": 1.3038685
+        }
+      ]
+    }
+  },
+  "shift": {
+    "briefs": 12,
+    "catalogue_checks": 4140,
+    "minimum_found": 12,
+    "intact_only": 21,
+    "bound": 332,
+    "mesh_disagreements": 1,
+    "methods": {
+      "ordered": {
+        "first_total": 442,
+        "first_median": 37.0,
+        "first_lightest": 12,
+        "proof_total": 442,
+        "proof_median": 37.0,
+        "proof_max": 49,
+        "at_bound": 1
+      },
+      "reuse": {
+        "first_total": 392,
+        "first_median": 31.5,
+        "first_lightest": 12,
+        "proof_total": 392,
+        "proof_median": 31.5,
+        "proof_max": 41,
+        "at_bound": 1
+      },
+      "end_first": {
+        "first_total": 336,
+        "first_median": 27.5,
+        "first_lightest": 12,
+        "proof_total": 336,
+        "proof_median": 27.5,
+        "proof_max": 32,
+        "at_bound": 8
+      },
+      "challenger": {
+        "first_total": 340,
+        "first_median": 27.5,
+        "first_lightest": 12,
+        "proof_total": 340,
+        "proof_median": 27.5,
+        "proof_max": 36,
+        "at_bound": 8
+      },
+      "designer": {
+        "first_total": 286,
+        "first_median": 23.0,
+        "first_lightest": 10,
+        "proof_total": 382,
+        "proof_median": 28.0,
+        "proof_max": 51,
+        "at_bound": 7
+      },
+      "duel": {
+        "first_total": 288,
+        "first_median": 23.0,
+        "first_lightest": 10,
+        "proof_total": 388,
+        "proof_median": 29.0,
+        "proof_max": 51,
+        "at_bound": 7
+      }
+    },
+    "example": {
+      "index": 2,
+      "brief": {
+        "panels": 10,
+        "span": 33.2438,
+        "depth": 3.5585,
+        "width": 8.6569,
+        "web": "XXXXX",
+        "force": 105,
+        "stiffness": 310.6321,
+        "far": true,
+        "right": true
+      },
+      "intact_layout": 6,
+      "intact_stations": [
+        0,
+        3,
+        5,
+        7,
+        10
+      ],
+      "intact_kg": 10307.675376,
+      "intact_min": 1.0245732701534092,
+      "worst_case": 15,
+      "worst_factor": 0.9138582165882954,
+      "winner": 12,
+      "stations": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10
+      ],
+      "kg": 10539.702956,
+      "worst_after": 1.288313417299917
+    },
+    "expanded": {
+      "extra_checks": 1600,
+      "proof_checks": 1824,
+      "full_grid": 27372,
+      "changes": [
+        {
+          "index": 1,
+          "before": 2,
+          "after": 3,
+          "added_kg": 7.25,
+          "before_minimum": 0.9381641,
+          "after_minimum": 1.0311185
+        },
+        {
+          "index": 9,
+          "before": 5,
+          "after": 6,
+          "added_kg": 0.0,
+          "before_minimum": 0.9785753,
+          "after_minimum": 1.3308375
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "n": 1020,
+  "cutoff": 1.3076214790344238,
+  "prior": "context",
+  "selected": {
+    "model": "jepa",
+    "prior_weight": 0.5,
+    "first": 839,
+    "three": 1006,
+    "verified": 981
+  },
+  "candidates": [
+    {
+      "model": "vector",
+      "prior_weight": 0.0,
+      "first": 710,
+      "three": 902,
+      "verified": 880
+    },
+    {
+      "model": "vector",
+      "prior_weight": 0.25,
+      "first": 791,
+      "three": 949,
+      "verified": 924
+    },
+    {
+      "model": "vector",
+      "prior_weight": 0.5,
+      "first": 780,
+      "three": 980,
+      "verified": 953
+    },
+    {
+      "model": "vector",
+      "prior_weight": 0.75,
+      "first": 595,
+      "three": 960,
+      "verified": 946
+    },
+    {
+      "model": "vector",
+      "prior_weight": 1.0,
+      "first": 261,
+      "three": 796,
+      "verified": 786
+    },
+    {
+      "model": "contrastive",
+      "prior_weight": 0.0,
+      "first": 803,
+      "three": 971,
+      "verified": 946
+    },
+    {
+      "model": "contrastive",
+      "prior_weight": 0.25,
+      "first": 880,
+      "three": 999,
+      "verified": 970
+    },
+    {
+      "model": "contrastive",
+      "prior_weight": 0.5,
+      "first": 833,
+      "three": 1005,
+      "verified": 982
+    },
+    {
+      "model": "contrastive",
+      "prior_weight": 0.75,
+      "first": 637,
+      "three": 977,
+      "verified": 963
+    },
+    {
+      "model": "contrastive",
+      "prior_weight": 1.0,
+      "first": 261,
+      "three": 796,
+      "verified": 786
+    },
+    {
+      "model": "jepa",
+      "prior_weight": 0.0,
+      "first": 805,
+      "three": 973,
+      "verified": 948
+    },
+    {
+      "model": "jepa",
+      "prior_weight": 0.25,
+      "first": 881,
+      "three": 1003,
+      "verified": 972
+    },
+    {
+      "model": "jepa",
+      "prior_weight": 0.5,
+      "first": 839,
+      "three": 1006,
+      "verified": 981
+    },
+    {
+      "model": "jepa",
+      "prior_weight": 0.75,
+      "first": 638,
+      "three": 975,
+      "verified": 961
+    },
+    {
+      "model": "jepa",
+      "prior_weight": 1.0,
+      "first": 261,
+      "three": 796,
+      "verified": 786
+    }
+  ]
+}

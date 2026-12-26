@@ -1,0 +1,13 @@
+{
+  "designs": 2240,
+  "rust_solves": 13440,
+  "warnings": {
+    "LIN-SECOND-ORDER-UNBOUNDED": 13440,
+    "LIN-SECOND-ORDER-NEAR": 541
+  },
+  "max_difference": {
+    "translation_m": 1.6627324517237696e-15,
+    "axial_kN": 8.981260180007666e-12,
+    "reaction_components": 1.0800249583553523e-11
+  }
+}

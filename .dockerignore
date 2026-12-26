@@ -17,3 +17,6 @@ research/**/target/
 research/papers/
 lean/
 web/public/research-wasm/
+
+# Offline model training and local environments
+AI/

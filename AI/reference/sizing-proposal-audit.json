@@ -1,0 +1,21 @@
+{
+  "solver": "a785847e981fc8ade0df4c1d17f02307773cc072db047cce612e6dd0aa0a5215",
+  "fresh": {
+    "direct": 22533,
+    "checked_designs": 6999,
+    "warnings": {
+      "LIN-SECOND-ORDER-UNBOUNDED": 22533,
+      "LIN-SECOND-ORDER-NEAR": 3665,
+      "LIN-SECOND-ORDER": 1488
+    }
+  },
+  "tall": {
+    "direct": 11526,
+    "checked_designs": 3586,
+    "warnings": {
+      "LIN-SECOND-ORDER-UNBOUNDED": 11526,
+      "LIN-SECOND-ORDER-NEAR": 3358,
+      "LIN-SECOND-ORDER": 1766
+    }
+  }
+}

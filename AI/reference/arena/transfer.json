@@ -1,0 +1,105 @@
+{
+  "start": 1200000,
+  "briefs": 256,
+  "valid_roots": 251,
+  "unique_pairs": 832,
+  "verified_pairs": 825,
+  "cases": 294220,
+  "planar_cases": 109678,
+  "force_error": 9.515588317299262e-11,
+  "motion_error": 6.772360450213455e-15,
+  "minimum_factor": 8.445023981672266,
+  "warnings": [
+    "BU-ACCURACY",
+    "LIN-SECOND-ORDER-UNBOUNDED"
+  ],
+  "tuned": {
+    "saving": 0.1654405245107851,
+    "planar": 0.18862565460957023,
+    "unresolved": 0,
+    "heavier": 0,
+    "paired_minus_tuned": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "tiny": {
+    "saving": 0.17755139055643823,
+    "planar": 0.20656852937820622,
+    "unresolved": 0,
+    "heavier": 0,
+    "paired_minus_tuned": [
+      0.0121109,
+      0.0063146,
+      0.0180931
+    ]
+  },
+  "direct": {
+    "saving": 0.18854825461917823,
+    "planar": 0.21666930707151533,
+    "unresolved": 0,
+    "heavier": 1,
+    "paired_minus_tuned": [
+      0.0231077,
+      0.0168066,
+      0.0296708
+    ]
+  },
+  "jepa": {
+    "saving": 0.18525216892970958,
+    "planar": 0.21328900547663082,
+    "unresolved": 0,
+    "heavier": 0,
+    "paired_minus_tuned": [
+      0.0198116,
+      0.0143935,
+      0.0256962
+    ]
+  },
+  "shuffled": {
+    "saving": 0.18664100393540084,
+    "planar": 0.2158057730470095,
+    "unresolved": 0,
+    "heavier": 0,
+    "paired_minus_tuned": [
+      0.0212005,
+      0.0153718,
+      0.0273725
+    ]
+  },
+  "excluded": {
+    "1200024": [
+      "tiny",
+      "direct",
+      "jepa",
+      "shuffled"
+    ],
+    "1200054": [],
+    "1200124": [
+      "tuned",
+      "tiny",
+      "direct",
+      "jepa",
+      "shuffled"
+    ],
+    "1200166": [],
+    "1200186": [
+      "tuned",
+      "tiny",
+      "direct",
+      "jepa",
+      "shuffled"
+    ]
+  },
+  "jepa_minus_direct": [
+    -0.0032961,
+    -0.0066645,
+    0.0002077
+  ],
+  "jepa_minus_shuffled": [
+    -0.0013888,
+    -0.0043215,
+    0.0014796
+  ]
+}

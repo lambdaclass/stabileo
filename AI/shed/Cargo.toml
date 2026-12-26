@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "stabileo-shed"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+dedaliano-engine = { path = "../../engine", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
