@@ -34,6 +34,12 @@ import {
   promptLabel,
   sanitizeLocale,
   toolDefinitions,
+  toolEffect,
+  toolsFor,
+  refuseReplacing,
+  KEEP_THE_MODEL,
+  SCOPE_KEPT_NOTE,
+  SCOPE_NOTE,
   validateBuildRequest,
   isSpaceProtocol,
   type AnalysisMode,
@@ -307,6 +313,9 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'ask') {
     return { snapshot: null, ask: outcome.ask, message: outcome.message, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'scope') {
+    return { snapshot: null, scope: outcome.scope, message: outcome.message, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'app') {
     return { snapshot: null, app: outcome.call, message: outcome.message, rawAiResponse: raw, meta };
   }
@@ -415,26 +424,29 @@ export async function buildModel(
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
   const aids = projectAids();
-  const commands = opts.intent === 'ask' ? [] : opts.commands ?? [];
+  // With nothing on the canvas there is nothing to keep: what they ask is built.
+  const intent = opts.intent === 'modify' && !current ? undefined : opts.intent;
+  const commands = intent === 'ask' ? [] : opts.commands ?? [];
   const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro, aids, commands);
   const said = buildConversation(description, messages, solverDiagnostics, opts.images);
-  const conversation = opts.intent
-    ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${MODE_NOTE[opts.intent!]}` } : m))
-    : said;
+  const mayAskScope = opts.mayAskScope === true && current !== undefined && !intent;
+  const note = intent ? MODE_NOTE[intent] : mayAskScope ? SCOPE_NOTE : opts.keepsScope && current !== undefined ? SCOPE_KEPT_NOTE : '';
+  const conversation = note ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${note}` } : m)) : said;
+  const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined, pro, aids, commands), intent, mayAskScope, opts.detached === true);
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const request: LlmRequest = {
     system,
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: BUILD_MAX_TOKENS,
-    ...(opts.intent === 'ask' ? {} : { tools: toolDefinitions(mode, current !== undefined, pro, aids, commands) }),
+    ...(tools.length ? { tools } : {}),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,
   };
   const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro, aids, commands, again);
+      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify');
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -470,17 +482,28 @@ function rawOf(resp: LlmResponse): string {
   return call ? `tool_call: ${call.name}(${JSON.stringify(call.input)})` : resp.text.trim();
 }
 
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean): BuildModelResponse {
+/** An edit that takes out every node of the model and puts others in is the model built again by hand. */
+function refuseStartingOver(edited: Record<string, unknown>, before: Record<string, unknown>): void {
+  const ids = (s: Record<string, unknown>) => (Array.isArray(s.nodes) ? s.nodes : []).map((n) => (Array.isArray(n) ? n[0] : undefined));
+  const was = new Set(ids(before)), now = ids(edited);
+  if (was.size > 0 && now.length > 0 && !now.some((id) => was.has(id))) throw new AiActionError(`that edit takes the whole model out and draws another; ${KEEP_THE_MODEL}. If the request does mean replacing all of it, send the same call again`);
+}
+
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean): BuildModelResponse {
   const meta = metaOf(resp);
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
   const call = resp.toolCalls[0];
   if (call) {
     const raw = rawOf(resp);
+    if (keeping) refuseReplacing(call.name);
     const outcome = outcomeFromToolCall(call.name, again ? withReadableSites(call.input, aids.site.codes) : call.input, current, pro, aids, commands);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
-    return toBuildResponse(checked(outcome), raw, meta);
+    if (keeping && !again && outcome.kind === 'snapshot') refuseStartingOver(outcome.snapshot, current!);
+    return { ...toBuildResponse(checked(outcome), raw, meta), effect: toolEffect(call.name) };
   }
   const text = resp.text.trim();
-  return toBuildResponse(checked(outcomeFromText(text, current)), text, meta);
+  const outcome = checked(outcomeFromText(text, current));
+  if (keeping && outcome.kind === 'snapshot') refuseStartingOver(outcome.snapshot, current!);
+  return { ...toBuildResponse(outcome, text, meta), effect: outcome.kind === 'snapshot' ? 'replaces' : 'none' };
 }

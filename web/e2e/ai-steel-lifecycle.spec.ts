@@ -79,28 +79,26 @@ const sections = (page: import('@playwright/test').Page) => page.evaluate(() => 
 });
 
 test.describe('@slow The steel sheet\'s actions from the chat, interrupted and taken back', () => {
-  test('8, 9, 12: a verification cancelled changes nothing and is offered again, relaunched it finishes; a full correction undone and redone', async ({ pro: page }) => {
+  test('8, 9, 12: a review ended midway says what it left unread and is offered again, relaunched it finishes; a full correction undone and redone', async ({ pro: page }) => {
     await drafted(page);
     await send(page);
     await apply(page);
+    // 8. Ended midway: no verdicts on the steel, said so, and the review offered again.
     await page.getByTestId('ai-review-now').click();
-    const verify = page.getByTestId('senior-verify').last();
-    await expect(verify).toBeEnabled({ timeout: 60_000 });
-    // 8. Cancelled midway: no verdicts, the verification offered again.
-    await verify.click();
-    await expect(page.getByTestId('senior-size-progress').last()).toBeVisible({ timeout: 30_000 });
-    await page.getByTestId('senior-steel-cancel').last().click();
-    await expect(page.getByTestId('senior-size-progress')).toHaveCount(0, { timeout: 60_000 });
-    await expect(page.getByTestId('senior-verify').last()).toBeVisible();
-    await expect(page.getByTestId('senior-size')).toHaveCount(0);
+    await expect(page.getByTestId('ai-flow-run')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('ai-flow-cancel').click();
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByTestId('senior-steel-unread')).toBeVisible();
+    await expect(page.getByTestId('ai-fix-steel')).toHaveCount(0);
     // 9. Relaunched: it finishes and offers the correction of the failing columns.
-    await page.getByTestId('senior-verify').last().click();
-    await expect(page.getByTestId('senior-size').last()).toBeVisible({ timeout: 120_000 });
+    await page.getByTestId('ai-review-now').click();
+    await expect(page.getByTestId('ai-fix-steel')).toBeVisible({ timeout: 120_000 });
     // 12. A full correction, undone and redone.
     const before = await sections(page);
-    await page.getByTestId('senior-size').last().click();
-    await expect(page.getByTestId('senior-size-progress').last()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId('senior-size-progress')).toHaveCount(0, { timeout: 300_000 });
+    const reviews = await page.getByTestId('ai-senior-review').count();
+    await page.getByTestId('ai-fix-steel').click();
+    await expect(page.getByTestId('ai-senior-review')).toHaveCount(reviews + 1, { timeout: 300_000 });
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
     const corrected = await sections(page);
     expect(corrected).not.toBe(before);
     await page.getByTestId('tb-undo').click();
@@ -114,11 +112,10 @@ test.describe('@slow The steel sheet\'s actions from the chat, interrupted and t
     await send(page);
     await apply(page);
     await page.getByTestId('ai-review-now').click();
-    await page.getByTestId('senior-verify').last().click({ timeout: 60_000 });
-    await expect(page.getByTestId('senior-size').last()).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId('ai-fix-steel')).toBeVisible({ timeout: 120_000 });
     const before = await sections(page);
-    await page.getByTestId('senior-size').last().click();
-    await expect(page.getByTestId('senior-size-progress').last()).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('ai-fix-steel').click();
+    await expect(page.getByTestId('ai-flow-run')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('tab-switcher').click();
     await page.getByTestId('tab-switcher-new').click();
     await expect.poll(() => page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: unknown[] } }).snapshot.nodes.length), { timeout: 30_000 }).toBe(0);
@@ -135,7 +132,7 @@ test.describe('@slow The steel sheet\'s actions from the chat, interrupted and t
 
 // The browser logs every request the network refuses: this test runs outside the fixture that fails on console errors, and checks page errors itself.
 plain.describe('@slow The AI\'s answer when the connection drops', () => {
-  plain('34: the connection lost says so after the client retries, keeps the model, and the next try once it is back works', async ({ page }) => {
+  plain('34: the connection lost says so after the client retries, keeps the model, and Try again on that message works once it is back', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (e) => pageErrors.push(String(e)));
     await bootPro(page);
@@ -146,7 +143,9 @@ plain.describe('@slow The AI\'s answer when the connection drops', () => {
     expect(await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: unknown[] } }).snapshot.nodes.length)).toBe(0);
     offline = false;
     const before = sends();
-    await send(page);
+    await page.getByTestId('ai-retry').click();
+    await expect(page.getByTestId('ai-retry')).toHaveCount(0);
+    await expect(page.locator('.chat-msg.chat-user')).toHaveCount(1);
     await apply(page);
     expect(sends()).toBeGreaterThan(before);
     expect(await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: unknown[] } }).snapshot.nodes.length)).toBeGreaterThan(0);

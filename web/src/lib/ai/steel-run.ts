@@ -46,10 +46,10 @@ export async function verifySteelRun(port: SheetPort, still: () => boolean): Pro
  * Correct the failing groups with the sheet, round after round; the correction this run made, only
  * if it made one. A run stopped after changing profiles keeps them as one undo step and says so.
  */
-export async function correctSteelRun(port: SheetPort, still: () => boolean): Promise<SheetOutcome<FixRun>> {
+export async function correctSteelRun(port: SheetPort, still: () => boolean, change: () => Promise<void> = () => port.correctFailing()): Promise<SheetOutcome<FixRun>> {
   if (port.busy) return { kind: 'busy' };
   const before = port.fix;
-  await port.correctFailing();
+  await change();
   if (!still()) return { kind: 'stale' };
   const fix = port.fix;
   if (fix && fix !== before) return fix.stopped === 'solveFailed' ? { kind: 'failed', error: port.error ?? 'steelSheet.error.solveFailed' } : { kind: 'done', value: fix };

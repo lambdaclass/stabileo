@@ -15,12 +15,18 @@ describe('the conversation held outside the panel', () => {
     s.mode = 'ask';
     s.messages.push({ role: 'user', text: '¿Qué canto para 6 m?' }, { role: 'ai', text: 'Entre L/10 y L/12.' });
     s.history.push({ role: 'user', content: '¿Qué canto para 6 m?' }, { role: 'assistant', content: 'Entre L/10 y L/12.' });
-    s.justApplied = true;
+    s.toReview = true;
+    s.staleAsk = true;
+    s.scope = 'modify';
+    s.reviewed = { id: 1 } as never;
+    s.beforeDraft = {};
+    s.generatedAs = 'x';
     s.comparedModels.set(1, []);
     await s.reset();
     expect(stored.map((c) => [c.id, c.title, c.messages.length, c.history.length, c.mode])).toEqual([[first, '¿Qué canto para 6 m?', 2, 2, 'ask']]);
     expect(s.id).not.toBe(first);
-    expect([s.messages.length, s.history.length, s.mode, s.justApplied, s.comparedModels.size]).toEqual([0, 0, 'auto', false, 0]);
+    expect([s.messages.length, s.history.length, s.mode, s.toReview, s.comparedModels.size]).toEqual([0, 0, 'auto', false, 0]);
+    expect([s.staleAsk, s.scope, s.reviewed, s.beforeDraft, s.generatedAs, s.solverOn]).toEqual([false, null, null, null, null, null]);
   });
 
   it('forgets the confirmed plan reading it was building from, fresh or taken up: a later build keeps to no reading it was not sent with', async () => {
@@ -60,10 +66,10 @@ describe('the conversation held outside the panel', () => {
   it('is busy while a draft waits or a request, a comparison, a review or a sizing runs', () => {
     const { s } = session();
     expect(s.busy).toBe(false);
-    for (const set of [() => (s.pendingDraft = {}), () => (s.buildLoading = true), () => (s.comparing = true), () => (s.reviewing = true), () => (s.sizingIndex = 0)]) {
+    for (const set of [() => (s.pendingDraft = {}), () => (s.buildLoading = true), () => (s.comparing = true), () => (s.reviewing = true), () => (s.sizing = true), () => (s.applying = true)]) {
       set();
       expect(s.busy).toBe(true);
-      s.pendingDraft = null; s.buildLoading = false; s.comparing = false; s.reviewing = false; s.sizingIndex = -1;
+      s.pendingDraft = null; s.buildLoading = false; s.comparing = false; s.reviewing = false; s.sizing = false; s.applying = false;
     }
   });
 });

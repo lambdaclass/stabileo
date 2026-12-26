@@ -51,8 +51,9 @@ test.describe('@slow A shed the AI loads where it stands', () => {
 
     await page.getByTestId('ai-apply').click();
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 30_000 });
+    await page.getByTestId('ai-review-now').click();
     const lateral = page.getByTestId('senior-lateral');
-    await expect(lateral).toBeVisible({ timeout: 60_000 });
+    await expect(lateral).toHaveCount(1, { timeout: 60_000 });
     await expect(lateral).toContainText('48 m/s');
     await expect(lateral).toContainText('V0');
     // What the generator recorded is what its dialog opens on.
@@ -63,11 +64,5 @@ test.describe('@slow A shed the AI loads where it stands', () => {
     }) as Roles | undefined;
     expect(roles?.seismic?.adapterId).toBe('inpres103-2018');
     expect(roles?.wind?.settings?.basicSpeed).toBe(48);
-
-    // The same review on demand, from the action under the chat: for any solved model.
-    await page.getByTestId('ai-review-now').click();
-    const again = page.getByTestId('senior-lateral').last();
-    await expect(page.getByTestId('senior-lateral')).toHaveCount(2, { timeout: 60_000 });
-    await expect(again).toContainText('48 m/s');
   });
 });

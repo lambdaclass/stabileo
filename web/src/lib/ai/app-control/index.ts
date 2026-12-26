@@ -7,6 +7,8 @@ import type { AppCall, AppCommandDoc, AppStep } from '../capabilities/app-tool';
 import { oneOf } from '../capabilities/changes/kinds';
 import { basicCommands, openBasicPanel } from './basic';
 import { commonCommands, draftCommands } from './common';
+import { editCommands } from './edit-ops';
+import { shellCommands } from './shell-ops';
 import { proCommands } from './pro';
 import type { AppCommand, ChatHost, CommandEnd } from './types';
 
@@ -26,7 +28,7 @@ const workspace = (): AppCommand => ({
 /** Everything the assistant can run where the person is now. */
 export function appCommands(): AppCommand[] {
   const here = uiStore.analysisMode === 'pro' ? proCommands() : basicCommands();
-  return [...commonCommands(), ...draftCommands(), ...here, workspace()];
+  return [...commonCommands(), ...draftCommands(), ...(uiStore.is3DWorkspace ? [...editCommands(), ...shellCommands()] : []), ...here, workspace()];
 }
 
 export const commandDocs = (): AppCommandDoc[] =>

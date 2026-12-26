@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import { is3DWorkspace } from '../lib/utils/workspace';
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
+  import { solveProgress } from '../lib/store/solve-progress.svelte';
+  import type { ModelProvenance } from '../lib/model/provenance';
   import { t, tp, tpn, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
   import { aiService, formatTokens } from '../lib/ai/service.svelte';
@@ -10,10 +12,10 @@
   import { authStore } from '../lib/store/auth.svelte';
   import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AiKeySettings from './AiKeySettings.svelte';
-  import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type BuildModelResponse } from '../lib/ai/client';
+  import { aiBackendConfigured, buildModel, buildModelContext, type BuildModelResponse } from '../lib/ai/client';
   import { runGlobalSolve } from '../lib/engine/live-calc';
   import type { ModelSnapshot } from '../lib/store/history.svelte';
-  import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
+  import { compactSnapshotForAi, normalizeSnapshotReleases } from '../lib/ai/build-model';
   import { aiTakesImages } from '../lib/ai/client';
   import { dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
   import type { ChatMessage } from '../lib/ai/chat-session.svelte';
@@ -32,7 +34,7 @@
   import AiPanelHeader from './ai/AiPanelHeader.svelte';
   import AiReviewCard from './ai/AiReviewCard.svelte';
   import { slashMode } from '../lib/ai/modes';
-  import { solveAsking, solveNow } from '../lib/actions/solve';
+  import { solveAsking } from '../lib/actions/solve';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
   import AiBuildStatus from './ai/AiBuildStatus.svelte';
   import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
@@ -42,12 +44,21 @@
   import AiDraftCard from './ai/AiDraftCard.svelte';
   import AiAskCard from './ai/AiAskCard.svelte';
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
-  import { reviewFindings, seniorReview, withSteelSheet, type SeniorReview } from '../lib/review/senior-review';
-  import { steelSheets } from '../lib/store/steel-sheets.svelte';
-  import { correctionSaid, correctSteelRun, verifySteelRun } from '../lib/ai/steel-run';
-  import { checksContext } from '../lib/ai/review-risk';
-  import { steelCoverage } from '../lib/review/senior-review';
-  import type { SteelSheet } from '../lib/steel-sheets/sheet';
+  import AiFlowBar from './ai/AiFlowBar.svelte';
+  import AiScopeCard from './ai/AiScopeCard.svelte';
+  import AiFootprint from './ai/AiFootprint.svelte';
+  import AiMessageTools from './ai/AiMessageTools.svelte';
+  import type { Asked } from '../lib/ai/flow/asked';
+  import type { AiIntent } from '../lib/ai/modes';
+  import type { ToolEffect } from '../lib/ai/capabilities/tool-effect';
+  import { footprintOf } from '../lib/ai/flow/footprint';
+  import { nextSteps, type StepId } from '../lib/ai/flow/next-step';
+  import { modelKey, reviewedAfterLoad } from '../lib/ai/flow/reviewed';
+  import { reviewFlow } from '../lib/ai/flow/review-flow';
+  import type { ReviewNow } from '../lib/ai/flow/review-run';
+  import { hasStructure, snapshotErrors } from '../lib/ai/flow/snapshot-checks';
+  import { scopeAnswerPrompt, type Scope } from '../lib/ai/capabilities/choose-scope';
+  import { designFingerprint } from '../lib/store/design-fingerprint';
   import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
@@ -73,7 +84,7 @@
   import type { BridgeSpec } from '../lib/bridge/spec';
   import type { GeneratedSpec } from '../lib/ai/capabilities/parametric';
   import { generatedAssumptions, generatedWithEdits } from '../lib/ai/assumptions';
-  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, reviewPrompt, draftTurn, failedCallTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
+  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, reviewPrompt, smallerPrompt, draftTurn, failedCallTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
   import { findingLine } from '../lib/ai/feedback';
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
@@ -117,8 +128,18 @@
     get hasResults() { return (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null; },
     get inPro() { return uiStore.analysisMode === 'pro'; },
     get hasModel() { return modelStore.nodes.size > 0 && modelStore.elements.size > 0; },
-    get modelBusy() { return chat.comparing || chat.sizingIndex >= 0 || chat.reviewing || chat.applying; },
+    get modelBusy() { return chat.comparing || chat.sizing || chat.reviewing || chat.applying; },
   };
+
+  const flow = reviewFlow(chat, {
+    get aiEnabled() { return now.aiEnabled; },
+    get hasModel() { return now.hasModel; },
+    get hasResults() { return now.hasResults; },
+    get modelBusy() { return now.modelBusy; },
+    scroll: () => scrollChatToBottom(),
+    send: (asked) => void handleBuildSend(asked),
+  });
+  $effect(() => { void modelStore.loadEpoch; void chat.pendingDraft; untrack(() => reviewedAfterLoad(chat)); });
 
   $effect(() => {
     untrack(() => { if (chat.pendingDraft) quietDraftView(); });
@@ -173,7 +194,12 @@
   let chatContainer = $state<HTMLDivElement>(undefined as any);
   /** The question card the person can still answer: the last one asked. */
   const lastAskIndex = $derived(chat.messages.findLastIndex((m) => !!m.ask));
+  /** The last thing said is a question of the AI's: its card is what comes next, and nothing else is offered over it. */
+  const asked = $derived.by(() => { const m = chat.messages.at(-1); return !!m && ((!!m.ask && !m.answered) || (!!m.scope && !m.scope.chosen)); });
+  const lastScopeIndex = $derived(chat.messages.findLastIndex((m) => !!m.scope));
   let editingDraft = $state(false);
+  let composer = $state<ReturnType<typeof AiComposer>>();
+  const SOLVING: ReviewNow = { stage: 'solving', done: 0, total: 0, secondsLeft: null };
 
   function assistantName(modelUsed: string): string {
     const a = aiKeys.active;
@@ -182,7 +208,7 @@
   }
 
   async function noteTrust(msg: ChatMessage, meta: { modelUsed: string; latencyMs: number; inputTokens: number; outputTokens: number }, balanceBefore: number | null) {
-    const seconds = (meta.latencyMs / 1000).toFixed(1);
+    const seconds = (meta.latencyMs / 1000).toLocaleString(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const model = assistantName(meta.modelUsed);
     let text: string;
     if (aiKeys.active?.service && balanceBefore !== null) {
@@ -196,10 +222,18 @@
   }
 
   function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
-    chat.messages.push({ ...m, findings: [...draftFindings(!!m.building), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse) });
+    chat.messages.push({ ...m, findings: [...draftFindings(!!m.building), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse), ...drawnOver() });
     chat.pendingIndex = chat.messages.length - 1;
     if (meta) void noteTrust(chat.messages[chat.pendingIndex]!, meta, balanceBefore);
   }
+
+  /** What the draft just put on the canvas does to the model that was there, and what it was asked as. */
+  function drawnOver(effect = drawing?.effect ?? 'replaces'): Partial<ChatMessage> {
+    const before = chat.beforeDraft;
+    const f = before ? footprintOf(before, $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null;
+    return { ...(f ? { footprint: { ...f, whole: effect === 'replaces' && f.same * 2 < f.same + f.changed + f.removed } } : {}), ...(drawing?.intent ? { intent: drawing.intent } : {}), ...(drawing?.from ? { [drawing.from]: true } : {}) };
+  }
+  const keepBefore = (from?: Record<string, unknown>) => { chat.beforeDraft = from ?? (now.hasModel ? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null); };
 
   const concreteName = () => modelStore.materials.get(concreteId())?.name ?? '';
 
@@ -316,6 +350,7 @@
     const changed = new Set([...(msg.edited ?? []), ...Object.keys(edits)]);
     msg.edited = [...changed];
     msg.draft = draft;
+    Object.assign(msg, drawnOver('replaces'));
     if (generated) {
       msg.generated = generated;
     } else {
@@ -376,105 +411,48 @@
 
   /** To the end of the conversation, or to the start of its last message when that one is taller than the panel. */
   function scrollChatToBottom() { chat.said = untrack(() => chat.said) + 1; }
+  const END_PX = 60;
+  let below = $state(false);
+  /** The person scrolled away from the end: what comes in does not pull them back until they return or write. */
+  let byHand = false;
+  function readPlace() {
+    if (!chatContainer) return;
+    below = chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight > END_PX;
+    if (!below) byHand = false;
+  }
+  const heldByHand = () => { byHand = true; };
+  $effect(() => {
+    const box = chatContainer;
+    if (!box) return;
+    box.addEventListener('scroll', readPlace, { passive: true });
+    box.addEventListener('wheel', heldByHand, { passive: true });
+    box.addEventListener('touchmove', heldByHand, { passive: true });
+    const panel = box.parentElement;
+    panel?.addEventListener('keydown', stopOnEscape);
+    return () => {
+      box.removeEventListener('scroll', readPlace);
+      box.removeEventListener('wheel', heldByHand);
+      box.removeEventListener('touchmove', heldByHand);
+      panel?.removeEventListener('keydown', stopOnEscape);
+    };
+  });
+  function toEnd() {
+    byHand = false;
+    chatContainer?.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+  }
   $effect(() => {
     void chat.said;
     if (!chatContainer) return;
     const timer = setTimeout(() => {
       if (!chatContainer) return;
+      if (byHand) { readPlace(); return; }
       const last = [...chatContainer.querySelectorAll('.chat-msg')].at(-1);
       const start = last ? last.getBoundingClientRect().top - chatContainer.getBoundingClientRect().top + chatContainer.scrollTop - 8 : 0;
       chatContainer.scrollTop = Math.min(chatContainer.scrollHeight, start);
+      readPlace();
     }, 50);
     return () => clearTimeout(timer);
   });
-
-  // ─── Validation ───
-
-  interface ValidationResult {
-    valid: boolean;
-    errors: string[];
-  }
-
-  function validateSnapshot(snapshot: Record<string, unknown>): ValidationResult {
-    const errors: string[] = [];
-    const nodes = snapshot.nodes as Array<[number, { id: number; x: number; y: number; z?: number }]> | undefined;
-    const elements = snapshot.elements as Array<[number, { id: number; nodeI: number; nodeJ: number }]> | undefined;
-    const supports = snapshot.supports as Array<[number, { id: number; nodeId: number; type: string }]> | undefined;
-    const materials = snapshot.materials as Array<[number, unknown]> | undefined;
-    const sections = snapshot.sections as Array<[number, unknown]> | undefined;
-
-    if (!nodes || !Array.isArray(nodes) || nodes.length < 2) {
-      errors.push(t('ai.val.minNodes'));
-    }
-    if (!elements || !Array.isArray(elements) || elements.length < 1) {
-      errors.push(t('ai.val.minElements'));
-    }
-    if (!supports || !Array.isArray(supports) || supports.length < 1) {
-      errors.push(t('ai.val.minSupports'));
-    }
-    if (!materials || !Array.isArray(materials) || materials.length < 1) {
-      errors.push(t('ai.val.minMaterials'));
-    }
-    if (!sections || !Array.isArray(sections) || sections.length < 1) {
-      errors.push(t('ai.val.minSections'));
-    }
-
-    // Early return if basic structure is missing
-    if (errors.length > 0) return { valid: false, errors };
-
-    // Node ID set for reference validation
-    const nodeIds = new Set(nodes!.map(([id]) => id));
-    const elementIds = new Set(elements!.map(([id]) => id));
-
-    // Validate element node references
-    for (const [id, elem] of elements!) {
-      if (!nodeIds.has(elem.nodeI)) {
-        errors.push(tp('ai.val.elemMissingNode', { id, node: elem.nodeI }));
-      }
-      if (!nodeIds.has(elem.nodeJ)) {
-        errors.push(tp('ai.val.elemMissingNode', { id, node: elem.nodeJ }));
-      }
-      // Typed end releases are optional (absent -> NO_RELEASE on apply), but
-      // when present must have the { my, mz, t } boolean shape.
-      const e = elem as unknown as { releaseI?: unknown; releaseJ?: unknown };
-      if (!isValidReleaseShape(e.releaseI)) {
-        errors.push(tp('ai.val.badReleaseI', { id }));
-      }
-      if (!isValidReleaseShape(e.releaseJ)) {
-        errors.push(tp('ai.val.badReleaseJ', { id }));
-      }
-    }
-
-    // Validate support node references
-    for (const [id, sup] of supports!) {
-      if (!nodeIds.has(sup.nodeId)) {
-        errors.push(tp('ai.val.supportMissingNode', { id, node: sup.nodeId }));
-      }
-    }
-
-    // Validate load references (handles both { type, data: { elementId } } and flat { type, elementId } formats)
-    const loads = snapshot.loads as Array<Record<string, unknown>> | undefined;
-    if (loads && Array.isArray(loads)) {
-      for (const load of loads) {
-        const d = (load.data as Record<string, unknown>) ?? load;
-        if (d.elementId && !elementIds.has(d.elementId as number)) {
-          errors.push(tp('ai.val.loadMissingElement', { id: String(d.elementId) }));
-        }
-        if (d.nodeId && !nodeIds.has(d.nodeId as number)) {
-          errors.push(tp('ai.val.loadMissingNode', { id: String(d.nodeId) }));
-        }
-      }
-    }
-
-    // Validate coordinates are finite
-    for (const [id, node] of nodes!) {
-      if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) {
-        errors.push(tp('ai.val.badCoords', { id }));
-      }
-    }
-
-    return { valid: errors.length === 0, errors };
-  }
 
   // ─── Model context for edit actions ───
 
@@ -510,25 +488,20 @@
     return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
   }
 
+  const metaOf = (resp: BuildModelResponse) => (resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined);
+
   /**
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string; digest?: string; intent?: 'build' | 'ask'; keepReading?: boolean; appTurn?: number } = {}) {
-    if (chat.buildLoading || tray.pending > 0 || now.modelBusy || refusedByOtherTab()) return;
-    const images = tray.items;
-    const text = (opts.text ?? chat.input).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
+  async function handleBuildSend(opts: Asked = {}) {
+    if (chat.buildLoading || now.modelBusy || refusedByOtherTab()) return;
+    const images = opts.images ?? [];
+    const text = (opts.text ?? '').trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
-    if (text.length > MAX_MESSAGE_LENGTH) {
-      chat.buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
-      return;
-    }
-
-    if (opts.text === undefined) chat.input = '';
-    tray.take();
     chat.planFiles = [];
     chat.buildError = null;
-    chat.justApplied = false;
+    chat.staleAsk = false;
     const correcting = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
     if (!correcting) {
       chat.pendingDraft = null;
@@ -569,51 +542,65 @@
       // A building is corrected from its parameters, which the AI has; the drafted model would only crowd it out.
       const parametric = !!(correcting?.building || correcting?.generated);
       const withModel = now.hasModel && !parametric;
-      const selection = withModel ? selectionContext() : null;
-      const digest = withModel && now.hasResults && !opts.checks?.length ? modelDigest(null) : '';
-      const ctx = withModel ? { ...buildModelContext(modelStore), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
-      const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
+      const selection = withModel && !opts.on ? selectionContext() : null;
+      const digest = withModel && now.hasResults && !opts.on && !opts.checks?.length ? modelDigest(null) : '';
+      const base = opts.on?.snapshot ?? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>);
+      const ctx = withModel ? { ...(opts.on?.context ?? buildModelContext(modelStore)), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
+      const currentSnap = withModel ? compactSnapshotForAi(base) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
       // A confirmed reading goes with the request it came with, its answers and its corrections only.
       if (images.length || (!correcting && !opts.keepReading)) chat.reading = null;
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
-      sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks, opts.digest) : said;
+      const fixing = !correcting && (!!opts.checks?.length || !!opts.solver);
+      const asGenerated = fixing && chat.generatedAs !== null && (opts.on?.print ?? designFingerprint()) === chat.generatedAs;
+      const intent = opts.intent ?? (correcting ? correcting.intent : fixing && !asGenerated ? 'modify' : undefined);
+      sent = correcting ? correctionPrompt(said, parametric, opts.checks)
+        : !opts.checks?.length ? said
+        : opts.smaller ? smallerPrompt(said, opts.checks)
+        : reviewPrompt(said, opts.checks, opts.digest, asGenerated);
+      const open = !intent && !correcting && !fixing && !opts.prompt && !opts.appTurn;
       const history = historyToSend(chat.history);
-      const { epoch } = chat.mark;
+      const { epoch } = chat.mark, on = modelKey(chat), print = designFingerprint();
       streamEpoch = epoch;
-      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: now.inPro, commands: commandDocs(), onProgress: onStreamProgress, ...(opts.intent ? { intent: opts.intent } : {}) }));
+      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, opts.solver ? $state.snapshot(chat.lastSolverDiagnostics) : undefined, ac.signal, {
+        images, pro: now.inPro, onProgress: onStreamProgress, ...(opts.on ? {} : { commands: commandDocs() }), ...(intent ? { intent } : {}),
+        ...(open && chat.scope === null ? { mayAskScope: true } : {}), ...(open && chat.scope === 'modify' ? { keepsScope: true } : {}), ...(opts.on ? { detached: true } : {}),
+      }));
       if (!resp) return;
 
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       if (projectChanged(epoch)) return;
       rememberExchange(sent, images, resp);
       recordResponse(resp);
+      const answer = { rawAiResponse: resp.rawAiResponse, meta: metaOf(resp) };
 
       if (resp.app) {
-        chat.messages.push({
-          role: 'ai', text: resp.message || t('ai.app.running'), rawAiResponse: resp.rawAiResponse,
-          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
-        });
+        chat.messages.push({ role: 'ai', text: resp.message || t('ai.app.running'), ...answer });
         scrollChatToBottom();
         next = await runAppTurn(chat, resp.app, appHost, opts.appTurn ?? 0, ac.signal);
         scrollChatToBottom();
         return;
       }
 
-      if (resp.ask) {
-        chat.messages.push({
-          role: 'ai',
-          text: resp.message || t('ai.ask.intro'),
-          ask: resp.ask,
-          rawAiResponse: resp.rawAiResponse,
-          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
-        });
+      if (resp.scope) {
+        chat.messages.push({ role: 'ai', text: t('ai.scope.intro'), scope: { spec: resp.scope, request: text, chosen: null }, ...answer });
         scrollChatToBottom();
         return;
       }
 
+      if (resp.ask) {
+        chat.messages.push({ role: 'ai', text: resp.message || t('ai.ask.intro'), ask: resp.ask, ...(intent ? { intent } : {}), ...answer });
+        scrollChatToBottom();
+        return;
+      }
+
+      if (correcting && (resp.brief || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
+      const effect = resp.effect ?? 'replaces';
+      const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
+      if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
+      drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}) };
+
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
-        if (correcting) replacePending(correcting);
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
         const basis = steelBasis();
         if (!basis) {
@@ -623,92 +610,51 @@
         }
         chat.messages.push({
           role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
-          knowledge: { brief, knowledge: knowledgeFor(brief, basis), chosen: null },
-          rawAiResponse: resp.rawAiResponse,
-          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis), chosen: null }, ...answer,
         });
         scrollChatToBottom();
         return;
       }
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.system) {
-        if (correcting) replacePending(correcting);
         const spec = $state.snapshot(resp.system) as SystemSpec;
         const draft = placeDraft(() => { applySystemSpec(spec); });
         chat.pendingDraft = draft;
-        pushDraftMessage({
-          role: 'ai', text: resp.message, changeSummary: resp.changeSummary, rawAiResponse: resp.rawAiResponse, draft, request,
-          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
-        }, resp.meta, balanceBefore);
+        pushDraftMessage({ role: 'ai', text: resp.message, changeSummary: resp.changeSummary, draft, request, ...answer }, resp.meta, balanceBefore);
         scrollChatToBottom();
         return;
       }
       if (resp.compare) {
-        if (correcting) replacePending(correcting);
-        chat.messages.push({
-          role: 'ai',
-          text: resp.message || t('compare.intro'),
-          comparison: 'running',
-          rawAiResponse: resp.rawAiResponse,
-          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
-        });
+        chat.messages.push({ role: 'ai', text: resp.message || t('compare.intro'), comparison: 'running', ...answer });
         scrollChatToBottom();
         void compareInto(chat.messages.length - 1, $state.snapshot(resp.compare) as CompareSpec);
         return;
       }
 
       if (resp.building) {
-        if (correcting) replacePending(correcting);
         showBuildingDraft(resp, request, balanceBefore, correcting);
         return;
       }
       if (resp.generated) {
-        if (correcting) replacePending(correcting);
         showGeneratedDraft(resp, request, balanceBefore, correcting);
         return;
       }
       if (resp.bridge) {
-        if (correcting) replacePending(correcting);
         showBridgeDraft(resp, request, balanceBefore);
         return;
       }
 
-      // Check if snapshot has actual structural content
       const snap = resp.snapshot;
-      const hasStructure = snap
-        && typeof snap === 'object'
-        && Array.isArray(snap.nodes) && (snap.nodes as unknown[]).length > 0
-        && Array.isArray(snap.elements) && (snap.elements as unknown[]).length > 0;
-
-      // No structure in response — conversational reply or scope refusal
-      if (resp.scopeRefusal || !hasStructure) {
-        chat.messages.push({
-          role: 'ai',
-          text: resp.message || t('ai.tryDescribing'),
-          rawAiResponse: resp.rawAiResponse,
-          meta: {
-            modelUsed: resp.meta.modelUsed,
-            latencyMs: resp.meta.latencyMs,
-            tokens: resp.meta.inputTokens + resp.meta.outputTokens,
-          },
-        });
+      if (resp.scopeRefusal || !hasStructure(snap)) {
+        chat.messages.push({ role: 'ai', text: resp.message || t(opts.solver ? 'ai.couldNotFix' : 'ai.tryDescribing'), ...answer });
         scrollChatToBottom();
         return;
       }
 
-      // Validate the snapshot
-      const validation = validateSnapshot(snap);
-      if (!validation.valid) {
-        chat.messages.push({
-          role: 'ai',
-          text: resp.message || t('ai.generatedHasIssues'),
-        });
-        chat.messages.push({
-          role: 'system',
-          tone: 'error',
-          text: t('ai.validationFailed'),
-          detail: validation.errors.join('\n'),
-        });
-        noteDraft({ role: 'ai', text: '', turn: chat.history.length - 1 }, `The app could not use it: ${validation.errors.join('; ')}`);
+      const errors = snapshotErrors(snap);
+      if (errors.length) {
+        chat.messages.push({ role: 'ai', text: resp.message || t('ai.generatedHasIssues'), ...answer });
+        noteDraft({ role: 'ai', text: '', turn: chat.history.length - 1 }, `The app could not use it: ${errors.join('; ')}`);
+        chat.messages.push({ role: 'system', tone: 'error', text: t('ai.validationFailed'), detail: errors.join('\n'), ...retryOf(opts, text, images, correcting) });
         scrollChatToBottom();
         return;
       }
@@ -726,15 +672,10 @@
         role: 'ai',
         text: resp.message,
         changeSummary: resp.changeSummary,
-        rawAiResponse: resp.rawAiResponse,
         draft: normalizedSnap,
         request,
-        assumptions: snapshotAssumptions(normalizedSnap, request),
-        meta: {
-          modelUsed: resp.meta.modelUsed,
-          latencyMs: resp.meta.latencyMs,
-          tokens: resp.meta.inputTokens + resp.meta.outputTokens,
-        },
+        assumptions: snapshotAssumptions(normalizedSnap, opts.solver ? '' : request, resp.effect === 'edits' ? chat.beforeDraft : null),
+        ...answer,
       }, resp.meta, balanceBefore);
       scrollChatToBottom();
     } catch (e: any) {
@@ -746,14 +687,14 @@
         frameModel();
       }
       if (e.name === 'AbortError') {
-        chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
+        chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled'), ...retryOf(opts, text, images, correcting) });
       } else {
         const msg = e.message || t('ai.buildFailed');
         const friendly = msg.includes('Could not generate')
           ? t('ai.canBuild')
           : e.name === 'AiActionError' ? `${t('ai.validationFailed')} ${msg}` : msg;
         if (e.name === 'AiServiceError' && e.status === 409) chat.messages.push({ role: 'system', tone: 'warning', text: msg, release: 'offered' });
-        else chat.messages.push({ role: 'ai', text: friendly });
+        else chat.messages.push({ role: 'system', tone: 'error', text: friendly, ...retryOf(opts, text, images, correcting) });
       }
       aiTabs.announce(chat);
       scrollChatToBottom();
@@ -761,9 +702,74 @@
       if (chat.shown) clearLivePreview();
       chat.buildLoading = false;
       chat.abortController = null;
+      drawing = null;
       if (next !== null && !ac.signal.aborted) void handleBuildSend({ text, prompt: next, appTurn: (opts.appTurn ?? 0) + 1 });
     }
   }
+
+  /** What the answer being placed does to the model, and what was asked of it. */
+  let drawing: { effect: ToolEffect; intent?: AiIntent; from?: 'fromReviewed' | 'fromAsked' } | null = null;
+
+  /** The request again as it was, on a message that says it failed; none for a correction whose draft is gone, nor for a step of the app's own. */
+  function retryOf(opts: Asked, text: string, images: AiImage[], correcting: ChatMessage | undefined): Pick<ChatMessage, 'retry'> {
+    if (opts.appTurn || (correcting && !chat.pendingDraft)) return {};
+    return { retry: { ...opts, text, ...(images.length ? { images } : {}) } };
+  }
+
+  /** Sends a failed request again, in the place of the one that failed. */
+  function retry(index: number) {
+    const asked = chat.messages[index]?.retry;
+    if (!asked || chat.buildLoading || now.modelBusy || refusedByOtherTab()) return;
+    const again = $state.snapshot(asked) as Asked;
+    const mine = chat.messages.slice(0, index).findLastIndex((m) => m.role === 'user');
+    const first = mine >= 0 && chat.messages[mine]!.text === again.text ? mine : index;
+    const pending = chat.pendingIndex >= 0 ? chat.messages[chat.pendingIndex] : undefined;
+    chat.messages = chat.messages.filter((m, k) => k < first || k > index || m === pending);
+    chat.pendingIndex = pending ? chat.messages.indexOf(pending) : -1;
+    void handleBuildSend(again);
+  }
+
+  /** The person's own words back in the composer, to send them changed. */
+  function editMessage(index: number) {
+    const msg = chat.messages[index];
+    if (!msg || msg.role !== 'user') return;
+    chat.input = msg.text;
+    if (msg.images?.length) tray.items = $state.snapshot(msg.images) as AiImage[];
+    composer?.focus();
+  }
+
+  function chooseScope(index: number, chosen: Scope) {
+    const scope = chat.messages[index]?.scope;
+    if (!scope || scope.chosen || chat.buildLoading || chat.pendingDraft || now.modelBusy || refusedByOtherTab()) return;
+    scope.chosen = chosen;
+    if (chosen === 'modify') chat.scope = 'modify';
+    const { spec, request } = $state.snapshot(scope);
+    void handleBuildSend({ text: t(`ai.scope.${chosen}`), prompt: scopeAnswerPrompt(request, spec, chosen), intent: chosen === 'modify' ? 'modify' : 'build' });
+  }
+
+  /** The draft takes the place of the whole model: it is left, and only what was asked is changed. */
+  function onlyAsked() {
+    const msg = chat.messages[chat.pendingIndex];
+    if (!msg?.footprint?.whole || chat.applying || chat.buildLoading) return;
+    const text = msg.request ?? chat.lastDescription;
+    handleCancel();
+    chat.scope = 'modify';
+    void handleBuildSend({ text, intent: 'modify' });
+  }
+
+  function step(id: StepId) {
+    if (id === 'review' || id === 'review-again') void flow.review();
+    else if (id === 'fix') flow.fix();
+    else if (id === 'steel') void flow.steel('fix');
+    else if (id === 'lighten') void flow.steel('lighten');
+    else if (id === 'shrink') void flow.shrink();
+    else if (!refusedByOtherTab()) void handleBuildSend({ text: t('ai.fixRequest'), prompt: 'Fix what the solver reports in this model.', solver: true });
+  }
+
+  const solverIssues = $derived(chat.lastSolverDiagnostics.length > 0 && chat.solverOn === modelKey(chat) ? chat.lastSolverDiagnostics.length : 0);
+  const steps = $derived(chat.messages.length === 0 ? [] : nextSteps({ hasModel: now.hasModel, busy: chat.busy || chat.staleAsk || asked, solverIssues, applied: chat.toReview, review: flow.facts() }));
+  /** What the checks found in the draft that waits, beside those only to know of. */
+  const draftToFix = $derived(chat.pendingDraft ? (chat.messages[chat.pendingIndex]?.findings ?? []).filter((f) => f.severity !== 'info') : []);
 
   /** The draft's buttons, for the assistant when the person tells it instead of pressing them. */
   const appHost: ChatHost = {
@@ -792,6 +798,7 @@
     const pendingAt = chat.pendingIndex;
     const drafted = chat.messages[pendingAt];
     if (drafted?.draft) {
+      const changedPart = !drafted.building && !drafted.generated && !!drafted.footprint && !drafted.footprint.whole;
       modelStore.model.provenance = aiProvenance({
         assistant: assistantName(drafted.meta?.modelUsed ?? ''),
         request: drafted.request ?? chat.lastDescription,
@@ -799,7 +806,7 @@
         ...(drafted.building ? { params: $state.snapshot(drafted.building) as unknown as Record<string, unknown> } : {}),
         ...(drafted.generated ? { params: $state.snapshot(drafted.generated) as unknown as Record<string, unknown>, extraLines: (drafted.generatorAssumptions ?? []).map((k) => t(k)) } : {}),
         atIso: new Date().toISOString(),
-      });
+      }, changedPart ? (chat.beforeDraft?.provenance as ModelProvenance | undefined) : null);
     }
     const asDrafted = $state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot;
 
@@ -824,15 +831,18 @@
     chat.pendingDraft = null;
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
     chat.handoffBase = { snapshot: asDrafted, step: historyStore.lastStep };
-    chat.justApplied = true;
+    chat.beforeDraft = null;
+    chat.toReview = true;
+    chat.generatedAs = drafted?.building || drafted?.generated ? designFingerprint() : null;
 
-    // Capture solver diagnostics for potential "Fix issues"
     const is3D = now.is3DMode;
     // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
     const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
     const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
     const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [] });
     chat.lastSolverDiagnostics = outcome.diagnostics;
+    chat.solverOn = modelKey(chat);
+    if (results && uiStore.isMobile) solveProgress.dismiss();
 
     chat.messages.push({
       role: 'system',
@@ -841,130 +851,7 @@
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
-    if (results) reviewInto(chat.messages.length - 1, true);
     scrollChatToBottom();
-  }
-
-  /**
-   * Runs the senior review on the model on hand into a chat message, after the page has drawn the
-   * result. Resolves with the review once the message holds it, or with nothing when it failed or the
-   * message is gone.
-   */
-  function reviewInto(index: number, startingProfiles = false): Promise<SeniorReview | undefined> {
-    const msg = chat.messages[index];
-    if (!msg) return Promise.resolve(undefined);
-    msg.review = 'running';
-    const pending = new Promise<SeniorReview | undefined>((done) => setTimeout(async () => {
-      let review: SeniorReview | undefined;
-      try {
-        review = (await chat.onScreen(async () => {
-          if (!now.hasResults) await solveNow();
-          msg.reviewedOn = modelKey();
-          return seniorReview({ startingProfiles });
-        }))?.value;
-      } catch { review = undefined; }
-      msg.review = review;
-      scrollChatToBottom();
-      done(review);
-    }, 30));
-    reviewsPending.set(msg, pending);
-    return pending;
-  }
-
-  /** The senior review being written into a message, for the AI review to conclude under. */
-  const reviewsPending = new WeakMap<object, Promise<SeniorReview | undefined>>();
-
-
-
-
-  let steelTimer: ReturnType<typeof setInterval> | null = null;
-
-  /** What the steel sheet's run is doing, with its elapsed time, for the review card while it runs. */
-  function watchSteel(index: number) {
-    const started = Date.now();
-    chat.sizingIndex = index;
-    const tick = () => {
-      const p = steelSheets.progress, s = Math.round((Date.now() - started) / 1000);
-      const stage = !p ? t('ai.steel.stage.starting') : tp(`ai.steel.stage.${p.stage}`, { done: p.done, total: p.total });
-      chat.sizingNow = `${stage}${p?.round ? ` · ${tp('ai.steel.round', { round: p.round })}` : ''} · ${s} s`;
-    };
-    tick();
-    steelTimer = setInterval(tick, 500);
-  }
-
-  function unwatchSteel() {
-    if (steelTimer) clearInterval(steelTimer);
-    steelTimer = null;
-    chat.sizingIndex = -1;
-    chat.sizingNow = '';
-  }
-
-  const outcomeText = (r: { kind: 'cancelled' | 'busy' } | { kind: 'failed'; error: string }) => (r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled');
-
-  const modelKey = () => { void modelStore.loadEpoch; void modelStore.modelVersion; const m = chat.mark; return `${m.epoch}|${m.version}`; };
-  /** A review taken of a model since edited: its steel actions would read the model as it is now, not the one reviewed. */
-  const outdated = (msg: ChatMessage) => msg.reviewedOn !== undefined && msg.reviewedOn !== modelKey();
-
-  /** Whether the message a run was started for is still in the chat, on the model it was started on. */
-  function stillFor(msg: ChatMessage) {
-    const epoch = modelStore.loadEpoch;
-    return () => chat.messages.includes(msg) && modelStore.loadEpoch === epoch;
-  }
-
-  /** Checks every steel member with the steel sheet, on request, and puts what this run read in the review it was asked from. */
-  async function verifySteel(index: number) {
-    if (now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
-    const msg = chat.messages[index];
-    if (!msg || !msg.review || msg.review === 'running' || outdated(msg)) return;
-    watchSteel(index);
-    try {
-      const r = await verifySteelRun(steelSheets, stillFor(msg));
-      if (r.kind === 'stale') return;
-      if (r.kind !== 'done') { chat.messages.push({ role: 'system', tone: r.kind === 'failed' ? 'warning' : 'info', text: t(outcomeText(r)) }); return; }
-      const held = msg.review as SeniorReview | 'running' | undefined;
-      if (held && held !== 'running') msg.review = withSteelSheet(held, r.value);
-    } finally {
-      unwatchSteel();
-      scrollChatToBottom();
-    }
-  }
-
-  /** Corrects the failing profiles as the steel sheet does, round after round, and reviews the result of this run. */
-  async function sizeSteel(index: number) {
-    if (now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
-    const msg = chat.messages[index];
-    if (!msg || outdated(msg)) return;
-    watchSteel(index);
-    let review: SeniorReview | undefined, reviewed: ChatMessage | null = null, sheet: SteelSheet | null = null;
-    try {
-      const r = await correctSteelRun(steelSheets, stillFor(msg));
-      if (r.kind === 'stale') return;
-      if (r.kind !== 'done') {
-        chat.messages.push({ role: 'system', tone: r.kind === 'failed' ? 'warning' : 'info', text: t(outcomeText(r)) });
-        return;
-      }
-      const run = r.value;
-      const changes = run.changes.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.elementIds.length)})`).join('; ');
-      // «Every profile verifies» only when nothing was held back: members still to confirm (second order, data) are said.
-      // Every member not read counts, those the sheet leaves out by their section or designation included.
-      const held = run.sheet ? steelCoverage(run.sheet).pending : 0;
-      const { key, tone } = correctionSaid(run.stopped, held);
-      chat.messages.push({
-        role: 'system', tone, text: tp(key, { rounds: run.rounds, n: run.changes.length, held }),
-        ...(changes || run.stuck.length ? { detail: [changes, run.stuck.length ? tp('ai.steel.stuck', { list: run.stuck.join(', ') }) : ''].filter(Boolean).join(' · ') } : {}),
-      });
-      reviewed = chat.messages[chat.messages.length - 1]!;
-      sheet = run.sheet;
-    } finally {
-      unwatchSteel();
-      scrollChatToBottom();
-    }
-    // The corrected profiles are no starting profiles: what still fails is a failure, read from the run's own sheet.
-    const at = chat.messages.indexOf(reviewed);
-    if (at < 0) return;
-    review = await reviewInto(at);
-    const held = reviewed.review;
-    if (review && sheet && chat.messages.includes(reviewed) && held && held !== 'running') reviewed.review = withSteelSheet(held, sheet, false);
   }
 
   async function compareInto(index: number, spec: CompareSpec) {
@@ -1004,7 +891,8 @@
       await takeOption(r);
       at.taken = k;
       chat.messages.push({ role: 'system', tone: 'success', text: tp('compare.takenMessage', { label: r.label }) });
-      reviewInto(chat.messages.length - 1);
+      chat.toReview = true;
+      scrollChatToBottom();
     } finally {
       chat.comparing = false;
     }
@@ -1035,6 +923,7 @@
       { role: 'user', content: `[${why}: ${alt.label}]` },
       { role: 'assistant', content: draftTurn(alt.summary, alt.call) },
     ];
+    if (!chat.pendingDraft) keepBefore();
     let placed: ReturnType<typeof placeGenerated> | undefined;
     const draft = placeDraft(() => { placed = placeGenerated(alt.spec, new Date().toISOString()); });
     chat.pendingDraft = draft;
@@ -1075,18 +964,6 @@
     noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, brief.kind === 'truss' ? brief.spanM * (brief.spacingM ?? 6) : null));
   }
 
-  function askFixReview(index: number) {
-    const r = chat.messages[index]?.review;
-    if (!r || r === 'running') return;
-    const review = $state.snapshot(r) as SeniorReview;
-    void handleBuildSend({ text: t('senior.askFixMessage'), checks: fixLines(review), digest: modelDigest(review, false) });
-  }
-
-  /** What the review and the building's incidences ask to change, each with its ids. */
-  function fixLines(review: SeniorReview): string[] {
-    return [...reviewFindings(review), ...draftIssueLines().map(findingLine)];
-  }
-
   $effect(() => {
     if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || chat.buildLoading || now.modelBusy || !now.aiEnabled) return;
     if (planHandoff.pending.tab !== chat.tabId || aiTabs.askingElsewhere(chat) !== null) return;
@@ -1109,118 +986,13 @@
     frameModel();
     chat.pendingDraft = null;
     chat.pendingIndex = -1;
+    chat.beforeDraft = null;
     chat.messages.push({
       role: 'system',
       tone: 'info',
       text: t('ai.draftDiscarded'),
     });
     scrollChatToBottom();
-  }
-
-  async function handleFixIssues() {
-    if (chat.lastSolverDiagnostics.length === 0 || chat.buildLoading || refusedByOtherTab()) return;
-    chat.buildLoading = true;
-    const ac = new AbortController();
-    chat.abortController = ac;
-    startStream();
-    chat.buildError = null;
-    chat.justApplied = false;
-    const balanceBefore = aiService.account?.balance_micros ?? null;
-
-    chat.messages.push({ role: 'user', text: t('ai.fixRequest') });
-    chat.messages.push({ role: 'ai', text: t('ai.fixing'), isBuilding: true });
-    scrollChatToBottom();
-
-    try {
-      const mode = now.is3DMode ? '3d' : '2d';
-      const digest = now.hasModel && now.hasResults ? modelDigest(null) : '';
-      const ctx = now.hasModel ? { ...buildModelContext(modelStore), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
-      const currentSnap = now.hasModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
-      const { epoch } = chat.mark;
-      streamEpoch = epoch;
-      const resp = await answered(() => buildModel(
-        'Fix the solver issues in this model',
-        i18n.locale,
-        mode,
-        ctx,
-        currentSnap,
-        historyToSend(chat.history),
-        chat.lastSolverDiagnostics,
-        ac.signal,
-        { pro: now.inPro, onProgress: onStreamProgress },
-      ));
-      if (!resp) return;
-
-      chat.messages = chat.messages.filter(m => !m.isBuilding);
-      if (projectChanged(epoch)) return;
-
-      rememberExchange('Fix the solver issues', [], resp);
-      recordResponse(resp);
-
-      if (resp.building) {
-        showBuildingDraft(resp, t('ai.fixRequest'), balanceBefore);
-        return;
-      }
-      if (resp.generated) {
-        showGeneratedDraft(resp, t('ai.fixRequest'), balanceBefore);
-        return;
-      }
-
-      const snap = resp.snapshot;
-      const hasStructure = snap
-        && typeof snap === 'object'
-        && Array.isArray(snap.nodes) && (snap.nodes as unknown[]).length > 0
-        && Array.isArray(snap.elements) && (snap.elements as unknown[]).length > 0;
-
-      if (resp.scopeRefusal || !hasStructure) {
-        chat.messages.push({
-          role: 'ai',
-          text: resp.message || t('ai.couldNotFix'),
-          meta: resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined,
-        });
-        scrollChatToBottom();
-        return;
-      }
-
-      const validation = validateSnapshot(snap);
-      if (!validation.valid) {
-        chat.messages.push({ role: 'ai', text: resp.message || t('ai.fixedHasIssues') });
-        chat.messages.push({ role: 'system', tone: 'error', text: t('ai.validationFailed'), detail: validation.errors.join('\n') });
-        scrollChatToBottom();
-        return;
-      }
-
-      const normalizedSnap = normalizeSnapshotReleases(snap);
-
-      historyStore.pushState();
-      fastRebuild(normalizedSnap as unknown as ModelSnapshot);
-      chat.pendingDraft = normalizedSnap;
-      chat.lastSolverDiagnostics = [];
-
-      pushDraftMessage({
-        role: 'ai',
-        text: resp.message,
-        changeSummary: resp.changeSummary,
-        rawAiResponse: resp.rawAiResponse,
-        draft: normalizedSnap,
-        request: t('ai.fixRequest'),
-        assumptions: snapshotAssumptions(normalizedSnap, ''),
-        meta: resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined,
-      }, resp.meta, balanceBefore);
-      scrollChatToBottom();
-    } catch (e: any) {
-      chat.messages = chat.messages.filter(m => !m.isBuilding);
-      recordFailure(e);
-      if (e instanceof AiToolCallError) rememberFailure('Fix the solver issues', [], e);
-      if (e.name === 'AbortError') chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
-      else chat.messages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
-      aiTabs.announce(chat);
-      scrollChatToBottom();
-    } finally {
-      if (chat.shown) clearLivePreview();
-      chat.buildLoading = false;
-      chat.abortController = null;
-    }
   }
 
   function showBuildingDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
@@ -1308,73 +1080,6 @@
     }
   }
 
-  // ─── Review, in the chat ───
-
-  /** The app's review of the solved model, and the AI's reading of it when an AI is set up; solves first when there are no results. */
-  async function reviewTurn(text: string) {
-    if (chat.reviewing || chat.buildLoading || chat.pendingDraft || !now.hasModel) return;
-    chat.reviewing = true;
-    chat.justApplied = false;
-    examplesUi.dismissStart(chat.tabId);
-    chat.messages.push({ role: 'user', text: text || t('ai.chip.review') });
-    scrollChatToBottom();
-    try {
-      if (!now.hasResults) {
-        chat.messages.push({ role: 'system', tone: 'info', text: t('ai.review.solving') });
-        scrollChatToBottom();
-        const run = await chat.onScreen(() => solveNow());
-        if (!run) return;
-        const outcome = run.value;
-        if (!outcome.ok) {
-          chat.messages.push({ role: 'system', tone: 'error', text: t('ai.review.solveFailed'), detail: outcome.error });
-          return;
-        }
-      }
-      chat.messages.push({ role: 'ai', text: t('ai.review.intro'), ...(now.aiEnabled ? { aiReview: 'running' as const } : {}) });
-      const at = chat.messages.length - 1;
-      reviewInto(at);
-      if (now.aiEnabled) await aiReviewInto(at);
-    } finally {
-      chat.reviewing = false;
-      scrollChatToBottom();
-    }
-  }
-
-  async function aiReviewInto(index: number) {
-    const msg = chat.messages[index];
-    if (!msg) return;
-    msg.aiReview = 'running';
-    msg.aiReviewError = undefined;
-    try {
-      // The model concludes under the app's checks: told what they found, and never below their risk.
-      const senior = (await reviewsPending.get(msg)) ?? (msg.review && msg.review !== 'running' ? msg.review : undefined);
-      const items = senior?.items ?? [];
-      const context = checksContext(items);
-      // The model's own conclusion is kept as it came; the card raises it to the checks on hand
-      // whenever they change (a steel sheet read later, a correction), never at this moment only.
-      const read = await chat.onScreen(async () => {
-        if (!now.hasResults) await solveNow();
-        const results = now.is3DMode ? resultsStore.results3D : resultsStore.results;
-        if (!results) throw new Error(t('ai.noResults'));
-        return { artifact: buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), epoch: chat.mark.epoch };
-      });
-      if (!read) return;
-      const { artifact, epoch } = read.value;
-      const other = aiTabs.askingElsewhere(chat);
-      if (other !== null) throw new Error(tp('ai.tabs.asking', { name: other }));
-      const ac = new AbortController();
-      chat.reviewAbort = ac;
-      const answer = await aiTabs.ask(chat, () => reviewModel(artifact, i18n.locale, context || undefined, ac.signal));
-      aiTabs.announce(chat);
-      // Another project opened while the AI read this one: its reading is of a model no longer on hand.
-      if (chat.mark.epoch !== epoch) { msg.aiReview = null; msg.aiReviewError = t('ai.projectChanged'); return; }
-      msg.aiReview = answer;
-    } catch (e) {
-      msg.aiReview = null;
-      msg.aiReviewError = (e as Error)?.message || t('ai.unknownError');
-    }
-  }
-
   /** Lets go of the account's request the service still holds, which one cut on its way leaves behind. */
   async function releaseStuck(index: number) {
     const msg = chat.messages[index];
@@ -1406,24 +1111,42 @@
   }
 
   /** The person's words, or a leading /mode, sent where the mode says. */
-  function send(opts: { text?: string } = {}) {
-    const raw = (opts.text ?? chat.input).trim();
+  function send() {
+    if (chat.buildLoading || now.modelBusy || tray.pending > 0) return;
+    const raw = chat.input.trim();
     const slash = chat.pendingDraft ? null : slashMode(raw);
     const chosen = slash?.mode ?? chat.mode;
     const text = slash ? slash.rest : raw;
+    byHand = false;
     if (slash && !text && slash.mode !== 'review') {
       chat.mode = slash.mode;
-      if (opts.text === undefined) chat.input = '';
+      chat.input = '';
       return;
     }
     if (chosen !== 'review' && refusedByOtherTab()) return;
     if (chosen === 'review' && !chat.pendingDraft) {
-      if (opts.text === undefined) chat.input = '';
-      void reviewTurn(text);
+      chat.input = '';
+      if (!now.hasModel) { chat.messages.push({ role: 'user', text: text || t('ai.chip.review') }, { role: 'system', tone: 'info', text: t('ai.flow.nothingToReview') }); scrollChatToBottom(); return; }
+      void flow.review({ words: text });
       return;
     }
-    if (opts.text === undefined && !chat.buildLoading && !now.modelBusy && tray.pending === 0) chat.input = '';
-    void handleBuildSend({ text, intent: chat.pendingDraft || chosen === 'auto' || chosen === 'review' ? undefined : chosen });
+    if (text.length > MAX_MESSAGE_LENGTH) {
+      chat.buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
+      return;
+    }
+    if (!text && tray.items.length === 0) return;
+    chat.input = '';
+    void handleBuildSend({ text, images: tray.take(), intent: chat.pendingDraft || chosen === 'auto' || chosen === 'review' ? undefined : chosen });
+  }
+
+  /** Escape while something of the panel runs stops that and nothing else. */
+  function stopOnEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (chat.buildLoading) handleAbortBuild();
+    else if (chat.runNow || chat.reviewing) flow.cancel();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
   }
 
   /*
@@ -1539,20 +1262,27 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.comparison}
-              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={chat.comparing || chat.sizingIndex >= 0 || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              {#if outdated(msg) && msg.review !== 'running'}<p class="review-outdated" data-testid="senior-outdated">{t('ai.review.outdated')}</p>{/if}
-              <SeniorReviewCard review={msg.review} sizing={now.modelBusy} blocked={!!chat.pendingDraft || outdated(msg)} progress={chat.sizingIndex === i ? chat.sizingNow : ''} running={chat.sizingIndex === i} pro={uiStore.analysisMode === 'pro'} onVerify={() => verifySteel(i)} onSize={() => sizeSteel(i)} onCancel={() => steelSheets.cancel()} onAskFix={() => askFixReview(i)} />
+              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== modelKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
             {/if}
             {#if msg.aiReview !== undefined}
-              <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.reviewing || chat.buildLoading} onRerun={() => void aiReviewInto(i)} />
+              <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.busy} onRerun={() => void flow.readWithAi(msg)} />
             {/if}
             {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
               <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
             {/if}
             {#if msg.ask}
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !chat.buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
+            {/if}
+            {#if msg.scope}
+              <AiScopeCard spec={msg.scope.spec} chosen={msg.scope.chosen} active={!msg.scope.chosen && !chat.busy && i === lastScopeIndex} kept={chat.scope === 'modify' && i === lastScopeIndex} onChoose={(way) => chooseScope(i, way)} onAskAgain={() => (chat.scope = null)} />
+            {/if}
+            {#if msg.fromReviewed}<p class="starts-from" data-testid="ai-from-reviewed">{t('ai.flow.fromReviewed')}</p>
+            {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
+            {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
+              <AiFootprint footprint={msg.footprint} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} />
             {/if}
             {#if msg.draft}
               <AiDraftCard
@@ -1564,20 +1294,13 @@
                 editable={!!(msg.building || msg.generated) && !chat.buildLoading}
                 onRedraft={(edits) => handleRedraft(i, edits)}
                 onEditing={(v) => (editingDraft = v)}
-                onAskFix={(checks) => handleBuildSend({ text: t('ai.check.askFixMessage'), checks: [...checks, ...draftIssueLines().map(findingLine)] })}
               />
-            {/if}
-            {#if msg.rawAiResponse}
-              <details class="raw-response">
-                <summary>{t('ai.llmResponse')}</summary>
-                <pre>{msg.rawAiResponse}</pre>
-              </details>
             {/if}
             {#if msg.fate && !msg.draft}
               <div class="chat-meta" data-testid="ai-saved-fate">{t(`ai.draft.fate.${msg.fate}`)}</div>
             {/if}
-            {#if msg.meta && !msg.trust}
-              <div class="chat-meta">{msg.meta.modelUsed} · {msg.meta.latencyMs}ms · {msg.meta.tokens} tok</div>
+            {#if !msg.isBuilding && (msg.role !== 'system' || msg.retry)}
+              <AiMessageTools {msg} busy={chat.busy && !chat.pendingDraft} onRetry={msg.retry ? () => retry(i) : undefined} onEdit={msg.role === 'user' ? () => editMessage(i) : undefined} />
             {/if}
           </div>
         {/each}
@@ -1586,27 +1309,33 @@
         {/if}
       </div>
 
-      {#if chat.pendingDraft}
-        <div class="draft-actions">
-          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!now.aiEnabled || editingDraft || chat.buildLoading || chat.applying} data-testid="ai-apply">{t('pro.apply')}</button>
-          <button class="draft-btn draft-cancel" onclick={handleCancel} disabled={chat.buildLoading || chat.applying} data-testid="ai-discard">{t('ai.draft.discard')}</button>
-        </div>
-      {/if}
-
       <AiBuildStatus waiting={chat.buildLoading} phase={chat.streamPhase} counts={chat.streamCounts} startedAt={chat.buildStartedAt} />
       <div class="composer-area">
-        {#if !chat.pendingDraft && !chat.buildLoading && !chat.reviewing && chat.messages.length > 0 && (now.hasModel || (chat.justApplied && chat.lastSolverDiagnostics.length > 0))}
-          <div class="next-actions" data-testid="ai-next-actions">
-            {#if chat.justApplied && chat.lastSolverDiagnostics.length > 0}
-              <button type="button" class="next-chip fix-issues-btn" onclick={handleFixIssues} disabled={!now.aiEnabled}>
-                {chat.lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: chat.lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
-              </button>
-            {/if}
-            {#if now.hasModel}
-              <button type="button" class="next-chip" onclick={() => void reviewTurn('')} data-testid="ai-review-now">{now.hasResults ? t('ai.chip.review') : t('ai.chip.solveReview')}</button>
-            {/if}
-          </div>
+        {#if below && chat.messages.length}
+          <button type="button" class="to-end" onclick={toEnd} title={t('ai.msg.toEnd')} aria-label={t('ai.msg.toEnd')} data-testid="ai-to-end">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v9.5M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
         {/if}
+        <AiFlowBar
+          {steps}
+          now={chat.applying ? SOLVING : chat.runNow}
+          working={chat.reviewing}
+          keeps={chat.reviewing}
+          stale={chat.staleAsk && !chat.busy}
+          solved={now.hasResults}
+          pending={chat.pendingDraft ? {
+            applyDisabled: !now.aiEnabled || editingDraft || chat.buildLoading,
+            discardDisabled: chat.buildLoading,
+            toFix: editingDraft ? 0 : draftToFix.reduce((n, f) => n + f.count, 0),
+            onApply: () => void handleApply(),
+            onDiscard: handleCancel,
+            onFix: () => void handleBuildSend({ text: t('ai.check.askFixMessage'), checks: [...draftToFix, ...draftIssueLines()].map(findingLine) }),
+          } : null}
+          onStep={step}
+          onContinue={() => flow.fixReviewed()}
+          onReviewAgain={() => void flow.review()}
+          onCancel={chat.applying ? undefined : () => flow.cancel()}
+        />
         {#if readsPlans && !chat.pendingDraft && !chat.buildLoading && (chat.planFiles.length > 0 || chat.messages.length === 0 || planReading.reading)}
           <div class="plan-offer" data-testid="ai-plan-offer">
             <span>{chat.planFiles.length ? t('planRead.offer.files') : planReading.reading ? t('planRead.offer.open') : t('planRead.offer.start')}</span>
@@ -1618,9 +1347,11 @@
           <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
         {/if}
         <AiComposer
+          bind:this={composer}
           bind:value={chat.input}
           bind:mode={chat.mode}
           placeholder={chat.pendingDraft ? t('ai.draft.correctPlaceholder') : t('ai.composer.placeholder')}
+          hint={uiStore.isMobile ? (chat.pendingDraft ? t('ai.draft.correctShort') : t('ai.composer.short')) : undefined}
           disabled={!now.aiEnabled || chat.buildLoading || editingDraft || now.modelBusy}
           canSend={now.aiEnabled && (!!chat.input.trim() || tray.items.length > 0) && tray.pending === 0 && !editingDraft && !now.modelBusy}
           loading={chat.buildLoading}
@@ -1638,7 +1369,6 @@
 </svelte:element>
 
 <style>
-  .review-outdated { margin: 0 0 4px; font-size: 0.68rem; color: var(--st-text-2); }
   .plan-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0.35rem 0.5rem; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
   .plan-offer .next-chip { flex: none; }
   .release-btn { align-self: flex-start; margin-top: 0.35rem; }
@@ -1741,8 +1471,8 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .error-box {
-    background: color-mix(in srgb, var(--st-accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--st-accent) 40%, transparent);
+    background: var(--st-danger-bg);
+    border: 1px solid color-mix(in srgb, var(--st-danger) 40%, transparent);
     border-radius: 4px;
     padding: 0.5rem 0.6rem;
     color: var(--st-text-2);
@@ -1907,69 +1637,12 @@
     font-weight: 500;
   }
 
-  .raw-response {
-    font-size: 0.6rem;
-    color: var(--st-text-3);
-    padding: 0.15rem 0.2rem;
-  }
-  .raw-response summary {
-    cursor: pointer;
-    user-select: none;
-  }
-  .raw-response pre {
-    margin: 0.25rem 0 0;
-    padding: 0.4rem;
-    background: var(--st-surface-2);
-    border-radius: 4px;
-    white-space: pre-wrap;
-    word-break: break-all;
-    font-size: 0.55rem;
-    max-height: 200px;
-    overflow-y: auto;
-  }
-
   .chat-meta {
     color: var(--st-text-3);
     font-size: 0.58rem;
     padding: 0 0.2rem;
   }
 
-
-  /* ─── Draft actions (Apply / Retry / Cancel) ─── */
-  .draft-actions {
-    display: flex;
-    gap: 0.4rem;
-    padding: 0.45rem 0.75rem;
-    border-top: 1px solid var(--st-hair);
-    flex-shrink: 0;
-  }
-
-  .draft-btn {
-    flex: 1;
-    padding: 0.4rem 0;
-    border: 1px solid;
-    border-radius: 5px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  .draft-apply {
-    flex: 1.4;
-    background: var(--st-accent-fill);
-    border-color: var(--st-accent-fill);
-    color: var(--st-text-on-accent);
-  }
-  .draft-apply:hover:not(:disabled) { background: var(--st-accent-fill-hover); border-color: var(--st-accent-fill-hover); }
-
-  .draft-cancel {
-    background: none;
-    border-color: var(--st-hair-strong);
-    color: var(--st-text-2);
-  }
-  .draft-cancel:hover:not(:disabled) { color: var(--st-text); border-color: var(--st-text-3); }
-  .draft-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .build-container.dragging { outline: 2px dashed var(--st-accent); outline-offset: -4px; }
   .chat-images { display: flex; flex-wrap: wrap; gap: 4px; max-width: 90%; justify-content: flex-end; }
@@ -1978,7 +1651,12 @@
 
   .selection-chip { margin: 0 0 0.3rem; font-size: 0.64rem; color: var(--st-text-2); }
 
+  .starts-from { margin: 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
+  .to-end { position: absolute; right: 14px; bottom: calc(100% + 10px); z-index: 5; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; box-shadow: 0 2px 8px color-mix(in srgb, var(--st-bg) 60%, transparent); }
+  .to-end:hover { color: var(--st-text); background: var(--st-surface-3); }
+
   .composer-area {
+    position: relative;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -1986,7 +1664,6 @@
     padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--st-hair);
   }
-  .next-actions { display: flex; flex-wrap: wrap; gap: 6px; }
   .next-chip {
     min-height: 28px;
     padding: 4px 11px;
@@ -2000,7 +1677,6 @@
   }
   .next-chip:hover:not(:disabled) { background: var(--st-surface-2); border-color: var(--st-interactive); }
   .next-chip:disabled { opacity: 0.45; cursor: not-allowed; }
-  .next-chip.fix-issues-btn { color: var(--st-warn); border-color: color-mix(in srgb, var(--st-warn) 45%, transparent); }
 
   /* The phone's sheet: one conversation to read and one row to write in, at sizes a thumb and an eye can use. */
   @media (max-width: 767px) {
@@ -2010,7 +1686,7 @@
     .chat-ai .chat-bubble { padding: 0; }
     .chat-msg > :global(:is(.ask-card, .draft-card, .senior, .ai-review, .knowledge, .compare)) { zoom: 1.18; }
     .chat-status { font-size: 0.8rem; }
-    .change-summary, .chat-meta, .selection-chip, .raw-response { font-size: 0.75rem; }
+    .change-summary, .chat-meta, .selection-chip { font-size: 0.75rem; }
     .chat-empty { flex: none; margin: auto 0; padding: 4px 0; }
     .chat-empty-mark { display: none; }
     .chat-empty-title { font-size: 0.95rem; }
@@ -2018,11 +1694,9 @@
     .chat-empty-chips { max-width: none; gap: 6px; margin-top: 6px; }
     .chat-chip { min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; line-height: 1.35; }
     .composer-area { gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
-    .next-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 0 10px; }
+    .to-end { width: 40px; height: 40px; }
+    .starts-from { font-size: 0.78rem; }
     .next-chip { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 20px; font-size: 0.82rem; }
     .plan-offer { margin: 0; padding: 4px 6px 4px 10px; font-size: 0.78rem; }
-    .draft-actions { gap: 8px; padding: 8px 10px 0; }
-    .draft-btn { min-height: 44px; border-radius: 10px; font-size: 0.88rem; }
-    .draft-actions ~ .composer-area { border-top: 0; }
   }
 </style>

@@ -3,7 +3,7 @@ import { hostMembers, hostNodes } from './apply-members';
 import { COMBINATION, type Field, LOAD_CASE, LOADS, type LoadType, SHELL, SUPPORT, supportTypesOf } from './fields';
 import { complete, type Context, patch, type Read, readFields } from './read-fields';
 import { casesOf, combosOf, pickShells, type ShellRef, type Where } from './select';
-import { append, type Data, entries, idOf, type LoadEntry, minus, nextIn, nextLoad, nextOf, nextShell, nodeMap, size } from './snap';
+import { append, type Data, entries, idOf, type LoadEntry, minus, nextIn, nextLoad, nextRow, nextShell, nodeMap, size } from './snap';
 
 const PLANE_LOADS = ['nodal', 'distributed', 'pointOnElement', 'thermal'] as const satisfies readonly LoadType[];
 const SPACE_LOADS = ['nodal3d', 'distributed3d', 'pointOnElement3d', 'surface3d', 'thermalQuad3d', 'prestress3d', 'displacement3d', 'thermal'] as const satisfies readonly LoadType[];
@@ -49,6 +49,10 @@ function checkOnMember(data: Data, L: number | undefined, at: string): void {
   if (data.a !== undefined && data.b !== undefined && Number(data.a) >= Number(data.b)) throw new AiActionError(`${at}: a must be before b`);
 }
 
+/** A load with the same value all along its member. */
+const evenAlong = (type: LoadType, load: Data) => type === 'thermal'
+  || (type.startsWith('distributed') && load.a === undefined && load.b === undefined && ['q', 'qX', 'qY', 'qZ'].every((k) => (load[`${k}I`] ?? 0) === (load[`${k}J`] ?? 0)));
+
 export function addLoads(ctx: Context, where: Where | null, data: Data, at: string): void {
   const { type, node, member, shell, ...given } = data;
   const types = loadTypesOf(ctx.space);
@@ -58,7 +62,7 @@ export function addLoads(ctx: Context, where: Where | null, data: Data, at: stri
   const host = NODE_LOADS.includes(kind) ? 'nodeId' : SHELL_LOADS.includes(kind) ? 'quadId' : 'elementId';
   const whole = complete(table, { ...fields, caseId: fields.caseId ?? ctx.refs.firstCase() }, at);
   const on = host === 'nodeId' ? hostNodes(ctx, where, node, at).map((id) => ({ nodeId: id }))
-    : host === 'elementId' ? hostMembers(ctx, where, member, at).map((id) => ({ elementId: id }))
+    : host === 'elementId' ? hostMembers(ctx, where, member, at, evenAlong(kind, whole)).map((id) => ({ elementId: id }))
       : pickShells(ctx.snap, shell !== undefined ? { ids: [idOf(shell)] } : where ?? {}).map((s) => ({ quadId: s.id, ...(s.key === 'plates' ? { on: 'plate' } : {}) }));
   if (!on.length) throw new AiActionError(`${at}: where matches no ${host === 'nodeId' ? 'node' : host === 'elementId' ? 'member' : 'shell'} to load`);
   const long = host === 'elementId' ? lengths(ctx) : null;
@@ -100,7 +104,7 @@ export function addRow(ctx: Context, key: Rows, data: Data, at: string): void {
   const { fields } = readRow(ctx, key, data, at);
   const whole = complete(TABLE[key], fields, at);
   refuseTwin(ctx, key, whole.name, undefined, at);
-  const id = nextOf(rowsOf(ctx, key).map(([i]) => i));
+  const id = nextRow(ctx.snap, key, rowsOf(ctx, key).map(([i]) => i));
   ctx.snap[key] = [...((ctx.snap[key] as unknown[]) ?? []), { ...whole, id }];
 }
 export function setRows(ctx: Context, key: Rows, ids: readonly number[], data: Data, at: string): void {

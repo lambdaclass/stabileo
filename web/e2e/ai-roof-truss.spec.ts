@@ -67,7 +67,9 @@ test.describe('@slow A roof truss from the chat', () => {
     await page.getByTestId('ai-review-now').click();
     const review = page.getByTestId('ai-senior-review').last();
     await expect(review).toBeVisible({ timeout: 60_000 });
-    await expect(review.getByTestId('senior-steel-unchecked')).toBeVisible();
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
+    await expect(review.locator('[data-testid^="senior-steel-"]').first()).toBeAttached();
+    await page.getByTestId('ai-read-results').click();
     await expect(page.getByTestId('ai-review-card').last().locator('.risk')).toBeVisible({ timeout: 30_000 });
   });
 });

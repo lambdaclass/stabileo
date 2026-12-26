@@ -5,9 +5,9 @@ import { historyStore, resultsStore, uiStore } from '../../store';
 import { showDiagram } from '../../store/view-mode';
 import { showStressMap } from '../../store/result-view';
 import { bool, int, num, oneOf, text } from '../capabilities/changes/kinds';
-import { pickMembers, pickNodes, pickShells, type Where } from '../capabilities/changes/select';
+import type { Where } from '../capabilities/changes/select';
 import { caseNamed, comboNamed, loadChoices } from './loads-named';
-import { snapshotNow, WHERE } from './where';
+import { picked, WHERE } from './where';
 import type { AppCommand, CommandEnd } from './types';
 
 const DONE: CommandEnd = { ok: true };
@@ -49,10 +49,7 @@ function showResults({ diagram, loads, scale }: Readonly<Record<string, unknown>
 }
 
 function select({ where }: Readonly<Record<string, unknown>>): CommandEnd {
-  const w = where as Where, snap = snapshotNow(), space = uiStore.is3DWorkspace;
-  const byNode = w.nodes !== undefined || w.supported !== undefined;
-  const members = byNode ? [] : pickMembers(snap, w, space), nodes = byNode ? pickNodes(snap, w) : [];
-  const shells = byNode || !space || w.part !== undefined || w.section !== undefined || w.ids !== undefined ? [] : pickShells(snap, w).map((s) => `${s.key === 'plates' ? 'p' : 'q'}${s.id}`);
+  const { members, nodes, quads, plates } = picked(where as Where), shells = [...quads.map((id) => `q${id}`), ...plates.map((id) => `p${id}`)];
   if (!members.length && !nodes.length && !shells.length) return { ok: false, error: t('ai.app.nothingThere') };
   uiStore.currentTool = 'select';
   uiStore.setSelection(new Set(nodes), new Set(members), true, new Set(shells));
