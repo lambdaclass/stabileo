@@ -208,7 +208,7 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'bnbc2020-basis', role: 'basis', edition: '2020', nameKey: 'regulations.name.bnbc', family: 'bangladesh', ...foreignLoadStatus(false) },
   { adapterId: 'bnbc2020-loads', role: 'loads', edition: '2020', nameKey: 'regulations.name.bnbcLoads', family: 'bangladesh', ...foreignLoadStatus(true) },
   { adapterId: 'bnbc2020-wind', role: 'wind', edition: '2020', nameKey: 'regulations.name.bnbcWind', family: 'bangladesh', ...foreignLoadStatus(true) },
-  { adapterId: 'bnbc2020-seismic', role: 'seismic', edition: '2020', nameKey: 'regulations.name.bnbcSeismic', family: 'bangladesh', ...foreignLoadStatus(true) },
+  { adapterId: 'bnbc2020-seismic', role: 'seismic', edition: '2020', nameKey: 'regulations.name.bnbcSeismic', family: 'bangladesh', ...foreignLoadStatus(true, true) },
 ];
 
 /**
