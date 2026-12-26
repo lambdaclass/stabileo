@@ -5,9 +5,11 @@ function parentForces(m: VariableMember, byId: Map<number, ElementForces3D>, dis
   const fs = m.pieces.map((p) => byId.get(p.id));
   if (fs.some((f) => !f)) return null;
   const first = fs[0]!, last = fs[fs.length - 1]!;
-  const shift = <T extends { a: number }>(list: T[] | undefined, x0: number): T[] => (list ?? []).map((l) => ({ ...l, a: l.a + x0 }));
+  // The engine refuses a load that ends one rounding past the member.
+  const on = (x: number) => Math.min(x, m.length);
+  const shift = <T extends { a: number }>(list: T[] | undefined, x0: number): T[] => (list ?? []).map((l) => ({ ...l, a: on(l.a + x0) }));
   const shiftD = (list: Array<{ qI: number; qJ: number; a: number; b: number }> | undefined, x0: number) =>
-    (list ?? []).map((l) => ({ ...l, a: l.a + x0, b: l.b + x0 }));
+    (list ?? []).map((l) => ({ ...l, a: on(l.a + x0), b: on(l.b + x0) }));
   const pieces: ResultPiece[] = m.pieces.map((p, k) => ({
     x0: p.x0, x1: p.x1, sectionId: p.sectionId, forces: fs[k]!, ...(p.ei ? { ei: p.ei } : {}),
     ...(disp.get(p.nodeI) ? { dI: disp.get(p.nodeI) } : {}), ...(disp.get(p.nodeJ) ? { dJ: disp.get(p.nodeJ) } : {}),

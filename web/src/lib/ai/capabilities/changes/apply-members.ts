@@ -28,19 +28,19 @@ function settle(ctx: Context, row: Data): void {
 const VARYING = ['taper', 'stepped'] as const;
 
 /** How the section changes along the members, taken out of what a change writes: from I to J for one member, along the whole beam or column for several. */
-function varying(ctx: Context, read: Read, at: string): ((ids: readonly number[]) => void) | null {
+function varying(ctx: Context, read: Read, at: string): ((ids: readonly number[]) => number[]) | null {
   const { taper, stepped } = read.rest, far = read.fields.variableSection as number | undefined;
   delete read.fields.variableSection;
   const given = [taper !== undefined && 'taper', stepped !== undefined && 'stepped', far !== undefined && 'section_j'].filter(Boolean);
   if (given.length > 1) throw new AiActionError(`${at} takes one of ${given.join(', ')}`);
   if (!given.length) return null;
   const material = read.fields.materialId as number | undefined;
-  const note = (done: Tapered) => { ctx.tapered.runs += done.runs; ctx.tapered.plates ||= done.plates; };
+  const note = (done: Tapered) => { ctx.tapered.runs += done.runs; ctx.tapered.plates ||= done.plates; return done.members; };
   if (stepped !== undefined) return (ids) => note(stepMembers(ctx, ids, stepped, `${at}.stepped`, material));
   if (taper !== undefined) { const t = readTaper(taper, `${at}.taper`); return (ids) => note(taperMembers(ctx, ids, t, `${at}.taper`, material)); }
   return (ids) => {
     const one = ids.length === 1 ? rowsById(ctx, 'elements').get(ids[0]!)! : undefined;
-    note(taperMembers(ctx, ids, { stations: [{ at: 0, section: {} }, { at: 1, section: { section: far! } }], ...(one ? { from: nodeMap(ctx.snap).get(idOf(one.nodeI))! } : {}) }, `${at}.section_j`, material));
+    return note(taperMembers(ctx, ids, { stations: [{ at: 0, section: {} }, { at: 1, section: { section: far! } }], ...(one ? { from: nodeMap(ctx.snap).get(idOf(one.nodeI))! } : {}) }, `${at}.section_j`, material));
   };
 }
 
@@ -144,7 +144,7 @@ export function replaceMembersBy(ctx: Context, ids: readonly number[], data: Dat
   }
   const rows = rowsById(ctx, 'elements');
   for (const id of done.made) Object.assign(rows.get(id)!, others);
-  vary?.(done.made);
+  if (vary) done.made = vary(done.made);
   if (done.ties || roofed(done.made, was)) holdFlanges(ctx, done.made);
   return done;
 }

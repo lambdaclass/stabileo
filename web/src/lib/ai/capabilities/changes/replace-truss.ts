@@ -58,7 +58,7 @@ export function replaceTruss(snap: Json, ids: readonly number[], beam: Beam, how
       const climb = postsUp(n, rows, at, onBeam, up, rise), as = { sectionId: idOf(column[1].sectionId), materialId: idOf(column[1].materialId) };
       stays.add(n);
       if (climb) for (const id of climb) { posts.add(id); makeBeam(rows.get(id)!, as); for (const k of nodesOf([id])) stays.add(k); }
-      else { const id = nextIn(snap, 'elements'), head = over(p); append(snap, 'elements', [id, { id, type: 'frame', nodeI: n, nodeJ: head, ...as }]); }
+      else { const head = over(p), id = nextIn(snap, 'elements'); append(snap, 'elements', [id, { id, type: 'frame', nodeI: n, nodeJ: head, ...as }]); }
       continue;
     }
     const hung = here.filter(([, e]) => !TIE(e));

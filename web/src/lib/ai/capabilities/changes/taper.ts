@@ -16,7 +16,7 @@ const MAX_STEPS = 50;
 
 /** How a section is asked to change along a line of members. */
 export interface Taper { stations: Array<{ at: number; section: unknown }>; steps?: number; from?: P3 }
-export interface Tapered { runs: number; plates: boolean }
+export interface Tapered { runs: number; plates: boolean; members: number[] }
 
 export const TAPER_DOC = 'taper: a section that changes along the whole beam or column, whatever members it is cut into. {stations: [{at: 0, …}, {at: 1, …}]}, at being the fraction of its length from its start, and each station a section (a name, or a definition) or only the dimensions that change from the one it has, in metres ({at: 0, h: 0.7}, {at: 1, h: 0.35}); more stations between make a haunch ({at: 0, h: 0.8}, {at: 0.15, h: 0.4}, {at: 1, h: 0.4}) or a beam deep at both ends. A column starts at its base, a rafter at its eave, a cantilever where it is held, a level beam at its end of least x; from: [x, y, z] starts it at the end nearest that point. A rolled I or H becomes the welded one of its own plates, which is how a tapered member is made. steps: n makes n lengths of constant section instead, each the shallower of its ends, which the steel sheet can check member by member'
   + '. stepped: [sections] gives equal lengths of constant section in order from the start, as three rolled profiles in a row';
@@ -126,36 +126,54 @@ function framesOnly(ctx: Context, ids: readonly number[], at: string): void {
   if (slack) throw new AiActionError(`${at}: member ${slack[0]} carries axial force only, so its section does not vary; give it type: "frame" and behaviour: null first, or for a roof truss put a solid-web rafter in its place: {"do": "replace", "what": "member", "where": {"part": "truss"}, "data": {"taper": …}}`);
 }
 
+/** An overhang this short beside the beam it goes on from, as that of a roof past its columns to the eave line, keeps the section the beam has over the support. */
+const STUB = 0.1;
+
+/** The beams and columns, and the short overhangs each carries: the run and whether it is at its far end. */
+function withStubs(runs: readonly Run[]): Array<{ run: Run; stubs: Array<{ run: Run; far: boolean }> }> {
+  const of = new Map<Run, { host: Run; far: boolean }>(), ends = (r: Run) => [r.nodes[0]!, r.nodes.at(-1)!];
+  for (const s of runs) {
+    const beside = runs.filter((r) => r !== s && ends(r).some((n) => ends(s).includes(n)));
+    const [host] = beside;
+    if (beside.length === 1 && !host!.crown && s.length < STUB * host!.length) of.set(s, { host: host!, far: !ends(s).includes(host!.nodes[0]!) });
+  }
+  return runs.filter((r) => !of.has(r)).map((run) => ({ run, stubs: [...of].filter(([, o]) => o.host === run).map(([s, o]) => ({ run: s, far: o.far })) }));
+}
+const idsOf = (all: ReturnType<typeof withStubs>) => all.flatMap(({ run, stubs }) => [run, ...stubs.map((s) => s.run)]).flatMap((r) => r.members.map((m) => m.id));
+
 /** Gives the members of every beam or column among `ids` a section that changes along the whole of it. */
 export function taperMembers(ctx: Context, ids: readonly number[], taper: Taper, at: string, materialId?: number): Tapered {
   framesOnly(ctx, ids, at);
-  const runs = memberRuns(ctx.snap, ids, ctx.space, taper.from), n = taper.steps;
+  const runs = withStubs(memberRuns(ctx.snap, ids, ctx.space, taper.from)), n = taper.steps;
   let plates = false;
-  for (const run of runs) {
+  for (const { run, stubs } of runs) {
     const { stations, plates: made } = blended(ctx, taper, presentShape(ctx, run), at);
     plates ||= made;
     if (run.crown) { write(ctx, run, () => [stations.at(-1)!.section, stations.at(-1)!.section], materialId); continue; }
     cutAt(ctx, run, n ? Array.from({ length: n - 1 }, (_, k) => (k + 1) / n) : stations.slice(1, -1).map((s) => s.at));
     const own = onNodes(run, stations), section = (t: number) => sectionAlong(own, t, ROUND_M)!;
-    write(ctx, run, n ? (t0, t1) => {
-      const k = Math.min(n - 1, Math.floor(((t0 + t1) / 2) * n)), p = section(k / n), q = section((k + 1) / n), least = q.a < p.a ? q : p;
+    const step = (t: number): [MemberShape, MemberShape] => {
+      const k = Math.min(n! - 1, Math.floor(t * n!)), p = section(k / n!), q = section((k + 1) / n!), least = q.a < p.a ? q : p;
       return [least, least];
-    } : (t0, t1) => [section(t0), section(t1)], materialId);
+    };
+    write(ctx, run, n ? (t0, t1) => step((t0 + t1) / 2) : (t0, t1) => [section(t0), section(t1)], materialId);
+    for (const s of stubs) write(ctx, s.run, () => (n ? step(s.far ? 1 : 0) : [section(s.far ? 1 : 0), section(s.far ? 1 : 0)]), materialId);
   }
-  return { runs: runs.length, plates };
+  return { runs: runs.length, plates, members: idsOf(runs) };
 }
 
 /** Equal lengths of constant section along every beam or column among `ids`, in order from its start. */
 export function stepMembers(ctx: Context, ids: readonly number[], raw: unknown, at: string, materialId?: number): Tapered {
   if (!Array.isArray(raw) || raw.length < 2 || raw.length > MAX_STEPS) throw new AiActionError(`${at} must be a list of 2 to ${MAX_STEPS} sections, in order from the start`);
   framesOnly(ctx, ids, at);
-  const runs = memberRuns(ctx.snap, ids, ctx.space), n = raw.length;
-  for (const run of runs) {
+  const runs = withStubs(memberRuns(ctx.snap, ids, ctx.space)), n = raw.length;
+  for (const { run, stubs } of runs) {
     const present = presentShape(ctx, run);
     const sections = raw.map((s, k) => stationShape(ctx, { section: s }, present, `${at}[${k}]`));
     if (run.crown) { write(ctx, run, () => [sections.at(-1)!, sections.at(-1)!], materialId); continue; }
     cutAt(ctx, run, Array.from({ length: n - 1 }, (_, k) => (k + 1) / n));
     write(ctx, run, (t0, t1) => { const s = sections[Math.min(n - 1, Math.floor(((t0 + t1) / 2) * n))]!; return [s, s]; }, materialId);
+    for (const s of stubs) { const over = sections[s.far ? n - 1 : 0]!; write(ctx, s.run, () => [over, over], materialId); }
   }
-  return { runs: runs.length, plates: false };
+  return { runs: runs.length, plates: false, members: idsOf(runs) };
 }

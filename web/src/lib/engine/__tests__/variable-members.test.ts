@@ -99,6 +99,24 @@ describe('variable-section members', () => {
     expect(total).toBeCloseTo(-2 * L, 9);
   });
 
+  it('no load of a piece ends past the member, whatever the rounding of its length and pieces', () => {
+    const past: string[] = [];
+    for (const segments of [2, 3, 5, 7, 12]) for (let k = 0; k < 24; k++) {
+      modelStore.clear();
+      const dx = 1 + 0.37 * k, dz = 0.1 + 0.043 * k;
+      const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(dx, 0, dz), e = modelStore.addElement(a, b, 'frame');
+      modelStore.updateElement(e, { sectionId: rect(H0), variableSection: { sectionJ: rect(H1), segments } } as never);
+      modelStore.addSupport(a, 'fixed3d');
+      modelStore.addDistributedLoad3D(e, 0, 0, -3, -3);
+      const r = modelStore.solve3D(false, false, true);
+      if (!r || typeof r === 'string') throw new Error(String(r));
+      const f = r.elementForces[0]!;
+      for (const l of [...f.distributedLoadsY, ...f.distributedLoadsZ]) if (l.a < 0 || l.b > f.length || l.b < l.a) past.push(`${segments} pieces, ${f.length} m: [${l.a}, ${l.b}]`);
+      expect(f.distributedLoadsZ.reduce((q, l) => q + ((l.qI + l.qJ) / 2) * (l.b - l.a), 0)).toBeCloseTo(-3 * f.length, 6);
+    }
+    expect(past).toEqual([]);
+  });
+
   it('combinations and their envelope come back as one member', () => {
     const { b, e } = cantilever();
     const lc = modelStore.model.loadCases[0]!.id;
