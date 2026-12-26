@@ -393,7 +393,7 @@ function check(root, paths) {
 
 const root = process.argv[2] === '--root' ? resolve(process.argv[3]) : repo;
 const paths = root === repo
-  ? [...new Set(execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--'], { cwd: root })
+  ? [...new Set(execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--'], { cwd: root, maxBuffer: 64 * 1024 * 1024 })
     .toString().split('\0').filter(Boolean))]
   : walk(root);
 const problems = check(root, paths);
