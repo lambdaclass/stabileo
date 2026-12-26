@@ -12,7 +12,10 @@
   import { t, tp } from '../../../lib/i18n';
   import { alignByPoints, copyUnderlayTo, editUnderlay, removeUnderlay, replaceUnderlayDrawing } from '../../../lib/store/underlays';
   import { modelStore } from '../../../lib/store';
-  import { parseCadDxf, cadImportProblem } from '../../../lib/cad/parse';
+  import { cadImportProblem, coreBBox, suggestUnitFromExtent, typicalEntitySize } from '../../../lib/cad/parse';
+  import { readCadFile, cadReadFailureKey } from '../../../lib/cad/read-file';
+  import { drawnLayers } from '../../../lib/cad/flatten';
+  import { CAD_UNIT_KEY } from '../../../lib/cad/types';
   import type { Underlay } from '../../../lib/model/underlay';
   import type { Level } from '../../../lib/model/grid';
   import UnderlayConvertDialog from './UnderlayConvertDialog.svelte';
@@ -56,11 +59,22 @@
       ? tp('underlay.scaleMismatch', { pct: (r.scaleMismatch * 100).toFixed(1) })
       : t('underlay.aligned');
   }
+  let replacing = 0;
+  /** The template keeps the unit it was laid in; a new drawing whose size says otherwise is told, not rescaled. */
   async function replace(f: File) {
-    const d = parseCadDxf(await f.text(), f.name);
+    const token = ++replacing;
+    message = tp('cad.read.reading', { name: f.name });
+    let r: Awaited<ReturnType<typeof readCadFile>>;
+    try { r = await readCadFile(f); } catch { return; }
+    if (token !== replacing) return;
+    if (!r.ok) { message = t(cadReadFailureKey(r.failure)); return; }
+    const d = r.doc;
     if (cadImportProblem(d)) { message = t('cad.parseError'); return; }
-    const layers = d.layers.filter((l) => !l.hidden && l.total > 0).map((l) => l.name);
-    message = replaceUnderlayDrawing(u.id, d, { unit: u.unit ?? 'm', layers, source: f.name }) ? t('underlay.replaced') : t('underlay.lockedRefused');
+    const kept = u.unit ?? 'm';
+    const layers = drawnLayers(d);
+    if (!replaceUnderlayDrawing(u.id, d, { unit: kept, layers, source: f.name })) { message = t('underlay.lockedRefused'); return; }
+    const other = suggestUnitFromExtent(coreBBox(d), kept, typicalEntitySize(d));
+    message = other ? `${t('underlay.replaced')} ${tp('underlay.otherUnit', { kept: t(CAD_UNIT_KEY[kept]), other: t(CAD_UNIT_KEY[other.suggested]) })}` : t('underlay.replaced');
   }
   let useOn = $state<string[]>([]);
   function copyTo() {
@@ -130,7 +144,7 @@
     <div class="pk-row">
       <label class="pk-btn ul-file" class:disabled={u.locked}>
         {t('underlay.replace')}
-        <input type="file" accept=".dxf" disabled={u.locked} onchange={(e) => { const input = e.currentTarget as HTMLInputElement; const f = input.files?.[0]; if (f) void replace(f); input.value = ''; }} />
+        <input type="file" accept=".dxf,.dwg" disabled={u.locked} onchange={(e) => { const input = e.currentTarget as HTMLInputElement; const f = input.files?.[0]; if (f) void replace(f); input.value = ''; }} />
       </label>
       <button class="pk-btn" disabled={!u.shapes?.length} onclick={() => (convertOpen = true)} data-testid="underlay-convert-{u.name}">{t('underlay.convert')}…</button>
     </div>

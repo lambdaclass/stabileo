@@ -8,10 +8,12 @@
   import { fragmentFromSnapshot } from '../lib/model/edit/fragment-code';
   import { placementStore } from '../lib/store/placement.svelte';
   import { t, tp } from '../lib/i18n';
-  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem } from '../lib/cad/parse';
+  import { suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem, unsupportedFileKind } from '../lib/cad/parse';
+  import { readCadFile, cadReadFailureKey, type CadRead } from '../lib/cad/read-file';
   import { organizeImported } from '../lib/model/building/organize-import';
   import { meshSettingsValid } from '../lib/cad/draft';
   import { suggestLayerMappings, extractArchPlan } from '../lib/cad/classify';
+  import { flatDocument } from '../lib/cad/flatten';
   import {
     drawCadPreview, drawSemanticPreview, planBBox, ROLE_COLORS,
     fitView, zoomAround, panView, screenToWorld, type PreviewView,
@@ -25,7 +27,7 @@
   import { buildStabileoTemplateDxf } from '../lib/cad/template';
   import { parseScheduleRow } from '../lib/cad/specs';
   import {
-    LAYER_ROLES, CONCRETE_GRADES, CAD_UNIT_SCALE,
+    LAYER_ROLES, CONCRETE_GRADES, CAD_UNIT_SCALE, CAD_UNITS, CAD_UNIT_KEY,
     type CadDocument, type CadUnit, type LayerMapping, type LayerRole,
     type ConcreteGrade, type RcDraftAssumptions, type RcDraftResult,
     type SectionScheduleEntry,
@@ -116,49 +118,73 @@
 
   let fileInput = $state<HTMLInputElement | null>(null);
 
-  /** Parse a DXF file into the wizard state (shared by the prop path and the
-   *  in-wizard "Open DXF file" button). */
-  function loadFile(f: File): void {
-    fileName = f.name;
-    levelsPrefilled = false;
-    const kind = unsupportedFileKind(f.name);
-    if (kind) {
-      doc = null;
-      error = t(`cad.unsupported.${kind}`);
+  let reading = $state<{ name: string } | null>(null);
+  let readAbort: AbortController | null = null;
+  let readToken = 0;
+  /** A file that could not be read while another one stays open in the wizard. */
+  let loadNotice = $state<string | null>(null);
+
+  function problemText(parsed: CadDocument, problem: NonNullable<ReturnType<typeof cadImportProblem>>): string {
+    return problem === 'allMalformed'
+      ? t('cad.allMalformed').replace('{list}', Object.entries(parsed.malformed).map(([type, n]) => `${n} × ${type}`).join(', '))
+      : t(problem === 'parseError' ? 'cad.parseError' : 'cad.emptyFile');
+  }
+
+  /** Read a DXF or DWG into the wizard state (the prop path and the in-wizard button). Only the
+   *  latest file counts, and a file that cannot be read leaves the one already open as it was. */
+  async function loadFile(f: File): Promise<void> {
+    readAbort?.abort();
+    const token = ++readToken;
+    const ac = new AbortController();
+    readAbort = ac;
+    reading = { name: f.name };
+    loadNotice = null;
+    let r: CadRead;
+    try {
+      r = await readCadFile(f, { signal: ac.signal });
+    } catch {
+      if (token === readToken) reading = null;
+      return;
+    } finally {
+      if (readAbort === ac) readAbort = null;
+    }
+    if (token !== readToken) return;
+    reading = null;
+    const keep = doc !== null && !error;
+    const refuse = (message: string, parsed: CadDocument | null) => {
+      if (keep) { loadNotice = tp('cad.read.keptPrevious', { name: f.name, reason: message, kept: fileName }); return; }
+      fileName = f.name; doc = parsed; error = message;
+    };
+    if (!r.ok) {
+      const named = unsupportedFileKind(f.name);
+      refuse(t(r.failure === 'notCad' && named ? `cad.unsupported.${named}` : cadReadFailureKey(r.failure)), null);
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const text = reader.result as string;
-        const parsed = parseCadDxf(text, f.name);
-        const problem = cadImportProblem(parsed);
-        if (problem) {
-          doc = parsed;
-          error = problem === 'allMalformed'
-            ? t('cad.allMalformed').replace('{list}',
-              Object.entries(parsed.malformed).map(([type, n]) => `${n} × ${type}`).join(', '))
-            : t(problem === 'parseError' ? 'cad.parseError' : 'cad.emptyFile');
-          return;
-        }
-        error = null;
-        doc = parsed;
-        unit = parsed.suggestedUnit ?? 'm';
-        mappings = suggestLayerMappings(parsed, unit);
-        if (parsed.bbox) cropWin = { x0: parsed.bbox.minX, x1: parsed.bbox.maxX, y0: parsed.bbox.minY, y1: parsed.bbox.maxY };
-        cadView = null; hoveredLayer = null; previewMode = 'extracted';
-        livePreviewDraft = null; livePreviewDiag = null; livePreviewError = null;
-        step = 1;
-        draft = null;
-      } catch {
-        error = t('cad.parseError');
-      }
-    };
-    reader.onerror = () => { error = t('cad.readError'); };
-    reader.readAsText(f);
+    const parsed = r.doc;
+    const problem = cadImportProblem(parsed);
+    if (problem) { refuse(problemText(parsed, problem), parsed); return; }
+    fileName = f.name;
+    levelsPrefilled = false;
+    error = null;
+    doc = parsed;
+    unit = parsed.suggestedUnit ?? 'm';
+    mappings = suggestLayerMappings(parsed, unit);
+    if (parsed.bbox) cropWin = { x0: parsed.bbox.minX, x1: parsed.bbox.maxX, y0: parsed.bbox.minY, y1: parsed.bbox.maxY };
+    cadView = null; hoveredLayer = null; previewMode = 'extracted';
+    livePreviewDraft = null; livePreviewDiag = null; livePreviewError = null;
+    floorRegions = []; detectedPlans = null; pickingRef = null; cropEnabled = false;
+    step = 1;
+    draft = null;
+  }
+
+  function cancelRead(): void {
+    readAbort?.abort();
+    readToken++;
+    reading = null;
   }
 
   function reset(): void {
+    cancelRead(); loadNotice = null;
     doc = null; error = null; genError = null; fileName = ''; step = 1; draft = null;
     mappings = []; levelsPrefilled = false; scheduleRows = [];
     cropEnabled = false; cropWin = { x0: 0, x1: 0, y0: 0, y1: 0 };
@@ -178,12 +204,13 @@
       wasOpen = true;
       reset();
       lastPropFile = file;
-      if (file) loadFile(file);
+      if (file) void loadFile(file);
     } else if (!open && wasOpen) {
       wasOpen = false;
+      cancelRead();
     } else if (open && file && file !== lastPropFile) {
       lastPropFile = file;
-      loadFile(file);
+      void loadFile(file);
     }
   });
 
@@ -191,18 +218,36 @@
 
   function onFileChosen(e: Event): void {
     const f = (e.currentTarget as HTMLInputElement).files?.[0];
-    if (f) loadFile(f);
+    if (f) void loadFile(f);
     (e.currentTarget as HTMLInputElement).value = '';
   }
 
   const roleOf = (layer: string): LayerRole =>
     mappings.find((m) => m.layer === layer)?.role ?? 'ignore';
 
+  /** The drawing with its blocks drawn through, each piece on the layer it shows on; inserts on a
+   *  column layer stay one column each. */
+  const flatDoc = $derived.by(() => {
+    if (!doc) return null;
+    return flatDocument(doc, new Set(mappings.filter((m) => m.role === 'column').map((m) => m.layer)));
+  });
+
+  /** What each layer holds once blocks are drawn through, by kind of entity. */
+  const layerKinds = $derived.by(() => {
+    const m = new Map<string, Record<string, number>>();
+    for (const e of flatDoc?.entities ?? []) {
+      const c = m.get(e.layer) ?? {};
+      c[e.kind] = (c[e.kind] ?? 0) + 1;
+      m.set(e.layer, c);
+    }
+    return m;
+  });
+
   /** Document actually fed to extraction — cropped to the plan window when the
    *  user enabled cropping (PR [14] Layer 2). */
   const effectiveDoc = $derived.by(() => {
-    if (!doc) return null;
-    return cropEnabled ? cropDoc(doc, sanitizeWin(cropWin)) : doc;
+    if (!flatDoc) return null;
+    return cropEnabled ? cropDoc(flatDoc, sanitizeWin(cropWin)) : flatDoc;
   });
 
   const plan = $derived.by(() => {
@@ -212,7 +257,7 @@
   });
 
   /** Unit-extent sanity warning (mm header on a metre drawing, etc.). */
-  const unitWarning = $derived.by(() => (doc?.bbox ? suggestUnitFromExtent(coreBBox(doc), unit, typicalEntitySize(doc)) : null));
+  const unitWarning = $derived.by(() => (flatDoc?.bbox ? suggestUnitFromExtent(coreBBox(flatDoc), unit, typicalEntitySize(flatDoc)) : null));
 
   /** Active inference options (Layer 2). */
   const inferenceOpts = $derived<InferenceOptions>({
@@ -245,8 +290,8 @@
   }
 
   function autoDetectCrop(): void {
-    if (!doc) return;
-    const w = densestPlanWindow(doc);
+    if (!flatDoc) return;
+    const w = densestPlanWindow(flatDoc);
     if (w) { cropWin = w; cropEnabled = true; }
   }
 
@@ -302,8 +347,8 @@
   });
 
   function detectPlans(): void {
-    if (!doc) return;
-    const wins = detectPlanWindows(doc, unit, mappings);
+    if (!flatDoc) return;
+    const wins = detectPlanWindows(flatDoc, unit, mappings);
     detectedPlans = wins.length;
     if (wins.length < 2) return;
     floorRegions = wins.map((w, i) => ({
@@ -317,7 +362,7 @@
   const unitScale = $derived(CAD_UNIT_SCALE[unit]);
 
   const regionPlans = $derived.by(() => {
-    const d = doc;
+    const d = flatDoc;
     if (!d || !floorRegions.length) return [];
     return floorRegions.map((r) => extractArchPlan(cropDoc(d, sanitizeWin(r)), mappings, unit));
   });
@@ -393,8 +438,9 @@
       drawSemanticPreview(canvas, plan, { view, highlightLayer: hoveredLayer });
       return;
     }
-    const view = cadView ?? (doc.bbox ? fitView(doc.bbox, W, H) : null);
-    drawCadPreview(canvas, doc, roleOf, {
+    const shown = flatDoc ?? doc;
+    const view = cadView ?? (shown.bbox ? fitView(shown.bbox, W, H) : null);
+    drawCadPreview(canvas, shown, roleOf, {
       view,
       crop: step === 1 && cropEnabled ? sanitizeWin(cropWin) : null,
       highlightLayer: step === 2 ? hoveredLayer : null,
@@ -599,7 +645,7 @@
 
   /** One spec per run of consecutive floors of each plan, each plan moved so its reference lands on the origin. */
   function floorPlanSpecs(): FloorPlanSpec[] {
-    const d = doc!;
+    const d = flatDoc!;
     return floorRegions.flatMap((r, i) => {
       if (!r.floors.length) return [];
       const ref = regionRef(i);
@@ -749,7 +795,7 @@
           <input
             bind:this={fileInput}
             type="file"
-            accept=".dxf"
+            accept=".dxf,.dwg"
             style="display:none"
             onchange={onFileChosen}
             data-testid="cad-file"
@@ -759,9 +805,17 @@
             <button class="btn primary" onclick={openFilePicker}>📂 {t('cad.openFile')}</button>
           </div>
           <div class="row hint">{t('cad.downloadTemplateHint')}</div>
-          {#if !doc && !error}
+          {#if reading}
+            <div class="row hint reading" role="status" aria-live="polite" data-testid="cad-reading">
+              {tp('cad.read.reading', { name: reading.name })}
+              <button class="btn mini" onclick={cancelRead} data-testid="cad-read-cancel">{t('cad.read.cancel')}</button>
+            </div>
+          {:else if !doc && !error}
             <div class="row hint open-prompt">{t('cad.openPrompt')}</div>
           {/if}
+        {/if}
+        {#if loadNotice}
+          <div class="warn-line" role="alert" data-testid="cad-load-notice">⚠ {loadNotice}</div>
         {/if}
         {#if error}
           <div class="error">{error}</div>
@@ -775,10 +829,8 @@
                   <h3>{t('cad.unitsTitle')}</h3>
                   <div class="row">
                     <label for="cad-unit">{t('cad.units')}</label>
-                    <select id="cad-unit" bind:value={unit} onchange={reSuggest}>
-                      <option value="m">{t('cad.meters')}</option>
-                      <option value="cm">{t('cad.centimeters')}</option>
-                      <option value="mm">{t('cad.millimeters')}</option>
+                    <select id="cad-unit" bind:value={unit} onchange={reSuggest} data-testid="cad-unit">
+                      {#each CAD_UNITS as u (u)}<option value={u}>{t(CAD_UNIT_KEY[u])}</option>{/each}
                     </select>
                     {#if doc.suggestedUnit}
                       <span class="hint">{t('cad.unitSuggested').replace('{u}', doc.suggestedUnit)}</span>
@@ -799,7 +851,7 @@
                     </div>
                   {/if}
                   {#if doc.bbox}
-                    {@const k = unit === 'm' ? 1 : unit === 'cm' ? 0.01 : 0.001}
+                    {@const k = CAD_UNIT_SCALE[unit]}
                     <div class="row hint">
                       {t('cad.extents')
                         .replace('{w}', ((doc.bbox.maxX - doc.bbox.minX) * k).toFixed(2))
@@ -881,6 +933,18 @@
                   {#if doc.cyclicBlocks.length > 0}
                     <div class="warn-line">⚠ {t('cad.warn.cyclicBlocks').replace('{names}', doc.cyclicBlocks.join(', '))}</div>
                   {/if}
+                  {#each doc.externalRefs ?? [] as x (x.name)}
+                    <div class="warn-line" data-testid="cad-xref">⚠ {tp('cad.warn.externalRef', { name: x.name, n: x.inserts, path: x.path || '—' })}</div>
+                  {/each}
+                  {#each doc.warnings.filter((w) => w.startsWith('clippedInserts:')) as w (w)}
+                    <div class="warn-line">⚠ {tp('cad.warn.clippedInserts', { n: w.split(':')[1] ?? '' })}</div>
+                  {/each}
+                  {#if flatDoc?.warnings.some((w) => w.startsWith('flattenTruncated:'))}
+                    <div class="warn-line">⚠ {tp('cad.warn.flattenTruncated', { n: flatDoc.entities.length })}</div>
+                  {/if}
+                  {#if doc.origin?.format === 'dwg'}
+                    <div class="row hint" data-testid="cad-origin">{tp('cad.read.fromDwg', { release: doc.origin.release, version: doc.origin.version })}</div>
+                  {/if}
                   {#each Object.entries(doc.degenerate) as [type, count]}
                     <div class="warn-line">ℹ {t('cad.warn.degenerateEntity').replace('{type}', type).replace('{n}', String(count))}</div>
                   {/each}
@@ -894,9 +958,9 @@
                     </thead>
                     <tbody>
                       {#each mappings as m (m.layer)}
-                        {@const lc = doc.layers.find((l) => l.name === m.layer)}
-                        {@const total = lc?.total ?? 0}
-                        {@const breakdown = Object.entries(lc?.entityCounts ?? {}).map(([kind, n]) => `${n} ${kind}`).join(', ')}
+                        {@const lc = layerKinds.get(m.layer)}
+                        {@const total = lc ? Object.values(lc).reduce((a, b) => a + b, 0) : 0}
+                        {@const breakdown = Object.entries(lc ?? {}).map(([kind, n]) => `${n} ${kind}`).join(', ')}
                         {@const contrib = layerContrib.get(m.layer)}
                         <tr
                           class:hl={hoveredLayer === m.layer}
