@@ -16,6 +16,7 @@
   } = $props();
 
   const ways = $derived<Scope[]>(spec.adapt ? ['modify', 'adapt', 'rebuild'] : ['modify', 'rebuild']);
+  const keeps = $derived(spec.recommended === 'rebuild' ? 'modify' : spec.recommended);
   const order = $derived(spec.recommended === 'rebuild' ? ways.toReversed() : ways);
 </script>
 
@@ -25,7 +26,7 @@
       <span class="name">{t(`${repair ? 'ai.repair.way' : 'ai.scope'}.${way}`)}{#if way === spec.recommended}<span class="recommended">{t('ai.ask.recommended')}</span>{/if}</span>
       <span class="what">{spec[way]}</span>
       {#if way === 'adapt' && spec.affected}<span class="affected" data-testid="ai-scope-affected">{tp('ai.scope.affected', { what: spec.affected })}</span>{/if}
-      {#if way !== 'rebuild' && way === spec.recommended && spec.keep}<span class="keep">{tp('ai.scope.keep', { what: spec.keep })}</span>{/if}
+      {#if way === keeps && spec.keep}<span class="keep">{tp('ai.scope.keep', { what: spec.keep })}</span>{/if}
     </button>
   {/each}
   {#if kept && chosen && chosen !== 'rebuild'}

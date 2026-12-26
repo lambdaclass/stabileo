@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import '../../../store/index';
+import { t } from '../../../i18n';
 import { historyStore, uiStore } from '../../../store';
 import { initSolver } from '../../../engine/wasm-solver';
 import { modelStore } from '../../../store/model.svelte';
@@ -404,6 +405,25 @@ describe('correcting all of it', { timeout: 60_000 }, () => {
     await flow.carryOn();
     expect(sent.slice(1).every((a) => a.intent === 'modify')).toBe(true);
     expect(open(chat)).toEqual([]);
+  });
+
+  it('waits for what runs on the model when it is its turn, and goes on once, however many times it is called', async () => {
+    portal();
+    lateral();
+    expect(solveForDesign()).toBe(true);
+    const { chat, flow } = panel();
+    await flow.review();
+    chat.applying = true;
+    const run = flow.repair('modify'), n = chat.messages.length;
+    chat.repair ??= { way: 'modify', asked: [], rounds: 0, sized: false };
+    const more = [flow.carryOn(), flow.carryOn()];
+    await new Promise((r) => setTimeout(r, 150));
+    expect(chat.messages).toHaveLength(n);
+    chat.applying = false;
+    await Promise.all([run, ...more]);
+    expect(open(chat)).toEqual([]);
+    expect(chat.messages.filter((m) => m.tone === 'success' && m.text === t('ai.repair.done'))).toHaveLength(1);
+    expect(chat.repair).toBeNull();
   });
 
   it('stopped on its way it corrects nothing more, and what comes after a stop is not carried on', async () => {

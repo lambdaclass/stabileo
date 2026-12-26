@@ -24,13 +24,14 @@ afterEach(() => vi.restoreAllMocks());
 describe('the same question asked of the engine many times', () => {
   it('is asked once, and every one asked reads the answer it would have had alone', () => {
     for (const trace of [false, true]) for (const n of [1, 40, 300]) {
-      const data = inputs(n), alone = data.map((d) => verifyByFlange(d, { trace }));
+      const data = inputs(n), alone = data.map((d) => verifyFlangeCases([d], { trace })[0]!);
       const call = vi.spyOn(kernel, 'engineCheckMembers');
       const together = verifyFlangeCases(data, { trace });
-      expect(together.map((c) => c.verification)).toEqual(alone);
+      expect(together).toEqual(alone);
       const asked = call.mock.calls.reduce((s, [, forces]) => s + forces.length, 0);
       expect(asked).toBeLessThanOrEqual(Math.min(n, 2 * 2 * 3 * 3 * 2 * 3));
       call.mockRestore();
+      expect(alone.map((c) => c.verification)).toEqual(data.map((d) => verifyByFlange(d, { trace })));
     }
   });
 

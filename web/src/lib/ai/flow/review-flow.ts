@@ -36,13 +36,18 @@ export interface FlowHost {
 /** How the steel sheet's correction ended; `more`: its rounds ran out with profiles still to change. */
 interface SteelRan { how: 'done' | 'more' | 'failed' | 'cut'; failing?: number }
 
-const POLL_MS = 250;
+const POLL_MS = 250, FREE_MS = 50;
 const tonnes = (kg: number) => (kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 2 });
 
 /** Model, review, correct and make lighter, in that order: what the panel's buttons after a model do. */
 export function reviewFlow(chat: AiChatSession, host: FlowHost) {
   const say = (m: ChatMessage): ChatMessage => { chat.messages.push(m); host.scroll(); return chat.messages[chat.messages.length - 1]!; };
   const free = () => !chat.reviewing && !chat.buildLoading && !chat.pendingDraft && !host.modelBusy;
+  /** Waits for what runs on the model to end; false when a draft waits or `on` no longer holds. */
+  const whenFree = async (on: () => boolean): Promise<boolean> => {
+    while (on() && !chat.pendingDraft && !free()) await new Promise((r) => setTimeout(r, FREE_MS));
+    return on() && free();
+  };
   const tell = (now: ReviewNow) => { chat.runNow = now; };
   const reviewedMessage = (): ChatMessage | undefined => { const r = chat.reviewed; return r ? chat.messages.find((m) => m.reviewId === r.id) : undefined; };
   const reading = (m: ChatMessage) => (m.aiReview && m.aiReview !== 'running' ? m.aiReview : null);
@@ -173,10 +178,16 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
     await carryOn();
   }
 
+  let carrying: Repair | null = null;
   /** The next step of the correction in course, once the last one landed on the model. */
   async function carryOn(): Promise<void> {
     const r = chat.repair;
-    while (r && chat.repair === r && free()) {
+    if (!r || r === carrying) return;
+    carrying = r;
+    try { await carry(r); } finally { carrying = null; }
+  }
+  async function carry(r: Repair): Promise<void> {
+    while (await whenFree(() => chat.repair === r)) {
       if (!(await chat.whenShown()) || chat.repair !== r) return;
       const was = chat.reviewed;
       if (!r.on && (!was || !facts() || changedSince(chat, was))) {
@@ -203,7 +214,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
     r.rounds++;
     r.asked.push(signature(move.items, move.extra));
     const asGenerated = chat.generatedAs !== null && reviewed.print === chat.generatedAs;
-    const prompt = repairPrompt(way, repairLines(move), { digest: reviewed.digest, asGenerated, sized: r.sized });
+    const prompt = repairPrompt(way, repairLines(move), { digest: reviewed.digest, asGenerated, sized: r.sized, profiles: move.items.some(isSteelItem) });
     delete r.on;
     if (way === 'rebuild') r.way = 'adapt';
     host.send({ text: t(first ? `ai.repair.way.${way}` : 'senior.askFixMessage'), prompt, repair: true, intent: way === 'rebuild' ? 'build' : 'modify', ...(on ? { on } : {}) });

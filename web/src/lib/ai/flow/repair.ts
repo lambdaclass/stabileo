@@ -60,12 +60,14 @@ const HOW: Record<Scope, string> = {
   rebuild: 'The person chose to have the model built again: build the whole structure from scratch with a scheme that solves these findings, taking from the model on the canvas its purpose, main dimensions, place and loads.',
 };
 
-export function repairPrompt(way: Scope, findings: readonly string[], o: { digest?: string; asGenerated?: boolean; sized: boolean }): string {
+export function repairPrompt(way: Scope, findings: readonly string[], o: { digest?: string; asGenerated?: boolean; sized: boolean; profiles?: boolean }): string {
   const numbers = o.digest ? `\n\nThe solved model in numbers:\n${o.digest}` : '';
   const tool = way === 'rebuild' ? '' : o.asGenerated
     ? ' Work on the current model with edit_model or the other edit tools, or, since it is still exactly as you built it, call the same generator again with only the corrected parameters changed.'
     : ' Work on the current model with edit_model or the other edit tools; do not build it again.';
-  const profiles = o.sized
+  const profiles = o.profiles && !o.sized
+    ? 'Give the steel members listed a section that verifies.'
+    : o.sized
     ? 'The app\'s steel sheet already sized the steel profiles and no profile of their family solves the ones still listed: give those another family, a built-up section, less buckling length or another scheme, as far as the choice above lets you.'
     : 'The steel profiles are sized after by the app\'s steel sheet: do not change them for their strength.';
   return `The review of the model on the canvas, after solving it, found (member, node and shell ids in brackets):\n${findings.map((f) => `- ${f}`).join('\n')}${numbers}\n\n${HOW[way]}${tool} Correct every one of them in this same answer. Where a finding gives a size that verifies, use it. ${profiles} Say what you changed and why, and name any finding that cannot be solved this way with the reason.`;

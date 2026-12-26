@@ -79,7 +79,7 @@ describe('nonlinear combinations side by side', () => {
     expect(typeof full).toBe('object');
     const fullSteps = steps.length;
     inWorkers();
-    vi.spyOn(glue.LoadSession3D.prototype, 'solve').mockImplementationOnce(() => { throw 'injected refusal'; });
+    vi.spyOn(glue.LoadSession3D.prototype, 'solve').mockImplementation(() => { throw 'injected refusal'; });
     // A rerun on the main thread would answer with the whole bundle, not the refusal.
     const refused = await modelStore.solveCombinations3DParallel(false, false, true);
     expect(refused).toContain('injected refusal');
@@ -87,6 +87,16 @@ describe('nonlinear combinations side by side', () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(steps.length).toBe(told);
     expect(told).toBeLessThan(fullSteps / 2);
+    expect(freed).toBe(sessionsSeen.size);
+  });
+
+  it('a refusal while foreseeing the slack members only costs the forecast: the answer is the whole one', async () => {
+    bracedPortal();
+    inWorkers();
+    const whole = await modelStore.solveCombinations3DParallel(false, false, true);
+    inWorkers();
+    vi.spyOn(glue.LoadSession3D.prototype, 'solve').mockImplementationOnce(() => { throw 'injected refusal'; });
+    expect(strip(await modelStore.solveCombinations3DParallel(false, false, true))).toEqual(strip(whole));
     expect(freed).toBe(sessionsSeen.size);
   });
 

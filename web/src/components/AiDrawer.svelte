@@ -1089,7 +1089,7 @@
     drawnOn ??= canvas();
     // Clear results and restore model atomically (preserves materialId/sectionId on elements)
     resultsStore.clear();
-    modelStore.restore(snapshot);
+    try { modelStore.restore(snapshot); } catch (err) { drawnOn = null; throw err; }
     revealDraft(canvas(), edits);
   }
 

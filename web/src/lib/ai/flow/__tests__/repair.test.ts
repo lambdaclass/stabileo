@@ -43,6 +43,14 @@ describe('what a correction does next', () => {
     expect(signature([item('sanity-x-3')], [])).not.toBe(signature([item('sanity-x-3', 'fail', [1, 2])], []));
   });
 
+  it('never lists profiles to correct and says to leave them as they are', () => {
+    const said = (o: { sized: boolean; profiles?: boolean }) => repairPrompt('modify', ['x'], o);
+    expect(said({ sized: false, profiles: true })).toMatch(/Give the steel members listed a section that verifies/);
+    expect(said({ sized: false, profiles: true })).not.toMatch(/do not change them/);
+    expect(said({ sized: false })).toMatch(/do not change them/);
+    expect(said({ sized: true, profiles: true })).toMatch(/already sized/);
+  });
+
   it('runs the steel sheet again only while it ran out of rounds and leaves fewer members failing', () => {
     expect(goesOn({}, { how: 'more', failing: 4 })).toBe(true);
     expect(goesOn({ failing: 4 }, { how: 'more', failing: 3 })).toBe(true);

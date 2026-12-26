@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as wasm from '../wasm-solver';
 import * as native from '../../wasm/dedaliano_engine.js';
 import { sessionsKept, structureSessions } from '../structure-sessions';
+import { nonlinearWorkerSession } from '../nonlinear-worker-session';
 import { modelStore, uiStore } from '../../store';
 
 const session = () => ({ free: vi.fn() });
@@ -33,6 +34,17 @@ describe('the structures kept factorized', () => {
 
   it('keeps fewer of a larger structure: the whole one and one without its slack members, or a single one when it is very large', () => {
     expect([10, 2000, 2700, 6000, 20_000, 1e6].map(sessionsKept)).toEqual([6, 6, 4, 2, 2, 1]);
+  });
+
+  it('are counted by the model\'s own size in a worker too', () => {
+    let open = 0, most = 0;
+    class LoadSession3D { constructor() { most = Math.max(most, ++open); } solve() { return { displacements: [], reactions: [], elementForces: [] }; } free() { open--; } }
+    const run = nonlinearWorkerSession({ LoadSession3D, solve_3d: () => { throw new Error('not prepared'); } });
+    const nodes = new Map(Array.from({ length: 6000 }, (_, i) => [i + 1, { id: i + 1, x: i, y: 0, z: 0 }])), none = new Map();
+    for (let k = 1; k <= 5; k++) run.solve({ kind: 'linear', reuse: true, input: wasm.input3DToWireObject({ nodes, materials: new Map([[1, { id: 1, e: 1000 * k, nu: 0.3 }]]), sections: none, elements: none, supports: none, loads: [] }) });
+    expect(most).toBe(2);
+    run.free();
+    expect(open).toBe(0);
   });
 });
 
