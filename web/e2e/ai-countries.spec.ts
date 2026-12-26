@@ -100,10 +100,11 @@ for (const place of PLACES) test.describe(`@slow Stabileo AI from ${place.who}, 
     const sent = await askFrom(page, place, toolUse('create_shed', { ...SHED, site: place.site }));
     await readsItsCodes(page, place, sent);
     await page.getByTestId('ai-apply').click();
-    await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 90_000 });
+    await expect(page.getByTestId('ai-apply').or(page.getByTestId('ai-flow-run'))).toHaveCount(0, { timeout: 90_000 });
     expect(await page.evaluate(() => window.__stabileo.hasAnalysisResults())).toBe(true);
+    await page.getByTestId('ai-review-now').click();
     const lateral = page.getByTestId('senior-lateral');
-    await expect(lateral).toBeVisible({ timeout: 60_000 });
+    await expect(lateral).toHaveCount(1, { timeout: 60_000 });
     await expect(lateral).toContainText(`${place.site.wind_speed_m_s} m/s`);
     await expect(lateral).toContainText('V0');
     const roles = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { regulations?: { roles: Record<string, { adapterId: string | null }> } } }).snapshot.regulations?.roles);

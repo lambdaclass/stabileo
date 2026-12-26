@@ -5,7 +5,7 @@ import { AiActionError } from '../limits';
 import { FOOTING, SOIL } from './fields';
 import { complete, type Context, patch, type Read, readFields } from './read-fields';
 import { idsNamed, pickNodes, soilsOf, type Where } from './select';
-import { append, type Data, entries, idOf, nextIn, nextOf, nodeMap } from './snap';
+import { append, type Data, entries, idOf, nextIn, nextRow, nodeMap } from './snap';
 
 export function pickFootings(ctx: Context, w: Where): number[] {
   const rows = entries(ctx.snap, 'footings'), named = w.name === undefined ? null : idsNamed(rows, w.name);
@@ -47,7 +47,7 @@ const writeSoils = (ctx: Context, profiles: Data[]) => {
 };
 
 export function addSoil(ctx: Context, data: Data, at: string): void {
-  const have = soilsOf(ctx.snap), id = nextOf(have.map(([i]) => i)), fields = complete(SOIL, soilRead(ctx, data, at).fields, at);
+  const have = soilsOf(ctx.snap), id = nextRow(ctx.snap, 'soils', have.map(([i]) => i)), fields = complete(SOIL, soilRead(ctx, data, at).fields, at);
   const made: Data = { ...newSoilProfile(id, String(fields.name)), ...fields };
   if (fields.bearing && !fields.provenance) made.provenance = { source: 'assumed', reference: '' };
   writeSoils(ctx, [...have.map(([, p]) => p), made]);

@@ -158,25 +158,36 @@ const big = (v: number) => v.toLocaleString(i18n.locale, { maximumSignificantDig
 /** A section by its name, and by its numbers when those are all there is of it: no shape stands behind them. */
 const sectionSaid = (s: SaidSection) => (s.declared ? `${s.name}: A = ${big(s.a * 1e4)} cm², Iy = ${big((s.iy ?? s.iz) * 1e8)} cm⁴, Iz = ${big(s.iz * 1e8)} cm⁴` : s.name);
 
-export function snapshotAssumptions(snap: Record<string, unknown>, text: string): Assumption[] {
-  const entries = <T>(k: string) => ((snap[k] as Array<Pair<T>> | undefined) ?? []).map(([, v]) => v);
+const SUPPORT_NAME: Readonly<Record<string, string>> = {
+  fixed: 'selEntity.supFixed', pinned: 'selEntity.supPinned', rollerX: 'selEntity.supRoller', rollerY: 'selEntity.supRoller', rollerZ: 'selEntity.supRoller', spring: 'selEntity.supSpring',
+  fixed3d: 'selEntity.supFixed3d', pinned3d: 'selEntity.supPinned3d', rollerXZ: 'selEntity.supRollerXZ', rollerXY: 'selEntity.supRollerXY', rollerYZ: 'selEntity.supRollerYZ', spring3d: 'selEntity.supSpring3d', custom3d: 'selEntity.supCustom3d',
+};
+
+/** What a drafted model assumes. `before`: the model a change was asked on, so only what is not from there is listed. */
+export function snapshotAssumptions(snap: Record<string, unknown>, text: string, before?: Record<string, unknown> | null): Assumption[] {
+  const entries = <T>(from: Record<string, unknown> | null | undefined, k: string) => ((from?.[k] as Array<Pair<T>> | undefined) ?? []).map(([, v]) => v);
   const said = (name: string) => (text.toLowerCase().includes(name.toLowerCase()) ? 'message' : 'assistant');
   const out: Assumption[] = [];
-  for (const m of entries<{ name: string; e: number }>('materials')) {
-    out.push({ key: `material-${m.name}`, label: t('ai.as.material'), value: `${m.name} · E = ${fmt(m.e)} MPa`, source: said(m.name) });
+  const materialSaid = (m: { name: string; e: number }) => `${m.name} · E = ${fmt(m.e)} MPa`;
+  const had = new Set(entries<{ name: string; e: number }>(before, 'materials').map(materialSaid));
+  for (const m of entries<{ name: string; e: number }>(snap, 'materials')) {
+    if (!had.has(materialSaid(m))) out.push({ key: `material-${m.name}`, label: t('ai.as.material'), value: materialSaid(m), source: said(m.name) });
   }
-  const sections = entries<SaidSection>('sections');
+  const old = new Set(entries<SaidSection>(before, 'sections').map(sectionSaid));
+  const sections = entries<SaidSection>(snap, 'sections').filter((s) => !old.has(sectionSaid(s)));
   if (sections.length) {
     out.push({ key: 'sections', label: t('ai.as.sections'), value: [...new Set(sections.map(sectionSaid))].join('; '), source: sections.every((x) => said(x.name) === 'message') ? 'message' : 'assistant' });
   }
-  const supports = entries<{ type: string }>('supports');
-  if (supports.length) {
+  const held = (from: Record<string, unknown> | null | undefined) => {
     const byType = new Map<string, number>();
-    for (const sp of supports) byType.set(sp.type, (byType.get(sp.type) ?? 0) + 1);
-    out.push({ key: 'supports', label: t('ai.as.supports'), value: [...byType].map(([type, k]) => `${k} × ${type}`).join(', '), source: 'assistant' });
-  }
-  const loadList = (snap.loads as Array<{ data?: { caseId?: number } }> | undefined) ?? [];
-  if (loadList.length) {
+    for (const sp of entries<{ type: string }>(from, 'supports')) byType.set(sp.type, (byType.get(sp.type) ?? 0) + 1);
+    return [...byType].map(([type, k]) => `${k} × ${SUPPORT_NAME[type] ? t(SUPPORT_NAME[type]) : type}`).join(', ');
+  };
+  const supports = held(snap);
+  if (supports && supports !== held(before)) out.push({ key: 'supports', label: t('ai.as.supports'), value: supports, source: 'assistant' });
+  const loadsIn = (from: Record<string, unknown> | null | undefined) => (from?.loads as Array<{ data?: { caseId?: number } }> | undefined) ?? [];
+  const loadList = loadsIn(snap);
+  if (loadList.length && (!before || JSON.stringify(loadList) !== JSON.stringify(loadsIn(before)))) {
     const cases = new Set(loadList.map((l) => l.data?.caseId ?? 0));
     out.push({ key: 'loads', label: t('ai.as.loads'), value: tp('ai.as.loadsValue', { n: loadList.length, cases: cases.size }), source: 'assistant' });
   }

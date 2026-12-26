@@ -126,14 +126,15 @@ test.describe('@slow The AI panel under the things people do', () => {
     await expect.poll(() => nodes(page), { timeout: 60_000 }).toBe(n);
   });
 
-  test('a review of a model since edited by hand says so, and its steel actions no longer act on the edited model', async ({ pro: page }) => {
+  test('a review of a model since edited by hand says so and offers a new one, which is of the model as it is', async ({ pro: page }) => {
     await withKey(page);
     await ask(page);
     await page.getByTestId('ai-apply').click({ timeout: 30_000 });
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 60_000 });
     await page.getByTestId('ai-review-now').click();
-    const verify = page.getByTestId('senior-verify').last();
-    await expect(verify).toBeEnabled({ timeout: 60_000 });
+    await expect(page.getByTestId('ai-next-actions')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId('senior-outdated')).toHaveCount(0);
+    await expect(page.getByTestId('ai-review-now')).toHaveCount(0);
     // Edited by hand, as the node table does it: an undo step, then the move.
     await page.evaluate(() => {
       const p = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: Array<[number, { id: number; x: number; y: number; z?: number }]> } };
@@ -141,10 +142,9 @@ test.describe('@slow The AI panel under the things people do', () => {
       window.__stabileoActions.moveNode(n.id, n.x, n.y, (n.z ?? 0) + 0.1);
     });
     await expect(page.getByTestId('senior-outdated').last()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId('senior-verify').last()).toBeDisabled();
-    // Reviewed again, the new review's actions act on the model as it is.
     await page.getByTestId('ai-review-now').click();
-    await expect(page.getByTestId('senior-verify').last()).toBeEnabled({ timeout: 60_000 });
+    await expect(page.getByTestId('ai-senior-review')).toHaveCount(2, { timeout: 60_000 });
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
     const reviews = page.getByTestId('ai-senior-review');
     const outdatedBefore = await page.getByTestId('senior-outdated').count();
     expect(outdatedBefore).toBeGreaterThan(0);

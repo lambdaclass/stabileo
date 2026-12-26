@@ -52,8 +52,8 @@ export function addNode(ctx: Context, data: Data, at: string): void {
 }
 
 export function setNodes(ctx: Context, ids: readonly number[], data: Data, at: string): void {
-  const read = readFields(ctx, NODE, data, at, ['move']);
-  const { move } = read.rest;
+  const read = readFields(ctx, NODE, data, at, ['move', 'stretch']);
+  const { move } = read.rest, stretch = read.rest.stretch === undefined ? null : stretching(ctx, read.rest.stretch, `${at}.stretch`);
   if (move !== undefined && !(Array.isArray(move) && move.length >= 2 && move.length <= 3 && move.every((v) => typeof v === 'number' && Number.isFinite(v)))) throw new AiActionError(`${at}.move must be [dx, dy${ctx.space ? ', dz' : ''}] in metres`);
   if (ids.length > 1 && read.fields.x !== undefined && read.fields.y !== undefined && (!ctx.space || read.fields.z !== undefined)) throw new AiActionError(`${at} would put ${ids.length} nodes on one point; give one node, only the coordinate they share, or move`);
   const rows = rowsById(ctx, 'nodes');
@@ -61,7 +61,17 @@ export function setNodes(ctx: Context, ids: readonly number[], data: Data, at: s
     const row = rows.get(id)!;
     patch(row, read);
     if (move) for (const [k, axis] of (['x', 'y', 'z'] as const).entries()) if (move[k]) row[axis] = Number(row[axis] ?? 0) + Number(move[k]);
+    if (stretch) row[stretch.axis] = stretch.at(Number(row[stretch.axis] ?? 0));
   }
+}
+
+/** A length of the model made longer or shorter: what is inside it keeps its proportions, and what is beyond moves with its end. */
+function stretching(ctx: Context, given: unknown, at: string): { axis: 'x' | 'y' | 'z'; at(v: number): number } {
+  const o = asData(given, at), axes = ctx.space ? ['x', 'y', 'z'] : ['x', 'y'];
+  const pair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && Number.isFinite(n)) && v[1] > v[0];
+  if (!axes.includes(o.axis as string) || !pair(o.from) || !pair(o.to)) throw new AiActionError(`${at} must be {axis: ${axes.map((a) => `"${a}"`).join(' | ')}, from: [a, b], to: [c, d]} in metres, with a < b and c < d`);
+  const [a, b] = o.from, [c, d] = o.to;
+  return { axis: o.axis as 'x', at: (v) => (v <= a ? v + c - a : v >= b ? v + d - b : c + ((v - a) * (d - c)) / (b - a)) };
 }
 
 export function addMember(ctx: Context, data: Data, at: string): void {

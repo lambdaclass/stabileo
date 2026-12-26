@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, tp } from '../../lib/i18n';
+  import { t, tp, tpn } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
   import type { ReviewFinding, ReviewModelResponse } from '../../lib/ai/client';
   import type { SeniorItem } from '../../lib/review/senior-review';
@@ -54,7 +54,7 @@
       <p class="raised" data-testid="ai-review-raised">{tp('ai.risk.raisedByChecks', { from: t(`ai.risk.${(review as { raisedFrom?: string }).raisedFrom}`) })}</p>
     {/if}
     {#if open.length}
-      <p class="incomplete" data-testid="ai-review-incomplete">{tp('ai.review.incomplete', { n: open.length })}</p>
+      <p class="incomplete" data-testid="ai-review-incomplete">{tpn('ai.review.incomplete', open.length)}</p>
       <ul class="incomplete-list">{#each open as i (i.key)}<li>{i.title}</li>{/each}</ul>
     {/if}
     <p class="summary">{review.summary}</p>

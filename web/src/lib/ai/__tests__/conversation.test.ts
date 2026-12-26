@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { carryHandEdits, correctionPrompt, draftTurn, failedCallTurn, historyToSend, isBuildingCall, isClearCommand, reviewPrompt, toolCallOf, withHandEdits, withNote, NOTE } from '../conversation';
+import { carryHandEdits, correctionPrompt, draftTurn, failedCallTurn, historyToSend, isBuildingCall, isClearCommand, reviewPrompt, smallerPrompt, toolCallOf, withHandEdits, withNote, NOTE } from '../conversation';
 import { parseBuildingSpec } from '../../pro/ai-building/spec';
 import { buildingAssumptions, withEdits } from '../assumptions';
 import { MAX_TEXT_BYTES } from '../capabilities/limits';
@@ -117,9 +117,22 @@ describe('a call the app refused', () => {
 describe('a request to fix what the review found', () => {
   it('lists the findings with their ids and the model in numbers', () => {
     const p = reviewPrompt('Fix it.', ['IPE 200 fails: 1.34 [members 4, 5]'], 'Largest displacement: 12 mm at node 7.');
-    expect(p).toContain('(member and node ids in brackets):\n- IPE 200 fails: 1.34 [members 4, 5]');
+    expect(p).toContain('(member, node and shell ids in brackets):\n- IPE 200 fails: 1.34 [members 4, 5]');
     expect(p).toContain('The solved model in numbers:\nLargest displacement: 12 mm at node 7.');
     expect(reviewPrompt('Fix it.', ['x'])).not.toContain('in numbers');
+  });
+
+  it('never invites to build the model again, but for one still as its generator left it', () => {
+    expect(reviewPrompt('Fix it.', ['x'])).toContain('do not build it again');
+    const same = reviewPrompt('Fix it.', ['x'], '', true);
+    expect(same).toContain('call the same generator again with only the corrected parameters changed');
+    expect(same).not.toContain('do not build it again');
+  });
+
+  it('asks for the smaller sizes found, and no smaller', () => {
+    const p = smallerPrompt('Adjust.', ['Columns: C1. It verifies with 30 × 30 cm [members 4, 5]']);
+    expect(p).toContain('- Columns: C1. It verifies with 30 × 30 cm [members 4, 5]');
+    expect(p).toContain('never a smaller one than found');
   });
 });
 

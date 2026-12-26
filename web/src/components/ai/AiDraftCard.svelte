@@ -4,7 +4,6 @@
   import { uiStore } from '../../lib/store';
   import type { Assumption, EditableField } from '../../lib/ai/assumptions';
   import type { DraftFinding } from '../../lib/ai/draft-check';
-  import { findingLine } from '../../lib/ai/feedback';
 
   let {
     assumptions = [],
@@ -14,7 +13,6 @@
     editable = false,
     onRedraft,
     onEditing,
-    onAskFix,
     fate,
   }: {
     assumptions?: Assumption[];
@@ -24,8 +22,6 @@
     editable?: boolean;
     onRedraft?: (edits: Partial<Record<EditableField, number>>) => void;
     onEditing?: (editing: boolean) => void;
-    /** Sends the findings to the AI as a correction of this draft. */
-    onAskFix?: (checks: string[]) => void;
     /** What became of a draft that is no longer pending. */
     fate?: 'applied' | 'discarded' | 'replaced';
   } = $props();
@@ -131,9 +127,6 @@
             </li>
           {/each}
         </ul>
-        {#if pending && onAskFix && !editing}
-          <button type="button" class="ask-fix-btn" onclick={() => onAskFix(toFix.map(findingLine))} data-testid="ai-draft-ask-fix">{t('ai.check.askFix')}</button>
-        {/if}
       {/if}
       {#each notes as note, i (i)}
         <p class="hint" data-testid="ai-draft-check-note">{note.text}</p>
@@ -217,11 +210,9 @@
   .finding.sev-error .finding-text { color: var(--st-danger); }
   .finding.sev-warning .finding-text { color: var(--st-warn); }
   .finding .link-btn { margin-left: 0.35rem; }
-  .ask-fix-btn { align-self: flex-start; margin-top: 0.15rem; padding: 0.2rem 0.55rem; font: inherit; border-radius: 5px; border: 1px solid var(--st-hair-strong); background: none; color: var(--st-text-2); cursor: pointer; min-height: 26px; }
-  .ask-fix-btn:hover { color: var(--st-text); border-color: var(--st-interactive); }
   .trust { margin: 0; font-size: 0.6rem; color: var(--st-text-3); font-variant-numeric: tabular-nums; }
   @media (pointer: coarse) {
-    .update-btn, .link-btn, .ask-fix-btn { min-height: 44px; }
+    .update-btn, .link-btn { min-height: 44px; }
   }
   @media (max-width: 767px) {
     .link-btn { min-height: 36px; padding: 0 0.3rem; }

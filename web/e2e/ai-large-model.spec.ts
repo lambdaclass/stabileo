@@ -87,6 +87,7 @@ test.describe('@slow A model too big to solve, and a crane solved as an experime
 
   test('accepted where the draft is applied, the review says the crane combination is experimental', async ({ pro: page }) => {
     await draft(page, SMALL, 'ask-yes');
-    await expect(page.getByTestId('senior-crane-combination').last()).toBeVisible({ timeout: 120_000 });
+    await page.getByTestId('ai-review-now').click();
+    await expect(page.getByTestId('senior-crane-combination')).toHaveCount(1, { timeout: 120_000 });
   });
 });

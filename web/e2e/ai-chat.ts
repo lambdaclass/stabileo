@@ -53,7 +53,7 @@ export async function ask(page: Page, text: string) {
 export const chat = (page: Page) => page.getByTestId('ai-build');
 export const apply = async (page: Page) => {
   await page.getByTestId('ai-apply').click();
-  await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 45_000 });
+  await expect(page.getByTestId('ai-apply').or(page.getByTestId('ai-flow-run'))).toHaveCount(0, { timeout: 45_000 });
 };
 export interface Project { nodes: Array<[number, { x: number; y: number; z?: number }]>; elements: Array<[number, { nodeI: number; nodeJ: number; sectionId: number; materialId: number; variableSection?: { sectionJ: number } }]>; sections: Array<[number, { name: string; h?: number }]>; materials: Array<[number, { fc?: number }]> }
 export const project = (page: Page) => page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: unknown }).snapshot) as Promise<Project>;

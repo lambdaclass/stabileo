@@ -8,12 +8,13 @@ import {
   addGroup, addLink, addMaterial, addSection, addSpringLink, pickLinks, pickSpringLinks, removeLinks, removeUnused, setGroups, setMaterials, setProject, setSections, setSpringLinks,
 } from './apply-project';
 import { addFootings, addSoil, pickFootings, removeSoils, setFootings, setSoils } from './apply-foundations';
+import { combineLeftOut } from './combine-cases';
 import type { Context } from './read-fields';
 import { DEFAULT_GRADES, type EditAids, Refs } from './refs';
 import {
   casesOf, combosOf, materialsInUse, pickLoads, pickMembers, pickNamed, pickNodes, pickShells, pickSupports, readWhere, sectionsInUse, soilsOf, type Where,
 } from './select';
-import { type Data, entries, idOf, loadsOf, SHELLS } from './snap';
+import { type Data, entries, idOf, keepIds, loadsOf, SHELLS } from './snap';
 import { sweep, type Tally, tally } from './sweep';
 
 export const VERBS = ['add', 'set', 'remove', 'replace'] as const;
@@ -26,7 +27,7 @@ export type Entity = (typeof ENTITIES)[number];
 export interface Change { do: Verb; what: Entity; where?: Where; data?: unknown }
 
 /** What a replacement could not keep as it was, for the person to know. */
-export interface EditNotes { lostLoads: number; fixedBases: number; movedNodes: number; /** Ties and crosses that hung from the trusses replaced. */ ties: number; tapered: number; plates: boolean }
+export interface EditNotes { lostLoads: number; fixedBases: number; movedNodes: number; /** Ties and crosses that hung from the trusses replaced. */ ties: number; tapered: number; plates: boolean; /** Load cases with loads that no combination takes. */ uncombined: string[] }
 export interface EditDone { snapshot: Json; counts: Tally[]; notes: EditNotes }
 
 export const MAX_CHANGES = 200;
@@ -153,13 +154,15 @@ export function applyChanges(snapshot: Json, changes: readonly unknown[], aids: 
   const snap = structuredClone(snapshot);
   const present = new Set(Object.keys(snap));
   const ctx = editContext(snap, aids);
-  const notes: EditNotes = { lostLoads: 0, fixedBases: 0, movedNodes: 0, ties: 0, tapered: 0, plates: false };
+  const notes: EditNotes = { lostLoads: 0, fixedBases: 0, movedNodes: 0, ties: 0, tapered: 0, plates: false, uncombined: [] };
   changes.map(readChange).forEach((c, k) => {
     if (!ctx.space && SPACE_ONLY.has(c.what)) throw new AiActionError(`changes[${k}]: a ${c.what} is for 3D models; this one is 2D`);
+    keepIds(snap, { loadCases: casesOf(snap).map(([id]) => id), combinations: combosOf(snap).map(([id]) => id), soils: soilsOf(snap).map(([id]) => id) });
     applyOne(ctx, c, k, notes);
   });
   Object.assign(notes, { tapered: ctx.tapered.runs, plates: ctx.tapered.plates });
   sweep(snap, snapshot);
+  notes.uncombined = combineLeftOut(snap, snapshot, aids.basis);
   bumpNextIds(snap);
   for (const key of Object.keys(snap)) if (!present.has(key) && Array.isArray(snap[key]) && (snap[key] as unknown[]).length === 0) delete snap[key];
   return { snapshot: snap, counts: tally(snapshot, snap), notes };
