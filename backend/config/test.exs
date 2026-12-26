@@ -10,7 +10,7 @@ config :stabileo_repo, StabileoRepo.Repo,
   port: String.to_integer(System.get_env("PGPORT", "5452")),
   database: "stabileo_test#{System.get_env("MIX_TEST_PARTITION")}#{inst_suffix}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  pool_size: System.schedulers_online() * 2
+  pool_size: max(System.schedulers_online() * 2, 16)
 
 config :stabileo_marketing, Oban, testing: :manual
 
