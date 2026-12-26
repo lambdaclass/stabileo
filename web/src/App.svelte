@@ -1457,7 +1457,9 @@
     const handleDxfDropEvent = (e: Event) => {
       const ce = e as CustomEvent<File>;
       accountGate.guard('import', () => {
-        if (dxfGoesToCadWizard()) {
+        if (!dxfGoesToCadWizard() && /\.dwg$/i.test(ce.detail.name)) {
+          uiStore.toast(t('cad.dwgIn3d'), 'info');
+        } else if (dxfGoesToCadWizard()) {
           cadWizardFile = ce.detail;
           showCadWizard = true;
         } else {

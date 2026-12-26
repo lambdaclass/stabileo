@@ -28,9 +28,14 @@ export interface CadBBox {
   maxY: number;
 }
 
-export type CadUnit = 'm' | 'cm' | 'mm';
+export type CadUnit = 'm' | 'cm' | 'mm' | 'in' | 'ft';
 
-export const CAD_UNIT_SCALE: Record<CadUnit, number> = { m: 1, cm: 0.01, mm: 0.001 };
+export const CAD_UNIT_SCALE: Record<CadUnit, number> = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254, ft: 0.3048 };
+
+export const CAD_UNITS: readonly CadUnit[] = ['m', 'cm', 'mm', 'in', 'ft'];
+
+/** The `t()` key that names each unit. */
+export const CAD_UNIT_KEY: Record<CadUnit, string> = { m: 'cad.meters', cm: 'cad.centimeters', mm: 'cad.millimeters', in: 'cad.inches', ft: 'cad.feet' };
 
 // ─── CadDocument IR ───────────────────────────────────────────
 
@@ -58,6 +63,8 @@ export type CadEntity =
   | {
       kind: 'insert'; layer: string; at: CadPt; blockName: string; bbox?: CadBBox; xScale?: number; yScale?: number; rotationDeg?: number;
       columns?: number; rows?: number; columnSpacing?: number; rowSpacing?: number;
+      /** Its attributes (ATTRIB), tag and value, as written. */
+      attributes?: Array<{ tag: string; value: string }>;
     }
   | { kind: 'text'; layer: string; at: CadPt; value: string };
 
@@ -117,6 +124,11 @@ export interface CadDocument {
   /** The definitions of the blocks the drawing INSERTs, for a reader that draws their contents. */
   blocks?: Record<string, CadBlock>;
   warnings: string[];
+  /** Blocks that are external references (XREF) the drawing inserts: their contents are in another
+   *  file, never fetched, so what they draw is missing here. */
+  externalRefs?: Array<{ name: string; path: string; inserts: number }>;
+  /** Set when the drawing came from a DWG, written out as DXF to be read: what the file was. */
+  origin?: { format: 'dwg'; version: string; release: string };
 }
 
 // ─── ArchPlan (semantic layer) ────────────────────────────────
