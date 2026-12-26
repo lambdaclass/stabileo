@@ -30,7 +30,7 @@ describe('the coverage census', () => {
   });
 
   it('counts every material grade, by region', () => {
-    expect(sum('materials')).toBe(ALL_GRADES.length + REINFORCING_STEELS.length + CONCRETE.length + TIMBER.length);
+    expect(sum('materials')).toBe(ALL_GRADES.length + REINFORCING_STEELS.reduce((n, r) => n + 1 + (r.alsoIn?.length ?? 0), 0) + CONCRETE.length + TIMBER.length);
   });
 
   it('lists every concrete code the sheets design to, and the calculator edition beside them', () => {

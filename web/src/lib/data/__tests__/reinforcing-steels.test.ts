@@ -19,6 +19,9 @@ const DESIGNATION_YIELD: Record<string, number> = {
   'CA-25': 250, 'CA-50': 500, 'CA-60': 600, SD295: 295, SD345: 345, SD390: 390, SD490: 490,
   'A440-280H': 280, 'A630-420H': 420, D250N: 250, D500N: 500, '400W': 400, '500W': 500, SD400: 400, SD500: 500,
   'А400': 400, 'А500С': 500, 'ADN 500': 500, B420DWR: 420, B500DWR: 500, B500CWR: 500, 'B600D-R': 600,
+  'Grado 42': 412, 'Grado 52': 510, 'Grade 280': 280, 'Grade 420': 420, 'Grade 420W': 420, 'Grade 550W': 550,
+  'BjTS 280': 280, 'BjTS 420A': 420, 'BjTS 420B': 420, 'BjTS 520': 520, 'BjTS 550': 550,
+  'CB300-V': 300, 'CB400-V': 400, 'CB500-V': 500, 'CB600-V': 600,
 };
 
 describe('the steels for reinforcing concrete', () => {
@@ -73,5 +76,22 @@ describe('the steels for reinforcing concrete', () => {
     expect(rebarGroups()[0]!.region).toBe('AR');
     expect(rebarRegionOfFamily(null)).toBeUndefined();
     expect(rebarGroups(rebarRegionOfFamily('bangladesh'))[0]!.grades.map((s) => s.name)).toEqual(['B420DWR', 'B500DWR', 'B500CWR', 'B600D-R']);
+  });
+
+  it('offers each market the grades it sells, its own designations and the ASTM, BS, JIS and ISO ones it buys', () => {
+    const of = (family: Parameters<typeof rebarRegionOfFamily>[0]) => rebarGroups(rebarRegionOfFamily(family))[0]!.grades.map((s) => s.name);
+    expect(of('pakistan')).toEqual(['A615 Gr 280', 'A615 Gr 420', 'A706 Gr 420']);
+    expect(of('peru')).toEqual(['A615 Gr 420', 'A706 Gr 420']);
+    expect(of('colombia')).toEqual(['A706 Gr 420']);
+    expect(of('ecuador')).toEqual(['A706 Gr 420']);
+    expect(of('mexico')).toEqual(['Grado 42', 'Grado 52']);
+    const groups = rebarGroups();
+    const market = (r: string) => groups.find((g) => g.region === r)!.grades.map((s) => s.name);
+    expect(market('NG')).toEqual(['B500B', 'B500C']);
+    expect(market('EG')).toEqual(['B420DWR', 'B500DWR', 'B500CWR', 'B600D-R']);
+    expect(market('VN')).toEqual(['SD295', 'SD390', 'SD490', 'CB300-V', 'CB400-V', 'CB500-V', 'CB600-V']);
+    expect(market('ID')).toEqual(['BjTS 280', 'BjTS 420A', 'BjTS 420B', 'BjTS 520', 'BjTS 550']);
+    expect(market('PH')).toEqual(['Grade 280', 'Grade 420', 'Grade 420W', 'Grade 550W']);
+    expect(steel('Grado 42').fy * 1).toBeCloseTo(4200 * 0.0980665, 0);
   });
 });
