@@ -5,6 +5,7 @@ import { initialLevels } from './levels';
 import { cadHint, pageTextHint } from './read-tool';
 import { aiOverDxf, applyVisionReading, readCadDoc, sheetFromRaster } from './sources';
 import { readCadFile, cadReadFailureKey } from '../cad/read-file';
+import { planFileKind } from './file-kind';
 import { rasterLines, type PlanRaster } from './dxf-raster';
 import { alignReading } from './align';
 import { newId } from './ops';
@@ -13,16 +14,7 @@ import type { PlanReading, PlanSheet } from './types';
 /** Sheets read by the AI at once: a long PDF does not wait page by page, and the provider is not flooded. */
 const READ_CONCURRENCY = 3;
 
-export type PlanFileKind = 'dxf' | 'dwg' | 'pdf' | 'image';
-
-export function planFileKind(file: File): PlanFileKind | null {
-  const name = file.name.toLowerCase();
-  if (name.endsWith('.dxf')) return 'dxf';
-  if (name.endsWith('.dwg')) return 'dwg';
-  if (name.endsWith('.pdf') || file.type === 'application/pdf') return 'pdf';
-  if (/^image\/(png|jpeg|webp)$/.test(file.type)) return 'image';
-  return null;
-}
+export { planFileKind, type PlanFileKind } from './file-kind';
 
 export type SheetState = 'waiting' | 'reading' | 'looking' | 'writing' | 'done' | 'failed';
 export interface SheetProgress { name: string; state: SheetState; counts?: { walls: number; rooms: number; openings: number; regions: number }; error?: string; vision?: VisionChoice }
