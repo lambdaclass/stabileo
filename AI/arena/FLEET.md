@@ -22,9 +22,14 @@ additional sorting, storage or transport charges. See the [batch results](../ref
 
 ## Explore the cutting list
 
+[Download the offline viewer and cutting lists](../reference/arena/fleet-bundle.zip).
+Extract the ZIP and open `fleet.html` in a browser. The archive includes
+the roof and member tables, both cutting lists and a guide to matching
+their IDs. All data are synthetic and intended for research.
+
 ![A member on roof 1 shares a tube with roof 509](../reference/arena/fleet.png)
 
-To explore the recorded run, execute `python3 -m arena.fleet_view` from
+To rebuild the viewer from the recorded run, execute `python3 -m arena.fleet_view` from
 `AI/` and open `runs/arena/fleet.html`. This uses only the Python standard
 library and the frozen [roof data](../reference/arena/fleet-roofs.json.gz).
 Try member 1 on roof 1. Its 4,731 mm length shares stock with a 7,195 mm
@@ -45,8 +50,8 @@ dispatch models and replays the selected 1,000 designs in Rust.
   `cuts-1000.csv`. A tube is identified by batch and stock ID together.
   Both lists are checked against every piece's section and rounded length.
 - Run `python -m arena.fleet_export` to regenerate both artifacts after the
-  simulation and audit. The repository keeps the aggregate research
-  evidence. The generated order and viewer stay under `runs/`.
+  simulation and audit. New runs write to `runs/` and leave the published
+  [research bundle](../reference/arena/fleet-bundle.zip) unchanged.
 
 ## Which decision mattered?
 
