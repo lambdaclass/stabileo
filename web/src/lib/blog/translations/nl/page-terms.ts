@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "De gebruiksvoorwaarden van Stabileo",
   "description": "De voorwaarden voor het gebruik van Stabileo: wie de dienst levert, professionele verantwoordelijkheid voor resultaten, je account en je projecten.",
   "eyebrow": "Juridisch",
-  "lead": "Deze voorwaarden regelen het gebruik van Stabileo, de toepassing voor constructieberekeningen die Stabileo SAS aanbiedt op stabileo.com. Ze gelden vanaf 22 december 2026. Je accepteert ze wanneer je een account aanmaakt, en als ze wijzigen vragen we je ze opnieuw te accepteren voordat je verder gebruikmaakt van de dienst.",
+  "lead": "Deze voorwaarden regelen het gebruik van Stabileo, de toepassing voor constructieberekeningen die Stabileo SAS aanbiedt op stabileo.com. Ze gelden vanaf 28 december 2026. Je accepteert ze wanneer je een account aanmaakt, en als ze wijzigen vragen we je ze opnieuw te accepteren voordat je verder gebruikmaakt van de dienst.",
   "blocks": [
     {
       "k": "h",

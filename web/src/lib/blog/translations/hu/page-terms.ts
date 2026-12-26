@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "A Stabileo Felhasználási feltételei",
   "description": "A Stabileo használatának feltételei: a szolgáltató, az eredményekért viselt szakmai felelősség, az Ön fiókja és projektjei.",
   "eyebrow": "Jogi tudnivalók",
-  "lead": "E feltételek szabályozzák a Stabileo használatát, a Stabileo SAS által a stabileo.com oldalon nyújtott tartószerkezeti számítási alkalmazást. 2026. december 22-től hatályosak. Fiókja létrehozásakor elfogadja őket, változásuk esetén pedig az alkalmazás további használata előtt ismét az elfogadásukat kérjük.",
+  "lead": "E feltételek szabályozzák a Stabileo használatát, a Stabileo SAS által a stabileo.com oldalon nyújtott tartószerkezeti számítási alkalmazást. 2026. december 28-tól hatályosak. Fiókja létrehozásakor elfogadja őket, változásuk esetén pedig az alkalmazás további használata előtt ismét az elfogadásukat kérjük.",
   "blocks": [
     {
       "k": "h",

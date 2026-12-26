@@ -61,7 +61,7 @@ Both day counts are technical defaults pending legal and infrastructure confirma
 
 0. **Once per server, before the first deploy of this version can pass**: an operator runs `infra/ansible/privacy-ledger-setup.yml` as root (`restore.md`, "Setting up a server, once"). Until then the deploy fails its preflight and the release in service keeps running. No new secret is needed: the ledger's key is derived from `SECRET_KEY_BASE` unless `PRIVACY_LEDGER_KEY` is set. Deploys never create the ledger.
 1. The migrations add four tables and their indexes, concurrently, a `restricted_at` column on `accounts` and the trigger that refuses deleting an account other people's attempts hang from; nothing existing is rewritten or purged.
-2. The terms version moves to 2026-12-22: signed-in users are asked to accept the new terms on their next visit, and the prompt also offers to delete the account. That date is not approved yet: see "Publishing the terms".
+2. The terms version moves to 2026-12-28: signed-in users are asked to accept the new terms on their next visit, and the prompt also offers to delete the account. That date is not approved yet: see "Publishing the terms".
 3. Existing usage grants made by the old default-on sign-up read as "no decision", so account activity stops being recorded for those accounts until they opt in. Refusals stay.
 4. Optional, after review: `bin/stabileo eval 'StabileoPrivacy.Release.neutralize_deleted_project_names()'` counts deleted projects that still have a name; `neutralize_deleted_project_names(dry_run: false)` clears them.
 5. The service starts held, and opens only when the ledger is present, intact, current, writable and in agreement with the database. While held it runs no background job and answers 503 to everything but health and the reception of cancellation and withdrawal requests.
@@ -81,7 +81,7 @@ Leave `@usage_version` and `USAGE_CONSENT_VERSION` as they are: they version ano
 
 Going back to a release from before this change is refused once there is a request, a restricted or erased account, or an entry in the ledger: `restore.md`, "Rolling back".
 
-Rolling back the code does not bring back erased data, and must not: no step restores accounts. The new tables and the column can stay; the previous code ignores them. The trigger also stays unless its migration is rolled back: it only refuses a delete the previous code could make by cascading other students' attempts. The ledger and its witness stay where they are, and a later redeploy checks them again. If the terms version is rolled back, users who accepted 2026-12-22 are not asked again.
+Rolling back the code does not bring back erased data, and must not: no step restores accounts. The new tables and the column can stay; the previous code ignores them. The trigger also stays unless its migration is rolled back: it only refuses a delete the previous code could make by cascading other students' attempts. The ledger and its witness stay where they are, and a later redeploy checks them again. If the terms version is rolled back, users who accepted 2026-12-28 are not asked again.
 
 ## Open points outside the code
 

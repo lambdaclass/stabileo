@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Regulamin korzystania ze Stabileo",
   "description": "Warunki korzystania ze Stabileo: kto świadczy usługę, odpowiedzialność zawodowa za wyniki, twoje konto i twoje projekty.",
   "eyebrow": "Informacje prawne",
-  "lead": "Niniejszy regulamin określa zasady korzystania ze Stabileo, aplikacji do analizy konstrukcji, którą Stabileo SAS udostępnia pod adresem stabileo.com. Obowiązuje od 22 grudnia 2026 r. Akceptujesz go, tworząc konto, a jeśli się zmieni, poprosimy cię o ponowną akceptację, zanim będziesz dalej korzystać z aplikacji.",
+  "lead": "Niniejszy regulamin określa zasady korzystania ze Stabileo, aplikacji do analizy konstrukcji, którą Stabileo SAS udostępnia pod adresem stabileo.com. Obowiązuje od 28 grudnia 2026 r. Akceptujesz go, tworząc konto, a jeśli się zmieni, poprosimy cię o ponowną akceptację, zanim będziesz dalej korzystać z aplikacji.",
   "blocks": [
     {
       "k": "h",

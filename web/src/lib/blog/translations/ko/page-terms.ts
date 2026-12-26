@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo의 서비스 이용약관",
   "description": "Stabileo를 이용하는 조건: 서비스를 제공하는 주체, 해석 결과에 대한 전문가의 책임, 사용자의 계정과 프로젝트에 관한 내용입니다.",
   "eyebrow": "법적 고지",
-  "lead": "이 약관은 Stabileo SAS가 stabileo.com에서 제공하는 구조 해석 애플리케이션 Stabileo의 이용에 적용됩니다. 2026년 12월 22일부터 적용됩니다. 계정을 만들 때 이 약관에 동의하게 되며, 약관이 바뀌면 계속 사용하기 전에 다시 동의해 달라고 요청합니다.",
+  "lead": "이 약관은 Stabileo SAS가 stabileo.com에서 제공하는 구조 해석 애플리케이션 Stabileo의 이용에 적용됩니다. 2026년 12월 28일부터 적용됩니다. 계정을 만들 때 이 약관에 동의하게 되며, 약관이 바뀌면 계속 사용하기 전에 다시 동의해 달라고 요청합니다.",
   "blocks": [
     {
       "k": "h",

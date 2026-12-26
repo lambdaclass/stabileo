@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Stabileo Kullanım Koşulları",
   "description": "Stabileo'yu kullanma koşulları: hizmeti kimin sağladığı, sonuçlara ilişkin mesleki sorumluluk, hesabınız ve projeleriniz.",
   "eyebrow": "Hukuki",
-  "lead": "Bu koşullar, Stabileo SAS'ın stabileo.com adresinde sunduğu yapısal analiz uygulaması Stabileo'nun kullanımını düzenler. 22 Aralık 2026 tarihinden itibaren geçerlidir. Hesap oluştururken bunları kabul etmiş olursunuz; değişmeleri hâlinde kullanmaya devam etmeden önce yeniden kabul etmenizi isteriz.",
+  "lead": "Bu koşullar, Stabileo SAS'ın stabileo.com adresinde sunduğu yapısal analiz uygulaması Stabileo'nun kullanımını düzenler. 28 Aralık 2026 tarihinden itibaren geçerlidir. Hesap oluştururken bunları kabul etmiş olursunuz; değişmeleri hâlinde kullanmaya devam etmeden önce yeniden kabul etmenizi isteriz.",
   "blocks": [
     {
       "k": "h",

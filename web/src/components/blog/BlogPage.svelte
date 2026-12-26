@@ -21,6 +21,7 @@
   import BlogIndex from './BlogIndex.svelte';
   import { postCovers } from '../../lib/blog/cover';
   import { findStandingPage } from '../../lib/blog/pages';
+  import { withSales } from '../../lib/blog/pages/sales';
   import '../landing/landing.css';
   import './blog.css';
 
@@ -191,7 +192,7 @@
         </div>
 
         <div class="post-body">
-          <BlogBlocks blocks={standingBody.blocks} />
+          <BlogBlocks blocks={withSales(standing.path, standingBody.blocks, publicI18n.locale)} />
           {#if standingBody.faq.length}<h2>{standingBody.faqTitle}</h2>{/if}
           {#each standingBody.faq as f}
             <h3>{f.q}</h3>

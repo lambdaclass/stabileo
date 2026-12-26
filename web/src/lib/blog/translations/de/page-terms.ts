@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Nutzungsbedingungen von Stabileo",
   "description": "Die Bedingungen für die Nutzung von Stabileo: wer den Dienst anbietet, die fachliche Verantwortung für die Ergebnisse, Ihr Konto und Ihre Projekte.",
   "eyebrow": "Rechtliches",
-  "lead": "Diese Bedingungen regeln die Nutzung von Stabileo, der Anwendung für die Tragwerksberechnung, die Stabileo SAS unter stabileo.com bereitstellt. Sie gelten ab dem 22. Dezember 2026. Mit der Erstellung eines Kontos stimmen Sie ihnen zu. Ändern sie sich, bitten wir Sie, erneut zuzustimmen, bevor Sie Stabileo weiter nutzen.",
+  "lead": "Diese Bedingungen regeln die Nutzung von Stabileo, der Anwendung für die Tragwerksberechnung, die Stabileo SAS unter stabileo.com bereitstellt. Sie gelten ab dem 28. Dezember 2026. Mit der Erstellung eines Kontos stimmen Sie ihnen zu. Ändern sie sich, bitten wir Sie, erneut zuzustimmen, bevor Sie Stabileo weiter nutzen.",
   "blocks": [
     {
       "k": "h",

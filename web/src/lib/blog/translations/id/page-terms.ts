@@ -5,7 +5,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Ketentuan Penggunaan Stabileo",
   "description": "Ketentuan penggunaan Stabileo: siapa yang menyediakan layanan, tanggung jawab profesional atas hasil, akun Anda dan proyek Anda.",
   "eyebrow": "Hukum",
-  "lead": "Ketentuan ini mengatur penggunaan Stabileo, aplikasi analisis struktur yang disediakan Stabileo SAS di stabileo.com. Ketentuan ini berlaku mulai 22 Desember 2026. Anda menerimanya saat membuat akun, dan jika berubah kami meminta Anda menerimanya lagi sebelum terus menggunakannya.",
+  "lead": "Ketentuan ini mengatur penggunaan Stabileo, aplikasi analisis struktur yang disediakan Stabileo SAS di stabileo.com. Ketentuan ini berlaku mulai 28 Desember 2026. Anda menerimanya saat membuat akun, dan jika berubah kami meminta Anda menerimanya lagi sebelum terus menggunakannya.",
   "blocks": [
     {
       "k": "h",
