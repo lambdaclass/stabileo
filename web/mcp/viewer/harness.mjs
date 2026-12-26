@@ -1,17 +1,22 @@
 // Drives the bundled server with an MCP client, renders its results in the viewer inside a host
 // page that speaks the MCP Apps protocol (as Claude or ChatGPT do), checks the exchange and takes
-// screenshots. Usage: node mcp/viewer/harness.mjs [outDir]
+// screenshots. With --check, fails unless every tab drew what it should (a figure, the 3D view, the
+// chart). Usage: node mcp/viewer/harness.mjs [--check] [outDir]; STABILEO_SERVER names the server to
+// start (an installed supervisor.mjs or server.js), the built package by default.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { chromium } from '@playwright/test';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
 
 const web = fileURLToPath(new URL('../..', import.meta.url));
-const out = process.argv[2] ?? `${web}/mcp/dist/screens`;
+const check = process.argv.includes('--check');
+const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? `${web}/mcp/dist/screens`;
+const server = process.env.STABILEO_SERVER ?? `${web}/mcp/dist/package/server.js`;
 mkdirSync(out, { recursive: true });
 const client = new Client({ name: 'harness', version: '0' }, { capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } });
-await client.connect(new StdioClientTransport({ command: 'node', args: ['mcp/dist/package/server.js'], cwd: web, stderr: 'ignore', env: { ...process.env, STABILEO_MCP_DIR: `${out}/files` } }));
+await client.connect(new StdioClientTransport({ command: 'node', args: [server], cwd: dirname(server), stderr: 'ignore', env: { ...process.env, STABILEO_MCP_DIR: `${out}/files` } }));
 const { tools } = await client.listTools();
 const withUi = tools.filter((t) => t._meta?.ui?.resourceUri);
 const resource = await client.readResource({ uri: withUi[0]._meta.ui.resourceUri });
@@ -50,7 +55,18 @@ await page.setContent(`<!DOCTYPE html><html><body style="margin:0;background:#f4
   });
   window.sendResult = (r) => frame.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: r }, '*');
 </script></body></html>`);
-const show = async (name, result, setup) => {
+const failures = [];
+const drew = async (name, want) => {
+  const f = page.frames().find((x) => x !== page.mainFrame());
+  const got = await f.evaluate((w) => {
+    const visible = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
+    if (w === 'figure') { const box = document.getElementById('fig'); return visible(box) && box.querySelectorAll('svg path').length > 3; }
+    if (w === 'chart') { const box = document.getElementById('chart'); return visible(box) && !!box.querySelector('svg polyline'); }
+    const c = document.querySelector('#scene canvas'); return visible(document.getElementById('scene')) && !!c && c.width > 100 && c.toDataURL().length > 4000;
+  }, want);
+  if (!got) failures.push(`${name}: no ${want} drawn`);
+};
+const show = async (name, result, setup, want) => {
   await page.evaluate((h) => { document.getElementById('v').srcdoc = h; window.initialized = false; }, html);
   await page.waitForFunction(() => window.initialized === true, null, { timeout: 10000 });
   await page.evaluate((r) => window.sendResult(r), result);
@@ -58,17 +74,18 @@ const show = async (name, result, setup) => {
   if (setup) await setup(f);
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${out}/${name}.png` });
+  if (want) await drew(name, want);
 };
-await show('shed-axial', results.solve, async (f) => { await f.locator('[data-tab=axial]').click(); });
-await show('shed-moment', results.solve, async (f) => { await f.locator('[data-tab=moment]').click(); });
-await show('shed-reactions', results.solve, async (f) => { await f.locator('[data-tab=reactions]').click(); });
-await show('shed-deformed', results.solve, async (f) => { await f.locator('[data-tab=deformed]').click(); });
-await show('shed-3d', results.solve, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#scale').fill('2'); });
-await show('shed-buckling', results.buckling, async () => {});
-await show('shed-buckling-3d', results.buckling, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#animate').uncheck(); });
-await show('truss-mode', results.modal, async () => {});
-await show('sweep', results.sweep, async () => {});
-await show('open-link', results.link, async () => {});
+await show('shed-axial', results.solve, async (f) => { await f.locator('[data-tab=axial]').click(); }, 'figure');
+await show('shed-moment', results.solve, async (f) => { await f.locator('[data-tab=moment]').click(); }, 'figure');
+await show('shed-reactions', results.solve, async (f) => { await f.locator('#scope').selectOption({ index: 1 }); await f.locator('[data-tab=reactions]').click(); }, 'figure');
+await show('shed-deformed', results.solve, async (f) => { await f.locator('#scope').selectOption({ index: 1 }); await f.locator('[data-tab=deformed]').click(); }, 'figure');
+await show('shed-3d', results.solve, async (f) => { await f.locator('#scope').selectOption({ index: 1 }); await f.locator('[data-tab=space]').click(); await f.locator('#scale').fill('2'); }, 'canvas');
+await show('shed-buckling', results.buckling, async () => {}, 'figure');
+await show('shed-buckling-3d', results.buckling, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#animate').uncheck(); }, 'canvas');
+await show('truss-mode', results.modal, async () => {}, 'figure');
+await show('sweep', results.sweep, async () => {}, 'chart');
+await show('open-link', results.link, async () => {}, 'figure');
 await show('truss-ids', results.modal, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#animate').uncheck(); await f.locator('#modeSel').selectOption('0'); await f.locator('#ids').check(); });
 
 await show('shed-member', results.solve, async (f) => {
@@ -81,3 +98,5 @@ await browser.close();
 const methods = log.map((l) => JSON.parse(l).method);
 const asked = log.map((l) => JSON.parse(l)).find((m) => m.method === 'ui/message');
 console.log(JSON.stringify({ tools: tools.length, ui_tools: withUi.length, html_kb: Math.round(html.length / 1024), methods: [...new Set(methods)], asked: asked?.params?.content?.text ?? null, screenshots: out }, null, 1));
+if (failures.length) { console.error(`viewer check failed:\n${failures.join('\n')}`); if (check) process.exit(1); }
+else if (check) console.error('viewer check: every tab drew what it should');

@@ -172,8 +172,46 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  viewer:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      EXPECT_TGZ_SHA256: ${{ needs.build.outputs.tgz_sha256 }}
+      EXPECT_MCPB_SHA256: ${{ needs.build.outputs.mcpb_sha256 }}
+      EXPECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: web/mcp/viewer
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - name: The artifact is the one built
+        run: node candidates/verify.mjs candidates
+      - name: The package installed, with the protocol's client and a browser for the host page
+        run: |
+          mkdir clean && cd clean && npm init -y > /dev/null
+          npm install --no-audit --no-fund "$(ls ../candidates/*.tgz)" @modelcontextprotocol/sdk@1.32.2 @playwright/test@1.60.0
+          npx playwright install --with-deps chromium
+          cp ../web/mcp/viewer/harness.mjs .
+      - name: The viewer draws every figure, the 3D view and the chart in an MCP Apps host page
+        run: |
+          cd clean
+          STABILEO_SERVER="$PWD/node_modules/@stabileo/mcp/supervisor.mjs" node harness.mjs --check "$RUNNER_TEMP/viewer-screens"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mcp-viewer-screens
+          path: ${{ runner.temp }}/viewer-screens/*.png
+
   summary:
-    needs: [build, install]
+    needs: [build, install, viewer]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -199,4 +237,11 @@ jobs:
                 console.log(`| ${r.runner_os} | ${r.node} | ${v} | ${ok(r.npm_smoke)} | ${r.supervisor_tests ?? "not run"} | ${ok(r.mcpb_smoke)} |`);
               ' "$f"
             done
+            echo
+            echo "Viewer in an MCP Apps host page: ${{ needs.viewer.result }}"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Every job passed
+        run: |
+          test "${{ needs.build.result }}" = success
+          test "${{ needs.install.result }}" = success
+          test "${{ needs.viewer.result }}" = success
