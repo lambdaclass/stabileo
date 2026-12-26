@@ -23,7 +23,7 @@ import type {
 import { CAD_UNIT_SCALE } from './types';
 
 /** DXF $INSUNITS codes we trust as a pre-fill. Everything else → null. */
-const INSUNITS_TO_UNIT: Record<number, CadUnit> = { 4: 'mm', 5: 'cm', 6: 'm' };
+const INSUNITS_TO_UNIT: Record<number, CadUnit> = { 1: 'in', 2: 'ft', 4: 'mm', 5: 'cm', 6: 'm' };
 
 /** Entity types handled by this parser; everything else lands in `unsupported`. */
 const SUPPORTED_TYPES = new Set([
@@ -77,7 +77,23 @@ export function cadDxfParser(): DxfParser {
     const h = stock[type];
     if (h) parser.registerEntityHandler(withExtrusionZ(h) as unknown as Parameters<DxfParser['registerEntityHandler']>[0]);
   }
+  parser.registerEntityHandler(AttribHandler as unknown as Parameters<DxfParser['registerEntityHandler']>[0]);
   return parser;
+}
+
+/** An insert's attribute (ATTRIB), which dxf-parser drops: its tag and value, kept with the insert before it. */
+class AttribHandler {
+  ForEntityName = 'ATTRIB';
+  parseEntity(scanner: Scanner, curr: Group): Record<string, unknown> {
+    const out: Record<string, unknown> = { type: curr.value };
+    for (let g = scanner.next(); !scanner.isEOF() && g.code !== 0; g = scanner.next()) {
+      if (g.code === 2) out.tag = String(g.value);
+      else if (g.code === 1) out.text = String(g.value);
+      else if (g.code === 8) out.layer = String(g.value);
+      else if (g.code === 67) out.inPaperSpace = g.value === 1;
+    }
+    return out;
+  }
 }
 
 /**
@@ -102,7 +118,7 @@ const OWNED_RECORDS = new Set(['VERTEX', 'SEQEND', 'ATTRIB']);
  * never leaves, which froze the tab; the text is read for it before the parser is.
  */
 function rawEntityTypes(text: string): {
-  entities: Record<string, number>; blocks: Record<string, Record<string, number>>; paper: Record<string, number>; openPolyline: boolean;
+  entities: Record<string, number>; blocks: Record<string, Record<string, number>>; paper: Record<string, number>; openPolyline: boolean; clipped: number;
 } {
   const lines = text.split(/\r\n|\r|\n/g);
   const entities: Record<string, number> = {};
@@ -110,7 +126,7 @@ function rawEntityTypes(text: string): {
   const paper: Record<string, number> = {};
   let section = '', awaitingSection = false;
   let block: Record<string, number> | null = null, inBlockHeader = false;
-  let current = '', inPolyline = false, openPolyline = false;
+  let current = '', inPolyline = false, openPolyline = false, clipped = 0;
   const count = (into: Record<string, number>, type: string, by = 1) => { into[type] = (into[type] ?? 0) + by; };
   for (let i = 0; i + 1 < lines.length; i += 2) {
     const code = parseInt(lines[i]!, 10), value = lines[i + 1]!.trim();
@@ -131,6 +147,7 @@ function rawEntityTypes(text: string): {
     current = '';
     if (value === 'SECTION') { awaitingSection = true; continue; }
     if (value === 'ENDSEC') { section = ''; continue; }
+    if (section === 'OBJECTS' && value === 'SPATIAL_FILTER') clipped++;
     if (section === 'ENTITIES') { count(entities, value); current = value; }
     else if (section === 'BLOCKS') {
       if (value === 'BLOCK') { inBlockHeader = true; block = null; }
@@ -140,7 +157,7 @@ function rawEntityTypes(text: string): {
   }
   if (inPolyline) openPolyline = true;
   for (const [t, n] of Object.entries(entities)) if (n <= 0) delete entities[t];
-  return { entities, blocks, paper, openPolyline };
+  return { entities, blocks, paper, openPolyline, clipped };
 }
 
 /**
@@ -493,8 +510,15 @@ export function parseCadDxf(text: string, sourceName: string): CadDocument {
   const blocks = (dxf.blocks ?? {}) as unknown as Record<string, { position?: CadPt; entities?: Array<Record<string, unknown>> }>;
 
   const modelSpace = (dxf.entities ?? []).filter((e) => !(e as { inPaperSpace?: boolean }).inPaperSpace);
+  let lastInsert: CadInsert[] = [];
   for (const entity of modelSpace) {
     const type = entity.type;
+    if (type === 'ATTRIB') {
+      const a = entity as unknown as { tag?: string; text?: string };
+      for (const ins of lastInsert) (ins.attributes ??= []).push({ tag: a.tag ?? '', value: unicodeEscapes(a.text ?? '') });
+      continue;
+    }
+    lastInsert = [];
     if (!SUPPORTED_TYPES.has(type)) {
       doc.unsupported[type] = (doc.unsupported[type] ?? 0) + 1;
       continue;
@@ -506,11 +530,15 @@ export function parseCadDxf(text: string, sourceName: string): CadDocument {
     }
     const read = readEntity(entity as unknown as Record<string, any>, refuse, skipDegenerate);
     if (!read) continue;
-    if (read.kind !== 'insert' || (read.columns ?? 1) * (read.rows ?? 1) === 1) { doc.entities.push(read); continue; }
-    // An array is every copy it draws, one insert each: a row of column symbols is a row of
-    // columns. Only the first copy used to be read.
+    if (read.kind !== 'insert' || (read.columns ?? 1) * (read.rows ?? 1) === 1) {
+      doc.entities.push(read);
+      if (read.kind === 'insert') lastInsert = [read];
+      continue;
+    }
+    // An array is every copy it draws, one insert each: a row of column symbols is a row of columns.
     const { columns: _c, rows: _r, columnSpacing: _cs, rowSpacing: _rs, ...one } = read;
-    for (const at of insertCopies(read)) doc.entities.push({ ...one, at });
+    lastInsert = insertCopies(read).map((at) => ({ ...one, at }));
+    doc.entities.push(...lastInsert);
   }
   for (const [type, n] of Object.entries(droppedTypes(raw.entities, modelSpace))) {
     doc.unsupported[type] = (doc.unsupported[type] ?? 0) + n;
@@ -521,6 +549,7 @@ export function parseCadDxf(text: string, sourceName: string): CadDocument {
   // inserts that place it (`incompleteBlocks`); it used to be dropped without a count, and a
   // section drawn from the block lost a hole unannounced.
   const used: Record<string, CadBlock> = {};
+  const externals = new Map<string, string>();
   const pending = doc.entities.flatMap((e) => (e.kind === 'insert' ? [e.blockName] : []));
   while (pending.length > 0) {
     const name = pending.pop()!;
@@ -530,19 +559,46 @@ export function parseCadDxf(text: string, sourceName: string): CadDocument {
     used[name] = block;
     if (!allFinite(block.base.x, block.base.y)) block.base = { x: 0, y: 0 };
     const refuseIn = (kind: string) => { block.malformed[kind] = (block.malformed[kind] ?? 0) + 1; };
+    if (((def as { type?: number }).type ?? 0) & 12) {
+      const path = (def as { xrefPath?: string }).xrefPath;
+      externals.set(name, path ? String(path) : '');
+    }
+    let inner: CadInsert | null = null;
     for (const ent of def.entities ?? []) {
       const type = String(ent.type);
+      if (type === 'ATTRIB') {
+        const a = ent as { tag?: string; text?: string };
+        if (inner) (inner.attributes ??= []).push({ tag: a.tag ?? '', value: unicodeEscapes(a.text ?? '') });
+        continue;
+      }
+      inner = null;
       if (!SUPPORTED_TYPES.has(type)) { block.unsupported[type] = (block.unsupported[type] ?? 0) + 1; continue; }
       const read = type === 'POINT' ? null : readEntity(ent as Record<string, any>, refuseIn, () => {});
       if (!read) continue;
       block.entities.push(read);
-      if (read.kind === 'insert') pending.push(read.blockName);
+      if (read.kind === 'insert') { pending.push(read.blockName); inner = read; }
     }
     for (const [type, n] of Object.entries(droppedTypes(raw.blocks[name] ?? {}, (def.entities ?? []) as Array<{ type?: unknown }>))) {
       block.unsupported[type] = (block.unsupported[type] ?? 0) + n;
     }
   }
   if (Object.keys(used).length > 0) doc.blocks = used;
+  if (externals.size) {
+    const placed = new Map<string, number>();
+    const count = (list: readonly CadEntity[], times: number, seen: string[]) => {
+      for (const e of list) {
+        if (e.kind !== 'insert' || seen.includes(e.blockName)) continue;
+        const n = times * (e.columns ?? 1) * (e.rows ?? 1);
+        if (externals.has(e.blockName)) placed.set(e.blockName, (placed.get(e.blockName) ?? 0) + n);
+        const b = used[e.blockName];
+        if (b) count(b.entities, n, [...seen, e.blockName]);
+      }
+    };
+    count(doc.entities, 1, []);
+    doc.externalRefs = [...externals].map(([name, path]) => ({ name, path, inserts: placed.get(name) ?? 0 })).filter((x) => x.inserts > 0);
+    for (const x of doc.externalRefs) doc.warnings.push(`externalRef:${x.name}:${x.inserts}`);
+  }
+  if (raw.clipped > 0) doc.warnings.push(`clippedInserts:${raw.clipped}`);
 
   // Each block's extent and losses, nested blocks included, once each. A block that reaches
   // itself through its inserts is reported and the insert that closes the loop is not followed:
@@ -605,6 +661,10 @@ export function parseCadDxf(text: string, sourceName: string): CadDocument {
     }
     cl.entityCounts[ent.kind] = (cl.entityCounts[ent.kind] ?? 0) + 1;
     cl.total++;
+  }
+  // A layer named only inside a block still holds what the block draws on it.
+  for (const b of Object.values(used)) for (const ent of b.entities) {
+    if (ent.layer !== '0' && !layerMap.has(ent.layer)) layerMap.set(ent.layer, { name: ent.layer, entityCounts: {}, total: 0 });
   }
   doc.layers = [...layerMap.values()].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -687,7 +747,8 @@ export function suggestUnitFromExtent(
   if (!bbox) return null;
   const raw = Math.max(bbox.maxX - bbox.minX, bbox.maxY - bbox.minY);
   if (!(raw > 0) || !Number.isFinite(raw)) return null;
-  const units: CadUnit[] = ['m', 'cm', 'mm'];
+  // Size alone cannot tell inches from centimetres, 2.54 apart: an imperial unit is only weighed when it is the one in use.
+  const units: CadUnit[] = current === 'in' || current === 'ft' ? ['m', 'cm', 'mm', current] : ['m', 'cm', 'mm'];
   const extM = (u: CadUnit) => raw * CAD_UNIT_SCALE[u];
   const pieceOk = (u: CadUnit) => typicalSize === null || (typicalSize * CAD_UNIT_SCALE[u] >= TYPICAL_PIECE_M[0] && typicalSize * CAD_UNIT_SCALE[u] <= TYPICAL_PIECE_M[1]);
   const plausible = (u: CadUnit) => pieceOk(u) && extM(u) >= PLAUSIBLE_MIN_M && extM(u) <= (typicalSize === null ? PLAUSIBLE_MAX_M : SHEET_MAX_M);
@@ -718,9 +779,8 @@ export function suggestUnitFromExtent(
 }
 
 /** Kinds of files we explicitly do not read, with the honest reason. */
-export function unsupportedFileKind(fileName: string): 'dwg' | 'svg' | 'pdf' | null {
+export function unsupportedFileKind(fileName: string): 'svg' | 'pdf' | null {
   const lower = fileName.toLowerCase();
-  if (lower.endsWith('.dwg')) return 'dwg';
   if (lower.endsWith('.svg')) return 'svg';
   if (lower.endsWith('.pdf')) return 'pdf';
   return null;
