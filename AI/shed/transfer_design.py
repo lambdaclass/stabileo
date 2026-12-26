@@ -16,11 +16,11 @@ from transfer_score import search
 from tubes import AREA, OPEN_CHECKS, TUBES
 
 
-def proposals(b, points, applied):
+def proposals(b, points, applied, *, schedules=SIZES):
     """Generate geometry, mass and self-weight before any stiffness solve."""
     for web, edges, groups in patterns(b):
         lengths = np.linalg.norm(points[edges[:, 1]] - points[edges[:, 0]], axis=1)
-        for i, sizes in enumerate(SIZES):
+        for i, sizes in enumerate(schedules):
             areas = AREA[sizes[groups]] * 1e-6
             weight = lengths * areas * 7850 * 0.00981
             nodal = np.bincount(
