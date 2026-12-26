@@ -26,8 +26,8 @@ export const findBdOccupancy = (key: string) => bdOccupancies().find((o) => o.ke
 export const THRESHOLD_M2 = 37.16;
 export const HEAVY_LIMIT_KNM2 = 4.8;
 
-const RULE: KllReductionRule = {
-  key: 'loads.bd.reduction', thresholdM2: THRESHOLD_M2, heavyKNm2: HEAVY_LIMIT_KNM2, assembly: 'upToHeavy',
+export const BD_REDUCTION: KllReductionRule = {
+  prefix: 'loads.bd.reduction', thresholdM2: THRESHOLD_M2, heavyKNm2: HEAVY_LIMIT_KNM2, assembly: 'upToHeavy',
   refs: {
     table: [T623, BNBC('2.3.13.4', 'special occupancies')], general: GENERAL, kll: T627, heavy: BNBC('2.3.13.2', 'heavy live loads'),
     garage: BNBC('2.3.13.3', 'passenger car garages'), assembly: BNBC('2.3.13.4', 'special occupancies'), slab: BNBC('2.3.13.5', 'limitations on one-way slabs'),
@@ -35,7 +35,7 @@ const RULE: KllReductionRule = {
 };
 
 /** Sec 2.3.13, with Sec 2.3.13.4 (a) keeping public assembly whole up to 4.80 kN/m² and cyclone shelters whole. */
-export const reduceBd = (i: KllReductionInputs) => reduceByKll(i, RULE);
+export const reduceBd = (i: KllReductionInputs) => reduceByKll(i, BD_REDUCTION);
 
 /** Table 6.2.4, by the slope as rise over run: flat roofs take Table 6.2.3's 1.00 kN/m². */
 export function roofTableLoad(slopePercent: number): number {
