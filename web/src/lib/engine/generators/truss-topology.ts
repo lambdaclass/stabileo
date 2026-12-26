@@ -228,6 +228,8 @@ export interface GenMember {
   releaseEnds?: true;
   /** A longitudinal beam on a purlin line, which takes the roof there in the purlin's place. */
   roofLine?: true;
+  /** A piece of a latticed column, whose roles are a truss's too. */
+  ofColumn?: true;
 }
 
 /** Whether a member carries the roof between two frames. */

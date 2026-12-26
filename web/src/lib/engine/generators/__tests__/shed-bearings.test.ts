@@ -29,4 +29,11 @@ describe('a roof bears on its columns at both ends of every span', () => {
     const middle = t.members.filter((m) => m.role === 'column' && t.nodes[m.a]!.x === 14 && t.nodes[m.a]!.y === 0);
     expect(middle.map((m) => m.variableAt!.map((v) => +v.toFixed(6)))).toEqual([[0, +(7 / 8.4).toFixed(6)], [+(7 / 8.4).toFixed(6), 1]]);
   });
+
+  it('a latticed column is one from its foot to its head, however high the roof bears on it', () => {
+    const t = shed({ kind: 'parallelChord', halfTruss: true, columnKind: 'lattice', spans: 2, crane: false }), z = (i: number) => t.nodes[i]!.z;
+    const own = t.members.filter((m) => m.ofColumn);
+    expect(Math.max(...own.map((m) => Math.max(z(m.a), z(m.b))))).toBeCloseTo(8.4, 9);
+    expect(t.members.filter((m) => !m.ofColumn && ['chord', 'post', 'diagonal'].includes(m.role)).every((m) => Math.min(z(m.a), z(m.b)) > 7 - 1e-6)).toBe(true);
+  });
 });

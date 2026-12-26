@@ -149,7 +149,7 @@ export function ownColumnSections(json: Json, t: Topology, clearHeight: number):
   const added: Json['sections'] = [];
   const elements = json.elements.map((e, k) => {
     const role = t.members[k]?.role;
-    if (!role || !lattice.has(role) || !below(e)) return e;
+    if (!role || !lattice.has(role) || !(below(e) || t.members[k]?.ofColumn)) return e;
     let id = columnOf.get(e.sectionId);
     if (id === undefined) {
       const own = json.sections.find((s) => s.id === e.sectionId)!;

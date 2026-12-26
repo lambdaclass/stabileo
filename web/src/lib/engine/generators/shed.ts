@@ -355,6 +355,7 @@ function place(
       a: map[m.a],
       b: map[m.b],
       role: opts.roleOverride?.[m.role] ?? m.role,
+      ...(opts.withSupports ? { ofColumn: true as const } : {}),
     });
   }
   if (opts.withSupports) {
