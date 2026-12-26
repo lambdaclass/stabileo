@@ -1,5 +1,5 @@
 /**
- * Properties every new family (NEC-15, ABNT NBR, NTC CDMX, NSR-10, and IS and BNBC for their combinations) keeps, whatever the actions present
+ * Properties every new family (NEC-15, ABNT NBR, NTC CDMX, NSR-10, and IS, BNBC and BCP for their combinations) keeps, whatever the actions present
  * and the size of the frame: combinations that always carry D and every action, seismic and wind
  * cases in equilibrium with what the plan reports, the same plan from the same input, and every
  * message readable in every locale.
@@ -16,10 +16,10 @@ import { frame, planInput, SEISMIC_ON } from './family-plan-helpers';
 
 type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia' | 'peru';
 const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia', 'peru'];
-type Combining = Family | 'india' | 'bangladesh';
-const COMBINING: readonly Combining[] = [...FAMILIES, 'india', 'bangladesh'];
-const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'], peru: ['L', 'Lr', 'S', 'R', 'W', 'E'], bangladesh: ['L', 'Lr', 'R', 'W', 'E'] };
-const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'], peru: ['F', 'H', 'T'], bangladesh: ['F', 'H', 'T', 'S'] };
+type Combining = Family | 'india' | 'bangladesh' | 'pakistan';
+const COMBINING: readonly Combining[] = [...FAMILIES, 'india', 'bangladesh', 'pakistan'];
+const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'], peru: ['L', 'Lr', 'S', 'R', 'W', 'E'], bangladesh: ['L', 'Lr', 'R', 'W', 'E'], pakistan: ['L', 'Lr', 'S', 'R', 'W', 'E'] };
+const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'], peru: ['F', 'H', 'T'], bangladesh: ['F', 'H', 'T', 'S'], pakistan: ['F', 'H', 'T'] };
 const INPUTS: Record<Family, NonNullable<LoadPlanInput['codeInputs']>> = {
   ecuador: { 'nec15-wind': { speed: 30, exposure: 'B' }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } },
   brazil: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } },

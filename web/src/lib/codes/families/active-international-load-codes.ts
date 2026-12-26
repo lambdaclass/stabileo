@@ -8,10 +8,11 @@ import { INDIA_FAMILY } from '../india/family';
 import { COLOMBIA_FAMILY } from '../colombia/family';
 import { PERU_FAMILY } from '../peru/family';
 import { BANGLADESH_FAMILY } from '../bangladesh/family';
+import { PAKISTAN_FAMILY } from '../pakistan/family';
 import type { AnyLoadCode } from './load-codes';
 
 export { systemPermitted } from '../asce7/seismic-systems';
 
 export function internationalLoadCodes(): readonly AnyLoadCode[] {
-  return [...europeanLoadCodes('eurocode'), ...europeanLoadCodes('uk'), ...ASCE7_FAMILY, ...TURKEY_FAMILY, ...ECUADOR_FAMILY, ...BRAZIL_FAMILY, ...MEXICO_FAMILY, ...INDIA_FAMILY, ...COLOMBIA_FAMILY, ...PERU_FAMILY, ...BANGLADESH_FAMILY];
+  return [...europeanLoadCodes('eurocode'), ...europeanLoadCodes('uk'), ...ASCE7_FAMILY, ...TURKEY_FAMILY, ...ECUADOR_FAMILY, ...BRAZIL_FAMILY, ...MEXICO_FAMILY, ...INDIA_FAMILY, ...COLOMBIA_FAMILY, ...PERU_FAMILY, ...BANGLADESH_FAMILY, ...PAKISTAN_FAMILY];
 }

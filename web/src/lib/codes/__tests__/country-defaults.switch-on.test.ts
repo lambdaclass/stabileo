@@ -65,6 +65,10 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('BD')).toMatchObject({ basis: 'bnbc2020-basis', loads: 'bnbc2020-loads', wind: 'bnbc2020-wind', snow: null, seismic: 'bnbc2020-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
+  it('Pakistan: the BCP 2021 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', () => {
+    expect(ids('PK')).toMatchObject({ basis: 'bcp2021-basis', loads: 'bcp2021-loads', wind: 'bcp2021-wind', snow: null, seismic: 'bcp2021-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  });
+
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
     for (const c of ['JP', 'CN', 'ZA', 'NG']) {
       expect(jurisdictionOfCountry(c).id).toBe('US');
@@ -87,6 +91,7 @@ describe('a new project starts from the codes of its country', () => {
       'CO',
       'PE',
       'BD',
+      'PK',
     ]) {
       const reg = regulationsForCountry(c);
       expect(validateStack(reg).ok, c).toBe(true);

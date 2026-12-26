@@ -10,6 +10,7 @@ import { ZONE_Z as PE_ZONE_Z } from '../../../lib/codes/peru/e030-spectrum';
 import { district as peDistrict } from '../../../lib/codes/peru/e030-districts';
 import { place as bdPlace } from '../../../lib/codes/bangladesh/places';
 import { ZONE_Z as BD_ZONE_Z } from '../../../lib/codes/bangladesh/bnbc-spectrum';
+import { basicSpeed as pkSpeed } from '../../../lib/codes/pakistan/bcp-wind';
 
 /**
  * The one value the load dialog's section list shows beside wind and seismic for a code with its
@@ -19,6 +20,7 @@ type Reading = { symbol: string; field: string; kind: 'speed' | 'plain'; read?: 
 
 const WIND: readonly Reading[] = [
   { symbol: 'V', field: 'location', kind: 'speed', read: (rec) => bdPlace(typeof rec.location === 'string' ? rec.location : undefined)?.v },
+  { symbol: 'V', field: 'speedRegion', kind: 'speed', read: (rec) => (rec.speedRegion === 'interior' || rec.speedRegion === 'coast' ? pkSpeed({ speedRegion: rec.speedRegion })?.v : undefined) },
   { symbol: 'vb,0', field: 'vb0', kind: 'speed' },
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },

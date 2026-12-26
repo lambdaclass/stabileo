@@ -56,7 +56,7 @@ describe('the coverage census', () => {
   it('counts the loads, wind and earthquake of every country the families serve', () => {
     for (const area of ['loads', 'wind', 'seismic'] as const) {
       const countries = new Set(census[area].filter((e) => !e.state).map((e) => e.country));
-      for (const c of ['AR', 'US', 'EU', 'TR', 'EC', 'BR', 'MX', 'IN', 'CO', 'PE', 'BD']) expect(countries.has(c) || !unifiedPlates(), `${area} ${c}`).toBe(true);
+      for (const c of ['AR', 'US', 'EU', 'TR', 'EC', 'BR', 'MX', 'IN', 'CO', 'PE', 'BD', 'PK']) expect(countries.has(c) || !unifiedPlates(), `${area} ${c}`).toBe(true);
     }
   });
 

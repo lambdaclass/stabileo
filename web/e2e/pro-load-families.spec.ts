@@ -139,6 +139,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         colombia: { own: /^Assembly: balconies/, prefix: 'nsr_', tables: true },
         peru: { own: /^Assembly: grandstands/, prefix: 'pe_', tables: true },
         bangladesh: { own: /^Access floor systems: office use/, prefix: 'bd_', tables: true },
+        pakistan: { own: /^Access floor/, prefix: 'pk_', tables: true },
       };
       for (const [family, { own, prefix, tables }] of Object.entries(families)) {
         await page.getByTestId('al-family').selectOption(family);
@@ -452,6 +453,52 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('bd-basis-category'), 'the category survives reopening').toHaveValue('III');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('bd-seismic-town')).toHaveValue('Chittagong');
+    });
+
+    test('BCP 2021: wind of Section 1609.3 and the ASCE 7-16 equivalent lateral force from SS and S1, combined by Section 1605.1', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('pakistan');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('pk_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await page.getByTestId('pk-wind-region').selectOption('coast');
+      await expect(page.getByTestId('pk-wind-speed'), '120 mph').toHaveValue('53.6');
+      await page.getByTestId('pk-wind-exposure').selectOption('C');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 53.6');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('pk-seismic-missing')).toBeVisible();
+      await page.getByTestId('pk-seismic-ss').fill('1.5');
+      await page.getByTestId('pk-seismic-s1').fill('0.6');
+      await page.getByTestId('pk-seismic-site').selectOption('C');
+      await expect(page.getByTestId('pk-seismic-preview')).toContainText('SDS = 1.200');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('SS 1.5');
+
+      await alSection(page, 'combos');
+      await page.getByTestId('pk-basis-risk').selectOption('III');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('BCP');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.0 W')), 'ASCE 7-16 2.3.1 (5)').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.44 D + 1.0 E')), 'ASCE 7-16 2.3.6 (6) with Ev = 0.2 SDS D').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('pakistan');
+      await alSection(page, 'combos');
+      await expect(page.getByTestId('pk-basis-risk'), 'the Risk Category survives reopening').toHaveValue('III');
     });
 
     test('NSR-10: Título B wind and hail and the Título A spectrum of a municipality, combined by B.2.4 for the use group', async ({ pro: page }) => {

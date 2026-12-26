@@ -99,7 +99,7 @@ describe('the AI in every country', () => {
       const o = call('create_building', TOOL_CALLS.create_building!);
       draftBuilding((o as unknown as { spec: never }).spec);
       const used = new Set([...modelStore.elements.values()].map((e) => modelStore.materials.get(e.materialId)!.gradeId));
-      const aci = ['CO', 'PE', 'MX', 'EC', 'BD'].includes(c);
+      const aci = ['CO', 'PE', 'MX', 'EC', 'BD', 'PK'].includes(c);
       expect([...used]).toEqual([{ AR: 'cirsoc-h25', EU: 'en-c25', GB: 'en-c25', TR: 'en-c25', BR: 'nbr-c25', IN: 'is-m25' }[c as string] ?? (aci || c === 'US' ? 'aci-4000' : '')]);
     });
 

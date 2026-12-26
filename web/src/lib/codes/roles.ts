@@ -86,7 +86,7 @@ export interface RoleOption {
    */
   nameKey: string;
   /** Regulation family, for the compatibility rules. */
-  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru' | 'bangladesh' | 'other';
+  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru' | 'bangladesh' | 'pakistan' | 'other';
   maturity: Maturity;
   /**
    * Whether this option can be applied to a project at all.
@@ -209,6 +209,10 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'bnbc2020-loads', role: 'loads', edition: '2020', nameKey: 'regulations.name.bnbcLoads', family: 'bangladesh', ...foreignLoadStatus(true) },
   { adapterId: 'bnbc2020-wind', role: 'wind', edition: '2020', nameKey: 'regulations.name.bnbcWind', family: 'bangladesh', ...foreignLoadStatus(true) },
   { adapterId: 'bnbc2020-seismic', role: 'seismic', edition: '2020', nameKey: 'regulations.name.bnbcSeismic', family: 'bangladesh', ...foreignLoadStatus(true) },
+  { adapterId: 'bcp2021-basis', role: 'basis', edition: '2021', nameKey: 'regulations.name.bcp', family: 'pakistan', ...foreignLoadStatus(false) },
+  { adapterId: 'bcp2021-loads', role: 'loads', edition: '2021', nameKey: 'regulations.name.bcpLoads', family: 'pakistan', ...foreignLoadStatus(true) },
+  { adapterId: 'bcp2021-wind', role: 'wind', edition: '2021', nameKey: 'regulations.name.bcpWind', family: 'pakistan', ...foreignLoadStatus(true) },
+  { adapterId: 'bcp2021-seismic', role: 'seismic', edition: '2021', nameKey: 'regulations.name.bcpSeismic', family: 'pakistan', ...foreignLoadStatus(true) },
 ];
 
 /**

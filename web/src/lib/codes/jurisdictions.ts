@@ -42,6 +42,7 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
   { id: 'CO', loadFamily: 'colombia', lineage: ['NSR'], options: ['nsr10-basis', 'nsr10-loads', 'nsr10-wind', 'nsr10-hail', 'nsr10-seismic', 'nsr10-f2'] },
   { id: 'PE', loadFamily: 'peru', lineage: ['E030'], options: ['e060-basis', 'e020-loads', 'e020-wind', 'e020-snow', 'e030-seismic'] },
   { id: 'BD', loadFamily: 'bangladesh', lineage: ['BNBC'], options: ['bnbc2020-basis', 'bnbc2020-loads', 'bnbc2020-wind', 'bnbc2020-seismic'] },
+  { id: 'PK', loadFamily: 'pakistan', lineage: ['BCP'], options: ['bcp2021-basis', 'bcp2021-loads', 'bcp2021-wind', 'bcp2021-seismic'] },
   {
     id: 'MX', loadFamily: 'mexico', lineage: ['NTC'],
     options: ['ntc23-basis', 'ntc23-loads', 'ntc23-wind', 'ntc23-hail', 'ntc23-seismic'],

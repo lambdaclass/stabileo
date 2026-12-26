@@ -82,6 +82,16 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Pakistan', () => {
+    test.use({ appCountry: 'PK' });
+    test('the BCP 2021 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'bcp2021-basis', loads: 'bcp2021-loads', wind: 'bcp2021-wind', seismic: 'bcp2021-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('a CEN member', () => {
     test.use({ appCountry: 'DE' });
     test('the Eurocodes', async ({ pro: page }) => {

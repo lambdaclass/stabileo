@@ -9,6 +9,7 @@ import loadIndia from './load-india/fr';
 import loadColombia from './load-colombia/fr';
 import loadPeru from './load-peru/fr';
 import loadBangladesh from './load-bangladesh/fr';
+import loadPakistan from './load-pakistan/fr';
 import type { Translations } from '../types';
 
 const fr: Translations = {
@@ -20,6 +21,7 @@ const fr: Translations = {
   ...loadColombia,
   ...loadPeru,
   ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.fr,

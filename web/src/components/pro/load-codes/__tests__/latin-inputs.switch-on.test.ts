@@ -25,6 +25,9 @@ import PeSeismicInput from '../peru/PeSeismicInput.svelte';
 import BdBasisInput from '../bangladesh/BdBasisInput.svelte';
 import BdWindInput from '../bangladesh/BdWindInput.svelte';
 import BdSeismicInput from '../bangladesh/BdSeismicInput.svelte';
+import PkBasisInput from '../pakistan/PkBasisInput.svelte';
+import PkWindInput from '../pakistan/PkWindInput.svelte';
+import PkSeismicInput from '../pakistan/PkSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
@@ -52,6 +55,9 @@ const PANELS: Array<[string, any, unknown]> = [
   ['RNE seismic', PeSeismicInput, { zone: 3, soil: 'S3', vs30: 300 }],
   ['BNBC basis', BdBasisInput, { category: 'III' }],
   ['BNBC wind', BdWindInput, { location: 'Khulna', exposure: 'C', enclosure: 'partiallyEnclosed' }],
+  ['BCP basis', PkBasisInput, { riskCategory: 'IV' }],
+  ['BCP wind', PkWindInput, { speedRegion: 'site', V: 55, exposure: 'D', groundElevationM: 1600 }],
+  ['BCP seismic', PkSeismicInput, { ss: 1.2, s1: 0.5, siteClass: 'E', systemKey: 'steelSCBF', systemKeyY: 'concreteSMF', periodKey: 'steelEBFBRBF', tl: 6 }],
   ['BNBC seismic', BdSeismicInput, { location: 'Sylhet', site: 'SE', system: 'D3', systemY: 'C1', structure: 'steelFrames', damping: 3 }],
 ];
 
@@ -60,7 +66,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -123,6 +129,24 @@ describe('BNBC 2020 panels', () => {
     expect(codeInputStatus('seismic', { location: 'Sylhet' })).toEqual({ symbol: 'Z', value: 0.36, kind: 'plain' });
     expect(codeInputStatus('seismic', { bnbcZone: 3 })).toEqual({ symbol: 'Z', value: 0.28, kind: 'plain' });
     expect(codeInputStatus('seismic', { zone: 3 })).toEqual({ symbol: 'Z', value: 0.35, kind: 'plain' });
+  });
+});
+
+describe('BCP 2021 panels', () => {
+  it('the region gives V and the bands qz of ASCE 7-16; SS, S1 and the site give Fa, Fv, SDS, SD1 and the category', () => {
+    setLocale('en');
+    const wind = render(PkWindInput, { props: { value: { exposure: 'C' }, onchange } }).body;
+    expect(wind).toContain('value="44.7"');
+    expect(wind).toContain('1.042');
+    expect(render(PkWindInput, { props: { value: { speedRegion: 'site' }, onchange } }).body).toContain('pk-wind-missing');
+    const quake = render(PkSeismicInput, { props: { value: { ss: 1.5, s1: 0.6, siteClass: 'C' }, onchange, codeInputs: {} } }).body;
+    expect(quake).toContain('Fa = 1.20, Fv = 1.40; SDS = 1.200, SD1 = 0.560; seismic design category D');
+    expect(render(PkSeismicInput, { props: { value: {}, onchange } }).body).toContain('pk-seismic-missing');
+  });
+  it('the section list reads V of the region and SS', () => {
+    expect(codeInputStatus('wind', { speedRegion: 'coast' })).toEqual({ symbol: 'V', value: 120 * 0.44704, kind: 'speed' });
+    expect(codeInputStatus('wind', { speedRegion: 'site', V: 60 })).toEqual({ symbol: 'V', value: 60, kind: 'speed' });
+    expect(codeInputStatus('seismic', { ss: 1.2, s1: 0.5 })).toEqual({ symbol: 'SS', value: 1.2, kind: 'plain' });
   });
 });
 
