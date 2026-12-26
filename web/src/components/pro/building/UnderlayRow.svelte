@@ -71,10 +71,10 @@
     const d = r.doc;
     if (cadImportProblem(d)) { message = t('cad.parseError'); return; }
     const kept = u.unit ?? 'm';
-    const layers = drawnLayers(d);
-    if (!replaceUnderlayDrawing(u.id, d, { unit: kept, layers, source: f.name })) { message = t('underlay.lockedRefused'); return; }
     const other = suggestUnitFromExtent(coreBBox(d), kept, typicalEntitySize(d));
-    message = other ? `${t('underlay.replaced')} ${tp('underlay.otherUnit', { kept: t(CAD_UNIT_KEY[kept]), other: t(CAD_UNIT_KEY[other.suggested]) })}` : t('underlay.replaced');
+    const unitNote = other ? ` ${tp('underlay.otherUnit', { kept: t(CAD_UNIT_KEY[kept]), other: t(CAD_UNIT_KEY[other.suggested]) })}` : '';
+    const done = replaceUnderlayDrawing(u.id, d, { unit: kept, layers: drawnLayers(d), source: f.name });
+    message = done === 'locked' ? t('underlay.lockedRefused') : done === 'empty' ? `${t('underlay.replaceEmpty')}${unitNote}` : `${t('underlay.replaced')}${unitNote}`;
   }
   let useOn = $state<string[]>([]);
   function copyTo() {
@@ -144,7 +144,7 @@
     <div class="pk-row">
       <label class="pk-btn ul-file" class:disabled={u.locked}>
         {t('underlay.replace')}
-        <input type="file" accept=".dxf,.dwg" disabled={u.locked} onchange={(e) => { const input = e.currentTarget as HTMLInputElement; const f = input.files?.[0]; if (f) void replace(f); input.value = ''; }} />
+        <input type="file" accept=".dxf,.dwg" disabled={u.locked} onchange={(e) => { const input = e.currentTarget as HTMLInputElement; const f = input.files?.[0]; if (f) void replace(f); input.value = ''; }} data-testid="underlay-replace-{u.name}" />
       </label>
       <button class="pk-btn" disabled={!u.shapes?.length} onclick={() => (convertOpen = true)} data-testid="underlay-convert-{u.name}">{t('underlay.convert')}…</button>
     </div>
