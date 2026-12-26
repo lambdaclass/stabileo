@@ -9,11 +9,11 @@ export interface Footprint {
   touched: number[];
 }
 
-type Snap = Record<string, unknown>;
+export type Snap = Record<string, unknown>;
 type Row = Record<string, unknown>;
 
-const rows = (s: Snap, key: string): Map<number, Row> => new Map((Array.isArray(s[key]) ? (s[key] as Array<[number, Row]>) : []).map(([id, r]) => [id, r]));
-const text = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).filter(([, y]) => y !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? '';
+export const rows = (s: Snap, key: string): Map<number, Row> => new Map((Array.isArray(s[key]) ? (s[key] as Array<[number, Row]>) : []).map(([id, r]) => [id, r]));
+export const text = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).filter(([, y]) => y !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? '';
 
 /** Members are the same ones only under the same id: an edit keeps ids, a model built again gives new ones to everything. */
 export function footprintOf(before: Snap, after: Snap): Footprint {

@@ -8,6 +8,7 @@
  * otherwise a zip with one CSV per sheet. A large model read at stations passes both, and
  * dropping rows to fit would publish a workbook that looks complete.
  */
+import { nextTurn } from '../utils/page-turn';
 import { ContainmentExportError } from '../export/containment';
 import { Zip, ZipDeflate, zipSync, strToU8 } from 'fflate';
 import { modelStore } from './model.svelte';
@@ -201,7 +202,7 @@ export async function streamWorkbookZip(parts: readonly WorkbookPart[], stillCur
     for (const row of body) {
       text += '\n' + row.map((c) => csvCell(c)).join(',');
       if (text.length > 1 << 20) { file.push(strToU8(text)); text = ''; }
-      if (++sinceYield >= 20_000) { sinceYield = 0; await new Promise((r) => setTimeout(r, 0)); stillCurrent(false); }
+      if (++sinceYield >= 20_000) { sinceYield = 0; await nextTurn(); stillCurrent(false); }
     }
     file.push(strToU8(text), true);
     if (failure) throw failure;

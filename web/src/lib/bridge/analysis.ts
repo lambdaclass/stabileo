@@ -11,6 +11,7 @@
  * own forces on its own section, the deck's top from the strip's, and the composite moment about
  * the girder's centroid adds the strip's moment and its force times their lever arm.
  */
+import { nextTurn as yieldToUi } from '../utils/page-turn';
 import { modelStore } from '../store/model.svelte';
 import { caseSolverLoads3D } from '../engine/solver-service';
 import { computeInfluenceMatrix3D, input3DToWireObject, solveMultiCase3D, type InfluenceTarget3D } from '../engine/wasm-solver';
@@ -211,8 +212,6 @@ function caseMaps(results: CasesResult[], forces: Map<CaseKey, ForceMap>, moves:
     forces.set(r.name as CaseKey, f); moves.set(r.name as CaseKey, m);
   }
 }
-
-const yieldToUi = () => new Promise((r) => setTimeout(r, 0));
 
 /**
  * Run jobs of one kind in the solver pool's workers, all at once; where there are none, here one

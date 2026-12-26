@@ -52,6 +52,21 @@ describe('the two ways to take a change', () => {
     expect(parseScope({ ...said, recommended: 'whatever' }).recommended).toBe('modify');
     expect(parseScope({ modify: ' a \n b ', rebuild: 'c' })).toEqual({ modify: 'a b', keep: '', rebuild: 'c', recommended: 'modify' });
   });
+  it('have a middle one when the change reaches other elements, and it is the one recommended', () => {
+    const crane = { modify: 'Add the runway beams', affected: 'the 10 columns', adapt: 'Runway beams on latticed columns', keep: 'the roof', rebuild: 'A new shed', recommended: 'modify' };
+    expect(parseScope(crane)).toEqual({ ...crane, recommended: 'adapt' });
+    expect(parseScope({ ...crane, recommended: undefined }).recommended).toBe('adapt');
+    expect(parseScope({ ...crane, recommended: 'rebuild' }).recommended).toBe('rebuild');
+    for (const half of [{ adapt: '' }, { affected: undefined }, { adapt: ' ', affected: '' }]) {
+      const s = parseScope({ ...crane, ...half, recommended: 'adapt' });
+      expect(s).not.toHaveProperty('adapt');
+      expect(s).not.toHaveProperty('affected');
+      expect(s.recommended).toBe('modify');
+    }
+    const spec = parseScope(crane);
+    expect(scopeAnswerPrompt('add a crane', spec, 'adapt')).toMatch(/only the elements it affects adapted: Runway beams on latticed.*adapt: the 10 columns.*the roof.*Everything else stays/);
+    expect(scopeAnswerPrompt('add a crane', spec, 'modify')).toMatch(/this would affect the 10 columns.*do not adapt them/);
+  });
   it('need both to be a choice', () => {
     for (const bad of [null, {}, { modify: 'a' }, { rebuild: 'b' }, { modify: '', rebuild: 'b' }]) expect(() => parseScope(bad)).toThrow(/needs modify and rebuild/);
   });

@@ -4,6 +4,7 @@
  * weighed. The canvas, its undo history and the steel sheet on screen are put back when it ends; an
  * option starts from the canvas's history and keeps nothing another option read or changed.
  */
+import { nextTurn } from '../utils/page-turn';
 import { modelStore } from '../store/model.svelte';
 import { tabManager } from '../store/tabs.svelte';
 import { historyStore, type ModelSnapshot } from '../store/history.svelte';
@@ -91,7 +92,6 @@ function worstDeflection(): OptionResult['deflection'] {
 class Replaced extends Error {}
 
 const WORK_MS = 50;
-const yieldToPage = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** The sheet's run on an option, the page drawing between slices; it stops once a project other than the option is loaded. */
 function paceFor(epoch: () => number, report: (p: SheetProgress) => void): Pace {
@@ -102,7 +102,7 @@ function paceFor(epoch: () => number, report: (p: SheetProgress) => void): Pace 
       alive();
       at = { stage, round };
       report({ ...at, done: 0, total: 0 });
-      await yieldToPage();
+      await nextTurn();
       alive();
     },
     async run(it) {
@@ -113,7 +113,7 @@ function paceFor(epoch: () => number, report: (p: SheetProgress) => void): Pace 
         while (!r.done && performance.now() < until) { r = it.next(); if (!r.done && r.value) seen = r.value; }
         if (r.done) return r.value;
         if (seen) report({ ...at, done: seen.done, total: seen.total });
-        await yieldToPage();
+        await nextTurn();
         alive();
       }
     },

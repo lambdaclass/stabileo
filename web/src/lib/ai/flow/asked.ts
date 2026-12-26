@@ -11,6 +11,8 @@ export interface Asked {
   /** `checks` are sizes that can come down, not faults. */
   smaller?: boolean;
   digest?: string;
+  /** `prompt` corrects what a review found (`repair.ts`): what comes of it is carried on. */
+  repair?: true;
   intent?: AiIntent;
   keepReading?: boolean;
   appTurn?: number;

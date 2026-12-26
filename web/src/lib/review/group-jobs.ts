@@ -8,6 +8,7 @@
  * Where it does not (a heavier profile of the family failing where a lighter one passed), the group
  * is searched whole, as before.
  */
+import { nextTurn } from '../utils/page-turn';
 import { candidates, type CandidateVerdict, type OptimiseResult } from '../engine/steel/profile-optimise';
 import { poolAvailable, poolWidth, steelSearchesInWorkers } from '../engine/solver-pool';
 import { runSteelSearch, type SteelSearchJob } from '../engine/steel/steel-search-job';
@@ -18,7 +19,6 @@ import type { SteelProfile } from '../data/steel-profiles';
 /** Members a stretch holds at most: past this a group is split. */
 export const STRETCH = 120;
 
-const yieldToPage = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /**
  * The jobs in the solver pool, side by side, each told as it ends; here one after another, the page
@@ -38,7 +38,7 @@ export async function runJobs(jobs: Array<SteelSearchJob | null>, onEach: (k: nu
     }
   }
   for (const [k, j] of jobs.entries()) {
-    await yieldToPage();
+    await nextTurn();
     out[k] = j ? runSteelSearch(j) : null;
     onEach(k);
   }

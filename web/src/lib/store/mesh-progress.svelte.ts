@@ -1,3 +1,5 @@
+import { pageDrawn } from '../utils/page-turn';
+
 /**
  * The plates being meshed right now, for the progress card at the viewer's foot: what for (the
  * analysis or the plates' own dialog), planned, then put in, of how many. Null when none.
@@ -46,16 +48,5 @@ export function endMeshProgress(): void {
   if (failures.length > 1) throw new AggregateError(failures, 'mesh-end waiters failed');
 }
 
-/**
- * Resolves after the page has drawn a frame: a bare `setTimeout(0)` can run before any paint. A
- * hidden tab draws none, so it also resolves after 50 ms.
- */
-export function nextFrame(): Promise<void> {
-  if (typeof requestAnimationFrame !== 'function') return new Promise((r) => setTimeout(r, 0));
-  return new Promise((r) => {
-    let done = false;
-    const go = () => { if (!done) { done = true; r(); } };
-    requestAnimationFrame(() => setTimeout(go, 0));
-    setTimeout(go, 50);
-  });
-}
+/** Resolves after the page has drawn a frame, or at once in a tab out of sight (`page-turn.ts`). */
+export const nextFrame = pageDrawn;

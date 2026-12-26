@@ -4,6 +4,7 @@
   runs alongside it on the same analysis.
 -->
 <script lang="ts">
+  import { pageDrawn } from '../../../../lib/utils/page-turn';
   import OutdatedNotice from '../../design/OutdatedNotice.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { FOREIGN_MATRIX, foreignCodes, foreignRun, loadMismatch, setForeignCodes, type ForeignRun } from '../../../../lib/store/foreign-design';
@@ -22,7 +23,7 @@
 
   async function design(code: ForeignCodeId) {
     busy = true;
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await pageDrawn();
     try { runs = { ...runs, [code]: foreignRun(code) }; } finally { busy = false; }
   }
   const current = $derived.by(() => {

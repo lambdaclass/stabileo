@@ -30,8 +30,9 @@ import type { ModelData } from './solver-service';
 import { sourceSectionId } from './types-3d';
 import type { AnalysisResults3D, SolverInput3D, ElementForces3D, NonlinearReport } from './types-3d';
 import { solve3D, solveSSI3D, solveCable3D, type SolverInputCable3D } from './wasm-solver';
-import { computeLocalAxes3D } from './local-axes-3d';
-import { transverseToNodes, type MemberRef } from './member-loads';
+import type { MemberRef } from './member-loads';
+import { asTrusses, hasCurves, inputRef, meanAxial, oneWayOf, readOneWay, stretchOf, withoutMembers, type Curves } from './one-way-members';
+import { flips, predictSlack, type OneWayAnswers } from './slack-prediction';
 import { stabiliseOrphanRotations3D } from './orphan-rotations-3d';
 import { stripStabilisedReactions } from './stabilised-reactions';
 import { finishSolve3D } from './solve-finish';
@@ -153,8 +154,6 @@ export function hasNonlinearBehaviour(model: ModelData): boolean {
   return false;
 }
 
-type Curves = Partial<Record<'x' | 'y' | 'z', Array<[number, number]>>>;
-const hasCurves = (s: { curves?: Curves }) => !!s.curves && Object.values(s.curves).some((c) => (c?.length ?? 0) > 0);
 const DIRS = { x: 0, y: 1, z: 2 } as const;
 const FREE = { x: 'rx', y: 'ry', z: 'rz' } as const;
 const SPRING = { x: 'kx', y: 'ky', z: 'kz' } as const;
@@ -162,67 +161,6 @@ const SPRING = { x: 'kx', y: 'ky', z: 'kz' } as const;
 export type { NonlinearReport } from './types-3d';
 
 const MAX_ITER = 30;
-
-/** Local axes of an input member, from the input's own nodes (offsets already expanded). */
-function inputRef(input: SolverInput3D, id: number): MemberRef | null {
-  const e = input.elements.get(id);
-  if (!e) return null;
-  const a = input.nodes.get(e.nodeI), b = input.nodes.get(e.nodeJ);
-  if (!a || !b) return null;
-  const localY = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
-  try {
-    const ax = computeLocalAxes3D(a, b, localY, e.rollAngle, input.leftHand);
-    return { elementId: id, nodeI: e.nodeI, nodeJ: e.nodeJ, axes: { ex: ax.ex, ey: ax.ey, ez: ax.ez, L: ax.L } };
-  } catch { return null; }
-}
-
-/**
- * The input without `off`: members out, and the free nodes only they held out, with their loads.
- *
- * A supported node stays even when every member at it is out. The loads that slack members carry
- * are at their end nodes already (`transverseToNodes`), and at an anchor whose guys all went slack
- * that share is the support's to take: dropping the node would drop the load from the solve.
- */
-function withoutMembers(input: SolverInput3D, off: ReadonlySet<number>): SolverInput3D {
-  if (off.size === 0) return { ...input, supports: new Map(input.supports) };
-  const elements = new Map([...input.elements].filter(([id]) => !off.has(id)));
-  const used = new Set<number>();
-  for (const s of input.supports.values()) used.add(s.nodeId);
-  for (const e of elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
-  for (const q of input.quads?.values() ?? []) q.nodes.forEach((n: number) => used.add(n));
-  for (const p of input.plates?.values() ?? []) p.nodes.forEach((n: number) => used.add(n));
-  for (const c of (input.connectors?.values() ?? []) as Iterable<{ nodeI: number; nodeJ: number }>) { used.add(c.nodeI); used.add(c.nodeJ); }
-  for (const c of input.constraints ?? []) for (const v of Object.values(c as unknown as Record<string, unknown>)) {
-    if (typeof v === 'number') used.add(v);
-    if (Array.isArray(v)) for (const x of v) if (typeof x === 'number') used.add(x);
-  }
-  // Dropping a loaded free node would turn a mechanism into a false equilibrium.
-  const orphanLoads = new Map<number, number[]>();
-  for (const load of input.loads) {
-    if (load.type !== 'nodal' || used.has(load.data.nodeId) || (load.data.tendonOf !== undefined && off.has(load.data.tendonOf))) continue;
-    const d = load.data;
-    const sum = orphanLoads.get(d.nodeId) ?? [0, 0, 0, 0, 0, 0];
-    [d.fx, d.fy, d.fz, d.mx, d.my, d.mz].forEach((v, i) => { sum[i] += v; });
-    orphanLoads.set(d.nodeId, sum);
-  }
-  for (const [id, force] of orphanLoads) {
-    if (force.some(v => Math.abs(v) > 1e-12)) throw new Error(`Unstable active set: loaded node ${id} is held only by slack members`);
-  }
-  const loads = input.loads.filter((l) => {
-    const d = l.data as { elementId?: number; nodeId?: number; tendonOf?: number };
-    if (d.elementId !== undefined && off.has(d.elementId)) return false;
-    // A tendon is in its member: its anchors leave with it.
-    if (d.tendonOf !== undefined && off.has(d.tendonOf)) return false;
-    return d.nodeId === undefined || used.has(d.nodeId);
-  });
-  return {
-    ...input,
-    elements,
-    nodes: new Map([...input.nodes].filter(([id]) => used.has(id))),
-    supports: new Map([...input.supports].filter(([, s]) => used.has(s.nodeId))),
-    loads,
-  };
-}
 
 /** A member's force row with every value exactly zero. */
 function zeroRow(template: ElementForces3D | undefined, elementId: number, length: number): ElementForces3D {
@@ -257,8 +195,8 @@ export type NonlinearStep =
   | { kind: 'cable'; input: SolverInputCable3D; densities: Record<string, number>; pretension: Record<string, number> };
 type NonlinearResult = { results: AnalysisResults3D; report: NonlinearReport };
 
-export function solveNonlinear3D(model: ModelData, input: SolverInput3D, solveLinear: (input: SolverInput3D) => AnalysisResults3D = solve3D): NonlinearResult {
-  const steps = nonlinearSteps(model, input);
+export function solveNonlinear3D(model: ModelData, input: SolverInput3D, solveLinear: (input: SolverInput3D) => AnalysisResults3D = solve3D, answers?: OneWayAnswers | null): NonlinearResult {
+  const steps = nonlinearSteps(model, input, answers);
   let next = steps.next();
   while (!next.done) {
     const step = next.value;
@@ -274,8 +212,8 @@ export function solveNonlinear3D(model: ModelData, input: SolverInput3D, solveLi
 }
 
 /** The same active-set decisions, yielding each expensive native solve to a worker. */
-export async function solveNonlinear3DAsync(model: ModelData, input: SolverInput3D, solveStep: (step: NonlinearStep) => Promise<any>): Promise<NonlinearResult> {
-  const steps = nonlinearSteps(model, input);
+export async function solveNonlinear3DAsync(model: ModelData, input: SolverInput3D, solveStep: (step: NonlinearStep) => Promise<any>, answers?: OneWayAnswers | null): Promise<NonlinearResult> {
+  const steps = nonlinearSteps(model, input, answers);
   let next = steps.next();
   while (!next.done) {
     let result: unknown;
@@ -285,14 +223,20 @@ export async function solveNonlinear3DAsync(model: ModelData, input: SolverInput
   return next.value;
 }
 
-function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<NonlinearStep, NonlinearResult, any> {
-  const oneWay = new Map<number, 'tension' | 'compression'>();
-  for (const e of model.elements.values()) {
-    if (!input.elements.has(e.id)) continue;
-    const b = (e as El).behaviour;
-    if (b === 'tensionOnly') oneWay.set(e.id, 'tension');
-    if (b === 'compressionOnly') oneWay.set(e.id, 'compression');
+/** With `answers` the slack set is foreseen and solved at once; whatever does not hold up is solved pass by pass. */
+function* nonlinearSteps(model: ModelData, input: SolverInput3D, answers?: OneWayAnswers | null): Generator<NonlinearStep, NonlinearResult, any> {
+  if (answers) {
+    try {
+      const foreseen = yield* activeSetSteps(model, input, answers);
+      if (foreseen) return foreseen;
+    } catch (e) { if (isCancel(e)) throw e; }
   }
+  return (yield* activeSetSteps(model, input))!;
+}
+
+/** The loop itself; null only with `answers`, when the set they foresee does not settle at once. */
+function* activeSetSteps(model: ModelData, input: SolverInput3D, answers?: OneWayAnswers): Generator<NonlinearStep, NonlinearResult | null, any> {
+  const oneWay = oneWayOf(model, input);
   // Multilinear springs: the direction they act in is left free and the engine's soil-structure
   // iteration supplies the curve's secant stiffness.
   const soilSprings: Array<{ nodeId: number; direction: number; curve: { type: 'custom'; points: Array<[number, number]> }; tributaryLength: number }> = [];
@@ -335,14 +279,9 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
     if (p !== undefined) pretension[String(id)] = p;
   }
 
-  // One-way members and cables as trusses, their transverse loads at their end nodes.
   const refs = new Map<number, MemberRef>();
   for (const id of [...oneWay.keys(), ...cables]) { const r = inputRef(input, id); if (r) refs.set(id, r); }
-  const base: SolverInput3D = oneWay.size === 0 && cables.size === 0 ? input : {
-    ...input,
-    elements: new Map([...input.elements].map(([id, e]) => [id, oneWay.has(id) || cables.has(id) ? { ...e, type: 'truss' as const } : e])),
-    loads: transverseToNodes(input.loads, (id) => refs.get(id) ?? null),
-  };
+  const base: SolverInput3D = oneWay.size === 0 && cables.size === 0 ? input : asTrusses(input, (id) => oneWay.has(id) || cables.has(id), refs);
   let cableForces: NonlinearReport['cables'];
   // Whether the engine's cable iteration settled on the last solve. It need not: a cable that
   // shares its load with a stiffer member and carries little tension for its weight makes the
@@ -404,6 +343,7 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
     return trial;
   };
 
+  let foreseen = false;
   for (let it = 1; it <= maxIterations; it++) {
     let trial = prepared(withoutMembers(base, off));
     let refused: unknown = null;
@@ -440,21 +380,31 @@ function* nonlinearSteps(model: ModelData, input: SolverInput3D): Generator<Nonl
 
     let changed = false;
     // Members: out when they carry the wrong sign, back when their ends move the right way.
-    const force = new Map(results.elementForces.map((f) => [f.elementId, (f.nStart + f.nEnd) / 2]));
+    const force = new Map(results.elementForces.map((f) => [f.elementId, meanAxial(f)]));
     const nMax = Math.max(1e-9, ...[...force.values()].map((v) => Math.abs(v)));
     const disp = new Map(results.displacements.map((d) => [d.nodeId, d]));
     let scaleU: number | undefined;
+    const stretchTolerance = () => 1e-9 * (scaleU ??= Math.max(1e-12, ...results.displacements.map((d) => Math.hypot(d.ux, d.uy, d.uz))));
     for (const [id, kind] of oneWay) {
       if (!off.has(id)) {
-        const n = force.get(id) ?? 0;
-        if ((kind === 'tension' && n < -1e-9 * nMax) || (kind === 'compression' && n > 1e-9 * nMax)) { off.add(id); changed = true; }
+        if (flips(kind, false, force.get(id) ?? 0, 0, { forceTolerance: 1e-9 * nMax, stretchTolerance: 0 })) { off.add(id); changed = true; }
       } else {
         const r = refs.get(id);
         const a = r && disp.get(r.nodeI), b = r && disp.get(r.nodeJ);
         if (!r || !a || !b) continue;
-        const stretch = (b.ux - a.ux) * r.axes.ex[0] + (b.uy - a.uy) * r.axes.ex[1] + (b.uz - a.uz) * r.axes.ex[2];
-        scaleU ??= Math.max(1e-12, ...results.displacements.map((d) => Math.hypot(d.ux, d.uy, d.uz)));
-        if ((kind === 'tension' && stretch > 1e-9 * scaleU) || (kind === 'compression' && stretch < -1e-9 * scaleU)) { off.delete(id); changed = true; }
+        if (flips(kind, true, 0, stretchOf(r.axes.ex, a, b), { forceTolerance: 0, stretchTolerance: stretchTolerance() })) { off.delete(id); changed = true; }
+      }
+    }
+    if (foreseen && changed) return null;
+    if (answers && it === 1 && changed) {
+      const whole = readOneWay(results, answers.ids, refs);
+      const set = whole && predictSlack(answers.ids.map((id) => oneWay.get(id)!), answers, { ...whole, forceTolerance: 1e-9 * nMax, stretchTolerance: stretchTolerance() }, maxIterations);
+      if (set && set.passes > 2) {
+        off.clear();
+        for (const id of set.out) off.add(id);
+        foreseen = true;
+        it = set.passes - 1;
+        continue;
       }
     }
     // Pivot one lifting restraint at a time, in the support's own normal direction.

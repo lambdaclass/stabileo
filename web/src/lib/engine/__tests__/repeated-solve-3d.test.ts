@@ -45,7 +45,7 @@ it('reuses one preparation for changed loads with identical complete results and
   expect(() => repeated.solve(input)).toThrow('freed');
 });
 
-it('falls back for changed geometry, stiffness, releases, supports, settlement and constraints', () => {
+it('prepares a changed geometry, stiffness, release, support, settlement or constraint anew, never on the structure it had', () => {
   const original = beam(), repeated = repeatedSolve3D();
   const solve = vi.spyOn(LoadSession3D.prototype, 'solve');
   try {
@@ -64,10 +64,10 @@ it('falls back for changed geometry, stiffness, releases, supports, settlement a
       edit(input);
       expect(output(repeated.solve(input))).toBe(output(wasm.solve3D(input)));
     }
-    expect(solve).toHaveBeenCalledOnce();
+    expect(solve).toHaveBeenCalledTimes(1 + edits.length);
     original.sections.get(1)!.iy *= 0.8;
     expect(output(repeated.solve(original))).toBe(output(wasm.solve3D(original)));
-    expect(solve).toHaveBeenCalledOnce();
+    expect(solve).toHaveBeenCalledTimes(2 + edits.length);
     const unsupported = { ...original, leftHand: true };
     expect(failure(() => repeated.solve(unsupported))).toBe(failure(() => wasm.solve3D(unsupported)));
   } finally { repeated.free(); }
@@ -107,11 +107,13 @@ it('retains complete nonlinear combinations and frees the preparation on success
   wasm.setPreparedLoadSessionsEnabled(true);
   const solve = vi.spyOn(LoadSession3D.prototype, 'solve'), free = vi.spyOn(LoadSession3D.prototype, 'free');
   expect(output(modelStore.solveCombinations3D(true, false, true))).toBe(output(reference));
-  expect(solve).toHaveBeenCalledTimes(10);
-  expect(free).toHaveBeenCalledOnce();
+  expect(solve).toHaveBeenCalledTimes(31);
+  const prepared = free.mock.calls.length;
+  expect(prepared).toBeLessThan(31);
+  expect(new Set(free.mock.contexts).size).toBe(prepared);
   solve.mockImplementationOnce(() => { throw 'load refused'; });
   expect(modelStore.solveCombinations3D(true, false, true)).toContain('load refused');
-  expect(free).toHaveBeenCalledTimes(2);
+  expect(free).toHaveBeenCalledTimes(prepared + 1);
 }, 30000);
 
 it('retains lifting-support states across opposite load cases and a settled combination', () => {
