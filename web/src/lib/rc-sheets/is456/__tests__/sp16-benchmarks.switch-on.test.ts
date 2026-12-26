@@ -13,6 +13,8 @@ import { shearState, torsionState, vrOf } from '../beam-shear';
 import { axis } from '../column-design';
 import { torsionMoment } from '../beam-flexure';
 import type { ColumnCase, ColumnDemand } from '../../column-row';
+import type { BeamContext } from '../../beam-row';
+import type { Stirrups } from '../../types';
 
 const M15 = is456Mat({ fc: 15, fy: 415 });
 const bar = (dia: number) => Math.PI * dia * dia / 4e6;
@@ -36,6 +38,8 @@ function fourFaces(b: number, h: number, as: number, inset: number, perSide: num
 /** The steel ratio, %, at which the section just carries (n, mx, my). */
 function ratioFor(make: (as: number) => RectSection, t: ReturnType<typeof is456Mat>, n: number, mx: number, my: number, area: number): number {
   let lo = 0.002 * area, hi = 0.06 * area;
+  expect(utilisation(make(lo), t, n, mx, my)).toBeGreaterThan(1);
+  expect(utilisation(make(hi), t, n, mx, my)).toBeLessThanOrEqual(1);
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2;
     if (utilisation(make(mid), t, n, mx, my) > 1) lo = mid; else hi = mid;
@@ -111,16 +115,17 @@ describe('SP 16 Example 6: a square column, 45 × 45 cm, M 25, Fe 415, Pu = 2500
 
 describe('SP 16 Example 8: a column in biaxial bending, 40 × 60 cm, M 15, Fe 415, Pu = 1600 kN, Mux = 120 kN·m, Muy = 90 kN·m', () => {
   const sec = fourFaces(0.4, 0.6, 12 * bar(18), 0.0525, 4);
-  it('12 bars of 18 mm (30.53 cm², p = 1.27 %) 6 cm in, the d\'/D of both charts: Chart 44 Mux1 = 205.2 kN·m and Chart 45 Muy1 = 122.4 kN·m at Pu', () => {
+  it('12 bars of 18 mm (30.53 cm², p = 1.27 %): set 6 cm in, the d\'/D of both charts, Chart 44 Mux1 = 205.2 kN·m and Chart 45 Muy1 = 122.4 kN·m at Pu', () => {
     expect(sec.bars.reduce((s, b) => s + b.area, 0) * 1e4).toBeCloseTo(30.53, 1);
     const charted = fourFaces(0.4, 0.6, 12 * bar(18), 0.06, 4);
     const mx1 = capacityAt(charted, M15, Math.PI / 2, 1600)!.mx, my1 = capacityAt(charted, M15, 0, 1600)!.my;
     expect(Math.abs(mx1 / (15e3 * 0.4 * 0.6 * 0.6) - 0.095)).toBeLessThanOrEqual(0.005);
     expect(Math.abs(my1 / (15e3 * 0.6 * 0.4 * 0.4) - 0.085)).toBeLessThanOrEqual(0.005);
   });
-  it('Puz = 0.45·fck·Ac + 0.75·fy·Asc, which Chart 63 reads as 10.4 MPa on Ag, and the section carries the three forces', () => {
+  it('with the example\'s 5.25 cm inset: Puz = 0.45·fck·Ac + 0.75·fy·Asc, which Chart 63 reads as 10.4 MPa on Ag, and the section carries the three forces', () => {
     const puz = puzOf(sec, M15);
-    expect(puz).toBeCloseTo(0.45 * 15 * (2400e2 - 3053.6) / 1000 + 0.75 * 415 * 3053.6 / 1000, 0);
+    const asc = sec.bars.reduce((s, b) => s + b.area, 0) * 1e6;
+    expect(puz).toBeCloseTo(0.45 * 15 * (2400e2 - asc) / 1000 + 0.75 * 415 * asc / 1000, 6);
     expect(Math.abs(puz / (0.4 * 0.6 * 1000) - 10.4)).toBeLessThan(0.25);
     expect(utilisation(sec, M15, 1600, 120, 90)).toBeLessThan(1);
     expect(utilisation(sec, M15, 1600, 120 * 1.6, 90 * 1.6)).toBeGreaterThan(1);
@@ -129,8 +134,8 @@ describe('SP 16 Example 8: a column in biaxial bending, 40 × 60 cm, M 15, Fe 41
 
 describe('SP 16 Example 9: a braced slender column, 40 × 30 cm, M 30, Fe 415, Pu = 1500 kN, ℓex = 6.0 m, ℓey = 5.0 m, ℓ = 7.0 m', () => {
   const M30 = is456Mat({ fc: 30, fy: 415 });
-  const demand = (lex: number): ColumnDemand => ({ b: 0.3, h: 0.4, lu: lex, psiTop: Infinity, psiBot: Infinity }) as unknown as ColumnDemand;
-  const cs = { pu: 1500, mxTop: 40, mxBot: -22.5, myTop: 30, myBot: -20 } as unknown as ColumnCase;
+  const cs: ColumnCase = { combo: 'U', pu: 1500, mxTop: 40, mxBot: -22.5, myTop: 30, myBot: -20 };
+  const demand = (lex: number): ColumnDemand => ({ key: 'C1', name: 'C1', b: 0.3, h: 0.4, length: lex, lu: lex, psiTop: Infinity, psiBot: Infinity, cases: [cs] });
   it('Table I: eax/D = (ℓex/D)²/2000, so Max = 67.5 kN·m (SP 16 reads 0.113 and writes 67.8) and May = 62.5 kN·m', () => {
     for (const [ratio, e] of [[12, 0.072], [15, 0.113], [20, 0.2], [30, 0.45], [40, 0.8], [60, 1.8]] as const) {
       const r = axis(demand(ratio * 0.4), { ...cs, mxTop: 0, mxBot: 0 }, 'x', false);
@@ -142,13 +147,13 @@ describe('SP 16 Example 9: a braced slender column, 40 × 30 cm, M 30, Fe 415, P
     expect(y.ma).toBeCloseTo(62.5, 9);
     expect([x.slender, y.slender]).toEqual([true, true]);
   });
-  it('emin = 2.73 cm and 2.4 cm; at p = 3 %, Puz = 2700 kN (Chart 63), Pbx = 779 kN and Pby = 672 kN (Table 60)', () => {
+  it('emin = 2.73 cm and 2.4 cm; at p = 3 %, Puz = 2700 kN (Chart 63), Pbx = 779 kN and Pby = 672 kN (Table 60, whose steel is spread along the faces: twenty bars give 1.5 % less)', () => {
     expect(minEccentricity(7, 0.4)).toBeCloseTo(0.0273, 4);
     expect(minEccentricity(7, 0.3)).toBeCloseTo(0.024, 12);
     const sec = fourFaces(0.3, 0.4, 0.03 * 0.12, 0.06, 6);
     expect(Math.abs(puzOf(sec, M30) - 2700) / 2700).toBeLessThan(0.005);
-    expect(Math.abs(balancedLoad(sec, M30, 'x') - 779) / 779).toBeLessThan(0.03);
-    expect(Math.abs(balancedLoad(sec, M30, 'y') - 672) / 672).toBeLessThan(0.03);
+    expect(Math.abs(balancedLoad(sec, M30, 'x') - 779) / 779).toBeLessThan(0.02);
+    expect(Math.abs(balancedLoad(sec, M30, 'y') - 672) / 672).toBeLessThan(0.02);
   });
 });
 
@@ -160,8 +165,9 @@ describe('SP 16 Example 10: shear, 30 × 60 cm, M 15, stirrups Fe 250, pt = 0.8 
     expect(s.tauCMax).toBe(2.5);
     expect(s.tauC).toBeCloseTo(0.55, 2);
     expect(180 - s.vc).toBeCloseTo(87.2, 0);
-    expect(vrOf(t, s, { dia: 8, legs: 2, spacing: 0.14 } as never)).toBeGreaterThanOrEqual(180);
-    expect(vrOf(t, s, { dia: 8, legs: 2, spacing: 0.15 } as never)).toBeLessThan(180);
+    const hoops = (spacing: number): Stirrups => ({ dia: 8, legs: 2, spacing });
+    expect(vrOf(t, s, hoops(0.14))).toBeGreaterThanOrEqual(180);
+    expect(vrOf(t, s, hoops(0.15))).toBeLessThan(180);
   });
   it('Table 19 is the Code\'s τc = 0.85·√(0.8·fck)·(√(1 + 5β) − 1)/(6β), β = 0.8·fck/(6.89·pt) ≥ 1, to its two decimals', () => {
     const formula = (fck: number, pt: number) => {
@@ -181,7 +187,8 @@ describe('SP 16 Example 11: torsion, 30 × 60 cm, M 15, Fe 415, Vu = 95 kN, Tu =
   const s = shearState(M15, 0.3, 0.6, 0.5625, 95, 0, 0.71, 45);
   it('Ve = Vu + 1.6·Tu/b = 335 kN, τve = 1.99 MPa; Me1 = Mu + Tu·(1 + D/b)/1.7 = 194.4 kN·m, so pt = 0.708 and Ast = 11.95 cm²', () => {
     expect(s.ve).toBeCloseTo(335, 9);
-    expect(s.tauV).toBeCloseTo(1.99, 2);
+    expect(s.tauV).toBeCloseTo(335e3 / (300 * 562.5), 9);
+    expect(Math.round(s.tauV * 100) / 100).toBe(1.99);
     expect(s.tauC).toBeCloseTo(0.53, 2);
     const me1 = 115 + torsionMoment(45, 0.3, 0.6);
     expect(me1).toBeCloseTo(194.4, 1);
@@ -189,7 +196,8 @@ describe('SP 16 Example 11: torsion, 30 × 60 cm, M 15, Fe 415, Vu = 95 kN, Tu =
     expect(designFlexure({ b: 0.3, h: 0.6 }, M15, me1, 0, 0.5625, 0.05).as).toBeCloseTo(11.95, 1);
   });
   it('the closed hoop, Asv·0.87·fy/sv = Tu/(b1·d1) + Vu/(2.5·d1) = 437.6 N/mm, its least (τve − τc)·b = 438 N/mm, and a pitch no wider than SP 16\'s 20.5 cm, which measures the hoop on its centre line where the sheet takes its outside', () => {
-    const tor = torsionState(M15, { cover: 0.025, stirrupDia: 10 } as never, 0.3, 0.6, s, 45, 'equilibrium', 10, 0);
+    const ctx: BeamContext = { mat: { fc: 15, fy: 415 }, cover: 0.025, stirrupDia: 10, diameters: [12, 20], torsion: 'equilibrium' };
+    const tor = torsionState(M15, ctx, 0.3, 0.6, s, 45, 'equilibrium', 10, 0);
     expect([tor.b1, tor.d1].map((v) => Math.round(v * 100) / 100)).toEqual([0.23, 0.53]);
     const fys = 0.87 * 415;
     expect(Math.abs(tor.asv * 1e-4 * fys * 1000 - 437.6) / 437.6).toBeLessThan(0.01);
