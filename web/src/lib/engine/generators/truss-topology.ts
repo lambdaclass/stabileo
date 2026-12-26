@@ -226,7 +226,12 @@ export interface GenMember {
   variableAt?: [a: number, b: number];
   /** Bending released at both ends (my, mz): a member simply supported where it lands, such as a runway beam. */
   releaseEnds?: true;
+  /** A longitudinal beam on a purlin line, which takes the roof there in the purlin's place. */
+  roofLine?: true;
 }
+
+/** Whether a member carries the roof between two frames. */
+export const carriesRoof = (m: GenMember | undefined): boolean => m?.role === 'purlin' || m?.roofLine === true;
 
 export interface GenSupport {
   /** Index into `nodes`. */

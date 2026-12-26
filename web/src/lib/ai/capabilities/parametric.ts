@@ -21,13 +21,14 @@ import { concreteColumns, concreteColumnsSaid, withConcreteColumns, type Concret
 import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
 import { profileCalled } from './profile-names';
+import { COLUMN_TAPER_SCHEMA, RAFTER_TAPER_SCHEMA, taperedName, taperEnds, type Varying, wantsTaper, withTapers } from './shed-taper';
 import { t, tp } from '../../i18n';
 import {
   DEFAULT_SHED_PARAMS, generateShed, validateShedParams, MAX_SHED_FRAMES, type ShedParams,
 } from '../../engine/generators/shed';
 import {
   DEFAULT_TRUSS_PARAMS, generateTruss, validateTrussParams, TRUSS_KINDS, WEB_PATTERNS, ARCH_CURVES,
-  type TrussParams, type Topology,
+  carriesRoof, type TrussParams, type Topology,
 } from '../../engine/generators/truss-topology';
 import {
   DEFAULT_STRUCTURE_PARAMS, STRUCTURE_FIELDS, STRUCTURE_KINDS, generateStructure, validateStructureParams,
@@ -93,6 +94,8 @@ export interface GeneratedSpec {
   site?: Site;
   /** A shed's columns of reinforced concrete, in place of their steel profile. */
   concrete?: ConcreteColumns;
+  /** Its rafters and columns of variable section, by the plates at their two ends. */
+  varying?: Varying;
   /** Tube members' end joints declared welded all around (U = 1): a stated hypothesis of the knowledge path. */
   tubeJoints?: 'perimeter';
 }
@@ -123,17 +126,21 @@ function loadOf(v: unknown, name: string, fallback: number): number {
 }
 
 function trussOf(o: Record<string, unknown>, spanM: number): TrussParams {
+  const variableSection = wantsTaper(o.taper), kind = oneOf(o.kind, TRUSS_KINDS, 'truss.kind', variableSection ? 'rolledPortal' : DEFAULT_TRUSS_PARAMS.kind);
+  if (variableSection && kind !== 'rolledPortal') fail(`truss.taper is a solid-web rafter's, and kind is "${kind}", a lattice: give kind "rolledPortal", or shape the lattice with its depths`);
+  const panels = int(o.panels_per_half, 'truss.panels_per_half', Math.max(2, Math.round(spanM / 2 / 1.5)));
   return {
     ...DEFAULT_TRUSS_PARAMS,
     spanM,
-    kind: oneOf(o.kind, TRUSS_KINDS, 'truss.kind', DEFAULT_TRUSS_PARAMS.kind),
+    kind,
+    ...(kind === 'rolledPortal' ? { rafterPanels: panels, ...(variableSection ? { variableSection } : {}) } : {}),
     webPattern: oneOf(o.web, WEB_PATTERNS, 'truss.web', DEFAULT_TRUSS_PARAMS.webPattern),
     archCurve: oneOf(o.arch_curve, ARCH_CURVES, 'truss.arch_curve', DEFAULT_TRUSS_PARAMS.archCurve),
     riseM: num(o.rise_m, 'truss.rise_m', Math.max(0.3, Math.round(spanM * 0.1 * 10) / 10)),
     endDepthM: num(o.end_depth_m, 'truss.end_depth_m', Math.max(0.4, Math.round(spanM / 20 * 10) / 10)),
     depthM: num(o.depth_m, 'truss.depth_m', Math.max(0.5, Math.round(spanM / 12 * 10) / 10)),
     plateauM: num(o.plateau_m, 'truss.plateau_m', 0),
-    panelsPerHalf: int(o.panels_per_half, 'truss.panels_per_half', Math.max(2, Math.round(spanM / 2 / 1.5))),
+    panelsPerHalf: panels,
     halfTruss: bool(o.monopitch, false),
     subdivideDiagonals: bool(o.subdivide_diagonals, false),
   };
@@ -287,7 +294,9 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   const spanM = num(o.span_m, 'span_m');
   const columns = obj(o.columns);
   const bracing = obj(o.bracing);
-  const columnsOf = oneOf(columns.kind, ['solid', 'lattice', 'concrete'] as const, 'columns.kind', 'lattice');
+  const variableColumns = wantsTaper(columns.taper);
+  const columnsOf = oneOf(columns.kind, ['solid', 'lattice', 'concrete'] as const, 'columns.kind', variableColumns ? 'solid' : 'lattice');
+  if (variableColumns && columnsOf !== 'solid') fail(`columns.taper is a solid steel column's, and kind is "${columnsOf}": give kind "solid"`);
   const columnKind = columnsOf === 'lattice' ? 'lattice' : 'solid';
   const params: ShedParams = {
     ...DEFAULT_SHED_PARAMS,
@@ -297,6 +306,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     frames: int(o.frames, 'frames'),
     clearHeightM: num(o.clear_height_m, 'clear_height_m'),
     columnKind,
+    ...(variableColumns ? { variableColumns } : {}),
     column: {
       ...DEFAULT_SHED_PARAMS.column,
       widthM: num(columns.width_m, 'columns.width_m', Math.max(0.4, Math.round(spanM / 25 * 10) / 10)),
@@ -326,10 +336,14 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   const site = opts.site ?? parseSite(o.site, aids.site.codes);
   const concrete = columnsOf === 'concrete' ? concreteColumns(columns, params.clearHeightM, aids.concreteGrade, aids.region) : undefined;
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM }, opts.starting);
+  const varying: Varying = {
+    ...(params.truss.variableSection ? { rafter: taperEnds('rafter', obj(o.truss).taper, sized.profiles.rafter!) } : {}),
+    ...(variableColumns ? { column: taperEnds('column', columns.taper, sized.profiles.column!) } : {}),
+  };
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'shed', params, ...sized, ...gradeOf(o, aids),
+      kind: 'generated', generator: 'shed', params, ...sized, ...(Object.keys(varying).length ? { varying } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       ...(site ? { site } : {}),
@@ -341,15 +355,16 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
 export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
-  const params = { ...trussOf(o, spanM), kind: oneOf(o.kind, TRUSS_KINDS, 'kind', 'trapezoidal') };
+  const params = trussOf(o, spanM);
   problems(validateTrussParams(params) as never);
   const topology = finite(generateTruss(params));
   const spacingM = num(o.spacing_m, 'spacing_m', 5);
   const aids = opts.aids ?? projectAids();
+  const sized = profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }, opts.starting);
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }, opts.starting), ...gradeOf(o, aids),
+      kind: 'generated', generator: 'truss', params, ...sized, ...(params.variableSection ? { varying: { rafter: taperEnds('rafter', o.taper, sized.profiles.rafter!) } } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       spacingM,
@@ -410,7 +425,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const profiles = Object.fromEntries(Object.entries(spec.profiles).map(([role, p]) => [role, defaultProfileSpec(p!)]));
   const grade = structuralGradeSource.byId(spec.gradeId);
   const material = grade ? { name: grade.designation, e: grade.eMPa, nu: grade.nu, rho: grade.rhoKNM3, fy: grade.fyMPa, gradeId: grade.id } : undefined;
-  const emitted = emitModel(topology, { name, profiles, ...(material ? { material } : {}) });
+  const emitted = emitModel(topology, { name, ...withTapers(profiles, spec.varying), ...(material ? { material } : {}) });
   // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
   const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
   const detailed = designedAsBuilt(spec.concrete ? withConcreteColumns(withGrade.json, topology, spec.concrete) : withGrade.json, topology);
@@ -433,7 +448,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
     if (p > 0) loads.push({ type: 'nodal3d', data: { id: id++, nodeId, fx: 0, fy: 0, fz: -p, mx: 0, my: 0, mz: 0, caseId } });
   };
   const nodes = new Map(g.json.nodes.map((n) => [n.id, n]));
-  const purlins = g.json.elements.filter((_, k) => topology.members[k]?.role === "purlin");
+  const purlins = g.json.elements.filter((_, k) => carriesRoof(topology.members[k]));
   if (purlins.length) {
     const lineOf = (e: (typeof purlins)[number]) => nodes.get(e.nodeI)!;
     const stations = [...new Map(purlins.map((e) => { const n = lineOf(e); return [`${n.x.toFixed(3)}:${n.z.toFixed(3)}`, n]; })).values()].sort((a, b) => a.x - b.x);
@@ -518,21 +533,17 @@ function tributaries(points: Array<[number, number]>): { slope: number[]; plan: 
   return { slope: points.map((_, k) => at(k, 'slope')), plan: points.map((_, k) => at(k, 'plan')) };
 }
 
-/** The highest node at each position along the span of each frame: the top chord's panel points. */
+/** The panel points of each frame's roof line: the nodes of its chords and rafters with none of them above. */
 function topChordNodes(g: GeneratedModel, t: Topology) {
-  const inTruss = new Set<number>();
+  const at = new Map(g.json.nodes.map((n) => [n.id, n])), frames = new Map<string, Array<[Node, Node]>>();
+  type Node = (typeof g.json.nodes)[number];
   g.json.elements.forEach((e, k) => {
-    const role = t.members[k]?.role;
-    if (role === 'chord' || role === 'rafter') { inTruss.add(e.nodeI); inTruss.add(e.nodeJ); }
+    const role = t.members[k]?.role, a = at.get(e.nodeI)!, b = at.get(e.nodeJ)!;
+    if ((role !== 'chord' && role !== 'rafter') || Math.abs(a.x - b.x) < 1e-6) return;
+    const y = a.y.toFixed(3);
+    (frames.get(y) ?? frames.set(y, []).get(y)!).push(a.x < b.x ? [a, b] : [b, a]);
   });
-  const best = new Map<string, (typeof g.json.nodes)[number]>();
-  for (const n of g.json.nodes) {
-    if (!inTruss.has(n.id)) continue;
-    const key = `${n.x.toFixed(3)}:${n.y.toFixed(3)}`;
-    const have = best.get(key);
-    if (!have || n.z > have.z) best.set(key, n);
-  }
-  return [...best.values()];
+  return [...frames.values()].flatMap((bars) => [...new Set(bars.flat())].filter((n) => !bars.some(([a, b]) => n.x > a.x - 1e-6 && n.x < b.x + 1e-6 && a.z + ((b.z - a.z) * (n.x - a.x)) / (b.x - a.x) > n.z + 1e-6)));
 }
 
 /**
@@ -571,13 +582,15 @@ export function generatedName(spec: GeneratedSpec): string {
 /** How many members the model gets: the generator's and the braces and ties it is detailed with. */
 export const memberCount = (spec: GeneratedSpec, topology: Topology): number => buildGenerated(spec, topology, '').json.elements.length;
 
+const named = (name: string, tapered: unknown) => (tapered ? taperedName(name) : name);
+
 /** One line for the chat: what was generated and how many members. */
 export function generatedSummary(spec: GeneratedSpec, topology: Topology, members = memberCount(spec, topology)): string {
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
     const shed = tp('ai.gen.shedSummary', {
       span: p.spanM, frames: p.frames, bay: p.bayM, height: p.clearHeightM,
-      truss: t(`generator.truss.${p.truss.kind}`), columns: spec.concrete ? concreteColumnsSaid(spec.concrete) : t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'),
+      truss: named(t(`generator.truss.${p.truss.kind}`), spec.varying?.rafter), columns: spec.concrete ? concreteColumnsSaid(spec.concrete) : named(t(p.columnKind === 'solid' ? 'generator.ui.columnSolid' : 'generator.ui.columnLattice'), spec.varying?.column),
       members,
     });
     const multi = (p.spans ?? 1) > 1 ? ` ${tp('ai.gen.shedSpans', { spans: p.spans ?? 1, width: (p.spans ?? 1) * p.spanM })}` : '';
@@ -591,7 +604,7 @@ export function generatedSummary(spec: GeneratedSpec, topology: Topology, member
   }
   if (spec.generator === 'truss') {
     const p = spec.params as TrussParams;
-    return tp('ai.gen.trussSummary', { truss: t(`generator.truss.${p.kind}`), span: p.spanM, members });
+    return tp('ai.gen.trussSummary', { truss: named(t(`generator.truss.${p.kind}`), spec.varying?.rafter), span: p.spanM, members });
   }
   return tp('ai.gen.structureSummary', { name: t(`generator.structure.${spec.generator}`), members });
 }
@@ -630,9 +643,10 @@ const TRUSS_SHAPE = {
   end_depth_m: { type: 'number', description: 'Depth between chords at the support, m (trapezoidal, arch). Default span/20' },
   depth_m: { type: 'number', description: 'Constant depth between chords, m (parallelChord, pratt). Default span/12' },
   plateau_m: { type: 'number', description: 'Flat length of top chord at the ridge, m (trapezoidal). Default 0' },
-  panels_per_half: { type: 'integer', description: 'Panels in each half of the span (purlins sit at the top-chord panel points). Default about 1.5 m panels' },
+  panels_per_half: { type: 'integer', description: 'Panels in each half of the span: a purlin sits at each of their points, on a truss\'s top chord or on a solid-web rafter. Default about 1.5 m panels' },
   monopitch: { type: 'boolean', description: 'One slope across the span' },
   arch_curve: { type: 'string', enum: [...ARCH_CURVES] },
+  taper: RAFTER_TAPER_SCHEMA,
 };
 
 /** The actions a site brings, each with the code it is computed by: "the wind (ASCE 7-22) and the snow (ASCE 7-22)". */
@@ -655,7 +669,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
         bay_m: { type: 'number', description: 'Spacing between frames along the building, m' },
         frames: { type: 'integer', description: 'Number of transverse frames (length = bay_m × (frames − 1))' },
         clear_height_m: { type: 'number', description: 'Ground to the underside of the roof structure, m' },
-        columns: { type: 'object', description: 'solid: a rolled steel profile. lattice: two steel chords and their lacing. concrete: reinforced concrete, rectangular, with the steel roof on it', properties: { kind: { type: 'string', enum: ['solid', 'lattice', 'concrete'] }, b: { type: 'number', description: 'Concrete column: width along the shed, m. Default 0.30 or height/20' }, h: { type: 'number', description: 'Concrete column: depth in the frame plane, m. Default 0.30 or height/12' }, concrete: { type: 'string', description: 'Concrete column: grade by designation. Default the project\'s' }, width_m: { type: 'number', description: 'Lattice column width, m' }, lacing: { type: 'string', enum: ['zigzag', 'parallel'] } } },
+        columns: { type: 'object', description: 'solid: a rolled steel profile. lattice: two steel chords and their lacing. concrete: reinforced concrete, rectangular, with the steel roof on it', properties: { kind: { type: 'string', enum: ['solid', 'lattice', 'concrete'] }, b: { type: 'number', description: 'Concrete column: width along the shed, m. Default 0.30 or height/20' }, h: { type: 'number', description: 'Concrete column: depth in the frame plane, m. Default 0.30 or height/12' }, concrete: { type: 'string', description: 'Concrete column: grade by designation. Default the project\'s' }, taper: COLUMN_TAPER_SCHEMA, width_m: { type: 'number', description: 'Lattice column width, m' }, lacing: { type: 'string', enum: ['zigzag', 'parallel'] } } },
         truss: { type: 'object', properties: TRUSS_SHAPE },
         purlins: { type: 'boolean', description: 'Purlins between frames at the top-chord panel points. Default true' },
         eave_beams: { type: 'boolean', description: 'Longitudinal beams tying the column heads to the wall bracing. Default true' },

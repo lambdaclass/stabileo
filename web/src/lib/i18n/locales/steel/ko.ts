@@ -110,6 +110,7 @@ const steelKo: Translations = {
   "generator.problem.variableMissing": "{role}의 두 번째 단면이 없습니다.",
   "generator.problem.variableCompound": "변단면 부재는 양 끝에 각각 단일 프로파일을 사용합니다 ({role}).",
   "generator.problem.variableMakeUp": "{role}의 두 단면은 둘 사이의 변화가 의미를 갖도록 같은 계열이거나 같은 템플릿이어야 합니다.",
+  'generator.problem.variableNeedsPlates': '{role}: 연속된 여러 부재를 따라 변하게 하려면 두 단면 모두 카탈로그 형강이 아니라 용접 판으로 이루어져야 합니다.',
   "generator.problem.variableSame": "{role}의 두 단면이 같습니다. 먼 쪽 끝에 다른 단면을 선택하거나 변단면을 끄십시오.",
   "generator.problem.builtInvalid": "{name}의 치수가 단면을 이루지 않습니다.",
   "generator.notice.roofWithoutPurlins": "퍼린이 없으면 지붕 트러스에 면외 구속이 없으므로 이 모델은 생성되지만 해석할 수 없습니다. 퍼린을 켜거나 지붕 가새를 직접 추가하십시오.",

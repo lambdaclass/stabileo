@@ -3,6 +3,7 @@ import { BUILDING_LIMITS, SIZE_RANGES, buildingCounts, type BuildingSpec } from 
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 import type { GeneratedSpec } from './capabilities/parametric';
 import { concreteColumnsSaid } from './capabilities/concrete-columns';
+import { taperSaid, type TaperedRole } from './capabilities/shed-taper';
 import { projectAids } from './project-aids';
 import type { ShedParams } from '../engine/generators/shed';
 import type { TrussParams } from '../engine/generators/truss-topology';
@@ -194,13 +195,14 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
     kind: t(`generator.truss.${p.kind}`), web: t(`generator.webPattern.${p.webPattern}`),
     rise: fmt(p.riseM), panels: p.panelsPerHalf,
   });
+  const tapered = (name: string, role: TaperedRole) => (g.varying?.[role] ? `${name} · ${taperSaid(role, g.varying[role]!)}` : name);
   if (g.generator === 'shed') {
     const p = g.params as ShedParams;
     out.push(
       { key: 'shed', label: t('ai.as.shed'), value: tp('ai.as.shedValue', { span: fmt(p.spanM), length: fmt(p.bayM * (p.frames - 1)), frames: p.frames, bay: fmt(p.bayM) }), source: lengthMentioned(text, p.spanM, p.bayM) ? 'message' : 'assistant' },
       { key: 'height', label: t('ai.as.height'), value: `${fmt(p.clearHeightM)} m`, source: lengthMentioned(text, p.clearHeightM) ? 'message' : 'assistant' },
-      { key: 'truss', label: t('ai.as.truss'), value: p.truss.kind === 'rolledPortal' ? t('generator.truss.rolledPortal') : truss(p.truss), source: 'assistant' },
-      { key: 'columns', label: t('ai.as.columns'), value: g.concrete ? concreteColumnsSaid(g.concrete) : p.columnKind === 'solid' ? t('generator.ui.columnSolid') : tp('ai.as.latticeValue', { width: fmt(p.column.widthM) }), source: 'assistant' },
+      { key: 'truss', label: t('ai.as.truss'), value: p.truss.kind === 'rolledPortal' ? tapered(t('generator.truss.rolledPortal'), 'rafter') : truss(p.truss), source: 'assistant' },
+      { key: 'columns', label: t('ai.as.columns'), value: g.concrete ? concreteColumnsSaid(g.concrete) : p.columnKind === 'solid' ? tapered(t('generator.ui.columnSolid'), 'column') : tp('ai.as.latticeValue', { width: fmt(p.column.widthM) }), source: 'assistant' },
       { key: 'bracing', label: t('ai.as.bracing'), value: [p.purlins && t('generator.ui.purlins'), p.wallBracing && t('ai.as.bracingWalls'), p.roofBracing && t('ai.as.bracingRoof'), p.trussBracing && t('ai.as.bracingTrusses')].filter(Boolean).join(' · ') || t('generator.sum.none'), source: 'app' },
       { key: 'base', label: t('ai.as.base'), value: p.fixedBase ? t('ai.as.baseFixed') : t('ai.as.basePinned'), source: 'app' },
       { key: 'asBuilt', label: t('ai.as.asBuilt'), value: tp('ai.as.asBuiltValue', { tie: TIE_PROFILE, spacing: TIE_SPACING_M, brace: g.profiles.bracing ?? '—' }), source: 'app' },
@@ -208,7 +210,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   } else if (g.generator === 'truss') {
     const p = g.params as TrussParams;
     out.push(
-      { key: 'truss', label: t('ai.as.truss'), value: `${fmt(p.spanM)} m · ${truss(p)}`, source: lengthMentioned(text, p.spanM) ? 'message' : 'assistant' },
+      { key: 'truss', label: t('ai.as.truss'), value: `${fmt(p.spanM)} m · ${p.kind === 'rolledPortal' ? tapered(t('generator.truss.rolledPortal'), 'rafter') : truss(p)}`, source: lengthMentioned(text, p.spanM) ? 'message' : 'assistant' },
       { key: 'spacing', label: t('ai.as.spacing'), value: `${fmt(g.spacingM ?? 5)} m`, source: lengthMentioned(text, g.spacingM ?? 5) ? 'message' : 'assistant' },
     );
   } else if (g.generator === 'footbridge') {
@@ -222,7 +224,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   } else {
     out.push({ key: 'structure', label: t('ai.as.structure'), value: t(`generator.structure.${g.generator}`), source: 'assistant' });
   }
-  const names = [...new Set(Object.entries(g.profiles).flatMap(([role, name]) => (g.concrete && role === 'column' ? [] : [name])))];
+  const names = [...new Set(Object.entries(g.profiles).flatMap(([role, name]) => ((g.concrete && role === 'column') || g.varying?.[role as TaperedRole] ? [] : [name])))];
   out.push({ key: 'profiles', label: t('ai.as.profiles'), value: names.join(', '), source: g.profilesGiven.length ? 'assistant' : 'app' });
   out.push({ key: 'material', label: t('ai.as.material'), value: material, source: material && text.toLowerCase().includes(material.toLowerCase()) ? 'message' : g.gradeId !== projectAids().steelGrade ? 'assistant' : 'app' });
   out.push({ key: 'connections', label: t('ai.as.connections'), value: t('ai.as.connectionsValue'), source: 'app' });

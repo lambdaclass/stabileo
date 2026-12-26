@@ -133,6 +133,7 @@ const steelFr: Translations = {
   'generator.problem.variableMissing': 'La deuxième section de {role} est manquante.',
   'generator.problem.variableCompound': 'Une barre à inertie variable prend un profilé simple à chaque extrémité ({role}).',
   'generator.problem.variableMakeUp': 'Les deux sections de {role} doivent être de la même famille ou du même gabarit, pour que la transition entre elles ait un sens.',
+  'generator.problem.variableNeedsPlates': '{role} : pour varier le long de plusieurs barres consécutives, les deux sections doivent être en tôles soudées, pas des profilés du catalogue.',
   'generator.problem.variableSame': 'Les deux sections de {role} sont identiques ; choisissez-en une autre pour l\'extrémité opposée ou désactivez la section variable.',
   'generator.problem.builtInvalid': 'Les dimensions de {name} ne forment pas une section.',
   'generator.notice.roofWithoutPurlins': 'Sans pannes, les fermes de toiture ne sont pas maintenues hors de leur plan : ce modèle est généré mais ne peut pas être calculé. Activez Pannes, ou ajoutez votre propre contreventement de toiture.',

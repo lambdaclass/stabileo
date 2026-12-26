@@ -40,6 +40,7 @@ import type { ProfileSpec } from '../../section/profile-spec';
 import { builtSectionFields, variablePairProblem } from './variable-pair';
 import type { MemberShape } from '../../section/built-shape';
 import { sectionBetween } from '../../section/taper';
+import { pieceSegments } from '../variable-members';
 
 /** What a role is made of. */
 /*
@@ -272,7 +273,7 @@ export function emitModel(t: Topology, opts: EmitOptions): GeneratedModel {
       nodeJ: m.b + 1,
       materialId: 1,
       sectionId: sI,
-      ...(sJ !== undefined ? { variableSection: { sectionJ: sJ } } : {}),
+      ...(sJ !== undefined ? { variableSection: { sectionJ: sJ, ...(m.variableAt ? { segments: pieceSegments(m.variableAt[1] - m.variableAt[0]) } : {}) } } : {}),
       ...(roll !== 0 ? { rollAngle: roll } : {}),
       ...(m.bracing ? { bracing: m.bracing } : {}),
       ...(m.releaseEnds ? { releaseI: { my: true, mz: true }, releaseJ: { my: true, mz: true } } : {}),

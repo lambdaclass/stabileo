@@ -1,6 +1,6 @@
 import { isPlainObject } from '../actions';
 import { AiActionError } from '../limits';
-import { DEFAULT_VARIABLE_SEGMENTS } from '../../../engine/variable-members';
+import { pieceSegments } from '../../../engine/variable-members';
 import type { MemberShape } from '../../../section/built-shape';
 import { asTemplate, sectionAlong, type TaperStation, templated, varyingPair } from '../../../section/taper';
 import type { Context } from './read-fields';
@@ -116,7 +116,7 @@ function write(ctx: Context, run: Run, ends: Ends, materialId?: number): void {
     const [i, j] = (m.flipped ? [b, a] : [a, b]).map((s) => ctx.refs.placeSection(s as unknown as Data));
     row.sectionId = i;
     if (i === j) delete row.variableSection;
-    else row.variableSection = { sectionJ: j, ...(run.members.length > 1 ? { segments: Math.max(2, Math.ceil(share * DEFAULT_VARIABLE_SEGMENTS)) } : {}) };
+    else row.variableSection = { sectionJ: j, ...(run.members.length > 1 ? { segments: pieceSegments(share) } : {}) };
     row.materialId = materialId ?? ctx.refs.materialFor(i!, idOf(row.materialId));
   }
 }

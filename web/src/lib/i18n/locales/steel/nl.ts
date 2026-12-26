@@ -112,6 +112,7 @@ const steelNl: Translations = {
   "generator.problem.variableMissing": "De tweede doorsnede van {role} ontbreekt.",
   "generator.problem.variableCompound": "Een staaf met veranderlijke doorsnede neemt aan elk uiteinde één profiel ({role}).",
   "generator.problem.variableMakeUp": "De twee doorsneden van {role} moeten van dezelfde familie of hetzelfde sjabloon zijn, zodat de overgang ertussen betekenis heeft.",
+  'generator.problem.variableNeedsPlates': '{role}: om over meerdere opeenvolgende staven te verlopen, moeten beide doorsneden uit gelaste platen bestaan, geen catalogusprofielen.',
   "generator.problem.variableSame": "De twee doorsneden van {role} zijn gelijk; kies een andere voor het verre uiteinde of zet de veranderlijke doorsnede uit.",
   "generator.problem.builtInvalid": "De afmetingen van {name} vormen geen doorsnede.",
   "generator.notice.roofWithoutPurlins": "Zonder gordingen hebben de dakvakwerken geen steun buiten het vlak, dus dit model wordt gegenereerd maar kan niet worden berekend. Zet Gordingen aan, of voeg zelf dakverband toe.",

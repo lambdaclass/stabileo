@@ -133,6 +133,7 @@ const steelDe: Translations = {
   'generator.problem.variableMissing': 'Der zweite Querschnitt von {role} fehlt.',
   'generator.problem.variableCompound': 'Ein Stab mit veränderlichem Querschnitt erhält an jedem Ende ein einzelnes Profil ({role}).',
   'generator.problem.variableMakeUp': 'Die beiden Querschnitte von {role} müssen zur selben Profilreihe oder zur selben Vorlage gehören, damit der Übergang zwischen ihnen sinnvoll ist.',
+  'generator.problem.variableNeedsPlates': '{role}: Um über mehrere aufeinanderfolgende Stäbe zu variieren, müssen beide Querschnitte aus geschweißten Blechen bestehen, nicht aus Katalogprofilen.',
   'generator.problem.variableSame': 'Die beiden Querschnitte von {role} sind gleich; wählen Sie einen anderen für das ferne Ende oder schalten Sie den veränderlichen Querschnitt aus.',
   'generator.problem.builtInvalid': 'Die Abmessungen von {name} ergeben keinen Querschnitt.',
   'generator.notice.roofWithoutPurlins': 'Ohne Pfetten haben die Dachfachwerke keine Halterung aus der Ebene, daher wird dieses Modell erzeugt, kann aber nicht berechnet werden. Aktivieren Sie Pfetten oder fügen Sie einen eigenen Dachverband hinzu.',

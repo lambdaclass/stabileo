@@ -110,6 +110,7 @@ const steelId: Translations = {
   "generator.problem.variableMissing": "Penampang kedua {role} belum ada.",
   "generator.problem.variableCompound": "Batang berpenampang variabel memakai satu profil pada setiap ujungnya ({role}).",
   "generator.problem.variableMakeUp": "Kedua penampang {role} harus berasal dari famili yang sama atau templat yang sama, agar transisi di antaranya bermakna.",
+  'generator.problem.variableNeedsPlates': '{role}: agar berubah sepanjang beberapa batang berurutan, kedua penampang harus dari pelat las, bukan profil katalog.',
   "generator.problem.variableSame": "Kedua penampang {role} sama; pilih yang lain untuk ujung seberangnya atau matikan penampang variabel.",
   "generator.problem.builtInvalid": "Dimensi {name} tidak membentuk penampang.",
   "generator.notice.roofWithoutPurlins": "Tanpa gording, rangka batang atap tidak memiliki kekangan di luar bidang, sehingga model ini dapat dihasilkan tetapi tidak dapat dihitung. Aktifkan Gording, atau tambahkan bresing atap Anda sendiri.",

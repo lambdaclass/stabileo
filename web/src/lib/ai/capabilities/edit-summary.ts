@@ -17,6 +17,9 @@ export function editSummary({ counts, notes }: EditDone): string {
     notes.fixedBases && tp('ai.edit.fixedBases', { n: notes.fixedBases }),
     notes.movedNodes && tp('ai.edit.movedNodes', { n: notes.movedNodes }),
     notes.lostLoads && tp('ai.edit.lostLoads', { n: notes.lostLoads }),
+    notes.ties && tp('ai.edit.ties', { n: notes.ties }),
+    notes.tapered && tp('ai.edit.tapered', { n: notes.tapered }),
+    notes.plates && t('ai.edit.plates'),
   ].filter(Boolean);
   return [line || t('ai.edit.projectOnly'), ...said].join('. ');
 }

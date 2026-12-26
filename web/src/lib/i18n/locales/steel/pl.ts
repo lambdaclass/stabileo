@@ -110,6 +110,7 @@ const steelPl: Translations = {
   "generator.problem.variableMissing": "Brakuje drugiego przekroju dla: {role}.",
   "generator.problem.variableCompound": "Pręt o zmiennym przekroju przyjmuje na każdym końcu jeden profil ({role}).",
   "generator.problem.variableMakeUp": "Oba przekroje dla {role} muszą należeć do tej samej rodziny lub tego samego szablonu, aby przejście między nimi miało sens.",
+  'generator.problem.variableNeedsPlates': '{role}: aby przekrój zmieniał się wzdłuż kilku kolejnych prętów, oba przekroje muszą być z blach spawanych, a nie z kształtowników katalogowych.',
   "generator.problem.variableSame": "Oba przekroje dla {role} są takie same; wybierz inny dla drugiego końca lub wyłącz przekrój zmienny.",
   "generator.problem.builtInvalid": "Wymiary {name} nie tworzą przekroju.",
   "generator.notice.roofWithoutPurlins": "Bez płatwi kratownice dachowe nie mają zabezpieczenia z płaszczyzny, więc ten model zostanie wygenerowany, ale nie da się go obliczyć. Włącz Płatwie lub dodaj własne stężenia dachowe.",

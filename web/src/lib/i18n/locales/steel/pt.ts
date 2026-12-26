@@ -152,6 +152,7 @@ const steelPt: Record<string, string> = {
   'generator.problem.variableMissing': 'Falta a segunda seção de {role}.',
   'generator.problem.variableCompound': 'Uma barra de seção variável leva um perfil simples em cada extremidade ({role}).',
   'generator.problem.variableMakeUp': 'As duas seções de {role} devem ser da mesma família ou do mesmo modelo, para que a transição entre elas faça sentido.',
+  'generator.problem.variableNeedsPlates': '{role}: para variar ao longo de várias barras seguidas, as duas seções precisam ser de chapas soldadas, não perfis de catálogo.',
   'generator.problem.variableSame': 'As duas seções de {role} são iguais; escolha outra para a outra extremidade ou desative a seção variável.',
   'generator.problem.builtInvalid': 'As medidas de {name} não formam uma seção.',
   'generator.notice.roofWithoutPurlins': 'Sem terças as treliças de cobertura não têm restrição fora do plano do pórtico, portanto este modelo é gerado mas não pode ser calculado. Ative Terças, ou acrescente seu próprio contraventamento de cobertura.',

@@ -35,9 +35,13 @@ describe('the trusses of a shed, told from everything else by their shape', () =
     }
   });
 
-  it('a truss on its own supports, in space', () => {
-    const { snap, roles } = model(generateTruss({ ...DEFAULT_TRUSS_PARAMS, spanM: 18 }));
-    expect(roofParts(snap, true).trusses).toEqual([[...roles.keys()]]);
+  it.each(lattices.flatMap((kind) => WEB_PATTERNS.map((webPattern) => [kind, webPattern] as const)))('%s, %s web, alone on its supports, pinned or rigid', (kind, webPattern) => {
+    for (const rigid of [false, true]) {
+      const { snap, roles } = model(generateTruss({ ...DEFAULT_TRUSS_PARAMS, spanM: 24, riseM: 2.4, depthM: 1.6, endDepthM: 1.2, kind, webPattern }));
+      if (rigid) for (const [, e] of (snap as unknown as { elements: Array<[number, { type: string }]> }).elements) e.type = 'frame';
+      expect([...columnParts(snap, true).all]).toEqual([]);
+      expect(roofParts(snap, true).trusses, `${rigid}`).toEqual([[...roles.keys()]]);
+    }
   });
 
   it('a shed of solid-web rafters has no truss, and its rafters are the sloped beams', () => {

@@ -110,6 +110,7 @@ const steelJa: Translations = {
   "generator.problem.variableMissing": "{role} の 2 つ目の断面がありません。",
   "generator.problem.variableCompound": "断面が変化する部材は、各端に 1 つの形鋼を取ります（{role}）。",
   "generator.problem.variableMakeUp": "{role} の 2 つの断面は、両者の間の遷移に意味を持たせるため、同じ種類または同じテンプレートでなければなりません。",
+  'generator.problem.variableNeedsPlates': '{role}：連続する複数の部材にわたって変化させるには、両方の断面がカタログ形鋼ではなく溶接板で構成されている必要があります。',
   "generator.problem.variableSame": "{role} の 2 つの断面が同じです。遠い側の端に別の断面を選ぶか、変断面をオフにしてください。",
   "generator.problem.builtInvalid": "{name} の寸法では断面になりません。",
   "generator.notice.roofWithoutPurlins": "母屋がないと、屋根トラスは面外の拘束がないため、このモデルは生成できますが解析できません。母屋をオンにするか、屋根ブレースを自分で追加してください。",

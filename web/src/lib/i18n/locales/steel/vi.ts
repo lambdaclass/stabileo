@@ -110,6 +110,7 @@ const steelVi: Translations = {
   "generator.problem.variableMissing": "Thiếu tiết diện thứ hai của {role}.",
   "generator.problem.variableCompound": "Một thanh có tiết diện thay đổi nhận một thép hình duy nhất ở mỗi đầu ({role}).",
   "generator.problem.variableMakeUp": "Hai tiết diện của {role} phải cùng họ hoặc cùng mẫu, để sự chuyển tiếp giữa chúng có ý nghĩa.",
+  'generator.problem.variableNeedsPlates': '{role}: để thay đổi dọc theo nhiều thanh liên tiếp, cả hai tiết diện phải làm từ bản thép hàn, không phải thép hình trong danh mục.',
   "generator.problem.variableSame": "Hai tiết diện của {role} giống nhau; hãy chọn tiết diện khác cho đầu xa hoặc tắt tiết diện thay đổi.",
   "generator.problem.builtInvalid": "Các kích thước của {name} không tạo thành một tiết diện.",
   "generator.notice.roofWithoutPurlins": "Không có xà gồ, các giàn mái không có liên kết ngoài mặt phẳng, nên mô hình này tạo được nhưng không giải được. Hãy bật Xà gồ, hoặc thêm hệ giằng mái của riêng bạn.",

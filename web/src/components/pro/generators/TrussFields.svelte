@@ -72,6 +72,7 @@
     <p class="gen-note" data-testid="gen-subdivide-hint">{t('generator.ui.subdivideDiagonalsHelp')}</p>
   {/if}
 {:else}
+  <GenRow name={t('generator.ui.panels')} {...hint('panels')}><input type="number" min="1" step="1" value={p.rafterPanels ?? 1} onchange={(e) => { p.rafterPanels = e.currentTarget.valueAsNumber; }} aria-describedby="gen-hint-panels" data-testid="gen-rafter-panels" /></GenRow>
   <!-- A solid-web beam: one section throughout, or one at the supports and another at mid-span. -->
   <GenRow name={t('generator.ui.variableSection')} check>
     <input type="checkbox" checked={!!p.variableSection} onchange={(e) => { p.variableSection = e.currentTarget.checked; }} data-testid="gen-variable-rafter" />

@@ -361,13 +361,17 @@ function finish(b: Builder, slopePercent: number | null): Topology {
   // A merge can leave two identical members if two pieces both drew the same tie. Dropped
   // here rather than avoided at every call site, because "did I already draw this" is a
   // question the assembly can answer and the caller cannot.
-  const seen = new Set<string>();
+  const seen = new Map<string, GenMember>();
   const members: GenMember[] = [];
   for (const m of b.members) {
     if (m.a === m.b) continue;
     const k = m.a < m.b ? `${m.a}-${m.b}` : `${m.b}-${m.a}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
+    const kept = seen.get(k);
+    if (kept) {
+      if (kept.role === 'beam' && m.role === 'purlin') kept.roofLine = true;
+      continue;
+    }
+    seen.set(k, m);
     members.push(m);
   }
 
@@ -501,7 +505,8 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
         const sides = [...(crane.left ? [-1] : []), ...(crane.right ? [1] : [])];
         if (sides.length) {
           const at = addNode(b, xc, y, seat!);
-          b.members.push({ a: foot, b: at, role: 'column', type: 'frame' }, { a: at, b: head, role: 'column', type: 'frame' });
+          const share = seat! / p.clearHeightM, varies = (from: number, to: number): Partial<GenMember> => (p.variableColumns ? { variableAt: [from, to] } : {});
+          b.members.push({ a: foot, b: at, role: 'column', type: 'frame', ...varies(0, share) }, { a: at, b: head, role: 'column', type: 'frame', ...varies(share, 1) });
           for (const side of sides) {
             const tip = addNode(b, xc + side * bracketM, y, seat!);
             b.members.push({ a: at, b: tip, role: 'bracket', type: 'frame' });

@@ -55,7 +55,7 @@ export function replaceTruss(snap: Json, ids: readonly number[], beam: Beam, how
     const here = outside.get(n) ?? [], p = at.get(n)!;
     const column = here.find(([, e]) => !TIE(e) && rise(e) > PLUMB && other(e, n, at)[up]! < p[up]!);
     if (column) {
-      const climb = postsUp(n, ids, rows, at, onBeam, up, rise), as = { sectionId: idOf(column[1].sectionId), materialId: idOf(column[1].materialId) };
+      const climb = postsUp(n, rows, at, onBeam, up, rise), as = { sectionId: idOf(column[1].sectionId), materialId: idOf(column[1].materialId) };
       stays.add(n);
       if (climb) for (const id of climb) { posts.add(id); makeBeam(rows.get(id)!, as); for (const k of nodesOf([id])) stays.add(k); }
       else { const id = nextIn(snap, 'elements'), head = over(p); append(snap, 'elements', [id, { id, type: 'frame', nodeI: n, nodeJ: head, ...as }]); }
@@ -105,15 +105,14 @@ function bearingChord(ids: readonly number[], rows: ReadonlyMap<number, Data>, a
   return (borne(bottom) > borne(top) ? bottom : top).map((b) => b.id);
 }
 
-/** The posts of the truss from a node up to its beam, or null when none stands there. */
-function postsUp(n: number, ids: readonly number[], rows: ReadonlyMap<number, Data>, at: ReadonlyMap<number, P3>, beam: ReadonlySet<number>, up: number, rise: (e: Data) => number): number[] | null {
+/** The posts from a node up to its beam, or null when none stands there. */
+function postsUp(n: number, rows: ReadonlyMap<number, Data>, at: ReadonlyMap<number, P3>, beam: ReadonlySet<number>, up: number, rise: (e: Data) => number): number[] | null {
   const got: number[] = [];
   for (let node = n; !beam.has(node);) {
-    const next = ids.find((id) => { const e = rows.get(id)!; return !got.includes(id) && (idOf(e.nodeI) === node || idOf(e.nodeJ) === node) && rise(e) > PLUMB && other(e, node, at)[up]! > at.get(node)![up]!; });
-    if (next === undefined) return null;
-    got.push(next);
-    const e = rows.get(next)!;
-    node = idOf(e.nodeI) === node ? idOf(e.nodeJ) : idOf(e.nodeI);
+    const next = [...rows].find(([, e]) => (idOf(e.nodeI) === node || idOf(e.nodeJ) === node) && rise(e) > PLUMB && other(e, node, at)[up]! > at.get(node)![up]!);
+    if (!next) return null;
+    got.push(next[0]);
+    node = idOf(next[1].nodeI) === node ? idOf(next[1].nodeJ) : idOf(next[1].nodeI);
   }
   return got;
 }

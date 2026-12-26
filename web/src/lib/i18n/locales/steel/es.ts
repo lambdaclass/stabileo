@@ -148,6 +148,7 @@ const steelEs: Record<string, string> = {
   'generator.problem.variableMissing': 'Falta la segunda sección de {role}.',
   'generator.problem.variableCompound': 'Una barra de sección variable lleva un perfil simple en cada extremo ({role}).',
   'generator.problem.variableMakeUp': 'Las dos secciones de {role} tienen que ser de la misma familia o de la misma plantilla, para que la transición entre ellas tenga sentido.',
+  'generator.problem.variableNeedsPlates': '{role}: para variar a lo largo de varias barras seguidas, las dos secciones tienen que ser de chapas soldadas, no perfiles de catálogo.',
   'generator.problem.variableSame': 'Las dos secciones de {role} son iguales; elegí otra para el otro extremo o desactivá la sección variable.',
   'generator.problem.builtInvalid': 'Las medidas de {name} no forman una sección.',
   'generator.notice.roofWithoutPurlins': 'Sin correas las cerchas no tienen restricción fuera del plano del pórtico, así que este modelo se genera pero no se puede calcular. Activá Correas, o agregá tu propio arriostramiento de cubierta.',

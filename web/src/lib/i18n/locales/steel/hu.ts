@@ -112,6 +112,7 @@ const steelHu: Translations = {
   "generator.problem.variableMissing": "Hiányzik a második keresztmetszet ehhez: {role}.",
   "generator.problem.variableCompound": "A változó keresztmetszetű rúd mindkét végén egyetlen szelvényt fogad el ({role}).",
   "generator.problem.variableMakeUp": "A(z) {role} két keresztmetszetének azonos családba vagy azonos sablonba kell tartoznia, hogy a köztük lévő átmenetnek értelme legyen.",
+  'generator.problem.variableNeedsPlates': '{role}: ahhoz, hogy több egymást követő rúd mentén változzon, mindkét szelvénynek hegesztett lemezekből kell állnia, nem katalógusszelvényből.',
   "generator.problem.variableSame": "A(z) {role} két keresztmetszete azonos; válasszon másikat a túlsó végére, vagy kapcsolja ki a változó keresztmetszetet.",
   "generator.problem.builtInvalid": "A(z) {name} méretei nem adnak keresztmetszetet.",
   "generator.notice.roofWithoutPurlins": "Szelemenek nélkül a tetőrácsos tartók síkon kívüli megfogása hiányzik, ezért a modell létrejön, de nem számítható ki. Kapcsolja be a szelemeneket, vagy adjon hozzá saját tetőmerevítést.",

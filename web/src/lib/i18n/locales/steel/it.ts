@@ -112,6 +112,7 @@ const steelIt: Translations = {
   "generator.problem.variableMissing": "Manca la seconda sezione di {role}.",
   "generator.problem.variableCompound": "Un’asta a sezione variabile prende un solo profilo a ciascun estremo ({role}).",
   "generator.problem.variableMakeUp": "Le due sezioni di {role} devono essere della stessa famiglia o dello stesso modello, perché la transizione tra loro abbia un significato.",
+  'generator.problem.variableNeedsPlates': '{role}: per variare lungo più aste consecutive, le due sezioni devono essere di lamiere saldate, non profili di catalogo.',
   "generator.problem.variableSame": "Le due sezioni di {role} sono uguali; scegline un’altra per l’estremo opposto oppure disattiva la sezione variabile.",
   "generator.problem.builtInvalid": "Le dimensioni di {name} non formano una sezione.",
   "generator.notice.roofWithoutPurlins": "Senza arcarecci le capriate di copertura non hanno alcun vincolo fuori piano, quindi questo modello viene generato ma non può essere risolto. Attiva Arcarecci, oppure fornisci un vincolo fuori piano efficace a ogni capriata interessata.",

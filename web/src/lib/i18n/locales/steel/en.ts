@@ -140,6 +140,7 @@ const steelEn: Record<string, string> = {
   'generator.problem.variableMissing': 'The second section of {role} is missing.',
   'generator.problem.variableCompound': 'A member of variable section takes a single profile at each end ({role}).',
   'generator.problem.variableMakeUp': 'The two sections of {role} must be of the same family or the same template, so the transition between them means something.',
+  'generator.problem.variableNeedsPlates': '{role}: to vary along several members in a row, both sections must be made of welded plates, not catalogue profiles.',
   'generator.problem.variableSame': 'The two sections of {role} are the same; choose another for the far end or turn the variable section off.',
   'generator.problem.builtInvalid': 'The dimensions of {name} do not make a section.',
   'generator.notice.roofWithoutPurlins': 'Without purlins the roof trusses have no out-of-plane restraint, so this model generates but cannot be solved. Turn Purlins on, or add roof bracing of your own.',

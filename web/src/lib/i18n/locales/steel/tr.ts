@@ -133,6 +133,7 @@ const steelTr: Translations = {
   'generator.problem.variableMissing': '{role} için ikinci kesit eksik.',
   'generator.problem.variableCompound': 'Değişken kesitli bir çubuk her uçta tek bir profil alır ({role}).',
   'generator.problem.variableMakeUp': '{role} için iki kesit aynı aileden veya aynı şablondan olmalıdır; böylece aralarındaki geçiş anlamlı olur.',
+  'generator.problem.variableNeedsPlates': '{role}: art arda birkaç çubuk boyunca değişmesi için iki kesit de katalog profili değil, kaynaklı levhalardan olmalıdır.',
   'generator.problem.variableSame': '{role} için iki kesit aynı; diğer uç için başka bir kesit seçin veya değişken kesiti kapatın.',
   'generator.problem.builtInvalid': '{name} boyutları bir kesit oluşturmuyor.',
   'generator.notice.roofWithoutPurlins': 'Aşıklar olmadan çatı kafes kirişlerinin düzlem dışı tutulması yoktur; bu yüzden bu model oluşturulur ancak çözülemez. Aşıklar\'ı açın veya kendi çatı çaprazlamanızı ekleyin.',

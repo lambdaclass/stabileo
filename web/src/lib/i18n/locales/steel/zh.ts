@@ -112,6 +112,7 @@ const steelZh: Translations = {
   "generator.problem.variableMissing": "缺少 {role} 的第二个截面。",
   "generator.problem.variableCompound": "变截面杆件在每一端只能取一个型钢（{role}）。",
   "generator.problem.variableMakeUp": "{role} 的两个截面必须属于同一系列或同一模板，这样两者之间的过渡才有意义。",
+  'generator.problem.variableNeedsPlates': '{role}：要沿连续多根杆件变化，两个截面都必须由焊接板件组成，不能是目录型材。',
   "generator.problem.variableSame": "{role} 的两个截面相同；请为远端选择另一个，或关闭变截面。",
   "generator.problem.builtInvalid": "{name} 的尺寸无法构成截面。",
   "generator.notice.roofWithoutPurlins": "没有檩条时，屋架没有平面外约束，因此该模型能够生成但无法求解。请开启檩条，或自行添加屋面支撑。",
