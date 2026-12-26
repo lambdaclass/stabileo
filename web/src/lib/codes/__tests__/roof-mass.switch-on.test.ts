@@ -25,6 +25,11 @@ describe('the live load of a roof under maintenance weighs in the earthquake whe
   ] as const)('%s: %s', (family, _clause, flat, sloping, expected) => {
     expect((weight(family, flat) - weight(family, sloping)) / AREA).toBeCloseTo(expected, 2);
   });
+  it('the roof live load weighs by its area, whatever the dead load', () => {
+    const at = (dead: number) => weight('chile', 0, 1, { roof: { use: 'maintenance', dead, slopeDeg: 0 } });
+    expect((at(3) - at(1)) / AREA).toBeCloseTo(2, 9);
+    expect((at(3) - weight('chile', 0, 1, { roof: { use: 'maintenance', dead: 3, slopeDeg: (Math.atan(0.2) * 180) / Math.PI } })) / AREA).toBeCloseTo(0.25 * 0.466, 6);
+  });
   it('NCh 433: partitions weigh once and whole, on the floors and not on the roof', () => {
     const partition = (storeys: number) => weight('chile', 0, storeys, { partitionLive: 1 }) - weight('chile', 0, storeys);
     expect(partition(1)).toBeCloseTo(0, 9);

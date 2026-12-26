@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../engine/loads/load-plan';
-import { frame, planInput, SEISMIC_ON } from '../../__tests__/family-plan-helpers';
+import { frame, lateral, planInput, SEISMIC_ON } from '../../__tests__/family-plan-helpers';
 import { designPressure, kz, velocityPressure, wallCp } from '../nch432-wind';
 import { driftHeight } from '../nch431-roof';
 import { clLowRise } from '../low-rise';
@@ -14,12 +14,6 @@ const indexOf = (p: Plan, type: string) => p.cases.map((c, i) => ({ c, i })).fil
 const windOn = { enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: true } } as LoadPlanInput['wind'];
 const SANTIAGO = { latitudeS: 33.45, altitudeM: 570 };
 const wind = (over: object = {}, basis: object = {}, model = frame()) => buildLoadPlan(planInput('chile', { model, wind: windOn, codeInputs: { 'nch432-wind': { ...SANTIAGO, exposure: 'B', ...over }, 'nch3171-basis': basis } }));
-
-function lateral(p: Plan, caseIndex: number, axis: 'x' | 'y'): number {
-  const q = (d: Plan['distributed'][number]) => (axis === 'x' ? [d.qX ?? 0, d.qXJ ?? d.qX ?? 0] : [d.qY ?? 0, d.qYJ ?? d.qY ?? 0]);
-  return p.distributed.filter((d) => d.caseIndex === caseIndex).reduce((s, d) => s + ((q(d)[0]! + q(d)[1]!) / 2) * ((d.b ?? 0) - (d.a ?? 0)), 0)
-    + p.nodal.filter((n) => n.caseIndex === caseIndex).reduce((s, n) => s + (axis === 'x' ? n.fx : n.fy), 0);
-}
 
 describe('NCh 432 on a frame', () => {
   it('Santiago: V = 34 m/s, and the walls carry the pressure of 6.3.1 integrated over the height', () => {

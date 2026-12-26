@@ -12,7 +12,7 @@ import { FAMILY_STACKS } from '../families/stacks';
 import { loadCodeFor } from '../families';
 import type { CombinationCode } from '../families/load-codes';
 import { teAllAt } from '../../i18n/engine-text';
-import { frame, planInput, SEISMIC_ON } from './family-plan-helpers';
+import { frame, planInput, SEISMIC_ON, lateral } from './family-plan-helpers';
 
 type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia' | 'peru' | 'chile';
 const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia', 'peru', 'chile'];
@@ -87,16 +87,16 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
     expect(p.factors.seismicWeight!.value).toBeGreaterThan(0);
   });
 
-  it.skipIf(family === 'chile').each([1, 3, 6])('%s storeys: the two senses of each wind direction are opposite', (storeys) => {
+  it.each([1, 3, 6])('%s storeys: the two senses of each wind direction are opposite', (storeys) => {
     const p = plan(storeys);
     const wind = p.cases.map((c, i) => ({ c, i })).filter(({ c }) => c.type === 'W');
-    expect(wind).toHaveLength(4);
-    const sum = (i: number) => p.nodal.filter((n) => n.caseIndex === i && n.caseType === 'W').reduce((s, n) => ({ x: s.x + n.fx, y: s.y + n.fy }), { x: 0, y: 0 });
-    const [px, nx, py, ny] = wind.map(({ i }) => sum(i));
-    expect(px!.x).toBeGreaterThan(0);
-    expect(px!.x + nx!.x).toBeCloseTo(0, 9);
-    expect(py!.y).toBeGreaterThan(0);
-    expect(py!.y + ny!.y).toBeCloseTo(0, 9);
+    // NCh 432 has three pressure cases for each sense.
+    expect(wind).toHaveLength(family === 'chile' ? 12 : 4);
+    for (const axis of ['x', 'y'] as const) {
+      const sums = wind.map(({ i }) => lateral(p, i, axis)).sort((a, b) => a - b);
+      expect(sums.at(-1)).toBeGreaterThan(0);
+      sums.forEach((v, k) => expect(v + sums[sums.length - 1 - k]!).toBeCloseTo(0, 9));
+    }
   });
 
   it('only the directions asked for', () => {

@@ -12,7 +12,7 @@ import { place as bdPlace } from '../../../lib/codes/bangladesh/places';
 import { ZONE_Z as BD_ZONE_Z } from '../../../lib/codes/bangladesh/bnbc-spectrum';
 import { basicSpeed as pkSpeed } from '../../../lib/codes/pakistan/bcp-wind';
 import { basicSpeed as clSpeed } from '../../../lib/codes/chile/nch432-wind';
-import type { ClWindInput } from '../../../lib/codes/chile/inputs';
+import { CL_ADAPTER, windInputOf as clWindInput, type ClWindInput } from '../../../lib/codes/chile/inputs';
 import { ZONE_A0 } from '../../../lib/codes/chile/nch433-spectrum';
 import { comuna } from '../../../lib/codes/chile/nch433-comunas';
 
@@ -25,7 +25,7 @@ type Reading = { symbol: string; field: string; kind: 'speed' | 'plain'; read?: 
 const WIND: readonly Reading[] = [
   { symbol: 'V', field: 'location', kind: 'speed', read: (rec) => bdPlace(typeof rec.location === 'string' ? rec.location : undefined)?.v },
   { symbol: 'V', field: 'speedRegion', kind: 'speed', read: (rec) => (rec.speedRegion === 'interior' || rec.speedRegion === 'coast' ? pkSpeed({ speedRegion: rec.speedRegion })?.v : undefined) },
-  { symbol: 'V', field: 'latitudeS', kind: 'speed', read: (rec) => (typeof rec.latitudeS === 'number' || typeof rec.place === 'string' ? clSpeed(rec as ClWindInput)?.v : undefined) },
+  { symbol: 'V', field: 'latitudeS', kind: 'speed', read: (rec, all) => clSpeed(rec === all[CL_ADAPTER.wind] ? clWindInput({ codeInputs: all }) : (rec as ClWindInput))?.v },
   { symbol: 'vb,0', field: 'vb0', kind: 'speed' },
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },

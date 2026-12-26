@@ -313,6 +313,9 @@ describe('NCh panels', () => {
   });
   it('the section list reads V of the place and A₀ of the commune', () => {
     expect(codeInputStatus('wind', { latitudeS: 53.16, altitudeM: 30 })).toEqual({ symbol: 'V', value: 44, kind: 'speed' });
+    const wind = { exposure: 'B' };
+    expect(codeInputStatus('wind', wind, { 'nch432-wind': wind, 'nch431-snow': { latitudeS: 53.16, altitudeM: 30 } }), 'the place typed for the snow').toMatchObject({ value: 44 });
+    expect(codeInputStatus('wind', { exposure: 'B' }, { 'nch431-snow': { latitudeS: 53.16, altitudeM: 30 } }), 'the wind of another family').toBeNull();
     expect(codeInputStatus('wind', { place: 'easterIsland' })).toEqual({ symbol: 'V', value: 32, kind: 'speed' });
     expect(codeInputStatus('seismic', { comuna: 'Metropolitana de Santiago/Santiago' })).toMatchObject({ value: 0.3 });
     expect(codeInputStatus('seismic', { nchZone: 1 })).toMatchObject({ value: 0.2 });

@@ -65,7 +65,9 @@ export function peruvianDistrict(place: string): string | undefined {
 /** A commune of NCh 433 Table 1, named alone or with its region; no two communes share a name. */
 export function chileanCommune(place: string): string | undefined {
   const all = CL_REGIONS.flatMap((region) => comunasOf(region).map((name) => ({ region, name })));
-  for (const p of parts(place)) {
+  const named = parts(place), regions = new Set(CL_REGIONS.map(plain));
+  // Valparaíso, Los Lagos and three more name a region and a commune: the part that is only a commune says which.
+  for (const p of [...named.filter((x) => !regions.has(x)), ...named]) {
     const hit = all.find((x) => plain(x.name) === p);
     if (hit) return comunaKey(hit.region, hit.name);
   }
