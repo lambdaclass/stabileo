@@ -30,32 +30,43 @@ const rafters = ({ nodes, elements }: Project) => {
 };
 const nameOf = (p: Project, id: number) => p.sections.find(([k]) => k === id)![1].name;
 
-async function salt(page: Page, frames: number) {
-  const sent = await answerWith(page, [tool('create_shed', shed(frames)), COLUMNS, CONSTANT, TAPERED]);
+const TURNS = [
+  [COLUMNS, 'Podrias editar las columnas para que sean perfiles tipo doble T de alma llena, en vez de reticulados?', (now: Project, before: Project, frames: number) => {
+    const made = (p: Project) => p.elements.filter(([, e]) => nameOf(p, e.sectionId) === 'HEB 300').length;
+    expect(made(before)).toBe(0);
+    expect(made(now)).toBeGreaterThanOrEqual(2 * frames);
+  }],
+  [CONSTANT, 'Y sos capaz de hacer las cabriadas de alma llena con seccion constante?', (now: Project, before: Project) => {
+    expect(new Set(rafters(now).map(([, e]) => nameOf(now, e.sectionId)))).toEqual(new Set(['IPE 500']));
+    expect(rafters(now).length).toBeLessThan(rafters(before).length);
+  }],
+  [TAPERED, 'Y sos capaz de hacer las cabriadas de alma llena con seccion variable?', (now: Project, _before: Project, frames: number) => {
+    const bars = rafters(now), depths = bars.flatMap(([, e]) => [e.sectionId, e.variableSection?.sectionJ ?? e.sectionId]).map((id) => now.sections.find(([k]) => k === id)![1].h!);
+    expect(bars.filter(([, e]) => e.variableSection).length).toBeGreaterThanOrEqual(2 * frames);
+    expect(Math.max(...depths)).toBeCloseTo(0.7, 3);
+    expect(Math.min(...depths)).toBeCloseTo(0.4, 3);
+  }],
+] as const;
+
+/** The Salt Lake City conversation, or the turns of it given, on a shed of so many frames. */
+async function salt(page: Page, frames: number, turns: ReadonlyArray<(typeof TURNS)[number]> = TURNS) {
+  const sent = await answerWith(page, [tool('create_shed', shed(frames)), ...turns.map(([answer]) => answer)]);
   await openAi(page);
-  const [, columns, constant, tapered] = await converse(page, [
-    `A steel shed of 24 × ${6 * (frames - 1)} m in Salt Lake City, 7 m clear height`,
-    'Podrias editar las columnas para que sean perfiles tipo doble T de alma llena, en vez de reticulados?',
-    'Y sos capaz de hacer las cabriadas de alma llena con seccion constante?',
-    'Y sos capaz de hacer las cabriadas de alma llena con seccion variable?',
-  ]);
-  expect(sent).toHaveLength(4);
-  expect(columns!.elements.filter(([, e]) => nameOf(columns!, e.sectionId) === 'HEB 300').length).toBeGreaterThanOrEqual(2 * frames);
-  expect(new Set(rafters(constant!).map(([, e]) => nameOf(constant!, e.sectionId)))).toEqual(new Set(['IPE 500']));
-  expect(rafters(constant!).length).toBeLessThan(rafters(columns!).length);
-  const bars = rafters(tapered!), depths = bars.flatMap(([, e]) => [e.sectionId, e.variableSection?.sectionJ ?? e.sectionId]).map((id) => tapered!.sections.find(([k]) => k === id)![1].h!);
-  expect(bars.filter(([, e]) => e.variableSection).length).toBeGreaterThanOrEqual(2 * frames);
-  expect(Math.max(...depths)).toBeCloseTo(0.7, 3);
-  expect(Math.min(...depths)).toBeCloseTo(0.4, 3);
+  const after = await converse(page, [`A steel shed of 24 × ${6 * (frames - 1)} m in Salt Lake City, 7 m clear height`, ...turns.map(([, asked]) => asked)]);
+  expect(sent).toHaveLength(turns.length + 1);
+  turns.forEach(([, , check], k) => check(after[k + 1]!, after[k]!, frames));
 }
 
 test.use({ appCountry: 'US' });
 
 test.describe('A shed taken from trusses to tapered solid-web beams by asking', () => {
-  test('@smoke columns, then beams, then their depth: each answer is the change made, calculated', async ({ pro: page }) => {
-    await salt(page, 3);
+  test('@smoke latticed columns become solid-web ones, calculated', async ({ pro: page }) => {
+    await salt(page, 3, [TURNS[0]]);
   });
-  test('@slow the whole building of 24 × 60 m', async ({ pro: page }) => {
+  test('@smoke trusses become solid-web beams and then tapered ones, calculated', async ({ pro: page }) => {
+    await salt(page, 3, [TURNS[1], TURNS[2]]);
+  });
+  test('@slow the whole conversation, on the building of 24 × 60 m', async ({ pro: page }) => {
     test.setTimeout(240_000);
     await salt(page, 11);
   });
