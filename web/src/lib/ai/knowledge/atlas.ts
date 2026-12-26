@@ -1,3 +1,4 @@
+import { msg, type EngineMessage } from '../../codes/message';
 import atlasData from './data/atlas-truss.json';
 
 /**
@@ -85,7 +86,7 @@ export interface AtlasRow {
 
 export type AtlasAnswer =
   | { inDomain: true; rows: AtlasRow[]; table: string }
-  | { inDomain: false; reasons: string[]; table: string };
+  | { inDomain: false; reasons: EngineMessage[]; table: string };
 
 let table: AtlasTable = atlasData as unknown as AtlasTable;
 
@@ -98,7 +99,10 @@ export function useAtlas(next: AtlasTable): void {
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-const list = (vs: Iterable<number | string>) => [...new Set(vs)].sort().join(', ');
+/** What a request asks for and the table was not computed at, by its name in a sentence. */
+const ASKED: Partial<Record<keyof AtlasScenario, string>> = {
+  deflection: 'knowledge.out.deflection', spacingM: 'knowledge.out.spacing', deadKnM2: 'knowledge.out.dead', suctionKnM2: 'knowledge.out.suction',
+};
 
 function rowOf(t: AtlasTable, r: Row, maxDepthM?: number): AtlasRow {
   const p = (i: number) => (i >= 0 ? t.profiles[i]! : null);
@@ -131,26 +135,26 @@ function along(rows: AtlasRow[], s: number, by: 'spanM' | 'liveKnM2'): AtlasRow 
 
 /** What the table knows of a truss, or why it does not apply. */
 export function queryAtlas(q: AtlasQuery, t: AtlasTable = table): AtlasAnswer {
-  if (q.lateral) return { inDomain: false, reasons: ['wind or earthquake with no roof suction to look up: the table covers gravity and given suctions only'], table: t.id };
+  if (q.lateral) return { inDomain: false, reasons: [msg('knowledge.out.lateral')], table: t.id };
   const want: Partial<AtlasScenario> = {
     deflection: q.deflection ?? 300, spacingM: q.spacingM ?? 6, deadKnM2: q.deadKnM2 ?? 0.35, suctionKnM2: q.suctionKnM2 ?? 0,
     bottomBracing: q.bottomBracing ?? 'each', slopeDeg: q.slopeDeg ?? 0, chords: q.chords ?? 'cf_shs', webs: q.webs ?? q.chords ?? 'cf_shs',
     fyMPa: q.fyMPa ?? 275, code: q.code ?? 'cirsoc301', supports: 'bottomPinRoller', deflectionBase: 'D+L',
   };
-  const reasons: string[] = [];
+  const reasons: EngineMessage[] = [];
   let scenarios = t.scenarios.map((s, i) => ({ s, i }));
   for (const [k, v] of Object.entries(want) as Array<[keyof AtlasScenario, number | string]>) {
     const same = (x: number | string) => (typeof v === 'number' ? (k === 'deadKnM2' ? Math.abs((x as number) - v) <= 0.1 : near(x as number, v)) : x === v);
     const kept = scenarios.filter(({ s }) => same(s[k]));
-    if (!kept.length) { reasons.push(`${k} ${v} was not computed with the rest of the request (computed: ${list(scenarios.map(({ s }) => s[k]))})`); break; }
+    if (!kept.length) { reasons.push(typeof v === 'number' && ASKED[k] ? msg(ASKED[k], { v }) : msg('knowledge.out.other')); break; }
     scenarios = kept;
   }
   if (!reasons.length) {
     const ids = new Set(scenarios.map(({ i }) => i));
     const rows = t.rows.filter((r) => ids.has(r[0]) && (!q.typology || t.typologies[r[1]] === q.typology)).map((r) => rowOf(t, r, q.maxDepthM));
     const spans = rows.map((r) => r.spanM), loads = rows.map((r) => r.liveKnM2);
-    if (rows.length && (q.spanM < Math.min(...spans) || q.spanM > Math.max(...spans))) reasons.push(`span ${q.spanM} m is outside ${Math.min(...spans)} to ${Math.max(...spans)} m`);
-    if (rows.length && (q.liveKnM2 < Math.min(...loads) || q.liveKnM2 > Math.max(...loads))) reasons.push(`live load ${q.liveKnM2} kN/m² is outside ${Math.min(...loads)} to ${Math.max(...loads)} kN/m²`);
+    if (rows.length && (q.spanM < Math.min(...spans) || q.spanM > Math.max(...spans))) reasons.push(msg('knowledge.out.span', { v: q.spanM, min: Math.min(...spans), max: Math.max(...spans) }));
+    if (rows.length && (q.liveKnM2 < Math.min(...loads) || q.liveKnM2 > Math.max(...loads))) reasons.push(msg('knowledge.out.live', { v: q.liveKnM2, min: Math.min(...loads), max: Math.max(...loads) }));
     if (!reasons.length) {
       const out: AtlasRow[] = [];
       for (const typ of [...new Set(rows.map((r) => r.typology))]) {
@@ -160,7 +164,7 @@ export function queryAtlas(q: AtlasQuery, t: AtlasTable = table): AtlasAnswer {
         if (row) out.push(row);
       }
       if (out.length) return { inDomain: true, rows: out.sort((a, b) => a.kgM2 - b.kgM2), table: t.id };
-      reasons.push('no computed case around it');
+      reasons.push(msg('knowledge.out.none'));
     }
   }
   return { inDomain: false, reasons, table: t.id };

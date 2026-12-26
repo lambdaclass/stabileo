@@ -1,0 +1,37 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
+import { setWorkingCountry } from '../../store/working-country';
+import { steelSheets } from '../../store/steel-sheets.svelte';
+import { runGlobalSolve } from '../../engine/live-calc';
+import { initSolver } from '../../engine/wasm-solver';
+import { outcomeFromToolCall } from '../capabilities/build-model';
+import { placeGenerated } from '../generated-place';
+import { correctSteelRun, correctionSaid } from '../steel-run';
+import { steelCoverage } from '../../review/senior-review';
+
+const SHEET = { AR: 'cirsoc301-2018', US: 'aisc360-22', EU: 'en1993-1-1', BR: 'nbr8800-2008', IN: 'is800-2007', CO: 'nsr10-f2' } as const;
+const GRADE = { AR: 'iram-f24', US: 'astm-a36', EU: 'en-s275', BR: 'nbr-mr250', IN: 'is-e250', CO: 'astm-a36' } as const;
+
+beforeAll(async () => { await initSolver(); }, 60_000);
+afterAll(() => setWorkingCountry('AR'));
+
+describe('a truss the AI drafted, corrected by the steel sheet of each country', { timeout: 60_000 }, () => {
+  it.each(Object.keys(SHEET) as Array<keyof typeof SHEET>)('%s', async (country) => {
+    uiStore.analysisMode = 'pro';
+    setWorkingCountry(country);
+    modelStore.clear(); historyStore.clear(); resultsStore.clear();
+    const o = outcomeFromToolCall('create_roof_truss', { span_m: 12, interpretation: 'x' }, undefined, true);
+    if (o?.kind !== 'generated') throw new Error(`answered ${o?.kind}`);
+    placeGenerated(o.spec, '2026-12-25T00:00:00Z');
+    expect([...new Set([...modelStore.elements.values()].map((e) => modelStore.materials.get(e.materialId)!.gradeId))]).toEqual([GRADE[country]]);
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const run = await correctSteelRun(steelSheets, () => true);
+    if (run.kind !== 'done') throw new Error(`the run ended ${run.kind}`);
+    const { sheet, stopped } = run.value;
+    expect(sheet.code).toBe(SHEET[country]);
+    expect(sheet.counts.fail).toBe(0);
+    const pending = steelCoverage(sheet).pending;
+    expect(pending + sheet.counts.ok).toBe(modelStore.elements.size);
+    expect(correctionSaid(stopped, pending).key).toBe(pending ? 'ai.steel.fix.verifiedPending' : 'ai.steel.fix.verified');
+  });
+});

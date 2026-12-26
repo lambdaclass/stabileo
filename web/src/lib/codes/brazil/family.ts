@@ -7,6 +7,7 @@ import { planNbrWind } from './nbr-wind';
 import { nbrLiveInMass, planNbrSeismic } from './nbr-seismic';
 import { BR_ADAPTER, WIND_DEFAULTS } from './inputs';
 import { NBR_6120 } from './refs';
+import { nbrLowRise } from './low-rise';
 
 const base = { family: 'brazil', edition: '2019' } as const;
 
@@ -39,6 +40,7 @@ export const NBR_LOADS: ImposedLoadCode = {
 export const NBR_WIND: WindCode = {
   ...base, adapterId: BR_ADAPTER.wind, edition: '2023', role: 'wind', title: 'ABNT NBR 6123', sections: { wind: '§5, Tabelas 1, 4 e 6' },
   plan: (input, levels, sink) => planNbrWind(input, levels, sink),
+  lowRise: nbrLowRise,
   defaults: { basicSpeed: WIND_DEFAULTS.v0, exposure: WIND_DEFAULTS.category, enclosure: 'enclosed' },
 };
 

@@ -6,6 +6,7 @@
   import { uiStore } from '../lib/store';
   import { resultsTableView } from '../lib/store/results-table-view.svelte';
   import { OPEN_PANEL_EVENT } from '../lib/tool-keys';
+  import { foundationResults, openFootingSheet } from '../lib/store/foundation-results.svelte';
   import { fullScreenWorkspace } from '../lib/store/fullscreen-workspace.svelte';
 
   const AUTO_CLOSE_MS = 6000;
@@ -23,7 +24,7 @@
   });
   $effect(() => {
     if (!p || p.phase !== 'done' || held) return;
-    const ms = p.warnings > 0 ? AUTO_CLOSE_WITH_NOTICES_MS : AUTO_CLOSE_MS;
+    const ms = p.warnings > 0 || footings ? AUTO_CLOSE_WITH_NOTICES_MS : AUTO_CLOSE_MS;
     // Hidden behind a dialog it has not been read: its time starts again.
     let id = setTimeout(function close() {
       if (card && card.offsetParent === null) id = setTimeout(close, ms);
@@ -37,10 +38,12 @@
   const ended = $derived(!!p && (p.phase === 'done' || p.phase === 'failed'));
   const inPro = $derived(uiStore.analysisMode === 'pro');
   const canDiagnose = $derived(inPro || (uiStore.appMode === 'basico' && !!p && p.warnings > 0));
+  const footings = $derived(inPro && p?.phase === 'done' && foundationResults.shown);
   const compact = $derived(fullScreenWorkspace.open);
   const compactLine = $derived(compact && !(p?.phase === 'failed' || (ended && p && p.warnings > 0)));
   const mesh = $derived(meshProgress.now);
   const meshShare = $derived(mesh && mesh.total > 0 ? (mesh.phase === 'planning' ? 0 : 0.5) + 0.5 * Math.min(1, mesh.done / mesh.total) : 0);
+  function showFootings() { solveProgress.dismiss(); void openFootingSheet(); }
   function diagnose() {
     fullScreenWorkspace.closeAll();
     if (inPro) uiStore.proActiveTab = 'diagnostics';
@@ -87,6 +90,7 @@
         {#if canDiagnose && !p.notStarted && (p.warnings > 0 || p.phase === 'failed')}
           <button type="button" class="spc-btn" onclick={diagnose} data-testid="solve-progress-diagnostics">{t('solveProgress.diagnostics')}</button>
         {/if}
+        {#if footings}<button type="button" class="spc-btn" onclick={showFootings} data-testid="solve-progress-footings">{t('fdn.rebar.open')}</button>{/if}
       </div>
     {/if}
   </div>
@@ -110,7 +114,7 @@
   progress::-webkit-progress-bar { background: var(--st-surface-3); border-radius: 3px; }
   progress::-webkit-progress-value { background: var(--st-accent); border-radius: 3px; }
   progress::-moz-progress-bar { background: var(--st-accent); border-radius: 3px; }
-  .spc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .spc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .spc-foot:empty { display: none; }
   .spc-foot .spc-btn { flex: none; margin-left: auto; }
   .spc-btn { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }

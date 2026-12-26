@@ -95,9 +95,10 @@ describe("the Building mode's stairs and ramps in the sheets", () => {
       expect(row.demand.spec.ramp, code).toBe(true);
       const g = row.design!.geometry;
       expect(g.rise, code).toBeCloseTo(0.6, 6);
-      expect(g.run, code).toBeCloseTo(5.6, 6);
+      // Its head, drawn 0.2 m short of the beam at y = 6, is carried on to it, as a stair with plates is (`reachEnds`): it spans 5.8 m.
+      expect(g.run, code).toBeCloseTo(5.8, 6);
       expect(row.design!.loads.deadFlight, `${code}: no steps' weight`).toBeCloseTo(25 * 0.18 / Math.cos(g.angleRad) + 1, 2);
-      expect(row.section.outline[2], `${code}: the slope drawn straight from its foot to its head`).toEqual([5.6, 0.6]);
+      expect(row.section.outline[2], `${code}: the slope drawn straight from its foot to its head`).toEqual([5.8, 0.6]);
       expect(row.status, code).not.toBe('none');
       for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
     }

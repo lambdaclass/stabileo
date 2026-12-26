@@ -1,5 +1,7 @@
 import type { ActionParams, BuildAction } from './actions';
 import { Builder, resolveSection, resolveSupport, sectionToJson, type Snapshot } from './builder';
+import { DEFAULT_GRADES, type EditAids, fitMaterials } from './changes/refs';
+import { entries, nextIn } from './changes/snap';
 import { AiActionError, choice } from './limits';
 import { defaultColumnSection, defaultSection, trussSection } from './sections';
 
@@ -211,7 +213,18 @@ export function generateMultiStoryFrame3d(p: ActionParams['create_multi_story_fr
   return b.toSnapshot();
 }
 
-export function executeAction(a: BuildAction): Snapshot {
+export function executeAction(a: BuildAction, aids: EditAids = DEFAULT_GRADES): Snapshot {
+  const snap = generate(a), steel = snap.materials;
+  fitMaterials(snap, aids);
+  if (snap.materials !== steel) {
+    const used = new Set(entries(snap, 'elements').map(([, e]) => e.materialId));
+    snap.materials = entries(snap, 'materials').filter(([id]) => used.has(id));
+    (snap.nextId as Record<string, number>).material = nextIn(snap, 'materials');
+  }
+  return snap;
+}
+
+function generate(a: BuildAction): Snapshot {
   switch (a.action) {
     case 'create_beam': return generateBeam(a.params);
     case 'create_cantilever': return generateCantilever(a.params);

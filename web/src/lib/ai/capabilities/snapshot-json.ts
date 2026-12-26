@@ -1,8 +1,8 @@
-import { isSpaceProtocol } from './registry';
+import { isSpaceProtocol } from './protocol';
 import { isPlainObject } from './actions';
 import { AiActionError } from './limits';
 import { lookupSection } from './sections';
-import { sectionToJson } from './builder';
+import { resolveSection, sectionToJson } from './builder';
 
 export type Json = Record<string, unknown>;
 
@@ -230,8 +230,7 @@ export function ensureSection(snap: Json, name: string): number {
       return asU64(at(s, 0)) ?? 1;
     }
   }
-  if (!props) throw new AiActionError(`Unknown section '${name}'`);
-  const id = nextId(snap, 'section');
-  arrayMut(snap, 'sections').push(sectionToJson(id, props));
+  const made = props ?? resolveSection(name), id = nextId(snap, 'section');
+  arrayMut(snap, 'sections').push(sectionToJson(id, made));
   return id;
 }

@@ -97,7 +97,7 @@
   .lp-list { display: flex; flex-direction: column; max-height: min(50vh, 22rem); overflow-y: auto; }
   .lp-group { display: flex; align-items: center; gap: 6px; padding: 5px 4px 3px; border: none; background: none; color: var(--st-text-3); font: inherit; font-size: 0.75rem; text-align: left; cursor: pointer; }
   .lp-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--st-text-2); }
-  .lp-item { padding: 4px 8px 4px 22px; border: none; border-radius: 4px; background: none; color: var(--st-text-2); font: inherit; font-size: 0.76rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .lp-item { flex: none; padding: 4px 8px 4px 22px; border: none; border-radius: 4px; background: none; color: var(--st-text-2); font: inherit; font-size: 0.76rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .lp-item:hover { background: var(--st-surface-3); color: var(--st-text); }
   .lp-item.on { color: var(--st-accent); background: var(--st-surface-3); }
   .lp-empty { margin: 6px 4px; font-size: 0.75rem; color: var(--st-text-3); }

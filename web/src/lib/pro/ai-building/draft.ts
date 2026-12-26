@@ -8,6 +8,7 @@ import { placeFrame, placeSlabs, placeWall } from '../../model/building/build-on
 import { familyOfMaterial } from '../../model/building/typology-defaults';
 import type { StructuralGrid } from '../../model/grid';
 import { CONCRETE } from '../../data/non-metal-grades';
+import { concreteRegion, DRAFT_CONCRETE } from '../../ai/draft-concrete';
 import { t } from '../../i18n';
 import { GRAVITY_SELF_WEIGHT } from '../../engine/analysis-settings';
 import { axisLabelX, axisLabelY, runBays, type BuildingSpec, type Cell } from './spec';
@@ -15,7 +16,7 @@ import type { PlanBuildingSpec } from './plan-spec';
 import { placePlanBuilding } from './plan-draft';
 import type { ConfirmedReading } from '../../plan-reading/stair-study';
 
-export const DRAFT_CONCRETE_GRADE = 'cirsoc-h25';
+/** The concrete a building is drafted in when the project holds none, by where its concrete code is from. */
 const SLAB_MESH_SIZE = 1;
 const TOL = 1e-6;
 
@@ -51,7 +52,7 @@ function gridOf(s: BuildingSpec): StructuralGrid {
 export function concreteId(): number {
   const have = [...modelStore.materials.values()].find((m) => familyOfMaterial(m) === 'concrete');
   if (have) return have.id;
-  const g = CONCRETE.find((c) => c.id === DRAFT_CONCRETE_GRADE)!;
+  const g = CONCRETE.find((c) => c.id === DRAFT_CONCRETE[concreteRegion()])!;
   return modelStore.addMaterial({ name: g.designation, e: g.e, nu: g.nu, rho: g.rho, fy: g.fck, fc: g.fck, gradeId: g.id } as never);
 }
 

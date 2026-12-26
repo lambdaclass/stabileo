@@ -60,6 +60,7 @@
   import { hasLoadCarrying3D } from '../../lib/engine/solver-service';
   import { modelStore, resultsStore, uiStore, verificationStore, historyStore } from '../../lib/store';
   import AiDrawer from '../AiDrawer.svelte';
+  import { aiTabs } from '../../lib/ai/chat-tabs.svelte';
   import type { ReportConfig, ReportData } from '../../lib/engine/pro-report';
   import { exportReportAs, type ReportFigureChoices } from '../../lib/pro/report-export';
   import { tellIfEmpty } from '../../lib/export/empty-model';
@@ -93,6 +94,7 @@
   import { createPhoneShell } from '../../lib/pro/phone-shell.svelte';
   import ProPhoneNav from './ProPhoneNav.svelte';
   import ProPhoneGrid from './ProPhoneGrid.svelte';
+  import { PRO_TAB_TITLE } from '../../lib/pro/tab-title';
   import ProSteelSheetsTab from './steel-sheets/ProSteelSheetsTab.svelte';
 
   type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'steelSheets' | 'rcSheets';
@@ -211,38 +213,6 @@
     onReport: handleOpenReportDialog,
     clearTabError: () => { tabError = null; },
   });
-
-  /** What the panel calls each destination. */
-  const TAB_TITLE: Record<string, string> = {
-    selection: 'ribbon.selection',
-    ai: 'ai.title',
-    project: 'ribbon.project', nodes: 'pro.tabNodes', elements: 'pro.tabElements',
-    shells: 'pro.tabShells', materials: 'pro.tabMaterials', sections: 'pro.tabSections',
-    specifications: 'spec.title', supports: 'pro.tabSupports', loads: 'pro.tabLoads',
-    advanced: 'ribbon.advanced', results: 'ribbon.results', design: 'pro.tabDesign',
-    // The panel's heading follows the command that opens it. Leaving it at
-    // `pro.tabConnections` would have put "Uniones metálicas" on the ribbon and "Conexiones"
-    // on the panel it opens, which is two names for one place.
-    connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
-    otherCodes: 'proRibbon.groupOtherCodes',
-    steelSheets: 'steelSheet.cmd',
-    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'proRibbon.cmdRcSheets' } : {}),
-    // Same rule for the two metallic destinations: the heading repeats the ribbon command
-    // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback
-    // "Nodes" the map used to produce for both.
-    steel: 'proRibbon.cmdSteelProfiles', generators: 'proRibbon.cmdGenerators',
-    settings: 'config.title',
-    grid: 'grid.title',
-    transform: 'transform.title',
-    edit: 'edit.title',
-    groups: 'groups.title',
-    code: 'code.title',
-    view: 'view.title',
-    building: 'building.title',
-    bridge: 'bridge.title',
-    foundations: 'fdn.title',
-    physical: 'physical.title',
-  };
 </script>
 
 {#if __PUBLIC_FEATURES__.proPlatesUnified}<RecognizePhysicalModel />{/if}
@@ -276,7 +246,7 @@
       else names the open tab.
     -->
     {#if !uiStore.isMobile}
-      <span class="pro-head-title" data-testid="pro-panel-title">{t(activeTab === 'advanced' ? analysisGroupLabel(proAnalyses.view) : TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
+      <span class="pro-head-title" data-testid="pro-panel-title">{t(activeTab === 'advanced' ? analysisGroupLabel(proAnalyses.view) : PRO_TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
     {/if}
     <!--
       The model-diagnostics chip is NOT here any more.
@@ -373,7 +343,7 @@
         {:else if activeTab === 'generators'}
           <ProGeneratorsPanel />
         {:else if activeTab === 'ai'}
-      <AiDrawer docked />
+      {#key aiTabs.panelKey}<AiDrawer docked />{/key}
     {:else if activeTab === 'diagnostics'}
           <ProDiagnosticsTab />
         {/if}
@@ -581,5 +551,8 @@
       z-index: 4;
       background: var(--st-surface);
     }
+  }
+  @media (max-width: 767px) {
+    .pro-content:has(> :global(.ai-docked)):not(.grid-up) { padding: 0; overflow: hidden; }
   }
 </style>

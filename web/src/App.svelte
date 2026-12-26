@@ -174,8 +174,10 @@
       if (!d) return;
       openBasicPanel(d.panel, { toggle: d.toggle, dataTab: d.dataTab });
     };
+    const onSwitch = (e: Event) => switchWorkspace((e as CustomEvent<Workspace>).detail);
     window.addEventListener(OPEN_PANEL_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_PANEL_EVENT, onOpen);
+    window.addEventListener(SWITCH_WORKSPACE_EVENT, onSwitch);
+    return () => { window.removeEventListener(OPEN_PANEL_EVENT, onOpen); window.removeEventListener(SWITCH_WORKSPACE_EVENT, onSwitch); };
   });
 
   function openBasicPanel(panel: string | null, opts: { toggle?: boolean; dataTab?: string } = {}) {
@@ -381,7 +383,7 @@
   import TabSwitcher from './components/TabSwitcher.svelte';
   import MobileResultsPanel from './components/MobileResultsPanel.svelte';
   import KeyboardShortcuts from './components/KeyboardShortcuts.svelte';
-  import { OPEN_PANEL_EVENT } from './lib/tool-keys';
+  import { OPEN_PANEL_EVENT, SWITCH_WORKSPACE_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
   import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
   import { planReading } from './lib/plan-reading/store.svelte';
@@ -470,6 +472,7 @@
   import { examCodeFromPath, examPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
+  import { AI_SHEET_VH } from './lib/ai/phone-sheet';
   import { theme, applyTheme } from './lib/store/theme.svelte';
   import { refreshCanvasTheme } from './lib/canvas/theme';
   import { setSceneTheme } from './lib/three/selection-helpers';
@@ -2528,7 +2531,7 @@
           model along the axis where the reader's needs pull opposite ways.
         -->
         <div class="drawer-sheet-top">
-          <SheetGrab storageKey="stabileo-pro-sheet-vh" />
+          <SheetGrab storageKey={aiPanelOpen ? 'stabileo-ai-sheet-vh' : 'stabileo-pro-sheet-vh'} initial={aiPanelOpen ? AI_SHEET_VH : undefined} />
           <button
             class="drawer-sheet-close"
             onclick={() => uiStore.rightDrawerOpen = false}
@@ -4079,12 +4082,12 @@
          that are not Basic — so the offset is unconditional here.
       */
       --st-sheet-bottom: var(--st-bar-h);
-      bottom: var(--st-sheet-bottom);
+      bottom: max(var(--st-sheet-bottom), var(--st-keyboard-h, 0px));
       left: 0;
       right: 0;
       width: 100%;
       max-width: none;
-      height: var(--st-sheet-h);
+      height: min(var(--st-sheet-h), calc(100dvh - var(--st-keyboard-h, 0px) - var(--st-app-header-h, 54px)));
       max-height: var(--st-sheet-h);
       border-left: none;
       border-top: 1px solid var(--st-hair-strong);

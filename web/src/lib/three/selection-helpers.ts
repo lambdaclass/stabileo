@@ -34,6 +34,7 @@ export const COLORS: Record<string, number> = {
   elementSelected: 0xe5482a,
   elementHovered:  0xf4f7fa,
   support:         0x8fa3b3,
+  solidEdge:       0x12202e,  /* over a coloured volume, the same in both themes */
   load:            0xe8705f,  /* --st-red-text */
   moment:          0xd9a441,  /* --st-amber-text */
   reaction:        0x2aa869,  /* --st-green-text */

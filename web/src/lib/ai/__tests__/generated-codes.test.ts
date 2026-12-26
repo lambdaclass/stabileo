@@ -8,7 +8,6 @@ import '../../store/index';
 import { regulationsStore } from '../../store/regulations.svelte';
 import { designData, patchOwnDesignData } from '../../store/design-data';
 import { steelSheetCode } from '../../store/steel-sheets.svelte';
-import { AiActionError } from '../capabilities/limits';
 
 const SHED = { span_m: 12, bay_m: 5, frames: 3, clear_height_m: 6, columns: { kind: 'solid' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.2 }, interpretation: 'x' };
 
@@ -31,17 +30,18 @@ describe('a drafted structure and the project\'s codes', () => {
     expect(steelSheetCode()).toBe(before.code);
   });
 
-  it('a basis the project has not made usable stops the loads before the model is replaced, and nothing stands in for it', () => {
-    modelStore.addNode(0, 0, 0);
+  it('with no basis the project made usable the structure is drawn with no load at all, says so, and nothing stands in for the basis', () => {
     regulationsStore.requestStack({ basis: null });
     regulationsStore.applyPending('loadRegulation');
     expect(regulationsStore.usable('basis')).toBe(false);
-    expect(() => placeGenerated(parseShed(SHED).spec, '2026-12-17T10:00:00Z')).toThrow(AiActionError);
-    expect(modelStore.nodes.size).toBe(1);
-    expect(modelStore.elements.size).toBe(0);
+    const { notes } = placeGenerated(parseShed(SHED).spec, '2026-12-17T10:00:00Z');
+    expect(modelStore.elements.size).toBeGreaterThan(10);
+    expect(modelStore.loads).toHaveLength(0);
+    expect(notes.leftOut).toEqual([{ key: 'ai.codes.noBasis' }]);
+    expect(regulationsStore.binding('basis').adapterId).toBeNull();
   });
 
-  it('under CIRSOC 101 reads the impact from how the crane is run: 25 % from a cab, 10 % from a pendant, and refuses a hand-run crane it does not list', () => {
+  it('under CIRSOC 101 reads the impact from how the crane is run: 25 % from a cab, 10 % from a pendant, and the largest, said, for a hand-run crane it does not list', () => {
     const SHED_C = { ...SHED, clear_height_m: 8, crane: { rail_height_m: 6.5, capacity_t: 10, wheel_load_kn: 80, trolley_t: 2 } };
     const heaviest = () => {
       const ids = new Set(modelStore.model.loadCases.filter((c) => (c as { alternatives?: string }).alternatives === 'crane').map((c) => c.id));
@@ -53,6 +53,8 @@ describe('a drafted structure and the project\'s codes', () => {
       expect(heaviest()).toBeCloseTo(80 * (1 + impact), 6);
     }
     modelStore.clear();
-    expect(() => placeGenerated(parseShed({ ...SHED_C, crane: { ...SHED_C.crane, operation: 'hand' } }).spec, '2026-12-17T10:00:00Z')).toThrow(/manual|hand-operated/);
+    const { notes } = placeGenerated(parseShed({ ...SHED_C, crane: { ...SHED_C.crane, operation: 'hand' } }).spec, '2026-12-17T10:00:00Z');
+    expect(heaviest()).toBeCloseTo(80 * 1.25, 6);
+    expect(notes.toCheck.map((m) => m.key)).toEqual(['ai.crane.handAssumed']);
   });
 });

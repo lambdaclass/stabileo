@@ -2,12 +2,13 @@ import type { AnyLoadCode, CombinationCode, ImposedLoadCode, SeismicCode, SnowCo
 import { CIRSOC_CATEGORY } from '../families/cirsoc';
 import { msg, round } from '../message';
 import { ntcService, ntcStrength } from './ntc-combinations';
-import { findNtcOccupancy, ntcOccupancies, ntcPartition, ntcRoofLive, reduceNtc } from './ntc-loads';
+import { findNtcOccupancy, ntcOccupancies, ntcPartition, ntcRoofLive, ratiosOf, reduceNtc, roofRow } from './ntc-loads';
 import { planNtcWind } from './ntc-wind';
 import { planNtcHail } from './ntc-hail';
 import { ntcLiveInMass, planNtcSeismic } from './ntc-seismic';
 import { MX_ADAPTER, WIND_DEFAULTS } from './inputs';
 import { NTC_CRITERIOS } from './refs';
+import { ntcLowRise } from './low-rise';
 
 const base = { family: 'mexico', edition: '2023' } as const;
 
@@ -40,6 +41,7 @@ export const NTC_LOADS: ImposedLoadCode = {
 export const NTC_WIND: WindCode = {
   ...base, adapterId: MX_ADAPTER.wind, role: 'wind', title: 'NTC-Viento', sections: { wind: '§3.1, §5.1, Tabla 5.2.1.1.1' },
   plan: (input, levels, sink) => planNtcWind(input, levels, sink),
+  lowRise: ntcLowRise,
   defaults: { basicSpeed: 0, exposure: WIND_DEFAULTS.roughness, enclosure: 'enclosed' },
 };
 
@@ -52,6 +54,7 @@ export const NTC_SEISMIC: SeismicCode = {
   ...base, adapterId: MX_ADAPTER.seismic, role: 'seismic', title: 'NTC-Sismo', sections: { spectrum: '§3.1.2', static: '§6.3' },
   planFromLevels: (input, levels, sink) => planNtcSeismic(input, levels, sink),
   liveInMass: ntcLiveInMass,
+  roofLiveInMass: (slope) => ratiosOf(roofRow(slope))?.wa ?? 0,
   defaults: { zone: 2, site: 'B', group: 'normal' },
 };
 

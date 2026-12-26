@@ -19,13 +19,21 @@ export function lightestProfile(family: ProfileFamily, ok: (p: SteelProfile) => 
   return list.find(ok) ?? list.at(-1)!;
 }
 
-/** The codes and material a predimension is made for: load factors from the load code, fy from the steel the project uses. */
-/** The codes and material a predimension is made for: load factors from the load code, steel rules and resistance factors from the steel code, concrete rules from the concrete code, fy from the steel the project uses. */
-export interface DesignBasis { loadCode: KnowledgeCode; steelCode: KnowledgeCode; concreteCode?: KnowledgeCode; steelFyMPa?: number }
+/**
+ * The codes and material a predimension is made for: load factors from the load code, steel rules and
+ * resistance factors from the steel code, concrete rules from the concrete code, fy from the steel the
+ * project uses. `uls` and `phi` are the project's own, where the rules keep none for its codes.
+ */
+export interface DesignBasis {
+  loadCode?: KnowledgeCode; steelCode: KnowledgeCode; concreteCode?: KnowledgeCode; steelFyMPa?: number;
+  uls?: { dead: number; live: number }; phi?: number;
+  /** The codes by name, where the library's configurations were studied under others: a starting point the steel sheet then checks. */
+  startingPoint?: { loads: string; steel: string };
+}
 
 export const DEFAULT_BASIS: DesignBasis & { concreteCode: KnowledgeCode } = { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', concreteCode: 'cirsoc-201-2025' };
 
-const uls = (b: DesignBasis) => ({ dead: codeParam(b.loadCode, 'ulsDead'), live: codeParam(b.loadCode, 'ulsLive') });
+const uls = (b: DesignBasis) => b.uls ?? ({ dead: codeParam(b.loadCode!, 'ulsDead'), live: codeParam(b.loadCode!, 'ulsLive') });
 
 /** A tube whose walls do not buckle locally before yielding in compression: flat width over thickness up to 1.40√(E/fy) (AISC 360 Table B4.1a, case 6). */
 export function nonSlenderWalls(p: SteelProfile, fyMPa: number, code: KnowledgeCode = DEFAULT_BASIS.steelCode): boolean {
@@ -77,7 +85,7 @@ export function roofProfiles(c: RoofCase, opts: { truss: 'flat' | 'pitched' | 'r
     const depth = opts.depthM ?? (opts.truss === 'flat' ? trussDepth(c.spanM, undefined, code).value.depthM : c.spanM / param(RULES.trussPitchedRise, 'riseDivisor', code));
     const N = M / Math.max(param(ch, 'minLeverM', code), depth);
     const fy = basis.steelFyMPa ?? param(ch, 'fyMPa', code);
-    const areaCm2 = (N / (codeParam(basis.steelCode, 'phiTension') * fy * 1000)) * 1e4;
+    const areaCm2 = (N / ((basis.phi ?? codeParam(basis.steelCode, 'phiTension')) * fy * 1000)) * 1e4;
     const family = paramText(ch, 'chordFamily', code) as ProfileFamily;
     profiles.chord = lightestProfile(family, (p) => p.a >= areaCm2 && p.h >= param(ch, 'chordMinHmm', code) && nonSlenderWalls(p, fy, code)).name;
     const web = lightestProfile(family, (p) => p.a >= areaCm2 * param(ch, 'webAreaRatio', code) && p.h >= param(ch, 'webMinHmm', code) && nonSlenderWalls(p, fy, code)).name;
@@ -87,7 +95,7 @@ export function roofProfiles(c: RoofCase, opts: { truss: 'flat' | 'pitched' | 'r
   use(RULES.purlinSpan, { bayM: c.bayM }, out);
   const pu = RULES.purlinSpan;
   const purlinM = (((ULS.dead * c.deadKnM2 + ULS.live * c.liveKnM2) * param(pu, 'tributaryM', code)) * c.bayM * c.bayM) / 8;
-  const wxCm3 = (purlinM / (codeParam(basis.steelCode, 'phiFlexure') * (basis.steelFyMPa ?? param(pu, 'fyMPa', code)) * 1000)) * 1e6;
+  const wxCm3 = (purlinM / ((basis.phi ?? codeParam(basis.steelCode, 'phiFlexure')) * (basis.steelFyMPa ?? param(pu, 'fyMPa', code)) * 1000)) * 1e6;
   profiles.purlin = lightestProfile(paramText(pu, 'family', code) as ProfileFamily, (p) => (p.iy / (p.h / 20)) >= wxCm3).name;
   return { value: profiles, ...out };
 }

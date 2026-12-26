@@ -156,4 +156,11 @@
   @media (pointer: coarse) {
     .ai-live, .ai-icon { width: 44px; height: 44px; }
   }
+  @media (max-width: 767px) {
+    .ai-head { gap: 0; padding: 0 6px 0 14px; }
+    .ai-status { font-size: 0.78rem; }
+    .ai-link { min-height: 44px; padding: 0 8px; }
+    .ai-menu { min-width: 230px; }
+    .ai-menu button { min-height: 44px; padding: 8px 14px; font-size: 0.88rem; }
+  }
 </style>

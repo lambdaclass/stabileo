@@ -10,6 +10,7 @@ import { findOccupancy, reduceLiveLoad } from '../cirsoc101/live-loads';
 import { SIMULTANEITY_F1, type OccupancyProbability } from '../cirsoc103/spectrum';
 import { clause } from '../regulation';
 import { msg, round } from '../message';
+import { cirsocLowRise } from '../cirsoc102/low-rise';
 import { planWind } from '../../engine/loads/load-plan-wind';
 import { planSnow } from '../../engine/loads/load-plan-snow';
 import { planSeismic } from '../../engine/loads/load-plan-seismic';
@@ -61,6 +62,7 @@ export const CIRSOC101_LOADS: ImposedLoadCode = {
 export const CIRSOC102_WIND: WindCode = {
   adapterId: 'cirsoc102-2025', role: 'wind', family: 'cirsoc', edition: '2025', title: 'CIRSOC 102-2025',
   plan: (input, levels, sink) => planWind(input, levels, sink),
+  lowRise: cirsocLowRise,
   defaults: { basicSpeed: 0, exposure: 'C', enclosure: 'enclosed' },
 };
 

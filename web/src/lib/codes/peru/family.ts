@@ -4,8 +4,9 @@ import { peService, peStrength } from './pe-combinations';
 import { findPeOccupancy, peOccupancies, pePartition, peRoofLive, reducePe, PARTITION_MIN_KNM2 } from './e020-loads';
 import { planPeWind } from './e020-wind';
 import { planPeSnow } from './e020-snow';
-import { peLiveInMass, planPeSeismic } from './e030-seismic';
+import { peLiveInMass, planPeSeismic, ROOF_SHARE } from './e030-seismic';
 import { PE_ADAPTER, SEISMIC_DEFAULTS } from './inputs';
+import { peLowRise } from './low-rise';
 
 export const PE_BASIS: CombinationCode = {
   family: 'peru', edition: '2009', adapterId: PE_ADAPTER.basis, role: 'basis', title: 'E.060 / E.090', sections: { combinations: '9.2 · 1.4.1' },
@@ -31,6 +32,7 @@ export const PE_LOADS: ImposedLoadCode = {
 export const PE_WIND: WindCode = {
   family: 'peru', edition: '2006', adapterId: PE_ADAPTER.wind, role: 'wind', title: 'E.020', sections: { wind: 'Artículo 12' },
   plan: (input, levels, sink) => planPeWind(input, levels, sink),
+  lowRise: peLowRise,
   defaults: { basicSpeed: 75 / 3.6, exposure: '1', enclosure: 'enclosed' },
 };
 
@@ -43,6 +45,7 @@ export const PE_SEISMIC: SeismicCode = {
   family: 'peru', edition: '2026', adapterId: PE_ADAPTER.seismic, role: 'seismic', title: 'E.030', sections: { spectrum: 'Artículo 18', static: 'Artículo 34' },
   planFromLevels: (input, levels, sink) => planPeSeismic(input, levels, sink),
   liveInMass: peLiveInMass,
+  roofLiveInMass: () => ROOF_SHARE,
   defaults: { zone: 4, site: SEISMIC_DEFAULTS.soil, group: 'C' },
 };
 

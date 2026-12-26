@@ -80,6 +80,8 @@ export interface BuildModelResponse {
   brief?: import('./knowledge/brief').KnowledgeBrief;
   /** What the AI read and asks before building, in place of a model. */
   ask?: import('./capabilities/ask').AskSpec;
+  /** Steps to run in the app, in place of a model. */
+  app?: import('./capabilities/app-tool').AppCall;
   /** Variants of a shed to build, size and compare, in place of a model. */
   compare?: import('./capabilities/compare').CompareSpec;
   message: string;
@@ -329,11 +331,12 @@ export async function reviewModel(
   artifact: SolverRunArtifact,
   locale: string,
   context?: string,
+  signal?: AbortSignal,
 ): Promise<ReviewModelResponse> {
   const creds = aiKeys.active;
   const r: ReviewModelResponse = creds
-    ? await (await browserProvider()).reviewModel(creds, artifact, locale, context)
-    : await post('/api/ai/review-model', { artifact, locale, context });
+    ? await (await browserProvider()).reviewModel(creds, artifact, locale, context, signal)
+    : await post('/api/ai/review-model', { artifact, locale, context }, signal);
   return { ...r, findings: withContent(r.findings) };
 }
 
@@ -385,6 +388,8 @@ export interface BuildOptions {
   images?: LlmImage[];
   pro?: boolean;
   onProgress?: (p: LlmProgress) => void;
+  /** What the assistant can run in the app, where the person is now. */
+  commands?: readonly import('./capabilities/app-tool').AppCommandDoc[];
   /** A mode the person chose: `build` always answers with a tool, `ask` never gets one. */
   intent?: 'build' | 'ask';
 }

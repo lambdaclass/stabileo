@@ -11,6 +11,7 @@
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import ProResultScopes from './ProResultScopes.svelte';
   import ProNonlinearReport from './ProNonlinearReport.svelte';
+  import ProFoundationResults from './ProFoundationResults.svelte';
   import ResultChecks from '../ResultChecks.svelte';
   import ResultSelfChecks from '../ResultSelfChecks.svelte';
   import { certificateStore, formatBound } from '../../lib/store/certificate.svelte';
@@ -34,6 +35,7 @@
   import { RESULT_CHOICES, currentResultChoice } from '../../lib/pro/result-choices';
   import ResultTiles from './ResultTiles.svelte';
   import LoadPicker from './LoadPicker.svelte';
+  import { currentLoadDrawView, loadsLayerDrawn } from '../../lib/viewport3d/load-drawn';
   import { resultsPanelView as resTab } from '../../lib/store/results-panel-view.svelte';
   import ShellComponentPicker from './ShellComponentPicker.svelte';
   import { contourOptions } from '../../lib/store/contour-options.svelte';
@@ -645,18 +647,19 @@
           </div>
         {/if}
 
-      <div class="pro-viz-row">
-        {#if resultsStore.diagramType === 'deformed'}
+      {#if resultsStore.diagramType === 'deformed'}
+        <div class="pro-viz-row">
           <label class="pro-viz-check">
             <input type="checkbox" bind:checked={resultsStore.showDeformedValues} data-testid="pr-show-displacements" />
             {t('results.showDisplacements')}
           </label>
-        {:else}
-          <label class="pro-viz-check">
-            <input type="checkbox" checked={uiStore.showLoads3D} onchange={onToggleLoads} />
-            {t('pro.showLoads')}
-          </label>
-        {/if}
+        </div>
+      {/if}
+      <div class="pro-viz-row">
+        <label class="pro-viz-check">
+          <input type="checkbox" checked={loadsLayerDrawn(currentLoadDrawView())} onchange={onToggleLoads} data-testid="pr-show-loads" />
+          {t('pro.showLoads')}
+        </label>
       </div>
       <div class="pro-viz-row">
         <label class="pro-viz-check">
@@ -686,6 +689,7 @@
     </div>
     </section>
 
+    <ProFoundationResults />
     <ProNonlinearReport />
     <button class="rp-export" onclick={() => window.dispatchEvent(new Event('stabileo-open-report'))} data-testid="pr-results-export-report">{t('proResults.exportReport')} →</button>
     {:else}

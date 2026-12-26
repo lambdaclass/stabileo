@@ -1,6 +1,6 @@
 /**
  * The displacements written on the deformed shape are asked for: a check beside Animate in Basic,
- * in place of "show loads" in PRO's deformed view, off by default.
+ * above "show loads" in PRO's deformed view, off by default.
  */
 import { test, expect, loadModel, resultCmd } from './fixtures';
 
@@ -31,7 +31,7 @@ test.describe('@smoke displacements on the deformed shape', () => {
     await expect.poll(async () => (await shot()).equals(without), { message: 'and gone again' }).toBe(true);
   });
 
-  test('PRO: in the deformed view the check replaces "show loads", off by default', async ({ pro: page }) => {
+  test('PRO: in the deformed view the check stands above "show loads", off by default', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
     await page.evaluate(() => window.__stabileoActions.solve());
     await page.getByTestId('pr-stage-analyse').click();
@@ -39,7 +39,9 @@ test.describe('@smoke displacements on the deformed shape', () => {
     const check = page.getByTestId('pr-show-displacements');
     await expect(check).toBeVisible();
     await expect(check).not.toBeChecked();
-    await expect(page.locator('label', { hasText: /Show loads|Mostrar cargas/ })).toHaveCount(0);
+    const loads = page.getByTestId('pr-show-loads');
+    await expect(loads).toBeVisible();
+    expect((await check.boundingBox())!.y).toBeLessThan((await loads.boundingBox())!.y);
   });
 
   test('PRO opened directly: Basic\'s panel, open on its Model data by default, does not take the diagram away, nor does the whole model turn selected', async ({ page }) => {

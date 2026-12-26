@@ -33,8 +33,6 @@ const PENDING: Record<Extract<SelectedSteel, { state: 'pending' }>['reason'], st
   other: 'a check the sheet could not make',
 };
 
-const VERIFY = '"Check profiles with the steel sheet"';
-
 function steelText(s: SelectedSteel): string {
   if (s.state === 'checked') return `steel sheet, ${STEEL_SHEET_CODES[s.code].name}: ratio ${s.ratio}, ${s.verdict === 'ok' ? 'passes' : 'fails'}, governed by ${s.governs}`;
   if (s.state === 'pending') return `steel sheet, ${STEEL_SHEET_CODES[s.code].name}: not verified, pending: ${PENDING[s.reason]}`;
@@ -56,5 +54,5 @@ export function selectionSection(s: SelectionContext): string {
 
 The person has SELECTED on the canvas (when they say "this", "these", "here", "acá", "esta viga", they mean these):
 ${lines.join('\n')}${s.more ? `\n- and ${s.more} more members` : ''}${s.nodes.length ? `\n- nodes ${s.nodes.join(', ')}` : ''}
-To change them, use edit_model on these ids. To explain them, answer from these numbers. Where the steel sheet checked a member, say which check governs, why, and what would fix it. Where a member is not verified, say so and never state or estimate a ratio for it${unverified ? `; the person can check the profiles with the steel sheet (${VERIFY} in the review card)` : ''}.`;
+To change them, use edit_model on these ids. To explain them, answer from these numbers. Where the steel sheet checked a member, say which check governs, why, and what would fix it. Where a member is not verified, say so and never state or estimate a ratio for it${unverified ? `; to know it, run check_steel with use_app` : ''}.`;
 }

@@ -5860,8 +5860,8 @@
        "liveLoad": 0.5,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
-      "members": 583,
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 615 members.",
+      "members": 615,
       "call": {
        "name": "create_shed",
        "input": {
@@ -5985,8 +5985,8 @@
        "liveLoad": 0.5,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 366 members.",
-      "members": 366,
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 370 members.",
+      "members": 370,
       "call": {
        "name": "create_shed",
        "input": {
@@ -6073,8 +6073,8 @@
        "liveLoad": 0.5,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 871 members.",
-      "members": 871,
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 919 members.",
+      "members": 919,
       "call": {
        "name": "create_shed",
        "input": {
@@ -6175,8 +6175,8 @@
       "liveLoad": 0.5,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
-     "members": 583,
+     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 615 members.",
+     "members": 615,
      "call": {
       "name": "create_shed",
       "input": {
@@ -6299,8 +6299,8 @@
       "liveLoad": 0.5,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
-     "members": 583,
+     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 615 members.",
+     "members": 615,
      "call": {
       "name": "create_shed",
       "input": {
@@ -6423,8 +6423,8 @@
       "liveLoad": 0.5,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 583 members.",
-     "members": 583,
+     "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 615 members.",
+     "members": 615,
      "call": {
       "name": "create_shed",
       "input": {
@@ -6748,8 +6748,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
-      "members": 2103,
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2198 members.",
+      "members": 2198,
       "call": {
        "name": "create_shed",
        "input": {
@@ -6873,8 +6873,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 1335 members.",
-      "members": 1335,
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 1339 members.",
+      "members": 1339,
       "call": {
        "name": "create_shed",
        "input": {
@@ -6961,8 +6961,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 3413 members.",
-      "members": 3413,
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 3528 members.",
+      "members": 3528,
       "call": {
        "name": "create_shed",
        "input": {
@@ -7065,8 +7065,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
-     "members": 2103,
+     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2198 members.",
+     "members": 2198,
      "call": {
       "name": "create_shed",
       "input": {
@@ -7189,8 +7189,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
-     "members": 2103,
+     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2198 members.",
+     "members": 2198,
      "call": {
       "name": "create_shed",
       "input": {
@@ -7313,8 +7313,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2103 members.",
-     "members": 2103,
+     "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 2198 members.",
+     "members": 2198,
      "call": {
       "name": "create_shed",
       "input": {
@@ -7392,7 +7392,14 @@
     "atlas": {
      "inDomain": false,
      "reasons": [
-      "live load 0.96 kN/m² is outside 1 to 1 kN/m²"
+      {
+       "key": "knowledge.out.live",
+       "params": {
+        "v": 0.96,
+        "min": 1,
+        "max": 1
+       }
+      }
      ],
      "table": "atlas-v1-reticulados"
     },
@@ -7455,8 +7462,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1387 members.",
-      "members": 1387,
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1475 members.",
+      "members": 1475,
       "call": {
        "name": "create_shed",
        "input": {
@@ -7543,8 +7550,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 1203 members.",
-      "members": 1203,
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 1283 members.",
+      "members": 1283,
       "call": {
        "name": "create_shed",
        "input": {
@@ -7636,8 +7643,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 468 members.",
-      "members": 468,
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 472 members.",
+      "members": 472,
       "call": {
        "name": "create_shed",
        "input": {
@@ -7732,8 +7739,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 30 m span, 10 frames every 6.667 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1537 members.",
-     "members": 1537,
+     "summary": "Shed of 30 m span, 10 frames every 6.667 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1629 members.",
+     "members": 1629,
      "call": {
       "name": "create_shed",
       "input": {
@@ -7820,8 +7827,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1387 members.",
-     "members": 1387,
+     "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1475 members.",
+     "members": 1475,
      "call": {
       "name": "create_shed",
       "input": {
@@ -7908,8 +7915,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 30 m span, 8 frames every 8.571 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1237 members.",
-     "members": 1237,
+     "summary": "Shed of 30 m span, 8 frames every 8.571 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 1321 members.",
+     "members": 1321,
      "call": {
       "name": "create_shed",
       "input": {
@@ -7950,8 +7957,22 @@
     "atlas": {
      "inDomain": false,
      "reasons": [
-      "span 45 m is outside 12 to 36 m",
-      "live load 0.96 kN/m² is outside 1 to 1 kN/m²"
+      {
+       "key": "knowledge.out.span",
+       "params": {
+        "v": 45,
+        "min": 12,
+        "max": 36
+       }
+      },
+      {
+       "key": "knowledge.out.live",
+       "params": {
+        "v": 0.96,
+        "min": 1,
+        "max": 1
+       }
+      }
      ],
      "table": "atlas-v1-reticulados"
     },
@@ -8014,8 +8035,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2447 members.",
-      "members": 2447,
+      "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2608 members.",
+      "members": 2608,
       "call": {
        "name": "create_shed",
        "input": {
@@ -8102,8 +8123,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 1593 members.",
-      "members": 1593,
+      "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Parallel chords, flat. Columns: Latticed. 1726 members.",
+      "members": 1726,
       "call": {
        "name": "create_shed",
        "input": {
@@ -8203,8 +8224,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 45 m span, 14 frames every 6.923 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2847 members.",
-     "members": 2847,
+     "summary": "Shed of 45 m span, 14 frames every 6.923 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 3022 members.",
+     "members": 3022,
      "call": {
       "name": "create_shed",
       "input": {
@@ -8291,8 +8312,8 @@
       "liveLoad": 0.96,
       "tubeJoints": "perimeter"
      },
-     "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2447 members.",
-     "members": 2447,
+     "summary": "Shed of 45 m span, 12 frames every 8.182 m, 6 m clear height. Truss: Trapezoidal or triangular. Columns: Latticed. 2608 members.",
+     "members": 2608,
      "call": {
       "name": "create_shed",
       "input": {

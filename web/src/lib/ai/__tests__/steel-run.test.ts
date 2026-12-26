@@ -8,7 +8,7 @@ import { PRO_EXAMPLES } from '../../data/pro-examples';
 import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
 import { solveForDesign } from '../../store/design-resize';
 import { steelSheets } from '../../store/steel-sheets.svelte';
-import { correctSteelRun, verifySteelRun } from '../steel-run';
+import { correctSteelRun, correctionSaid, verifySteelRun } from '../steel-run';
 
 const until = async (ok: () => boolean) => { while (!ok()) await new Promise((r) => setTimeout(r, 0)); };
 const always = () => true;
@@ -112,5 +112,14 @@ describe('the AI panel takes from the steel sheet only what the run it started r
     const r = await correctSteelRun(steelSheets, always);
     expect(r.kind).toBe('done');
     if (r.kind === 'done') { expect(r.value).not.toBe(before); expect(r.value.stopped).toBe('verified'); }
+  });
+});
+
+describe('how a correction is told', () => {
+  it('members held back are neither all verified nor none to check', () => {
+    expect(correctionSaid('verified', 0)).toEqual({ key: 'ai.steel.fix.verified', tone: 'success' });
+    expect(correctionSaid('nothingChecked', 0)).toEqual({ key: 'ai.steel.fix.nothingChecked', tone: 'warning' });
+    for (const stopped of ['verified', 'nothingChecked'] as const) expect(correctionSaid(stopped, 33)).toEqual({ key: 'ai.steel.fix.verifiedPending', tone: 'warning' });
+    expect(correctionSaid('noCandidate', 33).key).toBe('ai.steel.fix.noCandidate');
   });
 });

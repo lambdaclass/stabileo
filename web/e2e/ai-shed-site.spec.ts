@@ -47,7 +47,7 @@ test.describe('@slow A shed the AI loads where it stands', () => {
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('ai-assumption-site')).toContainText('Neuquén');
     await expect(page.getByTestId('ai-assumption-windSite')).toContainText('48');
-    await expect(page.getByTestId('ai-assumption-seismic')).toContainText('2');
+    await expect(page.getByTestId('ai-assumption-seismicSite')).toContainText('2');
 
     await page.getByTestId('ai-apply').click();
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 30_000 });

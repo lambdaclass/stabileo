@@ -1,14 +1,20 @@
 import { editModelSchema } from './edit-model';
+import { MATERIAL_INPUT_DOC } from './changes/define-material';
+import { SECTION_INPUT_DOC } from './changes/define-section';
 import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
 import { bridgeToolDefinition } from './bridge-tool';
 import { briefToolDefinition } from '../knowledge/brief';
+import { projectAids, type ProjectAids } from '../project-aids';
 import { systemToolDefinition } from '../knowledge/system-tool';
 import { compareToolDefinition } from './compare';
 import { askToolDefinition } from './ask';
+import { appToolDefinition, type AppCommandDoc } from './app-tool';
+import { type AnalysisMode, isSpaceProtocol, supportTypesFor } from './protocol';
 import { SECTIONS } from './sections';
 import { REPEAT_SCHEMA } from './repeat';
 
-export type AnalysisMode = '2d' | '3d';
+export { type AnalysisMode, isSpaceProtocol, supportTypesFor };
+
 
 export interface ToolDef {
   name: string;
@@ -44,10 +50,6 @@ const ELEMENT_TYPES = [
   { name: 'truss', modes: ['2d', '3d'], description: 'Axial-only member. 2 DOF/node (2D), 3 DOF/node (3D).' },
 ];
 
-const SUPPORT_TYPES: Record<AnalysisMode, string[]> = {
-  '2d': ['fixed', 'pinned', 'rollerX', 'rollerZ'],
-  '3d': ['fixed3d', 'pinned3d', 'rollerXZ', 'rollerXY', 'rollerYZ'],
-};
 
 const LOAD_TYPES: Record<AnalysisMode, Array<{ name: string; fields: string[]; description: string }>> = {
   '2d': [
@@ -67,7 +69,7 @@ export function generatorCatalog(): GeneratorDef[] {
       popt('q', 'f64', 'Distributed load (kN/m, negative = down)'),
       pdef('support_left', 'string', 'pinned', 'Left support type'),
       pdef('support_right', 'string', 'rollerX', 'Right support type'),
-      popt('section', 'string', "Section name (e.g. 'IPE 300')"),
+      popt('section', 'string', "Section name (e.g. 'IPE 300', or 'H.A. Rect 30x60 cm' for concrete)"),
       popt('p_tip', 'f64', 'Point load at right end (kN)'),
     ] },
     { action: 'create_cantilever', description: 'Cantilever beam (fixed at left, free at right)', params: [
@@ -145,7 +147,7 @@ export function editToolCatalog(): GeneratorDef[] {
       popt('column_section', 'string', 'Column section name'),
     ] },
     { action: 'change_section', description: 'Change section on frame elements (all, specific IDs, or by type: beam/column)', params: [
-      preq('section', 'string', "A listed section (e.g. 'HEB 400'), or a section already in the model, by its exact name"),
+      preq('section', 'string', "A steel profile ('HEB 400'), a concrete size ('H.A. Rect 30x50 cm') or a section already in the model, by its name; for any other shape use edit_model"),
       popt('element_ids', '[u32]', 'Specific element IDs to change'),
       popt('element_filter', 'string', "Filter: 'beam' or 'column'"),
     ] },
@@ -180,8 +182,6 @@ export function editToolCatalog(): GeneratorDef[] {
   ];
 }
 
-export const isSpaceProtocol = (mode: unknown): boolean => mode === '3d';
-export const supportTypesFor = (space: boolean): readonly string[] => SUPPORT_TYPES[space ? '3d' : '2d'];
 const PLANAR_GENERATORS = new Set(['create_beam', 'create_cantilever', 'create_continuous_beam', 'create_portal_frame', 'create_truss', 'create_multi_story_frame']);
 
 const offeredIn = (action: string, mode: string): boolean =>
@@ -192,14 +192,14 @@ const modeOf = (mode: string): AnalysisMode => (isSpaceProtocol(mode) ? '3d' : '
 export function promptText(analysisMode: string): string {
   const mode = modeOf(analysisMode);
   let out = `Units: ${UNITS.length} (length), ${UNITS.force} (force), ${UNITS.distributed} (distributed), ${UNITS.moment} (moment), ${UNITS.stress} (stress)\n\n`;
-  out += `Available sections (a in m², iy and iz in m⁴: iy about the profile's horizontal axis, the strong axis of an I or H standing upright, iz about its vertical axis; copy these values with the name, and leave j out: the app takes a listed profile's torsional constant from its catalogue geometry): ${SECTIONS.map((s) => `${s.name} (a=${s.a.toPrecision(4)}, iy=${s.iy.toPrecision(4)}, iz=${s.iz.toPrecision(4)})`).join(', ')}. Any other profile of the steel catalogue (IPE, HEA, HEB, HEM, UPN, L, RHS, SHS, CHS and the regional series) is taken by its exact name, its properties filled by the app.\n`;
-  out += 'Material: Steel A36 (E=200000 MPa, fy=250 MPa). Always used.\n\n';
+  out += `Sections: any profile of the steel catalogue by its exact name (${SECTIONS.map((x) => x.name).join(', ')} and every other IPE, HEA, HEB, HEM, UPN, L, RHS, SHS, CHS and the regional series); a concrete section by its name with its size in cm ("H.A. Cuad 30 cm", "H.A. Rect 30x60 cm", "H.A. Circ Ø40 cm") wherever a tool takes a section name; any other shape by its dimensions in create_model and edit_model. The app fills their properties.\n`;
+  out += 'Materials: any catalogued steel, concrete, timber or aluminium by its grade, or any other by its properties. A member on a concrete section is made of the project\'s concrete and one on a profile of steel, unless another material is given.\n\n';
   out += 'Element types: ';
   out += ELEMENT_TYPES.filter((e) => e.modes.includes(analysisMode))
     .map((e) => `${e.name} (${e.description})`)
     .join('; ');
   out += '\n';
-  out += `Support types: ${SUPPORT_TYPES[mode].join(', ')}\n`;
+  out += `Support types: ${supportTypesFor(isSpaceProtocol(mode)).join(', ')}\n`;
   for (const lt of LOAD_TYPES[mode]) {
     out += `  ${lt.name} — ${lt.description} [${lt.fields.join(', ')}]\n`;
   }
@@ -250,22 +250,8 @@ const CREATE_MODEL_SCHEMA: Record<string, unknown> = {
       sectionId: { type: 'integer' },
       materialId: { type: 'integer' },
     }, required: ['id', 'type', 'nodeI', 'nodeJ', 'sectionId', 'materialId'] } },
-    materials: { type: 'array', items: { type: 'object', properties: {
-      id: { type: 'integer' },
-      name: { type: 'string' },
-      e: { type: 'number', description: 'Elastic modulus (MPa)' },
-      nu: { type: 'number' },
-      rho: { type: 'number' },
-      fy: { type: 'number' },
-    }, required: ['id', 'name', 'e'] } },
-    sections: { type: 'array', items: { type: 'object', properties: {
-      id: { type: 'integer' },
-      name: { type: 'string' },
-      a: { type: 'number', description: 'Cross-section area (m²)' },
-      iz: { type: 'number', description: 'Moment of inertia about the profile\'s vertical axis Z, the weak axis of an upright I (m⁴)' },
-      iy: { type: 'number', description: 'Moment of inertia about the profile\'s horizontal axis Y, the strong axis of an upright I (m⁴), required in 3D' },
-      j: { type: 'number', description: 'Torsional constant (m⁴): leave it out; the app takes it from the catalogue' },
-    }, required: ['id', 'name', 'a', 'iz'] } },
+    materials: { type: 'array', description: `Each with its id and ${MATERIAL_INPUT_DOC}`, items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, grade: { type: 'string' } }, required: ['id'] } },
+    sections: { type: 'array', description: `Each with its id and ${SECTION_INPUT_DOC}`, items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, profile: { type: 'string' }, shape: { type: 'string' } }, required: ['id'] } },
     supports: { type: 'array', items: { type: 'object', properties: {
       id: { type: 'integer' },
       nodeId: { type: 'integer' },
@@ -339,7 +325,8 @@ export function buildingToolDefinition(): ToolDef {
 
 export const CREATE_BUILDING_ON_PLAN_TOOL = 'create_building_on_plan';
 
-const SEISMIC_ZONE_PROPERTY = { type: 'integer', minimum: 0, maximum: 4, description: 'INPRES-CIRSOC 103 seismic zone of the site (0 to 4) when the place is known; from 2 the sizing and the design review take the seismic minimums' };
+const INPRES_ZONE = { type: 'integer', minimum: 0, maximum: 4, description: 'INPRES-CIRSOC 103 seismic zone of the site (0 to 4) when the place is known; from 2 the sizing and the design review take the seismic minimums' };
+const SEISMIC_DESIGN = (code: string) => ({ type: 'boolean', description: `true when the place is known and ${code} asks there for ductile concrete frames or walls (moderate seismicity and up): the sizing and the design review then take the seismic minimums` });
 
 const pt = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in metres, in the template\'s coordinates' };
 const REPEAT_LEVELS = { type: 'array', items: { type: 'string' }, description: 'Every level it is on, instead of level: a typical floor written once' };
@@ -368,7 +355,7 @@ export function planBuildingToolDefinition(): ToolDef {
   };
 }
 
-export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false): ToolDef[] {
+export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = false, aids: ProjectAids = projectAids(), commands: readonly AppCommandDoc[] = []): ToolDef[] {
   const gens = hasModel ? [...generatorCatalog(), ...editToolCatalog()] : generatorCatalog();
   const tools: ToolDef[] = [];
   for (const gen of gens) {
@@ -399,7 +386,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: createSchema,
   });
-  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION, pro);
+  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION, pro, aids);
   tools.push(...generators);
   const shed = generators.find((g) => g.name === CREATE_SHED_TOOL);
   if (shed && pro) {
@@ -408,14 +395,15 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
   }
   if (__PUBLIC_FEATURES__.aiKnowledge && isSpaceProtocol(analysisMode)) {
     tools.push(systemToolDefinition(INTERPRETATION));
-    if (pro) tools.push(briefToolDefinition(INTERPRETATION, pro));
+    if (pro) tools.push(briefToolDefinition(INTERPRETATION, aids));
   }
   tools.push(askToolDefinition(INTERPRETATION));
+  if (commands.length) tools.push(appToolDefinition(commands, INTERPRETATION));
   if (hasModel) {
     tools.push({
       name: 'edit_model',
-      description: 'Change part of the model on the canvas: add, move, change or remove nodes, members, supports and loads, referring to the ids in the current model. Send only what changes; everything else stays as it is.',
-      input_schema: editModelSchema(CREATE_MODEL_SCHEMA, INTERPRETATION),
+      description: 'Change anything in the model on the canvas: nodes, members, sections of any shape, materials, supports, loads, load cases, combinations, slabs and walls, links, groups and project settings. Send only what changes; everything else stays as it is.',
+      input_schema: editModelSchema(isSpaceProtocol(analysisMode), INTERPRETATION),
     });
   }
   if (pro && isSpaceProtocol(analysisMode)) {
@@ -423,10 +411,10 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     const onPlan = planBuildingToolDefinition();
     if (__PUBLIC_FEATURES__.aiKnowledge) {
       (building.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to leave the sizes out and let the app size columns, beams and slabs from the spans and storeys by its predimensioning rules' };
-      for (const t of [building, onPlan]) (t.input_schema.properties as Record<string, unknown>).seismic_zone = SEISMIC_ZONE_PROPERTY;
+      for (const t of [building, onPlan]) Object.assign(t.input_schema.properties as Record<string, unknown>, aids.inpresZones ? { seismic_zone: INPRES_ZONE } : aids.site.titles.seismic && { seismic_design: SEISMIC_DESIGN(aids.site.titles.seismic) });
       (onPlan.input_schema.properties as Record<string, unknown>).predimension = { type: 'boolean', description: 'true to let the app size every column, beam and slab from the plan by its predimensioning rules: one depth and width along each beam line but where dropping it pays, each slab panel by its spans and continuity, each column by the floors and area it carries; write sizes anyway, they are replaced' };
     }
-    tools.push(building, onPlan, bridgeToolDefinition(INTERPRETATION));
+    tools.push(building, onPlan, bridgeToolDefinition(INTERPRETATION, aids.bridgeCode));
   }
   return tools;
 }

@@ -99,4 +99,9 @@
   }
   .skip:hover { background: var(--st-hair-strong); }
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  /* On a phone it sits over the composer: fixed, it covered the sheet it reports on. */
+  @media (max-width: 767px) {
+    .ai-build-status { position: static; transform: none; flex: none; min-width: 0; max-width: none; margin: 0 10px 8px; box-shadow: none; }
+    .skip { min-height: 40px; padding: 0 14px; font-size: 13px; }
+  }
 </style>

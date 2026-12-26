@@ -17,8 +17,14 @@ export interface StairEntry extends StairDesignSpec {
   barDia?: number; distDia?: number;
   /** The beams at the foot and at the head its reactions were applied to. */
   supports?: { foot?: StairSupport; head?: StairSupport };
-  /** The inclined plate the analysis meshes for this stair, when it was built from the same flight (`store/stair-link.ts`). */
+  /** The inclined plate the analysis meshes for this stair, when it was built from the same flight (`store/stair-link.ts`), as its ids were last known. */
   analysisQuads?: number[];
+  /** The stair of the model (its `uid`) and the flight of it, from the foot, this stair was designed from: its plates whatever their ids are now. */
+  flightOf?: { stair: string; flight: number };
+  /** Its stair was deleted from the model or put as loads: kept, out of the checks that hold, until it is removed or built again. */
+  detached?: true;
+  /** Its live load was typed on the desk, apart from the flight's: kept when the flight is laid out again. */
+  liveEdited?: true;
 }
 
 export interface PtPanelChoice {

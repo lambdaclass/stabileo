@@ -50,7 +50,7 @@ test.describe('@slow Stabileo AI on a selection', () => {
     expect(req).toContain('SELECTED');
     expect(req).toContain(`member ${ids[0]}:`);
     expect(req).toContain('not verified with the steel sheet');
-    expect(req).toContain('Check profiles with the steel sheet');
+    expect(req).toContain('check_steel');
     expect(req).not.toMatch(/CIRSOC 301: ratio/);
     expect(req).not.toMatch(/ratio \d/);
     expect(req).not.toContain('code-check ratio');

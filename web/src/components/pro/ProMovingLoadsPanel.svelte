@@ -19,7 +19,9 @@
    * apart, not as long) is said beside the result (`alignSecondLine`).
    */
   import { modelStore, uiStore } from '../../lib/store';
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { offerStudy } from '../../lib/store/study-runs';
+  import { envelopeFacts } from '../../lib/engine/study-facts';
   import { t, tp } from '../../lib/i18n';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
@@ -181,6 +183,19 @@
       running = false; controller = null;
     }
   }
+
+  onMount(() => offerStudy('movingLoads', async (s) => {
+    const named = String(s.vehicle ?? '').toLowerCase();
+    const i = s.axles ? -1 : presets.findIndex((p) => p.name.toLowerCase() === named);
+    if (s.axles) load({ name: String(s.vehicle ?? t('moving.train')), axles: s.axles as Vehicle['axles'] });
+    else if (i >= 0) usePreset(i);
+    else if (named) return { ok: false, error: tp('ai.app.choices', { list: presets.map((p) => p.name).join(', ') }) };
+    if (s.dynamicFactor !== undefined) dynamicFactor = s.dynamicFactor as number;
+    if (s.path) uiStore.setSelection(new Set(), new Set(s.path as number[]), true);
+    if (running) return { ok: false, error: t('pro.solving') };
+    await run();
+    return result ? { ok: true, data: { vehicle: name, path: pathIds, positions: result.positions, largest: envelopeFacts(result.elements) } } : { ok: false, error: error ?? t('pro.unknownError') };
+  }));
 
   /** The uniform lane load, as a load case on the path's members that are near horizontal. */
   function createLane() {

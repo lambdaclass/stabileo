@@ -163,7 +163,9 @@ describe('a stair put on its supports as loads', () => {
     const cos = f.length / Math.hypot(f.length, 3);
     const g = rho * 0.15 / cos + rho * f.riser! / 2;
     const r = placeCirculationAsLoads(base, lay, { materialId: 1, waist: 0.15, live: 3 });
-    expect(r.supported).toEqual([false, true]);
+    // The foot stands on the building's lowest level: its reaction goes into the ground, not into the structure.
+    expect(r.ends).toEqual([{ on: 'ground', covered: 0 }, { on: 'beam', covered: 1 }]);
+    expect(r.supported).toEqual([true, true]);
     expect(r.head).toBeCloseTo((g + 3) * 4.5 / 2, 6);
     const total = modelStore.model.loads.filter((l) => l.type === 'distributed3d').reduce((t, l) => {
       const d = l.data as unknown as { qZI: number; a?: number; b?: number };

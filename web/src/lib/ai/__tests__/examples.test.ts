@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aiExamples, type ExampleWorkspace } from '../examples';
+import { aiExamples, examplePlace, type ExampleWorkspace } from '../examples';
+import { regulationsForCountry } from '../../codes/country-defaults';
+import { JURISDICTIONS } from '../../codes/jurisdictions';
 import { toolDefinitions } from '../capabilities';
 import es from '../../i18n/locales/es';
 import en from '../../i18n/locales/en';
@@ -56,5 +58,18 @@ describe('AI panel examples', () => {
     };
     for (const w of WORKSPACES) for (const name of need[w]) expect(tools(w).has(name), `${name} in ${w}`).toBe(true);
     expect(tools('space').has('compare_shed_options')).toBe(false);
+  });
+
+  it('stand the shed in a place of the country, or of the one the project\'s codes are from when they are another\'s', () => {
+    const at = (country: string, codesOf = country) => examplePlace(regulationsForCountry(codesOf), country);
+    expect(new Set(JURISDICTIONS.map((j) => at(j.id))).size).toBe(JURISDICTIONS.length);
+    expect([at('AR'), at('US'), at('DE'), at('PL'), at('CL'), at('jp')]).toEqual(['Córdoba', 'Salt Lake City', 'Stuttgart', "L'Aquila", 'Salt Lake City', 'Salt Lake City']);
+    expect([at('AR', 'US'), at('DE', 'AR')]).toEqual(['Salt Lake City', 'Córdoba']);
+    for (const [loc, dict] of Object.entries(DICTS)) for (const key of ['ai.exShedSite', 'ai.exShedSnow']) expect(dict[key], `${key} in ${loc}`).toContain('{place}');
+  });
+
+  it('ask for snow in place of the earthquake where the codes have none', () => {
+    expect(aiExamples('pro', false, false).keys).toContain('ai.exShedSnow');
+    expect(aiExamples('pro', false, false).keys).not.toContain('ai.exShedSite');
   });
 });

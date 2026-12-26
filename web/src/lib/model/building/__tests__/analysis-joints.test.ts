@@ -66,18 +66,19 @@ describe('a building whose drawing does not quite meet', () => {
     solves();
   });
 
-  it('a stair whose head lands on nothing goes on its supports as loads, said so, and the building solves', () => {
+  it('a stair whose head lands on nothing stays as plates: the draft says which end and what would carry it, and the review stops at it', () => {
     const placed = draftBuilding(parsePlanBuildingSpec({
       levels, walls: [], dead_load: 2, live_load: 2,
       columns: columnsAt(ring(0, 0, 6, 5)),
       beams: beamsAround(ring(0, 0, 6, 5)),
       slabs: [{ level: 'L1', outline: ring(0, 0, 6, 5), thickness: 0.15 }],
       stairs: [{ path: [[8, -1], [8, 2]], width: 1, bottom: 'F', top: 'L1' }],
-    }));
-    expect((placed as { refused?: string[] }).refused).toEqual([expect.stringMatching(/^stair 1 .*put on its supports as loads/)]);
+    })) as { refused?: string[]; problems?: string[] };
+    expect(placed.refused ?? []).not.toContainEqual(expect.stringMatching(/put on its supports as loads/));
+    expect(placed.problems).toEqual([expect.stringMatching(/^stair 1 .*its head on nothing for 100 % of its width.*Draw a beam under its head/)]);
     const stair = physicalGroups().find((g) => g.physical.kind === 'stair')!;
-    expect((stair.data as { circulation?: { asLoads?: unknown } }).circulation?.asLoads).toBeTruthy();
-    expect(buildingIssues().filter((i) => i.kind === 'circulationLoose')).toEqual([]);
-    solves();
+    expect((stair.data as { circulation?: { asLoads?: unknown } }).circulation?.asLoads).toBeUndefined();
+    expect(stair.members.quads?.length).toBeGreaterThan(0);
+    expect(buildingIssues().filter((i) => i.kind === 'circulationLoose').map((i) => i.name)).toEqual([stair.name]);
   });
 });

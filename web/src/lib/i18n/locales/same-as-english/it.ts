@@ -319,6 +319,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "pt.ui.systemSummary",
   "rcSheets.bbs.bvbs",
   "rcSheets.bbs.csv",
+  "rcSheets.country.IN",
   "rcSheets.country.AR",
   "rcSheets.coversNotice.buttonItem",
   "rcSheets.cut.doubleArea",
@@ -484,4 +485,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'secondOpinion.col.oursPeriod',
   'secondOpinion.program.sap2000',
   'secondOpinion.program.etabs',
+  'ai.site.leftOut',
+  'ai.site.list',
 ];

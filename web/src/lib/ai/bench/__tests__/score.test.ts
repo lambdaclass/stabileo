@@ -104,7 +104,7 @@ describe('recorded runs', () => {
   });
 
   it('summarizes runs by variant', () => {
-    const r = (variant: string, total: number, calls: number): RunResult => ({ id: 'a', variant, calls, inputTokens: 100, outputTokens: 10, toolCallChars: 5, errors: [], score: { total } as never });
+    const r = (variant: string, total: number, calls: number): RunResult => ({ id: 'a', variant, calls, inputTokens: 100, outputTokens: 10, toolCallChars: 5, errors: [], score: { total } as never, valid: true, placed: true, solved: true, scope: { complete: true, missing: [] } });
     expect(summarizeRuns([r('B', 50, 3), r('A', 80, 1), r('A', 60, 2)])).toEqual([
       { variant: 'A', runs: 2, meanScore: 70, meanCalls: 1.5, inputTokens: 200, outputTokens: 20, errors: 0 },
       { variant: 'B', runs: 1, meanScore: 50, meanCalls: 3, inputTokens: 100, outputTokens: 10, errors: 0 },

@@ -52,7 +52,7 @@ describe('what the AI reads of the selection', () => {
     expect(system).not.toContain('SELECTED');
   });
 
-  it('a steel member with no current steel sheet is not verified: no ratio, no code named, the sheet\'s action offered', { timeout: 120_000 }, async () => {
+  it('a steel member with no current steel sheet is not verified: no ratio, no code named, the assistant told how to verify it', { timeout: 120_000 }, async () => {
     const { column } = await shed();
     uiStore.setSelection(new Set(), new Set([column]));
     const s = read();
@@ -61,7 +61,7 @@ describe('what the AI reads of the selection', () => {
     expect(text).not.toMatch(/ratio\s*\d/);
     expect(text).not.toContain('CIRSOC 301');
     expect(text).toContain('not verified with the steel sheet');
-    expect(text).toContain('Check profiles with the steel sheet');
+    expect(text).toContain('check_steel');
     const { context } = buildPromptParts('es', '3d', { ...buildModelContext(modelStore as never), selection: s });
     expect(context).not.toMatch(/ratio \d/);
   });

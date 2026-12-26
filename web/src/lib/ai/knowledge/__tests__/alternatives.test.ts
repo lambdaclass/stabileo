@@ -39,6 +39,16 @@ describe('knowledge for a brief', () => {
     }
   });
 
+  it('counts and says of a shed the members its model has, with the braces and ties it is detailed with', () => {
+    const { alternatives } = knowledgeFor(parseBrief({ kind: 'shed', span_m: 14, length_m: 36, spacing_m: 6 }));
+    for (const a of alternatives) {
+      modelStore.clear();
+      placeGenerated(a.spec, 'x');
+      expect(a.members).toBe(modelStore.elements.size);
+      expect(a.summary).toMatch(new RegExp(`\\b${modelStore.elements.size}\\b`));
+    }
+  });
+
   it('beside the lightest, offers the truss at the depth the books use, and a portal for a short shed', () => {
     const k = knowledgeFor(truss);
     const usual = k.alternatives.at(-1)!;
@@ -74,7 +84,7 @@ describe('knowledge for a brief', () => {
     const shed = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario, Santa Fe', wind_speed_m_s: 50, seismic_zone: 1 } });
     const k = knowledgeFor(shed);
     expect(k.atlas.inDomain).toBe(false);
-    expect(!k.atlas.inDomain && k.atlas.reasons.join(' ')).toMatch(/no roof suction/);
+    expect(!k.atlas.inDomain && k.atlas.reasons).toEqual([{ key: 'knowledge.out.lateral' }]);
     expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/15', 'Solid-web portal']);
     expect(k.alternatives.every((a) => a.source === 'rules' && a.rules.length > 0)).toBe(true);
     expect(k.alternatives[0]!.spec.site?.place).toBe('Rosario, Santa Fe');

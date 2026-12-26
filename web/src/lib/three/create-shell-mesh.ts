@@ -260,6 +260,7 @@ function buildShellGroup(
     baseEdgeColor: EDGE_COLOR,
     thickness: opts.thickness,
     renderMode: mode,
+    ...(mode === 'sections' && opts.physicalLayers ? { asBuilt: net ? 'net' : 'covered' } : {}),
   };
   return group;
 }

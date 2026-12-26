@@ -61,12 +61,33 @@ describe('validate snapshot', () => {
     expect(() => validateSnapshot(withMaterial({ fy: 0 }))).toThrow('material 1: yield strength (fy) must be positive');
     expect(() => validateSnapshot(withMaterial({ fy: -250 }))).toThrow('material 1: yield strength (fy) must be positive');
   });
-  it('NEGATIVE: a new model may not name a section that is not listed, not even one the assistant calls the user\'s own values', () => {
-    const named = (name: string) => ({ ...minimal(), sections: [[1, { id: 1, name, a: 0.0171, iz: 0.000416 }]] });
-    expect(() => validateSnapshot(named('XQ 999'))).toThrow('section 1: "XQ 999" is not a listed section');
-    expect(() => validateSnapshot(named('XQ 999'), { existingModel: true })).not.toThrow();
-    expect(() => validateSnapshot(named('Custom (user values)'))).toThrow('section 1: "Custom (user values)" is not a listed section. The assistant only uses listed sections; define any other section in the app\'s section editor, then ask again naming it');
-    expect(() => validateSnapshot(named('Custom (user values) 2'))).toThrow('is not a listed section');
+  describe('the sections of a new model', () => {
+    const made = (section: Record<string, unknown>, materials: unknown[] = [{ id: 1, name: 'Steel A36', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }]) => {
+      const { analysisMode, nodes, elements, supports, loads } = minimal();
+      return snapshotOf(outcomeFromToolCall('create_model', { analysisMode, nodes, elements, supports, loads, materials, sections: [{ id: 1, ...section }], interpretation: 'x' }));
+    };
+    const only = (s: Record<string, unknown>, key: string) => arr(s, key).at(-1)![1] as Record<string, unknown>;
+
+    it('are any shape, worked out by the app, on a material that can be it', () => {
+      const s = made({ name: 'V1', shape: 'concrete-rect', b: 0.3, h: 0.6 });
+      expect(only(s, 'sections')).toMatchObject({ name: 'V1', h: 0.6, b: 0.3 });
+      expect(only(s, 'sections').iy).toBeCloseTo((0.3 * 0.6 ** 3) / 12, 9);
+      expect(only(s, 'materials')).toMatchObject({ gradeId: 'cirsoc-h25', fc: 25 });
+      expect(only(s, 'elements').materialId).toBe(only(s, 'materials').id);
+      expect(only(made({ name: 'H.A. Rect 20x40 cm', a: 9, iz: 9 }), 'sections').a).toBeCloseTo(0.08, 9);
+      expect(only(made({ profile: 'W12x26' }), 'sections').shape).toBe('I');
+    });
+    it('are the numbers the person gives, when they give numbers', () => {
+      expect(only(made({ name: 'Mía', a: 0.0123, iy: 4.56e-5, iz: 1.2e-5 }), 'sections')).toMatchObject({ name: 'Mía', a: 0.0123, iy: 4.56e-5, iz: 1.2e-5 });
+      expect(() => made({ name: 'Mía', a: 123, iz: 4560 })).toThrow('it is in square metres');
+      expect(() => made({ name: 'Mía', a: 0.0123, iy: 4.56e-9, iz: 1.2e-9 })).toThrow('less than any shape of 0.0123 m² can have');
+    });
+    it('take their grade by its name', () => {
+      expect(only(made({ shape: 'concrete-square', a: 0.4 }, [{ id: 1, grade: 'H-30' }]), 'materials')).toMatchObject({ id: 1, fc: 30 });
+    });
+    it('NEGATIVE: say what is missing when a name says nothing', () => {
+      expect(() => made({ name: 'XQ 999' })).toThrow('define it with its shape and dimensions');
+    });
   });
   it('NEGATIVE: a new model may not put a distributed load on a truss member', () => {
     const truss = (load: Record<string, unknown>) => ({

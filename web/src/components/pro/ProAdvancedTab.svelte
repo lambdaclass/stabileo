@@ -59,7 +59,9 @@
   import { isVariableMember } from '../../lib/section/variable';
   import { collapseVariableResults, variableExpansionFor } from '../../lib/engine/variable-members';
   import QuantityInput from './loads/QuantityInput.svelte';
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { offerStudy, type StudySettings } from '../../lib/store/study-runs';
+  import { bucklingFacts, influenceFacts, modalFacts, moved, peakOf } from '../../lib/engine/study-facts';
   import { proAnalyses, analysisGroup, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
   import { proNav } from '../../lib/store/pro-nav.svelte';
   import { loadSourceOptions, loadSourceRefusal, loadSourceNotice, withLoadSource, type LoadSource } from '../../lib/engine/advanced-load-source';
@@ -708,6 +710,56 @@
     }
     solving = false;
   }
+
+  /** The value given, or the one in the panel. */
+  const given = <T,>(s: StudySettings, key: string, now: T): T => (s[key] === undefined ? now : s[key] as T);
+  function ready(source: Sourced | null): string | null {
+    if (!hasModel) return t('advanced.emptyModel');
+    if (solving || harmRunning) return t('pro.solving');
+    const issue = source ? sourceIssue(source) : null;
+    return issue ? t(issue) : null;
+  }
+  /** Runs one as its button does, with the settings given put in the panel first. */
+  function offered(a: ProAnalysis, set: (s: StudySettings) => void, run: () => void | Promise<void>, read: () => Record<string, unknown> | null, source: () => Sourced | null = () => null) {
+    return offerStudy(a, async (s) => {
+      set(s);
+      const refused = ready(source());
+      if (refused) return { ok: false, error: refused };
+      await run();
+      const error = a === 'harmonic' ? harmError : a === 'secondOrder' ? solveError ?? pdeltaRefused : solveError;
+      const data = error ? null : read();
+      return data ? { ok: true, data } : { ok: false, error: error ?? t('pro.unknownError') };
+    });
+  }
+  const loadsFor = (a: Sourced, s: StudySettings) => { loadSources[a] = given(s, 'loads', loadSources[a]); };
+  onMount(() => {
+    const gone = [
+      offered('modal', (s) => { numModes = given(s, 'modes', numModes); if (s.modes !== undefined) modalAuto = false; }, handleModal, () => modalResult && modalFacts(modalResult, modalConstrained)),
+      offered('buckling', (s) => { loadsFor('buckling', s); numBucklingModes = given(s, 'modes', numBucklingModes); }, handleBuckling, () => bucklingResult && bucklingFacts(bucklingResult), () => 'buckling'),
+      offered('secondOrder', (s) => {
+        loadsFor('secondOrder', s); soMethod = given(s, 'method', soMethod);
+        imperfOn = s.imperfection === undefined ? imperfOn : true; imperfRatio = given(s, 'imperfection', imperfRatio); imperfDir = given(s, 'direction', imperfDir);
+      }, handleSecondOrder, () => (soMethod === 'pdelta'
+        ? pdeltaResult && { B2: pdeltaResult.b2, stable: pdeltaResult.stable, converged: pdeltaResult.converged, iterations: pdeltaResult.iterations }
+        : nlCorot && { converged: nlCorot.converged ?? null, maxDisplacementM: peakOf(corotDisplacements) }), () => 'secondOrder'),
+      offered('pushover', (s) => { loadsFor('pushover', s); pushPattern = given(s, 'pattern', pushPattern); pushDir = given(s, 'direction', pushDir); nlMaxHinges = given(s, 'maxHinges', nlMaxHinges); }, async () => {
+        if (pushPattern === 'modal' && modalModelVersion !== modelStore.modelVersion) handleModal();
+        if (!solveError) handlePushover();
+      }, () => nlResult && { collapseFactor: nlResult.collapseFactor, hinges: nlResult.hinges?.length ?? 0, mechanism: !!nlResult.isMechanism }, () => (pushPattern === 'loads' ? 'pushover' : null)),
+      offered('harmonic', (s) => {
+        harmNodeId = given(s, 'node', harmNodeId); harmDir = given(s, 'direction', harmDir); harmDamping = given(s, 'damping', harmDamping);
+        harmFMin = given(s, 'fromHz', harmFMin); harmFMax = given(s, 'toHz', harmFMax);
+      }, handleHarmonic, () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
+      offered('influenceLines', (s) => {
+        ilResponse = given(s, 'response', ilResponse); ilElementId = given(s, 'member', ilElementId); ilNodeId = given(s, 'node', ilNodeId); ilPosition = given(s, 'position', ilPosition);
+      }, () => {
+        ilElementId ??= elementIds[0] ?? null;
+        ilNodeId ??= [...modelStore.supports.values()][0]?.nodeId ?? null;
+        handleInfluenceLine3D();
+      }, () => ilResult && { response: ilResponse, ...(ilResponse === 'reaction' ? { node: ilNodeId } : { member: ilElementId, position: ilPosition }), ...influenceFacts(ilResult) }),
+    ];
+    return () => gone.forEach((end) => end());
+  });
 
 </script>
 

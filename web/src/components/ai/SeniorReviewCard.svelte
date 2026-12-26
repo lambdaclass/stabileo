@@ -144,4 +144,9 @@
   .secondary:hover:not(:disabled) { color: var(--st-text); border-color: var(--st-text-3); }
   button:disabled { opacity: 0.55; cursor: default; }
   @media (pointer: coarse) { .primary, .secondary, .link-btn { min-height: 44px; } }
+  @media (max-width: 767px) {
+    .item { grid-template-columns: 16px 1fr; }
+    .item > .link-btn { grid-column: 2; justify-self: start; }
+    .why summary { padding: 6px 0; }
+  }
 </style>

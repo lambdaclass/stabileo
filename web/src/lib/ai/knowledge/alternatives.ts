@@ -1,5 +1,5 @@
 import { t, tp } from '../../i18n';
-import { generatedSummary, parseShed, parseTruss, type GeneratedSpec } from '../capabilities/parametric';
+import { generatedSummary, memberCount, parseShed, parseTruss, type GeneratedSpec } from '../capabilities/parametric';
 import type { CompareSpec } from '../capabilities/compare';
 import type { OptionResult } from '../../review/compare-run';
 import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
@@ -8,6 +8,7 @@ import { APP_WEB, queryAtlas, type AtlasAnswer, type AtlasRow } from './atlas';
 import { DEFAULT_BASIS, frameSpacing, roofProfiles, trussDepth, type DesignBasis } from './predimension';
 import { RULES, param, paramList } from './rules';
 import type { KnowledgeBrief, Objective } from './brief';
+import { siteInput } from '../site';
 
 /** One option built from the brief, with where its shape and first profiles came from. */
 export interface Alternative {
@@ -41,10 +42,6 @@ function baseInput(b: KnowledgeBrief, spacing: number): Record<string, unknown> 
   return { span_m: b.spanM, bay_m: bay, frames, clear_height_m: b.clearHeightM ?? 6, ...loads, ...(b.site ? { site: siteInput(b.site) } : {}) };
 }
 
-function siteInput(s: NonNullable<KnowledgeBrief['site']>): Record<string, unknown> {
-  return { place: s.place, wind_speed_m_s: s.windSpeed, exposure: s.exposure, enclosure: s.enclosure, altitude_m: s.altitudeM, seismic_zone: s.seismicZone, soil: s.siteClass, group: s.group };
-}
-
 type Starting = NonNullable<Parameters<typeof parseShed>[1]>['starting'];
 
 /** The hypothesis every option of the knowledge path is sized on, shown with it wherever it is read. */
@@ -52,9 +49,10 @@ export const TUBE_JOINTS = 'tube members welded all around the perimeter at thei
 
 function build(b: KnowledgeBrief, input: Record<string, unknown>, starting: Starting, label: string, tubeJoints = true) {
   const call = { name: b.kind === 'shed' ? 'create_shed' as const : 'create_roof_truss' as const, input: { ...input, ...(starting && Object.keys(starting).length ? { profiles: starting } : {}), interpretation: label } };
-  const parsed = b.kind === 'shed' ? parseShed({ ...input, interpretation: label }, { starting }) : parseTruss({ ...input, interpretation: label }, { starting });
+  const parsed = b.kind === 'shed' ? parseShed({ ...input, interpretation: label }, { starting, ...(b.site ? { site: b.site } : {}) }) : parseTruss({ ...input, interpretation: label }, { starting });
   const spec: GeneratedSpec = tubeJoints ? { ...parsed.spec, tubeJoints: 'perimeter' } : parsed.spec;
-  return { spec, summary: generatedSummary(parsed.spec, parsed.topology), members: parsed.topology.members.length, call };
+  const members = memberCount(parsed.spec, parsed.topology);
+  return { spec, summary: generatedSummary(parsed.spec, parsed.topology, members), members, call };
 }
 
 /** The catalogued steel with the yield stress of an atlas scenario; S275 carries E 210 000 MPa where the sweep took 200 000. */

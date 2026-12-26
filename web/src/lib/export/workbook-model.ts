@@ -125,7 +125,7 @@ function supportsSheet(
 }
 
 function casesSheet(m: WorkbookModel, f: AxesFrame | null): WorkbookSheet {
-  return { name: 'LoadCases', rows: [['id', 'name', 'type'], ...m.loadCases.map((c) => [c.id, safeText(f ? caseNameIn(f, c) : c.name), c.type])] };
+  return { name: 'LoadCases', rows: [['id', 'name', 'type', 'alternatives'], ...m.loadCases.map((c) => [c.id, safeText(f ? caseNameIn(f, c) : c.name), c.type, safeText(c.alternatives ?? '')])] };
 }
 
 /** Long form, as the importer reads it: one row per combination and case. */

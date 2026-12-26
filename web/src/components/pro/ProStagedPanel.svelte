@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { offerStudy } from '../../lib/store/study-runs';
+  import { peakOf } from '../../lib/engine/study-facts';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
   import { modelStore, uiStore } from '../../lib/store';
@@ -69,28 +72,44 @@
     }];
   }
 
-  function handleStaged() {
+  function handleStaged(tell: (m: string) => void = () => {}) {
+    const refuse = (m: string) => { onError(m); tell(m); };
     onError(null);
     result = null;
-    if (badIds.length > 0) { onError(tp('adv.stageIdsInvalid', { ids: badIds.join(', ') })); return; }
-    if (variableExpansionFor(modelStore.model as never) !== undefined) { onError(t('advanced.variableUnsupported')); return; }
+    if (badIds.length > 0) { refuse(tp('adv.stageIdsInvalid', { ids: badIds.join(', ') })); return; }
+    if (variableExpansionFor(modelStore.model as never) !== undefined) { refuse(t('advanced.variableUnsupported')); return; }
     const caseRefusal = stagedCasesRefusal(modelStore.model, stages);
-    if (caseRefusal) { onError(t(caseRefusal)); return; }
+    if (caseRefusal) { refuse(t(caseRefusal)); return; }
     solving = true;
     try {
       const base = centerlineInput();
       const refusal = stagedRefusal(base);
-      if (refusal) { onError(t(refusal)); solving = false; return; }
+      if (refusal) { refuse(t(refusal)); solving = false; return; }
       const cases = caseSolverLoads3D(modelStore.model as never, modelStore.model.loadCases, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
       const { loads, indicesOf } = stagedLoadsByCase(cases);
       const supportNodes = [...new Set([...modelStore.supports.values()].map((sp) => sp.nodeId))];
       result = solveStaged3D({ solver: { ...base, loads }, stages: stagedStagesPayload(stages, indicesOf, supportNodes) });
       onRan();
     } catch (e: any) {
-      onError(tp('adv.failed', { analysis: t('adv.name.staged'), error: localizeEngineText(errorText(e, t('pro.unknownError'))) }));
+      refuse(tp('adv.failed', { analysis: t('adv.name.staged'), error: localizeEngineText(errorText(e, t('pro.unknownError'))) }));
     }
     solving = false;
   }
+
+  onMount(() => offerStudy('staged', (s) => {
+    if (disabled || solving) return { ok: false, error: t(disabled ? 'advanced.emptyModel' : 'pro.solving') };
+    const asked = s.stages as Array<{ name: string; members: number[]; cases: number[] }> | undefined;
+    if (asked) {
+      setDrafts({});
+      proAnalyses.stages = asked.map((g, i) => ({
+        name: g.name, elementsAdded: g.members, elementsRemoved: [], caseIds: g.cases,
+        platesAdded: i === 0 ? [...plateIds] : [], quadsAdded: i === 0 ? [...quadIds] : [], platesRemoved: [], quadsRemoved: [],
+      }));
+    } else if (stages.length === 0) addStage();
+    let failed: string | null = null;
+    handleStaged((m) => { failed = m; });
+    return result && !failed ? { ok: true, data: { stages: (result.stages ?? []).map((g: any, i: number) => ({ stage: stages[i]?.name, maxDisplacementM: peakOf(g.results?.displacements ?? g.displacements) })) } } : { ok: false, error: failed ?? t('pro.unknownError') };
+  }));
 </script>
 
 <div class="adv-panel" data-testid="staged-panel">
@@ -123,7 +142,7 @@
     </div>
   {/each}
   {#if badIds.length > 0}<div class="adv-alert" role="alert" data-testid="stage-ids-invalid">{tp('adv.stageIdsInvalid', { ids: badIds.join(', ') })}</div>{/if}
-  <button class="adv-run-btn" onclick={handleStaged} disabled={disabled || solving || stages.length === 0 || badIds.length > 0} data-testid="adv-run-staged">{solving ? t('pro.solving') : t('pro.solveStaged')}</button>
+  <button class="adv-run-btn" onclick={() => handleStaged()} disabled={disabled || solving || stages.length === 0 || badIds.length > 0} data-testid="adv-run-staged">{solving ? t('pro.solving') : t('pro.solveStaged')}</button>
 </div>
 {#if badIds.length === 0}
 {#each knownIssueResultDisposition(result).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}

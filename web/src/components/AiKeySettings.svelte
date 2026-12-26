@@ -363,4 +363,9 @@
   @media (pointer: coarse) {
     .ai-key-input { font-size: 16px; }
   }
+  @media (max-width: 767px) {
+    .ai-key-input { font-size: 16px; }
+    .ai-key-lead, .ai-key-note, .ai-key-label { font-size: 0.82rem; }
+    .ai-key-provider, .ai-key-btn { font-size: 0.8rem; }
+  }
 </style>

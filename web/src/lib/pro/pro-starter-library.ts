@@ -4,7 +4,7 @@
  * While nothing else has been touched, the materials follow the country as it changes.
  */
 import { modelStore } from '../store/model.svelte';
-import { workingCountry } from '../store/working-country';
+import { misreportedCountry, workingCountry } from '../store/working-country';
 import { getMaterialPresets, type MaterialPreset } from '../data/material-presets';
 import { toMaterialFields } from '../material/material-choice';
 import { computeSectionProperties, generateSectionName } from '../data/section-shapes';
@@ -111,5 +111,15 @@ export function followCountry(country = workingCountry()): boolean {
   const same = (a: Material, b: Material) => a.gradeId === b.gradeId && a.name === b.name;
   if (same(current.get(1)!, steel) && same(current.get(2)!, concrete)) return codes;
   modelStore.model.materials = new Map([[1, steel], [2, concrete]]);
+  return true;
+}
+
+/** An empty project still holding the codes of a country the browser misreported takes those of the country worked in; whether it did. */
+export function correctMisreportedCountry(): boolean {
+  const reported = misreportedCountry();
+  const roles = modelStore.model.regulations?.roles;
+  if (!reported || !roles || !sameRoles(roles, regulationsForCountry(reported)) || !(untouched() || onlyStarter())) return false;
+  if (onlyStarter()) return followCountry();
+  modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry(workingCountry()) };
   return true;
 }

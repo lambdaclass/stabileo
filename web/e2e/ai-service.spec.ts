@@ -153,6 +153,42 @@ test.describe('@smoke Stabileo AI as a service', () => {
     await expect(page.getByTestId('ai-key-bar-text')).toContainText('498 tokens');
   });
 
+  test('two tabs share the balance and the one request at a time: the second is told and keeps its words, and sends once the first is answered', async ({ page }) => {
+    const backend = await boot(page, { signedIn: true });
+    const answer = backend.answer;
+    let open!: () => void;
+    const gate = new Promise<void>((go) => { open = go; });
+    backend.answer = async (route) => { await gate; await answer(route); };
+    await page.getByTestId('ai-service-use').click();
+    await page.locator('.chat-input').fill('simply supported 6 m beam');
+    await page.getByTestId('ai-send').click();
+    await expect.poll(() => backend.messages.length).toBe(1);
+
+    await page.getByTestId('tab-switcher').click();
+    await page.getByTestId('tab-switcher-new').click();
+    if (!(await page.getByTestId('ai-build').isVisible())) await page.getByTestId('ai-open').click();
+    await expect(page.getByTestId('ai-key-bar-text')).toContainText('500 tokens');
+    await page.locator('.chat-input').fill('another beam');
+    await page.getByTestId('ai-send').click();
+    await expect(page.locator('.error-box')).toContainText('takes one request at a time');
+    await expect(page.locator('.chat-input')).toHaveValue('another beam');
+    expect(backend.messages).toHaveLength(1);
+
+    backend.answer = answer;
+    open();
+    await expect(page.locator('.error-box')).toHaveCount(0, { timeout: 20_000 });
+    await page.getByTestId('ai-send').click();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    expect(backend.messages).toHaveLength(2);
+    await page.getByTestId('ai-discard').click();
+
+    await page.getByTestId('tab-switcher').click();
+    await page.getByTestId('tab-switcher-tab').first().click();
+    if (!(await page.getByTestId('ai-build').isVisible())) await page.getByTestId('ai-open').click();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(1);
+  });
+
   test('NEGATIVE: signed out, the panel asks to sign in and nothing can be sent', async ({ page }) => {
     const backend = await boot(page, { signedIn: false });
 

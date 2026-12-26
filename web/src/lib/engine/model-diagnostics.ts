@@ -9,6 +9,7 @@ import type { Node, Element, Section, Material, Support, Plate, Quad } from '../
 import type { Constraint3D, ConnectorElement } from './types-3d';
 import { addConstraintConnectivity } from './constraint-connectivity';
 import { weldTolerance } from '../model/weld-tolerance';
+import { endTransfers, transferHolds, type AsLoadsRecord } from '../model/building/stair-transfer';
 import { concreteStrengthConflict } from './steel/material-family';
 import { catalogueGradeFamily } from './steel/grade-family';
 import { semiRigidNotAligned } from './expand-semi-rigid-3d';
@@ -46,7 +47,7 @@ interface ModelData {
   /** Whether the project's self-weight enters some case (it counts as permanent load). */
   selfWeightCaseIds?: ReadonlyArray<number>;
   /** The model's groups: a plate not yet meshed is one, its outline's nodes its members. */
-  groups?: ReadonlyMap<number, { members: { nodes?: readonly number[] }; data?: unknown }>;
+  groups?: ReadonlyMap<number, { kind?: string; members: { nodes?: readonly number[] }; data?: unknown }>;
 }
 
 function diag(
@@ -260,6 +261,8 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   addConstraintConnectivity(connectedNodes, m.constraints);
   // A plate drawn but not yet meshed holds its outline's nodes as group members only.
   for (const [, g] of m.groups ?? []) if ((g.data as { surface?: unknown } | undefined)?.surface) for (const n of g.members.nodes ?? []) connectedNodes.add(n);
+  // A load zone's outline (a strip of slab a wall or a stair's end is carried on) is where a load acts, no loose node.
+  for (const [, g] of m.groups ?? []) if (g.kind === 'loadZone') for (const n of g.members.nodes ?? []) connectedNodes.add(n);
   for (const [id] of m.nodes) {
     if (!connectedNodes.has(id)) {
       // Skip if it has a support (reaction point)
@@ -502,6 +505,30 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   // ─── A T section under a slab modelled too ──────
   out.push(...flangeTwiceWarnings(m));
 
+  // A stair put on its supports as loads whose ends do not put on the structure what they should: an
+  // end on nothing, loads taken off or doubled, or, in an older project, none ever placed at its head.
+  const stairModel = { loads: m.loads as never, elements: m.elements, nodes: m.nodes, groups: (m.groups ?? new Map()) as never };
+  for (const [, g] of m.groups ?? []) {
+    const d = g.data as { kind?: string; circulation?: { asLoads?: AsLoadsRecord } } | undefined;
+    const a = d?.circulation?.asLoads;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !a) continue;
+    const stair = (g as { name?: string }).name ?? '';
+    const say = (end: number, carried: number) => out.push(diag('warning', 'MODEL_STAIR_LOAD_LOST', 'diag.model.stairLoadLost', {
+      details: { stair, end: end ? 'head' : 'foot', carried: `${Math.round(100 * carried)} %` },
+    }));
+    const transfers = endTransfers(a, stairModel);
+    if (transfers) {
+      for (const t of transfers) {
+        const e = a.ends?.[t.end];
+        if (e?.on === 'nothing') say(t.end, e.covered ?? 0);
+        else if (!transferHolds(t)) say(t.end, t.share);
+      }
+      continue;
+    }
+    a.ends?.forEach((e, k) => { if (e.on === 'nothing') say(k, e.covered ?? 0); });
+    const present = a.loads.filter((id) => m.loads.some((l) => (l.data as { id?: number }).id === id)).length;
+    if ((a.loads.length && present < a.loads.length) || (!a.loads.length && !(a.zones?.length) && a.ends?.[1]?.on !== 'nothing')) say(1, a.loads.length ? present / a.loads.length : 0);
+  }
   return out;
 }
 

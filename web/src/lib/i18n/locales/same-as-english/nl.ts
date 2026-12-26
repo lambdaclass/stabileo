@@ -586,6 +586,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.col.slabKind",
   "rcSheets.col.status",
   "rcSheets.col.type",
+  "rcSheets.country.IN",
   "rcSheets.country.EU",
   "rcSheets.coversNotice.buttonItem",
   "rcSheets.cut.doubleArea",
@@ -775,7 +776,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'exam.mine.score',
   'exam.mine.detail',
   "ai.as.storeysValue",
-  "ai.as.windSite",
   "admin.settings.secAi",
   "admin.nav.ai",
   "admin.aiPage.title",
@@ -828,4 +828,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'secondOpinion.button',
   'secondOpinion.title',
   'secondOpinion.col.component',
+  'ai.as.siteBy.wind',
+  'ai.site.leftOut',
+  'ai.site.list',
 ];

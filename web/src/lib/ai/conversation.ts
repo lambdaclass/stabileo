@@ -1,6 +1,7 @@
 import type { ConversationMessage } from './client';
 import { MAX_MESSAGES, MAX_TEXT_BYTES, byteLength } from './capabilities/limits';
 import type { AnyBuildingSpec, Assumption, EditableField } from './assumptions';
+import { siteInput, type Site } from './site';
 
 export interface ToolCall { name: string; input: Record<string, unknown> }
 
@@ -25,20 +26,22 @@ export function toolCallOf(raw: string | undefined): ToolCall | null {
 
 export const isBuildingCall = (call: ToolCall | null): boolean => !!call && BUILDING_TOOLS.has(call.name);
 
-const PARAM: Record<EditableField, [string, string?]> = {
+const PARAM: Partial<Record<EditableField, [string, string?]>> = {
   'column.b': ['column_section', 'b'], 'column.h': ['column_section', 'h'],
   'beam.b': ['beam_section', 'b'], 'beam.h': ['beam_section', 'h'],
   slabThickness: ['slab_thickness'], wallThickness: ['wall_thickness'],
   deadLoad: ['dead_load'], liveLoad: ['live_load'],
-  windSpeed: ['site', 'wind_speed_m_s'], seismicZone: ['site', 'seismic_zone'],
 };
+
+const paramOf = (f: EditableField): [string, string?] | undefined => (f.startsWith('site.') ? ['site', f.slice(5)] : PARAM[f]);
 
 function specValue(s: AnyBuildingSpec, f: EditableField): number | undefined {
   if (f === 'deadLoad') return s.deadLoad;
   if (f === 'liveLoad') return s.liveLoad;
-  if (f === 'windSpeed' || f === 'seismicZone') {
-    const site = (s as { site?: { windSpeed: number; seismicZone: number } }).site;
-    return f === 'windSpeed' ? site?.windSpeed : site?.seismicZone;
+  if (f.startsWith('site.')) {
+    const site = (s as { site?: Site }).site;
+    const v = site && siteInput(site)[f.slice(5)];
+    return typeof v === 'number' ? v : undefined;
   }
   if ('kind' in s) return undefined;
   if (f === 'slabThickness') return s.slabThickness;
@@ -52,7 +55,7 @@ export function withHandEdits(call: ToolCall, spec: AnyBuildingSpec, edited: rea
   const input: Record<string, unknown> = structuredClone(call.input);
   for (const f of edited as EditableField[]) {
     const v = specValue(spec, f);
-    const path = PARAM[f];
+    const path = paramOf(f);
     if (v === undefined || !path) continue;
     const [key, dim] = path;
     if (dim) input[key] = { ...((input[key] as Record<string, unknown> | undefined) ?? {}), [dim]: v };
@@ -68,7 +71,7 @@ export function draftTurn(message: string, call: ToolCall | null, edited: readon
   if (call.name === 'ask_before_building') return `${text}\n\n[You asked before building: ${JSON.stringify(call.input)}]`;
   if (!isBuildingCall(call)) return `${text}\n\n[You drafted this with the ${call.name} tool.]`;
   const hand = edited.length
-    ? ` The person then set ${[...new Set((edited as EditableField[]).map((f) => PARAM[f]?.[0]).filter(Boolean))].join(', ')} by hand; these parameters already hold their values, keep them.`
+    ? ` The person then set ${[...new Set((edited as EditableField[]).map((f) => paramOf(f)?.[0]).filter(Boolean))].join(', ')} by hand; these parameters already hold their values, keep them.`
     : '';
   const full = `${text}\n\n[You drafted this with the ${call.name} tool and these parameters.${hand}\n${JSON.stringify(call.input)}]`;
   return byteLength(full) <= TURN_BYTES ? full : `${text}\n\n[You drafted this with the ${call.name} tool; its parameters are too long to repeat here.]`;

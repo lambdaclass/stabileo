@@ -21,7 +21,7 @@ import { framesLevel, type P2 } from './draw-on-plan';
 import { REACH_M } from './plan-supports';
 import { slabOutlines } from './slab-outlines';
 import { insidePolygon } from './slab-panels';
-import { beamRunsUnder, loadOnBeam } from './circulation-on-plan';
+import { beamCover, dropUnusedNodes, loadOnBeam } from './circulation-on-plan';
 import { meshStorey, setWallOpenings, tieEnds, wallStorey, type WallStorey } from './wall-on-plan';
 import { familyOfMaterial } from './typology-defaults';
 import { DEFAULT_MASONRY, masonryGamma, masonryMaterialId, masonryModulus, type WallMasonry } from './masonry-units';
@@ -94,11 +94,11 @@ export function editWallSystem(id: number, c: WallSystemEdit): string | null {
   return refused;
 }
 
-/** What carries a wall's weight: the beam along its base, else the slab under it, else the ground at the lowest level; null when nothing. */
+/** What carries a wall's weight: beams along all its base, else the slab under it, else the ground at the lowest level; null when nothing takes all of it. */
 export function carrierUnder(line: WallStorey): CarriedWall['on'] | null {
   const levels = [...(modelStore.grid?.levels ?? []).map((l) => l.z), ...[...modelStore.nodes.values()].map((n) => n.z ?? 0)];
   if (!levels.length || Math.abs(line.z0 - Math.min(...levels)) < 1e-6) return 'ground';
-  if (beamRunsUnder({ a: line.a, b: line.b }, line.z0).length) return 'beam';
+  if (beamCover({ a: line.a, b: line.b }, line.z0) >= 1 - 1e-3) return 'beam';
   const mid = { x: (line.a.x + line.b.x) / 2, y: (line.a.y + line.b.y) / 2 };
   return slabOutlines().some((s) => Math.abs(s.z - line.z0) < 1e-6 && insidePolygon(mid, s.pts)) ? 'slab' : null;
 }
@@ -237,7 +237,9 @@ function uncarry(gid: number) {
   if (!c) return;
   for (const id of c.loads) modelStore.removeLoad(id);
   for (const id of c.defs) if (modelStore.model.groups.has(id)) removeFloorLoadDef(id);
+  const corners = c.zones.flatMap((id) => modelStore.model.groups.get(id)?.members.nodes ?? []);
   for (const id of c.zones) if (modelStore.model.groups.has(id)) removeLoadZone(id);
+  dropUnusedNodes(corners);
   for (const id of c.infills) { removeInfillStruts(id); removeEntry('infills', id); }
 }
 

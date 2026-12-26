@@ -4,6 +4,10 @@ import '../model/building/slab-ribs';
 import '../model/building/wall-on-plan';
 // Side effect: a stair joined to its slab meets the slab's mesh before every analysis.
 import '../model/building/stair-join';
+// Side effect: a designed stair follows its plate when the plate is meshed again.
+import './stair-link';
+// Side effect: an analysis never meshes a stair resting on a slab to meet it; it names it.
+import '../model/building/review';
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';

@@ -108,6 +108,14 @@ const eIs = (fckCube: number) => Math.round(5000 * Math.sqrt(fckCube));
 
 const eNbr = (fck: number) => Math.round(Math.min(1, 0.8 + 0.2 * fck / 80) * 5600 * Math.sqrt(fck));
 
+/** The elastic modulus the concrete code of a region gives for a cylinder strength, MPa; ACI 318's where the region has none of its own. */
+export function concreteModulus(region: string | undefined, fck: number): number {
+  if (region === 'EU') return eEn(fck);
+  if (region === 'BR') return eNbr(fck);
+  if (region === 'IN') return eIs(fck / 0.8);
+  return eAci(fck);
+}
+
 const concrete = (
   id: string, designation: string, region: NonMetalRegion, code: string,
   fck: number, e: number, rho = 24, fckCube?: number, note?: string,

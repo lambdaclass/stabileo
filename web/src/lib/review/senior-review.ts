@@ -24,6 +24,8 @@ import { steelTakeoff } from '../engine/steel/takeoff';
 import { t, tp, tpn, i18n } from '../i18n';
 import { findingLine } from '../ai/feedback';
 import { estimatedWheelLoadKn } from '../ai/crane-loads';
+import { shown } from '../ai/site';
+import { SITE_FIELDS } from '../ai/site/fields';
 
 export type SeniorStatus = 'fail' | 'warn' | 'pending' | 'info' | 'ok';
 
@@ -85,6 +87,13 @@ function engineReview(out: SeniorItem[]): void {
   if (skipped.length) out.push({ key: 'sanity-skipped', status: 'pending', title: t('senior.sanitySkipped'), detail: skipped.join(' · ') });
 }
 
+/** The wind speed the project's code was given, m/s; null when it was read from the code's own table of places. */
+function windSpeedOf(code: { adapterId: string | null; settings?: Record<string, unknown> }): number | null {
+  const field = SITE_FIELDS[code.adapterId ?? '']?.find((f) => f.param === 'wind_speed_m_s');
+  const given = field && ((code.settings?.codeInput ?? code.settings) as Record<string, unknown> | undefined)?.[field.key];
+  return typeof given === 'number' ? shown(given, field!) as number : null;
+}
+
 function lateralLoads(out: SeniorItem[]): void {
   const loaded = new Set(modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? -1));
   const cases = (type: string) => modelStore.model.loadCases.filter((c) => c.type === type && loaded.has(c.id));
@@ -95,12 +104,12 @@ function lateralLoads(out: SeniorItem[]): void {
     return;
   }
   // What the generator wrote them from: the wind speed and zone it saved, the base shear of the plan.
-  const speed = regulationsStore.binding('wind').settings?.basicSpeed;
+  const speed = windSpeedOf(regulationsStore.binding('wind'));
   const zone = regulationsStore.binding('seismic').settings?.zone;
   const v0 = (modelStore.model.designData?.loadBasis as { factors?: { baseShear?: { value?: number } } } | undefined)?.factors?.baseShear?.value;
   const parts = [
-    wind.length ? (typeof speed === 'number' ? tpn('senior.lateralWind', wind.length, { v: fmt(speed, 0) }) : tpn('senior.lateralWindCases', wind.length)) : null,
-    quake.length && typeof zone === 'number' && typeof v0 === 'number' ? tp('senior.lateralSeismic', { zone, v0: fmt(v0, 1) }) : null,
+    wind.length ? (speed !== null ? tpn('senior.lateralWind', wind.length, { v: fmt(speed, 0) }) : tpn('senior.lateralWindCases', wind.length)) : null,
+    quake.length && typeof v0 === 'number' ? (typeof zone === 'number' ? tp('senior.lateralSeismic', { zone, v0: fmt(v0, 1) }) : tp('senior.lateralSeismicShear', { v0: fmt(v0, 1) })) : null,
   ].filter(Boolean);
   out.push({ key: 'lateral', status: 'ok', title: t('senior.lateralOk'), ...(parts.length ? { detail: parts.join(' · ') } : {}) });
 }

@@ -2,8 +2,9 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { parseShed, buildGenerated, generatedName } from '../capabilities/parametric';
 import { placeGenerated } from '../generated-place';
 import { shedLoadPlan, symmetric } from '../shed-loads';
-import { loadCodeFor } from '../../codes/families';
-import { parseSite } from '../site';
+import { parseSite, siteCodesOf, siteInput } from '../site';
+import { loadCodesAt } from '../site/project-codes';
+import { defaultRegulations } from '../../codes/roles';
 import { generatedAssumptions, generatedWithEdits } from '../assumptions';
 import { setLocale } from '../../i18n';
 import { withHandEdits } from '../conversation';
@@ -273,13 +274,21 @@ describe('a shed as it is built', () => {
   });
 });
 
+const HOME = defaultRegulations();
+const siteOf = (v: unknown) => parseSite(v, siteCodesOf(HOME));
+
 describe('the site of a tool call', () => {
   it('takes the place and the codes\' values, with defaults where the codes have one', () => {
-    expect(parseSite(NEUQUEN)).toEqual({ place: 'Neuquén, Neuquén', windSpeed: 48, exposure: 'C', enclosure: 'enclosed', altitudeM: 0, seismicZone: 2, siteClass: 'SD', group: 'B' });
-    expect(parseSite(undefined)).toBeUndefined();
-    expect(() => parseSite({ ...NEUQUEN, seismic_zone: 5 })).toThrow(/seismic_zone/);
-    expect(() => parseSite({ ...NEUQUEN, wind_speed_m_s: 150 })).toThrow(/wind_speed_m_s/);
-    expect(() => parseSite({ ...NEUQUEN, place: ' ' })).toThrow(/place/);
+    expect(siteOf(NEUQUEN)).toEqual({
+      place: 'Neuquén, Neuquén', enclosure: 'enclosed', codes: {
+        'cirsoc102-2025': { basicSpeed: 48, exposure: 'C', siteAltitudeM: 0 }, 'cirsoc104-2005': { pg: 0 }, 'inpres103-2018': { zone: 2, site: 'SD', destinationGroup: 'B' },
+      },
+    });
+    expect(siteOf(undefined)).toBeUndefined();
+    expect(() => siteOf({ ...NEUQUEN, seismic_zone: 5 })).toThrow(/seismic_zone/);
+    expect(() => siteOf({ ...NEUQUEN, wind_speed_m_s: 150 })).toThrow(/wind_speed_m_s/);
+    expect(() => siteOf({ ...NEUQUEN, wind_speed_m_s: undefined })).toThrow(/wind_speed_m_s is required/);
+    expect(() => siteOf({ ...NEUQUEN, place: ' ' })).toThrow(/place/);
   });
 
   it('shows the draft\'s values in the reader\'s decimals', async () => {
@@ -288,7 +297,7 @@ describe('the site of a tool call', () => {
       const { spec } = parseShed({ ...SHED, site: { ...NEUQUEN, wind_speed_m_s: 47.5 } });
       const rows = new Map(generatedAssumptions(spec, '', 'F-24').map((a) => [a.key, a.value]));
       expect(rows.get('dead')).toBe('0,25 kN/m²');
-      expect(rows.get('windSite')).toContain('V = 47,5 m/s');
+      expect(rows.get('windSite')).toContain('velocidad del viento 47,5 m/s');
     } finally {
       await setLocale('en');
     }
@@ -296,9 +305,9 @@ describe('the site of a tool call', () => {
 
   it('keeps a wind speed or a zone the person changed by hand, for the draft and for the AI', () => {
     const { spec } = parseShed({ ...SHED, site: NEUQUEN });
-    const edited = generatedWithEdits(spec, { windSpeed: 51, seismicZone: 3.4 });
-    expect(edited.site).toMatchObject({ windSpeed: 51, seismicZone: 3 });
-    const call = withHandEdits({ name: 'create_shed', input: { ...SHED, site: NEUQUEN } }, edited as never, ['windSpeed', 'seismicZone']);
+    const edited = generatedWithEdits(spec, { 'site.wind_speed_m_s': 51, 'site.seismic_zone': 3.4 });
+    expect(siteInput(edited.site!)).toMatchObject({ wind_speed_m_s: 51, seismic_zone: 3 });
+    const call = withHandEdits({ name: 'create_shed', input: { ...SHED, site: NEUQUEN } }, edited as never, ['site.wind_speed_m_s', 'site.seismic_zone']);
     expect(call.input.site).toMatchObject({ wind_speed_m_s: 51, seismic_zone: 3, place: 'Neuquén, Neuquén' });
   });
 });
@@ -389,13 +398,15 @@ describe('an overhead crane\'s loads', () => {
     place({ ...CRANE, site: NEUQUEN });
     const ids = craneIds();
     const wind = new Set(casesOf('W').map((c) => c.id)), quake = new Set(casesOf('E').map((c) => c.id));
+    const site = siteOf(NEUQUEN);
     const beside = (set: Set<number>) => modelStore.model.combinations.filter((k) => k.factors.some((f) => ids.has(f.caseId)) && k.factors.some((f) => set.has(f.caseId)));
     expect(beside(wind).length).toBeGreaterThan(0);
     expect(beside(quake).length).toBeGreaterThan(0);
     for (const k of [...beside(wind), ...beside(quake)]) expect(Math.abs(k.factors.find((f) => ids.has(f.caseId))!.factor)).toBe(1);
     const runwayIds = new Set([...modelStore.elements.values()].filter((e) => modelStore.sections.get(e.sectionId)?.name?.startsWith('IPE 400')).map((e) => e.id));
     const model = { nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, materials: modelStore.materials };
-    const base = { model: model as never, roleOf: (id: number) => (runwayIds.has(id) ? 'craneBeam' : undefined), clearHeight: 8, dead: 0, live: 0, site: parseSite(NEUQUEN), basis: loadCodeFor('cirsoc101-2025-basis') as never };
+    const purlins = new Set(modelStore.loads.filter((l) => l.type !== 'nodal3d' && (l.data as unknown as { caseId?: number }).caseId === casesOf('Lr')[0]!.id).map((l) => (l.data as unknown as { elementId: number }).elementId));
+    const base = { model: model as never, roleOf: (id: number) => (runwayIds.has(id) ? 'craneBeam' : purlins.has(id) ? 'purlin' : undefined), clearHeight: 8, dead: 0, live: 0, site, codes: loadCodesAt(HOME, site) };
     const crane = { capacityT: 10, wheelLoadKn: 80, trolleyT: 2, leastWheelLoadKn: 25 };
     const without = shedLoadPlan(base).factors.seismicWeight!.value;
     const withCrane = shedLoadPlan({ ...base, crane, craneLayout: { spanM: 12, railHeightM: 6.5 } });
@@ -429,7 +440,7 @@ describe('an overhead crane\'s loads', () => {
     const plan = (flip: boolean) => {
       const elements = new Map([...modelStore.elements].map(([id, e]) => [id, flip && runwayIds.has(id) ? { ...e, nodeI: e.nodeJ, nodeJ: e.nodeI } : e]));
       const model = { nodes: modelStore.nodes, elements, sections: modelStore.sections, materials: modelStore.materials };
-      const p = shedLoadPlan({ model: model as never, roleOf: (id) => (runwayIds.has(id) ? 'craneBeam' : undefined), clearHeight: 8, dead: 0, live: 0, basis: loadCodeFor('cirsoc101-2025-basis') as never, crane: { capacityT: 10, wheelLoadKn: 80, trolleyT: 2 }, craneLayout: { spanM: 12, railHeightM: 6.5 } });
+      const p = shedLoadPlan({ model: model as never, roleOf: (id) => (runwayIds.has(id) ? 'craneBeam' : undefined), clearHeight: 8, dead: 0, live: 0, codes: loadCodesAt(HOME, undefined), crane: { capacityT: 10, wheelLoadKn: 80, trolleyT: 2 }, craneLayout: { spanM: 12, railHeightM: 6.5 } });
       return [
         ...p.distributed.filter((d) => runwayIds.has(d.elementId)).map((d) => {
           const e = elements.get(d.elementId)!, ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;

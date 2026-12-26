@@ -32,12 +32,13 @@ describe('a part the AI leaves joined to nothing supported', () => {
 
   it('is refused in an edit, but a part already loose before it is not the AI\'s', () => {
     const current = (outcomeFromToolCall('create_model', portal) as { snapshot: Record<string, unknown> }).snapshot;
-    const runway = { add_nodes: [{ id: 5, x: 0.5, y: 0, z: 4.5 }, { id: 6, x: 0.5, y: 6, z: 4.5 }], add_elements: [{ id: 4, type: 'frame', nodeI: 5, nodeJ: 6, sectionId: 1, materialId: 1 }], interpretation: 'runway' };
+    const member = (from: unknown, to: unknown, type = 'frame') => ({ changes: [{ do: 'add', what: 'member', data: { from, to, type, section: 'IPE 300' } }], interpretation: 'x' });
+    const runway = member([0.5, 0, 4.5], [0.5, 6, 4.5]);
     expect(() => outcomeFromToolCall('edit_model', runway, current)).toThrow(/nodes 5, 6/);
-    const seated = { add_nodes: [{ id: 5, x: 0, y: 6, z: 6 }], add_elements: [{ id: 4, type: 'frame', nodeI: 2, nodeJ: 5, sectionId: 1, materialId: 1 }], interpretation: 'tie' };
+    const seated = member([0, 0, 6], [0, 6, 6]);
     expect(outcomeFromToolCall('edit_model', seated, current)?.kind).toBe('snapshot');
     const already = { ...current, nodes: [...(current.nodes as unknown[]), [9, { id: 9, x: 3, y: 3, z: 3 }], [10, { id: 10, x: 4, y: 3, z: 3 }]], elements: [...(current.elements as unknown[]), [9, { id: 9, type: 'frame', nodeI: 9, nodeJ: 10, sectionId: 1, materialId: 1 }]] };
-    const brace = { add_elements: [{ id: 10, type: 'truss', nodeI: 1, nodeJ: 3, sectionId: 1, materialId: 1 }], interpretation: 'brace' };
+    const brace = member(1, 3, 'truss');
     expect(outcomeFromToolCall('edit_model', brace, already)?.kind).toBe('snapshot');
   });
 

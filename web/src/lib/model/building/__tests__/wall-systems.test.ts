@@ -84,6 +84,24 @@ describe('a wall\'s system', () => {
     expect(deadLineLoad()).toBeCloseTo(0, 9);
   });
 
+  it('a beam under half of it does not carry it: refused, it stays load-bearing masonry, none of its weight dropped', () => {
+    frame();
+    placeBeamOnPlan({ a: { x: 2, y: 0 }, b: { x: 2, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const r = placeWallOnPlan({ a: { x: 2, y: 1 }, b: { x: 2, y: 3 }, thickness: 0.12, levels, levelFrom: 'N1', levelTo: 'N2', materialId: 1, meshSize: 0.5, typology: 'partition' });
+    expect(r.system).toBe('noSupport');
+    expect(wallState(wallGroup().id)!.typology).toBe('masonry');
+    expect(deadLineLoad()).toBeCloseTo(0, 9);
+  });
+
+  it('with a slab under it too, a beam under half of it gives way to the slab, which takes all of it', () => {
+    frame();
+    placeBeamOnPlan({ a: { x: 2, y: 0 }, b: { x: 2, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    placeSlabOnPlan({ corners: corners.map(([x, y]) => ({ x, y })), level: levels[1]!, thickness: 0.15, materialId: 1 });
+    placeWallOnPlan({ a: { x: 2, y: 1 }, b: { x: 2, y: 3 }, thickness: 0.12, levels, levelFrom: 'N1', levelTo: 'N2', materialId: 1, meshSize: 0.5, typology: 'partition' });
+    expect(wallState(wallGroup().id)!.carried?.on).toBe('slab');
+    expect(deadLineLoad()).toBeCloseTo(0, 9);
+  });
+
   it('with nothing under it, a partition is refused and stays load-bearing masonry', () => {
     frame();
     const r = placeWallOnPlan({ a: { x: 2, y: 1 }, b: { x: 2, y: 3 }, thickness: 0.12, levels, levelFrom: 'N1', levelTo: 'N2', materialId: 1, meshSize: 0.5, typology: 'partition' });

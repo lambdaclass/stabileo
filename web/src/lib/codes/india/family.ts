@@ -7,6 +7,7 @@ import { IN_ADAPTER, SEISMIC_DEFAULTS, WIND_DEFAULTS } from './inputs';
 import { planIsWind } from './is-wind';
 import { isLiveInMass, planIsSeismic } from './is-seismic';
 import { IS_875_2 } from './refs';
+import { isLowRise } from './low-rise';
 
 export const IS_BASIS: CombinationCode = {
   family: 'india', edition: '2000', adapterId: IN_ADAPTER.basis, role: 'basis', title: 'IS 456 / IS 800', sections: { combinations: 'Table 18 · Table 4' },
@@ -37,6 +38,7 @@ export const IS_LOADS: ImposedLoadCode = {
 export const IS_WIND: WindCode = {
   family: 'india', edition: '2015', adapterId: IN_ADAPTER.wind, role: 'wind', title: 'IS 875 (Part 3)', sections: { wind: '7.2 · Table 5' },
   plan: (input, levels, sink) => planIsWind(input, levels, sink),
+  lowRise: isLowRise,
   defaults: { basicSpeed: 39, exposure: String(WIND_DEFAULTS.terrain), enclosure: 'enclosed' },
 };
 

@@ -17,13 +17,15 @@ import type { Tool, SelectMode, ElementColorMode } from './ui.svelte';
 import type { ViewportPresentation3D } from '../geometry/coordinate-system';
 import { t, isDefaultName } from '../i18n';
 import { hydrateProjectProvenance } from './project-provenance';
-import { seedProStarterLibrary } from '../pro/pro-starter-library';
+import { correctMisreportedCountry, seedProStarterLibrary } from '../pro/pro-starter-library';
+import { countryCheckDue } from './working-country';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
 import { viewBase, type ViewBase } from './view-base.svelte';
 import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
+import { viewBeforeDraft } from '../ai/draft-view';
 import { bridgeUi, type BridgeTabState } from './bridge.svelte';
 import { planReading } from '../plan-reading/store.svelte';
 import type { PlanReading } from '../plan-reading/types';
@@ -124,6 +126,19 @@ export interface TabState {
   modeLocked?: boolean;
 }
 
+/** What a store that keeps something per tab is told, so tabs need not know it. */
+export interface TabListener {
+  /** The tab on screen is about to be kept and left; its model is still the one on hand. */
+  leave(): void;
+  /** The tab left is kept: what a new tab inherits can be set. */
+  inherit(): void;
+  /** A tab kept is on screen again, with its model restored. */
+  arrive(): void;
+  close(id: string): void;
+  /** Every tab gives way to those of a saved session. */
+  replace(): void;
+}
+
 let tabIdCounter = 0;
 function generateTabId(): string {
   return `tab-${Date.now()}-${++tabIdCounter}`;
@@ -134,6 +149,12 @@ function createTabManager() {
   let activeTabId = $state<string | null>(null);
   // A run that rewrites the active model across awaits (sizing, comparing options) holds the tab.
   let holds = $state(0);
+
+  /** Tabs of a session saved before the country was read right, until each is opened. */
+  let unreadCountry = new Set<string>();
+
+  const listeners: TabListener[] = [];
+  const tell = (event: 'leave' | 'inherit' | 'arrive' | 'replace') => { for (const l of listeners) l[event](); };
 
   // AbortController to cancel pending deferred operations (solve, DSM) on rapid tab switches
   let pendingAbort: AbortController | null = null;
@@ -221,6 +242,7 @@ function createTabManager() {
       },
       bridge: bridgeUi.capture(),
       ...(__PUBLIC_FEATURES__.planReading ? { planReading: planReading.capture() } : {}),
+      ...viewBeforeDraft(),
     };
   }
 
@@ -262,6 +284,7 @@ function createTabManager() {
       // Restore model
       modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
       modelStore.announceNewProject();
+      if (unreadCountry.delete(state.id)) correctMisreportedCountry();
       // Each tab is its own project, so its emission list and hand-edit set travel with it.
       // Not done by `restore()`, which is also the undo path — see project-provenance.ts.
       hydrateProjectProvenance(state.modelSnapshot);
@@ -389,6 +412,11 @@ function createTabManager() {
     get isTabSwitching() { return _tabSwitching; },
     get activeTabHeld() { return holds > 0; },
 
+    listen(listener: TabListener): void { listeners.push(listener); },
+
+    /** The solve that would bring back the results a tab had when it was left: not wanted once its model is about to change. */
+    dropRestoredSolve(): void { pendingAbort?.abort(); },
+
     /** Keeps the screen on this tab until the returned release runs. */
     holdActiveTab(): () => void {
       holds++;
@@ -464,6 +492,7 @@ function createTabManager() {
     /** Create a new empty tab, inheriting visualization settings from current tab */
     createTab(): void {
       if (holds > 0) return;
+      tell('leave');
       const announce = draftsLeftBehind();
       // Save current tab state first
       if (activeTabId) {
@@ -474,6 +503,8 @@ function createTabManager() {
           tabs = updated;
         }
       }
+
+      tell('inherit');
 
       // Create new tab with empty model but inherited viz settings
       const id = generateTabId();
@@ -558,6 +589,7 @@ function createTabManager() {
       if (id === activeTabId || holds > 0) return;
       const target = tabs.find(t => t.id === id);
       if (!target) return;
+      tell('leave');
 
       // Set switching flag to suppress liveCalc $effect during restore
       _tabSwitching = true;
@@ -577,6 +609,7 @@ function createTabManager() {
       // Re-find target from the updated array (in case it was the same reference)
       const freshTarget = tabs.find(t => t.id === id)!;
       restoreState(freshTarget);
+      tell('arrive');
       announce();
 
       // Clear switching flag after microtask so $effects see the final state
@@ -598,6 +631,8 @@ function createTabManager() {
       if (idx === -1) return;
 
       const wasActive = id === activeTabId;
+      if (wasActive) tell('leave');
+      for (const l of listeners) l.close(id);
       tabs = tabs.filter(t => t.id !== id);
 
       if (wasActive) {
@@ -606,6 +641,7 @@ function createTabManager() {
         const newIdx = Math.min(idx, tabs.length - 1);
         activeTabId = tabs[newIdx].id;
         restoreState(tabs[newIdx]);
+        tell('arrive');
         queueMicrotask(() => { _tabSwitching = false; });
       }
     },
@@ -672,6 +708,7 @@ function createTabManager() {
     openCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode']): void {
       if (holds > 0) return;
       _tabSwitching = true;
+      tell('leave');
       const base = captureCurrentState();
       const updated = [...tabs];
       const idx = updated.findIndex((tab) => tab.id === activeTabId);
@@ -741,6 +778,9 @@ function createTabManager() {
     /** Restore a full session (all tabs) from a saved file */
     restoreSession(savedTabs: TabState[], savedActiveId: string): void {
       if (savedTabs.length === 0) return;
+      tell('leave');
+      tell('replace');
+      unreadCountry = new Set(countryCheckDue() ? savedTabs.map((tab) => tab.id) : []);
       tabs = savedTabs;
       // Activate the tab that was active when session was saved
       const targetId = savedTabs.find(t => t.id === savedActiveId) ? savedActiveId : savedTabs[0].id;

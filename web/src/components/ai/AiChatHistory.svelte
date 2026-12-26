@@ -3,12 +3,12 @@
   import { t, i18n } from '../../lib/i18n';
   import { forgetChat, storedChats, type SavedChat } from '../../lib/ai/chat-archive';
 
-  let { current, onResume, onBack }: { current: string; onResume: (c: SavedChat) => void; onBack: () => void } = $props();
+  let { open, onResume, onBack }: { /** The conversations on screen in some tab: not offered to a second one. */ open: string[]; onResume: (c: SavedChat) => void; onBack: () => void } = $props();
 
   let chats = $state.raw<SavedChat[] | null>(null);
 
   onMount(() => {
-    void storedChats().then((all) => { chats = all.filter((c) => c.id !== current); }).catch(() => { chats = []; });
+    void storedChats().then((all) => { chats = all.filter((c) => !open.includes(c.id)); }).catch(() => { chats = []; });
   });
 
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
@@ -92,4 +92,12 @@
   }
   .chats-forget:hover { color: var(--st-text); }
   .chats-open:focus-visible, .chats-forget:focus-visible, .chats-back:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
+  @media (max-width: 767px) {
+    .chats-back { min-height: 44px; padding: 0 8px 0 0; font-size: 0.88rem; }
+    .chats-note, .chats-empty { font-size: 0.8rem; }
+    .chats-open { min-height: 52px; justify-content: center; }
+    .chats-title { font-size: 0.88rem; }
+    .chats-when { font-size: 0.76rem; }
+    .chats-forget { width: 48px; font-size: 1.3rem; }
+  }
 </style>
