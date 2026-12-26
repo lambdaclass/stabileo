@@ -126,7 +126,7 @@
             </ul>
           {/if}
           {#if shared(impact)}<p class="del-note" data-testid="delete-account-shared">{t('account.delete.shared')}</p>{/if}
-          {#if impact.warnings.includes('subscription_ends_now')}<p class="del-note" data-testid="delete-account-subscription">{t('account.delete.subscription')}</p>{/if}
+          {#if impact.warnings.some((code) => code === 'subscription_ends_now')}<p class="del-note" data-testid="delete-account-subscription">{t('account.delete.subscription')}</p>{/if}
           {#if impact.reviews.includes('ai_purchases')}<p class="del-note" data-testid="delete-account-purchases">{t('account.delete.purchases')}</p>{/if}
           {#if impact.blockers.length}
             <p class="del-error" role="alert" data-testid="delete-account-blocked">{t('account.delete.blocked')}</p>
