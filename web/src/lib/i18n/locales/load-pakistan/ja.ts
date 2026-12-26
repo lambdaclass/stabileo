@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s、Ke = {ke}。",
   "loads.pk.wind.blocked.speed": "山地または峡谷の敷地では、基本風速 V を敷地固有のデータから求める必要があります（1609.3 節）。",
   "loads.pk.wind.blocked.kzt": "Kzt は 1 未満になりません（ASCE 7-16 26.8 節）。",
+  "loads.pk.wind.blocked.elevation": "地盤の標高は 0 から {max} m です。",
   "loads.pk.wind.unsupported.otherStructure": "この計画は BCP の風を建物に作用させます：その他の構造物は ASCE 7-16 第 29 章の風力係数を用います。",
   "loads.pk.wind.derivation.interior": "パキスタン内陸部：V = 100 mph = {v} m/s（1609.3 節）。",
   "loads.pk.wind.derivation.coast": "沿岸部：V = 120 mph = {v} m/s（1609.3 節）。",

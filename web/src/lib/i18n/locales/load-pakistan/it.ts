@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Un sito di montagna o di gola ha bisogno della velocità base del vento V da dati specifici del sito (Sez. 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt non è minore di 1 (ASCE 7-16 Sez. 26.8).",
+  "loads.pk.wind.blocked.elevation": "La quota del terreno va da 0 a {max} m.",
   "loads.pk.wind.unsupported.otherStructure": "Questo piano genera il vento del BCP sugli edifici: le altre strutture prendono i coefficienti di forza del Capitolo 29 di ASCE 7-16.",
   "loads.pk.wind.derivation.interior": "Interno del Pakistan: V = 100 mph = {v} m/s (Sez. 1609.3).",
   "loads.pk.wind.derivation.coast": "Costa: V = 120 mph = {v} m/s (Sez. 1609.3).",

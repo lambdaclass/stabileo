@@ -120,6 +120,11 @@ describe('the BCP family plans a frame', () => {
     expect(p.combinations.every((c) => c.origin?.family === 'pakistan')).toBe(true);
     expect(p.refs.some((r) => /^(inpres|cirsoc)/.test(String(r.regulation)))).toBe(false);
   });
+  it('Section 12.7.2: the storage share is of the floors; the live load of a roof under maintenance stays out of W', () => {
+    const w = (occupancyKey: string, storeys: number) => buildLoadPlan(planInput('pakistan', { occupancyKey, model: frame(storeys, 3), roof: { use: 'maintenance', dead: 1, slopeDeg: 0 }, seismic: SEISMIC_ON(false), codeInputs: seismic() })).factors.seismicWeight!.value;
+    expect(w('pk_warehouseLight', 1)).toBeCloseTo(w('pk_offices', 1), 9);
+    expect(w('pk_warehouseLight', 2)).toBeGreaterThan(w('pk_offices', 2) + 1);
+  });
   it('ASCE 7-16 Section 11.4.8: on D with S1 ≥ 0.2 a long period takes 1.5 times Eq. 12.8-3; on E beyond Ts it is refused', () => {
     const tall = (over: object) => buildLoadPlan(planInput('pakistan', { model: frame(20, 8, 3), seismic: SEISMIC_ON(false), codeInputs: seismic({ ss: 1.0, s1: 0.4, ...over }) }));
     const d = tall({ siteClass: 'D' });
@@ -163,6 +168,9 @@ describe('the BCP shed path and the planner refuse what they cannot read', () =>
     expect(blocked({ exposure: 'A' })).toEqual(['loadPlan.blocked.invalidCodeInput']);
     expect(blocked({ speedRegion: 'mountain' })).toEqual(['loadPlan.blocked.invalidCodeInput']);
     expect(blocked({ kzt: 0.9 })).toEqual(['loads.pk.wind.blocked.kzt']);
+    expect(blocked({ groundElevationM: -5 })).toEqual(['loads.pk.wind.blocked.elevation']);
+    expect(blocked({ groundElevationM: 16800 })).toEqual(['loads.pk.wind.blocked.elevation']);
+    expect(blocked({ groundElevationM: 1680 })).toEqual([]);
     expect(blocked({})).toEqual([]);
     expect(windInputRefusal({ speedRegion: 'site' })?.key).toBe('loads.pk.wind.blocked.speed');
   });

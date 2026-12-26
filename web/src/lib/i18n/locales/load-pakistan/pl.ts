@@ -51,6 +51,7 @@ const messages: Translations = {
   "loads.pk.wind.preview": "V = {v} m/s, Ke = {ke}.",
   "loads.pk.wind.blocked.speed": "Lokalizacja w górach lub w wąwozie wymaga podstawowej prędkości wiatru V z danych lokalnych (rozdz. 1609.3).",
   "loads.pk.wind.blocked.kzt": "Kzt nie jest mniejsze od 1 (ASCE 7-16 rozdz. 26.8).",
+  "loads.pk.wind.blocked.elevation": "Wysokość terenu mieści się od 0 do {max} m.",
   "loads.pk.wind.unsupported.otherStructure": "Ten plan generuje wiatr BCP na budynkach: inne konstrukcje przyjmują współczynniki siły z rozdziału 29 ASCE 7-16.",
   "loads.pk.wind.derivation.interior": "Pakistan, głąb kraju: V = 100 mph = {v} m/s (rozdz. 1609.3).",
   "loads.pk.wind.derivation.coast": "Wybrzeże: V = 120 mph = {v} m/s (rozdz. 1609.3).",
