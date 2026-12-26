@@ -208,11 +208,11 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'bnbc2020-basis', role: 'basis', edition: '2020', nameKey: 'regulations.name.bnbc', family: 'bangladesh', ...foreignLoadStatus(false) },
   { adapterId: 'bnbc2020-loads', role: 'loads', edition: '2020', nameKey: 'regulations.name.bnbcLoads', family: 'bangladesh', ...foreignLoadStatus(true) },
   { adapterId: 'bnbc2020-wind', role: 'wind', edition: '2020', nameKey: 'regulations.name.bnbcWind', family: 'bangladesh', ...foreignLoadStatus(true) },
-  { adapterId: 'bnbc2020-seismic', role: 'seismic', edition: '2020', nameKey: 'regulations.name.bnbcSeismic', family: 'bangladesh', ...foreignLoadStatus(true) },
+  { adapterId: 'bnbc2020-seismic', role: 'seismic', edition: '2020', nameKey: 'regulations.name.bnbcSeismic', family: 'bangladesh', ...foreignLoadStatus(true, true) },
   { adapterId: 'bcp2021-basis', role: 'basis', edition: '2021', nameKey: 'regulations.name.bcp', family: 'pakistan', ...foreignLoadStatus(false) },
   { adapterId: 'bcp2021-loads', role: 'loads', edition: '2021', nameKey: 'regulations.name.bcpLoads', family: 'pakistan', ...foreignLoadStatus(true) },
   { adapterId: 'bcp2021-wind', role: 'wind', edition: '2021', nameKey: 'regulations.name.bcpWind', family: 'pakistan', ...foreignLoadStatus(true) },
-  { adapterId: 'bcp2021-seismic', role: 'seismic', edition: '2021', nameKey: 'regulations.name.bcpSeismic', family: 'pakistan', ...foreignLoadStatus(true) },
+  { adapterId: 'bcp2021-seismic', role: 'seismic', edition: '2021', nameKey: 'regulations.name.bcpSeismic', family: 'pakistan', ...foreignLoadStatus(true, true) },
 ];
 
 /**
