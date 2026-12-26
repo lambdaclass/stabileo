@@ -21,6 +21,11 @@ export const SHED_SEISMIC_SYSTEMS: Readonly<Record<string, ReadonlyArray<Readonl
     { system: 'steelOmf', systemY: 'steelOcbf', structure: 'framesWithCores' }, { system: 'steelImf', systemY: 'steelScbf', structure: 'framesWithCores' },
     { system: 'steelScbf', systemY: 'steelScbf', structure: 'framesWithCores' },
   ],
+  'bcp2021-seismic': ['steelNotDetailed', 'steelOMF', 'steelOCBF', 'steelIMF', 'steelSCBF', 'steelSMF'].map((systemKey) => ({ systemKey, systemKeyY: systemKey === 'steelOMF' || systemKey === 'steelIMF' || systemKey === 'steelSMF' ? 'steelSCBF' : systemKey, periodKey: 'other' })),
+  'bnbc2020-seismic': [
+    { system: 'G', systemY: 'G', structure: 'other' }, { system: 'C3', systemY: 'B4', structure: 'other' },
+    { system: 'C2', systemY: 'B3', structure: 'other' }, { system: 'C1', systemY: 'B3', structure: 'other' },
+  ],
 };
 
 export const COMPONENT_SHARE = 0.3;
@@ -115,6 +120,8 @@ export const seismicCodeOf = (codes: ProjectLoadCodes): SeismicCode | undefined 
 const SYSTEM_LABELS: Readonly<Record<string, string>> = {
   'asce7-22-seismic': 'loads.asce7.system.', 'nec15-seismic': 'loads.nec.seismic.system.', 'nbr15421-seismic': 'loads.nbr.seismic.system.',
   'is1893-seismic': 'loads.is.seismic.system.', 'nsr10-seismic': 'loads.nsr.seismic.system.', 'e030-seismic': 'loads.pe.seismic.system.',
+  'bnbc2020-seismic': 'loads.bd.seismic.system.',
+  'bcp2021-seismic': 'loads.asce7.system.',
 };
 
 /** The system the forces were reduced for, across and along, as its code names it. */

@@ -34,7 +34,7 @@ function profileCounts(): Map<string, number> {
 
 describe('the regions the picker ships', () => {
   it('covers each region once', () => {
-    expect(DESIGN_CODES.map((c) => c.region).sort()).toEqual(['AR', 'AU', 'BR', 'CN', 'EU', 'IN', 'JP', 'US']);
+    expect(DESIGN_CODES.map((c) => c.region).sort()).toEqual(['AR', 'AU', 'BD', 'BR', 'CL', 'CN', 'EC', 'EU', 'IN', 'JP', 'MX', 'US', 'VN']);
   });
 
   for (const code of DESIGN_CODES) {

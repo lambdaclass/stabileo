@@ -8,7 +8,8 @@ import type { LoadFamilyChoice } from '../codes/families/stacks';
  * states, which is what the design reads, and none of the tensile or elongation values its standard
  * gives, until that text is read.
  */
-export type RebarRegion = 'AR' | 'IN' | 'US' | 'EU' | 'GB' | 'TR' | 'CN' | 'BR' | 'JP' | 'CL' | 'AU' | 'CA' | 'KR' | 'RU';
+export type RebarRegion = 'AR' | 'IN' | 'US' | 'EU' | 'GB' | 'TR' | 'CN' | 'BR' | 'JP' | 'CL' | 'AU' | 'CA' | 'KR' | 'RU' | 'BD'
+  | 'PK' | 'MX' | 'PE' | 'CO' | 'EC' | 'NG' | 'PH' | 'ID' | 'EG' | 'VN';
 
 export interface ReinforcingSteel {
   name: string;
@@ -62,15 +63,15 @@ export const REINFORCING_STEELS: readonly ReinforcingSteel[] = [
   fe('Fe 550', 550, 585, 1.06, 10),
   fe('Fe 550D', 550, 600, 1.08, 14.5, 5),
   fe('Fe 600', 600, 660, 1.06, 10),
-  typical('A615 Gr 280', 'ASTM A615/A615M', 'US', 280),
-  typical('A615 Gr 420', 'ASTM A615/A615M', 'US', 420),
+  typical('A615 Gr 280', 'ASTM A615/A615M', 'US', 280, 'bar', ['PK']),
+  typical('A615 Gr 420', 'ASTM A615/A615M; NTP 341.031 Gr 420', 'US', 420, 'bar', ['PK', 'PE']),
   typical('A615 Gr 520', 'ASTM A615/A615M', 'US', 520),
   typical('A615 Gr 550', 'ASTM A615/A615M', 'US', 550),
-  typical('A706 Gr 420', 'ASTM A706/A706M', 'US', 420),
+  typical('A706 Gr 420', 'ASTM A706/A706M; NTP 339.186, NTC 2289, NTE INEN 2167', 'US', 420, 'bar', ['PK', 'PE', 'CO', 'EC']),
   typical('A706 Gr 550', 'ASTM A706/A706M', 'US', 550),
   typical('B500A', 'EN 1992-1-1 Annex C class A; BS 4449, DIN 488 and other national standards', 'EU', 500, 'bar', ['GB']),
-  typical('B500B', 'EN 1992-1-1 Annex C class B; BS 4449, DIN 488 and other national standards', 'EU', 500, 'bar', ['GB']),
-  typical('B500C', 'EN 1992-1-1 Annex C class C; BS 4449, DIN 488, TS 708 and other national standards', 'EU', 500, 'bar', ['GB', 'TR']),
+  typical('B500B', 'EN 1992-1-1 Annex C class B; BS 4449, DIN 488 and other national standards', 'EU', 500, 'bar', ['GB', 'NG']),
+  typical('B500C', 'EN 1992-1-1 Annex C class C; BS 4449, DIN 488, TS 708 and other national standards', 'EU', 500, 'bar', ['GB', 'TR', 'NG']),
   typical('B420C', 'TS 708:2016', 'TR', 420),
   typical('HRB400', 'GB 1499.2-2024', 'CN', 400),
   typical('HRB400E', 'GB 1499.2-2024', 'CN', 400),
@@ -79,10 +80,10 @@ export const REINFORCING_STEELS: readonly ReinforcingSteel[] = [
   typical('CA-25', 'ABNT NBR 7480', 'BR', 250),
   typical('CA-50', 'ABNT NBR 7480', 'BR', 500),
   typical('CA-60', 'ABNT NBR 7480', 'BR', 600, 'wire'),
-  typical('SD295', 'JIS G 3112', 'JP', 295),
+  typical('SD295', 'JIS G 3112', 'JP', 295, 'bar', ['VN']),
   typical('SD345', 'JIS G 3112', 'JP', 345),
-  typical('SD390', 'JIS G 3112', 'JP', 390),
-  typical('SD490', 'JIS G 3112', 'JP', 490),
+  typical('SD390', 'JIS G 3112', 'JP', 390, 'bar', ['VN']),
+  typical('SD490', 'JIS G 3112', 'JP', 490, 'bar', ['VN']),
   typical('A440-280H', 'NCh 204', 'CL', 280),
   typical('A630-420H', 'NCh 204', 'CL', 420),
   typical('D250N', 'AS/NZS 4671', 'AU', 250),
@@ -93,12 +94,31 @@ export const REINFORCING_STEELS: readonly ReinforcingSteel[] = [
   typical('SD500', 'KS D 3504', 'KR', 500),
   typical('А400', 'GOST 34028-2016', 'RU', 400),
   typical('А500С', 'GOST 34028-2016', 'RU', 500),
+  typical('B420DWR', 'ISO 6935-2 (BDS ISO 6935-2, ES 262-2)', 'BD', 420, 'bar', ['EG']),
+  typical('B500DWR', 'ISO 6935-2 (BDS ISO 6935-2, ES 262-2)', 'BD', 500, 'bar', ['EG']),
+  typical('B500CWR', 'ISO 6935-2 (BDS ISO 6935-2, ES 262-2)', 'BD', 500, 'bar', ['EG']),
+  typical('B600D-R', 'ISO 6935-2 (BDS ISO 6935-2, ES 262-2)', 'BD', 600, 'bar', ['EG']),
+  typical('Grado 42', 'NMX-B-506', 'MX', 412),
+  typical('Grado 52', 'NMX-B-506', 'MX', 510),
+  typical('Grade 280', 'PNS 49:2020', 'PH', 280),
+  typical('Grade 420', 'PNS 49:2020', 'PH', 420),
+  typical('Grade 420W', 'PNS 49:2020', 'PH', 420),
+  typical('Grade 550W', 'PNS 49:2020', 'PH', 550),
+  typical('BjTS 280', 'SNI 2052:2017', 'ID', 280),
+  typical('BjTS 420A', 'SNI 2052:2017', 'ID', 420),
+  typical('BjTS 420B', 'SNI 2052:2017', 'ID', 420),
+  typical('BjTS 520', 'SNI 2052:2017', 'ID', 520),
+  typical('BjTS 550', 'SNI 2052:2017', 'ID', 550),
+  typical('CB300-V', 'TCVN 1651-2:2018', 'VN', 300),
+  typical('CB400-V', 'TCVN 1651-2:2018', 'VN', 400),
+  typical('CB500-V', 'TCVN 1651-2:2018', 'VN', 500),
+  typical('CB600-V', 'TCVN 1651-2:2018', 'VN', 600),
 ];
 
 /** The bars a project's design data may name, the Argentine ones first as the app has always offered them. */
 export const REBAR_BARS: readonly ReinforcingSteel[] = REINFORCING_STEELS.filter((s) => s.form === 'bar');
 
-const REGIONS: ReadonlySet<string> = new Set<RebarRegion>(['AR', 'IN', 'US', 'EU', 'GB', 'TR', 'CN', 'BR', 'JP', 'CL', 'AU', 'CA', 'KR', 'RU']);
+const REGIONS: ReadonlySet<string> = new Set<RebarRegion>(['AR', 'IN', 'US', 'EU', 'GB', 'TR', 'CN', 'BR', 'JP', 'CL', 'AU', 'CA', 'KR', 'RU', 'BD', 'PK', 'MX', 'PE', 'CO', 'EC', 'NG', 'PH', 'ID', 'EG', 'VN']);
 
 export function rebarRegionOfFamily(family: LoadFamilyChoice | null): RebarRegion | undefined {
   const id = jurisdictionOfLoadFamily(family)?.id;

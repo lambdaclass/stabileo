@@ -8,6 +8,8 @@ import loadMexico from './load-mexico/fr';
 import loadIndia from './load-india/fr';
 import loadColombia from './load-colombia/fr';
 import loadPeru from './load-peru/fr';
+import loadBangladesh from './load-bangladesh/fr';
+import loadPakistan from './load-pakistan/fr';
 import type { Translations } from '../types';
 
 const fr: Translations = {
@@ -18,6 +20,8 @@ const fr: Translations = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.fr,
@@ -3636,6 +3640,11 @@ const fr: Translations = {
   'cat.region.IN': "Inde",
   'cat.region.JP': "Japon",
   'cat.region.CN': "Chine",
+  'cat.region.MX': "Mexique",
+  'cat.region.EC': "Équateur",
+  'cat.region.CL': "Chili",
+  'cat.region.BD': "Bangladesh",
+  'cat.region.VN': "Viêt Nam",
   'cat.geomApprox': 'contour approché',
   'cat.missing': 'Pas encore inclus',
   'cat.series.i-beam': 'I / H',

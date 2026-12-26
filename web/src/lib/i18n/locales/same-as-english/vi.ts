@@ -96,6 +96,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "caseDetails.notionalName",
   "caseDetails.reductionLo",
   "cat.region.AR",
+  "cat.region.MX",
+  "cat.region.EC",
+  "cat.region.CL",
+  "cat.region.BD",
   "cat.region.BR",
   "cat.series.i-beam",
   "cloud.modeBasic",
@@ -414,4 +418,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pe.seismic.derivation.period',
   'loads.pe.seismic.derivation.shear',
   'library.variant.pro-dome-schwedler',
+  'autoLoad.familyName.bangladesh',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.derivation.period',
 ];

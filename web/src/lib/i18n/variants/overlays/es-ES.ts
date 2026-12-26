@@ -26,6 +26,8 @@ const overlay: Record<string, string> = {
   "library.card.platea": "Losa de cimentación",
   "loads.asce7.occ.sidewalksTrucking": "Aceras, accesos vehiculares y patios con camiones",
   "loads.asce7.occ.storageAboveCeilings": "Depósito sobre falsos techos",
+  "loads.bd.occ.sidewalks": "Aceras, accesos vehiculares y patios con tránsito de camiones",
+  "loads.bd.occ.storageAboveCeilings": "Depósitos sobre falsos techos",
   "loads.dead.cielo_acustico": "Falso techo suspendido de placa acústica de fibra mineral, con estructura",
   "loads.dead.cielo_listones_acero": "Falso techo de listones de acero, con estructura",
   "loads.dead.cielo_pvc": "Falso techo de placas huecas de PVC rígido, con estructura",

@@ -7,6 +7,8 @@ import loadMexico from './load-mexico/ja';
 import loadIndia from './load-india/ja';
 import loadColombia from './load-colombia/ja';
 import loadPeru from './load-peru/ja';
+import loadBangladesh from './load-bangladesh/ja';
+import loadPakistan from './load-pakistan/ja';
 import type { Translations } from '../types';
 
 const ja: Translations = {
@@ -17,6 +19,8 @@ const ja: Translations = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "2次元解析では ABS または SRSS による荷重ケースの組合せは扱えません。これらの組合せには空間解析を使用してください。",
@@ -3820,6 +3824,11 @@ const ja: Translations = {
   'cat.region.IN': "インド",
   'cat.region.JP': "日本",
   'cat.region.CN': "中国",
+  'cat.region.MX': "メキシコ",
+  'cat.region.EC': "エクアドル",
+  'cat.region.CL': "チリ",
+  'cat.region.BD': "バングラデシュ",
+  'cat.region.VN': "ベトナム",
   'cat.geomApprox': "近似した輪郭",
   'cat.missing': "未収録",
   'cat.series.i-beam': "I / H",

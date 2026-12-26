@@ -7,6 +7,8 @@ import loadMexico from './load-mexico/it';
 import loadIndia from './load-india/it';
 import loadColombia from './load-colombia/it';
 import loadPeru from './load-peru/it';
+import loadBangladesh from './load-bangladesh/it';
+import loadPakistan from './load-pakistan/it';
 import type { Translations } from '../types';
 const it: Translations = {
   ...loadBasis,
@@ -16,6 +18,8 @@ const it: Translations = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "L’analisi 2D non combina i casi con ABS o SRSS. Usare un’analisi spaziale per queste combinazioni.",
@@ -4357,6 +4361,11 @@ const it: Translations = {
   'cat.region.IN': "India",
   'cat.region.JP': "Giappone",
   'cat.region.CN': "Cina",
+  'cat.region.MX': "Messico",
+  'cat.region.EC': "Ecuador",
+  'cat.region.CL': "Cile",
+  'cat.region.BD': "Bangladesh",
+  'cat.region.VN': "Vietnam",
   'cat.geomApprox': "contorno approssimato",
   'cat.missing': "Non ancora incluso",
   'cat.series.i-beam': "I / H",

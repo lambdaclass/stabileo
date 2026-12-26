@@ -2,6 +2,7 @@ import { CITY_SPEED } from '../../codes/india/is-wind';
 import { TOWNS } from '../../codes/india/is-spectrum';
 import { DEPARTMENTS as CO_DEPARTMENTS, municipalitiesOf } from '../../codes/colombia/nsr-municipios';
 import { DEPARTMENTS as PE_DEPARTMENTS, districtKey, districtsOf, provincesOf } from '../../codes/peru/e030-districts';
+import { seismicPlaces, windPlaces, type BdPlace } from '../../codes/bangladesh/places';
 
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.'’]/g, '').replace(/\s+/g, ' ').trim();
 const parts = (place: string): string[] => place.split(/[,/;]/).map(plain).filter(Boolean);
@@ -20,6 +21,17 @@ const named = (entries: readonly string[], place: string): string | undefined =>
 
 export const indianCity = (place: string): string | undefined => named(Object.keys(CITY_SPEED), place);
 export const indianTown = (place: string): string | undefined => named(TOWNS, place);
+
+/** A town of BNBC Table 6.2.8 or 6.2.15, under either table's spelling. */
+const bangladeshi = (list: readonly BdPlace[], place: string): string | undefined => {
+  for (const p of parts(place)) {
+    const hit = list.find((x) => plain(x.name) === p || (x.seismicName !== undefined && plain(x.seismicName) === p));
+    if (hit) return hit.name;
+  }
+  return undefined;
+};
+export const bangladeshiWindTown = (place: string): string | undefined => bangladeshi(windPlaces(), place);
+export const bangladeshiSeismicTown = (place: string): string | undefined => bangladeshi(seismicPlaces(), place);
 
 const BOGOTA = 'bogota';
 

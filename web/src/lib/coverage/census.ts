@@ -65,7 +65,7 @@ function sections(): CensusEntry[] {
 
 function materials(): CensusEntry[] {
   const metals = ALL_GRADES.map((g) => ({ country: g.region, verification: g.verification === 'standard' ? 'verified' as const : 'toVerify' as const }));
-  const rebar = REINFORCING_STEELS.map((s) => ({ country: s.region, verification: s.verification === 'standard' ? 'verified' as const : 'toVerify' as const }));
+  const rebar = REINFORCING_STEELS.flatMap((s) => [s.region, ...(s.alsoIn ?? [])].map((country) => ({ country, verification: s.verification === 'standard' ? 'verified' as const : 'toVerify' as const })));
   return byCountry([...metals, ...rebar, ...[...CONCRETE, ...TIMBER].map((g) => ({ country: g.region, verification: 'toVerify' as const }))]);
 }
 

@@ -7,6 +7,8 @@ import loadMexico from './load-mexico/nl';
 import loadIndia from './load-india/nl';
 import loadColombia from './load-colombia/nl';
 import loadPeru from './load-peru/nl';
+import loadBangladesh from './load-bangladesh/nl';
+import loadPakistan from './load-pakistan/nl';
 import type { Translations } from '../types';
 
 const nl: Translations = {
@@ -17,6 +19,8 @@ const nl: Translations = {
   ...loadIndia,
   ...loadColombia,
   ...loadPeru,
+  ...loadBangladesh,
+  ...loadPakistan,
   ...reinforcementResults,
   ...modelDiagnostics,
   "svc.accountingMismatch": "Berekening geweigerd. Belastinggeval {case}, {component}. Ingevoerd {entered}, samengesteld {assembled}.",
@@ -19374,6 +19378,11 @@ const nl: Translations = {
   "cat.region.AU": "Australië en Nieuw-Zeeland",
   "cat.region.BR": "Brazilië",
   "cat.region.CN": "China",
+  "cat.region.MX": "Mexico",
+  "cat.region.EC": "Ecuador",
+  "cat.region.CL": "Chili",
+  "cat.region.BD": "Bangladesh",
+  "cat.region.VN": "Vietnam",
   "cat.region.EU": "Europa",
   "cat.region.GB": "Verenigd Koninkrijk",
   "cat.region.IN": "India",

@@ -463,6 +463,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "writeLoad.sketch.plan",
   "xls.col.supportType",
   "cat.region.IN",
+  "cat.region.EC",
+  "cat.region.CL",
   "rcSheets.placement.at",
   "rcSheets.cut.extension",
   "rcSheets.cut.noTension",
@@ -507,4 +509,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'secondOpinion.program.etabs',
   'ai.site.leftOut',
   'ai.site.list',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.derivation.period',
+  'loads.pk.wind.preview',
+  'loads.pk.seismic.derivation.period',
 ];
