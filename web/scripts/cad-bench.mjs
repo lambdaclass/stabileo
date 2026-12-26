@@ -74,7 +74,8 @@ for (let r = 0; r < runs; r++) {
   const requests = [];
   context.on('request', (q) => requests.push(q.url()));
   const { page, bootMs } = await boot(context);
-  results.boot.push({ ms: bootMs, requests: requests.length, decoderDownloads: requests.filter((u) => /libredwg-web.*\.wasm/.test(u)).length });
+  const bootBytes = await page.evaluate(() => performance.getEntriesByType('resource').reduce((a, r) => a + (r.encodedBodySize || 0), 0));
+  results.boot.push({ ms: bootMs, requests: requests.length, bytes: bootBytes, decoderDownloads: requests.filter((u) => /libredwg-web.*\.wasm/.test(u)).length });
   const cdp = await context.newCDPSession(page);
   // Alternate the order run by run, so neither end of the list always goes first.
   const order = r % 2 ? [...files].reverse() : files;
@@ -89,4 +90,4 @@ const stats = (v) => { const s = [...v].sort((a, b) => a - b); const q = (p) => 
 for (const [f, r] of Object.entries(results.files)) {
   console.log(f, 'cold', JSON.stringify(stats(r.cold.map((x) => x.ms))), r.warm.length ? `warm ${JSON.stringify(stats(r.warm.map((x) => x.ms)))}` : '');
 }
-console.log('boot', JSON.stringify(stats(results.boot.map((b) => b.ms))), 'decoder at boot', results.boot.reduce((a, b) => a + b.decoderDownloads, 0));
+console.log('boot', JSON.stringify(stats(results.boot.map((b) => b.ms))), 'requests', JSON.stringify(stats(results.boot.map((b) => b.requests))), 'bytes', JSON.stringify(stats(results.boot.map((b) => b.bytes))), 'decoder at boot', results.boot.reduce((a, b) => a + b.decoderDownloads, 0));
