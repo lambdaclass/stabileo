@@ -1,4 +1,5 @@
 // Moving load analysis — envelope of moving load trains across a structure
+import { nextTurn } from '../utils/page-turn';
 
 import type { SolverInput, SolverLoad, AnalysisResults, FullEnvelope, ElementEnvelopeDiagram, EnvelopeDiagramData } from './types';
 import { errorText as baseErrorText } from '../utils/error-text';
@@ -626,7 +627,7 @@ export async function solveMovingLoadsAsync(
       if (err) return err;
 
       onProgress?.({ current: idx + 1, total, refPosition: referenceStation(refPos) });
-      await new Promise(r => setTimeout(r, 0));
+      await nextTurn();
     }
 
     if (signal?.aborted) return t('train.analysisCancelled');

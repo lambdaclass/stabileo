@@ -7,6 +7,7 @@
    * chooses to overwrite them, and overwriting asks once more, naming how many. Locked members
    * are never touched.
    */
+  import { pageDrawn as frame } from '../../../lib/utils/page-turn';
   import { t, tp } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
   import { DESIGN_FAMILIES } from '../../../lib/engine/design/design-families';
@@ -58,7 +59,6 @@
     const fromList = !!deskUi.ask?.fromList;
     deskUi.ask = null;
     // A frame between the steps, so the progress shows while the run holds the page.
-    const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     deskUi.running = { phase: 'design', round: 0, changed: 0 };
     try {
       const report = await rcSize(ask, { progress: (p) => { deskUi.running = p; }, cancelled: () => deskUi.stopAsked, pause: frame });

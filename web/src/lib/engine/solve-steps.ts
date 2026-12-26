@@ -4,6 +4,8 @@
  * hidden tab, where timers are throttled to a second. Nobody listening, nothing is said and nothing
  * waits: live calc and the tests solve at full speed.
  */
+import { pageDrawn } from '../utils/page-turn';
+
 export type SolveStep = 'shells' | 'combine' | 'combineEach' | 'envelope' | 'checks' | 'publish';
 export type SolveStepReporter = (step: SolveStep, done?: number, total?: number) => Promise<void>;
 type Listener = (step: SolveStep, done: number, total: number) => void;
@@ -17,11 +19,6 @@ export function onSolveStep(cb: Listener | null): void {
   listener = cb;
 }
 
-const nextFrame = () => new Promise<void>((resolve) => {
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
-  else setTimeout(resolve, 0);
-});
-
 const hidden = () => typeof document !== 'undefined' && document.hidden;
 
 /** Bound to the listener of the moment, so a solve that a newer one superseded keeps telling its own. */
@@ -33,7 +30,7 @@ export function solveSteps(): SolveStepReporter {
     const at = performance.now();
     if (hidden() || at - lastYield < YIELD_EVERY_MS) return;
     lastYield = at;
-    await nextFrame();
+    await pageDrawn();
     lastYield = performance.now();
   };
 }

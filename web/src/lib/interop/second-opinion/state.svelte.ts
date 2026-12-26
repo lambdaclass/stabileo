@@ -1,3 +1,4 @@
+import { nextTurn } from '../../utils/page-turn';
 import { decodeText } from '../formats';
 import { SI_UNITS } from '../csi/units';
 import { tablesFromSheets, tablesFromSnapshot, tablesFromText, type ResultTables } from './tables';
@@ -84,7 +85,7 @@ class SecondOpinionState {
     if (!this.results || !linked) return null;
     this.phase = 'comparing';
     this.error = null;
-    await new Promise((r) => setTimeout(r, 0));
+    await nextTurn();
     try {
       const out = runSecondOpinion(this.results, linked.program, linked.document);
       if (out.ok) { this.opinion = out.opinion; this.ranOn = modelStore.modelVersion; }
