@@ -73,7 +73,7 @@ export type ProfileFamily =
   | 'HFSHS' | 'HFRHS' | 'CFCHS' | 'CFSHS' | 'CFRHS' | 'AUUB' | 'AUUC' | 'AUTFB'
   | 'AUPFC' | 'AUEA' | 'AUUA' | 'AUWB' | 'AUWC' | 'AUCHS' | 'AUSHS' | 'AURHS'
   | 'ISMB' | 'ISJB' | 'ISLB' | 'ISWB' | 'ISSC' | 'ISHB' | 'ISMC' | 'ISJC'
-  | 'ISLC' | 'ISMCP' | 'ISA' | 'NPB' | 'WPB' | 'PBP' | 'JISH' | 'JISI' | 'JISC' | 'BRW' | 'BRHP'
+  | 'ISLC' | 'ISMCP' | 'ISA' | 'NPB' | 'WPB' | 'PBP' | 'JISH' | 'JISI' | 'JISC' | 'BRW' | 'BRHP' | 'BRCS' | 'BRCVS' | 'BRVS' | 'BRCE' | 'BRCVE' | 'BRVE'
   | 'STKR' | 'STK' | 'ISSHS' | 'ISRHS' | 'ISCHS'
   | 'AISCW' | 'AISCWT' | 'AISCHP' | 'AISCM' | 'AISCMT' | 'AISCS' | 'AISCST'
   | 'AISCC' | 'AISCMC' | 'AISCL' | 'AISCHSS' | 'AISCHSSR' | 'AISCPIPE'
@@ -107,6 +107,7 @@ import {
 } from './is-sections';
 import { JIS_H, JIS_I, JIS_C, JIS_STKR, JIS_STK } from './jis-sections';
 import { BR_W, BR_HP } from './br-sections';
+import { BR_CS, BR_CVS, BR_VS, BR_CE, BR_CVE, BR_VE } from './br-welded-sections';
 import {
   AISC_W, AISC_WT, AISC_HP, AISC_M, AISC_MT, AISC_S, AISC_ST, AISC_C, AISC_MC, AISC_L, AISC_HSS, AISC_HSS_ROUND, AISC_PIPE,
 } from './aisc-sections';
@@ -312,6 +313,7 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   ISMB: IS_MB, ISJB: IS_JB, ISLB: IS_LB, ISWB: IS_WB, ISSC: IS_SC, ISHB: IS_HB, NPB: IS_NPB, WPB: IS_WPB, PBP: IS_PBP,
   ISMC: IS_MC, ISJC: IS_JC, ISLC: IS_LC, ISMCP: IS_MCP, ISA: IS_A,
   JISH: JIS_H, JISI: JIS_I, JISC: JIS_C, BRW: BR_W, BRHP: BR_HP,
+  BRCS: BR_CS, BRCVS: BR_CVS, BRVS: BR_VS, BRCE: BR_CE, BRCVE: BR_CVE, BRVE: BR_VE,
   STKR: JIS_STKR, STK: JIS_STK, ISSHS: IS_SHS, ISRHS: IS_RHS, ISCHS: IS_CHS,
   AISCW: AISC_W, AISCWT: AISC_WT, AISCHP: AISC_HP, AISCM: AISC_M, AISCMT: AISC_MT, AISCS: AISC_S, AISCST: AISC_ST, AISCC: AISC_C, AISCMC: AISC_MC, AISCL: AISC_L, AISCHSS: AISC_HSS, AISCHSSR: AISC_HSS_ROUND, AISCPIPE: AISC_PIPE,
   GBH: GB_H, GBHK: GB_HK, GBI: GB_I, GBC: GB_C, GBPC: GB_PC, GBL: GB_L, GBSHS: GB_SHS, GBRHS: GB_RHS, GBCHS: GB_CHS,
@@ -326,7 +328,7 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
 export const FAMILY_LIST: ProfileFamily[] = [
   'IPN', 'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEB', 'HEA', 'HEAA', 'HEC', 'HEM', 'IPB', 'IPBL', 'IPBV', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
   'AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP',
-  'JISH', 'JISI', 'GBH', 'GBHK', 'GBI', 'W', 'HP', 'M', 'BRW', 'BRHP', 'AISCW', 'AISCHP', 'AISCM', 'AISCS',
+  'JISH', 'JISI', 'GBH', 'GBHK', 'GBI', 'W', 'HP', 'M', 'BRW', 'BRHP', 'BRCS', 'BRCVS', 'BRVS', 'BRCE', 'BRCVE', 'BRVE', 'AISCW', 'AISCHP', 'AISCM', 'AISCS',
   'UPN', 'UPE', 'UKPFC', 'AUPFC', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISC', 'GBC', 'GBPC', 'C', 'MC', 'AISCC', 'AISCMC',
   'T', 'AISCWT', 'AISCMT', 'AISCST', 'L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'AISCL',
   'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
@@ -343,7 +345,7 @@ export const ALL_PROFILES: SteelProfile[] = [
     'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS',
     'AUUB', 'AUUC', 'AUTFB', 'AUPFC', 'AUEA', 'AUUA', 'AUWB', 'AUWC', 'AUCHS', 'AUSHS', 'AURHS',
     'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'NPB', 'WPB', 'PBP',
-    'JISH', 'JISI', 'JISC', 'BRW', 'BRHP', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
+    'JISH', 'JISI', 'JISC', 'BRW', 'BRHP', 'BRCS', 'BRCVS', 'BRVS', 'BRCE', 'BRCVE', 'BRVE', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
     'AISCW', 'AISCWT', 'AISCHP', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
     'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS', 'RD',
     'IRAMPC', 'IRAMPU', 'PKC', 'IPB', 'IPBL', 'IPBV'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
@@ -371,10 +373,10 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'IPBL': return 'I';
     case 'IPEA': case 'IPEAA': case 'IPEO': case 'IPEV': case 'HEAA': case 'HE': case 'HL': case 'UKB':
     case 'AUUB': case 'AUTFB': case 'AUWB': case 'ISMB': case 'ISJB': case 'ISLB': case 'ISWB': case 'ISSC':
-    case 'NPB': case 'JISI': case 'BRW': case 'AISCW': case 'AISCM': case 'AISCS': case 'GBH': case 'GBI':
+    case 'NPB': case 'JISI': case 'BRW': case 'BRCVS': case 'BRVS': case 'BRCVE': case 'BRVE': case 'AISCW': case 'AISCM': case 'AISCS': case 'GBH': case 'GBI':
       return 'I';
     case 'HEC': case 'HD': case 'HPE': case 'UBP': case 'AUUC': case 'AUWC':
-    case 'ISHB': case 'WPB': case 'PBP': case 'JISH': case 'BRHP': case 'AISCHP': case 'GBHK':
+    case 'ISHB': case 'WPB': case 'PBP': case 'JISH': case 'BRHP': case 'BRCS': case 'BRCE': case 'AISCHP': case 'GBHK':
       return 'H';
     case 'UPE': case 'AUPFC': case 'ISMC': case 'ISJC': case 'ISLC': case 'ISMCP': case 'JISC':
     case 'AISCC': case 'AISCMC': case 'GBC': case 'GBPC':

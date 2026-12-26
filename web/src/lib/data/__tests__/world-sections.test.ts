@@ -5,6 +5,7 @@ import * as AU from '../au-sections';
 import * as IS from '../is-sections';
 import * as JIS from '../jis-sections';
 import * as BR from '../br-sections';
+import * as BRWELD from '../br-welded-sections';
 import * as AISC from '../aisc-sections';
 import * as GB from '../gb-sections';
 import { ALL_PROFILES, FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileByName, type ProfileFamily } from '../steel-profiles';
@@ -12,7 +13,7 @@ import { DESIGN_CODES, FAMILY_CLASSIFICATION, STANDARDS_BODIES, familyLabel } fr
 import { EN_HEM } from '../en-hem';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / b;
-const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR),
+const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR), ...Object.values(BRWELD),
   ...Object.values(AISC), ...Object.values(GB)].flat();
 const codeFamilies = (id: string) => DESIGN_CODES.find((c) => c.id === id)!.families;
 
@@ -29,6 +30,7 @@ describe('the world section catalogues', () => {
     expect([count('ISMC'), count('ISJC'), count('ISLC'), count('ISMCP'), count('ISA')]).toEqual([20, 5, 15, 20, 202]);
     expect([count('NPB'), count('WPB'), count('PBP'), count('JISH'), count('JISI'), count('JISC')]).toEqual([70, 121, 32, 54, 14, 15]);
     expect([count('BRW'), count('BRHP')]).toEqual([99, 8]);
+    expect([count('BRCS'), count('BRCVS'), count('BRVS'), count('BRCE'), count('BRCVE'), count('BRVE')]).toEqual([120, 134, 169, 13, 5, 18]);
     expect([count('STKR'), count('STK'), count('ISSHS'), count('ISRHS'), count('ISCHS')]).toEqual([212, 152, 58, 26, 80]);
     expect([count('AISCW'), count('AISCWT'), count('AISCHP'), count('AISCM'), count('AISCMT'), count('AISCS'), count('AISCST')]).toEqual([289, 289, 22, 16, 14, 28, 28]);
     expect([count('AISCC'), count('AISCMC'), count('AISCL'), count('AISCHSS'), count('AISCHSSR'), count('AISCPIPE')]).toEqual([32, 40, 137, 525, 189, 51]);
@@ -149,7 +151,11 @@ describe('the world section catalogues', () => {
     for (const [code, country] of [['as-4100', 'AU'], ['is-800', 'IN'], ['aij-steel', 'JP'], ['gb-50017', 'CN'], ['aisc-360', 'US']]) {
       expect([...codeFamilies(code)].sort(), code).toEqual(FAMILY_LIST.filter((f) => FAMILY_CLASSIFICATION[f].country === country).sort());
     }
-    for (const f of ['BRW', 'BRHP'] as const) expect(codeFamilies('nbr-8800')).toContain(f);
+    for (const f of ['BRW', 'BRHP', 'BRCS', 'BRCVS', 'BRVS', 'BRCE', 'BRCVE', 'BRVE'] as const) expect(codeFamilies('nbr-8800')).toContain(f);
+    expect(FAMILY_CLASSIFICATION.BRCS).toMatchObject({ standard: 'NBR 5884', standardsBody: 'ABNT', country: 'BR' });
+    expect(FAMILY_CLASSIFICATION.BRVE).toMatchObject({ standard: 'NBR 15279', standardsBody: 'ABNT', country: 'BR' });
+    expect(profileByName('VE 350 x 35')?.weight).toBe(34.4);
+    expect(profileByName('CS 300 x 62')?.family).toBe('BRCS');
     for (const f of FAMILY_LIST) expect(DESIGN_CODES.some((c) => c.families.includes(f)), f).toBe(true);
   });
 });
