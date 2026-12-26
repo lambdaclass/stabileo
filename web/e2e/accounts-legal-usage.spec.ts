@@ -21,18 +21,19 @@ const ACCOUNT = {
   inserted_at: '2026-10-27T12:00:00Z',
 };
 
-const consents = (termsCurrent: boolean, usage = true) => ({
+const consents = (termsCurrent: boolean, usage = true, decided = true) => ({
   terms: termsCurrent ? { version: TERMS_VERSION, accepted_at: '2026-10-27T12:00:00Z' } : { version: '2020-01-01', accepted_at: '2020-01-01T12:00:00Z' },
   terms_current: termsCurrent,
   usage_analytics: usage,
+  usage_analytics_decided: decided,
   model_research: true,
 });
 
-const session = (termsCurrent = true, usage = true) => ({
+const session = (termsCurrent = true, usage = true, decided = true) => ({
   access_token: 'access-1',
   refresh_token: 'refresh-1',
   expires_in: 900,
-  account: { ...ACCOUNT, consents: consents(termsCurrent, usage) },
+  account: { ...ACCOUNT, consents: consents(termsCurrent, usage, decided) },
 });
 
 interface Backend {
@@ -58,7 +59,7 @@ const savedProject = (id: string, name: string, revision = 1) => ({
 async function boot(
   page: Page,
   opts: {
-    termsCurrent?: boolean; usageOff?: boolean; signedIn?: boolean; saveRequiresAccount?: boolean; editorRequiresAccount?: boolean; googleLogin?: boolean; exchangeFails?: boolean;
+    termsCurrent?: boolean; usageOff?: boolean; usageUndecided?: boolean; signedIn?: boolean; saveRequiresAccount?: boolean; editorRequiresAccount?: boolean; googleLogin?: boolean; exchangeFails?: boolean;
     saved?: ReturnType<typeof savedProject>[]; maxProjects?: number; knownToGoogle?: boolean; path?: string;
   } = {},
 ): Promise<Backend> {
@@ -109,7 +110,7 @@ async function boot(
       ? json(r, 200, session())
       : json(r, 200, { signup_required: true, signup_token: 'signup-1', email: 'ada@gmail.test', name: 'Ada Lovelace' });
   });
-  await page.route('**/api/v1/auth/refresh', (r) => json(r, 200, session(opts.termsCurrent ?? true, opts.usageOff !== true)));
+  await page.route('**/api/v1/auth/refresh', (r) => json(r, 200, session(opts.termsCurrent ?? true, !opts.usageOff && !opts.usageUndecided, !opts.usageUndecided)));
   await page.route('**/api/v1/auth/google/register', (r) => {
     const b = body(r);
     backend.register.push(b);
@@ -285,7 +286,7 @@ test.describe('accounts, legal and anonymous usage', () => {
   });
 
   test('a signed-in answer to the notice is recorded on the account, and the profile turns sharing off', async ({ page }) => {
-    const backend = await boot(page, { signedIn: true });
+    const backend = await boot(page, { signedIn: true, usageUndecided: true });
     await expect(page.getByTestId('usage-notice')).toBeVisible();
     await page.getByTestId('usage-notice-share').click();
     await expect(page.getByTestId('usage-notice')).toHaveCount(0);
@@ -651,7 +652,7 @@ test.describe('accounts, legal and anonymous usage', () => {
   });
 
   test('a comment from the profile opens on top, with the profile closed', async ({ page }) => {
-    const backend = await boot(page, { signedIn: true });
+    const backend = await boot(page, { signedIn: true, usageUndecided: true });
     await page.getByTestId('usage-notice-share').click();
     await page.getByTestId('account-button').click();
     await page.getByTestId('profile-feedback-open').click();
