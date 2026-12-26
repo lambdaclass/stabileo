@@ -174,7 +174,7 @@ No arguments.
 
 ## member_results
 
-**Internal forces of members.** Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most 100 members a call. Solves the model first if needed.
+**Internal forces of members.** Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive; moments in the member's local axes, which the app's figures write with the opposite sign), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most 100 members a call. Solves the model first if needed.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|

@@ -72,10 +72,12 @@ const evid = (e: ReturnType<typeof reactionEvidence>) => (e.status === 'certifie
 
 const MAX_LIST = 100;
 
+const MEMBER_SIGNS = 'Member local axes (x from node I to J). N positive in tension. My about local y, Mz about local z, right-handed: a simply supported beam under gravity has My positive here. The app\'s figures and 3D diagrams write bending moments with the opposite sign (the same beam reads "My -54.0 kN·m" there) and draw each diagram on the side in tension.';
+
 const memberResults: McpTool = {
   name: 'member_results',
   title: 'Internal forces of members',
-  description: `Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most ${MAX_LIST} members a call. Solves the model first if needed.`,
+  description: `Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive; moments in the member\'s local axes, which the app\'s figures write with the opposite sign), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most ${MAX_LIST} members a call. Solves the model first if needed.`,
   inputSchema: {
     type: 'object',
     properties: { model: MODEL_ARG, members: { type: 'array', items: { type: 'integer' }, maxItems: MAX_LIST, description: 'Member ids' }, ...SCOPE_ARGS },
@@ -91,6 +93,7 @@ const memberResults: McpTool = {
     if (!found.length) throw new ToolRefusal('None of those members is in the model.', 'get_model with part "members" lists them.');
     const bent = memberDeflections(r, ids);
     return {
+      sign_convention: MEMBER_SIGNS,
       members: found.map((ef) => {
         const extremeBounds = diagramEvidence(scope, ef.elementId);
         const endBound = memberForceEvidence(scope, ef.elementId, 'N', 'start');

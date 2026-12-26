@@ -12,7 +12,7 @@ Stabileo is open-source structural analysis software. This server builds 3D fram
 - Units: m, kN, kN·m, MPa, kN/m³ for densities. Any quantity may be written with its unit instead: "6 m", "600 cm", "12 kN/m", "250 MPa".
 - Axes: z is up. Gravity is negative z.
 - Axial force N is positive in tension.
-- Member local axes: x along the member from node I to node J. For an upright I section, My bends about its strong axis and Mz about its weak axis.
+- Member local axes: x along the member from node I to node J. For an upright I section, My bends about its strong axis and Mz about its weak axis. Answers give moments in these axes, so a simply supported beam under gravity has My positive; the app's figures and diagrams write bending moments with the opposite sign and draw each on the side in tension. When you quote a moment next to a figure, say which convention it is in.
 - Load cases: create_model uses caseId 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E) unless given load_cases; generate_structure leaves the dead-load case 1; edit_model adds others.
 - One member per span is enough. solve gives the largest displacement at a node and, when larger, between nodes along a member; member_results gives each member's deflection along it. Do not split a member to read its deflection.
 - Self-weight, from the materials' unit weight, goes in the first dead-load (D) case, as the app's Solve does; with no D case it goes in the first case, whatever its type (solve with self_weight false to leave it out). Keep one D case for the permanent loads: a second D case does not carry the self-weight.

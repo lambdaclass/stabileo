@@ -39,7 +39,7 @@ const CONVENTION: Record<string, string> = {
   reaction: 'the force or moment the support exerts on the structure, in global axes (z up)',
   reactions_sum: 'the sum of the supports\' forces on the structure, in global axes (z up)',
   displacement: 'global axes, z up; rotations right-handed about the global axes',
-  member_force: 'member local axes (x from node I to J); N positive in tension; My about local y, Mz about local z, right-handed',
+  member_force: 'member local axes (x from node I to J); N positive in tension; My about local y, Mz about local z, right-handed; the app\'s figures and 3D diagrams write bending moments with the opposite sign (a simply supported beam under gravity: My +54 here, "My -54.0 kN·m" in the figure); the diagram is drawn on the side in tension',
   frequency: 'Hz, positive',
   buckling_factor: 'the factor on the loads of the case or combination named',
 };

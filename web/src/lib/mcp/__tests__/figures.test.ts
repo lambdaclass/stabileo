@@ -49,6 +49,8 @@ describe('deflection between nodes', () => {
     expect(Math.abs(between.uz_mm) / exact).toBeCloseTo(1, 4);
     expect(between.uz_mm).toBeLessThan(0);
     const m = await call('member_results', { members: [1], case: 'Load' });
+    expect(m.result.members[0].extremes.My_kNm.max).toBeCloseTo((Q * L * L) / 8, 6);
+    expect(m.result.sign_convention).toMatch(/opposite sign/);
     const d = m.result.members[0].deflection;
     expect(d.largest_mm / exact).toBeCloseTo(1, 4);
     expect(d.from_chord_mm / exact).toBeCloseTo(1, 4);

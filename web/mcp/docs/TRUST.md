@@ -58,7 +58,7 @@ Each check returns Stabileo's value at full precision (`stabileo`), the value as
 
 A model imported from a project whose assumptions this server changes is not compared or solved until the import accepts the simplifications; after that, every check carries `differs_from_project` with the list, so an agreement is never read as an agreement with the project as Stabileo PRO solves it ([LIMITATIONS.md](LIMITATIONS.md), "Projects made in Stabileo PRO").
 
-Sign conventions: reactions are the force the support exerts on the structure, global axes, z up; displacements in global axes; member forces in local axes (x from node I to node J), N positive in tension.
+Sign conventions: reactions are the force the support exerts on the structure, global axes, z up; displacements in global axes; member forces in local axes (x from node I to node J), N positive in tension; bending moments as the solver gives them in those axes (a simply supported beam under gravity: My positive). The app's figures and 3D diagrams, in the chat viewer and in the report, write bending moments with the opposite sign and draw each diagram on the side in tension: the same beam reads "My -54.0 kN·m" there.
 
 ## Reproducibility bundles
 
