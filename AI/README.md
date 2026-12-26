@@ -1,5 +1,7 @@
 # Structural design experiments
 
+**Can a learned tree beat physics feedback?** [Compare six search strategies](shed/DESIGN_TREE.md) on 135 tube and layout choices per roof, including a shared-budget portfolio and a live search with mass pruning.
+
 **How well do three checks transfer to unfamiliar trusses?** The [matched transfer study](shed/TRANSFER_STUDY.md) varies panel counts, webs, bearings and loads. Run its adaptive beam search on a new brief without training.
 
 **Can three checks find a light passing shed?** The [structural learning dataset](shed/LEARNING.md) separates graph inputs from solver targets for 113 briefs and includes a fixed-budget ranking benchmark.

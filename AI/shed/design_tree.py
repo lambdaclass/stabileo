@@ -32,7 +32,18 @@ def states(context, mass, beam):
     )
 
 
-def search(mass, beam, query, budget, method, prior=None, value=None, noise=None):
+def search(
+    mass,
+    beam,
+    query,
+    budget,
+    method,
+    prior=None,
+    value=None,
+    noise=None,
+    *,
+    prune=False,
+):
     """A query returns the maximum normalized demand of a single complete design."""
     if not 1 <= budget <= N:
         raise ValueError("Invalid verification budget")
@@ -50,7 +61,13 @@ def search(mass, beam, query, budget, method, prior=None, value=None, noise=None
     checked = np.zeros(N, dtype=bool)
     trace = []
     error = 0.0
+    incumbent = math.inf
     for step in range(budget):
+        available = ~checked
+        if prune:
+            available &= mass < incumbent
+            if not available.any():
+                break
         physical = method in ("mass", "feedback") or (
             method == "portfolio" and step % 2 == 0
         )
@@ -60,9 +77,7 @@ def search(mass, beam, query, budget, method, prior=None, value=None, noise=None
                 np.maximum(0.0, beam * scale - 1) if method != "mass" else np.zeros(N)
             )
             idx = next(
-                int(i)
-                for i in np.lexsort((np.arange(N), mass, excess))
-                if not checked[i]
+                int(i) for i in np.lexsort((np.arange(N), mass, excess)) if available[i]
             )
         else:
             idx = 0
@@ -82,13 +97,21 @@ def search(mass, beam, query, budget, method, prior=None, value=None, noise=None
                     scores = q + 1.5 * scores * math.sqrt(1 + counts.sum()) / (
                         1 + counts
                     )
-                scores[counts >= COUNTS[node, :k]] = -np.inf
+                if prune:
+                    open_actions = available.reshape(
+                        -1, k, N // math.prod(BRANCHES[: d + 1])
+                    )[idx].any(1)
+                    scores[~open_actions] = -np.inf
+                else:
+                    scores[counts >= COUNTS[node, :k]] = -np.inf
                 idx = idx * k + int(np.argmax(scores))
-        if checked[idx]:
+        if not available[idx]:
             raise ValueError("Repeated query")
         risk = float(query(idx))
         if not math.isfinite(risk) or risk <= 0:
             raise ValueError("Invalid response")
+        if risk <= 1:
+            incumbent = min(incumbent, mass[idx])
         trace.append(idx)
         checked[idx] = True
         error += math.log(risk / beam[idx])

@@ -1,0 +1,433 @@
+{
+  "sha256": "b906b1ccf702be732541457d60b6f7cb2a9fe4458bfe92b7a4035f6e1a588e53",
+  "protocol": {
+    "train": 128,
+    "test_pairs": 64,
+    "rounds": 3,
+    "seeds": [
+      11,
+      23,
+      47
+    ],
+    "candidates": 135,
+    "torch": "2.15.0+cpu"
+  },
+  "splits": {
+    "0000": {
+      "feasible": 64,
+      "budgets": {
+        "3": {
+          "mass": {
+            "minimum": [
+              29
+            ],
+            "passing": [
+              29
+            ]
+          },
+          "feedback": {
+            "minimum": [
+              47
+            ],
+            "passing": [
+              60
+            ]
+          },
+          "uniform": {
+            "minimum": [
+              16
+            ],
+            "passing": [
+              16
+            ]
+          },
+          "policy": {
+            "minimum": [
+              0,
+              2,
+              0
+            ],
+            "passing": [
+              64,
+              61,
+              62
+            ]
+          },
+          "tree": {
+            "minimum": [
+              0,
+              0,
+              0
+            ],
+            "passing": [
+              64,
+              63,
+              63
+            ]
+          },
+          "portfolio": {
+            "minimum": [
+              44,
+              45,
+              43
+            ],
+            "passing": [
+              63,
+              62,
+              62
+            ]
+          }
+        },
+        "6": {
+          "mass": {
+            "minimum": [
+              31
+            ],
+            "passing": [
+              31
+            ]
+          },
+          "feedback": {
+            "minimum": [
+              47
+            ],
+            "passing": [
+              62
+            ]
+          },
+          "uniform": {
+            "minimum": [
+              22
+            ],
+            "passing": [
+              26
+            ]
+          },
+          "policy": {
+            "minimum": [
+              1,
+              17,
+              4
+            ],
+            "passing": [
+              64,
+              63,
+              64
+            ]
+          },
+          "tree": {
+            "minimum": [
+              0,
+              0,
+              0
+            ],
+            "passing": [
+              64,
+              63,
+              64
+            ]
+          },
+          "portfolio": {
+            "minimum": [
+              45,
+              46,
+              44
+            ],
+            "passing": [
+              64,
+              62,
+              63
+            ]
+          }
+        },
+        "12": {
+          "mass": {
+            "minimum": [
+              38
+            ],
+            "passing": [
+              38
+            ]
+          },
+          "feedback": {
+            "minimum": [
+              51
+            ],
+            "passing": [
+              64
+            ]
+          },
+          "uniform": {
+            "minimum": [
+              26
+            ],
+            "passing": [
+              61
+            ]
+          },
+          "policy": {
+            "minimum": [
+              1,
+              24,
+              7
+            ],
+            "passing": [
+              64,
+              63,
+              64
+            ]
+          },
+          "tree": {
+            "minimum": [
+              1,
+              2,
+              2
+            ],
+            "passing": [
+              64,
+              64,
+              64
+            ]
+          },
+          "portfolio": {
+            "minimum": [
+              46,
+              48,
+              48
+            ],
+            "passing": [
+              64,
+              63,
+              64
+            ]
+          }
+        }
+      },
+      "minus_feedback_pp": {
+        "policy": [
+          -63.021,
+          -72.917,
+          -52.604
+        ],
+        "tree": [
+          -77.083,
+          -86.979,
+          -66.667
+        ],
+        "portfolio": [
+          -5.729,
+          -13.021,
+          0.521
+        ]
+      }
+    },
+    "1111": {
+      "feasible": 64,
+      "budgets": {
+        "3": {
+          "mass": {
+            "minimum": [
+              19
+            ],
+            "passing": [
+              19
+            ]
+          },
+          "feedback": {
+            "minimum": [
+              54
+            ],
+            "passing": [
+              62
+            ]
+          },
+          "uniform": {
+            "minimum": [
+              19
+            ],
+            "passing": [
+              19
+            ]
+          },
+          "policy": {
+            "minimum": [
+              0,
+              9,
+              1
+            ],
+            "passing": [
+              64,
+              62,
+              60
+            ]
+          },
+          "tree": {
+            "minimum": [
+              0,
+              0,
+              1
+            ],
+            "passing": [
+              63,
+              64,
+              63
+            ]
+          },
+          "portfolio": {
+            "minimum": [
+              53,
+              53,
+              52
+            ],
+            "passing": [
+              64,
+              63,
+              63
+            ]
+          }
+        },
+        "6": {
+          "mass": {
+            "minimum": [
+              24
+            ],
+            "passing": [
+              24
+            ]
+          },
+          "feedback": {
+            "minimum": [
+              57
+            ],
+            "passing": [
+              64
+            ]
+          },
+          "uniform": {
+            "minimum": [
+              19
+            ],
+            "passing": [
+              20
+            ]
+          },
+          "policy": {
+            "minimum": [
+              1,
+              25,
+              22
+            ],
+            "passing": [
+              64,
+              64,
+              64
+            ]
+          },
+          "tree": {
+            "minimum": [
+              1,
+              4,
+              3
+            ],
+            "passing": [
+              64,
+              64,
+              64
+            ]
+          },
+          "portfolio": {
+            "minimum": [
+              54,
+              53,
+              53
+            ],
+            "passing": [
+              64,
+              64,
+              64
+            ]
+          }
+        },
+        "12": {
+          "mass": {
+            "minimum": [
+              24
+            ],
+            "passing": [
+              24
+            ]
+          },
+          "feedback": {
+            "minimum": [
+              57
+            ],
+            "passing": [
+              64
+            ]
+          },
+          "uniform": {
+            "minimum": [
+              38
+            ],
+            "passing": [
+              47
+            ]
+          },
+          "policy": {
+            "minimum": [
+              4,
+              31,
+              28
+            ],
+            "passing": [
+              64,
+              64,
+              64
+            ]
+          },
+          "tree": {
+            "minimum": [
+              4,
+              9,
+              9
+            ],
+            "passing": [
+              64,
+              64,
+              64
+            ]
+          },
+          "portfolio": {
+            "minimum": [
+              56,
+              56,
+              56
+            ],
+            "passing": [
+              64,
+              64,
+              64
+            ]
+          }
+        }
+      },
+      "minus_feedback_pp": {
+        "policy": [
+          -56.25,
+          -66.146,
+          -46.875
+        ],
+        "tree": [
+          -77.604,
+          -86.979,
+          -67.708
+        ],
+        "portfolio": [
+          -1.562,
+          -4.688,
+          0.0
+        ]
+      }
+    }
+  }
+}

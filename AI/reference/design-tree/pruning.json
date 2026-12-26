@@ -1,0 +1,174 @@
+{
+  "0000": {
+    "feedback": {
+      "minimum": 58,
+      "pass": 64,
+      "checks": 458,
+      "proven": 37,
+      "dominated_before": 610
+    },
+    "uniform": {
+      "minimum": 31,
+      "pass": 61,
+      "checks": 599,
+      "proven": 17,
+      "dominated_before": 305
+    },
+    "mass": {
+      "minimum": 38,
+      "pass": 38,
+      "checks": 445,
+      "proven": 38,
+      "dominated_before": 323
+    },
+    "tree-11": {
+      "minimum": 25,
+      "pass": 64,
+      "checks": 761,
+      "proven": 7,
+      "dominated_before": 524
+    },
+    "policy-11": {
+      "minimum": 7,
+      "pass": 64,
+      "checks": 767,
+      "proven": 2,
+      "dominated_before": 387
+    },
+    "portfolio-11": {
+      "minimum": 54,
+      "pass": 64,
+      "checks": 459,
+      "proven": 36,
+      "dominated_before": 612
+    },
+    "tree-23": {
+      "minimum": 39,
+      "pass": 64,
+      "checks": 688,
+      "proven": 14,
+      "dominated_before": 593
+    },
+    "policy-23": {
+      "minimum": 44,
+      "pass": 63,
+      "checks": 604,
+      "proven": 29,
+      "dominated_before": 412
+    },
+    "portfolio-23": {
+      "minimum": 52,
+      "pass": 63,
+      "checks": 459,
+      "proven": 36,
+      "dominated_before": 590
+    },
+    "tree-47": {
+      "minimum": 33,
+      "pass": 64,
+      "checks": 711,
+      "proven": 12,
+      "dominated_before": 547
+    },
+    "policy-47": {
+      "minimum": 21,
+      "pass": 64,
+      "checks": 733,
+      "proven": 11,
+      "dominated_before": 286
+    },
+    "portfolio-47": {
+      "minimum": 54,
+      "pass": 64,
+      "checks": 459,
+      "proven": 36,
+      "dominated_before": 599
+    }
+  },
+  "1111": {
+    "feedback": {
+      "minimum": 63,
+      "pass": 64,
+      "checks": 530,
+      "proven": 24,
+      "dominated_before": 643
+    },
+    "uniform": {
+      "minimum": 38,
+      "pass": 47,
+      "checks": 559,
+      "proven": 19,
+      "dominated_before": 267
+    },
+    "mass": {
+      "minimum": 24,
+      "pass": 24,
+      "checks": 529,
+      "proven": 24,
+      "dominated_before": 239
+    },
+    "tree-11": {
+      "minimum": 43,
+      "pass": 64,
+      "checks": 724,
+      "proven": 17,
+      "dominated_before": 540
+    },
+    "policy-11": {
+      "minimum": 12,
+      "pass": 64,
+      "checks": 757,
+      "proven": 6,
+      "dominated_before": 434
+    },
+    "portfolio-11": {
+      "minimum": 61,
+      "pass": 64,
+      "checks": 532,
+      "proven": 24,
+      "dominated_before": 632
+    },
+    "tree-23": {
+      "minimum": 50,
+      "pass": 64,
+      "checks": 630,
+      "proven": 19,
+      "dominated_before": 587
+    },
+    "policy-23": {
+      "minimum": 32,
+      "pass": 64,
+      "checks": 597,
+      "proven": 22,
+      "dominated_before": 460
+    },
+    "portfolio-23": {
+      "minimum": 62,
+      "pass": 64,
+      "checks": 532,
+      "proven": 24,
+      "dominated_before": 629
+    },
+    "tree-47": {
+      "minimum": 42,
+      "pass": 64,
+      "checks": 644,
+      "proven": 19,
+      "dominated_before": 560
+    },
+    "policy-47": {
+      "minimum": 31,
+      "pass": 64,
+      "checks": 622,
+      "proven": 22,
+      "dominated_before": 365
+    },
+    "portfolio-47": {
+      "minimum": 62,
+      "pass": 64,
+      "checks": 533,
+      "proven": 24,
+      "dominated_before": 634
+    }
+  }
+}

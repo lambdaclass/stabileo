@@ -127,6 +127,13 @@ def fit(data, seed):
     return model.eval()
 
 
+def export_weights(root, seed, state):
+    np.savez_compressed(
+        root / f"planner-{seed}.npz",
+        **{k: v.detach().cpu().numpy() for k, v in state.items()},
+    )
+
+
 def worker(root, seed):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
@@ -141,7 +148,7 @@ def worker(root, seed):
                 ),
                 seed,
             )
-            torch.save(net.state_dict(), root / f"planner-{seed}.pt")
+            export_weights(root, seed, net.state_dict())
             prior, values = forecasts(
                 net, torch.tensor(table["x"][TRAIN:], dtype=torch.float32)
             )
