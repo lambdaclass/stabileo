@@ -44,7 +44,7 @@ export type GeometryFidelity =
   | 'propertiesOnly';
 
 /** The bodies that publish the dimensional standards, in the order the picker lists them. */
-export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka'] as const;
+export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka', 'Ternium', 'Kubiec', 'INEN', 'Cintac', 'BSTI', 'STAMEQ'] as const;
 export type StandardsBody = (typeof STANDARDS_BODIES)[number];
 
 export interface FamilyClassification {
@@ -110,6 +110,17 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   BRCE: { family: 'BRCE', standard: 'NBR 15279', standardsBody: 'ABNT', country: 'BR', label: 'CE (NBR)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   BRCVE: { family: 'BRCVE', standard: 'NBR 15279', standardsBody: 'ABNT', country: 'BR', label: 'CVE (NBR)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   BRVE: { family: 'BRVE', standard: 'NBR 15279', standardsBody: 'ABNT', country: 'BR', label: 'VE (NBR)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  BRU: { family: 'BRU', standard: 'NBR 6355', standardsBody: 'ABNT', country: 'BR', label: 'U (NBR 6355)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  BRUE: { family: 'BRUE', standard: 'NBR 6355', standardsBody: 'ABNT', country: 'BR', label: 'Ue (NBR 6355)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  BRCHS: { family: 'BRCHS', standard: 'ASTM A501', standardsBody: 'ABNT', country: 'BR', label: 'CHS (VMB)', material: 'hot-rolled-steel', series: 'hollow', fidelity: 'exact' },
+  MXPC: { family: 'MXPC', standard: 'Ternium «Polín C»', standardsBody: 'Ternium', country: 'MX', label: 'Polín C (Ternium)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  ECC: { family: 'ECC', standard: 'Kubiec «Canales C»', standardsBody: 'Kubiec', country: 'EC', label: 'C (Kubiec)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  ECG: { family: 'ECG', standard: 'Kubiec «Correas G»', standardsBody: 'Kubiec', country: 'EC', label: 'G (Kubiec)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  ECTUB: { family: 'ECTUB', standard: 'NTE INEN 2415', standardsBody: 'INEN', country: 'EC', label: 'RHS (INEN)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  CLTUB: { family: 'CLTUB', standard: 'Cintac «Tubulares»', standardsBody: 'Cintac', country: 'CL', label: 'RHS (Cintac)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  CLCHS: { family: 'CLCHS', standard: 'Cintac «Tubulares»', standardsBody: 'Cintac', country: 'CL', label: 'CHS (Cintac)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  BDL: { family: 'BDL', standard: 'BDS ISO 657-1', standardsBody: 'BSTI', country: 'BD', label: 'L (BDS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  VNH: { family: 'VNH', standard: 'TCVN 7571-16', standardsBody: 'STAMEQ', country: 'VN', label: 'H (TCVN)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
   AISCW: { family: 'AISCW', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'W (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   AISCHP: { family: 'AISCHP', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'HP (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   AISCM: { family: 'AISCM', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'M (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'propertiesOnly' },
@@ -185,6 +196,8 @@ export interface DesignCode {
   /** Short label for the picker. */
   label: string;
   region: string;
+  /** Whose steels its sections arrive in, where the market has no grades of its own here. */
+  gradeRegion?: string;
   /**
    * Families whose dimensional standard this code's practice actually uses.
    *
@@ -245,7 +258,7 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'nbr-8800',
     label: 'NBR 8800',
     region: 'BR',
-    families: ['BRW', 'BRHP', 'BRCS', 'BRCVS', 'BRVS', 'BRCE', 'BRCVE', 'BRVE', 'W', 'HP', 'M', 'C', 'MC', 'L', 'CHS', 'RHS', 'SHS'],
+    families: ['BRW', 'BRHP', 'BRCS', 'BRCVS', 'BRVS', 'BRCE', 'BRCVE', 'BRVE', 'BRU', 'BRUE', 'BRCHS', 'W', 'HP', 'M', 'C', 'MC', 'L', 'CHS', 'RHS', 'SHS', 'CFRHS', 'CFSHS'],
     note: 'cat.note.nbr',
   },
   {
@@ -271,6 +284,30 @@ export const DESIGN_CODES: DesignCode[] = [
     label: 'GB 50017',
     region: 'CN',
     families: ['GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS'],
+  },
+  /*
+   * Mexico, Ecuador and Chile design steel by AISC's method on ASTM A6 shapes and add their own mills' cold-formed
+   * sections; Bangladesh takes AISC's too, with angles to BDS ISO 657-1. Vietnam's H series is TCVN 7571-16.
+   */
+  {
+    id: 'ntc-acero', label: 'NTC-Acero', region: 'MX', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'MXPC'],
+  },
+  {
+    id: 'nec-se-ac', label: 'NEC-SE-AC', region: 'EC', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'ECC', 'ECG', 'ECTUB'],
+  },
+  {
+    id: 'nch-427', label: 'NCh 427', region: 'CL', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'CLTUB', 'CLCHS'],
+  },
+  {
+    id: 'bnbc-2020', label: 'BNBC 2020', region: 'BD', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'BDL'],
+  },
+  {
+    id: 'tcvn-5575', label: 'TCVN 5575', region: 'VN', gradeRegion: 'JP',
+    families: ['VNH', 'JISI', 'JISC'],
   },
 ];
 

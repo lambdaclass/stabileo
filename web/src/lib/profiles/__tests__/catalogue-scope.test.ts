@@ -9,6 +9,7 @@ import { STANDARDS_BODIES } from '../../data/section-catalog';
 const english: Record<string, string> = {
   AR: 'Argentina', EU: 'Europe', GB: 'United Kingdom', US: 'United States', BR: 'Brazil',
   AU: 'Australia and New Zealand', IN: 'India', JP: 'Japan', CN: 'China',
+  MX: 'Mexico', EC: 'Ecuador', CL: 'Chile', BD: 'Bangladesh', VN: 'Vietnam',
 };
 const name = (r: string) => english[r];
 
@@ -56,6 +57,8 @@ describe('narrowing the catalogue by code or by country', () => {
     expect(scopeGradeRegion(source, 'code:cirsoc-301')).toBe('AR');
     expect(scopeGradeRegion(source, 'region:GB')).toBe('EU');
     expect(scopeGradeRegion(source, 'region:JP')).toBe('JP');
+    expect(scopeGradeRegion(source, 'code:nch-427')).toBe('US');
+    expect(scopeGradeRegion(source, 'region:VN')).toBe('JP');
   });
 });
 

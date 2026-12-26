@@ -165,8 +165,8 @@ export interface ProfileSource {
   byId(id: ProfileId): ProfileEntry | null;
   families(): readonly ProfileFamily[];
   classify(family: ProfileFamily): FamilyClassification;
-  /** `region` is whose steels a profile picked under the code arrives in. */
-  designCodes(): readonly { id: string; label: string; region?: string }[];
+  /** `gradeRegion`, or `region` without one, is whose steels a profile picked under the code arrives in. */
+  designCodes(): readonly { id: string; label: string; region?: string; gradeRegion?: string }[];
   /**
    * Every dimensional standard the family's rows come from.
    *
@@ -301,7 +301,7 @@ export const steelProfileSource: ProfileSource = {
   byId: (id) => BY_ID.get(id) ?? null,
   families: () => FAMILY_LIST,
   classify: (family) => FAMILY_CLASSIFICATION[family],
-  designCodes: () => DESIGN_CODES.map((c) => ({ id: c.id, label: c.label, region: c.region })),
+  designCodes: () => DESIGN_CODES.map((c) => ({ id: c.id, label: c.label, region: c.region, gradeRegion: c.gradeRegion })),
   standards: (family) => standardsInFamily(family),
 };
 

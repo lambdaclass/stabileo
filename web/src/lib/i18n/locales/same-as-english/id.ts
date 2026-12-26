@@ -134,6 +134,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "caseDetails.notionalName",
   "caseDetails.reductionLo",
   "cat.region.AR",
+  "cat.region.BD",
+  "cat.region.VN",
   "cat.region.IN",
   "cat.series.i-beam",
   "cloud.modeBasic",

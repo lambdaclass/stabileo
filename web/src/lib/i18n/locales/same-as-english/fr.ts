@@ -885,6 +885,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'writeLoad.sketch.plan',
   'xls.col.supportType',
   'cat.region.EU',
+  'cat.region.BD',
   'rcSheets.slabFig.plan',
   'rcSheets.exportShort',
   'rcSheets.placement.at',
