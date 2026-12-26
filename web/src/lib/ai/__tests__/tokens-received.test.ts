@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { auth, usage } = vi.hoisted(() => ({ auth: { account: null as { id: string } | null }, usage: vi.fn() }));
+const { auth, usage, service } = vi.hoisted(() => ({ auth: { account: null as { id: string } | null }, usage: vi.fn(), service: { account: null as unknown, refresh: vi.fn() } }));
 vi.mock('../../store/auth.svelte', () => ({ authStore: auth }));
+vi.mock('../service.svelte', () => ({ aiService: service }));
 vi.mock('../../api/ai', () => ({ aiApi: { usage } }));
 
 import { RECHECK_MS, SEEN_KEY, tokensReceived } from '../tokens-received.svelte';
@@ -21,7 +22,12 @@ beforeEach(async () => {
   await tokensReceived.check('ada', later());
   usage.mockClear();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  service.account = null;
+  service.refresh.mockReset();
+});
 
 describe('asking whether tokens arrived', () => {
   it('tells of them once, and again only of a later grant', async () => {
@@ -75,10 +81,14 @@ describe('asking whether tokens arrived', () => {
     expect(JSON.parse(store.get(SEEN_KEY)!)).toEqual({ ada: 'g1', bob: 'g9' });
   });
 
-  it('is silent when the question fails', async () => {
-    usage.mockRejectedValue(new Error('offline'));
-    await expect(tokensReceived.check('ada', later())).resolves.toBeUndefined();
+  it('is silent when the question fails, and asks again without waiting', async () => {
+    const now = later();
+    usage.mockRejectedValueOnce(new Error('offline'));
+    await expect(tokensReceived.check('ada', now)).resolves.toBeUndefined();
     expect(tokensReceived.micros).toBeNull();
+    answers(granted('g1'));
+    await tokensReceived.check('ada', now + 1);
+    expect(tokensReceived.micros).toBe(5_000_000);
   });
 
   it.each(['not json', '[]', 'null', '3'])('works over a stored value it cannot read: %s', async (broken) => {
@@ -111,6 +121,14 @@ describe('asking whether tokens arrived', () => {
     stop();
     doc.dispatchEvent(new Event('visibilitychange'));
     expect(usage).toHaveBeenCalledTimes(1);
-    vi.restoreAllMocks();
+  });
+
+  it('brings the balance of an open assistant up to date, and leaves a closed one alone', async () => {
+    answers(granted('g1'));
+    await tokensReceived.check('ada', later());
+    expect(service.refresh).not.toHaveBeenCalled();
+    service.account = { balance_micros: 0 };
+    await tokensReceived.check('ada', later());
+    expect(service.refresh).toHaveBeenCalledTimes(1);
   });
 });

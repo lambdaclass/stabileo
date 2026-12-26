@@ -34,6 +34,11 @@ describe('the tokens a person was given and does not know of', () => {
     expect(receivedTokens(ledger([grant(500), grant(-500)]), null)).toBeNull();
   });
 
+  it('tells of a grant made after a correction of tokens already seen', () => {
+    expect(receivedTokens(ledger([grant(500), grant(-500), grant(200)]), 'e0')?.micros).toBe(2_000_000);
+    expect(receivedTokens(ledger([grant(500), grant(-400)]), 'e0')).toBeNull();
+  });
+
   it('stays quiet once they were used, and speaks of a later grant alone', () => {
     expect(receivedTokens(ledger([grant(500), use(1)]), null)).toBeNull();
     expect(receivedTokens(ledger([grant(500), use(1), grant(200)]), null)?.micros).toBe(2_000_000);
@@ -49,14 +54,16 @@ describe('the tokens a person was given and does not know of', () => {
     expect(receivedTokens([], null)).toBeNull();
   });
 
-  it('for any ledger: only a positive amount, never more than was granted since the last use', () => {
+  it('for any ledger: only a positive amount, never more than was granted since the last use, nor less than its net', () => {
     fc.assert(fc.property(moves, (ms) => {
       const got = receivedTokens(ledger(ms), null);
       const since = ms.slice(ms.findLastIndex((m) => m.kind === 'usage') + 1).filter((m) => m.kind === 'admin_grant');
       const net = since.reduce((sum, m) => sum + m.amount, 0);
       if (got) {
         expect(got.micros).toBeGreaterThan(0);
-        expect(got.micros).toBe(net);
+        expect(got.micros).toBeGreaterThanOrEqual(net);
+        expect(got.micros).toBeLessThanOrEqual(since.reduce((sum, m) => sum + Math.max(0, m.amount), 0));
+        expect(got.micros).toBeGreaterThanOrEqual(since.at(-1)!.amount);
       } else {
         expect(net <= 0 || ledger(ms)[0].balance_after_micros <= 0).toBe(true);
       }

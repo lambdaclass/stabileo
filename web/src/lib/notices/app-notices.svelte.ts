@@ -36,7 +36,7 @@ export const appNotices = {
       joints: jointReview.prompt !== 'closed' && uiStore.analysisMode === 'pro',
       restore,
       whatsNew: !quiet && !exam && whatsNew,
-      tokensReceived: accounts && !exam && tokensReceived.micros !== null,
+      tokensReceived: accounts && !exam && authStore.aiServiceEnabled && tokensReceived.micros !== null,
       usage: accounts && !automated && !usageConsent.decided && authStore.usageTelemetryEnabled,
       videos: !quiet && videos && uiStore.appMode === 'pro' && !uiStore.viewerMode && !!publishedVideos(i18n.locale)[0],
     }, crowded || adConsent.asking);

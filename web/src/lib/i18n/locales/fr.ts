@@ -12049,7 +12049,7 @@ const fr: Translations = {
   "ai.received.body": "Le solde est déjà sur votre compte. Essayez et dites-nous ce que vous en pensez.",
   "ai.received.comment": "Envoyer un commentaire",
   "ai.received.try": "Essayer Stabileo AI",
-  "ai.received.star": "Stabileo est open source. S’il vous plaît, une étoile sur GitHub nous aide à grandir.",
+  "ai.received.star": "Stabileo est open source. Si vous l’appréciez, une étoile sur GitHub nous aide à grandir.",
   "ai.received.starLink": "Ajouter une étoile sur GitHub",
   'ai.openrouter.lead': "Connectez-vous à OpenRouter et autorisez Stabileo, sans copier de clé. OpenRouter facture votre utilisation sur votre propre compte.",
   'ai.openrouter.connect': "Connecter OpenRouter",

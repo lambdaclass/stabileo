@@ -1,5 +1,6 @@
 import { aiApi } from '../api/ai';
 import { authStore } from '../store/auth.svelte';
+import { aiService } from './service.svelte';
 import { receivedTokens, type ReceivedTokens } from './received-tokens';
 
 export const SEEN_KEY = 'stabileo.ai.tokens-seen';
@@ -39,8 +40,9 @@ class TokensReceived {
       if (authStore.account?.id !== accountId) return;
       const received = receivedTokens(data, seenGrants()[accountId] ?? null);
       this.found = received && { ...received, accountId };
+      if (received && aiService.account) void aiService.refresh();
     } catch {
-      return;
+      if (this.asked?.accountId === accountId) this.asked = null;
     }
   }
 
