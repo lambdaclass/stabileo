@@ -3,6 +3,8 @@ import { physicalPlates } from '../store/physical-plates';
 import { viewVisibility } from '../store/view-state.svelte';
 
 export interface ReplayStep { elements: number[]; shells: string[] }
+/** The members and shells a draft adds or changes, by id and by shell key. */
+export interface ReplayPart { elements: ReadonlySet<number>; shells: ReadonlySet<string> }
 
 const STORAGE_KEY = 'stabileo-ai-live-build';
 const Z_TOL = 0.05;
@@ -41,9 +43,9 @@ const spread = (v: number[]) => Math.max(...v) - Math.min(...v);
 /**
  * The model in the order a building goes up: storey by storey from the bottom, and in each one
  * columns, then walls, then beams, then slabs; inside a kind, the order they were placed in.
- * A plane model (every node at z = 0) rises along y instead.
+ * A plane model (every node at z = 0) rises along y instead. With `only`, those pieces alone.
  */
-export function replaySteps(maxSteps: number): ReplayStep[] {
+export function replaySteps(maxSteps: number, only?: ReplayPart | null): ReplayStep[] {
   const plane = [...modelStore.nodes.values()].every((n) => Math.abs(n.z ?? 0) < Z_TOL);
   const up = (p: Pt) => (plane ? p.y : p.z ?? 0);
   const across = (pts: Pt[]) => (plane ? spread(pts.map((p) => p.x)) : Math.hypot(spread(pts.map((p) => p.x)), spread(pts.map((p) => p.y))));
@@ -51,6 +53,7 @@ export function replaySteps(maxSteps: number): ReplayStep[] {
   const items: Item[] = [];
   let order = 0;
   for (const [id, e] of modelStore.elements) {
+    if (only && !only.elements.has(id)) continue;
     const pts = pointsOf([e.nodeI, e.nodeJ]);
     if (pts.length < 2) continue;
     const rise = spread(pts.map(up));
@@ -64,6 +67,7 @@ export function replaySteps(maxSteps: number): ReplayStep[] {
       .map((pl) => [`P${pl.id}`, pl.group.members.nodes ?? []] as [string, number[]]),
   ];
   for (const [key, ids] of shells) {
+    if (only && !only.shells.has(key)) continue;
     const pts = pointsOf(ids);
     if (pts.length < 3) continue;
     items.push({ key, kind: 'shell', z: Math.max(...pts.map(up)), rank: spread(pts.map(up)) > Z_TOL ? 1 : 3, order: order++ });
@@ -94,14 +98,15 @@ export function finishReplay(): void {
   cancel?.();
 }
 
-/** Ends with nothing hidden in the view, so anything the person had hidden before shows again. */
-export function playReplay(opts: { schedule?: (fn: () => void, ms: number) => unknown } = {}): Promise<void> {
+/** With `only`, just those pieces go up and the rest stands. Ends with nothing hidden in the view, so anything the person had hidden before shows again. */
+export function playReplay(opts: { schedule?: (fn: () => void, ms: number) => unknown; only?: ReplayPart | null } = {}): Promise<void> {
   finishReplay();
   const schedule = opts.schedule ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
-  const count = modelStore.elements.size + modelStore.quads.size + modelStore.plates.size + physicalPlates().length;
+  const { only } = opts;
+  const count = only ? only.elements.size + only.shells.size : modelStore.elements.size + modelStore.quads.size + modelStore.plates.size + physicalPlates().length;
   const frames = Math.max(1, Math.round(replayDuration(count) / FRAME_MS));
-  const steps = replaySteps(frames);
-  if (steps.length <= 1) return Promise.resolve();
+  const steps = replaySteps(frames, only);
+  if (steps.length === 0 || (!only && steps.length === 1)) return Promise.resolve();
 
   const hiddenElements = new Set(steps.flatMap((s) => s.elements));
   const hiddenShells = new Set(steps.flatMap((s) => s.shells));

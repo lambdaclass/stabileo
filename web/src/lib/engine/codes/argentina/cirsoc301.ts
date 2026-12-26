@@ -38,6 +38,7 @@ import type { VerifStatus } from './cirsoc201';
 import type { EngineMessage } from '../../../codes/message';
 import steelEs from '../../../i18n/locales/steel/es';
 import { engineCheckMembers, type EngineCheck, type EngineMemberResult } from './cirsoc301-kernel';
+import { distinctCases } from './cirsoc301-cases';
 import { weakAxisShear } from './cirsoc301-weak-shear';
 import { utilizationStatus } from '../../design/outcome';
 import {
@@ -789,23 +790,35 @@ function prepareFlange(concurrent: ConcurrentSteelVerificationInput) {
   return { input, selected, note };
 }
 
-export function verifyFlangeCases(inputs: readonly ConcurrentSteelVerificationInput[], opts: { trace?: boolean } = {}): Array<{ verification: SteelVerification; interactionRatio: number; interaction: SteelInteractionResult }> {
-  const prepared = inputs.map(prepareFlange);
-  const results: Array<{ verification: SteelVerification; interactionRatio: number; interaction: SteelInteractionResult }> = [];
+type FlangeCase = { verification: SteelVerification; interactionRatio: number; interaction: SteelInteractionResult };
+
+/** Each input's check; inputs that ask the same share one answer, so what comes back is not to be written on. */
+export function verifyFlangeCases(inputs: readonly ConcurrentSteelVerificationInput[], opts: { trace?: boolean } = {}): FlangeCase[] {
+  const prepared = inputs.map(prepareFlange), trace = opts.trace ?? true;
+  const { members, forces, at } = distinctCases(prepared.map((q) => ({ params: q.selected, forces: q.input })), engineMember);
+  const answers: Array<EngineMemberResult | null> = [];
   const chunk = 256;
-  for (let start = 0; start < prepared.length; start += chunk) {
-    const batch = prepared.slice(start, start + chunk);
-    const out = engineCheckMembers(batch.map((q, id) => engineMember(id, q.selected)), batch.map(({ input }, elementId) => ({
-      elementId, Nu: input.Nu, Muz: input.Muz, Muy: input.Muy, Vu: input.Vu,
-    })), { steps: opts.trace ?? true });
-    const complete = out?.length === batch.length && out.every((r, id) => r.elementId === id);
-    results.push(...batch.map((q, id) => ({
-      verification: verifyOnce(q.input, q.selected, opts.trace ?? true, q.note, complete ? out![id]! : null),
-      interactionRatio: complete ? interactionRatioOf(out![id]!, inputs[start + id]!.demand) : Infinity,
-      interaction: concurrentInteractionOf(complete ? out![id]! : null, inputs[start + id]!.demand),
-    })));
+  for (let start = 0; start < forces.length; start += chunk) {
+    const batch = forces.slice(start, start + chunk), asked = [...new Set(batch.map((f) => f.elementId))];
+    const out = engineCheckMembers(asked.map((id) => members[id]!), batch, { steps: trace });
+    const complete = out?.length === batch.length && out.every((r, k) => r.elementId === batch[k]!.elementId);
+    for (let k = 0; k < batch.length; k++) answers.push(complete ? out![k]! : null);
   }
-  return results;
+  const read = new Map<string, FlangeCase>();
+  return prepared.map((q, i) => {
+    const demand = inputs[i]!.demand, key = `${at[i]}|${q.input.elementId}|${q.input.VuWeak}|${demand.Muy}|${q.note ? 1 : 0}`;
+    let found = read.get(key);
+    if (!found) {
+      const r = answers[at[i]!]!;
+      found = {
+        verification: verifyOnce(q.input, q.selected, trace, q.note, r),
+        interactionRatio: r ? interactionRatioOf(r, demand) : Infinity,
+        interaction: concurrentInteractionOf(r, demand),
+      };
+      read.set(key, found);
+    }
+    return found;
+  });
 }
 
 export function verifyByFlanges(inputs: readonly ConcurrentSteelVerificationInput[], opts: { trace?: boolean } = {}): SteelVerification[] {

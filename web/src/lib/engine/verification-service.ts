@@ -1031,6 +1031,8 @@ function checkCompleteSteelMember(
   const concurrent = complete.values.map(r => r.demand);
   if (!concurrent.length) throw new Error('Concurrent steel demands are required; an envelope cannot be verified');
   const cb = new Map<string, number | undefined>();
+  // One object per set of data, so that the demands under the same data are asked of the engine together.
+  const read = new Map<SteelDesignParams, Map<string, SteelDesignParams>>();
   const paramsAt = (p: SteelDesignParams, d: ConcurrentDemand): SteelDesignParams => {
     const { Cb: _old, ...rest } = p;
     void _old;
@@ -1062,8 +1064,13 @@ function checkCompleteSteelMember(
       });
       cb.set(key, factors.length && factors.every(g => g?.basis === 'computed') ? Math.min(...factors.map(g => g!.cb)) : undefined);
     }
-    const factor = cb.get(key);
-    return factor === undefined ? own : { ...own, Cb: factor };
+    const same = read.get(p) ?? new Map<string, SteelDesignParams>(), side = `${key}|${d.my < 0}`;
+    if (!read.has(p)) read.set(p, same);
+    if (!same.has(side)) {
+      const factor = cb.get(key);
+      same.set(side, factor === undefined ? own : { ...own, Cb: factor });
+    }
+    return same.get(side)!;
   };
 
   const sdp: SteelDesignParams = {
@@ -1241,7 +1248,7 @@ function checkCompleteSteelMember(
    */
   // Every reading the verdict rests on (each value of an undeclared datum that was read).
   const inputs = v.inputs?.length ? v.inputs : [sdp];
-  const cases = inputs.flatMap(q => concurrent.map(d => ({ params: paramsAt({ ...q, Lb: sdp.Lb, LbNeg: sdp.LbNeg }, d), demands: [{
+  const cases = inputs.map(q => ({ ...q, Lb: sdp.Lb, LbNeg: sdp.LbNeg })).flatMap(q => concurrent.map(d => ({ params: paramsAt(q, d), demands: [{
     Nu: 0 - d.n, Muz: d.my, Muy: d.mz,
     Vu: flanged ? Math.abs(d.vz) : Math.max(Math.abs(d.vz), Math.abs(d.vy)),
   }] })));
