@@ -12,6 +12,8 @@
  *   - **Apache-2.0 §4** — retain the copyright, patent, trademark and attribution notices, and
  *     give recipients a copy of the licence.
  *   - **MPL-2.0 §3.2** — recipients must be told how to obtain the source of the covered files.
+ *   - **GPL-3.0 §6** (LibreDWG's WebAssembly, loaded only to read a DWG) — the corresponding
+ *     source must be offered: `scripts/licences/@mlightcad__libredwg-web.txt` names its tag.
  *
  * The bundle satisfies none of that on its own: `vite build` minifies, and a check of
  * `dist/assets/*.js` finds zero `Copyright (c)` strings. The notices therefore have to

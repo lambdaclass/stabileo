@@ -2,6 +2,7 @@ import { parseCadDxf } from './parse';
 import { cadFormatOfName, dxfText, sniffCadBytes, type CadFormat } from './source';
 import type { CadDocument } from './types';
 import type { DwgDecodeResult } from './dwg/decode';
+import { LIBREDWG_VERSION } from './dwg/version';
 
 export const CAD_LIMITS = {
   /** A DWG past this is refused before it is decoded. */
@@ -105,7 +106,7 @@ export async function readCadFile(
         ok: true, doc,
         origin: {
           format: 'dwg', fileName: file.name, bytes: size, encoding: r.encoding, version: kind.version, release: kind.release,
-          decoder: 'LibreDWG (libredwg-web 0.10.1)', dxfBytes: r.dxfBytes, decoderWarnings: r.warnings,
+          decoder: `LibreDWG (libredwg-web ${LIBREDWG_VERSION})`, dxfBytes: r.dxfBytes, decoderWarnings: r.warnings,
           ms: { read, decode: performance.now() - t1 - r.ms.parse, parse: r.ms.parse },
         },
       };

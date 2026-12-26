@@ -3,11 +3,9 @@ import { parseCadDxf } from '../parse';
 import { dxfText } from '../source';
 import type { CadDocument } from '../types';
 import { convertDwg, type LibreDwgModule } from './convert';
+import { LIBREDWG_WASM_URL } from './version';
 
-/** The decoder's WebAssembly binary: only a DWG ever fetches it. */
-export const LIBREDWG_WASM_URL = new URL('../../../../node_modules/@mlightcad/libredwg-web/wasm/libredwg-web.wasm', import.meta.url).href;
-
-export const LIBREDWG_VERSION = '0.10.1';
+export { LIBREDWG_VERSION, LIBREDWG_WASM_URL } from './version';
 
 export interface DwgDecodeRequest {
   bytes: Uint8Array;

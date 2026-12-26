@@ -1,4 +1,5 @@
-import { LIBREDWG_WASM_URL, type DwgDecodeResult } from './decode';
+import type { DwgDecodeResult } from './decode';
+import { LIBREDWG_WASM_URL } from './version';
 
 export type DwgWorkerResult = DwgDecodeResult | { ok: false; reason: 'timeout' | 'workerFailed' };
 
