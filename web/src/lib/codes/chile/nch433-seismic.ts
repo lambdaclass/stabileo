@@ -1,10 +1,10 @@
 import { derived, type ClauseRef, type ProvenancedValue } from '../regulation';
 import { msg, round, type EngineMessage } from '../message';
 import type { LevelMass, LoadPlanInput, PlanSink, SeismicPlanDetail } from '../../engine/loads/load-plan';
-import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
+import { familySeismicMass, maintenanceRoofLive, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
 import { invalidField } from '../families/code-input-guard';
 import { CATEGORIES, CL_ADAPTER, SEISMIC_DEFAULTS, SITES, ZONES, categoryOf, codeInput, type ClBasisInput, type ClSeismicInput } from './inputs';
-import { clCrowded } from './nch1537-loads';
+import { clCrowded, clPartition, clRoofLive, findClOccupancy } from './nch1537-loads';
 import { N433 } from './refs';
 import { comuna } from './nch433-comunas';
 import { IMPORTANCE, SITE, SYSTEMS, ZONE_A0, findSystem, seismicCoefficient, staticScope, storeyForces, systemRefusal, type Governs } from './nch433-spectrum';
@@ -68,11 +68,15 @@ export function planClSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   sink.derivation.push(msg('loads.cl.seismic.derivation.site', { site, s: st.s, tPrime: st.tPrime, n: st.n }));
 
   const base = Math.min(...levels.map((l) => l.elevation));
+  const top = Math.max(...levels.map((l) => l.elevation));
   const floorShare = clLiveInMass(input.occupancyKey, input);
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
   const roofShare = roofKey ? clLiveInMass(roofKey, input) : LIVE_SHARE;
   const weigh = familySeismicMass(input, levels, sink, -1);
-  levels.forEach((l, k) => { if (l.elevation > base + 1e-6) weigh(k, floorShare, roofShare, input.partitionLive ?? 0, 0); });
+  // The floor's live load already holds the partitions, at its share.
+  const partitions = (1 - floorShare) * clPartition(findClOccupancy(input.occupancyKey)?.uniformKNm2 ?? 0, input.partitionLive ?? 0).qKNm2;
+  const atRoof = roofShare * maintenanceRoofLive(input.roof, clRoofLive);
+  levels.forEach((l, k) => { if (l.elevation > base + 1e-6) weigh(k, floorShare, roofShare, input.roof && l.elevation > top - 1e-6 ? 0 : partitions, 0, atRoof); });
   const elevated = levels.filter((l) => l.elevation > base + 1e-6 && l.weightKN > 0);
   const P = elevated.reduce((s, l) => s + l.weightKN, 0);
   if (!(P > 0)) { sink.unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return out; }
