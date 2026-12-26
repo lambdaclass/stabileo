@@ -1,5 +1,5 @@
 import { msg, type EngineMessage } from '../../codes/message';
-import { colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
+import { bangladeshiSeismicTown, bangladeshiWindTown, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
 
 export type SiteValue = number | string;
 export type SiteRole = 'basis' | 'wind' | 'snow' | 'seismic';
@@ -173,5 +173,16 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     { role: 'seismic', key: 'zone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3, 4], integer: true, required: true, description: 'Seismic zone of the district, E.030 Annex II (the coast is 4)' },
     { role: 'seismic', key: 'district', param: 'place', label: msg('ai.site.f.city'), description: '', find: peruvianDistrict, gives: ['zone'] },
     soil('soil', ['S0', 'S1', 'S2', 'S3'], 'S2', 'E.030 §12'),
+  ],
+  'bnbc2020-basis': [use('basis', 'category', ['I', 'II', 'III', 'IV'], 'II', 'Occupancy category, BNBC 2020 Table 6.1.1: I low hazard, II ordinary, III assembly, schools and health care, IV essential')],
+  'bnbc2020-wind': [
+    { role: 'wind', key: 'location', param: 'place', label: msg('ai.site.f.city'), description: '', find: bangladeshiWindTown, gives: ['V'] },
+    wind('V', [38, 85], 'Basic wind speed V of the place, BNBC 2020 Table 6.2.8 or Figure 6.2.1 (e.g. Dhaka 65.7)'),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['A', 'B', 'C'], fallback: 'B', description: 'Exposure, BNBC Sec 2.4.6.3: A urban and suburban, B open terrain (the usual industrial site, and water in cyclone-prone regions), C flat unobstructed areas. Default B' },
+  ],
+  'bnbc2020-seismic': [
+    { role: 'seismic', key: 'location', param: 'place', label: msg('ai.site.f.city'), description: '', find: bangladeshiSeismicTown, gives: ['bnbcZone'] },
+    { role: 'seismic', key: 'bnbcZone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3, 4], integer: true, required: true, description: 'Seismic zone of the place, BNBC 2020 Figure 6.2.24 and Table 6.2.15: 1 is Z = 0.12, 2 is 0.20 (Dhaka), 3 is 0.28 (Chittagong), 4 is 0.36 (Sylhet)' },
+    soil('site', ['SA', 'SB', 'SC', 'SD', 'SE'], 'SD', 'BNBC Table 6.2.13'),
   ],
 };
