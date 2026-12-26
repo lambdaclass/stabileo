@@ -14,9 +14,10 @@ Stabileo is open-source structural analysis software. This server builds 3D fram
 - Axial force N is positive in tension.
 - Member local axes: x along the member from node I to node J. For an upright I section, My bends about its strong axis and Mz about its weak axis.
 - Load cases: create_model uses caseId 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E) unless given load_cases; generate_structure leaves the dead-load case 1; edit_model adds others.
-- Displacements in summaries are at the nodes: divide a member to see its deflection between them.
+- One member per span is enough. solve gives the largest displacement at a node and, when larger, between nodes along a member; member_results gives each member's deflection along it. Do not split a member to read its deflection.
 - Self-weight, from the materials' unit weight, goes in the first dead-load (D) case, as the app's Solve does; with no D case it goes in the first case, whatever its type (solve with self_weight false to leave it out). Keep one D case for the permanent loads: a second D case does not carry the self-weight.
-- Each member is one finite element. Static results of prismatic members under the loads offered are exact for the model, but a member's own buckling or vibration needs it divided into several members (8 to 10).
+- Static results of prismatic members under the loads offered are exact for the model with one member per span. Modal and buckling cut every member into the project's eigen divisions (4 by default), so a lone column or beam needs no dividing for its own buckling or vibration. P-Delta acts on the member chords: P-δ within a member needs it divided.
+- In space every rigid-body motion must be held, the rotation of a beam about its own axis too: pinned3d holds the three translations only, so a beam on two supports needs that rotation held at one of them (custom3d with rx held).
 
 ## Workflow
 1. Build: generate_structure (trusses, sheds, frames, grids, vaults, domes) when one fits; create_model to write any other structure; import_model for a Stabileo file.
@@ -24,7 +25,8 @@ Stabileo is open-source structural analysis software. This server builds 3D fram
 3. Combine: set_combinations with the factors of the code that applies. None are made for you.
 4. Analyse: solve. Then modal, and buckling or pdelta under a named combination when they matter.
 5. Check: check_model; verify_result for any number you want to compare.
-6. Hand over: report (a PDF), export_model (a .ded file the app opens), or open_in_stabileo (a link that carries the model).
+6. Show: hosts with apps draw the figures under each answer; elsewhere, figure writes one as an SVG or the whole viewer as a page that opens in a browser.
+7. Hand over: report (a PDF with the app's figures), export_model (a .ded file the app opens), or open_in_stabileo (a link that carries the model).
 
 ## Asking for results
 member_results, node_results, buckling and pdelta answer for one load case or combination. When the model has more than one, name it: the server does not pick one for you. Every answer names the model revision it belongs to; after edit_model the model is solved again on the next call.

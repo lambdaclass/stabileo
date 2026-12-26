@@ -2,7 +2,7 @@
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
-29 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
+30 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
 
 | Tool | Title | Effect |
 |---|---|---|
@@ -34,6 +34,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | [`export_bundle`](#export_bundle) | Reproducibility bundle | Writes a file |
 | [`replay_bundle`](#replay_bundle) | Replay a bundle | Changes the session |
 | [`report`](#report) | Calculation report (PDF) | Writes a file |
+| [`figure`](#figure) | Draw a figure (file) | Writes a file |
 | [`explain_stiffness_method`](#explain_stiffness_method) | The stiffness method, step by step | Reads only |
 
 ## generate_structure
@@ -44,7 +45,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 |---|---|---|---|
 | `kind` | string (`truss`, `shed`, `spaceFrame`, `planeFrame`, `floorGrid`, `continuousBeam`, `spaceTruss`, `latticeGirder`, `howeRoof`, `sawtooth`, `cylindricalVault`, `circularBeam`, `dome`) | yes |  |
 | `params` | object |  | The generator's parameters, lengths in m. truss: kind (trapezoidal, parallelChord, pratt, arch, rolledPortal), spanM, depthM, riseM, endDepthM, plateauM, panelsPerHalf, webPattern (pratt, howe, warren, x, k), chordContinuity and webContinuity (frame or truss). shed: spanM, bayM, frames, clearHeightM, columnKind (solid or lattice), roof, purlins, wallBracing, roofBracing, trussBracing, bracingBays (end or all), fixedBase, longitudinalBeams, truss {…truss parameters}. spaceFrame: baysX (list of lengths, "6; 6; 6" or "3x5"), baysY (list of lengths, "6; 6; 6" or "3x5"), storeys (list of lengths, "6; 6; 6" or "3x5"), fixedBase. planeFrame: baysX (list of lengths, "6; 6; 6" or "3x5"), storeys (list of lengths, "6; 6; 6" or "3x5"), fixedBase. floorGrid: baysX (list of lengths, "6; 6; 6" or "3x5"), baysY (list of lengths, "6; 6; 6" or "3x5"), supportsAt (perimeter, corners). continuousBeam: spans (list of lengths, "6; 6; 6" or "3x5"). spaceTruss: baysX (list of lengths, "6; 6; 6" or "3x5"), baysY (list of lengths, "6; 6; 6" or "3x5"), depth. latticeGirder: span, panels, depth, bracing (x, k). howeRoof: span, rise, panelsPerHalf. sawtooth: teeth, toothSpan, height, panelsPerTooth. cylindricalVault: radius, angle, arcDivisions, baysY (list of lengths, "6; 6; 6" or "3x5"), bracing (none, single, x). circularBeam: radius, angle, segments. dome: baseRadius, rise, meridians, rings, diagonals. |
-| `profiles` | object |  | Catalogue profile per role, e.g. {"chord": "IPE 200"}. Defaults: chord IPE 100, post L 50x50x5, diagonal L 50x50x5, rafter IPE 200, column HEB 160, beam IPE 200, purlin UPN 100, bracing L 50x50x5 |
+| `profiles` | object |  | Catalogue profile per role, e.g. {"chord": "IPE 200"}. Defaults: chord IPE 100, post L 50x50x5, diagonal L 50x50x5, rafter IPE 200, column HEB 160, beam IPE 200, purlin UPN 100, bracing L 50x50x5, craneBeam IPE 450, bracket HEB 200 |
 | `supports` | string (`generated`, `pinned`, `fixed`, `none`) |  | Default generated: where and how the generator supports it |
 | `name` | string |  |  |
 
@@ -164,7 +165,7 @@ No arguments.
 
 ## solve
 
-**Solve (linear static).** Linear static analysis of every load case and combination of a model, as the app's Solve does. Answers, for each, the largest displacement, the reactions' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result's error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app's Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app's Solve does; the answer names that case, and P-Delta and buckling use the same.
+**Solve (linear static).** Linear static analysis of every load case and combination of a model, as the app's Solve does. Answers, for each, the largest displacement at a node and, when larger, between nodes along a member (a beam needs no node at mid-span for its deflection), the reactions' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result's error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app's Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app's Solve does; the answer names that case, and P-Delta and buckling use the same.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -173,14 +174,14 @@ No arguments.
 
 ## member_results
 
-**Internal forces of members.** Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive) and the end values. At most 100 members a call. Solves the model first if needed.
+**Internal forces of members.** Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most 100 members a call. Solves the model first if needed.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `members` | array | yes | Member ids |
-| `case` | integer or string |  | Load case by id, name or type |
-| `combination` | integer or string |  | Combination by id or name (instead of case) |
+| `case` | string |  | Load case by id, name or type |
+| `combination` | string |  | Combination by id or name (instead of case) |
 
 ## node_results
 
@@ -191,8 +192,8 @@ No arguments.
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `nodes` | array |  |  |
 | `supported` | boolean |  | Every supported node (at most 500) |
-| `case` | integer or string |  | Load case by id, name or type |
-| `combination` | integer or string |  | Combination by id or name (instead of case) |
+| `case` | string |  | Load case by id, name or type |
+| `combination` | string |  | Combination by id or name (instead of case) |
 
 ## modal
 
@@ -207,13 +208,13 @@ No arguments.
 
 ## buckling
 
-**Linear buckling.** Linear buckling of the whole structure under the loads of one load case or combination, which must be named: the load factors at which it buckles (above 1, it buckles under more than those loads), with the engine's certificate of the first one. Buckling and second order depend on the loads that act together. Name the load case or the combination (the factored loads of the limit state you check); combinations are made with set_combinations. Each member is one element: divide a lone column into 8 to 10 members for its own buckling, or the factor comes out high.
+**Linear buckling.** Linear buckling of the whole structure under the loads of one load case or combination, which must be named: the load factors at which it buckles (above 1, it buckles under more than those loads), with the engine's certificate of the first one. Buckling and second order depend on the loads that act together. Name the load case or the combination (the factored loads of the limit state you check); combinations are made with set_combinations. Every member is cut into the project's eigen divisions (4 by default), so a lone column needs no dividing for its own buckling.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
-| `case` | integer or string |  | Load case by id, name or type |
-| `combination` | integer or string |  | Combination by id or name (instead of case) |
+| `case` | string |  | Load case by id, name or type |
+| `combination` | string |  | Combination by id or name (instead of case) |
 | `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
 | `modes` | integer |  | How many modes, 1 to 10. Default 4 |
 
@@ -224,8 +225,8 @@ No arguments.
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
-| `case` | integer or string |  | Load case by id, name or type |
-| `combination` | integer or string |  | Combination by id or name (instead of case) |
+| `case` | string |  | Load case by id, name or type |
+| `combination` | string |  | Combination by id or name (instead of case) |
 | `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
 
 ## check_model
@@ -319,19 +320,34 @@ No arguments.
 
 ## report
 
-**Calculation report (PDF).** A calculation memo of a model as a PDF in the server's folder: the model and its sections, load cases and combinations, static results per case and combination with whether each is certified, reactions, figures of the model, its deformed shape and its axial forces, optional modal results and buckling under a named combination, the model check, the provenance that lets it be reproduced, and the scope (no design checks). In Spanish, English or Portuguese. An existing file is not replaced unless overwrite is true.
+**Calculation report (PDF).** A calculation memo of a model as a PDF in the server's folder: the model and its sections, load cases and combinations, static results per case and combination with whether each is certified, the app's figures (the model, each load case's loads, and for the case or combination that moves it most the reactions, bending moments, shear and axial forces with their values and the deformed shape), optional modal results with their mode shapes and buckling under a named combination, the model check, the provenance that lets it be reproduced, and the scope (no design checks). In Spanish, English or Portuguese. An existing file is not replaced unless overwrite is true.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `file` | string | yes | File name ending in .pdf, in the server's folder |
 | `overwrite` | boolean |  |  |
-| `buckling_combination` | integer or string |  | With include buckling: the combination (or case) whose loads it is run under |
+| `buckling_combination` | string |  | With include buckling: the combination (or case) whose loads it is run under |
 | `include_link` | boolean |  | Print the link that opens the model in Stabileo (it carries the whole model). Default false |
 | `language` | string (`es`, `en`, `pt`) |  | Default es |
 | `title` | string |  | Project title for the cover |
 | `author` | string |  | Engineer or firm, for the cover |
 | `include` | array |  | Default ["review"] |
+
+## figure
+
+**Draw a figure (file).** For clients that show no viewer in the chat (a terminal, an editor): writes in the server's folder one of the app's figures as an SVG drawing, or with format "html" a page holding the whole viewer (every figure of every case and combination, and the model in 3D) that opens in a browser with no connection. Figures: "model" (the structure with the loads of the case given, or of every case), and for one case or combination "reactions", "moment", "shear", "axial" (each member's diagram with its largest value) and "deformed". Answers the file's name; say where it is so the engineer can open it.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `content` | string (`model`, `reactions`, `moment`, `shear`, `axial`, `deformed`) |  | Which figure (format svg). Default model |
+| `case` | string |  | Load case by id, name or type |
+| `combination` | string |  | Combination by id or name (instead of case) |
+| `view` | string (`auto`, `front`, `side`, `top`, `iso`) |  | Where it is looked at from. Default auto: the model's plane for a plane model, else in perspective |
+| `format` | string (`svg`, `html`) |  | Default svg |
+| `file` | string |  | File name in the server's folder. Default from the model, the figure and the case |
+| `overwrite` | boolean |  | Replace a file of the same name. Default false |
 
 ## explain_stiffness_method
 
@@ -340,7 +356,7 @@ No arguments.
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
-| `case` | integer or string |  | Load case, by id, name or type; needed when more than one case carries loads |
+| `case` | string |  | Load case, by id, name or type; needed when more than one case carries loads |
 | `self_weight` | boolean |  | Default false, to keep the numbers readable |
 | `full` | boolean |  | Every matrix even when large |
 

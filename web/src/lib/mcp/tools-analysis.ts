@@ -17,7 +17,7 @@ import { amplification } from '../engine/pdelta-amplification';
 import { modalUntilMass } from '../engine/dynamics/requests';
 import { errorText } from '../utils/error-text';
 import type { AnalysisResults3D, Displacement3D, SolverInput3D } from '../engine/types-3d';
-import { findings, memberExtremes, memberWeightKg, resultsFor, resultsSummary, verificationOf } from './results';
+import { findings, memberDeflections, memberExtremes, memberWeightKg, resultsFor, resultsSummary, verificationOf } from './results';
 import { diagramEvidence, displacementEvidence, memberForceEvidence, reactionEvidence } from './evidence';
 import { validityFields, validityOf } from './validity';
 import { modelView, modesView, VIEW_FORMAT, type ModelView } from './view';
@@ -27,6 +27,7 @@ import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generator
 import { dropUntouchedDefaults, selfWeightNote, selfWeightPlan } from './answers';
 import { requireLoadedAnalysable } from './fidelity';
 import { MODEL_ARG, sig, type McpTool, type ToolOutput } from './tool';
+import { withUnits } from './units';
 
 /** The engine answers a certify call as `{ certificate }`, beside what it certified. */
 const unwrap = (raw: any) => (raw && typeof raw === 'object' && 'certificate' in raw ? raw.certificate : raw);
@@ -34,14 +35,14 @@ const unwrap = (raw: any) => (raw && typeof raw === 'object' && 'certificate' in
 const SELF_WEIGHT_ARG = { type: 'boolean', description: 'Add self-weight, in the first dead-load (D) case (else the first case), as the app\'s Solve does. Default: as the model was last solved (true for a new model)' } as const;
 
 const SCOPE_ARGS = {
-  case: { type: ['integer', 'string'], description: 'Load case by id, name or type' },
-  combination: { type: ['integer', 'string'], description: 'Combination by id or name (instead of case)' },
+  case: { type: 'string', description: 'Load case by id, name or type' },
+  combination: { type: 'string', description: 'Combination by id or name (instead of case)' },
 } as const;
 
 const solve: McpTool = {
   name: 'solve',
   title: 'Solve (linear static)',
-  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement, the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app\'s Solve does; the answer names that case, and P-Delta and buckling use the same.',
+  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement at a node and, when larger, between nodes along a member (a beam needs no node at mid-span for its deflection), the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app\'s Solve does; the answer names that case, and P-Delta and buckling use the same.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' unit weight, in the first dead-load (D) case (else the first case), as the app\'s Solve does. Default: as last solved (true for a new model)' } } },
   ui: true,
   annotations: { readOnlyHint: true, idempotentHint: true },
@@ -74,7 +75,7 @@ const MAX_LIST = 100;
 const memberResults: McpTool = {
   name: 'member_results',
   title: 'Internal forces of members',
-  description: `Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive) and the end values. At most ${MAX_LIST} members a call. Solves the model first if needed.`,
+  description: `Internal forces of given members in one load case or combination, named by the caller (asked for when the model has several): the extremes along each member (N, Vy, Vz, T, My, Mz in kN and kN·m; tension positive), the end values, and the deflection along it (its largest movement and its largest deflection from the chord between its ends, in mm, with where). At most ${MAX_LIST} members a call. Solves the model first if needed.`,
   inputSchema: {
     type: 'object',
     properties: { model: MODEL_ARG, members: { type: 'array', items: { type: 'integer' }, maxItems: MAX_LIST, description: 'Member ids' }, ...SCOPE_ARGS },
@@ -88,12 +89,14 @@ const memberResults: McpTool = {
     const found = r.elementForces.filter((ef) => ids.has(ef.elementId));
     const missing = want.filter((id) => !found.some((f) => f.elementId === id));
     if (!found.length) throw new ToolRefusal('None of those members is in the model.', 'get_model with part "members" lists them.');
+    const bent = memberDeflections(r, ids);
     return {
       members: found.map((ef) => {
         const extremeBounds = diagramEvidence(scope, ef.elementId);
         const endBound = memberForceEvidence(scope, ef.elementId, 'N', 'start');
         return {
           member: ef.elementId, length_m: sig(ef.length), extremes: memberExtremes(ef),
+          ...(bent.has(ef.elementId) ? { deflection: bent.get(ef.elementId) } : {}),
           extremes_evidence: extremeBounds ? { status: 'certified', certificate: 'diagram_extreme', bounds: extremeBounds } : evid(memberForceEvidence(scope, ef.elementId, 'N', 'absmax')),
           ends: { N_kN: [ef.nStart, ef.nEnd].map(sig), Vy_kN: [ef.vyStart, ef.vyEnd].map(sig), Vz_kN: [ef.vzStart, ef.vzEnd].map(sig), T_kNm: [ef.mxStart, ef.mxEnd].map(sig), My_kNm: [ef.myStart, ef.myEnd].map(sig), Mz_kNm: [ef.mzStart, ef.mzEnd].map(sig) },
           ends_evidence: endBound.status === 'certified'
@@ -139,6 +142,13 @@ const nodeResults: McpTool = {
 };
 
 const MAX_MODES = 60;
+
+function largestVertical(x: { largest_vertical_mm?: { uz_mm: number } | null; largest_displacement_between_nodes?: { largest_vertical?: { uz_mm: number } } }): number | null {
+  const atNode = x.largest_vertical_mm?.uz_mm ?? null;
+  const between = x.largest_displacement_between_nodes?.largest_vertical?.uz_mm ?? null;
+  if (between === null) return atNode;
+  return atNode === null || Math.abs(between) > Math.abs(atNode) ? between : atNode;
+}
 
 
 /** Where a mode moves its mass: a direction above 1 %, or local (a member or joint on its own). */
@@ -312,7 +322,7 @@ export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput
 const buckling: McpTool = {
   name: 'buckling',
   title: 'Linear buckling',
-  description: `Linear buckling of the whole structure under the loads of one load case or combination, which must be named: the load factors at which it buckles (above 1, it buckles under more than those loads), with the engine's certificate of the first one. ${STATE_REQUIRED} Each member is one element: divide a lone column into 8 to 10 members for its own buckling, or the factor comes out high.`,
+  description: `Linear buckling of the whole structure under the loads of one load case or combination, which must be named: the load factors at which it buckles (above 1, it buckles under more than those loads), with the engine's certificate of the first one. ${STATE_REQUIRED} Every member is cut into the project's eigen divisions (4 by default), so a lone column needs no dividing for its own buckling.`,
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, ...SCOPE_ARGS, self_weight: SELF_WEIGHT_ARG, modes: { type: 'integer', description: 'How many modes, 1 to 10. Default 4' } } },
   ui: true,
   annotations: { readOnlyHint: true },
@@ -412,8 +422,8 @@ const sweep: McpTool = {
       kind: { type: 'string', enum: [...GENERATOR_KINDS] },
       params: { type: 'object', description: 'The generator\'s parameters, as for generate_structure' },
       profiles: { type: 'object', additionalProperties: { type: 'string' } },
-      vary: { type: 'object', properties: { param: { type: 'string', description: 'Parameter to vary; a dotted path for nested ones, e.g. "truss.depthM"' }, values: { type: 'array', items: {} } }, required: ['param', 'values'] },
-      vary_also: { type: 'object', properties: { param: { type: 'string' }, values: { type: 'array', items: {} } }, description: 'A second parameter: every pair is run' },
+      vary: { type: 'object', properties: { param: { type: 'string', description: 'Parameter to vary; a dotted path for nested ones, e.g. "truss.depthM"' }, values: { type: 'array', items: { type: 'string' }, description: 'The values, each as text: a number ("12", "12 m") or a word ("pratt")' } }, required: ['param', 'values'] },
+      vary_also: { type: 'object', properties: { param: { type: 'string' }, values: { type: 'array', items: { type: 'string' } } }, description: 'A second parameter: every pair is run' },
       loads: { type: 'object', description: 'edit_model arguments applied to every run (member loads by section work across runs; member and node ids change with the geometry)' },
       combinations: { type: 'array', items: { type: 'object' }, description: 'Combinations for every run, as set_combinations takes them' },
       analyses: { type: 'array', items: { type: 'string', enum: ['static', 'modal', 'buckling'] }, description: 'Default ["static"]' },
@@ -429,6 +439,14 @@ const sweep: McpTool = {
     const vary = args.vary as { param: string; values: unknown[] };
     const also = args.vary_also as { param: string; values: unknown[] } | undefined;
     if (!vary?.param || !Array.isArray(vary.values) || !vary.values.length) throw new ToolRefusal('vary needs a param and a list of values.');
+    const asValue = (param: string, v: unknown) => {
+      if (typeof v !== 'string') return v;
+      const key = param.split('.').at(-1)!;
+      const converted = withUnits({ [key]: v })[key];
+      return typeof converted === 'string' && /^\s*-?\d+(?:[.,]\d+)?\s*$/.test(converted) ? Number(converted.replace(',', '.')) : converted;
+    };
+    vary.values = vary.values.map((v) => asValue(vary.param, v));
+    if (also?.param && Array.isArray(also.values)) also.values = also.values.map((v) => asValue(also.param, v));
     const pairs: Array<Record<string, unknown>> = [];
     for (const v of vary.values) {
       if (also?.param && Array.isArray(also.values) && also.values.length) for (const w of also.values) pairs.push({ [vary.param]: v, [also.param]: w });
@@ -463,7 +481,7 @@ const sweep: McpTool = {
           await ws.solved(m);
           const s = resultsSummary();
           const list = s.combinations.length ? s.combinations : s.cases;
-          row.results = list.map((x) => ({ name: x.name, largest_displacement_mm: x.largest_displacement?.total_mm ?? null, vertical_mm: x.largest_vertical_mm?.uz_mm ?? null, max_axial_kN: x.governing_forces.N_kN?.value ?? null, max_moment_kNm: Math.max(Math.abs(x.governing_forces.My_kNm?.value ?? 0), Math.abs(x.governing_forces.Mz_kNm?.value ?? 0)), verification: x.verification.status, valid: x.valid, ...(x.valid ? {} : { warning: (x as { warning?: string }).warning }) }));
+          row.results = list.map((x) => ({ name: x.name, largest_displacement_mm: Math.max(x.largest_displacement?.total_mm ?? 0, (x as { largest_displacement_between_nodes?: { total_mm: number } }).largest_displacement_between_nodes?.total_mm ?? 0) || null, vertical_mm: largestVertical(x), max_axial_kN: x.governing_forces.N_kN?.value ?? null, max_moment_kNm: Math.max(Math.abs(x.governing_forces.My_kNm?.value ?? 0), Math.abs(x.governing_forces.Mz_kNm?.value ?? 0)), verification: x.verification.status, valid: x.valid, ...(x.valid ? {} : { warning: (x as { warning?: string }).warning }) }));
         }
         if (analyses.has('modal')) row.first_frequency_hz = (await runModal(m, 3)).data.first_global_mode;
         if (analyses.has('buckling')) {
@@ -486,7 +504,7 @@ const sweep: McpTool = {
 };
 
 function emptyView(): ModelView {
-  return { format: VIEW_FORMAT, model: { id: '', name: 'Parametric study' }, nodes: [], members: [], sections: [], supports: [], loads: { nodal: [], line: [] } };
+  return { format: VIEW_FORMAT, model: { id: '', name: 'Parametric study' }, view: 'front', nodes: [], members: [], sections: [], supports: [], loads: { nodal: [], line: [], point: [] } };
 }
 
 export function analysisToolset(): McpTool[] {

@@ -57,6 +57,18 @@ export class Pdf {
     this.ops.push(`BT /${o.bold ? 'F2' : 'F1'} ${n(size)} Tf ${c.map(n).join(' ')} rg ${n(x)} ${n(y)} Td (${esc(encode(t))}) Tj ET`);
   }
 
+  /** Text at a point, turned `angle` radians counter-clockwise about it. */
+  textAt(t: string, x: number, y: number, size: number, o: { bold?: boolean; color?: Rgb; angle?: number } = {}): void {
+    const c = o.color ?? [0.1, 0.1, 0.12];
+    const a = o.angle ?? 0;
+    const k = (v: number) => v.toFixed(4);
+    const m = a ? `${k(Math.cos(a))} ${k(Math.sin(a))} ${k(-Math.sin(a))} ${k(Math.cos(a))} ${n(x)} ${n(y)} Tm` : `${n(x)} ${n(y)} Td`;
+    this.ops.push(`BT /${o.bold ? 'F2' : 'F1'} ${n(size)} Tf ${c.map(n).join(' ')} rg ${m} (${esc(encode(t))}) Tj ET`);
+  }
+
+  /** Drawing operators as they are: paths in page points. */
+  raw(op: string): void { this.ops.push(op); }
+
   /** Lines of text wrapped to `width`, moving down. */
   paragraph(t: string, size = 10, o: { bold?: boolean; color?: Rgb; indent?: number; gap?: number } = {}): void {
     const x = this.margin + (o.indent ?? 0), w = this.width - (o.indent ?? 0);

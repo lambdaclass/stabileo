@@ -14,6 +14,7 @@ import { displacementEvidence, memberForceEvidence, reactionSumEvidence, resultE
 import { validityFields, validityOf } from './validity';
 
 import { sig } from './tool';
+import { memberCurves } from '../export/member-curves';
 
 /**
  * The section properties the engine solves with. A catalogue section is solved with the
@@ -118,6 +119,58 @@ export function verificationOf(scope: AnyScope): Verification {
     : { status: e.status, ...(e.reason ? { reason: e.reason } : {}) };
 }
 
+/**
+ * The largest movement between nodes, read on each member's deflected curve (the one the app
+ * draws): a simply supported beam of one member moves most at mid-span, where it has no node.
+ */
+export function largestInSpan(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, nodalPeak: number) {
+  let best: { member: number; at: number; d: [number, number, number] } | null = null;
+  let bestV: { member: number; at: number; uz: number } | null = null;
+  for (const c of memberCurves(r, false, false)) {
+    const first = c.p0[0]!;
+    c.p0.forEach((p, k) => {
+      if (k === 0 || k === c.p0.length - 1) return;
+      const q = c.p1[k]!;
+      const d: [number, number, number] = [q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)];
+      const at = Math.hypot(p.x - first.x, p.y - first.y, (p.z ?? 0) - (first.z ?? 0));
+      if (!best || Math.hypot(...d) > Math.hypot(...best.d)) best = { member: c.id, at, d };
+      if (!bestV || Math.abs(d[2]) > Math.abs(bestV.uz)) bestV = { member: c.id, at, uz: d[2] };
+    });
+  }
+  const b = best as { member: number; at: number; d: [number, number, number] } | null;
+  if (!b || Math.hypot(...b.d) <= nodalPeak * 1.005) return null;
+  const v = bestV as { member: number; at: number; uz: number } | null;
+  return {
+    member: b.member, at_m: sig(b.at), total_mm: sig(Math.hypot(...b.d) * 1000), ux_mm: sig(b.d[0] * 1000), uy_mm: sig(b.d[1] * 1000), uz_mm: sig(b.d[2] * 1000),
+    ...(v ? { largest_vertical: { member: v.member, at_m: sig(v.at), uz_mm: sig(v.uz * 1000) } } : {}),
+    how: 'on the member\'s deflected curve between its nodes, as the app draws it, from the nodal displacements and the member\'s span loads; the certificate bounds the nodal displacements',
+  };
+}
+
+/** Along each member asked for: its largest movement, and its largest deflection from the chord between its displaced ends. */
+export function memberDeflections(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, ids: Set<number>) {
+  const out = new Map<number, { largest_mm: number; at_m: number; from_chord_mm: number; from_chord_at_m: number }>();
+  for (const c of memberCurves(r, false, false)) {
+    if (!ids.has(c.id) || c.p0.length < 2) continue;
+    const first = c.p0[0]!, n = c.p0.length - 1;
+    const end = (k: number) => { const p = c.p0[k]!, q = c.p1[k]!; return [q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)]; };
+    const dI = end(0), dJ = end(n);
+    const L = Math.hypot(c.p0[n]!.x - first.x, c.p0[n]!.y - first.y, (c.p0[n]!.z ?? 0) - (first.z ?? 0)) || 1;
+    let big = { v: 0, at: 0 }, rel = { v: 0, at: 0 };
+    for (let k = 0; k <= n; k++) {
+      const p = c.p0[k]!, d = end(k);
+      const at = Math.hypot(p.x - first.x, p.y - first.y, (p.z ?? 0) - (first.z ?? 0));
+      const t = at / L;
+      const total = Math.hypot(d[0]!, d[1]!, d[2]!);
+      const off = Math.hypot(d[0]! - dI[0]! - t * (dJ[0]! - dI[0]!), d[1]! - dI[1]! - t * (dJ[1]! - dI[1]!), d[2]! - dI[2]! - t * (dJ[2]! - dI[2]!));
+      if (total > big.v) big = { v: total, at };
+      if (off > rel.v) rel = { v: off, at };
+    }
+    out.set(c.id, { largest_mm: sig(big.v * 1000), at_m: sig(big.at), from_chord_mm: sig(rel.v * 1000), from_chord_at_m: sig(rel.at) });
+  }
+  return out;
+}
+
 const ev = (e: Evidence) => (e.status === 'certified' ? { status: e.status, certificate: e.certificate, bound: e.bound, unit: e.unit } : { status: e.status, ...(e.reason ? { reason: e.reason } : {}) });
 
 function summaryOf(r: AnalysisResults3D, scope: Scope) {
@@ -140,6 +193,7 @@ function summaryOf(r: AnalysisResults3D, scope: Scope) {
     ...validityFields(validityOf(r)),
     largest_displacement: disp ? { node: disp.item.nodeId, total_mm: sig(disp.value * 1000), ux_mm: sig(disp.item.ux * 1000), uy_mm: sig(disp.item.uy * 1000), uz_mm: sig(disp.item.uz * 1000), evidence: dispEvidence } : null,
     largest_vertical_mm: uz ? { node: uz.item.nodeId, uz_mm: sig(uz.value * 1000) } : null,
+    ...(() => { const inSpan = largestInSpan(r, disp ? disp.value : 0); return inSpan ? { largest_displacement_between_nodes: inSpan } : {}; })(),
     reactions_sum_kN: { fx: sig(reactions.fx), fy: sig(reactions.fy), fz: sig(reactions.fz) },
     reactions_sum_evidence: { fx: ev(reactionSumEvidence(scope, supported, 'fx')), fy: ev(reactionSumEvidence(scope, supported, 'fy')), fz: ev(reactionSumEvidence(scope, supported, 'fz')) },
     governing_forces: governing,

@@ -10,7 +10,7 @@ Every result says whether it is an equilibrium of the model (`valid`), and every
 
 | Analysis | How | Limits |
 |---|---|---|
-| Linear static | The app's Solve in Basic 3D: every case and every combination | Small displacements, linear elastic materials. Summaries give the largest displacement at the nodes: divide a member to see its deflection between nodes |
+| Linear static | The app's Solve in Basic 3D: every case and every combination | Small displacements, linear elastic materials. Summaries give the largest displacement at a node and, when larger, between nodes along a member, read on the member's deflected curve as the app draws it; `member_results` gives each member's deflection along it |
 | Tension-only and compression-only members | The app's nonlinear iteration | The answer says whether it converged and which members went slack |
 | Support settlements | Imposed displacements in a load case | Not available with P-Delta in this version |
 | Modal | The app's modal analysis: members cut into the project's eigen divisions (4 by default), mass from the members' unit weight and from the loads of the cases given | With constraints, mass participation is not reliable and the answer says so |

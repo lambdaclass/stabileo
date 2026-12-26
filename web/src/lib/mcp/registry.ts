@@ -16,6 +16,7 @@ import { analysisToolset } from './tools-analysis';
 import { interopToolset } from './tools-interop';
 import { trustToolset } from './tools-trust';
 import { reportToolset } from './tools-report';
+import { figureToolset } from './tools-figure';
 import { eduToolset } from './tools-edu';
 import type { McpTool, ToolContext } from './tool';
 
@@ -32,7 +33,7 @@ export function addToolset(make: () => McpTool[]): void {
 }
 
 export function mcpTools(): McpTool[] {
-  tools ??= [...modelToolset(), ...analysisToolset(), ...interopToolset(), ...trustToolset(), ...reportToolset(), ...eduToolset(), ...extra.flatMap((make) => make())];
+  tools ??= [...modelToolset(), ...analysisToolset(), ...interopToolset(), ...trustToolset(), ...reportToolset(), ...figureToolset(), ...eduToolset(), ...extra.flatMap((make) => make())];
   return tools;
 }
 
@@ -128,5 +129,5 @@ export const MCP_INSTRUCTIONS = `Stabileo is open-source structural analysis sof
 Units: m, kN, kN·m, MPa; z up, gravity negative z. Self-weight goes into the first dead-load (D) case (else the first case), as in the app: keep one D case for permanent loads. Quantities may also be written with their unit ("6 m", "12 kN/m", "250 MPa").
 Work like this: build a model with generate_structure, create_model or import_model; change parts of it with edit_model (loads included: generators place none); add combinations with set_combinations (none are made for you); then solve. Name the load case or combination when asking for member or node results, buckling or pdelta: buckling and second order are run under the loads of one named case or combination, never all cases at once. check_model lists what the app's Diagnostics would. A session keeps several models (list_models, copy_model, compare_models); tools act on the current one unless given another's id.
 Report results with their verification: "certified" means the engine proved a bound on that result's error; not_certified, pending or not_computed mean it did not, and say so. verify_result compares numbers with the model; agreeing is not certification. Results belong to the model revision they name; after a change, solve again. Design code checks (member resistance, connections, foundations) and code-generated wind and earthquake loads are not offered: say so when asked and do not present your own estimates as Stabileo's.
-Files are read and written only in the server's folder (list_files). open_in_stabileo makes a link that carries the whole model; make it when the engineer wants to open the model in the app.
+Model one member per span: answers give deflections between nodes, and modal and buckling divide members themselves. Hosts that show apps draw the model and its results under the answer with the app's own figures; where nothing is drawn in the chat (a terminal or an editor), figure writes them as an SVG, or the whole viewer as a page that opens in a browser. Files are read and written only in the server's folder (list_files). open_in_stabileo makes a link that carries the whole model; make it when the engineer wants to open the model in the app.
 The session's models last only while this server runs: when the assistant closes, or the server is restarted, updated or removed, they are gone. Before that, offer to save each model the engineer wants to keep with export_model (format ded); a file written that way stays. If the calculation process stops, the session comes back on its own with what was confirmed; if the whole server stops abruptly, nothing comes back in the next session and its state folder may stay in the system's temporary folder (see the privacy policy).`;

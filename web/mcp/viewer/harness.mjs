@@ -59,16 +59,20 @@ const show = async (name, result, setup) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${out}/${name}.png` });
 };
-await show('shed-axial', results.solve, async (f) => { await f.locator('[data-show=axial]').click(); });
-await show('shed-deformed', results.solve, async (f) => { await f.locator('[data-show=deformed]').click(); await f.locator('#scale').fill('2'); });
-await show('shed-buckling', results.buckling, async (f) => { await f.locator('#animate').uncheck(); });
-await show('truss-mode', results.modal, async (f) => { await f.locator('#animate').uncheck(); });
+await show('shed-axial', results.solve, async (f) => { await f.locator('[data-tab=axial]').click(); });
+await show('shed-moment', results.solve, async (f) => { await f.locator('[data-tab=moment]').click(); });
+await show('shed-reactions', results.solve, async (f) => { await f.locator('[data-tab=reactions]').click(); });
+await show('shed-deformed', results.solve, async (f) => { await f.locator('[data-tab=deformed]').click(); });
+await show('shed-3d', results.solve, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#scale').fill('2'); });
+await show('shed-buckling', results.buckling, async () => {});
+await show('shed-buckling-3d', results.buckling, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#animate').uncheck(); });
+await show('truss-mode', results.modal, async () => {});
 await show('sweep', results.sweep, async () => {});
 await show('open-link', results.link, async () => {});
-await show('truss-ids', results.modal, async (f) => { await f.locator('#animate').uncheck(); await f.locator('#modeSel').selectOption('0'); await f.locator('#ids').check(); });
-await show('shed-deformed-legend', results.solve, async (f) => { await f.locator('[data-show=deformed]').click(); });
+await show('truss-ids', results.modal, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#animate').uncheck(); await f.locator('#modeSel').selectOption('0'); await f.locator('#ids').check(); });
+
 await show('shed-member', results.solve, async (f) => {
-  await f.locator('[data-show=axial]').click();
+  await f.locator('[data-tab=space]').click();
   const box = await f.locator('#scene canvas').boundingBox();
   for (let k = 0; k < 600 && !(await f.locator('#ask').isVisible()); k++) await page.mouse.click(box.x + box.width * (0.2 + 0.6 * ((k * 37) % 100) / 100), box.y + box.height * (0.15 + 0.7 * ((k * 53) % 100) / 100));
   if (await f.locator('#ask').isVisible()) await f.locator('#ask').click();

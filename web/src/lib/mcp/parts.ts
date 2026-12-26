@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { knowledgePrompts, knowledgeResources } from './knowledge';
 import { UI_MIME, type ServerParts } from './server-core';
 import { VIEWER_URI } from './tool';
+import { setViewerSource } from './viewer-source';
 
 const NO_VIEWER = '<!DOCTYPE html><html><body style="font:14px system-ui;padding:16px">The Stabileo viewer was not built: run <code>npm run mcp:build</code>.</body></html>';
 
@@ -17,6 +18,7 @@ export function serverParts(base: URL): ServerParts {
     html = found ? readFileSync(found, 'utf8') : NO_VIEWER;
     return html;
   };
+  setViewerSource(viewer);
   return {
     resources: () => [
       {
