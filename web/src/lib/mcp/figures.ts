@@ -64,15 +64,11 @@ export function figureSvg(content: FigureContent, req: FigureRequest = {}): stri
 /** Past this many members the reactions figure leaves the loads out: on a large model they bury the reactions. */
 const LOADS_ON_REACTIONS = 40;
 
-export function resultFigures(results: AnalysisResults3D, name: string, loadCases: readonly number[], view: FigureView, titles = true): Partial<Record<ResultFigure, string>> {
-  const out: Partial<Record<ResultFigure, string>> = {};
-  for (const content of RESULT_FIGURES) {
-    const svg = content === 'model'
-      ? figureSvg('model', { view, titles, loadCases })
-      : figureSvg(content, { view, titles, results, resultsName: name, loadCases, ...(content === 'reactions' && modelStore.elements.size > LOADS_ON_REACTIONS ? { loads: false } : {}) });
-    if (svg) out[content] = svg;
-  }
-  return out;
+/** One figure of a result, as the viewer shows it: no heading (the viewer says what it is). */
+export function resultFigure(content: ResultFigure, results: AnalysisResults3D, name: string, loadCases: readonly number[], view: FigureView, titles = false): string | null {
+  return content === 'model'
+    ? figureSvg('model', { view, titles, loadCases })
+    : figureSvg(content, { view, titles, results, resultsName: name, loadCases, ...(content === 'reactions' && modelStore.elements.size > LOADS_ON_REACTIONS ? { loads: false } : {}) });
 }
 
 export function modeFigure(displacements: Displacement3D[], title: string, view: FigureView, titles = false): string | null {

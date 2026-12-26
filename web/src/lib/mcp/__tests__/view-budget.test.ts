@@ -1,4 +1,4 @@
-/** A client that shows apps gets every figure; one that does not say so gets a compact view, never megabytes of drawings. */
+/** A client that shows apps gets the figures within a time and size budget; one that does not say so gets a compact view, never megabytes of drawings. */
 import { describe, it, expect } from 'vitest';
 import './helpers';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -30,17 +30,20 @@ async function shedSolved(call: (name: string, args: Record<string, unknown>) =>
 const size = (v: unknown) => JSON.stringify(v ?? null).length;
 
 describe('the view a client gets', () => {
-  it('every figure of every result for a client that shows apps, and at most a compact view for one that does not say so', async () => {
+  it('more figures and every result\'s 3D curves for a client that shows apps, and a compact view for one that does not say so', async () => {
     const full = await connect(true);
     const compact = await connect(false);
     const a = await shedSolved(full.call);
     const b = await shedSolved(compact.call);
     const fa = a.structuredContent as { view: { scopes: Array<{ figures: Record<string, string> }> } };
     const fb = b.structuredContent as { view: { scopes: Array<{ figures: Record<string, string> }> } };
-    expect(fa.view.scopes.every((s) => Object.keys(s.figures).length === 6)).toBe(true);
-    expect(size(fb.view)).toBeLessThan(size(fa.view));
-    expect(size(fb.view)).toBeLessThan(450_000);
+    const count = (v: { scopes: Array<{ figures: Record<string, string> }> }) => v.scopes.reduce((n, s) => n + Object.keys(s.figures).length, 0);
+    expect(Object.keys(fa.view.scopes[0]!.figures)).toContain('moment');
     expect(Object.keys(fb.view.scopes[0]!.figures)).toContain('moment');
+    expect(count(fa.view)).toBeGreaterThan(count(fb.view));
+    expect(size(fb.view)).toBeLessThan(size(fa.view));
+    expect(size(fb.view)).toBeLessThan(300_000);
+    expect(fa.view.scopes.every((s) => (s as unknown as { curves: number[][] }).curves.length > 0)).toBe(true);
     expect(a.content[0]!.text).toBe(b.content[0]!.text);
     await full.client.close();
     await compact.client.close();

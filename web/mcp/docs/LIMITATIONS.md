@@ -56,7 +56,7 @@ Measured with the packaged server on a MacBook (Apple silicon, Node 24), sheds o
 | Shed, 845 members | 0.8 s | 1.6 s | 0.9 s | 511 MB |
 | Shed, 1457 members | 0.9 s | 3.9 s | 2.9 s | 720 MB (both sheds in the session) |
 
-The server uses about 270 MB at rest. Modal with `until_mass` adds modes until 90 % of the mass moves in X and Y, and on sheds with many local modes it can take a minute or more.
+With a client that shows apps, an answer also carries the app's figures of each result, drawn within about 2.5 s and 2 MB: `solve` on a 617-member shed with two cases and two combinations answered in 3.6 s, on a 1107-member one in 4.1 s, with figures for the first results and the 3D curves of all; the figure tool draws any left out. Clients that do not show apps get a compact view (at most 120 kB of figures, 1.2 s). The server uses about 270 MB at rest. Modal with `until_mass` adds modes until 90 % of the mass moves in X and Y, and on sheds with many local modes it can take a minute or more.
 
 A straight chain of 1000 members with a load on every member took 137 s to solve: the engine factorises a dense matrix for the preconditioner in that case. Models are limited to 20,000 nodes and 20,000 members, 20 models per session. A running analysis cannot be interrupted until it ends; a parametric sweep stops between runs when cancelled.
 
