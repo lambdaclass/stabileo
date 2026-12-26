@@ -5,6 +5,8 @@ The [exporter](learning_data.py) keeps complete briefs together. The
 [scorer](learning_score.py) asks for rankings before opening any target file.
 Use the same files and budget for a physics rule, supervised model or JEPA.
 
+See the [fixed-budget benchmark](BENCHMARK.md) for the graph models, physics baselines and saved rankings.
+
 ## Reproduce
 
 From the repository root with Python and NumPy from the AI environment, run

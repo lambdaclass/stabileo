@@ -1,0 +1,184 @@
+{
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.5",
+  "epochs": 40,
+  "budget": 3,
+  "manifest_sha256": "af743f70333499ab257b137c462986af330d93d2be1c1bc00788eaa8aa76cf07",
+  "orders_sha256": "51fce880ef5e73f6d33b1ccd382ff9a741da2de54939a5b8706a610f42069e5a",
+  "splits": {
+    "validation": {
+      "mass": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 6,
+        "found_minimum": 6,
+        "checks": 48
+      },
+      "beam": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 12,
+        "found_minimum": 12,
+        "checks": 48
+      },
+      "direct-11": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 13,
+        "checks": 48
+      },
+      "direct-23": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 13,
+        "checks": 48
+      },
+      "direct-47": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 12,
+        "checks": 48
+      },
+      "jepa-11": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 14,
+        "checks": 48
+      },
+      "jepa-23": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 13,
+        "checks": 48
+      },
+      "jepa-47": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 13,
+        "checks": 48
+      }
+    },
+    "test": {
+      "mass": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 12,
+        "found_minimum": 12,
+        "checks": 48
+      },
+      "beam": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 14,
+        "found_minimum": 13,
+        "checks": 48
+      },
+      "direct-11": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 15,
+        "checks": 48
+      },
+      "direct-23": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 14,
+        "checks": 48
+      },
+      "direct-47": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 14,
+        "checks": 48
+      },
+      "jepa-11": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 15,
+        "checks": 48
+      },
+      "jepa-23": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 14,
+        "checks": 48
+      },
+      "jepa-47": {
+        "briefs": 16,
+        "feasible": 16,
+        "found_pass": 16,
+        "found_minimum": 15,
+        "checks": 48
+      }
+    },
+    "long": {
+      "mass": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 4,
+        "found_minimum": 4,
+        "checks": 48
+      },
+      "beam": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 9,
+        "found_minimum": 6,
+        "checks": 48
+      },
+      "direct-11": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 11,
+        "found_minimum": 10,
+        "checks": 48
+      },
+      "direct-23": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 11,
+        "found_minimum": 10,
+        "checks": 48
+      },
+      "direct-47": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 11,
+        "found_minimum": 9,
+        "checks": 48
+      },
+      "jepa-11": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 11,
+        "found_minimum": 10,
+        "checks": 48
+      },
+      "jepa-23": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 11,
+        "found_minimum": 10,
+        "checks": 48
+      },
+      "jepa-47": {
+        "briefs": 16,
+        "feasible": 12,
+        "found_pass": 11,
+        "found_minimum": 8,
+        "checks": 48
+      }
+    }
+  }
+}
