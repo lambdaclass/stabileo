@@ -97,6 +97,7 @@ test.describe('Changing a model without building it again', () => {
     const edited = await ids(page);
     answer();
     await expect(page.getByTestId('ai-from-asked')).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByTestId('ai-footprint'), 'the person\'s own edit is not counted as the AI\'s').toContainText(/^\s*6 \D/);
     expect(await ids(page)).toEqual(asked);
     await page.getByTestId('ai-discard').click();
     await expect(page.getByTestId('ai-apply')).toHaveCount(0);
@@ -137,6 +138,7 @@ test.describe('Model, review, correct, in that order', () => {
     await page.getByTestId('ai-stale-continue').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 40_000 });
     await expect(page.getByTestId('ai-from-reviewed')).toBeVisible();
+    await expect(page.getByTestId('ai-footprint'), 'the person\'s own edit is not counted as the AI\'s').toContainText(/^\s*6 \D/);
     expect(await ids(page), 'the draft starts from the model reviewed').toEqual(atReview);
     await page.getByTestId('ai-discard').click();
     await expect(page.getByTestId('ai-apply')).toHaveCount(0);

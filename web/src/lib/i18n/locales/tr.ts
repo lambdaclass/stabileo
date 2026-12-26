@@ -11929,6 +11929,7 @@ const tr: Translations = {
   'ai.chip.review': "Modeli kontrol et",
   'ai.chip.solveReview': "Hesapla ve kontrol et",
   'ai.review.solveFailed': "Model hesaplanamadı, bu yüzden henüz kontrol edilecek bir şey yok.",
+  'ai.review.failed': "Kontrol bir hata nedeniyle durdu. Model değişmedi: yeniden kontrol edebilirsiniz.",
   'ai.review.intro': "Hesaplanmış modeli kontrol ettim:",
   'ai.composer.placeholder': "Bir yapı, bir değişiklik veya bir soru yazın…",
   'ai.composer.short': "Ne yapmak istersiniz?",

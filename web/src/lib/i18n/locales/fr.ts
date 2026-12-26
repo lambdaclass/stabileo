@@ -11922,6 +11922,7 @@ const fr: Translations = {
   'ai.chip.review': "Vérifier le modèle",
   'ai.chip.solveReview': "Calculer et vérifier",
   'ai.review.solveFailed': "Le modèle n’a pas pu être calculé : il n’y a encore rien à vérifier.",
+  'ai.review.failed': "La vérification s’est arrêtée sur une erreur. Le modèle n’a pas changé : vous pouvez relancer la vérification.",
   'ai.review.intro': "J’ai vérifié le modèle calculé :",
   'ai.composer.placeholder': "Décrivez une structure, une modification ou une question…",
   'ai.composer.short': "Que voulez-vous faire ?",

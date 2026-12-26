@@ -12258,6 +12258,7 @@ const nl: Translations = {
   "ai.chip.review": "Model controleren",
   "ai.chip.solveReview": "Berekenen en controleren",
   "ai.review.solveFailed": "Het model kon niet worden berekend, dus er valt nog niets te controleren.",
+  "ai.review.failed": "De controle is door een fout gestopt. Het model is niet gewijzigd: je kunt opnieuw controleren.",
   "ai.review.intro": "Ik heb het berekende model gecontroleerd:",
   "ai.composer.placeholder": "Beschrijf een constructie, een wijziging of een vraag…",
   "ai.composer.short": "Wat wilt u doen?",

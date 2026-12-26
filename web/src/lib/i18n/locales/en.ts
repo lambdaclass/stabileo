@@ -12975,6 +12975,7 @@ const en: Record<string, string> = {
   'ai.chip.review': "Review the model",
   'ai.chip.solveReview': "Solve and review",
   'ai.review.solveFailed': "The model could not be solved, so there is nothing to review yet.",
+  'ai.review.failed': "The review stopped on an error. The model did not change: you can review again.",
   'ai.review.intro': "I reviewed the solved model:",
   'ai.composer.placeholder': "Describe a structure, a change or a question…",
   'ai.composer.short': "What do you want to do?",

@@ -12964,6 +12964,7 @@ const es: Record<string, string> = {
   'ai.chip.review': "Revisar el modelo",
   'ai.chip.solveReview': "Calcular y revisar",
   'ai.review.solveFailed': "No se pudo calcular el modelo, así que todavía no hay nada que revisar.",
+  'ai.review.failed': "La revisión se cortó por un error. El modelo no cambió: podés revisar de nuevo.",
   'ai.review.intro': "Revisé el modelo calculado:",
   'ai.composer.placeholder': "Describí una estructura, un cambio o una pregunta…",
   'ai.composer.short': "¿Qué querés hacer?",

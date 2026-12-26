@@ -11863,6 +11863,7 @@ const vi: Translations = {
   'ai.chip.review': "Kiểm tra mô hình",
   'ai.chip.solveReview': "Tính và kiểm tra",
   'ai.review.solveFailed': "Không tính được mô hình nên chưa có gì để kiểm tra.",
+  'ai.review.failed': "Việc kiểm tra đã dừng do lỗi. Mô hình không thay đổi: bạn có thể kiểm tra lại.",
   'ai.review.intro': "Tôi đã kiểm tra mô hình đã tính:",
   'ai.composer.placeholder': "Mô tả một kết cấu, một thay đổi hoặc một câu hỏi…",
   'ai.composer.short': "Bạn muốn làm gì?",

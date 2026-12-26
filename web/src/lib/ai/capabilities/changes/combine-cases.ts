@@ -7,7 +7,7 @@ import { presentSymbols, symbolOfCase, type CombinationCase } from '../../../eng
 import { loadCasesOutOfCombinations } from '../../../engine/loads/uncombined-cases';
 import type { ResultScopes } from '../../../engine/result-scopes';
 import type { Json } from '../snapshot-json';
-import { nextOf, plain } from './snap';
+import { nextRow, plain } from './snap';
 
 interface Factor { caseId: number; factor: number }
 interface Combo { id: number; name: string; factors: Factor[]; origin?: CombinationOrigin; method?: string }
@@ -97,7 +97,7 @@ export function combineLeftOut(snap: Json, before: Json, projectBasis?: string):
   const add = (c: Omit<Combo, 'id'>, purpose: Purpose) => {
     const key = keyOf(c.factors);
     if (combos.some((k) => linear(k) && purposeOf(k) === purpose && keyOf(k.factors) === key)) return;
-    const id = nextOf(combos.map((k) => k.id));
+    const id = nextRow(snap, 'combinations', combos.map((k) => k.id));
     combos.push({ ...c, id });
     made.push({ id, purpose });
   };

@@ -11563,6 +11563,7 @@ const hu: Translations = {
   "ai.chip.review": "Modell ellenőrzése",
   "ai.chip.solveReview": "Számítás és ellenőrzés",
   "ai.review.solveFailed": "A modellt nem sikerült kiszámítani, így még nincs mit ellenőrizni.",
+  "ai.review.failed": "Az ellenőrzés hiba miatt leállt. A modell nem változott: újra ellenőrizhető.",
   "ai.review.intro": "Ellenőriztem a kiszámított modellt:",
   "ai.composer.placeholder": "Írjon le egy szerkezetet, egy módosítást vagy egy kérdést…",
   "ai.composer.short": "Mit szeretne tenni?",

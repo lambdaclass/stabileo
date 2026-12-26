@@ -12522,6 +12522,7 @@ const it: Translations = {
   'ai.chip.review': "Verifica il modello",
   'ai.chip.solveReview': "Calcola e verifica",
   'ai.review.solveFailed': "Non è stato possibile calcolare il modello, quindi non c’è ancora nulla da verificare.",
+  'ai.review.failed': "La verifica si è interrotta per un errore. Il modello non è cambiato: si può ripetere la verifica.",
   'ai.review.intro': "Ho verificato il modello calcolato:",
   'ai.composer.placeholder': "Descrivi una struttura, una modifica o una domanda…",
   'ai.composer.short': "Cosa vuoi fare?",

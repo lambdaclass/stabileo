@@ -12740,6 +12740,7 @@ const zh: Translations = {
   "ai.chip.review": "审查模型",
   "ai.chip.solveReview": "计算并审查",
   "ai.review.solveFailed": "模型无法计算，因此暂时没有可审查的内容。",
+  "ai.review.failed": "审查因错误而中断。模型没有改变，可以重新审查。",
   "ai.review.intro": "我审查了已计算的模型：",
   "ai.composer.placeholder": "描述一个结构、一处修改或一个问题…",
   "ai.composer.short": "您想做什么？",

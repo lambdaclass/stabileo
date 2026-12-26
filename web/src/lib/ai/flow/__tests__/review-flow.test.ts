@@ -113,6 +113,17 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     expect(chat.busy).toBe(false);
   });
 
+  it('says it when the review breaks off, and leaves nothing running', async () => {
+    portal();
+    const { chat, flow, steps } = panel();
+    chat.onScreen = async () => { throw new Error('the sheet broke'); };
+    expect(await flow.review()).toBeNull();
+    expect(chat.messages.at(-1)).toMatchObject({ role: 'system', tone: 'error', detail: 'the sheet broke' });
+    expect(chat.messages.some((m) => m.review === 'running')).toBe(false);
+    expect(chat.busy).toBe(false);
+    expect(steps()).toEqual(['review']);
+  });
+
   it('sends the findings of the review on the model as it is when nothing changed', async () => {
     await building(0.2);
     const { chat, flow, sent } = panel();

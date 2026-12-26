@@ -11921,6 +11921,7 @@ const de: Translations = {
   'ai.chip.review': "Modell prüfen",
   'ai.chip.solveReview': "Berechnen und prüfen",
   'ai.review.solveFailed': "Das Modell ließ sich nicht berechnen, daher gibt es noch nichts zu prüfen.",
+  'ai.review.failed': "Die Prüfung wurde durch einen Fehler abgebrochen. Das Modell ist unverändert: Sie können erneut prüfen.",
   'ai.review.intro': "Ich habe das berechnete Modell geprüft:",
   'ai.composer.placeholder': "Beschreiben Sie ein Tragwerk, eine Änderung oder eine Frage…",
   'ai.composer.short': "Was möchten Sie tun?",

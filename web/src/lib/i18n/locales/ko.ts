@@ -11964,6 +11964,7 @@ const ko: Translations = {
   'ai.chip.review': "모델 검토",
   'ai.chip.solveReview': "계산 후 검토",
   'ai.review.solveFailed': "모델을 계산할 수 없어 아직 검토할 내용이 없습니다.",
+  'ai.review.failed': "오류로 검토가 중단되었습니다. 모델은 바뀌지 않았으며 다시 검토할 수 있습니다.",
   'ai.review.intro': "계산된 모델을 검토했습니다:",
   'ai.composer.placeholder': "구조, 변경 사항 또는 질문을 입력하세요…",
   'ai.composer.short': "무엇을 할까요?",

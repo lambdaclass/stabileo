@@ -11965,6 +11965,7 @@ const id: Translations = {
   'ai.chip.review': "Tinjau model",
   'ai.chip.solveReview': "Hitung dan tinjau",
   'ai.review.solveFailed': "Model tidak dapat dihitung, jadi belum ada yang bisa ditinjau.",
+  'ai.review.failed': "Tinjauan terhenti karena kesalahan. Model tidak berubah: Anda dapat meninjau lagi.",
   'ai.review.intro': "Saya sudah meninjau model yang dihitung:",
   'ai.composer.placeholder': "Jelaskan struktur, perubahan, atau pertanyaan…",
   'ai.composer.short': "Apa yang ingin dilakukan?",

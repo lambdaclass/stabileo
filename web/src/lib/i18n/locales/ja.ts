@@ -11965,6 +11965,7 @@ const ja: Translations = {
   'ai.chip.review': "モデルをレビュー",
   'ai.chip.solveReview': "計算してレビュー",
   'ai.review.solveFailed': "モデルを計算できなかったため、まだレビューできるものがありません。",
+  'ai.review.failed': "エラーによりレビューが中断しました。モデルは変わっていません。もう一度レビューできます。",
   'ai.review.intro': "計算済みのモデルをレビューしました：",
   'ai.composer.placeholder': "構造、変更、または質問を入力してください…",
   'ai.composer.short': "何をしますか？",

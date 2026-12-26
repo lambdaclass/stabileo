@@ -140,6 +140,13 @@ describe('a load case added by an edit enters the combinations of the model', ()
     expect(said.combos).toHaveLength(start.length + 1);
   });
 
+  it('gives no new combination the id of one the same edit took out', () => {
+    const start = written(BASES[0]!, CASES.slice(0, 2)), top = start.at(-1)!;
+    const { combos } = after(model(CASES.slice(0, 2), start), [{ do: 'remove', what: 'combination', where: { ids: [top.id] } }, ...addCase({ type: 'W', name: 'Wind' })]);
+    expect(combos.length).toBeGreaterThan(start.length - 1);
+    expect(combos.map((c) => c.id)).not.toContain(top.id);
+  });
+
   it('writes no combination twice and each with its factors as numbers', () => {
     const { combos } = after(model(CASES.slice(0, 1), written(cirsoc, CASES.slice(0, 1))), [...addCase({ type: 'L', name: 'Live' }), ...addCase({ type: 'W', name: 'Wind +X' }), ...addCase({ type: 'W', name: 'Wind +Y' }), ...addCase({ type: 'S', name: 'Snow' })]);
     expect(set(combos)).toHaveLength(combos.length);

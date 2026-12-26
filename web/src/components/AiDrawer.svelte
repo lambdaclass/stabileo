@@ -232,7 +232,7 @@
     const f = before ? footprintOf(before, $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null;
     return { ...(f ? { footprint: { ...f, whole: effect === 'replaces' && f.same * 2 < f.same + f.changed + f.removed } } : {}), ...(drawing?.intent ? { intent: drawing.intent } : {}), ...(drawing?.from ? { [drawing.from]: true } : {}) };
   }
-  const keepBefore = () => { chat.beforeDraft = now.hasModel ? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null; };
+  const keepBefore = (from?: Record<string, unknown>) => { chat.beforeDraft = from ?? (now.hasModel ? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null); };
 
   const concreteName = () => modelStore.materials.get(concreteId())?.name ?? '';
 
@@ -594,9 +594,9 @@
       }
 
       if (correcting && (resp.brief || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
-      if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore();
       const effect = resp.effect ?? 'replaces';
       const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
+      if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
       drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}) };
 
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
@@ -721,9 +721,9 @@
     if (!asked || chat.buildLoading || now.modelBusy || refusedByOtherTab()) return;
     const again = $state.snapshot(asked) as Asked;
     const mine = chat.messages.slice(0, index).findLastIndex((m) => m.role === 'user');
-    const gone = new Set([index, ...(mine >= 0 && chat.messages[mine]!.text === again.text ? [mine] : [])]);
+    const first = mine >= 0 && chat.messages[mine]!.text === again.text ? mine : index;
     const pending = chat.pendingIndex >= 0 ? chat.messages[chat.pendingIndex] : undefined;
-    chat.messages = chat.messages.filter((_, k) => !gone.has(k));
+    chat.messages = chat.messages.filter((m, k) => k < first || k > index || m === pending);
     chat.pendingIndex = pending ? chat.messages.indexOf(pending) : -1;
     void handleBuildSend(again);
   }

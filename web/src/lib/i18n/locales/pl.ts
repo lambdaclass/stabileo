@@ -11862,6 +11862,7 @@ const pl: Translations = {
   'ai.chip.review': "Sprawdź model",
   'ai.chip.solveReview': "Oblicz i sprawdź",
   'ai.review.solveFailed': "Nie udało się obliczyć modelu, więc nie ma jeszcze czego sprawdzać.",
+  'ai.review.failed': "Sprawdzanie przerwał błąd. Model się nie zmienił: można sprawdzić ponownie.",
   'ai.review.intro': "Sprawdziłem obliczony model:",
   'ai.composer.placeholder': "Opisz konstrukcję, zmianę lub pytanie…",
   'ai.composer.short': "Co chcesz zrobić?",

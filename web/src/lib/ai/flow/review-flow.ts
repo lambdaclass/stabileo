@@ -79,6 +79,8 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
       msg.reviewedOn = modelKey(chat);
       chat.reviewed = asReviewed(msg.reviewId, run.value);
       chat.toReview = false;
+    } catch (e) {
+      return drop({ role: 'system', tone: 'error', text: t('ai.review.failed'), detail: (e as Error)?.message });
     } finally {
       chat.reviewing = false;
       chat.runNow = null;

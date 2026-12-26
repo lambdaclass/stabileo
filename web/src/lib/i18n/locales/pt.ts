@@ -12336,6 +12336,7 @@ const pt: Translations = {
   'ai.chip.review': "Revisar o modelo",
   'ai.chip.solveReview': "Calcular e revisar",
   'ai.review.solveFailed': "Não foi possível calcular o modelo, então ainda não há o que revisar.",
+  'ai.review.failed': "A revisão parou por um erro. O modelo não mudou: você pode revisar de novo.",
   'ai.review.intro': "Revisei o modelo calculado:",
   'ai.composer.placeholder': "Descreva uma estrutura, uma alteração ou uma pergunta…",
   'ai.composer.short': "O que você quer fazer?",
