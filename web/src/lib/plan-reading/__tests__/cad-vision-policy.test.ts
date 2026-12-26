@@ -41,6 +41,7 @@ vi.mock('../../ai/client', () => ({
 }));
 
 const { readPlanFiles } = await import('../ingest');
+const { blockers, resolveFlag } = await import('../ops');
 const file = (name: string) => new File([new Uint8Array(readFileSync(new URL(`../../cad/__tests__/fixtures/reference/${name}`, import.meta.url)))], name);
 
 describe('the picture of a drawing to scale: when it is sent and what it adds', () => {
@@ -91,5 +92,9 @@ describe('the picture of a drawing to scale: when it is sent and what it adds', 
     expect(out.reading.sheets[0]!.flags[0]!.text).toBe('planRead.flag.unreadableBecause|t:cad.read.damaged');
     expect(out.reading.sheets[0]!.items).toEqual([]);
     expect(out.reading.sheets[1]!.items.filter((i) => i.kind === 'wall').length).toBeGreaterThan(4);
+    const failed = out.reading.sheets[0]!;
+    expect(blockers(out.reading)).toContainEqual({ key: 'planRead.block.unreadable', sheetId: failed.id });
+    const settled = resolveFlag(out.reading, failed.id, failed.flags[0]!.id);
+    expect(blockers(settled).some((b) => b.key === 'planRead.block.unreadable')).toBe(false);
   });
 });
