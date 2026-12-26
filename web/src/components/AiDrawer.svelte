@@ -108,6 +108,11 @@
 
   let showKeySettings = $state(false);
   $effect(() => {
+    if (!aiService.introducing) return;
+    aiService.introducing = false;
+    showKeySettings = true;
+  });
+  $effect(() => {
     if (authStore.aiServiceEnabled && authStore.isAuthenticated) void aiService.refresh();
     else aiService.account = null;
   });
