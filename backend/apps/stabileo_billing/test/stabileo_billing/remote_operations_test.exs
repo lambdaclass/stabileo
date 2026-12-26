@@ -65,17 +65,13 @@ defmodule StabileoBilling.RemoteOperationsTest do
 
   @ending %{"action" => "cancel", "effective_at" => "2027-01-21T04:30:51Z", "resume_at" => nil}
 
+  defp applied(state, :post, "/subscriptions/sub_ro/cancel"), do: %{state | scheduled: @ending}
+  defp applied(state, :patch, "/subscriptions/sub_ro"), do: %{state | scheduled: nil}
+  defp applied(state, _method, _path), do: state
+
   defp paddle(remote, answer) do
     StabileoBilling.HttpStub.put(fn method, path, _body ->
-      Agent.update(remote, fn s ->
-        s = %{s | calls: s.calls ++ [{method, path}]}
-
-        case {method, path} do
-          {:post, "/subscriptions/sub_ro/cancel"} -> %{s | scheduled: @ending}
-          {:patch, "/subscriptions/sub_ro"} -> %{s | scheduled: nil}
-          _ -> s
-        end
-      end)
+      Agent.update(remote, &applied(%{&1 | calls: &1.calls ++ [{method, path}]}, method, path))
 
       state = Agent.get(remote, & &1)
       answer.(method, path, state)

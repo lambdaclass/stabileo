@@ -60,7 +60,7 @@ export function prunePublicBuildBranches(content, features) {
       const condition = value(node.test, flags);
       if (condition !== unknown) {
         const nodes = (condition ? node.consequent : node.alternate)?.nodes ?? [];
-        const featureGuard = flags.has('proPlatesUnified') || flags.has('proRcSheets') || flags.has('aiKnowledge') || flags.has('planReading') || flags.has('shedCrane', 'billing');
+        const featureGuard = flags.has('proPlatesUnified') || flags.has('proRcSheets') || flags.has('aiKnowledge') || flags.has('planReading') || flags.has('shedCrane') || flags.has('billing');
         const inactive = condition ? node.alternate : node.consequent;
         if (featureGuard && inactive) componentNames(inactive);
         if (!nodes.length) remove(node.start, node.end);

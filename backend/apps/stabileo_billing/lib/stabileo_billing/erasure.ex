@@ -118,7 +118,10 @@ defmodule StabileoBilling.Erasure do
 
   @doc "The hash of the account a provider's object names, or nil."
   def account_hash(%{"account_id" => id}) when is_binary(id) do
-    with {:ok, id} <- Ecto.UUID.cast(id), do: ErasedAccount.hash(id), else: (_ -> nil)
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> ErasedAccount.hash(id)
+      :error -> nil
+    end
   end
 
   def account_hash(_custom_data), do: nil

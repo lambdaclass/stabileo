@@ -35,6 +35,9 @@ defmodule StabileoBilling.PermutationsTest do
   defp snapshot({_type, status, sub?, at}),
     do: %{status: status, updated_at: at, subscription_id: if(sub?, do: "sub_p")}
 
+  defp forward?(nil, _next), do: true
+  defp forward?(kept, next), do: DateTime.compare(next, kept) != :lt
+
   defp fold(order) do
     start = %{provider_updated_at: nil, status: "draft", external_subscription_id: nil}
 
@@ -47,10 +50,7 @@ defmodule StabileoBilling.PermutationsTest do
             external_subscription_id: incoming.subscription_id
           }
 
-          if kept.provider_updated_at,
-            do:
-              assert(DateTime.compare(next.provider_updated_at, kept.provider_updated_at) != :lt)
-
+          assert forward?(kept.provider_updated_at, next.provider_updated_at)
           {next, conflicts}
 
         :no ->

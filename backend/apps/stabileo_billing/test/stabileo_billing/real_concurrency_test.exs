@@ -750,7 +750,7 @@ defmodule StabileoBilling.RealConcurrencyTest do
           end
         )
 
-      assert Enum.count(outcomes, &match?({:ok, _}, &1)) >= 1, inspect(outcomes)
+      assert Enum.any?(outcomes, &match?({:ok, _}, &1)), inspect(outcomes)
 
       db(fn ->
         kinds = for {k, _} <- entries(c.account_id), do: k
@@ -927,17 +927,16 @@ defmodule StabileoBilling.RealConcurrencyTest do
     end)
   end
 
+  defp process(id), do: clocked(fn -> StabileoBilling.Events.process(id) end)
+
   defp settle_queued do
     db(fn ->
-      for id <-
-            Repo.all(
-              from(e in BillingEvent,
-                where: e.status != "processed" and e.status != "ignored",
-                select: e.id
-              )
-            ) do
-        clocked(fn -> StabileoBilling.Events.process(id) end)
-      end
+      from(e in BillingEvent,
+        where: e.status != "processed" and e.status != "ignored",
+        select: e.id
+      )
+      |> Repo.all()
+      |> Enum.each(&process/1)
     end)
   end
 end

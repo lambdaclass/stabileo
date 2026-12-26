@@ -798,13 +798,20 @@ defmodule StabileoBilling.Fulfillment do
           where:
             t.provider == ^sub.provider and t.mode == ^sub.mode and
               t.external_subscription_id == ^sub.external_id and
-              t.kind in ["subscription_first", "subscription_renewal"] and
-              a.action == "refund" and a.status == "approved" and
-              (a.type == "full" or (t.total > 0 and t.refunded_amount >= t.total)),
+              t.kind in ["subscription_first", "subscription_renewal"],
+          where: ^refunded_in_full(),
           where: ^current_period(sub)
         )
       )
   end
+
+  defp refunded_in_full,
+    do:
+      dynamic(
+        [t, a],
+        a.action == "refund" and a.status == "approved" and
+          (a.type == "full" or (t.total > 0 and t.refunded_amount >= t.total))
+      )
 
   defp current_period(%BillingSubscription{current_period_start: nil}), do: true
 
@@ -1057,16 +1064,19 @@ defmodule StabileoBilling.Fulfillment do
             }
           )
 
-      adj
-      |> Ecto.Changeset.change(
-        Map.merge(basis, %{
-          credits_reversed_micros: taken,
-          credits_unrecovered_micros: unrecovered,
-          applied_at: now()
-        })
-      )
-      |> Repo.update()
-      |> tap(fn _ -> if action == "refund", do: end_refunded(txn) end)
+      updated =
+        adj
+        |> Ecto.Changeset.change(
+          Map.merge(basis, %{
+            credits_reversed_micros: taken,
+            credits_unrecovered_micros: unrecovered,
+            applied_at: now()
+          })
+        )
+        |> Repo.update()
+
+      if action == "refund", do: end_refunded(txn)
+      updated
     end
   end
 

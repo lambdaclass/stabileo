@@ -43,22 +43,33 @@ defmodule StabileoBilling.MultiAccountModelTest do
     :ok
   end
 
+  @weights [
+    {30, :buy},
+    {40, :again},
+    {48, :stale},
+    {60, :refund_full},
+    {75, :refund_partial},
+    {85, :lost_refund},
+    {92, :retry_refund},
+    {100, :late_adjustment}
+  ]
+
   defp generate(seed, length) do
     :rand.seed(:exsss, {seed, 101, 7})
 
     for _ <- 1..length do
-      case :rand.uniform(100) do
-        n when n <= 30 -> {:buy, :rand.uniform(3), :rand.uniform(2)}
-        n when n <= 40 -> {:again, :rand.uniform(12)}
-        n when n <= 48 -> {:stale, :rand.uniform(12)}
-        n when n <= 60 -> {:refund_full, :rand.uniform(12)}
-        n when n <= 75 -> {:refund_partial, :rand.uniform(12), 10 * :rand.uniform(60)}
-        n when n <= 85 -> {:lost_refund, :rand.uniform(12)}
-        n when n <= 92 -> {:retry_refund, :rand.uniform(12)}
-        _ -> {:late_adjustment, :rand.uniform(12)}
-      end
+      n = :rand.uniform(100)
+      {_upto, kind} = Enum.find(@weights, fn {upto, _kind} -> n <= upto end)
+      operation(kind)
     end
   end
+
+  defp operation(:buy), do: {:buy, :rand.uniform(3), :rand.uniform(2)}
+
+  defp operation(:refund_partial),
+    do: {:refund_partial, :rand.uniform(12), 10 * :rand.uniform(60)}
+
+  defp operation(kind), do: {kind, :rand.uniform(12)}
 
   defp run_isolated(ops) do
     Task.async(fn ->
@@ -359,28 +370,16 @@ defmodule StabileoBilling.MultiAccountModelTest do
         )
       )
 
-    cond do
-      actual != model.balances ->
-        {:mismatch, {:balances, actual, model.balances}}
-
-      Ledger.balance(live.id, "live") != 500 * @micros ->
-        {:mismatch, :live_moved}
-
-      length(open) != inflight or length(open) != length(Enum.uniq(open)) ->
-        {:mismatch, {:open_refunds, length(open), inflight}}
-
-      calls != model.calls ->
-        {:mismatch, {:paddle_calls, calls, model.calls}}
-
-      issues != [] ->
-        {:mismatch, {:issues, issues}}
-
-      not conserved?(ctx.accounts) ->
-        {:mismatch, :ledger_does_not_add_up}
-
-      true ->
-        :ok
-    end
+    [
+      {actual == model.balances, {:balances, actual, model.balances}},
+      {Ledger.balance(live.id, "live") == 500 * @micros, :live_moved},
+      {length(open) == inflight, {:open_refunds, length(open), inflight}},
+      {open == Enum.uniq(open), {:repeated_open_refunds, open}},
+      {calls == model.calls, {:paddle_calls, calls, model.calls}},
+      {issues == [], {:issues, issues}},
+      {conserved?(ctx.accounts), :ledger_does_not_add_up}
+    ]
+    |> Enum.find_value(:ok, fn {holds?, what} -> unless holds?, do: {:mismatch, what} end)
   end
 
   defp conserved?(accounts) do

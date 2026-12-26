@@ -73,20 +73,7 @@ defmodule StabileoBilling.RealDb do
   def race(funs, timeout \\ 15_000) do
     parent = self()
 
-    tasks =
-      Enum.map(funs, fn fun ->
-        Task.async(fn ->
-          run(fn ->
-            send(parent, {:ready, self()})
-
-            receive do
-              :go -> fun.()
-            after
-              timeout -> :barrier_timeout
-            end
-          end)
-        end)
-      end)
+    tasks = Enum.map(funs, fn fun -> start(fn -> lined_up(parent, fun, timeout) end) end)
 
     pids =
       for _ <- tasks do
@@ -106,25 +93,7 @@ defmodule StabileoBilling.RealDb do
   def contend(holder, contender, timeout \\ 10_000) do
     parent = self()
 
-    holding =
-      Task.async(fn ->
-        run(fn ->
-          {:ok, result} =
-            Repo.transaction(fn ->
-              value = holder.()
-              send(parent, :held)
-
-              receive do
-                :release -> value
-              after
-                timeout -> :release_timeout
-              end
-            end)
-
-          result
-        end)
-      end)
-
+    holding = Task.async(fn -> run(fn -> held(parent, holder, timeout) end) end)
     assert_receive :held, timeout
 
     contending =
@@ -139,6 +108,32 @@ defmodule StabileoBilling.RealDb do
     blocked? = run(fn -> wait_for_lock(backend, System.monotonic_time(:millisecond) + 2_000) end)
     send(holding.pid, :release)
     {blocked?, Task.await(holding, timeout), Task.await(contending, timeout)}
+  end
+
+  defp start(fun), do: Task.async(fn -> run(fun) end)
+
+  defp lined_up(parent, fun, timeout) do
+    send(parent, {:ready, self()})
+    if released?(:go, timeout), do: fun.(), else: :barrier_timeout
+  end
+
+  defp held(parent, holder, timeout) do
+    {:ok, result} =
+      Repo.transaction(fn ->
+        value = holder.()
+        send(parent, :held)
+        if released?(:release, timeout), do: value, else: :release_timeout
+      end)
+
+    result
+  end
+
+  defp released?(message, timeout) do
+    receive do
+      ^message -> true
+    after
+      timeout -> false
+    end
   end
 
   defp backend_pid do
