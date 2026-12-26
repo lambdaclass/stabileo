@@ -30,8 +30,9 @@ export function convertDwg(mod: LibreDwgModule, bytes: Uint8Array, maxDxfBytes: 
     let error: number;
     try {
       error = mod.dwg_write_dxf(IN, OUT);
-    } catch (e) {
-      return { ok: false, reason: isOutOfMemory(e) ? 'outOfMemory' : 'damaged', error: -1 };
+    } catch {
+      // LibreDWG reports running out of memory with its own error bit; a trap is a drawing it cannot read.
+      return { ok: false, reason: 'damaged', error: -1 };
     }
     if (error >= DWG_ERR_CRITICAL) return { ok: false, reason: error & DWG_ERR_OUTOFMEM ? 'outOfMemory' : 'damaged', error };
     let size: number;
@@ -42,9 +43,4 @@ export function convertDwg(mod: LibreDwgModule, bytes: Uint8Array, maxDxfBytes: 
   } finally {
     for (const p of [IN, OUT]) { try { mod.FS.unlink(p); } catch { /* not written */ } }
   }
-}
-
-function isOutOfMemory(e: unknown): boolean {
-  const s = String((e as Error)?.message ?? e);
-  return /out of memory|Cannot enlarge memory|OOM|RangeError/i.test(s) || e instanceof RangeError;
 }

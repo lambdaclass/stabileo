@@ -585,16 +585,16 @@ export function parseCadDxf(text: string, sourceName: string): CadDocument {
   if (Object.keys(used).length > 0) doc.blocks = used;
   if (externals.size) {
     const placed = new Map<string, number>();
-    const count = (list: readonly CadEntity[], times: number, seen: string[]) => {
+    const count = (list: readonly CadEntity[], times: number, seen: ReadonlySet<string>) => {
       for (const e of list) {
-        if (e.kind !== 'insert' || seen.includes(e.blockName)) continue;
+        if (e.kind !== 'insert' || seen.has(e.blockName)) continue;
         const n = times * (e.columns ?? 1) * (e.rows ?? 1);
         if (externals.has(e.blockName)) placed.set(e.blockName, (placed.get(e.blockName) ?? 0) + n);
         const b = used[e.blockName];
-        if (b) count(b.entities, n, [...seen, e.blockName]);
+        if (b) count(b.entities, n, new Set([...seen, e.blockName]));
       }
     };
-    count(doc.entities, 1, []);
+    count(doc.entities, 1, new Set());
     doc.externalRefs = [...externals].map(([name, path]) => ({ name, path, inserts: placed.get(name) ?? 0 })).filter((x) => x.inserts > 0);
     for (const x of doc.externalRefs) doc.warnings.push(`externalRef:${x.name}:${x.inserts}`);
   }
