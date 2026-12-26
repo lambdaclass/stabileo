@@ -47,9 +47,9 @@ describe('what the steel options are sized on', () => {
   });
 
   // Dead and roof live of the governing gravity combination, from each code: ASCE 7-22 2.3.1(3), EN 1990 6.10b
-  // (1.35·0.85 and 1.35·0.925 in the UK annex), TS 500, NBR 8800 Tabela 1, IS 800 Table 4, NTC-Criterios 3.4.1, NSR-10 B.2.4-3, E.090 1.4.1, NEC-SE-CG 3.4.3.
+  // (1.35·0.85 and 1.35·0.925 in the UK annex), TS 500, NBR 8800 Tabela 1, IS 800 Table 4, NTC-Criterios 3.4.1, NSR-10 B.2.4-3, E.090 1.4.1, NEC-SE-CG 3.4.3, BNBC 2020 Sec 2.7.3.1.
   const FACTORS: Record<string, [number, number]> = {
-    AR: [1.2, 1.6], US: [1.2, 1.6], EU: [1.35 * 0.85, 1.5], GB: [1.35 * 0.925, 1.5], TR: [1.4, 1.6], BR: [1.4, 1.5], IN: [1.5, 1.5], MX: [1.3, 1.5], CO: [1.2, 1.6], PE: [1.2, 1.6], EC: [1.2, 1.6],
+    AR: [1.2, 1.6], US: [1.2, 1.6], EU: [1.35 * 0.85, 1.5], GB: [1.35 * 0.925, 1.5], TR: [1.4, 1.6], BR: [1.4, 1.5], IN: [1.5, 1.5], MX: [1.3, 1.5], CO: [1.2, 1.6], PE: [1.2, 1.6], EC: [1.2, 1.6], BD: [1.2, 1.6],
   };
   it.each(JURISDICTIONS.map((j) => j.id))('in a new project of %s, its own load factors, resistance and grade', (country) => {
     setWorkingCountry(country);

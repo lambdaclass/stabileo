@@ -85,7 +85,7 @@ describe('the AI in every country', () => {
       const lateral = (await seniorReview()).items.find((i) => i.key === 'lateral')!;
       expect(lateral.status).toBe(kind === 'shed' ? 'ok' : 'warn');
       const speed = COUNTRY_SITES[c].wind_speed_m_s;
-      if (kind === 'shed' && speed && c !== 'IN') expect(lateral.detail).toContain(`wind V = ${speed} m/s`);
+      if (kind === 'shed' && speed && !['IN', 'BD'].includes(c)) expect(lateral.detail).toContain(`wind V = ${speed} m/s`);
       if (kind === 'shed') expect(lateral.detail).toMatch(COUNTRY_ACTIONS[c].includes('E') ? /wind.*V0 = [\d.]+ kN/ : /^wind V = \d+ m\/s, \d+ cases$/);
     }, 30_000);
 
