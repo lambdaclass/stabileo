@@ -517,9 +517,10 @@ export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = 
   checkSolveCancelled(options);
   try { await ensurePool(); }
   finally { checkSolveCancelled(options); }
-  // A given worker, for sessions that run side by side; else a warm idle one, and cold sessions
-  // share worker 0 rather than start WASM concurrently.
+  // A given worker, for sessions that run side by side, out of its cold start before any of them
+  // solves; else a warm idle one, and cold sessions share worker 0 rather than start WASM concurrently.
   const target = worker !== undefined && pool.length ? pool[worker % pool.length]! : pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
+  if (worker !== undefined) { await warm(target); checkSolveCancelled(options); }
   const sessionId = nextId++;
   let completed = 0, closed = false;
   return {
