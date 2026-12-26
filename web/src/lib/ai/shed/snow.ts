@@ -56,7 +56,7 @@ function spanSnow(codes: ProjectLoadCodes, stations: readonly Station[], box: Bo
 
 /** The snow the project's code puts on the roof, each span under each of the code's arrangements at once. */
 export function snowOnRoof(codes: ProjectLoadCodes, stations: readonly Station[], box: Box, snow: Partial<SnowInput> = {}): SnowOnRoof {
-  const runs = roofSpans(stations).map((r) => spanSnow(codes, stations.filter((s) => s.x >= r.x0 - 1e-6 && s.x <= r.x1 + 1e-6), box, snow));
+  const runs = roofSpans(stations).map((r) => spanSnow(codes, stations.slice(r.from, r.to + 1), box, snow));
   const first = runs[0]!;
   const joined = first.cases.map((c, k): SnowCase => ({ ...c, load: (from, to) => runs.reduce((sum, r) => sum + (r.cases[k] ?? r.cases[0]!).load(from, to), 0) }));
   const span = stations.at(-1)!.x - stations[0]!.x, x0 = stations[0]!.x;

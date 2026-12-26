@@ -244,17 +244,24 @@ export function supportWallBases(rows: readonly SheetRow[]): number {
   return nodes.length;
 }
 
+/** The analysis members and the physical plates a row is about; none for a footing or a stair. */
+export function rowElements(row: SheetRow | LineLayout): { members: number[]; plates: number[] } {
+  if ('spanAdopted' in row) return { members: membersOf(row.group), plates: [] };
+  switch (row.family) {
+    case 'beam': return { members: membersOf(row.demand.line?.group ?? groupOf(row.key)), plates: [] };
+    case 'column': return { members: storeyMembers(row), plates: [] };
+    case 'slab': case 'wall': return { members: [], plates: [groupOf(row.key)] };
+    case 'punching': return {
+      members: [row.demand.joint.elementBelow, row.demand.joint.elementAbove].filter((x): x is number => x != null),
+      plates: [...new Set(row.demand.adjoining.map((a) => plateOfShell(`q${a.elementId}`) ?? plateOfShell(`p${a.elementId}`)).filter((x): x is number => x != null))],
+    };
+    case 'footing': case 'stair': return { members: [], plates: [] };
+  }
+}
+
 /** Selects the row's element in the model and opens the tab where its dimensions are changed. */
 export function goToRow(row: SheetRow | LineLayout, target: GotoTarget): boolean {
-  let members: number[] = [], plates: number[] = [];
-  if ('spanAdopted' in row) members = membersOf(row.group);
-  else if (row.family === 'beam') members = membersOf(row.demand.line?.group ?? groupOf(row.key));
-  else if (row.family === 'column') members = storeyMembers(row);
-  else if (row.family === 'slab' || row.family === 'wall') plates = [groupOf(row.key)];
-  else if (row.family === 'punching') {
-    members = [row.demand.joint.elementBelow, row.demand.joint.elementAbove].filter((x): x is number => x != null);
-    plates = [...new Set(row.demand.adjoining.map((a) => plateOfShell(`q${a.elementId}`) ?? plateOfShell(`p${a.elementId}`)).filter((x): x is number => x != null))];
-  }
+  const { members, plates } = rowElements(row);
   if (target === 'members' && members.length) {
     uiStore.selectElements(members);
     uiStore.proActiveTab = 'elements';

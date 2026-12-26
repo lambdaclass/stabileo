@@ -22,8 +22,8 @@ export function num(doc = 'a number', limits: { min?: number; above?: number; ma
   };
 }
 
-export const int = (doc = 'a whole number', min = 0): Kind<number> => ({
-  doc, read: (v, at) => (typeof v === 'number' && Number.isInteger(v) && v >= min ? v : bad(at, `a whole number from ${min}`, v)),
+export const int = (doc = 'a whole number', min = 0, max = Infinity): Kind<number> => ({
+  doc, read: (v, at) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : bad(at, `a whole number from ${min}${max < Infinity ? ` to ${max}` : ''}`, v)),
 });
 export const bool = (doc = 'true or false'): Kind<boolean> => ({ doc, read: (v, at) => (typeof v === 'boolean' ? v : bad(at, 'true or false', v)) });
 export const text = (doc = 'text', max = 200): Kind<string> => ({

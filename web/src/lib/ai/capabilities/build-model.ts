@@ -9,8 +9,10 @@ import { applyRepeat, parseRepeat } from './repeat';
 import { applyEdit, restateEnds } from './edit-executor';
 import { applyModelEdit } from './edit-model';
 import { editSummary } from './edit-summary';
-import { generatedSummary, parseParametric, siteActions, type GeneratedSpec } from './parametric';
+import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
+import { siteActions } from './parametric-tools';
 import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
+import { CHOOSE_SCOPE_TOOL, parseScope, type ScopeSpec } from './choose-scope';
 import { APP_TOOL, appToolPrompt, parseAppCall, type AppCall, type AppCommandDoc } from './app-tool';
 import { executeAction } from './generators';
 import {
@@ -51,6 +53,7 @@ export type ToolOutcome =
   | { kind: 'system'; spec: SystemSpec; message: string; changeSummary: string }
   | { kind: 'brief'; brief: KnowledgeBrief; message: string }
   | { kind: 'ask'; ask: AskSpec; message: string }
+  | { kind: 'scope'; scope: ScopeSpec; message: string }
   | { kind: 'compare'; compare: CompareSpec; message: string }
   | { kind: 'app'; call: AppCall; message: string }
   | { kind: 'refusal'; message: string }
@@ -157,7 +160,7 @@ The user has an existing model on canvas:
 - Floor heights: ${debugList(c.floorHeights)}
 - Bay widths: ${debugList(c.bayWidths)}
 
-You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
+You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one, which takes its place.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
 For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes: pick what to change with where (by section, material, part, orientation and coordinates, or by the model's own ids) and give new members their end coordinates, which join them to the structure where they land; never write the whole model again with create_model to change part of it.
 Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}${c.resultsDigest ? `\n\n## The model's last results\n${c.resultsDigest}` : ''}`;
@@ -228,7 +231,7 @@ const CRANE_AND_COMPARE_RULES = "A shed with an overhead crane (puente grúa) is
 const proShedRules = (aids: ProjectAids) => `${siteRule(aids)}\n\n${CRANE_AND_COMPARE_RULES}`;
 
 /** The person asked the app: whatever the app can do is done by the assistant, never handed back. */
-export const NEVER_BY_HAND = `You can do anything the app can do to a model: define any section (steel profile, concrete, timber, composite, drawn from its outline) and any material, and add, change or take out nodes, members, slabs, walls, supports, loads, load cases, combinations, links and groups. So never tell the person to create, define, draw, select or change something themselves, and never ask them for the name of a section or material before using it: do it with your tools, with a usual size when they gave none (say which and why, and that they can ask for another). When they ask for a part in another material, change what is needed for it to work: latticed steel columns asked for in concrete are replaced by one concrete column each, with their loads and supports. If a tool refuses, read its message, correct the call and try again. Only when something is truly outside the app, say so in one sentence and do the nearest thing it can.`;
+export const NEVER_BY_HAND = `You can do anything the app can do to a model: define any section (steel profile, concrete, timber, composite, drawn from its outline) and any material, make a section vary along its member (tapered solid-web rafters and columns, haunches, rolled profiles in steps), and add, change or take out nodes, members, slabs, walls, supports, loads, load cases, combinations, links and groups. So never tell the person to create, define, draw, select or change something themselves, and never ask them for the name of a section or material before using it: do it with your tools, with a usual size when they gave none (say which and why, and that they can ask for another). When they ask for a part in another material, change what is needed for it to work: latticed steel columns asked for in concrete are replaced by one concrete column each, with their loads and supports; trusses asked for as solid-web beams, constant or tapered, are replaced by one beam each, with their loads and the columns taken up to it. A clear request is done in that same answer with sound values you state, not answered with questions about them. A tapered member is analysed as it is, and the steel sheet checks only members of constant section: say so in one sentence when you make one, and that you can also make it in steps, which that sheet does check. If a tool refuses, read its message, correct the call and try again. Only when something is truly outside the app, say so in one sentence and do the nearest thing it can.`;
 
 function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
@@ -460,6 +463,7 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     params = rest;
   }
   if (name === ASK_TOOL) return { kind: 'ask', ask: parseAsk(params), message: interpretation };
+  if (name === CHOOSE_SCOPE_TOOL && currentSnapshot) return { kind: 'scope', scope: parseScope(params), message: interpretation };
   if (name === APP_TOOL && commands.length) return { kind: 'app', call: parseAppCall(params, commands), message: interpretation };
   if (name === COMPARE_TOOL) return { kind: 'compare', compare: parseCompare(params, { aids }), message: interpretation };
   const parametric = parseParametric(name, params, { aids });
