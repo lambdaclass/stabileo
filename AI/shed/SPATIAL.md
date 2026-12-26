@@ -18,6 +18,58 @@ Each row describes two parallel trusses and the steel connecting them. Positions
 
 The factor is the first positive multiplier of the entire applied load vector, including self-weight, in a linearized buckling calculation. For this experiment both factors must exceed 1. Raising the threshold to 2 changes the minimum to 7,924 kg. These are research filters. The 1.054 result is close to the threshold and does not establish a design margin.
 
+## Replay two constraints offline
+
+The [offline replay](spatial_replay.py) reads the [saved audit](../reference/shed-spatial.json)
+with only the Python standard library. It reuses the original geometry and loads.
+Changing the limits requires no new solves. Changing the structure or loads requires a fresh audit.
+
+```sh
+python3 AI/shed/spatial_replay.py
+python3 AI/shed/spatial_replay.py --limit-mm 33 --json
+python3 AI/shed/test_spatial_replay.py
+```
+
+For both uplift and gravity, the Rust, dense and refined buckling factors must
+all exceed `--threshold` (default 1). A split decision is unresolved and excludes
+that layout. Peak absolute vertical movement must be at or below `--limit-mm`.
+The default 45 mm comes from the planar study. These are illustrative filters.
+
+At 45 mm, 26 of 33 layouts pass and the lightest weighs 7,639.18 kg. Its
+33.183 mm gravity movement rules it out at 33 mm. Four layouts remain, led by
+0, 3, 15, 27, 30 m at 7,811.77 kg. At 32 mm none pass. The JSON report retains
+failed layouts, solver warnings and outstanding design checks. No layout is
+cleared for construction.
+
+## Which braces fail under uplift?
+
+With NumPy installed, use the optional [member screen](spatial_members.py).
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 AI/shed/spatial_replay.py --members --json
+OPENBLAS_NUM_THREADS=1 python3 AI/shed/test_spatial_members.py
+```
+
+The independent dense solver rebuilds all 66 load cases. Each must reproduce
+the saved mass, buckling factor and peak vertical movement. Project the relative
+end displacement onto each pin-ended bar, divide by length for axial strain,
+and multiply by EA for force. Positive means tension. The [tube study](TUBES.md)
+provides the axial screen for 114.3 × 4 mm tubes with 235 MPa yield strength,
+curve c and effective length equal to the full distance between end nodes.
+Crossings provide no restraint. The saved Rust comparison covers movements
+and global buckling. The recovered axial forces have a separate hand control.
+
+At 45 mm, 14 layouts pass all three filters. The former 7,639.18 kg winner
+fails under uplift. Its 13.42 m lower diagonal between nodes 23 and 5 carries
+41.83 kN compression against 20.45 kN estimated resistance. The lightest
+remaining layout uses 0, 9, 15, 21, 30 m and weighs 7,775.97 kg.
+At 33 mm no layout passes all three filters.
+
+For model evaluation, retain each failed load and member alongside the mass.
+Group all 33 layouts as one brief when splitting training and evaluation data.
+They cannot establish transfer to a new roof. Chord axial and bending interaction,
+effective lengths and the other open checks below still require verification.
+
 ## Reproduce
 
 Use the Python environment from the [research pipeline](../README.md) with NumPy and the Rust toolchain. From the repository root run
