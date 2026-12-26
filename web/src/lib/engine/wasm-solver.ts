@@ -926,6 +926,8 @@ function loadSession<L, R>(Constructor: LoadSessionConstructor | null, wire: () 
       if (failed) throw failure;
       return finish(native!.solve(finiteObjectWire(loads, 'loads')), loads);
     },
+    /** The structure could not be prepared without its loads: no solve of this session can answer. */
+    get unprepared() { return failed; },
     free() { if (!closed) { closed = true; native?.free(); native = null; } },
   };
 }

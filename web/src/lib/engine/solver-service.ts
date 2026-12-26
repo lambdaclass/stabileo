@@ -26,7 +26,9 @@ import { localizeEngineText } from '../i18n/engine-text';
 import { errorText } from '../utils/error-text';
 import { InvalidMaterialDensity } from '../section/weight';
 import { expandSemiRigid3D, SemiRigidError } from './expand-semi-rigid-3d';
-import { solvableModel, applyStiffnessModifiers, hasNonlinearBehaviour, solveNonlinear3D, solveNonlinear3DAsync, withZeroRows } from './member-behaviour';
+import { solvableModel, applyStiffnessModifiers, hasNonlinearBehaviour, solveNonlinear3D, solveNonlinear3DAsync, withZeroRows, type NonlinearStep } from './member-behaviour';
+import { oneWayPairs } from './one-way-members';
+import { worthPredicting, type OneWayAnswers } from './slack-prediction';
 import { amplification } from './pdelta-amplification';
 import { repeatedSolve3D } from './repeated-solve-3d';
 import { sectionShearAreas } from '../section/shear-areas';
@@ -3155,14 +3157,53 @@ function solveCombinations3DFallback(
  */
 function solveCombinations3DNonlinear(...args: Parameters<typeof nonlinearCombinationSteps>): Bundle3D | string | null {
   const steps = nonlinearCombinationSteps(...args);
-  return finishNonlinearCombinations(steps, args[0], steps.next());
+  return finishNonlinearCombinations(steps, args[0], steps.next(), loadSetsOf(args));
 }
 
-function finishNonlinearCombinations(steps: ReturnType<typeof nonlinearCombinationSteps>, model: ModelData, first: ReturnType<typeof steps.next>): Bundle3D | string | null {
+const loadSetsOf = (args: Parameters<typeof nonlinearCombinationSteps>) =>
+  args[1].length + ((args[0].analysis?.combinationMethod ?? 'solveEach') === 'solveEach' ? args[2].length : 0);
+
+/** How the structure answers its one-way members, where the load sets repay asking; null, and every pass is solved, when they do not or it cannot be told. */
+function* oneWayAnswers(model: ModelData, input: SolverInput3D, loadSets: number): Generator<NonlinearStep[], OneWayAnswers | null, AnalysisResults3D[]> {
+  const pairs = oneWayPairs(model, input);
+  return pairs && worthPredicting(pairs.ids.length, loadSets) ? pairs.read(yield pairs.steps) : null;
+}
+
+function askedOneWay(model: ModelData, input: SolverInput3D, loadSets: number, solve: (input: SolverInput3D) => AnalysisResults3D): OneWayAnswers | null {
+  try {
+    const ask = oneWayAnswers(model, input, loadSets), first = ask.next();
+    return first.done ? first.value : ask.next(first.value.map((p) => solve(p.input as SolverInput3D))).value as OneWayAnswers | null;
+  } catch { return null; }
+}
+
+/** The same with the solves shared out among `lanes`; a cancel is thrown. */
+async function askedOneWayAsync(model: ModelData, input: SolverInput3D, loadSets: number, lanes: ReadonlyArray<(step: NonlinearStep) => Promise<AnalysisResults3D>>): Promise<OneWayAnswers | null> {
+  try {
+    const ask = oneWayAnswers(model, input, loadSets), first = ask.next();
+    if (first.done) return first.value;
+    const steps = first.value, solved: AnalysisResults3D[] = new Array(steps.length);
+    let next = 0, stop = false;
+    const ended = await Promise.allSettled(lanes.map(async (solve) => {
+      for (let k = next++; k < steps.length && !stop; k = next++) {
+        try { solved[k] = await solve(steps[k]!); } catch (e) { stop = true; throw e; }
+      }
+    }));
+    const failed = ended.flatMap((e) => (e.status === 'rejected' ? [e.reason] : []));
+    const cancel = failed.find((e) => e?.name === 'AbortError');
+    if (cancel) throw cancel;
+    return failed.length ? null : ask.next(solved).value as OneWayAnswers | null;
+  } catch (e) {
+    if ((e as { name?: string })?.name === 'AbortError') throw e;
+    return null;
+  }
+}
+
+function finishNonlinearCombinations(steps: ReturnType<typeof nonlinearCombinationSteps>, model: ModelData, first: ReturnType<typeof steps.next>, loadSets: number): Bundle3D | string | null {
   const repeated = repeatedSolve3D();
   try {
     let next = first;
-    while (!next.done) next = steps.next(solveNonlinear3D(model, next.value, repeated.solve));
+    const answers = next.done ? null : askedOneWay(model, next.value, loadSets, repeated.solve);
+    while (!next.done) next = steps.next(solveNonlinear3D(model, next.value, repeated.solve, answers));
     return next.value;
   } catch (err: any) {
     return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
@@ -3197,10 +3238,11 @@ async function solveCombinations3DNonlinearAsync(args: Parameters<typeof nonline
   try { session = await nonlinearSessionInWorker(options); }
   catch (err) {
     if (!(err instanceof PoolUnavailableError)) throw err;
-    return finishNonlinearCombinations(steps, args[0], next);
+    return finishNonlinearCombinations(steps, args[0], next, loadSetsOf(args));
   }
   try {
-    while (!next.done) next = steps.next(await solveNonlinear3DAsync(args[0], next.value, session.solve));
+    const answers = next.done ? null : await askedOneWayAsync(args[0], next.value, loadSetsOf(args), [session.solve]);
+    while (!next.done) next = steps.next(await solveNonlinear3DAsync(args[0], next.value, session.solve, answers));
     return next.value;
   } catch (err: any) {
     if (err?.name === 'AbortError') throw err;
@@ -3246,11 +3288,12 @@ async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, op
     let nextJob = 0, casesDone = 0, combosDone = 0, stop = false;
     const failures: Array<{ k: number; err: unknown }> = [];
     tellCase(0, cases);
+    const answers = await askedOneWayAsync(args[0], inputs[0]!, inputs.length, sessions.map((x) => x.solve));
     const lane = async (session: (typeof sessions)[number]) => {
       while (!stop) {
         const k = nextJob++;
         if (k >= inputs.length) return;
-        try { results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve); }
+        try { results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve, answers); }
         catch (err) { stop = true; failures.push({ k, err }); return; }
         inputs[k] = undefined as never;
         // Once combinations are told, a case another lane finishes late is counted without a word: the card stays on them.
@@ -3264,7 +3307,7 @@ async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, op
     const cancel = failures.find((f) => (f.err as { name?: string })?.name === 'AbortError');
     if (cancel) throw cancel.err;
     if (failures.length) throw failures.reduce((a, b) => (b.k < a.k ? b : a)).err;
-    const assemble = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: () => {}, combos: () => {}, uncounted: true });
+    const assemble = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: () => {}, combos: () => {}, uncounted: true, solved: true });
     let a = assemble.next(), k = 0;
     while (!a.done) a = assemble.next(results[k++]!);
     return a.value;
@@ -3280,7 +3323,7 @@ function* nonlinearCombinationSteps(
   combinations: LoadCombination[],
   includeSelfWeight: boolean,
   leftHand: boolean,
-  tell?: { cases: (done: number, total: number) => void; combos: (done: number, total: number) => void; uncounted?: boolean },
+  tell?: { cases: (done: number, total: number) => void; combos: (done: number, total: number) => void; uncounted?: boolean; /** The inputs were handed out and solved already: only their results are put together. */ solved?: boolean },
 ): Generator<SolverInput3D, Bundle3D | string | null, Awaited<ReturnType<typeof solveNonlinear3DAsync>>> {
   if (!tell?.uncounted) noteStructuralSolve();
   if (combinations.length === 0) return t('svc.needCombination');
@@ -3337,19 +3380,17 @@ function* nonlinearCombinationSteps(
       });
     }
     const perCombo = new Map<number, AnalysisResults3D>();
-    const solvedWhole = (combo: LoadCombination) => {
-      const loads = comboSolverLoads3D(combo, caseLoads);
-      const factorOf = (c: number) => combo.factors.find((f) => f.caseId === c)?.factor ?? 0;
-      return { loads, factorOf, solved: loads.length > 0 || settled || [...imposedCases].some((c) => factorOf(c) !== 0) };
-    };
-    const comboTotal = method === 'solveEach' ? combinations.filter((c) => solvedWhole(c).solved).length : combinations.length;
+    const factorIn = (combo: LoadCombination) => (c: number) => combo.factors.find((f) => f.caseId === c)?.factor ?? 0;
+    const solvedWhole = (combo: LoadCombination) => settled || [...imposedCases].some((c) => factorIn(combo)(c) !== 0)
+      || netCombinationFactors(combo.factors).some(({ caseId }) => (caseLoads.get(caseId)?.length ?? 0) > 0);
+    const comboTotal = method === 'solveEach' ? combinations.filter(solvedWhole).length : combinations.length;
     let combosDone = 0;
     tell?.combos(0, comboTotal);
     for (const combo of combinations) {
       if (method === 'solveEach') {
-        const { loads, factorOf, solved } = solvedWhole(combo);
-        if (!solved) continue;
-        const on = withImposed(baseSettled, model, factorOf);
+        if (!solvedWhole(combo)) continue;
+        const loads = tell?.solved ? [] : comboSolverLoads3D(combo, caseLoads);
+        const on = tell?.solved ? baseSettled : withImposed(baseSettled, model, factorIn(combo));
         if (typeof on === 'string') return on;
         perCombo.set(combo.id, recordSettlementDependency(yield* run(on, loads), false));
         tell?.combos(++combosDone, comboTotal);
