@@ -59,8 +59,8 @@ export function encodingOfCodepage(codepage: string): string | null {
 
 /**
  * A DXF's bytes as text: UTF-8 when they are valid UTF-8, as every DXF from 2007 on is, and otherwise
- * in the code page the header declares, the way a DXF up to 2004 stores accented text. Read as UTF-8
- * regardless, «BAÑO» came through as «BA�O».
+ * in the code page the header declares, the way a DXF up to 2004 stores accented text; decoded as
+ * UTF-8 regardless, such a file's «BAÑO» reads «BA�O».
  */
 export function dxfText(bytes: Uint8Array): { text: string; encoding: string } {
   const body = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? bytes.subarray(3) : bytes;
