@@ -2,8 +2,8 @@
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
-  import { ENCLOSURES, EXPOSURES, WIND_DEFAULTS, categoryOf, type BdEnclosure, type BdExposure, type BdWindInput } from '../../../../lib/codes/bangladesh/inputs';
-  import { IMPORTANCE, basicSpeed, velocityPressure } from '../../../../lib/codes/bangladesh/bnbc-wind';
+  import { BD_ADAPTER, ENCLOSURES, EXPOSURES, WIND_DEFAULTS, categoryOf, type BdBasisInput, type BdEnclosure, type BdExposure, type BdWindInput } from '../../../../lib/codes/bangladesh/inputs';
+  import { IMPORTANCE, basicSpeed, velocityPressure, windInputRefusal } from '../../../../lib/codes/bangladesh/bnbc-wind';
   import { windPlaces } from '../../../../lib/codes/bangladesh/places';
 
   let { value, onchange, codeInputs }: CodeInputProps<BdWindInput> = $props();
@@ -16,7 +16,8 @@
     return s === '' || !Number.isFinite(n) ? undefined : n;
   };
   const dirs = $derived(v.directions ?? { x: true, y: true });
-  const speed = $derived(basicSpeed(v));
+  const refusal = $derived(windInputRefusal(v, (codeInputs?.[BD_ADAPTER.basis] ?? {}) as BdBasisInput));
+  const speed = $derived(refusal ? undefined : basicSpeed(v));
   const exposure = $derived(v.exposure ?? WIND_DEFAULTS.exposure);
   const importance = $derived(IMPORTANCE[categoryOf({ codeInputs })]);
   const heights = [5, 10, 20, 30, 50] as const;
@@ -43,7 +44,7 @@
         {#each ENCLOSURES as x (x)}<option value={x}>{t(`loads.bd.wind.enclosure.${x}`)}</option>{/each}
       </select></label>
   </div>
-  {#if !speed}<p class="pk-warn" data-testid="bd-wind-missing">{t('loads.bd.wind.blocked.speed')}</p>
+  {#if refusal || !speed}<p class="pk-warn" data-testid="bd-wind-missing">{refusal ? tp(refusal.key, refusal.params as Record<string, string | number>) : t('loads.bd.wind.blocked.speed')}</p>
   {:else}
     <table class="bd-bands" data-testid="bd-wind-bands">
       <thead><tr><th>z [m]</th><th>q<sub>z</sub> [kN/m²]</th></tr></thead>

@@ -117,6 +117,18 @@ describe('BNBC 2020 panels', () => {
     expect(render(BdSeismicInput, { props: { value: { site: 'S2', bnbcZone: 2 }, onchange } }).body).toContain('site-specific study');
     expect(render(BdSeismicInput, { props: { value: {}, onchange } }).body).toContain('bd-seismic-missing');
   });
+  it('a stale exposure, zone or damping shows the planner\'s refusal instead of breaking the dialog', () => {
+    setLocale('en');
+    const wind = render(BdWindInput, { props: { value: { location: 'Dhaka', exposure: 'D' as never }, onchange } }).body;
+    expect(wind).toContain('bd-wind-missing');
+    expect(wind).not.toContain('bd-wind-bands');
+    for (const value of [{ bnbcZone: 5 as never }, { bnbcZone: 2 as const, damping: -6 }]) {
+      const quake = render(BdSeismicInput, { props: { value, onchange } }).body;
+      expect(quake).toContain('bd-seismic-missing');
+      expect(quake).not.toContain('NaN');
+      expect(quake).not.toContain('undefined');
+    }
+  });
   it('the section list reads V of the location, Z of the town, or the zone typed', () => {
     expect(codeInputStatus('wind', { location: 'Barisal' })).toEqual({ symbol: 'V', value: 78.7, kind: 'speed' });
     expect(codeInputStatus('wind', { V: 50 })).toEqual({ symbol: 'V', value: 50, kind: 'speed' });
