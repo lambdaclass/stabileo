@@ -630,6 +630,8 @@ From **Project**:
      base support type, loads and slab meshing;
   4. a preview before applying.
 
+  ![The CAD wizard showing a DWG whose whole plan is drawn inside one block, turned](img/pro-cad-dwg-block.webp)
+
   A DWG (versions 2000 to 2018 tested) is read in the browser by LibreDWG and never sent to a
   server. Blocks are read through, each piece on the layer it shows on: a plan drawn entirely
   inside one block is read too, and external references (XREF), which are not fetched, are
