@@ -752,6 +752,31 @@ fn a_column_far_from_its_tributary_load_is_caught() {
 }
 
 #[test]
+fn heavy_columns_are_not_taken_for_a_load_that_does_not_reach_them() {
+    let (mut input, b) = reviewed(&Spec::steel());
+    let at: HashMap<usize, [f64; 3]> = b.input.nodes.values().map(|n| (n.id, [n.x, n.y, n.z])).collect();
+    let columns: Vec<(usize, [f64; 3], [f64; 3])> = b.input.elements.values()
+        .map(|e| (e.id, at[&e.node_i], at[&e.node_j]))
+        .filter(|(_, i, j)| i[0] == j[0] && i[1] == j[1])
+        .collect();
+    let floors: f64 = input.cases[0].load_points.iter().map(|l| -l.f[2]).sum();
+    let weight = floors / columns.len() as f64;
+    let mid = |i: &[f64; 3], j: &[f64; 3]| (i[2] + j[2]) / 2.0;
+    for (_, i, j) in &columns {
+        input.cases[0].load_points.push(LoadPoint { p: [i[0], i[1], mid(i, j)], f: [0.0, 0.0, -weight] });
+    }
+    for a in &mut input.cases[0].member_axial {
+        let Some((_, i, j)) = columns.iter().find(|(id, _, _)| *id == a.id) else { continue };
+        let over = columns.iter().filter(|(_, k, l)| k[0] == i[0] && k[1] == i[1] && mid(k, l) > mid(i, j)).count() as f64;
+        a.n_start -= weight * (over + 1.0);
+        a.n_end -= weight * over;
+    }
+    let r = review(&input);
+    assert!(!r.has(SanityCode::StoreyLoadMismatch), "{:?}", r.findings.iter().map(|f| &f.message).collect::<Vec<_>>());
+    assert!(!r.has(SanityCode::TributaryMismatch));
+}
+
+#[test]
 fn tributary_check_says_when_it_does_not_apply() {
     let (mut input, _) = reviewed(&Spec::steel());
     // A brace: the method no longer applies, and the review says so instead of staying silent.

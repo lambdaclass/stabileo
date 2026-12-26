@@ -218,7 +218,7 @@ export function promptText(analysisMode: string): string {
   return out;
 }
 
-const INTERPRETATION = {
+export const INTERPRETATION = {
   type: 'string',
   description: "Brief description of what you're building, in the user's locale",
 };

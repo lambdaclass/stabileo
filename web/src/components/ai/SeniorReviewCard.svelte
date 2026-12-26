@@ -1,51 +1,47 @@
 <script lang="ts">
-  import { t } from '../../lib/i18n';
+  import { t, tpn } from '../../lib/i18n';
   import { uiStore } from '../../lib/store';
   import type { SeniorItem, SeniorReview } from '../../lib/review/senior-review';
 
-  let {
-    review,
-    onAskFix,
-    onSize,
-    onVerify,
-    onCancel,
-    sizing = false,
-    running = false,
-    pro = false,
-    blocked = false,
-    progress = '',
-  }: {
+  let { review, changed = false, onReadAi }: {
     review: SeniorReview | 'running';
-    /** Sends the items that call for a change to the AI. */
-    onAskFix?: () => void;
-    /** Corrects the failing profiles with the steel sheet, round after round. */
-    onSize?: () => void;
-    /** Checks every steel member with the steel sheet: on request, as it reads every combination. */
-    onVerify?: () => void;
-    /** Stops the steel sheet's run at its next slice. */
-    onCancel?: () => void;
-    sizing?: boolean;
-    /** This card's steel run is the one going on. */
-    running?: boolean;
-    /** The steel can be checked to a code here. */
-    pro?: boolean;
-    /** The actions wait: a draft is still to be applied or discarded. */
-    blocked?: boolean;
-    /** Where the sizing is, while it runs. */
-    progress?: string;
+    /** The model was edited after it. */
+    changed?: boolean;
+    /** Has the AI read these results too: only where it was not asked yet. */
+    onReadAi?: () => void;
   } = $props();
 
   const ICON: Record<SeniorItem['status'], string> = { fail: '✕', warn: '!', pending: '…', info: 'i', ok: '✓' };
   const items = $derived(review === 'running' ? [] : review.items);
   const count = (s: SeniorItem['status']) => items.filter((i) => i.status === s).length;
-  const actionable = $derived(items.some((i) => (i.status === 'fail' || i.status === 'warn') && !i.key.startsWith('steel-')));
-  const steelChecked = $derived(review !== 'running' && !!review.steelChecked);
-  const steelFails = $derived(items.some((i) => (i.key.startsWith('steel-') && i.status === 'fail') || i.key === 'steel-unsized'));
+  const open = $derived(items.filter((i) => i.status !== 'ok' && i.status !== 'info'));
+  const rest = $derived(items.filter((i) => i.status === 'ok' || i.status === 'info'));
 
   function show(i: SeniorItem) {
     uiStore.setSelection(new Set(i.nodeIds ?? []), new Set(i.elementIds ?? []));
+    if (i.plateIds?.length) uiStore.selectPlates(i.plateIds, true);
   }
 </script>
+
+{#snippet list(of: SeniorItem[])}
+  <ul class="items">
+    {#each of as i (i.key)}
+      <li class="item s-{i.status}" data-testid="senior-{i.key}">
+        <span class="icon" aria-hidden="true">{ICON[i.status]}</span>
+        <div class="body">
+          <span class="text">{i.title}</span>
+          {#if i.detail}<span class="detail">{i.detail}</span>{/if}
+          {#if i.why}
+            <details class="why"><summary>{t('senior.why')}</summary><p>{i.why}</p></details>
+          {/if}
+        </div>
+        {#if i.elementIds?.length || i.nodeIds?.length || i.plateIds?.length}
+          <button type="button" class="link-btn" onclick={() => show(i)}>{t('senior.show')}</button>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/snippet}
 
 <div class="senior" data-testid="ai-senior-review">
   <div class="head">
@@ -58,50 +54,24 @@
       </span>
     {/if}
   </div>
+  {#if changed}<p class="changed" data-testid="senior-outdated">{t('ai.review.outdated')}</p>{/if}
   {#if review === 'running'}
     <p class="running"><span class="spinner"></span>{t('senior.running')}</p>
   {:else if items.length === 0}
     <p class="running" data-testid="senior-nothing">{t('senior.nothing')}</p>
+  {:else if open.length === 0}
+    {@render list(rest)}
   {:else}
-    <ul class="items">
-      {#each items as i (i.key)}
-        <li class="item s-{i.status}" data-testid="senior-{i.key}">
-          <span class="icon" aria-hidden="true">{ICON[i.status]}</span>
-          <div class="body">
-            <span class="text">{i.title}</span>
-            {#if i.detail}<span class="detail">{i.detail}</span>{/if}
-            {#if i.why}
-              <details class="why"><summary>{t('senior.why')}</summary><p>{i.why}</p></details>
-            {/if}
-          </div>
-          {#if i.elementIds?.length || i.nodeIds?.length}
-            <button type="button" class="link-btn" onclick={() => show(i)}>{t('senior.show')}</button>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-    {#if pro && onVerify && !steelChecked && !running}
-      <div class="steel-ask" data-testid="senior-steel-unchecked">
-        <span>{t('ai.steel.unchecked')}</span>
-        <button type="button" class="secondary" disabled={sizing || blocked} onclick={onVerify} data-testid="senior-verify">{t('ai.steel.verify')}</button>
-      </div>
+    {@render list(open)}
+    {#if rest.length}
+      <details class="rest" data-testid="senior-rest">
+        <summary>{tpn('senior.rest', rest.length)}</summary>
+        {@render list(rest)}
+      </details>
     {/if}
-    {#if (steelFails && onSize && !running) || (actionable && onAskFix && !running)}
-      <div class="actions">
-        {#if steelFails && onSize}
-          <button type="button" class="primary" disabled={sizing || blocked} onclick={onSize} data-testid="senior-size">{t('ai.steel.correct')}</button>
-        {/if}
-        {#if actionable && onAskFix}
-          <button type="button" class="secondary" disabled={sizing || blocked} onclick={onAskFix} data-testid="senior-ask-fix">{t('senior.askFix')}</button>
-        {/if}
-      </div>
-    {/if}
-    {#if running}
-      <div class="progress" data-testid="senior-size-progress" role="status">
-        <span class="spinner"></span><span class="ptext">{progress}</span>
-        {#if onCancel}<button type="button" class="link-btn" onclick={onCancel} data-testid="senior-steel-cancel">{t('ai.steel.cancel')}</button>{/if}
-      </div>
-    {/if}
+  {/if}
+  {#if onReadAi && review !== 'running'}
+    <button type="button" class="link-btn read-ai" onclick={onReadAi} data-testid="ai-read-results">{t('ai.flow.readAi')}</button>
   {/if}
 </div>
 
@@ -134,19 +104,12 @@
   .why p { margin: 0.2rem 0 0; color: var(--st-text-2); font-size: 0.64rem; line-height: 1.45; }
   .link-btn { background: none; border: none; padding: 0; font: inherit; color: var(--st-interactive); cursor: pointer; }
   .link-btn:hover { text-decoration: underline; }
-  .actions { display: flex; gap: 0.5rem; }
-  .progress { margin: 0; display: flex; align-items: center; gap: 0.45rem; color: var(--st-text-2); font-size: 0.64rem; font-variant-numeric: tabular-nums; }
-  .ptext { flex: 1; }
-  .steel-ask { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.45rem; border: 1px dashed var(--st-hair-strong); border-radius: 5px; color: var(--st-text-2); }
-  .primary { flex: 1.3; padding: 0.35rem 0.6rem; font: inherit; font-weight: 600; border-radius: 5px; border: 1px solid var(--st-accent-fill); background: var(--st-accent-fill); color: var(--st-text-on-accent); cursor: pointer; min-height: 30px; }
-  .primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
-  .secondary { flex: 1; padding: 0.35rem 0.6rem; font: inherit; border-radius: 5px; border: 1px solid var(--st-hair-strong); background: none; color: var(--st-text-2); cursor: pointer; min-height: 30px; }
-  .secondary:hover:not(:disabled) { color: var(--st-text); border-color: var(--st-text-3); }
-  button:disabled { opacity: 0.55; cursor: default; }
-  @media (pointer: coarse) { .primary, .secondary, .link-btn { min-height: 44px; } }
+  .changed { margin: 0; color: var(--st-text-3); font-size: 0.64rem; line-height: 1.4; }
+  .rest > summary { cursor: pointer; color: var(--st-text-2); font-size: 0.66rem; padding: 0.15rem 0; }
+  .rest[open] > summary { margin-bottom: 0.3rem; }
+  .read-ai { align-self: flex-start; font-size: 0.66rem; }
+  @media (pointer: coarse) { .link-btn { min-height: 44px; min-width: 44px; } .item > .link-btn { margin: -6px -4px -6px 0; text-align: right; } }
   @media (max-width: 767px) {
-    .item { grid-template-columns: 16px 1fr; }
-    .item > .link-btn { grid-column: 2; justify-self: start; }
-    .why summary { padding: 6px 0; }
+    .why summary, .rest > summary { padding: 6px 0; }
   }
 </style>

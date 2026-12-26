@@ -12,6 +12,7 @@ import { editSummary } from './edit-summary';
 import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
 import { siteActions } from './parametric-tools';
 import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
+import { CHOOSE_SCOPE_TOOL, parseScope, type ScopeSpec } from './choose-scope';
 import { APP_TOOL, appToolPrompt, parseAppCall, type AppCall, type AppCommandDoc } from './app-tool';
 import { executeAction } from './generators';
 import {
@@ -52,6 +53,7 @@ export type ToolOutcome =
   | { kind: 'system'; spec: SystemSpec; message: string; changeSummary: string }
   | { kind: 'brief'; brief: KnowledgeBrief; message: string }
   | { kind: 'ask'; ask: AskSpec; message: string }
+  | { kind: 'scope'; scope: ScopeSpec; message: string }
   | { kind: 'compare'; compare: CompareSpec; message: string }
   | { kind: 'app'; call: AppCall; message: string }
   | { kind: 'refusal'; message: string }
@@ -158,7 +160,7 @@ The user has an existing model on canvas:
 - Floor heights: ${debugList(c.floorHeights)}
 - Bay widths: ${debugList(c.bayWidths)}
 
-You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
+You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one, which takes its place.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
 For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes: pick what to change with where (by section, material, part, orientation and coordinates, or by the model's own ids) and give new members their end coordinates, which join them to the structure where they land; never write the whole model again with create_model to change part of it.
 Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}${c.resultsDigest ? `\n\n## The model's last results\n${c.resultsDigest}` : ''}`;
@@ -461,6 +463,7 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     params = rest;
   }
   if (name === ASK_TOOL) return { kind: 'ask', ask: parseAsk(params), message: interpretation };
+  if (name === CHOOSE_SCOPE_TOOL && currentSnapshot) return { kind: 'scope', scope: parseScope(params), message: interpretation };
   if (name === APP_TOOL && commands.length) return { kind: 'app', call: parseAppCall(params, commands), message: interpretation };
   if (name === COMPARE_TOOL) return { kind: 'compare', compare: parseCompare(params, { aids }), message: interpretation };
   const parametric = parseParametric(name, params, { aids });

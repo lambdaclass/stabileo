@@ -184,7 +184,8 @@ test.describe('@slow The AI in each tab, in the middle of its work', () => {
     await toTab(page, 0);
     await showAi(page);
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 60_000 });
-    await expect(page.getByTestId('senior-lateral')).toBeVisible({ timeout: 60_000 });
+    await page.getByTestId('ai-review-now').click();
+    await expect(page.getByTestId('senior-lateral')).toHaveCount(1, { timeout: 60_000 });
     await expect(page.getByTestId('senior-outdated')).toHaveCount(0);
     expect(await members(page)).toBe(drafted);
   });

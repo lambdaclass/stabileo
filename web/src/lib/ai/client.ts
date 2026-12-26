@@ -11,6 +11,7 @@ import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '
 import { APP_VERSION } from '../build-info';
 import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
+import type { AiIntent } from './modes';
 import type { LlmImage, LlmProgress } from './providers/types';
 import type { BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
@@ -80,6 +81,10 @@ export interface BuildModelResponse {
   brief?: import('./knowledge/brief').KnowledgeBrief;
   /** What the AI read and asks before building, in place of a model. */
   ask?: import('./capabilities/ask').AskSpec;
+  /** The two ways to take a change of the model, for the person to choose, in place of a model. */
+  scope?: import('./capabilities/choose-scope').ScopeSpec;
+  /** What the answer does to the model on the canvas. */
+  effect?: import('./capabilities/tool-effect').ToolEffect;
   /** Steps to run in the app, in place of a model. */
   app?: import('./capabilities/app-tool').AppCall;
   /** Variants of a shed to build, size and compare, in place of a model. */
@@ -390,8 +395,14 @@ export interface BuildOptions {
   onProgress?: (p: LlmProgress) => void;
   /** What the assistant can run in the app, where the person is now. */
   commands?: readonly import('./capabilities/app-tool').AppCommandDoc[];
-  /** A mode the person chose: `build` always answers with a tool, `ask` never gets one. */
-  intent?: 'build' | 'ask';
+  /** A mode the person chose: `build` always answers with a tool, `modify` never gets one that builds the model again, `ask` never gets one. */
+  intent?: AiIntent;
+  /** The AI may first put to the person whether to change the model or build it again. */
+  mayAskScope?: boolean;
+  /** The person already chose, in this conversation, to have only what they ask changed. */
+  keepsScope?: boolean;
+  /** The model sent is not the one on the canvas: only tools that answer with a whole model work on it. */
+  detached?: boolean;
 }
 
 export const aiTakesImages = (): boolean => aiKeys.active !== null;

@@ -3,7 +3,7 @@ import { hostMembers, hostNodes } from './apply-members';
 import { COMBINATION, type Field, LOAD_CASE, LOADS, type LoadType, SHELL, SUPPORT, supportTypesOf } from './fields';
 import { complete, type Context, patch, type Read, readFields } from './read-fields';
 import { casesOf, combosOf, pickShells, type ShellRef, type Where } from './select';
-import { append, type Data, entries, idOf, type LoadEntry, minus, nextIn, nextLoad, nextOf, nextShell, nodeMap, size } from './snap';
+import { append, type Data, entries, idOf, type LoadEntry, minus, nextIn, nextLoad, nextRow, nextShell, nodeMap, size } from './snap';
 
 const PLANE_LOADS = ['nodal', 'distributed', 'pointOnElement', 'thermal'] as const satisfies readonly LoadType[];
 const SPACE_LOADS = ['nodal3d', 'distributed3d', 'pointOnElement3d', 'surface3d', 'thermalQuad3d', 'prestress3d', 'displacement3d', 'thermal'] as const satisfies readonly LoadType[];
@@ -104,7 +104,7 @@ export function addRow(ctx: Context, key: Rows, data: Data, at: string): void {
   const { fields } = readRow(ctx, key, data, at);
   const whole = complete(TABLE[key], fields, at);
   refuseTwin(ctx, key, whole.name, undefined, at);
-  const id = nextOf(rowsOf(ctx, key).map(([i]) => i));
+  const id = nextRow(ctx.snap, key, rowsOf(ctx, key).map(([i]) => i));
   ctx.snap[key] = [...((ctx.snap[key] as unknown[]) ?? []), { ...whole, id }];
 }
 export function setRows(ctx: Context, key: Rows, ids: readonly number[], data: Data, at: string): void {

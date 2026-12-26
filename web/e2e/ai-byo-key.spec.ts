@@ -198,7 +198,7 @@ test.describe('@smoke AI with your own key', () => {
     await openApp(page);
     await expect(page.locator('.ai-drawer .tab')).toHaveCount(0);
     await expect(page.getByTestId('ai-key-settings')).toBeVisible();
-    for (const action of ['[data-testid="ai-send"]', '[data-testid="ai-apply"]', '.chat-input', '[data-testid="ai-mode"]', '[data-testid="ai-menu"]', '.draft-retry', '.fix-issues-btn']) {
+    for (const action of ['[data-testid="ai-send"]', '[data-testid="ai-apply"]', '.chat-input', '[data-testid="ai-mode"]', '[data-testid="ai-menu"]', '[data-testid="ai-next-actions"]']) {
       await expect(page.locator(`.ai-drawer ${action}`), action).toHaveCount(0);
     }
     expect(traffic.requests.filter((r) => r.host === 'api.anthropic.com' || r.host === 'api.openai.com')).toEqual([]);
@@ -225,7 +225,7 @@ test.describe('@smoke AI with your own key', () => {
     await page.getByTestId('ai-menu').click();
     await expect(page.getByTestId('ai-apply')).toBeEnabled();
 
-    await page.locator('.ai-drawer .draft-cancel').click();
+    await page.getByTestId('ai-discard').click();
     await expect(page.getByTestId('ai-apply')).toHaveCount(0);
     expect(await model()).toEqual(before);
     expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(nodesBefore);
@@ -246,7 +246,7 @@ test.describe('@smoke AI with your own key', () => {
     await openApp(page);
     await page.locator('.chat-input').fill('a cantilever');
     await page.getByTestId('ai-send').click();
-    await expect(page.locator('.chat-msg.chat-ai').last()).toContainText(/(Validation failed:|La validación falló:) element 1 references non-existent nodeJ=99/, { timeout: 20_000 });
+    await expect(page.locator('.chat-msg').last()).toContainText(/(Validation failed:|La validación falló:) element 1 references non-existent nodeJ=99/, { timeout: 20_000 });
     // Sent back once with what was wrong; refused again, it reaches the person.
     expect(seen).toHaveLength(2);
     expect(JSON.stringify(seen[1])).toContain('non-existent nodeJ=99');

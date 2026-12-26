@@ -11,7 +11,7 @@ import { casesOf, combosOf, idsNamed } from './select';
 import { type Data, type Entry, entries, fold, idOf, placeRow, SECTION_IS } from './snap';
 
 /** The materials a project works in when a change names none: the ones its codes are from. */
-export interface EditAids { region?: string; concreteGrade: string; steelGrade: string; leftHand?: boolean }
+export interface EditAids { region?: string; concreteGrade: string; steelGrade: string; leftHand?: boolean; /** The adapter of the code the project combines its loads by. */ basis?: string }
 export const DEFAULT_GRADES: EditAids = { concreteGrade: 'cirsoc-h25', steelGrade: 'astm-a36' };
 
 const isConcrete = (m: Data) => familyOfMaterial(m as never) === 'concrete';

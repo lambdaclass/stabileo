@@ -20,6 +20,7 @@ export function editSummary({ counts, notes }: EditDone): string {
     notes.ties && tp('ai.edit.ties', { n: notes.ties }),
     notes.tapered && tp('ai.edit.tapered', { n: notes.tapered }),
     notes.plates && t('ai.edit.plates'),
+    notes.uncombined.length && tp('ai.edit.uncombined', { list: notes.uncombined.join(', ') }),
   ].filter(Boolean);
   return [line || t('ai.edit.projectOnly'), ...said].join('. ');
 }

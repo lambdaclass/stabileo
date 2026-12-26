@@ -45,13 +45,13 @@ test.describe('@slow A footbridge from the AI', () => {
 
     await page.getByTestId('ai-apply').click();
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 30_000 });
+    await page.getByTestId('ai-review-now').click();
     await expect(page.getByTestId('senior-footbridge-sag')).toContainText('L/', { timeout: 60_000 });
     await expect(page.getByTestId('senior-footbridge-frequency')).toContainText('Hz');
-    // The profiles are checked on request, by the steel sheet, with its progress on the card.
-    await expect(page.getByTestId('senior-steel-unsized').or(page.getByTestId('senior-steel-ok'))).toHaveCount(0);
-    await page.getByTestId('senior-verify').click();
-    await expect(page.getByTestId('senior-steel-unsized').or(page.getByTestId('senior-steel-ok'))).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('senior-steel-unchecked')).toHaveCount(0);
+    // The review reads the profiles too, with the steel sheet.
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.locator('[data-testid^="senior-steel-"]').filter({ hasText: /\d/ })).not.toHaveCount(0);
+    await expect(page.getByTestId('senior-steel-unread')).toHaveCount(0);
     const cases = await page.evaluate(() => {
       const p = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { loadCases?: Array<{ type: string }> } };
       return (p.snapshot.loadCases ?? []).map((c) => c.type).sort();

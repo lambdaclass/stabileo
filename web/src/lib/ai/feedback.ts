@@ -9,7 +9,8 @@ export interface Pointed {
   text: string;
   count?: number;
   elementIds?: readonly number[];
-  nodeIds?: readonly number[];
+  nodeIds?: readonly number[] | undefined;
+  shellIds?: readonly number[] | undefined;
 }
 
 function idList(label: string, ids: readonly number[] | undefined): string | null {
@@ -21,7 +22,7 @@ function idList(label: string, ids: readonly number[] | undefined): string | nul
 
 /** A finding as a line for the AI, with the ids of the members and nodes it is about. */
 export function findingLine(f: Pointed): string {
-  const where = [idList('members', f.elementIds), idList('nodes', f.nodeIds)].filter(Boolean).join('; ');
+  const where = [idList('members', f.elementIds), idList('nodes', f.nodeIds), idList('shells', f.shellIds)].filter(Boolean).join('; ');
   return `${f.text}${f.count && f.count > 1 ? ` (×${f.count})` : ''}${where ? ` [${where}]` : ''}`;
 }
 

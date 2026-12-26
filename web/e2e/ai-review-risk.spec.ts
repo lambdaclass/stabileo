@@ -48,7 +48,7 @@ const SHED = {
 const LOW = JSON.stringify({ findings: [], riskLevel: 'low', reviewOrder: ['Columns'], riskyAssumptions: [], summary: 'The frame reads as sound.' });
 
 test.describe('@slow The AI\'s review under the steel checks', () => {
-  test('the steel actions wait for the AI to answer; its low risk is raised once the steel checks fail, a cancelled correction changes nothing, a finished one leaves no failing member', async ({ pro: page }) => {
+  test('nothing else is offered while the AI reads the results; its low risk is raised to what the checks found, a cancelled correction changes nothing, a finished one leaves no failing member', async ({ pro: page }) => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => { release = resolve; });
     let reviews = 0;
@@ -71,25 +71,20 @@ test.describe('@slow The AI\'s review under the steel checks', () => {
     await page.getByTestId('ai-apply').click({ timeout: 20_000 });
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 30_000 });
 
-    // The review on demand: the app's checks at once, the AI's reading held back. While it answers,
-    // the steel actions wait for it: no check can change under an answer still on its way.
+    // The app's own review reads the profiles too, with no call to the AI.
     await page.getByTestId('ai-review-now').click();
-    const verify = page.getByTestId('senior-verify').last();
-    await expect(verify).toBeVisible({ timeout: 60_000 });
-    await expect(verify).toBeDisabled();
+    const correct = page.getByTestId('ai-fix-steel');
+    await expect(correct).toBeVisible({ timeout: 120_000 });
+    expect(reviews).toBe(0);
+    // The AI's reading, asked for apart: nothing changes the checks under an answer on its way.
+    await page.getByTestId('ai-read-results').click();
+    await expect(page.getByTestId('ai-review-card')).toBeVisible();
+    await expect(page.getByTestId('ai-next-actions')).toHaveCount(0);
     release();
     const card = page.getByTestId('ai-review-card').last();
     const risk = card.locator('.risk');
-    // Low as the AI said it, raised to medium while the profiles are unchecked: members that need review.
-    await expect(risk).toHaveText('Medium risk', { timeout: 30_000 });
-    await expect(card.getByTestId('ai-review-raised')).toContainText('Low risk');
-
-    // The steel sheet read after the AI answered low: the columns fail, and the card raises its risk.
-    await expect(verify).toBeEnabled({ timeout: 30_000 });
-    await verify.click();
-    const correct = page.getByTestId('senior-size').last();
-    await expect(correct).toBeVisible({ timeout: 120_000 });
     await expect(risk).toHaveText('High risk', { timeout: 30_000 });
+    await expect(card.getByTestId('ai-review-raised')).toContainText('Low risk');
 
     const columns = async () => page.evaluate(() => {
       const p = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { sections: Array<[number, { name: string }]> } };
@@ -99,22 +94,22 @@ test.describe('@slow The AI\'s review under the steel checks', () => {
 
     // A correction cancelled midway: no new profiles, no success, the correction offered again.
     await correct.click();
-    await expect(page.getByTestId('senior-size-progress').last()).toBeVisible({ timeout: 30_000 });
-    await page.getByTestId('senior-steel-cancel').last().click();
-    await expect(page.getByTestId('senior-size-progress')).toHaveCount(0, { timeout: 60_000 });
-    await expect(page.getByTestId('senior-size').last()).toBeVisible();
+    await expect(page.getByTestId('ai-flow-run')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('ai-flow-cancel').click();
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 60_000 });
+    await expect(correct).toBeVisible();
     expect(await columns()).toBe(before);
     await expect(risk).toHaveText('High risk');
 
     // The correction run to its end: new profiles, and the review it adds has no failing member left.
     // The card above stays with the checks of the review it answered.
-    await page.getByTestId('senior-size').last().click();
-    await expect(page.getByTestId('senior-size-progress').last()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId('senior-size-progress')).toHaveCount(0, { timeout: 300_000 });
+    await correct.click();
+    await expect(page.getByTestId('ai-senior-review')).toHaveCount(2, { timeout: 300_000 });
+    await expect(page.getByTestId('ai-flow-run')).toHaveCount(0, { timeout: 120_000 });
     expect(await columns()).not.toBe(before);
     const last = page.getByTestId('ai-senior-review').last();
     await expect(last.locator('[data-testid^="senior-steel-"].s-fail')).toHaveCount(0, { timeout: 60_000 });
-    await expect(last.getByTestId('senior-size')).toHaveCount(0);
+    await expect(correct).toHaveCount(0);
     // What the corrected profiles still need is said by its reason: second-order moments to confirm, not
     // missing data; and the chat never says everything verifies while members are held.
     await expect(last.getByTestId('senior-steel-second-order')).toBeVisible();

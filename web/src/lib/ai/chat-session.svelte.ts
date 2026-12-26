@@ -1,5 +1,5 @@
 import type { ConversationMessage, ReviewModelResponse, SolverDiagnosticMsg } from './client';
-import type { AiMode } from './modes';
+import type { AiIntent, AiMode } from './modes';
 import type { DraftFate, ToolCall } from './conversation';
 import type { AnyBuildingSpec, Assumption } from './assumptions';
 import type { DraftFinding } from './draft-check';
@@ -15,6 +15,11 @@ import { emptyCounts, type DraftCounts } from './stream-progress';
 import { AttachmentTray, type AiImage } from './attachments.svelte';
 import { savedChat, storeChat, type SavedChat } from './chat-archive';
 import type { ConfirmedReading } from '../plan-reading/stair-study';
+import type { Scope, ScopeSpec } from './capabilities/choose-scope';
+import type { Footprint } from './flow/footprint';
+import type { ReviewedModel } from './flow/reviewed';
+import type { ReviewNow } from './flow/review-run';
+import type { Asked } from './flow/asked';
 
 export interface ChatMessage {
   role: 'user' | 'ai' | 'system';
@@ -64,6 +69,20 @@ export interface ChatMessage {
   aiReviewError?: string;
   /** The service still holds a request of the account's: offered to be let go. */
   release?: 'offered' | 'running' | 'done';
+  /** The two ways to take a change of the model, and the one the person chose. */
+  scope?: { spec: ScopeSpec; request: string; chosen: Scope | null };
+  /** What this draft does to the members of the model it was asked on; `whole`: it takes the place of all of them. */
+  footprint?: Footprint & { whole: boolean };
+  /** Names the review of `AiChatSession.reviewed`. */
+  reviewId?: number;
+  /** The draft starts from the model as it was reviewed, without what the person changed after. */
+  fromReviewed?: boolean;
+  /** The draft starts from the model as it was when it was asked for, without what the person changed while the AI worked. */
+  fromAsked?: boolean;
+  /** What the person asked this answer to do, when they said it: a correction of it keeps to that. */
+  intent?: AiIntent;
+  /** A request that failed, to be sent again as it was. */
+  retry?: Asked;
 }
 
 const SAVE_DELAY_MS = 1200;
@@ -89,14 +108,30 @@ export class AiChatSession {
   lastDescription = $state('');
   pendingDraft = $state<Record<string, unknown> | null>(null);
   pendingIndex = $state(-1);
-  justApplied = $state(false);
+  /** A change was applied after the last review: the review on hand is of another model. */
+  toReview = $state(false);
+  /** The model the engine's complaints are about. */
+  solverOn = $state<string | null>(null);
+  /** The last review taken here, with the model it was taken of. */
+  reviewed = $state.raw<ReviewedModel | null>(null);
+  reviewSeq = 0;
+  /** The person asked to fix a review of a model they changed since: they choose which one to start from. */
+  staleAsk = $state(false);
+  /** The way changes are taken in this conversation, once the person chose it. */
+  scope = $state<Scope | null>(null);
+  /** Where the app's own work on the model is: a review, the steel sheet. */
+  runNow = $state<ReviewNow | null>(null);
+  runAbort: AbortController | null = null;
+  /** The model as a generator left it when its draft was applied: while it is still that, the generator can give it back corrected. */
+  generatedAs: string | null = null;
+  /** The model the draft on the canvas was asked on. */
+  beforeDraft: Record<string, unknown> | null = null;
   abortController = $state<AbortController | null>(null);
   lastSolverDiagnostics = $state<SolverDiagnosticMsg[]>([]);
   streamPhase = $state<LlmProgress['phase'] | null>(null);
   streamCounts = $state<DraftCounts>(emptyCounts());
   buildStartedAt = $state(0);
-  sizingIndex = $state(-1);
-  sizingNow = $state('');
+  sizing = $state(false);
   comparing = $state(false);
   reviewing = $state(false);
   applying = $state(false);
@@ -160,6 +195,7 @@ export class AiChatSession {
     this.closed = true;
     this.abortController?.abort();
     this.reviewAbort?.abort();
+    this.runAbort?.abort();
     this.settle(false);
     void this.save();
     this.stopWatching?.();
@@ -191,7 +227,7 @@ export class AiChatSession {
   }
 
   get busy(): boolean {
-    return !!this.pendingDraft || this.applying || this.buildLoading || this.comparing || this.reviewing || this.sizingIndex >= 0;
+    return !!this.pendingDraft || this.applying || this.buildLoading || this.comparing || this.reviewing || this.sizing;
   }
 
   /** Keeps the conversation on this device a moment after it changes, and when the page goes away; started once, by the first panel shown. */
@@ -243,7 +279,13 @@ export class AiChatSession {
     this.buildError = null;
     this.lastDescription = '';
     this.pendingIndex = -1;
-    this.justApplied = false;
+    this.toReview = false;
+    this.solverOn = null;
+    this.reviewed = null;
+    this.staleAsk = false;
+    this.scope = null;
+    this.beforeDraft = null;
+    this.generatedAs = null;
     this.lastSolverDiagnostics = [];
     this.reading = null;
     this.comparedModels.clear();

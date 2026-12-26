@@ -28,9 +28,30 @@ export const along = (o: P3, u: P3, t: number): P3 => [o[0] + u[0] * t, o[1] + u
 export const SHELLS = ['quads', 'plates'] as const;
 export const nodeMap = (snap: Json): Map<number, P3> => new Map(entries(snap, 'nodes').map(([id, d]) => [id, pointOf(d)]));
 export const nextOf = (ids: Iterable<number>): number => { let max = 0; for (const i of ids) if (i > max) max = i; return max + 1; };
-export const nextIn = (snap: Json, key: string): number => nextOf(entries(snap, key).map(([id]) => id));
-export const nextShell = (snap: Json): number => nextOf(SHELLS.flatMap((k) => entries(snap, k).map(([id]) => id)));
-export const nextLoad = (snap: Json): number => nextOf(loadsOf(snap).map((l) => idOf(l.data.id)));
+
+const NUMBERED = ['nodes', 'elements', 'materials', 'sections', 'supports', 'connectors', 'groups', 'footings'] as const;
+/** The highest id each kind has had while a model is edited. */
+const used = new WeakMap<Json, Map<string, number>>();
+const idsOf = (snap: Json, key: string): number[] => entries(snap, key).map(([id]) => id);
+const shellIds = (snap: Json): number[] => SHELLS.flatMap((k) => idsOf(snap, k));
+const loadIds = (snap: Json): number[] => loadsOf(snap).map((l) => idOf(l.data.id));
+
+/** The ids the model has now are never given again in this edit: what stood on something taken out must not pass to what is added after it. */
+export function keepIds(snap: Json, rows: Readonly<Record<'loadCases' | 'combinations' | 'soils', number[]>>): void {
+  const top = used.get(snap) ?? new Map<string, number>();
+  const raise = (key: string, ids: number[]) => top.set(key, Math.max(top.get(key) ?? 0, nextOf(ids) - 1));
+  for (const key of NUMBERED) raise(key, idsOf(snap, key));
+  raise('shells', shellIds(snap));
+  raise('loads', loadIds(snap));
+  for (const [key, ids] of Object.entries(rows)) raise(key, ids);
+  used.set(snap, top);
+}
+const after = (snap: Json, key: string, ids: number[]): number => nextOf([...ids, used.get(snap)?.get(key) ?? 0]);
+export const nextIn = (snap: Json, key: string): number => after(snap, key, idsOf(snap, key));
+/** The next id of the kinds kept as plain rows, given the ones there now. */
+export const nextRow = (snap: Json, key: 'loadCases' | 'combinations' | 'soils', ids: number[]): number => after(snap, key, ids);
+export const nextShell = (snap: Json): number => after(snap, 'shells', shellIds(snap));
+export const nextLoad = (snap: Json): number => after(snap, 'loads', loadIds(snap));
 
 export const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase().replace(/\s+/g, ' ');
 
