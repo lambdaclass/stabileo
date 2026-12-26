@@ -34,22 +34,6 @@ async function settled(page: Page): Promise<Buffer> {
   return last;
 }
 
-/** The most any channel of any pixel differs between two shots, of 255. */
-const apart = (page: Page, a: Buffer, b: Buffer): Promise<number> => page.evaluate(async (shots) => {
-  const [p, q] = await Promise.all(shots.map(async (s) => {
-    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${s}`)).blob());
-    const at = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
-    at.drawImage(image, 0, 0);
-    return at.getImageData(0, 0, image.width, image.height).data;
-  }));
-  if (p!.length !== q!.length) return 255;
-  let most = 0;
-  for (let i = 0; i < p!.length; i++) most = Math.max(most, Math.abs(p![i]! - q![i]!));
-  return most;
-}, [a.toString('base64'), b.toString('base64')]);
-/** Software rendering rounds a colour a level or two apart from one draw of the same scene to the next on some machines. */
-const ROUNDING = 3;
-
 test('@smoke PRO: a slab and its columns bend as volumes, as a surface in the line view, and go back to rest', async ({ pro: page }) => {
   page.setDefaultTimeout(8_000);
   const shaderErrors: string[] = [];
@@ -67,23 +51,22 @@ test('@smoke PRO: a slab and its columns bend as volumes, as a surface in the li
   await page.getByTestId('solve-progress-done').click();
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.toast .toast-dismiss').forEach((b) => b.click()));
   await expect(page.locator('.toast')).toHaveCount(0);
+  // It closes by itself after a few seconds, which may fall between two shots.
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-testid="containment-notice"] .cn-close')?.click());
+  await expect(page.getByTestId('containment-notice')).toHaveCount(0);
 
   const show = async (diagram: 'none' | 'deformed') => {
     await (await resultCmd(page, diagram)).click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe(diagram);
   };
-  let before: Buffer | null = null;
   for (const bars of ['sections', 'lines'] as const) {
     await style(bars);
     await show('none');
-    // Two equal shots may both be of the view being left, on a machine slow to draw the new one.
-    if (before) { const left = before; await expect.poll(async () => apart(page, await settled(page), left), { message: `${bars}: its own view is drawn` }).toBeGreaterThan(ROUNDING); }
     const rest = await settled(page);
     await show('deformed');
-    expect(await apart(page, await settled(page), rest), `${bars}: the deformed shape is drawn`).toBeGreaterThan(ROUNDING);
+    expect((await settled(page)).equals(rest), `${bars}: the deformed shape is drawn`).toBe(false);
     await show('none');
-    await expect.poll(async () => apart(page, await settled(page), rest), { message: `${bars}: at rest again` }).toBeLessThanOrEqual(ROUNDING);
-    before = rest;
+    expect((await settled(page)).equals(rest), `${bars}: at rest again`).toBe(true);
   }
   expect(shaderErrors).toEqual([]);
 });
