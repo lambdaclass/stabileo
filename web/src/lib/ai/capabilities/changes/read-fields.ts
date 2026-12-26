@@ -6,7 +6,7 @@ import { idsNamed, soilsOf } from './select';
 import { type Data, entries, idOf, nodeMap } from './snap';
 import { nodeAt, readPoint } from './split';
 
-export interface Context { snap: Json; refs: Refs; space: boolean; leftHand: boolean }
+export interface Context { snap: Json; refs: Refs; space: boolean; leftHand: boolean; /** The beams and columns given a section that changes along them, and whether rolled profiles became plates for it. */ tapered: { runs: number; plates: boolean } }
 
 /** A node by its id, or by a point: the node there, a member cut there, or a new one. */
 export function nodeRef(ctx: Context, v: unknown, at: string): number {

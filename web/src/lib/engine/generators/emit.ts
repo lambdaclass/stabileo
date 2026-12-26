@@ -38,6 +38,8 @@ import { canCompose, findProfile, resolveProfile, type ResolvedProfile } from '.
 import { familyToShape } from '../../data/steel-profiles';
 import type { ProfileSpec } from '../../section/profile-spec';
 import { builtSectionFields, variablePairProblem } from './variable-pair';
+import type { MemberShape } from '../../section/built-shape';
+import { sectionBetween } from '../../section/taper';
 
 /** What a role is made of. */
 /*
@@ -137,8 +139,11 @@ export function requiredRoles(t: Topology): MemberRole[] {
  */
 /** The roles some of whose members are of variable section. */
 export function variableRoles(t: Topology): MemberRole[] {
-  return requiredRoles(t).filter((r) => t.members.some((m) => m.role === r && m.variableEnd));
+  return requiredRoles(t).filter((r) => t.members.some((m) => m.role === r && (m.variableEnd || m.variableAt)));
 }
+
+/** The varying roles made of several members in a row: a section between their two is needed, which two catalogue profiles do not have. */
+const inPieces = (t: Topology, role: MemberRole) => t.members.some((m) => m.role === role && m.variableAt);
 
 export function validateProfiles(t: Topology, profiles: EmitOptions['profiles'], variable: EmitOptions['variable'] = {}): EmitProblem[] {
   const out: EmitProblem[] = [];
@@ -154,7 +159,7 @@ export function validateProfiles(t: Topology, profiles: EmitOptions['profiles'],
     const end = variable[role];
     if (!end) { out.push({ role, key: 'generator.problem.variableMissing', params: { role } }); continue; }
     out.push(...specProblems(role, end));
-    const pair = variablePairProblem(spec, end);
+    const pair = variablePairProblem(spec, end) ?? (inPieces(t, role) && !spec.built ? 'generator.problem.variableNeedsPlates' : null);
     if (pair) out.push({ role, key: pair, params: { role } });
   }
   return out;
@@ -223,6 +228,20 @@ export function emitModel(t: Topology, opts: EmitOptions): GeneratedModel {
   for (const role of roles) sectionIdOf.set(role, addSection(opts.profiles[role]!, role, true));
   const endIdOf = new Map<MemberRole, number>();
   for (const role of variableRoles(t)) endIdOf.set(role, addSection(opts.variable![role]!, role, false));
+  const between = new Map<string, number>();
+  /** The role's section at `t` along its variation: the two it was given at the ends, one of its own between. */
+  const sectionAt = (role: MemberRole, t: number): number => {
+    const own = sectionIdOf.get(role)!, end = endIdOf.get(role)!;
+    if (t <= 1e-9) return own;
+    if (t >= 1 - 1e-9) return end;
+    const key = `${role}:${t.toFixed(9)}`, have = between.get(key);
+    if (have !== undefined) return have;
+    const shape = (id: number) => { const { id: _, ...row } = sections[id - 1]!; return row as unknown as MemberShape; };
+    const id = sections.length + 1;
+    sections.push({ id, ...sectionBetween(shape(own), shape(end), t)! } as JSONModel['sections'][number]);
+    between.set(key, id);
+    return id;
+  };
 
   // ── Nodes, elements, supports ──
   const nodes: JSONModel['nodes'] = t.nodes.map((n, i) => ({ id: i + 1, x: n.x, y: n.y, z: n.z }));
@@ -245,7 +264,7 @@ export function emitModel(t: Topology, opts: EmitOptions): GeneratedModel {
     const roll = spec.rotationDeg === 'auto' ? (m.rollAngleDeg ?? 0) : spec.rotationDeg;
     // Of variable section: end I's section is the one at whichever end the member starts from.
     const own = sectionIdOf.get(m.role)!, end = m.variableEnd ? endIdOf.get(m.role) : undefined;
-    const [sI, sJ] = end === undefined ? [own, undefined] : m.variableEnd === 'b' ? [own, end] : [end, own];
+    const [sI, sJ] = m.variableAt ? m.variableAt.map((t) => sectionAt(m.role, t)) as [number, number] : end === undefined ? [own, undefined] : m.variableEnd === 'b' ? [own, end] : [end, own];
     return {
       id: i + 1,
       type: m.type,

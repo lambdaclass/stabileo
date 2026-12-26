@@ -20,6 +20,7 @@ import { footbridgeSections } from './footbridge-sections';
 import { concreteColumns, concreteColumnsSaid, withConcreteColumns, type ConcreteColumns } from './concrete-columns';
 import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
+import { profileCalled } from './profile-names';
 import { t, tp } from '../../i18n';
 import {
   DEFAULT_SHED_PARAMS, generateShed, validateShedParams, MAX_SHED_FRAMES, type ShedParams,
@@ -187,10 +188,10 @@ function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes:
   const profilesGiven: MemberRole[] = [];
   const replaced: GeneratedSpec['replaced'] = [];
   for (const role of requiredRoles(t)) {
-    const name = typeof asked[role] === 'string' ? (asked[role] as string).trim() : '';
+    const given = typeof asked[role] === 'string' ? (asked[role] as string).trim() : '', name = given && (profileCalled(given)?.name ?? given);
     if (name && resolveProfile(name)) { profiles[role] = name; profilesGiven.push(role); continue; }
     profiles[role] = start[role];
-    if (name) replaced.push({ role, asked: name, used: start[role] });
+    if (name) replaced.push({ role, asked: given, used: start[role] });
   }
   return { profiles, profilesGiven, replaced };
 }
