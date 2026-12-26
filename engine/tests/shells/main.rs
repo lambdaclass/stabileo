@@ -12,6 +12,8 @@ mod common;
 mod constrained_shell_stress;
 #[path = "../discretization_error.rs"]
 mod discretization_error;
+#[path = "../kinematics_sparse.rs"]
+mod kinematics_sparse;
 #[path = "../modal_uncondensed.rs"]
 mod modal_uncondensed;
 #[path = "../shell_degeneracy_validation.rs"]
