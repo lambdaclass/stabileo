@@ -1,6 +1,6 @@
 # Privacy (proposal for review)
 
-Status: draft for Stabileo SAS to review before publication. It describes the software as built in 0.4.0-beta.1.
+Status: draft for Stabileo SAS to review before publication. It describes the software as built in 0.4.0-beta.2.
 
 ## What the server does with your data
 

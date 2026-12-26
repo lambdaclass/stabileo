@@ -1,4 +1,4 @@
-# Engineering limitations of Stabileo MCP Local 0.4.0-beta.1
+# Engineering limitations of Stabileo MCP Local 0.4.0-beta.2
 
 Stabileo MCP Local computes the response of the model it is given. Whether that model represents the structure, and whether the structure satisfies a design code, is the engineer's judgement. This page says what the beta computes, how, and what it leaves out.
 
@@ -14,7 +14,7 @@ Every result says whether it is an equilibrium of the model (`valid`), and every
 | Tension-only and compression-only members | The app's nonlinear iteration | The answer says whether it converged and which members went slack |
 | Support settlements | Imposed displacements in a load case | Not available with P-Delta in this version |
 | Modal | The app's modal analysis: members cut into the project's eigen divisions (4 by default), mass from the members' unit weight and from the loads of the cases given | With constraints, mass participation is not reliable and the answer says so |
-| Linear buckling | The PRO Advanced tab's path under one named case or combination, members cut into eigen divisions | Eigenvalue buckling on the undeformed geometry. No imperfections. A factor below 1 means the structure buckles under those loads. Only the first factor can be certified |
+| Linear buckling | The PRO Advanced tab's path under one named case or combination, members cut into eigen divisions | Eigenvalue buckling on the undeformed geometry. No imperfections. A factor below 1 means the structure buckles under those loads. Only the first factor can be certified. Torsional and flexural-torsional modes are included (the Wagner term, and the warping constant the app gives open sections), so an open section can buckle below its flexural Euler load; the answer says whether each mode bends, twists or both |
 | P-Delta | The PRO Advanced tab's path under one named case or combination | P-Δ on the member chords; P-δ within a member is captured only by dividing it. When the iteration does not converge or there is no second-order equilibrium, the answer gives no displacements and says why |
 
 Buckling and P-Delta never run "all cases at factor 1": they need a load case or combination named, so the load state is physically defined.

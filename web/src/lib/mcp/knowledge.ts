@@ -21,7 +21,7 @@ Stabileo is open-source structural analysis software. This server builds 3D fram
 
 ## Workflow
 1. Build: generate_structure (trusses, sheds, frames, grids, vaults, domes) when one fits; create_model to write any other structure; import_model for a Stabileo file.
-2. Load: generators place no loads. edit_model adds member loads (permanent ones in the dead-load case D) (by member ids, or to every member of a section: each generated role has its own section), nodal loads and settlements.
+2. Load: generators place no loads. edit_model adds member loads (permanent ones in the dead-load case D) (by member ids, or to every member of a section: each generated role has its own section), over the whole member or part of it (from_m, to_m), point loads on a member without a node (add_member_point_loads), nodal loads and settlements.
 3. Combine: set_combinations with the factors of the code that applies. None are made for you.
 4. Analyse: solve. Then modal, and buckling or pdelta under a named combination when they matter.
 5. Check: check_model; verify_result for any number you want to compare.
@@ -29,7 +29,7 @@ Stabileo is open-source structural analysis software. This server builds 3D fram
 7. Hand over: report (a PDF with the app's figures), export_model (a .ded file the app opens), or open_in_stabileo (a link that carries the model).
 
 ## Asking for results
-member_results, node_results, buckling and pdelta answer for one load case or combination. When the model has more than one, name it: the server does not pick one for you. Every answer names the model revision it belongs to; after edit_model the model is solved again on the next call.
+member_results, node_results, buckling and pdelta answer for one load case or combination. When the model has more than one, name it: the server does not pick one for you. For design, member_results and node_results with envelope true give each force, reaction and displacement's largest and smallest over the combinations, with the combination that gives it. member_results also gives forces at sections (at_m) and each member's deflection and L/δ. buckling says whether each mode bends or twists: an open section can twist before it bends, below the flexural Euler load, and that mode is real. pdelta gives the largest moment first and second order and their ratio. Every answer names the model revision it belongs to; after edit_model the model is solved again on the next call.
 
 ## What is not offered
 Design code checks (member resistance, connections, foundations) and code-generated wind and earthquake loads are not in this version. Say so when asked; do not estimate them yourself and present them as Stabileo's. Shell elements, nonlinear material, staged construction and moving loads are not offered here either: the Stabileo app has some of them.

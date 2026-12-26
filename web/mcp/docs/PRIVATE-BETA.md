@@ -12,7 +12,7 @@ Stabileo MCP will stay free for the engineers and companies who help us test it,
 
 - A computer with macOS, Windows or Linux.
 - Claude Desktop installed and signed in (claude.ai/download). The extension brings what it needs; nothing else to install.
-- The extension file we sent you: `stabileo-mcp-0.4.0-beta.1.mcpb`.
+- The extension file we sent you: `stabileo-mcp-0.4.0-beta.2.mcpb`.
 
 To check the file is the one we released, its SHA-256 fingerprint is in the message that came with it. On macOS: open Terminal, type `shasum -a 256 ` and drag the file into the window. On Windows: PowerShell, `Get-FileHash` and the file. The two must match.
 
@@ -31,6 +31,7 @@ If it answers with the moment (54 kN·m from the load, a little more with the be
 ## Use
 
 - Ask as you would ask a colleague: "a duo-pitch portal frame of 20 m span", "add 0.8 kN/m of wind on the left column", "compare with HEB 200".
+- For design: "give me the envelope of the beams' moments with the governing combination", "what is the moment 2 m from the support?", "what is the beam's L/δ?". A point load on a member needs no node added.
 - To check a number from a hand calculation or another program: "verify that the left reaction is 36 kN". The answer says whether it agrees, with what tolerance, and whether the engine proved an error bound for that number.
 - To go on in the app: "give me the link to open it in Stabileo". The link opens the model in Stabileo PRO; to edit and solve it there, the app asks for a free Stabileo account (sign-in with Google). The extension itself asks for none.
 - To keep it: "save the model as shed.ded" or "make a PDF report". Files go to the folder you chose.

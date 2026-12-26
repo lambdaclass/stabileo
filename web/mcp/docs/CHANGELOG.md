@@ -1,6 +1,30 @@
 # Changelog
 
-## 0.4.0-beta.1 (candidate for the private beta, not published)
+## 0.4.0-beta.2 (candidate for the private beta, not published)
+
+0.4.0-beta.1 with a second audit: more exact answers, what a design reads, and tests that tie the figures to the answers. No change to the engine, its numerical formulation, its certificates or the WASM sources.
+
+Soundness
+- The largest displacement between nodes is exact to 1e-5 (the deflected curve read densely where the peak can be, its peak refined), also next to a point load. solve gave it only when it beat the nodal one by 0.5 %, so a peak just off a node was reported up to 0.5 % low.
+- compare_models compared nodal displacements only: two simply supported beams of one member compared 0 mm with 0 mm.
+- Mode shapes are drawn from the subdivided model the eigen analysis solves, with the nodes inside each member: a column fixed at both ends buckled with its mode drawn straight, its end nodes being still.
+- buckling says whether each mode bends, twists or both (mode_characters). An open section fixed at both ends twists first, below the flexural Euler load: a real mode that read as an error.
+- figure refuses a case without load, and M or V of a model of truss members only; such a model's viewer opens on N.
+
+For the engineer
+- Point loads on a member without adding a node, and distributed loads over part of a member, in edit_model and create_model.
+- member_results and node_results with envelope true: each force, reaction and displacement's largest and smallest over the combinations, with the combination that gives it. The viewer opens on the envelope's M, V and N when there is more than one combination.
+- member_results: forces at the sections asked for (at_m), and L/δ.
+- pdelta: the second-order and the linear results' figures, and the largest moment of each with their ratio.
+- verify_result: member_deflection, a member's deflection between nodes.
+
+Tests and CI
+- textbook.test.ts: one member per span against closed forms, the same span cut in pieces, Euler for four end conditions and the torsional mode of an H column, a cantilever's frequency, P-Delta amplification, envelopes, a hand-calculated deflection, compare_models by I1/I2.
+- consistency.test.ts: the numbers written on the figures are the numbers the answers give.
+- random-frames.test.ts: seeded space frames against statics, the slope of every moment diagram, envelopes and point loads.
+- The install workflow drives the viewer in Chromium in an MCP Apps host page on every pull request and fails if a tab draws nothing; its summary fails when a job fails.
+
+## 0.4.0-beta.1 (candidate for the private beta, not published; superseded by 0.4.0-beta.2)
 
 After the first installation in Claude Desktop (macOS): the numbers were right, the drawings were not. One pull request against main gathers #2959, #2960, #2979 and #3026, rebased on main. Minor version because two meanings change: `verify_result`'s verdicts (`inconclusive`) and the summary field it drops. No change to the engine, its numerical formulation, its certificates or the WASM sources.
 

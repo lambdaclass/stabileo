@@ -12,7 +12,7 @@ Stabileo MCP se mantendrá gratuito para los ingenieros y las empresas que nos a
 
 - Una computadora con macOS, Windows o Linux.
 - Claude Desktop instalado y con tu cuenta iniciada (claude.ai/download). La extensión trae lo que necesita para funcionar; no hay que instalar nada más.
-- El archivo de la extensión que te mandamos: `stabileo-mcp-0.4.0-beta.1.mcpb`.
+- El archivo de la extensión que te mandamos: `stabileo-mcp-0.4.0-beta.2.mcpb`.
 
 Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 está en el mensaje que lo acompaña. En macOS: abrí Terminal y escribí `shasum -a 256 ` seguido del archivo arrastrado a la ventana. En Windows: PowerShell, `Get-FileHash` y el archivo. Los dos números tienen que coincidir.
 
@@ -31,6 +31,7 @@ Si responde con el momento (54 kN·m por la carga, algo más si suma el peso pro
 ## Usar
 
 - Pedí las cosas como se las pedirías a un colega: "un pórtico de dos aguas de 20 m de luz", "agregá viento lateral de 0,8 kN/m en la columna izquierda", "compará con HEB 200".
+- Para dimensionar: "dame la envolvente de momentos de las vigas con la combinación que manda", "¿cuánto vale el momento a 2 m del apoyo?", "¿qué L/δ tiene la viga?". Las cargas puntuales sobre una barra no necesitan agregar un nudo.
 - Para revisar un número que sacaste a mano o con otro programa: "verificá que la reacción en el apoyo izquierdo es 36 kN". La respuesta dice si coincide, con qué tolerancia y si el motor demostró una cota de error para ese número.
 - Debajo de cada respuesta, el visor muestra las mismas figuras que exporta Stabileo: cargas y reacciones con sus valores, M, V y N con sus máximos, la deformada con la flecha en el tramo, y los modos de vibración y de pandeo. La pestaña 3D deja girar el modelo.
 - Para seguir en la app: "dame el enlace para abrirlo en Stabileo". El enlace abre el modelo en Stabileo PRO; para editarlo y calcularlo ahí, la app te pide una cuenta gratuita de Stabileo (entrás con Google). La extensión en sí no pide cuenta.
