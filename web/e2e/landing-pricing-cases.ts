@@ -77,7 +77,7 @@ export function landingPricingTests(locale: Locale) {
           [copy.free, copy.free],
           [copy.free, copy.free],
           [`${copy.testers}*`, copy.free],
-          [`${copy.atCost}**`, `${copy.atCost}**`],
+          [`${copy.paid}**`, `${copy.paid}**`],
           ['', copy.free],
         ];
         expect(rows).toEqual(copy.modules.map((mod, i) => [mod, ...prices[i]]));
