@@ -1,5 +1,6 @@
 import { coreBBox, suggestUnitFromExtent, typicalEntitySize } from '../../cad/parse';
 import { CAD_UNIT_SCALE, type CadDocument, type CadUnit } from '../../cad/types';
+import { drawnLayers } from '../../cad/flatten';
 import { addUnderlays, underlayFromDrawing } from '../../store/underlays';
 import type { Underlay } from '../../model/underlay';
 
@@ -17,7 +18,7 @@ export function layDxfTemplate(doc: CadDocument, name: string, o: { z?: number; 
   const unit = drawingUnit(doc);
   const k = CAD_UNIT_SCALE[unit];
   const core = coreBBox(doc);
-  const layers = o.layers ?? doc.layers.filter((l) => !l.hidden && l.total > 0).map((l) => l.name);
+  const layers = o.layers ?? drawnLayers(doc);
   const laid = underlayFromDrawing(doc, {
     name, unit, layers, z: o.z ?? 0, ...(o.levelId ? { levelId: o.levelId } : {}),
     ref: core ? { x: core.minX * k, y: core.minY * k } : { x: 0, y: 0 }, target: { x: 0, y: 0 }, source: name,
