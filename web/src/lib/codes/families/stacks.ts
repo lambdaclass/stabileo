@@ -4,8 +4,8 @@
  */
 import type { ProjectRegulations, RegulationRole } from '../roles';
 
-export type LoadFamilyChoice = 'cirsoc' | 'eurocode' | 'uk' | 'us' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru';
-export const LOAD_FAMILY_CHOICES: readonly LoadFamilyChoice[] = ['cirsoc', 'eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india', 'colombia', 'peru'];
+export type LoadFamilyChoice = 'cirsoc' | 'eurocode' | 'uk' | 'us' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru' | 'bangladesh' | 'pakistan';
+export const LOAD_FAMILY_CHOICES: readonly LoadFamilyChoice[] = ['cirsoc', 'eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india', 'colombia', 'peru', 'bangladesh', 'pakistan'];
 
 export const FAMILY_STACKS: Record<LoadFamilyChoice, Partial<Record<RegulationRole, string | null>>> = {
   cirsoc: { basis: 'cirsoc101-2025-basis', loads: 'cirsoc101-2025-loads', wind: 'cirsoc102-2025', snow: 'cirsoc104-2005', seismic: 'inpres103-2018', thermal: 'cirsoc101-2025-thermal' },
@@ -19,6 +19,8 @@ export const FAMILY_STACKS: Record<LoadFamilyChoice, Partial<Record<RegulationRo
   india: { basis: 'is456-basis', loads: 'is875-loads', wind: 'is875-3-wind', snow: null, seismic: 'is1893-seismic', thermal: null },
   colombia: { basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null },
   peru: { basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', thermal: null },
+  bangladesh: { basis: 'bnbc2020-basis', loads: 'bnbc2020-loads', wind: 'bnbc2020-wind', snow: null, seismic: 'bnbc2020-seismic', thermal: null },
+  pakistan: { basis: 'bcp2021-basis', loads: 'bcp2021-loads', wind: 'bcp2021-wind', snow: null, seismic: 'bcp2021-seismic', thermal: null },
 };
 
 /** The family whose basis code the project binds, if it is one of these. */

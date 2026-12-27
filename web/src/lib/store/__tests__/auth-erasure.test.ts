@@ -76,12 +76,23 @@ describe('erasing the account from the profile', () => {
     expect(storage.get('stabileo-usage-consent')).toBe('{"choice":"denied"}');
   });
 
+  it('forgets which AI tokens the erased account saw, and only those', async () => {
+    const { authStore } = await signedIn();
+    storage.set('stabileo.ai.tokens-seen', JSON.stringify({ [ADA.id]: 'g1', bob: 'g9' }));
+    routes.set('POST /api/v1/privacy/erasure', [() => json(200, { data: { reference: 'ABCD-EFGH-JKMN' } })]);
+    await authStore.eraseAccount({ code: 'r', verifier: 'rv' });
+    expect(JSON.parse(storage.get('stabileo.ai.tokens-seen')!)).toEqual({ bob: 'g9' });
+    expect([...storage.values()].join()).not.toContain(ADA.id);
+  });
+
   it('a refused re-authentication keeps the session and the account', async () => {
     const { authStore } = await signedIn();
+    storage.set('stabileo.ai.tokens-seen', JSON.stringify({ [ADA.id]: 'g1' }));
     routes.set('POST /api/v1/privacy/erasure', [() => json(403, { error: 'reauth_required', message: 'x' })]);
     await expect(authStore.eraseAccount({ code: 'bad', verifier: 'v' })).rejects.toMatchObject({ code: 'reauth_required' });
     expect(authStore.account?.id).toBe(ADA.id);
     expect(storage.get('stabileo-refresh-token')).toBe('refresh-1');
+    expect(JSON.parse(storage.get('stabileo.ai.tokens-seen')!)).toEqual({ [ADA.id]: 'g1' });
   });
 });
 

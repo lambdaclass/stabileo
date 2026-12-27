@@ -53,7 +53,7 @@
         {@const unresolved = s.flags.filter((f) => !f.resolved).length}
         <li>
           <button type="button" class:on={s.id === sheetId} onclick={() => onSheet(s.id)} data-testid="plan-sheet">
-            {#if s.source.image}<img src={s.source.image} alt="" />{:else}<span class="thumb">DXF</span>{/if}
+            {#if s.source.image}<img src={s.source.image} alt="" />{:else}<span class="thumb" data-testid="plan-sheet-format">{s.source.format === 'dwg' ? 'DWG' : 'DXF'}</span>{/if}
             <span class="txt">
               <span class="nm">{s.name}</span>
               <span class="meta">

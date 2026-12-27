@@ -6,9 +6,9 @@
  * A drawing is kept as plain segments in metres, in its own coordinates, with a shift and a turn
  * that lay it on the model; what a click can capture on it is `osnap.ts`'s.
  */
-import type { CadDocument, CadEntity, CadPt, CadUnit } from '../cad/types';
+import type { CadDocument, CadPt, CadUnit } from '../cad/types';
 import { CAD_UNIT_SCALE } from '../cad/types';
-import { insertCopies } from '../cad/parse';
+import { bulgePoints, flattenCached } from '../cad/flatten';
 import { inRegion } from './underlay-regions';
 import type { CadBBox } from '../cad/types';
 
@@ -51,12 +51,10 @@ export const MAX_UNDERLAY_SEGMENTS = 200_000;
 
 const ARC_STEP = Math.PI / 18;
 
-type Xf = (p: CadPt) => CadPt;
-
 /**
- * The segments of a drawing's entities on the layers chosen, blocks drawn through; within `box`
- * (metres, drawing coordinates) when given. With `layerOrder`, each segment's layer as an index
- * into it (`segLayer`).
+ * The segments of a drawing's entities on the layers chosen, blocks drawn through, each entity on
+ * the layer it shows on (`flattenCad`); within `box` (metres, drawing coordinates) when given. With
+ * `layerOrder`, each segment's layer as an index into it (`segLayer`).
  */
 export function cadSegments(doc: CadDocument, unit: CadUnit, layers?: ReadonlySet<string>, opts: { box?: CadBBox | null; layerOrder?: readonly string[] } = {}): { segments: number[]; truncated: boolean; segLayer?: number[] } {
   const k = CAD_UNIT_SCALE[unit];
@@ -64,75 +62,46 @@ export function cadSegments(doc: CadDocument, unit: CadUnit, layers?: ReadonlySe
   const segLayer: number[] = [];
   const order = opts.layerOrder ? new Map(opts.layerOrder.map((l, i) => [l, i])) : null;
   let current = 0;
-  let truncated = false;
+  // Layers chosen by name are drawn even when the file hides them; with none chosen, what the file shows.
+  const flat = flattenCached(doc, !!layers);
+  let truncated = flat.truncated;
   const push = (a: CadPt, b: CadPt) => {
     if (out.length / 4 >= MAX_UNDERLAY_SEGMENTS) { truncated = true; return; }
     out.push(a.x * k, a.y * k, b.x * k, b.y * k);
     if (order) segLayer.push(current);
   };
-  const arc = (xf: Xf, c: CadPt, r: number, a0: number, a1: number) => {
-    const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / ARC_STEP));
-    let prev = xf({ x: c.x + r * Math.cos(a0), y: c.y + r * Math.sin(a0) });
-    for (let i = 1; i <= n; i++) {
-      const a = a0 + ((a1 - a0) * i) / n;
-      const p = xf({ x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) });
-      push(prev, p); prev = p;
-    }
-  };
-  const draw = (e: CadEntity, xf: Xf, depth: number) => {
-    if (truncated) return;
+  const run = (pts: CadPt[]) => { for (let i = 1; i < pts.length; i++) push(pts[i - 1]!, pts[i]!); };
+  for (const e of flat.entities) {
+    if (truncated && out.length / 4 >= MAX_UNDERLAY_SEGMENTS) break;
+    if (layers && !layers.has(e.layer)) continue;
+    if (opts.box && !inRegion(e, unit, opts.box, doc)) continue;
+    current = order?.get(e.layer) ?? 0;
     switch (e.kind) {
-      case 'line': push(xf(e.a), xf(e.b)); return;
+      case 'line': push(e.a, e.b); break;
       case 'polyline': {
         const n = e.pts.length, last = e.closed ? n : n - 1;
         for (let i = 0; i < last; i++) {
           const a = e.pts[i]!, b = e.pts[(i + 1) % n]!, bulge = e.bulges?.[i] ?? 0;
-          if (Math.abs(bulge) < 1e-9) { push(xf(a), xf(b)); continue; }
-          // A bulged segment is an arc of included angle 4·atan(bulge) through its two ends.
-          const th = 4 * Math.atan(bulge), chord = Math.hypot(b.x - a.x, b.y - a.y);
-          const r = chord / (2 * Math.sin(Math.abs(th) / 2));
-          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, h = r * Math.cos(th / 2) * Math.sign(bulge);
-          const ux = -(b.y - a.y) / chord, uy = (b.x - a.x) / chord;
-          const c = { x: mx + ux * h, y: my + uy * h };
-          const a0 = Math.atan2(a.y - c.y, a.x - c.x);
-          arc(xf, c, r, a0, a0 + th);
+          if (Math.abs(bulge) < 1e-9) push(a, b); else run(bulgePoints(a, b, bulge));
         }
-        return;
+        break;
       }
       case 'arc': {
-        // The reader gives an arc's angles in radians.
-        const a0 = e.startAngle;
         let a1 = e.endAngle;
-        if (a1 <= a0) a1 += 2 * Math.PI;
-        arc(xf, e.center, e.r, a0, a1);
-        return;
+        if (a1 <= e.startAngle) a1 += 2 * Math.PI;
+        run(arcRun(e.center, e.r, e.startAngle, a1));
+        break;
       }
-      case 'circle': arc(xf, e.center, e.r, 0, 2 * Math.PI); return;
-      case 'insert': {
-        const block = doc.blocks?.[e.blockName];
-        if (!block || depth > 6) return;
-        const th = ((e.rotationDeg ?? 0) * Math.PI) / 180, cos = Math.cos(th), sin = Math.sin(th);
-        const sx = e.xScale ?? 1, sy = e.yScale ?? 1;
-        for (const at of insertCopies(e)) {
-          const inner: Xf = (p) => {
-            const u = (p.x - block.base.x) * sx, v = (p.y - block.base.y) * sy;
-            return xf({ x: at.x + u * cos - v * sin, y: at.y + u * sin + v * cos });
-          };
-          for (const be of block.entities) draw(be, inner, depth + 1);
-        }
-        return;
-      }
-      default: return;
+      case 'circle': run(arcRun(e.center, e.r, 0, 2 * Math.PI)); break;
+      default: break;
     }
-  };
-  const id: Xf = (p) => p;
-  for (const e of doc.entities) {
-    if (layers && !layers.has(e.layer)) continue;
-    if (opts.box && !inRegion(e, unit, opts.box, doc)) continue;
-    current = order?.get(e.layer) ?? 0;
-    draw(e, id, 0);
   }
   return { segments: out, truncated, ...(order ? { segLayer } : {}) };
+}
+
+function arcRun(c: CadPt, r: number, a0: number, a1: number): CadPt[] {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / ARC_STEP));
+  return Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) }; });
 }
 
 /** Whether a template's segment k is drawn, and whether it is captured by the snaps. */

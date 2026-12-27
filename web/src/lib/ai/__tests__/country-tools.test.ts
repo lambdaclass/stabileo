@@ -85,7 +85,7 @@ describe('the AI in every country', () => {
       const lateral = (await seniorReview()).items.find((i) => i.key === 'lateral')!;
       expect(lateral.status).toBe(kind === 'shed' ? 'ok' : 'warn');
       const speed = COUNTRY_SITES[c].wind_speed_m_s;
-      if (kind === 'shed' && speed && c !== 'IN') expect(lateral.detail).toContain(`wind V = ${speed} m/s`);
+      if (kind === 'shed' && speed && !['IN', 'BD'].includes(c)) expect(lateral.detail).toContain(`wind V = ${speed} m/s`);
       if (kind === 'shed') expect(lateral.detail).toMatch(COUNTRY_ACTIONS[c].includes('E') ? /wind.*V0 = [\d.]+ kN/ : /^wind V = \d+ m\/s, \d+ cases$/);
     }, 30_000);
 
@@ -99,8 +99,8 @@ describe('the AI in every country', () => {
       const o = call('create_building', TOOL_CALLS.create_building!);
       draftBuilding((o as unknown as { spec: never }).spec);
       const used = new Set([...modelStore.elements.values()].map((e) => modelStore.materials.get(e.materialId)!.gradeId));
-      const latin = ['CO', 'PE', 'MX', 'EC'].includes(c);
-      expect([...used]).toEqual([{ AR: 'cirsoc-h25', EU: 'en-c25', GB: 'en-c25', TR: 'en-c25', BR: 'nbr-c25', IN: 'is-m25' }[c as string] ?? (latin || c === 'US' ? 'aci-4000' : '')]);
+      const aci = ['CO', 'PE', 'MX', 'EC', 'BD', 'PK'].includes(c);
+      expect([...used]).toEqual([{ AR: 'cirsoc-h25', EU: 'en-c25', GB: 'en-c25', TR: 'en-c25', BR: 'nbr-c25', IN: 'is-m25' }[c as string] ?? (aci || c === 'US' ? 'aci-4000' : '')]);
     });
 
     it('a bridge comes with a design code of its region', () => {

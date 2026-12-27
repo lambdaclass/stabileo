@@ -376,6 +376,7 @@
   import AskDialog from './components/shell/AskDialog.svelte';
   import AppNotices from './components/notices/AppNotices.svelte';
   import { appNotices } from './lib/notices/app-notices.svelte';
+  import { tokensReceived } from './lib/ai/tokens-received.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
   import ReproduceDialog from './components/ReproduceDialog.svelte';
   import { mohrPanel, openMohr } from './lib/mohr/panel.svelte';
@@ -1028,6 +1029,13 @@
 
   // In the viewer nothing is edited from the keyboard, and the command search is the editor's.
   const publicActive = $derived(showLanding || showBlog || showExperiment || showPaper);
+  const tokensAccount = $derived(
+    __PUBLIC_FEATURES__.accounts && authStore.aiServiceEnabled && !uiStore.embedMode && !publicActive && !examLock.room ? authStore.account?.id : undefined,
+  );
+  $effect(() => {
+    const id = tokensAccount;
+    return id ? untrack(() => tokensReceived.watch(id)) : undefined;
+  });
 
   /* Switching to a tab in another mode moves the address with it; the mode a page opens in is the route's. */
   let shownTab: string | null = null;
@@ -1457,7 +1465,9 @@
     const handleDxfDropEvent = (e: Event) => {
       const ce = e as CustomEvent<File>;
       accountGate.guard('import', () => {
-        if (dxfGoesToCadWizard()) {
+        if (!dxfGoesToCadWizard() && /\.dwg$/i.test(ce.detail.name)) {
+          uiStore.toast(t('cad.dwgIn3d'), 'info');
+        } else if (dxfGoesToCadWizard()) {
           cadWizardFile = ce.detail;
           showCadWizard = true;
         } else {
@@ -2659,7 +2669,7 @@
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
       </div>
     {/each}
-    <AppNotices current={appNotice} saved={{ name: autosaveData?.name ?? '', ...autosaveStamp }} onrestore={restoreAutosave} ondiscard={discardAutosave} />
+    <AppNotices current={appNotice} saved={{ name: autosaveData?.name ?? '', ...autosaveStamp }} onrestore={restoreAutosave} ondiscard={discardAutosave} ontryai={() => { if (!aiPanelOpen) openAiPanel(); }} />
   </div>
 {/snippet}
 {#if __PUBLIC_FEATURES__.proPlatesUnified || __PUBLIC_FEATURES__.proRcSheets}

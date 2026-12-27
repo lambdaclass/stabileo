@@ -295,11 +295,12 @@ export const HOT_ROLLED: StructuralGrade[] = [
     byThickness: [{ overMm: 0, upToMm: 8, fy: 320, fu: 430 }, { overMm: 8, upToMm: 12, fy: 310, fu: 430 }, { overMm: 12, upToMm: 20, fy: 300, fu: 430 }, { overMm: 20, upToMm: 50, fy: 280, fu: 430 }], bandStandard: 'AS 4100 t.2.1',
   },
 
-  // ── India — IS 2062; bands as IS 800 tabulates them ──
-  ...([['e250', 250, 240, 410], ['e300', 300, 290, 440], ['e350', 350, 330, 490], ['e410', 410, 390, 540], ['e450', 450, 430, 570]] as const).map(
-    ([id, thin, mid, fu]): StructuralGrade => ({
+  // ── India — IS 2062:2011 Table 2, whose bands to 40 mm IS 800 Table 1 repeats ──
+  ...([['e250', 250, 240, 230, 410], ['e275', 275, 265, 255, 430], ['e300', 300, 290, 280, 440], ['e350', 350, 330, 320, 490], ['e410', 410, 390, 380, 540],
+    ['e450', 450, 430, 420, 570], ['e550', 550, 530, 520, 650], ['e600', 600, 580, 570, 730], ['e650', 650, 630, 620, 780]] as const).map(
+    ([id, thin, mid, thick, fu]): StructuralGrade => ({
       id: `is-${id}`, designation: id.toUpperCase(), productStandard: 'IS 2062', region: 'IN', family: 'hot-rolled', ...IN_STEEL, fy: thin, fu, verification: 'standard',
-      byThickness: [{ overMm: 0, upToMm: 20, fy: thin, fu }, { overMm: 20, upToMm: 40, fy: mid, fu }], bandStandard: 'IS 800 t.1',
+      byThickness: [{ overMm: 0, upToMm: 20, fy: thin, fu }, { overMm: 20, upToMm: 40, fy: mid, fu }, { overMm: 40, upToMm: 100, fy: thick, fu }], bandStandard: 'IS 2062:2011 t.2',
     }),
   ),
 

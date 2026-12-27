@@ -47,6 +47,7 @@ What an erasure does with each category, where it lives, what may stay and why, 
 |------|-------------------------------|-------|
 | Refresh token, pending sign-in answer | Removed in this browser and announced to other tabs | — |
 | Usage id (`stabileo-install-id`), queued events and their timer | Removed and stopped, here and in other open tabs; nothing sent afterwards creates a new id | — |
+| Last AI token grant seen, by account id (`stabileo.ai.tokens-seen`) | The erased account's entry is removed | Entries of other accounts used in this browser |
 | A usage "yes" | Forgotten with the account | A "no" stays |
 | Autosave, models never saved to the cloud, third-party AI keys, refusals of optional uses, advertising choice | — | Kept, on purpose |
 | Other browsers and devices | Their session stops working at the next refresh | Their local data, until the person clears it; the receipt says how |

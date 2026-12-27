@@ -48,6 +48,8 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
  *   RHS/SHS/CHS: R = 2t exact; CHS small diameters carry two-decimal areas.
  *   PC, PU, Pentaka C: the mills' linear-method values (bends as arcs, r = t), printed to three or
  *     four figures; the thinnest Pentaka C (0,9 mm) prints A to two decimals.
+ *   Market mills (market-sections.ts): bends as printed or r = t. The Cintac tubes' I is the
+ *     outline's own; what they answer to is the mass. Polín C prints A to one decimal.
  */
 const BOUND: Record<string, [number, number]> = {
   IPE: [0.006, 0.006], HEA: [0.006, 0.006], HEB: [0.006, 0.006], HEM: [0.006, 0.006],
@@ -66,6 +68,7 @@ const BOUND: Record<string, [number, number]> = {
   ISMC: [0.006, 0.019], ISJC: [0.006, 0.019], ISLC: [0.006, 0.019], ISMCP: [0.006, 0.008], ISA: [0.031, 0.045], NPB: [0.006, 0.008],
   WPB: [0.006, 0.008], PBP: [0.006, 0.009], JISH: [0.006, 0.008], JISI: [0.006, 0.008], JISC: [0.006, 0.008],
   BRW: [0.006, 0.008], BRHP: [0.006, 0.008],
+  BRCS: [0.004, 0.004], BRCVS: [0.004, 0.004], BRVS: [0.004, 0.004], BRCE: [0.004, 0.004], BRCVE: [0.004, 0.004], BRVE: [0.004, 0.004],
   STKR: [0.006, 0.008], STK: [0.006, 0.008], ISSHS: [0.006, 0.008], ISRHS: [0.006, 0.008], ISCHS: [0.006, 0.008],
   AISCW: [0.008, 0.015], AISCWT: [0.008, 0.017], AISCHP: [0.023, 0.029], AISCHSS: [0.006, 0.01], AISCHSSR: [0.006, 0.008],
   AISCPIPE: [0.035, 0.033],
@@ -75,6 +78,8 @@ const BOUND: Record<string, [number, number]> = {
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
   IRAMPC: [0.006, 0.006], IRAMPU: [0.006, 0.006], PKC: [0.006, 0.006],
+  BRU: [0.006, 0.006], BRUE: [0.007, 0.007], BRCHS: [0.006, 0.006], MXPC: [0.01, 0.006], ECC: [0.006, 0.006], ECG: [0.006, 0.006], ECTUB: [0.004, 0.004],
+  CLTUB: [0.006, 0.004], CLCHS: [0.006, 0.004], BDL: [0.006, 0.006], VNH: [0.004, 0.006],
   // Round bars: exact πd²/4 and πd⁴/64 against the drawn disc's polygon.
   RD: [0.002, 0.003],
 };

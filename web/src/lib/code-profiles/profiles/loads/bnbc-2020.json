@@ -1,0 +1,545 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "bnbc-2020",
+    "role": "loads",
+    "title": "BNBC 2020 Part 6 Chapter 2",
+    "edition": "2020",
+    "revision": 1,
+    "country": "BD",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "bnbc",
+        "title": "Bangladesh National Building Code 2020, Bangladesh Gazette (extraordinary) of 11 February 2021, S.R.O. No. 55-Law/2020, as hosted by HBRC",
+        "edition": "2020",
+        "kind": "legal",
+        "url": "https://www.hbrcbd.org/wp-content/uploads/2023/12/BNBC-2020-Gazetted-Enhanced-unlocked.pdf",
+        "work": "BNBC 2020"
+      }
+    ],
+    "notes": [
+      "Rows without a uniform load (gratings, ladders, handrails, vehicle barriers, scuttles) and the residential and hotel headings that refer to other rows are left out.",
+      "assembly marks the uses Sec 2.3.13.4 (a) keeps unreduced up to 4.80 kN/m2 and the combinations' Exception 1 keeps at 1.0 L; garages are passenger vehicles only (footnote c).",
+      "Concentrated loads act apart from the uniform ones (Sec 2.3.5): the plan names them and does not place them."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Table 6.2.3",
+          "label": "minimum uniformly distributed and concentrated live loads"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "bd_accessFloorOffice",
+          "label": "bd.occ.accessFloorOffice",
+          "kind": "office",
+          "q": 2.4,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_accessFloorComputer",
+          "label": "bd.occ.accessFloorComputer",
+          "kind": "office",
+          "q": 4.8,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_armories",
+          "label": "bd.occ.armories",
+          "kind": "other",
+          "q": 7.2,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_assemblyFixedSeats",
+          "label": "bd.occ.assemblyFixedSeats",
+          "kind": "assembly",
+          "q": 2.9,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_assemblyLobbies",
+          "label": "bd.occ.assemblyLobbies",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_assemblyMovableSeats",
+          "label": "bd.occ.assemblyMovableSeats",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_assemblyPlatforms",
+          "label": "bd.occ.assemblyPlatforms",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_stageFloors",
+          "label": "bd.occ.stageFloors",
+          "kind": "assembly",
+          "q": 7.2,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_balconies",
+          "label": "bd.occ.balconies",
+          "kind": "other",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_balconiesSmall",
+          "label": "bd.occ.balconiesSmall",
+          "kind": "residential",
+          "q": 2.9,
+          "status": "transcribed",
+          "note": "Exterior balconies of one- and two-family residences only, not exceeding 19.3 m2."
+        },
+        {
+          "key": "bd_bowling",
+          "label": "bd.occ.bowling",
+          "kind": "assembly",
+          "q": 3.6,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_catwalks",
+          "label": "bd.occ.catwalks",
+          "kind": "other",
+          "q": 2.0,
+          "Q": 1.33,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_corridorsFirstFloor",
+          "label": "bd.occ.corridorsFirstFloor",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed",
+          "note": "Corridors on other floors take the occupancy they serve."
+        },
+        {
+          "key": "bd_danceHalls",
+          "label": "bd.occ.danceHalls",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_dining",
+          "label": "bd.occ.dining",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_fireEscapes",
+          "label": "bd.occ.fireEscapes",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_fireEscapesSingleFamily",
+          "label": "bd.occ.fireEscapesSingleFamily",
+          "kind": "circulation",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_garages",
+          "label": "bd.occ.garages",
+          "kind": "parking",
+          "q": 2.0,
+          "assembly": "passengerGarage",
+          "status": "transcribed",
+          "note": "Footnotes b and c: passenger vehicles; trucks and buses by an approved method."
+        },
+        {
+          "key": "bd_gymnasiums",
+          "label": "bd.occ.gymnasiums",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_hospitalOperating",
+          "label": "bd.occ.hospitalOperating",
+          "kind": "health",
+          "q": 2.9,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_hospitalRooms",
+          "label": "bd.occ.hospitalRooms",
+          "kind": "health",
+          "q": 2.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_hospitalCorridors",
+          "label": "bd.occ.hospitalCorridors",
+          "kind": "circulation",
+          "q": 3.8,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_libraryReading",
+          "label": "bd.occ.libraryReading",
+          "kind": "education",
+          "q": 2.9,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_libraryStacks",
+          "label": "bd.occ.libraryStacks",
+          "kind": "storage",
+          "q": 7.2,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "Footnote d: double-faced stacks up to 2290 mm high, shelves up to 300 mm deep, aisles at least 900 mm."
+        },
+        {
+          "key": "bd_libraryCorridors",
+          "label": "bd.occ.libraryCorridors",
+          "kind": "circulation",
+          "q": 3.8,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_manufacturingLight",
+          "label": "bd.occ.manufacturingLight",
+          "kind": "industrial",
+          "q": 4.0,
+          "Q": 6.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_manufacturingMedium",
+          "label": "bd.occ.manufacturingMedium",
+          "kind": "industrial",
+          "q": 6.0,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_manufacturingHeavy",
+          "label": "bd.occ.manufacturingHeavy",
+          "kind": "industrial",
+          "q": 12.0,
+          "Q": 13.4,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_garmentsFloor",
+          "label": "bd.occ.garmentsFloor",
+          "kind": "industrial",
+          "q": 4.0,
+          "status": "transcribed",
+          "note": "Footnote e: garments manufacturing floors other than stacking or storage, reducible by Sec 2.3.13."
+        },
+        {
+          "key": "bd_garmentsStorage",
+          "label": "bd.occ.garmentsStorage",
+          "kind": "storage",
+          "q": 6.0,
+          "Q": 10.0,
+          "status": "transcribed",
+          "note": "Footnote f: for floor heights up to 3.5 m; higher floors take a proportionally larger load."
+        },
+        {
+          "key": "bd_marquees",
+          "label": "bd.occ.marquees",
+          "kind": "other",
+          "q": 3.6,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_officeLobbies",
+          "label": "bd.occ.officeLobbies",
+          "kind": "circulation",
+          "q": 4.8,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_offices",
+          "label": "bd.occ.offices",
+          "kind": "office",
+          "q": 2.4,
+          "Q": 9.0,
+          "status": "transcribed",
+          "note": "File and computer rooms are designed for the heavier loads they will carry."
+        },
+        {
+          "key": "bd_officeCorridors",
+          "label": "bd.occ.officeCorridors",
+          "kind": "circulation",
+          "q": 3.8,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_cellBlocks",
+          "label": "bd.occ.cellBlocks",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_prisonCorridors",
+          "label": "bd.occ.prisonCorridors",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_atticsNoStorage",
+          "label": "bd.occ.atticsNoStorage",
+          "kind": "residential",
+          "q": 0.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_atticsStorage",
+          "label": "bd.occ.atticsStorage",
+          "kind": "residential",
+          "q": 1.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_atticsHabitable",
+          "label": "bd.occ.atticsHabitable",
+          "kind": "residential",
+          "q": 1.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_dwellings",
+          "label": "bd.occ.dwellings",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_hotelRooms",
+          "label": "bd.occ.hotelRooms",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_hotelPublic",
+          "label": "bd.occ.hotelPublic",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_grandstands",
+          "label": "bd.occ.grandstands",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed",
+          "note": "Footnote g: plus swaying forces of 0.350 kN/m along and 0.15 kN/m across each row of seats, not together."
+        },
+        {
+          "key": "bd_roofOrdinary",
+          "label": "bd.occ.roofOrdinary",
+          "kind": "roof",
+          "q": 1.0,
+          "status": "transcribed",
+          "note": "Ordinary flat roofs, reduced by Sec 2.3.14.1; pitched and curved roofs by Table 6.2.4."
+        },
+        {
+          "key": "bd_roofPromenade",
+          "label": "bd.occ.roofPromenade",
+          "kind": "roof",
+          "q": 2.9,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_roofGardens",
+          "label": "bd.occ.roofGardens",
+          "kind": "roof",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_awningsFabric",
+          "label": "bd.occ.awningsFabric",
+          "kind": "roof",
+          "q": 0.24,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_awningsOther",
+          "label": "bd.occ.awningsOther",
+          "kind": "roof",
+          "q": 1.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_classrooms",
+          "label": "bd.occ.classrooms",
+          "kind": "education",
+          "q": 2.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_schoolCorridors",
+          "label": "bd.occ.schoolCorridors",
+          "kind": "circulation",
+          "q": 3.8,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_schoolCorridorsFirst",
+          "label": "bd.occ.schoolCorridorsFirst",
+          "kind": "circulation",
+          "q": 4.8,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_sidewalks",
+          "label": "bd.occ.sidewalks",
+          "kind": "other",
+          "q": 12.0,
+          "Q": 35.6,
+          "status": "transcribed",
+          "note": "Footnotes j and k: other loads for trucking by an approved method; the wheel load on a 114 mm by 114 mm footprint."
+        },
+        {
+          "key": "bd_bleachers",
+          "label": "bd.occ.bleachers",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed",
+          "note": "Footnote g: plus the swaying forces on the rows of seats."
+        },
+        {
+          "key": "bd_stadiumFixedSeats",
+          "label": "bd.occ.stadiumFixedSeats",
+          "kind": "assembly",
+          "q": 2.9,
+          "assembly": "publicAssembly",
+          "status": "transcribed",
+          "note": "Footnote g: plus the swaying forces on the rows of seats."
+        },
+        {
+          "key": "bd_stairs",
+          "label": "bd.occ.stairs",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed",
+          "note": "Footnote l: 1.33 kN on 2580 mm2 of a tread."
+        },
+        {
+          "key": "bd_stairsResidences",
+          "label": "bd.occ.stairsResidences",
+          "kind": "circulation",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_storageAboveCeilings",
+          "label": "bd.occ.storageAboveCeilings",
+          "kind": "storage",
+          "q": 1.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_storageLight",
+          "label": "bd.occ.storageLight",
+          "kind": "storage",
+          "q": 6.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_storageHeavy",
+          "label": "bd.occ.storageHeavy",
+          "kind": "storage",
+          "q": 12.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_retailFirst",
+          "label": "bd.occ.retailFirst",
+          "kind": "commercial",
+          "q": 4.8,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_retailUpper",
+          "label": "bd.occ.retailUpper",
+          "kind": "commercial",
+          "q": 3.6,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_wholesale",
+          "label": "bd.occ.wholesale",
+          "kind": "commercial",
+          "q": 6.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_walkways",
+          "label": "bd.occ.walkways",
+          "kind": "circulation",
+          "q": 2.9,
+          "status": "transcribed"
+        },
+        {
+          "key": "bd_yards",
+          "label": "bd.occ.yards",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed"
+        }
+      ]
+    }
+  }
+}
