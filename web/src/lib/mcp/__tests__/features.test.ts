@@ -149,9 +149,10 @@ describe('create_model never drops part of a load', () => {
     loads: [{ type: 'distributed3d', data: { elementId: 1, caseId: 1, ...load } }],
   });
 
-  it('a load along global x is refused as edit_model refuses it, an unknown field is refused, and one along the member in the local frame is taken', async () => {
+  it('a load along global x is placed whole, an unknown field is refused, and one along the member in the local frame is taken', async () => {
     const { call, refusal } = session();
-    expect(await refusal('create_model', column({ qXI: 5, qXJ: 5 }))).toMatch(/a member load along global x is not offered/);
+    await call('create_model', column({ qXI: 5, qXJ: 5 }));
+    expect((await call('solve', { self_weight: false })).cases[0].reactions_sum_kN.fx).toBeCloseTo(-20, 6);
     expect(await refusal('create_model', column({ qZI: -1, qz: -2 }))).toMatch(/qz is not a field of a distributed3d load, and would be ignored/);
     await call('create_model', column({ qXI: -5, qXJ: -5, frame: 'local' }));
     const s = await call('solve', { self_weight: false });

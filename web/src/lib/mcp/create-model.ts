@@ -9,11 +9,13 @@ import { profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
 import { ToolRefusal } from './workspace';
 import { checkNewName } from './scope';
+import { shapedSection, springsOf, SHAPE_FIELDS, SPRINGS } from './member-edits';
+import { COMBINATIONS_SCHEMA } from './combinations';
 
 const SUPPORT_TYPES = ['fixed3d', 'pinned3d', 'rollerXY', 'rollerXZ', 'rollerYZ', 'custom3d'] as const;
 const DOFS = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'] as const;
 const CASE_TYPES = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', ''] as const;
-const NO_RELEASE = { my: false, mz: false, t: false };
+const endOf = (v: unknown) => ({ my: v === 'pinned', mz: v === 'pinned', t: false });
 
 type Obj = Record<string, any>;
 const list = (v: unknown, what: string, max: number): Obj[] => {
@@ -49,15 +51,16 @@ export const CREATE_MODEL_SCHEMA = {
     name: { type: 'string' },
     nodes: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number', description: 'Up' } }, required: ['id', 'x', 'y', 'z'] } },
     materials: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, e: { type: 'number', description: 'MPa' }, nu: { type: 'number', description: 'Default 0.3' }, rho: { type: 'number', description: 'Unit weight, kN/m³ (steel 78.5). Default 0' }, fy: { type: 'number', description: 'MPa, for reference only' } }, required: ['id', 'name', 'e'] } },
-    sections: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string', description: 'A catalogue name (find_sections) takes the catalogue\'s properties' }, a: { type: 'number', description: 'm², only for a section not in the catalogue' }, iy: { type: 'number', description: 'm⁴, about the profile\'s horizontal axis (strong axis of an upright I)' }, iz: { type: 'number', description: 'm⁴, about its vertical axis' }, j: { type: 'number', description: 'm⁴, torsional constant: needed for frame members of a section not in the catalogue' } }, required: ['id', 'name'] } },
-    elements: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, type: { type: 'string', enum: ['frame', 'truss'] }, nodeI: { type: 'integer' }, nodeJ: { type: 'integer' }, sectionId: { type: 'integer' }, materialId: { type: 'integer' } }, required: ['id', 'type', 'nodeI', 'nodeJ', 'sectionId', 'materialId'] } },
-    supports: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, nodeId: { type: 'integer' }, type: { type: 'string', enum: [...SUPPORT_TYPES] }, dofRestraints: { type: 'object', description: 'For custom3d: tx, ty, tz, rx, ry, rz, each true (held) or false (free)', properties: Object.fromEntries(DOFS.map((k) => [k, { type: 'boolean' }])) } }, required: ['nodeId', 'type'] } },
+    sections: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string', description: 'A catalogue name (find_sections) takes the catalogue\'s properties' }, a: { type: 'number', description: 'm², only for a section not in the catalogue' }, iy: { type: 'number', description: 'm⁴, about the profile\'s horizontal axis (strong axis of an upright I)' }, iz: { type: 'number', description: 'm⁴, about its vertical axis' }, j: { type: 'number', description: 'm⁴, torsional constant: needed for frame members of a section not in the catalogue' }, ...SHAPE_FIELDS }, required: ['id', 'name'] } },
+    elements: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, type: { type: 'string', enum: ['frame', 'truss'] }, nodeI: { type: 'integer' }, nodeJ: { type: 'integer' }, sectionId: { type: 'integer' }, materialId: { type: 'integer' }, end_i: { type: 'string', enum: ['fixed', 'pinned'], description: 'Bending at the I end of a frame member. Default fixed' }, end_j: { type: 'string', enum: ['fixed', 'pinned'] }, behaviour: { type: 'string', enum: ['linear', 'tensionOnly', 'compressionOnly'] }, roll_deg: { type: 'number', description: 'Turn of the section about the member\'s axis' } }, required: ['id', 'type', 'nodeI', 'nodeJ', 'sectionId', 'materialId'] } },
+    supports: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, nodeId: { type: 'integer' }, type: { type: 'string', enum: [...SUPPORT_TYPES] }, dofRestraints: { type: 'object', description: 'For custom3d: tx, ty, tz, rx, ry, rz, each true (held) or false (free or on a spring)', properties: Object.fromEntries(DOFS.map((k) => [k, { type: 'boolean' }])) }, ...Object.fromEntries(SPRINGS.map((k) => [k, { type: 'number', ...(k === 'kx' ? { description: 'Spring of a custom3d support, kN/m' } : k === 'krx' ? { description: 'Rotational spring, kN·m/rad' } : {}) }])), uplift_free: { type: 'boolean', description: 'Pushes up and never holds down' } }, required: ['nodeId', 'type'] } },
     load_cases: { type: 'array', description: 'Default: 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); the ones that end up with no load are dropped', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, type: { type: 'string', enum: [...CASE_TYPES] } }, required: ['id', 'name'] } },
     loads: {
       type: 'array',
-      description: '{"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), a and b (a partial load, m from node I), frame: "global" or "local", caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z',
+      description: '{"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ, a and b (a partial load, m from node I), frame: "global", "local" or "projected" (per metre of plan), caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z',
       items: { type: 'object', properties: { type: { type: 'string', enum: ['nodal3d', 'distributed3d', 'pointOnElement3d'] }, data: { type: 'object' } }, required: ['type', 'data'] },
     },
+    combinations: { ...COMBINATIONS_SCHEMA, description: 'As set_combinations takes them: cases by id, name or type' },
   },
   required: ['nodes', 'elements', 'materials', 'sections', 'supports'],
 } as const;
@@ -83,6 +86,7 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     const id = idOf(s.id, `sections[${i}].id`);
     const p = typeof s.name === 'string' ? findProfile(s.name) : undefined;
     if (p) return { id, name: p.name, ...profileToSectionFull(p) };
+    if (s.shape !== undefined) return { id, ...shapedSection(s, `section ${id}`) } as Obj & { id: number };
     if (s.a === undefined || s.iy === undefined || s.iz === undefined) throw new ToolRefusal(`Section "${String(s.name)}" is not in the catalogue.`, 'Give its a, iy, iz (and j for frame members), or use find_sections for one that is.');
     custom.add(id);
     return { id, name: String(s.name ?? `Section ${id}`), a: positive(s.a, `section ${id} a`), iy: positive(s.iy, `section ${id} iy`), iz: positive(s.iz, `section ${id} iz`), ...(s.j !== undefined ? { j: positive(s.j, `section ${id} j`) } : {}), shape: 'generic' };
@@ -97,7 +101,7 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     if (!sec) throw new ToolRefusal(`element ${id}: section ${e.sectionId} is not in sections.`);
     if (!materials.has(e.materialId)) throw new ToolRefusal(`element ${id}: material ${e.materialId} is not in materials.`);
     if (e.type === 'frame' && custom.has(sec.id) && !(sec as { j?: number }).j) throw new ToolRefusal(`element ${id} is a frame member of section "${sec.name}", which has no j.`, 'Give the section its torsional constant j, or make the member a truss member.');
-    return { id, type: e.type, nodeI: a.id, nodeJ: b.id, sectionId: sec.id, materialId: e.materialId, releaseI: { ...NO_RELEASE }, releaseJ: { ...NO_RELEASE } };
+    return { id, type: e.type, nodeI: a.id, nodeJ: b.id, sectionId: sec.id, materialId: e.materialId, releaseI: endOf(e.end_i), releaseJ: endOf(e.end_j), ...(e.behaviour && e.behaviour !== 'linear' ? { behaviour: e.behaviour } : {}), ...(e.roll_deg ? { rollAngle: e.roll_deg } : {}) };
   }), 'elements');
   if (!elements.size) throw new ToolRefusal('The model has no members.');
   const supportByNode = new Map<number, Obj>();
@@ -109,7 +113,7 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     if (s.type === 'custom3d' && !(s.dofRestraints && DOFS.every((k) => typeof s.dofRestraints[k] === 'boolean'))) {
       throw new ToolRefusal(`supports[${i}]: a custom3d support needs dofRestraints with tx, ty, tz, rx, ry and rz, each true (held) or false (free).`);
     }
-    supportByNode.set(node, { id: supportByNode.size + 1, nodeId: node, type: s.type, ...(s.type === 'custom3d' ? { dofRestraints: Object.fromEntries(DOFS.map((k) => [k, s.dofRestraints[k]])) } : {}) });
+    supportByNode.set(node, { id: supportByNode.size + 1, nodeId: node, type: s.type, ...(s.type === 'custom3d' ? { dofRestraints: Object.fromEntries(DOFS.map((k) => [k, s.dofRestraints[k]])) } : {}), ...springsOf(s, `supports[${i}]`).springs, ...(s.uplift_free ? { uplift: true } : {}) });
   });
   const cases = spec.load_cases === undefined
     ? (base.loadCases as Obj[])
@@ -138,14 +142,13 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     }
     if (l.type === 'distributed3d') {
       if (!elements.has(d.elementId)) throw new ToolRefusal(`loads[${i}] is on element ${d.elementId}, which is not in elements.`);
-      if (d.frame !== undefined && d.frame !== 'global' && d.frame !== 'local') throw new ToolRefusal(`loads[${i}]: frame is global or local.`);
+      if (d.frame !== undefined && !['global', 'local', 'projected'].includes(d.frame)) throw new ToolRefusal(`loads[${i}]: frame is global, local or projected.`);
       const qZI = f('qZI'), qYI = f('qYI'), qXI = f('qXI');
       const local = d.frame === 'local';
-      if (!local && (qXI !== 0 || f('qXJ') !== 0)) throw new ToolRefusal(`loads[${i}]: a member load along global x is not offered.`, 'Give it in the local frame (frame "local", qXI along the member), or as nodal loads.');
       const L = lengthOf(d.elementId as number);
       const a = d.a === undefined ? undefined : f('a'), b = d.b === undefined ? undefined : f('b');
       if ((a ?? 0) < 0 || (b ?? L) > L + 1e-9 || !((b ?? L) > (a ?? 0))) throw new ToolRefusal(`loads[${i}]: a and b must satisfy 0 ≤ a < b ≤ ${L.toPrecision(4)} (element ${d.elementId}'s length, m from node I).`);
-      return { type: 'distributed3d', data: { id: i + 1, elementId: d.elementId, qYI, qYJ: d.qYJ === undefined ? qYI : f('qYJ'), qZI, qZJ: d.qZJ === undefined ? qZI : f('qZJ'), ...(a ? { a } : {}), ...(b !== undefined && Math.abs(b - L) > 1e-12 ? { b } : {}), ...(local && (qXI !== 0 || f('qXJ') !== 0) ? { qXI, qXJ: d.qXJ === undefined ? qXI : f('qXJ') } : {}), ...(local ? {} : { frame: 'global' }), caseId } };
+      return { type: 'distributed3d', data: { id: i + 1, elementId: d.elementId, qYI, qYJ: d.qYJ === undefined ? qYI : f('qYJ'), qZI, qZJ: d.qZJ === undefined ? qZI : f('qZJ'), ...(a ? { a } : {}), ...(b !== undefined && Math.abs(b - L) > 1e-12 ? { b } : {}), ...(qXI !== 0 || f('qXJ') !== 0 ? { qXI, qXJ: d.qXJ === undefined ? qXI : f('qXJ') } : {}), ...(local ? {} : { frame: d.frame ?? 'global' }), caseId } };
     }
     if (l.type === 'pointOnElement3d') {
       if (!elements.has(d.elementId)) throw new ToolRefusal(`loads[${i}] is on element ${d.elementId}, which is not in elements.`);

@@ -1,6 +1,26 @@
 # Changelog
 
-## 0.4.0-beta.3 (candidate for the private beta, not published)
+## 0.4.0-beta.4 (candidate for the private beta, not published)
+
+Loads, supports and member properties, given as an engineer states them. The engine and its WASM are the ones of 0.4.0-beta.3.
+
+Loads
+- `add_area_loads` takes kN/m² on a floor, a roof slope or a wall and shares it among the members: with the app's own panel tributaries (two way or one way) when they bound panels, by half the distance to each neighbour when only the purlins, joists or girts are given. Down, up or along an axis; square to the surface (wind); per m² of surface or of plan (snow). The load placed is compared with pressure × area, and a surface that is not flat, has gaps or bounds nothing is refused.
+- `add_thermal_loads`: a uniform change and a gradient through the depth.
+- Member loads along global x and y (`qx`, `qy`), and `frame: "projected"` for loads per metre of plan.
+- `clear_loads` and `remove_load_cases`; a case in use by a combination is not removed.
+
+Model
+- Springs in the six directions and `uplift_free` on supports.
+- `add_materials`, `add_sections`, `set_materials`, `set_orientation`, `set_stiffness` (factors for cracked concrete) and `divide_members` in `edit_model`.
+- Sections by shape and dimensions: rectangle, circle, pipe and tube. A section is matched by its name wherever an id is taken.
+- `create_model` takes end releases, tension-only behaviour, orientation, springs and combinations in the same call.
+
+Corrected in the app, for everyone
+- The deflection drawn and reported along a member with stiffness factors, or of a composite section solved in another material, left the factor out of the part its own loads add: with 0.35 on Iy a simply supported beam under a uniform load showed 13 % less than its deflection.
+- The bending diagram of a beam under a symmetric trapezoidal load (its share of a two-way slab) could fail with "solver.diagramExtremaUnavailable" and take the whole solve with it, depending on the rounding of its spans.
+
+## 0.4.0-beta.3 (superseded by 0.4.0-beta.4, not published)
 
 A third audit of the whole server. No change to the engine, its numerical formulation, its certificates or the WASM sources.
 

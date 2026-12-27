@@ -7,15 +7,18 @@ import { findProfile } from '../engine/generators/profile-resolve';
 import { modelSummary, memberWeightKg, resultsSummary, solvedSections } from './results';
 import { built, dropUntouchedDefaults } from './answers';
 import { ToolRefusal, memoryReport, type Workspace } from './workspace';
-import { caseIdOf, checkNewName, defaultCaseId } from './scope';
+import { checkNewName, defaultCaseId } from './scope';
 import { generatorToolset } from './generators';
+import { AREA_DIRECTIONS, placeAreaLoad, type AreaDirection } from './area-loads';
+import { addMaterialsAndSections, addThermalLoads, divideMembers, editCases, setMemberProperties, springsOf, SHAPE_FIELDS, SPRINGS } from './member-edits';
+import { COMBINATIONS_SCHEMA, parseCombinations } from './combinations';
 import { MODEL_ARG, sig, type McpTool } from './tool';
 
 function createModelTool(): McpTool {
   return {
     name: 'create_model',
     title: 'Write a model member by member',
-    description: 'A 3D model written out whole: nodes (m, z up), members, materials (E in MPa, unit weight rho in kN/m³), sections (a catalogue name takes the catalogue\'s properties: find_sections; any other needs a, iy, iz in m², m⁴ and j for frame members), supports (fixed3d, pinned3d, rollers, or custom3d with dofRestraints) and loads by case. Every reference is checked before anything is placed. Restrain every rigid-body motion. Makes a new model in the session and makes it the current one; for the structures generate_structure has, use it instead. Quantities may be written with units ("6 m", "12 kN/m").',
+    description: 'A 3D model written out whole: nodes (m, z up), members, materials (E in MPa, unit weight rho in kN/m³), sections (a catalogue name takes the catalogue\'s properties: find_sections; any other needs a, iy, iz in m², m⁴ and j for frame members), supports (fixed3d, pinned3d, rollers, or custom3d with dofRestraints and springs), loads by case and combinations. Sections may also be given by their dimensions (rectangle, circle, pipe, tube). Every reference is checked before anything is placed. Restrain every rigid-body motion. Makes a new model in the session and makes it the current one; for the structures generate_structure has, use it instead. Quantities may be written with units ("6 m", "12 kN/m").',
     inputSchema: CREATE_MODEL_SCHEMA as unknown as Record<string, unknown>,
     ui: true,
     run: async (args, ws) => {
@@ -24,6 +27,7 @@ function createModelTool(): McpTool {
         modelStore.restore(snapshotFromSpec({ ...args, name }));
         modelStore.refreshCanonicalSections();
         dropUntouchedDefaults();
+        if (args.combinations !== undefined) for (const c of parseCombinations(args.combinations)) modelStore.addCombination(c.name, c.factors);
       });
       return built(m);
     },
@@ -52,6 +56,8 @@ function sectionIdFor(v: unknown): number {
     if (!modelStore.sections.has(v)) throw new ToolRefusal(`The model has no section ${v}.`);
     return v;
   }
+  const named = [...modelStore.sections.values()].filter((s) => s.name.trim().toLowerCase() === String(v).trim().toLowerCase());
+  if (named.length === 1) return named[0]!.id;
   const p = typeof v === 'string' ? findProfile(v) : undefined;
   if (!p) throw new ToolRefusal(`Section "${String(v)}" is neither a section of the model nor in the catalogue.`, 'find_sections searches the catalogue; get_model lists the model\'s sections.');
   const have = [...modelStore.sections.values()].find((s) => s.name === p.name);
@@ -89,6 +95,9 @@ function applyEdits(a: Record<string, any>): string[] {
     newCases.set(name, modelStore.addLoadCase(name, (c.type ?? '') as never));
   }
   if (newCases.size) done.push(`${newCases.size} load case(s) added: ${[...newCases].map(([n, id]) => `${id} "${n}"`).join(', ')}`);
+  const caseRef = (v: unknown) => (typeof v === 'string' && newCases.has(v) ? newCases.get(v)! : caseOf(v));
+  editCases(a, done, { caseOf: caseRef });
+  addMaterialsAndSections(a, done);
   const added: number[] = [];
   for (const n of a.add_nodes ?? []) added.push(modelStore.addNode(num(n.x, 'x'), num(n.y, 'y'), num(n.z, 'z')));
   if (added.length) done.push(`nodes added: ${added.join(', ')}`);
@@ -119,6 +128,7 @@ function applyEdits(a: Record<string, any>): string[] {
     const flat = [...modelStore.elements.values()].filter((e) => !(modelStore.getElementLength(e.id) > 1e-6)).map((e) => e.id);
     if (flat.length) throw new ToolRefusal(`Member(s) ${flat.slice(0, 10).join(', ')} would have no length: their two nodes would coincide.`);
   }
+  divideMembers(a, done, { members: memberIdsOf });
   for (const s of a.set_sections ?? []) {
     const list = s.from_section !== undefined ? memberIdsOf({ section: s.from_section }, 'set_sections') : memberIdsOf({ members: s.members }, 'set_sections');
     const sid = sectionIdFor(s.section);
@@ -140,6 +150,7 @@ function applyEdits(a: Record<string, any>): string[] {
     for (const id of list) modelStore.updateElement(id, { behaviour: b.behaviour === 'linear' ? undefined : b.behaviour });
     done.push(`${list.length} member(s) ${b.behaviour}`);
   }
+  setMemberProperties(a, done, { members: memberIdsOf, caseOf: caseRef });
   const removeMembers = a.remove_members ? ids(a.remove_members, 'remove_members') : [];
   for (const id of removeMembers) { if (!modelStore.elements.has(id)) throw new ToolRefusal(`remove_members: the model has no member ${id}.`); modelStore.removeElement(id); }
   if (removeMembers.length) done.push(`members removed: ${removeMembers.join(', ')}`);
@@ -149,7 +160,12 @@ function applyEdits(a: Record<string, any>): string[] {
     if (s.type === 'custom3d' && !(s.dofRestraints && DOFS.every((k) => typeof s.dofRestraints[k] === 'boolean'))) {
       throw new ToolRefusal('set_supports: a custom3d support needs dofRestraints with tx, ty, tz, rx, ry and rz, each true (held) or false (free).');
     }
-    modelStore.addSupport(s.node, s.type, undefined, s.type === 'custom3d' ? { dofRestraints: s.dofRestraints } as never : undefined);
+    const { springs } = springsOf(s, `set_supports: node ${s.node}`);
+    const supportId = modelStore.addSupport(s.node, s.type, springs, s.type === 'custom3d' ? { dofRestraints: s.dofRestraints } as never : undefined);
+    if (s.uplift_free) {
+      if (s.type === 'custom3d' && !s.dofRestraints.tz) throw new ToolRefusal(`set_supports: node ${s.node}: uplift_free is for a support that holds z rigidly.`);
+      modelStore.updateSupport(supportId, { uplift: true });
+    }
   }
   if (a.set_supports?.length) done.push(`${a.set_supports.length} support(s) set`);
   for (const node of a.remove_supports ?? []) {
@@ -158,7 +174,6 @@ function applyEdits(a: Record<string, any>): string[] {
     modelStore.removeSupport(sup.id);
   }
   if (a.remove_supports?.length) done.push(`${a.remove_supports.length} support(s) removed`);
-  const caseRef = (v: unknown) => (typeof v === 'string' && newCases.has(v) ? newCases.get(v)! : caseOf(v));
   let loads = 0;
   for (const l of a.add_nodal_loads ?? []) {
     if (!modelStore.nodes.has(l.node)) throw new ToolRefusal(`add_nodal_loads: the model has no node ${l.node}.`);
@@ -168,18 +183,18 @@ function applyEdits(a: Record<string, any>): string[] {
   }
   for (const l of a.add_member_loads ?? []) {
     const list = memberIdsOf(l, 'add_member_loads');
-    const frame = l.frame === 'local' ? 'local' : 'global';
-    const qz = opt(l.qz, 'qz'), qy = opt(l.qy, 'qy');
+    const frame = (l.frame ?? 'global') as 'global' | 'local' | 'projected';
+    const qz = opt(l.qz, 'qz'), qy = opt(l.qy, 'qy'), qx = opt(l.qx, 'qx');
+    const qxj = l.qx_end === undefined ? qx : num(l.qx_end, 'qx_end');
     const qzj = l.qz_end === undefined ? qz : num(l.qz_end, 'qz_end'), qyj = l.qy_end === undefined ? qy : num(l.qy_end, 'qy_end');
-    if (frame === 'global' && opt(l.qx, 'qx') !== 0) throw new ToolRefusal('add_member_loads: a load along global x is not offered; give the member load in the local frame (qx along the member) or as nodal loads.');
-    if ([l.qz, l.qy, l.qx, l.qz_end, l.qy_end].every((v) => v === undefined)) throw new ToolRefusal('add_member_loads: the load has no component. Give qz, qy or (in the local frame) qx, in kN/m.');
+    if ([l.qz, l.qy, l.qx, l.qz_end, l.qy_end, l.qx_end].every((v) => v === undefined)) throw new ToolRefusal('add_member_loads: the load has no component. Give qx, qy or qz, in kN/m.');
     const from = l.from_m === undefined ? undefined : num(l.from_m, 'from_m');
     const to = l.to_m === undefined ? undefined : num(l.to_m, 'to_m');
     for (const id of list) {
       const L = modelStore.getElementLength(id);
       const a = from ?? 0, b = to ?? L;
       if (a < 0 || b > L + 1e-9 || !(b > a)) throw new ToolRefusal(`add_member_loads: member ${id} is ${L.toPrecision(4)} m long; from_m and to_m must satisfy 0 ≤ from_m < to_m ≤ ${L.toPrecision(4)}.`);
-      modelStore.addDistributedLoad3D(id, qy, qyj, qz, qzj, from, to === undefined || Math.abs(to - L) < 1e-12 ? undefined : to, caseRef(l.case), { frame, ...(frame === 'local' && l.qx ? { qXI: num(l.qx, 'qx'), qXJ: num(l.qx, 'qx') } : {}) });
+      modelStore.addDistributedLoad3D(id, qy, qyj, qz, qzj, from, to === undefined || Math.abs(to - L) < 1e-12 ? undefined : to, caseRef(l.case), { frame, ...(qx || qxj ? { qXI: qx, qXJ: qxj } : {}) });
     }
     loads += list.length;
   }
@@ -204,20 +219,28 @@ function applyEdits(a: Record<string, any>): string[] {
     modelStore.addLoadEntry({ type: 'displacement3d', data } as never);
     loads++;
   }
+  loads += addThermalLoads(a, { members: memberIdsOf, caseOf: caseRef });
   if (loads) done.push(`${loads} load(s) added`);
+  for (const l of a.add_area_loads ?? []) {
+    const list = [...(l.members ? memberIdsOf({ members: l.members }, 'add_area_loads') : []), ...((l.sections ?? []) as unknown[]).flatMap((s) => memberIdsOf({ section: s }, 'add_area_loads'))];
+    if (!list.length) throw new ToolRefusal('add_area_loads: give members, or the sections whose members carry the surface.');
+    if (!(l.q > 0)) throw new ToolRefusal('add_area_loads: q must be above zero; direction says which way it acts ("up" for a suction on a roof).');
+    const r = placeAreaLoad(list, { q: l.q, direction: (l.direction ?? 'down') as AreaDirection, normal: l.acts === 'normal', projected: l.acts === 'projected', distribution: l.distribution === 'oneWay' ? 'oneWay' : 'twoWay', span: l.span === 'slope' ? 'slope' : 'level' }, caseRef(l.case));
+    done.push(r.text);
+  }
   const removeLoads = a.remove_loads ? ids(a.remove_loads, 'remove_loads') : [];
   if (removeLoads.length) done.push(`${modelStore.removeLoads(removeLoads)} load(s) removed`);
   if (!done.length) throw new ToolRefusal('edit_model was given nothing to change.');
   return done;
 }
 
-const sel = { members: { type: 'array', items: { type: 'integer' }, description: 'Member ids' }, section: { type: 'string', description: 'Or every member of this section (id or name)' } };
-const caseArg = { type: 'string', description: 'Load case by id, name or type. Needed when the model has several' };
+const sel = { members: { type: 'array', items: { type: 'integer' } }, section: { type: 'string' } };
+const caseArg = { type: 'string' };
 
 const editModel: McpTool = {
   name: 'edit_model',
   title: 'Change part of a model',
-  description: 'Change part of a model, keeping everything else as it is: add load cases, nodes and members, move nodes, set sections, end releases or tension-only behaviour, set or remove supports, add nodal loads, member loads (over the whole member or part of it, from_m to to_m), point loads on a member without adding a node, and support settlements, remove members and loads. One call is one revision; undo goes back. Read ids with get_model first. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.',
+  description: 'Change part of a model, keeping everything else as it is: load cases, nodes, members, materials and sections; end releases, orientation, stiffness factors, tension-only behaviour; supports, springs and supports that can lift; loads per m² on a floor, roof or wall, loads along members, at points and at nodes, temperature and settlements. One call is one revision; undo goes back. Read ids with get_model first. Wherever members are chosen, members lists their ids and section takes every member of one section (id or name). case is a load case by id, name or type, needed when the model has several. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -230,10 +253,24 @@ const editModel: McpTool = {
       set_releases: { type: 'array', items: { type: 'object', properties: { ...sel, start: { type: 'string', enum: ['pinned', 'fixed'] }, end: { type: 'string', enum: ['pinned', 'fixed'] } } }, description: 'Bending released (pinned) or held (fixed) at a member\'s ends' },
       set_behaviour: { type: 'array', items: { type: 'object', properties: { ...sel, behaviour: { type: 'string', enum: ['linear', 'tensionOnly', 'compressionOnly'] } }, required: ['behaviour'] } },
       remove_members: { type: 'array', items: { type: 'integer' } },
-      set_supports: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, type: { type: 'string', enum: SUPPORT_TYPES }, dofRestraints: { type: 'object', properties: Object.fromEntries(DOFS.map((k) => [k, { type: 'boolean' }])) } }, required: ['node', 'type'] } },
+      set_supports: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, type: { type: 'string', enum: SUPPORT_TYPES }, dofRestraints: { type: 'object', description: 'For custom3d: all six, true (held) or false (free or on a spring)', properties: Object.fromEntries(DOFS.map((k) => [k, { type: 'boolean' }])) }, ...Object.fromEntries(SPRINGS.map((k) => [k, { type: 'number', ...(k === 'kx' ? { description: 'Spring, kN/m, for custom3d where the direction is not held' } : k === 'krx' ? { description: 'Rotational spring, kN·m/rad' } : {}) }])), uplift_free: { type: 'boolean', description: 'The support pushes up and never holds down (a footing that can lift)' } }, required: ['node', 'type'] } },
+      add_area_loads: {
+        type: 'array',
+        description: 'A load per m² on a flat floor, roof slope or wall, carried to its members: give the parallel members alone (purlins, joists, girts: half the distance to each neighbour) or every member around and across the surface (panels, two way or one way). The answer gives the area and total force to check against',
+        items: { type: 'object', properties: { members: sel.members, sections: { type: 'array', items: { type: 'string' }, description: 'Or every member of these sections (ids or names)' }, q: { type: 'number', description: 'kN/m², above zero' }, direction: { type: 'string', enum: [...AREA_DIRECTIONS], description: 'Default down' }, acts: { type: 'string', enum: ['along', 'projected', 'normal'], description: 'along: q per m² of surface, in direction (dead load, default). projected: q per m² of plan (snow, live load on a slope). normal: square to the surface, toward direction (wind pressure or suction)' }, distribution: { type: 'string', enum: ['twoWay', 'oneWay'], description: 'Over panels. Default twoWay' }, span: { type: 'string', enum: ['level', 'slope'], description: 'oneWay: the span runs level in the surface (along x on a floor) or up its slope (along y on a floor)' }, case: caseArg }, required: ['q'] },
+      },
+      add_thermal_loads: { type: 'array', items: { type: 'object', properties: { ...sel, dt_c: { type: 'number', description: 'Uniform change, °C' }, dt_gradient_c: { type: 'number', description: 'Bottom face less top face, °C' }, case: caseArg } } },
+      add_materials: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, e: { type: 'number', description: 'MPa' }, nu: { type: 'number' }, rho: { type: 'number', description: 'Unit weight, kN/m³' }, fy: { type: 'number', description: 'MPa' }, alpha: { type: 'number', description: 'Thermal expansion, 1/°C' } }, required: ['name', 'e'] } },
+      add_sections: { type: 'array', description: 'Sections that are not in the catalogue, for set_sections or add_members in the same call by name', items: { type: 'object', properties: { name: { type: 'string' }, ...SHAPE_FIELDS, a: { type: 'number', description: 'm², with iy, iz and j, instead of a shape' }, iy: { type: 'number', description: 'm⁴' }, iz: { type: 'number' }, j: { type: 'number' } } } },
+      set_materials: { type: 'array', items: { type: 'object', properties: { ...sel, material: { type: 'string', description: 'Id or name' } }, required: ['material'] } },
+      set_orientation: { type: 'array', items: { type: 'object', properties: { ...sel, roll_deg: { type: 'number', description: 'Turn of the section about the member\'s axis; 90 lays an I on its side or turns a column\'s strong axis' } }, required: ['roll_deg'] } },
+      set_stiffness: { type: 'array', description: 'Factors on the section\'s properties for the analysis only (cracked concrete: iy 0.35 in beams, 0.7 in columns, as the code asks)', items: { type: 'object', properties: { ...sel, a: { type: 'number' }, iy: { type: 'number' }, iz: { type: 'number' }, j: { type: 'number' } } } },
+      divide_members: { type: 'array', description: 'Cut members to have nodes on them; their loads are shared among the pieces', items: { type: 'object', properties: { ...sel, parts: { type: 'integer' }, at_m: { type: 'array', items: { type: 'number' }, description: 'm from node I' } } } },
+      clear_loads: { type: 'array', items: { type: 'string' }, description: 'Load cases whose loads are all removed, before the new ones are added' },
+      remove_load_cases: { type: 'array', items: { type: 'string' } },
       remove_supports: { type: 'array', items: { type: 'integer' }, description: 'Node ids' },
       add_nodal_loads: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, fx: { type: 'number' }, fy: { type: 'number' }, fz: { type: 'number' }, mx: { type: 'number' }, my: { type: 'number' }, mz: { type: 'number' }, case: caseArg }, required: ['node'] } },
-      add_member_loads: { type: 'array', items: { type: 'object', properties: { ...sel, qz: { type: 'number', description: 'kN/m, global z unless frame local (negative is down)' }, qy: { type: 'number' }, qx: { type: 'number', description: 'Along the member, local frame only' }, qz_end: { type: 'number', description: 'At the J end, for a varying load' }, qy_end: { type: 'number' }, from_m: { type: 'number', description: 'Start of a partial load, m from node I. Default 0' }, to_m: { type: 'number', description: 'End of a partial load, m from node I. Default the member\'s length' }, frame: { type: 'string', enum: ['global', 'local'], description: 'Default global' }, case: caseArg } } },
+      add_member_loads: { type: 'array', items: { type: 'object', properties: { ...sel, qz: { type: 'number', description: 'kN/m, global z unless frame local (negative is down)' }, qy: { type: 'number' }, qx: { type: 'number', description: 'Global x (wind on a column), or along the member when frame is local' }, qx_end: { type: 'number' }, qz_end: { type: 'number', description: 'At the J end, for a varying load' }, qy_end: { type: 'number' }, from_m: { type: 'number', description: 'Start of a partial load, m from node I. Default 0' }, to_m: { type: 'number', description: 'End of a partial load, m from node I. Default the member\'s length' }, frame: { type: 'string', enum: ['global', 'projected', 'local'], description: 'global (default): per metre of member; projected: global axes, per metre of its projection (snow on a rafter); local: the member\'s axes' }, case: caseArg } } },
       add_member_point_loads: { type: 'array', description: 'A point load on a member, without a node there: the member stays one piece', items: { type: 'object', properties: { ...sel, at_m: { type: 'number', description: 'm from node I' }, at_ratio: { type: 'number', description: 'Or the position as a fraction of the length, 0 to 1' }, fz: { type: 'number', description: 'kN, global z unless frame local (negative is down)' }, fy: { type: 'number' }, fx: { type: 'number', description: 'Global x, or along the member in the local frame' }, frame: { type: 'string', enum: ['global', 'local'], description: 'Default global' }, case: caseArg } } },
       add_settlements: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, dx: { type: 'number' }, dy: { type: 'number' }, dz: { type: 'number', description: 'm, negative is down' }, drx: { type: 'number' }, dry: { type: 'number' }, drz: { type: 'number' }, case: caseArg }, required: ['node'] } },
       remove_loads: { type: 'array', items: { type: 'integer' }, description: 'Load ids (get_model with part "loads")' },
@@ -256,24 +293,14 @@ const setCombinations: McpTool = {
     type: 'object',
     properties: {
       model: MODEL_ARG,
-      combinations: { type: 'array', maxItems: 100, items: { type: 'object', properties: { name: { type: 'string' }, factors: { type: 'object', additionalProperties: { type: 'number' } } }, required: ['name', 'factors'] } },
+      combinations: COMBINATIONS_SCHEMA,
     },
     required: ['combinations'],
   },
   annotations: { idempotentHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
-    const list = (args.combinations as Array<{ name: string; factors: Record<string, number> }> | undefined) ?? [];
-    if (!list.length) throw new ToolRefusal('No combination was given.');
-    if (list.length > 100) throw new ToolRefusal('At most 100 combinations.');
-    const parsed = list.map((c) => ({ name: String(c.name), factors: Object.entries(c.factors ?? {}).map(([k, f]) => ({ caseId: caseIdOf(k), factor: Number(f) })) }));
-    for (const c of parsed) {
-      if (!c.factors.length) throw new ToolRefusal(`Combination "${c.name}" has no factors.`);
-      if (c.factors.some((f) => !Number.isFinite(f.factor))) throw new ToolRefusal(`Combination "${c.name}" has a factor that is not a number.`);
-      if (new Set(c.factors.map((f) => f.caseId)).size !== c.factors.length) throw new ToolRefusal(`Combination "${c.name}" names a case twice.`);
-    }
-    parsed.forEach((c, i) => checkNewName(c.name, parsed.slice(0, i).map((x) => x.name), 'combination'));
-    for (const c of parsed) if (c.factors.every((f) => f.factor === 0)) throw new ToolRefusal(`Combination "${c.name}" has every factor zero: it carries no load.`);
+    const parsed = parseCombinations(args.combinations);
     ws.change(m, 'set_combinations', () => modelStore.batch(() => {
       for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
       for (const c of parsed) modelStore.addCombination(c.name, c.factors);

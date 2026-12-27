@@ -1,4 +1,4 @@
-# Stabileo MCP Local 0.4.0-beta.3: tool catalogue
+# Stabileo MCP Local 0.4.0-beta.4: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
@@ -51,7 +51,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 ## create_model
 
-**Write a model member by member.** A 3D model written out whole: nodes (m, z up), members, materials (E in MPa, unit weight rho in kN/m³), sections (a catalogue name takes the catalogue's properties: find_sections; any other needs a, iy, iz in m², m⁴ and j for frame members), supports (fixed3d, pinned3d, rollers, or custom3d with dofRestraints) and loads by case. Every reference is checked before anything is placed. Restrain every rigid-body motion. Makes a new model in the session and makes it the current one; for the structures generate_structure has, use it instead. Quantities may be written with units ("6 m", "12 kN/m").
+**Write a model member by member.** A 3D model written out whole: nodes (m, z up), members, materials (E in MPa, unit weight rho in kN/m³), sections (a catalogue name takes the catalogue's properties: find_sections; any other needs a, iy, iz in m², m⁴ and j for frame members), supports (fixed3d, pinned3d, rollers, or custom3d with dofRestraints and springs), loads by case and combinations. Sections may also be given by their dimensions (rectangle, circle, pipe, tube). Every reference is checked before anything is placed. Restrain every rigid-body motion. Makes a new model in the session and makes it the current one; for the structures generate_structure has, use it instead. Quantities may be written with units ("6 m", "12 kN/m").
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -62,11 +62,12 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | `elements` | array | yes |  |
 | `supports` | array | yes |  |
 | `load_cases` | array |  | Default: 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); the ones that end up with no load are dropped |
-| `loads` | array |  | {"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ (local frame only), a and b (a partial load, m from node I), frame: "global" or "local", caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z |
+| `loads` | array |  | {"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ, a and b (a partial load, m from node I), frame: "global", "local" or "projected" (per metre of plan), caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z |
+| `combinations` | array |  | As set_combinations takes them: cases by id, name or type |
 
 ## edit_model
 
-**Change part of a model.** Change part of a model, keeping everything else as it is: add load cases, nodes and members, move nodes, set sections, end releases or tension-only behaviour, set or remove supports, add nodal loads, member loads (over the whole member or part of it, from_m to to_m), point loads on a member without adding a node, and support settlements, remove members and loads. One call is one revision; undo goes back. Read ids with get_model first. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.
+**Change part of a model.** Change part of a model, keeping everything else as it is: load cases, nodes, members, materials and sections; end releases, orientation, stiffness factors, tension-only behaviour; supports, springs and supports that can lift; loads per m² on a floor, roof or wall, loads along members, at points and at nodes, temperature and settlements. One call is one revision; undo goes back. Read ids with get_model first. Wherever members are chosen, members lists their ids and section takes every member of one section (id or name). case is a load case by id, name or type, needed when the model has several. Units: m, kN, kN/m, kN·m; z up, gravity negative z. Answers what changed, with the ids of what was added.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -80,6 +81,16 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | `set_behaviour` | array |  |  |
 | `remove_members` | array |  |  |
 | `set_supports` | array |  |  |
+| `add_area_loads` | array |  | A load per m² on a flat floor, roof slope or wall, carried to its members: give the parallel members alone (purlins, joists, girts: half the distance to each neighbour) or every member around and across the surface (panels, two way or one way). The answer gives the area and total force to check against |
+| `add_thermal_loads` | array |  |  |
+| `add_materials` | array |  |  |
+| `add_sections` | array |  | Sections that are not in the catalogue, for set_sections or add_members in the same call by name |
+| `set_materials` | array |  |  |
+| `set_orientation` | array |  |  |
+| `set_stiffness` | array |  | Factors on the section's properties for the analysis only (cracked concrete: iy 0.35 in beams, 0.7 in columns, as the code asks) |
+| `divide_members` | array |  | Cut members to have nodes on them; their loads are shared among the pieces |
+| `clear_loads` | array |  | Load cases whose loads are all removed, before the new ones are added |
+| `remove_load_cases` | array |  |  |
 | `remove_supports` | array |  | Node ids |
 | `add_nodal_loads` | array |  |  |
 | `add_member_loads` | array |  |  |

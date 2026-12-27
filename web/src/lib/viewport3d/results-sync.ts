@@ -21,6 +21,7 @@ import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { DeformedSolids } from './deformed-solids';
 import { createDeformedLines, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
 import { viewCategories } from '../store/view-categories.svelte';
@@ -316,7 +317,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   if (staticDeformed && exact) {
     eiMap = new Map<number, ElementEI>();
     for (const [id, elem] of modelStore.elements) {
-      const ei = eiOf(modelStore.materials.get(elem.materialId), modelStore.sections.get(elem.sectionId), modelStore.analysis);
+      const ei = eiOf(modelStore.materials.get(elem.materialId), modelStore.sections.get(elem.sectionId), modelStore.analysis, solveStiffnessFactors(modelStore.model, id));
       if (ei) eiMap.set(id, ei);
     }
   }

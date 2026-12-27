@@ -23,6 +23,7 @@ import { sumCases, type CaseSumRefusal } from './case-sum';
 import { gravityTerms, loadCarryingCaseIds, uncoveredLoadedCases } from './gravity-sum';
 import { casesToSolve } from '../engine/combination-methods';
 import { memberLocalCurve, chordDeflection, tangentDeflection, eiOf, type ChordDeflection, type LocalCurve } from '../engine/member-deflection';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { deflectionSpans, type Span, type SpanModel } from '../engine/deflection-spans';
 import { constraintNodes } from '../engine/steel/unbraced-length';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
@@ -221,7 +222,7 @@ function memberGeometry(id: number, embed: boolean) {
   return {
     elem,
     pI: projectNodeToScene(nI, embed), pJ: projectNodeToScene(nJ, embed),
-    ei: eiOf(modelStore.materials.get(elem.materialId), modelStore.sections.get(elem.sectionId), modelStore.analysis),
+    ei: eiOf(modelStore.materials.get(elem.materialId), modelStore.sections.get(elem.sectionId), modelStore.analysis, solveStiffnessFactors(modelStore.model, elem.id)),
     localY,
     roll: (elem.rollAngle ?? 0) + (modelStore.sections.get(elem.sectionId)?.rotation ?? 0),
   };

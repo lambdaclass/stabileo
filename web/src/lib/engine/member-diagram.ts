@@ -190,6 +190,11 @@ export function memberDiagram(
 
 const END_SNAP = 1e-9;
 
+function withinRoundOff(a: number, b: number, polynomials: readonly number[][]): boolean {
+  const scale = polynomials.reduce((most, p) => Math.max(most, p.reduce((sum, c) => sum + Math.abs(c), 0)), 0);
+  return Math.abs(a - b) <= 16 * Number.EPSILON * scale;
+}
+
 function diagramExtremum(
   lo: number, hi: number, u: number, x0: number, x1: number, length: number,
   polynomials: readonly number[][],
@@ -202,12 +207,12 @@ function diagramExtremum(
   const value = combine(ordinates);
   if (!Number.isFinite(value)) throw unavailableDiagramExtrema();
   if (!(t > lo && t < hi)) {
-    if (value !== combine(polynomials.map(p => polynomialValue(p, t === lo ? 0 : 1)))) throw unavailableDiagramExtrema();
+    if (!withinRoundOff(value, combine(polynomials.map(p => polynomialValue(p, t === lo ? 0 : 1))), polynomials)) throw unavailableDiagramExtrema();
     return undefined;
   }
   // A stationary point the root finder puts within round-off of a cut, with that cut's value, is the cut's station.
   const end = u < END_SNAP ? 0 : u > 1 - END_SNAP ? 1 : undefined;
-  if (end !== undefined && value === combine(polynomials.map(p => polynomialValue(p, end)))) return undefined;
+  if (end !== undefined && withinRoundOff(value, combine(polynomials.map(p => polynomialValue(p, end))), polynomials)) return undefined;
   const canTransfer = (station: number) => {
     const local = (station * length - x0) / (x1 - x0);
     if (!(local > 0 && local < 1)) return false;

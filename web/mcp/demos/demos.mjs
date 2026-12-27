@@ -84,12 +84,12 @@ export const DEMOS = [
       ['generate_structure', { kind: 'shed', params: { spanM: 20, bayM: 6, frames: 6, clearHeightM: 7, columnKind: 'solid' }, profiles: { chord: 'IPE 200', column: 'HEB 240', diagonal: 'L 70x70x7', post: 'L 70x70x7', purlin: 'UPN 140' }, name: 'Galpón 20 x 30' }],
     ],
     then: (r) => [
-      ['edit_model', { add_load_cases: [{ name: 'Live', type: 'L' }], add_member_loads: [{ section: r.generate_structure.roles.purlin.section, qz: -0.45, case: 'D' }, { section: r.generate_structure.roles.purlin.section, qz: -0.75, case: 'Live' }] }],
+      ['edit_model', { add_load_cases: [{ name: 'Live', type: 'L' }], add_area_loads: [{ sections: [String(r.generate_structure.roles.purlin.section)], q: 0.3, case: 'D' }, { sections: [String(r.generate_structure.roles.purlin.section)], q: 0.5, acts: 'projected', case: 'Live' }] }],
       ['set_combinations', { combinations: [{ name: '1.2D + 1.6L', factors: { D: 1.2, Live: 1.6 } }] }],
       ['solve', {}],
       ['check_model', {}],
     ],
-    check: (r) => ({ 'errores en Diagnósticos': [r.check_model.findings.errors, 0], 'certificado': [r.solve.combinations[0].verification.status === 'certified' ? 1 : 0, 1] }),
+    check: (r) => ({ 'sobrecarga de cubierta, kN (0,5 × 20 × 30)': [r.edit_model.changed.some((x) => /300(\.0+)? kN/.test(x)) ? 300 : 0, 300], 'errores en Diagnósticos': [r.check_model.findings.errors, 0], 'certificado': [r.solve.combinations[0].verification.status === 'certified' ? 1 : 0, 1] }),
   },
   {
     id: 'compare-sections',

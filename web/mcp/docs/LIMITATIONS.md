@@ -1,4 +1,4 @@
-# Engineering limitations of Stabileo MCP Local 0.4.0-beta.3
+# Engineering limitations of Stabileo MCP Local 0.4.0-beta.4
 
 Stabileo MCP Local computes the response of the model it is given. Whether that model represents the structure, and whether the structure satisfies a design code, is the engineer's judgement. This page says what the beta computes, how, and what it leaves out.
 
@@ -38,6 +38,14 @@ This server runs the app's Basic 3D solve. A project made in PRO can hold what t
 | P-Delta per combination, superposition with one-way members, no shear deformation, a torsion factor on concrete beams, left-hand axes | Honoured, and said in every answer |
 
 With a simplification accepted, every answer (`solve`, the results, `verify_result`, `report`, `export_bundle` and `replay_bundle`), the PDF and the viewer say that the results are of the simplified model, not of the project as PRO solves it; the bundle records the differences and the acceptance. Each model keeps the global axes it came with; importing or replaying a left-hand project changes no other model.
+
+## Loads per area
+
+`add_area_loads` places loads whose pressures the engineer gives; it works out no wind, snow or live load from a code.
+
+- Members that bound panels take the app's tributaries: 45° shares two way, or one way in the direction said. The surface must be flat to 1 cm.
+- Parallel members given alone (purlins, joists, girts) take half the distance to each neighbour. The outermost ones take their inner half only: an overhang beyond them is not loaded.
+- The answer gives the area loaded and the total placed. When that total is not pressure × area the load is refused.
 
 ## Section properties
 

@@ -3,6 +3,7 @@ import { projectNodeToScene } from '../geometry/coordinate-system';
 import { computeDeformedShape3DPair, type ElementEI } from '../three/deformed-shape-3d';
 import { memberStations } from '../three/member-stations';
 import { eiOf } from '../engine/member-deflection';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { takesNoBending } from '../engine/member-loads';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import type { P3 } from '../canvas/free-body';
@@ -43,7 +44,7 @@ function computeCurves(r3d: Pick<AnalysisResults3D, 'displacements' | 'elementFo
     const dI = disp.get(e.nodeI), dJ = disp.get(e.nodeJ), ef = efMap.get(e.id);
     if (!nI || !nJ || !dI || !dJ) continue;
     const pI = projectNodeToScene(nI, project2D), pJ = projectNodeToScene(nJ, project2D);
-    const ei: ElementEI | undefined = eiOf(modelStore.materials.get(e.materialId), modelStore.sections.get(e.sectionId), modelStore.analysis);
+    const ei: ElementEI | undefined = eiOf(modelStore.materials.get(e.materialId), modelStore.sections.get(e.sectionId), modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id));
     const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
     const roll = (e.rollAngle ?? 0) + (modelStore.sections.get(e.sectionId)?.rotation ?? 0);
     const along = (t: number): P3 => ({ x: pI.x + (pJ.x - pI.x) * t, y: pI.y + (pJ.y - pI.y) * t, z: (pI.z ?? 0) + ((pJ.z ?? 0) - (pI.z ?? 0)) * t });

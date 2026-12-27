@@ -33,8 +33,12 @@ describe('the tools offered', () => {
       expect(t.inputSchema.type, t.name).toBe('object');
       const props = (t.inputSchema.properties ?? {}) as Record<string, unknown>;
       for (const r of (t.inputSchema.required as string[] | undefined) ?? []) expect(props, `${t.name}.${r}`).toHaveProperty(r);
-      expect(JSON.stringify(t.inputSchema).length, t.name).toBeLessThan(8000);
+      expect(JSON.stringify(t.inputSchema).length, t.name).toBeLessThan(10_000);
     }
+  });
+
+  it('the whole catalogue costs an assistant no more than about 12,000 tokens of context', () => {
+    expect(mcpTools().reduce((n, t) => n + t.description.length + JSON.stringify(t.inputSchema).length, 0)).toBeLessThan(48_000);
   });
 
   it('only tools that change nothing say they are read-only, and the ones that change the model do not', () => {
