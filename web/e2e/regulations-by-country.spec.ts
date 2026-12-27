@@ -54,9 +54,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Colombia', () => {
     test.use({ appCountry: 'CO' });
-    test('the NSR-10 for the loads, the earthquake and steel, ACI 318 for concrete', async ({ pro: page }) => {
+    test('the NSR-10 for the loads, the earthquake, concrete and steel', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', concrete: 'aci-aisc', steel: 'nsr10-f2' })) {
+      for (const [role, id] of Object.entries({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', concrete: 'nsr10-c-2010', steel: 'nsr10-f2' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });
@@ -64,9 +64,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Peru', () => {
     test.use({ appCountry: 'PE' });
-    test('the RNE for the loads and the earthquake, E.060 to combine, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+    test('the RNE for the loads and the earthquake, E.060 to combine and for concrete, AISC 360 for steel', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+      for (const [role, id] of Object.entries({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', concrete: 'e060-2009', steel: 'aisc360-22' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });
@@ -84,9 +84,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Chile', () => {
     test.use({ appCountry: 'CL' });
-    test('the NCh for the loads, wind, snow, earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+    test('the NCh for the loads, wind, snow, earthquake and combinations, the DS 60 for concrete, AISC 360 for steel', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+      for (const [role, id] of Object.entries({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', concrete: 'ds60-2011', steel: 'aisc360-22' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });

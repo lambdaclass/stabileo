@@ -166,6 +166,7 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'nsr10-f2': { code: 'nsr-10-f', edition: '2010' },
   'is800-2007': { code: 'is-800', edition: '2007' },
   'nbr8800-2008': { code: 'nbr-8800', edition: '2008' },
+  'e060-2009': { code: 'e-060', edition: '2009' },
   'e060-basis': { code: 'e-060', edition: '2009' },
   'e020-loads': { code: 'e-020', edition: '2006' },
   'e020-wind': { code: 'e-020', edition: '2006' },

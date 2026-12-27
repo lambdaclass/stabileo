@@ -108,7 +108,7 @@ def implemented : Code → Bool
   | .SNI2847 => false
   | .NSRC => true
   | .DS60 => true
-  | .E060 => false
+  | .E060 => true
   | .E030 => true
   | .BCPC => false
   | .AISC => false
@@ -384,6 +384,7 @@ def adapters : List (String × Code) := [
   ("nbr15421-seismic", .NBR),
   ("nsr10-c-2010", .NSRC),
   ("ds60-2011", .DS60),
+  ("e060-2009", .E060),
   ("cirsoc301-2018", .C301),
   ("nsr10-f2", .NSRF),
   ("is800-2007", .IS),

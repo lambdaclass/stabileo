@@ -1,4 +1,4 @@
-import { ES, phiOf, type Aci08Mat } from './basis';
+import { ES, balancedAxis, phiOf, type Aci08Mat } from './basis';
 import { strainAt } from './section';
 
 /** A bar about the centre of a b × h rectangle: x along b, y along h, m and m². */
@@ -30,9 +30,8 @@ function clipCompressed(nx: number, ny: number, limit: number): void {
   clip.area = flat ? 0 : Math.abs(a); clip.cx = flat ? 0 : cx / (6 * a); clip.cy = flat ? 0 : cy / (6 * a);
 }
 
-/** Design forces with the compressed side towards (cos θ, sin θ) and the neutral axis at c from its extreme fibre: φN, φΣF·y, φΣF·x (kN, kN·m). */
-export function rectState(s: RectSection, t: Aci08Mat, theta: number, c: number): { n: number; mx: number; my: number; epsT: number; phi: number } {
-  const nx = Math.cos(theta), ny = Math.sin(theta), far = (s.b / 2) * Math.abs(nx) + (s.h / 2) * Math.abs(ny), a = t.beta1 * c;
+function nominal(s: RectSection, t: Aci08Mat, nx: number, ny: number, far: number, c: number): { n: number; mx: number; my: number; epsT: number } {
+  const a = t.beta1 * c;
   PX[0] = -s.b / 2; PY[0] = -s.h / 2; PX[1] = s.b / 2; PY[1] = -s.h / 2; PX[2] = s.b / 2; PY[2] = s.h / 2; PX[3] = -s.b / 2; PY[3] = s.h / 2;
   clipCompressed(nx, ny, far - a);
   const cc = 0.85 * t.fc * clip.area * KN;
@@ -45,14 +44,22 @@ export function rectState(s: RectSection, t: Aci08Mat, theta: number, c: number)
     const f = sigma * bar.area * KN;
     n += f; mx += f * bar.y; my += f * bar.x;
   }
-  const phi = phiOf(t, epsT);
+  return { n, mx, my, epsT };
+}
+
+/** Design forces with the compressed side towards (cos θ, sin θ) and the neutral axis at c from its extreme fibre: φN, φΣF·y, φΣF·x (kN, kN·m). */
+export function rectState(s: RectSection, t: Aci08Mat, theta: number, c: number): { n: number; mx: number; my: number; epsT: number; phi: number } {
+  const nx = Math.cos(theta), ny = Math.sin(theta), far = (s.b / 2) * Math.abs(nx) + (s.h / 2) * Math.abs(ny);
+  const { n, mx, my, epsT } = nominal(s, t, nx, ny, far, c);
+  const balanced = () => nominal(s, t, nx, ny, far, balancedAxis(t, s.bars.reduce((w, bar) => Math.max(w, far - (bar.x * nx + bar.y * ny)), 0))).n;
+  const phi = phiOf(t, epsT, n, s.b * s.h, balanced);
   return { n: phi * n, mx: phi * mx, my: phi * my, epsT, phi };
 }
 
-/** 10.3.6: φPn,max = cap·0.65·[0.85·f'c·(Ag − Ast) + fy·Ast]; in tension 0.90·fy·Ast. */
+/** 10.3.6: φPn,max = cap·φ·[0.85·f'c·(Ag − Ast) + fy·Ast]; in tension 0.90·fy·Ast. */
 export function axialLimits(s: RectSection, t: Aci08Mat): { max: number; min: number } {
   const as = s.bars.reduce((x, b) => x + b.area, 0);
-  return { max: t.set.axialCap * 0.65 * (0.85 * t.fc * (s.b * s.h - as) + t.fy * as) * KN, min: -0.9 * t.fy * as * KN };
+  return { max: t.set.axialCap * t.set.phiTies * (0.85 * t.fc * (s.b * s.h - as) + t.fy * as) * KN, min: -0.9 * t.fy * as * KN };
 }
 
 export function capacityAt(s: RectSection, t: Aci08Mat, theta: number, pu: number): { mx: number; my: number; c: number } | null {

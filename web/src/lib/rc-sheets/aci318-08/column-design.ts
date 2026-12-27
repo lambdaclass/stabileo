@@ -2,7 +2,7 @@ import { ACI_BENDS, barArea } from '../bars';
 import { columnArea, columnBars, tiesClear, type ColumnCase, type ColumnContext, type ColumnDemand } from '../column-row';
 import { columnBarsClear, heldBars, tiedRule } from '../column-layout';
 import { ratioOf, type ColumnAdopted } from '../types';
-import { PHI_SHEAR, type Aci08Mat } from './basis';
+import type { Aci08Mat } from './basis';
 import { utilisation, type RectSection } from './biaxial';
 import { avMinOf, phiVnOf, shearState } from './beam-shear';
 
@@ -25,7 +25,7 @@ export function axis(d: ColumnDemand, t: Aci08Mat, cs: ColumnCase, about: 'x' | 
   const klr = d.lu / (0.3 * depth), lim = m2 > 0.01 ? Math.min(40, 34 - 12 * m1 / m2) : 22;
   const slender = pu > 0 && klr > lim + 1e-9;
   const m2min = pu * (0.015 + 0.03 * depth);
-  const cm = m2 > m2min && m2 > 0.01 ? 0.6 + 0.4 * m1 / m2 : 1;
+  const cm = m2 > m2min && m2 > 0.01 ? Math.max(t.set.cmMin, 0.6 + 0.4 * m1 / m2) : 1;
   const beta = pu > 0 && cs.puD !== undefined ? Math.min(1, Math.max(0, cs.puD / pu)) : 1;
   const ei = 0.4 * t.ec * 1000 * width * depth ** 3 / 12 / (1 + beta);
   const pc = Math.PI ** 2 * ei / (d.lu * d.lu);
@@ -93,7 +93,7 @@ export function shearRatios(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, a: C
     const strength = (vu: number, bw: number, depth: number, legs: number) => {
       const s = shearState(t, bw, depth, vu, cs.puMin ?? cs.pu, ag);
       const counts = a.tieSpacing > 0 && a.tieSpacing <= s.sMax + 1e-6 && legs * barArea(a.tieDia) / a.tieSpacing >= avMinOf(t, bw) - 1e-6;
-      return counts ? phiVnOf(t, s, { dia: a.tieDia, legs, spacing: a.tieSpacing }) : 0.5 * PHI_SHEAR * s.vc;
+      return counts ? phiVnOf(t, s, { dia: a.tieDia, legs, spacing: a.tieSpacing }) : 0.5 * t.set.phiShear * s.vc;
     };
     const vx = Math.abs(cs.vx ?? 0), vy = Math.abs(cs.vy ?? 0);
     const px = strength(vx, d.b, dx, 2 + ct.x), py = strength(vy, d.h, dy, 2 + ct.y);

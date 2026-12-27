@@ -10,9 +10,9 @@ export const SHEET_TABS: readonly SheetTab[] = ['beam', 'vertical', 'slab', 'pun
 export const TAB_FAMILIES: Record<SheetTab, readonly SheetFamily[]> = { beam: ['beam'], vertical: ['column', 'wall'], slab: ['slab'], punching: ['punching'], footing: ['footing'], stair: ['stair'] };
 export const tabOf = (f: SheetFamily): SheetTab => (f === 'column' || f === 'wall' ? 'vertical' : f);
 
-export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023' | 'nsr10-c-2010' | 'ds60-2011';
+export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023' | 'nsr10-c-2010' | 'ds60-2011' | 'e060-2009';
 /** The codes the sheets design to, in the order they are offered. */
-export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011'];
+export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009'];
 /** `validated`: checked against the code's published worked examples; `provisional`: implemented and tested, not yet. */
 /** `option` is the project's concrete role option (`codes/roles.ts`) the sheet code stands for. */
 export const SHEET_CODES: Record<SheetCode, { name: string; country: string; maturity: 'validated' | 'provisional'; option: string }> = {
@@ -25,6 +25,7 @@ export const SHEET_CODES: Record<SheetCode, { name: string; country: string; mat
   'nbr6118-2023': { name: 'ABNT NBR 6118:2023', country: 'BR', maturity: 'provisional', option: 'nbr6118-2023' },
   'nsr10-c-2010': { name: 'NSR-10 Título C', country: 'CO', maturity: 'provisional', option: 'nsr10-c-2010' },
   'ds60-2011': { name: 'DS 60:2011 (ACI 318S-08)', country: 'CL', maturity: 'provisional', option: 'ds60-2011' },
+  'e060-2009': { name: 'E.060:2009', country: 'PE', maturity: 'provisional', option: 'e060-2009' },
 };
 
 export const sheetCodeOfOption = (adapterId: string | null | undefined): SheetCode | undefined =>

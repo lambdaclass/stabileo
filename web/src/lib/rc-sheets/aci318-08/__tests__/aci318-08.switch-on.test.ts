@@ -10,7 +10,7 @@ import { SHEET_CODES, sheetCodeOfOption, type SheetCode } from '../../types';
 import { concreteClasses, concreteModulus } from '../../concrete-classes';
 import { columnTieLayout } from '../../column-ties';
 import { bransonInertia } from '../../deflection';
-import { DS60_SET, NSR10_SET, aci08Mat, castOver300, compressionLapOf, crackSpacing, ldOf, ldcOf, ldhOf, minBeamSteel, phiOf, shrinkageRatio, tensionLapOf } from '../basis';
+import { DS60_SET, NSR10_SET, aci08Mat, castOver300, compressionLapOf, crackSpacing, ldOf, ldcOf, ldhOf, minBeamSteel, phiOf, tensionLapOf } from '../basis';
 import { designFlexure, stripAtAxial, stripCapacity } from '../section';
 import { axialLimits } from '../biaxial';
 import { leastSteel } from '../beam-flexure';
@@ -73,16 +73,16 @@ describe('flexure (10.2, 10.3, 10.5)', () => {
   });
 
   it('As,min = max(0.25·√f\'c; 1.4)/fy·bw·d, or a third over what the analysis asks', () => {
-    expect(minBeamSteel(M, 0.3, 0.44)).toBeCloseTo(1.4 / 420 * 0.3 * 0.44 * 1e4, 9);
-    expect(minBeamSteel({ fc: 49, fy: 420 }, 0.3, 0.44)).toBeCloseTo(0.25 * 7 / 420 * 0.3 * 0.44 * 1e4, 9);
+    expect(minBeamSteel(CO, 0.3, 0.44)).toBeCloseTo(1.4 / 420 * 0.3 * 0.44 * 1e4, 9);
+    expect(minBeamSteel(aci08Mat({ fc: 49, fy: 420 }, NSR10_SET), 0.3, 0.44)).toBeCloseTo(0.25 * 7 / 420 * 0.3 * 0.44 * 1e4, 9);
     expect(leastSteel(1, 4.4)).toBeCloseTo(4 / 3, 12);
     expect(leastSteel(10, 4.4)).toBe(4.4);
   });
 
   it('7.12.2.1: 0.0020 under grade 420, 0.0018 at it, 0.0018·420/fy past it', () => {
-    expect(shrinkageRatio(280)).toBe(0.002);
-    expect(shrinkageRatio(420)).toBeCloseTo(0.0018, 12);
-    expect(shrinkageRatio(520)).toBeCloseTo(0.0018 * 420 / 520, 12);
+    expect(NSR10_SET.shrinkage(280)).toBe(0.002);
+    expect(NSR10_SET.shrinkage(420)).toBeCloseTo(0.0018, 12);
+    expect(NSR10_SET.shrinkage(520)).toBeCloseTo(0.0018 * 420 / 520, 12);
   });
 
   it('10.6.4: s = min(380·280/fs − 2.5·cc; 300·280/fs) with fs = ⅔·fy', () => {
@@ -124,11 +124,11 @@ describe('shear and torsion (11.2, 11.4, 11.5)', () => {
 describe('development and laps (12.2, 12.3, 12.5, 12.15, 12.16)', () => {
   it('ℓd: fy/(2.1·√f\'c)·db up to Ø19 and fy/(1.7·√f\'c)·db past it, 1.3 over 300 mm of concrete, half as much again without room', () => {
     const r = Math.sqrt(21);
-    expect(ldOf(M, 16, false, true)).toBeCloseTo(420 / (2.1 * r) * 0.016, 9);
-    expect(ldOf(M, 25, false, true)).toBeCloseTo(420 / (1.7 * r) * 0.025, 9);
-    expect(ldOf(M, 16, true, true)).toBeCloseTo(1.3 * 420 / (2.1 * r) * 0.016, 9);
-    expect(ldOf(M, 16)).toBeCloseTo(420 / (1.4 * r) * 0.016, 9);
-    expect(ldOf(M, 25)).toBeCloseTo(420 / (1.1 * r) * 0.025, 9);
+    expect(ldOf(CO, 16, false, true)).toBeCloseTo(420 / (2.1 * r) * 0.016, 9);
+    expect(ldOf(CO, 25, false, true)).toBeCloseTo(420 / (1.7 * r) * 0.025, 9);
+    expect(ldOf(CO, 16, true, true)).toBeCloseTo(1.3 * 420 / (2.1 * r) * 0.016, 9);
+    expect(ldOf(CO, 16)).toBeCloseTo(420 / (1.4 * r) * 0.016, 9);
+    expect(ldOf(CO, 25)).toBeCloseTo(420 / (1.1 * r) * 0.025, 9);
     expect(castOver300(0.5, 0.04, 16)).toBe(true);
     expect(castOver300(0.3, 0.04, 16)).toBe(false);
   });
@@ -136,7 +136,7 @@ describe('development and laps (12.2, 12.3, 12.5, 12.15, 12.16)', () => {
   it('hooks, compression and laps', () => {
     expect(ldhOf(M, 20)).toBeCloseTo(0.24 * 420 / Math.sqrt(21) * 0.02, 9);
     expect(ldcOf(M, 20)).toBeCloseTo(Math.max(0.24 * 420 / Math.sqrt(21), 0.043 * 420) * 0.02, 9);
-    expect(compressionLapOf(M, 20)).toBeCloseTo(0.071 * 420 * 0.02, 9);
+    expect(compressionLapOf(CO, 20)).toBeCloseTo(0.071 * 420 * 0.02, 9);
     expect(tensionLapOf(0.8)).toBeCloseTo(1.04, 12);
     expect(tensionLapOf(0.1)).toBe(0.3);
   });

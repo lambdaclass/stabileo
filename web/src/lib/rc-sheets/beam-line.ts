@@ -44,7 +44,8 @@ export interface LineCode {
   hooked(c: BeamContext, dia: number, top?: boolean, h?: number): number;
   /** A lap splice in tension: class B unless asked for class A (Table 25.5.2.1; another code its own rule). */
   lap(c: BeamContext, dia: number, top: boolean, h: number, spliceClass?: 'A' | 'B', layer?: BarLayer): number;
-  minBottom(c: BeamContext, b: number, d: number): number;
+  /** `face`: the section and the side in tension, for a code whose least steel reads its cracking moment. */
+  minBottom(c: BeamContext, b: number, d: number, face?: { demand: Pick<BeamDemand, 'b' | 'h' | 'flange'>; sagging: boolean }): number;
   /** Design moment capacity of each section. */
   moments(c: BeamContext, qs: readonly LineQuery[]): number[];
   /** Design shear capacity with the stirrups given, and the nominal one a cutoff rule reads. */
@@ -321,7 +322,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   const propose = (floor: { top: number; bottom: number }): LineAdopted => {
     // The rows' bottom requirement already includes §9.6.1.3's 4/3·As.
-    const minBottom = Math.min(Math.max(...spans.map((s) => code.minBottom(c, s.b, s.d))), Math.max(...sorted.map((r) => r.req.bottom)));
+    const minBottom = Math.min(Math.max(...spans.map((s) => code.minBottom(c, s.b, s.d, { demand: s.row.demand, sagging: true }))), Math.max(...sorted.map((r) => r.req.bottom)));
     const seis = c.seismic ? { top: 0.25 * faceNeg, bottom: 0.5 * faceNeg } : { top: 0, bottom: 0 };
     const comp = sorted.reduce((m, r) => ({ top: Math.max(m.top, finite(r.req.compression?.top ?? 0)), bottom: Math.max(m.bottom, finite(r.req.compression?.bottom ?? 0)) }), { top: 0, bottom: 0 });
     const aCb = Math.max(minBottom, bottomRunNeed(), seis.bottom, floor.bottom, comp.bottom);
@@ -768,7 +769,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const face = (side: 'top' | 'bottom', strength: number) => {
         const steel = bars.filter(b => barActsAt(b, side, p.xl)).map(b => b.bars);
         const depth = s.h - faceLayout(steel, s.b, c.cover, sd).centroidFromFace;
-        return { provided: groupsArea(steel), strength, withMin: withMinimum(strength, code.minBottom(c, s.b, depth), route) };
+        return { provided: groupsArea(steel), strength, withMin: withMinimum(strength, code.minBottom(c, s.b, depth, { demand: s.row.demand, sagging: side === 'bottom' }), route) };
       };
       return { x: p.xl, bottom: face('bottom', req[2 * n]!), top: face('top', req[2 * n + 1]!) };
     });

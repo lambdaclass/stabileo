@@ -2,7 +2,7 @@ import type { Fmt } from '../format';
 import type { PunchingContext, PunchingDemand, PunchingRow } from '../punching-row';
 import { checkSlabJointPunching, slabJointPosition } from '../slab-punching';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
-import { PHI_SHEAR, rootFc, type Aci08Set } from './basis';
+import { rootFc, type Aci08Set } from './basis';
 
 const ALPHA_S: Record<string, number> = { interior: 40, edge: 30, corner: 20 };
 
@@ -16,7 +16,7 @@ export const punchingRowForSet = (set: Aci08Set) => (d: PunchingDemand, c: Punch
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
   const per = r.perimeter, area = per ? per.bo * per.d * 1000 : 0;
   const beta = Math.max(d.joint.b, d.joint.h) / Math.max(Math.min(d.joint.b, d.joint.h), 1e-9), alphaS = ALPHA_S[position.position ?? ''] ?? 20;
-  const allowed = per ? PHI_SHEAR * vcPunching(c.fc, beta, alphaS, per.d, per.bo) : 0;
+  const allowed = per ? set.phiShear * vcPunching(c.fc, beta, alphaS, per.d, per.bo) : 0;
   const usable = r.contributions.filter((k) => k.status !== 'UNSUPPORTED');
   const rows = usable.map((k) => { const v = area > 0 ? k.utilization * r.phiVc / area : 0; return { k, v, u: ratioOf(v, allowed) }; });
   const gov = rows.reduce<(typeof rows)[number] | undefined>((w, x) => (!w || x.u > w.u + 1e-12 ? x : w), undefined);

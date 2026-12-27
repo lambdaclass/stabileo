@@ -21,8 +21,8 @@ import { ec2Rules, ukRules } from '../ec2';
 import { ts500Rules } from '../ts500';
 import { is456Rules } from '../is456';
 import { nbr6118Rules } from '../nbr6118';
-import { ds60Rules, nsr10Rules } from '../aci318-08';
-import { DS60_SET, NSR10_SET } from '../aci318-08/basis';
+import { ds60Rules, e060Rules, nsr10Rules } from '../aci318-08';
+import { DS60_SET, E060_SET, NSR10_SET } from '../aci318-08/basis';
 import type { SheetCode } from '../types';
 import { withCriterion } from '../criteria';
 import { ACI_BENDS } from '../bars';
@@ -90,6 +90,7 @@ const RULES: Record<SheetCode, SheetRules> = {
   'nbr6118-2023': withDeflection(nbr6118Rules, nbr6118Deflection(MECHANICS)),
   'nsr10-c-2010': withDeflection(nsr10Rules, aciDeflection(MECHANICS, NSR10_SET)),
   'ds60-2011': withDeflection(ds60Rules, aciDeflection(MECHANICS, DS60_SET)),
+  'e060-2009': withDeflection(e060Rules, aciDeflection(MECHANICS, E060_SET)),
 };
 
 export const rulesFor = (code: SheetCode): SheetRules => RULES[code];

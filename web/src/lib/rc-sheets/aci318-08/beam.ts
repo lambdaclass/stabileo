@@ -3,7 +3,7 @@ import { axialOnlyChecks, beamBarWhere, compressionMargin, hangerBar, peakSectio
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { check, flangeUnknownCheck, isGenerous, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups } from '../types';
-import { aci08Mat, crackSpacing, type Aci08Mat, type Aci08Set } from './basis';
+import { Z_MAX, aci08Mat, crackSpacing, serviceStress, skinSpacing, type Aci08Mat, type Aci08Set } from './basis';
 import { barsAt, beamStrip, flexChecks, flexureNeeds, phiMnOf, sectionOf, type Aci08Flexure, type SectionNeed } from './beam-flexure';
 import { phiVnOf, shearState, torsionBarDia, torsionBars, torsionState, type ShearState, type TorsionState } from './beam-shear';
 import { stripAtAxial } from './section';
@@ -14,7 +14,8 @@ const MAX_ITERATIONS = 14;
 interface Requirement { bottom: number; top: number; bySection: BeamRow['req']['bySection'] }
 interface ShearCase { combo: string; sh: ShearState; tor: TorsionState }
 interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; ratio: number }
-interface Crack { s: number; ok: boolean }
+/** `s` is the widest gap between the outer bars, m, or Z, kN/mm; `count` the bars that would meet the limit. */
+interface Crack { s: number; ok: boolean; count: number }
 
 interface Evaluation {
   flex: Aci08Flexure[];
@@ -42,16 +43,24 @@ const perLegOf = (k: ShearCase, legs: number) => Math.max(k.sh.avReq / legs + k.
 const spacingOf = (k: ShearCase) => Math.min(k.sh.sMax, k.tor.sMax);
 
 /** The bars 10.6.7 asks on the two side faces of a beam deeper than 900 mm. */
-export function skinBars(d: Pick<BeamDemand, 'h'>, c: Pick<BeamContext, 'cover' | 'stirrupDia' | 'mat'>): number {
+export function skinBars(d: Pick<BeamDemand, 'h'>, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, t: Aci08Mat): number {
   if (d.h <= 0.9 + 1e-9) return 0;
   const edge = c.cover + c.stirrupDia / 1000;
-  return 2 * Math.max(1, Math.ceil((d.h - 2 * (edge + 0.02)) / crackSpacing(c.mat.fy, edge) - 1e-9) - 1);
+  return 2 * Math.max(1, Math.ceil((d.h - 2 * (edge + 0.02)) / skinSpacing(t, edge) - 1e-9) - 1);
 }
 
 const outerSpacing = (groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number): number => {
   const outer = faceBars(groups, d.b, c.cover, sd).filter((x) => x.row === 0);
   return outer.length < 2 ? d.b - 2 * (c.cover + sd / 1000) : Math.max(...outer.slice(1).map((p, i) => p.x - outer[i]!.x));
 };
+
+/** Z = fs·∛(dc·Act) of a face at fs = 0.60·fy, and the bars that bring it to its limit: Act = 2·ȳ·b over the bars, counted as so many of the thickest (E.060 9.9.3). */
+export function crackZ(groups: BarGroup[], d: Pick<BeamDemand, 'b'>, c: Pick<BeamContext, 'cover'>, fy: number, sd: number): { z: number; count: number } {
+  const dia = Math.max(0, ...groups.filter((g) => g.count > 0).map((g) => g.dia)), area = groupsArea(groups);
+  if (!(area > 0)) return { z: 0, count: 0 };
+  const dc = c.cover * 1000 + sd + dia / 2, zone = 2 * faceLayout(groups, d.b, c.cover, sd).centroidFromFace * 1000 * d.b * 1000, fs = serviceStress(fy);
+  return { z: fs * Math.cbrt(dc * zone / (area / barArea(dia))) / 1000, count: Math.ceil(zone * dc / (Z_MAX * 1000 / fs) ** 3 - 1e-9) };
+}
 
 function evaluate(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted, req: Requirement): Evaluation {
   const sd = a.stirrups.dia, hogging = req.top > 0, legs = Math.max(1, a.stirrups.legs);
@@ -64,13 +73,15 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted, re
   const shear = most(cases, (k) => ratioOf(k.sh.vu, phiVnOf(t, k.sh, a.stirrups))), torsion = most(cases, (k) => k.tor.al);
   const section = most(cases, (k) => (k.tor.design ? k.tor.stress / k.tor.stressMax : 0)), crush = most(cases, (k) => k.sh.vu / Math.max(k.sh.ceiling, 1e-9));
   const phiVn = phiVnOf(t, shear.sh, a.stirrups);
-  const skin = skinBars(d, c), twisted = torsion.tor.design;
+  const skin = skinBars(d, c, t), twisted = torsion.tor.design;
   const alNeed = { count: Math.max(twisted ? torsionBars(torsion.tor.ph) : 0, skin), area: torsion.tor.al, dia: twisted ? torsionBarDia(a.stirrups.spacing) : 0 };
   const alProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
-  const max = crackSpacing(c.mat.fy, c.cover + sd / 1000);
+  const byZ = t.set.crack === 'z', max = byZ ? Z_MAX : crackSpacing(c.mat.fy, c.cover + sd / 1000);
   const crackAt = (face: 'top' | 'bottom', used: boolean): Crack => {
-    const s = used ? Math.max(...SECTION_NAMES.map((n) => outerSpacing(barsAt(a, n)[face], d, c, sd))) : 0;
-    return { s, ok: s <= max + 1e-6 };
+    if (!used) return { s: 0, ok: true, count: 0 };
+    const found = byZ ? SECTION_NAMES.map((n) => crackZ(barsAt(a, n)[face], d, c, c.mat.fy, sd)) : [];
+    const s = byZ ? Math.max(...found.map((x) => x.z)) : Math.max(...SECTION_NAMES.map((n) => outerSpacing(barsAt(a, n)[face], d, c, sd)));
+    return { s, ok: s <= max + 1e-6, count: byZ ? Math.max(...found.map((x) => x.count)) : Math.ceil((d.b - 2 * (c.cover + sd / 1000)) / max - 1e-9) + 1 };
   };
   const crack = { max, bottom: crackAt('bottom', true), top: crackAt('top', hogging) };
   const combos = comboRatios(d, c, t, a, hogging);
@@ -91,8 +102,7 @@ const long = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 25);
 const bumpFace = (groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number) =>
   proposeBeamFace(groupsArea(groups) + barArea(groups.find((g) => g.count > 0)?.dia ?? 16) * 0.999, d.b, d.h, c.cover, sd, long(c));
 
-function closerBars(groups: BarGroup[], max: number, d: BeamDemand, c: BeamContext, sd: number): BarGroup[] {
-  const count = Math.ceil((d.b - 2 * (c.cover + sd / 1000)) / max - 1e-9) + 1;
+function closerBars(groups: BarGroup[], count: number, d: BeamDemand, c: BeamContext, sd: number): BarGroup[] {
   return beamFaceWithBars(groupsArea(groups), count, d.b, c.cover, sd, long(c)) ?? groups;
 }
 
@@ -106,8 +116,8 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   else if (neg.length || !e.areaTop || over('neg')) next.top = bumpFace(next.top, d, c, sd);
   if (!e.fitBottom) next.bottom = proposeBeamFace(groupsArea(next.bottom), d.b, d.h, c.cover, sd, long(c));
   if (!e.fitTop) next.top = proposeBeamFace(groupsArea(next.top), d.b, d.h, c.cover, sd, long(c));
-  if (!e.crack.bottom.ok) next.bottom = closerBars(next.bottom, e.crack.max, d, c, sd);
-  if (!e.crack.top.ok) next.top = closerBars(next.top, e.crack.max, d, c, sd);
+  if (!e.crack.bottom.ok) next.bottom = closerBars(next.bottom, e.crack.bottom.count, d, c, sd);
+  if (!e.crack.top.ok) next.top = closerBars(next.top, e.crack.top.count, d, c, sd);
   if (!e.ok.spacing) next.stirrups.spacing = roundDown(e.sMax);
   else if (!e.ok.shear || !e.ok.stirrups || over('stir') || over('shear')) {
     const more = moreStirrup(next.stirrups, c, Math.min(0.15, roundDown(e.sMax)));
@@ -196,7 +206,9 @@ function checks(d: BeamDemand, t: Aci08Mat, e: Evaluation, a: BeamAdopted, req: 
     ...(req.top > 0 ? [area('rcSheets.v.minTop', e.areaTop, req.top, a.top)] : []),
     check('rcSheets.v.fitBottom', e.fitBottom, { clause: ref('7.6.1, 7.6.2') }),
     check('rcSheets.v.fitTop', e.fitTop, { clause: ref('7.6.1, 7.6.2') }),
-    check('rcSheets.v.crack', e.ok.crack, { clause: ref('10.6.4'), demand: `${fmt(Math.max(e.crack.bottom.s, e.crack.top.s) * 100, 1)} cm`, capacity: `≤ ${fmt(e.crack.max * 100, 1)} cm` }),
+    check('rcSheets.v.crack', e.ok.crack, { clause: ref('10.6.4'), ...(t.set.crack === 'z'
+      ? { demand: `Z = ${fmt(Math.max(e.crack.bottom.s, e.crack.top.s), 1)} kN/mm (fs = 0.60·fy)`, capacity: `≤ ${Z_MAX} kN/mm` }
+      : { demand: `${fmt(Math.max(e.crack.bottom.s, e.crack.top.s) * 100, 1)} cm`, capacity: `≤ ${fmt(e.crack.max * 100, 1)} cm` }) }),
     check('rcSheets.v.shear', e.ok.shear, { clause: ref('11.1, 11.2, 11.4.7'), demand: `${fmt(sh.vu)} kN`, capacity: `${fmt(e.phiVn)} kN`, ratio: ratioOf(sh.vu, e.phiVn) }),
     check('rcSheets.aci08.v.ceiling', e.ok.ceiling, { clause: ref('11.4.7.9'), demand: `${fmt(e.crush.sh.vu)} kN`, capacity: `${fmt(e.crush.sh.ceiling)} kN`, ratio: ratioOf(e.crush.sh.vu, e.crush.sh.ceiling) }),
     check('rcSheets.v.stirrupsVT', e.ok.stirrups, { clause: ref(tor.design ? '11.4.6.3, 11.4.7.2, 11.5.3.6, 11.5.5.2' : '11.4.6.3, 11.4.7.2'), demand: `${fmt(e.perLegRequired)} cm²/m`, capacity: `${fmt(e.perLegProvided)} cm²/m`, ratio: ratioOf(e.perLegRequired, e.perLegProvided) }),
@@ -271,7 +283,7 @@ function flexureSteps(title: string, t: Aci08Mat, need: SectionNeed, bars: BarGr
       ...(r.asComp > 1e-6 ? [{ label: 'rcSheets.s.compression', formula: `As,lim (εt = 0.005) = ${f(r.asLim)} cm²; A's = ΔMn/((d − d')·f's)`, value: `${f(r.asComp)} cm²` }] : []),
       { label: 'rcSheets.s.asStrength', formula: 'φMn(As) = Mu', value: `${f(r.as)} cm²`, ok: !r.impossible },
     ]),
-    { label: 'rcSheets.s.asMin', formula: `max(0.25·√f'c; 1.4)·bw·d/fy ≤ 4/3·As (${ref('10.5.1, 10.5.3')})`, value: `${f(r.asMin)} cm²` },
+    { label: 'rcSheets.s.asMin', formula: `${t.set.minSteel.cracking ? "max(0.22·√f'c·bw·d/fy; As(φMn = 1.2·Mcr))" : "max(0.25·√f'c; 1.4)·bw·d/fy"} ≤ 4/3·As (${ref('10.5.1, 10.5.3')})`, value: `${f(r.asMin)} cm²` },
     { label: 'rcSheets.s.asReq', formula: 'max(As; As,min)', value: `${f(r.asReq)} cm²` },
     { label: 'rcSheets.s.adopted', formula: groupsLabel(bars), value: `${f(groupsArea(bars))} cm²`, ok: groupsArea(bars) >= r.asReq - 1e-6 },
   ];
@@ -286,7 +298,7 @@ function shearSteps(t: Aci08Mat, e: Evaluation, st: Stirrups, f: Fmt): StepGroup
     steps: [
       { label: 'rcSheets.s.vu', formula: `Vu; Pu = ${f(s.nu)} kN`, value: `${f(s.vu)} kN${e.shear.combo ? ` (${e.shear.combo})` : ''}` },
       { label: 'rcSheets.s.vc', formula: s.nu < -1e-9 ? `Vc = 0.17·(1 + 0.29·Nu/Ag)·√f'c·bw·d (${ref('11.2.2.3')})` : `Vc = 0.17·(1 + Nu/(14·Ag))·√f'c·bw·d (${ref('11.2.1')})`, value: `${f(s.vc)} kN` },
-      { label: 'rcSheets.s.vs', formula: "Vs = Vu/φ − Vc ≤ 0.66·√f'c·bw·d; φ = 0.75", value: `${f(Math.max(0, s.vu / 0.75 - s.vc))} ≤ ${f(s.vsMax)} kN`, ok: e.ok.ceiling },
+      { label: 'rcSheets.s.vs', formula: `Vs = Vu/φ − Vc ≤ 0.66·√f'c·bw·d; φ = ${f(t.set.phiShear)}`, value: `${f(Math.max(0, s.vu / t.set.phiShear - s.vc))} ≤ ${f(s.vsMax)} kN`, ok: e.ok.ceiling },
       { label: 'rcSheets.s.avReq', formula: 'Av/s = Vs/(fyt·d)', value: `${f(s.avReq)} cm²/m` },
       { label: 'rcSheets.s.avMin', formula: `max(0.062·√f'c; 0.35)·bw/fyt (${ref('11.4.6.3')})`, value: `${f(s.avMin)} cm²/m` },
       { label: 'rcSheets.s.sMax', formula: "min(d/2; 600 mm); Vs > 0.33·√f'c·bw·d → min(d/4; 300 mm)", value: `${f(e.sMax * 100, 1)} cm` },

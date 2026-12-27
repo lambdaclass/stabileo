@@ -37,6 +37,7 @@ describe('the code and edition pickers of a role', () => {
       ['ABNT NBR 6118', 'nbr6118-2023', true],
       ['NSR-10 Título C', 'nsr10-c-2010', true],
       ['DS 60 (V. y U.)', 'ds60-2011', true],
+      ['E.060 Concreto Armado', 'e060-2009', true],
     ]);
   });
 

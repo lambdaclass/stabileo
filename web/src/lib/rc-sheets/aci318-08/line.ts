@@ -3,8 +3,8 @@ import { beamLine as layoutLine, type LineAdopted, type LineCode, type LineLayou
 import type { BeamContext, BeamRow } from '../beam-row';
 import { evaluateCutoff } from '../cutoff';
 import type { Fmt } from '../format';
-import { PHI_SHEAR, aci08Mat, castOver300, ldOf, ldhOf, minBeamSteel, tensionLapOf, type Aci08Set } from './basis';
-import { beamStrip } from './beam-flexure';
+import { aci08Mat, castOver300, ldOf, ldhOf, minBeamSteel, tensionLapOf, type Aci08Set } from './basis';
+import { beamStrip, minArea } from './beam-flexure';
 import { beamRowFor } from './beam';
 import { phiVnOf, shearState } from './beam-shear';
 import { stripCapacity } from './section';
@@ -18,14 +18,17 @@ export function lineCodeOf(set: Aci08Set): LineCode {
     development: ld,
     hooked: (c, dia) => ldhOf(mat(c), dia),
     lap: (c, dia, top, h, spliceClass) => tensionLapOf(ld(c, dia, top, h), spliceClass),
-    minBottom: (c, b, d) => minBeamSteel(mat(c), b, d),
+    minBottom: (c, b, d, face) => (set.minSteel.cracking && face ? minArea(mat(c), face.demand, d, face.sagging ? 'pos' : 'neg') : minBeamSteel(mat(c), b, d)),
     moments: (c, qs) => { const t = mat(c); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))); },
     shear: (c, q, st) => {
       const t = mat(c), { b, h } = q.demand, d = h - faceLayout(q.tension, b, c.cover, q.sd).centroidFromFace;
       const design = phiVnOf(t, shearState(t, b, d, 0, Math.min(0, q.nc ?? 0), b * h), st);
-      return { design, nominal: design / PHI_SHEAR };
+      return { design, nominal: design / set.phiShear };
     },
-    cutoff: (input) => evaluateCutoff({ ...input, fy: Math.min(input.fy, 420), edition: '2025' }),
+    cutoff: (input) => {
+      const r = evaluateCutoff({ ...input, fy: Math.min(input.fy, 420), edition: '2025' });
+      return r.legality === 'extraStirrups' && !set.cutWithStirrups ? { legality: 'illegal' } : r;
+    },
     spanRow: beamRowFor(set),
     mandrel: (dia) => ACI_BENDS.mandrel(dia, 'longitudinal'),
     straightAtSupport: { factor: 1.3, into: 0.15 },
@@ -34,7 +37,7 @@ export function lineCodeOf(set: Aci08Set): LineCode {
     text: {
       cutoff: {
         notInTension: `${ref('12.10.5')}: M = 0`, lowShear: `${ref('12.10.5.1')}: Vu ≤ ⅔·φVn`, doubleArea: `${ref('12.10.5.3')}: As,cont ≥ 2·As,req; Vu ≤ ¾·φVn`,
-        extraStirrups: `${ref('12.10.5.2')}: s ≤ d/8; Av/s ≥ 0.41·bw/fyt`, illegal: '—',
+        extraStirrups: set.cutWithStirrups ? `${ref('12.10.5.2')}: s ≤ d/8; Av/s ≥ 0.41·bw/fyt` : '—', illegal: '—',
       },
       clause: {
         envelope: ref('12.10, 10.2'), minimum: ref('10.5.1, 10.5.3'), bottomRun: ref('12.11.1'), fit: ref('7.6.1'), hooks: ref('12.5'), splices: ref('12.15'),

@@ -1,7 +1,7 @@
 import { barArea } from '../bars';
 import type { BeamContext } from '../beam-row';
 import type { Stirrups, TorsionMode } from '../types';
-import { PHI_SHEAR, fytOf, rootFc, type Aci08Mat } from './basis';
+import { fytOf, rootFc, type Aci08Mat } from './basis';
 
 const KN = 1000;
 
@@ -28,19 +28,19 @@ export const avMinOf = (t: Aci08Mat, bw: number): number => Math.max(0.062 * Mat
 
 export function shearState(t: Aci08Mat, b: number, d: number, vu: number, pu: number, ag = b * d): ShearState {
   const vc = vcOf(t, b, d, pu, ag), root = rootFc(t.fc) * b * d * KN;
-  const vs = Math.max(0, vu / PHI_SHEAR - vc);
+  const vs = Math.max(0, vu / t.set.phiShear - vc);
   const close = vs > 0.33 * root;
   return {
     d, vu, nu: pu, vc, vsMax: 0.66 * root,
     avReq: vs / (fytOf(t) * KN * d) * 1e4, avMin: avMinOf(t, b),
     sMax: close ? Math.min(d / 4, 0.3) : Math.min(d / 2, 0.6),
-    ceiling: PHI_SHEAR * (vc + 0.66 * root),
+    ceiling: t.set.phiShear * (vc + 0.66 * root),
   };
 }
 
 export const phiVnOf = (t: Aci08Mat, s: ShearState, st: Stirrups): number => {
   const vs = st.spacing > 0 ? st.legs * barArea(st.dia) * 1e-4 / st.spacing * fytOf(t) * KN * s.d : 0;
-  return PHI_SHEAR * (s.vc + Math.min(vs, s.vsMax));
+  return t.set.phiShear * (s.vc + Math.min(vs, s.vsMax));
 };
 
 export interface TorsionState {
@@ -58,16 +58,16 @@ export interface TorsionState {
 export function torsionState(t: Aci08Mat, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, b: number, h: number, sh: ShearState, tq: number, mode: TorsionMode, sd = c.stirrupDia): TorsionState {
   const tu = Math.abs(tq), acp = b * h, pcp = 2 * (b + h), root = rootFc(t.fc);
   const axial = Math.sqrt(Math.max(0, 1 + sh.nu / (0.33 * acp * root * KN)));
-  const threshold = PHI_SHEAR * 0.083 * root * acp * acp / pcp * axial * KN, cracking = PHI_SHEAR * 0.33 * root * acp * acp / pcp * axial * KN;
+  const threshold = t.set.phiShear * 0.083 * root * acp * acp / pcp * axial * KN, cracking = t.set.phiShear * 0.33 * root * acp * acp / pcp * axial * KN;
   const design = tu > threshold + 1e-9;
   const tuDesign = !design ? 0 : mode === 'compatibility' ? Math.min(tu, cracking) : tu;
   const x1 = Math.max(0.02, b - 2 * c.cover - sd / 1000), y1 = Math.max(0.02, h - 2 * c.cover - sd / 1000);
   const aoh = x1 * y1, ph = 2 * (x1 + y1), fyt = fytOf(t);
-  const atS = tuDesign / (PHI_SHEAR * 2 * 0.85 * aoh * fyt * KN) * 1e4;
+  const atS = tuDesign / (t.set.phiShear * 2 * 0.85 * aoh * fyt * KN) * 1e4;
   const alMin = design ? Math.max(0, 0.42 * Math.sqrt(t.fc) * acp / t.fy * 1e4 - Math.max(atS, 0.175 * b / fyt * 1e4) * ph * fyt / t.fy) : 0;
   const al = design ? Math.max(atS * ph * fyt / t.fy, alMin) : 0;
   const v = sh.vu / (b * sh.d * KN), tau = tuDesign * ph / (1.7 * aoh * aoh * KN);
-  const stress = Math.hypot(v, tau), stressMax = PHI_SHEAR * (sh.vc / (b * sh.d * KN) + 0.66 * root);
+  const stress = Math.hypot(v, tau), stressMax = t.set.phiShear * (sh.vc / (b * sh.d * KN) + 0.66 * root);
   return { tu, tuDesign, design, threshold, cracking, aoh, ph, atS, al, alMin, stress, stressMax, sMax: design ? Math.min(ph / 8, 0.3) : Infinity, sectionOk: !design || stress <= stressMax + 1e-9 };
 }
 

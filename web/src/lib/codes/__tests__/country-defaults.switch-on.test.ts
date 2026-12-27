@@ -58,7 +58,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('Peru: the RNE, E.020 and E.030 for the loads and the earthquake, E.060 or E.090 to combine, ACI 318 and AISC 360 for design', () => {
-    expect(ids('PE')).toMatchObject({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+    expect(ids('PE')).toMatchObject({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', thermal: null, concrete: 'e060-2009', steel: 'aisc360-22' });
   });
 
   it('Bangladesh: the BNBC 2020 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', () => {

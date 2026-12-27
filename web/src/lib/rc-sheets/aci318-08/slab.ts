@@ -2,7 +2,7 @@ import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, isGenerous, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup } from '../types';
-import { EPS_MIN, PHI_SHEAR, aci08Mat, crackSpacing, shrinkageRatio, type Aci08Mat, type Aci08Set } from './basis';
+import { EPS_MIN, aci08Mat, crackSpacing, zSpacing, type Aci08Mat, type Aci08Set } from './basis';
 import { vcOf } from './beam-shear';
 import { designFlexure, stripAtAxial } from './section';
 import { materialSteps } from './steps';
@@ -16,13 +16,15 @@ export const slabRowForSet = (set: Aci08Set) => (d: SlabDemand, c: SlabContext, 
   const short = Math.min(d.lx, d.ly), long = Math.max(d.lx, d.ly);
   const sp = slabSpan(d, c, fmt), oneWay = sp.oneWay, cantilever = c.span?.kind === 'cantilever';
   const isMain = (f: SlabFace) => !oneWay || f.endsWith('X') === sp.mainIsX;
-  const asMin = shrinkageRatio(t.fy) * d.h * 1e4;
-  const sMaxOf = (f: SlabFace, clear: number) => (!oneWay ? Math.min(2 * d.h, 0.45) : isMain(f) ? Math.min(3 * d.h, 0.45, crackSpacing(t.fy, clear)) : Math.min(5 * d.h, 0.45));
+  const asMin = set.shrinkage(t.fy) * d.h * 1e4;
+  const byZ = set.crack === 'z', widest = set.meshMax;
+  const sMaxOf = (f: SlabFace, clear: number, dia: number) => (!oneWay ? Math.min(2 * d.h, widest) : isMain(f) ? Math.min(3 * d.h, widest, byZ ? zSpacing(t.fy, clear + dia / 2000) : crackSpacing(t.fy, clear)) : Math.min(set.distribution * d.h, widest));
+  const mm = `${fmt(widest * 1000, 0)} mm`;
   const reqOf = (f: SlabFace, outerDia: number, innerDia: number): Need => {
     const outer = f.endsWith('X'), depth = d.h - c.cover - (outer ? outerDia / 2000 : outerDia / 1000 + innerDia / 2000), mu = Math.max(0, d.m[f].value);
     const as = mu > 1e-6 ? designFlexure({ b: 1, h: d.h }, t, mu, 0, depth, d.h - depth).as : 0;
     const least = mu > 1e-6 || f.startsWith(cantilever ? 'top' : 'bottom') ? asMin : 0;
-    return { mu, d: depth, asStrength: as, asMin: least, asReq: Math.max(as, least), sMax: sMaxOf(f, c.cover + (outer ? 0 : outerDia / 1000)) };
+    return { mu, d: depth, asStrength: as, asMin: least, asReq: Math.max(as, least), sMax: sMaxOf(f, c.cover + (outer ? 0 : outerDia / 1000), outer ? outerDia : innerDia) };
   };
   const guess = c.diameters.includes(10) ? 10 : c.diameters.find((x) => x >= 8) ?? 10;
   const needsWith = (a: SlabAdopted | null) => Object.fromEntries(SLAB_FACES.map((f) => {
@@ -48,7 +50,7 @@ export const slabRowForSet = (set: Aci08Set) => (d: SlabDemand, c: SlabContext, 
     faces[f] = { ...r, phiMn, ok: meshArea(a[f]) >= r.asReq - 1e-6 && phiMn >= r.mu - 1e-6 && (a[f].dia === 0 || a[f].spacing <= r.sMax + 1e-6) && (r.mu <= 1e-6 || strain[f] >= EPS_MIN - 1e-9) };
   }
   const depthOf = (dir: 'X' | 'Y') => Math.min(faces[`bottom${dir}`].d, ...(meshArea(a[`top${dir}`]) > 0 ? [faces[`top${dir}`].d] : []));
-  const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: PHI_SHEAR * vcOf(t, 1, depthOf('X')) }, y: { vu: d.q?.y.value ?? 0, phiVc: PHI_SHEAR * vcOf(t, 1, depthOf('Y')) } };
+  const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: set.phiShear * vcOf(t, 1, depthOf('X')) }, y: { vu: d.q?.y.value ?? 0, phiVc: set.phiShear * vcOf(t, 1, depthOf('Y')) } };
   const loaded = SLAB_FACES.filter((f) => faces[f].mu > 1e-6), reinforced = SLAB_FACES.filter((f) => faces[f].asReq > 0);
   const stiffest = loaded.reduce<SlabFace | undefined>((w, f) => (!w || strain[f] < strain[w] ? f : w), undefined);
   const shearLine = (dir: 'x' | 'y') => check(dir === 'x' ? 'rcSheets.v.slabShearX' : 'rcSheets.v.slabShearY', shear[dir].vu <= shear[dir].phiVc + 1e-6, { clause: ref('11.2.1.1, 11.11.1.1'), demand: `${fmt(shear[dir].vu)} kN/m`, capacity: `${fmt(shear[dir].phiVc)} kN/m`, ratio: ratioOf(shear[dir].vu, shear[dir].phiVc) });
@@ -78,8 +80,8 @@ export const slabRowForSet = (set: Aci08Set) => (d: SlabDemand, c: SlabContext, 
         { label: 'rcSheets.s.panel', formula: 'ℓx × ℓy · h', value: `${fmt(d.lx)} × ${fmt(d.ly)} m · ${fmt(d.h * 100, 0)} cm` },
         sp.step ?? { label: oneWay ? 'rcSheets.s.oneWay' : 'rcSheets.s.twoWay', formula: 'ℓl/ℓs > 2', value: fmt(short > 0 ? long / short : 0) },
         ...materialSteps(t, fmt),
-        { label: 'rcSheets.s.slabMin', formula: `ρ·b·h, ρ = ${fmt(shrinkageRatio(t.fy) * 100, 2)} % (${ref('7.12.2.1')})`, value: `${fmt(asMin)} cm²/m` },
-        { label: 'rcSheets.s.sMax', formula: oneWay ? `min(3·h; 450 mm; 380·(280/fs) − 2.5·cc) (${ref('7.6.5, 10.6.4')}); min(5·h; 450 mm) (${ref('7.12.2.2')})` : `min(2·h; 450 mm) (${ref('13.3.2')})`, value: '' },
+        { label: 'rcSheets.s.slabMin', formula: `ρ·b·h, ρ = ${fmt(set.shrinkage(t.fy) * 100, 2)} % (${ref('7.12.2.1')})`, value: `${fmt(asMin)} cm²/m` },
+        { label: 'rcSheets.s.sMax', formula: oneWay ? `min(3·h; ${mm}; ${byZ ? 'Z ≤ 26 kN/mm' : '380·(280/fs) − 2.5·cc'}) (${ref('7.6.5, 10.6.4')}); min(${set.distribution}·h; ${mm}) (${ref('7.12.2.2')})` : `min(2·h; ${mm}) (${ref('13.3.2')})`, value: '' },
       ],
     },
     ...SLAB_FACES.map((f) => faceSteps(f, d, t, faces[f], a[f], fmt)),

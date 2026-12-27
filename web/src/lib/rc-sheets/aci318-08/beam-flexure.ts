@@ -3,7 +3,7 @@ import { peakSection, SECTION_NAMES, type BeamContext, type BeamDemand, type Fle
 import { beamEnds } from '../deflection';
 import type { BarGroup, BeamAdopted, Signed } from '../types';
 import { EPS_MIN, minBeamSteel, type Aci08Mat } from './basis';
-import { designFlexure, stripAtAxial, stripCapacity, type FlexureDesign, type Strip } from './section';
+import { crackingMoment, designFlexure, stripAtAxial, stripCapacity, type FlexureDesign, type Strip } from './section';
 
 export type BeamGeom = { b: number; h: number; flange?: { bf: number; hf: number } };
 
@@ -53,8 +53,15 @@ export function flexChecks(c: BeamContext, t: Aci08Mat, d: BeamDemand, a: BeamAd
 
 export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed; n: number; r: FlexureDesign & { asMin: number; asReq: number; d: number } }
 
-/** 10.5.1 and, for a cantilever whose flange is in tension, 10.5.2 with bw no more than twice itself, cm². */
-export function minArea(t: Aci08Mat, d: BeamDemand, depth: number, sign: 'pos' | 'neg'): number {
+/** The steel whose φMn reaches `times` the cracking moment, cm². */
+export function crackingSteel(t: Aci08Mat, g: BeamGeom, depth: number, sagging: boolean, times: number): number {
+  return designFlexure({ b: g.b, h: g.h, ...(sagging && g.flange ? { flange: g.flange } : {}) }, t, times * crackingMoment(g, t.fc, sagging), 0, depth, g.h - depth).as;
+}
+
+/** 10.5.1 and, for a cantilever whose flange is in tension, 10.5.2 with bw no more than twice itself, cm²; where the set asks it, the steel of 1.2·Mcr instead of that widening. */
+export function minArea(t: Aci08Mat, d: Pick<BeamDemand, 'b' | 'h' | 'flange' | 'ends' | 'line'>, depth: number, sign: 'pos' | 'neg'): number {
+  const { cracking } = t.set.minSteel;
+  if (cracking) return Math.max(minBeamSteel(t, d.b, depth), crackingSteel(t, d, depth, sign === 'pos', cracking));
   const wide = sign === 'neg' && d.flange && beamEnds(d) === 'cantilever' ? Math.max(d.b, Math.min(2 * d.b, d.flange.bf)) : d.b;
   return minBeamSteel(t, wide, depth);
 }

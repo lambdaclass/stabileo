@@ -1,4 +1,4 @@
-import { EPS_CU, EPS_TENSION, ES, phiOf, type Aci08Mat } from './basis';
+import { EPS_CU, EPS_TENSION, ES, balancedAxis, phiOf, type Aci08Mat } from './basis';
 
 /** Depth from the compression face and area, m and m². */
 export interface Layer { depth: number; area: number }
@@ -18,7 +18,9 @@ function block(s: Strip, a: number): { area: number; centroid: number } {
   return { area, centroid: area > 0 ? (a1 * top / 2 + a2 * (hf + web / 2)) / area : 0 };
 }
 
-export function stripState(s: Strip, t: Aci08Mat, c: number): StripState {
+const grossArea = (s: Strip): number => s.b * s.h + (s.flange && s.flange.bf > s.b ? (s.flange.bf - s.b) * Math.min(s.flange.hf, s.h) : 0);
+
+function nominal(s: Strip, t: Aci08Mat, c: number): { n: number; m: number; deepest: number; a: number } {
   const a = Math.min(t.beta1 * c, s.h), blk = block(s, a), cc = 0.85 * t.fc * blk.area * KN;
   let n = cc, m = cc * (s.h / 2 - blk.centroid), deepest = 0;
   for (const l of s.layers) {
@@ -29,7 +31,12 @@ export function stripState(s: Strip, t: Aci08Mat, c: number): StripState {
     n += f; m += f * (s.h / 2 - l.depth);
     deepest = Math.max(deepest, l.depth);
   }
-  const epsT = -strainAt(deepest, c), phi = phiOf(t, epsT);
+  return { n, m, deepest, a };
+}
+
+export function stripState(s: Strip, t: Aci08Mat, c: number): StripState {
+  const { n, m, deepest, a } = nominal(s, t, c), epsT = -strainAt(deepest, c);
+  const phi = phiOf(t, epsT, n, grossArea(s), () => nominal(s, t, balancedAxis(t, deepest)).n);
   return { c, n, m, epsT, phi, phiMn: phi * m, a };
 }
 
@@ -44,6 +51,14 @@ export function stripAtAxial(s: Strip, t: Aci08Mat, pu: number): StripState | nu
     if (axial(mid) > pu) hi = mid; else lo = mid;
   }
   return stripState(s, t, (lo + hi) / 2);
+}
+
+/** The cracking moment of the gross section with `fr` = 0.62·√f'c (9.5.2.3), kN·m; the flange at the compression face when `sagging`. */
+export function crackingMoment(g: { b: number; h: number; flange?: { bf: number; hf: number } }, fc: number, sagging: boolean): number {
+  const hf = Math.min(g.flange?.hf ?? 0, g.h), wing = Math.max(0, (g.flange?.bf ?? g.b) - g.b) * hf, web = g.b * g.h;
+  const top = (web * g.h / 2 + wing * hf / 2) / (web + wing);
+  const ig = web * (g.h ** 2 / 12 + (g.h / 2 - top) ** 2) + wing * (hf ** 2 / 12 + (top - hf / 2) ** 2);
+  return 0.62 * Math.sqrt(fc) * ig / (sagging ? g.h - top : top) * KN;
 }
 
 export const stripCapacity = (s: Strip, t: Aci08Mat, pu = 0): number => Math.max(0, stripAtAxial(s, t, pu)?.phiMn ?? 0);
@@ -78,7 +93,7 @@ export function designFlexure(geom: Omit<Strip, 'layers'>, t: Aci08Mat, mu: numb
   }
   const st = stripAtAxial(s(cap), t, pu);
   if (!st) return { ...none, impossible: true };
-  const lever = d - dPrime, dm = (mu - st.phiMn) / 0.9;
+  const lever = d - dPrime, dm = (mu - st.phiMn) / st.phi;
   const sigma = Math.min(t.fy, ES * Math.max(0, strainAt(dPrime, st.c))) - 0.85 * t.fc;
   if (lever <= 0 || sigma <= 0) return { ...none, as: cap * 1e4, c: st.c, epsT: st.epsT, impossible: true };
   return { ...none, as: (cap + dm / (lever * t.fy * KN)) * 1e4, asComp: dm / (lever * sigma * KN) * 1e4, c: st.c, epsT: st.epsT };

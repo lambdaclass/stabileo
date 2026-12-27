@@ -84,6 +84,8 @@ export interface DeflectionInput {
   service?: ServiceSpan;
   refusal?: ServiceRefusal;
   settings: DeflectionSettings;
+  /** The sections over a beam span's continuous supports, bottom bars as `As`, for a code that averages their inertia with midspan's. */
+  atSupports?: { start?: DeflectionSection; end?: DeflectionSection };
 }
 
 export interface TwoWay {
@@ -192,6 +194,18 @@ export function sustainedAlong(sv: ServiceSpan, psi: number): number[] | null {
   const a = sv.along;
   if (!a) return null;
   return sv.states ? [...a.live] : a.dead.map((m, i) => m + psi * (a.live[i] ?? 0));
+}
+
+/** The moments of the dead, sustained and total states at a span's two ends. */
+function endMoments(sv: ServiceSpan, psi: number): Record<'dead' | 'sustained' | 'total', { start: number; end: number }> | null {
+  const a = sv.along, last = (a?.dead.length ?? 0) - 1;
+  if (!a || last < 1) return null;
+  const at = (i: number) => {
+    const d = a.dead[i] ?? 0, l = a.live[i] ?? 0, r = a.roof[i] ?? 0;
+    return sv.states ? { dead: d, sustained: l, total: r } : { dead: d, sustained: d + psi * l, total: d + l + r };
+  };
+  const p = at(0), q = at(last);
+  return { dead: { start: p.dead, end: q.dead }, sustained: { start: p.sustained, end: q.sustained }, total: { start: p.total, end: q.total } };
 }
 
 /**
@@ -360,11 +374,18 @@ export function bransonInertia(Ig: number, Icr: number, Mcr: number, Ma: number)
   return Math.min(Ig, r * Ig + (1 - r) * Icr);
 }
 
+/** E.060 9.6.2.3: the cracked section once the moment passes Mcr, the gross one before. */
+export const crackedPastMcr = (Ig: number, Icr: number, Mcr: number, Ma: number): number => (Ma > Mcr ? Math.min(Ig, Icr) : Ig);
+
+/** E.060 (9-13) and (9-14): midspan's inertia counted twice with that of each continuous end. */
+export const averagedInertia = (middle: number, ends: readonly number[]): number => (2 * middle + ends.reduce((t, x) => t + x, 0)) / (2 + ends.length);
+
 /** ACI 318-19 and CIRSOC 201-2025 §24.2: Ie of Table 24.2.3.5 at midspan (§24.2.3.7), λΔ = ξ/(1 + 50ρ′) (§24.2.4.1), the limits of Table 24.2.2. */
 export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc' | Aci08Set): DeflectionCode {
   const old = typeof edition === 'object' ? edition : undefined, cirsoc = edition === 'cirsoc';
   const T = (en: string, es: string, before: string) => (old ? old.ref(before) : cirsoc ? es : en);
-  const inertia: DeflectionMechanics['effectiveInertia'] = old ? bransonInertia : mech.effectiveInertia;
+  const cracked = !!old?.crackedInertia;
+  const inertia: DeflectionMechanics['effectiveInertia'] = cracked ? crackedPastMcr : old ? bransonInertia : mech.effectiveInertia;
   return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const min = aciMinDepth(x, cirsoc, f, old);
@@ -380,15 +401,21 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const st = combinedStates(x.service, s.sustained);
       const Ec = 4700 * Math.sqrt(x.fc) * 1000;
       const n = ES / (Ec / 1000);
-      const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.62 * Math.sqrt(x.fc) * 1000, mech);
+      const stiffness = (moment: number, at = sec) => sectionStiffness(at, n, moment, 0.62 * Math.sqrt(x.fc) * 1000, mech);
       const totalSection = stiffness(st.total.m);
       const { Ig, Mcr, Icr } = totalSection;
-      const effective = (orientation: number, magnitude: number) => {
-        const props = stiffness(orientation);
-        return inertia(Ig, props.Icr, props.Mcr, Math.abs(magnitude));
+      const ends = cracked && x.atSupports ? endMoments(x.service, s.sustained) : null;
+      const effective = (state: 'dead' | 'sustained' | 'total', level: 'dead' | 'total') => {
+        const at = (orientation: number, magnitude: number, section = sec) => {
+          const props = stiffness(orientation, section);
+          return inertia(Ig, props.Icr, props.Mcr, Math.abs(magnitude));
+        };
+        const middle = at(st[state].m, st[level].m);
+        if (!ends) return middle;
+        return averagedInertia(middle, (['start', 'end'] as const).flatMap((e) => { const own = x.atSupports![e]; return own ? [at(ends[state][e], ends[level][e], own)] : []; }));
       };
-      const IeT = effective(st.total.m, st.total.m), IeD = effective(st.dead.m, st.dead.m);
-      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * effective(st.sustained.m, st.total.m));
+      const IeT = effective('total', 'total'), IeD = effective('dead', 'dead');
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * effective('sustained', 'total'));
       const sustained = stiffness(st.sustained.m);
       const rhoP = sustained.Ac / (sec.b * sustained.d);
       const xi = xiOf(s.months), lambda = xi / (1 + 50 * rhoP);
@@ -403,7 +430,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
         { label: 'rcSheets.s.defl.ec', formula: `Ec = 4700·√f'c (${T('§19.2.2.1', '§19.2.2.1', '8.5.1')}); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
         { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (${T('§19.2.3.1', '§19.2.3.1', '9.5.2.3')}); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
-        { label: old ? 'rcSheets.s.defl.ieBranson' : 'rcSheets.s.defl.ie', formula: old ? `Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig (${old.ref('9.5.2.3')})` : `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${cirsoc ? 'Tabla' : 'Table'} 24.2.3.5)`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
+        { label: cracked ? 'rcSheets.s.defl.ieCracked' : old ? 'rcSheets.s.defl.ieBranson' : 'rcSheets.s.defl.ie', formula: cracked ? `Ma ≤ Mcr → Ig; Ma > Mcr → Icr; Ie = (ΣIe,i + 2·Ie,0)/(2 + i) (9.6.2.3, 9.6.2.4)` : old ? `Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig (${old.ref('9.5.2.3')})` : `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${cirsoc ? 'Tabla' : 'Table'} 24.2.3.5)`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
         { label: 'rcSheets.s.defl.longTerm', formula: `λΔ = ξ/(1 + 50ρ'); ξ = ${f(xi, 1)} (${s.months} ${old || cirsoc ? 'meses' : 'months'}, ${T('Table 24.2.4.1.3', 'Tabla 24.2.4.1.3', '9.5.2.5')}); ρ' = ${f(rhoP * 100, 2)} %`, value: `λΔ = ${f(lambda, 2)}` },
         {
@@ -734,6 +761,17 @@ export function beamSection(d: BeamDemand, c: BeamCtx, a: BeamAdopted, reqBottom
   return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.bottom) * 1e-4, AsPrime: groupsArea(g.top) * 1e-4, ...(d.flange ? { flange: d.flange } : {}), ...required('span', 'pos', reqBottom) };
 }
 
+/** The sections over the supports the line goes on past, as (9-13) and (9-14) of E.060 read them. */
+function supportSections(d: BeamDemand, c: BeamCtx, a: BeamAdopted): DeflectionInput['atSupports'] {
+  const l = d.line, sd = a.stirrups.dia;
+  if (!l || beamEnds(d) === 'cantilever') return undefined;
+  const at = (end: 'start' | 'end'): DeflectionSection => {
+    const g = atSpan(a, end), bottom = groupsArea(g.bottom) * 1e-4;
+    return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: bottom, AsPrime: groupsArea(g.top) * 1e-4, AsReq: bottom, ...(d.flange ? { flange: d.flange } : {}) };
+  };
+  return { ...(l.index > 0 ? { start: at('start') } : {}), ...(l.index < l.spans - 1 ? { end: at('end') } : {}) };
+}
+
 /** The row with its deflection: one more verification, its steps, and the status it then has. */
 export function withOutcome<R extends { verifications: CheckLine[]; steps: StepGroup[]; status: string; generous: boolean }>(row: R, o: DeflectionOutcome): R {
   const verifications = [...row.verifications, o.line];
@@ -761,17 +799,17 @@ export function withBeamDeflection(base: BeamFn, code: DeflectionCode): BeamFn {
     if (sv.serviceOff) return row;
     const c = ctx as unknown as BeamCtx;
     const ends = beamEnds(d);
-    const input = (sec: DeflectionSection): DeflectionInput => ({
-      member: 'beam', flatRoof: !!d.line && c.deflection?.flatRoofGroups?.includes(d.line.group), section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, ...(sv.serviceRefusal ? { refusal: sv.serviceRefusal } : {}), settings: c.deflection ?? {},
+    const input = (sec: DeflectionSection, atSupports: DeflectionInput['atSupports']): DeflectionInput => ({
+      member: 'beam', atSupports, flatRoof: !!d.line && c.deflection?.flatRoofGroups?.includes(d.line.group), section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, ...(sv.serviceRefusal ? { refusal: sv.serviceRefusal } : {}), settings: c.deflection ?? {},
       ...(d.flange ? { flangeRatio: d.flange.bf / d.b } : {}),
     });
     const sectionOf = (a: BeamAdopted) => beamSection(d, c, a, row.req.bottom, row.req.top, row.req.serviceSteel);
-    let out = code.check(input(sectionOf(row.adopted)), fmt);
+    let out = code.check(input(sectionOf(row.adopted), supportSections(d, c, row.adopted)), fmt);
     let chosen = row;
     let need: { tension: number; compression: number } | null = null;
     if (!adopted && !out.ok && out.computed) {
-      const sec0 = sectionOf(row.proposed);
-      const passes = (As: number, AsPrime: number) => code.check(input({ ...sec0, As, AsPrime }), fmt).ok;
+      const sec0 = sectionOf(row.proposed), over = supportSections(d, c, row.proposed);
+      const passes = (As: number, AsPrime: number) => code.check(input({ ...sec0, As, AsPrime }, over), fmt).ok;
       const cap = 0.04 * d.b * sec0.d;
       const tries: Array<{ tension: number; compression: number }> = [];
       for (const share of [0, 0.25, 0.5, 0.75, 1]) {
@@ -795,7 +833,7 @@ export function withBeamDeflection(base: BeamFn, code: DeflectionCode): BeamFn {
         delete cand.at;
         const r2 = base(d, ctx, cand, fmt);
         if (r2.status === 'fail') continue;
-        const o2 = code.check(input(sectionOf(cand)), fmt);
+        const o2 = code.check(input(sectionOf(cand), supportSections(d, c, cand)), fmt);
         if (!o2.ok) continue;
         need = t;
         out = o2;

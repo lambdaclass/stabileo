@@ -4,7 +4,7 @@ import type { WallAdopted } from '../types';
 import { ratioOf } from '../types';
 import { wallEndStrips, wallVerticalBars } from '../wall-member';
 import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
-import { PHI_SHEAR, fytOf, rootFc, type Aci08Mat } from './basis';
+import { fytOf, rootFc, type Aci08Mat } from './basis';
 import { vcOf } from './beam-shear';
 import { uniaxialRatio, type RectSection } from './biaxial';
 import { stripCapacity } from './section';
@@ -13,33 +13,39 @@ const KN = 1000;
 /** DS 60 leaves 9.3.4: a wall that resists earthquakes in shear before its flexural strength takes φ = 0.60. */
 const PHI_SEISMIC = 0.6;
 
+/** (11-30) of E.060. */
+export const alphaC = (aspect: number): number => 0.25 - 0.08 * Math.min(1, Math.max(0, (aspect - 1.5) / 0.5));
+
 export interface WallShear { vc: number; phi: number; phiVn: number; cap: number }
 
-/** 11.9 with d = 0.8·ℓw; under DS 60, 21.9.4.1 with αc = 0.17, its least, and at most 0.83·Acv·√f'c (21.9.4.4). `rhoT` as a ratio, `pu` + in compression, kN. */
-export function wallShear(t: Aci08Mat, length: number, thickness: number, rhoT: number, pu: number): WallShear {
-  const depth = t.set.decreeWalls ? length : 0.8 * length, phi = t.set.decreeWalls ? PHI_SEISMIC : PHI_SHEAR;
-  const area = thickness * depth, vc = vcOf(t, thickness, depth, Math.min(0, pu), thickness * length);
+/** 11.9 with d = 0.8·ℓw; under DS 60, 21.9.4.1 with αc = 0.17, its least, and at most 0.83·Acv·√f'c (21.9.4.4); under E.060, (11-30) with αc from 0.25 at `aspect` = hm/ℓm of 1.5 to 0.17 at 2. `rhoT` as a ratio, `pu` + in compression, kN. */
+export function wallShear(t: Aci08Mat, length: number, thickness: number, rhoT: number, pu: number, aspect = 2): WallShear {
+  const depth = t.set.walls === 'aci' ? 0.8 * length : length, phi = t.set.walls === 'ds60' ? PHI_SEISMIC : t.set.phiShear;
+  const area = thickness * depth, squat = t.set.walls === 'e060' ? alphaC(aspect) / 0.17 : 1;
+  const vc = squat * vcOf(t, thickness, depth, Math.min(0, pu), thickness * length);
   const cap = phi * 0.83 * rootFc(t.fc) * area * KN;
   return { vc, phi, phiVn: Math.min(phi * (vc + rhoT * fytOf(t) * area * KN), cap), cap };
 }
 
+const aspectOf = (d: WallDemand, c: WallContext): number => (c.wallHeight ?? d.height) / d.length;
+
 export interface WallLimits { rhoL: number; rhoT: number; sMaxV: number; sMaxH: number; curtains: 1 | 2; heavy: boolean }
 
-/** The least steel and the largest spacings: 14.3 where Vu stays under half of φVc, 11.9.9 past it; under DS 60, 21.9.2.1 once Vu passes 0.083·Acv·√f'c, in two curtains always (21.9.2.2). */
+/** The least steel and the largest spacings: 14.3 where Vu stays under half of φVc, 11.9.9 past it; under DS 60, 21.9.2.1 once Vu passes 0.083·Acv·√f'c, in two curtains always (21.9.2.2); under E.060, 11.10.7 up to 0.085·φ·√f'c·Acw and 11.10.10 past it, in two curtains over 200 mm. */
 export function wallLimits(d: WallDemand, c: WallContext, t: Aci08Mat, bars: { vertical: number; horizontal: number }, rhoT: number): WallLimits {
   const acv = d.length * d.thickness, thin = (dia: number) => dia <= 16 && t.fy >= 420 - 1;
   const heavy = d.combos.some((k) => {
     const s = wallShear(t, d.length, d.thickness, 0, k.pu);
-    return Math.abs(k.vu) > (t.set.decreeWalls ? 0.083 * rootFc(t.fc) * acv * KN : 0.5 * s.phi * s.vc);
+    return Math.abs(k.vu) > (t.set.walls === 'ds60' ? 0.083 * rootFc(t.fc) * acv * KN : t.set.walls === 'e060' ? 0.085 * s.phi * rootFc(t.fc) * acv * KN : 0.5 * s.phi * s.vc);
   });
-  const least = { v: thin(bars.vertical) ? 0.0012 : 0.0015, h: thin(bars.horizontal) ? 0.002 : 0.0025 };
-  const s = Math.min(3 * d.thickness, 0.45), curtains: 1 | 2 = t.set.decreeWalls || d.thickness > 0.25 ? 2 : 1;
+  const peru = t.set.walls === 'e060', aspect = aspectOf(d, c);
+  const least = peru ? { v: 0.0015, h: 0.002 } : { v: thin(bars.vertical) ? 0.0012 : 0.0015, h: thin(bars.horizontal) ? 0.002 : 0.0025 };
+  const s = Math.min(3 * d.thickness, t.set.meshMax), curtains: 1 | 2 = t.set.walls === 'ds60' || d.thickness > (peru ? 0.2 : 0.25) + 1e-9 ? 2 : 1;
   if (!heavy) return { rhoL: least.v, rhoT: least.h, sMaxV: s, sMaxH: s, curtains, heavy };
-  if (t.set.decreeWalls) return { rhoL: 0.0025, rhoT: 0.0025, sMaxV: s, sMaxH: s, curtains, heavy };
-  const aspect = (c.wallHeight ?? d.height) / d.length;
+  if (t.set.walls === 'ds60') return { rhoL: 0.0025, rhoT: 0.0025, sMaxV: s, sMaxH: s, curtains, heavy };
   return {
     rhoL: Math.max(0.0025, Math.min(Math.max(rhoT, 0.0025), 0.0025 + 0.5 * (2.5 - aspect) * (rhoT - 0.0025))), rhoT: 0.0025,
-    sMaxV: Math.min(s, d.length / 3), sMaxH: Math.min(s, d.length / 5), curtains, heavy,
+    sMaxV: peru ? s : Math.min(s, d.length / 3), sMaxH: peru ? s : Math.min(s, d.length / 5), curtains, heavy,
   };
 }
 
@@ -73,8 +79,8 @@ export function evaluateWall(d: WallDemand, c: WallContext, t: Aci08Mat, a: Wall
   const outH = d.combos.map((k) => (Math.abs(k.muH) > 1e-6 ? ratioOf(Math.abs(k.muH), horizontal) : 0));
   const second = d.combos.map((k) => wallSlender(t, d.thickness, d.height, k.pu / d.length, k.muV));
   const slender = d.combos.map((k, i) => (second[i]!.slender ? across(k.pu / d.length, second[i]!.moment) : 0));
-  const shears = d.combos.map((k) => wallShear(t, d.length, d.thickness, rhoT, k.pu)), phiVn = shears.map((s) => s.phiVn);
-  const area = fytOf(t) * KN * d.thickness * (t.set.decreeWalls ? 1 : 0.8) * d.length;
+  const shears = d.combos.map((k) => wallShear(t, d.length, d.thickness, rhoT, k.pu, aspectOf(d, c))), phiVn = shears.map((s) => s.phiVn);
+  const area = fytOf(t) * KN * d.thickness * (t.set.walls === 'aci' ? 0.8 : 1) * d.length;
   return {
     pm, outV, outH, out: outV.map((v, i) => Math.max(v, outH[i]!)), slender, phiVn, rhoL, rhoT,
     shear: d.combos.map((k, i) => ratioOf(Math.abs(k.vu), phiVn[i]!)),

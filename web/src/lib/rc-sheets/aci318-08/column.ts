@@ -13,7 +13,7 @@ import {
 } from './column-design';
 import { materialSteps } from './steps';
 
-const RHO_MIN = 0.01, SWAY_INDEX = 0.05, SWAY_LIMIT = 22, AMPLIFICATION = 1.4, PITCH = 0.3;
+const RHO_MIN = 0.01, SWAY_LIMIT = 22, PITCH = 0.3;
 
 const tieOf = (c: ColumnContext, set: Aci08Set, dia: number): number => allowedTie(c, set.tieDia(dia)) ?? tieDiametersOf(c).at(-1)!;
 
@@ -92,7 +92,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
   const { ref } = set, missing = missingForceCheck(d.missing, d.cases.length);
   if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted), 'rcSheets.v.colSpacing');
   const t = aci08Mat(c.mat, set), Ag = d.b * d.h, minDim = Math.min(d.b, d.h);
-  const sways = storeySways(d, SWAY_INDEX), k = swayFactor(d, 1);
+  const sways = storeySways(d, set.swayIndex), k = swayFactor(d, 1);
   const klrSway = { x: k * d.lu / (0.3 * d.h), y: k * d.lu / (0.3 * d.b) };
   const swayAxes = { x: sways && klrSway.x > SWAY_LIMIT, y: sways && klrSway.y > SWAY_LIMIT };
   const deltaS = (combo: string) => (swayAxes.x || swayAxes.y ? aciDeltaS(d, combo).deltaS : 1);
@@ -103,7 +103,8 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
     const x = axis(d, t, magnified, 'x'), y = axis(d, t, magnified, 'y');
     return { c: cs, magnified, x, y, tuples: tuplesOf(magnified, x, y), ratio: 0 };
   });
-  const deltaMax = Math.max(1, ...d.cases.map((cs) => deltaS(cs.combo))), amplification = Math.max(1, ...results.map((r) => secondOrder(r)));
+  const deltaMax = Math.max(1, ...d.cases.map((cs) => deltaS(cs.combo))), second = set.secondOrder.of === 'sway' ? deltaMax : Math.max(1, ...results.map((r) => secondOrder(r)));
+  const klrMost = Math.max(...(['x', 'y'] as const).map((s) => (sways ? klrSway[s] : d.lu / (0.3 * (s === 'x' ? d.h : d.b)))));
   const all = results.flatMap((r) => r.tuples), demands = governing(all), tension = anyTension(d, all);
 
   const listed = listIn(c.diameters, COLUMN_BAR_RANGE), dias = listed.length ? listed : [...c.diameters].sort((p, q) => p - q);
@@ -130,7 +131,8 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
 
   const verifications: CheckLine[] = [
     check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: ref('10.2, 10.3.6'), demand: gov?.c.combo ?? '', capacity: '', ratio }),
-    ...(amplification > 1 + 1e-6 ? [check('rcSheets.v.secondOrderLimit', amplification <= AMPLIFICATION + 1e-6, { clause: ref('10.10.2.1'), demand: `M₂/M₁ = ${fmt(amplification, 2)}`, capacity: '≤ 1.4', ratio: amplification / AMPLIFICATION })] : []),
+    ...(second > 1 + 1e-6 ? [check(set.secondOrder.of === 'sway' ? 'rcSheets.aci08.v.swayLimit' : 'rcSheets.v.secondOrderLimit', second <= set.secondOrder.most + 1e-6, { clause: ref(set.secondOrder.clause), demand: `${set.secondOrder.of === 'sway' ? 'δs' : 'M₂/M₁'} = ${fmt(second, 2)}`, capacity: `≤ ${fmt(set.secondOrder.most, 1)}`, ratio: second / set.secondOrder.most })] : []),
+    ...(set.slendernessMax ? [check('rcSheets.aci08.v.slenderness', klrMost <= set.slendernessMax + 1e-9, { clause: '10.11.5', demand: `k·ℓu/r = ${fmt(klrMost, 1)}`, capacity: `≤ ${set.slendernessMax}`, ratio: klrMost / set.slendernessMax })] : []),
     check('rcSheets.v.rhoMin', area >= lo - 1e-6, { clause: ref('10.9.1'), demand: `${fmt(lo)} cm²`, capacity: `${fmt(area)} cm²`, ratio: area > 0 ? lo / area : Infinity }),
     check('rcSheets.v.rhoMax', area <= cap + 1e-6, { clause: ref('10.9.1'), demand: `${fmt(area / (Ag * 1e4) * 100)} %`, capacity: `≤ ${fmt(set.rhoMax * 100, 0)} %` }),
     ...(stack.fromBelow && set.rhoMax > 0.04 ? [check('rcSheets.aci08.v.rhoSplice', 2 * area <= cap + 1e-6, { clause: ref('10.9.1'), demand: `2 × ${fmt(area / (Ag * 1e4) * 100)} %`, capacity: `≤ ${fmt(set.rhoMax * 100, 0)} %` })] : []),
@@ -156,9 +158,9 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
   };
 
   const swayStep: Step = !d.sway ? { label: 'rcSheets.s.nonSway', value: '' }
-    : !sways ? { label: 'rcSheets.s.storeyBraced', formula: `Q = ΣPu·Δo/(Vus·ℓc) ≤ 0.05 (${ref('10.10.5.2')})`, value: `Q = ${fmt(d.sway.Q, 3)}`, ok: true }
-    : d.sway.secondOrder ? { label: 'rcSheets.s.storeySecondOrder', formula: `Q > 0.05 (${ref('10.10.5.2')}); P-Delta (${ref('10.10.4')})`, value: `Q = ${fmt(d.sway.Q, 3)}` }
-    : { label: 'rcSheets.s.storeySway', formula: `Q = ${fmt(d.sway.Q, 3)} > 0.05; k = ${fmt(k, 2)}; k·ℓu/r = ${fmt(klrSway.x, 1)} · ${fmt(klrSway.y, 1)} > 22 → M = Mns + δs·Ms (${ref('10.10.7')})`, value: `δs = ${fmt(deltaMax, 3)}`, ok: true };
+    : !sways ? { label: 'rcSheets.s.storeyBraced', formula: `Q = ΣPu·Δo/(Vus·ℓc) ≤ ${fmt(set.swayIndex)} (${ref('10.10.5.2')})`, value: `Q = ${fmt(d.sway.Q, 3)}`, ok: true }
+    : d.sway.secondOrder ? { label: 'rcSheets.s.storeySecondOrder', formula: `Q > ${fmt(set.swayIndex)} (${ref('10.10.5.2')}); P-Delta (${ref('10.10.4')})`, value: `Q = ${fmt(d.sway.Q, 3)}` }
+    : { label: 'rcSheets.s.storeySway', formula: `Q = ${fmt(d.sway.Q, 3)} > ${fmt(set.swayIndex)}; k = ${fmt(k, 2)}; k·ℓu/r = ${fmt(klrSway.x, 1)} · ${fmt(klrSway.y, 1)} > 22 → M = Mns + δs·Ms (${ref('10.10.7')})`, value: `δs = ${fmt(deltaMax, 3)}`, ok: true };
 
   const steps: StepGroup[] = [
     {
@@ -174,7 +176,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
     {
       title: 'rcSheets.g.interaction',
       steps: [
-        { label: 'rcSheets.aci08.s.axialCap', formula: `φPn,max = ${set.axialCap}·0.65·(0.85·f'c·(Ag − Ast) + fy·Ast) (${ref('10.3.6.2')})`, value: '' },
+        { label: 'rcSheets.aci08.s.axialCap', formula: `φPn,max = ${set.axialCap}·${fmt(set.phiTies)}·(0.85·f'c·(Ag − Ast) + fy·Ast) (${ref('10.3.6.2')})`, value: '' },
         { label: 'rcSheets.s.tuples', formula: gov?.x.slender || gov?.y.slender ? '(Pu, Mc,x, Mc,y)' : '(Pu, Mux, Muy) i · j', value: String(all.length) },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = As/Ag (Pu, Mux, Muy)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
         { label: 'rcSheets.s.rhoLimits', formula: `1 % ≤ ρ ≤ ${fmt(set.rhoMax * 100, 0)} % (${ref('10.9.1')})`, value: `${fmt(area / (Ag * 1e4) * 100, 2)} %`, ok: rhoOk },
