@@ -115,23 +115,27 @@ const ANSWERED = { 'stabileo-usage-consent': JSON.stringify({ choice: 'denied' }
 const seen = (page: Page) => page.evaluate(() => localStorage.getItem('stb_community_invite'));
 
 if (BUILD_FEATURES.accounts) test('@smoke the invitation waits for an analysis the person asked for, and leaves on its own', async ({ page }) => {
-  await open(page, ANSWERED);
+  await open(page, { ...ANSWERED, stb_community_invite: '2026-12-01' });
+  const invite = page.getByTestId('community-invite');
   await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
   await page.evaluate(() => window.__stabileoActions.solve());
   await page.getByTestId('results-disclaimer-ok').click();
-  await expect(page.getByTestId('community-invite')).toBeVisible();
   await page.evaluate(() => localStorage.removeItem('stb_community_invite'));
-  await expect(page.getByTestId('community-invite')).toHaveCount(0, { timeout: 12_000 });
 
-  await page.reload();
-  await page.waitForFunction(() => window.__stabileo?.solverReady() && window.__stabileo.viewportPick().hasResults, null, { timeout: 45_000 });
+  await page.getByTestId('tab-switcher').click();
+  await page.getByTestId('tab-switcher-new').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.viewportPick().hasResults)).toBe(false);
+  await page.getByTestId('tab-switcher').click();
+  await page.getByTestId('tab-switcher-tab').first().click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.viewportPick().hasResults), { timeout: 20_000 }).toBe(true);
   await page.waitForTimeout(4000);
-  await expect(page.getByTestId('community-invite'), 'restoring a solved tab is not an analysis of theirs').toHaveCount(0);
+  await expect(invite, 'a tab that solves itself on return is not an analysis of theirs').toHaveCount(0);
   expect(await seen(page)).toBeNull();
 
   await page.evaluate(() => window.__stabileoActions.solve());
-  await expect(page.getByTestId('community-invite')).toBeVisible();
+  await expect(invite).toBeVisible();
   expect(await seen(page)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(invite).toHaveCount(0, { timeout: 12_000 });
 });
 
 test('@smoke a panel under audit says so in one folded line that opens and closes', async ({ pro: page }) => {
