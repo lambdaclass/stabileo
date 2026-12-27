@@ -92,7 +92,7 @@ test.describe('@smoke The person decides what becomes the model', () => {
     await page.evaluate(() => window.__stabileoActions.autosaveNow());
 
     await page.reload();
-    await page.waitForFunction(() => !!(window as { __stabileoActions?: unknown }).__stabileoActions, null, { timeout: 60_000 });
+    await page.waitForFunction(() => !!(window as { __stabileoActions?: unknown }).__stabileoActions, null, { timeout: 40_000 });
     const banner = page.getByTestId('autosave-prompt');
     if (await banner.isVisible({ timeout: 15_000 }).catch(() => false)) await banner.locator('button.restore').click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount()), { timeout: 15_000 }).toBeGreaterThan(0);
