@@ -10,7 +10,7 @@ import type { PlanBuildingSpec, XY } from './plan-spec';
 import type { ConfirmedReading } from '../../plan-reading/stair-study';
 import { placeOnReading } from './plan-on-reading';
 import { p2, placeSlab, placeStair } from './plan-place';
-import { slabsOverWell, type RoofExit } from './stair-checks';
+import { placedSlabs, slabsOverWell, type PlacedSlab, type RoofExit } from './stair-checks';
 import { wellOfLayout } from './stair-wells';
 
 const WALL_MESH = 1;
@@ -69,6 +69,7 @@ export function placePlanBuilding(s: PlanBuildingSpec, opts: { reading?: Confirm
       const why = placeSlab(sl, level, corners, materialId);
       if (why) refuse('slab', i, why, where); else out.slabs++;
     });
+    let slabs: PlacedSlab[] | undefined;
     s.stairs.forEach((st, i) => {
       const risers = st.risers ? Object.fromEntries(st.risers.flatMap((r, k) => (r === null ? [] : [[k, r] as const]))) : undefined;
       const spec = {
@@ -80,7 +81,7 @@ export function placePlanBuilding(s: PlanBuildingSpec, opts: { reading?: Confirm
       const r = placeStair(st, spec, layout, materialId, s.liveLoad);
       for (const why of r.notes) refuse('stair', i, why, where);
       for (const why of r.problems) out.problems.push(`stair ${i + 1} (${where}): ${why}`);
-      if (r.placed) out.problems.push(...slabsOverWell(`stair ${i + 1} (${st.bottom}→${st.top})`, wellOfLayout(layout, st.width), spec.zFrom, spec.zTo));
+      if (r.placed) out.problems.push(...slabsOverWell(`stair ${i + 1} (${st.bottom}→${st.top})`, wellOfLayout(layout, st.width), spec.zFrom, spec.zTo, (slabs ??= placedSlabs())));
     });
   }
 

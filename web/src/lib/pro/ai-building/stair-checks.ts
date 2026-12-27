@@ -70,8 +70,8 @@ function carriedDown(o: SlabOutline, roofZ: number): { carried: boolean; causes:
   return { carried: !causes.length, causes };
 }
 
-type PlacedSlab = { o: SlabOutline; region: MultiPolygon };
-const placedSlabs = (): PlacedSlab[] => slabOutlines().map((o) => ({ o, region: slabRegion(o) }));
+export type PlacedSlab = { o: SlabOutline; region: MultiPolygon };
+export const placedSlabs = (): PlacedSlab[] => slabOutlines().map((o) => ({ o, region: slabRegion(o) }));
 
 /** Each slab left over a stair's well on a level it climbs through, named with its level and the area it covers. */
 export function slabsOverWell(stair: string, well: MultiPolygon, bottomZ: number, topZ: number, slabs: readonly PlacedSlab[] = placedSlabs()): string[] {
