@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { count, percent, triggerLabel, channelLabel, costPer, money, decimalAmount, syncWaitMinutes } from '../ads/ads-format';
+import { count, percent, triggerLabel, channelLabel, costPer, money, decimalAmount, syncWaitMinutes, campaignLabel, countryLabel, unattributedShare } from '../ads/ads-format';
 import { i18n } from '../../lib/i18n';
 
 describe('ads formatting', () => {
@@ -48,5 +48,20 @@ describe('ads formatting', () => {
     expect(syncWaitMinutes({ at: refused.at, ok: false, error: 'HTTP 400' }, now)).toBeNull();
     expect(syncWaitMinutes({ at: refused.at, ok: true, lines: 3 }, now)).toBeNull();
     expect(syncWaitMinutes(null, now)).toBeNull();
+  });
+
+  it('names the X campaigns by their ad manager ids and drops the tag Meta appends', () => {
+    expect(campaignLabel('x', 'x-en')).toBe('X · EN · pwvhx');
+    expect(campaignLabel('x', 'X-PT')).toBe('X · PT · pwvhz');
+    expect(campaignLabel('x', 'stabileo-en')).toBe('X · EN · pttvx (paused)');
+    expect(campaignLabel('meta', 'stabileo-en')).toBe('stabileo-en');
+    expect(campaignLabel('meta', 'Stabileo  · Stabileo ads 2026-12 · EN (30/day) [gos:161e69d7-9555]')).toBe('Stabileo · Stabileo ads 2026-12 · EN (30/day)');
+  });
+
+  it('names countries and counts what came with no origin', () => {
+    expect(countryLabel('unknown')).not.toBe('unknown');
+    expect(countryLabel('IN').length).toBeGreaterThan(2);
+    expect(unattributedShare([])).toBeNull();
+    expect(unattributedShare([{ channel: 'meta', accounts: 6 }, { channel: 'direct', accounts: 3 }, { channel: 'unknown', accounts: 1 }])).toBe(0.4);
   });
 });

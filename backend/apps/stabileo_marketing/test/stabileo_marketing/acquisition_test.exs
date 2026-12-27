@@ -37,6 +37,28 @@ defmodule StabileoMarketing.AcquisitionTest do
              Enum.find(report.campaigns, &(&1.campaign == "123"))
   end
 
+  test "countries split the accounts by channel and campaign, from the profile when the address has no place" do
+    for {country, attrs} <- [
+          {"IN", %{utm_campaign: "Activation EN"}},
+          {"IN", %{utm_campaign: "Activation EN"}},
+          {"IN", %{channel: "x", paid: false}},
+          {"BR", %{utm_campaign: "Activation PT"}},
+          {nil, %{channel: "direct", paid: nil}}
+        ] do
+      account = signed_up(attrs)
+      account |> Ecto.Changeset.change(country: country, signup_ip: "192.0.2.1") |> Repo.update!()
+    end
+
+    today = Days.today()
+    report = Acquisition.report(Date.range(Date.add(today, -6), today), today)
+
+    assert [%{country: "IN", accounts: 3} = india, %{country: "BR", accounts: 1}, %{country: "unknown", accounts: 1}] =
+             report.countries
+
+    assert [%{channel: "meta", accounts: 2}, %{channel: "x", accounts: 1}] = india.channels
+    assert [%{channel: "meta", campaign: "Activation EN", accounts: 2, activated: 0}] = india.campaigns
+  end
+
   test "an account counts for coming back only once its seven days have all ended" do
     signed_up(%{})
     today = Days.today()

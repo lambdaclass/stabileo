@@ -41,6 +41,21 @@ defmodule StabileoMarketing.SignupSourcesTest do
       assert classify(%{"referrer" => "campus.fi.uba.ar"}) == %{channel: "referral", paid: false, placement: "campus.fi.uba.ar"}
       assert classify(%{}) == %{channel: "direct", paid: nil, placement: nil}
     end
+
+    test "the code and the forums engineers share links in name their site" do
+      assert classify(%{"referrer" => "github.com"}) == %{channel: "social", paid: false, placement: "github"}
+      assert classify(%{"referrer" => "gist.github.com"}) == %{channel: "social", paid: false, placement: "github"}
+      assert classify(%{"referrer" => "news.ycombinator.com"}) == %{channel: "social", paid: false, placement: "hackernews"}
+      assert classify(%{"referrer" => "m.youtube.com"}) == %{channel: "social", paid: false, placement: "youtube"}
+      assert classify(%{"referrer" => "m.facebook.com"}) == %{channel: "meta", paid: false, placement: "facebook"}
+      assert classify(%{"referrer" => "x.com"}) == %{channel: "x", paid: false, placement: nil}
+      assert classify(%{"referrer" => "www.reddit.com"}) == %{channel: "social", paid: false, placement: "reddit"}
+    end
+
+    test "an ad's appended parameters name the real campaign, whichever Meta app the click came from" do
+      assert classify(%{"utm_source" => "ig", "utm_medium" => "paid", "utm_campaign" => "Stabileo · EN (30/day) [gos:1]", "fbclid" => "IwAR"}) ==
+               %{channel: "meta", paid: true, placement: "instagram"}
+    end
   end
 
   describe "record/2" do

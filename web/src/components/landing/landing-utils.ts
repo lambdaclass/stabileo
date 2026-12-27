@@ -71,52 +71,6 @@ export function scrollToId(id: string, root?: HTMLElement | null) {
   el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-const GITHUB_API = `https://api.github.com/repos/lambdaclass/stabileo`;
-const CACHE_KEY = 'stabileo-gh-stars';
-const CACHE_TTL = 6 * 60 * 60 * 1000;
-
-/** Last value we successfully read, fresh or not. `null` when nothing is cached. */
-function cachedStars(): { stars: number; ts: number } | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const { stars, ts } = JSON.parse(raw);
-    return typeof stars === 'number' && typeof ts === 'number' ? { stars, ts } : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Star count, with a stale cache preferred over no answer at all.
- *
- * The unauthenticated GitHub API allows 60 requests an hour per IP, and it
- * answers 403 rather than 0 once that is spent. This used to return `null` on
- * any non-OK response, so the moment the cache went stale AND the limit was
- * spent the page rendered an em dash where a number had been — which reads as
- * a broken counter, not as a rate limit.
- *
- * A star count changes slowly, so a value from yesterday is honest and useful
- * where "—" is neither. The fresh path is unchanged; only the failure path is,
- * and the em dash now means "never fetched" rather than "not fetched today".
- */
-export async function fetchGithubStars(): Promise<number | null> {
-  const cached = cachedStars();
-  if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.stars;
-
-  try {
-    const res = await fetch(GITHUB_API);
-    if (!res.ok) return cached?.stars ?? null;
-    const data = await res.json();
-    const stars = typeof data?.stargazers_count === 'number' ? data.stargazers_count : null;
-    if (stars == null) return cached?.stars ?? null;
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ stars, ts: Date.now() })); } catch {}
-    return stars;
-  } catch {
-    return cached?.stars ?? null;
-  }
-}
-
 /**
  * Where Stabileo is, off its own site.
  *

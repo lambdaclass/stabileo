@@ -69,13 +69,15 @@ export function skipNextAnalysis(now = Date.now()): void {
   skips.push(now + SKIP_WINDOW_MS);
 }
 
-export function analysisFinished(ok: boolean, now = Date.now()): void {
+/** True when the analysis was the person's own and it worked. */
+export function analysisFinished(ok: boolean, now = Date.now()): boolean {
   skips = skips.filter((until) => until > now);
   if (skips.length > 0) {
     skips.shift();
-    return;
+    return false;
   }
   if (ok) milestone('first_analysis');
+  return ok;
 }
 
 export function milestone(kind: Milestone): void {
