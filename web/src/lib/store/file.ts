@@ -22,7 +22,7 @@ import { saveFile } from '../export/save-file';
 import { milestone } from '../tracking/activity.svelte';
 import type { TabState } from './tabs.svelte';
 import { resetSwitchBackup } from './switch-2d';
-import { baseWithWeight, storedViewTab, viewBase, viewEdited } from './view-base.svelte';
+import { baseWithWeight, storedViewTab, viewBase, viewEdited, viewEditedAs } from './view-base.svelte';
 import { pendingDrafts, storedDraftTab } from './pending-draft';
 import { t, tp } from '../i18n';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
@@ -265,9 +265,13 @@ export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalF
     ...(__PUBLIC_FEATURES__.planReading && planReading.reading ? { planReading: planReading.capture()! } : {}),
   });
   file.snapshot.detailing = snapshot.detailing;
+  const waiting = of === 'canvas' ? null : pendingDrafts.acceptedIn(tabManager.activeTabId);
+  const weight = waiting?.selfWeight
+    ? { includeSelfWeight: waiting.selfWeight.on, selfWeightCaseId: waiting.selfWeight.caseId }
+    : { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId };
   const base = viewBase.current;
-  if (base && !viewEdited()) {
-    const kept = baseWithWeight(base, { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId });
+  if (base && !(waiting ? viewEditedAs(waiting.model) : viewEdited())) {
+    const kept = baseWithWeight(base, weight);
     Object.assign(file, plainDeepCopy({
       snapshot: { ...kept.snapshot, detailing: undefined },
       appMode: base.mode === 'pro' ? 'pro' : 'basico',
@@ -276,13 +280,8 @@ export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalF
       selfWeightCaseId: kept.selfWeightCaseId,
     }));
     file.snapshot.detailing = base.snapshot.detailing;
-  }
-  const waiting = of === 'canvas' ? null : pendingDrafts.acceptedIn(tabManager.activeTabId);
-  if (waiting) {
-    Object.assign(file, plainDeepCopy({
-      snapshot: { ...waiting.model, detailing: undefined },
-      ...(waiting.selfWeight ? { includeSelfWeight: waiting.selfWeight.on, selfWeightCaseId: waiting.selfWeight.caseId } : {}),
-    }));
+  } else if (waiting) {
+    Object.assign(file, plainDeepCopy({ snapshot: { ...waiting.model, detailing: undefined }, ...(waiting.selfWeight ? weight : {}) }));
     file.snapshot.detailing = waiting.model.detailing;
   }
   return file;

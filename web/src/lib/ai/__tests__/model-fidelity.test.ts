@@ -172,6 +172,69 @@ describe('a material nobody named is the steel of the project', () => {
     start();
     expect(() => outcomeFromToolCall('create_model', { interpretation: 'test', ...written({ id: 1, grade: 'S275', fy_mpa: 355 }) })).toThrow(/a material has no fy_mpa/);
   });
+
+  it('also when it is given by its own modulus', () => {
+    start();
+    expect(() => outcomeFromToolCall('create_model', { interpretation: 'test', ...written({ id: 1, name: 'Acero', e: 200000, nu: 0.3, rho: 78.5, fy_mpa: 355 }) })).toThrow(/a material has no fy_mpa/);
+  });
+});
+
+describe('a material or a section read back from the model is read again, with what the app wrote on it', () => {
+  const beamOf = (material: Record<string, unknown>, section: Record<string, unknown>) => ({
+    analysisMode: '2d',
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: section.id, materialId: material.id }],
+    materials: [material], sections: [section],
+    supports: [{ id: 1, nodeId: 1, type: 'pinned' }, { id: 2, nodeId: 2, type: 'rollerX' }],
+    loads: [],
+  });
+  /** The material and the section of a concrete beam, as the model keeps them. */
+  function kept(): { material: Record<string, unknown>; section: Record<string, unknown> } {
+    drafted('create_beam', { span: 6, q: -10, section: 'H.A. Rect 30x50 cm' });
+    const snap = JSON.parse(JSON.stringify(modelStore.snapshot())) as { materials: Array<[number, Record<string, unknown>]>; sections: Array<[number, Record<string, unknown>]>; elements: Array<[number, { materialId: number; sectionId: number }]> };
+    const member = snap.elements[0]![1];
+    return { material: snap.materials.find(([id]) => id === member.materialId)![1], section: snap.sections.find(([id]) => id === member.sectionId)![1] };
+  }
+
+  it('the concrete of the model, with its grade, standard and region, and its section, with what it was built from', () => {
+    const { material, section } = kept();
+    expect(Object.keys(material)).toEqual(expect.arrayContaining(['gradeId', 'standard', 'region', 'fc']));
+    expect(Object.keys(section)).toEqual(expect.arrayContaining(['rotation', 'built']));
+    drafted('create_model', beamOf(material, section));
+    const m = [...modelStore.materials.values()][0]! as { name: string; e: number; fc?: number };
+    expect({ name: m.name, e: m.e, fc: m.fc }).toEqual({ name: material.name, e: material.e, fc: material.fc });
+    const s = [...modelStore.sections.values()][0]! as { b?: number; h?: number; a: number };
+    expect({ b: s.b, h: s.h }).toEqual({ b: 0.3, h: 0.5 });
+    expect(s.a).toBeCloseTo(0.15, 9);
+  });
+
+  it('a section kept turned 90° comes back turned, where it used to come back straight', () => {
+    const { material, section } = kept();
+    drafted('create_model', beamOf(material, { ...section, rotation: 90 }));
+    expect(([...modelStore.sections.values()][0]! as { rotation?: number }).rotation).toBe(90);
+  });
+
+  it('a field of neither kind is still refused, on the material and on the section', () => {
+    const { material, section } = kept();
+    start();
+    expect(() => outcomeFromToolCall('create_model', { interpretation: 'test', ...beamOf({ ...material, fck: 30 }, section) })).toThrow(/a material has no fck/);
+    expect(() => outcomeFromToolCall('create_model', { interpretation: 'test', ...beamOf(material, { ...section, heigth: 0.6 }) })).toThrow(/a section has no heigth/);
+    expect(() => outcomeFromToolCall('create_model', { interpretation: 'test', ...beamOf(material, { id: 1, name: 'Tubo', a: 0.004, iy: 2e-5, iz: 2e-5, wall: 0.008 }) })).toThrow(/a section has no wall/);
+  });
+
+  it('a shape that is none of the known ones is refused by its name, not by the dimensions written with it', () => {
+    const { material } = kept();
+    start();
+    const refusal = () => outcomeFromToolCall('create_model', { interpretation: 'test', ...beamOf(material, { id: 1, shape: 'hexagon', b: 0.2, h: 0.3 }) });
+    expect(refusal).toThrow(/hexagon/);
+    expect(refusal).not.toThrow(/a section has no/);
+  });
+
+  it('edit_model is given no stored object, and stays strict: a kept field written there is one it does not take', () => {
+    drafted('create_beam', { span: 6, q: -10 });
+    const current = JSON.parse(JSON.stringify(modelStore.snapshot())) as Record<string, unknown>;
+    expect(() => outcomeFromToolCall('edit_model', { interpretation: 'test', changes: [{ do: 'add', what: 'material', data: { grade: 'S355', gradeId: 'en-s355' } }] }, current)).toThrow(/a material has no gradeId/);
+  });
 });
 
 describe('a generator of space structures is not run in a plane workspace', () => {

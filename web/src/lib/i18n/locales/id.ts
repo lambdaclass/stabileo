@@ -12033,6 +12033,7 @@ const id: Translations = {
   'ai.foot.onlySelection': "Hanya yang saya pilih",
   'ai.flow.applyBeyond': "Terapkan di luar pilihan",
   'ai.draft.handChangesGone': "Draf memuat perubahan yang dibuat manual, dan perubahan itu ikut dibuang. Urungkan mengembalikannya.",
+  'ai.draft.leftWithAccount': "Draf yang menunggu dibuang saat akun berganti.",
   'ai.draft.notSaved': "Draf AI tidak masuk ke berkas yang disimpan: terapkan dulu untuk menyimpannya.",
   'ai.menu.more': "Opsi lain",
   'ai.menu.new': "Percakapan baru",

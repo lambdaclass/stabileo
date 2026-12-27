@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { KEPT_CHATS, forgetChat, ofProject, savedChat, storeChat, storedChats, type SavedChat } from '../chat-archive';
 import { AiChatSession } from '../chat-session.svelte';
+import { pendingDrafts } from '../../store/pending-draft';
 
 const live = {
   id: 'c1',
@@ -104,6 +105,60 @@ describe('whose conversations they are, and of which project', () => {
     session.messages.push({ role: 'user', text: 'a shed' });
     await session.save();
     expect(kept[0]).toMatchObject({ owner: 'ana', project: 'tab-7', projectName: 'Shed 20 m' });
+  });
+
+  it('is kept with the project its tab holds when it is kept: another model in the same tab is another project', async () => {
+    const kept: SavedChat[] = [];
+    let held = 'project-a';
+    const session = new AiChatSession(async (c) => { kept.push(c); }, 'tab-7', undefined, () => ({ owner: 'ana', project: held, projectName: 'Shed 20 m' }));
+    session.messages.push({ role: 'user', text: 'a shed' });
+    await session.save();
+    expect(kept[0]).toMatchObject({ project: 'project-a' });
+    expect(ofProject(kept[0]!, session.project)).toBe(true);
+
+    held = 'project-b';
+    expect(ofProject(kept[0]!, session.project), 'the same tab now holds another project').toBe(false);
+  });
+
+  it('a conversation kept before conversations had an owner is not counted against an account, nor dropped by its saves', async () => {
+    await storeChat(chat('legacy', 1));
+    for (let i = 0; i < KEPT_CHATS + 3; i++) await storeChat(placed(`a${i}`, 10 + i, 'ana', 't1'));
+    const seen = await storedChats('ana');
+    expect(seen.map((c) => c.id)).toContain('legacy');
+    expect(seen.filter((c) => c.owner === 'ana')).toHaveLength(KEPT_CHATS);
+    expect((await storedChats('ben')).map((c) => c.id)).toEqual(['legacy']);
+  });
+
+  it('a draft that waits when the account changes stays held as a draft: the model the tab had accepted is still the one to save', () => {
+    const tabId = 'tab-draft';
+    const session = new AiChatSession(async () => undefined, tabId, undefined, () => ({ owner: 'ana', projectName: 'Shed' }));
+    const accepted = { nodes: [], elements: [] } as unknown as NonNullable<AiChatSession['accepted']>;
+    session.messages.push({ role: 'user', text: 'a shed' }, { role: 'ai', text: 'a draft' });
+    session.pendingDraft = { nodes: [[1, {}]] };
+    session.pendingIndex = 1;
+    session.accepted = accepted;
+    session.selfWeightBeforeDraft = { on: false, caseId: null };
+
+    session.followAccount('ben');
+    expect(session.messages, 'nothing said under the first account stays').toEqual([]);
+    expect(session.history).toEqual([]);
+    expect(session.draftLeft).toBe(true);
+    expect(session.busy, 'nothing is asked while it waits to be taken off').toBe(true);
+    expect(pendingDrafts.acceptedIn(tabId)).toEqual({ model: accepted, selfWeight: { on: false, caseId: null } });
+    session.close();
+  });
+
+  it('a session that closes takes only its own watch of the tab with it', () => {
+    const tabId = 'tab-twice';
+    const first = new AiChatSession(async () => undefined, tabId);
+    const second = new AiChatSession(async () => undefined, tabId);
+    const accepted = { nodes: [], elements: [] } as unknown as NonNullable<AiChatSession['accepted']>;
+    second.pendingDraft = {};
+    second.accepted = accepted;
+    first.close();
+    expect(pendingDrafts.acceptedIn(tabId)?.model).toBe(accepted);
+    second.close();
+    expect(pendingDrafts.acceptedIn(tabId)).toBeNull();
   });
 
   it('signing in takes up the conversation in course; leaving the account keeps it for its owner and starts another with nothing remembered', async () => {

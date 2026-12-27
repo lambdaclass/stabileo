@@ -132,12 +132,13 @@ const ALWAYS = ['name', 'rotation_deg'] as const;
 /** A catalogue profile written with its values half remembered is the profile: they are let through and the catalogue's are used. */
 const REMEMBERED = ['a', 'iy', 'iz', 'j', 'h', 'b', 'tw', 'tf', 't'] as const;
 
-function sectionKeys(input: Record<string, unknown>): readonly string[] {
+/** The fields a section given this way takes; null for a shape that is none of the known ones, which is said by its own refusal. */
+export function sectionKeys(input: Record<string, unknown>): readonly string[] | null {
   if (input.profile !== undefined) return [...ALWAYS, 'profile', 'arrangement', 'gap_mm', ...REMEMBERED];
   if (input.shape !== undefined) {
     const asked = typeof input.shape === 'string' ? input.shape.trim().toLowerCase() : '';
     const def = SECTION_SHAPES.find((s) => s.id === PLAIN_SHAPES[asked] || s.id.toLowerCase() === asked);
-    return [...ALWAYS, 'shape', ...(def ? def.params.map((p) => p.id) : []), 'a', 'iy', 'iz', 'j'];
+    return def ? [...ALWAYS, 'shape', ...def.params.map((p) => p.id), 'a', 'iy', 'iz', 'j'] : null;
   }
   if (Array.isArray(input.parts)) return [...ALWAYS, 'parts', 'material'];
   if (input.properties !== undefined) return [...ALWAYS, 'properties'];
@@ -148,7 +149,8 @@ function sectionKeys(input: Record<string, unknown>): readonly string[] {
 export function sectionFields(raw: unknown, materialOf: MaterialOf): SectionFields {
   const input = typeof raw === 'string' ? { name: raw } : raw;
   if (!isPlainObject(input)) throw new AiActionError('a section must be a name or an object');
-  refuseUnknown(input, sectionKeys(input), 'a section');
+  const takes = sectionKeys(input);
+  if (takes) refuseUnknown(input, takes, 'a section');
   const name = typeof input.name === 'string' && input.name.trim() ? input.name.trim() : undefined;
   const rotation = input.rotation_deg === undefined ? 0 : Number(input.rotation_deg);
   if (!Number.isFinite(rotation)) throw new AiActionError('section rotation_deg must be a number');

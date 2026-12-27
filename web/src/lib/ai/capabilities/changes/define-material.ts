@@ -53,7 +53,7 @@ export const MATERIAL_INPUT_DOC = 'either grade, a catalogued designation ("H-30
 
 const isFamily = (v: unknown): v is MaterialFamilyName => typeof v === 'string' && Object.hasOwn(MATERIAL_FAMILIES, v);
 
-const MATERIAL_KEYS = ['grade', 'family', 'name', 'e', 'nu', 'rho', 'fy', 'fu', 'fc', 'alpha'] as const;
+export const MATERIAL_KEYS = ['grade', 'family', 'name', 'e', 'nu', 'rho', 'fy', 'fu', 'fc', 'alpha'] as const;
 
 /** A field the definition does not have changes nothing if it is dropped, and the one who wrote it believes it was set. */
 export function refuseUnknown(input: Record<string, unknown>, known: readonly string[], what: string): void {

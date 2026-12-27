@@ -28,7 +28,9 @@ import { asU64 } from './snapshot-json';
 import { defaultMaterial, lookupSection } from './sections';
 import { sectionToJson } from './builder';
 import { concreteSectionNamed } from '../../data/common-concrete-sections';
-import { materialFields } from './changes/define-material';
+import { MATERIAL_KEYS, materialFields, refuseUnknown } from './changes/define-material';
+import { sectionKeys } from './changes/define-section';
+import { MATERIAL, SECTION } from './changes/fields';
 import { fitMaterials, projectSteel, Refs } from './changes/refs';
 import { i18n, t, tp } from '../../i18n';
 import { supportTypeShown } from '../../axes/user-names';
@@ -332,22 +334,36 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
 
 const DEFINED_BY = ['profile', 'shape', 'parts', 'properties'] as const;
 
+const KEPT_ON_A_MATERIAL: ReadonlySet<string> = new Set([...Object.keys(MATERIAL), 'standard', 'region']);
+const KEPT_ON_A_SECTION: ReadonlySet<string> = new Set(Object.keys(SECTION));
+
+/** A material or a section read back from the model carries what the app wrote on it. Those fields say nothing new: only the ones its definition takes are read, and a field of neither kind is still refused. */
+const told = (read: Record<string, unknown>, takes: readonly string[] | null, kept: ReadonlySet<string>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(read).filter(([k]) => !kept.has(k) || takes === null || takes.includes(k)));
+
 /** The sections and materials of a new model, by the same definitions edit_model takes: a profile written with its values half remembered is the profile. */
 function definitions(p: { materials: unknown[]; sections: unknown[] }, aids: ProjectAids): { sections: unknown[]; materials: unknown[] } {
   const materials = toTuples(p.materials).map((entry) => {
     if (!Array.isArray(entry) || !isPlainObject(entry[1])) return entry;
-    const { id: _, ...said } = entry[1];
-    if (Object.keys(said).length === 0) return [entry[0], { ...(projectSteel(aids) ?? defaultMaterial()), id: entry[0] }];
-    return typeof said.e === 'number' && said.fc === undefined && said.family === undefined ? entry : [entry[0], { id: entry[0], ...materialFields(said, aids) }];
+    const { id: _, ...read } = entry[1];
+    if (Object.keys(read).length === 0) return [entry[0], { ...(projectSteel(aids) ?? defaultMaterial()), id: entry[0] }];
+    const said = told(read, MATERIAL_KEYS, KEPT_ON_A_MATERIAL);
+    if (typeof read.e !== 'number' || read.fc !== undefined || read.family !== undefined) return [entry[0], { id: entry[0], ...materialFields(said, aids) }];
+    refuseUnknown(said, MATERIAL_KEYS, 'a material');
+    return entry;
   });
   const refs = new Refs({ materials }, aids);
   const sections = toTuples(p.sections).map((entry) => {
     if (!Array.isArray(entry) || !isPlainObject(entry[1])) return entry;
-    const { id: _, ...said } = entry[1], name = typeof said.name === 'string' ? said.name : '', defined = DEFINED_BY.some((k) => said[k] !== undefined);
+    const { id: _, ...read } = entry[1], name = typeof read.name === 'string' ? read.name : '', defined = DEFINED_BY.some((k) => read[k] !== undefined);
     const listed = defined ? undefined : lookupSection(name);
     if (listed) return sectionToJson(entry[0] as number, listed);
+    const takes = sectionKeys(read), said = told(read, takes, KEPT_ON_A_SECTION);
+    if (said.rotation_deg === undefined && typeof read.rotation === 'number' && read.rotation !== 0) said.rotation_deg = read.rotation;
     const { a, iy, iz, j } = said, numbers = a !== undefined && !defined && !concreteSectionNamed(name);
-    return [entry[0], { id: entry[0], ...refs.defineSection(numbers ? { name, properties: { a, iy, iz, j } } : said) }];
+    if (!numbers) return [entry[0], { id: entry[0], ...refs.defineSection(said) }];
+    if (takes) refuseUnknown(said, takes, 'a section');
+    return [entry[0], { id: entry[0], ...refs.defineSection({ name, properties: { a, iy, iz, j }, ...(said.rotation_deg !== undefined ? { rotation_deg: said.rotation_deg } : {}) }) }];
   });
   return { sections, materials };
 }
