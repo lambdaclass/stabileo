@@ -218,7 +218,7 @@ def search_edits(edits, anchor, remaining, method, query, net=None):
     return path
 
 
-def plan(b, method="tree", seed=11):
+def plan(b, method="mass", seed=11):
     """Live search never reads a benchmark response table."""
     outside = check_brief(b)
     if method not in METHODS or seed not in SEEDS:
@@ -268,7 +268,7 @@ def plan(b, method="tree", seed=11):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("brief", type=Path)
-    parser.add_argument("--method", choices=METHODS, default="tree")
+    parser.add_argument("--method", choices=METHODS, default="mass")
     parser.add_argument("--seed", type=int, choices=SEEDS, default=11)
     args = parser.parse_args()
     print(

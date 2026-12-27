@@ -45,8 +45,12 @@ every distinct improved spatial finalist from the learned tree in Rust.
 Start with lightest first.** On 192 spatial roofs the learned tree saved
 0.27132446% of physics mass on average. Its primary advantage over the
 untrained tree was **0.00881979 percentage points**, with a paired 95%
-interval of **0 to 0.02645937**. There is no clear spatial advantage
-from learning. Ranking by mass saved 0.28972988% with fewer checks.
+interval of **0 to 0.02645937**. There is no clear spatial advantage from learning.
+Only two of 192 roofs differed between the trees (840048 and 840155).
+Roof 840155 contributed about 80% of the mean difference. About 13.4%
+of bootstrap samples omit both roofs, so the lower percentile must be
+zero. This sparse comparison gives little information about the effect.
+Only four spatial roofs differed between the learned tree and mass order. Ranking by mass saved 0.28972988% with fewer checks.
 The learned tree minus mass difference was −0.01840542 points
 [−0.06666120, +0.01753941]. At 12 checks the learned prior alone returned
 the same final mass as the learned tree on every roof for every seed.
@@ -84,6 +88,12 @@ The planar tree advantage over the untrained tree was +0.15836953 points
 [+0.05251936, +0.29365892]. Against mass order it was +0.01493102
 [−0.05491107, +0.09318548]. The uncertainty intervals condition on these
 models and this generator. Secondary comparisons are exploratory.
+Nine planar roofs differed against the untrained tree and five against
+mass order. The uniform tree starts with zero value and flat priors.
+The learned tree also uses known mass savings in its initial values and
+mass ratio as an input. The tree comparison therefore combines learning
+with access to mass information before verification. The mass baseline
+is important when judging the incremental benefit of learning.
 
 ## Where the gains came from
 
@@ -158,11 +168,13 @@ python3 AI/shed/alpha_study.py
 python3 AI/shed/test_alpha_structure.py
 ```
 
-The live command solves only the chosen path. A null pick indicates
+The live command defaults to lightest first and solves only the chosen path. A null pick indicates
 no passing design. The default study command reconstructs the candidate
-pools, replays every query against recorded responses and recounts the
+pools, solves every prefix and audit design again, checks the recorded
+responses and Rust warning sets, replays the search paths and recounts the
 summary. In each checkpoint the totals array gives passes, wins, checks
-and kilograms saved per seed. For fresh training, evaluation and Rust
+and kilograms saved per seed. Reproducing training counts and weights
+requires a fresh fit with `--run`. For fresh training, evaluation and Rust
 replay run the following with a fresh output directory. Substitute the
 actual example path if Cargo uses a custom target directory.
 

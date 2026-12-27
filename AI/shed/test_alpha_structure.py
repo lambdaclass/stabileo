@@ -5,6 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+import torch
 from alpha_structure import (
     BUDGET,
     METHODS,
@@ -19,7 +20,17 @@ from alpha_structure import (
     search_edits,
     selected,
 )
-from alpha_study import COHORTS, load, measure, models, problem, replay, validate_row
+from alpha_study import (
+    COHORTS,
+    fit,
+    load,
+    measure,
+    models,
+    problem,
+    replay,
+    training_row,
+    validate_row,
+)
 from open_truss import Genome, solve
 from transfer_data import patterns
 
@@ -140,8 +151,47 @@ class AlphaTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             search_edits(options, 92, 2, "mass", query)
 
+    def test_uniform_backup(self):
+        # First choose group 0 (4/6), then its first leaf. Remaining priors
+        # are 3/5 and 2/5. The visited group scores 0.636 vs 0.849 on
+        # failure, but a 0.6 reward raises it to 0.936 on success.
+        edits = [
+            Edit(Genome(w, (3, 3, 3), (0.5,) * 2), kg, int(i >= 4), 0, ())
+            for i, (w, kg) in enumerate(
+                zip(
+                    ("DD", "DU", "DX", "UD", "UU", "UX"),
+                    (94, 93, 92, 91, 90, 91),
+                    strict=True,
+                )
+            )
+        ]
+        for ok, second in ((False, 4), (True, 1)):
+
+            def query(i, ok=ok):
+                return {"kg": edits[i].kg, "passed": ok}
+
+            self.assertEqual(search_edits(edits, 100, 2, "uniform", query), [0, second])
+
+    def test_training_and_planar_default(self):
+        n, sample = training_row(("train2", 1))
+        x, oks, gain = sample
+        self.assertEqual((n, len(x), sum(oks)), (2, 5, 4))
+        self.assertGreater(min(gain), 0)
+        net = fit([sample], 11)
+        _, logits = net(torch.tensor(x, dtype=torch.float32))
+        self.assertEqual((logits > 0).tolist(), oks)
+        row = next(r for r in load(OUT, "test2") if r["paths"]["mass"])
+        with patch("alpha_structure.restore", side_effect=AssertionError):
+            result = plan(row["brief"])
+        self.assertEqual(result["method"], "mass")
+        _, _, calls, saved, _ = measure(row, "mass", BUDGET)
+        self.assertEqual(len(result["trace"]), calls)
+        self.assertAlmostEqual(
+            selected(result)["kg"], selected(row["base"])["kg"] - saved
+        )
+
     def test_evidence_integrity(self):
-        for key in ("proof", "path", "kg", "rust", "prefix"):
+        for key in ("proof", "path", "kg", "rust", "warnings", "response", "prefix"):
             row = copy.deepcopy(self.row)
             if key == "proof":
                 row["proof"] = False
@@ -149,8 +199,13 @@ class AlphaTests(unittest.TestCase):
                 row["paths"]["tree-11"].clear()
             elif key == "kg":
                 row["audit"][0]["kg"] += 1
+            elif key == "response":
+                # This changes no peak, pass flag or mass.
+                row["audit"][0]["travel"][-1] *= 0.5
             elif key == "rust":
                 row["rust"].clear()
+            elif key == "warnings":
+                next(iter(row["rust"].values()))["warnings"].clear()
             else:
                 row["base"]["trace"].pop(0)
             with self.subTest(key=key), self.assertRaises(ValueError):

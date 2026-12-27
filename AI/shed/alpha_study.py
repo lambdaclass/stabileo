@@ -186,7 +186,7 @@ def finalists(row):
     )
 
 
-def check_result(r, kg, cases):
+def check_result(r, kg, cases, model):
     if not np.isclose(kg, r["kg"], rtol=1e-9, atol=0):
         raise ValueError("Wrong mass")
     for name in ("inverse_factor", "axial", "travel", "governing"):
@@ -197,6 +197,13 @@ def check_result(r, kg, cases):
         peak <= 1 and max(r["inverse_factor"]) < 1
     ):
         raise ValueError("Incorrect verification")
+    # Symmetric members can tie for the governing index across BLAS builds.
+    fresh = solve(model)
+    if fresh["passed"] is not r["passed"] or any(
+        not np.allclose(fresh[key], r[key], rtol=1e-8, atol=1e-10)
+        for key in ("kg", "risk", "axial", "travel", "inverse_factor")
+    ):
+        raise ValueError("Solver replay mismatch")
 
 
 def validate_row(split, i, row, nets):
@@ -214,7 +221,7 @@ def validate_row(split, i, row, nets):
         r = next(requests, None)
         if not r or genome(r) != designs[k] or r["novel"]:
             raise ValueError("Incorrect physics prefix")
-        check_result(r, mass[k], cases)
+        check_result(r, mass[k], cases, assemble(b, designs[k]))
         return r["risk"] if r["passed"] else max(1 + 1e-12, r["risk"])
 
     path = search(mass, beam, query, BUDGET, "feedback", prune=True)[0]
@@ -231,7 +238,7 @@ def validate_row(split, i, row, nets):
         raise ValueError("Invalid incumbent or proof")
     edits = pool(b, data, base)
     for edit, r in zip(edits, row["audit"], strict=True):
-        check_result(r, edit.kg, cases)
+        check_result(r, edit.kg, cases, assemble(b, edit.design))
     if paths(base, edits, nets, row["audit"].__getitem__) != row["paths"]:
         raise ValueError("Edit path mismatch")
     if b["width"]:
@@ -239,6 +246,11 @@ def validate_row(split, i, row, nets):
         if sorted(map(int, checks)) != finalists(row):
             raise ValueError("Missing independent check")
         for k, a in checks.items():
+            if sorted(a.get("warnings", [])) != [
+                "BU-ACCURACY",
+                "LIN-SECOND-ORDER-UNBOUNDED",
+            ]:
+                raise ValueError("Unexpected Rust warnings")
             if (
                 not 0
                 <= a["max_inverse_error"]
@@ -270,7 +282,29 @@ def report(rows):
     out = {
         "roofs": len(rows),
         "proofs": sum(r["proof"] for r in rows),
+        "early_proofs": sum(
+            r["proof"] and len(r["base"]["trace"]) < BUDGET for r in rows
+        ),
         "eligible": sum(bool(r["audit"]) for r in rows),
+        "max_inverse_error": max(
+            (a["max_inverse_error"] for r in rows for a in r.get("rust", {}).values()),
+            default=None,
+        ),
+        "ceiling_pct": round(
+            sum(
+                max(
+                    (
+                        100 * (1 - v["kg"] / selected(r["base"])["kg"])
+                        for v in r["audit"]
+                        if v["passed"]
+                    ),
+                    default=0.0,
+                )
+                for r in rows
+            )
+            / len(rows),
+            8,
+        ),
         "audit_size": sum(len(r["audit"]) for r in rows),
         "possible": sum(any(v["passed"] for v in r["audit"]) for r in rows),
         "rust": sum(len(r.get("rust", {})) for r in rows),
@@ -292,6 +326,7 @@ def report(rows):
     ids = np.random.default_rng(8801).integers(len(rows), size=(10000, len(rows)))
     for m in ("physics", "uniform", "prior", "mass"):
         delta = scores["tree"][:, :, 4].mean(1) - scores[m][:, :, 4].mean(1)
+        out["discordant_" + m] = int(np.count_nonzero(np.abs(delta) > 100 * TOL))
         out["tree_minus_" + m] = [
             round(float(v), 8)
             for v in (delta.mean(), *np.quantile(delta[ids].mean(1), [0.025, 0.975]))

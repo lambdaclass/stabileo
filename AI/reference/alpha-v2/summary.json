@@ -2,7 +2,10 @@
   "test2": {
     "roofs": 192,
     "proofs": 85,
+    "early_proofs": 78,
     "eligible": 51,
+    "max_inverse_error": null,
+    "ceiling_pct": 1.15006339,
     "audit_size": 1006,
     "possible": 48,
     "rust": 0,
@@ -249,21 +252,25 @@
         "mean_pct": 1.11229927
       }
     },
+    "discordant_physics": 48,
     "tree_minus_physics": [
       1.11229927,
       0.77543071,
       1.47731254
     ],
+    "discordant_uniform": 9,
     "tree_minus_uniform": [
       0.15836953,
       0.05251936,
       0.29365892
     ],
+    "discordant_prior": 0,
     "tree_minus_prior": [
       0.0,
       0.0,
       0.0
     ],
+    "discordant_mass": 5,
     "tree_minus_mass": [
       0.01493102,
       -0.05491107,
@@ -273,7 +280,10 @@
   "test3": {
     "roofs": 192,
     "proofs": 74,
+    "early_proofs": 66,
     "eligible": 33,
+    "max_inverse_error": 7.216449660063518e-16,
+    "ceiling_pct": 0.32302619,
     "audit_size": 711,
     "possible": 30,
     "rust": 29,
@@ -520,21 +530,25 @@
         "mean_pct": 0.27132446
       }
     },
+    "discordant_physics": 29,
     "tree_minus_physics": [
       0.27132446,
       0.15638639,
       0.40744535
     ],
+    "discordant_uniform": 2,
     "tree_minus_uniform": [
       0.00881979,
       -0.0,
       0.02645937
     ],
+    "discordant_prior": 0,
     "tree_minus_prior": [
       0.0,
       0.0,
       0.0
     ],
+    "discordant_mass": 4,
     "tree_minus_mass": [
       -0.01840542,
       -0.0666612,
