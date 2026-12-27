@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "A análise modal pedida não é usada: este plano aplica a análise estática de 6.2.",
   "loads.cl.seismic.note.notCovered": "A ação vertical em sacadas, beirais e marquises (5.8.2), a separação entre edifícios (5.10) e as distâncias a falhas da Tabela 4 não são geradas: verifique-as à parte.",
   "loads.cl.seismic.note.inForce": "A NCh 433:2026 passa a ser obrigatória em 10 de fevereiro de 2027 e substitui a NCh 433:1996 modificada em 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chile",
+  "steelSheet.nch427.basis": "{clause}: a NCh 427/1 adota a ANSI/AISC 360-10; o desenvolvimento é escrito com as expressões e a numeração da AISC 360 ({aisc}), que neste caso são as da NCh 427/1.",
+  "steelSheet.nch427.held": "{clause} não é avaliado: a AISC 360-22 ({aisc}) escreve esta verificação de forma diferente da AISC 360-10 adotada pela NCh 427/1, e a versão de 2010 não está implementada.",
+  "steelSheet.nch427.scope": "O mesmo verificador da AISC 360-22 onde a AISC 360-10 da NCh 427/1 diz o mesmo (D, E.3, F.2, F.3, F.6 a F.8, G, H). Ficam sem avaliar as barras com elementos esbeltos à compressão (E.7), as cantoneiras e barras compostas à compressão (E.5, E.6), as almas esbeltas à flexão (F.4, F.5), os tês, cantoneiras e seções maciças (F.9 a F.13) e as almas com h/tw maior que 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

@@ -33,6 +33,7 @@ inductive Code where
   | C301
   | NSRF
   | E090
+  | NCH427
   | EN
   | UKNA
   | NAS
@@ -84,7 +85,7 @@ inductive Rel where
   | derives | draws | resembles
   deriving DecidableEq, Repr
 
-def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .DS60, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .E090, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
+def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .DS60, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .E090, .NCH427, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
 
 def implemented : Code → Bool
   | .NEHRP => false
@@ -116,6 +117,7 @@ def implemented : Code → Bool
   | .C301 => true
   | .NSRF => true
   | .E090 => true
+  | .NCH427 => true
   | .EN => true
   | .UKNA => true
   | .NAS => false
@@ -190,6 +192,7 @@ def edges : List (Code × Code × Rel) := [
   (.AISC, .C301, .derives),
   (.AISC, .NSRF, .draws),
   (.AISC, .E090, .draws),
+  (.AISC, .NCH427, .draws),
   (.EN, .UKNA, .derives),
   (.EN, .NAS, .derives),
   (.EN, .TCVN9386, .draws),
@@ -271,6 +274,7 @@ def rank : Code → Nat
   | .C301 => 1
   | .NSRF => 1
   | .E090 => 1
+  | .NCH427 => 1
   | .EN => 0
   | .UKNA => 1
   | .NAS => 1
@@ -394,6 +398,7 @@ def adapters : List (String × Code) := [
   ("is800-2007", .IS),
   ("nbr8800-2008", .NBR),
   ("e090-2006", .E090),
+  ("nch427-2016", .NCH427),
   ("asce7-22", .ASCE7),
   ("cirsoc-101-2025", .C101),
   ("en-1990-1991", .EN),

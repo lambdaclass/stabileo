@@ -9,6 +9,7 @@
   let { compact = false, about = '' }: { compact?: boolean; about?: string } = $props();
   const AISC_ASSUMPTIONS = ['steelSheet.aisc.basis', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.slenderness', 'steelSheet.aisc.lv'];
   const NSR_ASSUMPTIONS = ['steelSheet.nsr.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.nsr.slenderness', 'steelSheet.aisc.lv'];
+  const NCH_ASSUMPTIONS = ['steelSheet.nch427.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.lv'];
   const assumes = $derived(
     steelSheets.code === 'cirsoc301-2018' ? CIRSOC301_JS_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'aisc360-22' ? AISC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
@@ -16,6 +17,7 @@
       : steelSheets.code === 'is800-2007' ? t(IS800_SHEET.coverageKey)
       : steelSheets.code === 'nbr8800-2008' ? t('steelSheet.nbr8800.scope')
       : steelSheets.code === 'e090-2006' ? t('steelSheet.e090.scope')
+      : steelSheets.code === 'nch427-2016' ? NCH_ASSUMPTIONS.map((k) => t(k)).join(' · ')
         : t(EC3.coverageKey),
   );
 </script>

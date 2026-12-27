@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "İstenen modal analiz kullanılmaz: bu plan 6.2'nin statik analizini uygular.",
   "loads.cl.seismic.note.notCovered": "Balkon, saçak ve sundurmalardaki düşey etki (5.8.2), binalar arası mesafe (5.10) ve Tablo 4'ün fay uzaklıkları üretilmez: ayrıca kontrol edin.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026, 10 Şubat 2027'de zorunlu olur ve 2009'da değiştirilen NCh 433:1996'nın yerini alır.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Şili",
+  "steelSheet.nch427.basis": "{clause}: NCh 427/1, ANSI/AISC 360-10'u benimser; hesap adımları AISC 360 ({aisc}) ifadeleri ve numaralandırmasıyla yazılır, bunlar burada NCh 427/1'inkilerle aynıdır.",
+  "steelSheet.nch427.held": "{clause} değerlendirilmedi: AISC 360-22 ({aisc}) bu kontrolü NCh 427/1'in benimsediği AISC 360-10'dan farklı yazar ve 2010 sürümü uygulanmamıştır.",
+  "steelSheet.nch427.scope": "NCh 427/1'in AISC 360-10'unun aynı şeyi söylediği yerlerde AISC 360-22 çubuk kontrolü (D, E.3, F.2, F.3, F.6 ile F.8 arası, G, H). Değerlendirilmeyenler: basınç altında narin elemanlı çubuklar (E.7), basınç altında korniyerler ve çok parçalı çubuklar (E.5, E.6), eğilmede narin gövdeler (F.4, F.5), T'ler, korniyerler ve dolu kesitler (F.9 ile F.13 arası) ve h/tw oranı 1,10·√(5·E/Fy) üzerindeki gövdeler.",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

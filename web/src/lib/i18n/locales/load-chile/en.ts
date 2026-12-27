@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "The modal analysis requested is not used: this plan applies the static analysis of 6.2.",
   "loads.cl.seismic.note.notCovered": "The vertical action on balconies, eaves and canopies (5.8.2), the separation between buildings (5.10) and the near-fault distances of Table 4 are not generated: check them separately.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 becomes mandatory on 10 February 2027 and replaces NCh 433:1996 modified in 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chile",
+  "steelSheet.nch427.basis": "{clause}: NCh 427/1 adopts ANSI/AISC 360-10; the working is written with the expressions and numbering of AISC 360 ({aisc}), which here are those of NCh 427/1.",
+  "steelSheet.nch427.held": "{clause} is not evaluated: AISC 360-22 ({aisc}) writes this check differently from the AISC 360-10 that NCh 427/1 adopts, and the 2010 version is not implemented.",
+  "steelSheet.nch427.scope": "The AISC 360-22 checker where the AISC 360-10 of NCh 427/1 says the same (D, E.3, F.2, F.3, F.6 to F.8, G, H). Not evaluated: members with slender elements in compression (E.7), angles and built-up members in compression (E.5, E.6), slender webs in flexure (F.4, F.5), tees, angles and solid sections (F.9 to F.13), and webs with h/tw above 1.10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

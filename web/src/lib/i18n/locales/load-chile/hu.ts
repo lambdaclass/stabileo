@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "A kért modális vizsgálat nem kerül felhasználásra: ez a terv a 6.2 statikus vizsgálatát alkalmazza.",
   "loads.cl.seismic.note.notCovered": "Az erkélyek, ereszek és előtetők függőleges hatása (5.8.2), az épületek közötti távolság (5.10) és a 4. táblázat törésvonal-távolságai nem jönnek létre: ellenőrizze őket külön.",
   "loads.cl.seismic.note.inForce": "Az NCh 433:2026 2027. február 10-én válik kötelezővé, és a 2009-ben módosított NCh 433:1996 helyébe lép.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chile",
+  "steelSheet.nch427.basis": "{clause}: az NCh 427/1 az ANSI/AISC 360-10-et veszi át; a levezetés az AISC 360 ({aisc}) kifejezéseivel és számozásával készül, amelyek itt az NCh 427/1-éi.",
+  "steelSheet.nch427.held": "{clause} nincs kiértékelve: az AISC 360-22 ({aisc}) ezt az ellenőrzést másképp írja, mint az NCh 427/1 által átvett AISC 360-10, és a 2010-es változat nincs megvalósítva.",
+  "steelSheet.nch427.scope": "Az AISC 360-22 rúdellenőrzése ott, ahol az NCh 427/1 szerinti AISC 360-10 ugyanazt mondja (D, E.3, F.2, F.3, F.6–F.8, G, H). Nincs kiértékelve: a nyomott, karcsú lemezelemes rudak (E.7), a nyomott szögacélok és összetett rudak (E.5, E.6), a hajlított karcsú gerincek (F.4, F.5), a T-szelvények, szögacélok és tömör szelvények (F.9–F.13), valamint az 1,10·√(5·E/Fy) feletti h/tw arányú gerincek.",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

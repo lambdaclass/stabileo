@@ -69,8 +69,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('PK')).toMatchObject({ basis: 'bcp2021-basis', loads: 'bcp2021-loads', wind: 'bcp2021-wind', snow: null, seismic: 'bcp2021-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
-  it('Chile: the NCh for the loads, wind, snow, earthquake and combinations, DS 60 for concrete and AISC 360 for steel', () => {
-    expect(ids('CL')).toMatchObject({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', thermal: null, concrete: 'ds60-2011', steel: 'aisc360-22' });
+  it('Chile: the NCh for the loads, wind, snow, earthquake and combinations, DS 60 for concrete and NCh 427/1 for steel', () => {
+    expect(ids('CL')).toMatchObject({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', thermal: null, concrete: 'ds60-2011', steel: 'nch427-2016' });
   });
 
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {

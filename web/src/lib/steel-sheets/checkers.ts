@@ -492,6 +492,7 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'is800-2007': engineChecker('is800-2007', IS800_SHEET),
   'nbr8800-2008': appChecker('nbr8800-2008', 'nbr8800-2008'),
   'e090-2006': appChecker('e090-2006', 'e090-2006'),
+  'nch427-2016': appChecker('nch427-2016', 'nch427-2016'),
 };
 
 export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];

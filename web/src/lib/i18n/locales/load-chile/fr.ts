@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "L'analyse modale demandée n'est pas utilisée : ce plan applique l'analyse statique de 6.2.",
   "loads.cl.seismic.note.notCovered": "L'action verticale sur les balcons, avant-toits et auvents (5.8.2), la séparation entre bâtiments (5.10) et les distances aux failles du tableau 4 ne sont pas générées : vérifiez-les à part.",
   "loads.cl.seismic.note.inForce": "La NCh 433:2026 devient obligatoire le 10 février 2027 et remplace la NCh 433:1996 modifiée en 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chili",
+  "steelSheet.nch427.basis": "{clause} : la NCh 427/1 adopte l’ANSI/AISC 360-10 ; le développement est écrit avec les expressions et la numérotation de l’AISC 360 ({aisc}), qui sont ici celles de la NCh 427/1.",
+  "steelSheet.nch427.held": "{clause} n’est pas évalué : l’AISC 360-22 ({aisc}) écrit cette vérification autrement que l’AISC 360-10 adoptée par la NCh 427/1, et la version 2010 n’est pas implémentée.",
+  "steelSheet.nch427.scope": "Le vérificateur de l’AISC 360-22 là où l’AISC 360-10 de la NCh 427/1 dit la même chose (D, E.3, F.2, F.3, F.6 à F.8, G, H). Non évalués : les barres à éléments élancés en compression (E.7), les cornières et barres composées en compression (E.5, E.6), les âmes élancées en flexion (F.4, F.5), les tés, cornières et sections pleines (F.9 à F.13), et les âmes avec h/tw supérieur à 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

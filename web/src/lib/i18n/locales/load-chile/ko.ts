@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "요청한 모드 해석은 사용하지 않습니다: 이 계획은 6.2의 정적 해석을 적용합니다.",
   "loads.cl.seismic.note.notCovered": "발코니, 처마, 캐노피의 연직 작용 (5.8.2), 건물 사이 이격 (5.10), 표 4의 단층 거리는 생성되지 않습니다: 따로 검토하세요.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026은 2027년 2월 10일부터 의무이며 2009년에 개정된 NCh 433:1996을 대체합니다.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "칠레",
+  "steelSheet.nch427.basis": "{clause}: NCh 427/1은 ANSI/AISC 360-10을 채택합니다. 계산 과정은 AISC 360({aisc})의 식과 조항 번호로 쓰며, 여기서는 그것이 NCh 427/1의 것입니다.",
+  "steelSheet.nch427.held": "{clause}은(는) 평가 안 됨: AISC 360-22({aisc})는 이 검토를 NCh 427/1이 채택한 AISC 360-10과 다르게 쓰며, 2010년판은 구현되어 있지 않습니다.",
+  "steelSheet.nch427.scope": "NCh 427/1의 AISC 360-10이 같은 내용을 정하는 곳에서는 AISC 360-22 부재 검토기를 씁니다(D, E.3, F.2, F.3, F.6~F.8, G, H). 평가 안 됨: 압축을 받는 세장 판요소 부재(E.7), 압축을 받는 앵글과 조립 부재(E.5, E.6), 휨을 받는 세장 웨브(F.4, F.5), T형강, 앵글, 중실 단면(F.9~F.13), h/tw가 1.10·√(5·E/Fy)를 넘는 웨브.",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

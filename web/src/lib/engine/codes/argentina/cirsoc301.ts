@@ -108,9 +108,9 @@ export type SteelLoadHeight =
 
 /** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
 export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22' | 'e090-2006';
-/** The sheet's specification: NSR-10 F.2 and NBR 8800:2008 are checked through the AISC branch and read by `design/nsr10-f2.ts` and `design/nbr8800.ts`. */
-export type SteelSpec = EngineSteelSpec | 'nsr10-f2' | 'nbr8800-2008';
-export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' || s === 'nbr8800-2008' ? 'aisc360-22' : s);
+/** The sheet's specification: NSR-10 F.2, NBR 8800:2008 and NCh 427/1 are checked through the AISC branch and read by `design/nsr10-f2.ts`, `design/nbr8800.ts` and `design/nch427.ts`. */
+export type SteelSpec = EngineSteelSpec | 'nsr10-f2' | 'nbr8800-2008' | 'nch427-2016';
+export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' || s === 'nbr8800-2008' || s === 'nch427-2016' ? 'aisc360-22' : s);
 
 export interface SteelDesignParams {
   spec?: EngineSteelSpec;

@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "Die angeforderte Modalanalyse wird nicht verwendet: Dieser Plan wendet die statische Berechnung nach 6.2 an.",
   "loads.cl.seismic.note.notCovered": "Die Vertikalwirkung auf Balkone, Dachüberstände und Vordächer (5.8.2), der Gebäudeabstand (5.10) und die Verwerfungsabstände aus Tabelle 4 werden nicht erzeugt: gesondert nachweisen.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 wird am 10. Februar 2027 verbindlich und ersetzt NCh 433:1996 in der Fassung von 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chile",
+  "steelSheet.nch427.basis": "{clause}: Die NCh 427/1 übernimmt die ANSI/AISC 360-10; die Herleitung ist mit den Ausdrücken und der Nummerierung der AISC 360 ({aisc}) geschrieben, die hier die der NCh 427/1 sind.",
+  "steelSheet.nch427.held": "{clause} wird nicht ausgewertet: Die AISC 360-22 ({aisc}) schreibt diesen Nachweis anders als die AISC 360-10, die die NCh 427/1 übernimmt, und die Fassung von 2010 ist nicht umgesetzt.",
+  "steelSheet.nch427.scope": "Der Stabnachweis der AISC 360-22, wo die AISC 360-10 der NCh 427/1 dasselbe sagt (D, E.3, F.2, F.3, F.6 bis F.8, G, H). Nicht ausgewertet: Stäbe mit schlanken Querschnittsteilen unter Druck (E.7), Winkel und mehrteilige Stäbe unter Druck (E.5, E.6), schlanke Stege bei Biegung (F.4, F.5), T-Profile, Winkel und Vollquerschnitte (F.9 bis F.13) sowie Stege mit h/tw über 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

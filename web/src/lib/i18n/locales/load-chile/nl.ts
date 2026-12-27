@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "De gevraagde modale analyse wordt niet gebruikt: dit plan past de statische berekening van 6.2 toe.",
   "loads.cl.seismic.note.notCovered": "De verticale werking op balkons, dakoverstekken en luifels (5.8.2), de afstand tussen gebouwen (5.10) en de breukafstanden van tabel 4 worden niet gegenereerd: toets ze apart.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 wordt op 10 februari 2027 verplicht en vervangt NCh 433:1996 zoals gewijzigd in 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chili",
+  "steelSheet.nch427.basis": "{clause}: de NCh 427/1 neemt ANSI/AISC 360-10 over; de uitwerking is geschreven met de uitdrukkingen en de nummering van AISC 360 ({aisc}), die hier die van de NCh 427/1 zijn.",
+  "steelSheet.nch427.held": "{clause} wordt niet beoordeeld: AISC 360-22 ({aisc}) schrijft deze toetsing anders dan de AISC 360-10 die de NCh 427/1 overneemt, en de versie van 2010 is niet geïmplementeerd.",
+  "steelSheet.nch427.scope": "De staaftoetsing van AISC 360-22 waar de AISC 360-10 van de NCh 427/1 hetzelfde zegt (D, E.3, F.2, F.3, F.6 tot F.8, G, H). Niet beoordeeld: staven met slanke elementen onder druk (E.7), hoekprofielen en samengestelde staven onder druk (E.5, E.6), slanke lijven bij buiging (F.4, F.5), T-profielen, hoekprofielen en massieve doorsneden (F.9 tot F.13), en lijven met h/tw boven 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

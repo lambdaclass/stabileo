@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "未采用所请求的模态分析：此方案应用 6.2 的静力分析。",
   "loads.cl.seismic.note.notCovered": "阳台、挑檐和雨篷的竖向作用（5.8.2）、建筑间距（5.10）和表 4 的断层距离不生成：请单独验算。",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 自 2027 年 2 月 10 日起强制执行，取代 2009 年修订的 NCh 433:1996。",
+  "regulations.name.nch427": "NCh 427/1（{edition}）",
+  "steelSheet.country.CL": "智利",
+  "steelSheet.nch427.basis": "{clause}：NCh 427/1 采用 ANSI/AISC 360-10；计算过程按 AISC 360（{aisc}）的公式和条文编号书写，此处即 NCh 427/1 的公式和编号。",
+  "steelSheet.nch427.held": "{clause} 未评估：AISC 360-22（{aisc}）对此项验算的写法与 NCh 427/1 采用的 AISC 360-10 不同，且未实现 2010 版。",
+  "steelSheet.nch427.scope": "在 NCh 427/1 的 AISC 360-10 规定相同之处，采用 AISC 360-22 的构件验算（D、E.3、F.2、F.3、F.6 至 F.8、G、H）。未评估：含受压细长板件的构件（E.7）、受压角钢和组合构件（E.5、E.6）、受弯细长腹板（F.4、F.5）、T 形钢、角钢和实心截面（F.9 至 F.13），以及 h/tw 大于 1.10·√(5·E/Fy) 的腹板。",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

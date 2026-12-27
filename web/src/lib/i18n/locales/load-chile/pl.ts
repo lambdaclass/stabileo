@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "Żądana analiza modalna nie jest używana: ten plan stosuje analizę statyczną z 6.2.",
   "loads.cl.seismic.note.notCovered": "Oddziaływanie pionowe na balkony, okapy i zadaszenia (5.8.2), odstęp między budynkami (5.10) i odległości od uskoków z tablicy 4 nie są generowane: sprawdź je osobno.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 staje się obowiązkowa 10 lutego 2027 i zastępuje NCh 433:1996 ze zmianami z 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chile",
+  "steelSheet.nch427.basis": "{clause}: NCh 427/1 przyjmuje ANSI/AISC 360-10; tok obliczeń zapisano wyrażeniami i numeracją AISC 360 ({aisc}), które tutaj są tymi z NCh 427/1.",
+  "steelSheet.nch427.held": "{clause} nie jest oceniane: AISC 360-22 ({aisc}) zapisuje to sprawdzenie inaczej niż AISC 360-10 przyjęta w NCh 427/1, a wersja z 2010 nie jest zaimplementowana.",
+  "steelSheet.nch427.scope": "Algorytm sprawdzania AISC 360-22 tam, gdzie AISC 360-10 z NCh 427/1 mówi to samo (D, E.3, F.2, F.3, F.6 do F.8, G, H). Nieocenione: pręty ściskane ze smukłymi elementami (E.7), kątowniki i pręty złożone ściskane (E.5, E.6), smukłe środniki przy zginaniu (F.4, F.5), teowniki, kątowniki i przekroje pełne (F.9 do F.13) oraz środniki z h/tw powyżej 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

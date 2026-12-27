@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "Phân tích dạng dao động được yêu cầu không được dùng: kế hoạch này áp dụng phân tích tĩnh của 6.2.",
   "loads.cl.seismic.note.notCovered": "Tác động đứng lên ban công, mái đua và mái hiên (5.8.2), khoảng cách giữa các nhà (5.10) và khoảng cách đến đứt gãy của Bảng 4 không được tạo: hãy kiểm tra riêng.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 bắt buộc từ ngày 10 tháng 2 năm 2027 và thay thế NCh 433:1996 sửa đổi năm 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chile",
+  "steelSheet.nch427.basis": "{clause}: NCh 427/1 áp dụng ANSI/AISC 360-10; phần diễn giải tính toán được viết bằng các biểu thức và cách đánh số của AISC 360 ({aisc}), ở đây trùng với NCh 427/1.",
+  "steelSheet.nch427.held": "{clause} không được đánh giá: AISC 360-22 ({aisc}) viết kiểm tra này khác với AISC 360-10 mà NCh 427/1 áp dụng, và phiên bản 2010 chưa được triển khai.",
+  "steelSheet.nch427.scope": "Bộ kiểm tra thanh của AISC 360-22 ở những chỗ AISC 360-10 của NCh 427/1 nói giống nhau (D, E.3, F.2, F.3, F.6 đến F.8, G, H). Không được đánh giá: thanh có phần tử mảnh chịu nén (E.7), thép góc và thanh tổ hợp chịu nén (E.5, E.6), bụng mảnh chịu uốn (F.4, F.5), thép chữ T, thép góc và tiết diện đặc (F.9 đến F.13), và bụng có h/tw lớn hơn 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

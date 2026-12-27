@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "Analisis ragam yang diminta tidak dipakai: rencana ini menerapkan analisis statik 6.2.",
   "loads.cl.seismic.note.notCovered": "Aksi vertikal pada balkon, tritisan dan kanopi (5.8.2), jarak antargedung (5.10) dan jarak sesar Tabel 4 tidak dibuat: periksa terpisah.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 wajib mulai 10 Februari 2027 dan menggantikan NCh 433:1996 yang diubah pada 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Chili",
+  "steelSheet.nch427.basis": "{clause}: NCh 427/1 mengadopsi ANSI/AISC 360-10; uraian hitungan ditulis dengan rumus dan penomoran AISC 360 ({aisc}), yang di sini sama dengan NCh 427/1.",
+  "steelSheet.nch427.held": "{clause} tidak dievaluasi: AISC 360-22 ({aisc}) menuliskan pemeriksaan ini berbeda dari AISC 360-10 yang diadopsi NCh 427/1, dan versi 2010 tidak diimplementasikan.",
+  "steelSheet.nch427.scope": "Pemeriksa batang AISC 360-22 di tempat AISC 360-10 dari NCh 427/1 menyatakan hal yang sama (D, E.3, F.2, F.3, F.6 hingga F.8, G, H). Tidak dievaluasi: batang dengan elemen langsing dalam tekan (E.7), profil siku dan batang tersusun dalam tekan (E.5, E.6), badan langsing dalam lentur (F.4, F.5), profil T, siku dan penampang pejal (F.9 hingga F.13), serta badan dengan h/tw di atas 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

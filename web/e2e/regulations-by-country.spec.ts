@@ -84,9 +84,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Chile', () => {
     test.use({ appCountry: 'CL' });
-    test('the NCh for the loads, wind, snow, earthquake and combinations, the DS 60 for concrete, AISC 360 for steel', async ({ pro: page }) => {
+    test('the NCh for the loads, wind, snow, earthquake and combinations, the DS 60 for concrete, NCh 427/1 for steel', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', concrete: 'ds60-2011', steel: 'aisc360-22' })) {
+      for (const [role, id] of Object.entries({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', concrete: 'ds60-2011', steel: 'nch427-2016' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });

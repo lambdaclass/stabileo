@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "L'analisi modale richiesta non si usa: questo piano applica l'analisi statica di 6.2.",
   "loads.cl.seismic.note.notCovered": "L'azione verticale su balconi, gronde e pensiline (5.8.2), la distanza tra edifici (5.10) e le distanze dalle faglie della Tabella 4 non si generano: verificale a parte.",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 diventa obbligatoria il 10 febbraio 2027 e sostituisce NCh 433:1996 modificata nel 2009.",
+  "regulations.name.nch427": "NCh 427/1 ({edition})",
+  "steelSheet.country.CL": "Cile",
+  "steelSheet.nch427.basis": "{clause}: la NCh 427/1 adotta l’ANSI/AISC 360-10; lo sviluppo è scritto con le espressioni e la numerazione dell’AISC 360 ({aisc}), che qui sono quelle della NCh 427/1.",
+  "steelSheet.nch427.held": "{clause} non viene valutato: l’AISC 360-22 ({aisc}) scrive questa verifica in modo diverso dall’AISC 360-10 adottata dalla NCh 427/1, e la versione 2010 non è implementata.",
+  "steelSheet.nch427.scope": "Il verificatore dell’AISC 360-22 dove l’AISC 360-10 della NCh 427/1 dice lo stesso (D, E.3, F.2, F.3, F.6 a F.8, G, H). Non valutati: aste con elementi snelli in compressione (E.7), angolari e aste composte in compressione (E.5, E.6), anime snelle in flessione (F.4, F.5), T, angolari e sezioni piene (F.9 a F.13), e anime con h/tw oltre 1,10·√(5·E/Fy).",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;

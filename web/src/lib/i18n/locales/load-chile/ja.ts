@@ -208,6 +208,12 @@ const messages: Translations = {
   "loads.cl.seismic.note.modalIgnored": "指定されたモード解析は使いません：この計画は 6.2 の静的解析を適用します。",
   "loads.cl.seismic.note.notCovered": "バルコニー、軒、庇の鉛直作用（5.8.2）、建物間の離隔（5.10）、表 4 の断層距離は生成されません：別途確認してください。",
   "loads.cl.seismic.note.inForce": "NCh 433:2026 は 2027 年 2 月 10 日に義務化され、2009 年改正の NCh 433:1996 に代わります。",
+  "regulations.name.nch427": "NCh 427/1（{edition}）",
+  "steelSheet.country.CL": "チリ",
+  "steelSheet.nch427.basis": "{clause}：NCh 427/1 は ANSI/AISC 360-10 を採用しています。計算過程は AISC 360（{aisc}）の式と条番号で書かれ、ここではそれが NCh 427/1 のものです。",
+  "steelSheet.nch427.held": "{clause} は未評価：AISC 360-22（{aisc}）はこの検定を NCh 427/1 が採用する AISC 360-10 と異なる形で書いており、2010 年版は実装していません。",
+  "steelSheet.nch427.scope": "NCh 427/1 の AISC 360-10 が同じ内容を定める箇所では AISC 360-22 の部材検定を使います（D、E.3、F.2、F.3、F.6 から F.8、G、H）。未評価：細長い板要素をもつ圧縮材（E.7）、圧縮を受ける山形鋼と組立部材（E.5、E.6）、曲げを受ける細長いウェブ（F.4、F.5）、T 形鋼、山形鋼、中実断面（F.9 から F.13）、h/tw が 1.10·√(5·E/Fy) を超えるウェブ。",
+  "steelSheet.nch427.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (NCh 427/1, E.2)",
 };
 
 export default messages;
