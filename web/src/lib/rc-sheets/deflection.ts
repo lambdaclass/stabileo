@@ -10,6 +10,7 @@
  * displacements, `k = δ·E·h³/12` per metre. Both stay put when the section changes, which is what
  * lets a resize ask a smaller or deeper member the same question.
  */
+import type { Aci08Set } from './aci318-08/basis';
 import { roofServiceLabel } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
 import type { SlabDemand, SlabFace, SlabRow } from './slab-row';
@@ -311,13 +312,13 @@ function noService(label: string, clause: string, steps: Step[], refusal?: Servi
 }
 
 /** The minimum depth tables of ACI 318-19 and CIRSOC 201-2025: Tables 9.3.1.1 (beams), 7.3.1.1 (one-way slabs), 8.3.1.1 and 8.3.1.2 (two-way slabs). */
-function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | 'twoWay'>, cirsoc: boolean, f: Fmt): { h: number; formula: string; clause: string } {
+function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | 'twoWay'>, cirsoc: boolean, f: Fmt, old?: Aci08Set): { h: number; formula: string; clause: string } {
   const fyF = 0.4 + x.fy / 700;
   const t = (en: string, es: string) => (cirsoc ? es : en);
   if (x.member === 'beam' || !x.twoWay) {
     const beam = x.member === 'beam';
     const den = beam ? { simple: 16, oneEnd: 18.5, both: 21, cantilever: 8 }[x.ends] : { simple: 20, oneEnd: 24, both: 28, cantilever: 10 }[x.ends];
-    return { h: (x.L / den) * fyF, formula: `ℓ/${f(den, den % 1 ? 1 : 0)}·(0.4 + fy/700) = ${f(x.L, 2)}/${f(den, den % 1 ? 1 : 0)}·${f(fyF, 2)}`, clause: beam ? t('Table 9.3.1.1', 'Tabla 9.3.1.1') : t('Table 7.3.1.1', 'Tabla 7.3.1.1') };
+    return { h: (x.L / den) * fyF, formula: `ℓ/${f(den, den % 1 ? 1 : 0)}·(0.4 + fy/700) = ${f(x.L, 2)}/${f(den, den % 1 ? 1 : 0)}·${f(fyF, 2)}`, clause: old ? old.ref('Tabla 9.5(a)') : beam ? t('Table 9.3.1.1', 'Tabla 9.3.1.1') : t('Table 7.3.1.1', 'Tabla 7.3.1.1') };
   }
   const w = x.twoWay;
   const floorB = cirsoc ? 0.12 : 0.125;
@@ -329,9 +330,9 @@ function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | '
     const bump = w.bareEdges > 0 ? 1.1 : 1;
     const h = Math.max(raw, floor) * bump;
     const shape = w.alphaFm <= 2 ? `ℓn·(0.8 + fy/1400)/(36 + 5β(αfm − 0.2))` : `ℓn·(0.8 + fy/1400)/(36 + 9β)`;
-    return { h, formula: `max(${shape}; ${f(floor * 1000, 0)} mm)${bump > 1 ? '·1.1' : ''}; αfm = ${f(w.alphaFm, 2)}, β = ${f(beta, 2)}, ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.2, §8.3.1.2.1', 'Tabla 8.3.1.2, §8.3.1.2.1') };
+    return { h, formula: `max(${shape}; ${f(floor * 1000, 0)} mm)${bump > 1 ? '·1.1' : ''}; αfm = ${f(w.alphaFm, 2)}, β = ${f(beta, 2)}, ℓn = ${f(w.lnLong, 2)} m`, clause: old ? old.ref('9.5.3.3') : t('Table 8.3.1.2, §8.3.1.2.1', 'Tabla 8.3.1.2, §8.3.1.2.1') };
   }
-  const rows: Array<[number, [number, number, number]]> = [[280, [33, 36, 36]], [420, [30, 33, 33]], [550, [27, 30, 30]]];
+  const rows: Array<[number, [number, number, number]]> = [[280, [33, 36, 36]], [420, [30, 33, 33]], old ? [520, [28, 31, 31]] : [550, [27, 30, 30]]];
   const col = !w.exterior ? 2 : w.edgeBeams ? 1 : 0;
   const at = (fy: number) => {
     const [a, b] = fy <= 420 ? [rows[0]!, rows[1]!] : [rows[1]!, rows[2]!];
@@ -339,7 +340,7 @@ function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | '
   };
   const den = at(x.fy);
   const h = Math.max(w.lnLong / den, floorB);
-  return { h, formula: `ℓn/${f(den, 1)} ≥ ${f(floorB * 1000, 0)} mm; ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.1', 'Tabla 8.3.1.1') };
+  return { h, formula: `ℓn/${f(den, 1)} ≥ ${f(floorB * 1000, 0)} mm; ℓn = ${f(w.lnLong, 2)} m`, clause: old ? old.ref('Tabla 9.5(c)') : t('Table 8.3.1.1', 'Tabla 8.3.1.1') };
 }
 
 const meetsTableDepth = (h: number, minimum: number) => h >= minimum - 1e-6;
@@ -353,21 +354,28 @@ export function cirsocShrinkFailsDeflection(d: BeamDemand & Serviceable, fy: num
   return Number.isFinite(min.h) && !meetsTableDepth(d.h, min.h);
 }
 
+/** ACI 318-08 (9-8): the gross section up to Mcr. */
+export function bransonInertia(Ig: number, Icr: number, Mcr: number, Ma: number): number {
+  const r = Ma > Mcr ? (Mcr / Ma) ** 3 : 1;
+  return Math.min(Ig, r * Ig + (1 - r) * Icr);
+}
+
 /** ACI 318-19 and CIRSOC 201-2025 §24.2: Ie of Table 24.2.3.5 at midspan (§24.2.3.7), λΔ = ξ/(1 + 50ρ′) (§24.2.4.1), the limits of Table 24.2.2. */
-export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc'): DeflectionCode {
-  const cirsoc = edition === 'cirsoc';
-  const T = (en: string, es: string) => (cirsoc ? es : en);
+export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc' | Aci08Set): DeflectionCode {
+  const old = typeof edition === 'object' ? edition : undefined, cirsoc = edition === 'cirsoc';
+  const T = (en: string, es: string, before: string) => (old ? old.ref(before) : cirsoc ? es : en);
+  const inertia: DeflectionMechanics['effectiveInertia'] = old ? bransonInertia : mech.effectiveInertia;
   return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
-      const min = aciMinDepth(x, cirsoc, f);
+      const min = aciMinDepth(x, cirsoc, f, old);
       const sec = x.section;
       const tableOk = !x.twoWay?.unknownSupports && meetsTableDepth(sec.h, min.h);
       const depthStep: Step = { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula} (${min.clause})`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk };
       const why = whyStep(tableOk, s);
       if (!why) {
-        return spared(check('rcSheets.v.deflectionDepth', true, { clause: `${min.clause}, §24.2.1`, demand: `${cm(f, min.h)}`, capacity: `h = ${cm(f, sec.h)}`, ratio: min.h / sec.h }), depthStep);
+        return spared(check('rcSheets.v.deflectionDepth', true, { clause: old ? min.clause : `${min.clause}, §24.2.1`, demand: `${cm(f, min.h)}`, capacity: `h = ${cm(f, sec.h)}`, ratio: min.h / sec.h }), depthStep);
       }
-      const clause = T('§24.2, Table 24.2.2', '§24.2, Tabla 24.2.2');
+      const clause = T('§24.2, Table 24.2.2', '§24.2, Tabla 24.2.2', '9.5.2, Tabla 9.5(b)');
       if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const Ec = 4700 * Math.sqrt(x.fc) * 1000;
@@ -377,7 +385,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const { Ig, Mcr, Icr } = totalSection;
       const effective = (orientation: number, magnitude: number) => {
         const props = stiffness(orientation);
-        return mech.effectiveInertia(Ig, props.Icr, props.Mcr, Math.abs(magnitude));
+        return inertia(Ig, props.Icr, props.Mcr, Math.abs(magnitude));
       };
       const IeT = effective(st.total.m, st.total.m), IeD = effective(st.dead.m, st.dead.m);
       const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * effective(st.sustained.m, st.total.m));
@@ -392,12 +400,12 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const ok = delta <= limit + 1e-9;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
-        { label: 'rcSheets.s.defl.ec', formula: `Ec = 4700·√f'c (§19.2.2.1); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
-        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (§19.2.3.1); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.ec', formula: `Ec = 4700·√f'c (${T('§19.2.2.1', '§19.2.2.1', '8.5.1')}); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
+        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (${T('§19.2.3.1', '§19.2.3.1', '9.5.2.3')}); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
-        { label: 'rcSheets.s.defl.ie', formula: `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${T('Table 24.2.3.5', 'Tabla 24.2.3.5')})`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
+        { label: old ? 'rcSheets.s.defl.ieBranson' : 'rcSheets.s.defl.ie', formula: old ? `Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig (${old.ref('9.5.2.3')})` : `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${cirsoc ? 'Tabla' : 'Table'} 24.2.3.5)`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
-        { label: 'rcSheets.s.defl.longTerm', formula: `λΔ = ξ/(1 + 50ρ'); ξ = ${f(xi, 1)} (${s.months} ${T('months', 'meses')}, ${T('Table 24.2.4.1.3', 'Tabla 24.2.4.1.3')}); ρ' = ${f(rhoP * 100, 2)} %`, value: `λΔ = ${f(lambda, 2)}` },
+        { label: 'rcSheets.s.defl.longTerm', formula: `λΔ = ξ/(1 + 50ρ'); ξ = ${f(xi, 1)} (${s.months} ${old || cirsoc ? 'meses' : 'months'}, ${T('Table 24.2.4.1.3', 'Tabla 24.2.4.1.3', '9.5.2.5')}); ρ' = ${f(rhoP * 100, 2)} %`, value: `λΔ = ${f(lambda, 2)}` },
         {
           label: `rcSheets.s.defl.reading.${s.supports}`,
           formula: s.supports === 'none' ? `Δ(L) ≤ ℓ/${nLim}` : `λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`,

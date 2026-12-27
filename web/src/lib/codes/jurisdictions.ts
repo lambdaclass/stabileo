@@ -39,11 +39,11 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
     options: ['nbr8681-basis', 'nbr6120-loads', 'nbr6123-wind', 'nbr15421-seismic', 'nbr6118-2023', 'nbr8800-2008'],
   },
   { id: 'IN', loadFamily: 'india', lineage: ['IS'], options: ['is456-basis', 'is875-loads', 'is875-3-wind', 'is1893-seismic', 'is456-2000', 'is800-2007'] },
-  { id: 'CO', loadFamily: 'colombia', lineage: ['NSR'], options: ['nsr10-basis', 'nsr10-loads', 'nsr10-wind', 'nsr10-hail', 'nsr10-seismic', 'nsr10-f2'] },
+  { id: 'CO', loadFamily: 'colombia', lineage: ['NSR', 'NSRC'], options: ['nsr10-basis', 'nsr10-loads', 'nsr10-wind', 'nsr10-hail', 'nsr10-seismic', 'nsr10-c-2010', 'nsr10-f2'] },
   { id: 'PE', loadFamily: 'peru', lineage: ['E030'], options: ['e060-basis', 'e020-loads', 'e020-wind', 'e020-snow', 'e030-seismic'] },
   { id: 'BD', loadFamily: 'bangladesh', lineage: ['BNBC'], options: ['bnbc2020-basis', 'bnbc2020-loads', 'bnbc2020-wind', 'bnbc2020-seismic'] },
   { id: 'PK', loadFamily: 'pakistan', lineage: ['BCP'], options: ['bcp2021-basis', 'bcp2021-loads', 'bcp2021-wind', 'bcp2021-seismic'] },
-  { id: 'CL', loadFamily: 'chile', lineage: ['NCH433', 'NCH432'], options: ['nch3171-basis', 'nch1537-loads', 'nch432-wind', 'nch431-snow', 'nch433-seismic'] },
+  { id: 'CL', loadFamily: 'chile', lineage: ['NCH433', 'NCH432', 'DS60'], options: ['nch3171-basis', 'nch1537-loads', 'nch432-wind', 'nch431-snow', 'nch433-seismic', 'ds60-2011'] },
   {
     id: 'MX', loadFamily: 'mexico', lineage: ['NTC'],
     options: ['ntc23-basis', 'ntc23-loads', 'ntc23-wind', 'ntc23-hail', 'ntc23-seismic'],

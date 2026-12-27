@@ -19,6 +19,8 @@ const CLASSES: Record<SheetCode, ConcreteClass[]> = {
   'ts500-2000': [16, 18, 20, 25, 30, 35, 40, 45, 50].map((fc) => ({ fc, name: `C${fc}` })),
   'is456-2000': [20, 25, 30, 35, 40, 45, 50, 55, 60].map((fc) => ({ fc, name: `M${fc}` })),
   'nbr6118-2023': [20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90].map((fc) => ({ fc, name: `C${fc}` })),
+  'nsr10-c-2010': [21, 24, 28, 35, 42, 49, 56].map((fc) => ({ fc, name: `f'c ${fc} MPa` })),
+  'ds60-2011': [20, 25, 30, 35, 40, 45, 50, 55, 60].map((fc) => ({ fc, name: `G${fc}` })),
 };
 
 export const concreteClasses = (code: SheetCode): readonly ConcreteClass[] => CLASSES[code];

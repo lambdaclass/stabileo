@@ -8,6 +8,9 @@ import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is4
 import { fywdOf, nbrMat, swMinOf, vc0Of, vrd2Of } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
 import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
+import { DS60_SET, NSR10_SET, PHI_SHEAR, EPS_MIN, aci08Mat, fytOf, minBeamSteel, rootFc, shrinkageRatio, type Aci08Set } from './aci318-08/basis';
+import { avMinOf, vcOf } from './aci318-08/beam-shear';
+import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
 import { withCriterion } from './criteria';
 import type { RibEnds } from './rib-demands';
 import type { SheetCode } from './types';
@@ -260,7 +263,46 @@ const NBR6118: RibCodeRules = {
   clause: { flexure: '17.2.2', min: '17.3.5.2.1', shear: '17.4.2.2', stirrups: '17.4.1.1.1' },
 };
 
-const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118 };
+/**
+ * ACI 318-08 joists of 8.13 as NSR-10 and DS 60 set them: Vc a tenth more than a beam's (8.13.8), no
+ * least stirrups (11.4.6.1), the topping's steel by 7.12, the depth by Tables 9.5(a) and 9.5(c).
+ */
+const aci08Of = (set: Aci08Set): RibCodeRules => {
+  const vc = (bw: number, d: number, m: Mat) => 1.1 * vcOf(aci08Mat(m, set), bw, d);
+  return {
+    flexure: (as, s, d, sagging, m) => {
+      if (!(as > 0)) return { phiMn: 0, ductile: true };
+      const st = aci08AtAxial({ b: s.bw, h: s.h, ...(sagging ? { flange: { bf: s.bf, hf: s.hf } } : {}), layers: [{ depth: d, area: as }] }, aci08Mat(m, set), 0);
+      return { phiMn: Math.max(0, st?.phiMn ?? 0), ductile: !!st && st.epsT >= EPS_MIN - 1e-9 };
+    },
+    asMin: (bw, d, m) => minBeamSteel(m, bw, d) * 1e-4,
+    vc: (bw, d, _as, m) => PHI_SHEAR * vc(bw, d, m),
+    stirrups: (vu, bw, d, _as, m) => {
+      const t = aci08Mat(m, set), vs = vu / PHI_SHEAR - vc(bw, d, m);
+      if (vs <= 0) return 0;
+      if (vs > 0.66 * rootFc(m.fc) * bw * d * KN) return null;
+      return Math.max(avMinOf(t, bw) * 1e-4, vs / (fytOf(m) * KN * d));
+    },
+    stirrupSpacing: (d) => Math.min(d / 2, 0.6),
+    limits: ({ bw, h, hf, spacing, clear, waffle }) => {
+      const top = Math.max(clear / 12, 0.05), most = set.joist.limits({ bw, h, spacing, clear, waffle }), apart = most.centres ? spacing : clear;
+      return [
+        { label: 'rcSheets.v.ribWidth', ok: bw >= 0.1 - 1e-9, clause: set.ref('8.13.2'), demand: `bw = ${cm(bw)}`, capacity: '≥ 10 cm' },
+        { label: 'rcSheets.v.ribDepth', ok: h <= most.depth + 1e-9, clause: set.ref('8.13.2'), demand: `h = ${cm(h)}`, capacity: `≤ ${cm(most.depth)}` },
+        { label: most.centres ? 'rcSheets.v.ribSpacing' : 'rcSheets.v.ribClear', ok: apart <= most.spacing + 1e-9, clause: set.ref(set.joist.clause), demand: cm(apart), capacity: `≤ ${most.spacingText} = ${cm(most.spacing)}` },
+        { label: 'rcSheets.v.ribTopping', ok: hf >= top - 1e-9, clause: set.ref('8.13.6.1'), demand: `hf = ${cm(hf)}`, capacity: `≥ máx(ℓc/12; 5 cm) = ${cm(top)}` },
+      ];
+    },
+    depth: (o) => {
+      const r = ACI.depth(o);
+      return r && { ...r, clause: set.ref(o.other !== undefined ? 'Tabla 9.5(c)' : 'Tabla 9.5(a)') };
+    },
+    topping: (hf, m) => ({ asMin: shrinkageRatio(m.fy) * hf, sMax: Math.min(5 * hf, 0.45), clause: set.ref('7.12.2') }),
+    clause: { flexure: set.ref('10.2'), min: set.ref('10.5.1'), shear: set.ref('8.13.8, 11.2.1.1'), stirrups: set.ref('11.4.7') },
+  };
+};
+
+const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET) };
 
 export const ribRules = (code: SheetCode): RibCodeRules => RULES[code];
 

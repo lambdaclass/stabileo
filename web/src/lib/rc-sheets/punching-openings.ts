@@ -1,5 +1,6 @@
 import { check, type SheetCode } from './types';
 import { withCriterion } from './criteria';
+import { aci08SetOf } from './aci318-08/basis';
 import type { PunchingRow } from './punching-row';
 
 type P2 = { x: number; y: number };
@@ -15,6 +16,8 @@ export function openingReach(code: SheetCode, h: number, d: number): { reach: nu
   if (code === 'ts500-2000') return { reach: 4 * h, clause: withCriterion('ACI 318-19 §22.6.4.3') };
   if (code === 'is456-2000') return { reach: 10 * h, clause: '31.6.1.2' };
   if (code === 'nbr6118-2023') return { reach: 8 * d, clause: '19.5.2.6' };
+  const old = aci08SetOf(code);
+  if (old) return { reach: 10 * h, clause: old.ref('11.11.6') };
   return { reach: 4 * h, clause: '§22.6.4.3' };
 }
 

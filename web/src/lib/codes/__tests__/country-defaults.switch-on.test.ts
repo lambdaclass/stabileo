@@ -53,8 +53,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(differs).not.toContain('steel');
   });
 
-  it('Colombia: the NSR-10 for the loads, the earthquake and steel (Título F.2), ACI 318 for concrete', () => {
-    expect(ids('CO')).toMatchObject({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null, concrete: 'aci-aisc', steel: 'nsr10-f2' });
+  it('Colombia: the NSR-10 for the loads, the earthquake and steel (Título F.2) and concrete (Título C)', () => {
+    expect(ids('CO')).toMatchObject({ basis: 'nsr10-basis', loads: 'nsr10-loads', wind: 'nsr10-wind', snow: 'nsr10-hail', seismic: 'nsr10-seismic', thermal: null, concrete: 'nsr10-c-2010', steel: 'nsr10-f2' });
   });
 
   it('Peru: the RNE, E.020 and E.030 for the loads and the earthquake, E.060 or E.090 to combine, ACI 318 and AISC 360 for design', () => {
@@ -69,8 +69,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('PK')).toMatchObject({ basis: 'bcp2021-basis', loads: 'bcp2021-loads', wind: 'bcp2021-wind', snow: null, seismic: 'bcp2021-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
-  it('Chile: the NCh for the loads, wind, snow, earthquake and combinations, ACI 318 and AISC 360 for design', () => {
-    expect(ids('CL')).toMatchObject({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  it('Chile: the NCh for the loads, wind, snow, earthquake and combinations, DS 60 for concrete and AISC 360 for steel', () => {
+    expect(ids('CL')).toMatchObject({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', thermal: null, concrete: 'ds60-2011', steel: 'aisc360-22' });
   });
 
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {

@@ -358,6 +358,16 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     nameKey: 'regulations.name.nbr6118Concrete', family: 'brazil',
     maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
+  {
+    adapterId: 'nsr10-c-2010', role: 'concrete', edition: '2010',
+    nameKey: 'regulations.name.nsr10Concrete', family: 'colombia',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'ds60-2011', role: 'concrete', edition: '2011',
+    nameKey: 'regulations.name.ds60Concrete', family: 'chile',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
   // ── steel: CIRSOC 301 now EXISTS in the surface, honestly unsupported ──
   {
     // Bindable and EXPERIMENTAL, like every steel code: the steel sheets check to it as a module in testing, and

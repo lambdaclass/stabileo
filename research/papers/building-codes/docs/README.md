@@ -112,6 +112,7 @@ flowchart LR
   ACI["ACI 318-19<br/>concrete"] --> C201["CIRSOC 201-2025<br/>Argentina"]
   ACI -. "318-14" .-> SNI2847["SNI 2847:2019<br/>Indonesia"]
   ACI -.-> NSRC["NSR-10 Título C<br/>Colombia"]
+  ACI -. "318-08" .-> DS60["DS 60 concrete<br/>Chile"]
   ACI -.-> E060["E.060<br/>Peru"]
   ACI -. "318-19" .-> BCPC["BCP 2021 concrete<br/>Pakistan"]
 

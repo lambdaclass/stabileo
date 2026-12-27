@@ -10,6 +10,9 @@ import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is4
 import { goodBond, lbOf as nbrLb, nbrMat } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
 import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
+import { DS60_SET, EPS_MIN, NSR10_SET, PHI_SHEAR, aci08Mat, castOver300, ldOf as aci08Ld, shrinkageRatio, type Aci08Set } from './aci318-08/basis';
+import { vcOf } from './aci318-08/beam-shear';
+import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
 import type { SheetCode } from './types';
 
 type Ends = 'simple' | 'monolithic';
@@ -196,8 +199,26 @@ const NBR6118: StairCodeRules = {
   clause: { thickness: '13.2.4.1', flexure: '17.2.2', min: '19.3.3.2', spacing: '20.1', top: withCriterion('ACI 318-19 §6.5.2'), distribution: '19.3.3.2', shear: '19.4.1', load: 'Tabela 11.1' },
 };
 
+/** ACI 318-08 as NSR-10 and DS 60 adopt it: the load, depth, spacing and top moment ACI's edition of 2019 keeps, with φ from εt = 0.005 (9.3.2), 7.12.2.1's steel and Vc = 0.17·√f'c·b·d (11.2.1.1). */
+const aci08Of = (set: Aci08Set): StairCodeRules => ({
+  ...ACI,
+  strip: (as, h, d, m) => {
+    const st = as > 0 ? aci08AtAxial({ b: 1, h, layers: [{ depth: d, area: as }] }, aci08Mat(m, set), 0) : null;
+    return { phiMn: Math.max(0, st?.phiMn ?? 0), ductile: !!st && st.epsT >= EPS_MIN - 1e-9 };
+  },
+  asMin: (h, _d, m) => shrinkageRatio(m.fy) * h,
+  distMin: (h, _as, m) => shrinkageRatio(m.fy) * h,
+  shear: (d, _as, m) => PHI_SHEAR * vcOf(aci08Mat(m, set), 1, d),
+  ld: (dia, top, h, m, layout) => aci08Ld(m, dia, top && castOver300(h, layout.cover, dia), layout.cover * 1000 >= dia && layout.spacing * 1000 >= 3 * dia),
+  clause: {
+    thickness: set.ref('Tabla 9.5(a)'), flexure: set.ref('10.2'), min: set.ref('7.12.2.1'), spacing: set.ref('7.6.5, 10.6.4'), top: set.ref('8.3.3'), distribution: set.ref('7.12.2'),
+    shear: set.ref('11.2.1.1'), load: set.id === 'nsr10' ? 'B.2.4' : 'NCh 3171',
+  },
+});
+
 const RULES: Record<SheetCode, StairCodeRules> = {
   'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118,
+  'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET),
 };
 
 export const stairRules = (code: SheetCode): StairCodeRules => RULES[code];

@@ -32,6 +32,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.ts500',
   'regulations.name.is456Concrete',
   'regulations.name.nbr6118Concrete',
+  'regulations.name.nsr10Concrete',
+  'regulations.name.ds60Concrete',
   'regulations.name.nbr8800',
   'steelSheet.country.IN',
   'regulations.name.aisc360',

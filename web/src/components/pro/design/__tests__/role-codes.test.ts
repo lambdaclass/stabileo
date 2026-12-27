@@ -35,6 +35,8 @@ describe('the code and edition pickers of a role', () => {
       ['TS 500', 'ts500-2000', true],
       ['IS 456', 'is456-2000', true],
       ['ABNT NBR 6118', 'nbr6118-2023', true],
+      ['NSR-10 Título C', 'nsr10-c-2010', true],
+      ['DS 60 (V. y U.)', 'ds60-2011', true],
     ]);
   });
 
