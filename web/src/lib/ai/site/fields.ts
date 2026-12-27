@@ -215,6 +215,11 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     { role: 'seismic', key: 'comuna', param: 'place', label: msg('ai.site.f.city'), description: '', find: chileanCommune, gives: ['nchZone'] },
     soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NCh 433:2026 Tabla 2'),
   ],
+  'nch2369-seismic': [
+    { role: 'seismic', key: 'nchZone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3], integer: true, required: true, description: 'Seismic zone of the commune, NCh 2369:2025 Tabla 2 (the coast is mostly 3, the Andes 1 or 2)' },
+    { role: 'seismic', key: 'comuna', param: 'place', label: msg('ai.site.f.city'), description: '', find: chileanCommune, gives: ['nchZone'] },
+    soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NCh 2369:2025 Tabla 4'),
+  ],
   'nb1225002-basis': [use('basis', 'category', RISK, 'II', 'Structure type, NBDS 2023 Artículo 8: II ordinary, III schools, crowds and public services, IV hospitals and emergency services')],
   'nb1225003-wind': [
     { role: 'wind', key: 'windCity', param: 'place', label: msg('ai.site.f.city'), description: '', find: bolivianWindCity, gives: ['V'] },

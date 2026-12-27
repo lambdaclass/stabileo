@@ -23,6 +23,7 @@ export const SHED_SEISMIC_SYSTEMS: Readonly<Record<string, ReadonlyArray<Readonl
   ],
   'bcp2021-seismic': ['steelNotDetailed', 'steelOMF', 'steelOCBF', 'steelIMF', 'steelSCBF', 'steelSMF'].map((systemKey) => ({ systemKey, systemKeyY: systemKey === 'steelOMF' || systemKey === 'steelIMF' || systemKey === 'steelSMF' ? 'steelSCBF' : systemKey, periodKey: 'other' })),
   'nch433-seismic': [{ system: 'steelOmf', systemY: 'steelOcbf' }, { system: 'steelImf', systemY: 'steelScbf' }, { system: 'steelSmf', systemY: 'steelScbf' }],
+  'nch2369-seismic': [{ system: 'steelMoment', systemY: 'steelBraced' }],
   'nbds2023-seismic': [{ system: 'steelOmf', systemY: 'steelOcbf', structure: 'other' }, { system: 'steelImf', systemY: 'steelScbf', structure: 'other' }, { system: 'steelSmf', systemY: 'steelScbf', structure: 'other' }],
   'tcvn9386-seismic': [{ q: 1.5, periodSystem: 'other' }],
   'bnbc2020-seismic': [
@@ -126,6 +127,7 @@ const SYSTEM_LABELS: Readonly<Record<string, string>> = {
   'bnbc2020-seismic': 'loads.bd.seismic.system.',
   'bcp2021-seismic': 'loads.asce7.system.',
   'nch433-seismic': 'loads.cl.seismic.system.',
+  'nch2369-seismic': 'loads.cl.seismic.ind.system.',
   'nbds2023-seismic': 'loads.pe.seismic.system.',
 };
 

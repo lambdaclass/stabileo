@@ -31,6 +31,7 @@ import PkSeismicInput from '../pakistan/PkSeismicInput.svelte';
 import ClBasisInput from '../chile/ClBasisInput.svelte';
 import ClWindInput from '../chile/ClWindInput.svelte';
 import ClSnowInput from '../chile/ClSnowInput.svelte';
+import ClIndustrialInput from '../chile/ClIndustrialInput.svelte';
 import ClSeismicInput from '../chile/ClSeismicInput.svelte';
 import BoBasisInput from '../bolivia/BoBasisInput.svelte';
 import BoWindInput from '../bolivia/BoWindInput.svelte';
@@ -72,6 +73,7 @@ const PANELS: Array<[string, any, unknown]> = [
   ['NCh wind', ClWindInput, { latitudeS: 39.8, altitudeM: 1200, exposure: 'D', useKe: true }],
   ['NCh snow', ClSnowInput, { latitudeS: 34.5, altitudeM: 2800, roof: 'curved', slippery: true }],
   ['NCh seismic', ClSeismicInput, { comuna: 'Biobío/Concepción', site: 'E', system: 'steelScbf', systemY: 'coldFormedS240', tx: 0.4 }],
+  ['NCh industrial', ClIndustrialInput, { comuna: 'Biobío/Concepción', site: 'E', system: 'steelBraced', systemY: 'rcWalls', joints: 'bolted', tx: 0.4, storage: true }],
   ['NB basis', BoBasisInput, { category: 'III' }],
   ['NB wind', BoWindInput, { windCity: 'Santa Cruz', exposure: 'D', kzt: 1.2, enclosure: 'partiallyEnclosed' }],
   ['NBDS seismic', BoSeismicInput, { nbdsTown: 'Potosí/Potosí', soil: 'S4', system: 'steelScbf', systemY: 'rcLimitedWalls', structure: 'other', regular: false, topography: 1.2 }],
@@ -323,7 +325,19 @@ describe('NCh panels', () => {
     expect(body({ nchZone: 1, site: 'F' })).not.toContain('cl-seismic-preview');
     expect(body({ nchZone: 3, site: 'B', systemY: 'confinedMasonry' })).toContain('cl-seismic-preview');
   });
+  it('NCh 2369: the commune gives Aᵣ and both coefficients, and the joints are asked of steel alone', () => {
+    setLocale('en');
+    const body = (value: object) => render(ClIndustrialInput, { props: { value, onchange, codeInputs: {} } }).body;
+    expect(body({ comuna: 'Biobío/Concepción', site: 'C' })).toContain('Aᵣ = 0.56 g, S = 1.05, I = 1: Q₀/P = 0.5832 in X and 0.5832 in Y; vertical Cᵥ = 0.7056.');
+    expect(body({})).toContain('cl-ind-missing');
+    expect(body({ nchZone: 1, site: 'F' })).not.toContain('cl-ind-preview');
+    expect(body({ nchZone: 1 })).toContain('cl-ind-joints');
+    expect(body({ nchZone: 1, system: 'rcWalls' })).not.toContain('cl-ind-joints');
+    expect(body({ nchZone: 1, system: 'invertedPendulum' })).not.toContain('cl-ind-uncapped');
+  });
   it('the section list reads V of the place and A₀ of the commune', () => {
+    const industrial = { comuna: 'Metropolitana de Santiago/Santiago' };
+    expect(codeInputStatus('seismic', industrial, { 'nch2369-seismic': industrial })).toEqual({ symbol: 'Ar', value: 0.42, kind: 'plain' });
     expect(codeInputStatus('wind', { latitudeS: 53.16, altitudeM: 30 })).toEqual({ symbol: 'V', value: 44, kind: 'speed' });
     const wind = { exposure: 'B' };
     expect(codeInputStatus('wind', wind, { 'nch432-wind': wind, 'nch431-snow': { latitudeS: 53.16, altitudeM: 30 } }), 'the place typed for the snow').toMatchObject({ value: 44 });

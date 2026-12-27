@@ -17,6 +17,7 @@ inductive Code where
   | NSR
   | NCH432
   | NCH433
+  | NCH2369
   | NBBO
   | TBDY
   | UBC
@@ -86,7 +87,7 @@ inductive Rel where
   | derives | draws | resembles
   deriving DecidableEq, Repr
 
-def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .NBBO, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .DS60, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .E090, .NCH427, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
+def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .NCH2369, .NBBO, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .DS60, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .E090, .NCH427, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
 
 def implemented : Code → Bool
   | .NEHRP => false
@@ -102,6 +103,7 @@ def implemented : Code → Bool
   | .NSR => true
   | .NCH432 => true
   | .NCH433 => true
+  | .NCH2369 => true
   | .NBBO => true
   | .TBDY => true
   | .UBC => false
@@ -182,6 +184,7 @@ def edges : List (Code × Code × Rel) := [
   (.ASCE7, .NSR, .draws),
   (.ASCE7, .NCH432, .draws),
   (.ASCE7, .NCH433, .draws),
+  (.NCH433, .NCH2369, .draws),
   (.ASCE7, .NBBO, .draws),
   (.NEHRP, .TBDY, .draws),
   (.UBC, .NSCP, .draws),
@@ -268,6 +271,7 @@ def rank : Code → Nat
   | .NSR => 2
   | .NCH432 => 2
   | .NCH433 => 2
+  | .NCH2369 => 3
   | .NBBO => 2
   | .TBDY => 1
   | .UBC => 0
@@ -394,6 +398,7 @@ def adapters : List (String × Code) := [
   ("nch1537-loads", .NCH433),
   ("nch431-snow", .NCH433),
   ("nch433-seismic", .NCH433),
+  ("nch2369-seismic", .NCH2369),
   ("nch432-wind", .NCH432),
   ("nch-1537", .NCH433),
   ("nb1225002-basis", .NBBO),

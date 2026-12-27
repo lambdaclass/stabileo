@@ -423,6 +423,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.bd.seismic.derivation.period',
   'autoLoad.familyName.chile',
   'loads.cl.seismic.derivation.shear',
+  'loads.cl.seismic.ind.derivation.shear',
   'autoLoad.familyName.bolivia',
   'loads.bo.seismic.derivation.shear',
 ];

@@ -1,5 +1,5 @@
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, loadModel, alSection } from './fixtures';
+import { test, expect, loadModel, alSection, designPlace } from './fixtures';
 
 /**
  * The load generator by code family: the dialog's code selector binds a whole family at once
@@ -512,6 +512,44 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('al-family')).toHaveValue('chile');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('cl-comuna'), 'the commune survives reopening').toHaveValue('Metropolitana de Santiago/Santiago');
+    });
+
+    test('NCh 2369: the industrial code picked for the earthquake asks for its own data and combines by its 4.5.1', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('chile');
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('cl_offices');
+      await page.getByTestId('al-cancel').click();
+      await designPlace(page, 'designData');
+      await page.getByTestId('role-select-seismic').selectOption('nch2369-seismic');
+
+      await page.getByTestId('pr-stage-model').click();
+      await page.getByTestId('pr-cmd-loads').click();
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('chile');
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('cl_offices');
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('cl-ind-missing')).toBeVisible();
+      await page.getByTestId('cl-ind-region').selectOption('Biobío');
+      await page.getByTestId('cl-ind-comuna').selectOption('Biobío/Concepción');
+      await expect(page.getByTestId('cl-ind-zone')).toHaveValue('3');
+      await page.getByTestId('cl-ind-site').selectOption('C');
+      await page.getByTestId('cl-ind-system').selectOption('rcFramesIsolated');
+      await expect(page.getByTestId('cl-ind-preview')).toContainText('Aᵣ = 0.56 g');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('Ar 0.56');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('W = 116.3 kN, base shear V₀ = 31.4 kN');
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      expect((await page.evaluate(() => window.__stabileo.loadCaseNames())).filter((n) => /^Earthquake/.test(n))).toHaveLength(6);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.map((n) => n.split(' + 1.0 E')[0]), '4.5.1 with the vertical whole, Cv = 0.7056').toEqual(expect.arrayContaining(['1.906 D', '1.412 D', '0.494 D', '0.194 D']));
+      expect(combos.some((n) => /1\.4 E/.test(n)), 'no earthquake of NCh 3171 left').toBe(false);
     });
 
     test('TCVN: wind and earthquake of a district of Hà Nội, the finishes in a dead case of their own', async ({ pro: page }) => {

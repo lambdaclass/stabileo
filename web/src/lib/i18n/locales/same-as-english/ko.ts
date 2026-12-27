@@ -377,5 +377,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.bd.seismic.derivation.period',
   'loads.cl.snow.derivation.pf',
   'loads.cl.seismic.derivation.shear',
+  'loads.cl.seismic.ind.derivation.shear',
+  'loads.cl.seismic.ind.derivation.spectrum',
   'loads.bo.seismic.derivation.shear',
 ];

@@ -13,6 +13,7 @@ import { ZONE_Z as BD_ZONE_Z } from '../../../lib/codes/bangladesh/bnbc-spectrum
 import { basicSpeed as pkSpeed } from '../../../lib/codes/pakistan/bcp-wind';
 import { basicSpeed as clSpeed } from '../../../lib/codes/chile/nch432-wind';
 import { CL_ADAPTER, windInputOf as clWindInput, type ClWindInput } from '../../../lib/codes/chile/inputs';
+import { ZONE_AR } from '../../../lib/codes/chile/nch2369-tables';
 import { ZONE_A0 } from '../../../lib/codes/chile/nch433-spectrum';
 import { comuna } from '../../../lib/codes/chile/nch433-comunas';
 import { basicSpeed as boSpeed } from '../../../lib/codes/bolivia/nb-wind';
@@ -47,6 +48,8 @@ const WIND: readonly Reading[] = [
 const SEISMIC: readonly Reading[] = [
   { symbol: 'Z', field: 'location', kind: 'plain', read: (rec) => bdPlace(typeof rec.location === 'string' ? rec.location : undefined)?.z },
   { symbol: 'Z', field: 'bnbcZone', kind: 'plain', read: (rec) => (rec.location === undefined && Object.hasOwn(BD_ZONE_Z, String(rec.bnbcZone)) ? BD_ZONE_Z[rec.bnbcZone as keyof typeof BD_ZONE_Z] : undefined) },
+  { symbol: 'Ar', field: 'comuna', kind: 'plain', read: (rec, all) => { const c = rec === all[CL_ADAPTER.industrial] ? comuna(typeof rec.comuna === 'string' ? rec.comuna : undefined) : undefined; return c && ZONE_AR[c.zone]; } },
+  { symbol: 'Ar', field: 'nchZone', kind: 'plain', read: (rec, all) => (rec === all[CL_ADAPTER.industrial] && rec.comuna === undefined && Object.hasOwn(ZONE_AR, String(rec.nchZone)) ? ZONE_AR[rec.nchZone as keyof typeof ZONE_AR] : undefined) },
   { symbol: 'A0', field: 'comuna', kind: 'plain', read: (rec) => { const c = comuna(typeof rec.comuna === 'string' ? rec.comuna : undefined); return c && ZONE_A0[c.zone]; } },
   { symbol: 'A0', field: 'nchZone', kind: 'plain', read: (rec) => (rec.comuna === undefined && Object.hasOwn(ZONE_A0, String(rec.nchZone)) ? ZONE_A0[rec.nchZone as keyof typeof ZONE_A0] : undefined) },
   { symbol: 'S0', field: 'nbdsTown', kind: 'plain', read: (rec) => boTown(typeof rec.nbdsTown === 'string' ? rec.nbdsTown : undefined)?.s0 },

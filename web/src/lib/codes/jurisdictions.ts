@@ -43,7 +43,7 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
   { id: 'PE', loadFamily: 'peru', lineage: ['E030', 'E060', 'E090'], options: ['e060-2009', 'e060-basis', 'e020-loads', 'e020-wind', 'e020-snow', 'e030-seismic', 'e090-2006'] },
   { id: 'BD', loadFamily: 'bangladesh', lineage: ['BNBC'], options: ['bnbc2020-concrete', 'bnbc2020-steel', 'bnbc2020-basis', 'bnbc2020-loads', 'bnbc2020-wind', 'bnbc2020-seismic'] },
   { id: 'PK', loadFamily: 'pakistan', lineage: ['BCP'], options: ['bcp2021-basis', 'bcp2021-loads', 'bcp2021-wind', 'bcp2021-seismic'] },
-  { id: 'CL', loadFamily: 'chile', lineage: ['NCH433', 'NCH432', 'DS60', 'NCH427'], options: ['nch3171-basis', 'nch1537-loads', 'nch432-wind', 'nch431-snow', 'nch433-seismic', 'ds60-2011', 'nch427-2016'] },
+  { id: 'CL', loadFamily: 'chile', lineage: ['NCH433', 'NCH2369', 'NCH432', 'DS60', 'NCH427'], options: ['nch3171-basis', 'nch1537-loads', 'nch432-wind', 'nch431-snow', 'nch433-seismic', 'nch2369-seismic', 'ds60-2011', 'nch427-2016'] },
   { id: 'BO', loadFamily: 'bolivia', lineage: ['NBBO'], options: ['nb1225002-basis', 'nb1225002-loads', 'nb1225003-wind', 'nbds2023-seismic'] },
   { id: 'VN', loadFamily: 'vietnam', lineage: ['TCVN2737', 'TCVN9386'], options: ['tcvn2737-basis', 'tcvn2737-loads', 'tcvn2737-wind', 'tcvn9386-seismic'] },
   {

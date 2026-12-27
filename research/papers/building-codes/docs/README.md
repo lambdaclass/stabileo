@@ -105,6 +105,7 @@ flowchart LR
   ASCE7 -. "7-05 wind" .-> NSR["NSR-10 Título B<br/>Colombia"]
   ASCE7 -. "7-22 procedures, 50-year gust" .-> NCH432["NCh 432:2025 wind<br/>Chile"]
   ASCE7 -. "7-05 live loads and snow" .-> NCH433["NCh 3171, 1537, 431 and 433<br/>Chile"]
+  NCH433 -. "seismic zones and force distribution" .-> NCH2369["NCh 2369:2025 industrial seismic<br/>Chile"]
   ASCE7 -. "combinations, wind and static method" .-> NBBO["APNB 1225002, APNB 1225003 and NBDS 2023<br/>Bolivia"]
   NEHRP -. "spectrum model" .-> TBDY["TBDY 2018<br/>Türkiye"]
   UBC["UBC 97<br/>seismic"] -.-> NSCP["NSCP 2015<br/>Philippines"]
