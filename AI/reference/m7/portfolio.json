@@ -1,0 +1,232 @@
+{
+  "2": {
+    "constant": "physics",
+    "choices": {
+      "jepa": 17,
+      "physics": 28,
+      "evolution": 44,
+      "tree": 7
+    },
+    "catalogue_pass": 93,
+    "physics": {
+      "passes": 93,
+      "calls": 867,
+      "failed_checks": 754,
+      "utility": 0.95552304,
+      "best_or_better": 66,
+      "beats_catalogue": 0,
+      "rescues": 0,
+      "novel_pass": 0,
+      "hub_pass": 0,
+      "novel_pick": 0,
+      "hub_pick": 0
+    },
+    "tree": {
+      "passes": 92,
+      "calls": 1123,
+      "failed_checks": 475,
+      "utility": 0.8879956,
+      "best_or_better": 43,
+      "beats_catalogue": 0,
+      "rescues": 0,
+      "novel_pass": 0,
+      "hub_pass": 0,
+      "novel_pick": 0,
+      "hub_pick": 0
+    },
+    "jepa": {
+      "passes": 92,
+      "calls": 889,
+      "failed_checks": 722,
+      "utility": 0.93817097,
+      "best_or_better": 66,
+      "beats_catalogue": 0,
+      "rescues": 0,
+      "novel_pass": 0,
+      "hub_pass": 0,
+      "novel_pick": 0,
+      "hub_pick": 0
+    },
+    "evolution": {
+      "passes": 93,
+      "calls": 1152,
+      "failed_checks": 391,
+      "utility": 0.95547763,
+      "best_or_better": 78,
+      "beats_catalogue": 21,
+      "rescues": 1,
+      "novel_pass": 529,
+      "hub_pass": 215,
+      "novel_pick": 35,
+      "hub_pick": 6
+    },
+    "frozen": {
+      "passes": 92,
+      "calls": 1152,
+      "failed_checks": 406,
+      "utility": 0.94141538,
+      "best_or_better": 64,
+      "beats_catalogue": 24,
+      "rescues": 0,
+      "novel_pass": 514,
+      "hub_pass": 115,
+      "novel_pick": 33,
+      "hub_pick": 2
+    },
+    "selector": {
+      "passes": 94,
+      "calls": 976,
+      "failed_checks": 515,
+      "utility": 0.9661352,
+      "best_or_better": 79,
+      "beats_catalogue": 15,
+      "rescues": 1,
+      "novel_pass": 250,
+      "hub_pass": 96,
+      "novel_pick": 21,
+      "hub_pick": 3
+    },
+    "selector-physics": {
+      "delta_pp": [
+        1.06122,
+        -0.3998,
+        3.39982
+      ],
+      "wins": 18,
+      "losses": 6
+    },
+    "evolution-physics": {
+      "delta_pp": [
+        -0.00454,
+        -3.01928,
+        2.95937
+      ],
+      "wins": 25,
+      "losses": 13
+    },
+    "evolution-frozen": {
+      "delta_pp": [
+        1.40622,
+        -1.82799,
+        4.78381
+      ],
+      "wins": 23,
+      "losses": 22
+    }
+  },
+  "3": {
+    "constant": "physics",
+    "choices": {
+      "jepa": 27,
+      "physics": 49,
+      "tree": 10,
+      "evolution": 10
+    },
+    "catalogue_pass": 95,
+    "physics": {
+      "passes": 95,
+      "calls": 868,
+      "failed_checks": 729,
+      "utility": 0.98543135,
+      "best_or_better": 74,
+      "beats_catalogue": 0,
+      "rescues": 0,
+      "novel_pass": 0,
+      "hub_pass": 0,
+      "novel_pick": 0,
+      "hub_pick": 0
+    },
+    "tree": {
+      "passes": 95,
+      "calls": 1131,
+      "failed_checks": 453,
+      "utility": 0.95639467,
+      "best_or_better": 38,
+      "beats_catalogue": 0,
+      "rescues": 0,
+      "novel_pass": 0,
+      "hub_pass": 0,
+      "novel_pick": 0,
+      "hub_pick": 0
+    },
+    "jepa": {
+      "passes": 95,
+      "calls": 923,
+      "failed_checks": 696,
+      "utility": 0.97763214,
+      "best_or_better": 61,
+      "beats_catalogue": 0,
+      "rescues": 0,
+      "novel_pass": 0,
+      "hub_pass": 0,
+      "novel_pick": 0,
+      "hub_pick": 0
+    },
+    "evolution": {
+      "passes": 95,
+      "calls": 1152,
+      "failed_checks": 422,
+      "utility": 0.97776042,
+      "best_or_better": 72,
+      "beats_catalogue": 20,
+      "rescues": 0,
+      "novel_pass": 525,
+      "hub_pass": 193,
+      "novel_pick": 37,
+      "hub_pick": 4
+    },
+    "frozen": {
+      "passes": 95,
+      "calls": 1152,
+      "failed_checks": 468,
+      "utility": 0.97916797,
+      "best_or_better": 59,
+      "beats_catalogue": 18,
+      "rescues": 0,
+      "novel_pass": 477,
+      "hub_pass": 115,
+      "novel_pick": 35,
+      "hub_pick": 1
+    },
+    "selector": {
+      "passes": 95,
+      "calls": 905,
+      "failed_checks": 641,
+      "utility": 0.98463417,
+      "best_or_better": 73,
+      "beats_catalogue": 3,
+      "rescues": 0,
+      "novel_pass": 61,
+      "hub_pass": 21,
+      "novel_pick": 4,
+      "hub_pick": 0
+    },
+    "selector-physics": {
+      "delta_pp": [
+        -0.07972,
+        -0.28124,
+        0.13023
+      ],
+      "wins": 4,
+      "losses": 6
+    },
+    "evolution-physics": {
+      "delta_pp": [
+        -0.76709,
+        -1.46528,
+        -0.15004
+      ],
+      "wins": 21,
+      "losses": 22
+    },
+    "evolution-frozen": {
+      "delta_pp": [
+        -0.14075,
+        -0.73482,
+        0.38285
+      ],
+      "wins": 22,
+      "losses": 22
+    }
+  }
+}
