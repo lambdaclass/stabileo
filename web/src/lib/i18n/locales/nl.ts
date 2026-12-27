@@ -12398,6 +12398,7 @@ const nl: Translations = {
   "ai.err.planarInSpace": "De assistent stelde een 2D-model voor bij een 3D-model; vraag opnieuw, of beschrijf het met alle drie de afmetingen.",
   "ai.err.spaceInPlane": "De assistent stelde een 3D-model voor bij een 2D-model; vraag opnieuw om een model in het vlak.",
   "ai.err.planeNotXY": "Dit 2D-project is in het {plane}-vlak getekend, en de assistent kan het daar nog niet wijzigen. Hij kan er vragen over beantwoorden, of er een nieuw model voor in de plaats bouwen.",
+  "ai.err.modifyNeedsKey": "Wijzigen is niet beschikbaar via deze verbinding. Voeg je eigen AI-sleutel toe of gebruik Stabileo AI.",
   "ai.key.done": "Klaar",
   "ai.key.savedAs": "Sleutel van {provider} opgeslagen (eindigt op {last})",
   "ai.key.privacy": "De sleutel wordt alleen in deze browser opgeslagen. Hij wordt alleen naar {host} gestuurd, nooit naar de servers van Stabileo, en het gebruik wordt in rekening gebracht op je {provider}-account.",

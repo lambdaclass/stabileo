@@ -1,4 +1,5 @@
 import { modelStore } from '../../store/model.svelte';
+import { uiStore } from '../../store/ui.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../../model/physical/types';
 
 export interface BenchNode { x: number; y: number; z: number }
@@ -22,7 +23,9 @@ const plateKey = (id: number) => -id;
 /** The model on the canvas as the bench reads it. Triangular plates take negative ids beside the quads'. */
 export function benchModelFromStore(): BenchModel {
   const nodes = new Map<number, BenchNode>();
-  for (const n of modelStore.nodes.values()) nodes.set(n.id, { x: n.x, y: n.y, z: n.z ?? 0 });
+  // A plane model is drawn x across and y up: read with z up, as a space one, so that one rule says what stands.
+  const plane = !uiStore.is3DWorkspace;
+  for (const n of modelStore.nodes.values()) nodes.set(n.id, plane ? { x: n.x, y: 0, z: n.y } : { x: n.x, y: n.y, z: n.z ?? 0 });
   const elements = [...modelStore.elements.values()].map((e) => ({ id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: e.type }));
   const shells: BenchShell[] = [
     ...[...modelStore.quads.values()].map((q) => ({ id: q.id, nodes: [...q.nodes] })),

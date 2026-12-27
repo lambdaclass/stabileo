@@ -12076,6 +12076,7 @@ const tr: Translations = {
   'ai.err.planarInSpace': "Asistan 3B model yerine 2B model önerdi; yeniden isteyin ya da üç boyutta tarif edin.",
   'ai.err.spaceInPlane': "Asistan 2B model yerine 3B model önerdi; düzlemde bir model için yeniden isteyin.",
   'ai.err.planeNotXY': "Bu 2B proje {plane} düzleminde çizilmiş ve asistan onu orada henüz değiştiremiyor. Hakkında soruları yanıtlayabilir veya yerine yeni bir model kurabilir.",
+  'ai.err.modifyNeedsKey': "Değiştir bu bağlantıda kullanılamıyor. Kendi yapay zekâ anahtarınızı ekleyin veya Stabileo AI kullanın.",
   'ai.key.done': "Tamam",
   'ai.key.savedAs': "{provider} anahtarı kaydedildi (sonu {last})",
   'ai.key.privacy': "Anahtar yalnızca bu tarayıcıda saklanır. Yalnızca {host} adresine gönderilir, Stabileo sunucularına asla gönderilmez; kullanım {provider} hesabınıza faturalanır.",

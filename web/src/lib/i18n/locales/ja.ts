@@ -12112,6 +12112,7 @@ const ja: Translations = {
   'ai.err.planarInSpace': "アシスタントが 3D のモデルに対して 2D のモデルを提案しました。もう一度依頼するか、3 方向の寸法をすべて指定して説明してください。",
   'ai.err.spaceInPlane': "アシスタントが 2D のモデルに対して 3D のモデルを提案しました。平面内のモデルをもう一度依頼してください。",
   'ai.err.planeNotXY': "この 2D プロジェクトは {plane} 平面で作図されており、アシスタントはまだそこでは変更できません。内容についての質問に答えるか、代わりに新しいモデルを作成できます。",
+  'ai.err.modifyNeedsKey': "この接続では「変更」を利用できません。ご自身の AI キーを追加するか、Stabileo AI をご利用ください。",
   'ai.key.done': "完了",
   'ai.key.savedAs': "{provider} のキーを保存しました (末尾 {last})",
   'ai.key.privacy': "キーはこのブラウザーにのみ保存されます。送信先は {host} だけで、Stabileo のサーバーには送信されません。利用料金は {provider} のアカウントに請求されます。",

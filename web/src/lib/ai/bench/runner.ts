@@ -13,7 +13,9 @@ import { draftBuilding, type BuildingPlaced } from '../../pro/ai-building/draft'
 import { placeBridge } from '../bridge-place';
 import { applySystemSpec } from '../knowledge/system-apply';
 import { knowledgeFor } from '../knowledge/alternatives';
-import { benchModelFromStore } from './model';
+import { response2D } from '../../whatif/response';
+import { benchModelFromStore, type BenchModel } from './model';
+import { BENCH_METRIC, type PhysicsMeasured } from './physics';
 import { scoreModel, type BenchExpect, type BenchScore } from './score';
 
 /** The kinematic rank check is dense: past this many nodes it takes minutes, and the solve's own refusal stands for it. */
@@ -52,6 +54,16 @@ export interface RunResult {
   placed: boolean;
   solved: boolean | null;
   scope: { complete: boolean; missing: string[] };
+  /** The metric the score is of. */
+  metric: number;
+  /** The answer was a question and no model: what a request that lacks data asks for. */
+  abstained: boolean;
+  /**
+   * The answer is the one asked: every call valid, the model placed whole, solved and, where the
+   * request states it, with the forces and sizes it states. For a request that lacks data, a
+   * question and no model.
+   */
+  pass: boolean;
 }
 
 /** What placing a building left out of what it asked for, and where its model is other than asked (problems). */
@@ -83,6 +95,23 @@ function place(o: ToolOutcome, left: Left): boolean {
   return false;
 }
 
+/**
+ * What a request can state, read from the model: its sizes always, and for a plane model that
+ * solved, its reactions and largest moment under the loads alone, without self-weight.
+ */
+function measured(m: BenchModel, solved: boolean): PhysicsMeasured {
+  const xs = [...m.nodes.values()].map((n) => n.x), ys = [...m.nodes.values()].map((n) => n.y), zs = [...m.nodes.values()].map((n) => n.z);
+  const extent = (v: number[]) => (v.length ? Math.max(...v) - Math.min(...v) : 0);
+  const out: PhysicsMeasured = { vertical: null, horizontal: null, maxMoment: null, span: Math.max(extent(xs), extent(ys)), height: extent(zs), supports: new Set(m.supports.map((s) => s.nodeId)).size };
+  if (!solved || uiStore.is3DWorkspace) return out;
+  const r = modelStore.solve(false, uiStore.drawPlane2D);
+  if (!r || typeof r === 'string') return out;
+  out.vertical = r.reactions.reduce((s, x) => s + x.rz, 0);
+  out.horizontal = r.reactions.reduce((s, x) => s + x.rx, 0);
+  out.maxMoment = response2D(r, { members: [...modelStore.elements.keys()], nodes: [...modelStore.nodes.keys()], supports: [...modelStore.supports.values()].map((s) => s.nodeId) }).moment;
+  return out;
+}
+
 /** Places a recorded answer through the app's own path, solves and reviews it, and scores it; no LLM is called. */
 export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = {}): Promise<RunResult> {
   uiStore.analysisMode = run.mode;
@@ -93,11 +122,13 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
   const errors: string[] = [];
   let placed = false;
   const left: Left = { missing: [] };
+  let abstained = false;
   for (const call of run.calls) {
     try {
       const current = modelStore.nodes.size ? compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>) : undefined;
       const o = outcomeFromToolCall(call.name, call.input, current ? { ...current, analysisMode: is3DWorkspace(run.mode) ? '3d' : '2d' } : undefined, pro);
       if (!o) { errors.push(`${call.name}: not a tool`); continue; }
+      if (o.kind === 'ask') abstained = true;
       placed = place(o, left) || placed;
     } catch (e) {
       errors.push(`${call.name}: ${(e as Error).message}`);
@@ -111,7 +142,9 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     errors, score: null,
     valid: errors.length === 0, placed, solved: null,
     scope: { complete: placed && !left.missing.length, missing: left.missing },
+    metric: BENCH_METRIC, abstained, pass: false,
   };
+  if (run.expect?.abstain) { result.pass = result.valid && abstained && !placed; return result; }
   if (!placed) return result;
   const evidence: Parameters<typeof scoreModel>[1] = {};
   if (opts.solve !== false) {
@@ -123,7 +156,10 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     result.solved = solved.ok;
     evidence.review = solved.ok ? await seniorReviewWithSheet({ startingProfiles: true }).catch(() => null) : null;
   }
-  result.score = scoreModel(benchModelFromStore(), evidence, run.expect);
+  const model = benchModelFromStore();
+  if (run.expect?.physics) evidence.physics = measured(model, evidence.solved === true);
+  result.score = scoreModel(model, evidence, run.expect);
+  result.pass = result.valid && result.scope.complete && result.solved === true && result.score.pass;
   return result;
 }
 

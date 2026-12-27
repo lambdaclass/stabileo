@@ -12111,6 +12111,7 @@ const ko: Translations = {
   'ai.err.planarInSpace': "어시스턴트가 3D 모델 대신 2D 모델을 제안했습니다. 다시 요청하거나 세 방향 치수를 모두 설명하십시오.",
   'ai.err.spaceInPlane': "어시스턴트가 2D 모델 대신 3D 모델을 제안했습니다. 평면 모델로 다시 요청하십시오.",
   'ai.err.planeNotXY': "이 2D 프로젝트는 {plane} 평면에 그려져 있어 어시스턴트가 아직 그 평면에서는 수정할 수 없습니다. 프로젝트에 대해 답하거나 그 자리에 새 모델을 만들 수 있습니다.",
+  'ai.err.modifyNeedsKey': "이 연결에서는 수정 모드를 사용할 수 없습니다. 직접 AI 키를 추가하거나 Stabileo AI를 사용하세요.",
   'ai.key.done': "완료",
   'ai.key.savedAs': "{provider} 키를 저장했습니다 (끝자리 {last})",
   'ai.key.privacy': "키는 이 브라우저에만 저장됩니다. {host}으로만 전송되며 Stabileo 서버로는 전송되지 않고, 사용료는 사용자의 {provider} 계정에 청구됩니다.",

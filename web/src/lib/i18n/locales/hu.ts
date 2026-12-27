@@ -11710,6 +11710,7 @@ const hu: Translations = {
   "ai.err.planarInSpace": "Az asszisztens 2D modellt javasolt egy 3D helyett; kérdezzen újra, vagy írja le mindhárom méretével.",
   "ai.err.spaceInPlane": "Az asszisztens 3D modellt javasolt egy 2D helyett; kérjen újra síkbeli modellt.",
   "ai.err.planeNotXY": "Ez a 2D projekt a(z) {plane} síkban készült, és az asszisztens ott még nem tudja módosítani. Válaszolni tud róla, vagy új modellt épít a helyére.",
+  "ai.err.modifyNeedsKey": "A Módosítás ezen a kapcsolaton nem érhető el. Adja meg saját MI-kulcsát, vagy használja a Stabileo AI-t.",
   "ai.key.done": "Kész",
   "ai.key.savedAs": "{provider} kulcs mentve (vége: {last})",
   "ai.key.privacy": "A kulcs csak ebben a böngészőben van tárolva. Csak ide küldjük: {host}, a Stabileo szervereire soha, és a használatot az Ön {provider} fiókjára számlázzák.",

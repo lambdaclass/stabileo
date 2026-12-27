@@ -12068,6 +12068,7 @@ const de: Translations = {
   'ai.err.planarInSpace': "Der Assistent hat für ein 3D-Modell ein 2D-Modell vorgeschlagen; fragen Sie erneut oder beschreiben Sie es in allen drei Dimensionen.",
   'ai.err.spaceInPlane': "Der Assistent hat für ein 2D-Modell ein 3D-Modell vorgeschlagen; fragen Sie erneut nach einem ebenen Modell.",
   'ai.err.planeNotXY': "Dieses 2D-Projekt ist in der {plane}-Ebene gezeichnet, und der Assistent kann es dort noch nicht ändern. Er kann Fragen dazu beantworten oder an seiner Stelle ein neues Modell erstellen.",
+  'ai.err.modifyNeedsKey': "Ändern ist über diese Verbindung nicht verfügbar. Fügen Sie Ihren eigenen KI-Schlüssel hinzu oder verwenden Sie Stabileo AI.",
   'ai.key.done': "Fertig",
   'ai.key.savedAs': "Schlüssel für {provider} gespeichert (endet auf {last})",
   'ai.key.privacy': "Der Schlüssel wird nur in diesem Browser gespeichert. Er wird nur an {host} gesendet, nie an Server von Stabileo, und die Nutzung wird Ihrem {provider}-Konto berechnet.",

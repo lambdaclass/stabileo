@@ -1,5 +1,6 @@
 import type { BenchModel } from './model';
 import { buildingCriteria, LONG_SPAN_M, REFERENCE_SPAN_M, type BuildingCriteria } from './criteria';
+import { BENCH_METRIC, FAILED_CAP, PASS_MARK, physicsChecks, type PhysicsExpect, type PhysicsMeasured } from './physics';
 
 /** What was asked, as far as the bench can hold an answer to it. */
 export interface BenchExpect {
@@ -8,6 +9,10 @@ export interface BenchExpect {
   lift?: boolean;
   /** Storeys above the foundation. */
   storeys?: number;
+  /** What the request states that statics can check. */
+  physics?: PhysicsExpect;
+  /** The request lacks what a model needs: the answer asked for is a question, and no model. */
+  abstain?: boolean;
 }
 
 /** What the app found running the draft: the solve, the kinematic check and the senior review. */
@@ -15,20 +20,28 @@ export interface BenchEvidence {
   solved?: boolean;
   mechanismModes?: number | null;
   review?: { items: ReadonlyArray<{ key: string; status: 'fail' | 'warn' | 'pending' | 'info' | 'ok' }> } | null;
+  /** The quantities a request can state, as the solved model has them. */
+  physics?: PhysicsMeasured | null;
 }
 
 export interface BenchPart { score: number; weight: number; findings: string[] }
 export interface BenchScore {
-  /** 0 to 100, the parts weighed; a part that does not apply weighs nothing. */
+  /** The metric it was scored by: scores of different ones are not compared. */
+  metric: number;
+  /** 0 to 100, the parts weighed; a part that does not apply weighs nothing. Never over `FAILED_CAP` with a gate failed. */
   total: number;
-  parts: Record<'completeness' | 'loadPath' | 'stability' | 'criteria' | 'checks', BenchPart>;
+  /** Nothing asked failed, the model is solved, and the total reaches the pass mark. */
+  pass: boolean;
+  /** Why it cannot pass whatever its parts add up to: an empty model, one that does not solve, or one that is not what was asked. */
+  gates: string[];
+  parts: Record<'completeness' | 'loadPath' | 'stability' | 'criteria' | 'checks' | 'physics', BenchPart>;
   metrics: {
     nodes: number; members: number; shells: number; supports: number; loads: number;
     criteria: BuildingCriteria | null;
   };
 }
 
-const WEIGHTS = { completeness: 25, loadPath: 20, stability: 20, criteria: 20, checks: 15 } as const;
+const WEIGHTS = { completeness: 25, loadPath: 20, stability: 20, criteria: 20, checks: 15, physics: 30 } as const;
 
 function part(weight: number, checks: Array<[boolean, string]>): BenchPart {
   if (!checks.length) return { score: 1, weight: 0, findings: [] };
@@ -68,12 +81,18 @@ export function scoreModel(m: BenchModel, evidence: BenchEvidence = {}, expect: 
     return L > 0 && dz > 0.1 * L && dz < 0.95 * L;
   });
   const fixedBases = m.supports.some((s) => s.type === 'fixed' || s.type === 'fixed3d');
-  const lateral = inclined || m.groups.some((g) => g.kind === 'brace' || g.kind === 'wall') || (fixedBases && m.elements.some((e) => e.type === 'frame'));
+  const pinnedBases = m.supports.filter((s) => s.type === 'pinned' || s.type === 'pinned3d').length;
+  const lateral = inclined || m.groups.some((g) => g.kind === 'brace' || g.kind === 'wall') || ((fixedBases || pinnedBases >= 2) && m.elements.some((e) => e.type === 'frame'));
+  // A beam on its supports has nothing that stands up to brace.
+  const stands = building || m.elements.some((e) => {
+    const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
+    return !!a && !!b && Math.abs(b.z - a.z) > 0.5 * Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  });
 
   const completeness = part(WEIGHTS.completeness, [
     [m.supports.length > 0, 'no supports'],
     [m.loadCount > 0, 'no loads'],
-    [lateral, 'nothing takes lateral load: no bracing, walls or fixed frames'],
+    ...(stands ? [[lateral, 'nothing takes lateral load: no bracing, walls or fixed frames'] as [boolean, string]] : []),
     ...(c ? [
       [c.slabs > 0, 'no slabs'] as [boolean, string],
       [c.roofCoverage === null || c.roofCoverage >= 0.9, `roof not closed: ${Math.round((c.roofCoverage ?? 0) * 100)} % of the floor below covered`] as [boolean, string],
@@ -109,11 +128,22 @@ export function scoreModel(m: BenchModel, evidence: BenchEvidence = {}, expect: 
   const statuses = evidence.review?.items.filter((i) => !i.key.startsWith('sanity-')) ?? [];
   const checks = part(WEIGHTS.checks, statuses.filter((i) => i.status !== 'info').map((i) => [i.status === 'ok', `${i.key}: ${i.status}`] as [boolean, string]));
 
-  const parts = { completeness, loadPath, stability, criteria, checks };
+  const asked = expect.physics && Object.keys(expect.physics).some((k) => k !== 'tolerance') ? physicsChecks(expect.physics, evidence.physics) : [];
+  const physics = part(WEIGHTS.physics, asked);
+
+  const empty = m.nodes.size === 0 || m.elements.length + m.shells.length === 0;
+  const gates = [
+    ...(empty ? ['the model is empty'] : []),
+    ...(evidence.solved === false ? ['the model does not solve'] : []),
+    ...(evidence.mechanismModes ? [`${evidence.mechanismModes} mechanism modes`] : []),
+    ...physics.findings.map((f) => `not as asked: ${f}`),
+  ];
+  const parts = { completeness, loadPath, stability, criteria, checks, physics };
   const weight = Object.values(parts).reduce((s, p) => s + p.weight, 0);
-  const total = weight ? Math.round((Object.values(parts).reduce((s, p) => s + p.score * p.weight, 0) / weight) * 1000) / 10 : 0;
+  const weighed = weight && !empty ? Math.round((Object.values(parts).reduce((s, p) => s + p.score * p.weight, 0) / weight) * 1000) / 10 : 0;
+  const total = gates.length ? Math.min(weighed, FAILED_CAP) : weighed;
   return {
-    total, parts,
+    metric: BENCH_METRIC, total, pass: gates.length === 0 && evidence.solved === true && total >= PASS_MARK, gates, parts,
     metrics: { nodes: m.nodes.size, members: m.elements.length, shells: m.shells.length, supports: m.supports.length, loads: m.loadCount, criteria: c },
   };
 }

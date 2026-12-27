@@ -7,6 +7,7 @@ import type { AiProviderId } from '../../keys.svelte';
 import type { ConversationMessage } from '../../client';
 import { runRecorded, summarizeRuns, type RecordedCall, type RecordedRun, type RunResult } from '../runner';
 import type { BenchExpect } from '../score';
+import { BENCH_METRIC } from '../physics';
 
 /**
  * The AI as the person meets it, measured: each brief goes to a real model through the app's own
@@ -59,21 +60,22 @@ describe('the AI on a real model, scored by the bench', () => {
   const results: RunResult[] = [];
 
   afterAll(() => {
-    const summary = { at: new Date().toISOString(), provider: PROVIDER, model: process.env.AI_EVAL_MODEL ?? null, variants: summarizeRuns(results), runs: results.map((r) => ({ id: r.id, score: r.score?.total ?? null, errors: r.errors, calls: r.calls, inputTokens: r.inputTokens, outputTokens: r.outputTokens })) };
+    const summary = { at: new Date().toISOString(), provider: PROVIDER, model: process.env.AI_EVAL_MODEL ?? null, variants: summarizeRuns(results), metric: BENCH_METRIC, runs: results.map((r) => ({ id: r.id, pass: r.pass, score: r.score?.total ?? null, gates: r.score?.gates ?? [], errors: r.errors, calls: r.calls, inputTokens: r.inputTokens, outputTokens: r.outputTokens })) };
     if (OUT) writeFileSync(join(OUT, 'summary.json'), `${JSON.stringify(summary, null, 1)}\n`);
     console.log(JSON.stringify(summary.runs, null, 1));
   });
 
   for (const brief of BRIEFS) {
-    it(`${brief.id}: answers with a model that places, solves and scores at least ${brief.minScore}`, async () => {
+    it(`${brief.id}: ${brief.expect?.abstain ? 'asks, and places no model' : `answers with a model that places, solves, is what was asked and scores at least ${brief.minScore}`}`, async () => {
       expect(KEY, 'AI_EVAL_KEY names the key the eval spends').not.toBe('');
       const run = await answer(brief);
       if (OUT) { mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, `${brief.id}.json`), `${JSON.stringify(run, null, 1)}\n`); }
       const result = await runRecorded(run);
       results.push(result);
-      expect(run.calls.length, 'the model placed something').toBeGreaterThan(0);
+      expect(run.calls.length, 'the model answered with a tool').toBeGreaterThan(0);
       expect(result.errors).toEqual([]);
-      expect(result.score?.total ?? 0).toBeGreaterThanOrEqual(brief.minScore);
+      expect(result.pass, `not the answer asked: ${[...(result.score?.gates ?? []), ...result.scope.missing].join('; ') || (brief.expect?.abstain ? 'a model where a question was due' : 'not solved or under the pass mark')}`).toBe(true);
+      if (!brief.expect?.abstain) expect(result.score?.total ?? 0).toBeGreaterThanOrEqual(brief.minScore);
     }, 600_000);
   }
 });

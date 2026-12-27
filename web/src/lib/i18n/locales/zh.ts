@@ -12887,6 +12887,7 @@ const zh: Translations = {
   "ai.err.planarInSpace": "助手为 3D 模型提出了 2D 模型；请重新提问，或同时给出三个维度来描述。",
   "ai.err.spaceInPlane": "助手为 2D 模型提出了 3D 模型；请重新要求一个平面内的模型。",
   "ai.err.planeNotXY": "此二维项目绘制在 {plane} 平面内，助手暂时无法在该平面内修改它。助手可以回答有关它的问题，或在其位置建立新模型。",
+  "ai.err.modifyNeedsKey": "此连接不支持“修改”。请添加您自己的 AI 密钥或使用 Stabileo AI。",
   "ai.key.done": "完成",
   "ai.key.savedAs": "已保存 {provider} 密钥（末尾为 {last}）",
   "ai.key.privacy": "密钥仅存储在此浏览器中。它只会发送到 {host}，绝不会发送到 Stabileo 服务器，使用费用计入您的 {provider} 账户。",
