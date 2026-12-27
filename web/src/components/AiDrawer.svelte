@@ -89,6 +89,7 @@
   import { findingLine } from '../lib/ai/feedback';
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
   import { viewedResults } from '../lib/ai/results-view';
+  import { checkedLoad, interpretedLoad, solvedLoad } from '../lib/ai/interpreted-load';
   import AiReadFrom from './ai/AiReadFrom.svelte';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
   import { AiToolCallError } from '../lib/ai/capabilities/limits';
@@ -926,6 +927,9 @@
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
+    // What the tool was told to load against what the model solves: said only for a tool whose values give a total.
+    const load = results && !is3D ? checkedLoad(interpretedLoad(drafted?.call), solvedLoad()) : null;
+    if (load) chat.messages.push({ role: 'system', tone: load.agrees ? 'info' : 'warning', text: load.text, check: 'load' });
     scrollChatToBottom();
   }
 
@@ -1312,7 +1316,7 @@
         {#each chat.messages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
             {#if msg.role === 'system'}
-              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid="ai-status">
+              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid={msg.check === 'load' ? 'ai-load-check' : 'ai-status'}>
                 <span class="status-icon" aria-hidden="true">{msg.tone === 'success' ? '✓' : msg.tone === 'warning' || msg.tone === 'error' ? '!' : 'i'}</span>
                 <span class="status-body">
                   <span class="chat-text">{msg.text}</span>
