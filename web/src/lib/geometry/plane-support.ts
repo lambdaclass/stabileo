@@ -5,9 +5,9 @@ export type PlaneSupportKind = 'fixed' | 'pinned' | 'rollerX' | 'rollerY';
 type Dof = 'tx' | 'ty' | 'tz' | 'rx' | 'ry' | 'rz';
 type Held = Partial<Record<Dof, boolean>>;
 
-const CARRIED = ['kx', 'ky', 'kz', 'krx', 'kry', 'krz', 'dx', 'dy', 'dz', 'drx', 'dry', 'drz'] as const;
+const SPRINGS = ['kx', 'ky', 'kz', 'krx', 'kry', 'krz'] as const;
 
-export interface SpaceSupport extends Partial<Record<(typeof CARRIED)[number], number>> {
+export interface SpaceSupport extends Partial<Record<(typeof SPRINGS)[number], number>> {
   type: string;
   dofRestraints?: Held;
   dofFrame?: string;
@@ -36,8 +36,9 @@ const IN_PLANE: Readonly<Record<DrawPlane, readonly [across: Dof, up: Dof, turn:
 /**
  * What a space support holds in a drawing plane: the plane support it comes to, 'none' when it
  * holds nothing there, and null when no plane support says it (restraints in member axes, a
- * rotation held without both translations, or restraints of its own with a spring or a
- * settlement). Undefined for a support that is not a space one. Reading one by its name alone
+ * rotation held without both translations, or restraints of its own with a spring). A
+ * settlement goes with the support, as it does for a named one. Undefined for a support that is
+ * not a space one. Reading one by its name alone
  * holds what it does not: a brace across the plane becomes a pin.
  */
 export function spaceSupportInPlane(plane: DrawPlane, s: SpaceSupport): PlaneSupportKind | 'none' | null | undefined {
@@ -45,7 +46,7 @@ export function spaceSupportInPlane(plane: DrawPlane, s: SpaceSupport): PlaneSup
   if (!own && !(s.type in SPACE_SUPPORT_HOLDS)) return undefined;
   if (s.dofFrame === 'local' || s.dofLocalElementId !== undefined) return null;
   const held = s.dofRestraints ?? SPACE_SUPPORT_HOLDS[s.type];
-  if (!held || (own && CARRIED.some((field) => (s[field] ?? 0) !== 0))) return null;
+  if (!held || (own && SPRINGS.some((field) => (s[field] ?? 0) !== 0))) return null;
   const [across, up, turn] = IN_PLANE[plane].map((dof) => held[dof] === true);
   if (turn) return across && up ? 'fixed' : null;
   return across && up ? 'pinned' : up ? 'rollerX' : across ? 'rollerY' : 'none';

@@ -4,7 +4,7 @@ import { historyStore, type ModelSnapshot } from '../history.svelte';
 import { projectOnto, resetSwitchBackup } from '../switch-2d';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { supportDofs3D } from '../../engine/support-dofs-3d';
-import { SPACE_SUPPORT_HOLDS, spaceSupportInPlane } from '../../geometry/plane-support';
+import { asPlaneSupport, SPACE_SUPPORT_HOLDS, spaceSupportInPlane } from '../../geometry/plane-support';
 import { assessProject } from '../../provenance/applicability';
 import { outcomeFromToolCall } from '../../ai/capabilities/build-model';
 import { placeGenerated } from '../../ai/generated-place';
@@ -39,10 +39,14 @@ describe('what a space support holds in a drawing plane', () => {
     ['restraints in member axes', own({ ...held(true, true, true), dofFrame: 'local' })],
     ['a roller along a member', { type: 'rollerXY', dofLocalElementId: 4 }],
     ['its own restraints and a spring', own(held(true, true, true), { ky: 1000 })],
-    ['its own restraints and a settlement', own(held(true, true, true), { dz: -0.01 })],
     ['its own restraints, none written', { type: 'custom3d' }],
   ] as const)('%s has no 2D support that says it', (_what, support) => {
     expect(spaceSupportInPlane('xz', support)).toBeNull();
+  });
+
+  it('a settlement goes with the support it is read as, as it does for a named one', () => {
+    expect(spaceSupportInPlane('xz', own(held(true, true, true), { dz: -0.01 }))).toBe('pinned');
+    expect(asPlaneSupport(own(held(true, true, true), { dz: -0.01 }), 'pinned')).toEqual({ type: 'pinned', dz: -0.01 });
   });
 
   it.each(['pinned', 'rollerX', 'fixed', 'spring', 'spring3d'])('a %s support is not read here', (type) => {
