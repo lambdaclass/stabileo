@@ -48,6 +48,7 @@ test('the workbook leads from the index to an exercise and to its empty project 
 
 test('help and the tutorials lead to the workbook and the user guide @smoke', async ({ page }) => {
   await quiet(page, 'es');
+  await page.addInitScript(() => localStorage.setItem('stabileo-start-card', 'on'));
   await page.goto('/app/basic?e2e=1');
   await expect(page.getByTestId('start-exercises')).toHaveAttribute('href', '/es/learn/');
   await expect(page.getByTestId('start-user-guide')).toHaveAttribute('href', /docs\/guide\/es\/README\.md$/);
