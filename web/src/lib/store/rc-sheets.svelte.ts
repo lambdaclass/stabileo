@@ -222,6 +222,7 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   bangladesh: 'bnbc2020-concrete',
   pakistan: 'aci318-19',
   chile: 'ds60-2011',
+  bolivia: 'aci318-19',
 };
 const FROM_PROJECT: Record<string, SheetCode> = { aci318: 'aci318-19', ec2: 'en1992-1-1', 'ec2-uk': 'bs-en1992-1-1' };
 

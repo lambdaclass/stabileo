@@ -73,6 +73,10 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('CL')).toMatchObject({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', thermal: null, concrete: 'ds60-2011', steel: 'nch427-2016' });
   });
 
+  it('Bolivia: the NB for the loads, wind and combinations and the NBDS for the earthquake, ACI 318 and AISC 360 for design', () => {
+    expect(ids('BO')).toMatchObject({ basis: 'nb1225002-basis', loads: 'nb1225002-loads', wind: 'nb1225003-wind', snow: null, seismic: 'nbds2023-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  });
+
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
     for (const c of ['JP', 'CN', 'ZA', 'NG']) {
       expect(jurisdictionOfCountry(c).id).toBe('US');
@@ -97,6 +101,7 @@ describe('a new project starts from the codes of its country', () => {
       'BD',
       'PK',
       'CL',
+      'BO',
     ]) {
       const reg = regulationsForCountry(c);
       expect(validateStack(reg).ok, c).toBe(true);

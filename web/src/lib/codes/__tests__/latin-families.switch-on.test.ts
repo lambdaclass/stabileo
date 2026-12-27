@@ -14,12 +14,12 @@ import type { CombinationCode } from '../families/load-codes';
 import { teAllAt } from '../../i18n/engine-text';
 import { frame, planInput, SEISMIC_ON, lateral } from './family-plan-helpers';
 
-type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia' | 'peru' | 'chile';
-const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia', 'peru', 'chile'];
+type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia' | 'peru' | 'chile' | 'bolivia';
+const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia', 'peru', 'chile', 'bolivia'];
 type Combining = Family | 'india' | 'bangladesh' | 'pakistan';
 const COMBINING: readonly Combining[] = [...FAMILIES, 'india', 'bangladesh', 'pakistan'];
-const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'], peru: ['L', 'Lr', 'S', 'R', 'W', 'E'], bangladesh: ['L', 'Lr', 'R', 'W', 'E'], pakistan: ['L', 'Lr', 'S', 'R', 'W', 'E'], chile: ['L', 'Lr', 'S', 'R', 'W', 'E'] };
-const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'], peru: ['F', 'H', 'T'], bangladesh: ['F', 'H', 'T', 'S'], pakistan: ['F', 'H', 'T'], chile: ['F', 'H', 'T'] };
+const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'], peru: ['L', 'Lr', 'S', 'R', 'W', 'E'], bangladesh: ['L', 'Lr', 'R', 'W', 'E'], pakistan: ['L', 'Lr', 'S', 'R', 'W', 'E'], chile: ['L', 'Lr', 'S', 'R', 'W', 'E'], bolivia: ['L', 'Lr', 'S', 'R', 'W', 'E'] };
+const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'], peru: ['F', 'H', 'T'], bangladesh: ['F', 'H', 'T', 'S'], pakistan: ['F', 'H', 'T'], chile: ['F', 'H', 'T'], bolivia: ['F', 'H', 'T'] };
 const INPUTS: Record<Family, NonNullable<LoadPlanInput['codeInputs']>> = {
   ecuador: { 'nec15-wind': { speed: 30, exposure: 'B' }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } },
   brazil: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } },
@@ -27,6 +27,7 @@ const INPUTS: Record<Family, NonNullable<LoadPlanInput['codeInputs']>> = {
   colombia: { 'nsr10-wind': { region: 3, exposure: 'B' }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } },
   peru: { 'e020-wind': { speedKmh: 100 }, 'e030-seismic': { zone: 4, soil: 'S2' } },
   chile: { 'nch432-wind': { latitudeS: 33.45, altitudeM: 570, exposure: 'B', caseSet: 'case1' }, 'nch433-seismic': { comuna: 'Metropolitana de Santiago/Santiago', site: 'D', tx: 0.5, ty: 0.7 } },
+  bolivia: { 'nb1225003-wind': { windCity: 'Cochabamba', exposure: 'B', caseSet: 'case1' }, 'nbds2023-seismic': { nbdsTown: 'Cochabamba/Cochabamba', soil: 'S3' } },
 };
 const WIND = (x: boolean, y: boolean) => ({ enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x, y } }) as LoadPlanInput['wind'];
 
@@ -90,8 +91,8 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
   it.each([1, 3, 6])('%s storeys: the two senses of each wind direction are opposite', (storeys) => {
     const p = plan(storeys);
     const wind = p.cases.map((c, i) => ({ c, i })).filter(({ c }) => c.type === 'W');
-    // NCh 432 has three pressure cases for each sense.
-    expect(wind).toHaveLength(family === 'chile' ? 12 : 4);
+    // NCh 432 and APNB 1225003 have three pressure cases for each sense.
+    expect(wind).toHaveLength(family === 'chile' || family === 'bolivia' ? 12 : 4);
     for (const axis of ['x', 'y'] as const) {
       const sums = wind.map(({ i }) => lateral(p, i, axis)).sort((a, b) => a - b);
       expect(sums.at(-1)).toBeGreaterThan(0);
@@ -115,7 +116,7 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
     const messages: EngineMessage[] = [...p.derivation, ...p.assumptions, ...p.unsupportedKeys, ...p.blockedKeys, ...p.combinations.flatMap((c) => c.notes ?? [])];
     for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh']) {
       const text = teAllAt(messages, locale).join('\n');
-      expect(text, locale).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|cl)\.|\{[a-zA-Z]+\}/);
+      expect(text, locale).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|cl|bo)\.|\{[a-zA-Z]+\}/);
     }
   });
 });

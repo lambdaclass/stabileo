@@ -32,6 +32,9 @@ import ClBasisInput from '../chile/ClBasisInput.svelte';
 import ClWindInput from '../chile/ClWindInput.svelte';
 import ClSnowInput from '../chile/ClSnowInput.svelte';
 import ClSeismicInput from '../chile/ClSeismicInput.svelte';
+import BoBasisInput from '../bolivia/BoBasisInput.svelte';
+import BoWindInput from '../bolivia/BoWindInput.svelte';
+import BoSeismicInput from '../bolivia/BoSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
@@ -66,6 +69,9 @@ const PANELS: Array<[string, any, unknown]> = [
   ['NCh wind', ClWindInput, { latitudeS: 39.8, altitudeM: 1200, exposure: 'D', useKe: true }],
   ['NCh snow', ClSnowInput, { latitudeS: 34.5, altitudeM: 2800, roof: 'curved', slippery: true }],
   ['NCh seismic', ClSeismicInput, { comuna: 'Biobío/Concepción', site: 'E', system: 'steelScbf', systemY: 'coldFormedS240', tx: 0.4 }],
+  ['NB basis', BoBasisInput, { category: 'III' }],
+  ['NB wind', BoWindInput, { windCity: 'Santa Cruz', exposure: 'D', kzt: 1.2, enclosure: 'partiallyEnclosed' }],
+  ['NBDS seismic', BoSeismicInput, { nbdsTown: 'Potosí/Potosí', soil: 'S4', system: 'steelScbf', systemY: 'rcLimitedWalls', structure: 'other', regular: false, topography: 1.2 }],
   ['BNBC seismic', BdSeismicInput, { location: 'Sylhet', site: 'SE', system: 'D3', systemY: 'C1', structure: 'steelFrames', damping: 3 }],
 ];
 
@@ -74,7 +80,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk|cl)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk|cl|bo)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -319,5 +325,30 @@ describe('NCh panels', () => {
     expect(codeInputStatus('wind', { place: 'easterIsland' })).toEqual({ symbol: 'V', value: 32, kind: 'speed' });
     expect(codeInputStatus('seismic', { comuna: 'Metropolitana de Santiago/Santiago' })).toMatchObject({ value: 0.3 });
     expect(codeInputStatus('seismic', { nchZone: 1 })).toMatchObject({ value: 0.2 });
+  });
+});
+
+describe('NB panels', () => {
+  it('the city gives V and the bands of qz; without it the panel asks for one', () => {
+    setLocale('en');
+    const wind = render(BoWindInput, { props: { value: { windCity: 'Cochabamba' }, onchange } }).body;
+    expect(wind).toContain('value="44.3"');
+    expect(wind).toMatch(/>10<\/td><td[^>]*>1\.02\d<\/td>/);
+    const empty = render(BoWindInput, { props: { value: {}, onchange } }).body;
+    expect(empty).toContain('bo-wind-missing');
+    expect(empty).not.toContain('bo-wind-bands');
+  });
+  it('department and town give S₀, the soil its Fa and Fv, and the type Ie', () => {
+    setLocale('en');
+    const body = (value: object, codeInputs = {}) => render(BoSeismicInput, { props: { value, onchange, codeInputs } }).body;
+    expect(body({ s0: 0.2, soil: 'S3' }, { 'nb1225002-basis': { category: 'IV' } })).toContain('Fa = 1.20, Fv = 1.92, Ts = 0.80 s: plateau of 0.600 g; Ie = 1.5, seismic design category D.');
+    expect(body({ nbdsTown: 'Cochabamba/Cochabamba' })).toContain('bo-seismic-preview');
+    expect(body({})).toContain('bo-seismic-missing');
+    expect(body({ s0: 0.2, soil: 'S5' })).not.toContain('bo-seismic-preview');
+  });
+  it('the section list reads V of the city and S₀ of the town', () => {
+    expect(codeInputStatus('wind', { windCity: 'Trinidad' })).toEqual({ symbol: 'V', value: 40, kind: 'speed' });
+    expect(codeInputStatus('seismic', { nbdsTown: 'Cochabamba/Cochabamba' })).toMatchObject({ symbol: 'S0' });
+    expect(codeInputStatus('seismic', { s0: 0.15 })).toMatchObject({ symbol: 'S0', value: 0.15 });
   });
 });

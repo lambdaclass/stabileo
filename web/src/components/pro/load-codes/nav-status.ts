@@ -15,6 +15,8 @@ import { basicSpeed as clSpeed } from '../../../lib/codes/chile/nch432-wind';
 import { CL_ADAPTER, windInputOf as clWindInput, type ClWindInput } from '../../../lib/codes/chile/inputs';
 import { ZONE_A0 } from '../../../lib/codes/chile/nch433-spectrum';
 import { comuna } from '../../../lib/codes/chile/nch433-comunas';
+import { basicSpeed as boSpeed } from '../../../lib/codes/bolivia/nb-wind';
+import { townOf as boTown } from '../../../lib/codes/bolivia/nbds-towns';
 
 /**
  * The one value the load dialog's section list shows beside wind and seismic for a code with its
@@ -26,6 +28,7 @@ const WIND: readonly Reading[] = [
   { symbol: 'V', field: 'location', kind: 'speed', read: (rec) => bdPlace(typeof rec.location === 'string' ? rec.location : undefined)?.v },
   { symbol: 'V', field: 'speedRegion', kind: 'speed', read: (rec) => (rec.speedRegion === 'interior' || rec.speedRegion === 'coast' ? pkSpeed({ speedRegion: rec.speedRegion })?.v : undefined) },
   { symbol: 'V', field: 'latitudeS', kind: 'speed', read: (rec, all) => clSpeed(rec === all[CL_ADAPTER.wind] ? clWindInput({ codeInputs: all }) : (rec as ClWindInput))?.v },
+  { symbol: 'V', field: 'windCity', kind: 'speed', read: (rec) => (typeof rec.windCity === 'string' ? boSpeed({ windCity: rec.windCity }) : undefined) },
   { symbol: 'vb,0', field: 'vb0', kind: 'speed' },
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },
@@ -43,6 +46,8 @@ const SEISMIC: readonly Reading[] = [
   { symbol: 'Z', field: 'bnbcZone', kind: 'plain', read: (rec) => (rec.location === undefined && Object.hasOwn(BD_ZONE_Z, String(rec.bnbcZone)) ? BD_ZONE_Z[rec.bnbcZone as keyof typeof BD_ZONE_Z] : undefined) },
   { symbol: 'A0', field: 'comuna', kind: 'plain', read: (rec) => { const c = comuna(typeof rec.comuna === 'string' ? rec.comuna : undefined); return c && ZONE_A0[c.zone]; } },
   { symbol: 'A0', field: 'nchZone', kind: 'plain', read: (rec) => (rec.comuna === undefined && Object.hasOwn(ZONE_A0, String(rec.nchZone)) ? ZONE_A0[rec.nchZone as keyof typeof ZONE_A0] : undefined) },
+  { symbol: 'S0', field: 'nbdsTown', kind: 'plain', read: (rec) => boTown(typeof rec.nbdsTown === 'string' ? rec.nbdsTown : undefined)?.s0 },
+  { symbol: 'S0', field: 's0', kind: 'plain', read: (rec) => (rec.nbdsTown === undefined ? rec.s0 : undefined) },
   { symbol: 'agR', field: 'agR', kind: 'plain' },
   { symbol: 'SDS', field: 'sds', kind: 'plain', read: (rec) => (rec.spectrum === 'mce' ? (typeof rec.sms === 'number' ? (2 / 3) * rec.sms : undefined) : rec.sds) },
   { symbol: 'SS', field: 'ss', kind: 'plain' },

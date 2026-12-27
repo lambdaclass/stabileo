@@ -10,6 +10,7 @@ import loadPeru from './load-peru/pl';
 import loadBangladesh from './load-bangladesh/pl';
 import loadPakistan from './load-pakistan/pl';
 import loadChile from './load-chile/pl';
+import loadBolivia from './load-bolivia/pl';
 import type { Translations } from '../types';
 
 const pl: Translations = {
@@ -23,6 +24,7 @@ const pl: Translations = {
   ...loadBangladesh,
   ...loadPakistan,
   ...loadChile,
+  ...loadBolivia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Analiza odrzucona. Przypadek obciążenia {case}, {component}. Wprowadzono {entered}, zestawiono {assembled}.",

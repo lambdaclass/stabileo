@@ -63,10 +63,10 @@ describe('AI panel examples', () => {
   it('stand the shed in a place of the country, or of the one the project\'s codes are from when they are another\'s', () => {
     const at = (country: string, codesOf = country) => examplePlace(regulationsForCountry(codesOf), country);
     expect(new Set(JURISDICTIONS.map((j) => at(j.id))).size).toBe(JURISDICTIONS.length);
-    expect([at('AR'), at('US'), at('DE'), at('PL'), at('BO'), at('jp')]).toEqual(['Córdoba', 'Salt Lake City', 'Stuttgart', "L'Aquila", 'Salt Lake City', 'Salt Lake City']);
+    expect([at('AR'), at('US'), at('DE'), at('PL'), at('PY'), at('jp')]).toEqual(['Córdoba', 'Salt Lake City', 'Stuttgart', "L'Aquila", 'Salt Lake City', 'Salt Lake City']);
     expect([at('AR', 'US'), at('DE', 'AR')]).toEqual(['Salt Lake City', 'Córdoba']);
     expect(JURISDICTIONS.map((j) => at(j.id)).every((p) => typeof p === 'string' && p.length > 0)).toBe(true);
-    expect([at('BD'), at('PK'), at('CL')]).toEqual(['Sylhet', 'Quetta', 'Los Andes']);
+    expect([at('BD'), at('PK'), at('CL'), at('BO')]).toEqual(['Sylhet', 'Quetta', 'Los Andes', 'Cochabamba']);
     for (const [loc, dict] of Object.entries(DICTS)) for (const key of ['ai.exShedSite', 'ai.exShedSnow']) expect(dict[key], `${key} in ${loc}`).toContain('{place}');
   });
 

@@ -804,4 +804,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.cl.seismic.systemLabel',
   'loads.cl.seismic.systemY',
   'loads.cl.seismic.derivation.shear',
+  'loads.bo.seismic.derivation.shear',
 ];

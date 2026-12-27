@@ -3,6 +3,8 @@ import { TOWNS } from '../../codes/india/is-spectrum';
 import { DEPARTMENTS as CO_DEPARTMENTS, municipalitiesOf } from '../../codes/colombia/nsr-municipios';
 import { DEPARTMENTS as PE_DEPARTMENTS, districtKey, districtsOf, provincesOf } from '../../codes/peru/e030-districts';
 import { seismicPlaces, windPlaces, type BdPlace } from '../../codes/bangladesh/places';
+import { DEPARTMENTS as BO_DEPARTMENTS, townKey as boTownKey, townsOf as boTownsOf } from '../../codes/bolivia/nbds-towns';
+import { CITIES as BO_CITIES } from '../../codes/bolivia/nb-wind';
 import { REGIONS as CL_REGIONS, comunaKey, comunasOf } from '../../codes/chile/nch433-comunas';
 
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.'’]/g, '').replace(/\s+/g, ' ').trim();
@@ -72,4 +74,24 @@ export function chileanCommune(place: string): string | undefined {
     if (hit) return comunaKey(hit.region, hit.name);
   }
   return undefined;
+}
+
+const BO_NAMES: Readonly<Record<string, string>> = {
+  'la paz': 'Nuestra Señora de La Paz', trinidad: 'Santísima Trinidad', 'santa cruz': 'Santa Cruz de la Sierra', guayaramerin: 'Ciudad Guayaramerín', sacaba: 'Ciudad Sacaba',
+};
+
+/** A town of NBDS Annex I, named alone where only one department has it, or with its department. */
+export function bolivianTown(place: string): string | undefined {
+  const [first, ...rest] = parts(place);
+  if (!first) return undefined;
+  const wanted = Object.hasOwn(BO_NAMES, first) ? plain(BO_NAMES[first]!) : first;
+  const hits = BO_DEPARTMENTS.flatMap((d) => boTownsOf(d).filter((t) => plain(t) === wanted).map((t) => ({ d, t })));
+  const near = hits.length > 1 ? hits.filter((h) => rest.includes(plain(h.d))) : hits;
+  return near.length === 1 ? boTownKey(near[0]!.d, near[0]!.t) : undefined;
+}
+
+/** A city of APNB 1225003-1 Table 5.3. */
+export function bolivianWindCity(place: string): string | undefined {
+  const [first] = parts(place);
+  return first === undefined ? undefined : BO_CITIES.find((c) => plain(c) === first || plain(BO_NAMES[plain(c)] ?? c) === first);
 }

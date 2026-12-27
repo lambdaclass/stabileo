@@ -102,6 +102,16 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Bolivia', () => {
+    test.use({ appCountry: 'BO' });
+    test('the NB for the loads, wind and combinations and the NBDS for the earthquake, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'nb1225002-basis', loads: 'nb1225002-loads', wind: 'nb1225003-wind', seismic: 'nbds2023-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('Pakistan', () => {
     test.use({ appCountry: 'PK' });
     test('the BCP 2021 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {

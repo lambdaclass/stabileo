@@ -86,7 +86,7 @@ export interface RoleOption {
    */
   nameKey: string;
   /** Regulation family, for the compatibility rules. */
-  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru' | 'bangladesh' | 'pakistan' | 'chile' | 'other';
+  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'brazil' | 'mexico' | 'india' | 'colombia' | 'peru' | 'bangladesh' | 'pakistan' | 'chile' | 'bolivia' | 'other';
   maturity: Maturity;
   /**
    * Whether this option can be applied to a project at all.
@@ -218,6 +218,10 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'nch432-wind', role: 'wind', edition: '2025', nameKey: 'regulations.name.nch432', family: 'chile', ...foreignLoadStatus(true) },
   { adapterId: 'nch431-snow', role: 'snow', edition: '2010', nameKey: 'regulations.name.nch431', family: 'chile', ...foreignLoadStatus(true) },
   { adapterId: 'nch433-seismic', role: 'seismic', edition: '2026', nameKey: 'regulations.name.nch433', family: 'chile', ...foreignLoadStatus(true) },
+  { adapterId: 'nb1225002-basis', role: 'basis', edition: '1', nameKey: 'regulations.name.nb1225002', family: 'bolivia', ...foreignLoadStatus(false) },
+  { adapterId: 'nb1225002-loads', role: 'loads', edition: '1', nameKey: 'regulations.name.nb1225002Loads', family: 'bolivia', ...foreignLoadStatus(true) },
+  { adapterId: 'nb1225003-wind', role: 'wind', edition: '1', nameKey: 'regulations.name.nb1225003', family: 'bolivia', ...foreignLoadStatus(true) },
+  { adapterId: 'nbds2023-seismic', role: 'seismic', edition: '2023', nameKey: 'regulations.name.nbds', family: 'bolivia', ...foreignLoadStatus(true) },
 ];
 
 /**

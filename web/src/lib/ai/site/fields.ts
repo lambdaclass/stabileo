@@ -1,5 +1,5 @@
 import { msg, type EngineMessage } from '../../codes/message';
-import { bangladeshiSeismicTown, bangladeshiWindTown, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
+import { bangladeshiSeismicTown, bangladeshiWindTown, bolivianTown, bolivianWindCity, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
 
 export type SiteValue = number | string;
 export type SiteRole = 'basis' | 'wind' | 'snow' | 'seismic';
@@ -214,5 +214,16 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     { role: 'seismic', key: 'nchZone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3], integer: true, required: true, description: 'Seismic zone of the commune, NCh 433:2026 Tabla 1 (the coast is mostly 3, the Andes 1 or 2)' },
     { role: 'seismic', key: 'comuna', param: 'place', label: msg('ai.site.f.city'), description: '', find: chileanCommune, gives: ['nchZone'] },
     soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NCh 433:2026 Tabla 2'),
+  ],
+  'nb1225002-basis': [use('basis', 'category', RISK, 'II', 'Structure type, NBDS 2023 Artículo 8: II ordinary, III schools, crowds and public services, IV hospitals and emergency services')],
+  'nb1225003-wind': [
+    { role: 'wind', key: 'windCity', param: 'place', label: msg('ai.site.f.city'), description: '', find: bolivianWindCity, gives: ['V'] },
+    wind('V', [20, 60], 'Basic wind speed V, 3 s gust of 50 years. APNB 1225003-1 Tabla 5.3 gives Cochabamba 44.3, La Paz 29.5, Oruro 29.4, Potosí 30.2, Santa Cruz 42.6, Sucre 32.4, Tarija 24, Trinidad 40 and Cobija 26.5; elsewhere take the nearest of them'),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Exposure, APNB 1225003-1 5.5.1: B urban, suburban or wooded, C open terrain with scattered obstructions, D flat and unobstructed facing open water. Default C' },
+  ],
+  'nbds2023-seismic': [
+    { role: 'seismic', key: 'nbdsTown', param: 'place', label: msg('ai.site.f.city'), description: '', find: bolivianTown, gives: ['s0'] },
+    acceleration('s0', 's0_g', 'S_0', 'Peak ground acceleration S0 of the place, 475 years, NBDS 2023 Figura 3 (the app reads its own table when it finds the town; Cochabamba 0.224)', [0.01, 0.6]),
+    soil('soil', ['S0', 'S1', 'S2', 'S3', 'S4'], 'S3', 'NBDS 2023 Tabla 2'),
   ],
 };

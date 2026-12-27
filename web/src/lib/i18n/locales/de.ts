@@ -11,6 +11,7 @@ import loadPeru from './load-peru/de';
 import loadBangladesh from './load-bangladesh/de';
 import loadPakistan from './load-pakistan/de';
 import loadChile from './load-chile/de';
+import loadBolivia from './load-bolivia/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
@@ -24,6 +25,7 @@ const de: Translations = {
   ...loadBangladesh,
   ...loadPakistan,
   ...loadChile,
+  ...loadBolivia,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,

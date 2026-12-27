@@ -28,6 +28,7 @@ import { KLL_REASONS } from '../../codes/families/kll-reduction';
 import { BD_REDUCTION } from '../../codes/bangladesh/bnbc-loads';
 import { PK_REDUCTION } from '../../codes/pakistan/bcp-loads';
 import { CL_REDUCTION } from '../../codes/chile/nch1537-loads';
+import { BO_REDUCTION } from '../../codes/bolivia/nb-loads';
 
 /** Directories that must stay free of i18n imports and of prose. */
 const PURE_DIRS = ['lib/codes', 'lib/engine/loads'];
@@ -199,7 +200,7 @@ describe('locale parity for engine keys', () => {
 describe('keys built from data rather than written out', () => {
   it('translates every reason of the shared live load reduction, for each code that uses it, in every shipped locale', () => {
     const missing: string[] = [];
-    for (const rule of [BD_REDUCTION, PK_REDUCTION, CL_REDUCTION]) {
+    for (const rule of [BD_REDUCTION, PK_REDUCTION, CL_REDUCTION, BO_REDUCTION]) {
       for (const reason of KLL_REASONS) {
         const k = `${rule.prefix}.${reason}`;
         for (const locale of shippedLocales()) if (tAt(k, locale) === k) missing.push(`${locale}: ${k}`);

@@ -141,6 +141,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         bangladesh: { own: /^Access floor systems: office use/, prefix: 'bd_', tables: true },
         pakistan: { own: /^Access floor/, prefix: 'pk_', tables: true },
         chile: { own: /^Offices: private, without equipment/, prefix: 'cl_', tables: true },
+        bolivia: { own: /^Cold storage/, prefix: 'bo_', tables: true },
       };
       for (const [family, { own, prefix, tables }] of Object.entries(families)) {
         await page.getByTestId('al-family').selectOption(family);
@@ -510,6 +511,46 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('al-family')).toHaveValue('chile');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('cl-comuna'), 'the commune survives reopening').toHaveValue('Metropolitana de Santiago/Santiago');
+    });
+
+    test('NB and NBDS: wind and earthquake of Cochabamba from their tables, combined by APNB 1225002', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('bolivia');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('bo_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('bo-wind-missing')).toBeVisible();
+      await page.getByTestId('bo-wind-city').selectOption('Cochabamba');
+      await expect(page.getByTestId('bo-wind-bands')).toBeVisible();
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 44.3');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('bo-seismic-missing')).toBeVisible();
+      await page.getByTestId('bo-department').selectOption('Cochabamba');
+      await page.getByTestId('bo-town').selectOption('Cochabamba/Cochabamba');
+      await expect(page.getByTestId('bo-seismic-preview')).toContainText('Ie = 1, seismic design category D');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('APNB 1225002');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names.filter((n) => /^Seismic/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.0 W')), 'APNB 1225002 2.3.1 (2-6)').toBe(true);
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.0 E')), 'APNB 1225002 2.3.1 (2-7)').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('bo-town'), 'the town survives reopening').toHaveValue('Cochabamba/Cochabamba');
     });
 
     test('BCP 2021: wind of Section 1609.3 and the ASCE 7-16 equivalent lateral force from SS and S1, combined by Section 1605.1', async ({ pro: page }) => {

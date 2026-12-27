@@ -14,6 +14,7 @@ import e020 from './profiles/loads/e-020.json';
 import bnbc2020 from './profiles/loads/bnbc-2020.json';
 import bcp2021 from './profiles/loads/bcp-2021.json';
 import nch1537 from './profiles/loads/nch-1537.json';
+import nb1225002 from './profiles/loads/nb-1225002.json';
 import en1992 from './profiles/rc/en-1992-1-1.json';
 import en1992uk from './profiles/rc/bs-en-1992-1-1.json';
 
@@ -32,6 +33,7 @@ export const SHIPPED_PROFILES: readonly unknown[] = [
   bnbc2020,
   bcp2021,
   nch1537,
+  nb1225002,
   en1992,
   en1992uk,
 ];
