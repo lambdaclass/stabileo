@@ -85,7 +85,7 @@ export function showViewed(v: ViewedResults): boolean {
   if (v.modelRevision !== modelStore.modelVersion) return false;
   if (v.kind === 'envelope') resultsStore.activeView = 'envelope';
   else if (v.kind === 'combination' && v.id !== null && solvedCombos().has(v.id)) { resultsStore.activeComboId = v.id; resultsStore.activeView = 'combo'; }
-  else if (v.kind === 'case' && v.id !== null && solvedCases().has(v.id)) { resultsStore.activeCaseId = v.id; resultsStore.activeView = 'single'; }
+  else if (v.kind === 'case' && v.id !== null && solvedCases().has(v.id)) resultsStore.activeCaseId = v.id;
   else if (v.kind === 'case' && loadedCases().size <= 1) { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; }
   else if (v.kind === 'sum') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; }
   else return false;
