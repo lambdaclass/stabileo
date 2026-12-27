@@ -1268,7 +1268,8 @@ const body: PostBody = {
           "Tinggi",
           "Rilis berikutnya setelah 0.6.4"
         ],
-        ["SA-2026-133", "Periksa kembali tulangan balok dengan gaya aksial, termasuk penampang T dan L. Kekurangan daktilitas bisa luput dari pemeriksaan.", "Tinggi", "Rilis berikutnya setelah 0.6.4"]
+        ["SA-2026-133", "Periksa kembali tulangan balok dengan gaya aksial, termasuk penampang T dan L. Kekurangan daktilitas bisa luput dari pemeriksaan.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-134", "Tegangan pada sisi atas dan bawah pelat dan cangkang ditampilkan pada sisi yang berlawanan di tabel hasil, buku kerja, dan peta warna. Baca kembali nilainya.", "Tinggi", "Rilis berikutnya setelah 0.6.4"]
       ]
     },
     {

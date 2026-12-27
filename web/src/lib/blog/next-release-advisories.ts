@@ -27,6 +27,7 @@ const nextReleaseAdvisories = [
   'SA-2026-131-ignored-analysis-input.md',
   'SA-2026-132-stored-project-drawing-plane.md',
   'SA-2026-133-beam-ductility.md',
+  'SA-2026-134-shell-faces.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

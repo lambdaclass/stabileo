@@ -557,7 +557,8 @@ const body: PostBody = {
         ["SA-2026-130", "Die ebene elastische Berechnung konnte für einen Mechanismus ohne Warnung ausschließlich Nullverschiebungen ausgeben. Prüfen Sie Biegegelenke und Lagerungen, beseitigen Sie unbeabsichtigte Mechanismen und wiederholen Sie die betroffenen Berechnungen und Bemessungsnachweise.", "Hoch", "Nächste Version nach 0.6.4"],
         ["SA-2026-131", "Die Berechnung konnte Eingaben zur Struktur, Zwangsbedingungen, Kombinationsverfahren, Bodenbewegungen oder Lasten einzelner Bauzustände ohne Warnung übergehen oder falsch auswerten. Korrigieren Sie die Eingaben und wiederholen Sie die betroffenen Berechnungen, Kombinationen und Bemessungsnachweise.", "Hoch", "Nächste Version nach 0.6.4"],
         ["SA-2026-132", "Beim Öffnen von Basic-Projekten ohne gespeicherte Zeichenebene konnte die Berechnung in der falschen Ebene erfolgen. Prüfen Sie die vorgesehene Ebene, die Lastrichtungen und die Lagerungen und wiederholen Sie die betroffenen Berechnungen, Kombinationen und Bemessungsnachweise.", "Hoch", "Nächste Version nach 0.6.4"],
-        ["SA-2026-133", "Prüfen Sie die Bewehrung von Balken mit Normalkraft erneut, auch bei T- und L-Querschnitten. Unzureichende Duktilität konnte unentdeckt bleiben.", "Hoch", "Nächste Version nach 0.6.4"]
+        ["SA-2026-133", "Prüfen Sie die Bewehrung von Balken mit Normalkraft erneut, auch bei T- und L-Querschnitten. Unzureichende Duktilität konnte unentdeckt bleiben.", "Hoch", "Nächste Version nach 0.6.4"],
+        ["SA-2026-134", "Die Spannungen an Ober- und Unterseite von Platten und Schalen wurden in der Ergebnistabelle, der Arbeitsmappe und der Farbdarstellung auf der jeweils anderen Seite angezeigt. Lesen Sie sie erneut ab.", "Hoch", "Nächste Version nach 0.6.4"]
       ]
     },
     {

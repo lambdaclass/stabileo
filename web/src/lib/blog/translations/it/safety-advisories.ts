@@ -1268,7 +1268,8 @@ const body: PostBody = {
           "Alta",
           "Prossimo rilascio dopo la 0.6.4"
         ],
-        ["SA-2026-133", "Ricontrolla le armature delle travi soggette a sforzo assiale, incluse le sezioni a T e a L. Una duttilità insufficiente poteva passare inosservata.", "Alta", "Prossimo rilascio dopo la 0.6.4"]
+        ["SA-2026-133", "Ricontrolla le armature delle travi soggette a sforzo assiale, incluse le sezioni a T e a L. Una duttilità insufficiente poteva passare inosservata.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-134", "Le tensioni sulle facce superiore e inferiore di piastre e gusci erano mostrate sulla faccia opposta nella tabella dei risultati, nella cartella di lavoro e nella mappa dei colori. Rileggile.", "Alta", "Prossimo rilascio dopo la 0.6.4"]
       ]
     },
     {

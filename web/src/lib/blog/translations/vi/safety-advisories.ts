@@ -1268,7 +1268,8 @@ const body: PostBody = {
           "Cao",
           "Bản phát hành sau 0.6.4"
         ],
-        ["SA-2026-133", "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.", "Cao", "Bản phát hành sau 0.6.4"]
+        ["SA-2026-133", "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-134", "Ứng suất ở mặt trên và mặt dưới của tấm và vỏ đã được hiển thị ở mặt đối diện trong bảng kết quả, sổ tính và bản đồ màu. Hãy đọc lại các giá trị này.", "Cao", "Bản phát hành sau 0.6.4"]
       ]
     },
     {
