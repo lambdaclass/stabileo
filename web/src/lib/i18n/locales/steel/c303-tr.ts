@@ -91,7 +91,7 @@ const c303Tr: Record<string, string> = {
   'check.c303.biaxial': "Eğik eğilme",
   'c303.notEvaluated': "  DEĞERLENDİRİLMEDİ — {reason}",
   'c303.note.weakAxisSide': "Zayıf eksen: dudakları basınca sokan yön (bir C kesitinin düşük dayanımı) alınır, çünkü model kesitin hangi yöne açıldığını belirtmiyor.",
-  'steelSheet.reason.coldFormedCode': "Soğuk şekillendirilmiş kesit: bu sayfa onu CIRSOC 303-2009'a göre kontrol eder; AISI S100 ve EN 1993-1-3 henüz dahil edilmedi.",
+  'steelSheet.reason.coldFormedCode': "Soğuk şekillendirilmiş kesit: bu sayfa onu Arjantin, Şili veya Kolombiya çelik yönetmeliğine göre CIRSOC 303-2009, NCh 427/2:2019 veya NSR-10 F.4 ile kontrol eder. Diğerleri henüz dahil edilmedi.",
   'c303.ui.title': "CIRSOC 303 verileri",
   'c303.ui.torsion': "C kesitinin dönmesi (C.3.1)",
   'c303.ui.unset': "Belirtilmedi",

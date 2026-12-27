@@ -1,5 +1,6 @@
 import { withA360 } from './a360';
 import c303Id from './c303-id';
+import s100Id from './s100-id';
 import type { Translations } from '../../types';
 
 const steelId: Translations = {
@@ -1808,6 +1809,7 @@ const steelId: Translations = {
   "c301.g.roundBarApprox": "  Batang bulat: tidak ada pasal Bab G yang mencakupnya; ini pendekatan, bukan pemeriksaan standar: setengah luas, Aw = {Aw} mm² (d = {d} mm), tanpa tekuk (Cv = 1)",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
   ...c303Id,
+  ...s100Id,
   "generator.cat.shells": "Cangkang lengkung dan bejana",
 };
 

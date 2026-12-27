@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303De from './c303-de';
+import s100De from './s100-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -1865,6 +1866,7 @@ const steelDe: Translations = {
   'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
   ...c303De,
+  ...s100De,
   "generator.cat.shells": "Gekrümmte Schalen und Behälter",
 };
 

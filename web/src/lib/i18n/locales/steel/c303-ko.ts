@@ -91,7 +91,7 @@ const c303Ko: Record<string, string> = {
   'check.c303.biaxial': "2축 휨",
   'c303.notEvaluated': "  평가하지 않음 — {reason}",
   'c303.note.weakAxisSide': "약축: 모델이 단면이 어느 쪽으로 열리는지 알려 주지 않으므로, 립을 압축하는 방향(C형 단면의 작은 쪽 강도)을 취합니다.",
-  'steelSheet.reason.coldFormedCode': "냉간성형 단면: 이 시트는 CIRSOC 303-2009로 검토합니다. AISI S100과 EN 1993-1-3은 아직 반영되지 않았습니다.",
+  'steelSheet.reason.coldFormedCode': "냉간성형 단면: 이 시트는 아르헨티나, 칠레, 콜롬비아의 강구조 기준에 따라 CIRSOC 303-2009, NCh 427/2:2019 또는 NSR-10 F.4로 검토합니다. 다른 기준은 아직 반영되지 않았습니다.",
   'c303.ui.title': "CIRSOC 303 조건",
   'c303.ui.torsion': "C 단면의 비틀림 (C.3.1)",
   'c303.ui.unset': "미지정",

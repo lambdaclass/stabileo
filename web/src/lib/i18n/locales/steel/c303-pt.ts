@@ -91,7 +91,7 @@ const c303Pt: Record<string, string> = {
   'check.c303.biaxial': "Flexão oblíqua",
   'c303.notEvaluated': "  NÃO AVALIADO — {reason}",
   'c303.note.weakAxisSide': "Eixo fraco: toma-se o sentido que comprime os lábios (a menor resistência de um C), porque o modelo não diz para onde o perfil abre.",
-  'steelSheet.reason.coldFormedCode': "Perfil formado a frio: esta planilha o verifica pela CIRSOC 303-2009; AISI S100 e EN 1993-1-3 ainda não estão incorporadas.",
+  'steelSheet.reason.coldFormedCode': "Perfil formado a frio: esta planilha o verifica pela CIRSOC 303-2009, NCh 427/2:2019 ou NSR-10 F.4, conforme a norma de aço da Argentina, do Chile ou da Colômbia. As demais ainda não estão incorporadas.",
   'c303.ui.title': "Dados da CIRSOC 303",
   'c303.ui.torsion': "Rotação da seção C (C.3.1)",
   'c303.ui.unset': "Não declarado",

@@ -91,7 +91,7 @@ const c303En: Record<string, string> = {
   'check.c303.biaxial': "Biaxial bending",
   'c303.notEvaluated': "  NOT EVALUATED — {reason}",
   'c303.note.weakAxisSide': "Weak axis: the sense that compresses the lips (the lower strength of a C) is taken, because the model does not say which way the section opens.",
-  'steelSheet.reason.coldFormedCode': "Cold-formed section: this sheet checks it to CIRSOC 303-2009; AISI S100 and EN 1993-1-3 are not incorporated yet.",
+  'steelSheet.reason.coldFormedCode': "Cold-formed section: this sheet checks it to CIRSOC 303-2009, NCh 427/2:2019 or NSR-10 F.4, with the steel code of Argentina, Chile or Colombia. The other codes are not incorporated yet.",
   'c303.ui.title': "CIRSOC 303 data",
   'c303.ui.torsion': "Twist of the C section (C.3.1)",
   'c303.ui.unset': "Not stated",

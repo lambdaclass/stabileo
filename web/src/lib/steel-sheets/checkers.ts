@@ -26,6 +26,7 @@ import { stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
+import { coldFormedCodeOf } from '../engine/codes/cold-formed-codes';
 import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, runSizing, sizingRequest, type ColdFormedSizingCriteria, type SizingMemberInput, type SizingRequest } from '../engine/codes/argentina/cirsoc303-sizing';
 
 import { VERDICT_RANK, type MemberVerdict } from './verdict';
@@ -223,26 +224,27 @@ export function withDeflection(m: SheetMember, d: MemberDeflection | undefined):
 }
 
 /**
- * A cold-formed member: CIRSOC 303-2009 under the Argentine sheet code. AISI S100 and EN 1993-1-3
- * are other methods, not other coefficients on this one, and are not incorporated: under AISC 360
- * the member is reported not checked.
+ * A cold-formed member under the specification that goes with the sheet's steel code
+ * (`cold-formed-codes.ts`). Under a code without one the member is reported not checked.
  */
 export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry, material: Material, spec: SteelSpec, amplified: boolean): SheetMember {
-  if (spec !== 'cirsoc301-2018') return memberOf(m.elementId, [], ['steelSheet.reason.coldFormedCode']);
+  const code = coldFormedCodeOf(spec);
+  if (!code) return memberOf(m.elementId, [], ['steelSheet.reason.coldFormedCode']);
   const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
-  const r = runCirsoc303({ elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: secondOrder(amplified) });
+  const r = runCirsoc303({ code, elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: secondOrder(amplified) });
   if (!r) return memberOf(m.elementId, [], ['steelSheet.reason.noCheck']);
   if (r.refused) return memberOf(m.elementId, [], [r.refused.key], [r.refused]);
-  const rows = cirsoc303Rows(r);
+  const rows = cirsoc303Rows(r, code);
   const held = r.checks.filter((c) => c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio))).map((c) => c.notEvaluated!);
   return memberOf(m.elementId, rows, held.map((h) => h.key), held);
 }
 
 /** The engine's sizing request for the cold-formed members `ids`, which share one section, read as the sheet reads them. */
-export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFormedSizingCriteria): SizingRequest | { refusal: 'notReadable' | 'memberData' | 'deflectionUnverified' } {
+export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFormedSizingCriteria, spec: string): SizingRequest | { refusal: 'notReadable' | 'memberData' | 'deflectionUnverified' } {
   const live = ids.filter((id) => modelStore.elements.has(id));
   const geometry = coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1));
-  if (!geometry || !resultsStore.results3D) return { refusal: 'notReadable' };
+  const code = coldFormedCodeOf(spec);
+  if (!geometry || !code || !resultsStore.results3D) return { refusal: 'notReadable' };
   const { members, materialOf } = membersFor(live);
   if (members.length !== live.length || !members.every((m) => materialOf.has(m.elementId))) return { refusal: 'memberData' };
   const deflections = sheetDeflections(live);
@@ -251,7 +253,7 @@ export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFo
     const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
     const deflection = deflections.get(m.elementId);
     return {
-      elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands,
+      code, elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands,
       ...(declarations ? { declarations } : {}),
       ...(deflection ? { deflection } : {}),
     };
@@ -330,8 +332,8 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const deflections = sheetDeflections(ids);
       const target = targetOf(criteria);
       if (COLD_FORMED_SIZING_FAMILIES.includes(family)) {
-        if (spec !== 'cirsoc301-2018') return null;
-        const req = coldFormedSizingRequest(ids, { families: [family, ...COLD_FORMED_SIZING_FAMILIES.filter((f) => f !== family)], rankBy: 'weight', target, maxDepthMm: criteria?.maxDepth, deflection: true });
+        if (!coldFormedCodeOf(spec)) return null;
+        const req = coldFormedSizingRequest(ids, { families: [family, ...COLD_FORMED_SIZING_FAMILIES.filter((f) => f !== family)], rankBy: 'weight', target, maxDepthMm: criteria?.maxDepth, deflection: true }, spec);
         if ('refusal' in req) return null;
         yield;
         const passing = runSizing(req).alternatives.filter((a) => a.status === 'passes' && (a.mass ?? 0) >= (criteria?.minWeight ?? 0) - 1e-9);

@@ -91,7 +91,7 @@ const c303Pl: Record<string, string> = {
   'check.c303.biaxial': "Zginanie dwukierunkowe",
   'c303.notEvaluated': "  NIEOCENIONE — {reason}",
   'c303.note.weakAxisSide': "Oś słabsza: przyjmuje się kierunek, który ściska usztywnienia brzegowe (mniejsza nośność ceownika), bo model nie określa, w którą stronę otwiera się profil.",
-  'steelSheet.reason.coldFormedCode': "Przekrój gięty na zimno: ten arkusz sprawdza go wg CIRSOC 303-2009; AISI S100 i EN 1993-1-3 nie zostały jeszcze włączone.",
+  'steelSheet.reason.coldFormedCode': "Przekrój gięty na zimno: ten arkusz sprawdza go wg CIRSOC 303-2009, NCh 427/2:2019 lub NSR-10 F.4, zależnie od normy stalowej Argentyny, Chile lub Kolumbii. Pozostałe normy nie zostały jeszcze włączone.",
   'c303.ui.title': "Dane CIRSOC 303",
   'c303.ui.torsion': "Obrót przekroju C (C.3.1)",
   'c303.ui.unset': "Nie podano",

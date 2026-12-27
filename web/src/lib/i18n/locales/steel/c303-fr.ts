@@ -91,7 +91,7 @@ const c303Fr: Record<string, string> = {
   'check.c303.biaxial': "Flexion déviée",
   'c303.notEvaluated': "  NON ÉVALUÉ — {reason}",
   'c303.note.weakAxisSide': "Axe faible : on retient le sens qui comprime les bords tombés (la plus faible résistance d'un C), car le modèle n'indique pas de quel côté le profil s'ouvre.",
-  'steelSheet.reason.coldFormedCode': "Section formée à froid : cette feuille la vérifie selon le CIRSOC 303-2009 ; l'AISI S100 et l'EN 1993-1-3 ne sont pas encore intégrées.",
+  'steelSheet.reason.coldFormedCode': "Section formée à froid : cette feuille la vérifie selon le CIRSOC 303-2009, la NCh 427/2:2019 ou la NSR-10 F.4, avec la norme acier de l'Argentine, du Chili ou de la Colombie. Les autres normes ne sont pas encore intégrées.",
   'c303.ui.title': "Données CIRSOC 303",
   'c303.ui.torsion': "Rotation de la section C (C.3.1)",
   'c303.ui.unset': "Non déclaré",

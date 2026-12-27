@@ -1,5 +1,5 @@
 /**
- * CIRSOC 303-2009 for the cold-formed C and Z members of a model: what the engine checker
+ * CIRSOC 303-2009, NCh 427/2:2019 and NSR-10 F.4 for the cold-formed C and Z members of a model: what the engine checker
  * (`engine/src/postprocess/cold_formed/cirsoc303.rs`) is given and how its checks become the rows
  * of the steel sheet. The calculation is the engine's; this module only reads the model.
  */
@@ -10,6 +10,7 @@ import { parseColdFormedDesignation } from '../../../profiles/cold-formed';
 import { isColdFormedSection } from '../../../profiles/cold-formed-catalogue';
 import { checkCirsoc303Member } from '../../wasm-solver';
 import { ES_MPA } from './cirsoc201-basis';
+import { COLD_FORMED_CODES, type ColdFormedCode } from '../cold-formed-codes';
 import type { SteelMemberDemand } from '../../verification-service';
 
 /** One sheet bent into a C or Z, mm: depth, flange, lip (0 without), thickness, inside radius. */
@@ -88,6 +89,8 @@ export interface ColdFormedMemberInput {
   declarations?: ColdFormedDeclarations;
   /** The analysis amplifies moments by compression (P-Δ), C.6. */
   secondOrder?: boolean;
+  /** Absent: CIRSOC 303-2009. */
+  code?: ColdFormedCode;
 }
 
 export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<string, unknown>; demands: Array<Record<string, unknown>> } | null {
@@ -117,6 +120,7 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
   return {
     member: {
       elementId: m.elementId,
+      ...(m.code ? { code: m.code } : {}),
       geometry: m.geometry,
       Fy: fy,
       ...(m.material.fu ? { Fu: m.material.fu } : {}),
@@ -183,13 +187,16 @@ const FORMULA: Record<string, string> = {
   biaxial: 'Mux/φMnx + Muy/φMny ≤ 1', webCrippling: 'Pu ≤ φw·Pn', flexureCrippling: '1,07·Pu/φwPn + Mu/φbMnxo ≤ 1,42',
 };
 
+const S100_FORMULA: Record<string, string> = { flexureCrippling: '0,91·Pu/Pn + Mu/Mnxo ≤ 1,33·φ' };
+
 export const checkFamily = (id: string) => id.replace(/\d+$/, '');
 
 /**
  * The checks as sheet rows: a refused check under load is `unsupported`, never a pass. A refused
  * check has no capacity, and a check without a unit (an interaction, a slenderness) is read by its η.
  */
-export function cirsoc303Rows(r: Cirsoc303Result): CheckRow[] {
+export function cirsoc303Rows(r: Cirsoc303Result, code: ColdFormedCode = 'cirsoc303-2009'): CheckRow[] {
+  const { regulation, edition } = COLD_FORMED_CODES[code];
   return r.checks.map((c): CheckRow => {
     const fam = checkFamily(c.id);
     const held = !!c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio));
@@ -198,9 +205,9 @@ export function cirsoc303Rows(r: Cirsoc303Result): CheckRow[] {
     const n = c.id.length > fam.length ? ` ${c.id.slice(fam.length)}` : '';
     const unit = UNIT[fam];
     return {
-      code: 'cirsoc-303', edition: '2009', clause: c.clause,
+      code: regulation, edition, clause: c.clause,
       title: `${fam}${n}`, titleKey: `check.c303.${fam}`,
-      formula: FORMULA[fam],
+      formula: (code === 'cirsoc303-2009' ? undefined : S100_FORMULA[fam]) ?? FORMULA[fam],
       inputs: [],
       ...(unit ? { demand: c.demand, unit } : {}),
       ...(unit && !held ? { capacity: c.capacity } : {}),

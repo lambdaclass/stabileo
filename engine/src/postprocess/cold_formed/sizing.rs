@@ -12,7 +12,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::cirsoc303::{check_member, msg, service_inertia, Cirsoc303CheckInput, Cirsoc303Demand, Cirsoc303MemberData, P};
+use super::cirsoc303::{check_member, msg, service_inertia_by, Cirsoc303CheckInput, Cirsoc303Demand, Cirsoc303MemberData, P};
+use super::effective::LipRule;
 use super::section::CfGeometry;
 use crate::postprocess::cirsoc301_check::Msg;
 
@@ -239,10 +240,10 @@ fn deflection_data_ok(d: &ServiceDeflection) -> bool {
         && (d.weak_mm == 0.0 || d.reference_iy_mm4.is_some_and(|i| i > 0.0))
 }
 
-fn deflection_ratio(g: &CfGeometry, d: &ServiceDeflection, e: f64) -> Option<f64> {
+fn deflection_ratio(rule: LipRule, g: &CfGeometry, d: &ServiceDeflection, e: f64) -> Option<f64> {
     let gross = g.outline().ok()?.gross(g);
     let ix = match d.service_moment_knm {
-        Some(ms) => service_inertia(g, ms, e)?,
+        Some(ms) => service_inertia_by(rule, g, ms, e)?,
         None => gross.ix,
     };
     if !(ix > 0.0 && gross.iy > 0.0) {
@@ -341,7 +342,7 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
                 }
             }
             if let Some(d) = service {
-                match deflection_ratio(&g, d, check.member.e) {
+                match deflection_ratio(check.member.code.lip_rule(), &g, d, check.member.e) {
                     Some(v) => deflection = Some(deflection.map_or(v, |w: f64| w.max(v))),
                     None => deflection_unread = true,
                 }

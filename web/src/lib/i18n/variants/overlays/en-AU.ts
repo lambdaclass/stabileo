@@ -455,6 +455,7 @@ const overlay: Record<string, string> = {
   "results.repColourMapHelp": "Members coloured by MAGNITUDE, blue (low) to red (high), ignoring sign. Says where the peaks are.",
   "results.repMemberColourHelp": "Members coloured by SIGN: red in tension, blue in compression. Says which way, not how much.",
   "ribbon.tabAnalyse": "Analyse",
+  "s100.ui.sizing.note": "Checks every section of the chosen catalogues to {code} against the current analysis. Only a section with all its checks evaluated and passing is chosen. Applying it solves the structure and checks it again.",
   "secondOpinion.col.story": "Storey",
   "secondOpinion.driftsNote": "Stabileo's drift is that of each storey's most demanded column.",
   "secondOpinion.exportHelp": "In SAP2000 or ETABS, export the results tables to Excel or text from File › Export: joint displacements and reactions, frame forces, base reactions, modal mass ratios and storey drifts.",

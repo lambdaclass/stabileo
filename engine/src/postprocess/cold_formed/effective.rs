@@ -1,4 +1,5 @@
-//! Effective widths of CIRSOC 303-2009 chapter B (AISI S100-2001 with the 2004 supplement)
+//! Effective widths of CIRSOC 303-2009 chapter B (AISI S100-2001 with the 2004 supplement),
+//! with the stress gradient of B3.2 as S100-07 and later write it when asked for (`LipRule`),
 //! and the effective section they make, for a C or Z of `section.rs`.
 //!
 //! Stresses MPa, positive in compression; lengths mm.
@@ -37,6 +38,15 @@ impl Rule {
             Rule::Full => "—",
         }
     }
+}
+
+/// How an unstiffened element, or a lip, is reduced when its stress varies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LipRule {
+    /// k = 0,43 at the largest stress (S100-2001).
+    Uniform,
+    /// k and ρ from the ratio of the edge stresses (B3.2 of S100-07 and later).
+    Gradient,
 }
 
 /// One plane element as reduced: its flat width, the stress and k it was reduced at, and the
@@ -118,6 +128,32 @@ fn uniform_unstiffened(part: Part, w: f64, t: f64, f: f64, e: f64, rule: Rule) -
     ElementResult { rule, k, lambda, rho, be, f, pieces: vec![(0.0, be.min(w))], ..ElementResult::full(part, w, f) }
 }
 
+/// B3.2(a) of S100-07 and later: `sup` at the supported edge, where the effective width is
+/// measured from, and `free` at the other.
+fn gradient_unstiffened(part: Part, w: f64, t: f64, sup: f64, free: f64, e: f64) -> ElementResult {
+    if sup <= 0.0 && free <= 0.0 {
+        return ElementResult::full(part, w, sup.max(free));
+    }
+    let f1 = sup.max(free);
+    let psi = if sup >= free { (free / sup).abs() } else { (sup / free).abs() };
+    let slenderness = |k: f64| (f1 / plate_fcr(k, e, t, w)).sqrt();
+    let (k, lambda, rho) = if sup > 0.0 && free > 0.0 {
+        let k = if sup >= free { 0.578 / (psi + 0.34) } else { 0.57 - 0.21 * psi + 0.07 * psi * psi };
+        let (lambda, rho, _) = reduce(w, t, k, f1, e);
+        (k, lambda, rho)
+    } else if free > 0.0 {
+        let k = 0.57 + 0.21 * psi + 0.07 * psi * psi;
+        let (lambda, m) = (slenderness(k), 1.0 + psi);
+        (k, lambda, if lambda <= 0.673 * m { 1.0 } else { (m * (1.0 - 0.22 * m / lambda) / lambda).min(1.0) })
+    } else {
+        let k = 1.70 + 5.0 * psi + 17.1 * psi * psi;
+        let lambda = slenderness(k);
+        (k, lambda, if psi >= 1.0 || lambda <= 0.673 { 1.0 } else { ((1.0 - psi) * (1.0 - 0.22 / lambda) / lambda + psi).min(1.0) })
+    };
+    let be = rho * w;
+    ElementResult { rule: Rule::UnstiffenedGradient, k, lambda, rho, be, f: f1, psi: Some(psi), pieces: vec![(0.0, be)], ..ElementResult::full(part, w, f1) }
+}
+
 /// B.2.3(a): f1 at the `from` end, f2 at the `to` end (f1 ≥ f2 when both compress), with h0 and
 /// b0 the out-to-out dimensions of Fig. B.2-3. `hc`: compressed length from the `from` end.
 fn gradient_stiffened(part: Part, w: f64, t: f64, f1: f64, f2: f64, h0: f64, b0: f64, e: f64) -> ElementResult {
@@ -168,9 +204,11 @@ fn gradient_stiffened(part: Part, w: f64, t: f64, f1: f64, f2: f64, h0: f64, b0:
 /// B.4.2(a): a flange of flat width w stiffened by a simple lip of flat width `dl` and overall
 /// depth `dd`, at uniform stress f. Returns the flange and the lip, or None when D/w > 0,8
 /// (Table B.4-1 stops there).
-fn edge_stiffened(w: f64, dl: f64, dd: f64, t: f64, f: f64, f3: f64, e: f64, flange: Part, lip: Part) -> Option<(ElementResult, ElementResult)> {
+fn edge_stiffened(w: f64, dl: f64, dd: f64, t: f64, f: f64, (f3, f_tip): (f64, f64), rule: LipRule, e: f64, flange: Part, lip: Part) -> Option<(ElementResult, ElementResult)> {
     let s = 1.28 * (e / f).sqrt();
-    let lip_eff = if f3 > 0.0 { uniform_unstiffened(lip, dl, t, f3, e, Rule::UnstiffenedGradient) } else { ElementResult::full(lip, dl, f3) };
+    let lip_eff = if rule == LipRule::Gradient && f3 != f_tip {
+        gradient_unstiffened(lip, dl, t, f3, f_tip, e)
+    } else if f3 > 0.0 { uniform_unstiffened(lip, dl, t, f3, e, Rule::UnstiffenedGradient) } else { ElementResult::full(lip, dl, f3) };
     let ds_prime = lip_eff.effective_width();
     let is = dl.powi(3) * t / 12.0;
     if w / t <= 0.328 * s {
@@ -328,7 +366,7 @@ fn geometry_key(g: &CfGeometry, e: f64) -> GeometryKey {
 const MEMO_LIMIT: usize = 8192;
 
 thread_local! {
-    static BENDING: RefCell<HashMap<(GeometryKey, u8, u8, u64), Result<EffectiveSection, EffectiveError>>> = RefCell::new(HashMap::new());
+    static BENDING: RefCell<HashMap<(GeometryKey, LipRule, u8, u8, u64), Result<EffectiveSection, EffectiveError>>> = RefCell::new(HashMap::new());
     static COMPRESSION: RefCell<HashMap<(GeometryKey, u64), Result<EffectiveArea, EffectiveError>>> = RefCell::new(HashMap::new());
 }
 
@@ -348,6 +386,10 @@ fn remembered<K: std::hash::Hash + Eq, V: Clone>(memo: &RefCell<HashMap<K, V>>, 
 /// The effective section of `g` (whose outline is `outline`) in `bending` at `level`: a pure
 /// function of its arguments, remembered, since a search reads the same sections member after member.
 pub fn effective_in_bending(g: &CfGeometry, outline: &Outline, bending: Bending, level: Level, e: f64) -> Result<EffectiveSection, EffectiveError> {
+    effective_in_bending_by(LipRule::Uniform, g, outline, bending, level, e)
+}
+
+pub fn effective_in_bending_by(rule: LipRule, g: &CfGeometry, outline: &Outline, bending: Bending, level: Level, e: f64) -> Result<EffectiveSection, EffectiveError> {
     let (tag, value) = match level {
         Level::FirstYield(f) => (0u8, f),
         Level::Compression(f) => (1, f),
@@ -358,10 +400,10 @@ pub fn effective_in_bending(g: &CfGeometry, outline: &Outline, bending: Bending,
         Bending::WeakWebCompressed => 1,
         Bending::WeakTipsCompressed => 2,
     };
-    BENDING.with(|memo| remembered(memo, (geometry_key(g, e), side, tag, value.to_bits()), || effective_in_bending_now(g, outline, bending, level, e)))
+    BENDING.with(|memo| remembered(memo, (geometry_key(g, e), rule, side, tag, value.to_bits()), || effective_in_bending_now(rule, g, outline, bending, level, e)))
 }
 
-fn effective_in_bending_now(g: &CfGeometry, outline: &Outline, bending: Bending, level: Level, e: f64) -> Result<EffectiveSection, EffectiveError> {
+fn effective_in_bending_now(rule: LipRule, g: &CfGeometry, outline: &Outline, bending: Bending, level: Level, e: f64) -> Result<EffectiveSection, EffectiveError> {
     if g.shape == CfShape::Z && bending != Bending::Strong {
         return Err(EffectiveError::ZedWeakAxis);
     }
@@ -396,7 +438,7 @@ fn effective_in_bending_now(g: &CfGeometry, outline: &Outline, bending: Bending,
         fc = c;
         ft = tn;
         let sigma = |p: super::section::Pt| fc * (u(p) - na) / yc;
-        elements = reduce_elements(g, outline, bending, &sigma, fc, e)?;
+        elements = reduce_elements(rule, g, outline, bending, &sigma, fc, e)?;
         let m = assemble(outline, &elements);
         let na_new = centroid_u(&m);
         i_eff = axis_i(&m);
@@ -424,6 +466,7 @@ fn effective_in_bending_now(g: &CfGeometry, outline: &Outline, bending: Bending,
 }
 
 fn reduce_elements(
+    rule: LipRule,
     g: &CfGeometry,
     outline: &Outline,
     bending: Bending,
@@ -443,8 +486,8 @@ fn reduce_elements(
             (Bending::Strong, Part::TopFlange) if s_from > 0.0 => {
                 if lipped {
                     let lip = flat(outline, Part::TopLip).unwrap();
-                    let f3 = sigma(lip.from);
-                    let (fl, lp) = edge_stiffened(w, lip.width(), g.d, t, f_extreme, f3, e, Part::TopFlange, Part::TopLip).ok_or(EffectiveError::LipOutsideTable)?;
+                    let f3 = (sigma(lip.from), sigma(lip.to));
+                    let (fl, lp) = edge_stiffened(w, lip.width(), g.d, t, f_extreme, f3, rule, e, Part::TopFlange, Part::TopLip).ok_or(EffectiveError::LipOutsideTable)?;
                     if let Some(prev) = out.iter_mut().find(|x: &&mut ElementResult| x.part == Part::TopLip) {
                         *prev = lp;
                     } else {
@@ -462,6 +505,8 @@ fn reduce_elements(
             (Bending::WeakWebCompressed, Part::TopFlange | Part::BottomFlange) => {
                 if lipped {
                     gradient_stiffened(f.part, w, t, s_from, s_to, g.b, g.h, e)
+                } else if rule == LipRule::Gradient {
+                    gradient_unstiffened(f.part, w, t, s_from, s_to, e)
                 } else if s_from.max(s_to) > 0.0 {
                     uniform_unstiffened(f.part, w, t, s_from.max(s_to), e, Rule::UnstiffenedGradient)
                 } else {
@@ -477,6 +522,8 @@ fn reduce_elements(
                 let f1 = s_to;
                 if lipped && lip_adequate(g, w, f1, e) {
                     gradient_stiffened(f.part, w, t, s_from, s_to, g.b, g.h, e)
+                } else if rule == LipRule::Gradient {
+                    gradient_unstiffened(f.part, w, t, s_from, s_to, e)
                 } else if f1 > 0.0 {
                     let k = 0.43;
                     let (lambda, rho, be) = reduce(w, t, k, f1, e);
@@ -544,7 +591,7 @@ fn effective_in_compression_now(g: &CfGeometry, outline: &Outline, f: f64, e: f6
         let el = match fl.part {
             Part::Web => uniform_stiffened(Part::Web, w, t, f, e),
             Part::TopFlange | Part::BottomFlange if g.lipped() => {
-                let (fp, lp) = edge_stiffened(w, g.flat_lip(), g.d, t, f, f, e, fl.part, if fl.part == Part::TopFlange { Part::TopLip } else { Part::BottomLip })
+                let (fp, lp) = edge_stiffened(w, g.flat_lip(), g.d, t, f, (f, f), LipRule::Uniform, e, fl.part, if fl.part == Part::TopFlange { Part::TopLip } else { Part::BottomLip })
                     .ok_or(EffectiveError::LipOutsideTable)?;
                 let lp = ElementResult { rule: Rule::UnstiffenedUniform, ..lp };
                 if let Some(slot) = els.iter_mut().find(|x| x.part == lp.part) {

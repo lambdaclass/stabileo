@@ -1,5 +1,7 @@
 //! CIRSOC 303-2009 member checks for cold-formed C and Z sections (LRFD, chapter C), on the
-//! effective section of chapter B (`effective.rs`).
+//! effective section of chapter B (`effective.rs`). The same reading serves the codes that adopt
+//! AISI S100 (`spec.rs`), with their own factors and with distortional buckling
+//! (`distortional.rs`); clauses are written here as CIRSOC 303 numbers them.
 //!
 //! Units: section geometry mm, member lengths m, stresses MPa, forces kN, moments kN·m.
 //! Axial force is POSITIVE IN COMPRESSION. `mx` bends about the axis perpendicular to the web,
@@ -11,18 +13,21 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::effective::{effective_in_bending, effective_in_compression, Bending, EffectiveError, EffectiveSection, ElementResult, Level, Rule};
+use super::distortional::{compression_factor, flexure_factor, in_bending, in_compression, Distortional};
+use super::effective::{effective_in_bending_by, effective_in_compression, Bending, EffectiveError, EffectiveSection, ElementResult, Level, Rule};
 use super::section::{CfGeometry, CfShape, GrossProps, Outline, Part};
+use super::spec::ColdFormedCode;
 use crate::postprocess::cirsoc301_check::{CheckOutcome, Msg};
 
 pub const PHI_T: f64 = 0.90;
 pub const PHI_T_RUPTURE: f64 = 0.75;
 pub const PHI_C: f64 = 0.85;
-pub const PHI_B_STIFFENED: f64 = 0.95;
 pub const PHI_B_UNSTIFFENED: f64 = 0.90;
 pub const PHI_B_LTB: f64 = 0.90;
 pub const PHI_V: f64 = 0.95;
 pub const PHI_T_COMBINED: f64 = 0.95;
+/// φ of C3.5.2 in the S100 codes.
+pub const PHI_BENDING_CRIPPLING: f64 = 0.90;
 const TINY: f64 = 1e-6;
 /// An axial force below this, kN, is solver round-off on a member that carries none.
 const AXIAL_LOADED: f64 = 1e-3;
@@ -53,6 +58,11 @@ pub fn msg(key: &str, params: &[(&str, P)]) -> Msg {
         m.insert((*k).to_string(), v);
     }
     Msg { key: format!("c303.{key}"), params: m }
+}
+
+/// A text only the S100 codes have.
+fn s100(key: &str, params: &[(&str, P)]) -> Msg {
+    Msg { key: format!("s100.{key}"), ..msg(key, params) }
 }
 
 fn n(v: f64, d: i32) -> P {
@@ -145,6 +155,8 @@ pub struct Bearing {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Cirsoc303MemberData {
+    #[serde(default)]
+    pub code: ColdFormedCode,
     #[serde(default)]
     pub element_id: usize,
     pub geometry: CfGeometry,
@@ -402,15 +414,16 @@ fn element_slenderness(c: &Ctx) -> CheckOutcome {
 }
 
 fn first_yield(c: &Ctx, bending: Bending) -> Result<EffectiveSection, Msg> {
-    effective_in_bending(&c.g, &c.outline, bending, Level::FirstYield(c.m.fy), c.m.e).map_err(effective_error)
+    effective_in_bending_by(c.m.code.lip_rule(), &c.g, &c.outline, bending, Level::FirstYield(c.m.fy), c.m.e).map_err(effective_error)
 }
 
 /// The φ of C.3.1.1: 0,95 when the compressed flange is stiffened (lipped flange of a C or Z in
-/// strong-axis bending, web side of a C in weak-axis bending), 0,90 otherwise.
+/// strong-axis bending, web side of a C in weak-axis bending), 0,90 otherwise. NCh 427/2 has 0,90
+/// for both.
 fn phi_yield(c: &Ctx, bending: Bending) -> f64 {
     match bending {
-        Bending::Strong if c.g.lipped() => PHI_B_STIFFENED,
-        Bending::WeakWebCompressed => PHI_B_STIFFENED,
+        Bending::Strong if c.g.lipped() => c.m.code.phi_b_stiffened(),
+        Bending::WeakWebCompressed => c.m.code.phi_b_stiffened(),
         _ => PHI_B_UNSTIFFENED,
     }
 }
@@ -487,7 +500,14 @@ fn fc_of(fy: f64, fe: f64) -> f64 {
 fn r_method_violation(c: &Ctx, continuous: bool, span_ratio: Option<f64>) -> Option<Msg> {
     let g = &c.g;
     let (d, t) = (g.h, g.t);
-    if !(d < 292.0) {
+    let s100_code = c.m.code.is_s100();
+    let lim = c.m.code.r_limits();
+    // Table D6.1.1-1 of NCh 427/2 stops at 292 mm for a simple span, below the 305 mm it admits.
+    let depth = if continuous { lim.depth } else { lim.depth.min(292.0) };
+    if s100_code && !(d <= depth) {
+        return Some(s100("c313.depth", &[("d", n(d, 1)), ("limit", n(depth, 0))]));
+    }
+    if !s100_code && !(d < 292.0) {
         return Some(msg("c313.depth", &[("d", n(d, 1))]));
     }
     if !g.lipped() {
@@ -498,8 +518,11 @@ fn r_method_violation(c: &Ctx, continuous: bool, span_ratio: Option<f64>) -> Opt
         return Some(msg("c313.dt", &[("dt", n(dt, 1))]));
     }
     let db = d / g.b;
-    if !(2.8..=4.5).contains(&db) {
-        return Some(msg("c313.db", &[("db", n(db, 2))]));
+    if !(2.8..=lim.depth_to_flange).contains(&db) {
+        return Some(if s100_code { s100("c313.db", &[("db", n(db, 2)), ("limit", n(lim.depth_to_flange, 1))]) } else { msg("c313.db", &[("db", n(db, 2))]) });
+    }
+    if let Some(least) = lim.min_flange.filter(|least| !(g.b >= *least)) {
+        return Some(s100("c313.flange", &[("b", n(g.b, 1)), ("limit", n(least, 0))]));
     }
     let wt = g.flat_flange() / t;
     if !(16.0..=43.0).contains(&wt) {
@@ -515,10 +538,39 @@ fn r_method_violation(c: &Ctx, continuous: bool, span_ratio: Option<f64>) -> Opt
             None => return Some(msg("c313.spanRatioUnknown", &[])),
         }
     }
-    if c.m.fy > 410.0 {
-        return Some(msg("c313.fy", &[("Fy", n(c.m.fy, 0))]));
+    if let Some(most) = lim.max_fy.filter(|most| c.m.fy > *most) {
+        return Some(if s100_code { s100("c313.fy", &[("Fy", n(c.m.fy, 0)), ("limit", n(most, 0))]) } else { msg("c313.fy", &[("Fy", n(c.m.fy, 0))]) });
+    }
+    if let Some(least) = lim.min_fu_to_fy {
+        match c.m.fu {
+            Some(fu) if fu >= least * c.m.fy => {}
+            Some(fu) => return Some(s100("c313.fuFy", &[("ratio", n(fu / c.m.fy, 3)), ("limit", n(least, 2))])),
+            None => return Some(s100("c313.fuUnknown", &[])),
+        }
     }
     None
+}
+
+fn distortional_steps(st: &mut Steps, title: &str, clause: String, d: &Distortional) {
+    st.0.push(s100(title, &[("cl", s(clause))]));
+    st.0.push(s100(
+        "dist.fd",
+        &[("Lcr", n(d.l_cr, 0)), ("kfe", n(d.k_fe, 1)), ("kwe", n(d.k_we, 1)), ("kfg", n(d.k_fg, 3)), ("kwg", n(d.k_wg, 3)), ("Fd", n(d.f_d, 2))],
+    ));
+}
+
+/// The lesser of `cap` and the distortional strength; the R factor of the sheeting excludes it.
+fn with_distortional(c: &Ctx, cap: FlexCap, st: &mut Steps) -> FlexCap {
+    if !c.m.code.is_s100() || !c.g.lipped() || cap.refused.is_some() {
+        return cap;
+    }
+    let d = in_bending(&c.g, c.m.e, c.m.g);
+    let my = c.gross.sx * c.m.fy * 1e-6;
+    let (lambda, k) = flexure_factor(c.m.fy, d.f_d);
+    let md = PHI_B_LTB * k * my;
+    distortional_steps(st, "dist.flexure", c.m.code.clause("dist.flexure"), &d);
+    st.0.push(s100("dist.mn", &[("My", n(my, 3)), ("lambda", n(lambda, 3)), ("Mn", n(k * my, 3)), ("Md", n(md, 3))]));
+    if md < cap.design { FlexCap { design: md, clause: "dist.flexure".into(), ..cap } } else { cap }
 }
 
 /// Strong-axis flexure with the flange `top` compressed (mx > 0) or the bottom one.
@@ -541,7 +593,7 @@ fn strong_flexure(c: &Ctx, top: bool, st: &mut Steps) -> FlexCap {
 
     if matches!(own, FlangeRestraint::Continuous) {
         st.push("c311.continuous", &[]);
-        return FlexCap { design: design_yield, design_yield, clause: "C.3.1.1".into(), refused: None };
+        return with_distortional(c, FlexCap { design: design_yield, design_yield, clause: "C.3.1.1".into(), refused: None }, st);
     }
 
     if let FlangeRestraint::ThroughFastened { panel_conditions, insulation_mm, continuous, span_ratio } = other {
@@ -579,10 +631,11 @@ fn strong_flexure(c: &Ctx, top: bool, st: &mut Steps) -> FlexCap {
     let mut cb = cb.unwrap_or(1.0);
     let mut clause = "C.3.1.2.1";
     if let FlangeRestraint::ScrewedInValleys { spacing_mm, bracing_d321 } = own {
-        if !(*spacing_mm > 0.0) {
+        if c.m.code.is_s100() {
+            st.0.push(s100("valleys", &[]));
+        } else if !(*spacing_mm > 0.0) {
             return FlexCap { design: 0.0, design_yield, clause: "C.3.1.4".into(), refused: Some(msg("refuse.spacing", &[])) };
-        }
-        if *bracing_d321 {
+        } else if *bracing_d321 {
             let between = 2.0 * spacing_mm / 1000.0;
             if between < lb {
                 lb = between;
@@ -595,13 +648,13 @@ fn strong_flexure(c: &Ctx, top: bool, st: &mut Steps) -> FlexCap {
         }
     }
     if lb <= TINY {
-        return FlexCap { design: design_yield, design_yield, clause: "C.3.1.1".into(), refused: None };
+        return with_distortional(c, FlexCap { design: design_yield, design_yield, clause: "C.3.1.1".into(), refused: None }, st);
     }
     st.push("ltb.title", &[]);
     let fe = ltb_fe(c, lb, cb, st);
     let fc = fc_of(fy, fe);
     st.push("ltb.fc", &[("Fe", n(fe, 2)), ("Fy", n(fy, 0)), ("Fc", n(fc, 2))]);
-    let sc_sec = match effective_in_bending(&c.g, &c.outline, Bending::Strong, Level::Compression(fc), c.m.e) {
+    let sc_sec = match effective_in_bending_by(c.m.code.lip_rule(), &c.g, &c.outline, Bending::Strong, Level::Compression(fc), c.m.e) {
         Ok(v) => v,
         Err(e) => return FlexCap { design: 0.0, design_yield, clause: clause.into(), refused: Some(effective_error(e)) },
     };
@@ -611,7 +664,8 @@ fn strong_flexure(c: &Ctx, top: bool, st: &mut Steps) -> FlexCap {
     let mn = sc_sec.s * fc * 1e-6;
     st.push("ltb.mn", &[("Sc", n(sc_sec.s / 1000.0, 3)), ("Fc", n(fc, 2)), ("Mn", n(mn, 3)), ("Md", n(PHI_B_LTB * mn, 3))]);
     let design = (PHI_B_LTB * mn).min(design_yield);
-    FlexCap { design, design_yield, clause: if PHI_B_LTB * mn < design_yield { clause.into() } else { "C.3.1.1".into() }, refused: None }
+    let clause = if PHI_B_LTB * mn < design_yield { clause } else { "C.3.1.1" };
+    with_distortional(c, FlexCap { design, design_yield, clause: clause.into(), refused: None }, st)
 }
 
 fn weak_flexure(c: &Ctx, web_side: bool, st: &mut Steps) -> FlexCap {
@@ -662,7 +716,7 @@ struct Crip {
     rt_max: f64,
 }
 
-/// Tables C.3-3 (C) and C.3-4 (Z).
+/// Tables C.3-3 (C) and C.3-4 (Z). NCh 427/2 and the NSR-10 print the same coefficients.
 fn crippling_coefficients(shape: CfShape, fastened: bool, stiffened: bool, two_flange: bool, end: bool) -> Option<Crip> {
     let row = |c, cr, cn, ch, phi, rt_max| Some(Crip { c, cr, cn, ch, phi, rt_max });
     match (shape, fastened, stiffened, two_flange, end) {
@@ -689,16 +743,23 @@ fn web_crippling(c: &Ctx, b: &Bearing, st: &mut Steps) -> Result<(f64, f64), Msg
     let g = &c.g;
     let (t, r, h) = (g.t, g.r, g.flat_web());
     let end = b.position == BearingPosition::End;
-    if g.shape == CfShape::Z && !g.lipped() {
+    let s100_code = c.m.code.is_s100();
+    if g.shape == CfShape::Z && !g.lipped() && !s100_code {
         return Err(msg("refuse.cripplingZedUnstiffened", &[]));
     }
-    let k = crippling_coefficients(g.shape, b.fastened, g.lipped(), b.two_flange, end).ok_or_else(|| msg("refuse.cripplingFastenedUnstiffened", &[]))?;
+    let mut k = crippling_coefficients(g.shape, b.fastened, g.lipped(), b.two_flange, end).ok_or_else(|| msg("refuse.cripplingFastenedUnstiffened", &[]))?;
+    if s100_code && g.shape == CfShape::Z && b.fastened && !b.two_flange && !end {
+        k.rt_max = 5.5;
+    }
+    if c.m.code == ColdFormedCode::Nch4272 && g.shape == CfShape::C && b.fastened && b.two_flange && !end && g.h < 110.0 {
+        return Err(s100("refuse.cripplingDepth", &[("h", n(g.h, 0)), ("limit", n(110.0, 0))]));
+    }
     let (ht, nt, nh, rt) = (h / t, b.n_mm / t, b.n_mm / h, r / t);
-    if ht > 200.0 || nt > 210.0 || nh > 2.0 || b.n_mm < 20.0 {
+    if ht > 200.0 || nt > 210.0 || nh > 2.0 || b.n_mm < c.m.code.min_bearing() {
         return Err(msg("refuse.cripplingLimits", &[("ht", n(ht, 1)), ("Nt", n(nt, 1)), ("Nh", n(nh, 2)), ("N", n(b.n_mm, 0))]));
     }
     if rt > k.rt_max {
-        return Err(msg("refuse.cripplingRadius", &[("Rt", n(rt, 2)), ("limit", n(k.rt_max, 0))]));
+        return Err(msg("refuse.cripplingRadius", &[("Rt", n(rt, 2)), ("limit", n(k.rt_max, if k.rt_max.fract() == 0.0 { 0 } else { 1 }))]));
     }
     let pn = k.c * t * t * c.m.fy * (1.0 - k.cr * rt.sqrt()) * (1.0 + k.cn * nt.sqrt()) * (1.0 - k.ch * ht.sqrt()) / 1000.0;
     st.push(
@@ -719,7 +780,7 @@ fn web_crippling(c: &Ctx, b: &Bearing, st: &mut Steps) -> Result<(f64, f64), Msg
     Ok((k.phi * pn, k.phi))
 }
 
-fn compression_capacity(c: &Ctx, st: &mut Steps) -> Result<f64, Msg> {
+fn compression_capacity(c: &Ctx, st: &mut Steps) -> Result<(f64, &'static str), Msg> {
     let (e, fy) = (c.m.e, c.m.fy);
     let gp = &c.gross;
     let pi2 = std::f64::consts::PI.powi(2);
@@ -750,13 +811,41 @@ fn compression_capacity(c: &Ctx, st: &mut Steps) -> Result<f64, Msg> {
     element_steps(st, &ae.elements, c.g.t);
     let pn = ae.ae * fn_ / 1000.0;
     st.push("c4.pn", &[("Ae", n(ae.ae, 1)), ("Ag", n(ae.ag, 1)), ("Pn", n(pn, 3)), ("Pd", n(PHI_C * pn, 3))]);
-    Ok(PHI_C * pn)
+    let global = PHI_C * pn;
+    if !c.m.code.is_s100() || !c.g.lipped() {
+        return Ok((global, "C.4"));
+    }
+    let d = in_compression(&c.g, e, c.m.g);
+    let py = gp.a * fy / 1000.0;
+    let (lambda, k) = compression_factor(fy, d.f_d);
+    let pd = PHI_C * k * py;
+    distortional_steps(st, "dist.compression", c.m.code.clause("dist.compression"), &d);
+    st.0.push(s100("dist.pn", &[("Py", n(py, 3)), ("lambda", n(lambda, 3)), ("Pn", n(k * py, 3)), ("Pd", n(pd, 3))]));
+    Ok(if pd < global { (pd, "dist.compression") } else { (global, "C.4") })
 }
 
 pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
+    let code = input.member.code;
+    let r = read_member(input);
+    if !code.is_s100() {
+        return r;
+    }
+    let own = |v: Vec<Msg>| v.into_iter().map(|m| code.reword(m)).collect::<Vec<_>>();
+    let checks = r.checks.into_iter().map(|NamedCheck { id, outcome: o }| {
+        let outcome = CheckOutcome { clause: code.clause(&o.clause), steps: own(o.steps), not_evaluated: o.not_evaluated.map(|m| code.reword(m)), ..o };
+        NamedCheck { id, outcome }
+    });
+    Cirsoc303CheckResult { checks: checks.collect(), notes: own(r.notes), refused: r.refused.map(|m| code.reword(m)), ..r }
+}
+
+fn read_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     let m = &input.member;
     let g = m.geometry;
-    let mut notes = vec![msg("note.code", &[]), msg("note.distortional", &[])];
+    let mut notes = match m.code {
+        ColdFormedCode::Cirsoc303 => vec![msg("note.code", &[]), msg("note.distortional", &[])],
+        ColdFormedCode::Nch4272 => vec![s100("note.nch427", &[]), s100("note.distortional", &[])],
+        ColdFormedCode::Nsr10F4 => vec![s100("note.nsr10", &[]), s100("note.distortional", &[])],
+    };
     let refused_result = |why: Msg, notes: Vec<Msg>| Cirsoc303CheckResult {
         element_id: m.element_id,
         checks: Vec::new(),
@@ -821,7 +910,9 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
             outcome("C.2", nu_t, cap, st.0, &[])
         };
         push(&mut checks, "tension", o);
-        push(&mut checks, "slendernessTension", outcome("C.2(d)", klr, 300.0, vec![msg("c2.klr", &[("klr", n(klr, 1))])], &[]));
+        if !m.code.is_s100() {
+            push(&mut checks, "slendernessTension", outcome("C.2(d)", klr, 300.0, vec![msg("c2.klr", &[("klr", n(klr, 1))])], &[]));
+        }
     }
 
     // ── C.4 compression ──
@@ -829,13 +920,15 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     if nu_c > AXIAL_LOADED {
         let mut st = Steps(Vec::new());
         match compression_capacity(&c, &mut st) {
-            Ok(cap) => {
+            Ok((cap, clause)) => {
                 pd = cap;
-                push(&mut checks, "compression", outcome("C.4", nu_c, cap, st.0, &[]));
+                push(&mut checks, "compression", outcome(clause, nu_c, cap, st.0, &[]));
             }
             Err(why) => push(&mut checks, "compression", not_evaluated("C.4", nu_c, why, st.0)),
         }
-        push(&mut checks, "slendernessCompression", outcome("C.4(c)", klr, 200.0, vec![msg("c4.klr", &[("klr", n(klr, 1))])], &[]));
+        if !m.code.is_s100() {
+            push(&mut checks, "slendernessCompression", outcome("C.4(c)", klr, 200.0, vec![msg("c4.klr", &[("klr", n(klr, 1))])], &[]));
+        }
     }
 
     // ── C.3.1 strong axis ──
@@ -927,7 +1020,7 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
         let mut st = Steps(Vec::new());
         let id = format!("webCrippling{}", i + 1);
         match web_crippling(&c, b, &mut st) {
-            Ok((pd_b, _)) => {
+            Ok((pd_b, phi_w)) => {
                 push(&mut checks, &id, outcome("C.3.4.1", b.pu.abs(), pd_b, st.0, &[]));
                 if b.mu.abs() > TINY {
                     let id = format!("flexureCrippling{}", i + 1);
@@ -940,9 +1033,10 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
                     };
                     match if mnxo > 0.0 { Ok(mnxo) } else { fallback() } {
                         Ok(mxo) if mxo > 0.0 => {
-                            let v = 1.07 * b.pu.abs() / pd_b + b.mu.abs() / mxo;
-                            let st2 = vec![msg("c35", &[("value", n(v, 3)), ("limit", n(1.42, 2))])];
-                            push(&mut checks, &id, outcome("C.3.5", v, 1.42, st2, &[]));
+                            let (p, mu) = (b.pu.abs() / pd_b, b.mu.abs() / mxo);
+                            let (v, limit) = if m.code.is_s100() { (0.91 * phi_w * p + phi_yield(&c, Bending::Strong) * mu, 1.33 * PHI_BENDING_CRIPPLING) } else { (1.07 * p + mu, 1.42) };
+                            let st2 = vec![msg("c35", &[("value", n(v, 3)), ("limit", n(limit, if m.code.is_s100() { 3 } else { 2 }))])];
+                            push(&mut checks, &id, outcome("C.3.5", v, limit, st2, &[]));
                         }
                         Ok(_) => push(&mut checks, &id, not_evaluated("C.3.5", 1.0, msg("refuse.interactionParts", &[]), Vec::new())),
                         Err(why) => push(&mut checks, &id, not_evaluated("C.3.5", 1.0, why, Vec::new())),
@@ -1014,9 +1108,13 @@ pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
 
 /// B.2.1(b) Procedure I: the strong-axis effective second moment at a service moment, mm⁴.
 pub fn service_inertia(g: &CfGeometry, ms_knm: f64, e: f64) -> Option<f64> {
+    service_inertia_by(super::effective::LipRule::Uniform, g, ms_knm, e)
+}
+
+pub fn service_inertia_by(rule: super::effective::LipRule, g: &CfGeometry, ms_knm: f64, e: f64) -> Option<f64> {
     let outline = g.outline().ok()?;
     if ms_knm.abs() <= TINY {
         return Some(outline.gross(g).ix);
     }
-    effective_in_bending(g, &outline, Bending::Strong, Level::Moment(ms_knm.abs() * 1e6), e).ok().map(|s| s.i)
+    effective_in_bending_by(rule, g, &outline, Bending::Strong, Level::Moment(ms_knm.abs() * 1e6), e).ok().map(|s| s.i)
 }

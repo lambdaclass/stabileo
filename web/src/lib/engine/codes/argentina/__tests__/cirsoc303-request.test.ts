@@ -33,4 +33,18 @@ describe('the CIRSOC 303 request read from the model', () => {
     const [row] = cirsoc303Rows(result);
     expect([row!.demand, row!.capacity, row!.unit]).toEqual([3, 6, 'kN']);
   });
+
+  it('names the specification to the engine and on its rows', () => {
+    expect(cirsoc303Request(input(0))!.member.code).toBeUndefined();
+    expect(cirsoc303Request({ ...input(0), code: 'nch427-2-2019' })!.member.code).toBe('nch427-2-2019');
+    const result: Cirsoc303Result = {
+      elementId: 7, unityRatio: 0.5, governingCheck: 'flexureCrippling1', pass: true, unevaluated: [], notes: [],
+      checks: [{ id: 'flexureCrippling1', demand: 0.6, capacity: 1.197, ratio: 0.5, pass: true, clause: 'C3.5.2', steps: [] }],
+    };
+    const [own] = cirsoc303Rows(result), [chile] = cirsoc303Rows(result, 'nch427-2-2019');
+    expect([own!.code, own!.edition]).toEqual(['cirsoc-303', '2009']);
+    expect([String(chile!.code), chile!.edition]).toEqual(['nch-427-2', '2019']);
+    expect(own!.formula).toContain('1,42');
+    expect(chile!.formula).toContain('0,91');
+  });
 });
