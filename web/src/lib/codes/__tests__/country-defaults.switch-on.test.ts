@@ -77,6 +77,10 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('BO')).toMatchObject({ basis: 'nb1225002-basis', loads: 'nb1225002-loads', wind: 'nb1225003-wind', snow: null, seismic: 'nbds2023-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
   });
 
+  it('Vietnam: TCVN 2737 for the loads, wind and combinations and TCVN 9386-1 for the earthquake', () => {
+    expect(ids('VN')).toMatchObject({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', snow: null, seismic: 'tcvn9386-seismic', thermal: null });
+  });
+
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {
     for (const c of ['JP', 'CN', 'ZA', 'NG']) {
       expect(jurisdictionOfCountry(c).id).toBe('US');
@@ -102,6 +106,7 @@ describe('a new project starts from the codes of its country', () => {
       'PK',
       'CL',
       'BO',
+      'VN',
     ]) {
       const reg = regulationsForCountry(c);
       expect(validateStack(reg).ok, c).toBe(true);

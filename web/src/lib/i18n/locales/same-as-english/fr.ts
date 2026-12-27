@@ -1036,4 +1036,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.cl.wind.place',
   'loads.cl.seismic.comuna',
   'loads.cl.seismic.zone',
+  'autoLoad.familyName.vietnam',
 ];

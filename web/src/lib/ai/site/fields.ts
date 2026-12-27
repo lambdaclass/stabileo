@@ -1,5 +1,5 @@
 import { msg, type EngineMessage } from '../../codes/message';
-import { bangladeshiSeismicTown, bangladeshiWindTown, bolivianTown, bolivianWindCity, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
+import { bangladeshiSeismicTown, bangladeshiWindTown, bolivianTown, bolivianWindCity, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict, vietnameseSeismicPlace, vietnameseWindPlace } from './places';
 
 export type SiteValue = number | string;
 export type SiteRole = 'basis' | 'wind' | 'snow' | 'seismic';
@@ -225,5 +225,17 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     { role: 'seismic', key: 'nbdsTown', param: 'place', label: msg('ai.site.f.city'), description: '', find: bolivianTown, gives: ['s0'] },
     acceleration('s0', 's0_g', 'S_0', 'Peak ground acceleration S0 of the place, 475 years, NBDS 2023 Figura 3 (the app reads its own table when it finds the town; Cochabamba 0.224)', [0.01, 0.6]),
     soil('soil', ['S0', 'S1', 'S2', 'S3', 'S4'], 'S3', 'NBDS 2023 Tabla 2'),
+  ],
+  'tcvn2737-basis': [use('basis', 'consequence', ['C1', 'C2', 'C3'], 'C2', 'Consequence class of the building, QCVN 03:2022: C1 low (sheds, small stores), C2 ordinary, C3 high (hospitals, crowds, very tall buildings)')],
+  'tcvn2737-wind': [
+    { role: 'wind', key: 'windPlace', param: 'place', label: msg('ai.site.f.city'), description: '', find: vietnameseWindPlace, gives: ['w0'] },
+    { role: 'wind', key: 'w0', param: 'wind_pressure_kn_m2', label: 'W₀', unit: 'kN/m²', range: [0.4, 2.5], required: true, description: 'Basic wind pressure W0, kN/m², of the wind zone of the district, QCVN 02:2022 Table 5.1 (the app reads its own table when it finds the district): zone I 0.65, II 0.95 (Hà Nội, TP Hồ Chí Minh), III 1.25 (Đà Nẵng), IV 1.55, V 1.85' },
+    terrain('vnTerrain', ['A', 'B', 'C'], 'B', 'Terrain, TCVN 2737:2023 Table 8: A open (sea shore, lakes, flat land without obstacles), B fairly open (villages, sparse woods, obstacles up to 10 m), C sheltered (city, dense forest)'),
+  ],
+  'tcvn9386-seismic': [
+    { role: 'seismic', key: 'seismicPlace', param: 'place', label: msg('ai.site.f.city'), description: '', find: vietnameseSeismicPlace, gives: ['agR', 'spectrumType'] },
+    acceleration('agR', 'ground_acceleration_g', 'a_gR', 'Reference peak ground acceleration agR on ground type A, QCVN 02:2022 Table 6.1, for the district (the app reads its own table when it finds it; Hà Nội 0.08 to 0.12, TP Hồ Chí Minh 0.06)', [0, 0.4]),
+    { role: 'seismic', key: 'spectrumType', param: 'spectrum_type', label: msg('ai.site.f.spectrumType'), options: [1, 2], integer: true, fallback: 1, description: 'TCVN 9386-1 Annex E: 1 in the northern and central provinces, 2 from Đắk Lắk and Khánh Hòa to the south. Default 1' },
+    soil('groundType', ['A', 'B', 'C', 'D', 'E'], 'C', 'TCVN 9386-1 Table 3.1'),
   ],
 };

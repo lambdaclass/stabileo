@@ -11,6 +11,7 @@ import loadBangladesh from './load-bangladesh/nl';
 import loadPakistan from './load-pakistan/nl';
 import loadChile from './load-chile/nl';
 import loadBolivia from './load-bolivia/nl';
+import loadVietnam from './load-vietnam/nl';
 import type { Translations } from '../types';
 
 const nl: Translations = {
@@ -25,6 +26,7 @@ const nl: Translations = {
   ...loadPakistan,
   ...loadChile,
   ...loadBolivia,
+  ...loadVietnam,
   ...reinforcementResults,
   ...modelDiagnostics,
   "svc.accountingMismatch": "Berekening geweigerd. Belastinggeval {case}, {component}. Ingevoerd {entered}, samengesteld {assembled}.",

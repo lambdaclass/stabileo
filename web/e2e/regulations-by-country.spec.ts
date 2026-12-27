@@ -102,6 +102,15 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Vietnam', () => {
+    test.use({ appCountry: 'VN' });
+    test('TCVN 2737 for the loads, wind and combinations and TCVN 9386-1 for the earthquake', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', seismic: 'tcvn9386-seismic' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
   test.describe('Bolivia', () => {
     test.use({ appCountry: 'BO' });
     test('the NB for the loads, wind and combinations and the NBDS for the earthquake, ACI 318 and AISC 360 for design', async ({ pro: page }) => {

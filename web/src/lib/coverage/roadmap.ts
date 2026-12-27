@@ -29,19 +29,19 @@ export const ROADMAP: readonly RoadmapEntry[] = [
   ...planned('loads', [
     ['NBC 2020', 'CA'],
     ['AS/NZS 1170', 'AU', ['NZ']], ['SNI 1727', 'ID'], ['NSCP 2015', 'PH'],
-    ['SBC 301', 'SA'], ['GB 50009', 'CN'], ['KDS 41', 'KR'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
+    ['SBC 301', 'SA'], ['GB 50009', 'CN'], ['KDS 41', 'KR'], ['SP 20.13330', 'RU'],
   ]),
   ...planned('wind', [
     ['NSE 2024', 'GT'], ['REP-2021', 'PA'], ['NBC 2020', 'CA'],
     ['AS/NZS 1170.2', 'AU', ['NZ']], ['SNI 1727', 'ID'], ['GB 50009', 'CN'],
-    ['KDS 41 12 00', 'KR'], ['Building Standard Law', 'JP'], ['SP 20.13330', 'RU'], ['TCVN 2737', 'VN'],
+    ['KDS 41 12 00', 'KR'], ['Building Standard Law', 'JP'], ['SP 20.13330', 'RU'],
   ]),
   ...planned('seismic', [
     ['CFE MDOC 2015', 'MX'], ['NSE 2024', 'GT'],
     ['REP-2021', 'PA'], ['CSCR-2010', 'CR'], ['RNC-07', 'NI'], ['NBC 2020', 'CA'], ['NZS 1170.5', 'NZ'],
     ['SNI 1726', 'ID'], ['NSCP 2015', 'PH'], ['SBC 301', 'SA'], ['Standard 2800', 'IR'], ['ECP 201', 'EG'],
     ['RPA 2024', 'DZ'], ['RPS 2011', 'MA'], ['SANS 10160-4', 'ZA'], ['GB 50011', 'CN'], ['Building Standard Law', 'JP'], ['KDS 41 17 00', 'KR'],
-    ['TCVN 9386', 'VN'], ['NBC 105', 'NP'], ['SP 14.13330', 'RU'], ['SP RK 2.03-30', 'KZ'],
+    ['NBC 105', 'NP'], ['SP 14.13330', 'RU'], ['SP RK 2.03-30', 'KZ'],
   ]),
   ...planned('concrete', [
     ['NSR-10 Título C', 'CO'], ['E.060', 'PE'], ['NCh 430 + DS 60', 'CL'], ['NTC CDMX', 'MX'], ['NSE 2024', 'GT'], ['REP-2021', 'PA'], ['NBR 6118', 'BR'],

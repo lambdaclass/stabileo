@@ -11,6 +11,7 @@ import loadBangladesh from './load-bangladesh/en';
 import loadPakistan from './load-pakistan/en';
 import loadChile from './load-chile/en';
 import loadBolivia from './load-bolivia/en';
+import loadVietnam from './load-vietnam/en';
 const en: Record<string, string> = {
   ...loadBasis,
   ...loadEcuador,
@@ -23,6 +24,7 @@ const en: Record<string, string> = {
   ...loadPakistan,
   ...loadChile,
   ...loadBolivia,
+  ...loadVietnam,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Signed axial forces unavailable",

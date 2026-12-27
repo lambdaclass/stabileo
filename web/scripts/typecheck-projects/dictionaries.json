@@ -22,6 +22,7 @@
     "../../src/lib/i18n/locales/load-pakistan/*.ts",
     "../../src/lib/i18n/locales/load-chile/*.ts",
     "../../src/lib/i18n/locales/load-bolivia/*.ts",
+    "../../src/lib/i18n/locales/load-vietnam/*.ts",
     "../../src/lib/i18n/locales/model-diagnostics/*.ts",
     "../../src/lib/i18n/locales/reinforcement-results/*.ts",
     "../../src/lib/i18n/locales/course/**/*.ts",

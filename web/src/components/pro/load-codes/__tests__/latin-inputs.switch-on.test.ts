@@ -35,6 +35,9 @@ import ClSeismicInput from '../chile/ClSeismicInput.svelte';
 import BoBasisInput from '../bolivia/BoBasisInput.svelte';
 import BoWindInput from '../bolivia/BoWindInput.svelte';
 import BoSeismicInput from '../bolivia/BoSeismicInput.svelte';
+import VnBasisInput from '../vietnam/VnBasisInput.svelte';
+import VnWindInput from '../vietnam/VnWindInput.svelte';
+import VnSeismicInput from '../vietnam/VnSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
@@ -72,6 +75,9 @@ const PANELS: Array<[string, any, unknown]> = [
   ['NB basis', BoBasisInput, { category: 'III' }],
   ['NB wind', BoWindInput, { windCity: 'Santa Cruz', exposure: 'D', kzt: 1.2, enclosure: 'partiallyEnclosed' }],
   ['NBDS seismic', BoSeismicInput, { nbdsTown: 'Potosí/Potosí', soil: 'S4', system: 'steelScbf', systemY: 'rcLimitedWalls', structure: 'other', regular: false, topography: 1.2 }],
+  ['TCVN basis', VnBasisInput, { consequence: 'C3', exceptional: true }],
+  ['TCVN wind', VnWindInput, { windPlace: 'Bình Định/Huyện Vĩnh Thạnh', vnTerrain: 'A', enclosure: 'partiallyEnclosed', windT1x: 1.2 }],
+  ['TCVN seismic', VnSeismicInput, { seismicPlace: 'Hà Nội/Quận Ba Đình', groundType: 'D', q: 3, importance: 'IV' }],
   ['BNBC seismic', BdSeismicInput, { location: 'Sylhet', site: 'SE', system: 'D3', systemY: 'C1', structure: 'steelFrames', damping: 3 }],
 ];
 
@@ -80,7 +86,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk|cl|bo)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk|cl|bo|vn)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -350,5 +356,37 @@ describe('NB panels', () => {
     expect(codeInputStatus('wind', { windCity: 'Trinidad' })).toEqual({ symbol: 'V', value: 40, kind: 'speed' });
     expect(codeInputStatus('seismic', { nbdsTown: 'Cochabamba/Cochabamba' })).toMatchObject({ symbol: 'S0' });
     expect(codeInputStatus('seismic', { s0: 0.15 })).toMatchObject({ symbol: 'S0', value: 0.15 });
+  });
+});
+
+describe('TCVN panels', () => {
+  it('the class gives γn, and an exceptional building at least 1.2', () => {
+    setLocale('en');
+    const body = (value: object) => render(VnBasisInput, { props: { value, onchange } }).body;
+    expect(body({ consequence: 'C1' })).toContain('γn = 0.87 (Annex H)');
+    expect(body({ exceptional: true })).toContain('γn = 1.2 (Annex H)');
+  });
+  it('the district gives W₀ and V of its zone; without a place or W₀ the panel asks for them', () => {
+    setLocale('en');
+    const wind = (value: object) => render(VnWindInput, { props: { value, onchange } }).body;
+    const row = 'Hà Nội/Huyện Phú Xuyên (các địa danh hành chính còn lại)';
+    expect(wind({ windPlace: row })).toContain('value="1.25"');
+    expect(wind({ windPlace: row })).toContain('value="50"');
+    expect(wind({ w0: 0.95 })).toMatch(/>10<\/td><td[^>]*>1\.00<\/td><td[^>]*>0\.8\d\d<\/td>/);
+    expect(wind({})).toContain('vn-wind-missing');
+    expect(wind({})).not.toContain('vn-wind-bands');
+  });
+  it('the district gives agR, the class γI and the ground its plateau', () => {
+    setLocale('en');
+    const body = (value: object, codeInputs = {}) => render(VnSeismicInput, { props: { value, onchange, codeInputs } }).body;
+    expect(body({ seismicPlace: 'Hà Nội/Quận Ba Đình', groundType: 'C', q: 3 }, { 'tcvn2737-basis': { consequence: 'C3' } }))
+      .toContain('ag = 0.120 g; S = 1.15, TB = 0.2 s, TC = 0.6 s, TD = 2 s: design plateau of 0.115 g.');
+    expect(body({})).toContain('vn-seismic-missing');
+    expect(body({ agR: 0.1, groundType: 'C' })).toContain('vn-seismic-missing');
+  });
+  it('the section list reads the gust and agR of the district', () => {
+    expect(codeInputStatus('wind', { windPlace: 'Hà Nội/Huyện Phú Xuyên (các địa danh hành chính còn lại)' })).toEqual({ symbol: 'V3s,50', value: 50, kind: 'speed' });
+    expect(codeInputStatus('wind', { w0: 0.95 })).toMatchObject({ symbol: 'W0', value: 0.95 });
+    expect(codeInputStatus('seismic', { seismicPlace: 'Hà Nội/Quận Ba Đình' })).toMatchObject({ symbol: 'agR', value: 0.1 });
   });
 });

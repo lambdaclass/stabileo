@@ -494,4 +494,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.cl.seismic.region',
   'loads.cl.seismic.derivation.shear',
   'loads.bo.seismic.derivation.shear',
+  'loads.vn.basis.metal',
 ];

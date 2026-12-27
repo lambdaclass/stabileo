@@ -11,6 +11,7 @@ import loadBangladesh from './load-bangladesh/ru';
 import loadPakistan from './load-pakistan/ru';
 import loadChile from './load-chile/ru';
 import loadBolivia from './load-bolivia/ru';
+import loadVietnam from './load-vietnam/ru';
 import type { Translations } from '../types';
 
 const ru: Translations = {
@@ -25,6 +26,7 @@ const ru: Translations = {
   ...loadPakistan,
   ...loadChile,
   ...loadBolivia,
+  ...loadVietnam,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт.",

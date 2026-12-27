@@ -30,6 +30,7 @@ const INPUTS: Record<Exclude<LoadFamilyChoice, 'cirsoc'>, { roof: string; codeIn
   colombia: { roof: 'nsr_roofGarden', codeInputs: { 'nsr10-wind': { region: 3 }, 'nsr10-hail': { altitudeM: 2600 }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } } },
   pakistan: { roof: 'pk_roofAssembly', codeInputs: { 'bcp2021-wind': { speedRegion: 'coast', exposure: 'C' }, 'bcp2021-seismic': { ss: 0.8, s1: 0.3, siteClass: 'C', systemKey: 'concreteSMF' } } },
   chile: { roof: 'cl_roofPublic', codeInputs: { 'nch432-wind': { latitudeS: 33.45, altitudeM: 570, exposure: 'B' }, 'nch431-snow': { pg: 0.5 }, 'nch433-seismic': { comuna: 'Valparaíso/Valparaíso', site: 'C' } } },
+  vietnam: { roof: 'vn_I1', codeInputs: { 'tcvn2737-wind': { w0: 0.95 }, 'tcvn9386-seismic': { agR: 0.1, groundType: 'C', q: 3 } } },
   bolivia: { roof: 'bo_roofAssembly', codeInputs: { 'nb1225003-wind': { windCity: 'La Paz', exposure: 'B' }, 'nbds2023-seismic': { nbdsTown: 'Cochabamba/Cochabamba', soil: 'S2' } } },
   bangladesh: { roof: 'bd_roofPromenade', codeInputs: { 'bnbc2020-wind': { location: 'Chittagong', exposure: 'B' }, 'bnbc2020-seismic': { location: 'Chittagong', site: 'SC' } } },
   peru: { roof: 'pe_roofGarden', codeInputs: { 'e020-wind': { speedKmh: 90 }, 'e020-snow': { qs: 0.6 }, 'e030-seismic': { zone: 3, soil: 'S1' } } },
@@ -53,7 +54,7 @@ function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: numb
 }
 
 describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
-  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' || family === 'india' || family === 'colombia' || family === 'peru' || family === 'bangladesh' || family === 'pakistan' || family === 'chile' || family === 'bolivia' ? 0 : 20);
+  const p = familyPlan(family, family === 'us' || family === 'ecuador' || family === 'mexico' || family === 'india' || family === 'colombia' || family === 'peru' || family === 'bangladesh' || family === 'pakistan' || family === 'chile' || family === 'bolivia' || family === 'vietnam' ? 0 : 20);
   it('is ready, or refused only for the concentrated roof load ASCE 7-22 asks for and the generator does not place', () => {
     expect(otherRefusals(p)).toEqual([]);
     expect(p.blockedKeys.map((m) => m.key)).toEqual(family === 'us' ? ['loads.asce7.blocked.concentratedRoof'] : []);

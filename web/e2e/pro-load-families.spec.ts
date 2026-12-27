@@ -142,6 +142,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         pakistan: { own: /^Access floor/, prefix: 'pk_', tables: true },
         chile: { own: /^Offices: private, without equipment/, prefix: 'cl_', tables: true },
         bolivia: { own: /^Cold storage/, prefix: 'bo_', tables: true },
+        vietnam: { own: /^E3 · Book stores/, prefix: 'vn_', tables: true },
       };
       for (const [family, { own, prefix, tables }] of Object.entries(families)) {
         await page.getByTestId('al-family').selectOption(family);
@@ -511,6 +512,51 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('al-family')).toHaveValue('chile');
       await alSection(page, 'seismic');
       await expect(page.getByTestId('cl-comuna'), 'the commune survives reopening').toHaveValue('Metropolitana de Santiago/Santiago');
+    });
+
+    test('TCVN: wind and earthquake of a district of Hà Nội, the finishes in a dead case of their own', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('vietnam');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('vn_B1');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('vn-wind-missing')).toBeVisible();
+      await page.getByTestId('vn-wind-province').selectOption('Hà Nội');
+      await page.getByTestId('vn-wind-district').selectOption({ index: 1 });
+      await expect(page.getByTestId('vn-wind-bands')).toBeVisible();
+      await expect(page.getByTestId('vn-wind-w0')).toHaveValue('0.95');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('44');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('vn-seismic-missing')).toBeVisible();
+      await page.getByTestId('vn-seismic-province').selectOption('Hà Nội');
+      await page.getByTestId('vn-seismic-district').selectOption('Hà Nội/Quận Ba Đình');
+      await page.getByTestId('vn-seismic-ground').selectOption('C');
+      await page.getByTestId('vn-seismic-q').fill('3');
+      await page.getByTestId('vn-seismic-q').blur();
+      await expect(page.getByTestId('vn-seismic-preview')).toContainText('ag = 0.100 g; S = 1.15');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('TCVN 9386-1');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES|EN 1998/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names.some((n) => /finishes/i.test(n)), names.join(', ')).toBe(true);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('1.1 D + 1.3 D') && n.includes('2.1 W')), 'TCVN 2737 6.2').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.0 D') && n.includes('0.3 L') && n.includes('1.0 E')), 'TCVN 9386-1 3.2.4').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await alSection(page, 'seismic');
+      await expect(page.getByTestId('vn-seismic-district'), 'the district survives reopening').toHaveValue('Hà Nội/Quận Ba Đình');
     });
 
     test('NB and NBDS: wind and earthquake of Cochabamba from their tables, combined by APNB 1225002', async ({ pro: page }) => {

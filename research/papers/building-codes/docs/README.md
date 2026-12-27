@@ -139,6 +139,8 @@ flowchart LR
   EN -. "EN 1998" .-> ECP201["ECP 201<br/>Egypt"]
   EN -. "EN 1998, in part" .-> KZ["SP RK 2.03-30<br/>Kazakhstan"]
   SP --> TCVN2737["TCVN 2737 loads<br/>Vietnam"]
+  EN -. "EN 1991-1-4 pressure zones" .-> TCVN2737
+  ASCE7 -. "k(z) and gust factor" .-> TCVN2737
 
   ASCE7 -. "7-10" .-> NEC["NEC-15<br/>Ecuador"]
   AISC -. "360-10" .-> NEC
