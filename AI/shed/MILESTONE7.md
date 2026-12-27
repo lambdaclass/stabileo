@@ -218,19 +218,96 @@ cargo build --release --locked --manifest-path AI/shed/Cargo.toml --example aren
 python3 AI/shed/portfolio_audit.py AI/shed/target/release/examples/arena_pair AI/runs/shed/m7/rust.json
 ```
 
-## Verification scope
+## Verification
 
-The saved study replay refits the selector, checks the cohort identities,
+The [Rust replay evidence](../reference/m7/rust.json) covers 311 distinct
+roof and design pairs on all 95 spatial roofs with a passing finalist.
+That includes 84 designs with inserted joints. All 1,244 load cases passed
+the equilibrium, displacement, axial force and inverse buckling factor
+comparisons. The largest absolute inverse factor difference was
+1.1432 × 10⁻¹⁵. The Rust solver reassembles the same geometry and loads.
+It checks the structural response independently. It shares the input
+assumptions and does not independently verify the design rules.
+
+Every design retained the Rust warnings `BU-ACCURACY` and
+`LIN-SECOND-ORDER-UNBOUNDED`. Agreement between solvers does not clear
+those warnings. Neither calculation certifies nonlinear stability.
+
+All ten focused tests passed. The saved study replay refits the selector, checks the cohort identities,
 scores, chosen strategies, lineages, per-load risk, unique proposals and
-finalists, then recomputes the comparison. The nine focused tests include
-planar agreement with the earlier solver on 135 designs, signed spatial
-loads, mutation, budget isolation, evidence tampering and the example
-above. All nine passed. The broader shed and arena suites passed with
-optional skips. The four live shed suites for spatial search, tubes,
-families and brief export also passed.
+finalists, then recomputes the comparison. Focused tests include planar
+agreement with the earlier solver on 135 designs, signed spatial loads,
+mutation, budget isolation, audit coverage, evidence tampering and the
+example above. Shed discovery passed 76 tests with 12 optional skips and
+arena discovery passed 45 with 4 skips. Four live shed scripts passed all
+15 checks, including tests also counted in discovery.
 
-Repository-wide verification remains incomplete. Separate bracing,
-force-update and sizing-proposal tests depend on generated study files
-absent from this checkout. The broad Rust run reached its time limit in
-validation. The independent Rust replay is a separate cross-check from
-the Python evaluations reported here.
+### Older study fixtures
+
+The original broad test discovery ran in `AI/` before building
+`solve_json`. The [pipeline](../pipeline.py) instead supplies the solver
+and runs each experiment from its own generated directory under
+`AI/runs/`. That directory was already ignored by Git before Milestone 7.
+The starting commit contained none of those files. This milestone changed
+no bracing, sizing, world, pipeline or Rust engine source. It moved the
+existing SciPy pin into the shared requirements. The errors were missing
+inputs or an unavailable binary, all before the affected assertions.
+
+| Affected bracing checks | Required inputs under the study directory |
+|---|---|
+| Corners setup | `corners/fresh.jsonl`, selection, trained weights and traces |
+| Debugger counts, masking and round trip | `debugger/{thresholds,metrics,stress,example,examples}.json`, `jepa.pt` and `masked_ce.pt` |
+| Hybrid search and story peaks | `hybrid/holdout.jsonl`, traces and planner and layout weights |
+| Member, sensor and projected setup | `members/validation.json`, response shards, features, roof and horizontal archives, sensor packet and model |
+| Planner batch and six-edit replay | Rust `solve_json`, `planner/plans.jsonl`, paths and policy weights |
+| Shortlist replay | `pairs/ranking.json`, `frames.jsonl` and ranker weights |
+
+The solver-dependent planner batch test passed after building the Rust
+example and setting `SOLVER` to its Cargo artifact. The sizing and world checks use standalone scripts instead of unittest discovery. The sizing algebra checks and
+three offline world checks passed. Generating only the 256 development
+cases with `proposal_data.py --group dev` supplied
+`sizing/proposal/dev.json` and its matching `dev.npz`. The proposal
+invariance and ranking checks then passed.
+
+The 12 initial bracing errors comprised four setup failures and eight
+individual test errors. Rebuilding the fixture chains in temporary study
+directories restored the missing prerequisites. The targeted reruns passed
+27 checks with four optional skips. These covered three debugger checks,
+one shortlist, two planner, two hybrid, three corner, five member model,
+seven sensor and four projection checks. Validation generation used 16,887
+member solves and retained 1,020 roofs. For sensor packet validation we
+used the committed packet writer and low-noise measurement generator with
+the first retained validation roof. This exercised the input contract
+without training the full demo ensemble. An isolated Cargo target directory
+kept the engine and sizing lockfiles’ different Serde versions separate.
+
+Two checks still require full training outputs and remain unverified.
+Neither failed an assertion in Milestone 7 code.
+
+* `test_force_update.py` needs `world/force-study/updates/transfer.pt`
+  and `oblique.pt`, their matching force labels in
+  `world/force-study/{transfer,oblique}.{npy,json}`, and `review.json`.
+  The cache verifies the fingerprints of the three world JEPA weights
+  and six decoder and correction weights for seeds 11, 23 and 47.
+  Rebuilding those [upstream experiments](../world/README.md) involves
+  221,760 training and validation analyses for the world model and
+  another 68,544 analyses for the force study before the review and
+  update stages. The saved metrics cannot reconstruct those weights.
+* The projected ranking test needs `members/projected-selection.json`
+  and `projected-{vector,contrastive,jepa}-{11,23,47}.pt` plus the
+  selected member prior if learned. The [projected training stage](../ROOF_READINGS.md)
+  requires the member restoration library, roof data and additional
+  horizontal analyses of 8,178 training and 1,020 validation frames.
+  Those full training runs were outside this verification. No stand-in
+  model or copied reference score was used to clear either test.
+
+### Rust test coverage
+
+The initial debug run passed 6,329 engine tests before the validation
+target. It recorded 4,910 passing validation tests and 9 ignored tests
+before timing out. Matching the log to the test list required stripping
+the Rust harness suffix ` - should panic` from a passing test name.
+A release run of exactly the four unrecorded validation tests passed,
+bringing validation to 4,914 passed and 9 ignored. All 57 engine
+doctests passed. The shed Rust tests passed 4 of 4. The sizing Rust
+target had no tests.

@@ -1,0 +1,3423 @@
+[
+  {
+    "roof": 0,
+    "method": "jepa",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 4.206704429243757e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 0,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 5.637851296924623e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 1,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.8474805019152996e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 1,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.0755285551056204e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 1,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.0668549377257364e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 2,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.1102230246251565e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 2,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.6306400674181987e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 3,
+    "method": "tree",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 2.255140518769849e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 3,
+    "method": "evolution",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 1.8214596497756474e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 4,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.9081958235744878e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 4,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.0061396160665481e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 4,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 7.979727989493313e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 5,
+    "method": "jepa",
+    "query": 2,
+    "hub": false,
+    "max_inverse_error": 1.8041124150158794e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 5,
+    "method": "tree",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 1.5785983631388945e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 5,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 3.469446951953614e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 6,
+    "method": "tree",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 2.8275992658421956e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 6,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 3.400058012914542e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 7,
+    "method": "physics",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 2.1163626406917047e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 7,
+    "method": "evolution",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 1.474514954580286e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 7,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.5265566588595902e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 7,
+    "method": "frozen",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 8.500145032286355e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 8,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 3.0704605524789486e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 8,
+    "method": "evolution",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 1.5352302762394743e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 8,
+    "method": "evolution",
+    "query": 5,
+    "hub": true,
+    "max_inverse_error": 1.0234868508263162e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 9,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.682681771697503e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 9,
+    "method": "evolution",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 2.749536709423239e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 9,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.968911145233676e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 10,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 5.551115123125783e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 10,
+    "method": "tree",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 5.4643789493269423e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 10,
+    "method": "jepa",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 5.4643789493269423e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 11,
+    "method": "evolution",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 2.3418766925686896e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 11,
+    "method": "physics",
+    "query": 2,
+    "hub": false,
+    "max_inverse_error": 1.0755285551056204e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 11,
+    "method": "tree",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 1.9081958235744878e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 11,
+    "method": "frozen",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 1.2836953722228372e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 12,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.1275702593849246e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 12,
+    "method": "tree",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 6.245004513516506e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 12,
+    "method": "evolution",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 1.214306433183765e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 12,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.2663481374630692e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 12,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.2836953722228372e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 13,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 1.0234868508263162e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 13,
+    "method": "jepa",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.43982048506075e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 13,
+    "method": "evolution",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 4.0939474033052647e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 13,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.6306400674181987e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 13,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.700029006457271e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 14,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.1449174941446927e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 15,
+    "method": "evolution",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 1.1796119636642288e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 15,
+    "method": "physics",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 4.683753385137379e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 15,
+    "method": "tree",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 3.903127820947816e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 15,
+    "method": "frozen",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 2.0122792321330962e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 16,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.8388068845354155e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 16,
+    "method": "tree",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 8.066464163292153e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 16,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 5.273559366969494e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 17,
+    "method": "tree",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 3.0531133177191805e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 17,
+    "method": "evolution",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 3.209238430557093e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 17,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.249000902703301e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 17,
+    "method": "frozen",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 1.0234868508263162e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 18,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 1.8561541192951836e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 18,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.942890293094024e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 19,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.185751579730777e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 19,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 4.2500725161431774e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 20,
+    "method": "evolution",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 8.847089727481716e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 20,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 3.122502256758253e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 20,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 4.85722573273506e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 21,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 8.153200337090993e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 21,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 4.2500725161431774e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 21,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 3.642919299551295e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 22,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.7520707107365752e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 22,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 2.0469737016526324e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 23,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.968911145233676e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 23,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.9081958235744878e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 24,
+    "method": "jepa",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 4.176346768414163e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 24,
+    "method": "physics",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 3.41740524767431e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 24,
+    "method": "tree",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 1.3877787807814457e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 24,
+    "method": "evolution",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 8.586881206085195e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 24,
+    "method": "evolution",
+    "query": 9,
+    "hub": true,
+    "max_inverse_error": 3.469446951953614e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 24,
+    "method": "frozen",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 4.354155924701786e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 25,
+    "method": "jepa",
+    "query": 3,
+    "hub": false,
+    "max_inverse_error": 2.3592239273284576e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 25,
+    "method": "tree",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 3.469446951953614e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 25,
+    "method": "evolution",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 2.5326962749261384e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 25,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.717376241217039e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 26,
+    "method": "tree",
+    "query": 3,
+    "hub": false,
+    "max_inverse_error": 1.7867651802561113e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 26,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 6.938893903907228e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 27,
+    "method": "jepa",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.237793284010081e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 27,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.708702623837155e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 28,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.5673907444456745e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 28,
+    "method": "tree",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 4.77048955893622e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 28,
+    "method": "jepa",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 1.1449174941446927e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 28,
+    "method": "evolution",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 3.972516759986888e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 28,
+    "method": "evolution",
+    "query": 10,
+    "hub": true,
+    "max_inverse_error": 2.706168622523819e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 28,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.3704315460216776e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 29,
+    "method": "physics",
+    "query": 3,
+    "hub": false,
+    "max_inverse_error": 3.8510861166685117e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 29,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 2.0036056147532122e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 29,
+    "method": "jepa",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 3.139849491518021e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 29,
+    "method": "evolution",
+    "query": 10,
+    "hub": true,
+    "max_inverse_error": 3.8510861166685117e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 30,
+    "method": "tree",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 5.741934705483231e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 31,
+    "method": "evolution",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 4.163336342344337e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 31,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 2.5847379792054426e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 32,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.43982048506075e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 32,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.222980050563649e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 32,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.1622647289044608e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 33,
+    "method": "physics",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.1622647289044608e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 33,
+    "method": "tree",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 2.411265631607762e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 33,
+    "method": "evolution",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 1.6306400674181987e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 33,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 6.817463260588852e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 34,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.1275702593849246e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 34,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.3530843112619095e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 35,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.2750217548429532e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 35,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 4.9439619065339e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 35,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 5.724587470723463e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 36,
+    "method": "jepa",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.862293735361732e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 36,
+    "method": "tree",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 8.933825901280557e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 36,
+    "method": "evolution",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 6.765421556309548e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 36,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 4.163336342344337e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 37,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.0816681711721685e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 37,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.942890293094024e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 37,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 4.111294638065033e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 38,
+    "method": "tree",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.3530843112619095e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 38,
+    "method": "jepa",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.3530843112619095e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 38,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.7520707107365752e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 39,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 2.914335439641036e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 40,
+    "method": "physics",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 1.5092094240998222e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 40,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 7.892991815694472e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 40,
+    "method": "jepa",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 8.066464163292153e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 40,
+    "method": "evolution",
+    "query": 9,
+    "hub": true,
+    "max_inverse_error": 1.4051260155412137e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 40,
+    "method": "frozen",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 4.336808689942018e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 41,
+    "method": "jepa",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.0061396160665481e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 41,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 2.419939248987646e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 42,
+    "method": "physics",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 4.597017211338539e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 42,
+    "method": "tree",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 1.2533377113932431e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 42,
+    "method": "jepa",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 2.42861286636753e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 42,
+    "method": "evolution",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 4.7704895589362195e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 42,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.2836953722228372e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 42,
+    "method": "frozen",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 6.418476861114186e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 43,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 9.71445146547012e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 43,
+    "method": "evolution",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 9.107298248878237e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 44,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.4224732503009818e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 44,
+    "method": "tree",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 2.671474153004283e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 44,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.1622647289044608e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 45,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 2.3245294578089215e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 45,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.196959198423997e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 45,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 2.723515857283587e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 45,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 2.3765711620882257e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 46,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 1.474514954580286e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 46,
+    "method": "jepa",
+    "query": 2,
+    "hub": false,
+    "max_inverse_error": 1.3183898417423734e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 46,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.0061396160665481e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 47,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 6.591949208711867e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 47,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 2.96637714392034e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 47,
+    "method": "jepa",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 2.445960101127298e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 47,
+    "method": "evolution",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 6.591949208711867e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 47,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 3.7816971776294395e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 47,
+    "method": "frozen",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 2.8796409701215e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 48,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 9.020562075079397e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 48,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 7.719519468096792e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 48,
+    "method": "tree",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 2.2941717969793274e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 48,
+    "method": "evolution",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.240327285323417e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 48,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 6.591949208711867e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 48,
+    "method": "frozen",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 1.222980050563649e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 49,
+    "method": "physics",
+    "query": 3,
+    "hub": false,
+    "max_inverse_error": 1.942890293094024e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 49,
+    "method": "evolution",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 8.153200337090993e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 49,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 4.0939474033052647e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 50,
+    "method": "physics",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 2.402592014227878e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 50,
+    "method": "evolution",
+    "query": 5,
+    "hub": true,
+    "max_inverse_error": 2.2638141361497333e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 50,
+    "method": "frozen",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 9.853229343548264e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 51,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.222980050563649e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 51,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.6653345369377348e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 51,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.8821749714348357e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 52,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.5092094240998222e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 52,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.196959198423997e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 52,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 2.8449465006019636e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 53,
+    "method": "physics",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 2.654126918244515e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 53,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 3.0184188481996443e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 53,
+    "method": "evolution",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 9.280770596475918e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 53,
+    "method": "evolution",
+    "query": 7,
+    "hub": true,
+    "max_inverse_error": 2.723515857283587e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 53,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.8388068845354155e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 54,
+    "method": "tree",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 1.717376241217039e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 54,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 7.546047120499111e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 54,
+    "method": "frozen",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 2.203098814490545e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 55,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 4.2327252813834093e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 55,
+    "method": "evolution",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.8561541192951836e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 55,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 3.86843335142828e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 55,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.474514954580286e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 56,
+    "method": "jepa",
+    "query": 2,
+    "hub": false,
+    "max_inverse_error": 9.627715291671279e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 56,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 9.80118763926896e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 56,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.1882855810441129e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 57,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.8388068845354155e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 57,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 2.5760643618255585e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 58,
+    "method": "jepa",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 1.5092094240998222e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 58,
+    "method": "physics",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 1.8995222061946038e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 58,
+    "method": "evolution",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 2.5413698923060224e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 58,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 2.8449465006019636e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 58,
+    "method": "frozen",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 6.938893903907228e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 59,
+    "method": "jepa",
+    "query": 2,
+    "hub": false,
+    "max_inverse_error": 1.214306433183765e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 59,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.8908485888147197e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 60,
+    "method": "physics",
+    "query": 3,
+    "hub": false,
+    "max_inverse_error": 2.6020852139652106e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 60,
+    "method": "tree",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 2.7842311789427754e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 60,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.5699247457590104e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 61,
+    "method": "jepa",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 4.666406150377611e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 61,
+    "method": "physics",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 6.591949208711867e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 61,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 6.262351748276274e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 61,
+    "method": "evolution",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 2.8275992658421956e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 61,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 6.83481049534862e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 61,
+    "method": "frozen",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 8.014422459012849e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 62,
+    "method": "evolution",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 4.0766001685454967e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 62,
+    "method": "evolution",
+    "query": 5,
+    "hub": true,
+    "max_inverse_error": 1.691355389077387e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 63,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.229119666630197e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 63,
+    "method": "tree",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 1.1449174941446927e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 63,
+    "method": "jepa",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.0321604682062002e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 63,
+    "method": "evolution",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 2.5847379792054426e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 63,
+    "method": "frozen",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 3.0704605524789486e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 64,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 3.2959746043559335e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 64,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.1882855810441129e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 64,
+    "method": "evolution",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 7.025630077706069e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 64,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 4.597017211338539e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 65,
+    "method": "jepa",
+    "query": 3,
+    "hub": false,
+    "max_inverse_error": 3.9898639947466563e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 65,
+    "method": "tree",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 2.1250362580715887e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 65,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 3.920475055707584e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 66,
+    "method": "physics",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 3.8163916471489756e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 66,
+    "method": "evolution",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.9949319973733282e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 66,
+    "method": "frozen",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 1.734723475976807e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 67,
+    "method": "physics",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 4.597017211338539e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 67,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 2.2551405187698492e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 67,
+    "method": "jepa",
+    "query": 8,
+    "hub": false,
+    "max_inverse_error": 6.245004513516506e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 67,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 2.714842239903703e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 67,
+    "method": "frozen",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 5.0306980803327406e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 68,
+    "method": "physics",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 2.914335439641036e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 68,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 2.3071822230491534e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 68,
+    "method": "evolution",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 3.191891195797325e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 68,
+    "method": "evolution",
+    "query": 5,
+    "hub": true,
+    "max_inverse_error": 1.6653345369377348e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 68,
+    "method": "frozen",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 2.723515857283587e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 69,
+    "method": "physics",
+    "query": 2,
+    "hub": false,
+    "max_inverse_error": 3.382710778154774e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 69,
+    "method": "tree",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 5.152128723651117e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 69,
+    "method": "evolution",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.5612511283791264e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 69,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 2.983724378680108e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 69,
+    "method": "frozen",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 9.194034422677078e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 70,
+    "method": "physics",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 5.377642775528102e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 70,
+    "method": "evolution",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.0816681711721685e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 70,
+    "method": "evolution",
+    "query": 4,
+    "hub": true,
+    "max_inverse_error": 9.8879238130678e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 70,
+    "method": "frozen",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 1.249000902703301e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 71,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.0234868508263162e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 71,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 9.367506770274758e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 72,
+    "method": "jepa",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 1.968911145233676e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 72,
+    "method": "physics",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 2.237793284010081e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 72,
+    "method": "evolution",
+    "query": 4,
+    "hub": true,
+    "max_inverse_error": 1.43982048506075e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 72,
+    "method": "frozen",
+    "query": 4,
+    "hub": false,
+    "max_inverse_error": 9.107298248878237e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 73,
+    "method": "jepa",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 1.4224732503009818e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 73,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.0234868508263162e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 75,
+    "method": "evolution",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 3.2959746043559335e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 75,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 2.3245294578089215e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 75,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 4.7704895589362195e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 75,
+    "method": "frozen",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 3.729655473350135e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 76,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 5.898059818321144e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 76,
+    "method": "tree",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.0061396160665481e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 76,
+    "method": "evolution",
+    "query": 5,
+    "hub": true,
+    "max_inverse_error": 8.326672684688674e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 76,
+    "method": "frozen",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 1.0928757898653885e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 77,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.0061396160665481e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 77,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.0581813203458523e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 77,
+    "method": "frozen",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 2.0036056147532122e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 78,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 5.898059818321144e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 78,
+    "method": "tree",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 3.2959746043559335e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 78,
+    "method": "evolution",
+    "query": 5,
+    "hub": true,
+    "max_inverse_error": 1.3010426069826053e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 78,
+    "method": "frozen",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 7.28583859910259e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 79,
+    "method": "evolution",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 3.0184188481996443e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 79,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 2.411265631607762e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 79,
+    "method": "tree",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 2.3245294578089215e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 80,
+    "method": "jepa",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 8.673617379884035e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 80,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 9.367506770274758e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 80,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 3.8337388819087437e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 81,
+    "method": "jepa",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.1163626406917047e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 81,
+    "method": "evolution",
+    "query": 5,
+    "hub": true,
+    "max_inverse_error": 1.2663481374630692e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 82,
+    "method": "evolution",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 2.1337098754514727e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 82,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 7.632783294297951e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 82,
+    "method": "tree",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 2.8102520310824275e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 83,
+    "method": "tree",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 2.237793284010081e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 83,
+    "method": "evolution",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 1.6653345369377348e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 83,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 4.423544863740858e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 83,
+    "method": "frozen",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 1.0408340855860843e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 84,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.5092094240998222e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 84,
+    "method": "tree",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.0581813203458523e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 84,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.1431827706687159e-15,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 85,
+    "method": "jepa",
+    "query": 3,
+    "hub": false,
+    "max_inverse_error": 2.671474153004283e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 85,
+    "method": "evolution",
+    "query": 10,
+    "hub": false,
+    "max_inverse_error": 1.0495077029659683e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 85,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 2.0296264668928643e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 86,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 9.454242944073599e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 86,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 8.153200337090993e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 87,
+    "method": "physics",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 2.1163626406917047e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 87,
+    "method": "evolution",
+    "query": 5,
+    "hub": false,
+    "max_inverse_error": 2.3071822230491534e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 87,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 1.43982048506075e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 87,
+    "method": "frozen",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 2.671474153004283e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 88,
+    "method": "jepa",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 2.463307335887066e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 88,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 5.698566618583811e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 89,
+    "method": "jepa",
+    "query": 2,
+    "hub": false,
+    "max_inverse_error": 3.920475055707584e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 89,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 2.489328188026718e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 89,
+    "method": "frozen",
+    "query": 6,
+    "hub": false,
+    "max_inverse_error": 1.0842021724855044e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 90,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 3.8163916471489756e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 90,
+    "method": "evolution",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 3.5388358909926865e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 90,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.7520707107365752e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 91,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 1.700029006457271e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 91,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 1.0842021724855044e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 92,
+    "method": "evolution",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.8214596497756474e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 92,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 7.112366251504909e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 92,
+    "method": "physics",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 1.4051260155412137e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 92,
+    "method": "frozen",
+    "query": 11,
+    "hub": false,
+    "max_inverse_error": 1.240327285323417e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 93,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 3.2439329000766293e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 93,
+    "method": "evolution",
+    "query": 7,
+    "hub": false,
+    "max_inverse_error": 1.5785983631388945e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 93,
+    "method": "evolution",
+    "query": 8,
+    "hub": true,
+    "max_inverse_error": 3.365363543395006e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 94,
+    "method": "physics",
+    "query": 1,
+    "hub": false,
+    "max_inverse_error": 1.0321604682062002e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 94,
+    "method": "tree",
+    "query": 9,
+    "hub": false,
+    "max_inverse_error": 1.5785983631388945e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 94,
+    "method": "evolution",
+    "query": 9,
+    "hub": true,
+    "max_inverse_error": 9.367506770274758e-17,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 94,
+    "method": "frozen",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 3.5475095083725705e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 95,
+    "method": "evolution",
+    "query": 0,
+    "hub": false,
+    "max_inverse_error": 5.811323644522304e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  },
+  {
+    "roof": 95,
+    "method": "evolution",
+    "query": 3,
+    "hub": true,
+    "max_inverse_error": 8.291978215169138e-16,
+    "warnings": [
+      "BU-ACCURACY",
+      "LIN-SECOND-ORDER-UNBOUNDED"
+    ]
+  }
+]

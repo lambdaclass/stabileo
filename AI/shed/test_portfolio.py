@@ -10,6 +10,7 @@ from unittest.mock import patch
 import numpy as np
 from design_experiment import generate, spec
 from open_truss import Genome, assemble, solve
+from portfolio_audit import cases
 from portfolio_live import plan
 from portfolio_study import COHORTS, load, problem, report, validate
 from pruning_confirm import COUNT, START, metrics, summarize
@@ -32,6 +33,24 @@ def development(spatial=False):
 
 
 class PortfolioTests(unittest.TestCase):
+    def test_rust_audit_coverage(self):
+        evidence = json.loads((REF / "rust.json").read_text())
+        expected = list(cases(load(REF)["test3"]))
+        self.assertEqual(len(evidence), 311)
+        self.assertEqual(len({r["roof"] for r in evidence}), 95)
+        for r, (i, method, j, _, g, winner) in zip(evidence, expected, strict=True):
+            self.assertEqual((r["roof"], r["method"], r["query"]), (i, method, j))
+            self.assertEqual(r["hub"], "H" in g.web)
+            self.assertEqual(len(winner["inverse_factor"]), 4)
+            self.assertTrue(
+                0
+                <= r["max_inverse_error"]
+                <= 1e-8 + 1e-5 * max(winner["inverse_factor"])
+            )
+            self.assertEqual(
+                set(r["warnings"]), {"BU-ACCURACY", "LIN-SECOND-ORDER-UNBOUNDED"}
+            )
+
     def test_saved_portfolio(self):
         data = load(REF)
         validate(data, REF)
