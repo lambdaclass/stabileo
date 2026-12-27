@@ -12,7 +12,7 @@
 // answer or in `supervisor_notices` of the next answer. The session lasts as long as the supervisor:
 // it never looks at other folders, nor at sessions that ended before it started. Node built-ins only.
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync, lstatSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync, lstatSync, realpathSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname, basename, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +49,25 @@ function claimState(state) {
   const me = { format: OWNER_FORMAT, pid: process.pid, ino: String(st.ino), dev: String(st.dev) };
   writeFileSync(join(state, 'owner'), JSON.stringify(me), { mode: 0o600 });
   return me;
+}
+
+/**
+ * The state folder a session is to be kept in after this process ends (STABILEO_MCP_STATE_HOME, for the
+ * remote gateway): made, or taken up again where it was left, with the generation it had reached. A
+ * folder that is not one of ours is refused. Whoever sets it runs one supervisor at a time on it.
+ */
+function openKept(path) {
+  mkdirSync(path, { recursive: true, mode: 0o700 });
+  if (!lstatSync(path).isDirectory()) throw new Error(`${path} is not a folder`);
+  const names = readdirSync(path);
+  if (names.length) {
+    let o = null;
+    try { o = JSON.parse(readFileSync(join(path, 'owner'), 'utf8')); } catch { o = null; }
+    if (o?.format !== OWNER_FORMAT) throw new Error(`${path} holds files that are not a session of this server`);
+  }
+  let last = 0;
+  try { last = Number(readFileSync(join(path, 'generation'), 'utf8').match(/\d+/)?.[0] ?? 0); } catch { last = 0; }
+  return { last, resumed: existsSync(join(path, 'session.json')) };
 }
 
 /**
@@ -103,14 +122,16 @@ function sameFile(root, path, ino, dev, birth) {
 }
 
 function run() {
-  const state = mkdtempSync(join(tmpdir(), 'stabileo-mcp-state-'));
+  const kept = process.env.STABILEO_MCP_STATE_HOME?.trim() || null;
+  const from = kept ? openKept(kept) : { last: 0, resumed: false };
+  const state = kept ?? mkdtempSync(join(tmpdir(), 'stabileo-mcp-state-'));
   const me = claimState(state);
   const docs = join(homedir(), 'Documents');
   const filesRoot = process.env.STABILEO_MCP_DIR?.trim() || join(existsSync(docs) ? docs : homedir(), 'Stabileo MCP');
   log(`state folder ${state}`);
 
   let worker = null;
-  let generation = 0;
+  let generation = from.last;
   let initialize = null;
   let initialized = null;
   const swallow = new Set();
@@ -230,7 +251,7 @@ function run() {
     const gen = ++generation;
     ready = false;
     setGeneration(gen);
-    const child = spawn(process.execPath, [`--max-old-space-size=${HEAP_MB}`, WORKER], { env: { ...process.env, STABILEO_MCP_STATE_DIR: state, STABILEO_MCP_GENERATION: String(gen) }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    const child = spawn(process.execPath, [`--max-old-space-size=${HEAP_MB}`, WORKER], { env: { ...process.env, STABILEO_MCP_STATE_DIR: state, STABILEO_MCP_GENERATION: String(gen), STABILEO_MCP_RESUMED: from.resumed && gen === from.last + 1 ? '1' : '' }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     worker = child;
     child.stdin.on('error', () => { /* the worker is gone; calls it did not take wait for the next one */ });
     let buf = '';
@@ -367,7 +388,8 @@ function run() {
       else {
         if (w) removeTemporaries(w.pid);
         const why = notProvedOurs(state, me);
-        if (why === null) rmSync(state, { recursive: true, force: true });
+        if (kept) log(`the session is kept in ${state}`);
+        else if (why === null) rmSync(state, { recursive: true, force: true });
         else if (why !== 'it is gone') log(`the state folder ${state} is left as it is: ${why}`);
       }
       process.exit(code);

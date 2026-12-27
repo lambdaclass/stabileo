@@ -1,4 +1,4 @@
-# Stabileo MCP Local 0.4.0-beta.4: tool catalogue
+# Stabileo MCP Local 0.4.0-beta.5: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
@@ -292,12 +292,12 @@ No arguments.
 
 ## import_model
 
-**Import a model.** A model from a Stabileo project file (.ded) or Stabileo model code (.txt, or given as text), as a new model of the session. Files are read from the server's folder only (list_files shows it). Members are what this version analyses: shells in a project are reported and not analysed.
+**Import a model.** A model from a Stabileo project file (.ded) or Stabileo model code (.txt), read from a file or given as text, as a new model of the session. Files are read from the server's folder only (list_files shows it). Members are what this version analyses: shells in a project are reported and not analysed.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `file` | string |  | File name in the server's folder, ending in .ded or .txt |
-| `text` | string |  | Stabileo model code, instead of a file |
+| `text` | string |  | The content of a .ded or Stabileo model code, instead of a file |
 | `name` | string |  |  |
 | `accept_simplifications` | boolean |  | Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first. |
 

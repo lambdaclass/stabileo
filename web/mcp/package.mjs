@@ -32,10 +32,12 @@ copyFileSync(join(dist, 'wasm/dedaliano_engine_bg.wasm'), join(pkgDir, 'wasm/ded
 copyFileSync(join(dist, 'viewer.html'), join(pkgDir, 'viewer.html'));
 copyFileSync(join(web, 'mcp/supervisor.mjs'), join(pkgDir, 'supervisor.mjs'));
 chmodSync(join(pkgDir, 'supervisor.mjs'), 0o755);
+copyFileSync(join(web, 'mcp/remote.mjs'), join(pkgDir, 'remote.mjs'));
+chmodSync(join(pkgDir, 'remote.mjs'), 0o755);
 copyFileSync(join(repo, 'LICENSE'), join(pkgDir, 'LICENSE'));
 copyFileSync(join(web, 'mcp/README.md'), join(pkgDir, 'README.md'));
 mkdirSync(join(pkgDir, 'docs'));
-for (const d of ['INSTALL', 'PRIVATE-BETA', 'BETA-PRIVADA', 'TOOLS', 'TRUST', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ISOLATION', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
+for (const d of ['INSTALL', 'REMOTE', 'PRIVATE-BETA', 'BETA-PRIVADA', 'TOOLS', 'TRUST', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ISOLATION', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
 
 // Third-party notices: the app's own (its runtime closure, already generated and checked), and the
 // licence text of every other package the bundle carries, read from that package.
@@ -64,8 +66,8 @@ writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify({
   description: DESCRIPTION,
   mcpName: REGISTRY_NAME,
   type: 'module',
-  bin: { 'stabileo-mcp': 'supervisor.mjs' },
-  files: ['supervisor.mjs', 'server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
+  bin: { 'stabileo-mcp': 'supervisor.mjs', 'stabileo-mcp-remote': 'remote.mjs' },
+  files: ['supervisor.mjs', 'remote.mjs', 'server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
   engines: { node: '>=20' },
   license: 'AGPL-3.0-only',
   homepage: 'https://stabileo.com',
@@ -80,7 +82,7 @@ const add = (from, to) => {
   if (statSync(from).isDirectory()) { for (const f of readdirSync(from)) add(join(from, f), `${to}/${f}`); return; }
   files[to] = new Uint8Array(readFileSync(from));
 };
-for (const f of readdirSync(pkgDir)) add(join(pkgDir, f), `server/${f}`);
+for (const f of readdirSync(pkgDir)) if (f !== 'remote.mjs') add(join(pkgDir, f), `server/${f}`);
 const toolList = JSON.parse(readFileSync(join(dist, 'tools.json'), 'utf8'));
 const manifest = {
   manifest_version: '0.3',

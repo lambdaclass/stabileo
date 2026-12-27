@@ -7,6 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { ToolRefusal } from './workspace';
+import { downloadOf, isRemote } from './hosting';
 
 /** The one size limit, for reading and for writing alike, so every file this server writes it can read back. STABILEO_MCP_FILE_MB changes it. */
 export const maxFileBytes = () => Math.round(Math.max(0.01, Number(process.env.STABILEO_MCP_FILE_MB ?? 64) || 64) * 1024 * 1024);
@@ -35,7 +36,7 @@ const within = (path: PathMod, root: string, p: string) => {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 };
 
-const outside = (name: string, root: string) => new ToolRefusal(`"${name}" is outside the folder this server works in (${root}).`, 'Use a file name inside that folder, or move the file there.');
+const outside = (name: string, root: string) => new ToolRefusal(`"${name}" is outside the folder this server works in${isRemote() ? '' : ` (${root})`}.`, 'Use a file name inside that folder, or move the file there.');
 
 /** The nearest ancestor of `p` that exists, as its real path. */
 function existingAncestor(fs: Fs, path: PathMod, p: string): string {
@@ -229,7 +230,7 @@ function releaseTemporary(fs: Fs, record: string | null): void {
   if (record) { try { fs.unlinkSync(record); } catch { /* gone */ } }
 }
 
-export async function listRoot(): Promise<{ folder: string; files: Array<{ name: string; bytes: number; modified: string }>; more?: boolean }> {
+export async function listRoot(): Promise<{ folder: string; files: Array<{ name: string; bytes: number; modified: string; download?: string }>; more?: boolean }> {
   const { fs, path } = await mods();
   const root = await filesRoot();
   const out: Array<{ name: string; bytes: number; modified: string }> = [];
@@ -244,5 +245,5 @@ export async function listRoot(): Promise<{ folder: string; files: Array<{ name:
     }
   };
   walk(root, 0);
-  return { folder: root, files: out, ...(more ? { more: true } : {}) };
+  return { folder: isRemote() ? 'the folder of this session' : root, files: out.map((f) => { const download = downloadOf(f.name); return download ? { ...f, download } : f; }), ...(more ? { more: true } : {}) };
 }

@@ -68,6 +68,13 @@ jobs:
           echo "tgz_sha256=$(sha256sum web/mcp/dist/candidates/*.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "mcpb_sha256=$(sha256sum web/mcp/dist/candidates/*.mcpb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           { echo '### Candidates built'; echo '```'; cat web/mcp/dist/candidates/SHA256SUMS; cat verify.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The image of the remote server, read-only and without capabilities
+        run: |
+          docker build -f web/mcp/remote/Dockerfile -t stabileo-mcp-remote web/mcp/dist
+          docker run -d --name remote -p 127.0.0.1:8931:8931 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -v remote-data:/data -e STABILEO_MCP_PUBLIC_URL=http://127.0.0.1:8931 -e STABILEO_MCP_OPEN=1 stabileo-mcp-remote
+          for i in $(seq 30); do curl -fsS http://127.0.0.1:8931/health && break; sleep 1; done
+          nix develop --command bash -c "cd web && node mcp/remote-sdk.mjs http://127.0.0.1:8931/mcp 100" || { docker logs remote; exit 1; }
+          docker rm -f remote
       - name: The engine is main's (evidence, not a gate)
         run: |
           git fetch --no-tags origin main
@@ -139,6 +146,10 @@ jobs:
         run: |
           STABILEO_SUPERVISOR="$PWD/clean/node_modules/@stabileo/mcp/supervisor.mjs" node --test --test-reporter=spec --test-concurrency=1 candidates/supervisor.test.mjs 2>&1 | tee supervisor-tests.txt | grep -E '^(✔|✖|ℹ (tests|pass|fail))'
           grep -q '^ℹ fail 0' supervisor-tests.txt
+      - name: The remote server (isolation, rest, downloads, keys)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: STABILEO_REMOTE="$PWD/clean/node_modules/@stabileo/mcp/remote.mjs" node --test --test-reporter=spec candidates/remote.test.mjs
       - name: The .mcpb unpacked, as Claude Desktop runs it
         shell: bash
         run: |

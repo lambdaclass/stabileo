@@ -79,12 +79,12 @@ const MAX_TEXT = 2_000_000;
 const importModel: McpTool = {
   name: 'import_model',
   title: 'Import a model',
-  description: 'A model from a Stabileo project file (.ded) or Stabileo model code (.txt, or given as text), as a new model of the session. Files are read from the server\'s folder only (list_files shows it). Members are what this version analyses: shells in a project are reported and not analysed.',
+  description: 'A model from a Stabileo project file (.ded) or Stabileo model code (.txt), read from a file or given as text, as a new model of the session. Files are read from the server\'s folder only (list_files shows it). Members are what this version analyses: shells in a project are reported and not analysed.',
   inputSchema: {
     type: 'object',
     properties: {
       file: { type: 'string', description: 'File name in the server\'s folder, ending in .ded or .txt' },
-      text: { type: 'string', description: 'Stabileo model code, instead of a file' },
+      text: { type: 'string', description: 'The content of a .ded or Stabileo model code, instead of a file' },
       name: { type: 'string' },
       accept_simplifications: { type: 'boolean', description: 'Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first.' },
     },
@@ -96,7 +96,7 @@ const importModel: McpTool = {
     if (text && text.length > MAX_TEXT) throw new ToolRefusal('The text is too long for a model this server takes.');
     const read = !text ? await readInRoot(args.file, ['.ded', '.txt']) : null;
     const content = text ?? new TextDecoder().decode(read!.bytes);
-    const isDed = !text && read!.shown.toLowerCase().endsWith('.ded');
+    const isDed = text ? /^\s*\{/.test(text) : read!.shown.toLowerCase().endsWith('.ded');
     const fallback = read?.shown.split(/[\\/]/).at(-1)?.replace(/\.[^.]+$/, '') ?? 'Imported model';
     const name = typeof args.name === 'string' && args.name ? args.name : fallback;
     const origin = { tool: 'import_model', args: { file: read?.shown ?? null, format: isDed ? 'ded' : 'stabileo_code' } };

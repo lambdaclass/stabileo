@@ -38,7 +38,7 @@ if (engineCommit !== source.commit) {
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 for (const f of [tgz[0], mcpb, 'checksums.json', 'manifest.json', 'server.json', 'bundled-packages.json']) copyFileSync(join(dist, f), join(out, f));
-for (const f of ['smoke.mjs', 'verify.mjs', 'supervisor.test.mjs', 'supervisor-test-worker.mjs']) copyFileSync(join(mcp, f), join(out, f));
+for (const f of ['smoke.mjs', 'verify.mjs', 'supervisor.test.mjs', 'supervisor-test-worker.mjs', 'remote.test.mjs']) copyFileSync(join(mcp, f), join(out, f));
 const sha = (f) => createHash('sha256').update(readFileSync(join(out, f))).digest('hex');
 writeFileSync(join(out, 'SHA256SUMS'), [tgz[0], mcpb].map((f) => `${sha(f)}  ${f}`).join('\n') + '\n');
 const checks = JSON.parse(readFileSync(join(out, 'checksums.json'), 'utf8'));

@@ -1,6 +1,6 @@
 # Privacy (proposal for review)
 
-Status: draft for Stabileo SAS to review before publication. It describes the software as built in 0.4.0-beta.4.
+Status: draft for Stabileo SAS to review before publication. It describes the software as built in 0.4.0-beta.5.
 
 ## What the server does with your data
 
@@ -24,6 +24,10 @@ So that a calculation can be cancelled or stopped without losing the session, th
 - **Removal by hand:** only for a folder left behind. Quit the assistant first and delete only the folder the server's log names (`state folder …`); never every folder that starts with the same name, which may belong to a session still open or to another program.
 
 0.3.0-beta.3 (without the supervisor) keeps the session in memory only; when the session ends, its models are gone.
+
+## The remote server
+
+Everything above is about the server on your computer. A remote server ([REMOTE.md](REMOTE.md)) runs on a computer of whoever hosts it, and that host can read what it keeps: the models of each session, their undo history and the files made, from the first tool call until 24 hours after the last use (or as the host sets). Its log has no model data, file names or addresses. Whoever has the link of a file can download it while the session lasts. No public remote server exists yet; one run by Stabileo SAS needs its own privacy notice first.
 
 ## What your AI assistant receives
 

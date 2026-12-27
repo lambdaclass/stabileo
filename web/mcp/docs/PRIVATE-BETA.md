@@ -12,7 +12,7 @@ Stabileo MCP will stay free for the engineers and companies who help us test it,
 
 - A computer with macOS, Windows or Linux.
 - Claude Desktop installed and signed in (claude.ai/download). The extension brings what it needs; nothing else to install.
-- The extension file we sent you: `stabileo-mcp-0.4.0-beta.4.mcpb`.
+- The extension file we sent you: `stabileo-mcp-0.4.0-beta.5.mcpb`.
 
 To check the file is the one we released, its SHA-256 fingerprint is in the message that came with it. On macOS: open Terminal, type `shasum -a 256 ` and drag the file into the window. On Windows: PowerShell, `Get-FileHash` and the file. The two must match.
 

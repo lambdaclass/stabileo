@@ -211,6 +211,7 @@ export async function restoreSession(ws: Workspace): Promise<Recovery | null> {
   ws.adopt(models, session && typeof session.seq === 'number' ? session.seq : Math.max(0, ...[...versions.keys()].map((id) => Number(id.slice(1)) || 0)), session && typeof session.current === 'string' ? session.current : null);
   written = kept;
   writtenIn = dir;
-  lastRecovery = models.length || attention.length || recoverable.length ? { restored: models.map((m) => ({ id: m.id, name: m.name, revision: m.revision })), recoverable, attention } : null;
+  const asLeft = process.env.STABILEO_MCP_RESUMED === '1' && !attention.length && !recoverable.length;
+  lastRecovery = asLeft ? null : models.length || attention.length || recoverable.length ? { restored: models.map((m) => ({ id: m.id, name: m.name, revision: m.revision })), recoverable, attention } : null;
   return lastRecovery;
 }

@@ -1,12 +1,22 @@
-# Security of Stabileo MCP Local 0.4.0-beta.4
+# Security of Stabileo MCP Local 0.4.0-beta.5
 
 What the beta protects against, how, and what is left open. Each item points to the test that checks it.
 
 ## Transport and sessions
 
-- stdio only. The HTTP transport, the live view the app followed over a local SSE port and WebMCP stay on the `local/mcp` branch and are not in this build: no port is opened.
+- The local server speaks stdio only and opens no port. The remote server is a separate program in the npm package (`remote.mjs`, not in the .mcpb), which runs only when someone starts it: see below.
 - One process serves one session. The app's stores are global to the process, so two assistants never share models or results through one server; a second assistant starts a second process.
 - Tool calls run one at a time (`exclusive`), so a call never sees another's half-made model.
+
+## The remote server
+
+- It does not start on a network address without a public URL, nor without keys unless told to serve anyone; nor on a folder that holds other files (`remote.test.mjs`).
+- Session ids and file links carry 256 random bits. The folder of a session is named by a hash of its id. With keys, a session answers only to the key that opened it, compared in constant time.
+- Each session's engine is a process with its own folder, memory and time limit, and is given none of the host's environment.
+- Files are sent only as downloads, with `sandbox` and `nosniff`: a page made by a client never runs on the server's address. Links, hidden names and paths out of the folder are refused.
+- Other web origins are refused, and on a loopback address other host names too (DNS rebinding).
+- The log has times, tool names, durations and outcomes: no arguments, answers, file names, session ids or addresses.
+- Open: sessions share one system user, so the separation between them rests on the server's file checks and on the engine being WebAssembly. No accounts; on an open server one person can take every place.
 
 ## Files
 

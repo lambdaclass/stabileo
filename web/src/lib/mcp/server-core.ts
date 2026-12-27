@@ -8,7 +8,8 @@ import {
   ListToolsRequestSchema, ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { Workspace } from './workspace';
-import { callTool, mcpTools, MCP_INSTRUCTIONS, type CallResult } from './registry';
+import { callTool, mcpTools, MCP_INSTRUCTIONS, remoteInstructions, type CallResult } from './registry';
+import { isRemote } from './hosting';
 import { keepView, VIEW_META } from './view-store';
 import { SERVER_VERSION, VIEWER_URI } from './tool';
 
@@ -54,8 +55,8 @@ export function answerFor(out: CallResult, apps: boolean): Record<string, unknow
 
 export function makeServer(parts: ServerParts, ws = new Workspace()): Server {
   const server = new Server(
-    { name: 'stabileo', title: 'Stabileo MCP Local (beta)', version: SERVER_VERSION, websiteUrl: 'https://stabileo.com' } as never,
-    { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: MCP_INSTRUCTIONS },
+    { name: 'stabileo', title: isRemote() ? 'Stabileo (beta)' : 'Stabileo MCP Local (beta)', version: SERVER_VERSION, websiteUrl: 'https://stabileo.com' } as never,
+    { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: isRemote() ? remoteInstructions() : MCP_INSTRUCTIONS },
   );
   const showsApps = () => {
     const caps = server.getClientCapabilities() as { extensions?: Record<string, unknown>; experimental?: Record<string, unknown> } | undefined;

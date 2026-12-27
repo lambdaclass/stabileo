@@ -3,6 +3,7 @@
  * the call run on the stores alone, and the answer given its provenance (engine build and model
  * fingerprint) and the MCP result shape.
  */
+import { downloadOf, keptFor } from './hosting';
 import { buildIdentity } from '../provenance/build-identity';
 import { fingerprintOf } from './fingerprint';
 import { differencesField } from './fidelity';
@@ -70,7 +71,9 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
       if (opts.signal?.aborted) throw new ToolRefusal('The call was cancelled.');
       if (!opts.nested) setViewBudget(opts.view ?? 'full');
       const out = await tool.run(args, ws, { signal: opts.signal, progress: opts.progress });
-      const data = out.data && typeof out.data === 'object' && !Array.isArray(out.data) ? out.data as Record<string, unknown> : { result: out.data };
+      const answered = out.data && typeof out.data === 'object' && !Array.isArray(out.data) ? out.data as Record<string, unknown> : { result: out.data };
+      const download = typeof answered.saved === 'string' ? downloadOf(answered.saved) : null;
+      const data = download ? { ...answered, download } : answered;
       const owner = typeof data.model === 'string' ? ws.models.get(data.model) : undefined;
       const withProvenance = 'model' in data ? { ...data, ...(owner ? differencesField(owner) : {}), provenance: provenanceOf(ws, data.model) } : data;
       const flagged = owner?.differences?.filter((x) => x.kind !== 'kept') ?? [];
@@ -133,9 +136,22 @@ async function removeOwnCreations(published: Publication[]): Promise<{ removed: 
 const MAX_ARGS = 8_000_000;
 
 /** What the server tells the assistant on connecting. */
-export const MCP_INSTRUCTIONS = `Stabileo is open-source structural analysis software (https://stabileo.com). This server (Stabileo MCP Local, beta) builds and analyses 3D frame and truss models with Stabileo's engine, on this machine; nothing is sent anywhere by the server.
+const instructions = (where: string, files: string, life: string) => `Stabileo is open-source structural analysis software (https://stabileo.com). ${where}
 Units: m, kN, kN·m, MPa; z up, gravity negative z. Self-weight goes into the first dead-load (D) case (else the first case), as in the app: keep one D case for permanent loads. Quantities may also be written with their unit ("6 m", "12 kN/m", "250 MPa").
 Work like this: build a model with generate_structure, create_model or import_model; change parts of it with edit_model (loads included: generators place none; give floor, roof and wall loads in kN/m² to add_area_loads instead of working out loads per metre); add combinations with set_combinations (none are made for you); then solve. Name the load case or combination when asking for member or node results, buckling or pdelta: buckling and second order are run under the loads of one named case or combination, never all cases at once. check_model lists what the app's Diagnostics would. A session keeps several models (list_models, copy_model, compare_models); tools act on the current one unless given another's id.
 Report results with their verification: "certified" means the engine proved a bound on that result's error; not_certified, pending or not_computed mean it did not, and say so. verify_result compares numbers with the model; agreeing is not certification. Results belong to the model revision they name; after a change, solve again. Design code checks (member resistance, connections, foundations) and code-generated wind and earthquake loads are not offered: say so when asked and do not present your own estimates as Stabileo's.
-Model one member per span: answers give deflections between nodes, and modal and buckling divide members themselves. Hosts that show apps draw the model and its results under the answer with the app's own figures; where nothing is drawn in the chat (a terminal or an editor), figure writes them as an SVG, or the whole viewer as a page that opens in a browser. Files are read and written only in the server's folder (list_files). open_in_stabileo makes a link that carries the whole model; make it when the engineer wants to open the model in the app.
-The session's models last only while this server runs: when the assistant closes, or the server is restarted, updated or removed, they are gone. Before that, offer to save each model the engineer wants to keep with export_model (format ded); a file written that way stays. If the calculation process stops, the session comes back on its own with what was confirmed; if the whole server stops abruptly, nothing comes back in the next session and its state folder may stay in the system's temporary folder (see the privacy policy).`;
+Model one member per span: answers give deflections between nodes, and modal and buckling divide members themselves. Hosts that show apps draw the model and its results under the answer with the app's own figures; where nothing is drawn in the chat (a terminal or an editor), figure writes them as an SVG, or the whole viewer as a page that opens in a browser. ${files} open_in_stabileo makes a link that carries the whole model; make it when the engineer wants to open the model in the app.
+${life}`;
+
+export const MCP_INSTRUCTIONS = instructions(
+  `This server (Stabileo MCP Local, beta) builds and analyses 3D frame and truss models with Stabileo's engine, on this machine; nothing is sent anywhere by the server.`,
+  `Files are read and written only in the server's folder (list_files).`,
+  `The session's models last only while this server runs: when the assistant closes, or the server is restarted, updated or removed, they are gone. Before that, offer to save each model the engineer wants to keep with export_model (format ded); a file written that way stays. If the calculation process stops, the session comes back on its own with what was confirmed; if the whole server stops abruptly, nothing comes back in the next session and its state folder may stay in the system's temporary folder (see the privacy policy).`,
+);
+
+/** What an assistant is told when the server is one it reaches over the network. */
+export const remoteInstructions = () => instructions(
+  'This server (beta) builds and analyses 3D frame and truss models with Stabileo\'s engine. It runs on a computer of whoever hosts it, so the models and files of a session are kept there while the session lasts; whoever has a file\'s download link can read that file.',
+  'Files (reports, project files, figures) are written to a folder of this session: give the engineer the download link each answer carries. That folder cannot reach the engineer\'s own files: import_model takes the content of a .ded or model code as text.',
+  `A session and its files are deleted ${keptFor()} after its last use, and an assistant that opens a new conversation gets a new session. Before that, offer to save each model the engineer wants to keep with export_model (format ded) and its download link, or open_in_stabileo.`,
+);
