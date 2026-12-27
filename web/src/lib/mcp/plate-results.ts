@@ -184,7 +184,7 @@ const WHY: Record<string, string> = {
 /** The estimated error of the mesh in one result (energy norm, Zienkiewicz–Zhu), which is not an error of any one number. */
 export async function meshError(r: AnalysisResults3D): Promise<Record<string, unknown>> {
   const input = estimableInputOf(r);
-  if (!input || input.dim !== '3d' || !hasCertify('estimate_discretization_3d')) return { status: 'not_estimated', reason: 'this result was not solved on its own (a combination added from its cases): ask for one of its load cases' };
+  if (!input || !hasCertify('estimate_discretization_3d')) return { status: 'not_estimated', reason: 'this result was not solved on its own (a combination added from its cases): ask for one of its load cases' };
   let e: DiscretizationEstimate;
   try { e = await runCertify('estimate_discretization_3d', [input.wire()]); } catch (err) { return { status: 'not_estimated', reason: errorText(err, 'error') }; }
   if (e.relativeError === null || e.relativeError === undefined || !Number.isFinite(e.relativeError)) return { status: 'not_estimated', reason: WHY[e.unestimableReason ?? ''] ?? 'the engine gave no estimate' };
