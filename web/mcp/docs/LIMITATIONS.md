@@ -1,4 +1,4 @@
-# Engineering limitations of Stabileo MCP Local 0.4.0-beta.6
+# Engineering limitations of Stabileo MCP Local 0.4.0-beta.7
 
 Stabileo MCP Local computes the response of the model it is given. Whether that model represents the structure, and whether the structure satisfies a design code, is the engineer's judgement. This page says what the beta computes, how, and what it leaves out.
 
@@ -21,21 +21,26 @@ Buckling and P-Delta never run "all cases at factor 1": they need a load case or
 
 ## Self-weight
 
-Self-weight goes where the app's Solve puts it for a 3D model (Basic): in the case a project file chose for it, else the first dead-load (D) case, else the first case of any type. Only that case carries it: a second D case does not, and with no D case it goes in the first case, a live-load case for instance; the answer names the case and warns in both situations. The static solve, P-Delta, buckling, the step by step and the report place it the same way. A project made in Stabileo PRO that states its own self-weight rule is solved with this rule instead, and the answer says so. A project file that has self-weight off keeps it off. Self-weight uses the area from the section table, while stiffness uses the properties of the drawn section shape; for an IPE 300 the two areas differ by 0.03 % (an app behaviour, recorded here, not changed by the MCP).
+Self-weight goes where the app's Solve puts it for a 3D model (Basic): in the case a project file chose for it, else the first dead-load (D) case, else the first case of any type. Only that case carries it: a second D case does not, and with no D case it goes in the first case, a live-load case for instance; the answer names the case and warns in both situations. The static solve, P-Delta, buckling, the step by step and the report place it the same way. A project made in Stabileo PRO that states its own self-weight rule is solved with that rule, and so is a model given one with `set_project_rules`; the answer says which. A project file that has self-weight off keeps it off. Self-weight uses the area from the section table, while stiffness uses the properties of the drawn section shape; for an IPE 300 the two areas differ by 0.03 % (an app behaviour, recorded here, not changed by the MCP).
 
 ## Projects made in Stabileo PRO
 
-This server runs the app's Basic 3D solve. A project made in PRO can hold what that solve leaves out or reads differently, and `import_model` says so before anything is solved (`fidelity.ts`):
+A model with rigid diaphragms or other constraints, connectors, self-weight stated by the project or response-spectrum cases is solved with the app's PRO solve; any other, with its Basic 3D solve. For a model that has none of those the two are the same. `import_model` says what is left before anything is solved (`fidelity.ts`):
 
 | In the project | Here |
 |---|---|
+| Constraints (rigid diaphragms, equal or tied degrees of freedom), connector elements, a self-weight rule of its own | Solved as PRO does |
+| Response-spectrum cases on a spectrum the project carries | Solved as PRO does, with no certificate. Each value is the modes' maxima combined: those of one case do not happen together |
+| Response-spectrum cases on the spectrum of a seismic code, or in a model with constraints | Not computed: left out, with the combinations that take them, only with `accept_simplifications: true` |
 | Plates or shells | Refused: members only |
 | Supports restrained in a member's local axes | Refused: the engine solves them as global restraints today (issue #2949) |
-| Constraints (rigid diaphragms, equal or tied degrees of freedom) | Left out: analysed only with `accept_simplifications: true` |
-| Connector elements | Left out: same |
-| A self-weight rule of its own that differs from the Basic one | Replaced: same |
-| Response-spectrum cases | Not computed: same |
 | P-Delta per combination, superposition with one-way members, no shear deformation, a torsion factor on concrete beams, left-hand axes | Honoured, and said in every answer |
+
+A project saved in Basic is solved with Basic's self-weight switch, as the app opens it; a rule left from a visit to PRO is not read. With constraints, P-Delta has no certificate and the mass each mode moves is not reliable: both answers say so. `explain_stiffness_method` and the OpenSees script do not take constraints or connectors.
+
+## Mass
+
+Modal analysis takes the mass source the project states; without one, the members and the dead-load cases on them. A response-spectrum case takes only the members' own weight when the model states no mass source, as the app does, and `solve` says so. A load on a node is not mass: `modal` and `solve` give how many kN were left out, and `node_masses` states them.
 
 With a simplification accepted, every answer (`solve`, the results, `verify_result`, `report`, `export_bundle` and `replay_bundle`), the PDF and the viewer say that the results are of the simplified model, not of the project as PRO solves it; the bundle records the differences and the acceptance. Each model keeps the global axes it came with; importing or replaying a left-hand project changes no other model.
 

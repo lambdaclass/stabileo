@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.4.0-beta.6 (candidate for the private beta, not published)
+## 0.4.0-beta.7 (candidate for the private beta, not published)
+
+Projects of Stabileo PRO solved as PRO solves them.
+
+- Rigid diaphragms and other constraints, connectors, and self-weight stated by the project are solved, no longer left out.
+- `set_project_rules`: rigid diaphragms, the cases that carry the self-weight, the mass source, and response-spectrum cases on a design spectrum you give (this server generates none from a code).
+- Response-spectrum cases on a spectrum the project carries are solved and combined. Those on the spectrum of a seismic code are still left out, and only with your acceptance.
+- `modal` uses the mass source of the project when it has one, and takes `node_masses`.
+
+Corrected
+- Loads on nodes are not mass, and nothing said so: a tank placed as a point load left the frequencies too high. `modal` and `solve` now give the weight left out.
+- `explain_stiffness_method` assembled a model with constraints or connectors as if it had none; it now says it cannot.
+- A response-spectrum case left out, or one with no loads, is named for what it is instead of "carries no load".
+
+## 0.4.0-beta.6 (superseded by 0.4.0-beta.7, not published)
 
 Models of other programs, with the readers and writers of the Stabileo app. [INTEROP.md](INTEROP.md).
 

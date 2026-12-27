@@ -5,7 +5,7 @@ import { csiResults } from '../interop/second-opinion/csi-results';
 import { resultCounts } from '../interop/second-opinion/results';
 import { AGREE, CLOSE, type Difference, type Family } from '../interop/second-opinion/compare';
 import { SI_UNITS } from '../interop/csi/units';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { sig } from './tool';
 
 export const RESULT_EXTENSIONS = ['.xlsx', '.xls', '.s2k', '.txt'] as const;

@@ -1,7 +1,8 @@
 /** Which load case or combination a call means, named exactly: never the first one by default when there are several. */
 import { modelStore } from '../store/model.svelte';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { selfWeightPlan } from './answers';
+import { spectralComputed } from './solve-mode';
 
 export type Scope = { kind: 'case' | 'combo'; id: number };
 
@@ -72,7 +73,7 @@ export function checkNewName(name: unknown, taken: string[], what: string): stri
 export function loadedCases(selfWeight: boolean): number[] {
   const weighted = selfWeightPlan(selfWeight).cases;
   return modelStore.model.loadCases
-    .filter((c) => modelStore.loads.some((l) => ((l.data as { caseId?: number }).caseId ?? 1) === c.id) || weighted.includes(c.id))
+    .filter((c) => (c.spectral && spectralComputed()) || modelStore.loads.some((l) => ((l.data as { caseId?: number }).caseId ?? 1) === c.id) || weighted.includes(c.id))
     .map((c) => c.id);
 }
 
@@ -89,6 +90,13 @@ export function scopeOf(args: Record<string, unknown>, selfWeight: boolean): Sco
   const loaded = loadedCases(selfWeight);
   if (modelStore.combinations.length === 0 && loaded.length === 1) return { kind: 'case', id: loaded[0]! };
   throw new ToolRefusal('Say which load case or combination.', `Cases: ${listCases()}. Combinations: ${listCombos()}.`);
+}
+
+/** Why a scope of the solved model has no result. */
+export function noResult(s: Scope): string {
+  const cases = s.kind === 'case' ? [s.id] : (modelStore.combinations.find((c) => c.id === s.id)?.factors ?? []).filter((f) => f.factor !== 0).map((f) => f.caseId);
+  const spectral = modelStore.model.loadCases.some((c) => c.spectral && cases.includes(c.id));
+  return `${scopeName(s)} has no result: ${spectral && !spectralComputed() ? 'it takes a response-spectrum case, which is not computed here' : 'it carries no load'}.`;
 }
 
 export function scopeName(s: Scope): string {

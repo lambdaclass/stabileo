@@ -4,7 +4,7 @@
  * dimension is not stored alike everywhere (E in MPa, area loads in kN/m²). Plain numbers pass
  * as they are; only strings are read.
  */
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 
 type Dim = 'length' | 'force' | 'moment' | 'line' | 'area_load' | 'stress' | 'density' | 'area' | 'inertia' | 'speed' | 'angle' | 'rotation' | 'stiffness' | 'rotational_stiffness' | 'temperature';
 

@@ -9,10 +9,13 @@ import { certificateStore } from '../store/certificate.svelte';
 import { computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import { collectDiagnostics } from '../pro/diagnostics-list';
 import type { AnalysisResults3D } from '../engine/types-3d';
-import type { Scope } from './scope';
+import { loadedCases, type Scope } from './scope';
+import { t } from '../i18n';
 import { displacementEvidence, memberForceEvidence, reactionSumEvidence, resultEvidence, type Evidence } from './evidence';
 import { validityFields, validityOf } from './validity';
 
+import { projectRulesSummary } from './project-rules';
+import { seismicSummary } from './seismic-input';
 import { sig } from './tool';
 import { memberCurves, refinedPeak } from '../export/member-curves';
 
@@ -67,6 +70,8 @@ export function modelSummary() {
       loads: modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === c.id).length,
     })),
     combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors.map((f) => ({ case: f.caseId, factor: f.factor })) })),
+    ...projectRulesSummary(),
+    ...seismicSummary(),
     loads_by_type: Object.fromEntries(byType),
     weight_kg: Math.round(memberWeightKg()),
   };
@@ -225,14 +230,15 @@ function summaryOf(r: AnalysisResults3D, scope: Scope) {
 
 /** What a finished solve found wrong or worth knowing, as the app's Diagnostics lists it: errors and warnings first. */
 export function findings(limit = 15) {
-  const all = collectDiagnostics(true);
+  const loaded = new Set(loadedCases(uiStore.includeSelfWeight));
+  const all = collectDiagnostics(true).filter((d) => d.code !== 'MODEL_EMPTY_CASE' || !loaded.has(Number(d.details?.caseId)));
   const rank = { error: 0, warning: 1, info: 2 } as Record<string, number>;
   const sorted = [...all].sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3));
   return {
     errors: all.filter((d) => d.severity === 'error').length,
     warnings: all.filter((d) => d.severity === 'warning').length,
     shown: sorted.slice(0, limit).map((d) => ({
-      severity: d.severity, code: d.code, message: d.message,
+      severity: d.severity, code: d.code, message: d.code === 'MODEL_EMPTY_CASE' ? `Load case "${String(d.details?.caseName)}" is empty (no loads)` : t(d.message),
       ...(d.elementIds?.length ? { members: d.elementIds.slice(0, 20) } : {}), ...(d.nodeIds?.length ? { nodes: d.nodeIds.slice(0, 20) } : {}),
     })),
     total: all.length,

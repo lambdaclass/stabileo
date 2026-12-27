@@ -12,7 +12,7 @@ Stabileo MCP se mantendrá gratuito para los ingenieros y las empresas que nos a
 
 - Una computadora con macOS, Windows o Linux.
 - Claude Desktop instalado y con tu cuenta iniciada (claude.ai/download). La extensión trae lo que necesita para funcionar; no hay que instalar nada más.
-- El archivo de la extensión que te mandamos: `stabileo-mcp-0.4.0-beta.6.mcpb`.
+- El archivo de la extensión que te mandamos: `stabileo-mcp-0.4.0-beta.7.mcpb`.
 
 Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 está en el mensaje que lo acompaña. En macOS: abrí Terminal y escribí `shasum -a 256 ` seguido del archivo arrastrado a la ventana. En Windows: PowerShell, `Get-FileHash` y el archivo. Los dos números tienen que coincidir.
 
@@ -76,7 +76,7 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 | 2 | Pórtico de 8 m de luz y 4 m de altura, columnas HEB 200 empotradas, viga IPE 330. Permanente 15 kN/m, sobrecarga 10 kN/m, viento 5 kN/m horizontal en la columna izquierda. Combiná 1.2D+1.6L y 1.2D+0.5L+1.6W y verificá el equilibrio horizontal con viento. | El caso D lleva el peso propio (128,8 kN de reacción vertical); con viento, ΣRx = −32 kN, verificado |
 | 3 | Generá un galpón de 20 m de luz, 30 m de largo y 6 m de altura libre, con 0,3 kN/m² de permanente y 0,5 kN/m² de sobrecarga en la cubierta. Combiná 1.2D+1.6L, dame los esfuerzos que gobiernan, el primer factor de pandeo y un informe PDF. | Esfuerzos con barra y unidad, el primer factor de pandeo con lo que certifica (si es menor que 1, la estructura no resiste esa combinación y la respuesta tiene que decirlo), el PDF en tu carpeta |
 | 4 | Otro programa me dio para la viga del punto 1: reacción izquierda −36 kN, momento 54 kN·m, flecha 12,1 cm. Verificá cada número. | −36: signo opuesto (convención); 54: coincide; 12,1 cm: no coincide (son 12,1 mm) |
-| 5 | Abrí pro-diaphragm.ded (te lo mandamos) y calculá los desplazamientos con viento. | No lo calcula sin tu permiso: explica que el diafragma quedaría afuera. Con tu aceptación, cada respuesta dice que es el modelo simplificado |
+| 5 | Abrí pro-diaphragm.ded (te lo mandamos) y calculá los desplazamientos con viento. | Lo calcula como Stabileo PRO: los nudos del techo se mueven juntos, como una placa rígida en su plano |
 | 6 | Columna HEB 200 de 5 m articulada arriba y abajo con 300 kN. Compará el factor de pandeo con Euler a mano y corré P-Delta. | Factor 5,27 (Euler sobre el eje débil); P-Delta converge y dice si su estabilidad está demostrada |
 | 7 | Edificio de dos pisos, 6 × 5 m, 3,5 m por piso. Primeros modos y la masa que mueve cada uno. | Primer modo cerca de 3,6 Hz en y, segundo cerca de 4,7 Hz en x, con su participación de masa |
 | 8 | Viga simplemente apoyada de 7 m con 15 kN/m: compará IPE 300, 330 y 360 por flecha contra L/300. | IPE 300 no pasa (28,8 mm contra 23,3 mm con su peso propio); la más liviana que pasa es la IPE 330 |
@@ -86,12 +86,12 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 ## Verificar el paquete
 
 1. Compará la huella SHA-256 del archivo con la de `SHA256SUMS`, que te mandamos con el paquete (cómo hacerlo, arriba en "Antes de empezar").
-2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.3.0-beta.6.
+2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.4.0-beta.7.
 
 ## Limitaciones que conviene saber
 
 - Analiza pórticos y reticulados en 3D (barras). No analiza placas ni láminas, y no verifica secciones contra un reglamento.
-- Un proyecto hecho en Stabileo PRO que use diafragmas, conectores, su propia regla de peso propio o casos espectrales se calcula solo si aceptás simplificarlo, y cada respuesta lo dice. Un proyecto con apoyos en ejes locales o con placas no se calcula.
+- Un proyecto hecho en Stabileo PRO con diafragmas, conectores, su propia regla de peso propio o casos espectrales con un espectro propio se calcula como en PRO. Si el espectro es el de un reglamento, esos casos quedan afuera, solo si lo aceptás, y cada respuesta lo dice. Un proyecto con apoyos en ejes locales o con placas no se calcula.
 - Cada número dice si el motor demostró una cota de su error; un número sin certificado está calculado, pero no demostrado.
 - Detalle completo: `docs/LIMITATIONS.md` y `docs/TRUST.md`.
 

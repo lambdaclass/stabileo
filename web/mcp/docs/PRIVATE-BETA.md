@@ -12,7 +12,7 @@ Stabileo MCP will stay free for the engineers and companies who help us test it,
 
 - A computer with macOS, Windows or Linux.
 - Claude Desktop installed and signed in (claude.ai/download). The extension brings what it needs; nothing else to install.
-- The extension file we sent you: `stabileo-mcp-0.4.0-beta.6.mcpb`.
+- The extension file we sent you: `stabileo-mcp-0.4.0-beta.7.mcpb`.
 
 To check the file is the one we released, its SHA-256 fingerprint is in the message that came with it. On macOS: open Terminal, type `shasum -a 256 ` and drag the file into the window. On Windows: PowerShell, `Get-FileHash` and the file. The two must match.
 
@@ -73,7 +73,7 @@ Paste them in a new chat. The expected values come from walking each request wit
 | 2 | Portal frame of 8 m span and 4 m height, fixed HEB 200 columns, IPE 330 beam. Dead 15 kN/m, live 10 kN/m, wind 5 kN/m horizontal on the left column. Combine 1.2D+1.6L and 1.2D+0.5L+1.6W and check horizontal equilibrium with wind. | The D case carries the self-weight (128.8 kN vertical reaction); with wind, ΣRx = −32 kN, verified |
 | 3 | Generate a shed of 20 m span, 30 m long and 6 m clear height, with 0.3 kN/m² dead and 0.5 kN/m² live on the roof. Combine 1.2D+1.6L, give the governing forces, the first buckling factor and a PDF report. | Forces with member and unit, the first buckling factor with what it certifies (below 1, the structure does not carry that combination, and the answer must say so), the PDF in your folder |
 | 4 | Another program gave me for the beam of request 1: left reaction −36 kN, moment 54 kN·m, deflection 12.1 cm. Verify each number. | −36: opposite sign (convention); 54: agrees; 12.1 cm: disagrees (it is 12.1 mm) |
-| 5 | Open pro-diaphragm.ded (we sent it) and compute the displacements under wind. | It does not compute it without your consent: it explains the diaphragm would be left out. Once you accept, every answer says it is the simplified model |
+| 5 | Open pro-diaphragm.ded (we sent it) and compute the displacements under wind. | It computes it as Stabileo PRO does: the roof nodes move together, as a plate rigid in its plane |
 | 6 | A 5 m HEB 200 column pinned top and bottom with 300 kN. Compare the buckling factor with Euler by hand and run P-Delta. | Factor 5.27 (Euler about the weak axis); P-Delta converges and says whether its stability is proved |
 | 7 | Two-storey building, 6 × 5 m, 3.5 m per storey. First modes and the mass each moves. | First mode near 3.6 Hz in y, second near 4.7 Hz in x, with their mass participation |
 | 8 | Simply supported 7 m beam with 15 kN/m: compare IPE 300, 330 and 360 for deflection against L/300. | IPE 300 fails (28.8 mm against 23.3 mm with its self-weight); the lightest that passes is IPE 330 |
@@ -83,12 +83,12 @@ Paste them in a new chat. The expected values come from walking each request wit
 ## Checking the package
 
 1. Compare the file's SHA-256 with the one in `SHA256SUMS`, sent with the package (how, above in "Before you start").
-2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.3.0-beta.6.
+2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.4.0-beta.7.
 
 ## Limitations worth knowing
 
 - It analyses 3D frames and trusses (members). It does not analyse plates or shells, and does not check sections against a design code.
-- A project made in Stabileo PRO that uses diaphragms, connectors, its own self-weight rule or response-spectrum cases is analysed only if you accept simplifying it, and every answer says so. A project with supports in local axes or with plates is not analysed.
+- A project made in Stabileo PRO with diaphragms, connectors, its own self-weight rule or response-spectrum cases on a spectrum of its own is analysed as in PRO. When the spectrum is a seismic code's, those cases are left out, only if you accept it, and every answer says so. A project with supports in local axes or with plates is not analysed.
 - Each number says whether the engine proved a bound on its error; a number without a certificate is computed, not proved.
 - In full: `docs/LIMITATIONS.md` and `docs/TRUST.md`.
 

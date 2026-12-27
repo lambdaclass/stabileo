@@ -1,7 +1,7 @@
 /** Properties an engineer sets on part of a model beyond geometry: section shapes, materials, orientation, stiffness factors, springs, temperature, divisions and load cases. */
 import { modelStore } from '../store/model.svelte';
 import { circleSection, pipeSection, rectangleSection, tubeSection } from '../interop/sections';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { sig } from './tool';
 
 type Obj = Record<string, any>;

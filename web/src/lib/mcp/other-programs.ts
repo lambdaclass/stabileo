@@ -8,7 +8,8 @@ import { exchangeFromModel } from '../interop/from-model';
 import { findingText } from '../interop/finding-text';
 import { groupFindings, type Finding } from '../interop/report';
 import { combinationsWithEveryCase } from '../interop/to-json-model';
-import { ToolRefusal } from './workspace';
+import { selfWeightPlan } from './answers';
+import { ToolRefusal } from './refusal';
 
 export const WRITTEN = ['sap2000', 'etabs', 'staad', 'saf', 'ifc'] as const satisfies readonly FormatId[];
 export const READ_EXTENSIONS = [...new Set(FORMATS.filter((f) => f.read).flatMap((f) => f.extensions))];
@@ -69,13 +70,14 @@ export function installOther(format: InteropFormat, out: ReadOutcome, document: 
   if (added > 0) findings.push({ level: 'approximated', code: 'interop.singleCaseCombinations', params: { count: added } });
   const stated = modelStore.model.analysis?.selfWeight ?? [];
   uiStore.includeSelfWeight = stated.length > 0;
-  uiStore.selfWeightCaseId = stated.length === 1 ? stated[0]!.caseId : null;
+  uiStore.selfWeightCaseId = null;
+  uiStore.analysisMode = 'pro';
   return findings;
 }
 
 export async function writeOther(id: (typeof WRITTEN)[number], selfWeight: boolean): Promise<{ data: Uint8Array | string; extension: string; label: string; findings: Finding[] }> {
   const format = FORMATS.find((f) => f.id === id)!;
-  const source = exchangeFromModel({ ...modelStore.model, analysis: modelStore.solveAnalysis(false, selfWeight) } as never, { includeSelfWeight: selfWeight });
+  const source = exchangeFromModel({ ...modelStore.model, analysis: selfWeightPlan(selfWeight).analysis } as never, { includeSelfWeight: selfWeight });
   const written = await format.write!(source.model);
   return { data: written.data, extension: written.extension, label: format.label, findings: [...source.report.findings, ...written.report.findings] };
 }

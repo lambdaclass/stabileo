@@ -7,7 +7,7 @@ import { modelStore } from '../store/model.svelte';
 import type { ModelSnapshot } from '../store/history.svelte';
 import { profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { checkNewName } from './scope';
 import { shapedSection, springsOf, SHAPE_FIELDS, SPRINGS } from './member-edits';
 import { COMBINATIONS_SCHEMA } from './combinations';

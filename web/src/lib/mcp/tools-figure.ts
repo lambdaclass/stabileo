@@ -6,7 +6,7 @@ import { viewerPage } from './viewer-source';
 import { resultsFor } from './results';
 import { scopeOf, scopeLabel, caseIdOf, loadedCases } from './scope';
 import { writeInRoot } from './files';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { MODEL_ARG, type McpTool } from './tool';
 import type { FigureView } from '../export/view-figure';
 

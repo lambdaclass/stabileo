@@ -1,7 +1,7 @@
 /**
- * Where a model this server solves differs from the project it came from. The server runs the
- * app's Basic 3D solve; a project made in Stabileo PRO can hold what that solve leaves out or
- * reads differently. Each difference is one of:
+ * Where a model this server solves differs from the project it came from. Constraints,
+ * connectors and stated self-weight are solved as Stabileo PRO does (`solve-mode.ts`). What is
+ * left is one of:
  *   refused     the result would be for another structure: no analysis here, accepted or not;
  *   simplified  an assumption changes: analysed only after the import accepts it, and every
  *               answer, report, view and bundle says so;
@@ -9,38 +9,27 @@
  */
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
-import { selfWeightPlan } from './answers';
-import { ToolRefusal, type StoredModel } from './workspace';
+import { spectralComputed } from './solve-mode';
+import { ToolRefusal } from './refusal';
+import type { StoredModel } from './workspace';
 
 export type DifferenceKind = 'refused' | 'simplified' | 'kept';
 export interface Difference { feature: string; kind: DifferenceKind; detail: string }
 
 const RESTRAINTS = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'] as const;
 
-const rule = (w: { caseId: number; direction?: string; factor?: number; groupId?: number; elements?: number[]; exceptGroupId?: number }) =>
-  JSON.stringify([w.caseId, w.direction ?? 'Z', w.factor ?? -1, w.groupId ?? null, w.elements ? [...w.elements].sort((a, b) => a - b) : null, w.exceptGroupId ?? null]);
-
 /** The differences of the model in the stores, as it is now. */
-export function differencesOf(selfWeight: boolean): Difference[] {
+export function differencesOf(): Difference[] {
   const m = modelStore.model;
   const out: Difference[] = [];
   const shells = (m.plates?.size ?? 0) + (m.quads?.size ?? 0);
-  if (shells) out.push({ feature: 'shells', kind: 'refused', detail: `${shells} plate or shell element(s): this server analyses members only, and the app's Basic solve it runs does not take shells. Open the project in Stabileo PRO.` });
+  if (shells) out.push({ feature: 'shells', kind: 'refused', detail: `${shells} plate or shell element(s): this server analyses members only. Open the project in Stabileo PRO.` });
   const local = [...modelStore.supports.values()].filter((s) => (s as { dofFrame?: string }).dofFrame === 'local' && RESTRAINTS.some((k) => (s as { dofRestraints?: Record<string, boolean> }).dofRestraints?.[k]));
   if (local.length) out.push({ feature: 'local_axis_supports', kind: 'refused', detail: `Support(s) at node(s) ${local.map((s) => s.nodeId).join(', ')} restrain in a member's local axes, which the engine solves today as global restraints (issue #2949): the result would be for other supports.` });
-  const constraints = m.constraints?.length ?? 0;
-  if (constraints) out.push({ feature: 'constraints', kind: 'simplified', detail: `${constraints} constraint(s) (rigid diaphragms, equal or tied degrees of freedom) are left out: the app's Basic solve does not take them.` });
-  const connectors = m.connectors?.size ?? 0;
-  if (connectors) out.push({ feature: 'connectors', kind: 'simplified', detail: `${connectors} connector element(s) are left out: the app's Basic solve does not take them.` });
-  const stated = m.analysis?.selfWeight ?? [];
-  if (stated.length) {
-    const basic = selfWeightPlan(selfWeight).analysis?.selfWeight ?? [];
-    const a = stated.map(rule).sort().join('|');
-    const b = basic.map(rule).sort().join('|');
-    if (a !== b) out.push({ feature: 'self_weight_rule', kind: 'simplified', detail: `The project states its own self-weight (in case(s) ${[...new Set(stated.map((w) => w.caseId))].join(', ')}); this server applies the Basic rule instead (${basic.length ? `case ${[...new Set(basic.map((w) => w.caseId))].join(', ')}` : 'none'}).` });
-  }
   const spectral = m.loadCases.filter((c) => !!c.spectral);
-  if (spectral.length) out.push({ feature: 'spectral_cases', kind: 'simplified', detail: `Response-spectrum case(s) ${spectral.map((c) => `${c.id} "${c.name}"`).join(', ')} are not computed here; combinations that use them leave them out.` });
+  const names = spectral.map((c) => `${c.id} "${c.name}"`).join(', ');
+  if (spectral.length && spectralComputed()) out.push({ feature: 'spectral_cases', kind: 'kept', detail: `Case(s) ${names} are response-spectrum results: each value is the modes' maxima combined and carries the sign of the mode that moves most. The values of one case do not happen together and do not balance each other, and each can act in the opposite sense: a combination needs its twin with the opposite factor.` });
+  else if (spectral.length) out.push({ feature: 'spectral_cases', kind: 'simplified', detail: `Response-spectrum case(s) ${names} are not computed here (${m.constraints?.length ? 'the app does not combine modes in a model with constraints' : 'they take the spectrum of a seismic code, which this version does not generate, or one the project does not carry'}); combinations that use them leave them out.` });
   const s = m.analysis ?? {};
   if (s.perCombination === 'pdelta') out.push({ feature: 'combinations_pdelta', kind: 'kept', detail: 'The project solves each combination with P-Delta (second order) on its own factored loads; combination results here are those, not linear superpositions.' });
   if (s.combinationMethod === 'superpose') out.push({ feature: 'combination_method', kind: 'kept', detail: 'The project superposes case results for combinations even with one-way members or lifting supports.' });
@@ -81,6 +70,6 @@ export function requireAnalysable(m: StoredModel): void {
 
 /** For the analyses that run on the model already loaded: its differences brought up to date, then the same refusal. */
 export function requireLoadedAnalysable(m: StoredModel): void {
-  m.differences = differencesOf(m.selfWeight);
+  m.differences = differencesOf();
   requireAnalysable(m);
 }

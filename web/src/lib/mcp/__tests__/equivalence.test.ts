@@ -3,7 +3,7 @@
  * through the app's own link loader (`loadFromURLHash`) and its own project reader, then the
  * app's own Solve. Results are compared number by number at full precision.
  */
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,10 +11,9 @@ import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { runGlobalSolve } from '../../engine/live-calc';
-import { loadFromURLHash } from '../../utils/url-sharing';
 import { deserializeProjectOrThrow } from '../../store/file';
 import type { AnalysisResults3D } from '../../engine/types-3d';
-import { session, STEEL } from './helpers';
+import { session, STEEL, openLink } from './helpers';
 
 let dir: string;
 beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'stabileo-mcp-eq-')); process.env.STABILEO_MCP_DIR = dir; });
@@ -65,19 +64,6 @@ async function appSolve(selfWeight: boolean) {
   const out = await runGlobalSolve();
   expect(out.ok).toBe(true);
   return allResults();
-}
-
-async function openLink(url: string) {
-  const hash = url.slice(url.indexOf('#'));
-  vi.stubGlobal('location', { hash, pathname: '/app/pro', search: '', origin: 'https://stabileo.com' });
-  vi.stubGlobal('history', { replaceState: () => undefined });
-  vi.stubGlobal('window', { dispatchEvent: () => true });
-  try {
-    expect(loadFromURLHash()).toBe('data');
-    await new Promise((r) => setTimeout(r, 0));
-  } finally {
-    vi.unstubAllGlobals();
-  }
 }
 
 const RICH = {

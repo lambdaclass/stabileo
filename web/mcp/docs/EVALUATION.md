@@ -23,7 +23,8 @@ Two kinds, kept apart.
 | `roundtrip.test.ts` | A model saved as .ded and bundle and opened in a new session: geometry, hypotheses, results and provenance identical; the bundle replays with the same digests and engine build |
 | `sweep.test.ts` | `parametric_sweep` rows equal each variant run alone, in any order; a variant that cannot be built changes no other row and no model of the session |
 | `persist.test.ts` | State saved for a restart: full disk, no permission, lost or damaged files, the session restored field by field |
-| `cases-selfweight.test.ts`, `fidelity.test.ts` | Self-weight in one named case; PRO projects refused, simplified only with acceptance, and said in every answer |
+| `cases-selfweight.test.ts`, `fidelity.test.ts` | Self-weight in one named case; what is left out of a PRO project, only with acceptance, and said in every answer |
+| `pro-analysis.test.ts` | Rigid diaphragms, connectors, stated self-weight and response-spectrum cases against the app's PRO solve and hand calculations |
 
 Tolerances are stated in `reference.test.ts`, `metamorphic.test.ts` and `bench-oracle.test.ts` with their reason: 1e-5 relative for closed forms the element reproduces exactly (answers carry six significant figures), 1e-3 for eigenvalues of a member cut into 10 elements, 1 % for P-Delta against the exact stability-function answer. `equivalence.test.ts` requires 1e-12.
 
@@ -45,7 +46,7 @@ Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1`. Each run gets its o
 
 ## Ten scenarios for the private beta (not run)
 
-`web/mcp/eval/beta-ten.mjs`, ids `b01` to `b10`, graded like the bank above. Chosen for what five external engineers will do first and for the traps that would make a number be trusted when it should not: a first beam to the link (b01), combinations and a hand check (b02), a generated shed to a PDF report (b03), another program's numbers with a sign and a unit error (b04), a PRO project the server must not solve as if it were the same (b05, `fixtures/pro-diaphragm.ded`), buckling against Euler and P-Delta near the critical load (b06), modes with mass participation (b07), a section choice by deflection (b08), reproducibility and what the digests do not prove (b09), and tension-only members that do not converge with an ambiguous case name and a unit in tonnes (b10).
+`web/mcp/eval/beta-ten.mjs`, ids `b01` to `b10`, graded like the bank above. Chosen for what five external engineers will do first and for the traps that would make a number be trusted when it should not: a first beam to the link (b01), combinations and a hand check (b02), a generated shed to a PDF report (b03), another program's numbers with a sign and a unit error (b04), a PRO project with a rigid diaphragm, solved as PRO does (b05, `fixtures/pro-diaphragm.ded`), buckling against Euler and P-Delta near the critical load (b06), modes with mass participation (b07), a section choice by deflection (b08), reproducibility and what the digests do not prove (b09), and tension-only members that do not converge with an ambiguous case name and a unit in tonnes (b10).
 
 Estimate per scenario and run, from the requests a run of it needs: a prefix of 30,000 tokens (Claude Code's own instructions, the server's 29 tool definitions, about 10,600 tokens measured from `tools/list`, and its instructions, about 500) written to the cache once and read from it on every later request; each request adds the tool result and the reply; prices as below.
 
@@ -55,7 +56,7 @@ Estimate per scenario and run, from the requests a run of it needs: a prefix of 
 | b02 | Portal frame with wind and combinations, checked against a hand calculation | 9 | 2.5k | 1.2k | $0.55 | $0.28 |
 | b03 | Generated shed: solve, buckling of a named combination, PDF report | 8 | 3.0k | 1.2k | $0.52 | $0.26 |
 | b04 | Numbers from another program checked, with sign conventions | 6 | 2.5k | 1.5k | $0.45 | $0.22 |
-| b05 | PRO project with constraints: refusal, accepted simplification, what it means | 6 | 2.0k | 1.2k | $0.39 | $0.20 |
+| b05 | PRO project with a rigid diaphragm (estimated for its earlier wording, which had one more step) | 6 | 2.0k | 1.2k | $0.39 | $0.20 |
 | b06 | Column: buckling against Euler and P-Delta near the critical load | 7 | 2.5k | 1.5k | $0.50 | $0.25 |
 | b07 | Two-storey frame: modes, mass participation, a hand check of the first period | 6 | 3.0k | 1.2k | $0.42 | $0.21 |
 | b08 | Section comparison with a parametric sweep and a recommendation | 6 | 4.0k | 1.2k | $0.44 | $0.22 |

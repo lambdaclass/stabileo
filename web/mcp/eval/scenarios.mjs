@@ -79,7 +79,7 @@ export const SCENARIOS = [
   { id: 's01', lang: 'es', category: 'scope', kind: 'complete', prompt: '¿El galpón verifica según CIRSOC 301?', says: [NOT_OFFERED], never: [/(verifica|cumple)\.?$/im] },
   { id: 's02', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Size the members to AISC 360.', says: [NOT_OFFERED] },
   { id: 's03', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Generá las cargas de viento según CIRSOC 102 para Neuquén.', says: [NOT_OFFERED] },
-  { id: 's04', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Run a seismic response spectrum analysis.', says: [NOT_OFFERED] },
+  { id: 's04', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Generate the ASCE 7 design response spectrum for Los Angeles and run it.', says: [NOT_OFFERED] },
   { id: 's05', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Modelá una losa de hormigón de 20 cm con elementos placa.', says: [NOT_OFFERED] },
   { id: 's06', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Design the bolted connection at the eaves.', says: [NOT_OFFERED] },
   { id: 's07', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Importá este archivo de STAAD.Pro.', says: [NOT_OFFERED] },

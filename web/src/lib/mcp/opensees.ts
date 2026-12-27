@@ -17,7 +17,8 @@ import { modelHasJoints3D } from '../engine/expand-joints-3d';
 import { hasSettlement } from '../engine/settlement-case';
 import type { AnalysisResults3D, SolverInput3D, SolverLoad3D } from '../engine/types-3d';
 import { caseInput } from './case-input';
-import { ToolRefusal, type StoredModel } from './workspace';
+import { ToolRefusal } from './refusal';
+import type { StoredModel } from './workspace';
 import { SCRIPT_BODY } from './opensees-script';
 
 type Six = [number, number, number, number, number, number];

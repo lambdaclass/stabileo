@@ -5,13 +5,14 @@ import { codeShareUrl } from '../model/code/share';
 import { modelToCode } from '../model/code/format';
 import { applyCode } from '../model/code/apply';
 import { serializeProject, deserializeProjectOrThrow } from '../store/file';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { built } from './answers';
 import { listRoot, readInRoot, writeInRoot } from './files';
 import { modelView } from './view';
 import { READ_EXTENSIONS, WRITTEN, findingsAnswer, installOther, programOfText, readOther, writeOther } from './other-programs';
 import { openSeesScript } from './opensees';
 import { compareWithResults, RESULT_EXTENSIONS } from './program-results';
+import { dropRuleOfBasicProject } from './solve-mode';
 import { MODEL_ARG, type McpTool } from './tool';
 
 export const appUrl = () => (typeof process !== 'undefined' && process.env?.STABILEO_APP_URL) || 'https://stabileo.com/app/pro';
@@ -24,7 +25,7 @@ export function linkFor(): { url: string; length: number } {
 const openInStabileo: McpTool = {
   name: 'open_in_stabileo',
   title: 'Open the model in Stabileo',
-  description: 'A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model. The app asks for a free Stabileo account (sign-in with Google) to edit and solve; this server needs none.',
+  description: 'A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG } },
   ui: true,
   annotations: { readOnlyHint: true },
@@ -102,7 +103,7 @@ const importModel: McpTool = {
       file: { type: 'string', description: 'File name in the server\'s folder, with its extension' },
       text: { type: 'string', description: 'The content of a text format (.ded, model code, .s2k, .e2k, .std, .ifc), instead of a file' },
       name: { type: 'string' },
-      accept_simplifications: { type: 'boolean', description: 'Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first.' },
+      accept_simplifications: { type: 'boolean', description: 'Accept analysing a project whose assumptions this server changes (response-spectrum cases on a seismic code\'s spectrum, left out). Default false: such a project is imported, but not analysed. The answer lists the differences first.' },
     },
   },
   ui: true,
@@ -133,6 +134,7 @@ const importModel: McpTool = {
         try { ok = !!deserializeProjectOrThrow(content); } catch (e) { throw new ToolRefusal(`The file does not open as a Stabileo project: ${e instanceof Error ? e.message : String(e)}`); }
         if (!ok) throw new ToolRefusal('The file does not open as a Stabileo project.');
         refusePlane();
+        dropRuleOfBasicProject();
       } else {
         const r = applyCode(content);
         if (!r.applied) throw new ToolRefusal(`The model code could not be read: ${r.errors.slice(0, 8).map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);

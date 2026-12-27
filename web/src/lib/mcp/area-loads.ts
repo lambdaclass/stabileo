@@ -1,7 +1,7 @@
 /** Loads per area carried to members: by the app's panel tributaries when the members bound panels, by half the distance to each neighbour when they are all parallel (purlins, joists, girts). */
 import { modelStore } from '../store/model.svelte';
 import { floorLoad, type FloorBeam } from '../engine/loads/floor-loads';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { sig } from './tool';
 
 type V = [number, number, number];

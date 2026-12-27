@@ -26,56 +26,57 @@ const frame = {
   loads: [{ type: 'nodal3d', data: { nodeId: 2, fx: 5, fz: -10, caseId: 1 } }, { type: 'distributed3d', data: { elementId: 2, qYI: -2, qYJ: -2, frame: 'local', caseId: 1 } }, { type: 'nodal3d', data: { nodeId: 3, fz: -20, caseId: 2 } }],
 };
 
+/** A response-spectrum case on a code's spectrum: what this server does not compute. */
+const CODE = { source: { kind: 'code' }, factors: { x: 1, y: 0, z: 0 }, rule: 'cqc', xi: 0.05, scale: 1 };
+
 /** The frame as a project file, changed in the stores by `edit` before it is written. */
 async function project(file: string, edit: () => void): Promise<void> {
   const { call } = session();
   await call('create_model', frame);
   edit();
+  uiStore.analysisMode = 'pro';
   writeFileSync(join(root, file), serializeProject());
 }
 
 describe('what a project can hold that the Basic solve would change', () => {
-  it('constraints and connectors are simplifications; shells and supports in local axes (#2949) are refused; project settings are said', async () => {
+  it('constraints, connectors and stated self-weight are solved as they are; shells and supports in local axes (#2949) are refused; project settings are said', async () => {
     const { call } = session();
     await call('create_model', frame);
-    expect(differencesOf(true)).toEqual([]);
+    expect(differencesOf()).toEqual([]);
     modelStore.model.constraints = [{ type: 'equalDOF', masterNode: 2, slaveNode: 3, dofs: [0] }] as never;
     modelStore.model.connectors = new Map([[1, { id: 1, nodeI: 2, nodeJ: 3, kAxial: 1e6 }]]) as never;
     modelStore.model.analysis = { selfWeight: [{ caseId: 2, direction: 'Z', factor: -1 }], perCombination: 'pdelta', shearDeformation: 'none' } as never;
     uiStore.axisConvention3D = 'leftHand';
-    const d = differencesOf(true);
+    const d = differencesOf();
     expect(d.map((x) => [x.feature, x.kind])).toEqual([
-      ['constraints', 'simplified'], ['connectors', 'simplified'], ['self_weight_rule', 'simplified'],
       ['combinations_pdelta', 'kept'], ['shear_deformation', 'kept'], ['left_hand_axes', 'kept'],
     ]);
-    modelStore.model.analysis = { selfWeight: [{ caseId: 1, direction: 'Z', factor: -1 }] } as never;
-    expect(differencesOf(true).some((x) => x.feature === 'self_weight_rule')).toBe(false);
     modelStore.model.plates = new Map([[1, { id: 1, nodes: [1, 2, 3], materialId: 1, thickness: 0.1 }]]) as never;
     const sup = modelStore.supports.get([...modelStore.supports.keys()][0]!)!;
     Object.assign(sup, { type: 'custom3d', dofFrame: 'local', dofLocalElementId: 1, dofRestraints: { tx: true, ty: false, tz: false, rx: false, ry: false, rz: false } });
-    const r = differencesOf(true).filter((x) => x.kind === 'refused').map((x) => x.feature);
+    const r = differencesOf().filter((x) => x.kind === 'refused').map((x) => x.feature);
     expect(r).toEqual(['shells', 'local_axis_supports']);
-    expect(differencesOf(true).find((x) => x.feature === 'local_axis_supports')!.detail).toMatch(/#2949/);
+    expect(differencesOf().find((x) => x.feature === 'local_axis_supports')!.detail).toMatch(/#2949/);
     uiStore.axisConvention3D = 'rightHand';
   });
 
-  it('an imported project with constraints is not solved until its simplification is accepted, and then every answer says so', async () => {
-    await project('diaphragm.ded', () => { modelStore.model.constraints = [{ type: 'equalDOF', masterNode: 2, slaveNode: 3, dofs: [0] }] as never; });
+  it('an imported project with response-spectrum cases of a code is not solved until its simplification is accepted, and then every answer says so', async () => {
+    await project('spectral.ded', () => { modelStore.updateLoadCaseFields(2, { spectral: CODE } as never); });
     const a = session();
-    const plain = await a.call('import_model', { file: 'diaphragm.ded' });
+    const plain = await a.call('import_model', { file: 'spectral.ded' });
     expect(plain.analysable).toMatch(/^not yet/);
-    expect(plain.differs_from_project.differences[0].feature).toBe('constraints');
-    expect(await a.refusal('solve', {})).toMatch(/changes assumptions of the project: 1 constraint/);
+    expect(plain.differs_from_project.differences[0].feature).toBe('spectral_cases');
+    expect(await a.refusal('solve', {})).toMatch(/changes assumptions of the project: Response-spectrum case/);
     expect(await a.refusal('modal', { modes: 2 })).toMatch(/accept_simplifications: true/);
     expect(await a.refusal('pdelta', { case: 'D' })).toMatch(/changes assumptions/);
 
     const b = session();
-    const ok = await b.call('import_model', { file: 'diaphragm.ded', accept_simplifications: true });
+    const ok = await b.call('import_model', { file: 'spectral.ded', accept_simplifications: true });
     expect(ok.analysable).toMatch(/^yes, with the simplifications listed/);
     const s = await b.call('solve', {});
-    expect(s.differs_from_project).toMatchObject({ accepted: true, differences: [{ feature: 'constraints', kind: 'simplified' }] });
-    expect(s.view.note).toMatch(/^Not the project as Stabileo PRO solves it: constraints/);
-    const v = await b.call('verify_result', { claims: [{ quantity: 'reactions_sum', component: 'fz', case: 'L', value: 20 }] });
+    expect(s.differs_from_project).toMatchObject({ accepted: true, differences: [{ feature: 'spectral_cases', kind: 'simplified' }] });
+    expect(s.view.note).toMatch(/^Not the project as Stabileo PRO solves it: spectral cases/);
+    const v = await b.call('verify_result', { claims: [{ quantity: 'reactions_sum', component: 'fz', case: 'D', value: 18 }] });
     expect(v.differs_from_project.accepted).toBe(true);
     const n = await b.call('node_results', { nodes: [1], case: 'D' });
     expect(n.differs_from_project.differences).toHaveLength(1);
@@ -83,7 +84,7 @@ describe('what a project can hold that the Basic solve would change', () => {
     expect(r.differs_from_project.accepted).toBe(true);
     const e = await b.call('export_bundle', { file: 'b.json' });
     const bundle = JSON.parse(readFileSync(join(root, e.saved), 'utf8'));
-    expect(bundle.analysis).toMatchObject({ simplifications_accepted: ['constraints'], differences_from_project: [{ feature: 'constraints' }] });
+    expect(bundle.analysis).toMatchObject({ simplifications_accepted: ['spectral_cases'], differences_from_project: [{ feature: 'spectral_cases' }] });
     const replay = await session().call('replay_bundle', { file: 'b.json' });
     expect(replay.identical).toBe(true);
     expect(replay.differs_from_project.accepted).toBe(true);
@@ -101,43 +102,48 @@ describe('what a project can hold that the Basic solve would change', () => {
     expect((await call('get_model', {})).model).toBe(m.model);
   });
 
-  it('a stated self-weight rule that matches the Basic one is no difference; one that does not is a simplification', async () => {
-    await project('same.ded', () => { modelStore.model.analysis = { selfWeight: [{ caseId: 1, direction: 'Z', factor: -1 }] } as never; });
+  it('a stated self-weight rule is solved as stated', async () => {
     await project('other.ded', () => { modelStore.model.analysis = { selfWeight: [{ caseId: 1, direction: 'Z', factor: -1 }, { caseId: 2, direction: 'Z', factor: -1 }] } as never; });
     const { call, refusal } = session();
-    expect((await call('import_model', { file: 'same.ded' })).analysable).toBe('yes, as the project');
-    expect((await call('solve', {})).cases.length).toBe(2);
-    expect((await call('import_model', { file: 'other.ded' })).differs_from_project.differences[0].feature).toBe('self_weight_rule');
-    expect(await refusal('solve', {})).toMatch(/states its own self-weight/);
+    expect((await call('import_model', { file: 'other.ded' })).analysable).toBe('yes, as the project');
+    const fz = Object.fromEntries((await call('solve', {})).cases.map((c: any) => [c.name, c.reactions_sum_kN.fz]));
+    expect(fz.L).toBeGreaterThan(21);
+    expect(fz.D - 10).toBeCloseTo(fz.L - 20, 3);
+    expect(await refusal('solve', { self_weight: false })).toMatch(/states its own self-weight/);
   });
 });
 
 describe('an acceptance covers what it listed, and goes with the model', () => {
-  it('a simplification that appears after the import needs its own acceptance; going back clears it', async () => {
-    await project('both.ded', () => {
-      modelStore.model.constraints = [{ type: 'equalDOF', masterNode: 2, slaveNode: 3, dofs: [0] }] as never;
-      modelStore.model.analysis = { selfWeight: [{ caseId: 1, direction: 'Z', factor: -1 }] } as never;
+  it('a simplification that appears after the import needs its own acceptance; undoing it clears it', async () => {
+    await project('own.ded', () => {
+      modelStore.model.dynamics = { spectra: [{ id: 1, name: 'flat', points: [[0, 3], [4, 3]], ordinate: 'Sa', unit: 'm/s2', interpolation: 'linear' }] } as never;
+      modelStore.updateLoadCaseFields(2, { spectral: { ...CODE, source: { kind: 'user', spectrumId: 1 } } } as never);
     });
     const { call, refusal } = session();
-    const m = await call('import_model', { file: 'both.ded', accept_simplifications: true });
-    expect(m.differs_from_project.accepted_features).toEqual(['constraints']);
-    expect((await call('solve', {})).differs_from_project.accepted).toBe(true);
-    expect(await refusal('solve', { self_weight: false })).toMatch(/beyond the simplifications accepted on import: The project states its own self-weight/);
-    const back = await call('solve', { self_weight: true });
-    expect(back.differs_from_project.differences.map((x: any) => x.feature)).toEqual(['constraints']);
+    const m = await call('import_model', { file: 'own.ded', accept_simplifications: true });
+    expect(m.differs_from_project.accepted_features).toEqual([]);
+    expect((await call('solve', {})).cases.map((c: any) => c.name)).toContain('L');
+    await call('export_bundle', { file: 'own.json' });
+    const replay = await session().call('replay_bundle', { file: 'own.json' });
+    expect(replay.identical).toBe(true);
+    await call('select_model', { model: m.model });
+    await call('set_project_rules', { add_diaphragms: [{ nodes: [2, 3] }] });
+    expect(await refusal('solve', {})).toMatch(/does not combine modes in a model with constraints/);
+    await call('undo', {});
+    expect((await call('solve', {})).cases.map((c: any) => c.name)).toContain('L');
   });
 
   it('it holds when another model is used in between, and export and bundle answers carry it', async () => {
-    await project('diaphragm2.ded', () => { modelStore.model.constraints = [{ type: 'equalDOF', masterNode: 2, slaveNode: 3, dofs: [0] }] as never; });
+    await project('spectral2.ded', () => { modelStore.updateLoadCaseFields(2, { spectral: CODE } as never); });
     const { call } = session();
-    const m = await call('import_model', { file: 'diaphragm2.ded', accept_simplifications: true });
+    const m = await call('import_model', { file: 'spectral2.ded', accept_simplifications: true });
     const other = await call('create_model', frame);
     await call('solve', { model: other.model });
     const again = await call('solve', { model: m.model });
     expect(again.differs_from_project.accepted).toBe(true);
     expect((await call('solve', { model: other.model })).differs_from_project).toBeUndefined();
     const ex = await call('export_model', { model: m.model, format: 'ded', file: 'out.ded' });
-    expect(ex.differs_from_project.differences[0].feature).toBe('constraints');
+    expect(ex.differs_from_project.differences[0].feature).toBe('spectral_cases');
     const reopened = await call('import_model', { file: ex.saved });
     expect(reopened.analysable).toMatch(/^not yet/);
   });

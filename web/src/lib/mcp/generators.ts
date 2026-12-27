@@ -14,7 +14,7 @@ import { DEFAULT_ROLE_PROFILES } from '../engine/generators/default-profiles';
 import { MEMBER_ROLES, type MemberRole } from '../engine/generators/member-roles';
 import { findProfile } from '../engine/generators/profile-resolve';
 import { t } from '../i18n';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { refuseUnknown } from './schema-check';
 import { built, nowIso, dropUntouchedDefaults } from './answers';
 import type { McpTool } from './tool';

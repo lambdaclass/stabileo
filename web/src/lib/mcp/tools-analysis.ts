@@ -24,11 +24,13 @@ import { resultsStore } from '../store/results.svelte';
 import { validityFields, validityOf } from './validity';
 import { modelView, modesView, resultsView, VIEW_FORMAT, type ModelView } from './view';
 import { casesOfCombination } from './figures';
-import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
+import { ToolRefusal } from './refusal';
+import type { StoredModel, Workspace } from './workspace';
 import { mechanismOfModel } from './mechanism';
-import { caseIdOf, loadedCases, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
+import { caseIdOf, loadedCases, noResult, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults, selfWeightNote, selfWeightPlan } from './answers';
+import { massFactors, nodeMasses as nodeMassesOf } from './seismic-input';
 import { requireLoadedAnalysable } from './fidelity';
 import { modeCharacter } from './mode-curves';
 import type { Subdivision } from '../model/edit/analysis-subdivision';
@@ -48,7 +50,7 @@ const SCOPE_ARGS = {
 const solve: McpTool = {
   name: 'solve',
   title: 'Solve (linear static)',
-  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement at a node and, when larger, between nodes along a member (a beam needs no node at mid-span for its deflection), the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app\'s Solve does; the answer names that case, and P-Delta and buckling use the same.',
+  description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement at a node and, when larger, between nodes along a member (a beam needs no node at mid-span for its deflection), the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. The answer names the case that carries the self-weight; P-Delta and buckling use the same.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' unit weight, in the first dead-load (D) case (else the first case), as the app\'s Solve does. Default: as last solved (true for a new model)' }, detail: { type: 'string', enum: ['compact', 'full'], description: `One line per result, or every number with the bound proved on its error. Default: full up to ${FULL_UP_TO} results, compact beyond` } } },
   ui: true,
   annotations: { readOnlyHint: true, idempotentHint: true },
@@ -58,7 +60,7 @@ const solve: McpTool = {
     const summary = resultsSummary();
     const prefer = summary.combinations.length > 1 ? 'env' : summary.combinations[0] ? `k${summary.combinations[0].id}` : undefined;
     return {
-      data: { model: m.id, revision: m.revision, ...selfWeightNote(m.selfWeight), ...summaryAnswer(summary as Parameters<typeof summaryAnswer>[0], args.detail as string | undefined), findings: findings(), code_checks: 'none: this version analyses, it does not check members, connections or foundations against a design code' },
+      data: { model: m.id, revision: m.revision, ...selfWeightNote(m.selfWeight), ...(ws.solveNotes.length ? { solve_notes: ws.solveNotes } : {}), ...summaryAnswer(summary as Parameters<typeof summaryAnswer>[0], args.detail as string | undefined), findings: findings(), code_checks: 'none: this version analyses, it does not check members, connections or foundations against a design code' },
       view: modelView(m.id, m.name, { results: true, prefer }),
     };
   },
@@ -69,9 +71,9 @@ async function scoped(args: Record<string, unknown>, ws: Workspace, read: (r: An
   await ws.solved(m);
   const scope = scopeOf(args, m.selfWeight);
   const r = resultsFor(scope);
-  if (!r) throw new ToolRefusal(`${scopeName(scope)} has no result: it carries no load.`);
+  if (!r) throw new ToolRefusal(noResult(scope));
   const empty = scope.kind === 'case' && !loadedCases(m.selfWeight).includes(scope.id);
-  return { data: { model: m.id, revision: m.revision, result_of: scopeName(scope), ...selfWeightNote(m.selfWeight), ...validityFields(validityOf(r)), ...(empty ? { note: 'This case carries no load: every value of it is zero.' } : {}), verification: verificationOf(scope), result: read(r, scope) } };
+  return { data: { model: m.id, revision: m.revision, result_of: scopeName(scope), ...selfWeightNote(m.selfWeight), ...(ws.solveNotes.length ? { solve_notes: ws.solveNotes } : {}), ...validityFields(validityOf(r)), ...(empty ? { note: 'This case carries no load: every value of it is zero.' } : {}), verification: verificationOf(scope), result: read(r, scope) } };
 }
 
 const evid = (e: ReturnType<typeof reactionEvidence>) => (e.status === 'certified' ? { status: e.status, certificate: e.certificate, bound: e.bound, unit: e.unit } : { status: e.status, reason: e.reason });
@@ -274,24 +276,29 @@ function dominant(m: Record<string, number>): 'x' | 'y' | 'z' | 'local' {
   return best[1] < 0.01 ? 'local' : best[0];
 }
 
-/** The modal analysis of the loaded model, with the dead-load cases (or the cases given) as mass; the model's own mass source is left as it was. */
-export async function runModal(m: StoredModel, want: number, massFrom?: Record<string, number>, untilMass = false): Promise<ToolOutput & { data: any; raw: Map<number, { hz: number; enclosure: { lo: number; hi: number | null } | null }> }> {
+/** The modal analysis of the loaded model, with the project's own mass source, else its dead-load cases (or the cases given) as mass; the model's is left as it was. */
+export async function runModal(m: StoredModel, want: number, massFrom?: Record<string, number>, untilMass = false, nodeMasses?: Array<{ node: number; t: number }>): Promise<ToolOutput & { data: any; raw: Map<number, { hz: number; enclosure: { lo: number; hi: number | null } | null }> }> {
   requireLoadedAnalysable(m);
   const factors = massFrom
-    ? Object.entries(massFrom).map(([k, f]) => {
-      const factor = Number(f);
-      if (!Number.isFinite(factor) || factor < 0) throw new ToolRefusal(`The mass factor of "${k}" must be a number not below zero.`);
-      return { caseId: caseIdOf(k), factor };
-    })
+    ? massFactors(massFrom, caseIdOf)
     : modelStore.model.loadCases.filter((c) => c.type === 'D').map((c) => ({ caseId: c.id, factor: 1 }));
   const kept = modelStore.model.massSource;
-  modelStore.model.massSource = { kind: 'custom', factors };
+  const points = nodeMassesOf(nodeMasses);
+  const project = !massFrom && !!kept;
+  modelStore.model.massSource = project
+    ? { ...kept, ...(points.length ? { points: [...(kept.points ?? []), ...points] } : {}) }
+    : { kind: 'custom', factors, ...(points.length ? { points } : {}) };
   let run: ReturnType<typeof modalUntilMass<{ modes: Array<Record<string, any>>; totalMass?: number }>>;
   let insideModal: unknown = null;
   let meshedSub: Subdivision | null = null;
   let constrained = false;
+  let addedMass: Array<[number, number]> = [], pointMass = 0;
+  let left: { nodal: number; upward: number } = { nodal: 0, upward: 0 };
   try {
-    const { input, densities, sub } = meshedDynamicInput();
+    const { input, densities, sub, report } = meshedDynamicInput();
+    left = { nodal: sig(report.excludedNodalKN), upward: sig(report.excludedUpwardKN) };
+    addedMass = [...report.addedT];
+    pointMass = report.pointT;
     constrained = (input.constraints?.length ?? 0) > 0;
     meshedSub = sub;
     const solveN = (n: number) => { const r = solveModal3D(input, densities, n); insideModal = r; return onMembers(r, sub) as { modes: Array<Record<string, any>>; totalMass?: number } | string; };
@@ -304,7 +311,11 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   if (typeof run.result === 'string') throw new ToolRefusal(eigenRefusalText(errorText(run.result, 'modal failed'), t));
   refuseKnownIssues(run.result, 'modal');
   const res = run.result;
-  const massSource = factors.map((f) => `${modelStore.model.loadCases.find((c) => c.id === f.caseId)?.name ?? f.caseId} × ${f.factor}`);
+  const caseName = (id: number) => modelStore.model.loadCases.find((c) => c.id === id)?.name ?? String(id);
+  const massSource = [
+    ...(project ? ['the project\'s own mass source', ...addedMass.map(([id, tonnes]) => `${caseName(id)}: ${sig(tonnes)} t`)] : factors.map((f) => `${caseName(f.caseId)} × ${f.factor}`)),
+    ...(pointMass > 0 ? [`masses at nodes: ${sig(pointMass)} t`] : []),
+  ];
   const job = certifyJobOf(res);
   let cert: ModalCertificate | null = null;
   let verification: Record<string, unknown> = { status: 'not_computed', reason: 'the engine gave no certificate job for this modal result' };
@@ -353,6 +364,7 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
       ...(untilMass ? { mass_target: constrained ? 'not run: participation is not reliable with constraints' : run.reached ? '90 % in X and Y reached' : `90 % in X and Y not reached in ${MAX_MODES} modes` } : {}),
       first_global_mode: first, global_modes: shown, verification,
       eigen_divisions_per_member: eigenDivisionsOf(modelStore.model.analysis),
+      ...(left.nodal > 0 || left.upward > 0 ? { mass_left_out: { ...(left.nodal > 0 ? { nodal_loads_kN: left.nodal } : {}), ...(left.upward > 0 ? { upward_loads_kN: left.upward } : {}), reading: 'Weight of those cases that is not in the mass: point loads on nodes have no member to carry their mass, and loads upward are no weight. If it is real mass, the frequencies here are too high: give it in node_masses, or put the load on the members.' } } : {}),
       ...(constrained ? { note: 'The model has constraints: mass participation ratios are not reliable with them.' } : {}),
       limitation: 'Each member is cut into the project\'s eigen divisions, as the app\'s modal analysis does.',
     },
@@ -370,14 +382,15 @@ const modal: McpTool = {
       model: MODEL_ARG,
       modes: { type: 'integer', description: 'How many global modes to report, 1 to 30. Default 6' },
       until_mass: { type: 'boolean', description: 'Add modes until 90 % of the mass moves in X and Y. Slower on large models. Default false' },
-      mass_from_cases: { type: 'object', additionalProperties: { type: 'number' }, description: 'Load cases whose loads count as mass, with a factor, by id, name or type: {"D": 1, "L": 0.25}. Default: the dead-load cases at 1. Members always weigh by their density' },
+      mass_from_cases: { type: 'object', additionalProperties: { type: 'number' }, description: 'Load cases whose loads count as mass, with a factor, by id, name or type: {"D": 1, "L": 0.25}. Default: the mass source the project states, else the dead-load cases at 1. Members always weigh by their density; loads on nodes do not count (use node_masses)' },
+      node_masses: { type: 'array', items: { type: 'object', properties: { node: { type: 'integer' }, t: { type: 'number', description: 'Tonnes, above zero' } }, required: ['node', 't'] }, description: 'Masses at nodes (equipment, a tank, a floor lumped at its joints), beside those of the cases' },
     },
   },
   ui: true,
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
-    return runModal(m, Math.min(30, Math.max(1, Math.round(Number(args.modes ?? 6)))), args.mass_from_cases as Record<string, number> | undefined, args.until_mass === true);
+    return runModal(m, Math.min(30, Math.max(1, Math.round(Number(args.modes ?? 6)))), args.mass_from_cases as Record<string, number> | undefined, args.until_mass === true, args.node_masses as Array<{ node: number; t: number }> | undefined);
   },
 };
 

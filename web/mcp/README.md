@@ -15,8 +15,8 @@ Status: beta. Read [what it does not do](docs/LIMITATIONS.md) before relying on 
 | | |
 |---|---|
 | Build | 13 generators from Stabileo PRO (trusses, sheds, plane and space frames, grids, vaults, domes), models written member by member, or a Stabileo file |
-| Change | Nodes, members, sections, end releases, tension-only members, supports, nodal and member loads, support settlements, load cases, combinations; undo |
-| Analyse | Linear static (every case and combination), modal, linear buckling and P-Delta under a named case or combination; every number with the engine's evidence of its own kind |
+| Change | Nodes, members, sections, end releases, tension-only members, supports, nodal and member loads, support settlements, load cases, combinations; rigid diaphragms, self-weight and mass; undo |
+| Analyse | Linear static (every case and combination), modal, linear buckling and P-Delta under a named case or combination, response spectrum on a spectrum you give; every number with the engine's evidence of its own kind |
 | Check | The app's Diagnostics on the model; numbers from another program or a hand calculation compared with the model |
 | Exchange | Read and write SAP2000, ETABS, STAAD.Pro, SAF and IFC models; compare a SAP2000 or ETABS model with that program's own results; write an OpenSees script that checks the results with another engine |
 | Keep | Reproducibility bundles that replay bit for bit, PDF calculation reports, .ded project files, a link that opens the model in Stabileo |

@@ -1,4 +1,4 @@
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 
 interface Schema {
   type?: string;

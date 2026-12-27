@@ -11,7 +11,7 @@ import { findings, memberWeightKg, resultsSummary } from './results';
 import { caseOrComboOf, scopeLabel } from './scope';
 import { selfWeightPlan } from './answers';
 import { writeInRoot } from './files';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { runBuckling, runModal } from './tools-analysis';
 import { linkFor } from './tools-interop';
 import { MODEL_ARG, SERVER_VERSION, type McpTool } from './tool';
@@ -77,7 +77,7 @@ function governing(): { key: string; name: string; r: AnalysisResults3D; cases: 
 const report: McpTool = {
   name: 'report',
   title: 'Calculation report (PDF)',
-  description: 'A calculation memo of a model as a PDF in the server\'s folder: the model and its sections, load cases and combinations, static results per case and combination with whether each is certified, the app\'s figures (the model, each load case\'s loads, and for the case or combination that moves it most the reactions, bending moments, shear and axial forces with their values and the deformed shape), optional modal results with their mode shapes and buckling under a named combination, the model check, the provenance that lets it be reproduced, and the scope (no design checks). In Spanish, English or Portuguese. An existing file is not replaced unless overwrite is true.',
+  description: 'A calculation memo of a model as a PDF in the server\'s folder: the model and its sections, load cases and combinations, static results per case and combination with whether each is certified, the app\'s figures (the model, each load case\'s loads, and for the case or combination that moves it most the reactions, bending moments, shear and axial forces with their values and the deformed shape), optional modal results with their mode shapes and buckling under a named combination, the model check, the provenance that lets it be reproduced, and the scope (no design checks). An existing file is not replaced unless overwrite is true.',
   inputSchema: {
     type: 'object',
     properties: {

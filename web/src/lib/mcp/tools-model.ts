@@ -6,11 +6,13 @@ import { ALL_PROFILES, profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
 import { modelSummary, memberWeightKg, resultsSummary, solvedSections } from './results';
 import { built, dropUntouchedDefaults } from './answers';
-import { ToolRefusal, memoryReport, type Workspace } from './workspace';
+import { ToolRefusal } from './refusal';
+import { memoryReport, type Workspace } from './workspace';
 import { checkNewName, defaultCaseId } from './scope';
 import { generatorToolset } from './generators';
 import { AREA_DIRECTIONS, placeAreaLoad, type AreaDirection } from './area-loads';
 import { addMaterialsAndSections, addThermalLoads, divideMembers, editCases, setMemberProperties, springsOf, SHAPE_FIELDS, SPRINGS } from './member-edits';
+import { setProjectRules } from './project-rules';
 import { COMBINATIONS_SCHEMA, parseCombinations } from './combinations';
 import { MODEL_ARG, sig, type McpTool } from './tool';
 
@@ -349,7 +351,7 @@ const listModels: McpTool = {
 const selectModel: McpTool = {
   name: 'select_model',
   title: 'Make a model current',
-  description: 'Make a model of the session the current one: the one tools act on when given no model id.',
+  description: 'Make a model of the session the current one: the one tools act on when given no model id. Naming a model in any other call leaves the current one as it is.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG }, required: ['model'] },
   ui: true,
   annotations: { idempotentHint: true },
@@ -472,5 +474,5 @@ const findSections: McpTool = {
 };
 
 export function modelToolset(): McpTool[] {
-  return [...generatorToolset(), createModelTool(), editModel, setCombinations, getModel, listModels, selectModel, copyModel, deleteModel, undo, compareModels, findSections];
+  return [...generatorToolset(), createModelTool(), editModel, setProjectRules, setCombinations, getModel, listModels, selectModel, copyModel, deleteModel, undo, compareModels, findSections];
 }

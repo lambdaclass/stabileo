@@ -31,7 +31,7 @@ Self-weight is on only when the file states it, in the case it states. `analysab
 
 Stabileo solves the model with its own engine and sets each number beside the program's, by the names the program gives its joints, frames, cases and stories. Each family of results gets a verdict (within 2 %, within 5 %, or different) and its largest differences.
 
-The comparison solves the model as the file states it, with shells, rigid diaphragms, its own self-weight and P-Delta when the file asks for it. The rest of the tools of this server do not take those yet.
+The comparison solves the model as the file states it, with shells, rigid diaphragms, its own self-weight and P-Delta when the file asks for it. The rest of the tools take all of that but shells.
 
 A difference does not say which program is right. The usual causes, in order: something listed in `not_carried`, end offsets and rigid zones, shear deformation, the self-weight each one takes, and mesh.
 

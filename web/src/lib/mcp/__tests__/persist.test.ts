@@ -129,13 +129,15 @@ describe('a restart puts back exactly the confirmed session, and names what it c
     await call('edit_model', { add_nodal_loads: [{ node: 2, fx: 1 }] });
     await call('set_combinations', { combinations: [{ name: '1.2D', factors: { D: 1.2 } }] });
     await call('undo', {});
-    writeFileSync(join(root, 'pro.ded'), readFileSync(join(__dirname, '../../../../mcp/eval/fixtures/pro-diaphragm.ded')));
+    const pro = JSON.parse(readFileSync(join(__dirname, '../../../../mcp/eval/fixtures/pro-diaphragm.ded'), 'utf8'));
+    pro.snapshot.loadCases.push({ id: 3, name: 'EX', type: 'E', spectral: { source: { kind: 'code' }, factors: { x: 1, y: 0, z: 0 }, rule: 'cqc', xi: 0.05, scale: 1 } });
+    writeFileSync(join(root, 'pro.ded'), JSON.stringify(pro));
     await call('import_model', { file: 'pro.ded', accept_simplifications: true });
     await call('create_model', { ...beam('b'), name: 'b' });
     await call('select_model', { model: 'm1' });
     const fields = (w: any) => ({
       current: w.current, sequence: w.sequence,
-      models: [...w.models.values()].map((m: any) => ({ id: m.id, name: m.name, snapshot: JSON.stringify(m.snapshot), history: m.history.map((h: any) => [h.change, JSON.stringify(h.snapshot)]), revision: m.revision, origin: JSON.stringify(m.origin), selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase, axes: m.axes, accepted: m.acceptedSimplifications ?? null, differences: JSON.stringify(m.differences ?? null) })),
+      models: [...w.models.values()].map((m: any) => ({ id: m.id, name: m.name, snapshot: JSON.stringify(m.snapshot), history: m.history.map((h: any) => [h.change, JSON.stringify(h.snapshot), h.selfWeight]), revision: m.revision, origin: JSON.stringify(m.origin), selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase, axes: m.axes, accepted: m.acceptedSimplifications ?? null, differences: JSON.stringify(m.differences ?? null) })),
     });
     const before = fields(ws);
     expect(before.models.map((m) => m.id)).toEqual(['m1', 'm2', 'm3']);

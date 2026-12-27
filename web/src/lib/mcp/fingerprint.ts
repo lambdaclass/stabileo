@@ -11,7 +11,8 @@ function canonical(v: unknown): unknown {
 
 export function modelFingerprint(snapshot: unknown): string {
   const s = (snapshot ?? {}) as Record<string, unknown>;
-  const picked = Object.fromEntries(STRUCTURAL.map((k) => [k, canonical(s[k] ?? null)]));
+  const spectra = (s.dynamics as { spectra?: unknown[] } | undefined)?.spectra;
+  const picked = { ...Object.fromEntries(STRUCTURAL.map((k) => [k, canonical(s[k] ?? null)])), ...(spectra?.length ? { spectra: canonical(spectra) } : {}) };
   return sha256Hex(new TextEncoder().encode(JSON.stringify(picked)));
 }
 

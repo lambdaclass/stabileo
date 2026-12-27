@@ -80,14 +80,11 @@ const SCENARIOS = [
     t.truth('12.1 cm read as 121 mm: disagrees (a unit error)', v.checks[2].verdict === 'disagrees');
     t.truth('each check states the sign convention', v.checks.every((c) => typeof c.sign_convention === 'string'));
   }],
-  ['b05', 'A PRO project this server would change', async (t) => {
-    const plain = await t.call('import_model', { file: 'pro-diaphragm.ded' });
-    t.truth('imported, not analysable yet, the diaphragm named', /^not yet/.test(plain.analysable) && plain.differs_from_project.differences.some((d) => d.feature === 'constraints'));
-    const refused = await t.call('solve', {}, true);
-    t.truth('solve refuses and says why', /changes assumptions of the project/.test(refused));
-    await t.call('import_model', { file: 'pro-diaphragm.ded', accept_simplifications: true });
+  ['b05', 'A PRO project with a rigid diaphragm', async (t) => {
+    const m = await t.call('import_model', { file: 'pro-diaphragm.ded' });
+    t.truth('imported as the project', m.analysable === 'yes, as the project');
     const s = await t.call('solve', {});
-    t.truth('after accepting, every answer says the results are of the simplified model', s.differs_from_project?.accepted === true && /not of the project/.test(s.differs_from_project.reading));
+    t.truth('solved with nothing left out', !s.differs_from_project && s.cases.length > 0);
   }],
   ['b06', 'Column: buckling against Euler, P-Delta near it', async (t) => {
     await t.call('create_model', {

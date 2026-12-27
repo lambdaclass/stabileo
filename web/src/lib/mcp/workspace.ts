@@ -12,11 +12,11 @@ import type { ModelSnapshot } from '../store/history.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
 import { settledCertificates } from './results';
 import { mechanismHint, mechanismOfModel } from './mechanism';
+import { ToolRefusal } from './refusal';
+import { ruleText } from './project-rules';
+import { spectralCaseResults } from '../store/spectral-cases';
+import { massLeftOut, leavingOutSpectral, needsProSolve, setSolveMode, spectralComputed, stateSelfWeight } from './solve-mode';
 import { differencesOf, requireAnalysable, type Difference } from './fidelity';
-
-export class ToolRefusal extends Error {
-  constructor(message: string, readonly hint?: string) { super(message); }
-}
 
 export const MAX_MODELS = 20;
 export const MAX_MEMBERS = 20_000;
@@ -61,7 +61,7 @@ export interface StoredModel {
   /** The snapshot's JSON length, counted once when it is taken. */
   bytes: number;
   /** `at`: the session-wide order the entry was made in, so the oldest goes first whatever model it is of. */
-  history: Array<{ snapshot: ModelSnapshot; change: string; bytes: number; at: number }>;
+  history: Array<{ snapshot: ModelSnapshot; change: string; bytes: number; at: number; selfWeight?: boolean }>;
   revision: number;
   /** What made it: the tool and its arguments, for the reproducibility bundle. */
   origin: { tool: string; args: unknown };
@@ -83,6 +83,11 @@ function applySelfWeight(m: StoredModel): void {
   uiStore.axisConvention3D = m.axes;
   uiStore.includeSelfWeight = m.selfWeight;
   uiStore.selfWeightCaseId = m.selfWeightCase !== null && modelStore.model.loadCases.some((c) => c.id === m.selfWeightCase) ? m.selfWeightCase : null;
+}
+
+/** Whether the loaded model weighs: what it states, or the switch of a model that states nothing. */
+function weighs(on: boolean): boolean {
+  return needsProSolve() ? !!modelStore.model.analysis?.selfWeight?.length : on;
 }
 
 function checkSize(): void {
@@ -110,16 +115,12 @@ function taken<T>(v: T): { value: T; bytes: number } {
 }
 const clone = <T>(v: T): T => taken(v).value;
 
-/** Basic 3D with its load cases shown, so its combinations are solved. */
-function workspaceMode(): void {
-  uiStore.analysisMode = '3d';
-  uiStore.loadCasesEnabled = true;
-}
-
 export class Workspace {
   readonly key = ++workspaceSeq;
   readonly models = new Map<string, StoredModel>();
   current: string | null = null;
+  /** What the app told its reader during the last solve (mass short in a spectral case, a mesh made). */
+  solveNotes: string[] = [];
   private seq = 0;
 
   /** The bytes the session's snapshots take, models and history. */
@@ -190,11 +191,11 @@ export class Workspace {
     const m = this.models.get(key);
     if (!m) throw new ToolRefusal(`There is no model "${key}".`, `The models are: ${[...this.models.keys()].join(', ') || 'none'}. list_models shows them.`);
     if (!loaded || loaded.ws !== this.key || loaded.id !== m.id || loaded.revision !== m.revision) {
-      workspaceMode();
+      setSolveMode();
       modelStore.restore(clone(m.snapshot));
       historyStore.clear();
       resultsStore.clear3D();
-      workspaceMode();
+      setSolveMode();
       loaded = { ws: this.key, id: m.id, revision: m.revision };
     }
     applySelfWeight(m);
@@ -207,23 +208,24 @@ export class Workspace {
     checkProcessMemory();
     loaded = null;
     solved = null;
-    workspaceMode();
+    setSolveMode();
     modelStore.clear();
     historyStore.clear();
     resultsStore.clear3D();
-    workspaceMode();
+    setSolveMode();
     uiStore.includeSelfWeight = true;
     uiStore.selfWeightCaseId = null;
     uiStore.axisConvention3D = 'rightHand';
     build();
-    workspaceMode();
+    stateSelfWeight();
+    setSolveMode();
     if (modelStore.elements.size === 0) throw new ToolRefusal('The model has no members.');
     checkSize();
     const { value: snapshot, bytes } = taken(modelStore.snapshot());
     this.makeRoom(bytes);
     const id = `m${++this.seq}`;
-    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, bytes, history: [], revision: 0, origin, selfWeight: uiStore.includeSelfWeight, selfWeightCase: uiStore.selfWeightCaseId, axes: (uiStore.axisConvention3D as string) === 'leftHand' ? 'leftHand' : 'rightHand' };
-    m.differences = differencesOf(m.selfWeight);
+    const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, bytes, history: [], revision: 0, origin, selfWeight: weighs(uiStore.includeSelfWeight), selfWeightCase: uiStore.selfWeightCaseId, axes: (uiStore.axisConvention3D as string) === 'leftHand' ? 'leftHand' : 'rightHand' };
+    m.differences = differencesOf();
     this.models.set(id, m);
     this.current = id;
     loaded = { ws: this.key, id, revision: 0 };
@@ -240,9 +242,10 @@ export class Workspace {
     let out: T;
     try {
       out = fn();
+      stateSelfWeight();
       checkSize();
       const next = taken(modelStore.snapshot());
-      const kept = [...m.history, { snapshot: before, change: what, bytes: beforeBytes, at: ++historySeq }].slice(-MAX_HISTORY);
+      const kept = [...m.history, { snapshot: before, change: what, bytes: beforeBytes, at: ++historySeq, selfWeight: m.selfWeight }].slice(-MAX_HISTORY);
       m.history = this.makeRoom(0, { m, bytes: next.bytes, history: kept })!;
       m.snapshot = next.value;
       m.bytes = next.bytes;
@@ -258,7 +261,9 @@ export class Workspace {
     m.revision++;
     loaded = { ws: this.key, id: m.id, revision: m.revision };
     resultsStore.clear3D();
-    m.differences = differencesOf(m.selfWeight);
+    setSolveMode();
+    m.selfWeight = weighs(m.selfWeight);
+    m.differences = differencesOf();
     return out;
   }
 
@@ -268,7 +273,10 @@ export class Workspace {
     m.snapshot = last.snapshot;
     m.bytes = last.bytes;
     m.revision++;
+    m.selfWeight = last.selfWeight ?? m.selfWeight;
     this.use(m.id);
+    m.selfWeight = weighs(m.selfWeight);
+    m.differences = differencesOf();
     return last.change;
   }
 
@@ -291,13 +299,15 @@ export class Workspace {
   /** The model loaded, its differences from its project brought up to date, and an analysis refused when they forbid one. */
   analysable(m: StoredModel): void {
     this.use(m.id);
-    m.differences = differencesOf(m.selfWeight);
+    m.differences = differencesOf();
     requireAnalysable(m);
   }
 
   /** Runs `fn` with the self-weight asked for, which the model keeps only when `fn` ends well. */
   async withSelfWeight<T>(m: StoredModel, on: unknown, fn: () => T | Promise<T>): Promise<T> {
+    this.use(m.id);
     const was = m.selfWeight;
+    if (typeof on === 'boolean' && on !== was && needsProSolve()) throw new ToolRefusal(`This model states its own self-weight (${was ? modelStore.model.analysis!.selfWeight!.map(ruleText).join('; ') : 'none'}), so self_weight does not switch it.`, `edit_model with set_self_weight ${was ? '[] takes it off' : '[{"case": "D"}] puts it in a case'}.`);
     if (typeof on === 'boolean') m.selfWeight = on;
     try { return await fn(); } catch (e) { m.selfWeight = was; applySelfWeight(m); throw e; }
   }
@@ -309,11 +319,18 @@ export class Workspace {
       && (resultsStore.perCase3D.size > 0 || !!resultsStore.results3D);
     if (fresh) return;
     checkProcessMemory();
-    workspaceMode();
+    setSolveMode();
     applySelfWeight(m);
     solved = null;
-    const out = await runGlobalSolve();
+    const before = new Set(uiStore.toasts.map((x) => x.id));
+    const out = await leavingOutSpectral(() => runGlobalSolve());
     if (!out.ok) throw new ToolRefusal(out.error ?? 'The model could not be solved.', mechanismHint(mechanismOfModel()) ?? 'check_model and get_model help find what is missing: supports, connections, sections.');
+    if (spectralComputed() && modelStore.model.loadCases.some((c) => c.spectral && !resultsStore.perCase3D.has(c.id))) {
+      const why = spectralCaseResults();
+      throw new ToolRefusal(`The response-spectrum cases could not be computed: ${typeof why === 'string' ? why : 'the engine gave no result for them.'}`);
+    }
+    this.solveNotes = needsProSolve() ? uiStore.toasts.filter((x) => x.type === 'info' && !before.has(x.id)).map((x) => x.message) : [];
+    if (spectralComputed()) this.solveNotes.push(...massLeftOut());
     await settledCertificates();
     solved = { ws: this.key, id: m.id, revision: m.revision, selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase, axes: m.axes };
   }

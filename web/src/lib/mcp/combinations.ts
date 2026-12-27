@@ -1,5 +1,5 @@
 /** Load combinations as a call gives them, checked against the cases of the model loaded. */
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { caseIdOf, checkNewName } from './scope';
 
 export interface GivenCombination { name: string; factors: Array<{ caseId: number; factor: number }> }

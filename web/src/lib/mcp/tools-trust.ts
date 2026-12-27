@@ -14,9 +14,11 @@ import { displacementEvidence, memberForceEvidence, reactionEvidence, reactionSu
 import { judge } from './judgement';
 import { inUnitOf } from './units';
 import { validityOf } from './validity';
-import { ToolRefusal, type StoredModel } from './workspace';
+import { needsProSolve } from './solve-mode';
+import { ToolRefusal } from './refusal';
+import type { StoredModel } from './workspace';
 import { built } from './answers';
-import { scopeName, scopeOf, type Scope } from './scope';
+import { noResult, scopeName, scopeOf, type Scope } from './scope';
 import { runBuckling, runModal } from './tools-analysis';
 import { readInRoot, writeInRoot } from './files';
 import { modelFingerprint } from './fingerprint';
@@ -60,7 +62,7 @@ interface Value {
 function staticResult(c: Claim, m: StoredModel): { r: AnalysisResults3D; scope: Scope; invalid?: string } {
   const scope = scopeOf(c as Record<string, unknown>, m.selfWeight);
   const r = resultsFor(scope);
-  if (!r) throw new ToolRefusal(`${scopeName(scope)} has no result: it carries no load.`);
+  if (!r) throw new ToolRefusal(noResult(scope));
   const v = validityOf(r);
   return { r, scope, ...(v.valid ? {} : { invalid: v.reason }) };
 }
@@ -188,7 +190,7 @@ const evOut = (e: Evidence) => (e.status === 'certified' ? { status: e.status, c
 const verify: McpTool = {
   name: 'verify_result',
   title: 'Check reported numbers',
-  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo\'s value (default 2 %), tolerance_abs in the quantity\'s unit (default 0), and the engine\'s proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo\'s value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), member_deflection (member, component from_chord or total; mm, its largest along the member), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).',
+  description: 'Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo\'s value (default 2 %), tolerance_abs in the quantity\'s unit (default 0), and the engine\'s proven bound on that number when it has one; nothing else in the model widens it. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is no equilibrium, or both numbers are below its resolution; tolerance_abs_needed says what would decide). It also gives Stabileo\'s value at full precision, the difference, the sign convention and the evidence for that very number. Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), member_deflection (member, component from_chord or total; mm, its largest along the member), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -314,7 +316,7 @@ const exportBundle: McpTool = {
     const body: Omit<Bundle, 'bundle_sha256'> = {
       format: BUNDLE_FORMAT, created: new Date().toISOString(), stabileo_mcp: SERVER_VERSION, engine: buildIdentity(), units: UNITS,
       model: { name: m.name, revision: m.revision, snapshot, sha256: modelFingerprint(snapshot) },
-      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, Basic 3D)', self_weight: m.selfWeight, self_weight_case: m.selfWeightCase, axis_convention: m.axes, differences_from_project: m.differences ?? [], simplifications_accepted: m.acceptedSimplifications ?? [], eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
+      analysis: { kind: 'linear static, every case and combination (the app\'s Solve, ' + (needsProSolve() ? 'PRO' : 'Basic 3D') + ')', self_weight: m.selfWeight, self_weight_case: m.selfWeightCase, axis_convention: m.axes, differences_from_project: m.differences ?? [], simplifications_accepted: m.acceptedSimplifications ?? [], eigen_divisions: eigenDivisionsOf(modelStore.model.analysis), load_cases: modelStore.model.loadCases.map((c) => ({ id: c.id, name: c.name, type: c.type })), combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors })) },
       results: { sha256: digest(canonicalResults()), summary: resultsSummary() },
       digests: DIGESTS,
     };

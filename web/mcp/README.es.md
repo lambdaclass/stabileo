@@ -15,8 +15,8 @@ Estado: beta. Antes de usar un resultado, leé [lo que no hace](docs/LIMITATIONS
 | | |
 |---|---|
 | Armar | 13 generadores de Stabileo PRO (reticulados, galpones, pórticos planos y espaciales, emparrillados, bóvedas, cúpulas), modelos escritos barra por barra o un archivo de Stabileo |
-| Cambiar | Nudos, barras, secciones, articulaciones, barras que trabajan solo a tracción, apoyos, cargas nodales y en barras, asentamientos, casos de carga y combinaciones; deshacer |
-| Calcular | Estático lineal (todos los casos y combinaciones), modal, pandeo lineal y P-Delta con un caso o una combinación nombrados |
+| Cambiar | Nudos, barras, secciones, articulaciones, barras que trabajan solo a tracción, apoyos, cargas nodales y en barras, asentamientos, casos de carga y combinaciones; diafragmas rígidos, peso propio y masa; deshacer |
+| Calcular | Estático lineal (todos los casos y combinaciones), modal, pandeo lineal y P-Delta con un caso o una combinación nombrados, y espectro de respuesta con el espectro que des |
 | Revisar | Los Diagnósticos de la app sobre el modelo; números de otro programa o de un cálculo a mano contrastados con el modelo |
 | Intercambiar | Leer y escribir modelos de SAP2000, ETABS, STAAD.Pro, SAF e IFC; comparar un modelo de SAP2000 o ETABS con los resultados de ese programa; escribir un script de OpenSees que verifica los resultados con otro motor |
 | Guardar | Paquetes reproducibles que se repiten bit a bit, memorias de cálculo en PDF, archivos .ded y un link que abre el modelo en Stabileo |

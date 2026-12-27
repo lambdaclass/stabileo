@@ -3,7 +3,7 @@ import { uiStore } from '../store/ui.svelte';
 import { buildSolverInput3D } from '../engine/solver-service';
 import type { SolverInput3D } from '../engine/types-3d';
 import { selfWeightPlan } from './answers';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 
 /** What the engine is given for one load case alone, its self-weight included when that case carries it; `null`, the structure without loads. */
 export function caseInput(caseId: number | null, selfWeight: boolean): SolverInput3D {

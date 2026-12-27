@@ -27,10 +27,10 @@ export interface McpTool {
   run: (args: Record<string, unknown>, ws: Workspace, ctx?: ToolContext) => Promise<ToolOutput>;
 }
 
-export const SERVER_VERSION = '0.4.0-beta.6';
+export const SERVER_VERSION = '0.4.0-beta.7';
 export const VIEWER_URI = 'ui://stabileo/viewer.html';
 
-export const MODEL_ARG = { type: 'string', description: 'Model id (m1, m2…). Default: the current model, which naming another here does not change' } as const;
+export const MODEL_ARG = { type: 'string', description: 'Model id (m1, m2…). Default: the current model' } as const;
 
 /** Six significant figures: what answers carry, small enough for a context and finer than any engineering use. verify_result compares at full precision. */
 export const sig = (v: number) => (Number.isFinite(v) ? Number(v.toPrecision(6)) : v);

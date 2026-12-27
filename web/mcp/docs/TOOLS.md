@@ -1,14 +1,15 @@
-# Stabileo MCP Local 0.4.0-beta.6: tool catalogue
+# Stabileo MCP Local 0.4.0-beta.7: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
-31 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
+32 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
 
 | Tool | Title | Effect |
 |---|---|---|
 | [`generate_structure`](#generate_structure) | Generate a structure | Changes the session |
 | [`create_model`](#create_model) | Write a model member by member | Changes the session |
 | [`edit_model`](#edit_model) | Change part of a model | Changes the session |
+| [`set_project_rules`](#set_project_rules) | Rigid floors, self-weight, mass and spectra | Computes |
 | [`set_combinations`](#set_combinations) | Set load combinations | Changes the session |
 | [`get_model`](#get_model) | Read a model | Reads only |
 | [`list_models`](#list_models) | List the session's models | Reads only |
@@ -72,7 +73,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `add_load_cases` | array |  |  |
 | `add_nodes` | array |  |  |
 | `move_nodes` | array |  |  |
@@ -99,13 +100,26 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | `add_settlements` | array |  |  |
 | `remove_loads` | array |  | Load ids (get_model with part "loads") |
 
+## set_project_rules
+
+**Rigid floors, self-weight, mass and spectra.** What the structure is taken to be beyond its members and loads: floors rigid in plan, which cases carry the self-weight, what counts as mass, and response-spectrum cases on a design spectrum you give. Each is an engineering decision: state what you set and why. undo takes the call back.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `self_weight` | array |  | Which cases carry the members' weight. Replaces the rules the model had; [] is none. Default: the first dead-load case, at 1 |
+| `add_diaphragms` | array |  | A floor rigid in plan: its nodes move together in x, y and the rotation about z. For a concrete slab, not a metal deck or a braced roof; the beams of the level then carry no axial force |
+| `remove_diaphragms` | array |  | Levels (m) whose rigid diaphragms are removed |
+| `mass_source` | object |  | Mass besides the members' own, for modal and response-spectrum cases. Replaces what the model stated; {} is none |
+| `spectral_cases` | array |  | Load cases that are a response-spectrum analysis. This server generates no spectrum from a code: give the design spectrum and say where it comes from |
+
 ## set_combinations
 
 **Set load combinations.** Replace the model's load combinations with the ones given, each a name and a factor per load case. Cases are named by id, name or type (D, L…). Stabileo makes no combinations by itself in this version: give the factors your code asks for, e.g. {"name": "1.2D + 1.6L", "factors": {"D": 1.2, "L": 1.6}}.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `combinations` | array | yes |  |
 
 ## get_model
@@ -114,7 +128,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `part` | string (`nodes`, `members`, `supports`, `loads`, `materials`, `sections`) |  |  |
 | `offset` | integer |  | First entry of the page. Default 0 |
 | `limit` | integer |  | Entries, at most 200 |
@@ -127,11 +141,11 @@ No arguments.
 
 ## select_model
 
-**Make a model current.** Make a model of the session the current one: the one tools act on when given no model id.
+**Make a model current.** Make a model of the session the current one: the one tools act on when given no model id. Naming a model in any other call leaves the current one as it is.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string | yes | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string | yes | Model id (m1, m2…). Default: the current model |
 
 ## copy_model
 
@@ -139,7 +153,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `name` | string |  |  |
 
 ## delete_model
@@ -156,7 +170,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 
 ## compare_models
 
@@ -178,11 +192,11 @@ No arguments.
 
 ## solve
 
-**Solve (linear static).** Linear static analysis of every load case and combination of a model, as the app's Solve does. Answers, for each, the largest displacement at a node and, when larger, between nodes along a member (a beam needs no node at mid-span for its deflection), the reactions' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result's error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app's Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app's Solve does; the answer names that case, and P-Delta and buckling use the same.
+**Solve (linear static).** Linear static analysis of every load case and combination of a model, as the app's Solve does. Answers, for each, the largest displacement at a node and, when larger, between nodes along a member (a beam needs no node at mid-span for its deflection), the reactions' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result's error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app's Diagnostics lists. The answer names the case that carries the self-weight; P-Delta and buckling use the same.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `self_weight` | boolean |  | Add self-weight from the materials' unit weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as last solved (true for a new model) |
 | `detail` | string (`compact`, `full`) |  | One line per result, or every number with the bound proved on its error. Default: full up to 6 results, compact beyond |
 
@@ -192,7 +206,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `members` | array | yes | Member ids |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
@@ -205,7 +219,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `nodes` | array |  |  |
 | `supported` | boolean |  | Every supported node (at most 500) |
 | `case` | string |  | Load case by id, name or type |
@@ -218,10 +232,11 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `modes` | integer |  | How many global modes to report, 1 to 30. Default 6 |
 | `until_mass` | boolean |  | Add modes until 90 % of the mass moves in X and Y. Slower on large models. Default false |
-| `mass_from_cases` | object |  | Load cases whose loads count as mass, with a factor, by id, name or type: {"D": 1, "L": 0.25}. Default: the dead-load cases at 1. Members always weigh by their density |
+| `mass_from_cases` | object |  | Load cases whose loads count as mass, with a factor, by id, name or type: {"D": 1, "L": 0.25}. Default: the mass source the project states, else the dead-load cases at 1. Members always weigh by their density; loads on nodes do not count (use node_masses) |
+| `node_masses` | array |  | Masses at nodes (equipment, a tank, a floor lumped at its joints), beside those of the cases |
 
 ## buckling
 
@@ -229,7 +244,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
 | `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
@@ -241,7 +256,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
 | `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
@@ -252,7 +267,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `limit` | integer |  | Findings to list, at most 100. Default 40 |
 
 ## parametric_sweep
@@ -274,11 +289,11 @@ No arguments.
 
 ## open_in_stabileo
 
-**Open the model in Stabileo.** A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model. The app asks for a free Stabileo account (sign-in with Google) to edit and solve; this server needs none.
+**Open the model in Stabileo.** A link that opens a model in the Stabileo web app, for the engineer to review, solve, edit and save. The whole model (geometry, sections, supports, loads, combinations) is written into the link itself, after the #, which browsers do not send to the server; anyone the link is given to can read the model. Make it only when the engineer wants to open or share the model.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 
 ## export_model
 
@@ -286,7 +301,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `format` | string (`ded`, `stabileo_code`, `sap2000`, `etabs`, `staad`, `saf`, `ifc`, `opensees`) | yes |  |
 | `file` | string |  | File name in the server's folder |
 | `overwrite` | boolean |  |  |
@@ -300,7 +315,7 @@ No arguments.
 | `file` | string |  | File name in the server's folder, with its extension |
 | `text` | string |  | The content of a text format (.ded, model code, .s2k, .e2k, .std, .ifc), instead of a file |
 | `name` | string |  |  |
-| `accept_simplifications` | boolean |  | Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first. |
+| `accept_simplifications` | boolean |  | Accept analysing a project whose assumptions this server changes (response-spectrum cases on a seismic code's spectrum, left out). Default false: such a project is imported, but not analysed. The answer lists the differences first. |
 
 ## compare_results
 
@@ -308,7 +323,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `results` | string | yes | File with the exported result tables, in the server's folder |
 | `limit` | integer |  | Differences listed of each family (default 5) |
 
@@ -320,11 +335,11 @@ No arguments.
 
 ## verify_result
 
-**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo's value (default 2 %), tolerance_abs in the quantity's unit (default 0), and the engine's proven bound on that number when it has one; nothing else in the model widens it. A Stabileo value that is zero to within its precision needs tolerance_abs to accept a small claim. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is not an equilibrium of the model, or both numbers are below what an uncertified result resolves and the tolerance given cannot decide; tolerance_abs_needed says what would). It also gives Stabileo's value at full precision, the difference, the allowances, the sign convention and the evidence for that very number (its kind of certificate and bound, or why there is none). Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), member_deflection (member, component from_chord or total; mm, its largest along the member), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).
+**Check reported numbers.** Check numbers reported by anyone (another program, another AI, a hand calculation) against a model. Each claim names its load case or combination (asked for when the model has several). The tolerance belongs to the number checked: tolerance_pct of Stabileo's value (default 2 %), tolerance_abs in the quantity's unit (default 0), and the engine's proven bound on that number when it has one; nothing else in the model widens it. Each check answers a verdict: agrees (always |claimed − Stabileo| ≤ allowed.total), inconclusive (inside a relative tolerance of 100 % or more, which would accept zero and the opposite sign too), opposite_sign (magnitudes match, signs do not: a convention to check, not an agreement), disagrees, or not_comparable (the result is no equilibrium, or both numbers are below its resolution; tolerance_abs_needed says what would decide). It also gives Stabileo's value at full precision, the difference, the sign convention and the evidence for that very number. Quantities: reaction (node, component fx…mz), reactions_sum (component), displacement (node, component ux…rz or total; mm and mrad), member_force (member, component N, Vy, Vz, T, My, Mz, at absmax, max, min, start or end), member_deflection (member, component from_chord or total; mm, its largest along the member), frequency (Hz: mode n, or first global mode in a direction), buckling_factor (case or combination, mode).
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `claims` | array | yes |  |
 
 ## export_bundle
@@ -333,7 +348,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `file` | string | yes | File name ending in .json, in the server's folder |
 | `overwrite` | boolean |  |  |
 
@@ -347,11 +362,11 @@ No arguments.
 
 ## report
 
-**Calculation report (PDF).** A calculation memo of a model as a PDF in the server's folder: the model and its sections, load cases and combinations, static results per case and combination with whether each is certified, the app's figures (the model, each load case's loads, and for the case or combination that moves it most the reactions, bending moments, shear and axial forces with their values and the deformed shape), optional modal results with their mode shapes and buckling under a named combination, the model check, the provenance that lets it be reproduced, and the scope (no design checks). In Spanish, English or Portuguese. An existing file is not replaced unless overwrite is true.
+**Calculation report (PDF).** A calculation memo of a model as a PDF in the server's folder: the model and its sections, load cases and combinations, static results per case and combination with whether each is certified, the app's figures (the model, each load case's loads, and for the case or combination that moves it most the reactions, bending moments, shear and axial forces with their values and the deformed shape), optional modal results with their mode shapes and buckling under a named combination, the model check, the provenance that lets it be reproduced, and the scope (no design checks). An existing file is not replaced unless overwrite is true.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `file` | string | yes | File name ending in .pdf, in the server's folder |
 | `overwrite` | boolean |  |  |
 | `buckling_combination` | string |  | With include buckling: the combination (or case) whose loads it is run under |
@@ -367,7 +382,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `content` | string (`model`, `reactions`, `moment`, `shear`, `axial`, `deformed`) |  | Which figure (format svg). Default model |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
@@ -382,7 +397,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
 | `case` | string |  | Load case, by id, name or type; needed when more than one case carries loads |
 | `self_weight` | boolean |  | Default false, to keep the numbers readable |
 | `full` | boolean |  | Every matrix even when large |

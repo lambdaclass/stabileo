@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { ModelView } from './view';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import type { McpTool } from './tool';
 
 export const VIEW_META = 'stabileo/view';

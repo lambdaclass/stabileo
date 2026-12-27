@@ -6,7 +6,7 @@
  * so "do not overwrite" holds even when another process writes the same name meanwhile. Node only.
  */
 import { randomBytes } from 'node:crypto';
-import { ToolRefusal } from './workspace';
+import { ToolRefusal } from './refusal';
 import { downloadOf, isRemote } from './hosting';
 
 /** The one size limit, for reading and for writing alike, so every file this server writes it can read back. STABILEO_MCP_FILE_MB changes it. */

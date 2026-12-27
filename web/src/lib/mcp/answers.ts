@@ -6,6 +6,8 @@ import { untouchedDefaults, DEFAULT_CASE_NAME_KEYS } from '../model/default-load
 import { t } from '../i18n';
 import { modelSummary } from './results';
 import { modelView } from './view';
+import { ruleText } from './project-rules';
+import { needsProSolve } from './solve-mode';
 import type { StoredModel } from './workspace';
 
 /** The default cases and combinations nobody loaded or edited, which would only crowd the results; the dead-load case stays, for the self-weight. */
@@ -17,17 +19,18 @@ export function dropUntouchedDefaults(): void {
 }
 
 /**
- * The self-weight rule every analysis of this server is given: the one the app's Solve gives a
- * Basic 3D model (`modelStore.solveAnalysis`), so static, P-Delta and buckling place it alike.
+ * The self-weight rule every analysis of this server is given: the one the app's Solve gives the
+ * model (`modelStore.solveAnalysis`), so static, P-Delta and buckling place it alike.
  */
 export function selfWeightPlan(on: boolean): { analysis: AnalysisSettings | undefined; cases: number[] } {
-  const analysis = modelStore.solveAnalysis(false, on);
+  const analysis = modelStore.solveAnalysis(needsProSolve(), on);
   return { analysis, cases: [...new Set((analysis?.selfWeight ?? []).map((w) => w.caseId))] };
 }
 
 /** Where the self-weight went, and what about it a reader would not expect. */
 export function selfWeightNote(on: boolean): Record<string, unknown> {
   if (!on) return { self_weight: false };
+  if (needsProSolve()) return { self_weight: { in_cases: selfWeightPlan(true).cases.map((id) => `${id} "${modelStore.model.loadCases.find((c) => c.id === id)?.name ?? ''}"`), rule: `as the model states it: ${modelStore.model.analysis!.selfWeight!.map(ruleText).join('; ')}` } };
   const { cases } = selfWeightPlan(true);
   const all = modelStore.model.loadCases;
   if (!cases.length) return { self_weight: 'requested but not applied: the model has no load case to carry it' };
@@ -37,7 +40,6 @@ export function selfWeightNote(on: boolean): Record<string, unknown> {
   const notDead = uiStore.selfWeightCaseId !== null ? [] : named.filter((c) => c!.type !== 'D');
   if (notDead.length) warnings.push(`The model has no dead-load (D) case, so the self-weight goes in case ${notDead.map((c) => `${c!.id} "${c!.name}" (${c!.type || 'no type'})`).join(', ')}, the first one, as the app does. Add a D case to keep it with the permanent loads.`);
   if (dead.length > 1 && uiStore.selfWeightCaseId === null) warnings.push(`Only the first dead-load case carries the self-weight; ${dead.filter((c) => !cases.includes(c.id)).map((c) => `${c.id} "${c.name}"`).join(', ')} do${dead.length > 2 ? '' : 'es'} not.`);
-  if (modelStore.model.analysis?.selfWeight?.length) warnings.push('The project states its own self-weight rule (from Stabileo PRO); this server applies Basic\'s rule above instead.');
   return {
     self_weight: { in_cases: named.map((c) => `${c!.id} "${c!.name}"`), rule: uiStore.selfWeightCaseId !== null ? 'the case the project file chose for it' : 'the first dead-load (D) case, else the first case, as the app\'s Basic 3D Solve' },
     ...(warnings.length ? { self_weight_warning: warnings.join(' ') } : {}),
