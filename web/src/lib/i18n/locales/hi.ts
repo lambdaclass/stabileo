@@ -3906,6 +3906,7 @@ const hi: Translations = {
   "svc.engine.inputParseError": "इनपुट पढ़ने में त्रुटि: {detail}",
   "svc.engine.inputLocation": "(पंक्ति {line}, स्तंभ {column})",
   "svc.savedPlaneRequired": "इस सहेजे गए प्रोजेक्ट के विश्लेषण से पहले ड्रॉइंग तल चुनें।",
+  "svc.planarNodalOffPlane": "विश्लेषण अस्वीकृत। नोड {node} पर नोडल भार {id} {plane} तल के बाहर कार्य करता है ({parts}), इसलिए उस तल में 2D विश्लेषण इसे छोड़ देगा। यदि मॉडल XY तल में बनाया गया था तो XY तल चुनें, या यह भार 3D कार्यक्षेत्र से दर्ज करें।",
   "svc.engine.invalidInputField": "फ़ील्ड {path} मौजूद नहीं है या उसका मान समर्थित नहीं है।",
   "svc.engine.nonFiniteNumber": "{path} में एक परिमित संख्या दर्ज करें (प्राप्त मान: {value})।",
   "edu.sketch.commit": "इस आरेख का उपयोग करें",

@@ -69,6 +69,7 @@
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, noteRefused } from '../lib/ai/draft-check';
   import { appliedOutcome } from '../lib/ai/applied-outcome';
+  import { planeAwaitsPerson } from '../lib/store/plane-choice';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
   import { assistantBrief } from '../lib/ai/handoff';
@@ -865,7 +866,7 @@
     // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
     const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
     const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
-    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [] });
+    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], awaitsPerson: !is3D && planeAwaitsPerson(uiStore.analysisPlane2D, modelStore.nodes.values(), modelStore.loads) });
     chat.lastSolverDiagnostics = outcome.diagnostics;
     chat.solverOn = modelKey(chat);
     if (results && uiStore.isMobile) solveProgress.dismiss();

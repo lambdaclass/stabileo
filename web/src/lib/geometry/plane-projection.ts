@@ -59,6 +59,21 @@ export function remapNodalLoad2D(plane: DrawPlane, fx3d: number, fy3d: number, f
   }
 }
 
+export type PlanarNodalPart = 'fx' | 'fz' | 'my';
+
+/**
+ * The parts of a planar nodal load that projecting onto `plane` leaves out.
+ *
+ * A planar nodal load is told along X, along Y (stored as `fz`) and about Z (stored as `my`),
+ * which is what remapNodalLoad2D and remapMoment2D read it as. Off XY, part of it has no place
+ * in the plane, and the solver would run without it.
+ */
+export function planarNodalPartsOffPlane(plane: DrawPlane, load: { fx: number; fz: number; my: number }): PlanarNodalPart[] {
+  if (plane === 'xy') return [];
+  const normalForce: PlanarNodalPart = plane === 'xz' ? 'fz' : 'fx';
+  return ([normalForce, 'my'] as const).filter((part) => load[part] !== 0);
+}
+
 /**
  * Below this, a projected load carries nothing and is not a load.
  *

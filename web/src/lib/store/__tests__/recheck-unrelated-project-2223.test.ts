@@ -6,6 +6,7 @@ import { recheckStore } from '../recheck.svelte';
 import { tabManager } from '../tabs.svelte';
 import { historyStore } from '../history.svelte';
 import type { CombinationCase } from '../../engine/loads/combination-cases';
+import type { AnalysisResults } from '../../engine/types';
 import { migrateSelfWeightIfNeeded } from '../self-weight-migration';
 import { compressSnapshot, loadFromShareLink, loadFromURLHash } from '../../utils/url-sharing';
 import { assessProject } from '../../provenance/applicability';
@@ -13,7 +14,7 @@ import { RESULT_CHANGES } from '../../provenance/full-registry';
 import { RESULTS_VERSION } from '../../provenance/registry';
 import { stampSolve } from '../../provenance/solve-stamp';
 import { initSolver, solvePDelta } from '../../engine/wasm-solver';
-import { t } from '../../i18n';
+import { t, tp } from '../../i18n';
 import { readCorpusText } from '../../legacy-projects/legacy';
 import { requireStoredProjectInput } from '../../engine/model-input-numbers';
 import { deflateSync, inflateSync } from 'fflate';
@@ -418,13 +419,12 @@ it.each([
 it.each(entries)('known wrong result: #2588 — %s checks supports when a legacy nodal force leaves only XY', async entry => {
   await initSolver();
   const { file, tip } = legacyLoadedCantilever({ type: 'spring', ky: 1, kz: 2 });
-  modelStore.addNodalLoad(tip, 0, -10, 0, 1);
+  const load = modelStore.addNodalLoad(tip, 0, -10, 0, 1);
   file.snapshot.loads = buildProjectFile().snapshot.loads;
   open(entry, file);
-  const reference = modelStore.solve();
-  expect(reference).toMatchObject({ displacements: expect.any(Array) });
-  const secondOrder = solvePDelta(modelStore.buildSolverInput()!);
-  expect(secondOrder.results.displacements).toEqual(expect.arrayContaining([expect.objectContaining({ nodeId: tip })]));
+  const leftOut = tp('svc.planarNodalOffPlane', { id: load, node: tip, parts: 'Fz', plane: 'XZ' });
+  expect(modelStore.solve()).toBe(leftOut);
+  expect(() => modelStore.buildSolverInput()).toThrow(leftOut);
 
   const legacy = { ...file, snapshot: { ...file.snapshot, drawPlane2D: undefined } };
   open(entry, legacy);
@@ -437,8 +437,14 @@ it.each(entries)('known wrong result: #2588 — %s checks supports when a legacy
     .toContain('legacy-planar-project-plane');
 
   uiStore.drawPlane2D = 'xz';
-  expect(modelStore.solve()).toEqual(reference);
-  expect(solvePDelta(modelStore.buildSolverInput()!).results.displacements).toEqual(secondOrder.results.displacements);
+  expect(modelStore.solve()).toBe(leftOut);
+  expect(await modelStore.solveAsync()).toBe(leftOut);
+  expect(modelStore.solveCombinations()).toBe(leftOut);
+
+  uiStore.drawPlane2D = 'xy';
+  const inXY = modelStore.solve() as AnalysisResults;
+  expect(inXY.reactions.reduce((sum, r) => sum + r.rz, 0), '10 kN/m over 5 m and the 10 kN at the tip').toBeCloseTo(60, 9);
+  expect(solvePDelta(modelStore.buildSolverInput()!).results.displacements).toEqual(expect.arrayContaining([expect.objectContaining({ nodeId: tip })]));
 });
 
 it('keeps the XY solution with a legacy nodal force when the geometry establishes XY', async () => {

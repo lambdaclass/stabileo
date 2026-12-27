@@ -1,4 +1,5 @@
 import { is3DWorkspace } from '../../utils/workspace';
+import { isDrawPlane } from '../../geometry/plane-projection';
 import { twoD } from '../../axes/display';
 import { COMPARE_TOOL, parseCompare, type CompareSpec } from './compare';
 import { selectionSection } from '../selection-prompt';
@@ -19,6 +20,7 @@ import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, localeVoice, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
 import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, isSpaceProtocol, promptText } from './registry';
+import { PLANE_PROTOCOL } from './protocol';
 import { floatingSnapshotNodes, validateSnapshot } from './validate-snapshot';
 import { modelSummary } from './model-summary';
 import { projectSummary } from './project-summary';
@@ -307,6 +309,7 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
   const { sections, materials } = definitions(p, aids);
   const snapshot = {
     analysisMode: p.analysis_mode,
+    ...(space ? {} : { drawPlane2D: PLANE_PROTOCOL }),
     nodes, elements, materials, sections, supports, loads,
     nextId: {
       node: maxId(nodes) + 1,
@@ -545,7 +548,8 @@ export function outcomeFromText(text: string, currentSnapshot?: Record<string, u
       const { sections, materials } = snapshot;
       const defined = Array.isArray(sections) && Array.isArray(materials) ? { ...snapshot, ...definitions({ sections, materials }, projectAids()) } : snapshot;
       validateSnapshot(defined);
-      return { kind: 'snapshot', snapshot: defined, message: parsed.interpretation };
+      const placed = isSpaceProtocol(defined.analysisMode) || isDrawPlane(defined.drawPlane2D) ? defined : { ...defined, drawPlane2D: PLANE_PROTOCOL };
+      return { kind: 'snapshot', snapshot: placed, message: parsed.interpretation };
     }
   }
 

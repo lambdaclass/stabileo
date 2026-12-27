@@ -3895,6 +3895,7 @@ const ar: Translations = {
   "svc.engine.inputParseError": "خطأ في قراءة المدخلات: {detail}",
   "svc.engine.inputLocation": "(السطر {line}، العمود {column})",
   "svc.savedPlaneRequired": "اختر مستوى الرسم قبل تحليل هذا المشروع المحفوظ.",
+  "svc.planarNodalOffPlane": "رُفض التحليل. الحمل العقدي {id} عند العقدة {node} يؤثر خارج المستوى {plane} ({parts})، وسيُهمله التحليل الثنائي الأبعاد في هذا المستوى. اختر المستوى XY إذا كان النموذج مرسومًا فيه، أو أدخل هذا الحمل من مساحة العمل ثلاثية الأبعاد.",
   "svc.engine.invalidInputField": "الحقل {path} مفقود أو يحتوي على قيمة غير مدعومة.",
   "svc.engine.nonFiniteNumber": "أدخل عددًا منتهيًا في الحقل {path} (القيمة الواردة: {value}).",
   "edu.signs": "الإشارات الموجبة: Rx →، Ry ↑، M ↻",

@@ -94,3 +94,86 @@ it.each(['axial', 'roll', 'reversal', 'offset', 'inclined global'] as const)(
     await expectProjectionRefused('xy');
   },
 );
+
+function planarCantilever(plane: 'xy' | 'xz' | 'yz') {
+  const { root, tip, member } = distributedCantilever(plane);
+  uiStore.analysisPlane2D = plane;
+  return { root, tip, member };
+}
+
+async function expectNodalRefused(plane: 'xz' | 'yz', load: number, node: number, parts: string) {
+  const refused = `Analysis refused. Nodal load ${load} at node ${node} acts outside the ${plane.toUpperCase()} plane (${parts})`;
+  const before = structuredClone(modelStore.snapshot().loads);
+  expect.soft(modelStore.solve(false, plane)).toContain(refused);
+  expect.soft(await modelStore.solveAsync(false, plane)).toContain(refused);
+  expect.soft(modelStore.solveCombinations(false, plane)).toContain(refused);
+  expect(() => modelStore.buildSolverInput(false, plane)).toThrow(refused);
+  expect(modelStore.snapshot().loads, 'the load stays as it was entered').toEqual(before);
+}
+
+it('a 5 kN tip load and 2 kN/m on the 2 m cantilever in XY: 9 kN and 14 kN·m', () => {
+  const { root, tip, member } = planarCantilever('xy');
+  modelStore.addNodalLoad(tip, 0, -5, 0);
+  modelStore.addDistributedLoad(member, -2);
+  const s = modelStore.solve(false, 'xy') as { reactions: Array<{ nodeId: number; rz: number; my: number }> };
+  expect(s.reactions).toMatchObject([{ nodeId: root, rz: expect.closeTo(2 * length + 5, 12) }]);
+  expect(Math.abs(s.reactions[0]!.my)).toBeCloseTo(2 * length * length / 2 + 5 * length, 12);
+});
+
+it.each([
+  ['a vertical force', [0, -5, 0], 'Fz'],
+  ['a moment', [0, 0, 4], 'My'],
+  ['a vertical force and a moment', [0, -5, 4], 'Fz, My'],
+  ['a force along X beside a vertical one', [7, -5, 0], 'Fz'],
+] as const)('refuses to solve in XZ without %s of a planar nodal load', async (_what, [fx, fz, my], parts) => {
+  const { tip, member } = planarCantilever('xz');
+  modelStore.addDistributedLoad(member, -2);
+  const load = modelStore.addNodalLoad(tip, fx, fz, my);
+  await expectNodalRefused('xz', load, tip, parts);
+});
+
+it.each([
+  ['a force along X', [7, 0, 0], 'Fx'],
+  ['a moment', [0, 0, 4], 'My'],
+  ['a force along X and a moment', [7, -5, 4], 'Fx, My'],
+] as const)('refuses to solve in YZ without %s of a planar nodal load', async (_what, [fx, fz, my], parts) => {
+  const { tip } = planarCantilever('yz');
+  const load = modelStore.addNodalLoad(tip, fx, fz, my);
+  await expectNodalRefused('yz', load, tip, parts);
+});
+
+it('names the first load left out and its legacy spellings', async () => {
+  const { tip } = planarCantilever('xz');
+  modelStore.addNodalLoad(tip, 3, 0, 0);
+  const load = modelStore.addNodalLoad(tip, 0, 0, 0);
+  const saved = structuredClone(modelStore.snapshot());
+  const older = { type: 'nodal', data: { id: load, nodeId: tip, fx: 0, fy: -5, mz: 4 } };
+  modelStore.restore({ ...saved, loads: saved.loads.map((l) => (l.data.id === load ? older : l)) } as never);
+  await expectNodalRefused('xz', load, tip, 'Fz, My');
+});
+
+it.each(['xz', 'yz'] as const)('still solves a planar nodal load that lies in %s', (plane) => {
+  const { root, tip } = planarCantilever(plane);
+  if (plane === 'xz') modelStore.addNodalLoad(tip, 7, 0, 0);
+  else modelStore.addNodalLoad(tip, 0, 7, 0);
+  expect(modelStore.solve(false, plane)).toMatchObject({ reactions: [{ nodeId: root, rx: expect.closeTo(-7, 12), rz: expect.closeTo(0, 12) }] });
+});
+
+it('an older project that never said its plane: asked first, refused in XZ, 9 kN and 14 kN·m in XY', () => {
+  const { tip, member } = planarCantilever('xy');
+  modelStore.addNodalLoad(tip, 0, -5, 0);
+  modelStore.addDistributedLoad(member, -2);
+  const { drawPlane2D: _, ...older } = structuredClone(modelStore.snapshot());
+  modelStore.clear();
+  modelStore.restore(older as never);
+  expect(uiStore.analysisPlane2D).toBeUndefined();
+  expect(modelStore.solve(false)).toBe('Choose a drawing plane before analyzing this saved project.');
+
+  uiStore.drawPlane2D = 'xz';
+  expect(modelStore.solve(false)).toContain(`Nodal load 1 at node ${tip} acts outside the XZ plane (Fz)`);
+
+  uiStore.drawPlane2D = 'xy';
+  const s = modelStore.solve(false) as { reactions: Array<{ rz: number; my: number }> };
+  expect(s.reactions[0]!.rz).toBeCloseTo(9, 12);
+  expect(Math.abs(s.reactions[0]!.my)).toBeCloseTo(14, 12);
+});
