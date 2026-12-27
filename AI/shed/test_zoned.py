@@ -10,9 +10,9 @@ from alpha_structure import OUT, genome, selected
 from open_truss import Genome, assemble, solve
 from tubes import AREA
 from zoned import finalist, plan, proposals, resize, zones
-from zoned_pool import frozen_travel, spend
+from zoned_pool import frozen_travel, label, spend
 from zoned_pool import report as pool_report
-from zoned_study import ARMS, ROOT, N, kg, load, problem, report
+from zoned_study import ARMS, ROOT, N, compare, kg, load, problem, report
 
 
 class ZoneTests(unittest.TestCase):
@@ -140,6 +140,20 @@ class ZoneTests(unittest.TestCase):
                 self.assertEqual(same["passed"], r["passed"])
                 self.assertAlmostEqual(same["travel"], max(r["travel"]))
                 self.assertAlmostEqual(same["frozen_axial"], r["predicted_axial"])
+
+            self.assertAlmostEqual(item["switch_kg"][5], kg(run), places=8)
+            self.assertAlmostEqual(item["switch_kg"][-1], kg(row["late"]), places=8)
+
+    def test_fresh_replay(self):
+        rows = load()
+        labels = json.loads(gzip.decompress((ROOT / "pool.json.gz").read_bytes()))
+        for i in (0, 7, 13, 28, 35, 42, 50):
+            b = problem(i)
+            compare(rows[i]["force"], plan(b))
+            compare(rows[i]["mass"], plan(b, "mass"))
+            compare(rows[i]["late"], plan(b, early=False))
+        for i in (13, 28):
+            compare(labels[i], label(rows[i]))
 
     def test_frozen_travel(self):
         model = assemble(self.b, Genome.base("D" * (self.b["panels"] // 2), (5, 4, 3)))

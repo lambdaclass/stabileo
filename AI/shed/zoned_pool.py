@@ -7,9 +7,11 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from alpha_structure import BUDGET, TOL, genome
+from alpha_structure import BUDGET, TOL, genome, search_edits
+from alpha_structure import pool as web_pool
 from catalogue import TRAVEL
 from open_truss import assemble, solve
+from strategy_portfolio import prepare
 from tubes import AREA
 from zoned import proposals, zones
 from zoned_study import ROOT, compare, load
@@ -32,7 +34,49 @@ def frozen_travel(model, forces, sections):
     return float(abs(u).max() * 1000 / TRAVEL)
 
 
-def label(run):
+def early_webs(run):
+    """Control: v2 lightest-first web edits from the early zoned anchor."""
+    prefix = run["trace"][: run["prefix"]]
+    b = run["brief"]
+    kg = prefix[run["anchor"]]["kg"]
+    edits = web_pool(
+        b,
+        prepare(b),
+        {"trace": prefix, "pick": run["anchor"]},
+        after_proof=False,
+    )
+    trace = []
+
+    def query(k):
+        row = solve(assemble(b, edits[k].design))
+        trace.append({k: row[k] for k in ("kg", "passed")})
+        return row
+
+    search_edits(edits, kg, BUDGET - len(prefix), "mass", query)
+    return {"kg": min([kg, *(r["kg"] for r in trace if r["passed"])]), "trace": trace}
+
+
+def switch(b, physics, checks):
+    """Final mass if the force-ranked zoned search leaves the catalogue here."""
+    first = next(i + 1 for i, r in enumerate(physics) if r["passed"])
+    prefix = physics[: max(checks, first)]
+    anchor = min((r for r in prefix if r["passed"]), key=lambda r: r["kg"])
+    model = assemble(b, genome(anchor))
+    _, _, forces = solve(model, detail=True)
+    kg = anchor["kg"]
+    calls = len(prefix)
+    for _, _, candidate in proposals(b, model, forces, "force"):
+        if calls == BUDGET:
+            break
+        if candidate[-1] < kg * (1 - TOL):
+            calls += 1
+            if solve(candidate)["passed"]:
+                kg = candidate[-1]
+    return kg
+
+
+def label(row):
+    run = row["force"]
     if run["anchor"] is None:
         return None
     b = run["brief"]
@@ -41,15 +85,15 @@ def label(run):
     ids = zones(b, model)
     pool = []
     for (_, kg, action), risk, candidate in proposals(b, model, forces, "mass"):
-        row = solve(candidate)
+        response = solve(candidate)
         pool.append(
             {
                 "zones": list(action),
                 "kg": kg,
-                "passed": row["passed"],
-                "axial": max(row["axial"]),
-                "travel": max(row["travel"]),
-                "inverse_factor": max(row["inverse_factor"]),
+                "passed": response["passed"],
+                "axial": max(response["axial"]),
+                "travel": max(response["travel"]),
+                "inverse_factor": max(response["inverse_factor"]),
                 "frozen_axial": risk,
                 "frozen_travel": frozen_travel(model, forces, candidate[1][:, 2]),
                 "smallest_tube": int(candidate[1][np.isin(ids, action), 2].min()),
@@ -59,6 +103,10 @@ def label(run):
         "anchor_kg": model[-1],
         "remaining": BUDGET - run["prefix"],
         "pool": pool,
+        "early_webs": early_webs(run),
+        "switch_kg": [
+            switch(b, row["physics"]["trace"], n) for n in range(1, BUDGET + 1)
+        ],
     }
 
 
@@ -112,6 +160,39 @@ def report(rows, labels):
             "losses": int((saved < -100 * TOL).sum()),
             "edit_calls": None if forecast is None else calls,
         }
+
+    def score(masses):
+        saved = np.zeros(len(rows))
+        for i, kg in enumerate(masses):
+            if kg is not None:
+                reference = rows[i]["physics"]["trace"][rows[i]["physics"]["pick"]]
+                saved[i] = 100 * (reference["kg"] - kg) / reference["kg"]
+        return {
+            "vs_physics_pct": float(saved.mean()),
+            "wins": int((saved > 100 * TOL).sum()),
+            "losses": int((saved < -100 * TOL).sum()),
+        }
+
+    out["early_webs"] = score([i and i["early_webs"]["kg"] for i in labels])
+    out["early_webs"].update(
+        edit_calls=sum(len(i["early_webs"]["trace"]) for i in labels if i),
+        opportunities=sum(bool(i["early_webs"]["trace"]) for i in labels if i),
+    )
+    out["switch"] = {
+        str(n): score([i and i["switch_kg"][n - 1] for i in labels])
+        for n in range(1, BUDGET + 1)
+    }
+    out["best_switch_per_roof"] = score([i and min(i["switch_kg"]) for i in labels])
+    stopped = []
+    calls = 0
+    for item in labels:
+        if item is None:
+            stopped.append(None)
+            continue
+        kg, used = spend(item, ["frozen_axial"], lambda r: r["frozen_axial"] <= 1)
+        stopped.append(kg)
+        calls += used
+    out["force_stop_at_forecast_failure"] = dict(score(stopped), edit_calls=calls)
     pool = [r for item in labels if item for r in item["pool"]]
     passed = np.array([r["passed"] for r in pool])
     out["labels"] = {
@@ -121,6 +202,7 @@ def report(rows, labels):
         "axial_failures": sum(r["axial"] > 1 for r in pool),
         "travel_failures": sum(r["travel"] > 1 for r in pool),
         "stability_failures": sum(r["inverse_factor"] >= 1 for r in pool),
+        "max_inverse_factor": max(r["inverse_factor"] for r in pool),
     }
     for name, forecast in (
         ("force", ["frozen_axial"]),
@@ -150,7 +232,7 @@ def main():
     args = parser.parse_args()
     rows = load()
     with ProcessPoolExecutor(args.workers) as workers:
-        labels = list(workers.map(label, (r["force"] for r in rows)))
+        labels = list(workers.map(label, rows))
     summary = report(rows, labels)
     if args.run:
         args.run.mkdir(parents=True, exist_ok=True)

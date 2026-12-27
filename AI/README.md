@@ -1,6 +1,6 @@
 # Structural design experiments
 
-**Does a richer sizing space give search more to do?** [Zoned section edits](shed/ZONED_EDITS.md) split each truss into eight tube zones. On 192 fresh spatial roofs, switching to zone edits after six checks saved 3.79% more mass on average than lightest-first web edits.
+**Does a richer sizing space give search more to do?** [Zoned section edits](shed/ZONED_EDITS.md) split each truss into eight tube zones. On 192 fresh spatial roofs, switching to zone edits after six checks gave designs averaging 3.79% lighter than lightest-first web edits.
 
 **Can a learned tree improve a proven catalogue minimum?** [AlphaStructure v2](shed/ALPHASTRUCTURE.md) uses the remaining solver budget for web edits on 384 fresh roofs. Lightest-first edits were competitive with the trained tree.
 

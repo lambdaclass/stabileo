@@ -33,6 +33,86 @@
     "losses": 12,
     "edit_calls": null
   },
+  "early_webs": {
+    "vs_physics_pct": 1.4690260747422983,
+    "wins": 51,
+    "losses": 11,
+    "edit_calls": 765,
+    "opportunities": 165
+  },
+  "switch": {
+    "1": {
+      "vs_physics_pct": 2.890005980638442,
+      "wins": 154,
+      "losses": 34
+    },
+    "2": {
+      "vs_physics_pct": 2.945000893631225,
+      "wins": 157,
+      "losses": 32
+    },
+    "3": {
+      "vs_physics_pct": 3.647090683733115,
+      "wins": 173,
+      "losses": 16
+    },
+    "4": {
+      "vs_physics_pct": 3.8570123250124317,
+      "wins": 178,
+      "losses": 12
+    },
+    "5": {
+      "vs_physics_pct": 3.997952438246184,
+      "wins": 177,
+      "losses": 9
+    },
+    "6": {
+      "vs_physics_pct": 4.014891670147555,
+      "wins": 174,
+      "losses": 11
+    },
+    "7": {
+      "vs_physics_pct": 4.110998383942521,
+      "wins": 177,
+      "losses": 6
+    },
+    "8": {
+      "vs_physics_pct": 4.153225803546069,
+      "wins": 178,
+      "losses": 5
+    },
+    "9": {
+      "vs_physics_pct": 4.293057390411143,
+      "wins": 179,
+      "losses": 2
+    },
+    "10": {
+      "vs_physics_pct": 4.309534601464722,
+      "wins": 178,
+      "losses": 2
+    },
+    "11": {
+      "vs_physics_pct": 4.178223359656509,
+      "wins": 171,
+      "losses": 2
+    },
+    "12": {
+      "vs_physics_pct": 0.7607524093574843,
+      "wins": 52,
+      "losses": 0
+    }
+  },
+  "best_switch_per_roof": {
+    "vs_physics_pct": 4.533994050771894,
+    "wins": 189,
+    "losses": 0
+  },
+  "force_stop_at_forecast_failure": {
+    "vs_physics_pct": 3.998175606973117,
+    "wins": 174,
+    "losses": 11,
+    "edit_calls": 243
+  },
   "labels": {
     "roofs": 190,
     "edits": 6840,
@@ -40,6 +120,7 @@
     "axial_failures": 4127,
     "travel_failures": 1058,
     "stability_failures": 0,
+    "max_inverse_factor": 0.01807851284040062,
     "axial_error_pct": {
       "median": 0.7561664116783384,
       "p95": 2.6781818272821134,

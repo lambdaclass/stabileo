@@ -79,8 +79,8 @@ class Edit:
     x: tuple
 
 
-def pool(b, data, base):
-    if len(base["trace"]) >= BUDGET or not proved(data, base):
+def pool(b, data, base, *, after_proof=True):
+    if len(base["trace"]) >= BUDGET or (after_proof and not proved(data, base)):
         return []
     winner = selected(base)
     g = genome(winner)
