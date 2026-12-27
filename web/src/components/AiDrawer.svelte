@@ -1406,6 +1406,8 @@
           solved={now.hasResults}
           pending={chat.pendingDraft ? {
             applyDisabled: !now.aiEnabled || editingDraft || chat.buildLoading,
+            beyond: reachesBeyond(chat.messages[chat.pendingIndex]?.beyond) && chat.messages[chat.pendingIndex]?.intent !== 'build',
+            onOnlySelection: onlySelection,
             discardDisabled: chat.buildLoading,
             toFix: editingDraft ? 0 : draftToFix.reduce((n, f) => n + f.count, 0),
             onApply: () => void handleApply(),

@@ -11988,6 +11988,7 @@ const de: Translations = {
   'ai.ask.nothingChanged': "Fragen antwortet nur: Es wurde nichts erstellt oder geändert. Wählen Sie Auto oder Modellieren, damit es ausgeführt wird.",
   'ai.foot.beyond': "Ändert auch, was Sie nicht ausgewählt hatten: {what}",
   'ai.foot.onlySelection': "Nur meine Auswahl",
+  'ai.flow.applyBeyond': "Über die Auswahl hinaus anwenden",
   'ai.draft.handChangesGone': "Der Entwurf enthielt von Hand vorgenommene Änderungen, die mit ihm verworfen wurden. Rückgängig stellt sie wieder her.",
   'ai.draft.notSaved': "Der Entwurf der KI ist nicht in der gespeicherten Datei enthalten: Wenden Sie ihn zuerst an, um ihn zu behalten.",
   'ai.menu.more': "Weitere Optionen",

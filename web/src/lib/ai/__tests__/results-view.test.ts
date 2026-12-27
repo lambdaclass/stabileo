@@ -140,3 +140,37 @@ describe('from a figure back to the results it was read from', () => {
     expect(viewedLine(read)).toContain(`Model revision ${read.modelRevision}.`);
   });
 });
+
+describe('load cases that never act together', () => {
+  async function withWind(): Promise<void> {
+    await beam();
+    const wind = modelStore.model.loadCases.find((c) => c.type === 'W')!.id;
+    modelStore.updateLoadCase(wind, 'Wind suction');
+    modelStore.addDistributedLoad(1, 12, 12, undefined, undefined, wind);
+    const solved = await runGlobalSolve();
+    if (!solved.ok) throw new Error(solved.error);
+    together();
+  }
+
+  it('added up they give no figure: each case is given alone', async () => {
+    await withWind();
+    expect(viewedResults()).toMatchObject({ kind: 'sum', count: 3, together: false });
+    const digest = modelDigest(null);
+    expect(digest.split('\n')[0]).toBe(`The results on screen add 3 load cases without factors, some of which never act together (wind, snow, an earthquake or others): no figure is given for that sum. What each case does alone follows. Model revision ${modelStore.modelVersion}.`);
+    expect(digest).not.toMatch(/total vertical|Largest displacement/);
+    expect(digest).toContain('"Dead" 60 kN');
+    expect(digest).toContain('"Wind suction" -72 kN');
+  });
+
+  it('dead and live loads added up are still read, and said to be no design state', async () => {
+    await beam();
+    expect(viewedResults()).toMatchObject({ kind: 'sum', count: 2, together: true });
+    expect(modelDigest(null)).toContain('total vertical 90 kN');
+  });
+
+  it('one of them alone is read as the case it is', async () => {
+    await withWind();
+    resultsStore.activeCaseId = modelStore.model.loadCases.find((c) => c.type === 'W')!.id;
+    expect(modelDigest(null)).toMatch(/^These figures are of load case "Wind suction"\. Model revision \d+\.\n.*\n.*total vertical -72 kN/);
+  });
+});

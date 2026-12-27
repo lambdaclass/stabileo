@@ -11930,6 +11930,7 @@ const vi: Translations = {
   'ai.ask.nothingChanged': "Chế độ Hỏi chỉ trả lời: không có gì được dựng hay thay đổi. Hãy chọn Tự động hoặc Dựng mô hình để thực hiện.",
   'ai.foot.beyond': "Cũng thay đổi cả những gì bạn chưa chọn: {what}",
   'ai.foot.onlySelection': "Chỉ phần tôi đã chọn",
+  'ai.flow.applyBeyond': "Áp dụng cả ngoài vùng chọn",
   'ai.draft.handChangesGone': "Bản nháp có những thay đổi làm bằng tay và chúng đã bị bỏ cùng bản nháp. Hoàn tác sẽ khôi phục chúng.",
   'ai.draft.notSaved': "Bản nháp của AI không nằm trong tệp đã lưu: hãy áp dụng trước để giữ lại.",
   'ai.menu.more': "Tùy chọn khác",

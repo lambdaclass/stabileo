@@ -12362,6 +12362,7 @@ const pt: Translations = {
   'ai.ask.nothingChanged': "Perguntar só responde: nada foi construído nem alterado. Escolha Auto ou Modelar para que seja feito.",
   'ai.foot.beyond': "Também altera o que você não tinha selecionado: {what}",
   'ai.foot.onlySelection': "Só o que selecionei",
+  'ai.flow.applyBeyond': "Aplicar além da seleção",
   'ai.draft.handChangesGone': "O rascunho tinha alterações feitas à mão, e elas foram junto. Desfazer as recupera.",
   'ai.draft.notSaved': "O rascunho da IA não entra no arquivo salvo: aplique-o primeiro para mantê-lo.",
   'ai.menu.more': "Mais opções",

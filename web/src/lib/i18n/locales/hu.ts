@@ -11630,6 +11630,7 @@ const hu: Translations = {
   "ai.ask.nothingChanged": "A Kérdezés csak válaszol: semmi sem épült és semmi sem változott. Válassza az Automatikus vagy a Modellezés módot, hogy megtörténjen.",
   "ai.foot.beyond": "Azt is módosítja, amit nem jelölt ki: {what}",
   "ai.foot.onlySelection": "Csak a kijelölést",
+  "ai.flow.applyBeyond": "Alkalmazás a kijelölésen túl is",
   "ai.draft.handChangesGone": "A vázlat kézzel végzett módosításokat tartalmazott, ezek vele együtt elvesztek. A Visszavonás visszahozza őket.",
   "ai.draft.notSaved": "Az MI vázlata nincs benne a mentett fájlban: a megőrzéséhez előbb alkalmazza.",
   "ai.menu.more": "További lehetőségek",

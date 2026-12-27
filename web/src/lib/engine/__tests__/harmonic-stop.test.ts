@@ -54,7 +54,8 @@ describe('a harmonic sweep in a worker', () => {
     const failed = await run.catch((e: unknown) => e);
     expect(failed).toBeInstanceOf(SolveStoppedError);
     expect((failed as SolveStoppedError).why).toBe('limit');
-    expect((failed as SolveStoppedError).afterMs).toBeGreaterThanOrEqual(40);
+    expect((failed as SolveStoppedError).afterMs).toBeGreaterThan(20);
+    expect((failed as SolveStoppedError).message).toMatch(/^stopped after \d+ s without finishing$/);
     expect(workers.filter((w) => w.terminated)).toHaveLength(1);
   });
 

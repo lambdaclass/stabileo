@@ -11989,6 +11989,7 @@ const fr: Translations = {
   'ai.ask.nothingChanged': "Demander ne fait que répondre : rien n’a été construit ni modifié. Choisissez Auto ou Modéliser pour que ce soit fait.",
   'ai.foot.beyond': "Modifie aussi ce que vous n’aviez pas sélectionné : {what}",
   'ai.foot.onlySelection': "Seulement ma sélection",
+  'ai.flow.applyBeyond': "Appliquer au-delà de la sélection",
   'ai.draft.handChangesGone': "Le brouillon comportait des modifications faites à la main, parties avec lui. Annuler les rétablit.",
   'ai.draft.notSaved': "Le brouillon de l’IA n’est pas dans le fichier enregistré : appliquez-le d’abord pour le conserver.",
   'ai.menu.more': "Plus d’options",

@@ -12318,6 +12318,7 @@ const nl: Translations = {
   "ai.ask.nothingChanged": "Vragen antwoordt alleen: er is niets gebouwd of gewijzigd. Kies Auto of Modelleren om het te laten uitvoeren.",
   "ai.foot.beyond": "Wijzigt ook wat je niet had geselecteerd: {what}",
   "ai.foot.onlySelection": "Alleen mijn selectie",
+  "ai.flow.applyBeyond": "Toepassen buiten de selectie",
   "ai.draft.handChangesGone": "Het concept bevatte handmatige wijzigingen en die zijn mee verwijderd. Ongedaan maken haalt ze terug.",
   "ai.draft.notSaved": "Het concept van de AI staat niet in het opgeslagen bestand: pas het eerst toe om het te bewaren.",
   "ai.menu.more": "Meer opties",

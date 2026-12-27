@@ -11929,6 +11929,7 @@ const pl: Translations = {
   'ai.ask.nothingChanged': "Tryb Zapytaj tylko odpowiada: niczego nie zbudowano ani nie zmieniono. Wybierz Auto lub Modeluj, aby to wykonać.",
   'ai.foot.beyond': "Zmienia też to, czego nie zaznaczono: {what}",
   'ai.foot.onlySelection': "Tylko zaznaczone",
+  'ai.flow.applyBeyond': "Zastosuj poza zaznaczeniem",
   'ai.draft.handChangesGone': "Szkic zawierał zmiany wprowadzone ręcznie i zniknęły razem z nim. Cofnij je przywraca.",
   'ai.draft.notSaved': "Szkic AI nie trafia do zapisanego pliku: najpierw go zastosuj, aby go zachować.",
   'ai.menu.more': "Więcej opcji",
