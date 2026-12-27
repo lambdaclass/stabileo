@@ -6,7 +6,7 @@ import { cantileverWire, rehearse } from '../engine-rehearsal';
 const BUDGET = 1000;
 const binary = readFileSync(new URL('../../wasm/dedaliano_engine_bg.wasm', import.meta.url));
 
-/** The signature of each function the engine imports, read off its type and import sections: the bridges are shared by signature. */
+/** The signature of each function the engine imports, read off its type and import sections. */
 function importSignatures(b: Uint8Array): Map<string, string> {
   let at = 8;
   const u32 = () => { let v = 0, s = 0, x; do { x = b[at++]!; v |= (x & 127) << s; s += 7; } while (x & 128); return v >>> 0; };
@@ -35,11 +35,11 @@ function importSignatures(b: Uint8Array): Map<string, string> {
 }
 
 type Engine = typeof import('../../wasm/dedaliano_engine.js');
-/** The most calls one import of each signature gets while `work` runs, on an engine of its own whose imports are counted. */
+/** The most calls one import of each kind gets while `work` runs, on an engine of its own whose imports are counted. V8 has a bridge for each signature, and another when the function declares a different number of arguments. */
 async function calls(work: (engine: Engine) => void): Promise<Map<string, number>> {
-  const Real = WebAssembly.Instance, seen = new Map<string, number>(), signature = importSignatures(binary);
+  const Real = WebAssembly.Instance, seen = new Map<string, number>(), signature = importSignatures(binary), kind = new Map<string, string>();
   const counted = (fns: WebAssembly.ModuleImports) => Object.fromEntries(Object.entries(fns).map(([n, f]) => [n, typeof f !== 'function' ? f
-    : function (this: unknown, ...a: unknown[]) { seen.set(n, (seen.get(n) ?? 0) + 1); return f.apply(this, a); }]));
+    : (kind.set(n, `${signature.get(n)} declaring ${f.length}`), function (this: unknown, ...a: unknown[]) { seen.set(n, (seen.get(n) ?? 0) + 1); return f.apply(this, a); })]));
   vi.resetModules();
   const engine = await import('../../wasm/dedaliano_engine.js');
   vi.stubGlobal('WebAssembly', Object.assign(Object.create(WebAssembly), {
@@ -50,7 +50,7 @@ async function calls(work: (engine: Engine) => void): Promise<Map<string, number
   seen.clear();
   work(engine);
   const most = new Map<string, number>();
-  for (const [n, c] of seen) most.set(signature.get(n)!, Math.max(most.get(signature.get(n)!) ?? 0, c));
+  for (const [n, c] of seen) most.set(kind.get(n)!, Math.max(most.get(kind.get(n)!) ?? 0, c));
   return most;
 }
 
@@ -62,12 +62,27 @@ const plane = (n: number) => ({
   supports: { 1: { id: 1, nodeId: 1, type: 'fixed' } },
   loads: [{ type: 'nodal', data: { nodeId: n, fx: 0, fz: -1, my: 0 } }],
 });
+const slab = (n: number) => {
+  const id = (i: number, j: number) => j * (n + 1) + i + 1, every = (m: number) => Array.from({ length: m }, (_, i) => i);
+  const nodes = every(n + 1).flatMap((j) => every(n + 1).map((i) => ({ id: id(i, j), x: i / 2, y: j / 2, z: 0 })));
+  return {
+    ...beam(2), elements: {}, nodes: Object.fromEntries(nodes.map((v) => [v.id, v])),
+    quads: Object.fromEntries(every(n * n).map((k) => { const i = k % n, j = Math.floor(k / n); return [k + 1, { id: k + 1, nodes: [id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j + 1)], materialId: 1, thickness: 0.2 }]; })),
+    supports: Object.fromEntries(every(n + 1).map((i) => [i + 1, { nodeId: id(i, 0), rx: true, ry: true, rz: true, rrx: true, rry: true, rrz: true }])),
+    loads: [{ type: 'nodal', data: { nodeId: id(n, n), fx: 0, fy: 0, fz: -1, mx: 0, my: 0, mz: 0 } }],
+  };
+};
 const JOBS: Record<string, (e: Engine) => void> = {
   'a 3D solve': (e) => { e.solve_3d(beam(80)); },
   'a prepared session, as nonlinear steps use': (e) => {
     const wire = beam(80), session = new e.LoadSession3D({ ...wire, loads: [] });
     session.solve(wire.loads);
     session.free();
+  },
+  'a slab of shells': (e) => { e.solve_3d(slab(12)); },
+  'the staged cases of a bridge': (e) => {
+    const { loads, ...solver } = beam(80);
+    e.solve_multi_case_3d({ solver: { ...solver, loads: [] }, loadCases: [{ name: 'a', loads }, { name: 'b', loads }], combinations: [{ name: 'all', factors: { a: 1 } }] });
   },
   'a 2D solve': (e) => { e.solve_2d(plane(80)); },
   'the certificate of a 3D solve': (e) => { e.certify_linear_3d(beam(80)); },

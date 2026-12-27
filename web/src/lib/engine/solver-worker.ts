@@ -77,7 +77,7 @@ self.onmessage = async (e: MessageEvent) => {
 
       const instance = wasm.initSync({ module: msg.wasmModule }) as { memory?: WebAssembly.Memory } | undefined;
       wasmMemory = instance?.memory ?? null;
-      if (msg.rehearse) try { rehearse(wasm.solve_3d); } catch { /* a refusal here only leaves the bridges uncompiled */ }
+      if (msg.rehearse) try { rehearse(wasm.solve_3d); } catch (err) { console.warn('Engine rehearsal refused:', err); }
       ready = true;
       self.postMessage({ type: 'ready' });
     } catch (err: any) {
