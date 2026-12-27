@@ -5,6 +5,7 @@ import { historyStore, type ModelSnapshot } from '../../store/history.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import { setLocale } from '../../i18n';
+import { runGlobalSolve } from '../../engine/live-calc';
 import { buildModel } from '../browser-provider';
 import { buildModelContext } from '../client';
 import { outcomeFromToolCall } from '../capabilities/build-model';
@@ -228,5 +229,35 @@ describe('a generator of space structures is not run in a plane workspace', () =
     answers([[called('create_shed', { span_m: 20, bay_m: 5, frames: 7, clear_height_m: 6 })]]);
     const r = await ask('3d');
     expect(r.generated).toMatchObject({ generator: 'shed' });
+  });
+});
+
+describe('every generator offered in 2D leaves a model that solves in the plane it says', () => {
+  const CASES: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
+    ['create_beam', { span: 6, q: -10 }], ['create_beam', { span: 6, p_tip: -5 }], ['create_beam', { span: 6, q: -10, p_tip: -5 }],
+    ['create_beam', { span: 6, q: -10, support_left: 'fixed', support_right: 'fixed' }], ['create_beam', { span: 6, q: -10, support_left: 'fixed', support_right: 'rollerX' }],
+    ['create_beam', { span: 6 }],
+    ['create_cantilever', { length: 3, q: -2 }], ['create_cantilever', { length: 3, p_tip: -5 }], ['create_cantilever', { length: 3 }],
+    ['create_continuous_beam', { spans: [4, 5], q: -10 }], ['create_continuous_beam', { spans: [4, 5] }],
+    ['create_portal_frame', { width: 6, height: 4, q_beam: -10 }], ['create_portal_frame', { width: 6, height: 4, h_lateral: 5 }],
+    ['create_truss', { span: 8, height: 2 }], ['create_multi_story_frame', { n_bays: 1, n_floors: 1, bay_width: 5, floor_height: 3, q_beam: -5 }],
+    ['create_roof_truss', { span_m: 12 }],
+  ];
+
+  it('the sixteen are all offered', () => {
+    const offered = toolDefinitions('2d', false).map((tool) => tool.name);
+    expect([...new Set(CASES.map(([name]) => name))].filter((name) => !offered.includes(name))).toEqual([]);
+  });
+
+  it.each(CASES)('%s %j', async (name, input) => {
+    start('2d');
+    uiStore.analysisPlane2D = undefined;
+    const o = outcomeFromToolCall(name, { interpretation: 'test', ...input });
+    if (o?.kind === 'generated') placeGenerated(o.spec, '2026-01-01T00:00:00Z');
+    else if (o?.kind === 'snapshot') modelStore.restore(o.snapshot as unknown as ModelSnapshot);
+    else throw new Error(`no model: ${o?.kind}`);
+    expect(uiStore.analysisPlane2D).toBe('xy');
+    const solved = await runGlobalSolve();
+    expect(solved.ok ? '' : solved.error).toBe('');
   });
 });
