@@ -878,6 +878,8 @@
 
   async function applyDraft() {
     finishReplay();
+    // A draft changed by hand carries what its tool was never told: the load check would read that as a difference.
+    const asDraftedByTheTool = historyStore.lastStep === chat.draftStep;
     const pendingAt = chat.pendingIndex;
     const drafted = chat.messages[pendingAt];
     if (drafted?.draft) {
@@ -938,7 +940,8 @@
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
-    const load = results && !is3D ? checkedLoad(interpretedLoad(drafted?.call), solvedLoad()) : null;
+    const told = results && !is3D && asDraftedByTheTool ? interpretedLoad(drafted?.call) : null;
+    const load = told ? checkedLoad(told, solvedLoad()) : null;
     if (load) chat.messages.push({ role: 'system', tone: load.agrees ? 'info' : 'warning', text: load.text, check: 'load' });
     scrollChatToBottom();
   }
