@@ -72,7 +72,7 @@ function candidate({ version = VERSION, commit = COMMIT, flavour = 'one' } = {})
   return {
     version, commit, engineCommit: commit, engineRelation: undefined,
     tgzName: `stabileo-mcp-${version}.tgz`, mcpbName: `stabileo-mcp-${version}.mcpb`,
-    npm: new Map([...common].map(([k, v]) => [`package/${k}`, { ...v }])),
+    npm: new Map([...[...common].map(([k, v]) => [`package/${k}`, { ...v }]), ['package/remote.mjs', { data: Buffer.from('#!/usr/bin/env node\n// remote\n'), mode: 0o755 }]]),
     desktop: new Map([['manifest.json', { data: Buffer.from(JSON.stringify(manifest, null, 2)) }], ['icon.png', { data: Buffer.from('png') }], ...[...common].map(([k, v]) => [`server/${k}`, { ...v }])]),
     manifest,
     serverJson: { name: 'com.stabileo/mcp', version, packages: [{ registryType: 'npm', identifier: '@stabileo/mcp', version, transport: { type: 'stdio' } }] },
@@ -225,6 +225,15 @@ test('both formats run the same supervisor, worker, engine, viewer and every oth
   refused(run(write(folder, 'folder-manifest')), /manifest\.json/);
   const mode = candidate(); mode.npm.set('package/supervisor.mjs', { ...mode.npm.get('package/supervisor.mjs'), mode: 0o644 });
   refused(run(write(mode, 'not-executable')), /executable|mode/);
+});
+
+test('the remote server is in the npm package, executable, and not in the .mcpb', () => {
+  const missing = candidate(); missing.npm.delete('package/remote.mjs');
+  refused(run(write(missing, 'no-remote')), /does not carry package\/remote\.mjs/);
+  const mode = candidate(); mode.npm.set('package/remote.mjs', { ...mode.npm.get('package/remote.mjs'), mode: 0o644 });
+  refused(run(write(mode, 'remote-mode')), /remote\.mjs is not executable/);
+  const both = candidate(); both.desktop.set('server/remote.mjs', { data: Buffer.from('x') });
+  refused(run(write(both, 'remote-desktop')), /npm package only/);
 });
 
 test('two builds of one version mixed, with the outer sums made again afterwards, are refused', () => {

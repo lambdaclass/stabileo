@@ -24,6 +24,7 @@ const REGISTRY_NAME = 'com.stabileo/mcp';
 const ENTRY = 'supervisor.mjs';
 const EXECUTABLE = ['supervisor.mjs', 'server.js'];
 const REQUIRED_COMMON = ['package.json', 'supervisor.mjs', 'server.js', 'wasm/dedaliano_engine_bg.wasm', 'viewer.html', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md'];
+const NPM_ONLY = ['remote.mjs'];
 const FOLDER_FILES = ['SHA256SUMS', 'checksums.json', 'BUILD.json', 'manifest.json', 'server.json'];
 const BINARY = /\.(wasm|png|jpe?g|gif|ico|woff2?|ttf)$/i;
 const PRIVATE_PATH = /\/Users\/(?!(?:you|username|user|USER|<[^>]+>)\/)[A-Za-z0-9._-]+\/|\/home\/(?!(?:runner|you|username|user)\/)[A-Za-z0-9._-]+\/|[A-Za-z]:\\\\?Users\\\\?(?!(?:you|username|user|USER)\b)[A-Za-z0-9._-]+/;
@@ -163,7 +164,14 @@ try {
       if (!common.npm.has(f)) fail(`${tgzName} does not carry package/${f}`);
       if (!common.desktop.has(f)) fail(`${mcpbName} does not carry server/${f}`);
     }
+    for (const f of NPM_ONLY) {
+      const e = common.npm.get(f);
+      if (!e) fail(`${tgzName} does not carry package/${f}`);
+      else if (!(e.mode & 0o111)) fail(`${tgzName}: ${f} is not executable (mode ${e.mode.toString(8)})`);
+      if (common.desktop.has(f)) fail(`${mcpbName} carries server/${f}, which belongs in the npm package only`);
+    }
     for (const f of new Set([...common.npm.keys(), ...common.desktop.keys()])) {
+      if (NPM_ONLY.includes(f)) continue;
       const a = common.npm.get(f), b = common.desktop.get(f);
       if (!a) fail(`${f} is in the .mcpb only: both formats must carry the same files`);
       else if (!b) fail(`${f} is in the .tgz only: both formats must carry the same files`);
