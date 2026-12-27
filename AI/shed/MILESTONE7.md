@@ -54,7 +54,7 @@ entry. Call counts include those roofs.
 |---|---:|---:|---:|---:|
 | Mass | 62 → 62 | 47 → 47 | 1,536 → 1,158 | 47 → 47 |
 | Physics feedback | 99 → 116 | 116 → 124 | 1,536 → 1,159 | 28 → 47 |
-| Uniform tree | 43 → 56 | 70 → 70 | 1,536 → 1,270 | 24 → 35 |
+| Uniform tree | 43 → 56 | 70 → 70 | 1,536 → 1,270 | 24 → 25 |
 | Policy | 68 → 127 | 105 → 136 | 4,608 → 4,164 | 38 → 82 |
 | Learned tree | 10 → 204 | 49 → 255 | 4,608 → 4,159 | 0 → 78 |
 | Alternating portfolio | 289 → 331 | 350 → 372 | 4,608 → 3,531 | 83 → 141 |
@@ -89,6 +89,13 @@ It screens 160 MPa absolute stress, curve c compression resistance using
 member length, and 45 mm displacement. The planar screen uses vertical
 motion. The spatial screen uses the largest absolute displacement component
 and also requires a linear buckling factor above one for every case.
+
+Across all 12,064 spatial search checks in training and evaluation, the
+largest inverse factor was 0.035199 (minimum load factor 28.41).
+The global linear buckling screen never governed or rejected a design.
+This pin-jointed mesh resolves joint motion and has no intermediate
+degrees of freedom for a bar to bow independently. Individual member
+buckling enters only through the curve c resistance check.
 
 A spatial roof joins two copies with transverse members, X bracing on
 both chord surfaces and at both ends, and a transverse restraint for
@@ -164,8 +171,16 @@ trials, 529 planar and 525 spatial proposals with a new pattern passed,
 including 215 and 193 with hubs. These are proposal counts, with possible
 repetition across roofs.
 
+The planar model assumes out-of-plane restraint at every inserted joint.
+It uses the shorter spoke lengths for the member resistance check without
+checking or charging for that restraint. This can favor hubs in the 215
+passing planar hub trials and six planar hub finalists. The spatial model
+includes the additional bars and their mass.
+
 Evolution beat the entire catalogue on 21 planar and 20 spatial roofs
-where the catalogue passed. Median savings within those wins were
+where the catalogue passed. Just one of the 21 planar wins and one of the
+20 spatial wins used a hub. All other wins used rearranged diagonals or
+crosses, sometimes with different tube sizes. Median savings within those wins were
 15.54 kg and 62.47 kg. On one further planar roof it found a pass where
 the catalogue had none. Frozen founders beat the catalogue 24 and 18
 times. The selector retained 15 and 3 catalogue wins and the additional
@@ -203,7 +218,12 @@ python3 AI/shed/portfolio_live.py AI/reference/m7/example.json --seed 750050
 The live command reads a brief and weights only. Lengths are in metres,
 loads in kN/m, wind is a fraction and the roller is a zero-based node
 index. Set both width and wind to zero for planar search. A null pick
-means no design passed within budget. The example test also reruns
+means no design passed within budget. The live result keeps global stability open even when
+the linear eigenvalue screen passes. The `outside_training_range` flag
+and `extrapolated_fields` list compare continuous inputs to the selector
+training generator bounds. Far outside these ranges the kernel predictions
+tend toward mean training utility. The flag is not a confidence estimate.
+The example test also reruns
 evolution on the same roof to recover the missed design.
 
 For a full regeneration use fresh output directories. The independent
@@ -233,7 +253,11 @@ Every design retained the Rust warnings `BU-ACCURACY` and
 `LIN-SECOND-ORDER-UNBOUNDED`. Agreement between solvers does not clear
 those warnings. Neither calculation certifies nonlinear stability.
 
-All ten focused tests passed. The saved study replay refits the selector, checks the cohort identities,
+The replay regenerates pre-query features and proposal masses for all
+448 briefs before relying on stored decisions. It verifies catalogue
+outcomes on queried holdout designs and rejects dominated checks or
+early stops without a mass proof for the three pruned strategies.
+It refits the selector, checks the cohort identities,
 scores, chosen strategies, lineages, per-load risk, unique proposals and
 finalists, then recomputes the comparison. Focused tests include planar
 agreement with the earlier solver on 135 designs, signed spatial loads,

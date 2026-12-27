@@ -1,5 +1,6 @@
 """Milestone 7 geometry, selection, budget and evidence invariants."""
 
+import copy
 import gzip
 import json
 import tempfile
@@ -12,7 +13,15 @@ from design_experiment import generate, spec
 from open_truss import Genome, assemble, solve
 from portfolio_audit import cases
 from portfolio_live import plan
-from portfolio_study import COHORTS, load, problem, report, validate
+from portfolio_study import (
+    COHORTS,
+    load,
+    problem,
+    report,
+    validate,
+    validate_decision,
+    validate_row,
+)
 from pruning_confirm import COUNT, START, metrics, summarize
 from strategy_portfolio import (
     METHODS,
@@ -56,9 +65,48 @@ class PortfolioTests(unittest.TestCase):
         validate(data, REF)
         summary = {d: report(data["train" + d], data["test" + d]) for d in ("2", "3")}
         self.assertEqual(summary, json.loads((REF / "portfolio.json").read_text()))
-        data["test3"][0]["choice"] = "invalid"
-        with self.assertRaisesRegex(ValueError, "Invalid decision"):
-            validate(data, REF)
+        row = data["test3"][0]
+        row["choice"] = "invalid"
+        with (
+            np.load(REF / "selector.npz", allow_pickle=False) as model,
+            self.assertRaisesRegex(ValueError, "Invalid decision"),
+        ):
+            validate_decision(row, model, row["features"])
+
+    def test_replay_rejects_corruption(self):
+        original = load(REF)["test2"][0]
+        row = copy.deepcopy(original)
+        row["features"][0] += 0.01
+        with self.assertRaisesRegex(ValueError, "Selector features"):
+            validate_row(row, "test2", 0)
+        row = copy.deepcopy(original)
+        trace = row["results"]["physics"]["trace"]
+        trace[0]["kg"] += 1
+        with self.assertRaisesRegex(ValueError, "Trace mass"):
+            validate_row(row, "test2", 0)
+        row = copy.deepcopy(original)
+        row["results"]["physics"]["trace"] = row["results"]["physics"]["trace"][:1]
+        with self.assertRaisesRegex(ValueError, "Unjustified early stop"):
+            validate_row(row, "test2", 0)
+        row = copy.deepcopy(original)
+        first = row["results"]["physics"]["trace"][0]
+        k = next(
+            k
+            for k, (kg, risk, _) in enumerate(row["catalogue"])
+            if kg == first["kg"] and risk == first["risk"]
+        )
+        row["catalogue"][k][1] *= 0.99
+        with self.assertRaisesRegex(ValueError, "Trace disagrees"):
+            validate_row(row, "test2", 0)
+        row = copy.deepcopy(original)
+        # The incumbent rules out this heavier tree proposal.
+        a = row["results"]["physics"]
+        extra = next(
+            r for r in row["results"]["tree"]["trace"] if r["kg"] > a["trace"][0]["kg"]
+        )
+        a["trace"][1] = extra
+        with self.assertRaisesRegex(ValueError, "Dominated query"):
+            validate_row(row, "test2", 0)
 
     def test_spatial_example(self):
         row = load(REF)["test3"][50]
@@ -66,6 +114,11 @@ class PortfolioTests(unittest.TestCase):
         self.assertEqual(b, row["brief"])
         live = plan(b, seed=750050)
         self.assertEqual(live["method"], row["choice"])
+        self.assertTrue(live["outside_training_range"])
+        self.assertEqual(live["extrapolated_fields"], ["width", "wind"])
+        self.assertIn("global_stability", live["unevaluated"])
+        far = plan(dict(development(), span=36, gravity=15))
+        self.assertEqual(far["extrapolated_fields"], ["span", "gravity"])
         self.assertAlmostEqual(
             selected(live["result"])["kg"],
             selected(row["results"][row["choice"]])["kg"],
@@ -102,6 +155,32 @@ class PortfolioTests(unittest.TestCase):
         rows[0]["paths"]["feedback"][1] = [1, 1]
         with self.assertRaises(ValueError):
             metrics(rows[0], "feedback")
+
+    def test_report_counts(self):
+        report = (Path(__file__).parent / "MILESTONE7.md").read_text()
+        evidence = json.loads((REF / "confirmation.json").read_text())
+        for method, label in zip(
+            ("mass", "feedback", "uniform", "policy", "tree", "portfolio"),
+            (
+                "Mass",
+                "Physics feedback",
+                "Uniform tree",
+                "Policy",
+                "Learned tree",
+                "Alternating portfolio",
+            ),
+            strict=True,
+        ):
+            columns = []
+            for split, index in (("0000", 0), ("1111", 0), ("1111", 2), ("1111", 3)):
+                counts = evidence[split]["methods"][method]
+                columns.append(
+                    " → ".join(
+                        f"{sum(seed[index] for seed in counts[mode]):,}"
+                        for mode in ("original", "pruned")
+                    )
+                )
+            self.assertIn("| " + " | ".join([label, *columns]) + " |", report)
 
     def test_planar_equivalence(self):
         b = dict(spec("1111", 961001), width=0, wind=0)
@@ -176,6 +255,7 @@ class PortfolioTests(unittest.TestCase):
                 self.assertEqual(calls.call_count, len(output["result"]["trace"]))
                 self.assertLessEqual(calls.call_count, 12)
                 self.assertFalse(output["eligible_for_design"])
+                self.assertFalse(output["outside_training_range"])
                 json.dumps(output, allow_nan=False)
         for update in ({"width": 0}, {"wind": float("nan")}, {"roller": 0}):
             with self.assertRaises(ValueError):

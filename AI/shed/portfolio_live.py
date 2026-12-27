@@ -34,6 +34,16 @@ def plan(b, seed=11, weights=REF / "selector.npz"):
         )
     ):
         raise ValueError("Unsupported portfolio brief")
+    ranges = {
+        "span": (24, 32),
+        "depth": (3, 5),
+        "lift": (0, 1.25),
+        "gravity": (5, 11),
+        "uplift": (7, 14),
+    }
+    if b["width"]:
+        ranges.update(width=(4, 6), wind=(0.04, 0.10))
+    outside = [key for key, (low, high) in ranges.items() if not low <= b[key] <= high]
     data = prepare(b)
     with np.load(weights, allow_pickle=False) as model:
         method, scores = choose(model, features(b, data))
@@ -42,6 +52,8 @@ def plan(b, seed=11, weights=REF / "selector.npz"):
     return {
         "brief": b,
         "method": method,
+        "outside_training_range": bool(outside),
+        "extrapolated_fields": outside,
         "predictions": dict(zip(METHODS, scores, strict=True)),
         "seed": seed,
         "result": result,
@@ -49,10 +61,7 @@ def plan(b, seed=11, weights=REF / "selector.npz"):
         if winner is None
         else TUBES[list(winner["design"]["sizes"])].tolist(),
         "eligible_for_design": False,
-        "unevaluated": [
-            s for s in OPEN_CHECKS if s != "global_stability" or not b["width"]
-        ]
-        + ["nonlinear_stability", "joint_detailing"],
+        "unevaluated": OPEN_CHECKS + ["nonlinear_stability", "joint_detailing"],
     }
 
 
