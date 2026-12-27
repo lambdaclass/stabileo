@@ -41,19 +41,22 @@ async function answer(brief: Brief): Promise<RecordedRun> {
   const creds = { provider: PROVIDER, apiKey: KEY, ...(process.env.AI_EVAL_MODEL ? { model: process.env.AI_EVAL_MODEL } : {}) };
   const messages: ConversationMessage[] = [];
   const calls: RecordedCall[] = [];
+  let said = '';
   let request = brief.request;
   for (let turn = 0; turn < 3; turn++) {
     const r = await buildModel(creds, request, 'es', brief.mode === 'pro' ? '3d' : brief.mode, undefined, undefined, messages, undefined, undefined, { pro: brief.mode === 'pro' });
     const call = callOf(r.rawAiResponse);
-    if (r.ask) {
+    // A request that lacks data is answered when the question comes: what follows it is another answer.
+    if (r.ask && !brief.expect?.abstain) {
       messages.push({ role: 'user', content: request }, { role: 'assistant', content: r.rawAiResponse ?? r.message });
       request = FOLLOW_UP;
       continue;
     }
     if (call) calls.push({ ...call, inputTokens: r.meta?.inputTokens, outputTokens: r.meta?.outputTokens });
+    else said = r.message;
     break;
   }
-  return { id: brief.id, variant: process.env.AI_EVAL_MODEL ?? PROVIDER, mode: brief.mode, request: brief.request, calls, ...(brief.expect ? { expect: brief.expect } : {}) };
+  return { id: brief.id, variant: process.env.AI_EVAL_MODEL ?? PROVIDER, mode: brief.mode, request: brief.request, calls, ...(said ? { said } : {}), ...(brief.expect ? { expect: brief.expect } : {}) };
 }
 
 describe('the AI on a real model, scored by the bench', () => {
@@ -72,7 +75,7 @@ describe('the AI on a real model, scored by the bench', () => {
       if (OUT) { mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, `${brief.id}.json`), `${JSON.stringify(run, null, 1)}\n`); }
       const result = await runRecorded(run);
       results.push(result);
-      expect(run.calls.length, 'the model answered with a tool').toBeGreaterThan(0);
+      if (!brief.expect?.abstain) expect(run.calls.length, 'the model answered with a tool').toBeGreaterThan(0);
       expect(result.errors).toEqual([]);
       expect(result.pass, `not the answer asked: ${[...(result.score?.gates ?? []), ...result.scope.missing].join('; ') || (brief.expect?.abstain ? 'a model where a question was due' : 'not solved or under the pass mark')}`).toBe(true);
       if (!brief.expect?.abstain) expect(result.score?.total ?? 0).toBeGreaterThanOrEqual(brief.minScore);

@@ -7,6 +7,7 @@ import { runGlobalSolve } from '../../engine/live-calc';
 import { kinematicReportOfModel } from '../../engine/kinematic-model';
 import { seniorReviewWithSheet } from '../../review/senior-review';
 import { outcomeFromToolCall, type ToolOutcome } from '../capabilities/build-model';
+import { PLANE_PROTOCOL } from '../capabilities/protocol';
 import { compactSnapshotForAi, normalizeSnapshotReleases } from '../build-model';
 import { placeGenerated } from '../generated-place';
 import { draftBuilding, type BuildingPlaced } from '../../pro/ai-building/draft';
@@ -32,6 +33,8 @@ export interface RecordedRun {
   mode: '2d' | '3d' | 'pro';
   request?: string;
   calls: RecordedCall[];
+  /** What the model answered in words, when it called no tool. */
+  said?: string;
   expect?: BenchExpect;
 }
 
@@ -102,7 +105,7 @@ function place(o: ToolOutcome, left: Left): boolean {
  */
 function measured(m: BenchModel, solved: boolean): PhysicsMeasured {
   const xs = [...m.nodes.values()].map((n) => n.x), ys = [...m.nodes.values()].map((n) => n.y), zs = [...m.nodes.values()].map((n) => n.z);
-  const extent = (v: number[]) => (v.length ? Math.max(...v) - Math.min(...v) : 0);
+  const extent = (v: number[]) => (v.length ? v.reduce((a, b) => Math.max(a, b)) - v.reduce((a, b) => Math.min(a, b)) : 0);
   const out: PhysicsMeasured = { vertical: null, horizontal: null, maxMoment: null, span: Math.max(extent(xs), extent(ys)), height: extent(zs), supports: new Set(m.supports.map((s) => s.nodeId)).size };
   if (!solved || uiStore.is3DWorkspace) return out;
   const r = modelStore.solve(false, uiStore.drawPlane2D);
@@ -116,6 +119,8 @@ function measured(m: BenchModel, solved: boolean): PhysicsMeasured {
 /** Places a recorded answer through the app's own path, solves and reviews it, and scores it; no LLM is called. */
 export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = {}): Promise<RunResult> {
   uiStore.analysisMode = run.mode;
+  // The tools write a plane model in their own plane, whatever plane the project before it was drawn in.
+  if (!is3DWorkspace(run.mode)) uiStore.analysisPlane2D = PLANE_PROTOCOL;
   modelStore.clear();
   historyStore.clear();
   resultsStore.clear();
@@ -145,7 +150,9 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     scope: { complete: placed && !left.missing.length, missing: left.missing },
     metric: BENCH_METRIC, abstained, pass: false,
   };
-  if (run.expect?.abstain) { result.pass = result.valid && abstained && !placed; return result; }
+  // A question asked in words, with no tool, is a question too.
+  if (run.calls.length === 0 && /[?？]/.test(run.said ?? '')) result.abstained = true;
+  if (run.expect?.abstain) { result.pass = result.valid && result.abstained && !placed; return result; }
   if (!placed) return result;
   const evidence: Parameters<typeof scoreModel>[1] = {};
   if (opts.solve !== false) {
@@ -165,20 +172,35 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
   return result;
 }
 
-export interface VariantSummary { variant: string; runs: number; meanScore: number; meanCalls: number; inputTokens: number; outputTokens: number; errors: number }
+export interface VariantSummary {
+  variant: string;
+  /** The metric its scores are of: runs of different metrics are never averaged together. */
+  metric: number;
+  runs: number;
+  passed: number;
+  /** Over the runs that were to leave a model; null when none was. A question that was due is passed, not scored. */
+  meanScore: number | null;
+  meanCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  errors: number;
+}
 
-/** The runs side by side by variant: the comparison the A to E experiment reads. */
+/** The runs side by side by variant and metric: the comparison the A to E experiment reads. */
 export function summarizeRuns(results: readonly RunResult[]): VariantSummary[] {
   const by = new Map<string, RunResult[]>();
-  for (const r of results) (by.get(r.variant) ?? by.set(r.variant, []).get(r.variant)!).push(r);
-  return [...by].map(([variant, rs]) => ({
-    variant, runs: rs.length,
-    meanScore: Math.round((rs.reduce((s, r) => s + (r.score?.total ?? 0), 0) / rs.length) * 10) / 10,
-    meanCalls: Math.round((rs.reduce((s, r) => s + r.calls, 0) / rs.length) * 10) / 10,
-    inputTokens: rs.reduce((s, r) => s + r.inputTokens, 0),
-    outputTokens: rs.reduce((s, r) => s + r.outputTokens, 0),
-    errors: rs.reduce((s, r) => s + r.errors.length, 0),
-  })).sort((a, b) => a.variant.localeCompare(b.variant));
+  for (const r of results) { const key = `${r.variant}\u0000${r.metric}`; (by.get(key) ?? by.set(key, []).get(key)!).push(r); }
+  return [...by.values()].map((rs) => {
+    const scored = rs.filter((r) => r.score !== null || !r.pass);
+    return {
+      variant: rs[0]!.variant, metric: rs[0]!.metric, runs: rs.length, passed: rs.filter((r) => r.pass).length,
+      meanScore: scored.length ? Math.round((scored.reduce((s, r) => s + (r.score?.total ?? 0), 0) / scored.length) * 10) / 10 : null,
+      meanCalls: Math.round((rs.reduce((s, r) => s + r.calls, 0) / rs.length) * 10) / 10,
+      inputTokens: rs.reduce((s, r) => s + r.inputTokens, 0),
+      outputTokens: rs.reduce((s, r) => s + r.outputTokens, 0),
+      errors: rs.reduce((s, r) => s + r.errors.length, 0),
+    };
+  }).sort((a, b) => a.variant.localeCompare(b.variant) || a.metric - b.metric);
 }
 
 /** Reads a recorded run from JSON, refusing one that would not run. */

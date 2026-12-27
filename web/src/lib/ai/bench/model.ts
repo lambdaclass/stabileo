@@ -16,6 +16,8 @@ export interface BenchModel {
   loaded: { nodes: number[]; elements: number[]; shells: number[] };
   loadCount: number;
   groups: BenchGroup[];
+  /** A plane model: what holds it sideways is read in its plane alone. */
+  plane?: boolean;
 }
 
 const plateKey = (id: number) => -id;
@@ -23,9 +25,10 @@ const plateKey = (id: number) => -id;
 /** The model on the canvas as the bench reads it. Triangular plates take negative ids beside the quads'. */
 export function benchModelFromStore(): BenchModel {
   const nodes = new Map<number, BenchNode>();
-  // A plane model is drawn x across and y up: read with z up, as a space one, so that one rule says what stands.
+  // A plane model drawn in XY has x across and y up: read with z up, as a space one, so that one rule says what stands. One drawn in XZ or YZ already keeps its height in z.
   const plane = !uiStore.is3DWorkspace;
-  for (const n of modelStore.nodes.values()) nodes.set(n.id, plane ? { x: n.x, y: 0, z: n.y } : { x: n.x, y: n.y, z: n.z ?? 0 });
+  const upIsY = plane && uiStore.drawPlane2D === 'xy';
+  for (const n of modelStore.nodes.values()) nodes.set(n.id, upIsY ? { x: n.x, y: 0, z: n.y } : { x: n.x, y: n.y, z: n.z ?? 0 });
   const elements = [...modelStore.elements.values()].map((e) => ({ id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: e.type }));
   const shells: BenchShell[] = [
     ...[...modelStore.quads.values()].map((q) => ({ id: q.id, nodes: [...q.nodes] })),
@@ -50,5 +53,5 @@ export function benchModelFromStore(): BenchModel {
       shells: [...(g.members.quads ?? []), ...(g.members.plates ?? []).map(plateKey)],
     });
   }
-  return { nodes, elements, shells, supports, loaded, loadCount: modelStore.loads.length, groups };
+  return { nodes, elements, shells, supports, loaded, loadCount: modelStore.loads.length, groups, plane };
 }

@@ -82,7 +82,8 @@ export function scoreModel(m: BenchModel, evidence: BenchEvidence = {}, expect: 
   });
   const fixedBases = m.supports.some((s) => s.type === 'fixed' || s.type === 'fixed3d');
   const pinnedBases = m.supports.filter((s) => s.type === 'pinned' || s.type === 'pinned3d').length;
-  const lateral = inclined || m.groups.some((g) => g.kind === 'brace' || g.kind === 'wall') || ((fixedBases || pinnedBases >= 2) && m.elements.some((e) => e.type === 'frame'));
+  // Two pins hold a frame in its own plane, not across it: in space they brace nothing.
+  const lateral = inclined || m.groups.some((g) => g.kind === 'brace' || g.kind === 'wall') || ((fixedBases || (m.plane === true && pinnedBases >= 2)) && m.elements.some((e) => e.type === 'frame'));
   // A beam on its supports has nothing that stands up to brace.
   const stands = building || m.elements.some((e) => {
     const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
