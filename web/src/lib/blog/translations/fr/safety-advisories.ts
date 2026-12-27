@@ -557,7 +557,8 @@ const body: PostBody = {
         ["SA-2026-130", "L’analyse élastique plane pouvait renvoyer des déplacements tous nuls pour un mécanisme sans émettre d’avertissement. Vérifiez les articulations de flexion et les blocages, corrigez tout mécanisme non prévu et reprenez les calculs et les vérifications de dimensionnement concernés.", "Élevée", "Prochaine version après la 0.6.4"],
         ["SA-2026-131", "L’analyse pouvait ignorer ou mal interpréter sans avertissement des données structurelles, des contraintes cinématiques, des méthodes de combinaison, des mouvements du sol ou des charges de phase. Corrigez les données d’entrée et reprenez les calculs, les combinaisons et les vérifications de dimensionnement concernés.", "Élevée", "Prochaine version après la 0.6.4"],
         ["SA-2026-132", "Les projets Basic rouverts sans plan de dessin enregistré pouvaient être calculés dans le mauvais plan. Vérifiez le plan prévu, les directions des charges et les blocages, puis reprenez les calculs, les combinaisons et les vérifications de dimensionnement concernés.", "Élevée", "Prochaine version après la 0.6.4"],
-        ["SA-2026-133", "Vérifiez à nouveau les armatures des poutres soumises à un effort normal, y compris les sections en T et en L. Un défaut de ductilité pouvait passer inaperçu.", "Élevée", "Prochaine version après la 0.6.4"]
+        ["SA-2026-133", "Vérifiez à nouveau les armatures des poutres soumises à un effort normal, y compris les sections en T et en L. Un défaut de ductilité pouvait passer inaperçu.", "Élevée", "Prochaine version après la 0.6.4"],
+        ["SA-2026-134", "Les contraintes sur les faces supérieure et inférieure des plaques et coques étaient affichées sur la face opposée, dans le tableau des résultats, le classeur et la carte de couleurs. Relisez-les.", "Élevée", "Prochaine version après la 0.6.4"]
       ]
     },
     {

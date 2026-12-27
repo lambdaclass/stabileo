@@ -1268,7 +1268,8 @@ const body: PostBody = {
           "Wysoka",
           "Kolejne wydanie po 0.6.4"
         ],
-        ["SA-2026-133", "Sprawdź ponownie zbrojenie belek obciążonych siłą osiową, także o przekroju T i L. Niedostateczna ciągliwość mogła pozostać niezauważona.", "Wysoka", "Kolejne wydanie po 0.6.4"]
+        ["SA-2026-133", "Sprawdź ponownie zbrojenie belek obciążonych siłą osiową, także o przekroju T i L. Niedostateczna ciągliwość mogła pozostać niezauważona.", "Wysoka", "Kolejne wydanie po 0.6.4"],
+        ["SA-2026-134", "Naprężenia na górnej i dolnej powierzchni płyt i powłok były pokazywane na przeciwnej powierzchni w tabeli wyników, skoroszycie i na mapie kolorów. Odczytaj je ponownie.", "Wysoka", "Kolejne wydanie po 0.6.4"]
       ]
     },
     {

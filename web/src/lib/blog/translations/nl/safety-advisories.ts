@@ -1268,7 +1268,8 @@ const body: PostBody = {
           "Hoog",
           "Volgende release na 0.6.4"
         ],
-        ["SA-2026-133", "Controleer opnieuw de wapening van balken met normaalkracht, ook bij T- en L-doorsneden. Onvoldoende ductiliteit kon onopgemerkt blijven.", "Hoog", "Volgende release na 0.6.4"]
+        ["SA-2026-133", "Controleer opnieuw de wapening van balken met normaalkracht, ook bij T- en L-doorsneden. Onvoldoende ductiliteit kon onopgemerkt blijven.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-134", "De spanningen aan de boven- en onderzijde van platen en schalen werden in de resultatentabel, de werkmap en de kleurenkaart aan de andere zijde getoond. Lees ze opnieuw af.", "Hoog", "Volgende release na 0.6.4"]
       ]
     },
     {
