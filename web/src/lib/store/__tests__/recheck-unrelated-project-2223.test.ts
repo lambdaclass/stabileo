@@ -14,7 +14,7 @@ import { RESULT_CHANGES } from '../../provenance/full-registry';
 import { RESULTS_VERSION } from '../../provenance/registry';
 import { stampSolve } from '../../provenance/solve-stamp';
 import { initSolver, solvePDelta } from '../../engine/wasm-solver';
-import { t, tp } from '../../i18n';
+import { t } from '../../i18n';
 import { readCorpusText } from '../../legacy-projects/legacy';
 import { requireStoredProjectInput } from '../../engine/model-input-numbers';
 import { deflateSync, inflateSync } from 'fflate';
@@ -419,12 +419,12 @@ it.each([
 it.each(entries)('known wrong result: #2588 — %s checks supports when a legacy nodal force leaves only XY', async entry => {
   await initSolver();
   const { file, tip } = legacyLoadedCantilever({ type: 'spring', ky: 1, kz: 2 });
-  const load = modelStore.addNodalLoad(tip, 0, -10, 0, 1);
+  modelStore.addNodalLoad(tip, 0, -10, 0, 1);
   file.snapshot.loads = buildProjectFile().snapshot.loads;
   open(entry, file);
-  const leftOut = tp('svc.planarNodalOffPlane', { id: load, node: tip, parts: 'Fz', plane: 'XZ' });
-  expect(modelStore.solve()).toBe(leftOut);
-  expect(() => modelStore.buildSolverInput()).toThrow(leftOut);
+  const total = (solved: unknown) => (solved as AnalysisResults).reactions.reduce((sum, r) => sum + r.rz, 0);
+  expect(total(modelStore.solve()), 'in XZ: 10 kN/m over 5 m and the 10 kN at the tip').toBeCloseTo(60, 9);
+  expect(() => modelStore.buildSolverInput()).not.toThrow();
 
   const legacy = { ...file, snapshot: { ...file.snapshot, drawPlane2D: undefined } };
   open(entry, legacy);
@@ -436,14 +436,12 @@ it.each(entries)('known wrong result: #2588 — %s checks supports when a legacy
   expect.soft(assessProject({ ...legacy.snapshot, analysisMode: legacy.analysisMode }, null, '2d').changes.map(change => change.id))
     .toContain('legacy-planar-project-plane');
 
-  uiStore.drawPlane2D = 'xz';
-  expect(modelStore.solve()).toBe(leftOut);
-  expect(await modelStore.solveAsync()).toBe(leftOut);
-  expect(modelStore.solveCombinations()).toBe(leftOut);
-
-  uiStore.drawPlane2D = 'xy';
-  const inXY = modelStore.solve() as AnalysisResults;
-  expect(inXY.reactions.reduce((sum, r) => sum + r.rz, 0), '10 kN/m over 5 m and the 10 kN at the tip').toBeCloseTo(60, 9);
+  for (const plane of ['xz', 'xy'] as const) {
+    uiStore.drawPlane2D = plane;
+    expect(total(modelStore.solve()), plane).toBeCloseTo(60, 9);
+    expect(total(await modelStore.solveAsync()), plane).toBeCloseTo(60, 9);
+    expect(typeof modelStore.solveCombinations(), plane).not.toBe('string');
+  }
   expect(solvePDelta(modelStore.buildSolverInput()!).results.displacements).toEqual(expect.arrayContaining([expect.objectContaining({ nodeId: tip })]));
 });
 

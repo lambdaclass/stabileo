@@ -1,13 +1,13 @@
-# Planar nodal loads outside the drawing plane
+# Nodal loads of a 2D project drawn in the XZ or YZ plane
 
-A planar nodal load is stored as a force along X, a vertical force (`fz`, or the older `fy`) and a moment (`my`, or the older `mz`). When Basic solves a 2D project in the XZ or YZ plane, it projects that load as a force along X and Y and a moment about Z. In XZ the vertical force and the moment have no place in the plane. In YZ the force along X and the moment have none.
+A Basic 2D project is drawn in one plane: XY, XZ or YZ. Its nodal loads are placed with the load tool as a force across the plane, a force up it and a moment in it, and the canvas draws them that way.
 
-The projection dropped those parts and the analysis ran without them. A 3 m cantilever along X with 5 kN at its tip and 2 kN/m, solved in XZ, returned a reaction of 6 kN and a fixed-end moment of 9 kN·m. The values with the tip load are 11 kN and 24 kN·m. The canvas drew the load and the load list held it, so nothing on screen showed it was missing. A spatial nodal load with an out-of-plane component was already refused by the load accounting. The planar one passed because the accounting measured it after the projection.
+When such a project was solved in XZ or YZ, the load was read as a force along global X, a force along global Y and a moment about global Z, and then projected onto the plane. In XZ that left out its vertical force and its moment. In YZ it left out its horizontal force and its moment, and put its vertical force across the plane. The solve ran and showed results without them.
 
-Basic now refuses the solve before projecting. The message names the load, its node, the parts left out and the plane. The stored load is not changed. Linear analysis, the worker solve, combinations and the prepared solver input all refuse in the same way.
+A 3 m cantilever with 5 kN at its tip and 2 kN/m along it, solved in XZ, gave 6 kN and 9 kN·m at its support instead of 11 kN and 24 kN·m: the tip load was not in the solve. The same beam with only the tip load gave no reaction at all.
 
-When the model also lies in XY, with every node at Z = 0, the plane choice is offered again above the canvas. Choosing XY solves the model with the load in full. A model with height off XY keeps its plane, and its load has to be entered from the 3D workspace as a spatial nodal load.
+Stabileo AI wrote its plane models without saying their plane. The app then asked for one, and with XZ chosen it gave the result above. The assistant's plane models now say that they are drawn in XY.
 
-The change concerns Basic 2D projects whose drawing plane is XZ or YZ, or is not stored and cannot be inferred, and that hold a planar nodal load with one of those parts. Projects in XY give the same numbers. The registry entry covers the refusal and the results that are no longer produced.
+A planar nodal load now acts in the drawing plane, as it is drawn and as every other planar load already did. The cantilever gives 11 kN and 24 kN·m in the three planes.
 
-A new plane model written by Stabileo AI now stores XY as its drawing plane, the plane its coordinates are given in. Before, a model on a horizontal line with a nodal load had no stored plane, Basic asked for one, and choosing XZ led to the result above.
+The change concerns Basic 2D projects whose drawing plane is XZ or YZ, or is not stored, and that hold a planar nodal load with a part that was misread: in XZ a vertical force or a moment, in YZ any force or a moment. Projects in XY, and loads given in space (`nodal3d`), give the same numbers as before.
