@@ -54,8 +54,8 @@ const GEOMETRY_BACKED_FAMILIES = new Set<string>(
   (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => FAMILY_CLASSIFICATION[f].fidelity !== 'propertiesOnly'),
 );
 const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC', 'GBPC']);
-const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL']);
-const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS', 'AISCHSSR', 'AISCPIPE', 'GBCHS']);
+const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'BDL']);
+const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS', 'AISCHSSR', 'AISCPIPE', 'GBCHS', 'BRCHS', 'CLCHS']);
 
 /** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
 function tubeCorners(family: string, t: number): { outer: number; inner: number } {

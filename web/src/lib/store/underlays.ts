@@ -95,11 +95,11 @@ export function alignByPoints(u: Underlay, pairs: Array<{ from: { x: number; y: 
  * Replace a template's drawing with another file, keeping its level and placement (a revised plan
  * comes in where the old one was). Refused for a locked template.
  */
-export function replaceUnderlayDrawing(id: string, doc: CadDocument, o: Pick<LayOptions, 'unit' | 'layers' | 'source'>): boolean {
+export function replaceUnderlayDrawing(id: string, doc: CadDocument, o: Pick<LayOptions, 'unit' | 'layers' | 'source'>): true | 'locked' | 'empty' {
   const u = modelStore.underlays.find((x) => x.id === id);
-  if (!u || u.locked) return false;
+  if (!u || u.locked) return 'locked';
   const next = underlayFromDrawing(doc, { name: u.name, unit: o.unit, layers: o.layers, region: u.region ? { box: u.region, count: 0, ref: u.ref ?? { x: u.region.minX, y: u.region.minY } } : null, z: u.z, ...(u.levelId ? { levelId: u.levelId } : {}), ...(o.source ? { source: o.source } : {}) });
-  if (!next) return false;
+  if (!next) return 'empty';
   const { id: _id, dx: _dx, dy: _dy, rotationDeg: _r, ref: _ref, ...drawing } = next.underlay;
   modelStore.setUnderlays(modelStore.underlays.map((x) => (x.id === id ? { ...x, ...drawing } : x)));
   return true;

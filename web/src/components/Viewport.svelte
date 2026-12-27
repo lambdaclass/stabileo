@@ -3389,7 +3389,7 @@
     ondrop={(e) => {
       e.preventDefault();
       const file = e.dataTransfer?.files[0];
-      if (file && file.name.toLowerCase().endsWith('.dxf')) {
+      if (file && /\.(dxf|dwg)$/i.test(file.name)) {
         window.dispatchEvent(new CustomEvent('stabileo-dxf-drop', { detail: file }));
       }
     }}

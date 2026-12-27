@@ -10,6 +10,8 @@ import { MEXICO_INPUTS } from './mexico';
 import { INDIA_INPUTS } from './india';
 import { COLOMBIA_INPUTS } from './colombia';
 import { PERU_INPUTS } from './peru';
+import { BANGLADESH_INPUTS } from './bangladesh';
+import { PAKISTAN_INPUTS } from './pakistan';
 
 export const CODE_INPUTS: Readonly<Record<string, CodeInputComponent>> = {
   ...EUROCODE_INPUTS,
@@ -21,6 +23,8 @@ export const CODE_INPUTS: Readonly<Record<string, CodeInputComponent>> = {
   ...INDIA_INPUTS,
   ...COLOMBIA_INPUTS,
   ...PERU_INPUTS,
+  ...BANGLADESH_INPUTS,
+  ...PAKISTAN_INPUTS,
 };
 
 export { default as LoadFamilyChooser } from './LoadFamilyChooser.svelte';

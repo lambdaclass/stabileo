@@ -86,6 +86,44 @@ export interface DrawCadPreviewOptions {
   highlightLayer?: string | null;
 }
 
+/** Adds an entity's outline to the current path, each piece a subpath of its own. */
+function traceEntity(ctx: CanvasRenderingContext2D, e: CadEntity, X: (x: number) => number, Y: (y: number) => number, k: number): void {
+  switch (e.kind) {
+    case 'line': ctx.moveTo(X(e.a.x), Y(e.a.y)); ctx.lineTo(X(e.b.x), Y(e.b.y)); return;
+    case 'polyline':
+      ctx.moveTo(X(e.pts[0].x), Y(e.pts[0].y));
+      for (let i = 1; i < e.pts.length; i++) ctx.lineTo(X(e.pts[i].x), Y(e.pts[i].y));
+      // closePath in a path of many subpaths costs time in proportion to the whole path; a line back does not.
+      if (e.closed) ctx.lineTo(X(e.pts[0].x), Y(e.pts[0].y));
+      return;
+    case 'arc': {
+      const cx = X(e.center.x), cy = Y(e.center.y), r = e.r * k;
+      ctx.moveTo(cx + r * Math.cos(-e.endAngle), cy + r * Math.sin(-e.endAngle));
+      ctx.arc(cx, cy, r, -e.endAngle, -e.startAngle);
+      return;
+    }
+    case 'circle': {
+      const cx = X(e.center.x), cy = Y(e.center.y), r = e.r * k;
+      ctx.moveTo(cx + r, cy);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      return;
+    }
+    case 'insert':
+      if (e.bbox) ctx.rect(X(e.bbox.minX), Y(e.bbox.maxY), k * (e.bbox.maxX - e.bbox.minX), k * (e.bbox.maxY - e.bbox.minY));
+      return;
+    case 'text': return;
+  }
+}
+
+/** Adds the dot a text or an unsized insert is drawn as to the current path. */
+function dotEntity(ctx: CanvasRenderingContext2D, e: CadEntity, X: (x: number) => number, Y: (y: number) => number): void {
+  const r = e.kind === 'text' ? 1.5 : e.kind === 'insert' && !e.bbox ? 3 : 0;
+  if (!r || (e.kind !== 'text' && e.kind !== 'insert')) return;
+  const x = X(e.at.x), y = Y(e.at.y);
+  ctx.moveTo(x + r, y);
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+}
+
 function drawEntity(
   ctx: CanvasRenderingContext2D, e: CadEntity,
   X: (x: number) => number, Y: (y: number) => number, k: number,
@@ -174,10 +212,18 @@ export function drawCadPreview(
     const baseWidth = role === 'ignore' || role === 'grid' ? 0.6 : 1.4;
     ctx.lineWidth = baseWidth;
     ctx.setLineDash(role === 'grid' ? [6, 4] : []);
-    for (const e of entities) {
-      // When a layer is highlighted, everything else fades back.
-      ctx.globalAlpha = highlight && e.layer !== highlight ? 0.16 : 1;
-      drawEntity(ctx, e, X, Y, k);
+    // One path per role and fade, not one per entity: a plan drawn through its blocks can hold a
+    // hundred thousand pieces, redrawn on every hover. When a layer is highlighted, the rest fades back.
+    for (const faded of highlight ? [true, false] : [false]) {
+      const group = highlight ? entities.filter((e) => (e.layer !== highlight) === faded) : entities;
+      if (!group.length) continue;
+      ctx.globalAlpha = faded ? 0.16 : 1;
+      ctx.beginPath();
+      for (const e of group) traceEntity(ctx, e, X, Y, k);
+      ctx.stroke();
+      ctx.beginPath();
+      for (const e of group) dotEntity(ctx, e, X, Y);
+      ctx.fill();
     }
   }
   ctx.globalAlpha = 1;

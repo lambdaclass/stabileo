@@ -1,62 +1,8 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { answerWith, apply, ask, chat, openAi, project, tool, words } from './ai-chat';
 import { test, expect } from './fixtures';
 
-const KEY = 'sk-ant-e2e-app-control-0000';
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-
-function cors(route: Route): Record<string, string> {
-  return {
-    'access-control-allow-origin': '*',
-    'access-control-allow-methods': 'POST, OPTIONS',
-    'access-control-allow-headers': route.request().headers()['access-control-request-headers'] ?? '*',
-    'access-control-expose-headers': '*',
-  };
-}
-
-function stream(block: Record<string, unknown>, delta: Record<string, unknown>, stop: string): string {
-  const events = [
-    { type: 'message_start', message: { id: 'msg_app', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, stop_details: null, usage: { input_tokens: 900, output_tokens: 1 } } },
-    { type: 'content_block_start', index: 0, content_block: block },
-    { type: 'content_block_delta', index: 0, delta },
-    { type: 'content_block_stop', index: 0 },
-    { type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null, stop_details: null }, usage: { output_tokens: 500 } },
-    { type: 'message_stop' },
-  ];
-  return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
-}
-const tool = (name: string, input: unknown) => stream({ type: 'tool_use', id: 'toolu_app', name, input: {} }, { type: 'input_json_delta', partial_json: JSON.stringify(input) }, 'tool_use');
-const words = (text: string) => stream({ type: 'text', text: '' }, { type: 'text_delta', text }, 'end_turn');
-
-interface Sent { tools: string[]; last: string; body: string }
-
-async function answerWith(page: Page, answers: string[]): Promise<Sent[]> {
-  const sent: Sent[] = [];
-  await page.route('https://api.anthropic.com/**', async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
-    const body = route.request().postDataJSON() as { tools?: Array<{ name: string }>; messages: unknown[] };
-    sent.push({ tools: (body.tools ?? []).map((t) => t.name), last: JSON.stringify(body.messages.at(-1)), body: JSON.stringify(body) });
-    await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: answers[Math.min(sent.length, answers.length) - 1]! });
-  });
-  return sent;
-}
-
-async function openAi(page: Page) {
-  await page.getByTestId('ai-open').click();
-  await page.getByTestId('ai-key-input').fill(KEY);
-  await page.getByTestId('ai-key-save').click();
-  await page.getByTestId('ai-live-toggle').uncheck();
-}
-async function ask(page: Page, text: string) {
-  await page.locator('.chat-input').fill(text);
-  await page.getByTestId('ai-send').click();
-}
-const chat = (page: Page) => page.getByTestId('ai-build');
-const apply = async (page: Page) => {
-  await page.getByTestId('ai-apply').click();
-  await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 45_000 });
-};
-interface Project { nodes: Array<[number, unknown]>; elements: Array<[number, { nodeI: number; nodeJ: number; sectionId: number; materialId: number }]>; sections: Array<[number, { name: string }]>; materials: Array<[number, { fc?: number }]> }
-const project = (page: Page) => page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: unknown }).snapshot) as Promise<Project>;
 
 const SITE = { place: 'Córdoba, Córdoba', wind_speed_m_s: 45, exposure: 'C', seismic_zone: 1, soil: 'SD' };
 const shed = (frames: number) => ({ span_m: 24, bay_m: 6, frames, clear_height_m: 6, columns: { kind: 'lattice' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 2.4 }, site: SITE, interpretation: `Un galpón de 24 × ${6 * (frames - 1)} m en Córdoba.` });

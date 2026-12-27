@@ -648,12 +648,17 @@ Desde **Proyecto**:
   columnas y ejemplos. En PRO se usan además las hojas de placas triangulares (**Plates**),
   cuadriláteras (**Quads**) y vínculos (**Constraints**). Es la forma más cómoda de cargar un modelo
   grande armado en otra herramienta.
-- **Plano DXF (AutoCAD).** Un asistente de cuatro pasos:
-  1. el archivo y sus unidades;
+- **Plano DXF o DWG (AutoCAD).** Un asistente de cuatro pasos:
+  1. el archivo y sus unidades (metros, centímetros, milímetros, pulgadas o pies);
   2. qué representa cada capa del dibujo: ejes, columnas, vigas, tabiques, losas, huecos, textos;
   3. los supuestos: cantidad de pisos y alturas, dimensiones de columnas, vigas, losas y
      tabiques, tipo de apoyo en la base, cargas y mallado de losas;
   4. una vista previa antes de aplicar.
+
+  El DWG (versiones 2000 a 2018 comprobadas) se lee en el navegador con LibreDWG, sin enviarlo a
+  ningún servidor. Los bloques se leen por dentro, cada pieza en la capa en que se ve: un plano
+  dibujado entero dentro de un bloque también se lee, y las referencias externas (XREF), que no se
+  buscan, se avisan como faltantes.
 
   El resultado es un **borrador** de la estructura, marcado como no revisado, con la lista de
   supuestos que se usaron. Las losas y los tabiques se generan como placas. Si ya hay un modelo,

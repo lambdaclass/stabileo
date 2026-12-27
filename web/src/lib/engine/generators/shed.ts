@@ -330,6 +330,14 @@ function dropDuplicatePairs(b: Builder): void {
   b.members = out;
 }
 
+/** A node on a member that runs straight up past it, which is cut there. */
+function cutAt(b: Builder, x: number, y: number, z: number): void {
+  const at = addNode(b, x, y, z);
+  const over = (i: number) => Math.abs(b.nodes[i]!.x - x) < MERGE_TOL && Math.abs(b.nodes[i]!.y - y) < MERGE_TOL ? b.nodes[i]!.z - z : NaN;
+  const k = b.members.findIndex((m) => over(m.a) * over(m.b) < 0);
+  if (k >= 0) b.members.splice(k, 1, { ...b.members[k]!, b: at }, { ...b.members[k]!, a: at });
+}
+
 /** Place a whole topology into the building, mapping its local frame through `at`. */
 function place(
   b: Builder,
@@ -347,6 +355,7 @@ function place(
       a: map[m.a],
       b: map[m.b],
       role: opts.roleOverride?.[m.role] ?? m.role,
+      ...(opts.withSupports ? { ofColumn: true as const } : {}),
     });
   }
   if (opts.withSupports) {
@@ -361,13 +370,17 @@ function finish(b: Builder, slopePercent: number | null): Topology {
   // A merge can leave two identical members if two pieces both drew the same tie. Dropped
   // here rather than avoided at every call site, because "did I already draw this" is a
   // question the assembly can answer and the caller cannot.
-  const seen = new Set<string>();
+  const seen = new Map<string, GenMember>();
   const members: GenMember[] = [];
   for (const m of b.members) {
     if (m.a === m.b) continue;
     const k = m.a < m.b ? `${m.a}-${m.b}` : `${m.b}-${m.a}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
+    const kept = seen.get(k);
+    if (kept) {
+      if (kept.role === 'beam' && m.role === 'purlin') kept.roofLine = true;
+      continue;
+    }
+    seen.set(k, m);
     members.push(m);
   }
 
@@ -449,20 +462,28 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
   /** The spans with a crane: only their column lines carry runways, brackets or a crane leg. */
   const craneSpans = new Set(p.crane ? p.crane.inSpans ?? Array.from({ length: spans }, (_, k) => k + 1) : []);
   const sidesOf = (k: number) => ({ left: seat !== null && craneSpans.has(k), right: seat !== null && craneSpans.has(k + 1) });
-  const stepOf = (crane: boolean) => (crane ? seat : faceOnTruss ? p.clearHeightM - p.clearHeightM / p.column.divisions : null);
-  const latticeOn = (inner: 'left' | 'right' | 'both', crane: boolean) => generateLatticeColumn({
+  /** Where the roof bears on each column line, from the lowest: a beam or a truss of one slope ends higher than it starts, and between two of them a column carries one at each height. */
+  const lowAt = (x: number) => {
+    const z = Math.min(...(truss?.nodes ?? []).filter((n) => Math.abs(n.x - x) < MERGE_TOL).map((n) => n.z));
+    return Number.isFinite(z) && z > MERGE_TOL ? p.clearHeightM + z : p.clearHeightM;
+  };
+  const [startZ, endZ] = [lowAt(0), lowAt(p.spanM)];
+  const bearings = lines.map((_, k) => [...new Set([...(k < spans ? [startZ] : []), ...(k > 0 ? [endZ] : [])])].sort((a, z) => a - z));
+  const stepOf = (crane: boolean, headM: number) => (crane ? seat : faceOnTruss ? headM - headM / p.column.divisions : null);
+  const latticeOn = (inner: 'left' | 'right' | 'both', crane: boolean, at: readonly number[]) => generateLatticeColumn({
     ...p.column,
-    heightM: p.clearHeightM,
+    heightM: at.at(-1)!,
     fixedBase: p.fixedBase || p.column.fixedBase,
-    capTop: !faceOnTruss && stepOf(crane) === null && inner !== 'both',
-    ...(stepOf(crane) !== null || inner === 'both'
-      ? { step: { chord: inner, atM: stepOf(crane) ?? p.clearHeightM - p.clearHeightM / p.column.divisions, shaft: crane ? 'column' as const : 'chord' as const } }
+    capTop: !faceOnTruss && stepOf(crane, at[0]!) === null && inner !== 'both',
+    ...(stepOf(crane, at[0]!) !== null || inner === 'both'
+      ? { step: { chord: inner, atM: stepOf(crane, at[0]!) ?? at[0]! - at[0]! / p.column.divisions, shaft: crane ? 'column' as const : 'chord' as const } }
       : {}),
   });
   const latticeColumns = p.columnKind === 'lattice'
     ? lines.map(({ outer }, k) => {
       const { left, right } = sidesOf(k);
-      return outer < 0 ? latticeOn('right', right) : outer > 0 ? latticeOn('left', left) : latticeOn('both', left || right);
+      const at = bearings[k]!;
+      return outer < 0 ? latticeOn('right', right, at) : outer > 0 ? latticeOn('left', left, at) : latticeOn('both', left || right, at);
     })
     : null;
   const bracketM = p.crane?.bracketM ?? 0.5;
@@ -478,11 +499,12 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
     const lineHeads: number[] = [];
     const frameSeats: number[] = [];
     for (const [k, { x: xc, outer }] of lines.entries()) {
-      const crane = sidesOf(k);
+      const crane = sidesOf(k), [headZ = p.clearHeightM, ...higher] = bearings[k]!;
       if (latticeColumns) {
         if (outer === 0) {
           place(b, latticeColumns[k]!, (n) => ({ x: xc + n.x, y, z: n.z }), { withSupports: true });
-          lineHeads.push(addNode(b, xc, y, p.clearHeightM));
+          for (const z of higher.length ? [headZ, ...higher] : []) cutAt(b, xc, y, z);
+          lineHeads.push(addNode(b, xc, y, headZ));
           if (crane.left) frameSeats.push(addNode(b, xc - halfWidth, y, seat!));
           if (crane.right) frameSeats.push(addNode(b, xc + halfWidth, y, seat!));
           continue;
@@ -492,19 +514,20 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
         // The column's own X is its chord separation, about its axis.
         const axis = faceOnTruss ? xc + inward * halfWidth : xc;
         place(b, latticeColumns[k]!, (n) => ({ x: axis + n.x, y, z: n.z }), { withSupports: true });
-        const headX = faceOnTruss || stepOf(own) === null ? xc : axis - inward * halfWidth;
-        lineHeads.push(addNode(b, headX, y, p.clearHeightM));
+        const headX = faceOnTruss || stepOf(own, headZ) === null ? xc : axis - inward * halfWidth;
+        lineHeads.push(addNode(b, headX, y, headZ));
         if (own) frameSeats.push(addNode(b, axis + inward * halfWidth, y, seat!));
       } else {
         const foot = addNode(b, xc, y, 0);
-        const head = addNode(b, xc, y, p.clearHeightM);
+        const head = addNode(b, xc, y, headZ);
         const sides = [...(crane.left ? [-1] : []), ...(crane.right ? [1] : [])];
-        if (sides.length) {
-          const at = addNode(b, xc, y, seat!);
-          b.members.push({ a: foot, b: at, role: 'column', type: 'frame' }, { a: at, b: head, role: 'column', type: 'frame' });
+        const stops = [...(sides.length ? [seat!] : []), headZ, ...higher];
+        if (stops.length > 1) {
+          const full = stops.at(-1)!, at = stops.map((z) => addNode(b, xc, y, z));
+          stops.forEach((z, i) => b.members.push({ a: i ? at[i - 1]! : foot, b: at[i]!, role: 'column', type: 'frame', ...(p.variableColumns ? { variableAt: [i ? stops[i - 1]! / full : 0, z / full] as const } : {}) }));
           for (const side of sides) {
             const tip = addNode(b, xc + side * bracketM, y, seat!);
-            b.members.push({ a: at, b: tip, role: 'bracket', type: 'frame' });
+            b.members.push({ a: at[0]!, b: tip, role: 'bracket', type: 'frame' });
             frameSeats.push(tip);
           }
         } else {
@@ -631,8 +654,9 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
         const yB = (f + 1) * p.bayM;
         const footA = findNode(b, x, yA, 0);
         const footB = findNode(b, x, yB, 0);
-        const headA = findNode(b, x, yA, p.clearHeightM);
-        const headB = findNode(b, x, yB, p.clearHeightM);
+        const headZ = bearings[side === 0 ? 0 : spans]![0]!;
+        const headA = findNode(b, x, yA, headZ);
+        const headB = findNode(b, x, yB, headZ);
         if (footA < 0 || footB < 0 || headA < 0 || headB < 0) continue;
         // Two crossing diagonals, pin-ended. No node at the crossing: braces are detailed to
         // pass one in front of the other, and modelling an intersection would invent a joint.

@@ -150,6 +150,11 @@ export interface TrussParams {
    * at mid-span, varying linearly between. A monopitch beam gets a node at mid-span for it.
    */
   variableSection?: boolean;
+  /**
+   * `rolledPortal` only: panels in each half of the beam (over the whole of a monopitch one), for
+   * purlins, bracing and roof loads to bear along it. Absent: each half is one member.
+   */
+  rafterPanels?: number;
 }
 
 export const DEFAULT_TRUSS_PARAMS: TrussParams = Object.freeze({
@@ -217,9 +222,18 @@ export interface GenMember {
    * Absent: a member of one section.
    */
   variableEnd?: 'a' | 'b';
+  /** A piece of a varying member: where ends a and b fall along it, 0 at the role's own section and 1 at its second. */
+  variableAt?: [a: number, b: number];
   /** Bending released at both ends (my, mz): a member simply supported where it lands, such as a runway beam. */
   releaseEnds?: true;
+  /** A longitudinal beam on a purlin line, which takes the roof there in the purlin's place. */
+  roofLine?: true;
+  /** A piece of a latticed column, whose roles are a truss's too. */
+  ofColumn?: true;
 }
+
+/** Whether a member carries the roof between two frames. */
+export const carriesRoof = (m: GenMember | undefined): boolean => m?.role === 'purlin' || m?.roofLine === true;
 
 export interface GenSupport {
   /** Index into `nodes`. */
@@ -288,6 +302,10 @@ export function validateTrussParams(p: TrussParams): ParamProblem[] {
   // than degenerating into a parallel-chord truss under an arch label.
   if (p.kind === 'arch' && !(p.riseM > 0)) bad('riseM', 'generator.problem.archNeedsRise');
   if (p.kind === 'rolledPortal' && !(p.riseM > 0)) bad('riseM', 'generator.problem.portalNeedsRise');
+  if (p.kind === 'rolledPortal' && p.rafterPanels !== undefined) {
+    if (!Number.isInteger(p.rafterPanels) || p.rafterPanels < 1) bad('rafterPanels', 'generator.problem.panelsAtLeastOne');
+    else if (p.rafterPanels > MAX_PANELS_PER_HALF) bad('rafterPanels', 'generator.problem.tooManyPanels');
+  }
   // A truss with no depth anywhere has coincident chords and no web to speak of.
   if (p.kind === 'trapezoidal' && p.endDepthM === 0 && p.riseM === 0) {
     bad('riseM', 'generator.problem.trussHasNoDepth');
@@ -687,21 +705,23 @@ function archRise(p: TrussParams, x: number): number {
 
 /** Two rafters and an apex. No web, so no roles beyond `rafter`. */
 function rolledPortal(p: TrussParams, assumptions: string[]): Topology {
-  const variable = !!p.variableSection;
-  const nodes: GenNode[] = p.halfTruss && !variable
-    ? [
-        { i: 0, x: 0, y: 0, z: 0 },
-        { i: 1, x: p.spanM, y: 0, z: p.riseM },
-      ]
-    : [
-        { i: 0, x: 0, y: 0, z: 0 },
-        { i: 1, x: p.spanM / 2, y: 0, z: p.halfTruss ? p.riseM / 2 : p.riseM },
-        { i: 2, x: p.spanM, y: 0, z: p.halfTruss ? p.riseM : 0 },
-      ];
+  const variable = !!p.variableSection, asked = p.rafterPanels ?? 1;
+  // A monopitch beam that varies does so from each support to mid-span, which then has a node.
+  const n = p.halfTruss ? (variable ? 2 * Math.ceil(asked / 2) : asked) : 2 * asked;
+  const rise = (x: number) => (p.halfTruss ? p.riseM * (x / p.spanM) : p.riseM * (1 - Math.abs(1 - (2 * x) / p.spanM)));
+  const nodes: GenNode[] = Array.from({ length: n + 1 }, (_, i) => {
+    const x = (p.spanM * i) / n;
+    return { i, x, y: 0, z: rise(x) };
+  });
   // Of variable section, each half grows from its support toward mid-span.
+  const fromSupport = (i: number) => 1 - Math.abs(1 - (2 * i) / n);
+  const varies = (k: number): Partial<GenMember> => (n === 2 ? { variableEnd: k === 0 ? 'b' : 'a' } : { variableAt: [fromSupport(k), fromSupport(k + 1)] });
+  // Purlins hold the top flange where they land; nothing holds the bottom one between the ends of the slope, nor the beam in its own plane.
+  const slope = Math.hypot(p.spanM / (p.halfTruss ? 1 : 2), p.riseM);
   const members: GenMember[] = nodes.slice(1).map((_, k) => ({
     a: k, b: k + 1, role: 'rafter' as MemberRole, type: 'frame' as const,
-    ...(variable ? { variableEnd: k === 0 ? 'b' as const : 'a' as const } : {}),
+    ...(asked > 1 ? { bracing: { bottom: [], Lx: slope } } : {}),
+    ...(variable ? varies(k) : {}),
   }));
   if (variable) assumptions.push('generator.assume.variableRafter');
   const supports: GenSupport[] = [

@@ -1,3 +1,4 @@
+import { tokensReceived } from '../ai/tokens-received.svelte';
 import { i18n } from '../i18n';
 import { shouldShowDisclaimer, acknowledgeDisclaimer } from '../legal/disclaimer';
 import { markVideosOffered, publishedVideos, videosOffered } from '../pro/videos';
@@ -35,6 +36,7 @@ export const appNotices = {
       joints: jointReview.prompt !== 'closed' && uiStore.analysisMode === 'pro',
       restore,
       whatsNew: !quiet && !exam && whatsNew,
+      tokensReceived: accounts && !exam && authStore.aiServiceEnabled && tokensReceived.micros !== null,
       usage: accounts && !automated && !usageConsent.decided && authStore.usageTelemetryEnabled,
       videos: !quiet && videos && uiStore.appMode === 'pro' && !uiStore.viewerMode && !!publishedVideos(i18n.locale)[0],
     }, crowded || adConsent.asking);
