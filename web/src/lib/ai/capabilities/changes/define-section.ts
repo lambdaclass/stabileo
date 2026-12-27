@@ -1,6 +1,5 @@
 import { computeSectionProperties, generateSectionName, SECTION_SHAPES, type ShapeType } from '../../../data/section-shapes';
 import { concreteSectionNamed } from '../../../data/common-concrete-sections';
-import { profileByName } from '../../../data/steel-profiles';
 import { AMORPHOUS_FIELDS, toSectionFields, type SectionFields } from '../../../section/section-choice';
 import { BUILT_UP_ARRANGEMENTS, isBuiltUpArrangement } from '../../../section/profile-spec';
 import { analyzeDrawn, materialAreas } from '../../../section/drawn-properties';
@@ -8,6 +7,7 @@ import { catalogueOutline } from '../../../section/canonical';
 import type { DrawnPart, DrawnSection, DrawnShape, Pt } from '../../../section/drawn';
 import { isPlainObject } from '../actions';
 import { AiActionError } from '../limits';
+import { orClosest, profileCalled } from '../profile-names';
 
 const MAX_DIMENSION_M = 10;
 const MAX_PARTS = 60;
@@ -27,15 +27,17 @@ const metres = (v: unknown, what: string): number => {
   return n;
 };
 
-/** What a solid section is called outside the app's own list. */
+/** What a shape is called outside the app's own list. */
 const PLAIN_SHAPES: Readonly<Record<string, ShapeType>> = {
   rect: 'concrete-rect', rectangle: 'concrete-rect', rectangular: 'concrete-rect', 'concrete-rectangular': 'concrete-rect',
   square: 'concrete-square', circle: 'concrete-circular', circular: 'concrete-circular', round: 'concrete-circular',
+  i: 'I-custom', h: 'I-custom', w: 'I-custom', 'welded-i': 'I-custom', 'plate-girder': 'I-custom', t: 'T-custom', u: 'U-custom', channel: 'U-custom', c: 'C-custom',
+  rhs: 'hollow-rect', shs: 'hollow-rect', chs: 'hollow-circular', box: 'hollow-rect', tube: 'hollow-circular',
 };
 
 function templateFields(input: Record<string, unknown>, rotationDeg: number, name: string | undefined): SectionFields {
   const asked = typeof input.shape === 'string' ? input.shape.trim().toLowerCase() : '';
-  const def = SECTION_SHAPES.find((s) => s.id.toLowerCase() === (PLAIN_SHAPES[asked] ?? asked));
+  const def = SECTION_SHAPES.find((s) => s.id === PLAIN_SHAPES[asked] || s.id.toLowerCase() === asked);
   if (!def) throw new AiActionError(`section shape ${JSON.stringify(input.shape)} is not one of ${SECTION_SHAPES.map((s) => s.id).join(', ')}`);
   const missing = def.params.filter((p) => input[p.id] === undefined).map((p) => p.id);
   if (missing.length) throw new AiActionError(`a ${def.id} section needs ${def.params.map((p) => p.id).join(', ')} in metres; ${missing.join(', ')} missing`);
@@ -46,8 +48,8 @@ function templateFields(input: Record<string, unknown>, rotationDeg: number, nam
 }
 
 function profileFields(input: Record<string, unknown>, rotationDeg: number, name: string | undefined): SectionFields {
-  const listed = profileByName(String(input.profile));
-  if (!listed) throw new AiActionError(`${JSON.stringify(input.profile)} is not in the steel catalogue; give another profile, or its shape and dimensions in metres`);
+  const listed = profileCalled(String(input.profile));
+  if (!listed) throw new AiActionError(`${JSON.stringify(input.profile)} is not in the steel catalogue${orClosest(String(input.profile))}; give another profile, or its shape and dimensions in metres`);
   const arrangement = input.arrangement ?? 'single';
   if (!isBuiltUpArrangement(arrangement)) throw new AiActionError(`section arrangement ${JSON.stringify(arrangement)} is not one of ${BUILT_UP_ARRANGEMENTS.join(', ')}`);
   const gapMm = input.gap_mm === undefined ? 0 : Number(input.gap_mm);
@@ -76,8 +78,9 @@ function drawnShape(raw: unknown): DrawnShape {
   if (kind === 'polygon') return { kind, points: points(raw.points, 3) };
   if (kind === 'polyline') return { kind, points: points(raw.points, 2), t: dims.t! };
   if (kind === 'profile') {
-    if (typeof raw.name !== 'string' || !catalogueOutline(raw.name)) throw new AiActionError(`a drawn part's profile ${JSON.stringify(raw.name)} is not in the steel catalogue`);
-    return { kind, name: raw.name };
+    const listed = typeof raw.name === 'string' ? profileCalled(raw.name)?.name ?? raw.name : undefined;
+    if (!listed || !catalogueOutline(listed)) throw new AiActionError(`a drawn part's profile ${JSON.stringify(raw.name)} is not in the steel catalogue`);
+    return { kind, name: listed };
   }
   return { kind, ...dims } as DrawnShape;
 }
@@ -139,8 +142,8 @@ export function sectionFields(raw: unknown, materialOf: MaterialOf): SectionFiel
   if (name) {
     const common = concreteSectionNamed(name);
     if (common) return templateFields({ shape: common.shapeType, ...common.params }, rotation, name);
-    if (profileByName(name)) return profileFields({ profile: name }, rotation, undefined);
-    throw new AiActionError(`section ${JSON.stringify(name)} is not in the model or the catalogues: define it with its shape and dimensions in metres`);
+    if (profileCalled(name)) return profileFields({ profile: name }, rotation, undefined);
+    throw new AiActionError(`section ${JSON.stringify(name)} is not in the model or the catalogues${orClosest(name)}; or define it with its shape and dimensions in metres`);
   }
   throw new AiActionError('a section needs a profile, a shape with its dimensions, parts or properties');
 }

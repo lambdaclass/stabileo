@@ -78,6 +78,8 @@
     else files = [...files, ...q.filter((f) => !files.some((x) => x.name === f.name))].slice(0, 8);
   });
   let waiting = $state<File[]>([]);
+  /** Drawings to scale read by the code alone, without a picture for the AI: the engineer's choice, off by default. */
+  let vectorOnly = $state(false);
 
   const selectedItems = $derived(sheet ? sheet.items.filter((i) => planReading.selection.includes(i.id)) : []);
   const topStairs = $derived(reading ? studyStairs(reading).top : []);
@@ -101,7 +103,7 @@
     loadError = null;
     abort = new AbortController();
     try {
-      const out = await readPlanFiles(files, { locale: i18n.locale, brief: brief.trim(), useAi: aiTakesImages(), signal: abort.signal, onProgress: (p) => (progress = p) });
+      const out = await readPlanFiles(files, { locale: i18n.locale, brief: brief.trim(), useAi: aiTakesImages(), vectorOnly, signal: abort.signal, onProgress: (p) => (progress = p) });
       if (!out.reading.sheets.length) { loadError = t('planRead.load.nothing'); return; }
       planReading.start(out.reading);
       files = [];
@@ -251,7 +253,7 @@
     {/if}
 
     {#if !reading}
-      <div class="scroll"><PlanLoad bind:files bind:brief aiReady={aiTakesImages()} {progress} error={loadError} onRead={read} onCancel={() => abort?.abort()} /></div>
+      <div class="scroll"><PlanLoad bind:files bind:brief bind:vectorOnly aiReady={aiTakesImages()} {progress} error={loadError} onRead={read} onCancel={() => abort?.abort()} /></div>
     {:else}
       <div class="body">
         <aside class="left">

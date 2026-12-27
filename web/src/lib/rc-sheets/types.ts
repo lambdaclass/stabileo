@@ -21,7 +21,7 @@ export const SHEET_CODES: Record<SheetCode, { name: string; country: string; mat
   'en1992-1-1': { name: 'EN 1992-1-1:2004', country: 'EU', maturity: 'provisional', option: 'eurocode' },
   'bs-en1992-1-1': { name: 'BS EN 1992-1-1 + UK NA', country: 'GB', maturity: 'provisional', option: 'bs-en1992-1-1' },
   'ts500-2000': { name: 'TS 500:2000', country: 'TR', maturity: 'provisional', option: 'ts500-2000' },
-  'is456-2000': { name: 'IS 456:2000', country: 'IN', maturity: 'provisional', option: 'is456-2000' },
+  'is456-2000': { name: 'IS 456:2000', country: 'IN', maturity: 'validated', option: 'is456-2000' },
   'nbr6118-2023': { name: 'ABNT NBR 6118:2023', country: 'BR', maturity: 'provisional', option: 'nbr6118-2023' },
 };
 

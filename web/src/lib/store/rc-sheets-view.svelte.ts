@@ -130,6 +130,13 @@ export async function changeSheetCode(code: SheetCode): Promise<void> {
   if (resultsStore.results3D) await designSheets();
 }
 
+/** Stop the design in course: the rows there were stay. */
+export function cancelSheets(): void {
+  if (!sheetsProgress.now) return;
+  runId++;
+  setProgress(null);
+}
+
 /** Forget the rows (a new project): the sheets ask to be designed again. */
 export function clearSheets(): void {
   runId++;

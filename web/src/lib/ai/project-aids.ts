@@ -25,6 +25,8 @@ export interface ProjectAids {
   /** Whose grades a designation in more than one catalogue means. */
   region: string;
   leftHand: boolean;
+  /** The adapter of the code its loads are combined by. */
+  basis?: string;
   /** INPRES-CIRSOC 103's zones say where the seismic minimums apply; under other codes the assistant says so by the place. */
   inpresZones: boolean;
 }
@@ -66,6 +68,7 @@ export function projectAids(): ProjectAids {
     concreteGrade: DRAFT_CONCRETE[region]!,
     region,
     leftHand: uiStore.axisConvention3D === 'leftHand',
+    ...(roles.basis.adapterId ? { basis: roles.basis.adapterId } : {}),
     inpresZones: codes.seismic === 'inpres103-2018',
   };
 }

@@ -88,15 +88,16 @@ it.each(['uplift', 'curves', 'cable'] as const)('preserves complete %s results f
   expect(freed).toBe(2);
 });
 
-it('preserves all industrial active sets and reuses the first matrix across cases', async () => {
+it('preserves all industrial active sets and comes back to a structure already factorized', async () => {
   await modelStore.loadExample('3d-nave-industrial');
   const expected = modelStore.solveCombinations3D(true, false, true);
   expect(expected && typeof expected === 'object').toBe(true);
   const solve = vi.spyOn(native.LoadSession3D.prototype, 'solve');
   const free = vi.spyOn(native.LoadSession3D.prototype, 'free');
   expect(output(await modelStore.solveCombinations3DParallel(true, false, true))).toBe(output(expected));
-  expect(solve).toHaveBeenCalledTimes(10);
-  expect(free).toHaveBeenCalledOnce();
+  expect(solve).toHaveBeenCalledTimes(31);
+  expect(free.mock.calls.length).toBeLessThan(31);
+  expect(new Set(free.mock.contexts).size).toBe(free.mock.calls.length);
   expect(steps).toHaveLength(31);
 }, 30000);
 

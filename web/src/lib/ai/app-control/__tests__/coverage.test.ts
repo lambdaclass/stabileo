@@ -87,3 +87,21 @@ it('every way of changing the model is an entity of edit_model or a command, and
   const ids = new Set(idsIn('pro'));
   expect(Object.keys(CHANGES).filter((who) => (who.startsWith('use_app ') ? !ids.has(who.slice(8)) : !(ENTITIES as readonly string[]).includes(who)))).toEqual([]);
 });
+
+/** What the drawing panels call of `model/edit` that no command of the assistant does by its name, and who does it for it. */
+const BY_OTHER_MEANS: Readonly<Record<string, string>> = {
+  perpendicularMember: 'edit_model: a member from the node to a point of the other', midpointMember: 'edit_model: a member between two points', constructionPreview: 'a preview',
+  taperMembers: 'edit_model: taper', validateTaper: 'edit_model: taper', unifyProperties: 'edit_model: set section, then remove the unused',
+  mergeCoincidentNodes: 'cleanUpModel', removeDuplicateMembers: 'cleanUpModel', removeOrphanNodes: 'cleanUpModel', removeZeroLengthMembers: 'cleanUpModel', zeroLengthMembers: 'cleanUpModel',
+  repeatedProperties: 'a count', designDocumentFields: 'a notice', parseSpacings: 'reads what is typed', detach: 'the ghost', fragmentOf: 'the ghost', vesselOutline: 'a preview', dot: 'arithmetic',
+  generateMesh: 'applyMesh', modelPoints: 'applyMesh', displayLengthPoint: 'reads what is typed', originPoint: 'reads what is typed', readLengthPoint: 'reads what is typed',
+  mirrorSelectionInPlace: 'transformInPlace', rotateSelectionInPlace: 'transformInPlace',
+};
+it('every operation of the Transform, Edit and Shells panels is within the assistant\'s reach', () => {
+  const panels = ['components/pro/ProTransformPanel.svelte', 'components/pro/ProEditPanel.svelte', 'components/pro/ProSurfaces.svelte', 'components/pro/ProMesher.svelte', 'components/ContextMenu.svelte'].map(source).join('\n');
+  const used = new Set([...panels.matchAll(/import \{([^}]*)\} from '[^']*model\/edit\/[^']*'/g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim()).filter((n) => /^[a-z]/.test(n) && !n.startsWith('type '))));
+  expect(used.size).toBeGreaterThan(25);
+  const ops = source('lib/ai/app-control/edit-ops.ts') + source('lib/ai/app-control/shell-ops.ts');
+  expect([...used].filter((n) => !new RegExp(`\\b${n}\\b`).test(ops) && !BY_OTHER_MEANS[n])).toEqual([]);
+  expect(Object.keys(BY_OTHER_MEANS).filter((n) => !used.has(n))).toEqual([]);
+});

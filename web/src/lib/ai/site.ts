@@ -68,14 +68,15 @@ export function parseSite(v: unknown, codes: SiteCodes): Site | undefined {
   if (!place) fail('site.place is required');
   const enclosure = absent(o.enclosure) ? 'enclosed' : ENCLOSURES.find((e) => e === o.enclosure) ?? fail(`site.enclosure must be one of ${ENCLOSURES.join(', ')}`);
   const unread = Array.isArray(o.unread) ? o.unread.filter((x): x is string => typeof x === 'string') : [];
-  const site: Site = { place, enclosure, codes: {}, ...(unread.length ? { unread } : {}) };
+  const site: Site = { place, enclosure, codes: {}, ...(unread.length ? { unread } : {}) }, lacks = new Map<string, string>();
   for (const { adapterId, field } of fieldsOf(codes)) {
     const read = found(adapterId, place).has(field.key) || unread.includes(field.param) ? undefined
       : field.find ? field.find(place)
       : absent(o[field.param]) ? field.fallback : valueOf(o[field.param], field);
     if (read !== undefined) (site.codes[adapterId] ??= {})[field.key] = read;
-    else if (missing(site, adapterId, field) && !unread.includes(field.param)) fail(`site.${field.param} is required: ${field.description}`);
+    else if (missing(site, adapterId, field) && !unread.includes(field.param)) lacks.set(field.param, `site.${field.param} is required: ${field.description}`);
   }
+  if (lacks.size) fail([...lacks.values()].join('; '));
   return site;
 }
 

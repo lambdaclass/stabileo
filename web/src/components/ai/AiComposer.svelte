@@ -8,6 +8,7 @@
     value = $bindable(''),
     mode = $bindable<AiMode>('auto'),
     placeholder,
+    hint = placeholder,
     disabled = false,
     canSend,
     loading = false,
@@ -22,6 +23,8 @@
     value?: string;
     mode?: AiMode;
     placeholder: string;
+    /** What is written in the empty box, where the placeholder does not fit. */
+    hint?: string;
     disabled?: boolean;
     canSend: boolean;
     loading?: boolean;
@@ -45,6 +48,8 @@
       if (canSend && !loading) onSend();
     }
   }
+
+  export function focus() { input?.focus(); }
 
   function choose(m: AiMode) {
     mode = m;
@@ -70,7 +75,7 @@
   <textarea
     bind:this={input}
     class="chat-input"
-    {placeholder}
+    placeholder={hint}
     bind:value
     onkeydown={keydown}
     onpaste={onPaste}
@@ -87,7 +92,7 @@
           <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
         {#if open}
-          <div class="mode-menu" role="listbox" tabindex="-1" aria-label={t('ai.mode.label')} onkeydown={(e) => { if (e.key === 'Escape') open = false; }}>
+          <div class="mode-menu" role="listbox" tabindex="-1" aria-label={t('ai.mode.label')} onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); open = false; } }}>
             {#each AI_MODES as m (m)}
               <button type="button" role="option" aria-selected={mode === m} class:on={mode === m} onclick={() => choose(m)} data-testid="ai-mode-{m}">
                 <span class="mode-name">{t(`ai.mode.${m}`)}</span>
@@ -234,10 +239,10 @@
     .composer.empty .mode-wrap { order: 2; }
     .composer.empty .send { order: 3; }
     .mode-pill { height: 40px; border-radius: 20px; font-size: 0.8rem; }
-    .mode-menu { left: auto; right: 0; width: min(290px, calc(100vw - 40px)); max-height: calc(var(--st-sheet-h) - 170px); overflow-y: auto; }
+    .mode-menu { left: auto; right: 0; width: min(312px, calc(100vw - 40px)); max-height: calc(var(--st-sheet-h) - 170px); padding: 2px 4px; bottom: calc(100% + 4px); overflow-y: auto; }
     .composer:not(.empty) .mode-menu { left: 0; right: auto; }
-    .mode-menu button { flex: none; padding: 9px 12px; }
+    .mode-menu button { flex: none; min-height: 44px; justify-content: center; padding: 3px 12px; }
     .mode-name { font-size: 0.88rem; }
-    .mode-desc { font-size: 0.78rem; }
+    .mode-desc { font-size: 0.75rem; line-height: 1.3; }
   }
 </style>

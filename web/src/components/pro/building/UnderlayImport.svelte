@@ -8,9 +8,11 @@
    */
   import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
-  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem } from '../../../lib/cad/parse';
+  import { suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem, unsupportedFileKind } from '../../../lib/cad/parse';
+  import { readCadFile, cadReadFailureKey } from '../../../lib/cad/read-file';
+  import { drawnCounts, drawnLayers, flatDocument } from '../../../lib/cad/flatten';
   import type { CadDocument, CadUnit } from '../../../lib/cad/types';
-  import { CAD_UNIT_SCALE } from '../../../lib/cad/types';
+  import { CAD_UNIT_SCALE, CAD_UNITS, CAD_UNIT_KEY } from '../../../lib/cad/types';
   import { cadSegments } from '../../../lib/model/underlay';
   import { drawingRegions, type DrawingRegion } from '../../../lib/model/underlay-regions';
   import { addUnderlays, underlayFromDrawing } from '../../../lib/store/underlays';
@@ -18,7 +20,7 @@
 
   let { levels, level = null, onlaid }: { levels: Level[]; level?: string | null; onlaid: (note: string) => void } = $props();
 
-  let doc = $state<CadDocument | null>(null);
+  let doc = $state.raw<CadDocument | null>(null);
   let fileName = $state('');
   let error = $state<string | null>(null);
   let unit = $state<CadUnit>('m');
@@ -27,19 +29,49 @@
   let rows = $state<Row[]>([]);
   let active = $state(0);
 
+  let reading = $state<string | null>(null);
+  let readAbort: AbortController | null = null;
+  let readToken = 0;
+  /** The unit the file's header declares, when its size says it is drawn in another one. */
+  let declared = $state<CadUnit | null>(null);
+
+  /** Only the latest file counts; one that cannot be read leaves the drawing being prepared as it was. */
   async function read(f: File) {
-    error = null; doc = null; fileName = f.name.replace(/\.dxf$/i, '') || 'DXF';
-    const kind = unsupportedFileKind(f.name);
-    if (kind) { error = t(`cad.unsupported.${kind}`); return; }
-    const d = parseCadDxf(await f.text(), f.name);
+    readAbort?.abort();
+    const token = ++readToken;
+    const ac = new AbortController();
+    readAbort = ac;
+    reading = f.name;
+    error = null;
+    let r: Awaited<ReturnType<typeof readCadFile>>;
+    try { r = await readCadFile(f, { signal: ac.signal }); }
+    catch { if (token === readToken) reading = null; return; }
+    finally { if (readAbort === ac) readAbort = null; }
+    if (token !== readToken) return;
+    reading = null;
+    if (!r.ok) { const named = unsupportedFileKind(f.name); error = t(r.failure === 'notCad' && named ? `cad.unsupported.${named}` : cadReadFailureKey(r.failure)); return; }
+    const d = r.doc;
     const problem = cadImportProblem(d);
     if (problem) { error = t(problem === 'emptyFile' ? 'cad.emptyFile' : 'cad.parseError'); return; }
+    fileName = f.name.replace(/\.(dxf|dwg)$/i, '') || f.name;
     doc = d;
     unit = d.suggestedUnit ?? 'm';
-    const sug = suggestUnitFromExtent(coreBBox(d), unit, typicalEntitySize(d));
+    const drawn = flatDocument(d);
+    const sug = suggestUnitFromExtent(coreBBox(drawn), unit, typicalEntitySize(drawn));
+    declared = sug && d.suggestedUnit ? d.suggestedUnit : null;
     if (sug) unit = sug.suggested;
-    chosen = d.layers.filter((l) => !l.hidden && l.total > 0).map((l) => l.name);
+    chosen = drawnLayers(d);
   }
+
+  function cancelRead() { readAbort?.abort(); readToken++; reading = null; }
+  /** Every layer something lands on, blocks drawn through, with how much. */
+  const layerList = $derived.by(() => {
+    if (!doc) return [];
+    const counts = drawnCounts(doc);
+    const hidden = new Set(doc.layers.filter((l) => l.hidden).map((l) => l.name));
+    return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([name, n]) => ({ name, n, hidden: hidden.has(name) }));
+  });
+  $effect(() => () => readAbort?.abort());
 
   // The regions, again whenever the unit or the layers change; what was set on a region is kept
   // while its box stays where it was.
@@ -110,21 +142,26 @@
   {t('underlay.load')}
   <input type="file" accept=".dxf,.dwg" onchange={(e) => { const input = e.currentTarget as HTMLInputElement; const f = input.files?.[0]; if (f) void read(f); input.value = ''; }} data-testid="underlay-file" />
 </label>
-{#if error}<p class="pk-hint ul-warn" role="alert">{error}</p>{/if}
+{#if reading}<p class="pk-hint" role="status" aria-live="polite" data-testid="underlay-reading">{tp('cad.read.reading', { name: reading })} <button class="pk-btn" onclick={cancelRead} data-testid="underlay-read-cancel">{t('cad.read.cancel')}</button></p>{/if}
+{#if error}<p class="pk-hint ul-warn" role="alert" data-testid="underlay-error">{error}</p>{/if}
 
 {#if doc}
   <div class="ul-setup" data-testid="underlay-setup">
     <div class="pk-row">
       <label class="ul-inline">{t('underlay.unit')}
-        <select bind:value={unit} data-testid="underlay-unit"><option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option></select>
+        <select bind:value={unit} data-testid="underlay-unit">{#each CAD_UNITS as u (u)}<option value={u}>{u}</option>{/each}</select>
       </label>
       <span class="pk-hint">{tp('underlay.unitScale', { k: CAD_UNIT_SCALE[unit] })}</span>
     </div>
+    {#if declared && declared !== unit}
+      <p class="pk-hint ul-warn" role="status" data-testid="underlay-unit-mismatch">{tp('cad.unitDeclaredOther', { declared: t(CAD_UNIT_KEY[declared]), read: t(CAD_UNIT_KEY[unit]) })}
+        <button class="pk-btn" onclick={() => { if (declared) unit = declared; }}>{tp('cad.unitUseDeclared', { unit: t(CAD_UNIT_KEY[declared]) })}</button></p>
+    {/if}
     <div class="ul-layers" role="group" aria-label={t('underlay.layers')}>
-      {#each doc.layers.filter((l) => l.total > 0) as l (l.name)}
-        <label class:off={!!l.hidden}>
+      {#each layerList as l (l.name)}
+        <label class:off={l.hidden}>
           <input type="checkbox" checked={chosen.includes(l.name)} onchange={() => (chosen = chosen.includes(l.name) ? chosen.filter((x) => x !== l.name) : [...chosen, l.name])} />
-          {l.name} <span class="ul-n">({l.total})</span>
+          {l.name} <span class="ul-n">({l.n})</span>
         </label>
       {/each}
     </div>

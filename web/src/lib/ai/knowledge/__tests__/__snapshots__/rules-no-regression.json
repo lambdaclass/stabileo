@@ -5958,7 +5958,8 @@
          "webPattern": "pratt",
          "subdivideDiagonals": false,
          "chordContinuity": "frame",
-         "webContinuity": "truss"
+         "webContinuity": "truss",
+         "rafterPanels": 5
         },
         "purlins": true,
         "wallBracing": true,
@@ -5985,8 +5986,8 @@
        "liveLoad": 0.5,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 370 members.",
-      "members": 370,
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 506 members.",
+      "members": 506,
       "call": {
        "name": "create_shed",
        "input": {
@@ -6846,7 +6847,8 @@
          "webPattern": "pratt",
          "subdivideDiagonals": false,
          "chordContinuity": "frame",
-         "webContinuity": "truss"
+         "webContinuity": "truss",
+         "rafterPanels": 8
         },
         "purlins": true,
         "wallBracing": true,
@@ -6873,8 +6875,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 1339 members.",
-      "members": 1339,
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 2109 members.",
+      "members": 2109,
       "call": {
        "name": "create_shed",
        "input": {
@@ -7616,7 +7618,8 @@
          "webPattern": "pratt",
          "subdivideDiagonals": false,
          "chordContinuity": "frame",
-         "webContinuity": "truss"
+         "webContinuity": "truss",
+         "rafterPanels": 10
         },
         "purlins": true,
         "wallBracing": true,
@@ -7643,8 +7646,8 @@
        "liveLoad": 0.96,
        "tubeJoints": "perimeter"
       },
-      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 472 members.",
-      "members": 472,
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Solid-web portal. Columns: Latticed. 850 members.",
+      "members": 850,
       "call": {
        "name": "create_shed",
        "input": {

@@ -72,6 +72,8 @@ export { collapseVariableEnvelope, collapseVariableResults } from './variable-me
 
 /** Pieces a variable member is cut into when it states none. */
 export const DEFAULT_VARIABLE_SEGMENTS = 12;
+/** Pieces for one of several members that share a taper, by the part of it each has. */
+export const pieceSegments = (share: number): number => Math.max(2, Math.ceil(Math.abs(share) * DEFAULT_VARIABLE_SEGMENTS - 1e-9));
 
 export interface VariablePiece {
   id: number;

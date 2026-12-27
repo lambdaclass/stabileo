@@ -1,4 +1,5 @@
 import { generateShed, DEFAULT_SHED_PARAMS, type ShedParams } from '../../engine/generators/shed';
+import { carriesRoof } from '../../engine/generators/truss-topology';
 import { emitModel, variableRoles } from '../../engine/generators/emit';
 import { weldedIPair } from '../../engine/generators/variable-pair';
 import type { MemberRole } from '../../engine/generators/member-roles';
@@ -34,7 +35,7 @@ export function shedRecipe(r: ShedRecipe, names: ShedNames): RecipeModel | null 
   const at = new Map(f.nodes.map((n) => [n.id, n]));
   const span = params.spanM, length = params.bayM * (params.frames - 1), spacing = params.bayM;
 
-  const purlins = f.elements.filter((_, i) => json.elements[i] && topo.members[i]?.role === 'purlin');
+  const purlins = f.elements.filter((_, i) => json.elements[i] && carriesRoof(topo.members[i]));
   const xs = [...new Set(purlins.map((e) => +at.get(e.nodeI)!.x.toFixed(6)))].sort((a, b) => a - b);
   const zOf = new Map(purlins.map((e) => [+at.get(e.nodeI)!.x.toFixed(6), at.get(e.nodeI)!.z]));
   const eave = Math.min(...[...zOf.values()]), ridge = Math.max(...[...zOf.values()]);

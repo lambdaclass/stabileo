@@ -6,6 +6,7 @@
    * The single old "Run Design" button conflated check + generate + accept, and the
    * accept step mutated every un-detailed member with no undo entry.
    */
+  import { pageDrawn } from '../../../lib/utils/page-turn';
   import { t, tp } from '../../../lib/i18n';
   import VariableSectionNotice from './VariableSectionNotice.svelte';
   import { isElongatedSection } from '../../../lib/engine/codes/argentina/cirsoc201';
@@ -90,7 +91,7 @@
     if (opening3d) return;
     open3dError = null;
     opening3d = true;
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    await pageDrawn();
     try {
       const res = openRebar3DView();
       if (!res.ok) open3dError = t('detailing.doc.noCoordinated');

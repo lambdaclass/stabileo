@@ -540,20 +540,22 @@ fn tributary(input: &SanityInput, g: &ModelGeometry, r: &mut Report) {
     let lengths: HashMap<usize, f64> = g.members.iter().map(|m| (m.id, m.length)).collect();
     let [lo, hi] = input.options.tributary_band;
     for c in usable {
-        // Load at each level (1..=storeys), in each cell.
-        let mut at = vec![vec![0.0f64; nx * ny]; storeys + 1];
+        // Load over the mid-height of each storey (1..=storeys), in each cell. The resultant of a
+        // column's own weight falls right there: half of it stands above, as in the mean axial force.
+        let mut above = vec![vec![0.0f64; nx * ny]; storeys + 1];
         for lp in &c.load_points {
             let w = -lp.f[g.up];
             if w == 0.0 {
                 continue;
             }
             let z = lp.p[g.up];
-            if z < (grid.levels[0] + grid.levels[1]) / 2.0 {
-                continue; // goes straight into the supports
-            }
-            let k = (1..=storeys).min_by(|&a, &b| (grid.levels[a] - z).abs().partial_cmp(&(grid.levels[b] - z).abs()).unwrap()).unwrap();
             let p = g.plan_of(lp.p);
-            at[k][nearest(&grid.xs, p[0]) * ny + nearest(&grid.ys, p[1])] += w;
+            let cell = nearest(&grid.xs, p[0]) * ny + nearest(&grid.ys, p[1]);
+            for s in 1..=storeys {
+                let (bottom, top) = (grid.levels[s - 1], grid.levels[s]);
+                let over = z - (bottom + top) / 2.0;
+                above[s][cell] += if over.abs() <= 1e-6 * (top - bottom) { w / 2.0 } else if over > 0.0 { w } else { 0.0 };
+            }
         }
         let axial: HashMap<usize, f64> = c.member_axial.iter().map(|a| (a.id, -(a.n_start + a.n_end) / 2.0)).collect();
         let mut worst: Option<(f64, usize, usize, usize, f64, f64)> = None; // |log ratio|, storey, i, j, fe, trib
@@ -562,7 +564,7 @@ fn tributary(input: &SanityInput, g: &ModelGeometry, r: &mut Report) {
         for s in 1..=storeys {
             let mut sum_fe = 0.0;
             let mut sum_tr = 0.0;
-            let cell_loads: Vec<f64> = (0..nx * ny).map(|cell| (s..=storeys).map(|k| at[k][cell]).sum()).collect();
+            let cell_loads = &above[s];
             let storey_total: f64 = cell_loads.iter().sum();
             for i in 0..nx {
                 for j in 0..ny {

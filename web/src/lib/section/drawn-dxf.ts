@@ -124,7 +124,7 @@ export function dxfSectionParts(text: string, unit: DxfUnit, firstId = 1): DxfSe
   const meta = {
     problem: cadImportProblem(doc) as DxfSectionImport['problem'],
     skipped: Object.keys(doc.unsupported).filter(drawable),
-    declaredUnit: doc.suggestedUnit,
+    declaredUnit: doc.suggestedUnit === 'in' || doc.suggestedUnit === 'ft' ? null : doc.suggestedUnit,
     malformed: {} as Record<string, number>,
     incompleteBlocks: [] as string[],
     paperSpace: doc.paperSpace,
