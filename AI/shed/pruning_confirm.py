@@ -49,12 +49,12 @@ def run(root, workers):
             )
             paths[key] = [search(*args, prune=flag)[0] for flag in (False, True)]
         rows.append(
-            dict(
-                brief=brief(index + 30000, split),
-                mass=m[i].tolist(),
-                risk=r[i].tolist(),
-                paths=paths,
-            )
+            {
+                "brief": brief(index + 30000, split),
+                "mass": m[i].tolist(),
+                "risk": r[i].tolist(),
+                "paths": paths,
+            }
         )
     (root / "confirmation.json.gz").write_bytes(
         gzip.compress(

@@ -16,7 +16,7 @@ from transfer_score import search
 from tubes import AREA, OPEN_CHECKS, TUBES
 
 
-def proposals(b, points, applied, *, schedules=SIZES):
+def proposals(b, points, applied, *, schedules=SIZES, graphs=None):
     """Generate geometry, mass and self-weight before any stiffness solve."""
     for web, edges, groups in patterns(b):
         lengths = np.linalg.norm(points[edges[:, 1]] - points[edges[:, 0]], axis=1)
@@ -31,6 +31,8 @@ def proposals(b, points, applied, *, schedules=SIZES):
                 model = solver_input(points, edges, areas, forces - nodal, b["roller"])
                 loads[case] = model["loads"]
             candidate = {"graph": graph(model), "loads": loads}
+            if graphs is not None:
+                graphs[f"{web}-{i}"] = candidate
             yield (
                 f"{web}-{i}",
                 {"kg": mass(candidate), "beam": features(candidate)[2]},

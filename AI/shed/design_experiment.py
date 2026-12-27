@@ -30,9 +30,9 @@ def spec(split, index):
     return brief(20000 + index if split == "train" else 30000 + index, cell)
 
 
-def inputs(b):
+def inputs(b, *, graphs=None):
     points, applied = geometry(b)
-    rows = list(proposals(b, points, applied, schedules=SIZES))
+    rows = list(proposals(b, points, applied, schedules=SIZES, graphs=graphs))
     # Convert web-major generation to schedule-major leaf order.
     rows = [rows[w * len(SIZES) + i] for i in range(len(SIZES)) for w in range(5)]
     keys = [r[0] for r in rows]
