@@ -4426,7 +4426,6 @@ const tr: Translations = {
   "svc.engine.inputParseError": "Girdi okuma hatası: {detail}",
   "svc.engine.inputLocation": "({line}. satır, {column}. sütun)",
   "svc.savedPlaneRequired": "Bu kayıtlı projeyi analiz etmeden önce çizim düzlemini seçin.",
-  "svc.planarNodalOffPlane": "Analiz reddedildi. {node} düğümündeki {id} numaralı düğüm yükü {plane} düzleminin dışında etkiyor ({parts}); bu düzlemdeki 2B analiz onu hesaba katmazdı. Model XY düzleminde çizildiyse XY düzlemini seçin veya bu yükü 3B çalışma alanından girin.",
   "svc.customSupportOffPlane": "{node} düğümündeki mesnet kendi tutulmalarıyla tanımlı ve hiçbir 2B mesnet onun {plane} düzleminde neyi tuttuğunu ifade etmiyor. Modeli 3B olarak analiz edin veya bu düğüme bir 2B mesnet verin.",
   "svc.engine.invalidInputField": "{path} alanı eksik veya desteklenmeyen bir değer içeriyor.",
   "svc.engine.nonFiniteNumber": "{path} alanına sonlu bir sayı girin (alınan değer: {value}).",

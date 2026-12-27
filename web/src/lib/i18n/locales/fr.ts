@@ -4419,7 +4419,6 @@ const fr: Translations = {
   "svc.engine.inputParseError": "Erreur de lecture des données : {detail}",
   "svc.engine.inputLocation": "(ligne {line}, colonne {column})",
   "svc.savedPlaneRequired": "Choisissez le plan de dessin avant de calculer ce projet enregistré.",
-  "svc.planarNodalOffPlane": "Analyse refusée. La charge nodale {id} au nœud {node} agit hors du plan {plane} ({parts}) et un calcul 2D dans ce plan l’ignorerait. Choisissez le plan XY si le modèle y a été dessiné, ou saisissez cette charge depuis l’espace de travail 3D.",
   "svc.customSupportOffPlane": "L’appui du nœud {node} est défini par ses propres blocages, et aucun appui 2D ne dit ce qu’il retient dans le plan {plane}. Calculez le modèle en 3D, ou donnez à ce nœud un appui 2D.",
   "svc.engine.invalidInputField": "Le champ {path} est manquant ou contient une valeur non prise en charge.",
   "svc.engine.nonFiniteNumber": "Saisissez un nombre fini pour {path} (valeur reçue : {value}).",

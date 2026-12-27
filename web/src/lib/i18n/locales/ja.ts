@@ -4553,7 +4553,6 @@ const ja: Translations = {
   "svc.engine.inputParseError": "入力の解析エラー：{detail}",
   "svc.engine.inputLocation": "（{line} 行、{column} 列）",
   "svc.savedPlaneRequired": "保存したプロジェクトを解析する前に作図平面を選択してください。",
-  "svc.planarNodalOffPlane": "解析を拒否しました。節点 {node} の節点荷重 {id} は {plane} 平面の外に作用するため（{parts}）、この平面での 2D 解析ではこの荷重が除外されます。モデルを XY 平面で作図した場合は XY 平面を選択するか、この荷重を 3D ワークスペースで入力してください。",
   "svc.customSupportOffPlane": "節点 {node} の支点は独自の拘束で定義されており、{plane} 平面で何を拘束するかを表せる 2D 支点がありません。モデルを 3D で解析するか、その節点に 2D 支点を設定してください。",
   "svc.engine.invalidInputField": "フィールド {path} が指定されていないか、サポートされていない値が指定されています。",
   "svc.engine.nonFiniteNumber": "{path} に有限の数値を入力してください（受け取った値: {value}）。",

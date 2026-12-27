@@ -59,27 +59,24 @@ test.describe('@smoke The assistant\'s plane models as statics', () => {
     expect((await saved(page)).snapshot.loads.map((l) => l.data.qI)).toEqual([-10]);
   });
 
-  test('an older project that never said its plane: XZ is refused naming the load, XY gives 11 kN', async ({ page }) => {
-    await answerWith(page, [CANTILEVER]);
-    await openAi(page);
-    await drafted(page, 'A 3 m cantilever with 5 kN at its tip and 2 kN/m');
-    const file = await saved(page);
-    delete file.snapshot.drawPlane2D;
-    expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), file)).toBe(true);
+  for (const plane of ['XZ', 'XY'] as const) {
+    test(`an older project that never said its plane, solved in ${plane}: 11 kN and 24 kN·m, the load acting as it is drawn`, async ({ page }) => {
+      await answerWith(page, [CANTILEVER]);
+      await openAi(page);
+      await drafted(page, 'A 3 m cantilever with 5 kN at its tip and 2 kN/m');
+      const file = await saved(page);
+      delete file.snapshot.drawPlane2D;
+      expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), file)).toBe(true);
 
-    await expect(planeChoice(page)).toBeVisible();
-    await planeChoice(page).getByRole('button', { name: 'XZ' }).click();
-    const inXZ = await solve(page);
-    expect(inXZ.ok).toBe(false);
-    expect(inXZ.error).toContain('acts outside the XZ plane (Fz)');
-    expect(await page.evaluate(() => window.__stabileo.hasAnalysisResults())).toBe(false);
-    await expect(planeChoice(page), 'the choice is offered again').toBeVisible();
-    expect((await saved(page)).snapshot.loads.find((l) => l.type === 'nodal')!.data.fz, 'the load stays as entered').toBe(-5);
+      await expect(planeChoice(page)).toBeVisible();
+      expect((await solve(page)).ok, 'nothing is solved before the plane is chosen').toBe(false);
+      await planeChoice(page).getByRole('button', { name: plane, exact: true }).click();
+      expect((await solve(page)).ok).toBe(true);
+      expect(await reaction(page)).toBeCloseTo(11, 6);
+      expect(await moment(page)).toBeCloseTo(24, 3);
+      await expect(planeChoice(page)).toHaveCount(0);
+      expect((await saved(page)).snapshot.loads.find((l) => l.type === 'nodal')!.data.fz, 'the load stays as entered').toBe(-5);
+    });
+  }
 
-    await planeChoice(page).getByRole('button', { name: 'XY' }).click();
-    expect((await solve(page)).ok).toBe(true);
-    expect(await reaction(page)).toBeCloseTo(11, 6);
-    expect(await moment(page)).toBeCloseTo(24, 3);
-    await expect(planeChoice(page)).toHaveCount(0);
-  });
 });
