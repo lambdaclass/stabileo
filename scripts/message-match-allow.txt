@@ -215,6 +215,7 @@ scripts/replay-findings.py: artifact.startswith("oom-") and "tmin" not in reduct
 scripts/replay-findings.py: path = ARTIFACT_PATH_RE.fullmatch(record["path"])
 
 ## Reads the keywords of another program's file format (SAP2000, ETABS and SAF table names, shapes, case and load types), not message text: these words are the format, and an unknown one is reported as a finding.
+web/src/lib/mcp/other-programs.ts: ['ifc', /^\s*ISO-10303-21/],
 web/src/lib/interop/csi/assemble.ts: for (const [name, rs] of t) if (rs.length && NOT_READ.test(name)) f.on('skipped', code('tableNotRead'), 'row', name, { table: name, count: rs.length });
 web/src/lib/interop/csi/assemble.ts: if (!/linear add/i.test(type)) { f.on('skipped', code('comboKind'), 'load', name, { name, kind: type }); return null; }
 web/src/lib/interop/csi/assemble.ts: if (/cold formed c|cold formed channel/.test(shape)) {
