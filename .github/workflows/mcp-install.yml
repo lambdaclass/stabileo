@@ -59,7 +59,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/opensees" && "$RUNNER_TEMP/opensees/bin/pip" install --quiet openseespy==3.8.0.0
           sudo apt-get install -y --no-install-recommends libblas3 liblapack3 libgfortran5 >/dev/null
-          STABILEO_OPENSEES_PYTHON="$RUNNER_TEMP/opensees/bin/python" nix develop --command bash -c "cd web && npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/other-programs.test.ts"
+          STABILEO_OPENSEES_PYTHON="$RUNNER_TEMP/opensees/bin/python" nix develop --command bash -c "cd web && npx vitest run --config vitest.opensees.config.ts"
       - name: The candidate verifier refuses every inconsistent folder
         run: nix develop --command node --test --test-reporter=spec web/mcp/verify.test.mjs
       - name: Build, package and stage the candidates

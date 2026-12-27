@@ -1,68 +1,17 @@
 /** Models of other programs in and out, judged by their results: a file that opens and solves another structure is worse than one refused. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { session, STEEL } from './helpers';
+import { session } from './helpers';
+import { built, WEIGHED } from './portal';
 import { caseInput } from '../case-input';
 
 const FIXTURES = join(import.meta.dirname, '../../../../../connect/fixtures');
-const WEIGHED = `STAAD SPACE
-UNIT METER KN
-JOINT COORDINATES
-1 0 0 0; 2 0 4 0; 3 6 4 0; 4 6 0 0
-MEMBER INCIDENCES
-1 1 2; 2 2 3; 3 4 3
-DEFINE MATERIAL START
-ISOTROPIC STEEL
-E 2.05e+08
-POISSON 0.3
-DENSITY 76.8195
-END DEFINE MATERIAL
-MEMBER PROPERTY AMERICAN
-1 TO 3 PRIS YD 0.3 ZD 0.3
-CONSTANTS
-MATERIAL STEEL ALL
-MEMBER RELEASE
-2 BOTH MX MY MZ
-SUPPORTS
-1 4 FIXED
-LOAD 1 LOADTYPE Dead TITLE DEAD
-SELFWEIGHT Y -1
-LOAD 2 LOADTYPE Live TITLE LIVE
-MEMBER LOAD
-2 UNI GY -5
-PERFORM ANALYSIS
-FINISH
-`;
 let root: string;
 beforeEach(() => { root = realpathSync(mkdtempSync(join(tmpdir(), 'mcp-interop-'))); process.env.STABILEO_MCP_DIR = root; });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); delete process.env.STABILEO_MCP_DIR; });
 
-const frame = {
-  name: 'Portal',
-  nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 0, y: 0, z: 4 }, { id: 3, x: 6, y: 0, z: 4 }, { id: 4, x: 6, y: 0, z: 0 }, { id: 5, x: 0, y: 5, z: 4 }, { id: 6, x: 0, y: 5, z: 0 }],
-  materials: [STEEL],
-  sections: [{ id: 1, name: 'HEB 200' }, { id: 2, name: 'IPE 300' }],
-  elements: [
-    { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }, { id: 2, type: 'frame', nodeI: 2, nodeJ: 3, materialId: 1, sectionId: 2, end_j: 'pinned' },
-    { id: 3, type: 'frame', nodeI: 4, nodeJ: 3, materialId: 1, sectionId: 1 }, { id: 4, type: 'frame', nodeI: 2, nodeJ: 5, materialId: 1, sectionId: 2 },
-    { id: 5, type: 'frame', nodeI: 6, nodeJ: 5, materialId: 1, sectionId: 1, roll_deg: 90 },
-  ],
-  supports: [{ nodeId: 1, type: 'fixed3d' }, { nodeId: 4, type: 'fixed3d' }, { nodeId: 6, type: 'fixed3d' }],
-  load_cases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Live', type: 'L' }, { id: 3, name: 'Wind', type: 'W' }],
-  combinations: [{ name: 'ULS', factors: { 1: 1.2, 2: 1.6, 3: 0.5 } }],
-};
-const loads = {
-  add_member_loads: [{ members: [2], qz: -12, case: 2 }, { members: [4], qz: -8, case: 2 }, { members: [1], qx: 3, case: 3, frame: 'global' }],
-  add_nodal_loads: [{ node: 3, fy: 9, mz: 4, case: 3 }],
-};
-
-async function built(s: ReturnType<typeof session>) {
-  await s.call('create_model', frame);
-  await s.call('edit_model', loads);
-}
 const numbers = (r: any) => [...r.cases, ...r.combinations].map((c: any) => ({ name: c.name, sum: c.reactions_sum_kN, moved: c.largest_displacement?.total_mm }));
 
 describe('a model written for another program and read back gives the same results', () => {
@@ -158,53 +107,6 @@ describe('compare_results', () => {
 });
 
 describe('the OpenSees script', () => {
-  const python = process.env.STABILEO_OPENSEES_PYTHON;
-  const solveThere = (file: string) => JSON.parse(execFileSync(python!, [join(root, file)], { encoding: 'utf8' }).replace(/^}\n[^]*$/m, '}'));
-
-  it.runIf(python)('agrees with Stabileo on releases, partial and point loads, temperature, springs, a turned column and a truss', async () => {
-    const s = session();
-    await built(s);
-    await s.call('edit_model', {
-      add_nodes: [{ x: 6, y: 5, z: 4 }],
-      add_members: [{ node_i: 3, node_j: 7, section: 'IPE 300' }, { node_i: 5, node_j: 7, section: 'IPE 300' }, { node_i: 4, node_j: 2, section: 'L 30x30x3', type: 'truss' }],
-      set_releases: [{ members: [6], start: 'pinned', end: 'pinned' }],
-      set_supports: [{ node: 4, type: 'custom3d', dofRestraints: { tx: true, ty: true, tz: false, rx: false, ry: false, rz: true }, kz: 20000 }, { node: 7, type: 'custom3d', dofRestraints: { tx: false, ty: false, tz: true, rx: false, ry: false, rz: false } }],
-      add_member_loads: [{ members: [2], qz: -4, qz_end: -15, from_m: 1, to_m: 4.5, case: 1 }, { members: [6], qz: -5, case: 1 }],
-      add_member_point_loads: [{ members: [2], at_m: 4.1, fz: -30, case: 2 }, { members: [6], at_ratio: 0.3, fz: -11, case: 2 }],
-      add_thermal_loads: [{ members: [2, 7], dt_c: 30, dt_gradient_c: 12, case: 3 }],
-    });
-    await s.call('export_model', { format: 'opensees', file: 'p.py' });
-    const r = solveThere('p.py');
-    expect(Object.keys(r.load_cases)).toEqual(['Dead', 'Live', 'Wind']);
-    expect(r.load_cases.Dead.forces.largest_kN).toBeGreaterThan(10);
-    expect(r.largest_relative_difference, JSON.stringify(r)).toBeLessThan(1e-5);
-  }, 60_000);
-
-  it.runIf(python)('agrees on a pin-jointed truss', async () => {
-    const s = session();
-    await s.call('generate_structure', { kind: 'truss', params: { kind: 'parallelChord', spanM: 18, depthM: 2, riseM: 0, panelsPerHalf: 3, webPattern: 'pratt', chordContinuity: 'truss', webContinuity: 'truss' } });
-    await s.call('export_model', { format: 'opensees', file: 't.py' });
-    expect(solveThere('t.py').largest_relative_difference).toBeLessThan(1e-5);
-  }, 60_000);
-
-  it.runIf(python)('agrees on loads a hair apart, a torsion released at both ends and a self-weight rule of its own', async () => {
-    const s = session();
-    writeFileSync(join(root, 'w.std'), WEIGHED);
-    await s.call('import_model', { file: 'w.std', accept_simplifications: true });
-    await s.call('edit_model', { add_member_point_loads: [{ members: [2], at_m: 2.5, fz: -20, case: 2 }, { members: [2], at_m: 2.50001, fz: -20, case: 2 }] });
-    await s.call('export_model', { format: 'opensees', file: 'w.py' });
-    expect(solveThere('w.py').largest_relative_difference).toBeLessThan(1e-6);
-  }, 60_000);
-
-  it.runIf(python)('says so when Stabileo has a reaction where OpenSees has none', async () => {
-    const s = session();
-    await built(s);
-    await s.call('export_model', { format: 'opensees', file: 'q.py' });
-    const check = "import importlib.util as u,sys;p=u.spec_from_file_location('q',sys.argv[1]);m=u.module_from_spec(p);p.loader.exec_module(m);"
-      + "z={'displacements':{1:[0]*6},'reactions':{1:[0]*6}};o={'displacements':{'1':[0]*6},'reactions':{'1':[0,0,5,0,0,0]}};d=m.difference(o,z);print(d['forces']['relative'],d['moments']['relative'])";
-    expect(execFileSync(python!, ['-c', check, join(root, 'q.py')], { encoding: 'utf8' }).trim()).toBe('1.0 0.0');
-  }, 60_000);
-
   it('puts the self-weight of a file that states it in its own case and in no other', async () => {
     const s = session();
     writeFileSync(join(root, 'w.std'), WEIGHED);
