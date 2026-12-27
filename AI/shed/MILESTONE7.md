@@ -262,7 +262,13 @@ scores, chosen strategies, lineages, per-load risk, unique proposals and
 finalists, then recomputes the comparison. Focused tests include planar
 agreement with the earlier solver on 135 designs, signed spatial loads,
 mutation, budget isolation, audit coverage, evidence tampering and the
-example above. Shed discovery passed 76 tests with 12 optional skips and
+example above. After independent review all 12 focused tests passed
+on Slurm, including the complete portfolio replay and a check of every
+pruning table count against the saved evidence. The reviewed correction
+changes the shifted uniform tree proof count to 25. The primary physics
+result and strategy scores are unchanged.
+
+Shed discovery passed 76 tests with 12 optional skips and
 arena discovery passed 45 with 4 skips. Four live shed scripts passed all
 15 checks, including tests also counted in discovery.
 
@@ -287,7 +293,9 @@ inputs or an unavailable binary, all before the affected assertions.
 | Shortlist replay | `pairs/ranking.json`, `frames.jsonl` and ranker weights |
 
 The solver-dependent planner batch test passed after building the Rust
-example and setting `SOLVER` to its Cargo artifact. The sizing and world checks use standalone scripts instead of unittest discovery. The sizing algebra checks and
+example and setting `SOLVER` to its Cargo artifact. The sizing and world
+checks use standalone scripts instead of unittest discovery. The sizing
+algebra checks and
 three offline world checks passed. Generating only the 256 development
 cases with `proposal_data.py --group dev` supplied
 `sizing/proposal/dev.json` and its matching `dev.npz`. The proposal
