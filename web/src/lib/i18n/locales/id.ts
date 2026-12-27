@@ -848,7 +848,7 @@ const id: Translations = {
   'landing.themeToDark': "Beralih ke mode gelap",
   'landing.navGithubRepo': "Repositori GitHub",
   "landing.navGithubStar": "Beri bintang Stabileo di GitHub",
-  "community.afterSolve": "Analisis pertama Anda selesai. Stabileo bersifat open source: beri bintang di GitHub atau bergabung di Discord.",
+  "community.afterSolve": "Analisis Anda selesai. Stabileo bersifat open source: beri bintang di GitHub atau bergabung di Discord.",
   "community.starOnGithub": "Bintang di GitHub",
   'landing.navOpenEditor': "Buka editor",
   'landing.openingEditor': 'Membuka editor…',

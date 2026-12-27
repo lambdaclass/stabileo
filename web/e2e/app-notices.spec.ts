@@ -61,7 +61,20 @@ for (const [where, viewport] of [['desktop', { width: 1440, height: 900 }], ['ph
       await page.getByTestId('results-disclaimer-ok').click();
       await expect(current(page)).toHaveAttribute('data-notice', 'usage');
       await page.getByTestId('usage-notice-decline').click();
+      await expect(current(page)).toHaveAttribute('data-notice', 'community');
+      await tidy(page);
+      await expect(page.getByTestId('toast-github-star')).toHaveAttribute('href', 'https://github.com/lambdaclass/stabileo');
+      await expect(page.getByTestId('toast-discord')).toHaveAttribute('href', 'https://discord.gg/Q53rp7FKXA');
+      await page.screenshot({ path: test.info().outputPath('community.png') });
+      await page.getByTestId('community-invite-close').click();
       await expect(current(page)).toHaveCount(0);
+
+      await page.evaluate(() => window.__stabileoActions.solve());
+      await page.reload();
+      await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady());
+      await page.evaluate(() => window.__stabileoActions.solve());
+      await page.waitForTimeout(4000);
+      await expect(page.getByTestId('community-invite'), 'once per browser').toHaveCount(0);
     });
 
     test('@smoke someone who was here before an update reads it in a short card, the rest behind its mark', async ({ page }) => {
@@ -97,6 +110,29 @@ for (const [where, viewport] of [['desktop', { width: 1440, height: 900 }], ['ph
     });
   });
 }
+
+const ANSWERED = { 'stabileo-usage-consent': JSON.stringify({ choice: 'denied' }) };
+const seen = (page: Page) => page.evaluate(() => localStorage.getItem('stb_community_invite'));
+
+if (BUILD_FEATURES.accounts) test('@smoke the invitation waits for an analysis the person asked for, and leaves on its own', async ({ page }) => {
+  await open(page, ANSWERED);
+  await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('results-disclaimer-ok').click();
+  await expect(page.getByTestId('community-invite')).toBeVisible();
+  await page.evaluate(() => localStorage.removeItem('stb_community_invite'));
+  await expect(page.getByTestId('community-invite')).toHaveCount(0, { timeout: 12_000 });
+
+  await page.reload();
+  await page.waitForFunction(() => window.__stabileo?.solverReady() && window.__stabileo.viewportPick().hasResults, null, { timeout: 45_000 });
+  await page.waitForTimeout(4000);
+  await expect(page.getByTestId('community-invite'), 'restoring a solved tab is not an analysis of theirs').toHaveCount(0);
+  expect(await seen(page)).toBeNull();
+
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await expect(page.getByTestId('community-invite')).toBeVisible();
+  expect(await seen(page)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
 
 test('@smoke a panel under audit says so in one folded line that opens and closes', async ({ pro: page }) => {
   await loadModel(page, 'rc-design-qa-8');

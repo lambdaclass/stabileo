@@ -1,4 +1,5 @@
 import { i18n } from '../i18n';
+import { communityInvite } from '../community/invite.svelte';
 import { shouldShowDisclaimer, acknowledgeDisclaimer } from '../legal/disclaimer';
 import { markVideosOffered, publishedVideos, videosOffered } from '../pro/videos';
 import { dismissWhatsNew, isFirstVisit, shouldShowWhatsNew } from '../release/whats-new';
@@ -36,6 +37,7 @@ export const appNotices = {
       restore,
       whatsNew: !quiet && !exam && whatsNew,
       usage: accounts && !automated && !usageConsent.decided && authStore.usageTelemetryEnabled,
+      community: accounts && !exam && !uiStore.viewerMode && communityInvite.waiting,
       videos: !quiet && videos && uiStore.appMode === 'pro' && !uiStore.viewerMode && !!publishedVideos(i18n.locale)[0],
     }, crowded || adConsent.asking);
   },

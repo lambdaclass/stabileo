@@ -848,7 +848,7 @@ const ja: Translations = {
   'landing.themeToDark': "ダークモードに切り替える",
   'landing.navGithubRepo': "GitHub リポジトリ",
   "landing.navGithubStar": "GitHub で Stabileo にスターを付ける",
-  "community.afterSolve": "最初の解析が完了しました。Stabileo はオープンソースです。GitHub でスターを付けるか、Discord に参加してください。",
+  "community.afterSolve": "解析が完了しました。Stabileo はオープンソースです。GitHub でスターを付けるか、Discord に参加してください。",
   "community.starOnGithub": "GitHub でスター",
   'landing.navOpenEditor': "エディタを開く",
   'landing.openingEditor': 'エディターを開いています…',

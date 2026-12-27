@@ -459,7 +459,7 @@ const fr: Translations = {
   'landing.themeToDark': 'Passer en mode sombre',
   'landing.navGithubRepo': 'Dépôt GitHub',
   "landing.navGithubStar": "Mettre une étoile à Stabileo sur GitHub",
-  "community.afterSolve": "Votre premier calcul est prêt. Stabileo est open source : mettez-lui une étoile sur GitHub ou rejoignez-nous sur Discord.",
+  "community.afterSolve": "Votre calcul est prêt. Stabileo est open source : mettez-lui une étoile sur GitHub ou rejoignez-nous sur Discord.",
   "community.starOnGithub": "Étoile sur GitHub",
   'landing.navOpenEditor': 'Ouvrir l\'éditeur',
   'landing.openingEditor': 'Ouverture de l’éditeur…',

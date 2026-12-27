@@ -58,6 +58,33 @@ defmodule StabileoMarketing.SignupSourcesTest do
     end
   end
 
+  describe "whatever a browser sends" do
+    @keys ~w(utm_source utm_medium utm_campaign utm_term utm_content network referrer trigger landing_page
+             gclid gbraid wbraid fbclid ttclid twclid)
+    @odd [
+      nil, "", " ", ".", "..", "a..b", ".com", "github", "github.com.", "xn--80ak6aa92e.com", "[::1]", "192.0.2.1",
+      "GITHUB.COM", "İ.com", "ß", "日本語", "\0", "\n", "%", "100%_", "'; --", "<b>", "null", "undefined", "paid", "CPC", "ig", "x",
+      "google", "youtube", "tiktok", "g", "news.ycombinator.com", String.duplicate("a", 5000), String.duplicate("é.", 400),
+      <<255>>, <<240, 159>>, 0, -1, 1.5, true, [], ["a"], %{}, %{"a" => 1}
+    ]
+    @channels ~w(google meta tiktok x social search email referral other direct)
+
+    test "every pair of odd values gets one of the known channels" do
+      for {key, other} <- Enum.zip(@keys, tl(@keys) ++ [hd(@keys)]), value <- @odd, with_value <- @odd do
+        assert %{channel: channel, paid: paid, placement: placement} = classify(%{key => value, other => with_value})
+        assert channel in @channels
+        assert paid in [true, false, nil]
+        assert is_nil(placement) or is_binary(placement)
+      end
+    end
+
+    test "every odd referrer keeps its place under each medium and source" do
+      for referrer <- @odd, medium <- @odd, source <- [nil, "ig", "google", "x", "tiktok", "newsletter"] do
+        assert classify(%{"referrer" => referrer, "utm_medium" => medium, "utm_source" => source}).channel in @channels
+      end
+    end
+  end
+
   describe "record/2" do
     test "keeps the tags, the trigger and the first visit, cut and cleaned" do
       account = Factory.insert(:account)

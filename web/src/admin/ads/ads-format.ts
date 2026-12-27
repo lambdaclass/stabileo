@@ -69,9 +69,9 @@ const KNOWN_CAMPAIGNS: Record<string, string> = {
 
 /** Meta appends `[gos:…]` to the campaigns its assistant builds; it says nothing to a reader. */
 export function campaignLabel(channel: string, campaign: string): string {
-  const known = KNOWN_CAMPAIGNS[`${channel}:${campaign.trim().toLowerCase()}`];
-  if (known) return known;
-  return campaign.replace(/\s*\[gos:[^\]]*\]\s*$/, '').replace(/\s{2,}/g, ' ').trim() || campaign;
+  const spaced = campaign.replace(/\s+/g, ' ').trim();
+  const named = spaced.replace(/(\s*\[gos:[^\]]*\])+$/, '') || spaced;
+  return KNOWN_CAMPAIGNS[`${channel}:${named.toLowerCase()}`] ?? (named || '—');
 }
 
 export function countryLabel(code: string): string {

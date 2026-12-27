@@ -1,11 +1,11 @@
 import { untrack } from 'svelte';
 import { uiStore, resultsStore, modelStore } from '../store';
-import { i18n, t } from '../i18n';
+import { i18n } from '../i18n';
 import { authStore } from '../store/auth.svelte';
 import { setUsageContext, trackUsage, installUsageLifecycle } from './usage';
 import { solveSignal } from './solve-signal.svelte';
 import { analysisFinished, watchActivity } from '../tracking/activity.svelte';
-import { inviteToCommunity, INVITE_ACTION } from '../community/invite';
+import { communityInvite } from '../community/invite.svelte';
 
 export function appModeLabel(): string {
   const m = uiStore.appMode;
@@ -23,7 +23,7 @@ export function sizeBucket(n: number): string {
 export function noteSolve(ok: boolean, startedAt: number): void {
   if (!__PUBLIC_FEATURES__.accounts) return;
   solveSignal.bump(ok);
-  if (analysisFinished(ok)) inviteToCommunity(() => uiStore.toast(t('community.afterSolve'), 'info', INVITE_ACTION));
+  if (analysisFinished(ok, Date.now() - (performance.now() - startedAt))) communityInvite.offer();
   trackUsage('solve', {
     outcome: ok ? 'ok' : 'error',
     ms: Math.round(performance.now() - startedAt),

@@ -464,7 +464,7 @@ const hu: Translations = {
   "landing.themeToDark": "Váltás sötét módra",
   "landing.navGithubRepo": "GitHub-tároló",
   "landing.navGithubStar": "Csillag a Stabileónak a GitHubon",
-  "community.afterSolve": "Kész az első számításod. A Stabileo nyílt forráskódú: adj neki csillagot a GitHubon, vagy csatlakozz a Discordhoz.",
+  "community.afterSolve": "Kész a számításod. A Stabileo nyílt forráskódú: adj neki csillagot a GitHubon, vagy csatlakozz a Discordhoz.",
   "community.starOnGithub": "Csillag a GitHubon",
   "landing.navOpenEditor": "Szerkesztő megnyitása",
   "landing.openingEditor": "A szerkesztő megnyitása…",

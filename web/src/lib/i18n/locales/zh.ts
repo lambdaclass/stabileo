@@ -1123,7 +1123,7 @@ const zh: Translations = {
   "landing.themeToDark": "切换到深色模式",
   "landing.navGithubRepo": "GitHub 仓库",
   "landing.navGithubStar": "在 GitHub 上为 Stabileo 加星",
-  "community.afterSolve": "你的第一次分析已完成。Stabileo 是开源的：在 GitHub 上为它加星，或加入我们的 Discord。",
+  "community.afterSolve": "分析已完成。Stabileo 是开源的：在 GitHub 上为它加星，或加入我们的 Discord。",
   "community.starOnGithub": "GitHub 加星",
   "landing.navOpenEditor": "打开编辑器",
   "landing.openingEditor": "正在打开编辑器…",

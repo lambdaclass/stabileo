@@ -59,6 +59,45 @@ defmodule StabileoMarketing.AcquisitionTest do
     assert [%{channel: "meta", campaign: "Activation EN", accounts: 2, activated: 0}] = india.campaigns
   end
 
+  test "the accounts of the countries add up to the total, and no channel or campaign counts more than its country" do
+    codes = [nil, "", "AR", "BR", "IN", "US", "DE", "MX", "PE", "CL", "CO", "EC", "TR", "FR", "IT"]
+    channels = ~w(meta x google social search email referral direct tiktok)
+    campaigns = [nil, "x-en", "Activation EN", "Activation ES", "L1", "L2", "L3", "L4"]
+    :rand.seed(:exsss, {3, 0, 88})
+
+    for _ <- 1..400 do
+      account = signed_up(%{channel: Enum.random(channels), paid: Enum.random([true, false, nil]), utm_campaign: Enum.random(campaigns)})
+      account |> Ecto.Changeset.change(country: Enum.random(codes), signup_ip: "192.0.2.1") |> Repo.update!()
+
+      if :rand.uniform(3) == 1,
+        do:
+          Repo.insert!(%AccountMilestone{
+            account_id: account.id,
+            kind: "activation",
+            occurred_at: DateTime.utc_now() |> DateTime.truncate(:second)
+          })
+    end
+
+    today = Days.today()
+    report = Acquisition.report(Date.range(Date.add(today, -6), today), today)
+
+    assert length(report.countries) in 10..20
+    assert Enum.sum_by(report.countries, & &1.accounts) == report.totals.accounts
+    assert Enum.sum_by(report.countries, & &1.activated) == report.totals.activated
+    assert report.totals.activated > 0
+    assert List.last(report.countries).country == "unknown"
+
+    for country <- report.countries do
+      assert country.activated <= country.accounts
+
+      for tallies <- [country.channels, country.campaigns] do
+        assert length(tallies) <= 5
+        assert Enum.sum_by(tallies, & &1.accounts) <= country.accounts
+        assert Enum.all?(tallies, &(&1.activated <= &1.accounts and &1.accounts > 0))
+      end
+    end
+  end
+
   test "an account counts for coming back only once its seven days have all ended" do
     signed_up(%{})
     today = Days.today()

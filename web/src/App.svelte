@@ -49,8 +49,6 @@
   import { EDIT_TOOLS } from './lib/store/ui.svelte';
   import { syncModelTabWithResults } from './lib/store/view-mode';
   import { t, tp, i18n, setLocale } from './lib/i18n';
-  import { INVITE_ACTION } from './lib/community/invite';
-  import { SOCIAL_LINKS } from './lib/contact/channels';
   import { planeName } from './lib/axes/user-names';
   import { DRAW_PLANES } from './lib/geometry/plane-projection';
   import { LOCALE_NAMES } from './lib/i18n/offered';
@@ -2657,14 +2655,6 @@
             {t('view.editInTab')}
           </button>
         {/if}
-        {#if toast.actionId === INVITE_ACTION}
-          <a class="toast-action" data-testid="toast-github-star" href={SOCIAL_LINKS.find((l) => l.id === 'github')!.href} target="_blank" rel="noopener noreferrer" onclick={() => uiStore.dismissToast(toast.id)}>
-            ★ {t('community.starOnGithub')}
-          </a>
-          <a class="toast-action" data-testid="toast-discord" href={SOCIAL_LINKS.find((l) => l.id === 'discord')!.href} target="_blank" rel="noopener noreferrer" onclick={() => uiStore.dismissToast(toast.id)}>
-            Discord
-          </a>
-        {/if}
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
       </div>
     {/each}
@@ -3729,7 +3719,6 @@
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
-    text-decoration: none;
   }
   .toast-action:hover { background: var(--st-surface-3); }
 

@@ -459,7 +459,7 @@ const de: Translations = {
   'landing.themeToDark': 'Zum dunklen Design wechseln',
   'landing.navGithubRepo': 'GitHub-Repository',
   "landing.navGithubStar": "Stabileo auf GitHub einen Stern geben",
-  "community.afterSolve": "Deine erste Berechnung ist fertig. Stabileo ist Open Source: gib uns einen Stern auf GitHub oder komm in unseren Discord.",
+  "community.afterSolve": "Deine Berechnung ist fertig. Stabileo ist Open Source: gib uns einen Stern auf GitHub oder komm in unseren Discord.",
   "community.starOnGithub": "Stern auf GitHub",
   'landing.navOpenEditor': 'Editor öffnen',
   'landing.openingEditor': 'Editor wird geöffnet…',

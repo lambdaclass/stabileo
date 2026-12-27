@@ -1097,7 +1097,7 @@ const en: Record<string, string> = {
   'landing.themeToDark': 'Switch to dark mode',
   'landing.navGithubRepo': 'GitHub repository',
   "landing.navGithubStar": "Star Stabileo on GitHub",
-  "community.afterSolve": "Your first analysis is done. Stabileo is open source: star it on GitHub or join us on Discord.",
+  "community.afterSolve": "Your analysis is done. Stabileo is open source: star it on GitHub or join us on Discord.",
   "community.starOnGithub": "Star on GitHub",
   'landing.navOpenEditor': 'Open the editor',
   'landing.openingEditor': 'Opening the editor…',

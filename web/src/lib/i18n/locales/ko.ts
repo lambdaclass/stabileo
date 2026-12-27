@@ -848,7 +848,7 @@ const ko: Translations = {
   'landing.themeToDark': "다크 모드로 전환",
   'landing.navGithubRepo': "GitHub 저장소",
   "landing.navGithubStar": "GitHub에서 Stabileo에 스타 주기",
-  "community.afterSolve": "첫 번째 해석이 완료되었습니다. Stabileo는 오픈 소스입니다. GitHub에서 스타를 주거나 Discord에 참여하세요.",
+  "community.afterSolve": "해석이 완료되었습니다. Stabileo는 오픈 소스입니다. GitHub에서 스타를 주거나 Discord에 참여하세요.",
   "community.starOnGithub": "GitHub 스타",
   'landing.navOpenEditor': "편집기 열기",
   'landing.openingEditor': '편집기를 여는 중…',
