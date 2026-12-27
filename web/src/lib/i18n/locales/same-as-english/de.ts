@@ -763,4 +763,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.pk.wind.preview',
   'loads.pk.seismic.systemY',
   'loads.pk.seismic.derivation.period',
+  'autoLoad.familyName.chile',
+  'loads.cl.wind.title',
+  'loads.cl.seismic.region',
+  'loads.cl.seismic.zone',
+  'loads.cl.seismic.systemLabel',
+  'loads.cl.seismic.systemY',
+  'loads.cl.seismic.derivation.shear',
 ];
