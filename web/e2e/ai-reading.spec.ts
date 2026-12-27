@@ -87,6 +87,30 @@ test.describe('@smoke What the assistant reads and is told', () => {
     expect(await page.evaluate(() => window.__stabileo.nodeCount())).toBe(0);
   });
 
+  test('Escape after pressing on the canvas is the canvas\'s: the request goes on', async ({ page }) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    let requests = 0;
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+      requests++;
+      await held;
+      await route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'text/event-stream' }, body: BEAM }).catch(() => {});
+    });
+    await openAi(page);
+    const input = page.locator('.chat-input');
+    await input.fill('A 6 m beam with 10 kN/m');
+    await input.press('Enter');
+    await expect.poll(() => requests, { timeout: 15_000 }).toBe(1);
+
+    const canvas = (await page.locator('canvas').first().boundingBox())!;
+    await page.mouse.click(canvas.x + canvas.width * 0.3, canvas.y + canvas.height * 0.5);
+    await page.keyboard.press('Escape');
+    release();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByTestId('ai-status').filter({ hasText: /cancel/i })).toHaveCount(0);
+  });
+
   test('the chat is a log a screen reader follows', async ({ page }) => {
     await answerWith(page, [words('Hello.')]);
     await openAi(page);

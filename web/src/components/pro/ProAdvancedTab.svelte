@@ -476,8 +476,10 @@
   /** How many frequencies it sweeps when it says none: the panel's own are for a person who watches it run. */
   const ASKED_HARMONIC_POINTS = 40;
   let harmAbort: AbortController | null = null;
+  let harmAskedPoints: number | null = null;
 
-  async function handleHarmonic(limitMs?: number) {
+  async function handleHarmonic(limitMs?: number, points = harmNPoints) {
+    const stop = (harmAbort = new AbortController());
     harmError = null;
     harmResult = null;
     if (advancedResults.harmonic) { const { harmonic: _gone, ...rest } = advancedResults; advancedResults = rest; }
@@ -489,8 +491,8 @@
       const dyn = buildDynamicInput();
       const input = dyn.input;
       const densities = densityRecord(dyn.densities);
-      const span = harmNPoints > 1 ? (harmFMax - harmFMin) / (harmNPoints - 1) : 0;
-      const frequencies = Array.from({ length: Math.max(1, harmNPoints) }, (_, i) => harmFMin + i * span);
+      const span = points > 1 ? (harmFMax - harmFMin) / (points - 1) : 0;
+      const frequencies = Array.from({ length: Math.max(1, points) }, (_, i) => harmFMin + i * span);
       const responseNodeId = harmNodeId ?? defaultFreeNode();
       if (responseNodeId == null) throw new Error(t('advanced.emptyModel'));
       const t0 = performance.now();
@@ -501,8 +503,8 @@
         dampingRatio: damping,
         responseNodeId,
         responseDof: direction.toLowerCase(),
-      }, undefined, { signal: (harmAbort = new AbortController()).signal, ...(limitMs === undefined ? {} : { limitMs }) }), dyn.sub);
-      if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
+      }, undefined, { signal: stop.signal, ...(limitMs === undefined ? {} : { limitMs }) }), dyn.sub);
+      if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); return; }
       harmonicElapsed = performance.now() - t0;
       harmResult = res;
       if (!knownIssueResultDisposition(res).refused) {
@@ -516,9 +518,10 @@
         : e?.name === 'SolveStoppedError' ? (e.why === 'limit' ? tp('adv.harmonicLimit', { s: Math.round(e.afterMs / 1000) }) : t('adv.harmonicCancelled'))
         : e?.name === 'HarmonicNeedsWorkerError' ? t('adv.harmonicNeedsWorker')
         : tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
+    } finally {
+      if (harmAbort === stop) harmAbort = null;
+      harmRunning = false;
     }
-    harmAbort = null;
-    harmRunning = false;
   }
 
   let soMethod = $state<'pdelta' | 'corotational'>('pdelta');
@@ -758,8 +761,8 @@
       offered('harmonic', (s) => {
         harmNodeId = given(s, 'node', harmNodeId); harmDir = given(s, 'direction', harmDir); harmDamping = given(s, 'damping', harmDamping);
         harmFMin = given(s, 'fromHz', harmFMin); harmFMax = given(s, 'toHz', harmFMax);
-        harmNPoints = given(s, 'points', Math.min(harmNPoints, ASKED_HARMONIC_POINTS));
-      }, () => handleHarmonic(ASKED_HARMONIC_LIMIT_MS), () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
+        harmAskedPoints = given(s, 'points', Math.min(harmNPoints, ASKED_HARMONIC_POINTS));
+      }, () => handleHarmonic(ASKED_HARMONIC_LIMIT_MS, harmAskedPoints ?? harmNPoints), () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
       offered('influenceLines', (s) => {
         ilResponse = given(s, 'response', ilResponse); ilElementId = given(s, 'member', ilElementId); ilNodeId = given(s, 'node', ilNodeId); ilPosition = given(s, 'position', ilPosition);
       }, () => {

@@ -301,6 +301,15 @@ async function ensurePool(): Promise<void> {
 type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob | 'steel-search';
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
+  return postJob(type, input, target, extra).catch(async (err) => {
+    // Ending a sweep ends its worker, and with it whatever else waited there: that runs again on another.
+    if (!(err instanceof SolveStoppedError) || type === 'harmonic3d') throw err;
+    await ensurePool();
+    return postJob(type, input, undefined, extra);
+  });
+}
+
+function postJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
   const msgId = nextId++;
   return new Promise((resolve, reject) => {
@@ -363,23 +372,36 @@ export class SolveStoppedError extends Error {
 
 export interface SolveStop { signal?: AbortSignal; limitMs?: number }
 
+const QUEUE_POLL_MS = 50;
+
 /**
  * @throws PoolUnavailableError when Workers are unavailable.
  * @throws SolveStoppedError when `stop` ends it: its worker is ended with it, which is what frees
- * the processor, and the pool goes on with one worker fewer until it is built again.
+ * the processor, and the pool goes on with one worker fewer until it is built again. Any other job
+ * that waited on that worker runs again on another (`runJob`). The limit counts from when the
+ * sweep has its worker to itself, not from when it was asked.
  */
 export async function harmonic3DInWorker(json: string, stop: SolveStop = {}): Promise<any> {
   await ensurePool();
   if (stop.signal?.aborted) throw new SolveStoppedError('cancelled', 0);
   const pw = defaultWorker();
-  const started = Date.now();
+  let started = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const end = (why: 'cancelled' | 'limit') => retireWorker(pw, new SolveStoppedError(why, Date.now() - started));
   const onAbort = () => end('cancelled');
   stop.signal?.addEventListener('abort', onAbort, { once: true });
-  const timer = stop.limitMs === undefined ? undefined : setTimeout(() => end('limit'), stop.limitMs);
+  const begin = () => {
+    started = Date.now();
+    if (stop.limitMs !== undefined) timer = setTimeout(() => end('limit'), stop.limitMs);
+  };
+  const ahead = pw.pending.size;
+  const sweep = runJob('harmonic3d', json, pw);
+  const turn: ReturnType<typeof setInterval> | undefined = ahead === 0 ? undefined : setInterval(() => { if (pw.pending.size <= 1) { clearInterval(turn); begin(); } }, QUEUE_POLL_MS);
+  if (ahead === 0) begin();
   try {
-    return await runJob('harmonic3d', json, pw);
+    return await sweep;
   } finally {
+    clearInterval(turn);
     clearTimeout(timer);
     stop.signal?.removeEventListener('abort', onAbort);
   }
