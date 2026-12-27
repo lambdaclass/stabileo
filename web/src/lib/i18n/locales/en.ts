@@ -5320,7 +5320,6 @@ const en: Record<string, string> = {
   "svc.engine.inputParseError": "Parse error: {detail}",
   "svc.engine.inputLocation": "(line {line}, column {column})",
   "svc.savedPlaneRequired": "Choose a drawing plane before analyzing this saved project.",
-  "svc.planarNodalOffPlane": "Analysis refused. Nodal load {id} at node {node} acts outside the {plane} plane ({parts}), so a 2D analysis in that plane would leave it out. Choose the XY plane if the model was drawn in it, or enter that load from the 3D workspace.",
   "svc.customSupportOffPlane": "The support at node {node} is given by its own restraints, and no 2D support says what it holds in the {plane} plane. Analyze the model in 3D, or give that node a 2D support.",
   "svc.engine.invalidInputField": "Field {path} is missing or has an unsupported value.",
   "svc.engine.nonFiniteNumber": "Enter a finite number for {path} (received {value}).",

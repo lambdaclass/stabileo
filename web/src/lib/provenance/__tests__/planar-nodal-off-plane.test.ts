@@ -19,12 +19,14 @@ function cantilever(over: Partial<FeatureSnapshot> & { loads?: unknown[] }): Fea
 const told = (snapshot: FeatureSnapshot) => assessProject(snapshot, null, '2d').changes.map((change) => change.id);
 const tip = (data: Record<string, number>) => ({ type: 'nodal', data: { id: 1, nodeId: 2, ...data } });
 
-describe('who is told that a planar nodal load outside the drawing plane now refuses the solve', () => {
+describe('who is told that a planar nodal load now acts in its drawing plane', () => {
   it.each([
     ['xz', { fx: 0, fz: -5, my: 0 }],
     ['xz', { fx: 0, fz: 0, my: 4 }],
     ['xz', { fx: 0, fy: -5 }],
     ['yz', { fx: 7, fz: 0, my: 0 }],
+    ['yz', { fx: 0, fz: -5, my: 0 }],
+    ['yz', { fx: 0, fz: 0, my: 4 }],
   ] as const)('a project in %s with %j', (drawPlane2D, load) => {
     expect(told(cantilever({ drawPlane2D, loads: [tip(load)] }))).toContain(ID);
   });
@@ -35,7 +37,9 @@ describe('who is told that a planar nodal load outside the drawing plane now ref
 
   it.each([
     ['in XY, where the load acts in full', { drawPlane2D: 'xy', loads: [tip({ fx: 0, fz: -5, my: 4 })] }],
-    ['with the load in its plane', { drawPlane2D: 'xz', loads: [tip({ fx: 7, fz: 0, my: 0 })] }],
+    ['in XZ with a load across alone, which was read as it is', { drawPlane2D: 'xz', loads: [tip({ fx: 7, fz: 0, my: 0 })] }],
+    ['with a load of nothing but rounding', { drawPlane2D: 'xz', loads: [tip({ fx: 0, fz: 1e-16, my: 0 })] }],
+    ['with a load that has no forces written', { drawPlane2D: 'yz', loads: [{ type: 'nodal', data: { id: 1, nodeId: 2 } }] }],
     ['with member loads only', { drawPlane2D: 'xz', loads: [{ type: 'distributed', data: { id: 1, elementId: 1, qI: -2, qJ: -2 } }] }],
     ['with a null row among its loads', { drawPlane2D: 'xz', loads: [null] }],
     ['whose geometry settles XY', { nodes: [[1, { x: 0, y: 0 }], [2, { x: 3, y: 1 }]], loads: [tip({ fx: 0, fz: -5, my: 0 })] }],

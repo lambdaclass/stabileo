@@ -4553,7 +4553,6 @@ const ko: Translations = {
   "svc.engine.inputParseError": "입력 구문 분석 오류: {detail}",
   "svc.engine.inputLocation": "({line}행, {column}열)",
   "svc.savedPlaneRequired": "저장된 프로젝트를 해석하기 전에 도면 평면을 선택하세요.",
-  "svc.planarNodalOffPlane": "해석을 거부했습니다. 절점 {node}의 절점 하중 {id}이(가) {plane} 평면 밖으로 작용하므로({parts}) 이 평면의 2D 해석에서는 이 하중이 제외됩니다. 모델을 XY 평면에 그렸다면 XY 평면을 선택하거나, 이 하중을 3D 작업 공간에서 입력하세요.",
   "svc.customSupportOffPlane": "절점 {node}의 지점은 자체 구속으로 정의되어 있으며, {plane} 평면에서 무엇을 구속하는지 나타낼 2D 지점이 없습니다. 모델을 3D로 해석하거나 그 절점에 2D 지점을 지정하세요.",
   "svc.engine.invalidInputField": "{path} 필드가 없거나 지원되지 않는 값이 들어 있습니다.",
   "svc.engine.nonFiniteNumber": "{path}에 유한한 수를 입력하세요(받은 값: {value}).",

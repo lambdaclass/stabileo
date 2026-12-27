@@ -4451,7 +4451,6 @@ const pl: Translations = {
   'svc.engine.inputParseError': "Błąd parsowania: {detail}",
   'svc.engine.inputLocation': "(wiersz {line}, kolumna {column})",
   'svc.savedPlaneRequired': "Wybierz płaszczyznę rysowania przed obliczeniem tego zapisanego projektu.",
-  'svc.planarNodalOffPlane': "Analiza odrzucona. Obciążenie węzłowe {id} w węźle {node} działa poza płaszczyzną {plane} ({parts}), więc analiza 2D w tej płaszczyźnie by je pominęła. Wybierz płaszczyznę XY, jeśli model narysowano w niej, albo wprowadź to obciążenie w obszarze roboczym 3D.",
   'svc.customSupportOffPlane': "Podpora w węźle {node} jest zadana własnymi więzami i żadna podpora 2D nie opisuje tego, co utrzymuje w płaszczyźnie {plane}. Przeanalizuj model w 3D albo nadaj temu węzłowi podporę 2D.",
   'svc.engine.invalidInputField': "Pole {path} nie istnieje lub ma nieobsługiwaną wartość.",
   'svc.engine.nonFiniteNumber': "Wpisz skończoną liczbę dla {path} (otrzymano {value}).",

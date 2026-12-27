@@ -51,7 +51,6 @@
   import { t, tp, i18n, setLocale } from './lib/i18n';
   import { planeName } from './lib/axes/user-names';
   import { DRAW_PLANES } from './lib/geometry/plane-projection';
-  import { planeAwaitsPerson } from './lib/store/plane-choice';
   import { LOCALE_NAMES } from './lib/i18n/offered';
   import { OFFERED_LOCALES } from './lib/i18n/store.svelte';
   import { deleteSelection } from './lib/actions/delete-selection';
@@ -2091,7 +2090,7 @@
 
   <AdoptedReinforcementNotice />
 
-  {#if !uiStore.is3DWorkspace && planeAwaitsPerson(uiStore.analysisPlane2D, modelStore.nodes.values(), modelStore.loads)}
+  {#if !uiStore.is3DWorkspace && uiStore.analysisPlane2D === undefined}
     <div class="saved-plane-choice" role="group" aria-label={t('svc.savedPlaneRequired')}>
       <span>{t('svc.savedPlaneRequired')}</span>
       {#each DRAW_PLANES as plane (plane)}
