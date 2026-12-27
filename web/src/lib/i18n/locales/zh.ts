@@ -12804,6 +12804,7 @@ const zh: Translations = {
   "ai.foot.beyond": "还会更改您未选中的内容：{what}",
   "ai.foot.onlySelection": "仅限我选中的内容",
   "ai.draft.handChangesGone": "草稿中有手动所做的更改，已随草稿一并丢弃。撤销可将其恢复。",
+  "ai.draft.leftWithAccount": "账户切换时，等待中的草稿已被放弃。",
   "ai.draft.notSaved": "AI 草稿不会写入保存的文件：请先应用以保留它。",
   "ai.menu.more": "更多选项",
   "ai.menu.new": "新对话",

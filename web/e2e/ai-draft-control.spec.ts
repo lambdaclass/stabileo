@@ -99,6 +99,16 @@ test.describe('@smoke The person decides what becomes the model', () => {
     expect(await span(page), 'the model that comes back').toBe(6);
   });
 
+  test('a draft applied is saved at once: the autosave holds it without waiting for its timer', async ({ page }) => {
+    await answerWith(page, [BEAM]);
+    await openAi(page);
+    await drafted(page, 'A simply supported 6 m beam with 10 kN/m');
+    await page.evaluate(() => window.__stabileoActions.autosaveNow());
+    expect((await page.evaluate(() => window.__stabileo.autosaveStored())).fingerprint.nodes, 'while it waits, the empty project it was asked on').toBe(0);
+    await apply(page);
+    await expect.poll(async () => (await page.evaluate(() => window.__stabileo.autosaveStored())).fingerprint.nodes, { timeout: 15_000 }).toBe(2);
+  });
+
   test('a change that reaches past the selection says so, and is asked again of the selection alone', async ({ page }) => {
     const frame = tool('create_multi_story_frame', { n_bays: 2, n_floors: 2, bay_width: 5, floor_height: 3, q_beam: -10, interpretation: 'A 2 by 2 frame.' });
     const sent = await answerWith(page, [frame, tool('change_section', { section: 'IPE 500', interpretation: 'IPE 500.' }), 'PLACEHOLDER']);
@@ -158,5 +168,25 @@ test.describe('@smoke The person decides what becomes the model', () => {
     await page.getByTestId('ai-chat-resume-here').click();
     await ask(page, 'And now?');
     await expect.poll(() => sent.at(-1)!.body.includes('ZZ-PROJECT-A'), { timeout: 15_000 }).toBe(true);
+  });
+
+  test('another model opened in the same tab is another project: the conversation had on the first one is not this one\'s', async ({ page }) => {
+    await answerWith(page, [BEAM]);
+    await openAi(page);
+    await applied(page, 'A simply supported 6 m beam with 10 kN/m ZZ-PROJECT-A');
+    await page.getByTestId('ai-menu').click();
+    await page.getByTestId('ai-new-chat').click();
+    await page.getByTestId('ai-menu').click();
+    await page.getByTestId('ai-chats').click();
+    await expect(page.getByTestId('ai-chats-here'), 'while the tab holds the project it was had on').toBeVisible();
+    await expect(page.getByTestId('ai-chat-resume')).toHaveCount(1);
+    await page.getByTestId('ai-chats-back').click();
+
+    await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+    await page.getByTestId('ai-menu').click();
+    await page.getByTestId('ai-chats').click();
+    await expect(page.getByTestId('ai-chats-elsewhere')).toBeVisible();
+    await expect(page.getByTestId('ai-chat-resume'), 'not offered as one of this project').toHaveCount(0);
+    await expect(page.getByTestId('ai-chat-other')).toHaveCount(1);
   });
 });

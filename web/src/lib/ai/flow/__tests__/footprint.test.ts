@@ -102,6 +102,17 @@ describe('what a draft changes beyond the selection it was asked with', () => {
     expect(onNode(2).loads).toBe(0);
     expect(onNode(3).loads).toBe(1);
   });
+  it('a load on a slab that was there is outside any selection of members; one on a new slab is not', () => {
+    const slab: Record<string, unknown> & { quads: unknown[] } = { ...frame(), quads: [[1, { id: 1, nodes: [1, 2, 3, 4], materialId: 1, thickness: 0.2 }]] };
+    const load = (quadId: number, q: number) => ({ type: 'surface3d', data: { id: 90 + quadId, quadId, q } });
+    const selected = { elements: [1], nodes: [] };
+    expect(beyondSelection(slab, { ...slab, loads: [...(slab.loads as unknown[]), load(1, -3)] }, selected).loads).toBe(1);
+    const loaded = { ...slab, loads: [...(slab.loads as unknown[]), load(1, -3)] };
+    expect(beyondSelection(loaded, { ...loaded, loads: [...(slab.loads as unknown[]), load(1, -5)] }, selected).loads, 'changed').toBe(1);
+    expect(beyondSelection(loaded, slab, selected).loads, 'removed').toBe(1);
+    const added = { ...slab, quads: [...slab.quads, [2, { id: 2, nodes: [1, 2, 3, 4], materialId: 1, thickness: 0.2 }]], loads: [...(slab.loads as unknown[]), load(2, -3)] };
+    expect(beyondSelection(slab, added, selected).loads).toBe(0);
+  });
 });
 
 describe('a snapshot before it goes to the canvas', () => {

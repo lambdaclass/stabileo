@@ -7,6 +7,8 @@ import { historyStore, type ModelSnapshot } from '../history.svelte';
 import { buildProjectFile, serializeProject } from '../file';
 import { pendingDrafts, storedDraftTab } from '../pending-draft';
 import { AiChatSession } from '../../ai/chat-session.svelte';
+import { beginView, markViewLanded } from '../view-base.svelte';
+import { resetSwitchBackup } from '../switch-2d';
 
 const tab = () => tabManager.activeTabId ?? '';
 
@@ -69,6 +71,31 @@ describe('what is saved while a draft waits on the canvas', () => {
     pendingDrafts.watch(tab(), () => ({ model: accepted, selfWeight: { on: false, caseId: null } }));
     expect(buildProjectFile().includeSelfWeight).toBe(false);
     expect(storedDraftTab({ id: tab(), modelSnapshot: modelStore.snapshot(), includeSelfWeight: true })).toMatchObject({ includeSelfWeight: false });
+  });
+
+  it('with a view of a space model on screen, is the whole model the view came from, as it is with no draft', () => {
+    modelStore.clear();
+    historyStore.clear();
+    uiStore.analysisMode = '3d';
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 3), c = modelStore.addNode(4, 0, 3), d = modelStore.addNode(4, 5, 3);
+    modelStore.addElement(a, b);
+    modelStore.addElement(b, c);
+    modelStore.addElement(c, d);
+    beginView();
+    modelStore.replaceModelData(new Map([...modelStore.nodes].filter(([id]) => id <= 3)), new Map([...modelStore.elements].filter(([, e]) => e.nodeI <= 3 && e.nodeJ <= 3)), new Map(modelStore.supports), [...modelStore.loads]);
+    uiStore.analysisMode = '2d';
+    markViewLanded();
+    const view = structuredClone(modelStore.snapshot());
+    expect(buildProjectFile().snapshot.nodes).toHaveLength(4);
+
+    historyStore.pushState();
+    modelStore.addNode(9, 0, 0);
+    pendingDrafts.watch(tab(), () => ({ model: view, selfWeight: null }));
+    const file = buildProjectFile();
+    expect(file.snapshot.nodes, 'the draft on the view does not make the view the project').toHaveLength(4);
+    expect(file.analysisMode).toBe('3d');
+    expect(buildProjectFile('canvas').snapshot.nodes).toHaveLength(4);
+    resetSwitchBackup();
   });
 
   it('leaves another tab as it is', () => {

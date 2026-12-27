@@ -13,7 +13,7 @@ export interface SavedMessage {
   fate?: DraftFate;
 }
 
-/** Where a conversation was had: the account (null without one) and the project, by its tab and the name it had. */
+/** Where a conversation was had: the account (null without one) and the project, by its key and the name it had. */
 export interface ChatPlace { owner: string | null; project: string; projectName: string }
 
 export interface SavedChat {
@@ -99,7 +99,7 @@ export function storeChat(c: SavedChat): Promise<void> {
     const tx = db.transaction(STORE, 'readwrite');
     const store = tx.objectStore(STORE);
     store.put(c);
-    const others = all.filter((x) => x.id !== c.id && sameOwner(x, c.owner)).sort((a, b) => b.updatedAt - a.updatedAt);
+    const others = all.filter((x) => x.id !== c.id && x.owner === c.owner).sort((a, b) => b.updatedAt - a.updatedAt);
     for (const old of others.slice(KEPT_CHATS - 1)) store.delete(old.id);
     await done(tx);
   }, undefined);
@@ -112,7 +112,7 @@ export function storedChats(owner: string | null): Promise<SavedChat[]> {
   return withDb(async (db) => (await readAll(db)).filter((c) => sameOwner(c, owner)).sort((a, b) => b.updatedAt - a.updatedAt), []);
 }
 
-/** A kept conversation is of this project when it was had in its tab; any other is taken up here only when the person says so. */
+/** A kept conversation is of this project when it was had on it; any other is taken up here only when the person says so. */
 export const ofProject = (c: SavedChat, project: string): boolean => c.project === project;
 
 export function forgetChat(id: string): Promise<void> {
