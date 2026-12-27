@@ -134,7 +134,7 @@ if (BUILD_FEATURES.accounts) test('@smoke the invitation waits for an analysis t
 
   await page.evaluate(() => window.__stabileoActions.solve());
   await expect(invite).toBeVisible();
-  expect(await seen(page)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect.poll(() => seen(page)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(invite).toHaveCount(0, { timeout: 12_000 });
 });
 
