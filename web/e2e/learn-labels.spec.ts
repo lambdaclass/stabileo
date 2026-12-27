@@ -83,6 +83,7 @@ async function walkBasic(page: Page, seen: Seen, id: LessonId) {
   if (LESSONS[id].workspace === 'space') return;
   await seen.click('rb-cmd-advanced');
   for (const tool of ['', ...(TOOLS[id] ?? [])]) {
+    await page.getByTestId('adv-launcher').waitFor();
     await seen.openAll('[data-testid^="adv-group-toggle-"][aria-expanded="false"]');
     if (!tool) continue;
     await seen.click(`adv-fn-${tool}`);

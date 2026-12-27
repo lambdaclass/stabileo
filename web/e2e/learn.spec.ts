@@ -20,12 +20,15 @@ async function open(page: Page, id: string, mode: 'basic' | 'pro') {
 }
 const openLesson = (page: Page, id: LessonId) => open(page, id, LESSONS[id].workspace === 'pro' ? 'pro' : 'basic');
 
+/** Older than the ids kept in the workbook's models. */
+const BEFORE_RECORDING = Date.UTC(2026, 11, 1);
+
 /** The structure on screen, without the project's name, the run that solved it or the random part of its ids. */
 async function structure(page: Page) {
   const saved = await page.evaluate(() => (window as unknown as Hooks).__stabileo.serializeProject());
   const { name: _, solvedWith: __, ...model } = (JSON.parse(saved) as { snapshot: Record<string, unknown> }).snapshot;
   const ids = new Map<string, string>();
-  const stamped = (id: string) => [0, 1, 2].some((at) => Math.abs(parseInt(id.slice(at, at + 8), 36) - Date.now()) < 86_400_000);
+  const stamped = (id: string) => [0, 1, 2].map((at) => parseInt(id.slice(at, at + 8), 36)).some((ms) => ms > BEFORE_RECORDING && ms < Date.now() + 86_400_000);
   const named = (id: string) => ids.get(id) ?? ids.set(id, `id-${ids.size + 1}`).get(id)!;
   return JSON.parse(JSON.stringify(model).replace(/"([a-z0-9]{8,14})"/g, (text, id: string) => (stamped(id) ? `"${named(id)}"` : text))) as Record<string, unknown>;
 }

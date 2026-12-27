@@ -10,6 +10,8 @@ import { defaultProfileSpec, emitModel } from '../../engine/generators/emit';
 import { gradeMaterial } from '../../engine/generators/grade-material';
 import { structuralGradeSource } from '../../grades/catalogue';
 import { gradeById } from '../../data/structural-grades';
+import { PROFILE_FAMILIES } from '../../data/steel-profiles';
+import { assignMemberProfile } from '../../material/assign-member-profile';
 import { checkerFor } from '../checkers';
 
 const grade = structuralGradeSource.byId('astm-a36')!;
@@ -50,5 +52,17 @@ describe('a generated structure of a catalogued steel', () => {
       expect(member.reasonKeys).toEqual(['steelSheet.reason.noCheck', 'steel.inputGap.ultimateStrength']);
       expect(member.ratio).toBeNull();
     }
+  });
+
+  it('checks a member whose steel came with its catalogue profile', { timeout: 60_000 }, () => {
+    const id = shed().columns[0]!;
+    modelStore.updateElementMaterial(id, modelStore.addMaterial({ name: 'Steel', e: 200000, nu: 0.3, rho: 78.5, fy: 250, userDefined: false }));
+    assignMemberProfile(id, PROFILE_FAMILIES.IPN.find((p) => p.name === 'IPN 300')!);
+    const material = modelStore.materials.get(modelStore.elements.get(id)!.materialId)!;
+    expect(material.fu).toBe(gradeById(material.gradeId!)!.fu);
+    expect(solveForDesign()).toBe(true);
+    const member = new Map(checkerFor('aisc360-22').check([id])).get(id)!;
+    expect(member.reasonKeys).not.toContain('steelSheet.reason.noCheck');
+    expect(member.ratio).toBeGreaterThan(0);
   });
 });
