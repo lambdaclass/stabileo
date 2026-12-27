@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../../../store/index';
 import { uiStore } from '../../../store/ui.svelte';
+import { modelStore } from '../../../store/model.svelte';
+import { benchModelFromStore } from '../model';
 import briefs from '../briefs/briefs.json';
 import { BENCH_METRIC, FAILED_CAP, PASS_MARK, physicsChecks } from '../physics';
 import { runRecorded, type RecordedRun } from '../runner';
@@ -113,6 +115,28 @@ describe('requests the bench was not designed on', () => {
   });
 });
 
+describe('the plane a run is replayed in', () => {
+  it('is the tools\' own, whatever plane the project before it was drawn in', async () => {
+    uiStore.analysisPlane2D = 'xz';
+    const r = await runRecorded(answered(beam()));
+    expect(uiStore.analysisPlane2D).toBe('xy');
+    expect(r).toMatchObject({ solved: true, pass: true });
+  });
+
+  it('a plane model drawn in XZ is read with the height it has in z', () => {
+    uiStore.analysisMode = '2d';
+    modelStore.clear();
+    uiStore.analysisPlane2D = 'xz';
+    const foot = modelStore.addNode(0, 0, 0), head = modelStore.addNode(0, 0, 3);
+    modelStore.addElement(foot, head);
+    const read = benchModelFromStore();
+    expect(read.plane).toBe(true);
+    expect(read.nodes.get(head)).toEqual({ x: 0, y: 0, z: 3 });
+    uiStore.analysisPlane2D = 'xy';
+    expect(benchModelFromStore().nodes.get(head), 'in XY its height is y').toEqual({ x: 0, y: 0, z: 0 });
+  });
+});
+
 describe('a request that lacks what a model needs', () => {
   const lacking: BenchExpect = { building: false, abstain: true };
 
@@ -120,6 +144,16 @@ describe('a request that lacks what a model needs', () => {
     const r = await runRecorded({ id: 'beam-no-span', mode: '2d', expect: lacking, calls: [{ name: 'ask_before_building', input: { interpretation: 'Which span?', questions: [{ id: 'span', question: 'Which span?', options: ['4 m', '6 m'] }] } }] });
     expect(r.errors).toEqual([]);
     expect(r).toMatchObject({ abstained: true, placed: false, pass: true });
+  });
+
+  it('passes with the question asked in words and no tool', async () => {
+    const r = await runRecorded({ id: 'beam-no-span', mode: '2d', expect: lacking, calls: [], said: '¿Qué luz tiene la viga y cuánta carga?' });
+    expect(r).toMatchObject({ abstained: true, placed: false, pass: true });
+  });
+
+  it('words that ask nothing are no question', async () => {
+    const r = await runRecorded({ id: 'beam-no-span', mode: '2d', expect: lacking, calls: [], said: 'No puedo ayudarte con eso.' });
+    expect(r).toMatchObject({ abstained: false, pass: false });
   });
 
   it('does not pass with a model made up for it', async () => {

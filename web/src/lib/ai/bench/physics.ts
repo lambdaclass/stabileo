@@ -17,7 +17,7 @@ export const FAILED_CAP = 40;
 export interface PhysicsExpect {
   /** The sum of the vertical reactions under the loads asked, kN, upward positive, self-weight apart. */
   vertical?: number;
-  /** The sum of the horizontal reactions, kN, in magnitude. */
+  /** The net horizontal reaction, kN, in magnitude: what balances the horizontal loads asked. The thrusts of a frame under gravity cancel in it, so it does not say them. */
   horizontal?: number;
   /** The largest bending moment in magnitude, kN·m. */
   maxMoment?: number;

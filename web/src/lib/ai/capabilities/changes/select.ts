@@ -3,7 +3,7 @@ import { AiActionError } from '../limits';
 import type { Json } from '../snapshot-json';
 import { columnParts } from './columns';
 import { roofParts } from './roofs';
-import { type Data, entries, fold, idOf, type LoadEntry, loadsOf, nodeMap, type P3, pointOf, SHELLS } from './snap';
+import { type Data, entries, idOf, type LoadEntry, loadsOf, nodeMap, type P3, pointOf, SHELLS, rowsNamed } from './snap';
 
 export type Range = [number, number];
 export const PARTS = ['column', 'truss', 'rafter'] as const;
@@ -64,7 +64,7 @@ export function idsNamed(rows: ReadonlyArray<readonly [number, Data]>, names: Na
   for (const n of listOf(names)) {
     const id = typeof n === 'number' ? n : /^\d+$/.test(n.trim()) ? Number(n) : undefined;
     if (id !== undefined && rows.some(([i]) => i === id)) { out.add(id); continue; }
-    for (const [i, d] of rows) if (typeof d.name === 'string' && fold(d.name) === fold(String(n))) out.add(i);
+    for (const [i] of rowsNamed(rows, String(n), ([, d]) => d.name)) out.add(i);
   }
   return out;
 }

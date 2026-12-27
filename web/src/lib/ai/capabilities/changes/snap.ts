@@ -53,6 +53,16 @@ export const nextRow = (snap: Json, key: 'loadCases' | 'combinations' | 'soils',
 export const nextShell = (snap: Json): number => after(snap, 'shells', shellIds(snap));
 export const nextLoad = (snap: Json): number => after(snap, 'loads', loadIds(snap));
 
+/** A name as it is written, without case, accents or doubled spaces. */
+export const asWritten = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase().replace(/\s+/g, ' ');
+
+/** The rows a name stands for: the ones written so, and only without any, the ones the model was shown under that name (`fold`). "Case #1" is shown as "Case 1", which may also be another row's own name. */
+export function rowsNamed<T>(rows: readonly T[], asked: string, nameOf: (row: T) => unknown): T[] {
+  const named = (as: (s: string) => string) => rows.filter((r) => { const n = nameOf(r); return typeof n === 'string' && as(n) === as(asked); });
+  const written = named(asWritten);
+  return written.length ? written : named(fold);
+}
+
 /** A name as it is compared: as the model is shown it (`promptLine`), without case or accents. */
 export const fold = (s: string): string => promptLine(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 

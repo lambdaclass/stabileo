@@ -127,12 +127,21 @@ describe('the artifact a review reads', () => {
 
 describe('from a figure back to the results it was read from', () => {
   it('shows the case again, and no longer once the model changed', async () => {
-    const { dead, live } = await beam();
+    const { dead, live, combo } = await beam();
     resultsStore.activeCaseId = live;
     const read = viewedResults()!;
     resultsStore.activeCaseId = dead;
     expect(showViewed(read)).toBe(true);
     expect(resultsStore.activeCaseId).toBe(live);
+
+    resultsStore.activeComboId = combo;
+    resultsStore.activeView = 'combo';
+    expect(viewedResults()!.kind).toBe('combination');
+    expect(showViewed(read), 'from a combination on screen').toBe(true);
+    expect(viewedResults()).toMatchObject({ kind: 'case', id: live });
+    resultsStore.activeView = 'envelope';
+    expect(showViewed(read), 'from the envelope on screen').toBe(true);
+    expect(viewedResults()).toMatchObject({ kind: 'case', id: live });
 
     modelStore.updateLoad((modelStore.loads[0]!.data as { id: number }).id, { qI: -20, qJ: -20 });
     expect(read.modelRevision).not.toBe(modelStore.modelVersion);

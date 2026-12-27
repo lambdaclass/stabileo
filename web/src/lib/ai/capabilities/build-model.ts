@@ -424,7 +424,7 @@ function runAction(action: BuildAction, current: Record<string, unknown> | undef
 const capitalize = (s: string): string => (s.length === 0 ? s : s[0].toUpperCase() + s.slice(1));
 const applied = (v?: number): v is number => v !== undefined && v !== 0;
 /** A number of a summary, with the decimal mark of the language it is read in. */
-const shown = (v: number): string => v.toLocaleString(i18n.locale, { maximumFractionDigits: 4, useGrouping: false });
+const shown = (v: number): string => v.toLocaleString(i18n.locale, { ...(v !== 0 && Math.abs(v) < 1e-4 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 4 }), useGrouping: false });
 const withLoad = (text: string, q?: number, p?: number): string =>
   [text, ...(applied(q) ? [`q = ${shown(q)} kN/m`] : []), ...(applied(p) ? [`P = ${shown(p)} kN`] : [])].join(', ');
 

@@ -478,11 +478,13 @@
     box.addEventListener('wheel', heldByHand, { passive: true });
     box.addEventListener('touchmove', heldByHand, { passive: true });
     window.addEventListener('keydown', stopOnEscape);
+    window.addEventListener('pointerdown', pressed, true);
     return () => {
       box.removeEventListener('scroll', readPlace);
       box.removeEventListener('wheel', heldByHand);
       box.removeEventListener('touchmove', heldByHand);
       window.removeEventListener('keydown', stopOnEscape);
+      window.removeEventListener('pointerdown', pressed, true);
     };
   });
   function toEnd() {
@@ -583,6 +585,7 @@
     chat.messages.push({ role: 'ai', text: t('ai.building'), isBuilding: true });
     scrollChatToBottom();
     chat.buildLoading = true;
+    escapeStops = true;
     startStream();
     const ac = new AbortController();
     chat.abortController = ac;
@@ -1239,12 +1242,19 @@
     void handleBuildSend({ text: what.text, images: tray.take(), ...(what.intent ? { intent: what.intent } : {}) });
   }
 
+  // Sending leaves the focus on the page, and Escape there still stops what was sent, until the person presses on something outside the panel: from then on Escape on the page is the page's (a tool being drawn, the selection).
+  let escapeStops = false;
+  function pressed(e: PointerEvent) {
+    escapeStops = !!chatContainer?.parentElement?.contains(e.target as Node);
+  }
+
   /** Escape while something of the panel runs stops that and nothing else. */
   function stopOnEscape(e: KeyboardEvent) {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
-    // Sending leaves the focus on the page: Escape there still stops it. In another field or dialog it is theirs.
     const at = document.activeElement;
-    if (at && at !== document.body && !chatContainer?.parentElement?.contains(at)) return;
+    const onPage = !at || at === document.body;
+    // In another field or dialog it is theirs.
+    if (onPage ? !escapeStops : !chatContainer?.parentElement?.contains(at)) return;
     if (chat.buildLoading) handleAbortBuild();
     else if (chat.runNow || chat.reviewing) flow.cancel();
     else return;

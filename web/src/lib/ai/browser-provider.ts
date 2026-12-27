@@ -384,9 +384,9 @@ export async function editPlanReading(creds: AiCredentials, digest: string, requ
 
 const isPlainObjectValue = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
 const OFF_XY_NOTE = 'The model on the canvas is a 2D one drawn in the {plane} plane. You can read it and answer about it, but you have no tool that edits it there: if a change is asked, say so in one sentence; if a new structure is asked, build it, which replaces this one.';
 
+/** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
 export const TOOL_FIX_RETRY = 'Correct that call and send it again: fix exactly what the app reported and keep everything else as it was.';
 
 export const CUT_OFF_RETRY = 'Your previous answer to this request reached the output limit before it was complete, so none of it was used. Answer again, much shorter: use a generator if one fits; with create_model, write one repeating sector or bay and copy it with repeat, use longer panels and only the members that carry load; keep the interpretation to two sentences.';
@@ -503,17 +503,17 @@ function refuseStartingOver(edited: Record<string, unknown>, before: Record<stri
   if (was.size > 0 && now.length > 0 && !now.some((id) => was.has(id))) throw new AiActionError(`that edit takes the whole model out and draws another; ${KEEP_THE_MODEL}. If the request does mean replacing all of it, send the same call again`);
 }
 
-/**
- * What the answer to a request comes to. Only what the request offered is run: with no tools
- * (Ask) the answer is words whatever it carries, and a tool the request left out is refused
- * whether it comes as a call or written as text.
- */
 /** The drawing plane of a plane project that holds a model and is not drawn in the tools' own plane, as it is said to the person; null otherwise. */
 function planeOffXY(mode: AnalysisMode, current: Record<string, unknown> | undefined): string | null {
   const plane = uiStore.analysisPlane2D;
   return !isSpaceProtocol(mode) && current !== undefined && plane !== undefined && plane !== PLANE_PROTOCOL ? plane.toUpperCase() : null;
 }
 
+/**
+ * What the answer to a request comes to. Only what the request offered is run: with no tools
+ * (Ask) the answer is words whatever it carries, and a tool the request left out is refused
+ * whether it comes as a call or written as text.
+ */
 function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>, asking: boolean): BuildModelResponse {
   const meta = metaOf(resp);
   const offXY = planeOffXY(mode, current);
