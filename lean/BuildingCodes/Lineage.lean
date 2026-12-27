@@ -92,14 +92,14 @@ def implemented : Code → Bool
   | .IC103 => true
   | .SNI1726 => false
   | .SNI1727 => false
-  | .BCP => false
+  | .BCP => true
   | .SBC => false
   | .NSR => true
   | .NCH432 => false
   | .TBDY => true
   | .UBC => false
   | .NSCP => false
-  | .BNBC => false
+  | .BNBC => true
   | .ACI => false
   | .C201 => true
   | .SNI2847 => false
@@ -356,6 +356,14 @@ def adapters : List (String × Code) := [
   ("e020-wind", .E030),
   ("e020-snow", .E030),
   ("e030-seismic", .E030),
+  ("bnbc2020-basis", .BNBC),
+  ("bnbc2020-loads", .BNBC),
+  ("bnbc2020-wind", .BNBC),
+  ("bnbc2020-seismic", .BNBC),
+  ("bcp2021-basis", .BCP),
+  ("bcp2021-loads", .BCP),
+  ("bcp2021-wind", .BCP),
+  ("bcp2021-seismic", .BCP),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),
@@ -375,6 +383,8 @@ def adapters : List (String × Code) := [
   ("is-875-2", .IS),
   ("nsr-10", .NSR),
   ("e-020", .E030),
+  ("bnbc-2020", .BNBC),
+  ("bcp-2021", .BCP),
   ("en-1992-1-1", .EC2),
   ("bs-en-1992-1-1", .BSEC2)
 ]

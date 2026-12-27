@@ -30,7 +30,7 @@ describe('the coverage census', () => {
   });
 
   it('counts every material grade, by region', () => {
-    expect(sum('materials')).toBe(ALL_GRADES.length + REINFORCING_STEELS.length + CONCRETE.length + TIMBER.length);
+    expect(sum('materials')).toBe(ALL_GRADES.length + REINFORCING_STEELS.reduce((n, r) => n + 1 + (r.alsoIn?.length ?? 0), 0) + CONCRETE.length + TIMBER.length);
   });
 
   it('lists every concrete code the sheets design to, and the calculator edition beside them', () => {
@@ -56,7 +56,7 @@ describe('the coverage census', () => {
   it('counts the loads, wind and earthquake of every country the families serve', () => {
     for (const area of ['loads', 'wind', 'seismic'] as const) {
       const countries = new Set(census[area].filter((e) => !e.state).map((e) => e.country));
-      for (const c of ['AR', 'US', 'EU', 'TR', 'EC', 'BR', 'MX', 'IN', 'CO', 'PE']) expect(countries.has(c) || !unifiedPlates(), `${area} ${c}`).toBe(true);
+      for (const c of ['AR', 'US', 'EU', 'TR', 'EC', 'BR', 'MX', 'IN', 'CO', 'PE', 'BD', 'PK']) expect(countries.has(c) || !unifiedPlates(), `${area} ${c}`).toBe(true);
     }
   });
 

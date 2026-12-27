@@ -9,11 +9,12 @@
   import WhatsNewNotice from '../WhatsNewNotice.svelte';
   import WorkspaceSaveNotice from '../WorkspaceSaveNotice.svelte';
   import NoticeCard from './NoticeCard.svelte';
+  import TokensReceivedNotice from './TokensReceivedNotice.svelte';
 
-  let { current, saved, onrestore, ondiscard }: {
+  let { current, saved, onrestore, ondiscard, ontryai }: {
     current: AppNotice | null;
     saved: { name: string; timestamp: string | null; older: boolean };
-    onrestore: () => void; ondiscard: () => void;
+    onrestore: () => void; ondiscard: () => void; ontryai: () => void;
   } = $props();
 
   function stopLiveCalc() {
@@ -47,6 +48,7 @@
         {/snippet}
       </NoticeCard>
     {:else if current === 'whatsNew'}<WhatsNewNotice />
+    {:else if current === 'tokensReceived'}<TokensReceivedNotice ontry={ontryai} />
     {:else if current === 'usage'}<UsageNotice />
     {:else if current === 'videos'}<ProVideosOffer />{/if}
   </div>

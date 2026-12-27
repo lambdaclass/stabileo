@@ -15,7 +15,8 @@ export interface AiImage extends LlmImage {
   context?: string;
 }
 
-export const isDxfFile = (f: Pick<File, 'name'>): boolean => /\.dxf$/i.test(f.name);
+/** A drawing the chat takes beside images where drawings are taken: a DXF or a DWG. */
+export const isDxfFile = (f: Pick<File, 'name'>): boolean => /\.(dxf|dwg)$/i.test(f.name);
 
 export type AttachRefusal = 'type' | 'tooMany' | 'tooLarge' | 'unreadable' | 'unavailable';
 
@@ -104,7 +105,7 @@ export class AttachmentTray {
   refusal = $state<AttachRefusal | null>(null);
   pending = $state(0);
 
-  /** Reads a DXF into a picture and its context (PRO); null where drawings are not taken. */
+  /** Reads a DXF or DWG into a picture and its context (PRO); null where drawings are not taken. */
   dxfReader = $state<((file: File) => Promise<AiImage>) | null>(null);
   planRouter = $state<((files: File[]) => File[]) | null>(null);
 
