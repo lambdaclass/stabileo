@@ -137,6 +137,12 @@ describe('from a figure back to the results it was read from', () => {
     modelStore.updateLoad((modelStore.loads[0]!.data as { id: number }).id, { qI: -20, qJ: -20 });
     expect(read.modelRevision).not.toBe(modelStore.modelVersion);
     expect(showViewed(read)).toBe(false);
+
+    const again = await runGlobalSolve();
+    expect(again.ok).toBe(true);
+    resultsStore.activeCaseId = dead;
+    expect(showViewed(read), 'the case is solved again, but for another revision of the model').toBe(false);
+    expect(resultsStore.activeCaseId).toBe(dead);
     expect(viewedLine(read)).toContain(`Model revision ${read.modelRevision}.`);
   });
 });
