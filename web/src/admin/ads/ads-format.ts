@@ -67,10 +67,20 @@ const KNOWN_CAMPAIGNS: Record<string, string> = {
   'x:stabileo-en': 'X · EN · pttvx (paused)',
 };
 
+function withoutMetaTags(name: string): string {
+  let kept = name;
+  while (kept.endsWith(']')) {
+    const from = kept.lastIndexOf('[gos:');
+    if (from < 0 || kept.indexOf(']', from) !== kept.length - 1) break;
+    kept = kept.slice(0, from).trimEnd();
+  }
+  return kept;
+}
+
 /** Meta appends `[gos:…]` to the campaigns its assistant builds; it says nothing to a reader. */
 export function campaignLabel(channel: string, campaign: string): string {
   const spaced = campaign.replace(/\s+/g, ' ').trim();
-  const named = spaced.replace(/(\s*\[gos:[^\]]*\])+$/, '') || spaced;
+  const named = withoutMetaTags(spaced) || spaced;
   return KNOWN_CAMPAIGNS[`${channel}:${named.toLowerCase()}`] ?? (named || '—');
 }
 

@@ -468,7 +468,6 @@ const tr: Translations = {
   'landing.navLanguage': 'Dil',
   'landing.themeToLight': 'Açık moda geç',
   'landing.themeToDark': 'Koyu moda geç',
-  'landing.navGithubRepo': 'GitHub deposu',
   "landing.navGithubStar": "GitHub'da Stabileo'ya yıldız ver",
   "community.afterSolve": "Analiziniz hazır. Stabileo açık kaynaklıdır: GitHub'da yıldız verin ya da Discord'a katılın.",
   "community.starOnGithub": "GitHub'da yıldız",

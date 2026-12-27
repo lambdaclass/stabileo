@@ -850,7 +850,6 @@ const id: Translations = {
   'landing.navLanguage': "Bahasa",
   'landing.themeToLight': "Beralih ke mode terang",
   'landing.themeToDark': "Beralih ke mode gelap",
-  'landing.navGithubRepo': "Repositori GitHub",
   "landing.navGithubStar": "Beri bintang Stabileo di GitHub",
   "community.afterSolve": "Analisis Anda selesai. Stabileo bersifat open source: beri bintang di GitHub atau bergabung di Discord.",
   "community.starOnGithub": "Bintang di GitHub",

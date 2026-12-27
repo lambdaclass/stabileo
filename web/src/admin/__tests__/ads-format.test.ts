@@ -73,6 +73,10 @@ describe('ads formatting', () => {
     expect(campaignLabel('meta', '[gos:1]')).toBe('[gos:1]');
     expect(campaignLabel('meta', 'Launch [gos:1] [gos:2]')).toBe('Launch');
     expect(campaignLabel('meta', 'Launch [gos:1] EN')).toBe('Launch [gos:1] EN');
+    const hostile = '[gos:'.repeat(50_000);
+    const began = performance.now();
+    expect(campaignLabel('meta', hostile)).toBe(hostile);
+    expect(performance.now() - began).toBeLessThan(500);
     expect(campaignLabel('x', '  X-En [gos:1]')).toBe('X · EN · pwvhx');
   });
 

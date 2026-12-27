@@ -1099,7 +1099,6 @@ const es: Record<string, string> = {
   'landing.navLanguage': 'Idioma',
   'landing.themeToLight': 'Cambiar a modo claro',
   'landing.themeToDark': 'Cambiar a modo oscuro',
-  'landing.navGithubRepo': 'Repositorio en GitHub',
   "landing.navGithubStar": "Dale una estrella a Stabileo en GitHub",
   "community.afterSolve": "Cálculo listo. Stabileo es de código abierto: dejale una estrella en GitHub o sumate al Discord.",
   "community.starOnGithub": "Estrella en GitHub",

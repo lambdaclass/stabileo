@@ -45,6 +45,7 @@ defmodule StabileoMarketing.SignupSourcesTest do
     test "the code and the forums engineers share links in name their site" do
       assert classify(%{"referrer" => "github.com"}) == %{channel: "social", paid: false, placement: "github"}
       assert classify(%{"referrer" => "gist.github.com"}) == %{channel: "social", paid: false, placement: "github"}
+      assert classify(%{"referrer" => "a-course.github.io"}) == %{channel: "referral", paid: false, placement: "a-course.github.io"}
       assert classify(%{"referrer" => "news.ycombinator.com"}) == %{channel: "social", paid: false, placement: "hackernews"}
       assert classify(%{"referrer" => "m.youtube.com"}) == %{channel: "social", paid: false, placement: "youtube"}
       assert classify(%{"referrer" => "m.facebook.com"}) == %{channel: "meta", paid: false, placement: "facebook"}

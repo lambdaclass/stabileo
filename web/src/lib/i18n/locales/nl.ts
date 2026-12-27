@@ -775,7 +775,6 @@ const nl: Translations = {
   "landing.navLanguage": "Taal",
   "landing.themeToLight": "Overschakelen naar de lichte modus",
   "landing.themeToDark": "Overschakelen naar de donkere modus",
-  "landing.navGithubRepo": "GitHub-repository",
   "landing.navGithubStar": "Geef Stabileo een ster op GitHub",
   "community.afterSolve": "Je berekening is klaar. Stabileo is open source: geef een ster op GitHub of kom bij ons op Discord.",
   "community.starOnGithub": "Ster op GitHub",

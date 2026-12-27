@@ -85,7 +85,7 @@ defmodule StabileoMarketing.SignupSources do
     {"wa.me", "whatsapp"},
     {"pinterest", "pinterest"},
     {"reddit", "reddit"},
-    {"github", "github"},
+    {"github.com", "github"},
     {"news.ycombinator.com", "hackernews"}
   ]
 

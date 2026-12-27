@@ -747,7 +747,6 @@ const vi: Translations = {
   'landing.navLanguage': "Ngôn ngữ",
   'landing.themeToLight': "Chuyển sang chế độ sáng",
   'landing.themeToDark': "Chuyển sang chế độ tối",
-  'landing.navGithubRepo': "Kho GitHub",
   "landing.navGithubStar": "Gắn sao cho Stabileo trên GitHub",
   "community.afterSolve": "Phân tích của bạn đã xong. Stabileo là mã nguồn mở: hãy gắn sao trên GitHub hoặc tham gia Discord.",
   "community.starOnGithub": "Gắn sao trên GitHub",

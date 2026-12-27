@@ -848,7 +848,6 @@ const ru: Translations = {
   'landing.navLanguage': "Язык",
   'landing.themeToLight': "Переключиться на светлую тему",
   'landing.themeToDark': "Переключиться на тёмную тему",
-  'landing.navGithubRepo': "Репозиторий GitHub",
   "landing.navGithubStar": "Поставить звезду Stabileo на GitHub",
   "community.afterSolve": "Ваш расчёт готов. Stabileo открыт: поставьте звезду на GitHub или присоединяйтесь к нам в Discord.",
   "community.starOnGithub": "Звезда на GitHub",

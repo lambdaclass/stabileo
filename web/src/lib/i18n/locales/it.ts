@@ -1185,7 +1185,6 @@ const it: Translations = {
   'landing.navLanguage': "Lingua",
   'landing.themeToLight': "Passa alla modalità chiara",
   'landing.themeToDark': "Passa alla modalità scura",
-  'landing.navGithubRepo': "Repository GitHub",
   "landing.navGithubStar": "Metti una stella a Stabileo su GitHub",
   "community.afterSolve": "Il tuo calcolo è pronto. Stabileo è open source: mettigli una stella su GitHub o unisciti a noi su Discord.",
   "community.starOnGithub": "Stella su GitHub",

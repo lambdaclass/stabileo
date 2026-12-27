@@ -117,29 +117,40 @@ defmodule StabileoMarketing.Acquisition do
   defp country(_place, _profile), do: "unknown"
 
   defp countries(rows) do
-    rows
-    |> Enum.group_by(& &1.country)
-    |> Enum.map(fn {country, own} ->
-      own
-      |> summary()
-      |> Map.merge(%{
-        country: country,
-        channels: top(own, &%{channel: &1.channel}),
-        campaigns: own |> Enum.filter(&(&1.campaign != nil)) |> top(&%{channel: &1.channel, campaign: &1.campaign})
-      })
-    end)
-    |> Enum.sort_by(&{&1.country == "unknown", -&1.accounts, &1.country})
-    |> Enum.take(@top_countries)
+    {unknown, known} =
+      rows
+      |> Enum.group_by(& &1.country)
+      |> Enum.map(fn {country, own} ->
+        named = Enum.filter(own, &(key(&1.campaign) != ""))
+
+        own
+        |> summary()
+        |> Map.merge(%{
+          country: country,
+          channels: own |> top(& &1.channel) |> Enum.map(fn {row, tally} -> Map.put(tally, :channel, row.channel) end),
+          campaigns:
+            named
+            |> top(&{&1.channel, key(&1.campaign)})
+            |> Enum.map(fn {row, tally} -> Map.merge(tally, %{channel: row.channel, campaign: row.campaign}) end)
+        })
+      end)
+      |> Enum.split_with(&(&1.country == "unknown"))
+
+    known
+    |> Enum.sort_by(&{-&1.accounts, &1.country})
+    |> Enum.take(@top_countries - length(unknown))
+    |> Enum.concat(unknown)
   end
 
-  defp top(rows, shape) do
+  defp top(rows, by) do
     rows
-    |> Enum.group_by(shape)
-    |> Enum.map(fn {named, group} ->
-      Map.merge(named, %{accounts: length(group), activated: Enum.count(group, & &1.activated)})
+    |> Enum.group_by(by)
+    |> Enum.map(fn {named, [first | _] = group} ->
+      {named, first, %{accounts: length(group), activated: Enum.count(group, & &1.activated)}}
     end)
-    |> Enum.sort_by(&{-&1.accounts, -&1.activated})
+    |> Enum.sort_by(fn {named, _first, tally} -> {-tally.accounts, -tally.activated, named} end)
     |> Enum.take(@top_per_country)
+    |> Enum.map(fn {_named, first, tally} -> {first, tally} end)
   end
 
   defp key(nil), do: ""

@@ -19,6 +19,9 @@ defmodule StabileoMarketing.AcquisitionTest do
     account
   end
 
+  defp in_country(account, country),
+    do: account |> Ecto.Changeset.change(country: country, signup_ip: "192.0.2.1") |> Repo.update!()
+
   test "campaigns open into ad sets and ads, from the UTM tags, with accounts and saves" do
     signed_up(%{utm_campaign: "Launch", utm_term: "Students", utm_content: "Video A"}, true)
     signed_up(%{utm_campaign: "Launch", utm_term: "Students", utm_content: "Video B"})
@@ -45,8 +48,7 @@ defmodule StabileoMarketing.AcquisitionTest do
           {"BR", %{utm_campaign: "Activation PT"}},
           {nil, %{channel: "direct", paid: nil}}
         ] do
-      account = signed_up(attrs)
-      account |> Ecto.Changeset.change(country: country, signup_ip: "192.0.2.1") |> Repo.update!()
+      attrs |> signed_up() |> in_country(country)
     end
 
     today = Days.today()
@@ -67,7 +69,7 @@ defmodule StabileoMarketing.AcquisitionTest do
 
     for _ <- 1..400 do
       account = signed_up(%{channel: Enum.random(channels), paid: Enum.random([true, false, nil]), utm_campaign: Enum.random(campaigns)})
-      account |> Ecto.Changeset.change(country: Enum.random(codes), signup_ip: "192.0.2.1") |> Repo.update!()
+      in_country(account, Enum.random(codes))
 
       if :rand.uniform(3) == 1,
         do:
@@ -96,6 +98,28 @@ defmodule StabileoMarketing.AcquisitionTest do
         assert Enum.all?(tallies, &(&1.activated <= &1.accounts and &1.accounts > 0))
       end
     end
+  end
+
+  test "past twenty countries the ones with no place stay in the list, last, whatever they weigh" do
+    codes = ~w(AR BR IN US DE MX PE CL CO EC TR FR IT ES PT GB CA AU NL PL JP KR VN)
+    for country <- codes ++ ["AR", nil, nil, nil], do: in_country(signed_up(%{}), country)
+
+    today = Days.today()
+    report = Acquisition.report(Date.range(Date.add(today, -6), today), today)
+
+    assert length(report.countries) == 20
+    assert %{country: "AR", accounts: 2} = hd(report.countries)
+    assert %{country: "unknown", accounts: 3} = List.last(report.countries)
+  end
+
+  test "a country counts a campaign once however its tag was typed, and leaves out the ones with no name" do
+    for campaign <- ["Activation EN", "activation en ", " ", "", nil], do: in_country(signed_up(%{utm_campaign: campaign}), "IN")
+    in_country(signed_up(%{channel: "x", utm_campaign: "Activation EN"}), "IN")
+
+    today = Days.today()
+    assert [india] = Acquisition.report(Date.range(Date.add(today, -6), today), today).countries
+    assert [%{channel: "meta", accounts: 2}, %{channel: "x", accounts: 1}] = india.campaigns
+    assert india.accounts == 6
   end
 
   test "an account counts for coming back only once its seven days have all ended" do
