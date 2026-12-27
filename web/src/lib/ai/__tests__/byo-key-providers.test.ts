@@ -281,7 +281,7 @@ describe('a tool call that cannot be read', () => {
     answer([{ type: 'tool_use', name: 'create_bridge', input: { span: 30, interpretation: 'a' } }]);
     const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a bridge', 'en', '2d').catch((e) => e);
     expect(err).toBeInstanceOf(AiActionError);
-    expect(err.message).toContain('"create_bridge" call could not be read');
+    expect(err.message).toContain('"create_bridge" is not one of the tools this request offers');
   });
 
   it('keeps the call as made and what both attempts cost, so the panel keeps the turn in the history', async () => {

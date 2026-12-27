@@ -13,8 +13,15 @@ export interface SavedMessage {
   fate?: DraftFate;
 }
 
+/** Where a conversation was had: the account (null without one) and the project, by its tab and the name it had. */
+export interface ChatPlace { owner: string | null; project: string; projectName: string }
+
 export interface SavedChat {
   id: string;
+  /** Missing in a conversation kept before places were: it is of no project, and shown to whoever uses this browser. */
+  owner?: string | null;
+  project?: string;
+  projectName?: string;
   title: string;
   startedAt: number;
   updatedAt: number;
@@ -31,7 +38,7 @@ export const KEPT_CHATS = 30;
 const TITLE_CHARS = 80;
 
 /** What a conversation keeps once left: its words and what the AI remembers, without drafts, pictures or cards that act on a model. */
-export function savedChat(c: { id: string; startedAt: number; mode: AiMode; messages: readonly LiveMessage[]; history: readonly ConversationMessage[] }, now = Date.now()): SavedChat | null {
+export function savedChat(c: { id: string; startedAt: number; mode: AiMode; messages: readonly LiveMessage[]; history: readonly ConversationMessage[]; place?: ChatPlace }, now = Date.now()): SavedChat | null {
   const messages: SavedMessage[] = [];
   for (const m of c.messages) {
     if (m.isBuilding) continue;
@@ -45,6 +52,7 @@ export function savedChat(c: { id: string; startedAt: number; mode: AiMode; mess
   const title = first.text.trim().replace(/\s+/g, ' ');
   return {
     id: c.id,
+    ...(c.place ? { owner: c.place.owner, project: c.place.project, projectName: c.place.projectName } : {}),
     title: title.length > TITLE_CHARS ? `${title.slice(0, TITLE_CHARS - 1)}…` : title,
     startedAt: c.startedAt,
     updatedAt: now,
@@ -91,16 +99,21 @@ export function storeChat(c: SavedChat): Promise<void> {
     const tx = db.transaction(STORE, 'readwrite');
     const store = tx.objectStore(STORE);
     store.put(c);
-    const others = all.filter((x) => x.id !== c.id).sort((a, b) => b.updatedAt - a.updatedAt);
+    const others = all.filter((x) => x.id !== c.id && sameOwner(x, c.owner)).sort((a, b) => b.updatedAt - a.updatedAt);
     for (const old of others.slice(KEPT_CHATS - 1)) store.delete(old.id);
     await done(tx);
   }, undefined);
 }
 
-/** The conversations kept on this device, the latest first. */
-export function storedChats(): Promise<SavedChat[]> {
-  return withDb(async (db) => (await readAll(db)).sort((a, b) => b.updatedAt - a.updatedAt), []);
+const sameOwner = (c: SavedChat, owner: string | null | undefined): boolean => c.owner === undefined || c.owner === (owner ?? null);
+
+/** The conversations kept on this device that the account may see (null: nobody signed in), the latest first: its own, and those kept before conversations had an owner. */
+export function storedChats(owner: string | null): Promise<SavedChat[]> {
+  return withDb(async (db) => (await readAll(db)).filter((c) => sameOwner(c, owner)).sort((a, b) => b.updatedAt - a.updatedAt), []);
 }
+
+/** A kept conversation is of this project when it was had in its tab; any other is taken up here only when the person says so. */
+export const ofProject = (c: SavedChat, project: string): boolean => c.project === project;
 
 export function forgetChat(id: string): Promise<void> {
   return withDb(async (db) => {

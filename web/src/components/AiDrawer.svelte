@@ -33,7 +33,7 @@
   import AiComposer from './ai/AiComposer.svelte';
   import AiPanelHeader from './ai/AiPanelHeader.svelte';
   import AiReviewCard from './ai/AiReviewCard.svelte';
-  import { slashMode } from '../lib/ai/modes';
+  import { composed } from '../lib/ai/modes';
   import { solveAsking } from '../lib/actions/solve';
   import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
   import AiBuildStatus from './ai/AiBuildStatus.svelte';
@@ -51,7 +51,7 @@
   import type { Asked } from '../lib/ai/flow/asked';
   import type { AiIntent } from '../lib/ai/modes';
   import type { ToolEffect } from '../lib/ai/capabilities/tool-effect';
-  import { footprintOf } from '../lib/ai/flow/footprint';
+  import { beyondSelection, footprintOf, reachesBeyond } from '../lib/ai/flow/footprint';
   import { replayPart } from '../lib/ai/flow/replay-scope';
   import { nextSteps, type StepId } from '../lib/ai/flow/next-step';
   import { modelKey, reviewedAfterLoad } from '../lib/ai/flow/reviewed';
@@ -86,7 +86,7 @@
   import type { BridgeSpec } from '../lib/bridge/spec';
   import type { GeneratedSpec } from '../lib/ai/capabilities/parametric';
   import { generatedAssumptions, generatedWithEdits } from '../lib/ai/assumptions';
-  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, reviewPrompt, smallerPrompt, draftTurn, failedCallTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
+  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, onlySelectionPrompt, reviewPrompt, smallerPrompt, draftTurn, failedCallTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
   import { findingLine } from '../lib/ai/feedback';
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
@@ -118,6 +118,7 @@
   });
   const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' } as const;
 
+  $effect(() => { aiTabs.followAccount(authStore.account?.id ?? null); });
   const chat = aiTabs.current();
   const tray = chat.tray;
   const comparedModels = chat.comparedModels;
@@ -237,8 +238,14 @@
   /** What the draft just put on the canvas does to the model that was there, and what it was asked as. */
   function drawnOver(effect = drawing?.effect ?? 'replaces'): Partial<ChatMessage> {
     const before = chat.beforeDraft;
-    const f = before ? footprintOf(before, $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null;
-    return { ...(f ? { footprint: { ...f, whole: effect === 'replaces' && f.same * 2 < f.same + f.changed + f.removed } } : {}), ...(drawing?.intent ? { intent: drawing.intent } : {}), ...(drawing?.from ? { [drawing.from]: true } : {}) };
+    const after = before ? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null;
+    const f = before && after ? footprintOf(before, after) : null;
+    const asked = effect === 'edits' && drawing?.asked && (drawing.asked.elements.length || drawing.asked.nodes.length) ? drawing.asked : null;
+    return {
+      ...(f ? { footprint: { ...f, whole: effect === 'replaces' && f.same * 2 < f.same + f.changed + f.removed } } : {}),
+      ...(asked && before && after ? { asked, beyond: beyondSelection(before, after, asked) } : {}),
+      ...(drawing?.intent ? { intent: drawing.intent } : {}), ...(drawing?.from ? { [drawing.from]: true } : {}),
+    };
   }
   const keepBefore = (from?: Record<string, unknown>) => { chat.beforeDraft = from ?? (now.hasModel ? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null); };
 
@@ -297,10 +304,25 @@
     chat.selfWeightBeforeDraft = null;
   }
 
+  /** The canvas as it is becomes what the tab had accepted, unless a draft already waits on it. */
+  function holdAccepted() {
+    if (!chat.pendingDraft || !chat.accepted) chat.accepted = canvas() as unknown as ModelSnapshot;
+  }
+
+  /** Takes the draft off the canvas, back to the model the tab had accepted; true when changes made to it by hand went with it. One undo is not enough then: it would take back the last change and leave the draft. */
+  function takeDraftOff(): boolean {
+    const accepted = chat.accepted;
+    if (!accepted || historyStore.lastStep === chat.draftStep) { historyStore.undo(); return false; }
+    historyStore.pushState();
+    resultsStore.clear();
+    modelStore.restore(accepted);
+    return true;
+  }
+
   function replacePending(prev: ChatMessage) {
     finishReplay();
     drawnOn = canvas();
-    historyStore.undo();
+    if (takeDraftOff()) chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.handChangesGone') });
     restoreSelfWeight();
     settleDraft(prev, 'replaced');
     chat.pendingDraft = null;
@@ -318,6 +340,7 @@
   function placeDraft(place: () => void): Record<string, unknown> {
     tabManager.dropRestoredSolve();
     drawnOn ??= canvas();
+    holdAccepted();
     const before = historyStore.lastStep;
     chat.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
     noteRefused([]);
@@ -329,6 +352,7 @@
       drawnOn = null;
       throw err;
     }
+    chat.draftStep = historyStore.lastStep;
     resultsStore.clear();
     const draft = canvas();
     revealDraft(draft, false);
@@ -340,7 +364,7 @@
     if (!(msg?.building || msg?.generated) || !chat.pendingDraft || index !== chat.pendingIndex) return;
     finishReplay();
     drawnOn = canvas();
-    historyStore.undo();
+    if (takeDraftOff()) chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.handChangesGone') });
     const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
     const spec = generated ?? withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
     let draft: Record<string, unknown>;
@@ -522,9 +546,10 @@
     chat.planFiles = [];
     chat.buildError = null;
     chat.staleAsk = false;
-    const correcting = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
-    if (!opts.repair && !opts.appTurn && !correcting) chat.repair = null;
-    if (!correcting) {
+    const asksOfDraft = opts.intent === 'ask' && !!chat.pendingDraft;
+    const correcting = chat.pendingDraft && !asksOfDraft ? chat.messages[chat.pendingIndex] : undefined;
+    if (!opts.repair && !opts.appTurn && !correcting && !asksOfDraft) chat.repair = null;
+    if (!correcting && !asksOfDraft) {
       chat.pendingDraft = null;
       chat.pendingIndex = -1;
     }
@@ -537,7 +562,7 @@
       if (chat.pendingIndex > 0) chat.pendingIndex--;
     }
     const request = correcting?.request ? `${correcting.request} · ${text}` : text;
-    chat.lastDescription = request;
+    if (!asksOfDraft) chat.lastDescription = request;
     scrollChatToBottom();
 
     if (isClearCommand(text)) {
@@ -564,6 +589,7 @@
       const parametric = !!(correcting?.building || correcting?.generated);
       const withModel = now.hasModel && !parametric;
       const selection = withModel && !opts.on ? selectionContext() : null;
+      const asked = selection ? { elements: [...uiStore.selectedElements].filter((id) => modelStore.elements.has(id)), nodes: [...uiStore.selectedNodes].filter((id) => modelStore.nodes.has(id)) } : null;
       const digest = withModel && now.hasResults && !opts.on && !opts.checks?.length ? modelDigest(null) : '';
       const base = opts.on?.snapshot ?? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>);
       const ctx = withModel ? { ...(opts.on?.context ?? buildModelContext(modelStore)), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
@@ -620,7 +646,7 @@
       const effect = resp.effect ?? 'replaces';
       const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
       if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
-      drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}) };
+      drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}), ...(asked ? { asked } : {}) };
 
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
@@ -688,8 +714,10 @@
       const normalizedSnap = normalizeSnapshotReleases(snap);
 
       if (correcting) replacePending(correcting);
+      holdAccepted();
       historyStore.pushState();
       fastRebuild(normalizedSnap as unknown as ModelSnapshot, effect === 'edits');
+      chat.draftStep = historyStore.lastStep;
       chat.pendingDraft = normalizedSnap;
 
       pushDraftMessage({
@@ -734,7 +762,7 @@
   }
 
   /** What the answer being placed does to the model, and what was asked of it. */
-  let drawing: { effect: ToolEffect; intent?: AiIntent; from?: 'fromReviewed' | 'fromAsked' } | null = null;
+  let drawing: { effect: ToolEffect; intent?: AiIntent; from?: 'fromReviewed' | 'fromAsked'; asked?: { elements: number[]; nodes: number[] } } | null = null;
 
   /** The request again as it was, on a message that says it failed; none for a correction whose draft is gone, nor for a step of the app's own. */
   function retryOf(opts: Asked, text: string, images: AiImage[], correcting: ChatMessage | undefined): Pick<ChatMessage, 'retry'> {
@@ -772,6 +800,17 @@
     if (chosen !== 'rebuild') chat.scope = chosen;
     const { spec, request } = $state.snapshot(scope);
     void handleBuildSend({ text: t(`ai.scope.${chosen}`), prompt: scopeAnswerPrompt(request, spec, chosen), intent: chosen === 'rebuild' ? 'build' : 'modify' });
+  }
+
+  /** The draft reaches past what was selected when it was asked for: it is left, and asked again of the selection alone. */
+  function onlySelection() {
+    const msg = chat.messages[chat.pendingIndex];
+    if (!msg?.asked || !reachesBeyond(msg.beyond) || chat.applying || chat.buildLoading) return;
+    const text = msg.request ?? chat.lastDescription;
+    const asked = $state.snapshot(msg.asked);
+    handleCancel();
+    uiStore.setSelection(new Set(asked.nodes), new Set(asked.elements));
+    void handleBuildSend({ text, prompt: onlySelectionPrompt(text, asked), intent: 'modify' });
   }
 
   /** The draft takes the place of the whole model: it is left, and only what was asked is changed. */
@@ -859,6 +898,8 @@
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
     chat.handoffBase = { snapshot: asDrafted, step: historyStore.lastStep };
     chat.beforeDraft = null;
+    chat.accepted = null;
+    chat.draftStep = null;
     chat.toReview = true;
     chat.generatedAs = drafted?.building || drafted?.generated ? designFingerprint() : null;
 
@@ -1008,17 +1049,20 @@
     settleDraft(chat.messages[chat.pendingIndex], 'discarded');
     aiTelemetry.discarded();
     finishReplay();
-    historyStore.undo();
+    const edited = takeDraftOff();
     restoreSelfWeight();
     restoreDraftView();
     frameModel();
     chat.pendingDraft = null;
     chat.pendingIndex = -1;
     chat.beforeDraft = null;
+    chat.accepted = null;
+    chat.draftStep = null;
     chat.messages.push({
       role: 'system',
       tone: 'info',
       text: t('ai.draftDiscarded'),
+      ...(edited ? { detail: t('ai.draft.handChangesGone') } : {}),
     });
     scrollChatToBottom();
   }
@@ -1139,30 +1183,27 @@
   /** The person's words, or a leading /mode, sent where the mode says. */
   function send() {
     if (chat.buildLoading || now.modelBusy || tray.pending > 0) return;
-    const raw = chat.input.trim();
-    const slash = chat.pendingDraft ? null : slashMode(raw);
-    const chosen = slash?.mode ?? chat.mode;
-    const text = slash ? slash.rest : raw;
+    const what = composed(chat.input, chat.mode, !!chat.pendingDraft);
     byHand = false;
-    if (slash && !text && slash.mode !== 'review') {
-      chat.mode = slash.mode;
+    if (what.do === 'mode') {
+      chat.mode = what.mode;
       chat.input = '';
       return;
     }
-    if (chosen !== 'review' && refusedByOtherTab()) return;
-    if (chosen === 'review' && !chat.pendingDraft) {
+    if (what.do !== 'review' && refusedByOtherTab()) return;
+    if (what.do === 'review') {
       chat.input = '';
-      if (!now.hasModel) { chat.messages.push({ role: 'user', text: text || t('ai.chip.review') }, { role: 'system', tone: 'info', text: t('ai.flow.nothingToReview') }); scrollChatToBottom(); return; }
-      void flow.review({ words: text });
+      if (!now.hasModel) { chat.messages.push({ role: 'user', text: what.text || t('ai.chip.review') }, { role: 'system', tone: 'info', text: t('ai.flow.nothingToReview') }); scrollChatToBottom(); return; }
+      void flow.review({ words: what.text });
       return;
     }
-    if (text.length > MAX_MESSAGE_LENGTH) {
+    if (what.text.length > MAX_MESSAGE_LENGTH) {
       chat.buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
       return;
     }
-    if (!text && tray.items.length === 0) return;
+    if (!what.text && tray.items.length === 0) return;
     chat.input = '';
-    void handleBuildSend({ text, images: tray.take(), intent: chat.pendingDraft || chosen === 'auto' || chosen === 'review' ? undefined : chosen });
+    void handleBuildSend({ text: what.text, images: tray.take(), ...(what.intent ? { intent: what.intent } : {}) });
   }
 
   /** Escape while something of the panel runs stops that and nothing else. */
@@ -1224,7 +1265,7 @@
     </div>
   {:else if showChats && !chat.busy}
     <div class="drawer-body">
-      <AiChatHistory open={aiTabs.openIds()} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
+      <AiChatHistory open={aiTabs.openIds()} owner={chat.owner} project={chat.tabId} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
     </div>
   {:else}
     <div
@@ -1308,7 +1349,7 @@
             {#if msg.fromReviewed}<p class="starts-from" data-testid="ai-from-reviewed">{t('ai.flow.fromReviewed')}</p>
             {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
             {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
-              <AiFootprint footprint={msg.footprint} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} />
+              <AiFootprint footprint={msg.footprint} beyond={msg.beyond} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} onOnlySelection={onlySelection} />
             {/if}
             {#if msg.draft}
               <AiDraftCard

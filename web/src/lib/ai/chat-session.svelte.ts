@@ -9,6 +9,7 @@ import type { KnowledgeBrief, KnowledgeChoice } from './knowledge/brief';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
 import type { ModelSnapshot } from '../store/history.svelte';
+import { pendingDrafts } from '../store/pending-draft';
 import type { SeniorReview } from '../review/senior-review';
 import type { OptionResult, OptionRow } from '../review/compare-run';
 import { emptyCounts, type DraftCounts } from './stream-progress';
@@ -16,7 +17,7 @@ import { AttachmentTray, type AiImage } from './attachments.svelte';
 import { savedChat, storeChat, type SavedChat } from './chat-archive';
 import type { ConfirmedReading } from '../plan-reading/stair-study';
 import type { Scope, ScopeSpec } from './capabilities/choose-scope';
-import type { Footprint } from './flow/footprint';
+import type { Beyond, Footprint } from './flow/footprint';
 import type { Repair } from './flow/repair';
 import type { ReviewedModel } from './flow/reviewed';
 import type { ReviewNow } from './flow/review-run';
@@ -74,6 +75,9 @@ export interface ChatMessage {
   scope?: { spec: ScopeSpec; request: string; chosen: Scope | null; repair?: { onReviewed: boolean } };
   /** What this draft does to the members of the model it was asked on; `whole`: it takes the place of all of them. */
   footprint?: Footprint & { whole: boolean };
+  /** What the person had selected when they asked for this draft, and what the draft changes beyond it. */
+  asked?: { elements: number[]; nodes: number[] };
+  beyond?: Beyond;
   /** Names the review of `AiChatSession.reviewed`. */
   reviewId?: number;
   /** The draft starts from the model as it was reviewed, without what the person changed after. */
@@ -129,6 +133,10 @@ export class AiChatSession {
   generatedAs: string | null = null;
   /** The model the draft on the canvas was asked on. */
   beforeDraft: Record<string, unknown> | null = null;
+  /** The model the tab had accepted when the draft was put on its canvas: what is saved while the draft waits, and what discarding goes back to. */
+  accepted: ModelSnapshot | null = null;
+  /** The undo step that put the draft on the canvas: another one on top means it was changed by hand since. */
+  draftStep: object | null = null;
   abortController = $state<AbortController | null>(null);
   lastSolverDiagnostics = $state<SolverDiagnosticMsg[]>([]);
   streamPhase = $state<LlmProgress['phase'] | null>(null);
@@ -164,8 +172,13 @@ export class AiChatSession {
   private stopWatching: (() => void) | null = null;
   private readonly store: (c: SavedChat) => Promise<void>;
 
-  constructor(store: (c: SavedChat) => Promise<void> = storeChat, readonly tabId = '', private readonly now: () => ModelMark = () => ({ epoch: 0, version: 0 })) {
+  /** The account the conversation is had under. */
+  owner: string | null;
+
+  constructor(store: (c: SavedChat) => Promise<void> = storeChat, readonly tabId = '', private readonly now: () => ModelMark = () => ({ epoch: 0, version: 0 }), private readonly place: () => { owner: string | null; projectName: string } = () => ({ owner: null, projectName: '' })) {
     this.store = store;
+    this.owner = place().owner;
+    pendingDrafts.watch(tabId, () => (this.pendingDraft && this.accepted ? { model: this.accepted, selfWeight: this.selfWeightBeforeDraft } : null));
   }
 
   /** The tab's model by its load and version, the same after a visit to other tabs: what those loaded and changed is not counted. */
@@ -196,6 +209,7 @@ export class AiChatSession {
   close(): void {
     this.leave();
     this.closed = true;
+    pendingDrafts.unwatch(this.tabId);
     this.abortController?.abort();
     this.reviewAbort?.abort();
     this.runAbort?.abort();
@@ -256,8 +270,26 @@ export class AiChatSession {
 
   save(): Promise<void> {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
-    const kept = savedChat({ id: this.id, startedAt: this.startedAt, mode: this.mode, messages: $state.snapshot(this.messages) as ChatMessage[], history: $state.snapshot(this.history) as ConversationMessage[] });
+    const kept = savedChat({
+      id: this.id, startedAt: this.startedAt, mode: this.mode, messages: $state.snapshot(this.messages) as ChatMessage[], history: $state.snapshot(this.history) as ConversationMessage[],
+      place: { owner: this.owner, project: this.tabId, projectName: this.place().projectName },
+    });
     return kept ? this.store(kept).catch(() => undefined) : Promise.resolve();
+  }
+
+  /**
+   * A conversation is had under one account. Signing in takes up the one in course; leaving the
+   * account, or changing it, keeps that one for its owner and starts another, so that nothing said
+   * under one account goes to the provider under the next.
+   */
+  followAccount(owner: string | null): void {
+    if (owner === this.owner) return;
+    if (this.owner === null) { this.owner = owner; return; }
+    this.abortController?.abort();
+    void this.save();
+    this.owner = owner;
+    this.begin(newId(), Date.now(), [], [], 'auto');
+    this.input = '';
   }
 
   /** A fresh conversation: the one left is kept first, and the model on the canvas stays. */
@@ -289,6 +321,8 @@ export class AiChatSession {
     this.scope = null;
     this.repair = null;
     this.beforeDraft = null;
+    this.accepted = null;
+    this.draftStep = null;
     this.generatedAs = null;
     this.lastSolverDiagnostics = [];
     this.reading = null;

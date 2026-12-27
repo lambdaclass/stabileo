@@ -30,3 +30,25 @@ export const MODE_NOTE: Record<AiIntent, string> = {
   modify: 'The person chose the Modify mode: do exactly what they ask on the model on the canvas, and nothing else. Whatever they did not mention stays as it is: geometry, sections, materials, supports, loads, load cases and combinations. Use edit_model or another edit tool, pick what to change with where, and never build the model again. Take out and add nodes, members, slabs, supports and loads only in the part the request is about. When the change needs something beside it to stand and carry its loads (a column under a new beam, the columns that carry a new crane, a section that no longer fits its material, a load that loses its member), do that too and say so in one sentence. What else you would improve, name it in one sentence as a suggestion and leave it as it is. A question is answered in plain text, and a request to calculate, check or show something with use_app.',
   ask: 'The person chose the Ask mode: answer in plain text only. Do not build or change anything, even if the message reads like a request to: then say that you do it as soon as they choose the Auto mode, not how to do it by hand.',
 };
+
+/** What the composer does with what was typed. */
+export type Composed =
+  | { do: 'mode'; mode: AiMode }
+  | { do: 'review'; text: string }
+  | { do: 'send'; text: string; intent?: AiIntent };
+
+/**
+ * What a message typed in the composer comes to, with the mode chosen and whether a draft waits.
+ * A draft that waits is corrected by whatever is sent, in the way the draft itself was asked;
+ * only a question (Ask) leaves it exactly as it is. A leading slash names the mode with a draft
+ * too, and is never sent as part of the message.
+ */
+export function composed(raw: string, mode: AiMode, draftWaits: boolean): Composed {
+  const slash = slashMode(raw);
+  const chosen = slash?.mode ?? mode;
+  const text = slash ? slash.rest : raw.trim();
+  if (slash && !text && slash.mode !== 'review' && !draftWaits) return { do: 'mode', mode: slash.mode };
+  if (draftWaits) return chosen === 'ask' ? { do: 'send', text, intent: 'ask' } : { do: 'send', text };
+  if (chosen === 'review') return { do: 'review', text };
+  return chosen === 'auto' ? { do: 'send', text } : { do: 'send', text, intent: chosen };
+}

@@ -8,6 +8,7 @@ import { clearLivePreview } from './live-preview.svelte';
 import { restoreDraftView } from './draft-view';
 import { AiChatSession } from './chat-session.svelte';
 import { planHandoff } from '../plan-reading/handoff.svelte';
+import { authStore } from '../store/auth.svelte';
 
 const sessions = new Map<string, AiChatSession>();
 let replaced = $state(0);
@@ -32,10 +33,15 @@ export const aiTabs = {
     const id = tabManager.activeTabId ?? '';
     let chat = sessions.get(id);
     if (!chat) {
-      chat = new AiChatSession(undefined, id, mark);
+      chat = new AiChatSession(undefined, id, mark, () => ({ owner: authStore.account?.id ?? null, projectName: nameOf(id) }));
       sessions.set(id, chat);
     }
     return chat;
+  },
+
+  /** The account in use changed: every conversation follows it. */
+  followAccount(owner: string | null): void {
+    for (const chat of sessions.values()) chat.followAccount(owner);
   },
 
   /** The conversations open in some tab: another one never takes them up. */
