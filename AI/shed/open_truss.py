@@ -236,6 +236,7 @@ def rust_audit(model, exe):
     }
     run = subprocess.run(
         [exe],
+        check=False,
         input=json.dumps(payload, allow_nan=False),
         capture_output=True,
         text=True,
