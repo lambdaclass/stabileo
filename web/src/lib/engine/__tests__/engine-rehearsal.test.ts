@@ -54,18 +54,35 @@ async function calls(work: (engine: Engine) => void): Promise<Map<string, number
   return most;
 }
 
+const beam = (n: number) => cantileverWire(n) as { loads: unknown };
+const plane = (n: number) => ({
+  nodes: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, { id: i + 1, x: i, z: 0 }])),
+  materials: { 1: { id: 1, e: 2e8, nu: 0.3 } }, sections: { 1: { id: 1, a: 0.01, iz: 1e-5 } },
+  elements: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, { id: i + 1, type: 'frame', nodeI: i + 1, nodeJ: i + 2, materialId: 1, sectionId: 1, hingeStart: false, hingeEnd: false }])),
+  supports: { 1: { id: 1, nodeId: 1, type: 'fixed' } },
+  loads: [{ type: 'nodal', data: { nodeId: n, fx: 0, fz: -1, my: 0 } }],
+});
+const JOBS: Record<string, (e: Engine) => void> = {
+  'a 3D solve': (e) => { e.solve_3d(beam(80)); },
+  'a prepared session, as nonlinear steps use': (e) => {
+    const wire = beam(80), session = new e.LoadSession3D({ ...wire, loads: [] });
+    session.solve(wire.loads);
+    session.free();
+  },
+  'a 2D solve': (e) => { e.solve_2d(plane(80)); },
+  'the certificate of a 3D solve': (e) => { e.certify_linear_3d(beam(80)); },
+};
+
 describe('the rehearsal one worker makes before the pool shares out work', () => {
-  it('passes the count of every kind of import a solve uses, with room to spare', async () => {
+  it.each(Object.entries(JOBS))('passes the count of every kind of import used by %s, with room to spare', async (_, job) => {
     const rehearsed = await calls((e) => rehearse(e.solve_3d));
-    const used = await calls((e) => {
-      const wire = cantileverWire(80) as { loads: unknown };
-      e.solve_3d(wire);
-      const session = new e.LoadSession3D({ ...wire, loads: [] });
-      session.solve(wire.loads);
-      session.free();
-    });
-    expect(used.size).toBeGreaterThan(8);
-    for (const [kind] of used) expect(rehearsed.get(kind) ?? 0, kind).toBeGreaterThan(2 * BUDGET);
+    const used = await calls(job);
+    expect(used.size).toBeGreaterThan(0);
+    for (const [kind, n] of used) expect(rehearsed.get(kind) ?? 0, `${kind}, ${n} calls`).toBeGreaterThan(2 * BUDGET);
+  });
+
+  it('has nothing to cover in a P-Delta, which crosses as text', async () => {
+    expect([...await calls((e) => { e.solve_pdelta_3d(JSON.stringify(beam(80)), 20, 1e-6); })]).toEqual([]);
   });
 
   it('is what the first solve of a small model alone does not do', async () => {

@@ -3,9 +3,10 @@ import { input3DToWireObject } from './wasm-solver';
 
 /**
  * V8 compiles the bridge from the engine to each kind of JavaScript import after 1000 calls, and
- * every worker of the page shares it. Workers on the same work reach that count together, and one
- * that runs a bridge another is still writing takes the page down (SIGILL, Apple Silicon). One
- * worker therefore passes the count for every kind on its own, before any work is shared out.
+ * every worker of the page shares it. Workers on the same work reach that count together, and the
+ * crash of the page on its first solve (SIGILL, Apple Silicon) fits one running a bridge another is
+ * still writing. One worker therefore passes the count for every kind on its own, before any work
+ * is shared out. `engine-rehearsal.test.ts` holds the margin.
  */
 const TIMES = 150;
 

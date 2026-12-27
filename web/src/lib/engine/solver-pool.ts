@@ -122,11 +122,12 @@ export function setWorkerFactoryForTests(factory: (() => WorkerLike) | null): vo
  * The cost is bounded and paid once per session: the first solve runs up to `workers` cases one
  * after another. On the shed that is about 60 ms against 58 ms for the parallel version.
  *
- * ── What was behind it ──────────────────────────────────────────────
+ * ── What it most likely is ──────────────────────────────────────────
  *
  * The bridges from the engine to its JavaScript imports, compiled by V8 after 1000 calls and
- * shared by the whole page: `engine-rehearsal.ts` has them compiled by one worker before the pool
- * is given out. The warm-up stays: it costs one tiny solve per worker.
+ * shared by the whole page. Inferred from the crash reports and from the crash going away (0 of
+ * 200, against 3 of 30) once `engine-rehearsal.ts` has one worker compile them before the pool is
+ * given out; not confirmed in V8. The warm-up stays: it costs one tiny solve per worker.
  */
 const DEFAULT_WORKER_COUNT = 4;
 const MAX_WORKERS = Math.min(
@@ -506,7 +507,7 @@ export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = 
   // A given worker, for sessions that run side by side, out of its cold start before any of them
   // solves; else a warm idle one, and cold sessions share worker 0 rather than start WASM concurrently.
   const target = worker !== undefined && pool.length ? pool[worker % pool.length]! : pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
-  if (worker !== undefined) { await warm(target); checkSolveCancelled(options); }
+  if (worker !== undefined && target) { await warm(target); checkSolveCancelled(options); }
   const sessionId = nextId++;
   let completed = 0, closed = false;
   return {
