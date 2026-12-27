@@ -12,6 +12,7 @@ import loadPakistan from './load-pakistan/es';
 import loadChile from './load-chile/es';
 import loadBolivia from './load-bolivia/es';
 import loadVietnam from './load-vietnam/es';
+import loadIndonesia from './load-indonesia/es';
 const es: Record<string, string> = {
   ...loadBasis,
   ...loadEcuador,
@@ -25,6 +26,7 @@ const es: Record<string, string> = {
   ...loadChile,
   ...loadBolivia,
   ...loadVietnam,
+  ...loadIndonesia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esfuerzos axiales con signo no disponibles",

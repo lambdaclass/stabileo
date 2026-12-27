@@ -29,6 +29,7 @@ import { BD_REDUCTION } from '../../codes/bangladesh/bnbc-loads';
 import { PK_REDUCTION } from '../../codes/pakistan/bcp-loads';
 import { CL_REDUCTION } from '../../codes/chile/nch1537-loads';
 import { BO_REDUCTION } from '../../codes/bolivia/nb-loads';
+import { ID_REDUCTION } from '../../codes/indonesia/sni-loads';
 
 /** Directories that must stay free of i18n imports and of prose. */
 const PURE_DIRS = ['lib/codes', 'lib/engine/loads'];
@@ -200,10 +201,33 @@ describe('locale parity for engine keys', () => {
 describe('keys built from data rather than written out', () => {
   it('translates every reason of the shared live load reduction, for each code that uses it, in every shipped locale', () => {
     const missing: string[] = [];
-    for (const rule of [BD_REDUCTION, PK_REDUCTION, CL_REDUCTION, BO_REDUCTION]) {
+    for (const rule of [BD_REDUCTION, PK_REDUCTION, CL_REDUCTION, BO_REDUCTION, ID_REDUCTION]) {
       for (const reason of KLL_REASONS) {
         const k = `${rule.prefix}.${reason}`;
         for (const locale of shippedLocales()) if (tAt(k, locale) === k) missing.push(`${locale}: ${k}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('translates every message the shared ASCE 7-16 code and panels build from a prefix, for each code on them, in every shipped locale', () => {
+    const src = ['combinations.ts', 'imposed.ts', 'wind.ts', 'seismic.ts'].map((f) => join('lib/codes/asce7-16', f))
+      .concat(['Risk716.svelte', 'Wind716.svelte', 'Seismic716.svelte'].map((f) => join('components/pro/load-codes/asce7-16', f)));
+    const suffixes = new Set<string>(['combo.exception1', 'combo.exception1Not', 'seismic.derivation.site', 'seismic.derivation.ev', 'seismic.derivation.evZero', 'seismic.assumption.site',
+      ...['I', 'II', 'III', 'IV'].map((c) => `risk.${c}`), ...['B', 'C', 'D'].map((x) => `wind.exposure.${x}`), ...['A', 'B', 'C', 'D', 'E', 'F'].map((c) => `seismic.site.${c}`)]);
+    for (const f of src) {
+      for (const m of readProfileSource(join(SRC, f)).matchAll(/`\$\{(code\.prefix|prefix|p)\}\.([\w.]+)`/g)) {
+        if (m[2] === 'seismic' || m[2] === 'seismic.derivation' || m[2] === 'evZero' || m[2] === 'ev') continue;
+        suffixes.add(m[1] === 'p' ? `seismic.${m[2]}` : m[2]!);
+      }
+    }
+    expect(suffixes.size).toBeGreaterThan(60);
+    const missing: string[] = [];
+    for (const prefix of ['loads.pk', 'loads.id']) {
+      for (const s of suffixes) {
+        // Only Pakistan keeps the soft-ground rule that refuses class E past Ts.
+        if (prefix === 'loads.id' && s === 'seismic.blocked.siteE') continue;
+        for (const locale of shippedLocales()) if (tAt(`${prefix}.${s}`, locale) === `${prefix}.${s}`) missing.push(`${locale}: ${prefix}.${s}`);
       }
     }
     expect(missing).toEqual([]);

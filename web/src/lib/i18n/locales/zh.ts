@@ -12,6 +12,7 @@ import loadPakistan from './load-pakistan/zh';
 import loadChile from './load-chile/zh';
 import loadBolivia from './load-bolivia/zh';
 import loadVietnam from './load-vietnam/zh';
+import loadIndonesia from './load-indonesia/zh';
 import type { Translations } from '../types';
 
 const zh: Translations = {
@@ -27,6 +28,7 @@ const zh: Translations = {
   ...loadChile,
   ...loadBolivia,
   ...loadVietnam,
+  ...loadIndonesia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "无法确定轴力的正负",

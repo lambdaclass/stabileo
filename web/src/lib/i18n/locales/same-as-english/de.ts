@@ -807,4 +807,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.cl.seismic.ind.derivation.shear',
   'loads.bo.seismic.derivation.shear',
   'autoLoad.familyName.vietnam',
+  'loads.id.wind.title',
+  'loads.id.wind.preview',
+  'loads.id.seismic.systemY',
+  'loads.id.seismic.derivation.period',
 ];

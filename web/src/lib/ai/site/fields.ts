@@ -199,6 +199,18 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     acceleration('s1', 's1_g', 'S_1', 'S1 of the place from BCP 2021 Figure 1613.2.1(2)', [0, 1.5]),
     soil('siteClass', ['A', 'B', 'C', 'D', 'E'], 'D', 'ASCE 7-16 Chapter 20 (BCP 2021 Section 1613.2.2)'),
   ],
+  'sni1726-basis': [use('basis', 'riskCategory', RISK, 'II', 'Risk Category, SNI 1726:2019 Tabel 3: II ordinary, III large occupancies, IV essential')],
+  'sni1727-wind': [
+    wind('V', [20, 85], "Basic wind speed of the place for the building's Risk Category. SNI 1727:2020 prints no map: it comes from the Indonesian wind map book or the local authority"),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Exposure, SNI 1727:2020 Section 26.7: B urban or wooded, C open terrain with scattered obstructions, D flat unobstructed coast. Default C' },
+    altitude('wind', 'groundElevationM', { fallback: 0, description: 'Ground elevation above sea level, m (Ke, SNI 1727:2020 Tabel 26.9-1). Default 0' }),
+  ],
+  'sni1726-seismic': [
+    acceleration('ss', 'ss_g', 'S_S', 'SS of the place from SNI 1726:2019 Gambar 15 or rsa.ciptakarya.pu.go.id', [0, 3]),
+    acceleration('s1', 's1_g', 'S_1', 'S1 of the place from SNI 1726:2019 Gambar 16', [0, 1.5]),
+    { role: 'seismic', key: 'tl', param: 'tl_s', label: 'T_L', unit: 's', range: [6, 20], fallback: 20, description: 'Long-period transition period TL, s, from SNI 1726:2019 Gambar 20 (6 to 20; Java 20). Default 20, the largest' },
+    soil('siteClass', ['A', 'B', 'C', 'D', 'E'], 'E', 'SNI 1726:2019 Tabel 5 without the S (SD is D)'),
+  ],
   'nch3171-basis': [use('basis', 'category', RISK, 'II', 'Occupancy category, NCh 433:2026 Tabla 3: II ordinary, III schools, prisons and crowds, IV hospitals and emergency services')],
   'nch432-wind': [
     latitudeS('wind', 'NCh 432:2025 Tabla 1 reads V from it and the altitude'),

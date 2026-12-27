@@ -12,6 +12,7 @@ import loadPakistan from './load-pakistan/tr';
 import loadChile from './load-chile/tr';
 import loadBolivia from './load-bolivia/tr';
 import loadVietnam from './load-vietnam/tr';
+import loadIndonesia from './load-indonesia/tr';
 import type { Translations } from '../types';
 
 const tr: Translations = {
@@ -27,6 +28,7 @@ const tr: Translations = {
   ...loadChile,
   ...loadBolivia,
   ...loadVietnam,
+  ...loadIndonesia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Eksenel kuvvetlerin işareti belirlenemiyor",

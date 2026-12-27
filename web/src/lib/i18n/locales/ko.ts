@@ -12,6 +12,7 @@ import loadPakistan from './load-pakistan/ko';
 import loadChile from './load-chile/ko';
 import loadBolivia from './load-bolivia/ko';
 import loadVietnam from './load-vietnam/ko';
+import loadIndonesia from './load-indonesia/ko';
 import type { Translations } from '../types';
 
 const ko: Translations = {
@@ -27,6 +28,7 @@ const ko: Translations = {
   ...loadChile,
   ...loadBolivia,
   ...loadVietnam,
+  ...loadIndonesia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "2차원 해석은 ABS 또는 SRSS로 하중 케이스를 조합할 수 없습니다. 해당 조합에는 공간 해석을 사용하세요.",

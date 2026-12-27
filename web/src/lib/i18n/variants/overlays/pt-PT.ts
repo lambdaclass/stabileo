@@ -528,6 +528,7 @@ const overlay: Record<string, string> = {
   "loads.dead.horm_hierro": "Betão de cimento, areia e minério de ferro",
   "loads.dead.horm_simple": "Betão de cimento, areia e brita, simples",
   "loads.ec.period.concreteMrf": "Pórticos espaciais de betão resistentes a momento ou pórticos de aço com contraventamento excêntrico (Ct = 0,075)",
+  "loads.id.seismic.assumption.system": "Supõem-se pórticos especiais de betão armado resistentes a momento.",
   "loads.is.basis.option.is456": "IS 456:2000, Tabela 18, betão",
   "loads.is.combo.table.is456": "Coeficientes da IS 456:2000, Tabela 18 (betão): 1,5 no peso próprio e na sobrecarga, 1,5 no vento ou no sismo com o peso próprio, 1,2 em tudo junto.",
   "loads.is.occ.records": "Ficheiros, cofres e depósitos de escritórios",

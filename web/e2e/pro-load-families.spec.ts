@@ -143,6 +143,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
         chile: { own: /^Offices: private, without equipment/, prefix: 'cl_', tables: true },
         bolivia: { own: /^Cold storage/, prefix: 'bo_', tables: true, ownTable41: true },
         vietnam: { own: /^E3 · Book stores/, prefix: 'vn_', tables: true },
+        indonesia: { own: /^Access floor/, prefix: 'id_', tables: true },
       };
       for (const [family, { own, prefix, tables, ownTable41 }] of Object.entries(families)) {
         await page.getByTestId('al-family').selectOption(family);
@@ -686,6 +687,48 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('al-family')).toHaveValue('pakistan');
       await alSection(page, 'combos');
       await expect(page.getByTestId('pk-basis-risk'), 'the Risk Category survives reopening').toHaveValue('III');
+    });
+
+    test('SNI 1726 and 1727: a typed V and the equivalent lateral force from SS and S1, combined by Section 4.2.2', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('indonesia');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('id_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await expect(page.getByTestId('id-wind-missing')).toBeVisible();
+      await page.getByTestId('id-wind-speed').fill('40');
+      await page.getByTestId('id-wind-exposure').selectOption('C');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 40');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('id-seismic-missing')).toBeVisible();
+      await page.getByTestId('id-seismic-ss').fill('1.5');
+      await page.getByTestId('id-seismic-s1').fill('0.6');
+      await page.getByTestId('id-seismic-site').selectOption('C');
+      await expect(page.getByTestId('id-seismic-preview')).toContainText('SDS = 1.200');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('SNI 1726');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES|BCP/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.0 W')), 'SNI 1726 4.2.2.1 (5)').toBe(true);
+      expect(combos.some((n) => n.startsWith('1.44 D + 1.0 E')), 'SNI 1726 4.2.2.3 (6) with Ev = 0.2 SDS D').toBe(true);
+
+      await page.getByTestId('pro-auto-loads-btn').click();
+      await expect(page.getByTestId('al-family')).toHaveValue('indonesia');
+      await alSection(page, 'wind');
+      await expect(page.getByTestId('id-wind-speed'), 'V survives reopening').toHaveValue('40');
     });
 
     test('NSR-10: Título B wind and hail and the Título A spectrum of a municipality, combined by B.2.4 for the use group', async ({ pro: page }) => {

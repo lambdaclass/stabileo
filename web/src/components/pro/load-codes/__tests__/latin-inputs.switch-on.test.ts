@@ -28,6 +28,9 @@ import BdSeismicInput from '../bangladesh/BdSeismicInput.svelte';
 import PkBasisInput from '../pakistan/PkBasisInput.svelte';
 import PkWindInput from '../pakistan/PkWindInput.svelte';
 import PkSeismicInput from '../pakistan/PkSeismicInput.svelte';
+import IdBasisInput from '../indonesia/IdBasisInput.svelte';
+import IdWindInput from '../indonesia/IdWindInput.svelte';
+import IdSeismicInput from '../indonesia/IdSeismicInput.svelte';
 import ClBasisInput from '../chile/ClBasisInput.svelte';
 import ClWindInput from '../chile/ClWindInput.svelte';
 import ClSnowInput from '../chile/ClSnowInput.svelte';
@@ -69,6 +72,9 @@ const PANELS: Array<[string, any, unknown]> = [
   ['BCP basis', PkBasisInput, { riskCategory: 'IV' }],
   ['BCP wind', PkWindInput, { speedRegion: 'site', V: 55, exposure: 'D', groundElevationM: 1600 }],
   ['BCP seismic', PkSeismicInput, { ss: 1.2, s1: 0.5, siteClass: 'E', systemKey: 'steelSCBF', systemKeyY: 'concreteSMF', periodKey: 'steelEBFBRBF', tl: 6 }],
+  ['SNI basis', IdBasisInput, { riskCategory: 'IV' }],
+  ['SNI wind', IdWindInput, { V: 40, exposure: 'D', groundElevationM: 700 }],
+  ['SNI seismic', IdSeismicInput, { ss: 1.2, s1: 0.5, siteClass: 'B', rockMeasured: true, systemKey: 'steelSCBF', systemKeyY: 'concreteSMF', periodKey: 'steelEBFBRBF', tl: 12 }],
   ['NCh basis', ClBasisInput, { category: 'IV' }],
   ['NCh wind', ClWindInput, { latitudeS: 39.8, altitudeM: 1200, exposure: 'D', useKe: true }],
   ['NCh snow', ClSnowInput, { latitudeS: 34.5, altitudeM: 2800, roof: 'curved', slippery: true }],
@@ -184,6 +190,22 @@ describe('BCP 2021 panels', () => {
     expect(codeInputStatus('wind', { speedRegion: 'coast' })).toEqual({ symbol: 'V', value: 120 * 0.44704, kind: 'speed' });
     expect(codeInputStatus('wind', { speedRegion: 'site', V: 60 })).toEqual({ symbol: 'V', value: 60, kind: 'speed' });
     expect(codeInputStatus('seismic', { ss: 1.2, s1: 0.5 })).toEqual({ symbol: 'SS', value: 1.2, kind: 'plain' });
+  });
+});
+
+describe('SNI 1726 and SNI 1727 panels', () => {
+  it('V is typed; SS, S1 and the site give the spectrum of Tables 6 and 7, and rock asks whether it was measured', () => {
+    setLocale('en');
+    expect(render(IdWindInput, { props: { value: {}, onchange } }).body).toContain('id-wind-missing');
+    expect(render(IdWindInput, { props: { value: { V: 44.704, exposure: 'C' }, onchange } }).body).toContain('1.042');
+    const quake = (value: object) => render(IdSeismicInput, { props: { value, onchange, codeInputs: {} } }).body;
+    expect(quake({ ss: 1.5, s1: 0.6, siteClass: 'E' })).toContain('Fa = 0.80, Fv = 2.00; SDS = 0.800, SD1 = 0.800; seismic design category D');
+    expect(quake({ ss: 1.5, s1: 0.6 })).toContain('Fa = 1.20');
+    expect(quake({ ss: 1.5, s1: 0.6, siteClass: 'B' })).toContain('Fa = 1.00, Fv = 1.00');
+    expect(quake({ ss: 1.5, s1: 0.6, siteClass: 'B', rockMeasured: true })).toContain('Fa = 0.90, Fv = 0.80');
+    expect(quake({ siteClass: 'B' })).toContain('id-seismic-rock');
+    expect(quake({ siteClass: 'D' })).not.toContain('id-seismic-rock');
+    expect(quake({})).toContain('id-seismic-missing');
   });
 });
 

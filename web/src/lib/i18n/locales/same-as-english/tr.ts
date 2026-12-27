@@ -547,4 +547,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.bo.seismic.derivation.shear',
   'autoLoad.familyName.vietnam',
   'loads.vn.basis.metal',
+  'loads.id.wind.preview',
+  'loads.id.seismic.derivation.period',
 ];

@@ -131,6 +131,16 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Indonesia', () => {
+    test.use({ appCountry: 'ID' });
+    test('SNI 1727 for the loads and wind and SNI 1726 for the earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'sni1726-basis', loads: 'sni1727-loads', wind: 'sni1727-wind', seismic: 'sni1726-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('a CEN member', () => {
     test.use({ appCountry: 'DE' });
     test('the Eurocodes', async ({ pro: page }) => {

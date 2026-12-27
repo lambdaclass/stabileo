@@ -12,6 +12,7 @@ import loadPakistan from './load-pakistan/vi';
 import loadChile from './load-chile/vi';
 import loadBolivia from './load-bolivia/vi';
 import loadVietnam from './load-vietnam/vi';
+import loadIndonesia from './load-indonesia/vi';
 import type { Translations } from '../types';
 
 const vi: Translations = {
@@ -27,6 +28,7 @@ const vi: Translations = {
   ...loadChile,
   ...loadBolivia,
   ...loadVietnam,
+  ...loadIndonesia,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Phân tích bị từ chối. Trường hợp tải {case}, {component}. Giá trị nhập {entered}, giá trị tổng hợp {assembled}.",

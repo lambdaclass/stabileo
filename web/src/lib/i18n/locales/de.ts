@@ -13,6 +13,7 @@ import loadPakistan from './load-pakistan/de';
 import loadChile from './load-chile/de';
 import loadBolivia from './load-bolivia/de';
 import loadVietnam from './load-vietnam/de';
+import loadIndonesia from './load-indonesia/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
@@ -28,6 +29,7 @@ const de: Translations = {
   ...loadChile,
   ...loadBolivia,
   ...loadVietnam,
+  ...loadIndonesia,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,

@@ -96,8 +96,8 @@ def implemented : Code → Bool
   | .C102 => true
   | .C104 => true
   | .IC103 => true
-  | .SNI1726 => false
-  | .SNI1727 => false
+  | .SNI1726 => true
+  | .SNI1727 => true
   | .BCP => true
   | .SBC => false
   | .NSR => true
@@ -415,6 +415,11 @@ def adapters : List (String × Code) := [
   ("bcp2021-loads", .BCP),
   ("bcp2021-wind", .BCP),
   ("bcp2021-seismic", .BCP),
+  ("sni1726-basis", .SNI1726),
+  ("sni1726-seismic", .SNI1726),
+  ("sni1727-loads", .SNI1727),
+  ("sni1727-wind", .SNI1727),
+  ("sni-1727", .SNI1727),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),
