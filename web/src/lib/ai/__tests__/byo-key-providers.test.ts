@@ -121,6 +121,9 @@ describe('key never reaches an error message', () => {
     expect(failed.kind).toBe('unavailable');
     expect(failed.message).toContain('Overloaded while streaming');
     expect(failed.message, 'the provider\'s words, not the event as JSON').not.toContain('{');
+    const cut = mapAnthropicError(new Anthropic.AnthropicError('network error: terminated')) as AiProviderError;
+    expect([cut.kind, cut.message.includes('terminated')]).toEqual(['connection', true]);
+    expect((mapAnthropicError(new Anthropic.AnthropicError('Unexpected event order')) as AiProviderError).kind).toBe('badResponse');
     const thrown = mapAnthropicError({ type: 'error', error: { type: 'overloaded_error', message: `Overloaded ${key}` } }, key) as AiProviderError;
     expect(thrown.message).toContain('Overloaded');
     expect(thrown.message).not.toContain(key);

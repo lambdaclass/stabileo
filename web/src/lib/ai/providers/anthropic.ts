@@ -80,6 +80,8 @@ export function mapAnthropicError(err: unknown, apiKey = ''): unknown {
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
   if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
+  // The SDK wraps a stream the network cut as its own error: it is the connection's, not a malformed answer.
+  if (err instanceof Anthropic.AnthropicError && /network error|terminated|fetch failed|socket hang up|ECONNRESET/i.test(err.message)) return new AiProviderError('connection', undefined, shortDetail(err.message, apiKey));
   if (err instanceof Anthropic.AnthropicError) return new AiProviderError('badResponse', undefined, shortDetail(err.message, apiKey));
   return untypedFailure(err, apiKey);
 }
