@@ -1,5 +1,7 @@
 # Can tree search improve on solver feedback?
 
+[AlphaStructure v2](ALPHASTRUCTURE.md) uses a second search tree to spend any checks left after proving a catalogue minimum.
+
 **Physics feedback led the original comparison.** The learned tree found
 passing designs reliably but spent too many checks on heavy alternatives.
 A separate follow-up tested a bound based on the best verified mass.
