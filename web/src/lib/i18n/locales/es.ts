@@ -13031,6 +13031,7 @@ const es: Record<string, string> = {
   'ai.ask.nothingChanged': "Preguntar sólo responde: no se construyó ni se cambió nada. Para eso elegí Auto o Modelar.",
   'ai.foot.beyond': "También cambia lo que no habías seleccionado: {what}",
   'ai.foot.onlySelection': "Sólo lo que seleccioné",
+  'ai.flow.applyBeyond': "Aplicar más allá de la selección",
   'ai.draft.handChangesGone': "El borrador tenía cambios hechos a mano y se fueron con él. Deshacer los recupera.",
   'ai.draft.notSaved': "El borrador de la IA no entra en el archivo guardado: aplicalo primero para conservarlo.",
   'ai.menu.more': "Más opciones",

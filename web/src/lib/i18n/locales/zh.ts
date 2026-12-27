@@ -12807,6 +12807,7 @@ const zh: Translations = {
   "ai.ask.nothingChanged": "提问模式只作回答：没有建立或修改任何内容。如需执行，请选择自动或建模。",
   "ai.foot.beyond": "还会更改您未选中的内容：{what}",
   "ai.foot.onlySelection": "仅限我选中的内容",
+  "ai.flow.applyBeyond": "应用到选择范围之外",
   "ai.draft.handChangesGone": "草稿中有手动所做的更改，已随草稿一并丢弃。撤销可将其恢复。",
   "ai.draft.notSaved": "AI 草稿不会写入保存的文件：请先应用以保留它。",
   "ai.menu.more": "更多选项",

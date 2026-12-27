@@ -12032,6 +12032,7 @@ const id: Translations = {
   'ai.ask.nothingChanged': "Tanya hanya menjawab: tidak ada yang dibangun atau diubah. Pilih Otomatis atau Modelkan agar dikerjakan.",
   'ai.foot.beyond': "Juga mengubah yang tidak Anda pilih: {what}",
   'ai.foot.onlySelection': "Hanya yang saya pilih",
+  'ai.flow.applyBeyond': "Terapkan di luar pilihan",
   'ai.draft.handChangesGone': "Draf memuat perubahan yang dibuat manual, dan perubahan itu ikut dibuang. Urungkan mengembalikannya.",
   'ai.draft.notSaved': "Draf AI tidak masuk ke berkas yang disimpan: terapkan dulu untuk menyimpannya.",
   'ai.menu.more': "Opsi lain",

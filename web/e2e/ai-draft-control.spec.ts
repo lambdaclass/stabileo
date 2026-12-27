@@ -110,10 +110,13 @@ test.describe('@smoke The person decides what becomes the model', () => {
     const name = (p: typeof base, sectionId: number) => p.sections.find(([id]) => id === sectionId)![1].name;
 
     await page.evaluate((ids) => window.__stabileoActions.selectElements(ids), chosen);
-    await drafted(page, '/modify change the two selected beams to IPE 500');
+    await ask(page, '/modify change the two selected beams to IPE 500');
     const beyond = page.getByTestId('ai-beyond-selection');
-    await expect(beyond).toContainText('Also changes what you had not selected');
+    await expect(beyond).toContainText('Also changes what you had not selected', { timeout: 40_000 });
     await expect(beyond).toContainText('Members');
+    await expect(page.getByTestId('ai-apply'), 'a change past the selection is never applied by a plain Apply').toHaveCount(0);
+    await expect(page.getByTestId('ai-apply-beyond')).toHaveText('Apply beyond the selection');
+    await expect(page.getByTestId('ai-only-selection-apply')).toBeVisible();
 
     await page.unroute('https://api.anthropic.com/**');
     const again = await answerWith(page, [tool('change_section', { section: 'IPE 500', element_ids: chosen, interpretation: 'IPE 500 on the two selected beams.' })]);
@@ -159,4 +162,26 @@ test.describe('@smoke The person decides what becomes the model', () => {
     await ask(page, 'And now?');
     await expect.poll(() => sent.at(-1)!.body.includes('ZZ-PROJECT-A'), { timeout: 15_000 }).toBe(true);
   });
+
+  test('applying past the selection is a choice of its own, and then all of it changes', async ({ page }) => {
+    const frame = tool('create_multi_story_frame', { n_bays: 2, n_floors: 2, bay_width: 5, floor_height: 3, q_beam: -10, interpretation: 'A 2 by 2 frame.' });
+    await answerWith(page, [frame, tool('change_section', { section: 'IPE 500', interpretation: 'IPE 500.' })]);
+    await openAi(page);
+    await applied(page, 'A frame of 2 bays and 2 storeys');
+    const base = await project(page);
+    const y = (id: number) => base.nodes.find(([n]) => n === id)![1].y;
+    const chosen = base.elements.filter(([, e]) => y(e.nodeI) === y(e.nodeJ)).map(([id]) => id).slice(0, 2);
+
+    await page.evaluate((ids) => window.__stabileoActions.selectElements(ids), chosen);
+    await ask(page, '/modify change the two selected beams to IPE 500');
+    await expect(page.getByTestId('ai-apply-beyond')).toBeVisible({ timeout: 40_000 });
+    await page.getByTestId('ai-apply-beyond').click();
+    await expect(page.getByTestId('ai-apply-beyond')).toHaveCount(0, { timeout: 45_000 });
+
+    const after = await project(page);
+    const named = after.elements.map(([, e]) => after.sections.find(([id]) => id === e.sectionId)![1].name);
+    expect(named.every((n) => n === 'IPE 500')).toBe(true);
+    expect(named.length).toBe(base.elements.length);
+  });
 });
+

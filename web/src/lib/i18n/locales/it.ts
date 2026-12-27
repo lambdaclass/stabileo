@@ -12587,6 +12587,7 @@ const it: Translations = {
   'ai.ask.nothingChanged': "Chiedi risponde soltanto: non è stato costruito né modificato nulla. Scegli Auto o Modellare per farlo eseguire.",
   'ai.foot.beyond': "Modifica anche ciò che non avevi selezionato: {what}",
   'ai.foot.onlySelection': "Solo ciò che ho selezionato",
+  'ai.flow.applyBeyond': "Applica oltre la selezione",
   'ai.draft.handChangesGone': "La bozza conteneva modifiche fatte a mano, eliminate con essa. Annulla le ripristina.",
   'ai.draft.notSaved': "La bozza dell’IA non è nel file salvato: applicala prima per conservarla.",
   'ai.menu.more': "Altre opzioni",

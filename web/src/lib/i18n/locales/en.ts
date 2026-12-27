@@ -13042,6 +13042,7 @@ const en: Record<string, string> = {
   'ai.ask.nothingChanged': "Ask only answers: nothing was built or changed. Choose Auto or Model to have it done.",
   'ai.foot.beyond': "Also changes what you had not selected: {what}",
   'ai.foot.onlySelection': "Only what I selected",
+  'ai.flow.applyBeyond': "Apply beyond the selection",
   'ai.draft.handChangesGone': "The draft had changes made by hand, and they went with it. Undo brings them back.",
   'ai.draft.notSaved': "The assistant's draft is not in the saved file: apply it first to keep it.",
   'ai.menu.more': "More options",

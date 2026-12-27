@@ -12032,6 +12032,7 @@ const ja: Translations = {
   'ai.ask.nothingChanged': "「質問」は回答のみを行います。何も作成・変更されていません。実行するには「自動」または「モデリング」を選んでください。",
   'ai.foot.beyond': "選択していなかった部分も変更します：{what}",
   'ai.foot.onlySelection': "選択した部分のみ",
+  'ai.flow.applyBeyond': "選択範囲外にも適用",
   'ai.draft.handChangesGone': "ドラフトには手動で加えた変更があり、ドラフトとともに破棄されました。元に戻すで復元できます。",
   'ai.draft.notSaved': "AI のドラフトは保存されるファイルに含まれません。残すには先に適用してください。",
   'ai.menu.more': "その他のオプション",
