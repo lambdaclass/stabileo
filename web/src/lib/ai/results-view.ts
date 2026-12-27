@@ -6,6 +6,9 @@ import type { ArtifactView } from './client';
 
 export type ViewedKind = 'case' | 'combination' | 'envelope' | 'sum';
 
+/** The kinds of load case that act at once: dead, live and roof live. */
+const ACT_TOGETHER: ReadonlySet<string> = new Set(['D', 'L', 'Lr']);
+
 /** Which results a figure was read from, and the revision of the model they were solved for. */
 export interface ViewedResults {
   kind: ViewedKind;
@@ -14,6 +17,8 @@ export interface ViewedResults {
   name: string | null;
   /** How many load cases a sum adds, or combinations an envelope takes its maxima from. */
   count: number;
+  /** A sum of cases that can act at once (dead and live loads): with wind, snow or an earthquake among them it is no state at all. */
+  together?: boolean;
   modelRevision: number;
 }
 
@@ -41,7 +46,8 @@ export function viewedResults(): ViewedResults | null {
     const id = loaded.size === 1 ? [...loaded][0]! : null;
     return { kind: 'case', id, name: id === null ? null : caseName(id), count: 1, modelRevision };
   }
-  return { kind: 'sum', id: null, name: null, count: loaded.size, modelRevision };
+  const kinds = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type]));
+  return { kind: 'sum', id: null, name: null, count: loaded.size, together: [...loaded].every((id) => ACT_TOGETHER.has(String(kinds.get(id)))), modelRevision };
 }
 
 /** The same in words for the AI: an envelope is no state in equilibrium and a sum of cases no design state, and it is told so. */
@@ -51,6 +57,7 @@ export function viewedLine(v: ViewedResults): string {
     : v.kind === 'combination' ? `combination${named}`
     : v.kind === 'envelope' ? `the envelope of the ${v.count} combinations: absolute maxima, not a state in equilibrium`
     : `the ${v.count} load cases added together without factors: not a load case, a combination or a design state`;
+  if (v.kind === 'sum' && v.together === false) return `The results on screen add ${v.count} load cases without factors, some of which never act together (wind, snow, an earthquake or others): no figure is given for that sum. What each case does alone follows. Model revision ${v.modelRevision}.`;
   return `These figures are of ${what}. Model revision ${v.modelRevision}.`;
 }
 
@@ -60,13 +67,15 @@ export function artifactView(v: ViewedResults | null = viewedResults()): Artifac
   return { kind: v.kind, name: v.name === null ? null : promptLabel(v.name), count: v.count, modelRevision: v.modelRevision, note: viewedLine(v) };
 }
 
-/** The vertical reaction of each solved load case, for a sum that hides them. */
-export function verticalByCase(max = 12): Array<{ name: string; fz: number }> {
-  const out: Array<{ name: string; fz: number }> = [];
+/** The reaction of each solved load case, vertical and horizontal, for a sum that hides them. */
+export function reactionsByCase(max = 16): Array<{ name: string; fz: number; fh: number }> {
+  const out: Array<{ name: string; fz: number; fh: number }> = [];
   const loaded = loadedCases();
   for (const [id, r] of solvedCases()) {
-    const fz = (r.reactions as Array<{ fz?: number; rz?: number }>).reduce((sum, x) => sum + (x.fz ?? x.rz ?? 0), 0);
-    if (loaded.has(id) || Math.abs(fz) > 0.05) out.push({ name: promptLabel(caseName(id) ?? `case ${id}`), fz });
+    const rows = r.reactions as Array<{ fx?: number; fy?: number; fz?: number; rx?: number; rz?: number }>;
+    const fz = rows.reduce((sum, x) => sum + (x.fz ?? x.rz ?? 0), 0);
+    const fh = Math.hypot(rows.reduce((sum, x) => sum + (x.fx ?? x.rx ?? 0), 0), rows.reduce((sum, x) => sum + (x.fz === undefined ? 0 : x.fy ?? 0), 0));
+    if (loaded.has(id) || Math.abs(fz) > 0.05 || fh > 0.05) out.push({ name: promptLabel(caseName(id) ?? `case ${id}`), fz, fh });
   }
   return out.slice(0, max);
 }

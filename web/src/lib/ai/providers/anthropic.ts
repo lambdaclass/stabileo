@@ -9,6 +9,7 @@ import {
   type LlmProvider,
   type LlmRequest,
   type LlmResponse,
+  wordsOf,
 } from './types';
 
 export const ANTHROPIC_MODEL = 'claude-opus-5-5';
@@ -74,7 +75,7 @@ export function mapAnthropicError(err: unknown, apiKey = ''): unknown {
   if (err instanceof Anthropic.InternalServerError) return new AiProviderError('unavailable', err.status);
   if (err instanceof Anthropic.APIError) {
     // An error event in the middle of a stream has no status: it is the service's, with its cause, and not the connection's.
-    if (err.status === undefined) return new AiProviderError('unavailable', undefined, shortDetail(err.message, apiKey));
+    if (err.status === undefined) return new AiProviderError('unavailable', undefined, shortDetail(wordsOf(err.error) ?? err.message, apiKey));
     const kind = kindForStatus(err.status);
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }

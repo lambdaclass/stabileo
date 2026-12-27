@@ -120,6 +120,10 @@ describe('key never reaches an error message', () => {
     const failed = mapAnthropicError(new Anthropic.APIError(undefined, event, undefined, new Headers()), key) as AiProviderError;
     expect(failed.kind).toBe('unavailable');
     expect(failed.message).toContain('Overloaded while streaming');
+    expect(failed.message, 'the provider\'s words, not the event as JSON').not.toContain('{');
+    const thrown = mapAnthropicError({ type: 'error', error: { type: 'overloaded_error', message: `Overloaded ${key}` } }, key) as AiProviderError;
+    expect(thrown.message).toContain('Overloaded');
+    expect(thrown.message).not.toContain(key);
     expect(failed.message).not.toContain(key);
     expect(failed.message).not.toContain('sk-ant-test-');
     const withStatus = mapAnthropicError(new Anthropic.APIError(404, { error: { message: 'no such model' } }, 'no such model', new Headers())) as AiProviderError;
