@@ -204,7 +204,7 @@ jobs:
       - name: The package installed, with the protocol's client and the pinned Playwright
         run: |
           playwright=$(node -p "require('./web/package.json').devDependencies['@playwright/test']")
-          sdk=$(node -p "require('./web/package.json').dependencies['@modelcontextprotocol/sdk']")
+          sdk=$(node -p "require('./web/package.json').devDependencies['@modelcontextprotocol/sdk']")
           mkdir -p "$RUNNER_TEMP/viewer" && cd "$RUNNER_TEMP/viewer" && npm init -y > /dev/null
           npm install --no-audit --no-fund "$(ls "$GITHUB_WORKSPACE"/candidates/*.tgz)" "@modelcontextprotocol/sdk@$sdk" "@playwright/test@$playwright"
           node_modules/.bin/playwright install chromium

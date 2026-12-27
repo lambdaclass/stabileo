@@ -99,17 +99,26 @@ function applyEdits(a: Record<string, any>): string[] {
   }
   if (a.move_nodes?.length) done.push(`${a.move_nodes.length} node(s) moved`);
   const members: number[] = [];
+  const pairOf = (i: number, j: number) => `${Math.min(i, j)}-${Math.max(i, j)}`;
+  const joined = new Map(a.add_members?.length ? [...modelStore.elements.values()].map((x) => [pairOf(x.nodeI, x.nodeJ), x.id] as const) : []);
   for (const e of a.add_members ?? []) {
     for (const k of ['node_i', 'node_j'] as const) if (!modelStore.nodes.has(e[k])) throw new ToolRefusal(`add_members: the model has no node ${e[k]}.`);
     if (e.node_i === e.node_j) throw new ToolRefusal('add_members: a member joins two different nodes.');
+    const twin = joined.get(pairOf(e.node_i, e.node_j));
     const material = e.material ?? [...modelStore.materials.keys()][0];
     if (!modelStore.materials.has(material)) throw new ToolRefusal(`add_members: the model has no material ${material}.`);
     const sectionId = sectionIdFor(e.section);
     const id = modelStore.addElement(e.node_i, e.node_j, e.type === 'truss' ? 'truss' : 'frame');
     modelStore.updateElement(id, { sectionId, materialId: material });
     members.push(id);
+    joined.set(pairOf(e.node_i, e.node_j), id);
+    if (twin !== undefined) done.push(`warning: member ${id} joins the same nodes as member ${twin}, so both share the load there; remove one if that was not meant`);
   }
   if (members.length) done.push(`members added: ${members.join(', ')}`);
+  if (members.length || a.move_nodes?.length) {
+    const flat = [...modelStore.elements.values()].filter((e) => !(modelStore.getElementLength(e.id) > 1e-6)).map((e) => e.id);
+    if (flat.length) throw new ToolRefusal(`Member(s) ${flat.slice(0, 10).join(', ')} would have no length: their two nodes would coincide.`);
+  }
   for (const s of a.set_sections ?? []) {
     const list = s.from_section !== undefined ? memberIdsOf({ section: s.from_section }, 'set_sections') : memberIdsOf({ members: s.members }, 'set_sections');
     const sid = sectionIdFor(s.section);
@@ -153,6 +162,7 @@ function applyEdits(a: Record<string, any>): string[] {
   let loads = 0;
   for (const l of a.add_nodal_loads ?? []) {
     if (!modelStore.nodes.has(l.node)) throw new ToolRefusal(`add_nodal_loads: the model has no node ${l.node}.`);
+    if (!['fx', 'fy', 'fz', 'mx', 'my', 'mz'].some((k) => l[k] !== undefined)) throw new ToolRefusal(`add_nodal_loads: the load on node ${l.node} has no component. Give fx, fy, fz (kN), mx, my or mz (kN·m).`);
     modelStore.addNodalLoad3D(l.node, opt(l.fx, 'fx'), opt(l.fy, 'fy'), opt(l.fz, 'fz'), opt(l.mx, 'mx'), opt(l.my, 'my'), opt(l.mz, 'mz'), caseRef(l.case));
     loads++;
   }
@@ -162,6 +172,7 @@ function applyEdits(a: Record<string, any>): string[] {
     const qz = opt(l.qz, 'qz'), qy = opt(l.qy, 'qy');
     const qzj = l.qz_end === undefined ? qz : num(l.qz_end, 'qz_end'), qyj = l.qy_end === undefined ? qy : num(l.qy_end, 'qy_end');
     if (frame === 'global' && opt(l.qx, 'qx') !== 0) throw new ToolRefusal('add_member_loads: a load along global x is not offered; give the member load in the local frame (qx along the member) or as nodal loads.');
+    if ([l.qz, l.qy, l.qx, l.qz_end, l.qy_end].every((v) => v === undefined)) throw new ToolRefusal('add_member_loads: the load has no component. Give qz, qy or (in the local frame) qx, in kN/m.');
     const from = l.from_m === undefined ? undefined : num(l.from_m, 'from_m');
     const to = l.to_m === undefined ? undefined : num(l.to_m, 'to_m');
     for (const id of list) {
@@ -201,7 +212,7 @@ function applyEdits(a: Record<string, any>): string[] {
 }
 
 const sel = { members: { type: 'array', items: { type: 'integer' }, description: 'Member ids' }, section: { type: 'string', description: 'Or every member of this section (id or name)' } };
-const caseArg = { type: 'string', description: 'Load case by id, name or type. Default the first case' };
+const caseArg = { type: 'string', description: 'Load case by id, name or type. Needed when the model has several' };
 
 const editModel: McpTool = {
   name: 'edit_model',
@@ -314,7 +325,12 @@ const selectModel: McpTool = {
   description: 'Make a model of the session the current one: the one tools act on when given no model id.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG }, required: ['model'] },
   ui: true,
-  run: async (args, ws) => built(ws.use(args.model)),
+  annotations: { idempotentHint: true },
+  run: async (args, ws) => {
+    const m = ws.use(args.model);
+    ws.current = m.id;
+    return built(m);
+  },
 };
 
 const copyModel: McpTool = {

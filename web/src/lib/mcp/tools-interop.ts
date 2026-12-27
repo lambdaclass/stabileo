@@ -51,6 +51,7 @@ const exportModel: McpTool = {
     properties: { model: MODEL_ARG, format: { type: 'string', enum: [...FORMATS] }, file: { type: 'string', description: 'File name in the server\'s folder' }, overwrite: { type: 'boolean' } },
     required: ['format'],
   },
+  annotations: { destructiveHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
     switch (args.format) {

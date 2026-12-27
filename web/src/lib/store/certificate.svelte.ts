@@ -119,6 +119,8 @@ function createCertificateStore() {
   let multiGeneration = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let multiTimer: ReturnType<typeof setTimeout> | null = null;
+  let begin: (() => void) | null = null;
+  let beginMulti: (() => void) | null = null;
 
   async function run(gen: number, dim: Dim, input: CertifiableInput): Promise<void> {
     let out: Certified;
@@ -199,6 +201,12 @@ function createCertificateStore() {
       return state.status === 'pending' || multi.status === 'pending' || timer !== null || multiTimer !== null;
     },
 
+    /** Starts what waits for the pause now, for a caller that solves once and waits for the answer. */
+    startPending(): void {
+      if (timer !== null) { clearTimeout(timer); begin?.(); }
+      if (multiTimer !== null) { clearTimeout(multiTimer); beginMulti?.(); }
+    },
+
     /** A base static solve was published (or, with null, the results were cleared). */
     track(results: object | null, dim: Dim): void {
       generation++;
@@ -214,7 +222,8 @@ function createCertificateStore() {
       linearInput = input;
       state = { status: 'pending', dim };
       const gen = generation;
-      timer = setTimeout(() => { timer = null; void run(gen, dim, input); }, SETTLE_MS);
+      begin = () => { timer = null; void run(gen, dim, input); };
+      timer = setTimeout(begin, SETTLE_MS);
     },
 
     /** A combination bundle was published: certify its cases, combinations and envelope. */
@@ -225,7 +234,8 @@ function createCertificateStore() {
       if (!found || found.input.dim !== dim || !hasCertify(MULTI_EXPORT[dim])) { multi = { status: 'idle' }; return; }
       multi = { status: 'pending', dim };
       const gen = multiGeneration;
-      multiTimer = setTimeout(() => { multiTimer = null; void runMulti(gen, dim, found); }, SETTLE_MS);
+      beginMulti = () => { multiTimer = null; void runMulti(gen, dim, found); };
+      multiTimer = setTimeout(beginMulti, SETTLE_MS);
     },
 
     /**

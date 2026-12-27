@@ -8,7 +8,8 @@ import {
   ListToolsRequestSchema, ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { Workspace } from './workspace';
-import { callTool, mcpTools, MCP_INSTRUCTIONS } from './registry';
+import { callTool, mcpTools, MCP_INSTRUCTIONS, type CallResult } from './registry';
+import { keepView, VIEW_META } from './view-store';
 import { SERVER_VERSION, VIEWER_URI } from './tool';
 
 export const UI_MIME = 'text/html;profile=mcp-app';
@@ -39,25 +40,42 @@ export interface ServerParts {
   prompts: () => McpPrompt[];
 }
 
+/**
+ * What goes over the wire. Many clients hand structuredContent to their model, so the drawing never
+ * travels in it: it goes in _meta, and because some hosts drop _meta, under a view_id the viewer
+ * can fetch it with. A client that shows no apps gets the text alone.
+ */
+export function answerFor(out: CallResult, apps: boolean): Record<string, unknown> {
+  const { data, view, ...rest } = out;
+  if (!apps || !data) return rest;
+  if (!view) return { ...rest, structuredContent: data };
+  return { ...rest, structuredContent: { ...data, view_id: keepView(view) }, _meta: { [VIEW_META]: view } };
+}
+
 export function makeServer(parts: ServerParts, ws = new Workspace()): Server {
   const server = new Server(
     { name: 'stabileo', title: 'Stabileo MCP Local (beta)', version: SERVER_VERSION, websiteUrl: 'https://stabileo.com' } as never,
     { capabilities: { tools: {}, resources: {}, prompts: {} }, instructions: MCP_INSTRUCTIONS },
   );
+  const showsApps = () => {
+    const caps = server.getClientCapabilities() as { extensions?: Record<string, unknown>; experimental?: Record<string, unknown> } | undefined;
+    return !!(caps?.extensions?.[UI_EXTENSION] ?? caps?.experimental?.[UI_EXTENSION]) || /openai|chatgpt/i.test(server.getClientVersion()?.name ?? '');
+  };
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: mcpTools().map((t) => ({
+    tools: mcpTools().filter((t) => !t.appOnly || showsApps()).map((t) => ({
       name: t.name,
       title: t.title,
       description: t.description,
       inputSchema: t.inputSchema as never,
-      ...(t.annotations ? { annotations: { title: t.title, ...t.annotations } } : {}),
-      ...(t.ui ? { _meta: { ui: { resourceUri: VIEWER_URI }, 'ui/resourceUri': VIEWER_URI } } : {}),
+      annotations: { title: t.title, readOnlyHint: false, destructiveHint: false, openWorldHint: false, ...t.annotations },
+      ...(t.appOnly ? { _meta: { ui: { visibility: ['app'] } } } : t.ui ? { _meta: { ui: { resourceUri: VIEWER_URI }, 'ui/resourceUri': VIEWER_URI } } : {}),
     })),
   }));
   server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
-    const caps = server.getClientCapabilities() as { extensions?: Record<string, unknown>; experimental?: Record<string, unknown> } | undefined;
-    const apps = !!(caps?.extensions?.[UI_EXTENSION] ?? caps?.experimental?.[UI_EXTENSION]);
-    return callTool(ws, req.params.name, req.params.arguments, { signal: extra.signal, requestId: extra.requestId, fullView: apps }) as never;
+    const apps = showsApps();
+    const token = req.params._meta?.progressToken;
+    const progress = token === undefined ? undefined : (done: number, total: number, message: string) => { void extra.sendNotification({ method: 'notifications/progress', params: { progressToken: token, progress: done, total, message } }).catch(() => {}); };
+    return answerFor(await callTool(ws, req.params.name, req.params.arguments, { signal: extra.signal, requestId: extra.requestId, progress, view: apps ? 'full' : 'none' }), apps) as never;
   });
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
     resources: parts.resources().filter((r) => !r.hidden).map((r) => ({ uri: r.uri, name: r.name, ...(r.title ? { title: r.title } : {}), description: r.description, mimeType: r.mimeType })),

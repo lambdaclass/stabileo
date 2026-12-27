@@ -15,11 +15,15 @@ import { MEMBER_ROLES, type MemberRole } from '../engine/generators/member-roles
 import { findProfile } from '../engine/generators/profile-resolve';
 import { t } from '../i18n';
 import { ToolRefusal } from './workspace';
+import { refuseUnknown } from './schema-check';
 import { built, nowIso, dropUntouchedDefaults } from './answers';
 import type { McpTool } from './tool';
 
 export const GENERATOR_KINDS = ['truss', 'shed', ...STRUCTURE_KINDS] as const;
 export type GeneratorKind = (typeof GENERATOR_KINDS)[number];
+
+const TRUSS_FIELDS = [...Object.keys(DEFAULT_TRUSS_PARAMS), 'rafterPanels'];
+const SHED_FIELDS = [...Object.keys(DEFAULT_SHED_PARAMS), 'craneLineBracing'];
 
 const problemText = (problems: Array<{ field?: string; key: string; params?: Record<string, unknown> }>) =>
   problems.map((p) => `${p.field ? `${p.field}: ` : ''}${t(p.key)}`).join('; ');
@@ -27,6 +31,7 @@ const problemText = (problems: Array<{ field?: string; key: string; params?: Rec
 /** The topology of a generator kind from its parameters merged over the panel's defaults. */
 export function topologyOf(kind: GeneratorKind, given: Record<string, unknown>): { topology: Topology; params: Record<string, unknown> } {
   if (kind === 'truss') {
+    refuseUnknown(given, TRUSS_FIELDS, 'params of truss');
     const p = { ...DEFAULT_TRUSS_PARAMS, ...given, variableSection: false } as TrussParams;
     const problems = validateTrussParams(p);
     if (problems.length) throw new ToolRefusal(`The truss cannot be generated: ${problemText(problems)}.`);
@@ -34,6 +39,9 @@ export function topologyOf(kind: GeneratorKind, given: Record<string, unknown>):
   }
   if (kind === 'shed') {
     const g = given as Partial<ShedParams>;
+    refuseUnknown(given, SHED_FIELDS, 'params of shed');
+    if (g.truss) refuseUnknown(g.truss as unknown as Record<string, unknown>, TRUSS_FIELDS.filter((f) => f !== 'spanM'), 'params.truss of shed');
+    if (g.column) refuseUnknown(g.column as unknown as Record<string, unknown>, Object.keys(DEFAULT_SHED_PARAMS.column), 'params.column of shed');
     const p: ShedParams = {
       ...DEFAULT_SHED_PARAMS, ...g,
       column: { ...DEFAULT_SHED_PARAMS.column, ...(g.column ?? {}) },
@@ -48,7 +56,7 @@ export function topologyOf(kind: GeneratorKind, given: Record<string, unknown>):
   const k = kind as StructureKind;
   const p: StructureParams = { ...DEFAULT_STRUCTURE_PARAMS[k] };
   for (const [key, v] of Object.entries(given)) {
-    if (!STRUCTURE_FIELDS[k].some((f) => f.key === key)) throw new ToolRefusal(`"${key}" is not a parameter of ${k}.`, `Its parameters are ${STRUCTURE_FIELDS[k].map((f) => f.key).join(', ')}.`);
+    if (!STRUCTURE_FIELDS[k].some((f) => f.key === key)) refuseUnknown({ [key]: v }, STRUCTURE_FIELDS[k].map((f) => f.key), `params of ${k}`);
     p[key] = Array.isArray(v) ? v.join('; ') : v as never;
   }
   const problems = validateStructureParams(k, p);

@@ -30,9 +30,9 @@ const METRICS = {
   pt: { vertical_mm: 'Flecha vertical [mm]', largest_displacement_mm: 'Maior deslocamento [mm]', max_moment_kNm: 'Maior momento [kN·m]', max_axial_kN: 'Maior axial [kN]', weight_kg: 'Peso [kg]', freq_z: 'Primeira frequência vertical [Hz]', freq_y: 'Primeira frequência lateral [Hz]', buckling: 'Primeiro fator de flambagem' },
 };
 const WORDS = {
-  en: { twistNote: 'the members turn about their own axes: a drawing of their axes cannot show it', characters: { flexural: 'bending', torsional: 'torsion', 'flexural-torsional': 'bending and torsion' } as Record<string, string>, model: 'Structure', reactions: 'Reactions', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformed', space: '3D', figure: 'Figure', loads: 'Loads', deform: 'Deformed', scale: 'Scale', open: 'Open in Stabileo', ask: 'Ask about it', full: 'Full screen', waiting: 'Waiting for a result from Stabileo…', certified: 'certified', uncertified: 'not certified', member: 'Member', node: 'Node', mode: 'Mode', animate: 'Animate', noModel: 'No model in this result.', noEquilibrium: 'not an equilibrium of the model', ids: 'Numbers', idsTooMany: 'Too many members to number: click one to identify it', under: 'under', bucklesBelowOne: 'λ < 1: it buckles under these loads', maxDisp: 'largest displacement', envNoFigure: 'The envelope has bending moments, shear and axial forces: pick a combination for its reactions and deformed shape.', noFigure: 'This figure was left out to keep the answer small (a large model). The 3D tab shows the result; the figure tool draws it, or open the model in Stabileo.', exaggerated: 'shape exaggerated', ask_text: (id: number, sec: string, model: string, scope: string) => `Tell me about member ${id} (${sec}) of model ${model} under ${scope}: its forces, what governs it and whether it looks right.` },
-  es: { twistNote: 'las barras giran sobre su propio eje: el dibujo de los ejes no lo muestra', characters: { flexural: 'flexión', torsional: 'torsión', 'flexural-torsional': 'flexo-torsión' } as Record<string, string>, model: 'Estructura', reactions: 'Reacciones', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir en Stabileo', ask: 'Preguntar', full: 'Pantalla completa', waiting: 'Esperando un resultado de Stabileo…', certified: 'certificado', uncertified: 'sin certificar', member: 'Barra', node: 'Nudo', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado no trae un modelo.', noEquilibrium: 'no es un equilibrio del modelo', ids: 'Números', idsTooMany: 'Demasiadas barras para numerar: hacé clic en una para identificarla', under: 'con', bucklesBelowOne: 'λ < 1: pandea con estas cargas', maxDisp: 'desplazamiento máximo', envNoFigure: 'La envolvente muestra momentos, cortes y axiles: elegí una combinación para ver sus reacciones y su deformada.', noFigure: 'Esta figura quedó afuera para que la respuesta no pese demasiado (modelo grande). La pestaña 3D muestra el resultado; la herramienta figure la dibuja, o abrí el modelo en Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Contame de la barra ${id} (${sec}) del modelo ${model} con ${scope}: sus esfuerzos, qué la gobierna y si se ve bien.` },
-  pt: { twistNote: 'as barras giram em torno do próprio eixo: o desenho dos eixos não o mostra', characters: { flexural: 'flexão', torsional: 'torção', 'flexural-torsional': 'flexo-torção' } as Record<string, string>, model: 'Estrutura', reactions: 'Reações', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir no Stabileo', ask: 'Perguntar', full: 'Tela cheia', waiting: 'Aguardando um resultado do Stabileo…', certified: 'certificado', uncertified: 'não certificado', member: 'Barra', node: 'Nó', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado não traz um modelo.', noEquilibrium: 'não é um equilíbrio do modelo', ids: 'Números', idsTooMany: 'Barras demais para numerar: clique numa para identificá-la', under: 'com', bucklesBelowOne: 'λ < 1: flamba com estas cargas', maxDisp: 'deslocamento máximo', envNoFigure: 'A envoltória mostra momentos, cortantes e axiais: escolha uma combinação para ver suas reações e sua deformada.', noFigure: 'Esta figura ficou de fora para a resposta não pesar demais (modelo grande). A aba 3D mostra o resultado; a ferramenta figure a desenha, ou abra o modelo no Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Fale da barra ${id} (${sec}) do modelo ${model} com ${scope}: seus esforços, o que a governa e se parece certa.` },
+  en: { twistNote: 'the members turn about their own axes: a drawing of their axes cannot show it', characters: { flexural: 'bending', torsional: 'torsion', 'flexural-torsional': 'bending and torsion' } as Record<string, string>, model: 'Structure', reactions: 'Reactions', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformed', space: '3D', figure: 'Figure', loads: 'Loads', deform: 'Deformed', scale: 'Scale', open: 'Open in Stabileo', ask: 'Ask about it', full: 'Full screen', waiting: 'Waiting for a result from Stabileo…', certified: 'certified', uncertified: 'not certified', member: 'Member', node: 'Node', mode: 'Mode', animate: 'Animate', noModel: 'No model in this result.', loading: 'Loading the drawing…', notDrawn: 'The drawing is no longer available: ask for the result again.', noEquilibrium: 'not an equilibrium of the model', ids: 'Numbers', idsTooMany: 'Too many members to number: click one to identify it', under: 'under', bucklesBelowOne: 'λ < 1: it buckles under these loads', maxDisp: 'largest displacement', envNoFigure: 'The envelope has bending moments, shear and axial forces: pick a combination for its reactions and deformed shape.', noFigure: 'This figure was left out to keep the answer small (a large model). The 3D tab shows the result; the figure tool draws it, or open the model in Stabileo.', exaggerated: 'shape exaggerated', ask_text: (id: number, sec: string, model: string, scope: string) => `Tell me about member ${id} (${sec}) of model ${model} under ${scope}: its forces, what governs it and whether it looks right.` },
+  es: { twistNote: 'las barras giran sobre su propio eje: el dibujo de los ejes no lo muestra', characters: { flexural: 'flexión', torsional: 'torsión', 'flexural-torsional': 'flexo-torsión' } as Record<string, string>, model: 'Estructura', reactions: 'Reacciones', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir en Stabileo', ask: 'Preguntar', full: 'Pantalla completa', waiting: 'Esperando un resultado de Stabileo…', certified: 'certificado', uncertified: 'sin certificar', member: 'Barra', node: 'Nudo', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado no trae un modelo.', loading: 'Cargando el dibujo…', notDrawn: 'El dibujo ya no está disponible: volvé a pedir el resultado.', noEquilibrium: 'no es un equilibrio del modelo', ids: 'Números', idsTooMany: 'Demasiadas barras para numerar: hacé clic en una para identificarla', under: 'con', bucklesBelowOne: 'λ < 1: pandea con estas cargas', maxDisp: 'desplazamiento máximo', envNoFigure: 'La envolvente muestra momentos, cortes y axiles: elegí una combinación para ver sus reacciones y su deformada.', noFigure: 'Esta figura quedó afuera para que la respuesta no pese demasiado (modelo grande). La pestaña 3D muestra el resultado; la herramienta figure la dibuja, o abrí el modelo en Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Contame de la barra ${id} (${sec}) del modelo ${model} con ${scope}: sus esfuerzos, qué la gobierna y si se ve bien.` },
+  pt: { twistNote: 'as barras giram em torno do próprio eixo: o desenho dos eixos não o mostra', characters: { flexural: 'flexão', torsional: 'torção', 'flexural-torsional': 'flexo-torção' } as Record<string, string>, model: 'Estrutura', reactions: 'Reações', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir no Stabileo', ask: 'Perguntar', full: 'Tela cheia', waiting: 'Aguardando um resultado do Stabileo…', certified: 'certificado', uncertified: 'não certificado', member: 'Barra', node: 'Nó', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado não traz um modelo.', loading: 'Carregando o desenho…', notDrawn: 'O desenho não está mais disponível: peça o resultado de novo.', noEquilibrium: 'não é um equilíbrio do modelo', ids: 'Números', idsTooMany: 'Barras demais para numerar: clique numa para identificá-la', under: 'com', bucklesBelowOne: 'λ < 1: flamba com estas cargas', maxDisp: 'deslocamento máximo', envNoFigure: 'A envoltória mostra momentos, cortantes e axiais: escolha uma combinação para ver suas reações e sua deformada.', noFigure: 'Esta figura ficou de fora para a resposta não pesar demais (modelo grande). A aba 3D mostra o resultado; a ferramenta figure a desenha, ou abra o modelo no Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Fale da barra ${id} (${sec}) do modelo ${model} com ${scope}: seus esforços, o que a governa e se parece certa.` },
 };
 type Lang = keyof typeof WORDS;
 let lang: Lang = (navigator.language || 'en').slice(0, 2) as Lang;
@@ -42,19 +42,21 @@ const w = () => WORDS[lang];
 const host = window.parent !== window ? window.parent : null;
 let rpcId = 0;
 const pending = new Map<number, (v: unknown) => void>();
-function request(method: string, params: unknown): Promise<any> {
+function request(method: string, params: unknown, waitMs = 8000): Promise<any> {
   if (!host) return Promise.resolve(null);
   const id = ++rpcId;
   host.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
-  return new Promise((resolve) => { pending.set(id, resolve); setTimeout(() => { if (pending.delete(id)) resolve(null); }, 8000); });
+  return new Promise((resolve) => { pending.set(id, resolve); setTimeout(() => { if (pending.delete(id)) resolve(null); }, waitMs); });
 }
 function notify(method: string, params: unknown) { host?.postMessage({ jsonrpc: '2.0', method, params }, '*'); }
 
 window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
   const msg = e.data;
   if (!msg || msg.jsonrpc !== '2.0') return;
   if (msg.id !== undefined && pending.has(msg.id)) { const r = pending.get(msg.id)!; pending.delete(msg.id); r(msg.result ?? null); return; }
-  if (msg.method === 'ui/notifications/tool-result') takeResult(msg.params);
+  if (msg.method === 'ui/notifications/tool-result') void takeResult(msg.params);
+  else if (msg.id !== undefined && msg.method === 'ui/resource-teardown') host?.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
   else if (msg.method === 'ui/notifications/host-context-changed') applyContext(msg.params);
   else if (msg.method === 'ui/notifications/tool-cancelled') status.textContent = '—';
   else if (msg.id !== undefined && msg.method === 'ping') host?.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
@@ -121,6 +123,9 @@ function labels() {
 }
 
 function applyContext(ctx: any) {
+  const room = ctx?.containerDimensions;
+  const limit = Number(room?.height ?? room?.maxHeight);
+  if (limit > 0) document.documentElement.style.setProperty('--room', `${limit}px`);
   if (!ctx) return;
   if (ctx.locale) { const l = String(ctx.locale).slice(0, 2) as Lang; if (WORDS[l]) lang = l; }
   if (ctx.theme) document.documentElement.dataset.theme = ctx.theme;
@@ -383,7 +388,7 @@ function fitFigure() {
   const naturalH = Number(el.getAttribute('height')) || 400;
   const room = figBox.clientWidth - 16, roomH = figBox.clientHeight - 42;
   const byWidth = Math.min(1.25, room / natural);
-  const k = Math.max(Math.min(byWidth, roomH / naturalH), Math.min(byWidth, 0.75));
+  const k = Math.max(Math.min(byWidth, roomH / naturalH), Math.min(byWidth, 0.6));
   el.style.width = `${Math.floor(natural * k)}px`;
 }
 
@@ -439,7 +444,7 @@ function infoFor() {
     info.innerHTML = `<b>${t.member} ${m[0]}</b> · ${esc(sec)}<br><button id="ask">${t.ask}</button>`;
     $('ask').onclick = () => {
       const text = t.ask_text(m[0]!, sec, view!.model.id, s?.name ?? '');
-      void request('ui/message', { role: 'user', content: { type: 'text', text } });
+      void request('ui/message', { role: 'user', content: [{ type: 'text', text }] });
     };
   } else info.innerHTML = `<b>${t.node} ${selected.id}</b>`;
 }
@@ -511,10 +516,38 @@ function drawSweep() {
   sendSize();
 }
 
-function takeResult(result: any) {
-  unpacked.clear();
-  const v = result?.structuredContent?.view as View | undefined;
+function viewIdOf(result: any): string | null {
+  if (typeof result?.structuredContent?.view_id === 'string') return result.structuredContent.view_id;
+  try { const d = JSON.parse(result?.content?.[0]?.text ?? ''); return typeof d?.view_id === 'string' ? d.view_id : null; } catch { return null; }
+}
+
+/** The drawing fetched from the server in parts, for hosts that drop the result's _meta on the way here. */
+async function fetchView(id: string): Promise<View | null> {
+  let text = '';
+  for (let offset: number | undefined = 0; offset !== undefined;) {
+    const r: any = await request('tools/call', { name: 'view_data', arguments: { view: id, offset } }, 60_000);
+    let part = r?.structuredContent;
+    if (!part) { try { part = JSON.parse(r?.content?.[0]?.text ?? ''); } catch { return null; } }
+    if (!r || r.isError || typeof part?.data !== 'string') return null;
+    text += part.data;
+    offset = part.next_offset;
+  }
+  try { return JSON.parse(text) as View; } catch { return null; }
+}
+
+let taking = 0;
+async function takeResult(result: any) {
+  const ticket = ++taking;
+  let v = (result?._meta?.['stabileo/view'] ?? result?.structuredContent?.view) as View | null | undefined;
+  const id = v ? null : viewIdOf(result);
+  if (id) {
+    status.textContent = w().loading;
+    v = await fetchView(id);
+    if (ticket !== taking) return;
+    if (!v) { status.textContent = w().notDrawn; return; }
+  }
   if (!v) { status.textContent = result?.isError ? (result.content?.[0]?.text ?? '') : w().noModel; return; }
+  unpacked.clear();
   view = v;
   selected = null;
   modeIndex = 0;
@@ -580,10 +613,10 @@ resize();
 void (async () => {
   if (!host) {
     const data = location.hash.startsWith('#view=') ? location.hash.slice(6) : null;
-    if (data) takeResult({ structuredContent: { view: JSON.parse(decodeURIComponent(atob(data))) } });
+    if (data) void takeResult({ structuredContent: { view: JSON.parse(decodeURIComponent(atob(data))) } });
     return;
   }
-  const r = await request('ui/initialize', { protocolVersion: '2026-01-26', clientInfo: { name: 'stabileo-viewer', version: '2' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } });
+  const r = await request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'stabileo-viewer', version: '3' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } });
   applyContext(r?.hostContext);
   notify('ui/notifications/initialized', {});
   ready = true;

@@ -140,14 +140,14 @@ function sampled(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, 
  * draws, sampled densely and its peak refined): a simply supported beam of one member moves most
  * at mid-span, where it has no node.
  */
-export function largestInSpan(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, nodalPeak: number) {
+export function largestInSpan(r: Pick<AnalysisResults3D, 'displacements' | 'elementForces'>, nodalPeak: number, nodalVertical = 0) {
   let best: { member: number; at: number; total: number; d: [number, number, number] } | null = null;
   let bestV: { member: number; at: number; uz: number } | null = null;
   const coarse = memberCurves(r, false, false);
   const peakOf = (c: (typeof coarse)[number], f: (p: { x: number; y: number; z?: number }, q: { x: number; y: number; z?: number }) => number) => Math.max(0, ...c.p0.map((p, k) => f(p, c.p1[k]!)));
   const moved = (p: { x: number; y: number; z?: number }, q: { x: number; y: number; z?: number }) => Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0));
-  const vertical = (p: { z?: number }, q: { z?: number }) => Math.abs((q.z ?? 0) - (p.z ?? 0));
-  const totals = coarse.map((c) => peakOf(c, moved)), verticals = coarse.map((c) => peakOf(c, vertical));
+  const verticalMove = (p: { z?: number }, q: { z?: number }) => Math.abs((q.z ?? 0) - (p.z ?? 0));
+  const totals = coarse.map((c) => peakOf(c, moved)), verticals = coarse.map((c) => peakOf(c, verticalMove));
   const topT = Math.max(0, ...totals), topV = Math.max(0, ...verticals);
   const candidates = new Set(coarse.filter((_, k) => totals[k]! >= 0.9 * topT || verticals[k]! >= 0.9 * topV).map((c) => c.id));
   for (const c of sampled(r, candidates)) {
@@ -160,14 +160,15 @@ export function largestInSpan(r: Pick<AnalysisResults3D, 'displacements' | 'elem
     }
   }
   const b = best as { member: number; at: number; total: number; d: [number, number, number] } | null;
-  if (!b || b.total <= nodalPeak * (1 + 1e-9)) return null;
   const v = bestV as { member: number; at: number; uz: number } | null;
+  const above = !!v && Math.abs(v.uz) > Math.abs(nodalVertical) * (1 + 1e-9) && Math.abs(v.uz) > 1e-12;
+  const vertical = above ? { member: v!.member, at_m: sig(v!.at), uz_mm: sig(v!.uz * 1000) } : null;
+  if (!b || b.total <= nodalPeak * (1 + 1e-9)) return vertical ? { vertical } : null;
   const k = b.total / Math.max(1e-300, Math.hypot(...b.d));
-  return {
+  return { vertical, total: {
     member: b.member, at_m: sig(b.at), total_mm: sig(b.total * 1000), ux_mm: sig(b.d[0] * k * 1000), uy_mm: sig(b.d[1] * k * 1000), uz_mm: sig(b.d[2] * k * 1000),
-    ...(v ? { largest_vertical: { member: v.member, at_m: sig(v.at), uz_mm: sig(v.uz * 1000) } } : {}),
     how: 'on the member\'s deflected curve between its nodes, as the app draws it, from the nodal displacements and the member\'s span loads; the certificate bounds the nodal displacements',
-  };
+  } };
 }
 
 /** Along each member asked for: its largest movement, its largest deflection from the chord between its displaced ends, and its length over that deflection. */
@@ -210,7 +211,10 @@ function summaryOf(r: AnalysisResults3D, scope: Scope) {
     ...validityFields(validityOf(r)),
     largest_displacement: disp ? { node: disp.item.nodeId, total_mm: sig(disp.value * 1000), ux_mm: sig(disp.item.ux * 1000), uy_mm: sig(disp.item.uy * 1000), uz_mm: sig(disp.item.uz * 1000), evidence: dispEvidence } : null,
     largest_vertical_mm: uz ? { node: uz.item.nodeId, uz_mm: sig(uz.value * 1000) } : null,
-    ...(() => { const inSpan = largestInSpan(r, disp ? disp.value : 0); return inSpan ? { largest_displacement_between_nodes: inSpan } : {}; })(),
+    ...(() => {
+      const inSpan = largestInSpan(r, disp ? disp.value : 0, uz ? uz.value : 0);
+      return { ...(inSpan?.total ? { largest_displacement_between_nodes: inSpan.total } : {}), ...(inSpan?.vertical ? { largest_vertical_between_nodes: inSpan.vertical } : {}) };
+    })(),
     reactions_sum_kN: { fx: sig(reactions.fx), fy: sig(reactions.fy), fz: sig(reactions.fz) },
     reactions_sum_evidence: { fx: ev(reactionSumEvidence(scope, supported, 'fx')), fy: ev(reactionSumEvidence(scope, supported, 'fy')), fz: ev(reactionSumEvidence(scope, supported, 'fz')) },
     governing_forces: governing,
@@ -252,6 +256,54 @@ export function resultsFor(scope: Scope): AnalysisResults3D | null {
 /** Waits until the certificates of the published results are computed, or the time is up. */
 export async function settledCertificates(timeoutMs = 60_000): Promise<void> {
   const until = Date.now() + timeoutMs;
-  await new Promise((r) => setTimeout(r, 300));
-  while (certificateStore.computing && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 0));
+  certificateStore.startPending();
+  for (let wait = 2; certificateStore.computing && Date.now() < until; wait = Math.min(50, wait * 2)) await new Promise((r) => setTimeout(r, wait));
+}
+
+type Summary = ReturnType<typeof summaryOf> & { id: number; name: string };
+type Status = { status: string };
+
+/** One line per result for models with many: the same numbers, and of their evidence only what is not certified. */
+function compactOf(x: Summary) {
+  const parts: Record<string, Status | undefined> = {
+    largest_displacement: x.largest_displacement?.evidence,
+    ...Object.fromEntries(Object.entries(x.reactions_sum_evidence).map(([k, e]) => [`reactions_sum ${k}`, e])),
+    ...Object.fromEntries(Object.entries(x.governing_forces).map(([k, g]) => [k.split('_')[0]!, g.evidence])),
+  };
+  const open = Object.entries(parts).filter(([, e]) => e && e.status !== 'certified').map(([k, e]) => `${k}: ${e!.status}`);
+  const { largest_displacement: d, reactions_sum_evidence: _r, governing_forces: g, verification: v, largest_displacement_between_nodes: t, ...rest } = x;
+  return {
+    ...rest,
+    largest_displacement: d ? { node: d.node, total_mm: d.total_mm } : null,
+    ...(t ? { largest_displacement_between_nodes: { member: t.member, at_m: t.at_m, total_mm: t.total_mm } } : {}),
+    governing_forces: Object.fromEntries(Object.entries(g).map(([k, f]) => [k, { member: f.member, value: f.value }])),
+    verification: v.status,
+    evidence: open.length ? { not_certified: open } : 'every number of this line is certified',
+  };
+}
+
+/** Over every valid result: each force's largest value and the largest movements, with the result and member that give them. */
+function governingOf(list: Summary[]) {
+  const forces: Record<string, { value: number; member: number; result: string }> = {};
+  let moved: { total_mm: number; result: string } | null = null;
+  let down: { uz_mm: number; result: string } | null = null;
+  for (const x of list.filter((y) => y.valid)) {
+    for (const [k, f] of Object.entries(x.governing_forces)) if (!forces[k] || Math.abs(f.value) > Math.abs(forces[k]!.value)) forces[k] = { value: f.value, member: f.member, result: x.name };
+    const total = x.largest_displacement_between_nodes?.total_mm ?? x.largest_displacement?.total_mm;
+    if (total !== undefined && (!moved || total > moved.total_mm)) moved = { total_mm: total, result: x.name };
+    const uz = x.largest_vertical_between_nodes?.uz_mm ?? x.largest_vertical_mm?.uz_mm;
+    if (uz !== undefined && (!down || Math.abs(uz) > Math.abs(down.uz_mm))) down = { uz_mm: uz, result: x.name };
+  }
+  return { forces, largest_movement: moved, largest_vertical: down };
+}
+
+export const FULL_UP_TO = 6;
+
+/** The summary as an answer carries it: whole for a few results, one line each beyond that unless asked whole. */
+export function summaryAnswer(s: { cases: Summary[]; combinations: Summary[] }, detail?: string) {
+  const all = [...s.cases, ...s.combinations];
+  const governing = all.length > 1 ? { governing_over_all: governingOf(s.combinations.length ? s.combinations : s.cases) } : {};
+  if (detail === 'full' || (detail !== 'compact' && all.length <= FULL_UP_TO)) return { ...governing, ...s };
+  return { ...governing, cases: s.cases.map(compactOf), combinations: s.combinations.map(compactOf), detail: 'compact: detail "full" adds each number\'s bound' };
 }

@@ -14,3 +14,12 @@ export function modelFingerprint(snapshot: unknown): string {
   const picked = Object.fromEntries(STRUCTURAL.map((k) => [k, canonical(s[k] ?? null)]));
   return sha256Hex(new TextEncoder().encode(JSON.stringify(picked)));
 }
+
+const known = new WeakMap<object, string>();
+
+/** The fingerprint of a snapshot the session holds: never changed in place, so computed once. */
+export function fingerprintOf(snapshot: object): string {
+  let f = known.get(snapshot);
+  if (!f) { f = modelFingerprint(snapshot); known.set(snapshot, f); }
+  return f;
+}

@@ -16,7 +16,7 @@ function params(schema: Record<string, unknown>): string[] {
 }
 
 export function toolCatalogue(): string {
-  const tools = mcpTools();
+  const tools = mcpTools().filter((t) => !t.appOnly);
   const out = [
     `# Stabileo MCP Local ${SERVER_VERSION}: tool catalogue`,
     '',

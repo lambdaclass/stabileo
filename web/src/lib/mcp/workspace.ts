@@ -188,7 +188,6 @@ export class Workspace {
     if (!key) throw new ToolRefusal('There is no model yet.', 'Create one with generate_structure, create_model or import_model.');
     const m = this.models.get(key);
     if (!m) throw new ToolRefusal(`There is no model "${key}".`, `The models are: ${[...this.models.keys()].join(', ') || 'none'}. list_models shows them.`);
-    this.current = m.id;
     if (!loaded || loaded.ws !== this.key || loaded.id !== m.id || loaded.revision !== m.revision) {
       workspaceMode();
       modelStore.restore(clone(m.snapshot));
@@ -295,9 +294,15 @@ export class Workspace {
     requireAnalysable(m);
   }
 
+  /** Runs `fn` with the self-weight asked for, which the model keeps only when `fn` ends well. */
+  async withSelfWeight<T>(m: StoredModel, on: unknown, fn: () => T | Promise<T>): Promise<T> {
+    const was = m.selfWeight;
+    if (typeof on === 'boolean') m.selfWeight = on;
+    try { return await fn(); } catch (e) { m.selfWeight = was; applySelfWeight(m); throw e; }
+  }
+
   /** The model's results, solving it first when what is in the stores is not its latest solve. */
-  async solved(m: StoredModel, selfWeight?: boolean): Promise<void> {
-    if (selfWeight !== undefined) m.selfWeight = selfWeight;
+  async solved(m: StoredModel): Promise<void> {
     this.analysable(m);
     const fresh = solved && solved.ws === this.key && solved.id === m.id && solved.revision === m.revision && solved.selfWeight === m.selfWeight && solved.selfWeightCase === m.selfWeightCase && solved.axes === m.axes
       && (resultsStore.perCase3D.size > 0 || !!resultsStore.results3D);

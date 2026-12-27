@@ -1,6 +1,36 @@
 # Changelog
 
-## 0.4.0-beta.2 (candidate for the private beta, not published)
+## 0.4.0-beta.3 (candidate for the private beta, not published)
+
+A third audit of the whole server. No change to the engine, its numerical formulation, its certificates or the WASM sources.
+
+Nothing a caller writes is dropped in silence
+- Every argument is checked against the tool's schema. A field the tool does not have is refused with the nearest one it does. Before, `add_member_loads` with `q` for `qz` placed a load of zero and answered "1 load(s) added", and `generate_structure` with `span` for `spanM` built the default span.
+- Lists sent as JSON text, numbers sent as text and words in another case are read.
+- `"1,200 kN"` is refused, because it reads as 1.2 or 1200; it was taken as 1.2. `"1,200.5 kN"` and `"1.200,5 kN"` are read.
+- US and other units: lb, plf, klf, psi, ksf, pcf, kip-ft, in², in⁴, feet and inches (`12'-6"`), N/mm, kN·mm, mrad. `verify_result` takes a `unit` for each claim.
+- An added member between two nodes already joined is pointed out; a member left without length is refused.
+
+Answers
+- `verify_result` with `member_deflection` as its only claim answered that the case carried no load.
+- The vertical deflection between nodes is given on its own (`largest_vertical_between_nodes`). It was left out when a sway at a node was larger, and parametric studies then showed the nodes' vertical movement in its place.
+- `solve` over more than one result gives the governing values over all of them, and over more than six gives one line each (`detail: "full"` for every bound).
+- An analysis that is refused leaves the model's self-weight setting as it was. `member_results`, `node_results` and envelopes say whether self-weight is in.
+- Naming a model in a call no longer makes it the current one; `select_model` does.
+- Envelopes over combinations none of which is an equilibrium are refused; nodes that are not in the model, and lists cut short, are said.
+
+Viewer and protocol
+- The drawing travels in `_meta`, and through `view_data` (a tool only the viewer calls) for hosts that drop it. It was in `structuredContent`, which some clients give their model: up to 120 kB of compressed drawing in its context. A client that shows no apps gets the text alone.
+- The viewer follows the MCP Apps specification in `ui/initialize` and `ui/message`, answers `ui/resource-teardown`, and listens only to its host.
+- The viewer keeps to the height its host gives, and fits a figure whole in it. In a frame lower than 540 px the front of a structure and the line that says whether the result is certified were cut off.
+- Every tool states its title and whether it reads, changes or replaces something. `parametric_sweep` reports progress.
+- The page `figure` writes is no longer damaged by a model name with `$&`.
+
+Speed
+- Certificates start as soon as a solve ends, without the pause the app keeps while someone edits.
+- A model's fingerprint is computed once per revision.
+
+## 0.4.0-beta.2 (superseded by 0.4.0-beta.3, not published)
 
 0.4.0-beta.1 with a second audit: more exact answers, what a design reads, and tests that tie the figures to the answers. No change to the engine, its numerical formulation, its certificates or the WASM sources.
 

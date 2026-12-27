@@ -12,6 +12,7 @@ import type { AnalysisResults3D } from '../engine/types-3d';
 import { memberDeflections, resultsFor, resultsSummary } from './results';
 import { displacementEvidence, memberForceEvidence, reactionEvidence, reactionSumEvidence, type Evidence } from './evidence';
 import { judge } from './judgement';
+import { inUnitOf } from './units';
 import { validityOf } from './validity';
 import { ToolRefusal, type StoredModel } from './workspace';
 import { built } from './answers';
@@ -26,7 +27,7 @@ type Claim = {
   quantity: 'reaction' | 'reactions_sum' | 'displacement' | 'member_force' | 'member_deflection' | 'frequency' | 'buckling_factor';
   node?: number; member?: number; component?: string; at?: 'absmax' | 'max' | 'min' | 'start' | 'end';
   case?: number | string; combination?: number | string; mode?: number; direction?: 'x' | 'y' | 'z';
-  value: number; tolerance_pct?: number; tolerance_abs?: number;
+  value: number; unit?: string; tolerance_pct?: number; tolerance_abs?: number;
 };
 
 const FORCE_KIND: Record<string, Diagram3DKind> = { N: 'axial', Vy: 'shearY', Vz: 'shearZ', T: 'torsion', My: 'momentY', Mz: 'momentZ' };
@@ -62,6 +63,22 @@ function staticResult(c: Claim, m: StoredModel): { r: AnalysisResults3D; scope: 
   if (!r) throw new ToolRefusal(`${scopeName(scope)} has no result: it carries no load.`);
   const v = validityOf(r);
   return { r, scope, ...(v.valid ? {} : { invalid: v.reason }) };
+}
+
+/** The claim's value in the unit its quantity is compared in, converted when the claim names another. */
+function claimedValue(c: Claim): number {
+  if (typeof c.value !== 'number' || !Number.isFinite(c.value)) throw new ToolRefusal('The value claimed must be a number.');
+  if (!c.unit) return c.value;
+  const said = `${c.value} ${c.unit}`;
+  const k = c.component ?? '';
+  switch (c.quantity) {
+    case 'reaction': case 'reactions_sum': return inUnitOf(said, k.toLowerCase().startsWith('m') ? 'moment' : 'force');
+    case 'member_force': return inUnitOf(said, ['T', 'My', 'Mz'].includes(k) ? 'moment' : 'force');
+    case 'member_deflection': return inUnitOf(said, 'length') * 1000;
+    case 'displacement': return inUnitOf(said, /^r[xyz]$/i.test(k) ? 'rotation' : 'length') * 1000;
+    case 'frequency': if (/^hz$/i.test(c.unit.trim())) return c.value; throw new ToolRefusal('A frequency is given in Hz.');
+    default: throw new ToolRefusal(`A ${String(c.quantity).replace('_', ' ')} has no unit.`);
+  }
 }
 
 const maxAbs = (xs: number[]) => xs.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
@@ -184,7 +201,7 @@ const verify: McpTool = {
             quantity: { type: 'string', enum: ['reaction', 'reactions_sum', 'displacement', 'member_force', 'member_deflection', 'frequency', 'buckling_factor'] },
             node: { type: 'integer' }, member: { type: 'integer' }, component: { type: 'string' }, at: { type: 'string', enum: ['absmax', 'max', 'min', 'start', 'end'] },
             case: { type: 'string', description: 'Load case by id, name or type' }, combination: { type: 'string', description: 'Combination by id or name' }, mode: { type: 'integer' }, direction: { type: 'string', enum: ['x', 'y', 'z'] },
-            value: { type: 'number' }, tolerance_pct: { type: 'number', description: 'Percent of Stabileo\'s value. Default 2' }, tolerance_abs: { type: 'number', description: 'In the quantity\'s unit (kN, kN·m, mm, mrad, Hz). Default 0' },
+            value: { type: 'number', description: 'The number reported' }, unit: { type: 'string', description: 'Its unit when it is not kN, kN·m, mm, mrad or Hz: "kip-ft", "in", "tf"' }, tolerance_pct: { type: 'number', description: 'Percent of Stabileo\'s value. Default 2' }, tolerance_abs: { type: 'number', description: 'In the quantity\'s unit (kN, kN·m, mm, mrad, Hz). Default 0' },
           },
           required: ['quantity', 'value'],
         },
@@ -198,25 +215,25 @@ const verify: McpTool = {
     const claims = (args.claims as Claim[] | undefined) ?? [];
     if (!claims.length) throw new ToolRefusal('Give at least one claim to check.');
     if (claims.length > 50) throw new ToolRefusal('At most 50 claims a call.');
-    if (claims.some((c) => ['reaction', 'reactions_sum', 'displacement', 'member_force'].includes(c.quantity))) await ws.solved(m);
+    if (claims.some((c) => ['reaction', 'reactions_sum', 'displacement', 'member_force', 'member_deflection'].includes(c.quantity))) await ws.solved(m);
     const checks: Array<Record<string, unknown> & { verdict: string }> = [];
     for (const c of claims) {
       try {
-        if (typeof c.value !== 'number' || !Number.isFinite(c.value)) throw new ToolRefusal('The value claimed must be a number.');
+        const claimed = claimedValue(c);
         const tol = c.tolerance_pct ?? 2;
         if (!(tol >= 0 && tol <= 100)) throw new ToolRefusal('tolerance_pct is between 0 and 100.');
         const abs = c.tolerance_abs ?? 0;
         if (!(abs >= 0 && Number.isFinite(abs))) throw new ToolRefusal('tolerance_abs is a number not below zero.');
         ws.use(m.id);
         const s = await stabileoValue(c, m);
-        const j = judge({ claimed: c.value, value: s.value, tolerancePct: tol, toleranceAbs: abs, bound: s.evidence.status === 'certified' ? s.evidence.bound ?? null : null, scale: s.scale, invalid: s.invalid });
+        const j = judge({ claimed, value: s.value, tolerancePct: tol, toleranceAbs: abs, bound: s.evidence.status === 'certified' ? s.evidence.bound ?? null : null, scale: s.scale, invalid: s.invalid });
         checks.push({
-          claim: c, quantity: s.where, ...(s.scope ? { result_of: scopeName(s.scope) } : {}), stabileo: s.value, unit: s.unit,
+          claim: c, ...(c.unit ? { claimed_in_stabileo_unit: claimed } : {}), quantity: s.where, ...(s.scope ? { result_of: scopeName(s.scope) } : {}), stabileo: s.value, unit: s.unit,
           stabileo_shown: sig(s.value),
           verdict: j.verdict, agrees: j.verdict === 'agrees', difference: j.difference, relative_difference: j.relative_difference, allowed: j.allowed, resolution: j.resolution,
           ...(j.sign_differs ? { sign_differs: true } : {}), ...(j.tolerance_admits_opposite_sign ? { tolerance_admits_opposite_sign: true } : {}), ...(j.near_zero ? { stabileo_is_zero_to_precision: true } : {}), ...(j.reason ? { reason: j.reason } : {}),
           ...(j.tolerance_abs_needed !== undefined ? { tolerance_abs_needed: j.tolerance_abs_needed } : {}), ...(j.note ? { note: j.note } : {}),
-          ...(j.verdict !== 'agrees' && c.value === sig(s.value) && c.value !== s.value ? { rounding: 'The claim equals Stabileo\'s value as other answers show it, rounded to 6 significant figures; the comparison is made at full precision. A tolerance_pct of 0.0005 covers that rounding.' } : {}),
+          ...(j.verdict !== 'agrees' && claimed === sig(s.value) && claimed !== s.value ? { rounding: 'The claim equals Stabileo\'s value as other answers show it, rounded to 6 significant figures; the comparison is made at full precision. A tolerance_pct of 0.0005 covers that rounding.' } : {}),
           sign_convention: CONVENTION[c.quantity], evidence: evOut(s.evidence),
         });
       } catch (e) {
@@ -289,6 +306,7 @@ const exportBundle: McpTool = {
   title: 'Reproducibility bundle',
   description: 'A reproducibility bundle of a model, written as a .json file in the server\'s folder: the model exactly (with its SHA-256), the analysis settings, load cases and combinations, units, the engine build and server version that solved it, a summary of the static results with each one\'s verification, the SHA-256 of every static result, and a digest of the whole bundle. replay_bundle runs it again and says whether every bit matches. An existing file is not replaced unless overwrite is true.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, file: { type: 'string', description: 'File name ending in .json, in the server\'s folder' }, overwrite: { type: 'boolean' } }, required: ['file'] },
+  annotations: { destructiveHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
     await ws.solved(m);

@@ -142,7 +142,8 @@ function run() {
     try { data = JSON.parse(text); } catch { data = null; }
     const content = [...msg.result.content];
     content[0] = { type: 'text', text: data && typeof data === 'object' && !Array.isArray(data) ? JSON.stringify({ supervisor_notices: list, ...data }) : `${text}\n\nAbout earlier calls: ${JSON.stringify({ supervisor_notices: list })}` };
-    return { ...msg, result: { ...msg.result, content } };
+    const structured = msg.result.structuredContent;
+    return { ...msg, result: { ...msg.result, content, ...(structured ? { structuredContent: { supervisor_notices: list, ...structured } } : {}) } };
   }
 
   /** Temporaries a stopped worker wrote down (files.ts): removed only while still the very file it made. */
@@ -201,7 +202,7 @@ function run() {
       if (gen !== generation) return;
       const mb = rssMb(pid);
       if (mb !== null && mb > MAX_WORKER_MB) restart('memory', `the engine process took ${Math.round(mb)} MB, more than the ${MAX_WORKER_MB} MB allowed (STABILEO_MCP_WORKER_MAX_MB)`);
-    }, 500);
+    }, process.platform === 'win32' ? 3000 : 500);
   }
 
   const recoveryText = () => `The session needs recovery: the previous engine process (${blocked.pid}) did not end within ${EXIT_WAIT_MS / 1000} s after it was stopped, and no other process may work on the session while it could still change it. No call runs until it has ended. If this lasts, restart the assistant; the session's state stays in ${state} until then.`;

@@ -1,7 +1,7 @@
 /** Figures as files, for clients that show no viewer in the chat: the app's drawings as SVG, or the whole viewer as a page. */
 import { modelStore } from '../store/model.svelte';
 import { figureSvg, figureViewOf, viewShowing, casesOfCombination, RESULT_FIGURES } from './figures';
-import { modelView } from './view';
+import { modelView, withFullView } from './view';
 import { viewerPage } from './viewer-source';
 import { resultsFor } from './results';
 import { scopeOf, scopeLabel, caseIdOf, loadedCases } from './scope';
@@ -31,7 +31,7 @@ const figure: McpTool = {
       overwrite: { type: 'boolean', description: 'Replace a file of the same name. Default false' },
     },
   },
-  annotations: { readOnlyHint: false, destructiveHint: false },
+  annotations: { destructiveHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
     const format = args.format === 'html' ? 'html' : 'svg';
@@ -40,9 +40,9 @@ const figure: McpTool = {
       if (!page) throw new ToolRefusal('This server has no built viewer to write.', 'Ask for format "svg".');
       let solved = true;
       try { await ws.solved(m); } catch { solved = false; }
-      const view = modelView(m.id, m.name, { results: solved });
+      const view = withFullView(() => modelView(m.id, m.name, { results: solved }));
       const data = JSON.stringify(view).replace(/</g, '\\u003c');
-      const html = page.replace('</body>', `<script>window.__stabileoViewer.takeResult({structuredContent:{view:${data}}})</script></body>`);
+      const html = page.replace('</body>', () => `<script>window.__stabileoViewer.takeResult({_meta:{"stabileo/view":${data}}})</script></body>`);
       const out = await writeInRoot(args.file ?? `${slug(m.name)}-viewer.html`, ['.html'], html, args.overwrite);
       return { data: { model: m.id, revision: m.revision, saved: out.saved, bytes: out.bytes, opens: 'in any browser, with no connection', ...(solved ? {} : { note: 'The model could not be solved, so the page shows the model only.' }) } };
     }

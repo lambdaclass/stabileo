@@ -15,7 +15,7 @@ export function session() {
   const call = async (name: string, args: Record<string, unknown> = {}): Promise<any> => {
     const r = await raw(name, args);
     if (r.isError) throw new Error(r.content[0]!.text);
-    return { ...JSON.parse(r.content[0]!.text), ...(r.structuredContent ? { view: r.structuredContent.view } : {}) };
+    return { ...JSON.parse(r.content[0]!.text), ...(r.view ? { view: r.view } : {}) };
   };
   const refusal = async (name: string, args: Record<string, unknown> = {}): Promise<string> => {
     const r = await raw(name, args);

@@ -17,7 +17,7 @@ import { amplification } from '../engine/pdelta-amplification';
 import { modalUntilMass } from '../engine/dynamics/requests';
 import { errorText } from '../utils/error-text';
 import type { AnalysisResults3D, Displacement3D, SolverInput3D } from '../engine/types-3d';
-import { findings, KINDS, memberDeflections, memberExtremes, memberWeightKg, resultsFor, resultsSummary, verificationOf } from './results';
+import { findings, KINDS, memberDeflections, memberExtremes, memberWeightKg, resultsFor, resultsSummary, summaryAnswer, FULL_UP_TO, verificationOf } from './results';
 import { evaluateDiagramAt } from '../engine/diagrams-3d';
 import { diagramEvidence, displacementEvidence, memberForceEvidence, reactionEvidence } from './evidence';
 import { resultsStore } from '../store/results.svelte';
@@ -48,16 +48,16 @@ const solve: McpTool = {
   name: 'solve',
   title: 'Solve (linear static)',
   description: 'Linear static analysis of every load case and combination of a model, as the app\'s Solve does. Answers, for each, the largest displacement at a node and, when larger, between nodes along a member (a beam needs no node at mid-span for its deflection), the reactions\' sum, the governing internal forces with their member, whether tension-only members converged, and verification: "certified" when the engine proved a bound on that result\'s error, otherwise not_certified, pending or not_computed with the reason. Also the errors and warnings the app\'s Diagnostics lists. Self-weight goes in the first dead-load (D) case, else the first case, unless self_weight is false, as the app\'s Solve does; the answer names that case, and P-Delta and buckling use the same.',
-  inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' unit weight, in the first dead-load (D) case (else the first case), as the app\'s Solve does. Default: as last solved (true for a new model)' } } },
+  inputSchema: { type: 'object', properties: { model: MODEL_ARG, self_weight: { type: 'boolean', description: 'Add self-weight from the materials\' unit weight, in the first dead-load (D) case (else the first case), as the app\'s Solve does. Default: as last solved (true for a new model)' }, detail: { type: 'string', enum: ['compact', 'full'], description: `One line per result, or every number with the bound proved on its error. Default: full up to ${FULL_UP_TO} results, compact beyond` } } },
   ui: true,
   annotations: { readOnlyHint: true, idempotentHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
-    await ws.solved(m, typeof args.self_weight === 'boolean' ? args.self_weight : undefined);
+    await ws.withSelfWeight(m, args.self_weight, () => ws.solved(m));
     const summary = resultsSummary();
     const prefer = summary.combinations.length > 1 ? 'env' : summary.combinations[0] ? `k${summary.combinations[0].id}` : undefined;
     return {
-      data: { model: m.id, revision: m.revision, ...selfWeightNote(m.selfWeight), ...summary, findings: findings(), code_checks: 'none: this version analyses, it does not check members, connections or foundations against a design code' },
+      data: { model: m.id, revision: m.revision, ...selfWeightNote(m.selfWeight), ...summaryAnswer(summary as Parameters<typeof summaryAnswer>[0], args.detail as string | undefined), findings: findings(), code_checks: 'none: this version analyses, it does not check members, connections or foundations against a design code' },
       view: modelView(m.id, m.name, { results: true, prefer }),
     };
   },
@@ -70,7 +70,7 @@ async function scoped(args: Record<string, unknown>, ws: Workspace, read: (r: An
   const r = resultsFor(scope);
   if (!r) throw new ToolRefusal(`${scopeName(scope)} has no result: it carries no load.`);
   const empty = scope.kind === 'case' && !loadedCases(m.selfWeight).includes(scope.id);
-  return { data: { model: m.id, revision: m.revision, result_of: scopeName(scope), ...validityFields(validityOf(r)), ...(empty ? { note: 'This case carries no load: every value of it is zero.' } : {}), verification: verificationOf(scope), result: read(r, scope) } };
+  return { data: { model: m.id, revision: m.revision, result_of: scopeName(scope), ...selfWeightNote(m.selfWeight), ...validityFields(validityOf(r)), ...(empty ? { note: 'This case carries no load: every value of it is zero.' } : {}), verification: verificationOf(scope), result: read(r, scope) } };
 }
 
 const evid = (e: ReturnType<typeof reactionEvidence>) => (e.status === 'certified' ? { status: e.status, certificate: e.certificate, bound: e.bound, unit: e.unit } : { status: e.status, reason: e.reason });
@@ -90,6 +90,7 @@ async function combinationResults(args: Record<string, unknown>, ws: Workspace) 
   if (!list.length) throw new ToolRefusal('The model has no combinations: an envelope is taken over combinations.', 'set_combinations makes them.');
   const valid = list.filter((x) => validityOf(x.r).valid);
   const left = list.filter((x) => !validityOf(x.r).valid).map((x) => x.name);
+  if (!valid.length) throw new ToolRefusal(`No combination of the model is an equilibrium of it (${left.join(', ')}): there is no envelope.`, 'Ask for one of them by name to see why.');
   return { m, combos: valid.map((x) => ({ ...x, certified: verificationOf({ kind: 'combo', id: x.id }).status === 'certified' })), left };
 }
 
@@ -155,9 +156,12 @@ const nodeResults: McpTool = {
     const want = args.supported === true ? [...supportedNodes].slice(0, 500) : ((args.nodes as number[] | undefined) ?? []);
     if (!want.length) throw new ToolRefusal('Give nodes, or supported: true.');
     if (args.supported !== true && want.length > MAX_LIST) throw new ToolRefusal(`At most ${MAX_LIST} nodes a call; ${want.length} were asked for.`);
+    const missing = want.filter((id) => !modelStore.nodes.has(id));
+    if (missing.length === want.length) throw new ToolRefusal('None of those nodes is in the model.', 'get_model with part "nodes" lists them.');
     const ids = new Set(want);
     const k = (v: number) => sig(v * 1000);
     return {
+      ...notAll(args.supported === true, supportedNodes.size, missing),
       displacements: r.displacements.filter((d) => ids.has(d.nodeId)).map((d) => ({ node: d.nodeId, ux_mm: k(d.ux), uy_mm: k(d.uy), uz_mm: k(d.uz), rx_mrad: k(d.rx), ry_mrad: k(d.ry), rz_mrad: k(d.rz) })),
       displacements_evidence: { translations: evid(displacementEvidence(scope, false)), rotations: evid(displacementEvidence(scope, true)) },
       reactions: r.reactions.filter((x) => ids.has(x.nodeId)).map((x) => {
@@ -202,7 +206,8 @@ async function memberEnvelope(args: Record<string, unknown>, ws: Workspace) {
   }
   return {
     data: {
-      model: m.id, revision: m.revision, envelope_of: combos.map((c) => c.name), ...(left.length ? { left_out: left, left_out_reason: 'not an equilibrium of the model (no convergence)' } : {}),
+      model: m.id, revision: m.revision, envelope_of: combos.map((c) => c.name), ...selfWeightNote(m.selfWeight), ...(left.length ? { left_out: left, left_out_reason: 'not an equilibrium of the model (no convergence)' } : {}),
+      ...(want.length > ids.size ? { not_in_model: want.filter((id) => !ids.has(id)) } : {}),
       sign_convention: MEMBER_SIGNS,
       members: [...members].map(([id, e]) => ({ member: id, extremes: e.forces, ...(e.deflection ? { largest_deflection_from_chord: e.deflection } : {}) })),
       reading: 'max and min of each force over the combinations, each with the combination that gives it and whether that combination\'s result is certified; the extremes along each member, not only at its ends',
@@ -210,11 +215,19 @@ async function memberEnvelope(args: Record<string, unknown>, ws: Workspace) {
   };
 }
 
+/** What an answer about nodes says when it does not cover all that was asked. */
+function notAll(supported: boolean, total: number, missing: number[]) {
+  return { ...(supported && total > 500 ? { incomplete: `the first 500 of ${total} supports; ask for the others by node` } : {}), ...(missing.length ? { not_in_model: missing } : {}) };
+}
+
 async function nodeEnvelope(args: Record<string, unknown>, ws: Workspace) {
   const { m, combos, left } = await combinationResults(args, ws);
   const supported = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
   const want = args.supported === true ? [...supported].slice(0, 500) : ((args.nodes as number[] | undefined) ?? []);
   if (!want.length) throw new ToolRefusal('Give nodes, or supported: true.');
+  if (args.supported !== true && want.length > MAX_LIST) throw new ToolRefusal(`At most ${MAX_LIST} nodes a call; ${want.length} were asked for.`);
+  const missing = want.filter((id) => !modelStore.nodes.has(id));
+  if (missing.length === want.length) throw new ToolRefusal('None of those nodes is in the model.', 'get_model with part "nodes" lists them.');
   const ids = new Set(want);
   const reactions = new Map<number, Record<string, { max?: Extreme; min?: Extreme }>>();
   const moves = new Map<number, Record<string, { max?: Extreme; min?: Extreme }>>();
@@ -234,7 +247,8 @@ async function nodeEnvelope(args: Record<string, unknown>, ws: Workspace) {
   }
   return {
     data: {
-      model: m.id, revision: m.revision, envelope_of: combos.map((c) => c.name), ...(left.length ? { left_out: left, left_out_reason: 'not an equilibrium of the model (no convergence)' } : {}),
+      model: m.id, revision: m.revision, envelope_of: combos.map((c) => c.name), ...selfWeightNote(m.selfWeight), ...(left.length ? { left_out: left, left_out_reason: 'not an equilibrium of the model (no convergence)' } : {}),
+      ...notAll(args.supported === true, supported.size, missing),
       reactions: [...reactions].map(([node, e]) => ({ node, ...e })),
       displacements: [...moves].filter(([n]) => args.supported !== true || !supported.has(n)).map(([node, e]) => ({ node, ...e })),
       reading: 'max and min of each reaction (the force the support exerts on the structure, global axes) and displacement over the combinations, each with the combination that gives it and whether its result is certified',
@@ -244,9 +258,9 @@ async function nodeEnvelope(args: Record<string, unknown>, ws: Workspace) {
 
 const MAX_MODES = 60;
 
-function largestVertical(x: { largest_vertical_mm?: { uz_mm: number } | null; largest_displacement_between_nodes?: { largest_vertical?: { uz_mm: number } } }): number | null {
+function largestVertical(x: { largest_vertical_mm?: { uz_mm: number } | null; largest_vertical_between_nodes?: { uz_mm: number } }): number | null {
   const atNode = x.largest_vertical_mm?.uz_mm ?? null;
-  const between = x.largest_displacement_between_nodes?.largest_vertical?.uz_mm ?? null;
+  const between = x.largest_vertical_between_nodes?.uz_mm ?? null;
   if (between === null) return atNode;
   return atNode === null || Math.abs(between) > Math.abs(atNode) ? between : atNode;
 }
@@ -437,9 +451,8 @@ const buckling: McpTool = {
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
-    if (typeof args.self_weight === 'boolean') m.selfWeight = args.self_weight;
     if (args.case === undefined && args.combination === undefined) throw new ToolRefusal('Which loads? Buckling needs a load case or a combination.', STATE_REQUIRED);
-    return runBuckling(m, scopeOf(args, m.selfWeight), Math.min(10, Math.max(1, Math.round(Number(args.modes ?? 4)))));
+    return ws.withSelfWeight(m, args.self_weight, () => runBuckling(m, scopeOf(args, m.selfWeight), Math.min(10, Math.max(1, Math.round(Number(args.modes ?? 4))))));
   },
 };
 
@@ -503,9 +516,8 @@ const pdelta: McpTool = {
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
-    if (typeof args.self_weight === 'boolean') m.selfWeight = args.self_weight;
     if (args.case === undefined && args.combination === undefined) throw new ToolRefusal('Which loads? Second order needs a load case or a combination.', STATE_REQUIRED);
-    const { view, ...data } = await runPDelta(m, scopeOf(args, m.selfWeight));
+    const { view, ...data } = await ws.withSelfWeight(m, args.self_weight, () => runPDelta(m, scopeOf(args, m.selfWeight)));
     return { data, ...(view ? { view } : {}) };
   },
 };
@@ -586,7 +598,8 @@ const sweep: McpTool = {
     const rows: Array<Record<string, unknown>> = [];
     const before = ws.current;
     const { callTool } = await import('./registry');
-    for (const pair of pairs) {
+    for (const [k, pair] of pairs.entries()) {
+      ctx?.progress?.(k, pairs.length, Object.entries(pair).map(([p, v]) => `${p} = ${v}`).join(', '));
       if (ctx?.signal?.aborted) { rows.push({ ...pair, error: 'cancelled' }); continue; }
       let params = { ...((args.params ?? {}) as Record<string, unknown>) };
       for (const [k, v] of Object.entries(pair)) params = setPath(params, k, v);

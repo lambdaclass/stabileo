@@ -124,7 +124,7 @@ describe('figures as files', () => {
     expect(out.saved).toBe('m.svg');
     const svg = readFileSync(join(dir, 'm.svg'), 'utf8');
     expect(svg).toMatch(/54\.0 kN·m/);
-    expect(await refusal('figure', { content: 'torsion', case: 'Load' })).toMatch(/not a figure/);
+    expect(await refusal('figure', { content: 'torsion', case: 'Load' })).toMatch(/"torsion" is not one of/);
     expect(await refusal('figure', { format: 'html' })).toMatch(/no built viewer/);
     expect(await refusal('figure', { content: 'moment', case: 'Load', file: 'm.svg' })).toMatch(/already exists/);
   });

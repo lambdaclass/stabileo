@@ -4,7 +4,7 @@
  * fingerprint) and the MCP result shape.
  */
 import { buildIdentity } from '../provenance/build-identity';
-import { modelFingerprint } from './fingerprint';
+import { fingerprintOf } from './fingerprint';
 import { differencesField } from './fidelity';
 import { errorText } from '../utils/error-text';
 import { withUnits } from './units';
@@ -19,6 +19,9 @@ import { trustToolset } from './tools-trust';
 import { reportToolset } from './tools-report';
 import { figureToolset } from './tools-figure';
 import { eduToolset } from './tools-edu';
+import { checked, normalised } from './schema-check';
+import { viewData } from './view-store';
+import type { ModelView } from './view';
 import type { McpTool, ToolContext } from './tool';
 
 export { SERVER_VERSION, VIEWER_URI } from './tool';
@@ -34,7 +37,7 @@ export function addToolset(make: () => McpTool[]): void {
 }
 
 export function mcpTools(): McpTool[] {
-  tools ??= [...modelToolset(), ...analysisToolset(), ...interopToolset(), ...trustToolset(), ...reportToolset(), ...figureToolset(), ...eduToolset(), ...extra.flatMap((make) => make())];
+  tools ??= [...modelToolset(), ...analysisToolset(), ...interopToolset(), ...trustToolset(), ...reportToolset(), ...figureToolset(), ...eduToolset(), viewData, ...extra.flatMap((make) => make())];
   return tools;
 }
 
@@ -44,28 +47,29 @@ export function provenanceOf(ws: Workspace, id: unknown) {
   return {
     stabileo_mcp: SERVER_VERSION,
     engine: { version: engine.engineVersion, commit: engine.engineCommit, wasm_sha256: engine.wasmHash },
-    ...(m ? { model_revision: m.revision, model_sha256: modelFingerprint(m.snapshot) } : {}),
+    ...(m ? { model_revision: m.revision, model_sha256: fingerprintOf(m.snapshot) } : {}),
   };
 }
 
 export interface CallResult {
   content: Array<{ type: 'text'; text: string }>;
-  structuredContent?: Record<string, unknown>;
+  data?: Record<string, unknown>;
+  view?: ModelView;
   isError?: boolean;
 }
 
 /** One tool call, as the MCP server answers it. `nested`: a call a tool makes inside its own, already exclusive. */
-export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean; requestId?: string | number; fullView?: boolean } = {}): Promise<CallResult> {
+export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: ToolContext & { nested?: boolean; requestId?: string | number; view?: 'full' | 'none' } = {}): Promise<CallResult> {
   const run = async (): Promise<CallResult> => {
     const tool = mcpTools().find((t) => t.name === name);
     if (!tool) return { isError: true, content: [{ type: 'text', text: `Unknown tool "${name}". tools/list gives the tools there are.` }] };
     try {
       if (rawArgs !== undefined && rawArgs !== null && (typeof rawArgs !== 'object' || Array.isArray(rawArgs))) throw new ToolRefusal('The arguments must be an object.');
       if (JSON.stringify(rawArgs ?? {}).length > MAX_ARGS) throw new ToolRefusal(`The arguments are larger than ${MAX_ARGS / 1e6} MB: write large models as a file and import_model it.`);
-      const args = withUnits((rawArgs ?? {}) as Record<string, unknown>);
+      const args = checked(withUnits(normalised(rawArgs ?? {}, tool.inputSchema)), tool.inputSchema, 'The call') as Record<string, unknown>;
       if (opts.signal?.aborted) throw new ToolRefusal('The call was cancelled.');
-      if (!opts.nested) setViewBudget(opts.fullView ?? true);
-      const out = await tool.run(args, ws, { signal: opts.signal });
+      if (!opts.nested) setViewBudget(opts.view ?? 'full');
+      const out = await tool.run(args, ws, { signal: opts.signal, progress: opts.progress });
       const data = out.data && typeof out.data === 'object' && !Array.isArray(out.data) ? out.data as Record<string, unknown> : { result: out.data };
       const owner = typeof data.model === 'string' ? ws.models.get(data.model) : undefined;
       const withProvenance = 'model' in data ? { ...data, ...(owner ? differencesField(owner) : {}), provenance: provenanceOf(ws, data.model) } : data;
@@ -75,7 +79,8 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
         : out.view;
       return {
         content: [{ type: 'text', text: JSON.stringify(withProvenance) }],
-        ...(view ? { structuredContent: { ...withProvenance, view } } : {}),
+        data: withProvenance as Record<string, unknown>,
+        ...(view ? { view } : {}),
       };
     } catch (e) {
       const text = e instanceof ToolRefusal ? (e.hint ? `${e.message} ${e.hint}` : e.message) : `${name} failed: ${errorText(e, 'unknown error')}. The session's models are as they were before this call.`;
@@ -105,6 +110,7 @@ export function callTool(ws: Workspace, name: string, rawArgs: unknown, opts: To
     if (recovery && out.content[0]) {
       let data: Record<string, unknown> | null = null;
       try { data = JSON.parse(out.content[0].text) as Record<string, unknown>; } catch { data = null; }
+      if (out.data) out.data = { session_recovered: recovery, ...out.data };
       out.content[0].text = data ? JSON.stringify({ session_recovered: recovery, ...data }) : `${out.content[0].text}\n\nThe server was restarted: ${JSON.stringify({ session_recovered: recovery })}`;
     }
     return out;

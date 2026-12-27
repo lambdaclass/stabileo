@@ -19,7 +19,7 @@ describe('the tools offered', () => {
   });
 
   it('are the beta\'s, and none of the ones kept out of it', () => {
-    const names = mcpTools().map((t) => t.name);
+    const names = mcpTools().filter((t) => !t.appOnly).map((t) => t.name);
     expect([...names].sort()).toEqual([...BETA_TOOLS].sort());
     expect(new Set(names).size).toBe(names.length);
     expect(names.some((n) => /live|design|size|cirsoc|saf|staad|dxf|opensees|wind|seism/i.test(n))).toBe(false);

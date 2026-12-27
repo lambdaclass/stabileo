@@ -21,16 +21,18 @@ import { t } from '../i18n';
 import type { AnalysisResults3D, Displacement3D } from '../engine/types-3d';
 
 export const VIEW_FORMAT = 2;
-/**
- * How much a result may carry for the viewer. A client that says it shows apps gets every figure
- * up to a few megabytes; one that does not say so gets a compact view, so that a client passing
- * structured results to its model does not fill the model's context with drawings.
- */
-const BUDGETS = { full: { figures: 2_000_000, curves: 600_000, ms: 2_500 }, compact: { figures: 120_000, curves: 15_000, ms: 1_200 } };
-let budget = BUDGETS.full;
+const BUDGET = { figures: 2_000_000, curves: 600_000, ms: 2_500 };
+let wanted: 'full' | 'none' = 'full';
 
-export function setViewBudget(full: boolean): void {
-  budget = full ? BUDGETS.full : BUDGETS.compact;
+/** `none`: the client shows no viewer, so no figure is drawn for it. */
+export function setViewBudget(want: 'full' | 'none'): void {
+  wanted = want;
+}
+
+export function withFullView<T>(make: () => T): T {
+  const was = wanted;
+  wanted = 'full';
+  try { return make(); } finally { wanted = was; }
 }
 const MAX_VIEW_MEMBERS = 20_000;
 
@@ -71,6 +73,8 @@ export interface ModelView {
   note?: string;
   sweep?: { param: string; rows: Array<Record<string, unknown>> };
 }
+
+const blank = (id: string, name: string): ModelView => ({ format: VIEW_FORMAT, model: { id, name }, view: 'front', nodes: [], members: [], sections: [], supports: [], loads: { nodal: [], line: [], point: [] } });
 
 function geometry(id: string, name: string): ModelView {
   const nodes = [...modelStore.nodes.values()].map((n) => [n.id, r(n.x), r(n.y), r(n.z ?? 0)]);
@@ -138,6 +142,7 @@ export const packFigure = (svg: string): string => `z:${deflateRawSync(Buffer.fr
 
 /** The model, with the figures of every case and combination when it has been solved. */
 export function modelView(id: string, name: string, opts: { results?: boolean; prefer?: string; link?: string } = {}): ModelView {
+  if (wanted === 'none') return blank(id, name);
   const view = geometry(id, name);
   if (opts.link) view.link = opts.link;
   if (view.members.length > MAX_VIEW_MEMBERS) {
@@ -169,6 +174,7 @@ export interface ResultState { key: string; name: string; kind: ViewScope['kind'
 
 /** The figures and 3D curves of the results given, preferred first, within the view's budget. */
 export function resultsView(view: ModelView, states: ResultState[], prefer?: string): ModelView {
+  if (wanted === 'none') return view;
   const order = view.members.map((m) => m[0]!);
   const bending = view.members.some((m) => m[4] !== 1);
   const kinds: ResultFigure[] = bending ? ['moment', 'deformed', 'reactions', 'axial', 'shear', 'model'] : ['axial', 'deformed', 'reactions', 'model'];
@@ -178,7 +184,7 @@ export function resultsView(view: ModelView, states: ResultState[], prefer?: str
   const scopes: ViewScope[] = [];
   const started = Date.now();
   let figureBytes = 0, curveNumbers = 0, left = 0;
-  const room = (first: boolean) => first || (figureBytes < budget.figures && Date.now() - started < budget.ms);
+  const room = (first: boolean) => first || (figureBytes < BUDGET.figures && Date.now() - started < BUDGET.ms);
   for (const s of states) {
     const v = s.invalid ? { valid: false, reason: s.invalid } : validityOf(s.res);
     const shown = viewShowing(view.view, s.res.displacements);
@@ -189,14 +195,14 @@ export function resultsView(view: ModelView, states: ResultState[], prefer?: str
       const svg = resultFigure(key, s.res, s.name, key === 'model' && s.kind === 'combination' ? [] : s.cases, shown);
       if (!svg) continue;
       const packed = packFigure(svg);
-      if (figureBytes + packed.length > budget.figures && (scopes.length || Object.keys(figures).length)) continue;
+      if (figureBytes + packed.length > BUDGET.figures && (scopes.length || Object.keys(figures).length)) continue;
       figures[key] = packed;
       figureBytes += packed.length;
     }
     if (!Object.keys(figures).length) left++;
     const c = s.kind === 'envelope' ? { curves: [] as number[][], peak: 0 } : curvesOf(s.res, order, false);
     const n = c.curves.reduce((t, x) => t + x.length, 0);
-    const keepCurves = curveNumbers + n <= budget.curves;
+    const keepCurves = curveNumbers + n <= BUDGET.curves;
     if (keepCurves) curveNumbers += n;
     scopes.push({
       key: s.key, name: s.name, kind: s.kind,
@@ -212,6 +218,7 @@ export function resultsView(view: ModelView, states: ResultState[], prefer?: str
 
 /** Mode shapes (modal or buckling) on the model: the app's deformed figure of each, its members curved by their end rotations. */
 export function modesView(base: ModelView, kind: 'modal' | 'buckling', modes: Array<{ n: number; label: string; value: number; dir?: string; character?: string; displacements: Displacement3D[]; meshed?: { displacements: Displacement3D[]; sub: Subdivision } }>, about: { loads?: string; verified?: boolean | null } = {}): ModelView {
+  if (wanted === 'none') return base;
   const order = base.members.map((m) => m[0]!);
   let bytes = 0, numbers = 0;
   const started = Date.now();
@@ -222,12 +229,12 @@ export function modesView(base: ModelView, kind: 'modal' | 'buckling', modes: Ar
     const inside = mode.meshed ? meshedModeCurves(mode.meshed.displacements, mode.meshed.sub).curves : null;
     const title = `${kind === 'modal' ? 'Mode' : 'Buckling mode'} ${mode.n}: ${mode.label}`;
     const shown = viewShowing(base.view, mode.meshed?.displacements ?? unit);
-    const svg = k === 0 || (bytes < budget.figures && Date.now() - started < budget.ms) ? modeFigure(unit, title, shown, false, inside ?? undefined) : null;
+    const svg = k === 0 || (bytes < BUDGET.figures && Date.now() - started < BUDGET.ms) ? modeFigure(unit, title, shown, false, inside ?? undefined) : null;
     const figure = svg ? packFigure(svg) : null;
     bytes += figure?.length ?? 0;
     const curves = inside ? flatten(inside, order) : curvesOf({ displacements: unit, elementForces: [] }, order, true).curves;
     const n = curves.reduce((t, x) => t + x.length, 0);
-    const keep = numbers + n <= budget.curves;
+    const keep = numbers + n <= BUDGET.curves;
     if (keep) numbers += n;
     return {
       n: mode.n, label: mode.label, value: mode.value, ...(mode.dir ? { dir: mode.dir } : {}), ...(mode.character ? { character: mode.character } : {}),

@@ -49,10 +49,10 @@ describe('generate_structure', () => {
 
   it('refuses a parameter the generator does not have, or a value out of its range, naming it', async () => {
     const { refusal } = session();
-    expect(await refusal('generate_structure', { kind: 'dome', params: { span: 10 } })).toMatch(/"span" is not a parameter of dome/);
+    expect(await refusal('generate_structure', { kind: 'dome', params: { span: 10 } })).toMatch(/params of dome: "span"/);
     expect(await refusal('generate_structure', { kind: 'latticeGirder', params: { panels: 0 } })).toMatch(/cannot be generated: panels/);
     expect(await refusal('generate_structure', { kind: 'truss', profiles: { chord: 'IPE 9999' } })).toMatch(/not in the catalogue/);
-    expect(await refusal('generate_structure', { kind: 'tower' })).toMatch(/not a generator/);
+    expect(await refusal('generate_structure', { kind: 'tower' })).toMatch(/"tower" is not one of truss/);
   });
 });
 

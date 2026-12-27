@@ -36,12 +36,13 @@ await call('generate_structure', { kind: 'truss', params: { kind: 'parallelChord
 results.modal = await call('modal', { modes: 4 });
 results.sweep = await call('parametric_sweep', { kind: 'truss', params: { kind: 'parallelChord', spanM: 24, riseM: 0, panelsPerHalf: 6 }, vary: { param: 'depthM', values: [1.2, 1.6, 2.0, 2.4, 2.8] }, loads: { add_member_loads: [{ section: 2, qz: -4, case: 'D' }] }, combinations: [{ name: '1.4D', factors: { D: 1.4 } }], analyses: ['static', 'modal'] });
 results.link = await call('open_in_stabileo', {});
-await client.close();
+const withoutMeta = (r) => { const { _meta, ...rest } = r; return rest; };
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 900, height: 560 }, deviceScaleFactor: 2 });
 const log = [];
 await page.exposeFunction('report', (m) => log.push(m));
+await page.exposeFunction('callServer', (p) => client.callTool(p));
 await page.setContent(`<!DOCTYPE html><html><body style="margin:0;background:#f4f4f5;font:13px system-ui">
 <iframe id="v" style="width:860px;height:480px;border:1px solid #ddd;border-radius:10px;margin:20px;background:#fff"></iframe>
 <script>
@@ -49,9 +50,11 @@ await page.setContent(`<!DOCTYPE html><html><body style="margin:0;background:#f4
   window.addEventListener('message', (e) => {
     const m = e.data; if (!m || m.jsonrpc !== '2.0') return;
     window.report(JSON.stringify({ method: m.method, params: m.params }));
-    if (m.method === 'ui/initialize') frame.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2026-01-26', hostInfo: { name: 'harness', version: '0' }, hostCapabilities: { openLinks: {} }, hostContext: { theme: window.theme || 'light', locale: 'es-AR', displayMode: 'inline', containerDimensions: { maxHeight: 600 } } } }, '*');
+    if (m.method === 'ui/initialize') frame.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2026-01-26', hostInfo: { name: 'harness', version: '0' }, hostCapabilities: { openLinks: {}, serverTools: {} }, hostContext: { theme: window.theme || 'light', locale: 'es-AR', displayMode: 'inline', containerDimensions: { maxHeight: 480 } } } }, '*');
+    else if (m.method === 'tools/call') window.callServer(m.params).then((r) => frame.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: r }, '*'));
     else if (m.id !== undefined) frame.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: {} }, '*');
     if (m.method === 'ui/notifications/initialized') window.initialized = true;
+    if (m.method === 'ui/notifications/size-changed') frame.style.height = Math.min(480, m.params.height) + 'px';
   });
   window.sendResult = (r) => frame.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: r }, '*');
 </script></body></html>`);
@@ -60,11 +63,11 @@ const drew = async (name, want) => {
   const f = page.frames().find((x) => x !== page.mainFrame());
   const got = await f.evaluate((w) => {
     const visible = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
-    if (w === 'figure') { const box = document.getElementById('fig'); return visible(box) && box.querySelectorAll('svg path').length > 3; }
+    if (w === 'figure') { const box = document.getElementById('fig'); const svg = box.querySelector('svg'); return visible(box) && box.querySelectorAll('svg path').length > 3 && svg.getBoundingClientRect().bottom <= window.innerHeight; }
     if (w === 'chart') { const box = document.getElementById('chart'); return visible(box) && !!box.querySelector('svg polyline'); }
     const c = document.querySelector('#scene canvas'); return visible(document.getElementById('scene')) && !!c && c.width > 100 && c.toDataURL().length > 4000;
   }, want);
-  if (!got) failures.push(`${name}: no ${want} drawn`);
+  if (!got) failures.push(`${name}: no ${want} drawn, or not whole in the frame`);
 };
 const show = async (name, result, setup, want) => {
   await page.evaluate((h) => { document.getElementById('v').srcdoc = h; window.initialized = false; }, html);
@@ -94,9 +97,15 @@ await show('shed-member', results.solve, async (f) => {
   for (let k = 0; k < 600 && !(await f.locator('#ask').isVisible()); k++) await page.mouse.click(box.x + box.width * (0.2 + 0.6 * ((k * 37) % 100) / 100), box.y + box.height * (0.15 + 0.7 * ((k * 53) % 100) / 100));
   if (await f.locator('#ask').isVisible()) await f.locator('#ask').click();
 });
+await show('shed-moment-host-drops-meta', withoutMeta(results.solve), async (f) => { await f.locator('[data-tab=moment]').click(); }, 'figure');
 await browser.close();
+await client.close();
 const methods = log.map((l) => JSON.parse(l).method);
+const init = log.map((l) => JSON.parse(l)).find((m) => m.method === 'ui/initialize');
+if (!init?.params?.appInfo?.name || !init.params.appCapabilities || !init.params.protocolVersion) failures.push('ui/initialize lacks what the specification asks of a view');
+for (const [k, r] of Object.entries(results)) if (r.structuredContent?.view || JSON.stringify(r.structuredContent ?? {}).length > 60_000) failures.push(`${k}: drawing data in what a model may read`);
 const asked = log.map((l) => JSON.parse(l)).find((m) => m.method === 'ui/message');
-console.log(JSON.stringify({ tools: tools.length, ui_tools: withUi.length, html_kb: Math.round(html.length / 1024), methods: [...new Set(methods)], asked: asked?.params?.content?.text ?? null, screenshots: out }, null, 1));
+console.log(JSON.stringify({ tools: tools.length, ui_tools: withUi.length, html_kb: Math.round(html.length / 1024), methods: [...new Set(methods)], asked: asked?.params?.content?.[0]?.text ?? null, screenshots: out }, null, 1));
+if (asked && !Array.isArray(asked.params.content)) failures.push('ui/message content must be a list of blocks');
 if (failures.length) { console.error(`viewer check failed:\n${failures.join('\n')}`); if (check) process.exit(1); }
 else if (check) console.error('viewer check: every tab drew what it should');

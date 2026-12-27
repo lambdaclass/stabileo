@@ -1,4 +1,4 @@
-# Stabileo MCP Local 0.4.0-beta.2: tool catalogue
+# Stabileo MCP Local 0.4.0-beta.3: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
@@ -70,7 +70,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `add_load_cases` | array |  |  |
 | `add_nodes` | array |  |  |
 | `move_nodes` | array |  |  |
@@ -93,7 +93,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `combinations` | array | yes |  |
 
 ## get_model
@@ -102,7 +102,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `part` | string (`nodes`, `members`, `supports`, `loads`, `materials`, `sections`) |  |  |
 | `offset` | integer |  | First entry of the page. Default 0 |
 | `limit` | integer |  | Entries, at most 200 |
@@ -119,7 +119,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string | yes | Model id (m1, m2…). Default: the current model |
+| `model` | string | yes | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 
 ## copy_model
 
@@ -127,7 +127,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `name` | string |  |  |
 
 ## delete_model
@@ -144,7 +144,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 
 ## compare_models
 
@@ -170,8 +170,9 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `self_weight` | boolean |  | Add self-weight from the materials' unit weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as last solved (true for a new model) |
+| `detail` | string (`compact`, `full`) |  | One line per result, or every number with the bound proved on its error. Default: full up to 6 results, compact beyond |
 
 ## member_results
 
@@ -179,7 +180,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `members` | array | yes | Member ids |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
@@ -192,7 +193,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `nodes` | array |  |  |
 | `supported` | boolean |  | Every supported node (at most 500) |
 | `case` | string |  | Load case by id, name or type |
@@ -205,7 +206,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `modes` | integer |  | How many global modes to report, 1 to 30. Default 6 |
 | `until_mass` | boolean |  | Add modes until 90 % of the mass moves in X and Y. Slower on large models. Default false |
 | `mass_from_cases` | object |  | Load cases whose loads count as mass, with a factor, by id, name or type: {"D": 1, "L": 0.25}. Default: the dead-load cases at 1. Members always weigh by their density |
@@ -216,7 +217,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
 | `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
@@ -228,7 +229,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
 | `self_weight` | boolean |  | Add self-weight, in the first dead-load (D) case (else the first case), as the app's Solve does. Default: as the model was last solved (true for a new model) |
@@ -239,7 +240,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `limit` | integer |  | Findings to list, at most 100. Default 40 |
 
 ## parametric_sweep
@@ -265,7 +266,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 
 ## export_model
 
@@ -273,7 +274,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `format` | string (`ded`, `stabileo_code`) | yes |  |
 | `file` | string |  | File name in the server's folder |
 | `overwrite` | boolean |  |  |
@@ -301,7 +302,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `claims` | array | yes |  |
 
 ## export_bundle
@@ -310,7 +311,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `file` | string | yes | File name ending in .json, in the server's folder |
 | `overwrite` | boolean |  |  |
 
@@ -328,12 +329,12 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `file` | string | yes | File name ending in .pdf, in the server's folder |
 | `overwrite` | boolean |  |  |
 | `buckling_combination` | string |  | With include buckling: the combination (or case) whose loads it is run under |
 | `include_link` | boolean |  | Print the link that opens the model in Stabileo (it carries the whole model). Default false |
-| `language` | string (`es`, `en`, `pt`) |  | Default es |
+| `language` | string (`es`, `en`, `pt`) |  | Default: the server's language |
 | `title` | string |  | Project title for the cover |
 | `author` | string |  | Engineer or firm, for the cover |
 | `include` | array |  | Default ["review"] |
@@ -344,7 +345,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `content` | string (`model`, `reactions`, `moment`, `shear`, `axial`, `deformed`) |  | Which figure (format svg). Default model |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
@@ -359,7 +360,7 @@ No arguments.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
 | `case` | string |  | Load case, by id, name or type; needed when more than one case carries loads |
 | `self_weight` | boolean |  | Default false, to keep the numbers readable |
 | `full` | boolean |  | Every matrix even when large |
