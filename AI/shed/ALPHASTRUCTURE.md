@@ -182,3 +182,18 @@ actual example path if Cargo uses a custom target directory.
 cargo build --release --locked --manifest-path AI/shed/Cargo.toml --example arena_pair
 python3 AI/shed/alpha_study.py --run AI/runs/shed/alpha-v2 --workers 6 --rust AI/shed/target/release/examples/arena_pair
 ```
+
+## Post-review verification
+
+A second fit reproduced all training counts and every parameter of the
+three saved models exactly. Fresh Python solves agreed on all 3,255
+catalogue checks and 1,717 edits, including the spatial eigenvalue screen.
+All ten AlphaStructure tests passed. Across the shed suite, 91 passed
+and 12 older integration tests skipped because their generated cases,
+models or Rust executables were absent. The independent Rust comparison
+above covers the spatial tree finalists only.
+
+The review led to the lightest-first live default, explicit counts of
+roofs that separate the methods, and checks for retained warnings, solver
+responses, training, planar operation and tree backup. The protocol,
+weights, recorded paths and original endpoint estimates are unchanged.
