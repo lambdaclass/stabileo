@@ -23,6 +23,8 @@ export type StandingPage = {
   /** ISO day of the last substantive edit (sitemap lastmod). */
   updated: string;
   view?: 'changelog';
+  /** An exercise of the workbook at /learn. */
+  kind?: 'lesson';
   i18n: Localized<
     {
       title: string;

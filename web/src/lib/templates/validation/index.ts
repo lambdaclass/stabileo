@@ -13,10 +13,8 @@
  * need all three. They load as they are: no regulation combinations are generated for them,
  * since reproducing the source's own is the point.
  */
-import { modelStore } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
-import { codeToModel } from '../../model/code/format';
-import { mergeCode } from '../../model/code/apply';
+import { openModelCode } from '../../model/code/open';
 
 export const VALIDATION_MODELS = {
   'validation-01': () => import('./validation-01.stabileo.txt?raw'),
@@ -42,15 +40,6 @@ export async function validationModelCode(id: ValidationModelId): Promise<string
 
 /** Replace the open model with a validation model, as one undo step. */
 export async function loadValidationModel(id: ValidationModelId): Promise<void> {
-  const parsed = codeToModel(await validationModelCode(id));
-  if (!parsed.snapshot) {
-    throw new Error(`${id}: ${parsed.errors.map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
-  }
-  modelStore.batch(() => {
-    modelStore.clear();
-    const { snapshot } = mergeCode(modelStore.snapshot(), parsed.snapshot!);
-    modelStore.restore(snapshot);
-    modelStore.refreshCanonicalSections();
-  });
+  openModelCode(id, await validationModelCode(id));
   uiStore.useNative3DPresentation();
 }

@@ -14,6 +14,12 @@ const basicOpening = (id: string): Opening | null => {
   return { target: space ? 'space' : 'plane', load: () => loadBasicExample(id, space) };
 };
 
+async function learnOpening(id: string): Promise<Opening | null> {
+  if (!id.startsWith('learn-')) return null;
+  const learn = await import('../learn');
+  return learn.isLearnModelId(id) ? { target: learn.LEARN_MODELS[id].workspace, load: () => learn.loadLearnModel(id) } : null;
+}
+
 async function proOpening(id: string): Promise<Opening | null> {
   const validation = await import('../templates/validation');
   if (validation.isValidationModelId(id)) return { target: 'pro', load: async () => { await validation.loadValidationModel(id); return true; } };
@@ -26,7 +32,7 @@ async function proOpening(id: string): Promise<Opening | null> {
 /** Opens the example a `?example=` address names, in the mode the address named when the page opened. Work already on the tab is kept: the example takes a tab of its own. */
 export async function openExampleLink(id: string, mode: AppMode): Promise<boolean> {
   if (mode === 'educativo') return modelStore.loadExample(id);
-  const opening = mode === 'pro' ? await proOpening(id) : basicOpening(id);
+  const opening = (await learnOpening(id)) ?? (mode === 'pro' ? await proOpening(id) : basicOpening(id));
   return !!opening && openExampleIn(opening.target, opening.load, { keepWork: !uiStore.embedMode });
 }
 

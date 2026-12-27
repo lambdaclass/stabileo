@@ -45,8 +45,9 @@
   } from '../../../lib/engine/generators/shed';
   import {
     emitModel, requiredRoles, validateProfiles, defaultProfileSpec, variableRoles,
-    type GeneratorMaterial, type ProfileSpec,
+    type ProfileSpec,
   } from '../../../lib/engine/generators/emit';
+  import { gradeMaterial } from '../../../lib/engine/generators/grade-material';
   import ProMaterialModal from '../material/ProMaterialModal.svelte';
   import { choiceGradeId } from '../../../lib/material/material-choice';
 
@@ -298,20 +299,7 @@
    * Null while no grade is chosen, which is what keeps the placeholder and its disclosure: an
    * emitter that received a half-filled material would have to invent the rest.
    */
-  const material = $derived.by((): GeneratorMaterial | null => {
-    if (!grade) return null;
-    return {
-      name: grade.designation,
-      e: grade.eMPa,
-      nu: grade.nu,
-      rho: grade.rhoKNM3,
-      // The headline value, which is the first thickness band. The member's governing
-      // thickness is not known here — the generator places profiles, it does not size them —
-      // so resolving a band would be inventing the decision that picks one.
-      fy: grade.fyMPa,
-      gradeId: grade.id,
-    };
-  });
+  const material = $derived(grade ? gradeMaterial(grade) : null);
 
   /**
    * Which of the chosen profiles this grade is not ordinarily rolled in.

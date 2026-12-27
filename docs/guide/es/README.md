@@ -19,8 +19,12 @@ conocer GitHub: cada página tiene al final los enlaces a la anterior y a la sig
 | 2 | [Modo Básico en 2D](02-basico-2d.md) | Nodos, barras, articulaciones, apoyos, cargas, materiales, secciones, combinaciones y resultados en el plano. |
 | 3 | [Modo Básico en 3D](03-basico-3d.md) | Qué cambia al pasar al espacio: seis grados de libertad, ejes locales, torsión y cómo volver a 2D. |
 | 4 | [Funciones avanzadas del modo Básico](04-funciones-avanzadas.md) | Análisis cinemático, análisis de sección, segundo orden, pandeo, dinámica, colapso plástico, líneas de influencia y el método de las rigideces paso a paso. |
-| 5 | [Modo PRO](05-pro.md) | Elementos finitos: losas y tabiques, vínculos, generación de cargas, importación de planos y los análisis avanzados. |
+| 5 | [Modo PRO](05-pro.md) | Elementos finitos: losas y tabiques, vínculos, generación de cargas, importación de planos, los análisis avanzados y las planillas que dimensionan acero y hormigón. |
 | 6 | [Fundamentos teóricos](06-fundamentos-teoricos.md) | Convenciones, el método de las rigideces, la viga de Euler-Bernoulli, las teorías de tensiones y los elementos finitos de placa y cáscara. |
+
+**Para practicar**, el [cuaderno de ejercicios](https://stabileo.com/es/learn/) tiene diez problemas
+resueltos, de una viga a un edificio de hormigón, con los resultados que tenés que obtener y el modelo
+terminado de cada uno.
 
 Si nunca usaste el programa, empezá por la 1. Si venís a entender por qué un resultado da lo que
 da, la 6 se puede leer sola.

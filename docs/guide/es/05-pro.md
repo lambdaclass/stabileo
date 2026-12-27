@@ -4,8 +4,10 @@ El modo PRO es el de **elementos finitos y modelos complejos**. Además de barra
 modela **placas y cáscaras** (losas, tabiques, muros, plateas), vínculos entre nodos, cargas
 generadas según norma, y corre análisis dinámicos y no lineales.
 
-Este capítulo cubre el modelado y el análisis: las pestañas **Modelo** y **Análisis**, la
-importación de modelos y el reporte.
+Este capítulo cubre todo el recorrido de un proyecto: las pestañas **Modelo** y **Análisis**, la
+importación de modelos, el reporte y las planillas que dimensionan el acero y el hormigón. Para
+aprender haciendo, dos de los [ejercicios resueltos](https://stabileo.com/es/learn/) son proyectos
+completos en PRO.
 
 ![Un modelo en PRO: pórtico de hormigón con una losa y un tabique modelados como placas](img/pro-model.webp)
 
@@ -640,6 +642,30 @@ conservan su número, sus cargas y la sección que se les haya cambiado a mano.
 **Plantillas:** una parte del modelo se guarda con un nombre y se vuelve a colocar con el
 fantasma; se comparte copiando su código.
 
+### Modelador de edificios por planta
+
+**Modeladores › Modelador de edificios por planta** dibuja un edificio sobre la planta de cada nivel.
+Los pasos siguen el orden del trabajo, y cada uno se puede abrir en cualquier momento; si necesita
+uno anterior, dice qué falta.
+
+![El modelador de edificios, con las cargas de cada planta y la revisión](../en/img/pro-building-modeler.webp)
+
+1. **Plantas.** Escribí las alturas, "3.5; 3; 3", y los vanos de la grilla en cada dirección,
+   "5; 5", y tocá **Generar**. Debajo de cada planta puede ir un plano en DXF.
+2. **Columnas y tabiques.** Hacé clic donde se cruzan dos ejes o dibujá el rectángulo. **Hasta** dice
+   a qué nivel llega la columna, así que un clic puede levantarla en todo el edificio.
+3. **Vigas.** Con el método **Eje**, cada clic se une con el anterior: una cadena de clics dibuja una
+   viga por vano. Van en el techo de la planta.
+4. **Losas.** Un clic dentro de un paño cerrado por vigas o tabiques; o un rectángulo o un polígono.
+5. **Escaleras y rampas**, dibujadas sobre la línea de marcha.
+6. **Revisión y cargas.** Una carga permanente y una sobrecarga por planta, en kN/m², además del peso
+   propio, que ya viene activado. La revisión lista lo que no cierra: un extremo de viga que no llega
+   a nada, una losa con lados libres, una columna sin nada debajo.
+
+**Transformar › Copiar entre niveles** repite una planta en otras sin duplicar lo que ya está. Lo
+dibujado es el mismo modelo de cálculo: después cada barra se edita como las demás. El
+[ejercicio 10](https://stabileo.com/es/learn/concrete-building/) arma uno de principio a fin.
+
 ## Importar modelos
 
 Desde **Proyecto**:
@@ -861,7 +887,7 @@ secciones plegables: el membrete, el contenido y las figuras. Lleva datos del mo
 puede dejar afuera) y el modelo dibujado como **Figura 1** con los números de nodos y barras,
 detalle de cargas con el modelo cargado, resultados, el resumen de extremos (a lo largo de las barras) y la envolvente
 sobre las combinaciones, la estática, las flechas, la **verificación del diseño** tal como la hizo
-el panel de Diseño (cada barra con su armadura, la verificación que gobierna, solicitación,
+la [etapa Diseño](#la-etapa-diseño), si está activada (cada barra con su armadura, la verificación que gobierna, solicitación,
 capacidad y utilización; el reporte no dimensiona por su cuenta), la **deriva de piso** con el mismo
 cálculo del panel, en condición D, los análisis avanzados que hayas corrido (cada uno se puede dejar
 afuera), las **figuras** que agregues desde la vista (cada una con su epígrafe y
@@ -877,11 +903,81 @@ navegador; las figuras agregadas desde la vista son de la sesión. Los mismos da
 El **cómputo** (también en Documentos) toma el hormigón y el acero estructural de la geometría y
 la armadura del **despiece**, por diámetro; la cuantía se calcula sobre las barras despiezadas.
 
-## La pestaña Diseño
+## Dimensionar: las planillas de hormigón y de acero
 
-La etapa Diseño abre el diseño en acero cuando la mayoría de las barras son de acero, y el flujo de
-hormigón si no. Cada panel de diseño nombra las combinaciones que no tienen esfuerzos (sin
-equilibrio de segundo orden) y da el diseño por incompleto mientras haya alguna.
+Después de calcular, la pestaña **Análisis** abre dos planillas, **Planillas de hormigón** y
+**Planillas de acero**. Leen los esfuerzos de las combinaciones de diseño, verifican cada elemento
+con el reglamento que elijas y muestran el resultado en una tabla, una fila por elemento. Las dos son
+**módulos en prueba**: verificá por tu cuenta cualquier resultado que se vaya a construir.
+
+Las dos funcionan igual. Un **aprovechamiento** menor que 1 cumple y uno mayor que 1 no; al hacer
+clic en una fila aparece cada verificación con su artículo, la solicitación, la resistencia y el
+desarrollo. Cuando cambian el modelo, los resultados o los datos de diseño, la planilla avisa que
+quedó **desactualizada** y hay que correrla otra vez.
+
+### Planillas de acero
+
+![Una planilla de acero con AISC 360-22: las vigas no cumplen y la planilla propone otro perfil](../en/img/pro-steel-sheet.webp)
+
+Los reglamentos son CIRSOC 301-2018, ANSI/AISC 360-22, EN 1993-1-1, NSR-10 Título F.2, IS 800 y
+ABNT NBR 8800. El panel ordena las piezas en **Columnas**, **Vigas** y **Arriostramientos**, y da los
+kilos del **Pedido**.
+
+- **Primero, segundo orden.** AISC 360 y CIRSOC 301 piden esfuerzos de segundo orden. Poné
+  **Especificaciones › Análisis › Cada combinación** en **P-Delta** antes de calcular; con un análisis
+  lineal, las barras comprimidas quedan sin confirmar.
+- **Qué quiere decir cada marca.** ✗ no cumple. **?** es una verificación a la que le falta un dato
+  que el reglamento pide, como la unión en el extremo de una barra traccionada: nunca se cuenta como
+  cumplida. **Faltan datos** las lista y te deja completarlas.
+- **Supuestos.** Hacé clic en una fila para declarar su arriostramiento lateral (**En los nudos**,
+  **Continua**, **L/2**…) y sus longitudes de pandeo. Cambian el resultado tanto como el perfil: una
+  viga sujeta en el centro necesita mucho menos acero que una sujeta solo en los extremos.
+- **Corregir las que fallan** le da a cada grupo que no cumple el perfil más liviano de su familia que
+  cumple, vuelve a calcular, porque una barra más rígida toma más esfuerzo, y repite hasta que cumplen
+  todas o no queda perfil en la familia.
+- **Adoptar propuestas** va más lejos: también aligera las barras a las que les sobra resistencia.
+- **Unificar perfiles** baja la cantidad de perfiles distintos que se compran, dentro del acero extra
+  que admitas.
+- **Pedido** y **Despiece** acomodan las piezas en barras comerciales. **Excel de toda la planilla** y
+  **Exportar CSV** sacan todo.
+
+Cada uno de esos cambios se deshace en un paso. El
+[ejercicio 9](https://stabileo.com/es/learn/steel-shed/) va de un proyecto en blanco a una nave corregida.
+
+### Planillas de hormigón
+
+![Una planilla de hormigón con ACI 318-19, con las barras, los estribos y el aprovechamiento de cada viga](../en/img/pro-concrete-sheet.webp)
+
+Los reglamentos son CIRSOC 201-2025, ACI 318-19, EN 1992-1-1, BS EN 1992-1-1 con el anexo del Reino
+Unido, TS 500, IS 456 y ABNT NBR 6118. **Dimensionar armaduras** calcula las barras, y el panel cuenta
+los elementos de cada familia y cuántos no cumplen: vigas, columnas y tabiques, losas, punzonado,
+bases y escaleras. Las losas se mallan al calcular; los tabiques necesitan elementos de unos 0,5 m en su
+base.
+
+- **Abrir las planillas** muestra una tabla por familia. Una viga tiene sus barras inferiores y
+  superiores, las adicionales en cada apoyo, los estribos y su aprovechamiento; una losa, sus barras
+  en las dos direcciones; una base, sus lados y su altura.
+- **Proponer y adoptar.** El programa propone las barras. **Adoptar** las toma, y cualquier fila se
+  puede editar a mano: una barra cambiada a mano se verifica, no se reemplaza.
+- **Datos de diseño** guarda lo que el dimensionado supone: recubrimientos, diámetros, separaciones,
+  el suelo debajo de las bases. Miralo antes de confiar en una base.
+- **Planta del nivel** y **Planos** dibujan las armaduras a escala, en DXF y PDF. **Planilla de
+  doblado** lista cada barra con su forma, y **Excel** exporta las tablas. **Barras en 3D** las dibuja
+  en el modelo.
+- **Lo que queda afuera.** Los elementos que las planillas no pueden dimensionar se listan con el
+  motivo. No tienen fila, plano ni doblado: hay que dimensionarlos por otro medio.
+
+Si algo no cumple, la fila dice qué verificación gobierna. Una losa que falla por flecha necesita
+altura, y una columna que falla por punzonado, una losa más gruesa o un ábaco: ninguna de las dos se
+arregla con más barras. Después de cambiar una medida, volvé a calcular, porque los esfuerzos cambian.
+
+## La etapa Diseño
+
+**Ajustes › Activar el diseño normativo (en desarrollo)** agrega una tercera etapa, **Diseño**, con el
+escritorio de diseño y el despiece. Las planillas de arriba no la necesitan. Abre el diseño en acero
+cuando la mayoría de las barras son de acero, y el flujo de hormigón si no. Cada panel de diseño nombra
+las combinaciones que no tienen esfuerzos (sin equilibrio de segundo orden) y da el diseño por
+incompleto mientras haya alguna.
 
 ### Hormigón armado
 

@@ -7,6 +7,7 @@ import { findPost } from '..';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
 import { PRICING, OBSOLETE_PRICING } from '../../../../e2e/pricing-contract';
 import { isValidationModelId } from '../../templates/validation';
+import { isLearnModelId } from '../../learn';
 import { getFixture } from '../../templates/fixture-index';
 import { staadProAlternativePage } from '../pages/staad-pro-alternative';
 
@@ -55,13 +56,13 @@ describe('every standing page', () => {
     it(`${page.path}: same structure in every language, descriptions that fit, links that exist`, () => {
       const shape = (l: (typeof LOCALES)[number]) =>
         page.i18n[l]!.blocks.map((b) =>
-          b.k === 'table' ? `table:${b.head.length}x${b.rows.length}` : b.k === 'ul' ? `ul:${b.items.length}` : b.k === 'link' ? `link:${b.slug}` : b.k === 'ext' ? `ext:${b.href}` : b.k === 'app' ? `app:${b.mode ?? 'basic'}:${b.query}` : b.k,
+          b.k === 'table' ? `table:${b.head.length}x${b.rows.length}` : b.k === 'ul' || b.k === 'ol' ? `${b.k}:${b.items.length}` : b.k === 'link' ? `link:${b.slug}` : b.k === 'ext' ? `ext:${b.href.replace('/docs/guide/es/', '/docs/guide/en/')}` : b.k === 'img' ? `img:${b.base}` : b.k === 'app' ? `app:${b.mode ?? 'basic'}:${b.query}` : b.k,
         );
       for (const l of LOCALES.filter((code) => page.i18n[code])) {
         expect(shape(l), l).toEqual(shape('en'));
         expect(page.i18n[l]!.faq.length, l).toBe(page.i18n.en.faq.length);
         expect(page.i18n[l]!.description.length, `${l} description`).toBeLessThanOrEqual(160);
-        for (const b of page.i18n[l]!.blocks) if (b.k === 'link') expect(findPost(b.slug), b.slug).toBeTruthy();
+        for (const b of page.i18n[l]!.blocks) if (b.k === 'link') expect(b.slug.startsWith('/') ? findStandingPage(b.slug) : findPost(b.slug), b.slug).toBeTruthy();
       }
     });
   }
@@ -75,7 +76,7 @@ describe('links that open the editor', () => {
     it(`${page.path}: every one names a model the app loads`, () => {
       for (const l of LOCALES.filter((code) => page.i18n[code])) {
         for (const { mode, id } of opened(page, l)) {
-          expect((mode === 'pro' && isValidationModelId(id)) || !!getFixture(id), `${l}: ${id}`).toBe(true);
+          expect(isLearnModelId(id) || (mode === 'pro' && isValidationModelId(id)) || !!getFixture(id), `${l}: ${id}`).toBe(true);
         }
       }
     });
