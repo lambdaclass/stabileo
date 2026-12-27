@@ -935,7 +935,6 @@
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
-    // What the tool was told to load against what the model solves: said only for a tool whose values give a total.
     const load = results && !is3D ? checkedLoad(interpretedLoad(drafted?.call), solvedLoad()) : null;
     if (load) chat.messages.push({ role: 'system', tone: load.agrees ? 'info' : 'warning', text: load.text, check: 'load' });
     scrollChatToBottom();

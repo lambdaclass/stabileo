@@ -1,10 +1,6 @@
 import { answerWith, apply, ask, openAi, tool } from './ai-chat';
 import { test, expect } from './fixtures';
 
-/**
- * On applying a generated plane model, the chat says the load its tool was told and whether the
- * reactions solved carry it, with the real engine and no request beyond the one that drafted it.
- */
 test.describe('@smoke The load a tool was told, against what the model solves', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/app/basic?e2e=1');

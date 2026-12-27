@@ -4,13 +4,7 @@ import { uiStore } from '../store/ui.svelte';
 import { parseAction } from './capabilities/actions';
 import type { ToolCall } from './conversation';
 
-/**
- * What a tool's own values say it puts on the structure, by hand formulas that know nothing of
- * the generator: the load pushing down, the load pushing across, and for a cantilever the moment
- * at its root, kN and kN·m. It is the load the tool was told, not the request the person wrote:
- * a request misread into those values is not seen here. Null for a tool whose values do not give
- * a total: a model written member by member, an edit, a building.
- */
+/** The load the tool was told, kN and kN·m, not the request as written: a request misread into these values is not seen here. */
 export interface InterpretedLoad { down: number; across: number | null; rootMoment: number | null }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -34,7 +28,7 @@ export function interpretedLoad(call: ToolCall | null | undefined): InterpretedL
   }
 }
 
-/** The same quantities as the plane model solves them, its own weight left out; null when it does not solve. */
+/** Solved without the members' own weight, which no tool is told; null when the model does not solve. */
 export interface SolvedLoad { up: number; across: number; rootMoment: number | null }
 
 export function solvedLoad(): SolvedLoad | null {
@@ -57,11 +51,7 @@ export interface LoadCheck { agrees: boolean; text: string }
 
 const shown = (v: number) => (Math.round(v * 100) / 100).toLocaleString(i18n.locale, { maximumFractionDigits: 2, useGrouping: false });
 
-/**
- * The interpreted load against what the model solves: reactions that carry it, or the figures
- * that differ. It says that the model carries the load its tool was told; it does not say the
- * model is right, and with a load that leaves no reaction to read it says nothing.
- */
+/** Null with no load told: two forces that cancel would read the same as none. */
 export function checkedLoad(asked: InterpretedLoad | null, solved: SolvedLoad | null): LoadCheck | null {
   if (!asked || !solved) return null;
   if (Math.abs(asked.down) < ABS && Math.abs(asked.across ?? 0) < ABS) return null;

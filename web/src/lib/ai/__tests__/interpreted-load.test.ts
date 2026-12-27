@@ -8,11 +8,6 @@ import { setLocale } from '../../i18n';
 import { outcomeFromToolCall } from '../capabilities/build-model';
 import { checkedLoad, interpretedLoad, solvedLoad } from '../interpreted-load';
 
-/**
- * The load a tool was told, worked out by hand from its values, against the reactions the model
- * solves. A model that carries another load than the one told is said so on applying, without a
- * request to the provider; a model that carries it is never called wrong.
- */
 type Input = Record<string, unknown>;
 const call = (name: string, input: Input) => ({ name, input: { interpretation: 'test', ...input } });
 
