@@ -1,0 +1,54 @@
+{
+  "force": {
+    "vs_physics_pct": 4.014891670147555,
+    "wins": 174,
+    "losses": 11,
+    "edit_calls": 612,
+    "false_passes": 172,
+    "false_failures": 44
+  },
+  "force_travel": {
+    "vs_physics_pct": 4.099154308055694,
+    "wins": 180,
+    "losses": 10,
+    "edit_calls": 615,
+    "false_passes": 8,
+    "false_failures": 84
+  },
+  "ceiling": {
+    "vs_physics_pct": 4.101998259382738,
+    "wins": 180,
+    "losses": 10,
+    "edit_calls": null
+  },
+  "force_catalogue_tubes": {
+    "vs_physics_pct": 3.2827066853890714,
+    "wins": 128,
+    "losses": 12,
+    "edit_calls": 392
+  },
+  "ceiling_catalogue_tubes": {
+    "vs_physics_pct": 3.355508804453694,
+    "wins": 132,
+    "losses": 12,
+    "edit_calls": null
+  },
+  "labels": {
+    "roofs": 190,
+    "edits": 6840,
+    "passed": 2530,
+    "axial_failures": 4127,
+    "travel_failures": 1058,
+    "stability_failures": 0,
+    "axial_error_pct": {
+      "median": 0.7561664116783384,
+      "p95": 2.6781818272821134,
+      "max": 10.728481173845417
+    },
+    "travel_error_pct": {
+      "median": 0.49310695184053843,
+      "p95": 1.2353712223197533,
+      "max": 2.6463850564498292
+    }
+  }
+}

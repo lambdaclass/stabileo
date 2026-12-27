@@ -1,5 +1,6 @@
 """Mechanics, independent budget checks and paired evidence for spatial zone edits."""
 
+import gzip
 import json
 import unittest
 from unittest.mock import patch
@@ -9,7 +10,9 @@ from alpha_structure import OUT, genome, selected
 from open_truss import Genome, assemble, solve
 from tubes import AREA
 from zoned import finalist, plan, proposals, resize, zones
-from zoned_study import ARMS, ROOT, N, load, problem, report
+from zoned_pool import frozen_travel, spend
+from zoned_pool import report as pool_report
+from zoned_study import ARMS, ROOT, N, kg, load, problem, report
 
 
 class ZoneTests(unittest.TestCase):
@@ -115,6 +118,45 @@ class ZoneTests(unittest.TestCase):
                 self.assertEqual(run["pick"] is None, row["physics"]["pick"] is None)
                 for a in actions:
                     self.assertLess(a["kg"], run["trace"][run["anchor"]]["kg"])
+
+    def test_pool_labels(self):
+        rows = load()
+        labels = json.loads(gzip.decompress((ROOT / "pool.json.gz").read_bytes()))
+        self.assertEqual(
+            pool_report(rows, labels), json.loads((ROOT / "pool.json").read_text())
+        )
+        for row, item in zip(rows, labels, strict=True):
+            run = row["force"]
+            if item is None:
+                self.assertIsNone(run["anchor"])
+                continue
+            self.assertEqual(len({tuple(r["zones"]) for r in item["pool"]}), 36)
+            mass, calls = spend(item, ["frozen_axial"])
+            self.assertAlmostEqual(mass, kg(run), places=8)
+            self.assertEqual(calls, len(run["trace"]) - run["prefix"])
+            stored = {tuple(r["zones"]): r for r in item["pool"]}
+            for r in run["trace"][run["prefix"] :]:
+                same = stored[tuple(r["zones"])]
+                self.assertEqual(same["passed"], r["passed"])
+                self.assertAlmostEqual(same["travel"], max(r["travel"]))
+                self.assertAlmostEqual(same["frozen_axial"], r["predicted_axial"])
+
+    def test_frozen_travel(self):
+        model = assemble(self.b, Genome.base("D" * (self.b["panels"] // 2), (5, 4, 3)))
+        row, _, forces = solve(model, detail=True)
+        sections = model[1][:, 2]
+        self.assertAlmostEqual(
+            frozen_travel(model, forces, sections), max(row["travel"])
+        )
+        ratio = AREA[5] / AREA[4]
+        softer = list(model)
+        softer[1] = np.where([[False, False, True]], 5, model[1])
+        _, _, forces = solve(softer, detail=True)
+        self.assertAlmostEqual(
+            frozen_travel(softer, forces, np.full(len(sections), 4))
+            / frozen_travel(softer, forces, np.full(len(sections), 5)),
+            ratio,
+        )
 
 
 if __name__ == "__main__":
