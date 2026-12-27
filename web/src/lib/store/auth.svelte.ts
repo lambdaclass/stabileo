@@ -4,6 +4,7 @@ import { openGooglePopup, type PendingPopup, type PopupCode } from '../auth/goog
 import { accounts } from '../features';
 import { usageConsent } from '../telemetry/consent.svelte';
 import { privacyApi, type ErasureReceipt } from '../api/privacy';
+import { forgetSeenGrants } from '../ai/tokens-seen';
 import { REFRESH_TOKEN_KEY, announceErasure, forgetAccountStorage, onErasureElsewhere } from '../privacy/forget-account';
 import { welcome } from '../onboarding/welcome.svelte';
 
@@ -109,6 +110,7 @@ function forgetErasedAccount(id: string): void {
   if (account?.id !== id) return;
   clearSession(null);
   forgetAccountStorage();
+  forgetSeenGrants(id);
 }
 
 if (typeof window !== 'undefined') onErasureElsewhere(forgetErasedAccount);
@@ -228,6 +230,7 @@ export const authStore = {
     if (id) {
       clearSession(null);
       forgetAccountStorage();
+      forgetSeenGrants(id);
       announceErasure(id);
     }
     return receipt;

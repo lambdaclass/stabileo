@@ -2,18 +2,9 @@ import { aiApi } from '../api/ai';
 import { authStore } from '../store/auth.svelte';
 import { aiService } from './service.svelte';
 import { receivedTokens, type ReceivedTokens } from './received-tokens';
+import { rememberSeenGrant, seenGrants } from './tokens-seen';
 
-export const SEEN_KEY = 'stabileo.ai.tokens-seen';
 export const RECHECK_MS = 10 * 60_000;
-
-function seenGrants(): Record<string, string> {
-  try {
-    const stored: unknown = JSON.parse(globalThis.localStorage?.getItem(SEEN_KEY) ?? '{}');
-    return stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
-}
 
 class TokensReceived {
   private found = $state.raw<(ReceivedTokens & { accountId: string }) | null>(null);
@@ -49,12 +40,7 @@ class TokensReceived {
   close(): void {
     const seen = this.found;
     this.found = null;
-    if (!seen) return;
-    try {
-      globalThis.localStorage?.setItem(SEEN_KEY, JSON.stringify({ ...seenGrants(), [seen.accountId]: seen.grantId }));
-    } catch {
-      return;
-    }
+    if (seen) rememberSeenGrant(seen.accountId, seen.grantId);
   }
 }
 

@@ -5,7 +5,8 @@ vi.mock('../../store/auth.svelte', () => ({ authStore: auth }));
 vi.mock('../service.svelte', () => ({ aiService: service }));
 vi.mock('../../api/ai', () => ({ aiApi: { usage } }));
 
-import { RECHECK_MS, SEEN_KEY, tokensReceived } from '../tokens-received.svelte';
+import { RECHECK_MS, tokensReceived } from '../tokens-received.svelte';
+import { SEEN_KEY } from '../tokens-seen';
 
 const granted = (id: string, tokens = 500) => ({ id, kind: 'admin_grant', amount_micros: tokens * 10_000, balance_after_micros: tokens * 10_000, ai_request_id: null, inserted_at: '2026-12-26T12:00:00Z' });
 const answers = (...entries: unknown[]) => usage.mockResolvedValue({ data: entries, total: entries.length });
