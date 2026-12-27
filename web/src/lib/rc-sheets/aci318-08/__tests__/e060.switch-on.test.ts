@@ -10,13 +10,13 @@ import { makeFmt } from '../../format';
 import { ribRules } from '../../rib-codes';
 import { stairRules } from '../../stair-codes';
 import { E060_SET, aci08Mat, balancedAxis, compressionLapOf, ldOf, minBeamSteel, phiOf, skinSpacing, zSpacing } from '../basis';
-import { axialLimits, rectState } from '../biaxial';
+import { axialLimits, capacityAt, rectState } from '../biaxial';
 import { crackingSteel, minArea } from '../beam-flexure';
 import { crackZ } from '../beam';
 import { shearState } from '../beam-shear';
 import { axis } from '../column-design';
 import { lineCodeOf } from '../line';
-import { crackingMoment, stripCapacity, stripState } from '../section';
+import { crackingMoment, designFlexure, stripAtAxial, stripCapacity, stripState } from '../section';
 import { alphaC, wallLimits, wallShear } from '../wall-design';
 import { e060Rules } from '..';
 
@@ -37,6 +37,13 @@ describe('E.060 φ (9.3.2)', () => {
     expect(phiOf(PE, 0.01, p0 / 0.7, 0.15, () => 1e4)).toBeCloseTo(0.7, 12);
     expect(phiOf(PE, 0.01, 2 * p0, 0.15, () => 1e4)).toBe(0.7);
     expect(phiOf(PE, 0.01, 100 / 0.8, 0.15, () => 200 / 0.7)).toBeCloseTo(0.8, 12);
+  });
+
+  it.each([-200, -1, 0, 40, 150, 260, 314, 400, 1200])('φ·Pn comes back as the %d kN it was asked for, on a strip and on a column', (pu) => {
+    const st = stripAtAxial({ b: 0.3, h: 0.5, layers: [{ depth: 0.44, area: 8e-4 }, { depth: 0.06, area: 8e-4 }] }, PE, pu)!;
+    expect(st.phi * st.n).toBeCloseTo(pu, 6);
+    const sec = { b: 0.3, h: 0.5, bars: [-1, 1].flatMap((x) => [-1, 1].map((y) => ({ x: x * 0.09, y: y * 0.19, area: 4e-4 }))) };
+    for (const theta of [0, 0.7, Math.PI / 2]) expect(rectState(sec, PE, theta, capacityAt(sec, PE, theta, pu)!.c).n).toBeCloseTo(pu, 5);
   });
 
   it('does not read the strain: a tension-controlled section in compression past the limit still takes 0.70', () => {
@@ -71,7 +78,8 @@ describe('E.060 beams', () => {
     const t = { b: 0.2, h: 0.5, flange: { bf: 0.8, hf: 0.1 } }, as = crackingSteel(PE, t, 0.44, false, 1.2);
     expect(minArea(PE, t, 0.44, 'neg')).toBe(as);
     expect(as).toBeGreaterThan(minBeamSteel(PE, 0.2, 0.44));
-    expect(stripCapacity({ b: 0.2, h: 0.5, layers: [{ depth: 0.44, area: as * 1e-4 }] }, PE)).toBeCloseTo(1.2 * crackingMoment(t, 21, false), 0);
+    expect(stripCapacity({ b: 0.2, h: 0.5, layers: [{ depth: 0.44, area: as * 1e-4 }] }, PE)).toBeCloseTo(1.2 * crackingMoment(t, 21, false), 6);
+    for (const sagging of [true, false]) expect(crackingSteel(PE, t, 0.44, sagging, 1.2)).toBeCloseTo(designFlexure({ b: 0.2, h: 0.5, ...(sagging ? { flange: t.flange } : {}) }, PE, 1.2 * crackingMoment(t, 21, sagging), 0, 0.44, 0.06).as, 6);
     expect(lineCodeOf(E060_SET).minBottom(beamCtx, 0.2, 0.44, { demand: t, sagging: false })).toBe(as);
   });
 

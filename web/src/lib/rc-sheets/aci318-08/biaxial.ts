@@ -1,4 +1,4 @@
-import { ES, balancedAxis, phiOf, type Aci08Mat } from './basis';
+import { ES, balancedAxis, nominalOf, phiOf, type Aci08Mat } from './basis';
 import { strainAt } from './section';
 
 /** A bar about the centre of a b × h rectangle: x along b, y along h, m and m². */
@@ -47,12 +47,14 @@ function nominal(s: RectSection, t: Aci08Mat, nx: number, ny: number, far: numbe
   return { n, mx, my, epsT };
 }
 
+const balancedForce = (s: RectSection, t: Aci08Mat, nx: number, ny: number, far: number): number =>
+  nominal(s, t, nx, ny, far, balancedAxis(t, s.bars.reduce((w, bar) => Math.max(w, far - (bar.x * nx + bar.y * ny)), 0))).n;
+
 /** Design forces with the compressed side towards (cos θ, sin θ) and the neutral axis at c from its extreme fibre: φN, φΣF·y, φΣF·x (kN, kN·m). */
 export function rectState(s: RectSection, t: Aci08Mat, theta: number, c: number): { n: number; mx: number; my: number; epsT: number; phi: number } {
   const nx = Math.cos(theta), ny = Math.sin(theta), far = (s.b / 2) * Math.abs(nx) + (s.h / 2) * Math.abs(ny);
   const { n, mx, my, epsT } = nominal(s, t, nx, ny, far, c);
-  const balanced = () => nominal(s, t, nx, ny, far, balancedAxis(t, s.bars.reduce((w, bar) => Math.max(w, far - (bar.x * nx + bar.y * ny)), 0))).n;
-  const phi = phiOf(t, epsT, n, s.b * s.h, balanced);
+  const phi = phiOf(t, epsT, n, s.b * s.h, () => balancedForce(s, t, nx, ny, far));
   return { n: phi * n, mx: phi * mx, my: phi * my, epsT, phi };
 }
 
@@ -65,10 +67,13 @@ export function axialLimits(s: RectSection, t: Aci08Mat): { max: number; min: nu
 export function capacityAt(s: RectSection, t: Aci08Mat, theta: number, pu: number): { mx: number; my: number; c: number } | null {
   const span = s.b + s.h;
   let lo = 1e-6 * span, hi = 200 * span;
-  if (rectState(s, t, theta, hi).n < pu || rectState(s, t, theta, lo).n > pu) return null;
+  const nx = Math.cos(theta), ny = Math.sin(theta), far = (s.b / 2) * Math.abs(nx) + (s.h / 2) * Math.abs(ny);
+  const pn = nominalOf(t, pu, s.b * s.h, () => balancedForce(s, t, nx, ny, far)), target = pn ?? pu;
+  const axial = (c: number) => (pn === null ? rectState(s, t, theta, c) : nominal(s, t, nx, ny, far, c)).n;
+  if (axial(hi) < target || axial(lo) > target) return null;
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2;
-    if (rectState(s, t, theta, mid).n > pu) hi = mid; else lo = mid;
+    if (axial(mid) > target) hi = mid; else lo = mid;
   }
   const c = (lo + hi) / 2, r = rectState(s, t, theta, c);
   return { mx: r.mx, my: r.my, c };

@@ -1,4 +1,4 @@
-import { EPS_CU, EPS_TENSION, ES, balancedAxis, phiOf, type Aci08Mat } from './basis';
+import { EPS_CU, EPS_TENSION, ES, balancedAxis, nominalOf, phiOf, type Aci08Mat } from './basis';
 
 /** Depth from the compression face and area, m and m². */
 export interface Layer { depth: number; area: number }
@@ -43,12 +43,14 @@ export function stripState(s: Strip, t: Aci08Mat, c: number): StripState {
 /** The section at a factored axial force: φ·Pn = Pu. */
 export function stripAtAxial(s: Strip, t: Aci08Mat, pu: number): StripState | null {
   let lo = 1e-6 * s.h, hi = 200 * s.h;
-  const axial = (c: number) => { const k = stripState(s, t, c); return k.phi * k.n; };
-  if (axial(hi) < pu || axial(lo) > pu) return null;
+  const deepest = s.layers.reduce((w, l) => (l.area > 0 ? Math.max(w, l.depth) : w), 0);
+  const pn = nominalOf(t, pu, grossArea(s), () => nominal(s, t, balancedAxis(t, deepest)).n), target = pn ?? pu;
+  const axial = (c: number) => { if (pn !== null) return nominal(s, t, c).n; const k = stripState(s, t, c); return k.phi * k.n; };
+  if (axial(hi) < target || axial(lo) > target) return null;
   for (let i = 0; i < 80; i++) {
     const mid = (lo + hi) / 2;
     if (mid === lo || mid === hi) break;
-    if (axial(mid) > pu) hi = mid; else lo = mid;
+    if (axial(mid) > target) hi = mid; else lo = mid;
   }
   return stripState(s, t, (lo + hi) / 2);
 }

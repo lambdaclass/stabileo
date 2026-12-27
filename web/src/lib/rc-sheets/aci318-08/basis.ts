@@ -109,6 +109,16 @@ export function phiOf(t: Pick<Aci08Mat, 'ey' | 'fc' | 'set'>, epsT: number, n = 
   return from > 0 ? Math.max(low, 0.9 / (1 + (0.9 - low) * n / from)) : low;
 }
 
+/** The nominal force φ·Pn = `pu` stands for where φ falls with the axial force; null where φ reads the strain. */
+export function nominalOf(t: Pick<Aci08Mat, 'fc' | 'set'>, pu: number, ag: number, balanced: () => number): number | null {
+  if (!t.set.phiByAxial) return null;
+  if (pu <= 0) return pu / 0.9;
+  const low = t.set.phiTies, most = 0.1 * t.fc * ag * 1000;
+  if (pu >= most) return pu / low;
+  const from = Math.min(most, low * balanced());
+  return from > 0 ? pu / Math.max(low, 0.9 - (0.9 - low) * pu / from) : pu / low;
+}
+
 /** The neutral axis at which the farthest bar yields as the concrete crushes (10.3.2). */
 export const balancedAxis = (t: Pick<Aci08Mat, 'fy'>, deepest: number): number => deepest * EPS_CU / (EPS_CU + t.fy / ES);
 

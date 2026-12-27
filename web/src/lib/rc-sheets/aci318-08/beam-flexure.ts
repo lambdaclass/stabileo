@@ -2,7 +2,7 @@ import { faceLayout, groupsArea } from '../bars';
 import { peakSection, SECTION_NAMES, type BeamContext, type BeamDemand, type FlexureCheck, type SectionName } from '../beam-row';
 import { beamEnds } from '../deflection';
 import type { BarGroup, BeamAdopted, Signed } from '../types';
-import { EPS_MIN, minBeamSteel, type Aci08Mat } from './basis';
+import { EPS_CU, EPS_MIN, EPS_TENSION, minBeamSteel, type Aci08Mat } from './basis';
 import { crackingMoment, designFlexure, stripAtAxial, stripCapacity, type FlexureDesign, type Strip } from './section';
 
 export type BeamGeom = { b: number; h: number; flange?: { bf: number; hf: number } };
@@ -55,7 +55,10 @@ export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed;
 
 /** The steel whose φMn reaches `times` the cracking moment, cm². */
 export function crackingSteel(t: Aci08Mat, g: BeamGeom, depth: number, sagging: boolean, times: number): number {
-  return designFlexure({ b: g.b, h: g.h, ...(sagging && g.flange ? { flange: g.flange } : {}) }, t, times * crackingMoment(g, t.fc, sagging), 0, depth, g.h - depth).as;
+  const mu = times * crackingMoment(g, t.fc, sagging), flange = sagging ? g.flange : undefined;
+  const cc = 850 * t.fc * (flange?.bf ?? g.b), a = depth - Math.sqrt(depth ** 2 - 2 * mu / 0.9 / cc);
+  if (a <= (flange?.hf ?? g.h) && a / t.beta1 <= depth * EPS_CU / (EPS_CU + EPS_TENSION)) return cc * a / (t.fy * 1000) * 1e4;
+  return designFlexure({ b: g.b, h: g.h, ...(flange ? { flange } : {}) }, t, mu, 0, depth, g.h - depth).as;
 }
 
 /** 10.5.1 and, for a cantilever whose flange is in tension, 10.5.2 with bw no more than twice itself, cm²; where the set asks it, the steel of 1.2·Mcr instead of that widening. */
