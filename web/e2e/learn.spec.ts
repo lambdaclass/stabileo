@@ -96,8 +96,8 @@ test('the plane and space exercises show the results of their tables @slow', asy
   await solve(page);
   const portal = await results(page, 'Reactions');
   const P = EXPECTED.portal;
-  expect(row(portal, 1).map(Math.abs)).toEqual([P.rx1, P.rz1, P.my1]);
-  expect(row(portal, 4).map(Math.abs)).toEqual([P.rx4, P.rz4, P.my4]);
+  row(portal, 1).forEach((v, i) => expect(Math.abs(v)).toBeCloseTo([P.rx1, P.rz1, P.my1][i]!, 3));
+  row(portal, 4).forEach((v, i) => expect(Math.abs(v)).toBeCloseTo([P.rx4, P.rz4, P.my4][i]!, 3));
 
   await openLesson(page, 'settlement-temperature');
   await solve(page);

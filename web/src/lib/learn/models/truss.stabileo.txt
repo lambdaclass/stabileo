@@ -4,7 +4,7 @@ axes zUpStrongAxis
 
 # Materials
 material 1 name="Steel A36" userDefined=false e=200000 nu=0.3 rho=78.5 fy=250 fu=400
-material 2 name="F-24" e=200000 nu=0.3 rho=78.5 fy=240 gradeId="iram-f24"
+material 2 name="F-24" e=200000 nu=0.3 rho=78.5 fy=240 fu=370 gradeId="iram-f24"
 
 # Sections
 section 1 name="L 80x80x8" a=0.0012267581224619144 iy=7.224289170729552e-7 iz=7.224289170729549e-7 j=2.7770854636054074e-8 b=0.08 h=0.08 shape="L" profileFamily="L" t=0.008

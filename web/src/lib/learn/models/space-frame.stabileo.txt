@@ -4,7 +4,7 @@ axes zUpStrongAxis
 
 # Materials
 material 1 name="Steel A36" userDefined=false e=200000 nu=0.3 rho=78.5 fy=250 fu=400
-material 2 name="A500 Gr.C (circular)" e=200000 nu=0.3 rho=78.5 fy=317 gradeId="astm-a500c-round"
+material 2 name="A500 Gr.C (circular)" e=200000 nu=0.3 rho=78.5 fy=317 fu=427 gradeId="astm-a500c-round"
 
 # Sections
 section 1 name="CHS 168.3x7.1" a=0.003595615623886591 iy=0.00001170186363014599 iz=0.00001170186363014599 j=0.00002340372726029198 b=0.1683 h=0.1683 shape="CHS" tw=0.0070999999999999995 tf=0.0070999999999999995 profileFamily="CHS" t=0.0070999999999999995

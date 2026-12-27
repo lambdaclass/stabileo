@@ -77,7 +77,11 @@ await Promise.all((names.length ? names : Object.keys(PICTURES)).map(async (name
     await page.waitForTimeout(1200);
     await act(page);
     await page.waitForTimeout(6000);
-  } catch (e) { console.log(name, String(e).slice(0, 300)); }
+  } catch (e) {
+    console.error(name, String(e).slice(0, 300));
+    process.exitCode = 1;
+    return;
+  }
   await page.screenshot({ path: `${folder}/${name}.png` });
 }));
 await browser.close();

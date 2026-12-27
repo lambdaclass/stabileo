@@ -84,6 +84,7 @@
       nu: preset.nu,
       rho: preset.rho,
       fy: preset.fy,
+      fu: preset.fu,
       gradeId: preset.gradeId,
     });
     modelStore.updateElementMaterial(materialPresetTargetElemId, matId);
