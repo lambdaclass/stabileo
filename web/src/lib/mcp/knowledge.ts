@@ -20,14 +20,14 @@ Stabileo is open-source structural analysis software. This server builds 3D fram
 - In space every rigid-body motion must be held, the rotation of a beam about its own axis too: pinned3d holds the three translations only, so a beam on two supports needs that rotation held at one of them (custom3d with rx held).
 
 ## Workflow
-1. Build: generate_structure (trusses, sheds, frames, grids, vaults, domes) when one fits; create_model to write any other structure; import_model for a Stabileo file.
+1. Build: generate_structure (trusses, sheds, frames, grids, vaults, domes) when one fits; create_model to write any other structure; import_model for a Stabileo project or a model of SAP2000, ETABS, STAAD.Pro, SAF or IFC (tell the engineer what not_carried lists before giving results).
 2. Load: generators place no loads. edit_model takes loads per m² as they are (add_area_loads: name the members around a floor, roof or wall panel, or only the purlins or joists that carry it, and it shares the load among them and checks the total placed; do not multiply by a spacing yourself), member loads (permanent ones in the dead-load case D) (by member ids, or to every member of a section: each generated role has its own section), over the whole member or part of it (from_m, to_m), point loads on a member without a node (add_member_point_loads), nodal loads, temperature and settlements. Along a member, frame "projected" is per metre of plan (snow) and qx, qy are global (wind).
    Supports take springs (kx to krz) and uplift_free; members take end releases, set_orientation, set_stiffness (cracked concrete) and tension-only behaviour. None of these is assumed for you.
 3. Combine: set_combinations with the factors of the code that applies. None are made for you.
 4. Analyse: solve. Then modal, and buckling or pdelta under a named combination when they matter.
-5. Check: check_model; verify_result for any number you want to compare.
+5. Check: check_model; verify_result for any number you want to compare. For a model that came from SAP2000 or ETABS, compare_results sets that program's exported result tables beside Stabileo's own solve.
 6. Show: hosts with apps draw the figures under each answer; elsewhere, figure writes one as an SVG or the whole viewer as a page that opens in a browser.
-7. Hand over: report (a PDF with the app's figures), export_model (a .ded file the app opens), or open_in_stabileo (a link that carries the model).
+7. Hand over: report (a PDF with the app's figures), export_model (a .ded file the app opens, a file for SAP2000, ETABS, STAAD.Pro, SAF or IFC, or an OpenSees script that checks the results with another engine), or open_in_stabileo (a link that carries the model).
 
 ## Asking for results
 member_results, node_results, buckling and pdelta answer for one load case or combination. When the model has more than one, name it: the server does not pick one for you. For design, member_results and node_results with envelope true give each force, reaction and displacement's largest and smallest over the combinations, with the combination that gives it. member_results also gives forces at sections (at_m) and each member's deflection and L/δ. buckling says whether each mode bends or twists: an open section can twist before it bends, below the flexural Euler load, and that mode is real. pdelta gives the largest moment first and second order and their ratio. Every answer names the model revision it belongs to; after edit_model the model is solved again on the next call.
@@ -150,7 +150,7 @@ export function knowledgePrompts(): McpPrompt[] {
     {
       name: 'review_my_model', title: 'Review a model before trusting it',
       description: 'The checks an engineer runs on a model and its results',
-      arguments: [{ name: 'model', description: 'A model id of the session, or a .ded or .txt file in the server\'s folder' }],
+      arguments: [{ name: 'model', description: 'A model id of the session, or a file in the server\'s folder' }],
       text: (a) => `${a.model && /\./.test(a.model) ? `Import ${a.model} with import_model, then review it` : `Review model ${a.model || 'the current model'}`} with Stabileo as an engineer would: read stabileo://guide/review-checklist, solve, run check_model, check equilibrium against the loads, and report each finding with the numbers behind it and which results are certified.`,
     },
     {
@@ -158,6 +158,12 @@ export function knowledgePrompts(): McpPrompt[] {
       description: 'Compare reported reactions, displacements, forces or frequencies with Stabileo\'s results for the same model',
       arguments: [{ name: 'reported', description: 'The numbers to check, with where they apply', required: true }],
       text: (a) => `Check these numbers against the current model with verify_result, naming the load case or combination of each: ${a.reported}. Say plainly which agree, which do not and by how much, and which of Stabileo's results are certified.`,
+    },
+    {
+      name: 'second_opinion', title: 'Second opinion of a SAP2000 or ETABS model',
+      description: 'The model solved again with Stabileo\'s engine and compared with the program\'s own results',
+      arguments: [{ name: 'model', description: 'The model exported as text (.s2k or .e2k), in the server\'s folder', required: true }, { name: 'results', description: 'The result tables exported to Excel or text, in the same folder', required: true }],
+      text: (a) => `Give me a second opinion of ${a.model} with Stabileo: import it with import_model, tell me what not_carried lists, then compare it with ${a.results} using compare_results. Report the verdict of each family of results and its largest differences, with the case and member or joint of each. Where they differ, say what in the import or the modelling could explain it, and do not say which program is right without a reason.`,
     },
     {
       name: 'learn_stiffness_method', title: 'Learn the direct stiffness method on a small frame',

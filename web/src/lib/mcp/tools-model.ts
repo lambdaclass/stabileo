@@ -26,7 +26,7 @@ function createModelTool(): McpTool {
       const m = ws.create(name, { tool: 'create_model', args }, () => {
         modelStore.restore(snapshotFromSpec({ ...args, name }));
         modelStore.refreshCanonicalSections();
-        dropUntouchedDefaults();
+        if (args.load_cases === undefined) dropUntouchedDefaults();
         if (args.combinations !== undefined) for (const c of parseCombinations(args.combinations)) modelStore.addCombination(c.name, c.factors);
       });
       return built(m);

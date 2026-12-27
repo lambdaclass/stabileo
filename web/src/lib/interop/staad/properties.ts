@@ -26,6 +26,36 @@ export function americanAngleName(code: string): string | null {
   return `L${fraction(Number(m[1]) / 10)}x${fraction(Number(m[2]) / 10)}x${fraction(Number(m[3]) / 16)}`;
 }
 
+/** What the table a file names is of ours: the older single words, or a database file of the newer releases (`US (AISC 2023).db3`). */
+export function tableOf(name: string): CatalogueTable | null {
+  if (TABLES[name]) return TABLES[name]!;
+  const COUNTRY: Array<[RegExp, CatalogueTable]> = [
+    [/^(US|AISC|CANADA|CANADIAN)\b/, 'american'], [/^(EUROPE|GERMAN|FRENCH|ITALIAN|SPANISH)/, 'european'], [/^(UK|BRIT|UNITED KINGDOM)/, 'british'],
+    [/^INDIA/, 'indian'], [/^AUSTRALIA/, 'australian'], [/^JAPAN/, 'japanese'], [/^CHIN/, 'chinese'],
+  ];
+  return COUNTRY.find(([re]) => re.test(name))?.[1] ?? null;
+}
+
+/** The ways a `TABLE` property uses a profile. */
+export const TABLE_KINDS = new Set(['ST', 'RA', 'D', 'LD', 'SD', 'SA', 'T', 'CM', 'TC', 'BC', 'TB', 'FR']);
+
+/** A Canadian name in millimetres as the same rolled shape's in inches: L44X44X4.8 is L1-3/4x1-3/4x3/16, W310X39 is W12x26. */
+export function canadianAliases(code: string): string[] {
+  const angle = code.match(/^L(\d+)X(\d+)X(\d+(?:\.\d+)?)$/);
+  if (angle) {
+    const [a, b, t] = angle.slice(1).map((v) => Number(v) / 25.4) as [number, number, number];
+    const leg = (v: number) => Math.round(v * 4) / 4, thick = Math.round(t * 16) / 16;
+    if (Math.min(a, b) < 0.7 || Math.abs(leg(a) - a) > 0.05 || Math.abs(leg(b) - b) > 0.05 || Math.abs(thick - t) > 0.012) return [];
+    return [`L${fraction(leg(a))}x${fraction(leg(b))}x${fraction(thick)}`];
+  }
+  const rolled = code.match(/^(W|S|C|MC|HP|M)(\d+)X(\d+(?:\.\d+)?)$/);
+  if (!rolled || Number(rolled[2]) < 75) return [];
+  const depth = Math.round(Number(rolled[2]) / 25.4), mass = Number(rolled[3]);
+  const hits = ALL_PROFILES.map((p) => p.name.match(new RegExp(`^AISC (${rolled[1]}${depth}x(\\d+(?:\\.\\d+)?))$`)))
+    .filter((m) => m && Math.abs(Number(m[2]) * 1.48816 - mass) <= Math.max(0.55, 0.006 * mass));
+  return hits.length === 1 ? [hits[0]![1]!] : [];
+}
+
 const pad3 = (v: string) => Number(v).toFixed(3);
 
 /** STAAD's American names for round and rectangular HSS and pipes, as the catalogue names them. */
@@ -54,12 +84,77 @@ function americanByPrefix(name: string): SteelProfile | null {
 
 export interface Resolved { section: XSection | null; note?: { code: string; params: Record<string, string | number> } }
 
-/** A `TABLE` property: ST single, D/LD/SD doubled back to back with the `SP` gap, anything else refused. */
+type Part = Parameters<typeof composeBuiltUp>[0];
+
+/** An angle from its legs and thickness, metres, its fillets left out: `h` upright, `b` lying. */
+function angleOf(name: string, h: number, b: number, t: number): Part {
+  const parts = [{ w: t, d: h, y: t / 2, z: h / 2 }, { w: b - t, d: t, y: (b + t) / 2, z: t / 2 }];
+  const a = parts.reduce((s, r) => s + r.w * r.d, 0);
+  const y = parts.reduce((s, r) => s + r.w * r.d * r.y, 0) / a, z = parts.reduce((s, r) => s + r.w * r.d * r.z, 0) / a;
+  const sum = (f: (r: (typeof parts)[number]) => number) => parts.reduce((s, r) => s + f(r), 0);
+  return {
+    name, a, j: ((h + b - t) * t ** 3) / 3,
+    iy: sum((r) => (r.w * r.d ** 3) / 12 + r.w * r.d * (r.z - z) ** 2),
+    iz: sum((r) => (r.d * r.w ** 3) / 12 + r.w * r.d * (r.y - y) ** 2),
+    iyz: sum((r) => r.w * r.d * (r.y - y) * (r.z - z)),
+    extent: { yMin: -y, yMax: b - y, zMin: -z, zMax: h - z },
+  };
+}
+
+/** The part a built-up section places: the catalogue's properties about a centroid that is where the shape has it. */
+function partOf(p: SteelProfile): Part | null {
+  const r = resolveProfile(p.name);
+  if (!r) return null;
+  const thin = p.t ?? p.tw;
+  const j = r.profile.j ?? (thin ? (r.profile.a * (thin / 1000) ** 2) / 3 : null);
+  if (r.centroidKnown) return { ...r.profile, j };
+  const h = p.h / 1000, b = p.b / 1000;
+  if (/L$/.test(p.family) && p.t) {
+    const drawn = angleOf(p.name, h, b, p.t / 1000);
+    return { ...r.profile, j, iyz: drawn.iyz, extent: drawn.extent };
+  }
+  if (p.tw && p.tf) {
+    const tw = p.tw / 1000, tf = p.tf / 1000, web = (h - 2 * tf) * tw, flanges = 2 * b * tf;
+    const y = (web * tw / 2 + flanges * b / 2) / (web + flanges);
+    return { ...r.profile, j, extent: { yMin: -y, yMax: b - y, zMin: -h / 2, zMax: h / 2 } };
+  }
+  return null;
+}
+
+const legsSwapped = (p: Part): Part => ({
+  ...p, iy: p.iz, iz: p.iy,
+  extent: { yMin: p.extent.zMin, yMax: p.extent.zMax, zMin: p.extent.yMin, zMax: p.extent.yMax },
+});
+
+/** Two angles heel to heel in opposite corners, their inertias about the axes along the legs. */
+function starAngles(id: string, p: Part, gap: number): XSection {
+  const dy = gap / 2 - p.extent.yMin, dz = gap / 2 - p.extent.zMin;
+  return {
+    id, name: `2x ${p.name} star${gap ? ` SP ${Math.round(gap * 1000)}` : ''}`, shape: 'generic',
+    a: 2 * p.a, iy: 2 * (p.iy + p.a * dz * dz), iz: 2 * (p.iz + p.a * dy * dy), ...(p.j !== null ? { j: 2 * p.j } : {}),
+    b: 2 * (p.extent.yMax - p.extent.yMin) + gap, h: 2 * (p.extent.zMax - p.extent.zMin) + gap,
+  };
+}
+
+/** D, LD and SD back to back, SA in a star; null for any other use. */
+function doubleSection(id: string, kind: string, p: Part, gap: number, catalogue?: string): XSection | null {
+  if (kind === 'SA') return starAngles(id, p, gap);
+  if (kind !== 'D' && kind !== 'LD' && kind !== 'SD') return null;
+  const e = p.extent, turned = kind === 'SD' && Math.abs(e.yMax - e.yMin - (e.zMax - e.zMin)) > 1e-6;
+  const b = composeBuiltUp(turned ? legsSwapped(p) : p, 'doubleBack', gap);
+  return {
+    id, name: `2x ${p.name}${turned ? ' SLBB' : ''}${gap ? ` SP ${Math.round(gap * 1000)}` : ''}`, shape: 'generic', a: b.a, iy: b.iy, iz: b.iz,
+    ...(b.j !== null ? { j: b.j } : {}), b: b.b, h: b.h,
+    ...(turned || !catalogue ? {} : { composition: { profile: catalogue, arrangement: 'doubleBack', gap } }),
+  };
+}
+
+/** A `TABLE` property: ST single, D/LD/SD doubled back to back with the `SP` gap, SA in a star, anything else refused. */
 export function tableSection(id: string, kind: string, name: string, table: CatalogueTable, gap: number): Resolved {
   let p = catalogueProfile(name, table);
   let note: Resolved['note'];
   if (!p && table === 'american') {
-    for (const alias of americanAliases(name)) {
+    for (const alias of [...americanAliases(name), ...canadianAliases(name)]) {
       p = profileByName(`AISC ${alias}`);
       if (p) break;
     }
@@ -76,21 +171,21 @@ export function tableSection(id: string, kind: string, name: string, table: Cata
       note = { code: 'staad.profileByNominal', params: { name, profile: p.name } };
     }
   }
-  if (!p) return { section: null, note: { code: 'staad.profileUnknown', params: { name } } };
-  if (kind === 'ST') return { section: catalogueSection(id, p), note };
-  if (kind === 'D' || kind === 'LD' || kind === 'SD') {
-    const r = resolveProfile(p.name);
-    if (!r) return { section: null, note: { code: 'staad.profileUnknown', params: { name } } };
-    const b = composeBuiltUp(r.profile, 'doubleBack', gap);
-    const unequal = Math.abs(p.h - p.b) > 1e-6 && (p.family.endsWith('L') || p.family === 'L');
-    return {
-      section: {
-        id, name: `2x ${p.name}${gap ? ` SP ${Math.round(gap * 1000)}` : ''}`, shape: 'generic', a: b.a, iy: b.iy, iz: b.iz,
-        ...(b.j !== null ? { j: b.j } : {}), b: b.b, h: b.h, composition: { profile: p.name, arrangement: 'doubleBack', gap },
-      },
-      note: kind === 'SD' && unequal ? { code: 'staad.shortLegsBack', params: { name } } : note,
-    };
+  if (!p) {
+    const legs = name.match(/^L(\d+)X(\d+)X(\d+(?:\.\d+)?)$/)?.slice(1).map((v) => Number(v) / 1000) as [number, number, number] | undefined;
+    if (legs && Math.min(legs[0], legs[1]) >= 0.019 && legs[2] < Math.min(legs[0], legs[1]) / 2) {
+      const part = angleOf(name, ...legs);
+      const note = { code: 'staad.profileByNominal', params: { name, profile: `L ${legs.map((v) => Number((v * 1000).toFixed(2))).join('x')} mm` } };
+      if (kind === 'ST') return { section: { id, name, shape: 'L', a: part.a, iy: part.iy, iz: part.iz, j: part.j!, h: legs[0], b: legs[1], t: legs[2] }, note };
+      const doubled = doubleSection(id, kind, part, gap);
+      if (doubled) return { section: doubled, note };
+    }
+    return { section: null, note: { code: 'staad.profileUnknown', params: { name } } };
   }
+  if (kind === 'ST') return { section: catalogueSection(id, p), note };
+  const part = partOf(p);
+  const doubled = part && doubleSection(id, kind, part, gap, p.name);
+  if (doubled) return { section: doubled, note: kind === 'SA' ? { code: 'staad.starAngles', params: { name } } : note };
   return { section: null, note: { code: 'staad.tableKindUnsupported', params: { kind, name } } };
 }
 

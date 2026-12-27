@@ -1,10 +1,19 @@
-import { emptyExchange, type ExchangeModel, type XCaseType, type XLoad, type XMaterial, type XSection, type Vec3 } from '../exchange';
+import { emptyExchange, type ExchangeModel, type XCaseType, type XLoad, type XMaterial, type XSection, type Dof, type Vec3 } from '../exchange';
 import { sub } from '../axes';
 import { BUILT_IN } from './materials';
 import { rollFromBeta, toStabileo } from './axes';
 import type { RawLoad, StaadCase, StaadState } from './state';
 
 const CASE_TYPES: readonly XCaseType[] = ['D', 'L', 'Lr', 'S', 'W', 'E', 'T', 'R', 'other'];
+
+const FREE: Record<Dof, boolean> = { tx: false, ty: false, tz: false, rx: false, ry: false, rz: false };
+
+/** The freedoms a STAAD PLANE (X, Y, MZ) or FLOOR (Y, MX, MZ) structure does not have, on Stabileo's axes. */
+const HELD: Record<'PLANE' | 'FLOOR' | 'TRUSS', Record<'yUp' | 'zUp', Dof[]>> = {
+  PLANE: { yUp: ['ty', 'rx', 'rz'], zUp: ['tz', 'rx', 'ry'] },
+  FLOOR: { yUp: ['tx', 'ty', 'rz'], zUp: ['tx', 'tz', 'ry'] },
+  TRUSS: { yUp: [], zUp: [] },
+};
 
 export function assemble(s: StaadState, name: string): ExchangeModel {
   const x = emptyExchange(name.replace(/\.std$/i, ''));
@@ -78,6 +87,19 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
   x.materials = [...materials.values()];
   x.sections = [...sections.values()];
   for (const [node, sp] of s.supports) if (s.joints.has(node)) x.supports.push({ node: String(node), fixed: sp.fixed, ...(sp.springs ? { springs: sp.springs } : {}) });
+
+  if (s.structure !== 'SPACE') {
+    const held = HELD[s.structure][s.zUp ? 'zUp' : 'yUp'];
+    const at = new Map(x.supports.map((q) => [q.node, q]));
+    for (const n of held.length ? x.nodes : []) {
+      const q = at.get(n.id);
+      const fixed = { ...(q?.fixed ?? FREE) };
+      for (const d of held) { fixed[d] = true; delete q?.springs?.[d]; }
+      if (q) q.fixed = fixed; else x.supports.push({ node: n.id, fixed });
+    }
+    if (s.structure === 'TRUSS') for (const m of x.members) m.kind = 'truss';
+    f.approximated('staad.planeStructure', { kind: s.structure });
+  }
 
   const members = new Set(x.members.map((m) => m.id));
   const shells = new Set(x.shells.map((e) => e.id));

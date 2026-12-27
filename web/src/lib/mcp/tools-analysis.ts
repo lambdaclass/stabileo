@@ -25,6 +25,7 @@ import { validityFields, validityOf } from './validity';
 import { modelView, modesView, resultsView, VIEW_FORMAT, type ModelView } from './view';
 import { casesOfCombination } from './figures';
 import { ToolRefusal, type StoredModel, type Workspace } from './workspace';
+import { mechanismOfModel } from './mechanism';
 import { caseIdOf, loadedCases, scopeLabel, scopeName, scopeOf, type Scope } from './scope';
 import { GENERATOR_KINDS, placeGenerated, type GeneratorKind } from './generators';
 import { dropUntouchedDefaults, selfWeightNote, selfWeightPlan } from './answers';
@@ -525,7 +526,7 @@ const pdelta: McpTool = {
 const checkModel: McpTool = {
   name: 'check_model',
   title: 'Check the model',
-  description: 'What the app\'s Diagnostics finds in a model: its own checks (supports, connections, sections, loads) and, once solved, the engine\'s review (equilibrium per case, load path, mechanisms, units, suspicious magnitudes), each with severity, code, message and the members or nodes involved. Also the weight. Solves first; when the solve is refused, says why. No design code checks in this version.',
+  description: 'What the app\'s Diagnostics finds in a model: its own checks (supports, connections, sections, loads) and, once solved, the engine\'s review (equilibrium per case, load path, mechanisms, units, suspicious magnitudes), each with severity, code, message and the members or nodes involved. Also the weight. Solves first; when the solve is refused, says why, and for a mechanism lists every movement nothing holds and supports that would hold them. No design code checks in this version.',
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, limit: { type: 'integer', description: 'Findings to list, at most 100. Default 40' } } },
   ui: true,
   annotations: { readOnlyHint: true },
@@ -533,9 +534,10 @@ const checkModel: McpTool = {
     const m = ws.use(args.model);
     let solveError: string | null = null;
     try { await ws.solved(m); } catch (e) { solveError = e instanceof Error ? e.message : String(e); }
+    const mechanism = solveError ? mechanismOfModel() : null;
     const limit = Math.min(100, Math.max(1, Number(args.limit ?? 40)));
     return {
-      data: { model: m.id, revision: m.revision, solved: !solveError, ...(solveError ? { solve_refused: solveError } : {}), findings: findings(limit), weight_kg: Math.round(memberWeightKg()) },
+      data: { model: m.id, revision: m.revision, solved: !solveError, ...(solveError ? { solve_refused: solveError, ...(mechanism ? { mechanism } : {}) } : {}), findings: findings(limit), weight_kg: Math.round(memberWeightKg()) },
       view: modelView(m.id, m.name, { results: !solveError }),
     };
   },

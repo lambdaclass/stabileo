@@ -266,3 +266,11 @@ describe('one call for a whole frame', () => {
     expect(r.combinations[0].reactions_sum_kN.fz).toBeCloseTo(16 * 6, 6);
   });
 });
+
+it('a load case given by name is kept while it has no loads, also when the app has a default of that name', async () => {
+  const { call } = session();
+  const m = await call('create_model', { nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 0, y: 0, z: 4 }], materials: [STEEL], sections: [{ id: 1, name: 'HEB 200' }], elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }], supports: [{ nodeId: 1, type: 'fixed3d' }], load_cases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Live', type: 'L' }, { id: 3, name: 'Wind', type: 'W' }] });
+  expect(m.summary.load_cases.map((c: { name: string }) => c.name)).toEqual(['Dead', 'Live', 'Wind']);
+  await call('edit_model', { add_nodal_loads: [{ node: 2, fx: 5, case: 'Wind' }] });
+  expect((await call('solve', { self_weight: false })).cases.find((c: { name: string }) => c.name === 'Wind').reactions_sum_kN.fx).toBeCloseTo(-5, 6);
+});

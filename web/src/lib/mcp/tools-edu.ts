@@ -4,7 +4,6 @@
  * (three degrees of freedom per node), anything else in 3D (six).
  */
 import { modelStore } from '../store/model.svelte';
-import { buildSolverInput3D } from '../engine/solver-service';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { solveDetailed, type DSMStepData } from '../engine/solver-detailed';
 import { solveDetailed3D } from '../engine/solver-detailed-3d';
@@ -12,21 +11,13 @@ import type { SolverInput, SupportType } from '../engine/types';
 import type { SolverInput3D } from '../engine/types-3d';
 import { ToolRefusal } from './workspace';
 import { scopeOf } from './scope';
-import { selfWeightPlan } from './answers';
+import { caseInput } from './case-input';
 import { requireLoadedAnalysable } from './fidelity';
 import { MODEL_ARG, type McpTool } from './tool';
 
 const sig = (v: number) => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(5)));
 const mat = (m: number[][]) => m.map((row) => row.map(sig));
 const vec = (v: number[]) => v.map(sig);
-
-function caseInput(caseId: number, selfWeight: boolean): SolverInput3D {
-  const loads = modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === caseId);
-  const weighted = selfWeight && selfWeightPlan(true).cases.includes(caseId);
-  const input = buildSolverInput3D({ ...(modelStore.model as object), loads } as never, weighted, false, { expandMemberOffsets: false });
-  if (!input) throw new ToolRefusal('The model has nothing to solve.');
-  return input;
-}
 
 /** The 3D input of a model in the XZ plane as the 2D input the plane solver takes, or why it cannot be. */
 function planar(input: SolverInput3D): SolverInput | string {

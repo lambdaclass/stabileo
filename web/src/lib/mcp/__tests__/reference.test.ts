@@ -269,7 +269,9 @@ describe('reference battery: closed forms and statics', () => {
     expect(why).not.toMatch(/certified/);
     const check = await call('check_model');
     expect(check.solved).toBe(false);
-    expect(check.solve_refused).toBe(why.split(' check_model')[0]);
+    expect(check.solve_refused.length).toBeGreaterThan(20);
+    expect(why.startsWith(check.solve_refused)).toBe(true);
+    expect(check.mechanism.free).toEqual([{ node: 3, movements: ['ux'] }]);
   });
 
   it('17. modal: first bending frequency of a simply supported beam, (π/2L²)√(EI/m)', { timeout: 60_000 }, async () => {

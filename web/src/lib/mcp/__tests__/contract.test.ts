@@ -10,7 +10,7 @@ export const BETA_TOOLS = [
   'generate_structure', 'create_model', 'edit_model', 'set_combinations', 'get_model', 'list_models', 'select_model', 'copy_model', 'delete_model', 'undo', 'compare_models', 'find_sections',
   'solve', 'member_results', 'node_results', 'modal', 'buckling', 'pdelta', 'check_model', 'parametric_sweep',
   'verify_result', 'export_bundle', 'replay_bundle', 'report', 'figure',
-  'open_in_stabileo', 'export_model', 'import_model', 'list_files', 'explain_stiffness_method',
+  'open_in_stabileo', 'export_model', 'import_model', 'compare_results', 'list_files', 'explain_stiffness_method',
 ];
 
 describe('the tools offered', () => {

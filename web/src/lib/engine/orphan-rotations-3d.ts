@@ -20,8 +20,8 @@
  *
  * ── What is added, and why it changes nothing else ─────────────────
  *
- * A rotational spring, on every free rotation of a node whose rotations the
- * frame members at it do not span. Its stiffness is 1e-10 of the largest
+ * A rotational spring, about the global axes that complete the rotations the frame
+ * members and the supports at a node resist, and about no other. Its stiffness is 1e-10 of the largest
  * member stiffness in the model: large enough for the factorisation, too
  * small to carry anything a reader could see. Where a member does resist a
  * rotation the spring is lost in round-off beside it. The solver reports a
@@ -34,20 +34,44 @@ import { addConstraintConnectivity } from './constraint-connectivity';
 
 type V3 = [number, number, number];
 
-/** Rank of a set of 3-vectors, by Gram–Schmidt. */
-function rank(vs: V3[]): number {
+const GLOBAL: readonly V3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+/** What is left of `v` outside an orthonormal basis. */
+function outside(v: V3, basis: readonly V3[]): V3 {
+  let w: V3 = [...v];
+  for (const b of basis) {
+    const d = w[0] * b[0] + w[1] * b[1] + w[2] * b[2];
+    w = [w[0] - d * b[0], w[1] - d * b[1], w[2] - d * b[2]];
+  }
+  return w;
+}
+
+/** An orthonormal basis of what a set of 3-vectors spans, by Gram–Schmidt. */
+function basisOf(vs: readonly V3[]): V3[] {
   const basis: V3[] = [];
   for (const v of vs) {
-    let w: V3 = [...v];
-    for (const b of basis) {
-      const d = w[0] * b[0] + w[1] * b[1] + w[2] * b[2];
-      w = [w[0] - d * b[0], w[1] - d * b[1], w[2] - d * b[2]];
-    }
-    const n = Math.hypot(w[0], w[1], w[2]);
-    if (n > 1e-6) basis.push([w[0] / n, w[1] / n, w[2] / n]);
     if (basis.length === 3) break;
+    const w = outside(v, basis), n = Math.hypot(...w);
+    if (n > 1e-6) basis.push([w[0] / n, w[1] / n, w[2] / n]);
   }
-  return basis.length;
+  return basis;
+}
+
+/**
+ * The global axes that complete the rotations already resisted, as few as they lack. A spring
+ * about any other axis would hold a rotation the members do carry, and a structure free to turn
+ * as a whole about it would be solved on that spring instead of refused.
+ */
+function missingAxes(resisted: readonly V3[]): [boolean, boolean, boolean] {
+  let basis = basisOf(resisted);
+  const missing: [boolean, boolean, boolean] = [false, false, false];
+  while (basis.length < 3) {
+    const left = GLOBAL.map((e) => Math.hypot(...outside(e, basis)));
+    const i = left.indexOf(Math.max(...left));
+    missing[i] = true;
+    basis = basisOf([...basis, GLOBAL[i]!]);
+  }
+  return missing;
 }
 
 export interface OrphanStabilisation {
@@ -131,7 +155,7 @@ export function stabiliseOrphanRotations3D(input: SolverInput3D): OrphanStabilis
       arms.set(a, neighbours);
     }
   }
-  const linkedRank = new Map<number, number>();
+  const linkedAxes = new Map<number, V3[]>();
   const visited = new Set<number>();
   for (const start of arms.keys()) {
     if (visited.has(start)) continue;
@@ -147,8 +171,7 @@ export function stabiliseOrphanRotations3D(input: SolverInput3D): OrphanStabilis
         stack.push(neighbour);
       }
     }
-    const componentRank = rank(axes);
-    for (const node of component) linkedRank.set(node, componentRank);
+    for (const node of component) linkedAxes.set(node, axes);
   }
   if (kMax <= 0) return { touched, created };
   const k = kMax * 1e-10;
@@ -158,16 +181,11 @@ export function stabiliseOrphanRotations3D(input: SolverInput3D): OrphanStabilis
   let nextId = Math.max(0, ...input.supports.keys()) + 1;
 
   for (const nodeId of input.nodes.keys()) {
-    if ((linkedRank.get(nodeId) ?? rank(resisted.get(nodeId) ?? [])) === 3) continue;
     const found = byNode.get(nodeId);
     const sup: SolverSupport3D = found ? { ...found[1] }
       : { nodeId, rx: false, ry: false, rz: false, rrx: false, rry: false, rrz: false };
-    /* A spring makes a DOF free-with-spring: never put one on a restrained rotation. */
-    const added: [boolean, boolean, boolean] = [
-      !sup.rrx && !(sup.krx && sup.krx > 0),
-      !sup.rry && !(sup.kry && sup.kry > 0),
-      !sup.rrz && !(sup.krz && sup.krz > 0),
-    ];
+    const held = [sup.rrx || (sup.krx ?? 0) > 0, sup.rry || (sup.kry ?? 0) > 0, sup.rrz || (sup.krz ?? 0) > 0];
+    const added = missingAxes([...GLOBAL.filter((_, i) => held[i]), ...(linkedAxes.get(nodeId) ?? resisted.get(nodeId) ?? [])]);
     if (added[0]) sup.krx = k;
     if (added[1]) sup.kry = k;
     if (added[2]) sup.krz = k;
@@ -182,6 +200,22 @@ export function stabiliseOrphanRotations3D(input: SolverInput3D): OrphanStabilis
     else { input.supports.set(nextId++, sup); created.add(nodeId); }
   }
   return { touched, created };
+}
+
+/** The input with the springs its present supports call for, those of an earlier pass taken off; the one given is not modified. */
+export function restabilised3D(input: SolverInput3D): SolverInput3D {
+  const supports = new Map<number, SolverSupport3D>();
+  for (const [id, sup] of input.supports) {
+    const own = { ...sup };
+    ROT_SPRINGS.forEach((k, i) => { if (sup.stabilised && (sup.stabilisedAxes?.[i] ?? true)) delete own[k]; });
+    delete own.stabilised;
+    delete own.stabilisedAxes;
+    const holds = [own.rx, own.ry, own.rz, own.rrx, own.rry, own.rrz].some(Boolean);
+    if (sup.stabilised !== 'created' || holds) supports.set(id, own);
+  }
+  const out = { ...input, supports };
+  stabiliseOrphanRotations3D(out);
+  return out;
 }
 
 /**
@@ -311,7 +345,7 @@ export function unheldNodalMoment3D(input: SolverInput3D): number | null {
       }
     }
     const dir: V3 = [m[0] / scale, m[1] / scale, m[2] / scale];
-    if (rank([...held, dir]) > rank(held)) return nodeId;
+    if (Math.hypot(...outside(dir, basisOf(held))) > 1e-6) return nodeId;
   }
   return null;
 }

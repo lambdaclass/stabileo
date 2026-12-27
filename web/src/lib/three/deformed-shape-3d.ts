@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { COLORS } from './selection-helpers';
 import { memberStations } from './member-stations';
+import { movedMemberEnds } from '../engine/member-offsets';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Node, Element } from '../store/model.svelte';
 import { memberLocalCurve, type ElementEI, type LocalCurve } from '../engine/member-deflection';
@@ -168,10 +169,12 @@ export function createDeformedLines(
       const secRot = sections?.get(elem.sectionId)?.rotation ?? 0;
       const rollAngle = (elem.rollAngle ?? 0) + secRot;
       try {
-        const pair = computeDeformedShape3DPair(
+        const ends = movedMemberEnds(elem,
           { id: elem.nodeI, x: nI.x, y: nI.y, z: nI.z ?? 0 },
           { id: elem.nodeJ, x: nJ.x, y: nJ.y, z: nJ.z ?? 0 },
-          dI, dJ, ef, eiEntry,
+          dI, dJ, secRot);
+        const pair = computeDeformedShape3DPair(
+          ends.pI, ends.pJ, ends.dI, ends.dJ, ef, eiEntry,
           localY, rollAngle, false,
         );
         p0 = pair.p0;

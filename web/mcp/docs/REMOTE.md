@@ -73,4 +73,4 @@ Measured on a MacBook (Apple silicon, Node 24): 90 MB for the gateway and 350 MB
 
 - **No accounts.** Keys are fixed in the settings. An open server can tell sessions apart, not people, so one person can take every place with several conversations.
 - **One machine.** Sessions live in the memory and disk of one server.
-- **The engineer's own files.** The server cannot read them. `import_model` takes the content of a `.ded` or model code as text, within what the assistant can write.
+- **The engineer's own files.** The server cannot read them. `import_model` takes the content of a text format (`.ded`, model code, `.s2k`, `.e2k`, `.std`, `.ifc`) as text, within what the assistant can write.

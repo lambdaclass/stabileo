@@ -391,6 +391,7 @@ const overlay: Record<string, string> = {
   "interop.f.outPdelta": "O modelo é resolvido com P-Delta: ative-o no programa, pois o ficheiro não o leva.",
   "interop.f.patchNotAssigned": "A barra {member} não tinha propriedade no ficheiro: a nova foi adicionada.",
   "interop.f.patchUnit": "O ficheiro não declara unidade antes das propriedades: adicione uma linha UNIT no STAAD antes de enviar seções pelas propriedades.",
+  "interop.f.planeStructure": "O ficheiro é uma estrutura STAAD {kind}: cada nó ficou fixo nos movimentos que esse tipo não tem.",
   "interop.f.repaired": "{count} coisas do ficheiro não podiam ser usadas como estavam e foram corrigidas ou deixadas de fora: referências a itens ausentes, duplicados, números fora do intervalo.",
   "interop.f.severalModels": "O ficheiro tem {count} modelos de análise: todos foram lidos juntos.",
   "interop.f.shapeUnknown": "A forma de seção {name} não é lida e o ficheiro não dá suas propriedades.",

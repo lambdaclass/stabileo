@@ -11,6 +11,7 @@ import { resultsStore } from '../store/results.svelte';
 import type { ModelSnapshot } from '../store/history.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
 import { settledCertificates } from './results';
+import { mechanismHint, mechanismOfModel } from './mechanism';
 import { differencesOf, requireAnalysable, type Difference } from './fidelity';
 
 export class ToolRefusal extends Error {
@@ -312,7 +313,7 @@ export class Workspace {
     applySelfWeight(m);
     solved = null;
     const out = await runGlobalSolve();
-    if (!out.ok) throw new ToolRefusal(out.error ?? 'The model could not be solved.', 'check_model and get_model help find what is missing: supports, connections, sections.');
+    if (!out.ok) throw new ToolRefusal(out.error ?? 'The model could not be solved.', mechanismHint(mechanismOfModel()) ?? 'check_model and get_model help find what is missing: supports, connections, sections.');
     await settledCertificates();
     solved = { ws: this.key, id: m.id, revision: m.revision, selfWeight: m.selfWeight, selfWeightCase: m.selfWeightCase, axes: m.axes };
   }

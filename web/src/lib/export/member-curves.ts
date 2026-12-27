@@ -3,6 +3,7 @@ import { projectNodeToScene } from '../geometry/coordinate-system';
 import { computeDeformedShape3DPair, type ElementEI } from '../three/deformed-shape-3d';
 import { memberStations } from '../three/member-stations';
 import { eiOf } from '../engine/member-deflection';
+import { movedMemberEnds } from '../engine/member-offsets';
 import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { takesNoBending } from '../engine/member-loads';
 import type { AnalysisResults3D } from '../engine/types-3d';
@@ -41,9 +42,12 @@ function computeCurves(r3d: Pick<AnalysisResults3D, 'displacements' | 'elementFo
   for (const e of modelStore.elements.values()) {
     if (only && !only.has(e.id)) continue;
     const nI = modelStore.nodes.get(e.nodeI), nJ = modelStore.nodes.get(e.nodeJ);
-    const dI = disp.get(e.nodeI), dJ = disp.get(e.nodeJ), ef = efMap.get(e.id);
-    if (!nI || !nJ || !dI || !dJ) continue;
-    const pI = projectNodeToScene(nI, project2D), pJ = projectNodeToScene(nJ, project2D);
+    const jointI = disp.get(e.nodeI), jointJ = disp.get(e.nodeJ), ef = efMap.get(e.id);
+    if (!nI || !nJ || !jointI || !jointJ) continue;
+    const sceneI = projectNodeToScene(nI, project2D), sceneJ = projectNodeToScene(nJ, project2D);
+    const { pI, pJ, dI, dJ } = project2D
+      ? { pI: sceneI, pJ: sceneJ, dI: jointI, dJ: jointJ }
+      : movedMemberEnds(e, sceneI, sceneJ, jointI, jointJ, modelStore.sections.get(e.sectionId)?.rotation);
     const ei: ElementEI | undefined = eiOf(modelStore.materials.get(e.materialId), modelStore.sections.get(e.sectionId), modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id));
     const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
     const roll = (e.rollAngle ?? 0) + (modelStore.sections.get(e.sectionId)?.rotation ?? 0);

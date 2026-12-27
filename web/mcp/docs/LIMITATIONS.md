@@ -1,4 +1,4 @@
-# Engineering limitations of Stabileo MCP Local 0.4.0-beta.5
+# Engineering limitations of Stabileo MCP Local 0.4.0-beta.6
 
 Stabileo MCP Local computes the response of the model it is given. Whether that model represents the structure, and whether the structure satisfies a design code, is the engineer's judgement. This page says what the beta computes, how, and what it leaves out.
 
@@ -70,4 +70,4 @@ A straight chain of 1000 members with a load on every member took 137 s to solve
 
 ## Not in this version
 
-Design-code checks of members, connections and foundations; code-generated wind, snow and earthquake loads; response spectrum and time history; shells and solids; nonlinear materials; staged construction; moving loads; imports from STAAD, SAF or DXF and export to OpenSees. Several of these exist in the Stabileo app: open the model there (`open_in_stabileo` or a .ded file).
+Design-code checks of members, connections and foundations; code-generated wind, snow and earthquake loads; response spectrum and time history; shells and solids; nonlinear materials; staged construction; moving loads; DXF drawings. Several of these exist in the Stabileo app: open the model there (`open_in_stabileo` or a .ded file).

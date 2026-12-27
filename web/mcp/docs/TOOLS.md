@@ -1,8 +1,8 @@
-# Stabileo MCP Local 0.4.0-beta.5: tool catalogue
+# Stabileo MCP Local 0.4.0-beta.6: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
-30 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
+31 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
 
 | Tool | Title | Effect |
 |---|---|---|
@@ -29,6 +29,7 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | [`open_in_stabileo`](#open_in_stabileo) | Open the model in Stabileo | Reads only |
 | [`export_model`](#export_model) | Export a model | Writes a file |
 | [`import_model`](#import_model) | Import a model | Changes the session |
+| [`compare_results`](#compare_results) | Compare with another program's results | Reads only |
 | [`list_files`](#list_files) | Files in the server's folder | Reads only |
 | [`verify_result`](#verify_result) | Check reported numbers | Reads only |
 | [`export_bundle`](#export_bundle) | Reproducibility bundle | Writes a file |
@@ -247,7 +248,7 @@ No arguments.
 
 ## check_model
 
-**Check the model.** What the app's Diagnostics finds in a model: its own checks (supports, connections, sections, loads) and, once solved, the engine's review (equilibrium per case, load path, mechanisms, units, suspicious magnitudes), each with severity, code, message and the members or nodes involved. Also the weight. Solves first; when the solve is refused, says why. No design code checks in this version.
+**Check the model.** What the app's Diagnostics finds in a model: its own checks (supports, connections, sections, loads) and, once solved, the engine's review (equilibrium per case, load path, mechanisms, units, suspicious magnitudes), each with severity, code, message and the members or nodes involved. Also the weight. Solves first; when the solve is refused, says why, and for a mechanism lists every movement nothing holds and supports that would hold them. No design code checks in this version.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -281,25 +282,35 @@ No arguments.
 
 ## export_model
 
-**Export a model.** A model as a file in the server's folder: "ded" (a Stabileo project file, opened from the app with Open) or "stabileo_code" (Stabileo's plain-text model code, .txt). With format stabileo_code and no file, the code comes back in the answer. An existing file is not replaced unless overwrite is true.
+**Export a model.** A model as a file in the server's folder: "ded" (a Stabileo project, opened from the app), "stabileo_code" (plain-text model code, .txt), a file for another program: "sap2000" (.s2k), "etabs" (.e2k), "staad" (.std), "saf" (.xlsx, read by RFEM, SCIA Engineer, FEM-Design and others) or "ifc" (.ifc, Structural Analysis View), or "opensees" (.py: a script that solves the model again with OpenSees and prints the difference with Stabileo's results). The answer lists what the format could not carry: tell the engineer. An existing file is not replaced unless overwrite is true.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
-| `format` | string (`ded`, `stabileo_code`) | yes |  |
+| `format` | string (`ded`, `stabileo_code`, `sap2000`, `etabs`, `staad`, `saf`, `ifc`, `opensees`) | yes |  |
 | `file` | string |  | File name in the server's folder |
 | `overwrite` | boolean |  |  |
 
 ## import_model
 
-**Import a model.** A model from a Stabileo project file (.ded) or Stabileo model code (.txt), read from a file or given as text, as a new model of the session. Files are read from the server's folder only (list_files shows it). Members are what this version analyses: shells in a project are reported and not analysed.
+**Import a model.** A model from a file, as a new model of the session: a Stabileo project (.ded) or model code (.txt), or a model of another program: SAP2000 (.s2k), ETABS (.e2k), STAAD.Pro (.std), SAF (.xlsx: RFEM, SCIA Engineer, FEM-Design and others), IFC 4 Structural Analysis View (.ifc), or Revit and Tekla through Stabileo's add-ins (.json). Files are read from the server's folder only (list_files shows it); text formats can also be given as text. For another program's file the answer lists what was skipped or approximated: tell the engineer before giving results. Members are what this version analyses: shells are kept and not analysed.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `file` | string |  | File name in the server's folder, ending in .ded or .txt |
-| `text` | string |  | The content of a .ded or Stabileo model code, instead of a file |
+| `file` | string |  | File name in the server's folder, with its extension |
+| `text` | string |  | The content of a text format (.ded, model code, .s2k, .e2k, .std, .ifc), instead of a file |
 | `name` | string |  |  |
 | `accept_simplifications` | boolean |  | Accept analysing a project whose assumptions this server changes (constraints or connectors left out, its own self-weight rule, response-spectrum cases). Default false: such a project is imported, but not analysed. The answer lists the differences first. |
+
+## compare_results
+
+**Compare with another program's results.** A second opinion: a model imported from SAP2000 or ETABS solved by Stabileo and set beside the results that program exported, name by name: base reactions, joint reactions and displacements, frame forces along each member, periods and story drifts. Each family gets a verdict (agree within 2 %, close within 5 %, differ) and its largest differences. Import the model with import_model first; the results are the tables the program exports to Excel (.xlsx) or text (.s2k, .txt). It solves the whole model as the file states it, shells and diaphragms included.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `model` | string |  | Model id (m1, m2…). Default: the current model, which naming another here does not change |
+| `results` | string | yes | File with the exported result tables, in the server's folder |
+| `limit` | integer |  | Differences listed of each family (default 5) |
 
 ## list_files
 

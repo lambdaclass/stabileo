@@ -1,6 +1,27 @@
 # Changelog
 
-## 0.4.0-beta.5 (candidate for the private beta, not published)
+## 0.4.0-beta.6 (candidate for the private beta, not published)
+
+Models of other programs, with the readers and writers of the Stabileo app. [INTEROP.md](INTEROP.md).
+
+- `import_model` reads SAP2000 (`.s2k`), ETABS (`.e2k`), STAAD.Pro (`.std`), SAF (`.xlsx`), IFC 4 and the files of Stabileo's Revit and Tekla add-ins, and lists what it skipped or approximated.
+- `export_model` writes SAP2000, ETABS, STAAD.Pro, SAF and IFC.
+- `export_model` with format `opensees`: a Python script that solves the model again with OpenSees and prints the difference with Stabileo's results.
+- `compare_results`: a SAP2000 or ETABS model solved by Stabileo and set beside the results that program exported.
+- Prompt `second_opinion`.
+- A structure that is a mechanism is explained: `check_model`, and the refusal of a solve, list every movement nothing holds, the parts joined to no support, and a set of supports that holds them, tried before it is offered.
+- The STAAD.Pro reader takes what 35 files from practice use: member groups, inclined member loads, reference loads, `PLANE`, `FLOOR` and `TRUSS` structures, star and double angles, European and Canadian tables, quoted names, and `TC`, `BC` and `TB` sections.
+
+Corrected
+- `create_model` dropped a load case given without loads when its name, number and type were those of one of the app's defaults ("Wind", 3, W). A later load in that case was refused.
+- `explain_stiffness_method` answered in right-hand axes for a project that uses left-hand ones; it now says it cannot.
+
+Corrected in the app, for everyone
+- A 3D structure free to turn as a whole could be solved instead of refused when a member end there was released: the auxiliary springs held it, with displacements of kilometres. They now act only about the axes no member resists.
+- The weak inertia of AISC double angles read from a STAAD.Pro file came up to 84 % too high.
+- A member with end offsets was left out of the deformed shape, and its load could stop the diagram with "Member recovery: invalid distributed load interval".
+
+## 0.4.0-beta.5 (superseded by 0.4.0-beta.6, not published)
 
 - A remote server (`stabileo-mcp-remote`) for web assistants and offices, with a process per session, sessions that rest and are taken up again, and download links for files. [REMOTE.md](REMOTE.md).
 - `import_model` takes the content of a `.ded` project as text, not only model code.
