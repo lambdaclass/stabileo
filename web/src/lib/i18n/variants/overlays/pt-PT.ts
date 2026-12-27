@@ -6,6 +6,7 @@ const overlay: Record<string, string> = {
   "account.notice.files": "Entre para guardar, abrir e compartilhar seus projetos.",
   "account.notice.signedOut": "Guardar e exportar ficam desativados até você entrar",
   "account.save": "Guardar alterações",
+  "admin.ads.acq.unattributed": "{share} das contas novas não tem origem conhecida: visitas diretas e contas sem registo.",
   "admin.ads.place.save": "guardar ou exportar",
   "admin.ads.spend.chooseFile": "Escolher ficheiro…",
   "admin.ads.trigger.project_files": "Aviso do painel Projeto: guardar e abrir",
