@@ -21,6 +21,20 @@ test.describe('@smoke The load a tool was told, against what the model solves', 
     expect(sent, 'no request is made for it').toHaveLength(1);
   });
 
+  test('a draft changed by hand before it is applied gets no such line: it carries what the tool was never told', async ({ page }) => {
+    await answerWith(page, [tool('create_cantilever', { length: 3, p_tip: -5, q: -2, interpretation: 'A 3 m cantilever.' })]);
+    await openAi(page);
+    await ask(page, 'A 3 m cantilever with 5 kN at its tip and 2 kN/m');
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 40_000 });
+    const tip = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: Array<[number, { x: number }]> } }).snapshot.nodes.find(([, n]) => n.x === 3)![0]);
+    await page.evaluate((id) => window.__stabileoActions.moveNode(id, 4, 0, 0), tip);
+    await apply(page);
+
+    expect(await page.evaluate(() => window.__stabileo.verticalReaction2D()), 'the longer cantilever carries 2 kN/m on 4 m and the 5 kN').toBeCloseTo(13, 6);
+    await expect(page.getByTestId('ai-status').last()).toBeVisible();
+    await expect(page.getByTestId('ai-load-check')).toHaveCount(0);
+  });
+
   test('a model written member by member gets no such line', async ({ page }) => {
     const beam = tool('create_model', {
       analysisMode: '2d',
