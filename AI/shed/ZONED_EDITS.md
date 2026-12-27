@@ -193,3 +193,14 @@ python3 AI/shed/test_zoned.py
 Add the Rust replay by building `arena_pair` as in
 [AlphaStructure v2](ALPHASTRUCTURE.md#reproduction) and passing its path
 with `--rust`. Fresh evidence also needs `--run` with a new directory.
+
+## Verification
+
+An independent review found no blockers and reproduced every published
+number with separate code. It led to the early web edit control, the
+switch time table, corrected claims about timing and losses, and tests
+that replay live searches. The protocol, search code, saved paths and
+primary estimate are unchanged. After those changes a complete second run
+solved every design again, repeated all 174 Rust comparisons and matched
+the saved evidence. In the shed suite 97 tests passed and 12 older
+integration tests skipped for missing generated fixtures.
