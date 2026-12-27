@@ -22,6 +22,7 @@ import { countryCheckDue } from './working-country';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
 import { viewBase, type ViewBase } from './view-base.svelte';
+import { projectKey } from './project-key';
 import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
@@ -122,6 +123,8 @@ export interface TabState {
   simplified2D?: typeof uiStore.simplified2DStats;
   /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
   viewBase?: ViewBase;
+  /** Which project the tab holds (`project-key.ts`); absent in a tab kept before keys were. */
+  projectKey?: string;
   /** Held in its mode: switching asks first. */
   modeLocked?: boolean;
 }
@@ -175,6 +178,7 @@ function createTabManager() {
       analysisMode: uiStore.analysisMode,
       simplified2D: uiStore.is3DWorkspace ? null : uiStore.simplified2DStats,
       viewBase: viewBase.current ?? undefined,
+      projectKey: projectKey.current,
       modeLocked: modeLock.locked || undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
       // Results visualization
@@ -279,6 +283,7 @@ function createTabManager() {
       uiStore.simplified2DMode = !!state.simplified2D && !!state.viewBase;
       uiStore.simplified2DStats = state.simplified2D ?? null;
       viewBase.adopt(state.viewBase);
+      projectKey.adopt(state.projectKey, state.id);
       modeLock.locked = !!state.modeLocked;
 
       // Restore model

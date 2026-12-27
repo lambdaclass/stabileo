@@ -172,14 +172,22 @@ export class AiChatSession {
   private stopWatching: (() => void) | null = null;
   private readonly store: (c: SavedChat) => Promise<void>;
 
+  /** A draft was waiting when the account changed and its conversation went: what the tab had accepted is still held, and the panel takes the draft off the canvas when it is next on screen. */
+  draftLeft = $state(false);
+
   /** The account the conversation is had under. */
   owner: string | null;
 
-  constructor(store: (c: SavedChat) => Promise<void> = storeChat, readonly tabId = '', private readonly now: () => ModelMark = () => ({ epoch: 0, version: 0 }), private readonly place: () => { owner: string | null; projectName: string } = () => ({ owner: null, projectName: '' })) {
+  constructor(store: (c: SavedChat) => Promise<void> = storeChat, readonly tabId = '', private readonly now: () => ModelMark = () => ({ epoch: 0, version: 0 }), private readonly place: () => { owner: string | null; project?: string; projectName: string } = () => ({ owner: null, projectName: '' })) {
     this.store = store;
     this.owner = place().owner;
-    pendingDrafts.watch(tabId, () => (this.pendingDraft && this.accepted ? { model: this.accepted, selfWeight: this.selfWeightBeforeDraft } : null));
+    pendingDrafts.watch(tabId, this.held);
   }
+
+  private readonly held = () => (this.pendingDraft && this.accepted ? { model: this.accepted, selfWeight: this.selfWeightBeforeDraft } : null);
+
+  /** The project its tab holds now; a tab that says none is its own project. */
+  get project(): string { return this.place().project ?? this.tabId; }
 
   /** The tab's model by its load and version, the same after a visit to other tabs: what those loaded and changed is not counted. */
   get mark(): ModelMark {
@@ -209,7 +217,7 @@ export class AiChatSession {
   close(): void {
     this.leave();
     this.closed = true;
-    pendingDrafts.unwatch(this.tabId);
+    pendingDrafts.unwatch(this.tabId, this.held);
     this.abortController?.abort();
     this.reviewAbort?.abort();
     this.runAbort?.abort();
@@ -272,7 +280,7 @@ export class AiChatSession {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     const kept = savedChat({
       id: this.id, startedAt: this.startedAt, mode: this.mode, messages: $state.snapshot(this.messages) as ChatMessage[], history: $state.snapshot(this.history) as ConversationMessage[],
-      place: { owner: this.owner, project: this.tabId, projectName: this.place().projectName },
+      place: { owner: this.owner, project: this.project, projectName: this.place().projectName },
     });
     return kept ? this.store(kept).catch(() => undefined) : Promise.resolve();
   }
@@ -288,7 +296,9 @@ export class AiChatSession {
     this.abortController?.abort();
     void this.save();
     this.owner = owner;
+    const waiting = this.pendingDraft ? { accepted: this.accepted, beforeDraft: this.beforeDraft, draftStep: this.draftStep } : null;
     this.begin(newId(), Date.now(), [], [], 'auto');
+    if (waiting) Object.assign(this, waiting, { draftLeft: true });
     this.input = '';
   }
 

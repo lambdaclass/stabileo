@@ -75,8 +75,9 @@ function tally(was: Map<number, Row>, now: Map<number, Row>): Tally {
 
 /**
  * What the draft changes outside the selection it was asked with: members that were there and
- * were not selected, and supports and loads that stand on something that was not. New members
- * are not counted: what is added is on no one's selection.
+ * were not selected, and supports and loads that stand on something that was not. A shell is
+ * never in a selection of members and nodes, so a load on one that was there is outside it. New
+ * members and shells are not counted: what is added is on no one's selection.
  */
 export function beyondSelection(before: Snap, after: Snap, selected: { elements: readonly number[]; nodes: readonly number[] }): Beyond {
   const was = rows(before, 'elements'), now = rows(after, 'elements'), wasNodes = rows(before, 'nodes');
@@ -91,7 +92,8 @@ export function beyondSelection(before: Snap, after: Snap, selected: { elements:
     if (!d) return true;
     if (typeof d.elementId === 'number') return members.has(d.elementId) || !was.has(d.elementId);
     if (typeof d.nodeId === 'number') return nodes.has(d.nodeId) || !wasNodes.has(d.nodeId);
-    return true;
+    if (typeof d.quadId === 'number') return !rows(before, d.on === 'plate' ? 'plates' : 'quads').has(d.quadId);
+    return false;
   };
   const outside = (a: Map<number, Row>, b: Map<number, Row>): number => {
     const d = differing(a, b);

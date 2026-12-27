@@ -449,7 +449,7 @@ export async function buildModel(
   const offered = new Set(tools.map((tool) => tool.name));
   const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered);
+      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered, intent === 'ask');
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -497,9 +497,9 @@ function refuseStartingOver(edited: Record<string, unknown>, before: Record<stri
  * (Ask) the answer is words whatever it carries, and a tool the request left out is refused
  * whether it comes as a call or written as text.
  */
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>): BuildModelResponse {
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>, asking: boolean): BuildModelResponse {
   const meta = metaOf(resp);
-  if (offered.size === 0) {
+  if (asking) {
     const said = resp.text.trim();
     const words = resp.toolCalls.length > 0 || textAsksToRun(said) ? t('ai.ask.nothingChanged') : said;
     return { ...toBuildResponse({ kind: 'text', message: words }, said, meta), effect: 'none' };

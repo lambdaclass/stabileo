@@ -12585,6 +12585,7 @@ const it: Translations = {
   'ai.foot.beyond': "Modifica anche ciò che non avevi selezionato: {what}",
   'ai.foot.onlySelection': "Solo ciò che ho selezionato",
   'ai.draft.handChangesGone': "La bozza conteneva modifiche fatte a mano, eliminate con essa. Annulla le ripristina.",
+  'ai.draft.leftWithAccount': "La bozza in attesa è stata scartata al cambio di account.",
   'ai.draft.notSaved': "La bozza dell’IA non è nel file salvato: applicala prima per conservarla.",
   'ai.menu.more': "Altre opzioni",
   'ai.menu.new': "Nuova conversazione",

@@ -12359,6 +12359,7 @@ const pt: Translations = {
   'ai.foot.beyond': "Também altera o que você não tinha selecionado: {what}",
   'ai.foot.onlySelection': "Só o que selecionei",
   'ai.draft.handChangesGone': "O rascunho tinha alterações feitas à mão, e elas foram junto. Desfazer as recupera.",
+  'ai.draft.leftWithAccount': "O rascunho que estava aguardando foi descartado ao mudar de conta.",
   'ai.draft.notSaved': "O rascunho da IA não entra no arquivo salvo: aplique-o primeiro para mantê-lo.",
   'ai.menu.more': "Mais opções",
   'ai.menu.new': "Nova conversa",

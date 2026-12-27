@@ -11927,6 +11927,7 @@ const vi: Translations = {
   'ai.foot.beyond': "Cũng thay đổi cả những gì bạn chưa chọn: {what}",
   'ai.foot.onlySelection': "Chỉ phần tôi đã chọn",
   'ai.draft.handChangesGone': "Bản nháp có những thay đổi làm bằng tay và chúng đã bị bỏ cùng bản nháp. Hoàn tác sẽ khôi phục chúng.",
+  'ai.draft.leftWithAccount': "Bản nháp đang chờ đã bị hủy khi đổi tài khoản.",
   'ai.draft.notSaved': "Bản nháp của AI không nằm trong tệp đã lưu: hãy áp dụng trước để giữ lại.",
   'ai.menu.more': "Tùy chọn khác",
   'ai.menu.new': "Cuộc trò chuyện mới",

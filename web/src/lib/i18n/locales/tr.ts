@@ -11993,6 +11993,7 @@ const tr: Translations = {
   'ai.foot.beyond': "Seçmediklerinizi de değiştiriyor: {what}",
   'ai.foot.onlySelection': "Yalnızca seçtiklerim",
   'ai.draft.handChangesGone': "Taslakta elle yapılmış değişiklikler vardı ve taslakla birlikte gitti. Geri Al bunları geri getirir.",
+  'ai.draft.leftWithAccount': "Bekleyen taslak, hesap değişince atıldı.",
   'ai.draft.notSaved': "Yapay zekânın taslağı kaydedilen dosyada yer almaz: saklamak için önce uygulayın.",
   'ai.menu.more': "Diğer seçenekler",
   'ai.menu.new': "Yeni konuşma",

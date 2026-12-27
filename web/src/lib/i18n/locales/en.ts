@@ -13039,6 +13039,7 @@ const en: Record<string, string> = {
   'ai.foot.beyond': "Also changes what you had not selected: {what}",
   'ai.foot.onlySelection': "Only what I selected",
   'ai.draft.handChangesGone': "The draft had changes made by hand, and they went with it. Undo brings them back.",
+  'ai.draft.leftWithAccount': "The draft that was waiting was discarded when the account changed.",
   'ai.draft.notSaved': "The assistant's draft is not in the saved file: apply it first to keep it.",
   'ai.menu.more': "More options",
   'ai.menu.new': "New conversation",

@@ -12316,6 +12316,7 @@ const nl: Translations = {
   "ai.foot.beyond": "Wijzigt ook wat je niet had geselecteerd: {what}",
   "ai.foot.onlySelection": "Alleen mijn selectie",
   "ai.draft.handChangesGone": "Het concept bevatte handmatige wijzigingen en die zijn mee verwijderd. Ongedaan maken haalt ze terug.",
+  "ai.draft.leftWithAccount": "Het concept dat klaarstond is verworpen toen het account wisselde.",
   "ai.draft.notSaved": "Het concept van de AI staat niet in het opgeslagen bestand: pas het eerst toe om het te bewaren.",
   "ai.menu.more": "Meer opties",
   "ai.menu.new": "Nieuw gesprek",

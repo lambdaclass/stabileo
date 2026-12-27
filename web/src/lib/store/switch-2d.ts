@@ -411,15 +411,15 @@ export function restore3D(): void {
  * than in ui.svelte.ts, so the invariant "no backup ⇒ not in simplified
  * mode" has exactly one owner.
  */
-let onReset: (() => void) | null = null;
+const onReset: Array<() => void> = [];
 
 /** Called with every reset below, so a tab's kept base goes with the model it belonged to. */
 export function onSwitchReset(fn: () => void): void {
-  onReset = fn;
+  onReset.push(fn);
 }
 
 export function resetSwitchBackup(): void {
-  onReset?.();
+  for (const fn of onReset) fn();
   backup = null;
   uiStore.simplified2DMode = false;
   uiStore.simplified2DStats = null;
