@@ -11,39 +11,13 @@ import { outcomeFromToolCall } from '../capabilities/build-model';
 import { AiToolCallError } from '../capabilities';
 import { composed } from '../modes';
 import { t } from '../../i18n';
+import { CREDS, answers, called, said } from './provider-replay';
 
 /**
  * What a mode promises holds whatever the model answers: Ask never changes the model, Modify
  * never puts another in its place, and a tool the request did not offer is not run, whether it
  * comes as a call or written as text. The provider is the test's; the rest is the app's code.
  */
-
-const CREDS = { provider: 'anthropic' as const, apiKey: 'sk-ant-test-0123456789abcdef' };
-type Block = { type: 'text'; text: string } | { type: 'tool_use'; name: string; input: Record<string, unknown> };
-const said = (text: string): Block => ({ type: 'text', text });
-const called = (name: string, input: Record<string, unknown>): Block => ({ type: 'tool_use', name, input: { interpretation: 'test', ...input } });
-
-function stream(content: Block[]): string {
-  const events: Array<Record<string, unknown>> = [{ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 1 } } }];
-  content.forEach((block, index) => {
-    if (block.type === 'text') events.push({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index, delta: { type: 'text_delta', text: block.text } });
-    else events.push({ type: 'content_block_start', index, content_block: { type: 'tool_use', id: `tu_${index}`, name: block.name, input: {} } }, { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(block.input) } });
-    events.push({ type: 'content_block_stop', index });
-  });
-  events.push({ type: 'message_delta', delta: { stop_reason: content.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 20 } }, { type: 'message_stop' });
-  return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
-}
-
-/** Answers each request with the next reply of the list, the last one again after that. */
-function answers(list: Block[][]): Array<{ tools: string[] }> {
-  const sent: Array<{ tools: string[] }> = [];
-  vi.stubGlobal('fetch', vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body ?? '{}')) as { tools?: Array<{ name: string }> };
-    sent.push({ tools: (body.tools ?? []).map((tool) => tool.name) });
-    return new Response(stream(list[Math.min(sent.length, list.length) - 1]!), { status: 200, headers: { 'content-type': 'text/event-stream' } });
-  }));
-  return sent;
-}
 
 function portal(): { current: Record<string, unknown>; before: string } {
   uiStore.analysisMode = '2d';
@@ -72,7 +46,7 @@ describe('Ask never touches the model', () => {
     const { current } = portal();
     const sent = answers([[said('It is a 6 m portal frame.')]]);
     const r = await ask(current, { intent: 'ask' });
-    expect(sent).toEqual([{ tools: [] }]);
+    expect(sent.map((request) => request.tools)).toEqual([[]]);
     expect(r).toMatchObject({ snapshot: null, message: 'It is a 6 m portal frame.', effect: 'none' });
   });
 

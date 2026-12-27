@@ -10,7 +10,8 @@ import type { PlanBuildingSpec, XY } from './plan-spec';
 import type { ConfirmedReading } from '../../plan-reading/stair-study';
 import { placeOnReading } from './plan-on-reading';
 import { p2, placeSlab, placeStair } from './plan-place';
-import type { RoofExit } from './stair-checks';
+import { slabsOverWell, type RoofExit } from './stair-checks';
+import { wellOfLayout } from './stair-wells';
 
 const WALL_MESH = 1;
 
@@ -75,9 +76,11 @@ export function placePlanBuilding(s: PlanBuildingSpec, opts: { reading?: Confirm
         ...(risers && Object.keys(risers).length ? { risers } : {}), ...(st.landingRun !== undefined ? { landingRun: st.landingRun } : {}),
       };
       const where = `${st.bottom}→${st.top} from ${at(st.path[0]!)}`;
-      const r = placeStair(st, spec, layoutCirculation(spec), materialId, s.liveLoad);
+      const layout = layoutCirculation(spec);
+      const r = placeStair(st, spec, layout, materialId, s.liveLoad);
       for (const why of r.notes) refuse('stair', i, why, where);
       for (const why of r.problems) out.problems.push(`stair ${i + 1} (${where}): ${why}`);
+      if (r.placed) out.problems.push(...slabsOverWell(`stair ${i + 1} (${st.bottom}→${st.top})`, wellOfLayout(layout, st.width), spec.zFrom, spec.zTo));
     });
   }
 

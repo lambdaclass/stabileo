@@ -17,6 +17,7 @@ import { needsManualOccupancyReview, needsOccupancyReview, type ArchivedReductio
 import { classifyEccentricNormalOffset, constraintsInXZ, hasReducedPlanarMpc } from '../engine/constraint-2d-remap';
 import { dependsOnXYConstraintAxes, hasAddedAuthoredLoadRefusal, hasMalformedAuthoredLoad, invalidPlanarPointTorsion, isFiniteInputNumber, ModelInputError, migrateModelConstraints, requireCombinationInput, requireStoredProjectInput, requireStructureInput, storedProjectPlane } from '../engine/model-input-numbers';
 import { DRAW_PLANES, isDrawPlane, planarNodalPartsOffPlane, type DrawPlane } from '../geometry/plane-projection';
+import { SPACE_SUPPORT_READ_BY_NAME, spaceSupportInPlane, type SpaceSupport } from '../geometry/plane-support';
 import { caseOrder, caseReductionRatio } from '../engine/case-rules';
 import { dyadicInteger } from '../engine/accounting-math';
 import { gravityLayout, hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
@@ -107,7 +108,7 @@ export const FEATURE_IDS = [
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'malformedAuthoredLoad',
-  'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'emptyRigidLinkMask',
+  'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'spaceSupportReadByRestraints', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
@@ -614,6 +615,15 @@ function structureFeatureRows<T>(rows: Entries<T>, features: Set<FeatureId>): En
   });
 }
 
+function readsSpaceSupportAnew(plane: DrawPlane, supports: FeatureSnapshot['supports']): boolean {
+  return (supports ?? []).some((row) => {
+    const support = Array.isArray(row) ? row[1] as unknown as SpaceSupport | null : null;
+    if (typeof support?.type !== 'string') return false;
+    const read = spaceSupportInPlane(plane, support);
+    return read !== undefined && read !== SPACE_SUPPORT_READ_BY_NAME[support.type];
+  });
+}
+
 function leavesPlanarNodalPartOut(plane: DrawPlane, loads: FeatureSnapshot['loads']): boolean {
   const number = (v: unknown) => (isFiniteInputNumber(v) ? v : 0);
   return (Array.isArray(loads) ? loads : []).some(load => {
@@ -634,6 +644,7 @@ function addAuthoredStructureFeatures(s: FeatureSnapshot, features: Set<FeatureI
       const plane = stampPlane ?? s.drawPlane2D;
       const solved = isDrawPlane(plane) ? plane : storedProjectPlane(s, constraints);
       if ((solved ? [solved] : DRAW_PLANES).some(p => leavesPlanarNodalPartOut(p, s.loads))) features.add('planarNodalLoadOffDrawingPlane');
+      if ((solved ? [solved] : DRAW_PLANES).some(p => p !== 'xy' && readsSpaceSupportAnew(p, s.supports))) features.add('spaceSupportReadByRestraints');
       for (const plausible of isDrawPlane(plane) ? [plane] : DRAW_PLANES) {
         const remapped = constraintsInXZ(plausible, constraints);
         if (plausible === 'xy' && constraints.some(dependsOnXYConstraintAxes)) features.add('xyConstraintProjection');

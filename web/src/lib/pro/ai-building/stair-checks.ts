@@ -70,6 +70,18 @@ function carriedDown(o: SlabOutline, roofZ: number): { carried: boolean; causes:
   return { carried: !causes.length, causes };
 }
 
+type PlacedSlab = { o: SlabOutline; region: MultiPolygon };
+const placedSlabs = (): PlacedSlab[] => slabOutlines().map((o) => ({ o, region: slabRegion(o) }));
+
+/** Each slab left over a stair's well on a level it climbs through, named with its level and the area it covers. */
+export function slabsOverWell(stair: string, well: MultiPolygon, bottomZ: number, topZ: number, slabs: readonly PlacedSlab[] = placedSlabs()): string[] {
+  return slabs.flatMap((s) => {
+    if (s.o.z <= bottomZ + 1e-6 || s.o.z > topZ + 1e-6) return [];
+    const a = area(intersection(s.region, well));
+    return a > NOISE_AREA ? [`${stair}: slab ${s.o.name} at ${f2(s.o.z)} m still lies over ${f2(a)} m² of its well`] : [];
+  });
+}
+
 /**
  * The stairs as placed, read back from the model: a slab left over a well on a level the stair
  * climbs through, a slab too low over its head, and for a stair on to the roof what covers it.
@@ -78,15 +90,11 @@ function carriedDown(o: SlabOutline, roofZ: number): { carried: boolean; causes:
 export function checkPlacedStairs(stairs: readonly PlannedStair[], kept: readonly KeptWell[], built: ReadonlySet<number>, roofZ: number | null, baseZ: number | null = null): { problems: string[]; exits: RoofExit[] } {
   const problems: string[] = [];
   const exits: RoofExit[] = [];
-  const slabs = slabOutlines().map((o) => ({ o, region: slabRegion(o) }));
+  const slabs = placedSlabs();
   const over = (well: MultiPolygon, z: number) => slabs.filter((s) => Math.abs(s.o.z - z) < 1e-6 && area(intersection(s.region, well)) > NOISE_AREA);
   for (const p of stairs) {
     if (!built.has(p.i) && !p.confirmed) continue;
-    for (const s of slabs) {
-      if (s.o.z <= p.bottom.z + 1e-6 || s.o.z > p.top.z + 1e-6) continue;
-      const a = area(intersection(s.region, p.well));
-      if (a > NOISE_AREA) problems.push(`stair ${p.i + 1} (${p.st.bottom}→${p.st.top}): slab ${s.o.name} at ${f2(s.o.z)} m still lies over ${f2(a)} m² of its well`);
-    }
+    problems.push(...slabsOverWell(`stair ${p.i + 1} (${p.st.bottom}→${p.st.top})`, p.well, p.bottom.z, p.top.z, slabs));
     for (const s of slabs) {
       if (s.o.z <= p.top.z + 1e-6) continue;
       const clear = s.o.z - s.o.depth - p.top.z;

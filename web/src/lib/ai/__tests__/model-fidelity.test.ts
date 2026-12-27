@@ -1,0 +1,232 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../store/index';
+import { modelStore } from '../../store/model.svelte';
+import { historyStore, type ModelSnapshot } from '../../store/history.svelte';
+import { resultsStore } from '../../store/results.svelte';
+import { uiStore } from '../../store/ui.svelte';
+import { setLocale } from '../../i18n';
+import { buildModel } from '../browser-provider';
+import { buildModelContext } from '../client';
+import { outcomeFromToolCall } from '../capabilities/build-model';
+import { AiToolCallError } from '../capabilities';
+import { toolDefinitions } from '../capabilities/registry';
+import { draftFindings } from '../draft-check';
+import { FORCE_LARGE_KN, LINE_LOAD_LARGE_KN_M, MEMBER_LONG_M, MEMBER_SHORT_M, magnitudeFindings } from '../draft-magnitudes';
+import { placeGenerated } from '../generated-place';
+import { projectAids } from '../project-aids';
+import { CREDS, answers, called, said } from './provider-replay';
+
+/**
+ * What the assistant writes is what the model holds: a size out of any usual range is shown
+ * before applying and never corrected by guessing, a material nobody named is the project's,
+ * and a generator of space structures is not run in a plane.
+ */
+
+function start(mode: '2d' | '3d' | 'pro' = '2d'): void {
+  uiStore.analysisMode = mode;
+  uiStore.includeSelfWeight = false;
+  modelStore.clear();
+  historyStore.clear();
+  resultsStore.clear();
+}
+
+function drafted(name: string, input: Record<string, unknown>, aids = projectAids()): void {
+  start();
+  const o = outcomeFromToolCall(name, { interpretation: 'test', ...input }, undefined, false, aids);
+  if (o?.kind !== 'snapshot') throw new Error(`no model: ${o?.kind}`);
+  modelStore.restore(o.snapshot as unknown as ModelSnapshot);
+}
+
+const warnings = () => draftFindings().filter((f) => f.severity === 'warning');
+const steel = () => [...modelStore.materials.values()].map((m) => ({ name: m.name, fy: (m as { fy?: number }).fy }));
+
+beforeEach(async () => { vi.unstubAllGlobals(); await setLocale('en'); });
+afterEach(async () => { vi.unstubAllGlobals(); await setLocale('en'); });
+
+describe('a size out of any usual range is shown before applying, and nothing is changed', () => {
+  it('the limits: members over 200 m or under 0.1 m, line loads over 1000 kN/m, point loads over 10 000 kN', () => {
+    expect([MEMBER_LONG_M, MEMBER_SHORT_M, LINE_LOAD_LARGE_KN_M, FORCE_LARGE_KN]).toEqual([200, 0.1, 1000, 10000]);
+  });
+
+  it('a 6 m beam with 10 kN/m warns of nothing', () => {
+    drafted('create_beam', { span: 6, q: -10 });
+    expect(draftFindings()).toEqual([]);
+  });
+
+  it('a 6000 m beam is drawn as written and its length is shown', () => {
+    drafted('create_beam', { span: 6000, q: -10 });
+    expect(Math.max(...[...modelStore.nodes.values()].map((n) => n.x))).toBe(6000);
+    expect(warnings()).toEqual([expect.objectContaining({ text: 'Members longer than 200 m: 1 (the longest, 6000 m). Check that lengths are in meters.', count: 1, elementIds: [1] })]);
+  });
+
+  it('10 000 kN/m is kept as written and shown', () => {
+    drafted('create_beam', { span: 6, q: -10000 });
+    expect(modelStore.loads.map((l) => (l.data as { qI: number }).qI)).toEqual([-10000]);
+    expect(warnings().map((f) => f.text)).toEqual(['Line loads above 1000 kN/m: 1 (the largest, 10000 kN/m). Check that they are in kN/m.']);
+  });
+
+  it('a 6 mm beam is shown, in the decimal mark of the language', async () => {
+    drafted('create_beam', { span: 0.006, q: -10 });
+    expect(warnings().map((f) => f.text)).toContain('Members shorter than 0.1 m: 1 (the shortest, 0.006 m). Check that lengths are in meters.');
+    await setLocale('es');
+    expect(magnitudeFindings().map((f) => f.text)).toEqual(['Barras de menos de 0,1 m: 1 (la más corta, 0,006 m). Revisá que las longitudes estén en metros.']);
+  });
+
+  it('a portal frame 6000 m wide and 4000 m high: its three members, once', () => {
+    drafted('create_portal_frame', { width: 6000, height: 4000 });
+    expect(warnings()).toEqual([expect.objectContaining({ text: 'Members longer than 200 m: 3 (the longest, 6000 m). Check that lengths are in meters.', count: 1, elementIds: [1, 2, 3] })]);
+  });
+
+  it('a point load of 50 000 kN names its node', () => {
+    drafted('create_beam', { span: 6 });
+    modelStore.addNodalLoad(2, 0, -50000, 0);
+    expect(magnitudeFindings()).toEqual([expect.objectContaining({ text: 'Point loads above 10000 kN: 1 (the largest, 50000 kN). Check that they are in kN.', nodeIds: [2] })]);
+  });
+
+  it('at the limit itself nothing is said: 200 m and 1000 kN/m are let through', () => {
+    drafted('create_beam', { span: 200, q: -1000 });
+    expect(magnitudeFindings()).toEqual([]);
+  });
+
+  it.each([
+    ['a comma for the decimal mark', { span: '6,5', q: -10 }],
+    ['a length with its unit', { span: '6 m', q: -10 }],
+  ] as const)('%s is not read as some other number: the call is not run', (_what, input) => {
+    start();
+    expect(outcomeFromToolCall('create_beam', { interpretation: 'test', ...input })).toBeNull();
+  });
+
+  it.each([
+    ['a span of zero', { span: 0, q: -10 }, /span must be a positive number, got 0/],
+    ['a negative span', { span: -6, q: -10 }, /span must be a positive number, got -6/],
+    ['a parameter the generator does not have', { span: 6, load: -10 }, /create_beam has no parameter "load"; nothing was built/],
+  ] as const)('%s is refused saying why', (_what, input, why) => {
+    start();
+    expect(() => outcomeFromToolCall('create_beam', { interpretation: 'test', ...input })).toThrow(why);
+  });
+
+  it('a load of zero is no load, and the beam is drawn without one', () => {
+    drafted('create_beam', { span: 6, q: 0 });
+    expect(modelStore.loads).toEqual([]);
+  });
+
+  it.each([
+    ['create_roof_truss', { span_m: 12 }],
+    ['create_structure', { kind: 'dome', span_m: 20 }],
+    ['create_footbridge', { span_m: 20 }],
+  ] as const)('what %s draws with its own values warns of nothing', (name, input) => {
+    start('3d');
+    const o = outcomeFromToolCall(name, { interpretation: 'test', ...input });
+    if (o?.kind !== 'generated') throw new Error(`not generated: ${o?.kind}`);
+    placeGenerated(o.spec, '2026-01-01T00:00:00Z');
+    expect(magnitudeFindings()).toEqual([]);
+  });
+});
+
+describe('a material nobody named is the steel of the project', () => {
+  const aids = (steelGrade: string) => ({ ...projectAids(), steelGrade });
+  const written = (material: Record<string, unknown>) => ({
+    analysisMode: '2d', materials: [material], sections: [{ id: 1, profile: 'IPE 300' }],
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, sectionId: 1, materialId: 1 }],
+    supports: [{ id: 1, nodeId: 1, type: 'pinned' }, { id: 2, nodeId: 2, type: 'rollerX' }],
+    loads: [],
+  });
+
+  it.each([
+    ['iram-f24', 'F-24', 240],
+    ['en-s275', 'S275', 275],
+    ['astm-a36', 'Steel A36', 250],
+  ] as const)('a generated beam in a project of %s is %s, fy %d MPa', (grade, name, fy) => {
+    drafted('create_beam', { span: 6, q: -10 }, aids(grade));
+    expect(steel()).toEqual([{ name, fy }]);
+  });
+
+  it.each([
+    ['iram-f24', 'F-24', 240],
+    ['en-s275', 'S275', 275],
+    ['astm-a36', 'Steel A36', 250],
+  ] as const)('a material written with its id alone in a project of %s is %s, fy %d MPa', (grade, name, fy) => {
+    drafted('create_model', written({ id: 1 }), aids(grade));
+    expect(steel()).toEqual([{ name, fy }]);
+  });
+
+  it.each([
+    ['iram-f24', 'F-24', 240],
+    ['en-s275', 'S275', 275],
+  ] as const)('a space portal frame in a project of %s is %s too, fy %d MPa', (grade, name, fy) => {
+    start('3d');
+    const o = outcomeFromToolCall('create_portal_frame_3d', { interpretation: 'test', width: 6, depth: 4, height: 3 }, undefined, false, aids(grade));
+    if (o?.kind !== 'snapshot') throw new Error(`no model: ${o?.kind}`);
+    modelStore.restore(o.snapshot as unknown as ModelSnapshot);
+    expect(steel()).toEqual([{ name, fy }]);
+  });
+
+  it('a material chosen by name stays the one chosen, whatever the project has', () => {
+    drafted('create_model', written({ id: 1, grade: 'S355' }), aids('iram-f24'));
+    expect(steel()).toEqual([{ name: 'S355', fy: 355 }]);
+  });
+
+  it('a material with a field it does not have is refused, and no model is drawn', () => {
+    start();
+    expect(() => outcomeFromToolCall('create_model', { interpretation: 'test', ...written({ id: 1, grade: 'S275', fy_mpa: 355 }) })).toThrow(/a material has no fy_mpa/);
+  });
+});
+
+describe('a generator of space structures is not run in a plane workspace', () => {
+  const ask = (mode: '2d' | '3d') => buildModel(CREDS, 'a request', 'en', mode, buildModelContext(modelStore as never), undefined, undefined, undefined, undefined, {});
+  const SPACE = ['create_shed', 'create_structure', 'create_footbridge'] as const;
+
+  it('2D is offered the roof truss and none of them; 3D is offered all', () => {
+    const plane = toolDefinitions('2d', false).map((tool) => tool.name), space = toolDefinitions('3d', false).map((tool) => tool.name);
+    expect(plane).toContain('create_roof_truss');
+    expect(plane.filter((name) => (SPACE as readonly string[]).includes(name))).toEqual([]);
+    expect(space).toEqual(expect.arrayContaining(['create_roof_truss', ...SPACE]));
+  });
+
+  it('the 2D request says so to the model', async () => {
+    start('2d');
+    const sent = answers([[said('Fine.')]]);
+    await ask('2d');
+    expect(sent[0]!.system).toContain('This workspace is 2D');
+    expect(sent[0]!.system).toContain('their generators are not offered here');
+    expect(sent[0]!.tools).toContain('create_roof_truss');
+    expect(sent[0]!.tools.filter((name) => (SPACE as readonly string[]).includes(name))).toEqual([]);
+  });
+
+  it.each([
+    ['create_shed', { span_m: 20, bay_m: 5, frames: 7, clear_height_m: 6 }],
+    ['create_structure', { kind: 'dome', span_m: 20 }],
+    ['create_footbridge', { span_m: 20 }],
+  ] as const)('a call to %s in 2D is refused, sent back once saying it is a 3D model, and refused again', async (name, input) => {
+    start('2d');
+    const sent = answers([[called(name, input)]]);
+    await expect(ask('2d')).rejects.toBeInstanceOf(AiToolCallError);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.said).toContain('The assistant proposed a 3D model for a 2D one');
+    expect(modelStore.nodes.size).toBe(0);
+  });
+
+  it('written as text it is not run either', async () => {
+    start('2d');
+    const sent = answers([[said('{"action":"create_shed","params":{"span_m":20,"bay_m":5,"frames":7,"clear_height_m":6},"interpretation":"a shed"}')]]);
+    const r = await ask('2d').catch((e: unknown) => e);
+    expect(sent.length).toBeGreaterThanOrEqual(1);
+    expect((r as { generated?: unknown }).generated).toBeUndefined();
+    expect(modelStore.nodes.size).toBe(0);
+  });
+
+  it('a call to create_roof_truss in 2D is the truss, to be placed in the plane', async () => {
+    start('2d');
+    answers([[called('create_roof_truss', { span_m: 12 })]]);
+    const r = await ask('2d');
+    expect(r.generated).toMatchObject({ generator: 'truss' });
+  });
+
+  it('3D still builds the shed', async () => {
+    start('3d');
+    answers([[called('create_shed', { span_m: 20, bay_m: 5, frames: 7, clear_height_m: 6 })]]);
+    const r = await ask('3d');
+    expect(r.generated).toMatchObject({ generator: 'shed' });
+  });
+});

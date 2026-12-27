@@ -1,0 +1,59 @@
+{
+  "id": "space-support-read-by-restraints-in-plane",
+  "date": "2026-12-27",
+  "prs": [
+    3094
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "plane2D",
+      "spaceSupportReadByRestraints"
+    ]
+  },
+  "quantities": [
+    "*",
+    "solve.ok",
+    "errorCodes"
+  ],
+  "title": {
+    "en": "3D supports in a 2D project off the XY plane",
+    "es": "Apoyos 3D en un proyecto 2D fuera del plano XY",
+    "pt": "Apoios 3D num projeto 2D fora do plano XY",
+    "de": "3D-Lager in einem 2D-Projekt außerhalb der XY-Ebene",
+    "fr": "Appuis 3D dans un projet 2D hors du plan XY",
+    "hu": "3D támaszok az XY síkon kívüli 2D projektben",
+    "tr": "XY düzlemi dışındaki bir 2B projede 3B mesnetler",
+    "it": "Vincoli 3D in un progetto 2D fuori dal piano XY",
+    "nl": "3D-opleggingen in een 2D-project buiten het XY-vlak",
+    "zh": "XY 平面之外的二维项目中的三维支座",
+    "ru": "Пространственные опоры в плоском проекте вне плоскости XY",
+    "id": "Tumpuan 3D pada proyek 2D di luar bidang XY",
+    "ja": "XY 平面以外の 2D プロジェクトにおける 3D 支点",
+    "vi": "Gối 3D trong dự án 2D ngoài mặt phẳng XY",
+    "ko": "XY 평면이 아닌 2D 프로젝트의 3D 지점",
+    "pl": "Podpory 3D w projekcie 2D poza płaszczyzną XY"
+  },
+  "explanation": {
+    "en": "A Basic 2D project drawn in the XZ or YZ plane read a 3D support by its name: one given by its own restraints as a pin, and every 3D roller as one that holds the vertical direction. A truss braced across its plane at each node was solved with every node pinned and no force in its bars, and a roller that only guides sideways carried vertical load. A 3D support is now read by what it holds in the plane: a fixed end, a pin, a roller, or nothing. One that no 2D support can say is refused, naming its node. Solve again and check the results saved from such a project.",
+    "es": "Un proyecto 2D de Básico dibujado en el plano XZ o YZ leía un apoyo 3D por su nombre: el dado por sus propias restricciones como articulación, y todo apoyo móvil 3D como uno que sujeta la dirección vertical. Una cercha arriostrada fuera de su plano en cada nudo se calculaba con todos los nudos articulados y sin esfuerzo en sus barras, y un apoyo móvil que sólo guía de costado tomaba carga vertical. Ahora un apoyo 3D se lee por lo que sujeta en el plano: empotramiento, articulación, apoyo móvil o nada. El que ningún apoyo 2D puede expresar se rechaza, nombrando su nudo. Volvé a calcular y revisá los resultados guardados de un proyecto así.",
+    "pt": "Um projeto 2D do Básico desenhado no plano XZ ou YZ lia um apoio 3D pelo nome: o dado pelas suas próprias restrições como articulação, e todo apoio móvel 3D como um que prende a direção vertical. Uma treliça contraventada fora do seu plano em cada nó era calculada com todos os nós articulados e sem esforço nas barras, e um apoio móvel que só guia lateralmente recebia carga vertical. Agora um apoio 3D é lido pelo que prende no plano: engaste, articulação, apoio móvel ou nada. O que nenhum apoio 2D consegue expressar é recusado, com o nome do nó. Recalcule e verifique os resultados salvos de um projeto assim.",
+    "de": "Ein 2D-Projekt in Basic, das in der XZ- oder YZ-Ebene gezeichnet ist, las ein 3D-Lager nach seinem Namen: eines mit eigenen Festhaltungen als Gelenklager und jedes 3D-Rollenlager als eines, das die vertikale Richtung hält. Ein an jedem Knoten quer zu seiner Ebene ausgesteiftes Fachwerk wurde mit gelenkig gelagerten Knoten und ohne Stabkräfte berechnet, und ein Rollenlager, das nur seitlich führt, nahm Vertikallast auf. Ein 3D-Lager wird jetzt danach gelesen, was es in der Ebene hält: Einspannung, Gelenk, Rollenlager oder nichts. Was kein 2D-Lager ausdrücken kann, wird unter Angabe des Knotens abgelehnt. Berechnen Sie erneut und prüfen Sie gespeicherte Ergebnisse eines solchen Projekts.",
+    "fr": "Un projet 2D de Basic dessiné dans le plan XZ ou YZ lisait un appui 3D d’après son nom : celui défini par ses propres blocages comme une articulation, et tout appui glissant 3D comme un appui qui retient la direction verticale. Un treillis contreventé hors de son plan à chaque nœud était calculé avec tous ses nœuds articulés et sans effort dans ses barres, et un appui glissant qui ne guide que latéralement reprenait de la charge verticale. Un appui 3D est désormais lu par ce qu’il retient dans le plan : encastrement, articulation, appui glissant ou rien. Celui qu’aucun appui 2D ne peut exprimer est refusé, avec le nom de son nœud. Recalculez et vérifiez les résultats enregistrés d’un tel projet.",
+    "hu": "A Basic XZ vagy YZ síkban rajzolt 2D projektje a 3D támaszt a neve alapján olvasta: a saját kényszerekkel megadottat csuklónak, minden 3D görgős támaszt pedig olyannak, amely a függőleges irányt tartja. A síkjára merőlegesen minden csomópontban megtámasztott rácsos tartót csuklós csomópontokkal és rúderők nélkül számította, a csak oldalirányban vezető görgős támasz pedig függőleges terhet vett fel. A 3D támaszt mostantól aszerint olvassa, amit a síkban tart: befogás, csukló, görgős támasz vagy semmi. Amelyet egyetlen 2D támasz sem tud kifejezni, azt a csomópont megnevezésével elutasítja. Számítsa újra, és ellenőrizze az ilyen projekt mentett eredményeit.",
+    "tr": "XZ veya YZ düzleminde çizilmiş bir Basic 2B projesi, 3B mesnedi adına göre okuyordu: kendi tutulmalarıyla tanımlı olanı mafsallı mesnet, her 3B kayıcı mesnedi de düşey doğrultuyu tutan mesnet olarak. Her düğümünde düzlemine dik doğrultuda tutulan bir kafes, tüm düğümleri mafsallı ve çubuklarında kuvvet olmadan çözülüyor, yalnızca yanal kılavuzluk yapan bir kayıcı mesnet düşey yük alıyordu. 3B mesnet artık düzlemde tuttuğuna göre okunuyor: ankastre, mafsal, kayıcı mesnet veya hiçbir şey. Hiçbir 2B mesnedin ifade edemediği mesnet, düğümü belirtilerek reddediliyor. Yeniden hesaplayın ve böyle bir projeden kaydedilmiş sonuçları kontrol edin.",
+    "it": "Un progetto 2D di Basic disegnato nel piano XZ o YZ leggeva un vincolo 3D in base al nome: quello definito dalle proprie restrizioni come cerniera, e ogni carrello 3D come un vincolo che trattiene la direzione verticale. Una reticolare controventata fuori dal suo piano in ogni nodo veniva calcolata con tutti i nodi incernierati e senza sforzo nelle aste, e un carrello che guida solo lateralmente riceveva carico verticale. Ora un vincolo 3D è letto per ciò che trattiene nel piano: incastro, cerniera, carrello o nulla. Quello che nessun vincolo 2D può esprimere viene rifiutato, indicando il nodo. Ricalcola e verifica i risultati salvati di un progetto di questo tipo.",
+    "nl": "Een 2D-project in Basic dat in het XZ- of YZ-vlak is getekend, las een 3D-oplegging op naam: een oplegging met eigen verhinderingen als scharnier, en elke 3D-rol als een rol die de verticale richting vasthoudt. Een vakwerk dat in elke knoop dwars op zijn vlak was gesteund, werd berekend met scharnieren in alle knopen en zonder kracht in de staven, en een rol die alleen zijdelings geleidt, nam verticale belasting op. Een 3D-oplegging wordt nu gelezen naar wat ze in het vlak vasthoudt: inklemming, scharnier, rol of niets. Wat geen 2D-oplegging kan uitdrukken, wordt geweigerd met vermelding van de knoop. Bereken opnieuw en controleer opgeslagen resultaten van zo’n project.",
+    "zh": "在 XZ 或 YZ 平面内绘制的基础版二维项目，曾按名称读取三维支座：由自身约束定义的支座读作铰支座，所有三维滚动支座都读作约束竖向的支座。每个节点都在平面外支撑的桁架，会按所有节点铰接、杆件无内力来求解；只起侧向导向作用的滚动支座则承担了竖向荷载。现在三维支座按其在平面内的约束读取：固定端、铰支座、滚动支座或无约束。任何二维支座都无法表示的支座将被拒绝，并指出其节点。请重新计算，并检查此类项目已保存的结果。",
+    "ru": "Плоский проект Basic, построенный в плоскости XZ или YZ, читал пространственную опору по её названию: опору с собственными закреплениями как шарнирную, а любую пространственную подвижную опору как удерживающую вертикальное направление. Ферма, раскреплённая из плоскости в каждом узле, рассчитывалась с шарнирно закреплёнными узлами и без усилий в стержнях, а подвижная опора, которая только направляет вбок, воспринимала вертикальную нагрузку. Теперь пространственная опора читается по тому, что она удерживает в плоскости: заделка, шарнир, каток или ничего. Опора, которую не описывает ни одна плоская опора, отклоняется с указанием узла. Выполните расчёт заново и проверьте сохранённые результаты такого проекта.",
+    "id": "Proyek 2D Basic yang digambar pada bidang XZ atau YZ membaca tumpuan 3D menurut namanya: tumpuan dengan kekangan sendiri sebagai sendi, dan setiap rol 3D sebagai rol yang menahan arah vertikal. Rangka batang yang ditahan ke arah luar bidangnya di setiap titik dihitung dengan semua titik bersendi dan tanpa gaya pada batangnya, dan rol yang hanya memandu ke samping ikut memikul beban vertikal. Tumpuan 3D kini dibaca menurut apa yang ditahannya pada bidang: jepit, sendi, rol, atau tidak ada. Yang tidak dapat dinyatakan oleh tumpuan 2D mana pun ditolak dengan menyebutkan titiknya. Hitung ulang dan periksa hasil yang tersimpan dari proyek semacam itu.",
+    "ja": "XZ または YZ 平面で作図した Basic の 2D プロジェクトでは、3D 支点を名称で読んでいました。独自の拘束で定義された支点はピン支点として、3D のローラー支点はすべて鉛直方向を拘束するものとして扱っていました。各節点を面外方向に拘束したトラスは全節点がピン支持で部材力がゼロとして解析され、横方向の案内だけを行うローラーが鉛直荷重を負担していました。現在は 3D 支点を平面内で拘束するものに応じて読み取ります（固定、ピン、ローラー、または拘束なし）。どの 2D 支点でも表せないものは、節点を示して拒否します。再計算し、このようなプロジェクトの保存済み結果を確認してください。",
+    "vi": "Dự án 2D của Basic được vẽ trong mặt phẳng XZ hoặc YZ đã đọc gối 3D theo tên của nó: gối cho bằng liên kết riêng thành gối khớp, và mọi gối di động 3D thành gối giữ phương đứng. Một giàn được giữ theo phương ngoài mặt phẳng tại mỗi nút đã được tính với mọi nút là khớp và không có lực trong các thanh, còn gối di động chỉ dẫn hướng ngang lại nhận tải trọng đứng. Giờ đây gối 3D được đọc theo những gì nó giữ trong mặt phẳng: ngàm, khớp, gối di động hoặc không giữ gì. Gối mà không gối 2D nào diễn tả được sẽ bị từ chối, kèm tên nút. Hãy tính lại và kiểm tra các kết quả đã lưu của dự án như vậy.",
+    "ko": "XZ 또는 YZ 평면에 그린 Basic 2D 프로젝트는 3D 지점을 이름으로 읽었습니다. 자체 구속으로 정의된 지점은 핀 지점으로, 모든 3D 롤러 지점은 연직 방향을 구속하는 지점으로 읽었습니다. 절점마다 면외 방향으로 구속된 트러스는 모든 절점이 핀으로 지지되고 부재력이 없는 것으로 해석되었고, 횡방향으로만 안내하는 롤러가 연직 하중을 받았습니다. 이제 3D 지점은 평면 안에서 구속하는 것에 따라 읽습니다: 고정단, 핀, 롤러 또는 구속 없음. 어떤 2D 지점으로도 나타낼 수 없는 것은 절점을 알려 주며 거부합니다. 다시 계산하고 이러한 프로젝트에서 저장한 결과를 확인하세요.",
+    "pl": "Projekt 2D w Basic narysowany w płaszczyźnie XZ lub YZ odczytywał podporę 3D według jej nazwy: podporę zadaną własnymi więzami jako przegubową, a każdą podporę przesuwną 3D jako taką, która utrzymuje kierunek pionowy. Kratownica stężona w poprzek swojej płaszczyzny w każdym węźle była obliczana z przegubami we wszystkich węzłach i bez sił w prętach, a podpora przesuwna, która tylko prowadzi w bok, przejmowała obciążenie pionowe. Teraz podpora 3D jest odczytywana według tego, co utrzymuje w płaszczyźnie: utwierdzenie, przegub, podpora przesuwna albo nic. Podpora, której nie opisuje żadna podpora 2D, jest odrzucana ze wskazaniem węzła. Oblicz ponownie i sprawdź zapisane wyniki takiego projektu."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-space-support-read-by-restraints-in-plane.md",
+    "heading": "3D supports in a 2D project off the XY plane"
+  }
+}

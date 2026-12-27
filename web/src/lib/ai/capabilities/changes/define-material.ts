@@ -53,10 +53,19 @@ export const MATERIAL_INPUT_DOC = 'either grade, a catalogued designation ("H-30
 
 const isFamily = (v: unknown): v is MaterialFamilyName => typeof v === 'string' && Object.hasOwn(MATERIAL_FAMILIES, v);
 
+const MATERIAL_KEYS = ['grade', 'family', 'name', 'e', 'nu', 'rho', 'fy', 'fu', 'fc', 'alpha'] as const;
+
+/** A field the definition does not have changes nothing if it is dropped, and the one who wrote it believes it was set. */
+export function refuseUnknown(input: Record<string, unknown>, known: readonly string[], what: string): void {
+  const extra = Object.keys(input).filter((k) => !known.includes(k));
+  if (extra.length) throw new AiActionError(`${what} has no ${extra.join(', ')}; it takes ${known.join(', ')}`);
+}
+
 /** What a material the assistant names or describes is, as the app's own material dialog would write it. */
 export function materialFields(raw: unknown, prefer: GradePreference = {}): MaterialFields & { fc?: number; userDefined?: boolean } {
   const input = typeof raw === 'string' ? { grade: raw } : raw;
   if (!isPlainObject(input)) throw new AiActionError('a material must be a grade name or an object');
+  refuseUnknown(input, MATERIAL_KEYS, 'a material');
   if (input.family !== undefined && !isFamily(input.family)) throw new AiActionError(`material family ${JSON.stringify(input.family)} is not one of ${Object.keys(MATERIAL_FAMILIES).join(', ')}`);
   const family = isFamily(input.family) ? input.family : undefined;
   const own = (['e', 'nu', 'rho', 'fy', 'fu', 'fc', 'alpha'] as const).filter((k) => input[k] !== undefined);

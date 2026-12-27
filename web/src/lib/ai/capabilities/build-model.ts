@@ -25,11 +25,11 @@ import { floatingSnapshotNodes, validateSnapshot } from './validate-snapshot';
 import { modelSummary } from './model-summary';
 import { projectSummary } from './project-summary';
 import { asU64 } from './snapshot-json';
-import { lookupSection } from './sections';
+import { defaultMaterial, lookupSection } from './sections';
 import { sectionToJson } from './builder';
 import { concreteSectionNamed } from '../../data/common-concrete-sections';
 import { materialFields } from './changes/define-material';
-import { fitMaterials, Refs } from './changes/refs';
+import { fitMaterials, projectSteel, Refs } from './changes/refs';
 import { t, tp } from '../../i18n';
 import { supportTypeShown } from '../../axes/user-names';
 import type { LlmImage } from '../providers/types';
@@ -217,7 +217,7 @@ export function buildPromptParts(locale: string, mode: string, ctx?: ModelContex
   const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
   // The site's wind and earthquake, and comparing options by sizing them, are PRO's.
   const proRules = (pro && is3DWorkspace(mode) ? `\n\n${proShedRules(aids)}` : '') + (__PUBLIC_FEATURES__.aiKnowledge && is3DWorkspace(mode) ? `\n\n${knowledgeRules(pro, aids)}` : '');
-  return { system: systemText(safeLocale, capabilities + fixed, proRules), context: context ? `\n\n${context}` : '' };
+  return { system: systemText(safeLocale, capabilities + fixed, proRules, is3DWorkspace(mode)), context: context ? `\n\n${context}` : '' };
 }
 
 const knowledgeRules = (pro: boolean, aids: ProjectAids) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that, or for a shed on reinforced concrete columns (columns: {kind: "concrete"}), which knowledge_brief does not have. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${designKnowledge(aids)}` : ''}`;
@@ -235,14 +235,18 @@ const proShedRules = (aids: ProjectAids) => `${siteRule(aids)}\n\n${CRANE_AND_CO
 /** The person asked the app: whatever the app can do is done by the assistant, never handed back. */
 export const NEVER_BY_HAND = `You can do anything the app can do to a model: define any section (steel profile, concrete, timber, composite, drawn from its outline) and any material, make a section vary along its member (tapered solid-web rafters and columns, haunches, rolled profiles in steps), and add, change or take out nodes, members, slabs, walls, supports, loads, load cases, combinations, links and groups. So never tell the person to create, define, draw, select or change something themselves, and never ask them for the name of a section or material before using it: do it with your tools, with a usual size when they gave none (say which and why, and that they can ask for another). When they ask for a part in another material, change what is needed for it to work: latticed steel columns asked for in concrete are replaced by one concrete column each, with their loads and supports; trusses asked for as solid-web beams, constant or tapered, are replaced by one beam each, with their loads and the columns taken up to it. A clear request is done in that same answer with sound values you state, not answered with questions about them. A tapered member is analysed as it is, and the steel sheet checks only members of constant section: say so in one sentence when you make one, and that you can also make it in steps, which that sheet does check. If a tool refuses, read its message, correct the call and try again. Only when something is truly outside the app, say so in one sentence and do the nearest thing it can.`;
 
-function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
+const SPACE_GENERATORS_RULE = "Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_footbridge for a footbridge or truss bridge, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place.";
+
+const PLANE_GENERATORS_RULE = "Prefer the generators listed below to writing members one by one; follow with edit_model for what they do not place. This workspace is 2D: everything lies in one vertical plane. create_roof_truss builds a roof truss on its own, pitched, flat or arched, in that plane. A shed, a footbridge, a dome or a building are space structures and their generators are not offered here: build their plane frame or truss with create_roof_truss, create_truss, create_portal_frame or create_model, or say in one sentence that the whole structure is built in the 3D workspace or in PRO.";
+
+function systemText(safeLocale: string, capabilities: string, proRules = '', space = true): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
 Respond in locale: ${safeLocale}${localeVoice(safeLocale)}
 
 When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), call the appropriate tool with sound engineering defaults for whatever has one (loads, profiles, materials, supports). Ask first, with ask_before_building, only in two cases: images, photos or plans are attached (show what you read, each value with its source, and ask what they do not show), or the request lacks a decisive datum with no standard default (a span, a height, the number of storeys or bays). At most four questions, each with options and the one you recommend. Once the person has answered, build without asking again.${proRules}
 
-Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_footbridge for a footbridge or truss bridge, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place. When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
+${space ? SPACE_GENERATORS_RULE : PLANE_GENERATORS_RULE} When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
 
 ${NEVER_BY_HAND}
 
@@ -250,7 +254,7 @@ Rules for create_model:
 - Use unique sequential IDs starting from 1 for each entity type
 - Every element must reference valid node, section, and material IDs
 - At least one support is required, but that alone does not make a model stable: restrain every rigid-body motion (in 2D a single pin still lets the frame rotate) and connect members, with their releases, so that no part is a mechanism
-- Materials and sections are written as the tool describes, and the app works out their properties: a catalogued grade or profile by its name, a concrete section by its shape and sides, any other by its outline. Without a material asked for, steel structures take Steel A36 and concrete ones the project's concrete
+- Materials and sections are written as the tool describes, and the app works out their properties: a catalogued grade or profile by its name, a concrete section by its shape and sides, any other by its outline. A material may be written with its id alone: steel structures then take the project's steel and concrete ones the project's concrete
 - For 2D: nodes have x, y where y = vertical (up). Nodal loads use fx/fz/my (Z-up convention). Gravity = negative fz. Downward loads use negative fz.
 - For 3D: nodes have x, y, z where z = elevation (up). Gravity = negative z. Downward loads use negative fz.
 - Model every member the structure needs to carry its loads to the supports, with realistic geometry: a stadium needs columns, tiers and roof trusses with diagonals; a bridge needs deck, piers and cables or trusses. A large regular structure is better made with a generator than written member by member.
@@ -333,6 +337,7 @@ function definitions(p: { materials: unknown[]; sections: unknown[] }, aids: Pro
   const materials = toTuples(p.materials).map((entry) => {
     if (!Array.isArray(entry) || !isPlainObject(entry[1])) return entry;
     const { id: _, ...said } = entry[1];
+    if (Object.keys(said).length === 0) return [entry[0], { ...(projectSteel(aids) ?? defaultMaterial()), id: entry[0] }];
     return typeof said.e === 'number' && said.fc === undefined && said.family === undefined ? entry : [entry[0], { id: entry[0], ...materialFields(said, aids) }];
   });
   const refs = new Refs({ materials }, aids);

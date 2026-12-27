@@ -1,6 +1,6 @@
 import type { ActionParams, BuildAction } from './actions';
 import { Builder, resolveSection, resolveSupport, sectionToJson, type Snapshot } from './builder';
-import { DEFAULT_GRADES, type EditAids, fitMaterials } from './changes/refs';
+import { DEFAULT_GRADES, type EditAids, fitMaterials, projectSteel } from './changes/refs';
 import { entries, nextIn } from './changes/snap';
 import { AiActionError, choice } from './limits';
 import { defaultColumnSection, defaultSection, trussSection } from './sections';
@@ -214,7 +214,10 @@ export function generateMultiStoryFrame3d(p: ActionParams['create_multi_story_fr
 }
 
 export function executeAction(a: BuildAction, aids: EditAids = DEFAULT_GRADES): Snapshot {
-  const snap = generate(a), steel = snap.materials;
+  const snap = generate(a);
+  const grade = projectSteel(aids);
+  if (grade) snap.materials = [[1, { id: 1, ...grade }]];
+  const steel = snap.materials;
   fitMaterials(snap, aids);
   if (snap.materials !== steel) {
     const used = new Set(entries(snap, 'elements').map(([, e]) => e.materialId));
