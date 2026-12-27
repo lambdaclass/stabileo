@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { resultsStore } from '../../store/results.svelte';
@@ -294,4 +294,42 @@ it('soil that only pushes lets a loaded edge lift the other, and still carries t
   const [both, only] = [await push(false), await push(true)];
   expect(both).toBeGreaterThan(0);
   expect(only).toBeGreaterThan(both * 1.2);
+});
+
+describe('a STAAD.Pro model with elements', () => {
+  const E = ['DEFINE MATERIAL START', 'ISOTROPIC CONC', 'E 3e+007', 'POISSON 0.2', 'DENSITY 0', 'END DEFINE MATERIAL'];
+
+  it('a one-element wall beside a loaded slab is meshed to meet it, and the slab keeps its load', async () => {
+    const { call } = session();
+    const at = (i: number, j: number) => 1 + i + 9 * j;
+    const joints: string[] = [], elements: string[] = [];
+    for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) joints.push(`${at(i, j)} ${i / 2} 3 ${j / 2};`);
+    joints.push('101 0 0 0;', '102 4 0 0;', '103 0 0 4;', '104 4 0 4;');
+    let id = 0;
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) elements.push(`${++id} ${at(i, j)} ${at(i, j + 1)} ${at(i + 1, j + 1)} ${at(i + 1, j)};`);
+    elements.push(`65 101 102 ${at(8, 0)} ${at(0, 0)};`, `66 103 104 ${at(8, 8)} ${at(0, 8)};`);
+    const text = ['STAAD SPACE', 'UNIT METER KN', 'JOINT COORDINATES', ...joints, 'ELEMENT INCIDENCES SHELL', ...elements, 'ELEMENT PROPERTY', '1 TO 66 THICKNESS 0.15', ...E,
+      'CONSTANTS', 'MATERIAL CONC ALL', 'SUPPORTS', '101 TO 104 FIXED', 'LOAD 1 LOADTYPE Live TITLE L', 'ELEMENT LOAD', '1 TO 64 PR -5', 'PERFORM ANALYSIS', 'FINISH'].join('\n');
+    const m = await call('import_model', { text: text });
+    const slab = m.summary.plates.find((p: { kind: string }) => p.kind === 'slab');
+    expect(Math.abs(slab.loads[0].q_kN_m2)).toBe(5);
+    expect(m.summary.shell_elements).toBeGreaterThan(66);
+    near(Math.abs((await call('solve', {})).cases[0].reactions_sum_kN.fz), 80, 1e-6);
+    const bare = await call('edit_plates', { remove_loads: [{ plate: slab.name }], add_loads: [{ plates: [slab.name], q: 2 }] });
+    expect(bare.summary.plates.find((p: { id: number }) => p.id === slab.id).loads).toEqual([{ case: 1, q_kN_m2: 2 }]);
+    near((await call('solve', {})).cases[0].reactions_sum_kN.fz, 32, 1e-6);
+  });
+
+  it('elements too distorted to trust are refused with the way out, which solves', async () => {
+    const { call, raw } = session();
+    const text = ['STAAD SPACE', 'UNIT METER KN', 'JOINT COORDINATES', '1 0 0 0;', '2 1 0 0;', '3 2 0 0;', '4 0 2 0;', '5 1.6 1.2 0;', '6 2 2 0;', '7 0 4 0;', '8 0.5 4 0;', '9 2 4 0;',
+      'ELEMENT INCIDENCES SHELL', '1 1 2 5 4;', '2 2 3 6 5;', '3 4 5 8 7;', '4 5 6 9 8;', 'ELEMENT PROPERTY', '1 TO 4 THICKNESS 0.2', ...E,
+      'CONSTANTS', 'MATERIAL CONC ALL', 'SUPPORTS', '1 TO 3 FIXED', 'LOAD 1 LOADTYPE Wind TITLE W', 'JOINT LOAD', '7 FX 50', 'PERFORM ANALYSIS', 'FINISH'].join('\n');
+    const m = await call('import_model', { text: text });
+    const refused = await raw('solve', {});
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]!.text).toContain('edit_plates with set and mesh_m');
+    await call('edit_plates', { set: [{ plate: m.summary.plates[0].name, mesh_m: 0.5 }] });
+    near((await call('solve', {})).cases[0].reactions_sum_kN.fx, -50, 1e-6);
+  });
 });

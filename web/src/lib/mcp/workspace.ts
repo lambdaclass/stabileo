@@ -12,7 +12,7 @@ import type { ModelSnapshot } from '../store/history.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
 import { settledCertificates } from './results';
 import { mechanismHint, mechanismOfModel } from './mechanism';
-import { hasPlates, settlePlates } from './plates';
+import { hasPlates, importedMeshHint, settlePlates } from './plates';
 import { ToolRefusal } from './refusal';
 import { ruleText } from './project-rules';
 import { spectralCaseResults } from '../store/spectral-cases';
@@ -329,7 +329,7 @@ export class Workspace {
     solved = null;
     const before = new Set(uiStore.toasts.map((x) => x.id));
     const out = await leavingOutSpectral(() => runGlobalSolve());
-    if (!out.ok) throw new ToolRefusal(out.error ?? 'The model could not be solved.', mechanismHint(mechanismOfModel()) ?? 'check_model and get_model help find what is missing: supports, connections, sections.');
+    if (!out.ok) throw new ToolRefusal(out.error ?? 'The model could not be solved.', mechanismHint(mechanismOfModel()) ?? importedMeshHint() ?? 'check_model and get_model help find what is missing: supports, connections, sections.');
     if (spectralComputed() && modelStore.model.loadCases.some((c) => c.spectral && !resultsStore.perCase3D.has(c.id))) {
       const why = spectralCaseResults();
       throw new ToolRefusal(`The response-spectrum cases could not be computed: ${typeof why === 'string' ? why : 'the engine gave no result for them.'}`);

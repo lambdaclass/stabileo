@@ -4,7 +4,7 @@ import { prepareAnalysisModel } from '../store/prepare-analysis-model';
 import { platePreparationError } from '../store/solve-slabs';
 import { analysisBlockMessage } from '../store/analysis-blocks';
 import { addFloorLoadDef, removeFloorLoadDef, syncDefinedLoadsForAnalysis } from '../store/defined-loads';
-import { clearPlateMesh, createPlate, deletePlate, holdPlateSides, physicalPlates, plateEntry, plateLoadDefs, plateShellKeys, setPlateMeshSpec, setPlateProperties, setPlateShellSpec, type PlateEntry } from '../store/physical-plates';
+import { clearPlateMesh, liftableLoads, createPlate, deletePlate, holdPlateSides, physicalPlates, plateEntry, plateLoadDefs, plateShellKeys, setPlateMeshSpec, setPlateProperties, setPlateShellSpec, type PlateEntry } from '../store/physical-plates';
 import { footprintOwners } from '../model/building/footprint-link-owners';
 import { syncSubgradeSprings } from '../model/building/subgrade';
 import { plateArea, plateGeometry, plateLoops, type PlateProblem } from '../model/physical/plate';
@@ -38,6 +38,13 @@ function cutMembers(before: Map<number, Segment>): Array<{ member: number; into:
     member,
     into: fresh.filter(([, n]) => within(n.i, s) && within(n.j, s)).sort((a, b) => far(s.i, a[1].i) - far(s.i, b[1].i)).map(([id]) => id),
   })).filter((x) => x.into.length > 1);
+}
+
+/** For a refused solve: elements that came with an imported model may be the cause, and a new mesh of the plate replaces them. */
+export function importedMeshHint(): string | null {
+  const came = physicalPlates().filter((p) => p.surface.meshed?.original).map((p) => `"${p.name}"`);
+  if (!came.length) return null;
+  return `If the elements of the plates are the cause, edit_plates with set and mesh_m meshes a plate again in regular ones. These still have the elements they came with: ${came.slice(0, 12).join(', ')}${came.length > 12 ? ` and ${came.length - 12} more` : ''}.`;
 }
 
 let last: PlatePreparationReport | null = null;
@@ -163,10 +170,11 @@ export function addPlates(list: readonly Obj[], done: string[]): number[] {
   });
 }
 
-/** Whether the plate's elements carry loads of their own, as an imported mesh does. */
-function localLoadsOf(p: PlateEntry): boolean {
+/** The loads put on the plate's elements one by one, as an imported mesh carries them. */
+function elementLoads(p: PlateEntry) {
   const keys = new Set(plateShellKeys(p.id));
-  return modelStore.loads.some((l) => (l.type === 'surface3d' || l.type === 'thermalQuad3d') && (l.data as { fromDef?: number }).fromDef === undefined && keys.has(`${(l.data as { on?: string }).on === 'plate' ? 'p' : 'q'}${l.data.quadId}`));
+  return modelStore.loads.filter((l) => (l.type === 'surface3d' || l.type === 'thermalQuad3d') && (l.data as { fromDef?: number }).fromDef === undefined
+    && keys.has(`${(l.data as { on?: string }).on === 'plate' ? 'p' : 'q'}${l.data.quadId}`));
 }
 
 function setPlate(s: Obj, done: string[]): void {
@@ -175,10 +183,11 @@ function setPlate(s: Obj, done: string[]): void {
   const said: string[] = [];
   if (s.thickness_m !== undefined) { const thickness = thicknessOf(s.thickness_m, what); setPlateProperties(p.id, { thickness }); said.push(`${sig(thickness)} m thick`); }
   if (s.material !== undefined) { const materialId = materialOf(s.material, what); setPlateProperties(p.id, { materialId }); said.push(`of ${modelStore.materials.get(materialId)!.name}`); }
-  if (s.mesh_m !== undefined && localLoadsOf(p)) {
+  if (s.mesh_m !== undefined && p.surface.meshed?.original) {
+    const loaded = elementLoads(p).length > 0;
     const { error } = clearPlateMesh(p.id);
     if (error) throw new ToolRefusal(`${what} carries loads put on single elements of its mesh, which another mesh has no place for.`, 'Take them out (edit_model clear_loads), mesh it again and load the whole plate with add_loads.');
-    said.push('the uniform loads of its elements are now loads of the plate');
+    if (loaded) said.push('the uniform loads of its elements are now loads of the plate');
   }
   if (s.mesh_m !== undefined) { const size = above(s.mesh_m, `${what}: mesh_m`); setPlateMeshSpec([p.id], { size }); said.push(`mesh ${sig(size)} m`); }
   for (const h of s.hold ?? []) said.push(hold(p.id, h, what));
@@ -215,7 +224,9 @@ export function dropPlateLoads(caseId: number | null, plates: readonly number[] 
     : plates.flatMap(plateLoadDefs);
   const gone = ids.filter((g) => caseId === null || (g.data as { caseId?: number } | undefined)?.caseId === caseId);
   for (const g of gone) removeFloorLoadDef(g.id);
-  return gone.length;
+  const onElements = (plates ?? []).flatMap((id) => elementLoads(plateEntry(id)!)).filter((l) => caseId === null || ((l.data as { caseId?: number }).caseId ?? 1) === caseId).map((l) => l.data.id);
+  if (onElements.length) modelStore.removeLoads(onElements);
+  return gone.length + onElements.length;
 }
 
 export function editPlates(a: Obj, done: string[], caseOf: (v: unknown) => number): void {
@@ -242,13 +253,16 @@ export function plateWeightKg(): number {
 
 export function plateRow(p: PlateEntry): Record<string, unknown> {
   const { outer, holes } = plateLoops(p.group);
+  const uniform = liftableLoads(p);
+  const others = elementLoads(p).length - uniform.gone.length;
   return {
     id: p.id, name: p.name, kind: p.physical.kind, corners: outer, ...(holes.length ? { openings: holes } : {}), thickness_m: p.surface.thickness,
     material: modelStore.materials.get(p.surface.materialId)?.name ?? p.surface.materialId, area_m2: sig(areaOf(p)), mesh_m: p.surface.mesh.size, elements: plateShellKeys(p.id).length,
-    loads: plateLoadDefs(p.id).map((g) => {
+    ...(others > 0 ? { loads_on_single_elements: others } : {}),
+    loads: [...uniform.cases.map((c) => ({ case: c.caseId, q_kN_m2: sig(c.q) })), ...plateLoadDefs(p.id).map((g) => {
       const d = g.data as unknown as FloorLoadDef;
       return { case: d.caseId, q_kN_m2: d.q, ...(d.perPlanArea ? { per_plan_area: true } : {}), ...(d.dir ? { direction: Object.keys(DIRECTIONS).find((k) => DIRECTIONS[k]!.every((v, i) => v === d.dir![i])) ?? d.dir } : {}) };
-    }),
+    })],
     ...(p.surface.springs ? { soil_ks_kN_m3: p.surface.springs.ks } : {}),
   };
 }

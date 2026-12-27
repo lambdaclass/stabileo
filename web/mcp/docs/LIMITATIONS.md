@@ -54,7 +54,7 @@ Plates are flat, of constant thickness and one linear elastic, isotropic materia
 - **Beams.** Beam and slab share one line: the beam's depth below the slab gives no T-section stiffness. Self-weight counts both whole, their common volume twice.
 - **Loads** are uniform over the plate: no hydrostatic or partial pressure. Give a partial load to a plate of its own.
 - **Soil** is a bed of independent springs. With `uplift_free` the case is solved by iteration.
-- **Imported meshes** are solved as they came. Each flat panel of elements becomes a plate, which `plate_results` reads and `edit_plates` changes, meshing it again. Warped elements are solved and weighed, and not read by plate.
+- **Imported meshes** are solved as they came, except the coarse ones (one element for a whole wall, for instance) and those next to them, which are meshed finer as the app does; the answer says how many. Each flat panel of elements becomes a plate, which `plate_results` reads and `edit_plates` changes, meshing it again. Warped elements are solved and weighed, and not read by plate.
 - No reinforcement, punching or crack check.
 
 ## Loads per area

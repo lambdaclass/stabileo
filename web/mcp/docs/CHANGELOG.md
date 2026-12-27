@@ -9,6 +9,7 @@ Slabs and walls.
 - Models with shells, imported ones too, are solved by every analysis, no longer refused.
 - The viewer, `figure` and the PDF report draw the plates: the mesh in space, its deformed shape and a colour map of the largest principal moment.
 - The OpenSees script takes plates, and the rigid links of a column inside a slab.
+- Asking again for the results of a large model no longer reads every member again: 0.1 s instead of 6.7 s with 2,800 members and 34 results.
 - The engine certifies shell forces in every load case and combination, not only in a single solve.
 
 Corrected
@@ -18,7 +19,7 @@ Corrected
 Corrected in the app, for everyone
 - The stresses on the top and bottom faces of a shell were shown on the opposite face. Displacements, reactions, moments and the largest Von Mises stress were right.
 - A slab at z = 0 not meshed yet could be stood up after a change of mode, and its solve refused.
-- A vertical load per m² read from SAP2000, ETABS, STAAD.Pro or SAF is now the slab's own load, so the slab can be meshed again with another size.
+- A vertical load per m² read from SAP2000, ETABS, STAAD.Pro or SAF is now the slab's own load, so the slab can be meshed again with another size. A STAAD.Pro building with one-element walls beside loaded slabs was refused for this.
 
 ## 0.4.0-beta.7 (superseded by 0.4.0-beta.8, not published)
 

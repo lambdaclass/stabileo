@@ -199,30 +199,43 @@ export function memberDeflections(r: Pick<AnalysisResults3D, 'displacements' | '
 
 const ev = (e: Evidence) => (e.status === 'certified' ? { status: e.status, certificate: e.certificate, bound: e.bound, unit: e.unit } : { status: e.status, ...(e.reason ? { reason: e.reason } : {}) });
 
-function summaryOf(r: AnalysisResults3D, scope: Scope) {
-  const disp = maxBy(r.displacements, (d) => Math.hypot(d.ux, d.uy, d.uz));
-  const uz = maxBy(r.displacements, (d) => d.uz);
-  const reactions = r.reactions.reduce((s, x) => ({ fx: s.fx + x.fx, fy: s.fy + x.fy, fz: s.fz + x.fz }), { fx: 0, fy: 0, fz: 0 });
-  const supported = r.reactions.map((x) => x.nodeId);
-  const governing: Record<string, { member: number; value: number; evidence: ReturnType<typeof ev> }> = {};
+interface Peaks { governing: Array<{ key: string; member: number; value: number }>; inSpan: ReturnType<typeof largestInSpan> }
+const peaksOf = new WeakMap<object, Peaks>();
+
+/** What reading a result takes a walk along every member for. A result object is never changed after it is published. */
+function peaks(r: AnalysisResults3D, nodalPeak: number, nodalVertical: number): Peaks {
+  const kept = peaksOf.get(r);
+  if (kept) return kept;
+  const governing: Peaks['governing'] = [];
   for (const [kind, key] of KINDS) {
     let best: { member: number; value: number } | null = null;
     for (const ef of r.elementForces) {
       const d = computeDiagram3D(ef, kind);
       for (const v of [d.maxValue, d.minValue]) if (!best || Math.abs(v) > Math.abs(best.value)) best = { member: ef.elementId, value: v };
     }
-    if (best && best.value !== 0) governing[key] = { member: best.member, value: sig(best.value), evidence: ev(memberForceEvidence(scope, best.member, key.split('_')[0]!, 'absmax')) };
+    if (best && best.value !== 0) governing.push({ key, ...best });
   }
+  const out = { governing, inSpan: largestInSpan(r, nodalPeak, nodalVertical) };
+  peaksOf.set(r, out);
+  return out;
+}
+
+function summaryOf(r: AnalysisResults3D, scope: Scope) {
+  const disp = maxBy(r.displacements, (d) => Math.hypot(d.ux, d.uy, d.uz));
+  const uz = maxBy(r.displacements, (d) => d.uz);
+  const reactions = r.reactions.reduce((s, x) => ({ fx: s.fx + x.fx, fy: s.fy + x.fy, fz: s.fz + x.fz }), { fx: 0, fy: 0, fz: 0 });
+  const supported = r.reactions.map((x) => x.nodeId);
+  const governing: Record<string, { member: number; value: number; evidence: ReturnType<typeof ev> }> = {};
+  const { governing: largest, inSpan } = peaks(r, disp ? disp.value : 0, uz ? uz.value : 0);
+  for (const g of largest) governing[g.key] = { member: g.member, value: sig(g.value), evidence: ev(memberForceEvidence(scope, g.member, g.key.split('_')[0]!, 'absmax')) };
   const nl = r.nonlinear;
   const dispEvidence = ev(displacementEvidence(scope, false));
   return {
     ...validityFields(validityOf(r)),
     largest_displacement: disp ? { node: disp.item.nodeId, total_mm: sig(disp.value * 1000), ux_mm: sig(disp.item.ux * 1000), uy_mm: sig(disp.item.uy * 1000), uz_mm: sig(disp.item.uz * 1000), evidence: dispEvidence } : null,
     largest_vertical_mm: uz ? { node: uz.item.nodeId, uz_mm: sig(uz.value * 1000) } : null,
-    ...(() => {
-      const inSpan = largestInSpan(r, disp ? disp.value : 0, uz ? uz.value : 0);
-      return { ...(inSpan?.total ? { largest_displacement_between_nodes: inSpan.total } : {}), ...(inSpan?.vertical ? { largest_vertical_between_nodes: inSpan.vertical } : {}) };
-    })(),
+    ...(inSpan?.total ? { largest_displacement_between_nodes: inSpan.total } : {}),
+    ...(inSpan?.vertical ? { largest_vertical_between_nodes: inSpan.vertical } : {}),
     reactions_sum_kN: { fx: sig(reactions.fx), fy: sig(reactions.fy), fz: sig(reactions.fz) },
     reactions_sum_evidence: { fx: ev(reactionSumEvidence(scope, supported, 'fx')), fy: ev(reactionSumEvidence(scope, supported, 'fy')), fz: ev(reactionSumEvidence(scope, supported, 'fz')) },
     governing_forces: governing,
