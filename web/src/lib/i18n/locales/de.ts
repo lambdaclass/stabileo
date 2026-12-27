@@ -4419,7 +4419,6 @@ const de: Translations = {
   "svc.engine.inputParseError": "Fehler beim Lesen der Eingabe: {detail}",
   "svc.engine.inputLocation": "(Zeile {line}, Spalte {column})",
   "svc.savedPlaneRequired": "Wählen Sie vor der Berechnung dieses gespeicherten Projekts die Zeichenebene.",
-  "svc.planarNodalOffPlane": "Berechnung abgelehnt. Die Knotenlast {id} am Knoten {node} wirkt außerhalb der {plane}-Ebene ({parts}), sodass eine 2D-Berechnung in dieser Ebene sie auslassen würde. Wählen Sie die XY-Ebene, wenn das Modell darin gezeichnet wurde, oder geben Sie diese Last im 3D-Arbeitsbereich ein.",
   "svc.customSupportOffPlane": "Das Lager am Knoten {node} ist durch eigene Festhaltungen definiert, und kein 2D-Lager beschreibt, was es in der {plane}-Ebene hält. Berechnen Sie das Modell in 3D oder geben Sie diesem Knoten ein 2D-Lager.",
   "svc.engine.invalidInputField": "Das Feld {path} fehlt oder enthält einen nicht unterstützten Wert.",
   "svc.engine.nonFiniteNumber": "Geben Sie für {path} eine endliche Zahl ein (erhaltener Wert: {value}).",

@@ -5313,7 +5313,6 @@ const es: Record<string, string> = {
   "svc.engine.inputParseError": "Error de análisis: {detail}",
   "svc.engine.inputLocation": "(línea {line}, columna {column})",
   "svc.savedPlaneRequired": "Elegí el plano de dibujo antes de analizar este proyecto guardado.",
-  "svc.planarNodalOffPlane": "Análisis rechazado. La carga nodal {id} del nudo {node} actúa fuera del plano {plane} ({parts}) y un análisis 2D en ese plano la dejaría afuera. Elegí el plano XY si el modelo se dibujó ahí, o ingresá esa carga desde el espacio de trabajo 3D.",
   "svc.customSupportOffPlane": "El apoyo del nudo {node} está dado por sus propias restricciones y ningún apoyo 2D dice lo que sujeta en el plano {plane}. Analizá el modelo en 3D, o poné en ese nudo un apoyo 2D.",
   "svc.engine.invalidInputField": "Falta el campo {path} o su valor no es compatible.",
   "svc.engine.nonFiniteNumber": "Ingresá un número finito en {path} (valor recibido: {value}).",
