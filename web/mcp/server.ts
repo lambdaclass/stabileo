@@ -35,7 +35,7 @@ if (flag('version')) {
 
 if (flag('list-tools')) {
   const { mcpTools } = await import('../src/lib/mcp/registry');
-  process.stdout.write(`${JSON.stringify(mcpTools().map((t) => ({ name: t.name, title: t.title })), null, 1)}\n`);
+  process.stdout.write(`${JSON.stringify(mcpTools().filter((t) => !t.appOnly).map((t) => ({ name: t.name, title: t.title })), null, 1)}\n`);
   process.exit(0);
 }
 
