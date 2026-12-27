@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "District (Annex II)",
   "loads.pe.seismic.blocked.district": "{district} is not in Annex II.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Annex II): zone {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Peru",
+  "steelSheet.e090.basis": "{clause}: E.090 is checked with its own expressions and constants; the working is written with the lines of CIRSOC 301, which shares its AISC LRFD basis, and the numbers in parentheses are CIRSOC 301's unless a line says E.090.",
+  "steelSheet.e090.scope": "E.090:2006 by LRFD: tension (Ch. 4), compression with Q of Appendix 2.5.3 (Ch. 5), flexure (6.1, Appendix 6.1), slender webs without stiffeners (Ch. 7), shear (6.2, 8.2) and combined forces (8.1). The web limits of Tabla 2.5.1 fall with the axial compression. Not evaluated: single angles in compression or flexure, which the code sends to a separate AISC specification, stiffened webs and the ASD method.",
+  "c301.refuse.e090SingleAngle": "E.090 sends single angles to AISC's separate specification for them: they are not evaluated here",
+  "c301.refuse.e090Web": "h/tw = {htw} exceeds {lim}, the largest E.090 7.1 allows without stiffeners",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

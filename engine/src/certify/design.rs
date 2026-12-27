@@ -749,8 +749,15 @@ pub fn cirsoc301_ratio_enclosures(
     let (phi_y, rup) = c3::tension_capacity::<Interval>(m, &mut off);
     let cap_t = rup.map(|r| phi_y.min(r)).map_err(fmt);
     let cap_c = c3::compression_capacity::<Interval>(m, &mut off).map(|c| c.phi_pn).map_err(fmt);
-    let cap_x = c3::flexure_capacity::<Interval>(m, true, &mut off).map(|c| c.phi_mn).map_err(|(r, _)| r.key);
-    let cap_y = c3::flexure_capacity::<Interval>(m, false, &mut off).map(|c| c.phi_mn).map_err(|(r, _)| r.key);
+    // Mn falls as the compression of the box grows (E.090 Tabla 2.5.1), so its two ends enclose it.
+    let (light, heavy) = (c3::with_web_axial(m, n.lo), c3::with_web_axial(m, n.hi));
+    let mut cap_m = |strong: bool| -> Result<Interval, String> {
+        let at = |m: &Cirsoc301MemberData, off: &mut c3::Steps| c3::flexure_capacity::<Interval>(m, strong, off).map(|c| c.phi_mn).map_err(|(r, _)| r.key);
+        let a = at(&heavy, &mut off)?;
+        Ok(if light.web_axial == heavy.web_axial { a } else { a.hull(at(&light, &mut off)?) })
+    };
+    let cap_x = cap_m(true);
+    let cap_y = cap_m(false);
     let cap_v = c3::shear_capacity::<Interval>(m, &mut off).phi_vn;
 
     // A demand identically zero needs no capacity (ratio 0, as the f64 check).
@@ -797,7 +804,7 @@ pub fn cirsoc301_ratio_enclosures(
         Ok(cirsoc301_interaction(ar, flex_x, ry))
     })?;
     let slender = |compression: bool| -> Result<Interval, String> {
-        if c3::aisc(m) {
+        if c3::slenderness_advisory(m) {
             return Ok(zero);
         }
         let Some((limit, _)) = c3::slenderness_limit(m, compression) else { return Ok(zero) };

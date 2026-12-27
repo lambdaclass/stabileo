@@ -118,6 +118,7 @@ flowchart LR
 
   AISC["AISC 360<br/>steel"] --> C301["CIRSOC 301-2018<br/>Argentina"]
   AISC -. "360-10" .-> NSRF["NSR-10 Título F<br/>Colombia"]
+  AISC -. "LRFD 1999" .-> E090["E.090 steel<br/>Peru"]
 
   EN["EN 1990, 1991, 1998<br/>loads"] --> UKNA["BS EN + UK NA"]
   EN --> NAS["EN + national annexes<br/>EU, EFTA, Malaysia"]

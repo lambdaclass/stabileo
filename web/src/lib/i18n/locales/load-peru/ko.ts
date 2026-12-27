@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "지구 (부속서 II)",
   "loads.pe.seismic.blocked.district": "{district}은(는) 부속서 II에 없습니다.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (부속서 II): 구역 {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "페루",
+  "steelSheet.e090.basis": "{clause}: E.090은 고유한 식과 상수로 검토합니다. 계산 과정은 같은 AISC LRFD를 기초로 하는 CIRSOC 301의 줄로 표기하며, 괄호 안 번호는 줄에 E.090이 표시된 경우를 제외하고 CIRSOC 301의 번호입니다.",
+  "steelSheet.e090.scope": "E.090:2006(LRFD): 인장(4장), 부록 2.5.3의 Q를 쓰는 압축(5장), 휨(6.1, 부록 6.1), 보강재 없는 세장 웨브(7장), 전단(6.2, 8.2), 조합력(8.1). Tabla 2.5.1의 웨브 한계는 축압축에 따라 낮아집니다. 평가하지 않는 항목: 기준이 별도의 AISC 시방서로 넘기는 압축 또는 휨을 받는 단일 ㄱ형강, 보강된 웨브, ASD 방법.",
+  "c301.refuse.e090SingleAngle": "E.090은 단일 ㄱ형강을 AISC의 별도 시방서로 넘깁니다. 여기서는 평가하지 않습니다",
+  "c301.refuse.e090Web": "h/tw = {htw}이(가) E.090 7.1이 보강재 없이 허용하는 최댓값 {lim}을(를) 초과합니다",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

@@ -64,9 +64,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Peru', () => {
     test.use({ appCountry: 'PE' });
-    test('the RNE for the loads and the earthquake, E.060 to combine and for concrete, AISC 360 for steel', async ({ pro: page }) => {
+    test('the RNE for the loads and the earthquake, E.060 to combine and for concrete, E.090 for steel', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', concrete: 'e060-2009', steel: 'aisc360-22' })) {
+      for (const [role, id] of Object.entries({ basis: 'e060-basis', loads: 'e020-loads', wind: 'e020-wind', snow: 'e020-snow', seismic: 'e030-seismic', concrete: 'e060-2009', steel: 'e090-2006' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });

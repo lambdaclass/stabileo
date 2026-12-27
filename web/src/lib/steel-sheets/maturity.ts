@@ -12,6 +12,7 @@ const VALIDATED: Record<SteelSheetCode, boolean> = {
   'nsr10-f2': false,
   'is800-2007': false,
   'nbr8800-2008': false,
+  'e090-2006': false,
 };
 
 export const codeValidated = (code: SteelSheetCode): boolean => VALIDATED[code];

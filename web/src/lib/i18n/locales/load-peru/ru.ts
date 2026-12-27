@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "Округ (приложение II)",
   "loads.pe.seismic.blocked.district": "{district} нет в приложении II.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (приложение II): зона {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Перу",
+  "steelSheet.e090.basis": "{clause}: E.090 проверяется по её собственным выражениям и константам; ход расчёта записан строками CIRSOC 301, имеющего ту же основу AISC LRFD, а номера в скобках относятся к CIRSOC 301, если в строке не указана E.090.",
+  "steelSheet.e090.scope": "E.090:2006 по LRFD: растяжение (гл. 4), сжатие с Q по Приложению 2.5.3 (гл. 5), изгиб (6.1, Приложение 6.1), гибкие стенки без рёбер (гл. 7), сдвиг (6.2, 8.2) и сложное сопротивление (8.1). Пределы стенки по Tabla 2.5.1 снижаются с осевым сжатием. Не оцениваются: одиночные уголки при сжатии или изгибе, которые норма относит к отдельной спецификации AISC, стенки с рёбрами и метод ASD.",
+  "c301.refuse.e090SingleAngle": "E.090 относит одиночные уголки к отдельной спецификации AISC: здесь они не оцениваются",
+  "c301.refuse.e090Web": "h/tw = {htw} превышает {lim}, наибольшее значение по E.090 7.1 без рёбер",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

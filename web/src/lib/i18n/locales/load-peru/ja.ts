@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "地区（附属書 II）",
   "loads.pe.seismic.blocked.district": "{district} は附属書 II にありません。",
   "loads.pe.seismic.derivation.district": "{district}、{province}、{department}（附属書 II）：区域 {zone}。",
+  "regulations.name.e090": "E.090（{edition}）",
+  "steelSheet.country.PE": "ペルー",
+  "steelSheet.e090.basis": "{clause}：E.090 は固有の式と定数で検定します。計算過程は同じ AISC LRFD を基礎とする CIRSOC 301 の行で示し、括弧内の番号は、行に E.090 とある場合を除き CIRSOC 301 のものです。",
+  "steelSheet.e090.scope": "E.090:2006（LRFD）：引張（第4章）、付録 2.5.3 の Q による圧縮（第5章）、曲げ（6.1、付録 6.1）、スチフナのない細長ウェブ（第7章）、せん断（6.2、8.2）、組合せ力（8.1）。Tabla 2.5.1 のウェブ制限値は軸圧縮とともに下がります。対象外：規準が AISC の別仕様に委ねる圧縮・曲げの単一山形鋼、補剛ウェブ、ASD 法。",
+  "c301.refuse.e090SingleAngle": "E.090 は単一山形鋼を AISC の別仕様に委ねています。ここでは検定しません",
+  "c301.refuse.e090Web": "h/tw = {htw} は、E.090 7.1 がスチフナなしで認める最大値 {lim} を超えています",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

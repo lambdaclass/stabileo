@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "Bezirk (Anhang II)",
   "loads.pe.seismic.blocked.district": "{district} steht nicht in Anhang II.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Anhang II): Zone {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Peru",
+  "steelSheet.e090.basis": "{clause}: E.090 wird mit ihren eigenen Ausdrücken und Konstanten nachgewiesen; der Rechengang verwendet die Zeilen von CIRSOC 301, das dieselbe AISC-LRFD-Grundlage hat, und die Nummern in Klammern sind die von CIRSOC 301, sofern eine Zeile nicht E.090 nennt.",
+  "steelSheet.e090.scope": "E.090:2006 nach LRFD: Zug (Kap. 4), Druck mit Q nach Anhang 2.5.3 (Kap. 5), Biegung (6.1, Anhang 6.1), schlanke Stege ohne Steifen (Kap. 7), Querkraft (6.2, 8.2) und kombinierte Beanspruchung (8.1). Die Steggrenzen der Tabla 2.5.1 sinken mit der Druckkraft. Nicht nachgewiesen: Einzelwinkel unter Druck oder Biegung, die die Norm auf eine eigene AISC-Spezifikation verweist, ausgesteifte Stege und das ASD-Verfahren.",
+  "c301.refuse.e090SingleAngle": "E.090 verweist Einzelwinkel auf die eigene AISC-Spezifikation: hier nicht nachgewiesen",
+  "c301.refuse.e090Web": "h/tw = {htw} überschreitet {lim}, den Höchstwert nach E.090 7.1 ohne Steifen",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

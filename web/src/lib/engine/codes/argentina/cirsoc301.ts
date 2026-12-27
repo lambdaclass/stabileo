@@ -107,7 +107,7 @@ export type SteelLoadHeight =
 // ---------------------------------------------------------------------------
 
 /** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
-export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22' | 'e090-2006';
 /** The sheet's specification: NSR-10 F.2 and NBR 8800:2008 are checked through the AISC branch and read by `design/nsr10-f2.ts` and `design/nbr8800.ts`. */
 export type SteelSpec = EngineSteelSpec | 'nsr10-f2' | 'nbr8800-2008';
 export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' || s === 'nbr8800-2008' ? 'aisc360-22' : s);
@@ -668,7 +668,7 @@ export function checkSteelShear(params: SteelDesignParams, Vu: number): SteelShe
 function weakShearOf(p: SteelDesignParams, VuWeak: number | undefined, trace = true): SteelShearResult | undefined {
   const shape = steelShapeOf(p.shape);
   if (VuWeak === undefined || Math.abs(VuWeak) <= 1e-6 || (shape !== 'I' && shape !== 'U') || !(p.b > 0 && p.tf > 0)) return undefined;
-  const w = weakAxisShear({ Fy: p.Fy, E: p.E, b: p.b, tf: p.tf, shape }, VuWeak);
+  const w = weakAxisShear({ Fy: p.Fy, E: p.E, b: p.b, tf: p.tf, shape, ...(p.spec === 'e090-2006' ? { areaFactor: 1 / 1.5 } : {}) }, VuWeak);
   const status: VerifStatus = w.ratio <= 1 ? (utilizationStatus(w.ratio) === 'warn' ? 'warn' : 'ok') : 'fail';
   return { axis: 'weak', Vu: w.Vu, phiVn: w.phiVn, Cv: w.Cv, ratio: w.ratio, status, steps: trace ? w.messages.map(renderEs) : [], messages: trace ? w.messages : [], clauseRef: 'G.6' };
 }
@@ -678,7 +678,7 @@ function slendernessOf(c: EngineCheck): SteelSlendernessResult {
 }
 
 function interactionOf(c: EngineCheck): SteelInteractionResult {
-  const equation = c.clause === 'H.2' || c.clause === 'H2' ? 'H2' : c.clause === 'H.1.1a' || c.clause === 'H1-1a' ? 'H1-1a' : 'H1-1b';
+  const equation = c.clause === 'H.2' || c.clause === 'H2' ? 'H2' : c.clause === 'H.1.1a' || c.clause === 'H1-1a' || c.clause === '8.1-1a' ? 'H1-1a' : 'H1-1b';
   return { equation, value: c.ratio, ...common(c) };
 }
 
@@ -743,9 +743,9 @@ export const worseSteelVerification = (a: SteelVerification, b: SteelVerificatio
 export function withUndeclaredData(params: SteelDesignParams, each: (p: SteelDesignParams) => SteelVerification): SteelVerification {
   const p = params.shape === undefined ? { ...params, shape: 'undeclared' } : params;
   const byLoad = (q: SteelDesignParams): SteelVerification => {
-    if (q.loadPosition !== undefined || !loadHeightMatters(q.shape)) {
+    if (q.loadPosition !== undefined || q.spec === 'e090-2006' || !loadHeightMatters(q.shape)) {
       const v = each(q);
-      return q.loadPosition !== undefined && loadHeightMatters(q.shape) ? { ...v, loadHeight: { basis: 'declared', position: q.loadPosition } } : v;
+      return q.loadPosition !== undefined && q.spec !== 'e090-2006' && loadHeightMatters(q.shape) ? { ...v, loadHeight: { basis: 'declared', position: q.loadPosition } } : v;
     }
     const top = each({ ...q, loadPosition: 'topFlange' });
     return combineLoadHeight(top, top.overallStatus === 'fail' ? each({ ...q, loadPosition: 'web' }) : undefined);

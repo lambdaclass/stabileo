@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "Huyện (phụ lục II)",
   "loads.pe.seismic.blocked.district": "{district} không có trong phụ lục II.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (phụ lục II): vùng {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Peru",
+  "steelSheet.e090.basis": "{clause}: E.090 được kiểm tra bằng các biểu thức và hằng số riêng của nó; phần diễn giải dùng các dòng của CIRSOC 301, vốn có cùng cơ sở AISC LRFD, và số trong ngoặc là của CIRSOC 301 trừ khi dòng đó ghi E.090.",
+  "steelSheet.e090.scope": "E.090:2006 theo LRFD: kéo (Ch. 4), nén với Q của Phụ lục 2.5.3 (Ch. 5), uốn (6.1, Phụ lục 6.1), bụng mảnh không có sườn (Ch. 7), cắt (6.2, 8.2) và nội lực kết hợp (8.1). Giới hạn bản bụng của Tabla 2.5.1 giảm theo lực nén dọc trục. Không đánh giá: thép góc đơn chịu nén hoặc uốn, được tiêu chuẩn dẫn sang một quy định AISC riêng, bản bụng có sườn và phương pháp ASD.",
+  "c301.refuse.e090SingleAngle": "E.090 dẫn thép góc đơn sang quy định AISC riêng: không đánh giá ở đây",
+  "c301.refuse.e090Web": "h/tw = {htw} vượt {lim}, giá trị lớn nhất E.090 7.1 cho phép khi không có sườn",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

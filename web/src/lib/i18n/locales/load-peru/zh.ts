@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "区（附录 II）",
   "loads.pe.seismic.blocked.district": "{district} 不在附录 II 中。",
   "loads.pe.seismic.derivation.district": "{district}，{province}，{department}（附录 II）：{zone} 区。",
+  "regulations.name.e090": "E.090（{edition}）",
+  "steelSheet.country.PE": "秘鲁",
+  "steelSheet.e090.basis": "{clause}：E.090 按其自身的公式和常数验算；计算过程采用同以 AISC LRFD 为基础的 CIRSOC 301 的条目书写，括号内编号为 CIRSOC 301 的编号，注明 E.090 的行除外。",
+  "steelSheet.e090.scope": "E.090:2006（LRFD）：受拉（第 4 章）、采用附录 2.5.3 中 Q 的受压（第 5 章）、受弯（6.1、附录 6.1）、无加劲肋的细长腹板（第 7 章）、受剪（6.2、8.2）和组合受力（8.1）。Tabla 2.5.1 的腹板限值随轴压降低。不验算：规范转交 AISC 单独规程的受压或受弯单角钢、带加劲肋的腹板以及 ASD 方法。",
+  "c301.refuse.e090SingleAngle": "E.090 将单角钢转交 AISC 的单独规程：此处不验算",
+  "c301.refuse.e090Web": "h/tw = {htw} 超过 {lim}，即 E.090 7.1 在无加劲肋时允许的最大值",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

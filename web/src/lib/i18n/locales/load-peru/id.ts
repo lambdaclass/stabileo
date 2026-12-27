@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "Distrik (lampiran II)",
   "loads.pe.seismic.blocked.district": "{district} tidak ada di lampiran II.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (lampiran II): zona {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Peru",
+  "steelSheet.e090.basis": "{clause}: E.090 diperiksa dengan rumus dan konstantanya sendiri; uraian ditulis dengan baris CIRSOC 301, yang memiliki dasar AISC LRFD yang sama, dan nomor dalam kurung adalah milik CIRSOC 301 kecuali barisnya menyebut E.090.",
+  "steelSheet.e090.scope": "E.090:2006 dengan LRFD: tarik (Bab 4), tekan dengan Q dari Lampiran 2.5.3 (Bab 5), lentur (6.1, Lampiran 6.1), badan langsing tanpa pengaku (Bab 7), geser (6.2, 8.2) dan gaya kombinasi (8.1). Batas badan pada Tabla 2.5.1 turun seiring tekan aksial. Tidak dievaluasi: siku tunggal dalam tekan atau lentur, yang oleh peraturan dirujuk ke spesifikasi AISC tersendiri, badan berpengaku, dan metode ASD.",
+  "c301.refuse.e090SingleAngle": "E.090 merujuk siku tunggal ke spesifikasi AISC tersendiri: tidak dievaluasi di sini",
+  "c301.refuse.e090Web": "h/tw = {htw} melebihi {lim}, nilai terbesar yang diizinkan E.090 7.1 tanpa pengaku",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

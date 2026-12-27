@@ -16,6 +16,8 @@ mod ec3_jrc_examples;
 mod member_buckling;
 #[path = "../cirsoc301_check.rs"]
 mod cirsoc301_check;
+#[path = "../e090_check.rs"]
+mod e090_check;
 #[path = "../cirsoc303_examples.rs"]
 mod cirsoc303_examples;
 #[path = "../cirsoc303_soundness.rs"]

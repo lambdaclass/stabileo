@@ -10,10 +10,11 @@ import {
   type CheckInput, type CheckRow, type ElementOutcome, type Notice,
 } from '../../design-contract';
 import type { ProvidedRebarResult } from '../station-design-forces';
-import type { SteelSpec, SteelVerification } from '../codes/argentina/cirsoc301';
+import type { EngineSteelSpec, SteelSpec, SteelVerification } from '../codes/argentina/cirsoc301';
 import type { EngineMessage } from '../../codes/message';
 import { nsrRows } from './nsr10-f2';
 import { nbr8800Rows } from './nbr8800';
+import { e090Rows } from './e090';
 import { CIRSOC201_DESIGN_EDITION } from '../codes/argentina/cirsoc201-basis';
 
 /** The clause each concrete check category is written under, CIRSOC 201-2025. */
@@ -104,7 +105,12 @@ export function concreteCheckRows(p: ProvidedRebarResult, edition: string = CIRS
 export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc301-2018'): CheckRow[] {
   if (spec === 'nsr10-f2') return nsrRows(steelCheckRows(v, 'aisc360-22'));
   if (spec === 'nbr8800-2008') return nbr8800Rows(steelCheckRows(v, 'aisc360-22'), v);
-  const us = spec === 'aisc360-22';
+  if (spec === 'e090-2006') return e090Rows(memberRows(v, 'e090-2006'));
+  return memberRows(v, spec);
+}
+
+function memberRows(v: SteelVerification, spec: EngineSteelSpec): CheckRow[] {
+  const us = spec === 'aisc360-22', peru = spec === 'e090-2006';
   const code = us ? 'aisc-360' : 'cirsoc-301', edition = us ? '2022' : '2018';
   const g = v.governingCombos;
   type Ran = { status: 'ok' | 'warn' | 'fail' | 'held'; ratio: number; steps?: string[]; messages?: readonly EngineMessage[] };
@@ -120,18 +126,18 @@ export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc30
   });
   const row = (kind: string, title: string, clause: string, formula: string, demand: number, capacity: number,
     unit: string, c: Ran, combination?: string): CheckRow => ({
-    code, edition, clause, title, titleKey: us ? `steelSheet.check.${kind}` : `check.steel.${clause}`, formula,
+    code, edition, clause, title, titleKey: us || peru ? `steelSheet.check.${kind}` : `check.steel.${clause}`, formula,
     // The two sides of the inequality, by the symbols it is written with.
     inputs: [{ symbol: formula.split('≤')[0]!.trim(), value: demand, unit }, { symbol: formula.split('≤')[1]!.trim(), value: capacity, unit }],
     demand, capacity, unit, ...judged(c),
     ...(combination ? { combination } : {}), ...working(c),
   });
   const out: CheckRow[] = [];
-  if (v.tension) out.push(row('tension', 'Tension', us ? v.tension.clauseRef ?? 'D2' : 'D.2', 'Pu ≤ φt·Pn', Math.abs(v.tension.Pu), v.tension.phiPn, 'kN', v.tension, g?.axial?.comboName));
+  if (v.tension) out.push(row('tension', 'Tension', us ? v.tension.clauseRef ?? 'D2' : (peru && v.tension.clauseRef) || 'D.2', 'Pu ≤ φt·Pn', Math.abs(v.tension.Pu), v.tension.phiPn, 'kN', v.tension, g?.axial?.comboName));
   if (v.compression) out.push(row('compression', 'Compression', v.compression.clauseRef ?? (us ? 'E3' : 'E.3'), 'Pu ≤ φc·Pn', Math.abs(v.compression.Pu), v.compression.phiPn, 'kN', v.compression, g?.axial?.comboName));
   out.push(row('flexureStrong', 'Flexure, strong axis', v.flexureZ.clause ?? (us ? 'F2' : 'F.2'), 'Mu ≤ φb·Mn', Math.abs(v.flexureZ.Mu), v.flexureZ.phiMn, 'kN·m', v.flexureZ, g?.flexure?.comboName));
   if (v.flexureY) out.push(row('flexureWeak', 'Flexure, weak axis', v.flexureY.clause ?? (us ? 'F6' : 'F.6'), 'Mu ≤ φb·Mn', Math.abs(v.flexureY.Mu), v.flexureY.phiMn, 'kN·m', v.flexureY, g?.flexure?.comboName));
-  out.push(row('shear', 'Shear', us ? v.shear.clauseRef ?? 'G2.1' : 'G.2', 'Vu ≤ φv·Vn', Math.abs(v.shear.Vu), v.shear.phiVn, 'kN', v.shear, g?.shear?.comboName));
+  out.push(row('shear', 'Shear', us ? v.shear.clauseRef ?? 'G2.1' : (peru && v.shear.clauseRef) || 'G.2', 'Vu ≤ φv·Vn', Math.abs(v.shear.Vu), v.shear.phiVn, 'kN', v.shear, g?.shear?.comboName));
   if (v.shearWeak) out.push(row('shear', 'Shear, weak axis', us ? 'G6' : 'G.6', 'Vu ≤ φv·Vn', Math.abs(v.shearWeak.Vu), v.shearWeak.phiVn, 'kN', v.shearWeak, g?.shear?.comboName));
   if (v.slenderness) {
     const clause = v.slenderness.clauseRef ?? 'E.2';
@@ -139,7 +145,7 @@ export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc30
   }
   if (v.interaction) {
     out.push({
-      code, edition, clause: v.interaction.equation === 'H2' ? (us ? 'H2' : 'H.2') : v.interaction.equation, title: 'Axial and flexure', titleKey: us ? 'steelSheet.check.interaction' : 'check.steel.H1',
+      code, edition, clause: v.interaction.equation === 'H2' ? (us ? 'H2' : 'H.2') : v.interaction.equation, title: 'Axial and flexure', titleKey: us || peru ? 'steelSheet.check.interaction' : 'check.steel.H1',
       formula: v.interaction.equation === 'H2' ? 'Pu/φPn + Mw/φMnw + Mz/φMnz ≤ 1' : v.interaction.equation === 'H1-1a' ? 'Pu/φPn + 8/9·(Mux/φMnx + Muy/φMny) ≤ 1' : 'Pu/2φPn + (Mux/φMnx + Muy/φMny) ≤ 1',
       inputs: [], ...judged(v.interaction), ...working(v.interaction),
       ...(g?.interaction ? { combination: g.interaction.comboName, location: `t = ${g.interaction.t.toFixed(3)}` } : {}),

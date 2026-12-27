@@ -15,6 +15,7 @@
       : steelSheets.code === 'nsr10-f2' ? NSR_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'is800-2007' ? t(IS800_SHEET.coverageKey)
       : steelSheets.code === 'nbr8800-2008' ? t('steelSheet.nbr8800.scope')
+      : steelSheets.code === 'e090-2006' ? t('steelSheet.e090.scope')
         : t(EC3.coverageKey),
   );
 </script>

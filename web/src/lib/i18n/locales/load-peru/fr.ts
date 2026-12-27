@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "District (annexe II)",
   "loads.pe.seismic.blocked.district": "{district} ne figure pas à l'annexe II.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (annexe II) : zone {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Pérou",
+  "steelSheet.e090.basis": "{clause} : E.090 est vérifiée avec ses propres expressions et constantes ; le détail reprend les lignes de CIRSOC 301, qui partage sa base AISC LRFD, et les numéros entre parenthèses sont ceux de CIRSOC 301, sauf dans les lignes qui citent E.090.",
+  "steelSheet.e090.scope": "E.090:2006 en LRFD : traction (ch. 4), compression avec le Q de l'Annexe 2.5.3 (ch. 5), flexion (6.1, Annexe 6.1), âmes élancées sans raidisseurs (ch. 7), cisaillement (6.2, 8.2) et sollicitations combinées (8.1). Les limites de l'âme de la Tabla 2.5.1 diminuent avec la compression axiale. Non évalués : les cornières simples en compression ou en flexion, que la norme renvoie à une spécification distincte de l'AISC, les âmes raidies et la méthode ASD.",
+  "c301.refuse.e090SingleAngle": "E.090 renvoie les cornières simples à la spécification de l'AISC qui leur est propre : elles ne sont pas évaluées ici",
+  "c301.refuse.e090Web": "h/tw = {htw} dépasse {lim}, le maximum admis par E.090 7.1 sans raidisseurs",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

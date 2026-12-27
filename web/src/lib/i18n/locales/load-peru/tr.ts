@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "İlçe (Ek II)",
   "loads.pe.seismic.blocked.district": "{district} Ek II'de yok.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (Ek II): bölge {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Peru",
+  "steelSheet.e090.basis": "{clause}: E.090 kendi ifadeleri ve sabitleriyle tahkik edilir; hesap adımları aynı AISC LRFD temelini paylaşan CIRSOC 301'in satırlarıyla yazılır ve parantez içindeki numaralar, satırda E.090 belirtilmedikçe CIRSOC 301'e aittir.",
+  "steelSheet.e090.scope": "LRFD ile E.090:2006: çekme (Böl. 4), Ek 2.5.3'ün Q katsayısıyla basınç (Böl. 5), eğilme (6.1, Ek 6.1), berkitmesiz narin gövdeler (Böl. 7), kesme (6.2, 8.2) ve bileşik etkiler (8.1). Tabla 2.5.1'in gövde sınırları eksenel basınçla azalır. Değerlendirilmeyenler: yönetmeliğin ayrı bir AISC şartnamesine yönlendirdiği basınç veya eğilme altındaki tek korniyerler, berkitmeli gövdeler ve ASD yöntemi.",
+  "c301.refuse.e090SingleAngle": "E.090 tek korniyerleri AISC'nin ayrı şartnamesine yönlendirir: burada değerlendirilmez",
+  "c301.refuse.e090Web": "h/tw = {htw}, E.090 7.1'in berkitmesiz izin verdiği en büyük değer olan {lim} sınırını aşıyor",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;

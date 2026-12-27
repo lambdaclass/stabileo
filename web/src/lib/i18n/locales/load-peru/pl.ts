@@ -161,6 +161,19 @@ const messages: Translations = {
   "loads.pe.seismic.district": "Dystrykt (załącznik II)",
   "loads.pe.seismic.blocked.district": "{district} nie występuje w załączniku II.",
   "loads.pe.seismic.derivation.district": "{district}, {province}, {department} (załącznik II): strefa {zone}.",
+  "regulations.name.e090": "E.090 ({edition})",
+  "steelSheet.country.PE": "Peru",
+  "steelSheet.e090.basis": "{clause}: E.090 sprawdza się jej własnymi wyrażeniami i stałymi; obliczenia zapisano wierszami CIRSOC 301, która ma tę samą podstawę AISC LRFD, a numery w nawiasach pochodzą z CIRSOC 301, chyba że wiersz podaje E.090.",
+  "steelSheet.e090.scope": "E.090:2006 metodą LRFD: rozciąganie (rozdz. 4), ściskanie z Q z Załącznika 2.5.3 (rozdz. 5), zginanie (6.1, Załącznik 6.1), smukłe środniki bez żeber (rozdz. 7), ścinanie (6.2, 8.2) i obciążenia złożone (8.1). Granice środnika z Tabla 2.5.1 maleją wraz ze ściskaniem. Nie ocenia się: pojedynczych kątowników ściskanych lub zginanych, które norma odsyła do osobnej specyfikacji AISC, środników użebrowanych ani metody ASD.",
+  "c301.refuse.e090SingleAngle": "E.090 odsyła pojedyncze kątowniki do osobnej specyfikacji AISC: tutaj nie są oceniane",
+  "c301.refuse.e090Web": "h/tw = {htw} przekracza {lim}, największą wartość dopuszczoną w E.090 7.1 bez żeber",
+  "steelSheet.e090.shearYielding": "  h/tw = {htw} ≤ 1098/√Fy = {lim} → Cv = 1  (E.090 6.2-1)",
+  "steelSheet.e090.shearInelastic": "  h/tw = {htw} > 1098/√Fy = {lim} → Cv = (1098/√Fy)/(h/tw) = {Cv}  (E.090 6.2-2)",
+  "steelSheet.e090.shearElastic": "  h/tw = {htw} > 1373/√Fy → Vn = 910000·Aw/(h/tw)², Cv = {Cv}  (E.090 6.2-3)",
+  "steelSheet.e090.flangeClass": "  bf/tf: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1, A-6.1)",
+  "steelSheet.e090.webClass": "  h/tw: λ = {lam}, λp = {lamP}, λr = {lamR}  (E.090 2.5.1)",
+  "steelSheet.e090.girder": "  ar = {aw}, rT = {rt} mm, Lp = {Lp} mm, Lr = {Lr} mm, Lb = {Lb} mm  (E.090 7.2)",
+  "steelSheet.e090.girderFcr": "  Fcr,Lb = {FcrLtb} MPa, Fcr,bf = {FcrFlb} MPa, RPG = {Rpg}  (E.090 7.2)",
 };
 
 export default messages;
