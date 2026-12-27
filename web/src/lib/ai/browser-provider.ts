@@ -441,8 +441,7 @@ export async function buildModel(
   const mayAskScope = opts.mayAskScope === true && current !== undefined && !intent;
   const note = intent ? MODE_NOTE[intent] : mayAskScope ? SCOPE_NOTE : opts.keepsScope && current !== undefined ? SCOPE_KEPT_NOTE[opts.keepsScope] : '';
   // The tools write a plane model in XY: one drawn in another plane is read and answered about, or replaced, never edited.
-  const plane = uiStore.analysisPlane2D;
-  const offXY = !isSpaceProtocol(mode) && current !== undefined && plane !== undefined && plane !== PLANE_PROTOCOL ? plane.toUpperCase() : null;
+  const offXY = planeOffXY(mode, current);
   if (offXY && intent === 'modify') throw new AiActionError(tp('ai.err.planeNotXY', { plane: offXY }));
   const notes = [note, offXY ? OFF_XY_NOTE.replace('{plane}', offXY) : ''].filter(Boolean).join('\n\n');
   const conversation = notes ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${notes}` } : m)) : said;
@@ -461,7 +460,7 @@ export async function buildModel(
   const offered = new Set(tools.map((tool) => tool.name));
   const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered, intent === 'ask', offXY);
+      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered, intent === 'ask');
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -509,8 +508,15 @@ function refuseStartingOver(edited: Record<string, unknown>, before: Record<stri
  * (Ask) the answer is words whatever it carries, and a tool the request left out is refused
  * whether it comes as a call or written as text.
  */
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>, asking: boolean, offXY: string | null = null): BuildModelResponse {
+/** The drawing plane of a plane project that holds a model and is not drawn in the tools' own plane, as it is said to the person; null otherwise. */
+function planeOffXY(mode: AnalysisMode, current: Record<string, unknown> | undefined): string | null {
+  const plane = uiStore.analysisPlane2D;
+  return !isSpaceProtocol(mode) && current !== undefined && plane !== undefined && plane !== PLANE_PROTOCOL ? plane.toUpperCase() : null;
+}
+
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>, asking: boolean): BuildModelResponse {
   const meta = metaOf(resp);
+  const offXY = planeOffXY(mode, current);
   if (asking) {
     const said = resp.text.trim();
     const words = resp.toolCalls.length > 0 || textAsksToRun(said) ? t('ai.ask.nothingChanged') : said;
