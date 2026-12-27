@@ -471,7 +471,13 @@
   let harmRunning = $state(false);
   let harmError = $state<string | null>(null);
 
-  async function handleHarmonic() {
+  /** How long a sweep the assistant asked for may run: it waits for it within its turn. */
+  const ASKED_HARMONIC_LIMIT_MS = 30_000;
+  /** How many frequencies it sweeps when it says none: the panel's own are for a person who watches it run. */
+  const ASKED_HARMONIC_POINTS = 40;
+  let harmAbort: AbortController | null = null;
+
+  async function handleHarmonic(limitMs?: number) {
     harmError = null;
     harmResult = null;
     if (advancedResults.harmonic) { const { harmonic: _gone, ...rest } = advancedResults; advancedResults = rest; }
@@ -495,7 +501,7 @@
         dampingRatio: damping,
         responseNodeId,
         responseDof: direction.toLowerCase(),
-      }), dyn.sub);
+      }, undefined, { signal: (harmAbort = new AbortController()).signal, ...(limitMs === undefined ? {} : { limitMs }) }), dyn.sub);
       if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
       harmonicElapsed = performance.now() - t0;
       harmResult = res;
@@ -507,8 +513,11 @@
     } catch (e: any) {
       harmError = at !== runStamp('harmonic')
         ? t('proAnalysis.discardedStale')
+        : e?.name === 'SolveStoppedError' ? (e.why === 'limit' ? tp('adv.harmonicLimit', { s: Math.round(e.afterMs / 1000) }) : t('adv.harmonicCancelled'))
+        : e?.name === 'HarmonicNeedsWorkerError' ? t('adv.harmonicNeedsWorker')
         : tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
     }
+    harmAbort = null;
     harmRunning = false;
   }
 
@@ -749,7 +758,8 @@
       offered('harmonic', (s) => {
         harmNodeId = given(s, 'node', harmNodeId); harmDir = given(s, 'direction', harmDir); harmDamping = given(s, 'damping', harmDamping);
         harmFMin = given(s, 'fromHz', harmFMin); harmFMax = given(s, 'toHz', harmFMax);
-      }, handleHarmonic, () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
+        harmNPoints = given(s, 'points', Math.min(harmNPoints, ASKED_HARMONIC_POINTS));
+      }, () => handleHarmonic(ASKED_HARMONIC_LIMIT_MS), () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
       offered('influenceLines', (s) => {
         ilResponse = given(s, 'response', ilResponse); ilElementId = given(s, 'member', ilElementId); ilNodeId = given(s, 'node', ilNodeId); ilPosition = given(s, 'position', ilPosition);
       }, () => {
@@ -895,8 +905,11 @@
           </label>
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
-        {#if harmRunning}<span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>{/if}
+        <button class="adv-run-btn" onclick={() => handleHarmonic()} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
+        {#if harmRunning}
+          <span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>
+          <button class="adv-run-btn" onclick={() => harmAbort?.abort()} data-testid="adv-cancel-harmonic">{t('advanced.cancelBtn')}</button>
+        {/if}
       {#if harmError}<div class="adv-error" data-testid="harmonic-error">{localizeEngineText(harmError)}</div>{/if}
       </div>
       {#each knownIssueResultDisposition(harmResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}

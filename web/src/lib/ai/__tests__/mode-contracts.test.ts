@@ -151,3 +151,71 @@ describe('what the composer sends', () => {
     expect(composed('/ask', 'auto', true)).toEqual({ do: 'send', text: '', intent: 'ask' });
   });
 });
+
+describe('a 2D project drawn in another plane than XY is read, never edited', () => {
+  function portalInXZ(): Record<string, unknown> {
+    uiStore.analysisMode = '2d';
+    uiStore.includeSelfWeight = false;
+    modelStore.clear();
+    historyStore.clear();
+    resultsStore.clear();
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 4), c = modelStore.addNode(6, 0, 4), d = modelStore.addNode(6, 0, 0);
+    for (const [i, j] of [[a, b], [b, c], [d, c]] as const) modelStore.addElement(i, j, 'frame');
+    modelStore.addSupport(a, 'fixed');
+    modelStore.addSupport(d, 'fixed');
+    uiStore.analysisPlane2D = 'xz';
+    return { ...compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>), analysisMode: '2d' };
+  }
+  const NOT_THERE = 'This 2D project is drawn in the XZ plane, and the assistant cannot change it there yet. It can answer about it, or build a new model in its place.';
+  afterEach(() => { uiStore.analysisPlane2D = 'xy'; });
+
+  it('no tool that edits is offered, the ones that build are, and the model is told why', async () => {
+    const current = portalInXZ();
+    const sent = answers([[said('It is a portal frame.')]]);
+    const r = await ask(current, {});
+    expect(sent[0]!.tools).toContain('create_portal_frame');
+    expect(sent[0]!.tools.filter((name) => ['edit_model', 'change_section', 'set_all_beam_loads', 'add_nodal_load', 'add_distributed_load', 'delete_element'].includes(name))).toEqual([]);
+    expect(sent[0]!.said).toContain('drawn in the XZ plane');
+    expect(r).toMatchObject({ snapshot: null, message: 'It is a portal frame.' });
+  });
+
+  it.each([
+    ['a load on its beams', called('set_all_beam_loads', { q: -10 })],
+    ['a nodal load', called('add_nodal_load', { node_id: 2, fx: 5 })],
+    ['another section', called('change_section', { section: 'HEB 300' })],
+    ['an edit written as text', said(SECTION_AS_TEXT)],
+  ] as const)('%s is refused saying the plane, where it used to say "element 1 has zero length"', async (_what, reply) => {
+    const current = portalInXZ();
+    const before = JSON.stringify(modelStore.snapshot());
+    const sent = answers([[reply]]);
+    const failed = await ask(current, {}).catch((e: unknown) => e);
+    expect(failed).toBeInstanceOf(AiToolCallError);
+    expect((failed as Error).message).toBe(NOT_THERE);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.said).toContain(NOT_THERE);
+    expect(JSON.stringify(modelStore.snapshot())).toBe(before);
+  });
+
+  it('Modify says so before anything is sent', async () => {
+    const current = portalInXZ();
+    const sent = answers([[called('change_section', { section: 'HEB 300' })]]);
+    await expect(ask(current, { intent: 'modify' })).rejects.toThrow(NOT_THERE);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('a new structure asked there is built, in XY, and says it replaces the model', async () => {
+    const current = portalInXZ();
+    answers([[called('create_beam', { span: 6, q: -10 })]]);
+    const r = await ask(current, {});
+    expect(r.effect).toBe('replaces');
+    expect((r.snapshot as { drawPlane2D?: string }).drawPlane2D).toBe('xy');
+  });
+
+  it('the same project in XY is edited as always', async () => {
+    const { current } = portal();
+    const sent = answers([[called('change_section', { section: 'HEB 300' })]]);
+    const r = await ask(current, {});
+    expect(sent[0]!.tools).toContain('change_section');
+    expect(r.effect).toBe('edits');
+  });
+});

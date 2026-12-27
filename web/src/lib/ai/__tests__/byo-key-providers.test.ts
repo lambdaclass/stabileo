@@ -113,6 +113,18 @@ describe('key never reaches an error message', () => {
     expect(midStream.kind).toBe('unavailable');
     expect(midStream.message).toContain('overloaded');
   });
+
+  it('an error in the middle of an Anthropic stream keeps its cause, without the key', () => {
+    const key = 'sk-ant-test-0123456789abcdef';
+    const event = { type: 'error', error: { type: 'overloaded_error', message: `Overloaded while streaming for ${key}` } };
+    const failed = mapAnthropicError(new Anthropic.APIError(undefined, event, undefined, new Headers()), key) as AiProviderError;
+    expect(failed.kind).toBe('unavailable');
+    expect(failed.message).toContain('Overloaded while streaming');
+    expect(failed.message).not.toContain(key);
+    expect(failed.message).not.toContain('sk-ant-test-');
+    const withStatus = mapAnthropicError(new Anthropic.APIError(404, { error: { message: 'no such model' } }, 'no such model', new Headers())) as AiProviderError;
+    expect(withStatus.status).toBe(404);
+  });
 });
 
 describe('several tool calls in one answer', () => {

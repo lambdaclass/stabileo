@@ -15,7 +15,8 @@ import { accessToken, renewSession } from '../api/client';
 import { aiService, serviceBaseUrl } from './service.svelte';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
-import { t } from '../i18n';
+import { t, tp } from '../i18n';
+import { PLANE_PROTOCOL } from './capabilities/protocol';
 import { projectAids, type ProjectAids } from './project-aids';
 import type { AppCommandDoc } from './capabilities/app-tool';
 import { withReadableSites } from './capabilities/readable-sites';
@@ -384,6 +385,8 @@ export async function editPlanReading(creds: AiCredentials, digest: string, requ
 const isPlainObjectValue = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
+const OFF_XY_NOTE = 'The model on the canvas is a 2D one drawn in the {plane} plane. You can read it and answer about it, but you have no tool that edits it there: if a change is asked, say so in one sentence; if a new structure is asked, build it, which replaces this one.';
+
 export const TOOL_FIX_RETRY = 'Correct that call and send it again: fix exactly what the app reported and keep everything else as it was.';
 
 export const CUT_OFF_RETRY = 'Your previous answer to this request reached the output limit before it was complete, so none of it was used. Answer again, much shorter: use a generator if one fits; with create_model, write one repeating sector or bay and copy it with repeat, use longer panels and only the members that carry load; keep the interpretation to two sentences.';
@@ -437,8 +440,13 @@ export async function buildModel(
   const said = buildConversation(description, messages, solverDiagnostics, opts.images);
   const mayAskScope = opts.mayAskScope === true && current !== undefined && !intent;
   const note = intent ? MODE_NOTE[intent] : mayAskScope ? SCOPE_NOTE : opts.keepsScope && current !== undefined ? SCOPE_KEPT_NOTE[opts.keepsScope] : '';
-  const conversation = note ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${note}` } : m)) : said;
-  const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined, pro, aids, commands), intent, mayAskScope, opts.detached === true);
+  // The tools write a plane model in XY: one drawn in another plane is read and answered about, or replaced, never edited.
+  const plane = uiStore.analysisPlane2D;
+  const offXY = !isSpaceProtocol(mode) && current !== undefined && plane !== undefined && plane !== PLANE_PROTOCOL ? plane.toUpperCase() : null;
+  if (offXY && intent === 'modify') throw new AiActionError(tp('ai.err.planeNotXY', { plane: offXY }));
+  const notes = [note, offXY ? OFF_XY_NOTE.replace('{plane}', offXY) : ''].filter(Boolean).join('\n\n');
+  const conversation = notes ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${notes}` } : m)) : said;
+  const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined && !offXY, pro, aids, commands), intent, mayAskScope && !offXY, opts.detached === true);
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const request: LlmRequest = {
     system,
@@ -453,7 +461,7 @@ export async function buildModel(
   const offered = new Set(tools.map((tool) => tool.name));
   const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered);
+      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered, offXY);
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -501,7 +509,7 @@ function refuseStartingOver(edited: Record<string, unknown>, before: Record<stri
  * (Ask) the answer is words whatever it carries, and a tool the request left out is refused
  * whether it comes as a call or written as text.
  */
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>): BuildModelResponse {
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>, offXY: string | null = null): BuildModelResponse {
   const meta = metaOf(resp);
   if (offered.size === 0) {
     const said = resp.text.trim();
@@ -514,6 +522,7 @@ function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Recor
   const permit = (tool: string): void => {
     written = tool;
     if (offered.has(tool)) return;
+    if (offXY && toolEffect(tool) === 'edits') throw new AiActionError(tp('ai.err.planeNotXY', { plane: offXY }));
     if (keeping) refuseReplacing(tool);
     if (ofOtherDimension(tool, mode)) throw new AiActionError(t(isSpaceProtocol(mode) ? 'ai.err.planarInSpace' : 'ai.err.spaceInPlane'));
     throw new AiActionError(`${JSON.stringify(tool)} is not one of the tools this request offers; nothing was built`);

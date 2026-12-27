@@ -86,9 +86,11 @@
   import type { BridgeSpec } from '../lib/bridge/spec';
   import type { GeneratedSpec } from '../lib/ai/capabilities/parametric';
   import { generatedAssumptions, generatedWithEdits } from '../lib/ai/assumptions';
-  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, onlySelectionPrompt, reviewPrompt, smallerPrompt, draftTurn, failedCallTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
+  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, onlySelectionPrompt, reviewPrompt, smallerPrompt, draftTurn, failedCallTurn, sentHistory, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
   import { findingLine } from '../lib/ai/feedback';
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
+  import { viewedResults } from '../lib/ai/results-view';
+  import AiReadFrom from './ai/AiReadFrom.svelte';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
   import { AiToolCallError } from '../lib/ai/capabilities/limits';
   import KnowledgeCard from './ai/KnowledgeCard.svelte';
@@ -268,7 +270,7 @@
     chat.history = [
       ...chat.history,
       { role: 'user', content: sent, ...(images.length ? { images } : {}) },
-      { role: 'assistant', content: call ? draftTurn(resp.message || '', call) : resp.message || resp.rawAiResponse || '' },
+      { role: 'assistant', content: call ? draftTurn(resp.message || '', call, [], resp.changeSummary ?? '') : resp.message || resp.rawAiResponse || '' },
     ];
   }
 
@@ -471,13 +473,12 @@
     box.addEventListener('scroll', readPlace, { passive: true });
     box.addEventListener('wheel', heldByHand, { passive: true });
     box.addEventListener('touchmove', heldByHand, { passive: true });
-    const panel = box.parentElement;
-    panel?.addEventListener('keydown', stopOnEscape);
+    window.addEventListener('keydown', stopOnEscape);
     return () => {
       box.removeEventListener('scroll', readPlace);
       box.removeEventListener('wheel', heldByHand);
       box.removeEventListener('touchmove', heldByHand);
-      panel?.removeEventListener('keydown', stopOnEscape);
+      window.removeEventListener('keydown', stopOnEscape);
     };
   });
   function toEnd() {
@@ -591,6 +592,9 @@
       const selection = withModel && !opts.on ? selectionContext() : null;
       const asked = selection ? { elements: [...uiStore.selectedElements].filter((id) => modelStore.elements.has(id)), nodes: [...uiStore.selectedNodes].filter((id) => modelStore.nodes.has(id)) } : null;
       const digest = withModel && now.hasResults && !opts.on && !opts.checks?.length ? modelDigest(null) : '';
+      const mine = digest && !opts.appTurn ? chat.messages.findLast((m) => m.role === 'user') : undefined;
+      const read = mine ? viewedResults() : null;
+      if (mine && read) mine.read = read;
       const base = opts.on?.snapshot ?? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>);
       const ctx = withModel ? { ...(opts.on?.context ?? buildModelContext(modelStore)), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
       const currentSnap = withModel ? compactSnapshotForAi(base) : undefined;
@@ -606,7 +610,11 @@
         : opts.smaller ? smallerPrompt(said, opts.checks)
         : reviewPrompt(said, opts.checks, opts.digest, asGenerated);
       const open = !intent && !correcting && !fixing && !opts.prompt && !opts.appTurn;
-      const history = historyToSend(chat.history);
+      const { messages: history, cut } = sentHistory(chat.history);
+      if (cut > 0 && !chat.cutTold) {
+        chat.cutTold = true;
+        chat.messages.push({ role: 'system', tone: 'info', text: tp('ai.history.cut', { n: cut }) });
+      }
       const { epoch } = chat.mark, on = modelKey(chat), print = designFingerprint();
       streamEpoch = epoch;
       const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, opts.solver ? $state.snapshot(chat.lastSolverDiagnostics) : undefined, ac.signal, {
@@ -1209,6 +1217,9 @@
   /** Escape while something of the panel runs stops that and nothing else. */
   function stopOnEscape(e: KeyboardEvent) {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
+    // Sending leaves the focus on the page: Escape there still stops it. In another field or dialog it is theirs.
+    const at = document.activeElement;
+    if (at && at !== document.body && !chatContainer?.parentElement?.contains(at)) return;
     if (chat.buildLoading) handleAbortBuild();
     else if (chat.runNow || chat.reviewing) flow.cancel();
     else return;
@@ -1279,7 +1290,7 @@
       data-testid="ai-build"
     >
       <!-- Chat messages -->
-      <div class="chat-messages" bind:this={chatContainer}>
+      <div class="chat-messages" bind:this={chatContainer} role="log" aria-live="polite" aria-relevant="additions" data-testid="ai-chat-log">
         {#if chat.messages.length === 0}
           <div class="chat-empty">
             <span class="chat-empty-mark" aria-hidden="true">△</span>
@@ -1336,6 +1347,9 @@
             {/if}
             {#if msg.aiReview !== undefined}
               <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.busy} onRerun={() => void flow.readWithAi(msg)} />
+            {/if}
+            {#if msg.read}
+              <AiReadFrom read={msg.read} />
             {/if}
             {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
               <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />

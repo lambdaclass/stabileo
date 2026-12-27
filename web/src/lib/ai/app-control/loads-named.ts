@@ -1,7 +1,8 @@
 import { tp } from '../../i18n';
 import { modelStore } from '../../store';
+import { fold } from '../capabilities/changes/snap';
 
-const same = (asked: string) => (x: { id: number; name: string }): boolean => x.name.toLowerCase() === asked.toLowerCase() || String(x.id) === asked;
+const same = (asked: string) => (x: { id: number; name: string }): boolean => fold(x.name) === fold(asked) || String(x.id) === asked;
 
 export const comboNamed = (asked: string) => modelStore.combinations.find(same(asked));
 /** By its name, its id or, as edit_model takes it, its type: D, L, W… */

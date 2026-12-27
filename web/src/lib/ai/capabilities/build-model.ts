@@ -30,7 +30,7 @@ import { sectionToJson } from './builder';
 import { concreteSectionNamed } from '../../data/common-concrete-sections';
 import { materialFields } from './changes/define-material';
 import { fitMaterials, projectSteel, Refs } from './changes/refs';
-import { t, tp } from '../../i18n';
+import { i18n, t, tp } from '../../i18n';
 import { supportTypeShown } from '../../axes/user-names';
 import type { LlmImage } from '../providers/types';
 import { floorPlanGuidance } from '../prompts';
@@ -407,8 +407,10 @@ function runAction(action: BuildAction, current: Record<string, unknown> | undef
 
 const capitalize = (s: string): string => (s.length === 0 ? s : s[0].toUpperCase() + s.slice(1));
 const applied = (v?: number): v is number => v !== undefined && v !== 0;
+/** A number of a summary, with the decimal mark of the language it is read in. */
+const shown = (v: number): string => v.toLocaleString(i18n.locale, { maximumFractionDigits: 4, useGrouping: false });
 const withLoad = (text: string, q?: number, p?: number): string =>
-  [text, ...(applied(q) ? [`q = ${q} kN/m`] : []), ...(applied(p) ? [`P = ${p} kN`] : [])].join(', ');
+  [text, ...(applied(q) ? [`q = ${shown(q)} kN/m`] : []), ...(applied(p) ? [`P = ${shown(p)} kN`] : [])].join(', ');
 
 function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['params']): string {
   const section = p.section;
@@ -420,27 +422,27 @@ function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['p
 
 export function actionSummary(a: BuildAction): string {
   switch (a.action) {
-    case 'create_beam': return withLoad(tp('ai.sum.beam', { span: a.params.span }), a.params.q, a.params.p_tip);
-    case 'create_cantilever': return withLoad(tp('ai.sum.cantilever', { length: a.params.length }), a.params.q, a.params.p_tip);
-    case 'create_continuous_beam': return withLoad(tp('ai.sum.continuousBeam', { spans: a.params.spans.join(' + ') }), a.params.q);
-    case 'create_portal_frame': return tp('ai.sum.portal', { width: a.params.width, height: a.params.height });
-    case 'create_truss': return tp('ai.sum.truss', { pattern: capitalize(a.params.pattern ?? 'pratt'), span: a.params.span, height: a.params.height });
+    case 'create_beam': return withLoad(tp('ai.sum.beam', { span: shown(a.params.span) }), a.params.q, a.params.p_tip);
+    case 'create_cantilever': return withLoad(tp('ai.sum.cantilever', { length: shown(a.params.length) }), a.params.q, a.params.p_tip);
+    case 'create_continuous_beam': return withLoad(tp('ai.sum.continuousBeam', { spans: a.params.spans.map(shown).join(' + ') }), a.params.q);
+    case 'create_portal_frame': return tp('ai.sum.portal', { width: shown(a.params.width), height: shown(a.params.height) });
+    case 'create_truss': return tp('ai.sum.truss', { pattern: capitalize(a.params.pattern ?? 'pratt'), span: shown(a.params.span), height: shown(a.params.height) });
     case 'create_multi_story_frame': {
       const p = a.params;
-      return tp('ai.sum.multiStory', { floors: p.n_floors, bays: p.n_bays, width: p.bay_width, height: p.floor_height });
+      return tp('ai.sum.multiStory', { floors: p.n_floors, bays: p.n_bays, width: shown(p.bay_width), height: shown(p.floor_height) });
     }
     case 'create_multi_story_frame_3d': {
       const p = a.params;
-      return tp('ai.sum.multiStory3d', { floors: p.n_floors, bx: p.n_bays_x, by: p.n_bays_z, width: p.bay_width, height: p.floor_height });
+      return tp('ai.sum.multiStory3d', { floors: p.n_floors, bx: p.n_bays_x, by: p.n_bays_z, width: shown(p.bay_width), height: shown(p.floor_height) });
     }
-    case 'create_portal_frame_3d': return tp('ai.sum.portal3d', { width: a.params.width, depth: a.params.depth, height: a.params.height });
-    case 'add_bay': return `${tp(a.params.side?.trim().toLowerCase() === 'left' ? 'ai.sum.addBayLeft' : 'ai.sum.addBayRight', { width: a.params.width })}. ${t('ai.sum.newMembersUnloaded')}`;
-    case 'add_story': return `${tp('ai.sum.addStory', { height: a.params.height })}. ${t('ai.sum.newMembersUnloaded')}`;
+    case 'create_portal_frame_3d': return tp('ai.sum.portal3d', { width: shown(a.params.width), depth: shown(a.params.depth), height: shown(a.params.height) });
+    case 'add_bay': return `${tp(a.params.side?.trim().toLowerCase() === 'left' ? 'ai.sum.addBayLeft' : 'ai.sum.addBayRight', { width: shown(a.params.width) })}. ${t('ai.sum.newMembersUnloaded')}`;
+    case 'add_story': return `${tp('ai.sum.addStory', { height: shown(a.params.height) })}. ${t('ai.sum.newMembersUnloaded')}`;
     case 'change_section': return sectionSummary(a.params);
     case 'set_all_supports': return tp('ai.sum.supports', { type: supportTypeShown(String(a.params.support_type), false) });
-    case 'set_all_beam_loads': return tp('ai.sum.beamLoads', { q: a.params.q });
+    case 'set_all_beam_loads': return tp('ai.sum.beamLoads', { q: shown(a.params.q) });
     case 'add_lateral_loads': return `${tp('ai.sum.lateral', { h: twoD.x(a.params.h) })} (${twoD.horizontal})`;
-    case 'add_distributed_load': return tp('ai.sum.distLoad', { q: a.params.q, id: a.params.element_id });
+    case 'add_distributed_load': return tp('ai.sum.distLoad', { q: shown(a.params.q), id: a.params.element_id });
     case 'add_nodal_load': return tp('ai.sum.nodalLoad', { id: a.params.node_id });
     case 'delete_element': return tp('ai.sum.deleteElement', { id: a.params.element_id });
     case 'delete_load': return tp('ai.sum.deleteLoad', { id: a.params.load_id });

@@ -1,6 +1,6 @@
 import { supportDofs3D } from '../../../engine/support-dofs-3d';
 import type { Support } from '../../../store/model.svelte';
-import { AiActionError } from '../limits';
+import { AiActionError, promptLine } from '../limits';
 import { asU64, type Json } from '../snapshot-json';
 
 export type Data = Record<string, unknown>;
@@ -53,7 +53,8 @@ export const nextRow = (snap: Json, key: 'loadCases' | 'combinations' | 'soils',
 export const nextShell = (snap: Json): number => after(snap, 'shells', shellIds(snap));
 export const nextLoad = (snap: Json): number => after(snap, 'loads', loadIds(snap));
 
-export const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase().replace(/\s+/g, ' ');
+/** A name as it is compared: as the model is shown it (`promptLine`), without case or accents. */
+export const fold = (s: string): string => promptLine(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 
 const alike = (a: unknown, b: unknown) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b)));
 export const SECTION_IS = ['a', 'iy', 'iz', 'rotation'] as const;

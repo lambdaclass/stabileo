@@ -353,10 +353,36 @@ export async function pdelta3DInWorker(input: any, maxIter: number, tol: number)
   return runJob('pdelta3d', input, undefined, { maxIter, tol });
 }
 
-/** @throws PoolUnavailableError when Workers are unavailable. */
-export async function harmonic3DInWorker(json: string): Promise<any> {
+/** A solve stopped before it ended, by the person or by its time limit. */
+export class SolveStoppedError extends Error {
+  constructor(readonly why: 'cancelled' | 'limit', readonly afterMs: number) {
+    super(why === 'limit' ? `stopped after ${Math.round(afterMs / 1000)} s without finishing` : 'cancelled');
+    this.name = 'SolveStoppedError';
+  }
+}
+
+export interface SolveStop { signal?: AbortSignal; limitMs?: number }
+
+/**
+ * @throws PoolUnavailableError when Workers are unavailable.
+ * @throws SolveStoppedError when `stop` ends it: its worker is ended with it, which is what frees
+ * the processor, and the pool goes on with one worker fewer until it is built again.
+ */
+export async function harmonic3DInWorker(json: string, stop: SolveStop = {}): Promise<any> {
   await ensurePool();
-  return runJob('harmonic3d', json);
+  if (stop.signal?.aborted) throw new SolveStoppedError('cancelled', 0);
+  const pw = defaultWorker();
+  const started = Date.now();
+  const end = (why: 'cancelled' | 'limit') => retireWorker(pw, new SolveStoppedError(why, Date.now() - started));
+  const onAbort = () => end('cancelled');
+  stop.signal?.addEventListener('abort', onAbort, { once: true });
+  const timer = stop.limitMs === undefined ? undefined : setTimeout(() => end('limit'), stop.limitMs);
+  try {
+    return await runJob('harmonic3d', json, pw);
+  } finally {
+    clearTimeout(timer);
+    stop.signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 /**

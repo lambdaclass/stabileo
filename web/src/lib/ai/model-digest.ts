@@ -4,6 +4,7 @@ import { buildingIssues, type BuildingIssue } from '../model/building/review';
 import { callsForChange, type SeniorReview } from '../review/senior-review';
 import { tp } from '../i18n';
 import { resultsDigest, type DigestInput, type Pointed } from './feedback';
+import { verticalByCase, viewedLine, viewedResults } from './results-view';
 
 /** The building's incidences that call for a change, worded as the Building panel lists them. */
 export function issueLines(issues: readonly BuildingIssue[]): Pointed[] {
@@ -22,6 +23,11 @@ function buildingIssuesSafe(): BuildingIssue[] {
 export function modelDigest(review?: SeniorReview | null, withFailing = true): string {
   const r3 = resultsStore.results3D, r2 = resultsStore.results;
   const input: DigestInput = {};
+  const viewed = viewedResults();
+  if (viewed) {
+    input.view = viewedLine(viewed);
+    if (viewed.kind === 'sum') input.byCase = verticalByCase();
+  }
   if (r3) {
     input.displacements = r3.displacements;
     input.reactions = r3.reactions;

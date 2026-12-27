@@ -8,6 +8,7 @@ import type { AskSpec } from './capabilities/ask';
 import type { KnowledgeBrief, KnowledgeChoice } from './knowledge/brief';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
+import type { ViewedResults } from './results-view';
 import type { ModelSnapshot } from '../store/history.svelte';
 import { pendingDrafts } from '../store/pending-draft';
 import type { SeniorReview } from '../review/senior-review';
@@ -69,6 +70,8 @@ export interface ChatMessage {
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;
+  /** Which results the AI was given with this message or read for its review: the case, combination, envelope or sum, and the model's revision. */
+  read?: ViewedResults;
   /** The service still holds a request of the account's: offered to be let go. */
   release?: 'offered' | 'running' | 'done';
   /** The two ways to take a change of the model, and the one the person chose. */
@@ -124,6 +127,8 @@ export class AiChatSession {
   staleAsk = $state(false);
   /** The way changes are taken in this conversation, once the person chose it. */
   scope = $state<Scope | null>(null);
+  /** The person was told that the first messages of this conversation are no longer sent. */
+  cutTold = false;
   /** The correction of a review in course; none once the person asks for something else, cancels it or gives its draft up. */
   repair: Repair | null = null;
   /** Where the app's own work on the model is: a review, the steel sheet. */
