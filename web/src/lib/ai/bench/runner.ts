@@ -7,7 +7,6 @@ import { runGlobalSolve } from '../../engine/live-calc';
 import { kinematicReportOfModel } from '../../engine/kinematic-model';
 import { seniorReviewWithSheet } from '../../review/senior-review';
 import { outcomeFromToolCall, type ToolOutcome } from '../capabilities/build-model';
-import { PLANE_PROTOCOL } from '../capabilities/protocol';
 import { compactSnapshotForAi, normalizeSnapshotReleases } from '../build-model';
 import { placeGenerated } from '../generated-place';
 import { draftBuilding, type BuildingPlaced } from '../../pro/ai-building/draft';
@@ -119,8 +118,6 @@ function measured(m: BenchModel, solved: boolean): PhysicsMeasured {
 /** Places a recorded answer through the app's own path, solves and reviews it, and scores it; no LLM is called. */
 export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = {}): Promise<RunResult> {
   uiStore.analysisMode = run.mode;
-  // The tools write a plane model in their own plane, whatever plane the project before it was drawn in.
-  if (!is3DWorkspace(run.mode)) uiStore.analysisPlane2D = PLANE_PROTOCOL;
   modelStore.clear();
   historyStore.clear();
   resultsStore.clear();
