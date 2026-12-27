@@ -118,7 +118,7 @@ test('the plane and space exercises show the results of their tables @slow', asy
 
 async function solvePro(page: Page) {
   await page.getByTestId('pr-solve-go').click();
-  await page.waitForFunction(() => (window as unknown as Hooks).__stabileo.hasAnalysisResults(), null, { timeout: 90_000 });
+  await page.waitForFunction(() => (window as unknown as Hooks).__stabileo.hasAnalysisResults(), null, { timeout: 90_000 }); // slow-ok: live solve
   await page.getByTestId('pr-stage-analyse').click();
 }
 
@@ -133,7 +133,7 @@ test('the shed fails and is corrected as its page says @slow', async ({ page }) 
   await expect(rafters.filter({ hasText: EXPECTED.shed.rafter }).first()).toBeVisible();
   await page.getByTestId('steel-fix-failing').click();
   const fixed = page.locator('tr').filter({ hasText: 'IPE 330' });
-  await expect(fixed).toHaveCount(12, { timeout: 90_000 });
+  await expect(fixed).toHaveCount(12, { timeout: 90_000 }); // slow-ok: live solve
   await expect(fixed.filter({ hasText: EXPECTED.shed.rafterFixed }).first()).toBeVisible();
 });
 
@@ -143,7 +143,7 @@ test('the building is reinforced as its page says @slow', async ({ page }) => {
   await solvePro(page);
   await page.getByTestId('pr-cmd-rcSheets').click();
   await page.getByTestId('rc-design').click();
-  await page.getByTestId('rc-open-beam').waitFor({ timeout: 90_000 });
+  await page.getByTestId('rc-open-beam').waitFor({ timeout: 90_000 }); // slow-ok: live solve
   const rc = page.getByTestId('rc-sheets-panel');
   for (const count of ['21 members · 0 failing', '18 members · 0 failing', '6 members · 0 failing']) await expect(rc).toContainText(count);
   await page.getByTestId('rc-open-beam').click();
