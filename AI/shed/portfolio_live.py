@@ -18,7 +18,7 @@ from strategy_portfolio import (
 from tubes import OPEN_CHECKS, TUBES
 
 
-def plan(b, seed=11, weights=REF / "selector.npz"):
+def check_brief(b):
     validate(b, 3, None)
     n = b["panels"]
     if (
@@ -43,7 +43,11 @@ def plan(b, seed=11, weights=REF / "selector.npz"):
     }
     if b["width"]:
         ranges.update(width=(4, 6), wind=(0.04, 0.10))
-    outside = [key for key, (low, high) in ranges.items() if not low <= b[key] <= high]
+    return [key for key, (low, high) in ranges.items() if not low <= b[key] <= high]
+
+
+def plan(b, seed=11, weights=REF / "selector.npz"):
+    outside = check_brief(b)
     data = prepare(b)
     with np.load(weights, allow_pickle=False) as model:
         method, scores = choose(model, features(b, data))
