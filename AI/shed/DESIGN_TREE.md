@@ -35,7 +35,7 @@ The [follow-up](design_prune.py) masks a branch when every remaining
 completion is at least as heavy as an already verified passing candidate.
 It stops when no lighter candidate is left. A failed check never supplies
 a bound. The cap remains 12. This reuses every trained weight and every
-held-out case, so the gains need a fresh confirmation.
+held-out case. A [fresh confirmation](MILESTONE7.md) now tests the same bound on new roofs.
 
 | Search with pruning | Familiar minimum | Shifted minimum | Shifted checks used | Shifted minima proved by search |
 |---|---:|---:|---:|---:|

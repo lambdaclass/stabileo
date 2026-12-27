@@ -21,6 +21,7 @@ OUT = HERE.parent / "reference/m7"
 
 
 def run(root, workers):
+    root.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     tasks = [(s, START + i - 30000) for s in SPLITS for i in range(COUNT)]
     with ProcessPoolExecutor(max_workers=workers) as pool:

@@ -1,5 +1,7 @@
 # Structural design experiments
 
+**Can search invent lighter webs and choose its own strategy?** [Milestone 7](shed/MILESTONE7.md) tests pruning on fresh roofs, evolves asymmetric trusses and evaluates a learned selector on wider 3D roofs.
+
 **Can a learned tree beat physics feedback?** [Compare six search strategies](shed/DESIGN_TREE.md) on 135 tube and layout choices per roof, including a shared-budget portfolio and a live search with mass pruning.
 
 **How well do three checks transfer to unfamiliar trusses?** The [matched transfer study](shed/TRANSFER_STUDY.md) varies panel counts, webs, bearings and loads. Run its adaptive beam search on a new brief without training.

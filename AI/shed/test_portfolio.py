@@ -11,9 +11,17 @@ import numpy as np
 from design_experiment import generate, spec
 from open_truss import Genome, assemble, solve
 from portfolio_live import plan
-from portfolio_study import COHORTS, problem
+from portfolio_study import COHORTS, load, problem, report, validate
 from pruning_confirm import COUNT, START, metrics, summarize
-from strategy_portfolio import METHODS, REF, features, prepare, quality, run_policy
+from strategy_portfolio import (
+    METHODS,
+    REF,
+    features,
+    prepare,
+    quality,
+    run_policy,
+    selected,
+)
 from transfer_data import brief
 
 
@@ -24,6 +32,32 @@ def development(spatial=False):
 
 
 class PortfolioTests(unittest.TestCase):
+    def test_saved_portfolio(self):
+        data = load(REF)
+        validate(data, REF)
+        summary = {d: report(data["train" + d], data["test" + d]) for d in ("2", "3")}
+        self.assertEqual(summary, json.loads((REF / "portfolio.json").read_text()))
+        data["test3"][0]["choice"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "Invalid decision"):
+            validate(data, REF)
+
+    def test_spatial_example(self):
+        row = load(REF)["test3"][50]
+        b = json.loads((REF / "example.json").read_text())
+        self.assertEqual(b, row["brief"])
+        live = plan(b, seed=750050)
+        self.assertEqual(live["method"], row["choice"])
+        self.assertAlmostEqual(
+            selected(live["result"])["kg"],
+            selected(row["results"][row["choice"]])["kg"],
+        )
+        evolved = selected(run_policy(b, prepare(b), "evolution", 750050))
+        self.assertIn("H", evolved["design"]["web"])
+        self.assertAlmostEqual(
+            evolved["kg"], selected(row["results"]["evolution"])["kg"]
+        )
+        self.assertLess(evolved["kg"], min(kg for kg, _, ok in row["catalogue"] if ok))
+
     def test_cohorts(self):
         spans = {brief(START + i, "0000")["span"] for i in range(COUNT)}
         for split, (_, n) in COHORTS.items():
