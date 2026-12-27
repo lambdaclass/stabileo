@@ -1,0 +1,59 @@
+{
+  "id": "planar-nodal-load-off-drawing-plane",
+  "date": "2026-12-27",
+  "prs": [
+    3089
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "plane2D",
+      "planarNodalLoadOffDrawingPlane"
+    ]
+  },
+  "quantities": [
+    "*",
+    "solve.ok",
+    "errorCodes"
+  ],
+  "title": {
+    "en": "Planar nodal loads outside the drawing plane",
+    "es": "Cargas nodales planas fuera del plano de dibujo",
+    "pt": "Cargas nodais planas fora do plano de desenho",
+    "de": "Ebene Knotenlasten außerhalb der Zeichenebene",
+    "fr": "Charges nodales planes hors du plan de dessin",
+    "hu": "Síkbeli csomóponti terhek a rajzsíkon kívül",
+    "tr": "Çizim düzlemi dışındaki düzlemsel düğüm yükleri",
+    "it": "Carichi nodali piani fuori dal piano di disegno",
+    "nl": "Vlakke knooplasten buiten het tekenvlak",
+    "zh": "绘图平面之外的平面节点荷载",
+    "ru": "Плоские узловые нагрузки вне плоскости чертежа",
+    "id": "Beban titik planar di luar bidang gambar",
+    "ja": "作図平面外の平面節点荷重",
+    "vi": "Tải trọng nút phẳng nằm ngoài mặt phẳng vẽ",
+    "ko": "도면 평면 밖의 평면 절점 하중",
+    "pl": "Płaskie obciążenia węzłowe poza płaszczyzną rysowania"
+  },
+  "explanation": {
+    "en": "A Basic 2D project drawn in the XZ or YZ plane no longer solves when a planar nodal load has a force or a moment outside that plane. Before, the analysis ran without that part and showed results. The analysis now stops and names the load. Choose the XY plane if the model was drawn in it, or enter the load from the 3D workspace, and solve again. Check any result saved from such a project.",
+    "es": "Un proyecto 2D de Básico dibujado en el plano XZ o YZ ya no se calcula cuando una carga nodal plana tiene una fuerza o un momento fuera de ese plano. Antes el análisis corría sin esa parte y mostraba resultados. Ahora se detiene y nombra la carga. Elegí el plano XY si el modelo se dibujó ahí, o ingresá la carga desde el espacio de trabajo 3D, y volvé a calcular. Revisá los resultados guardados de un proyecto así.",
+    "pt": "Um projeto 2D do Básico desenhado no plano XZ ou YZ deixa de ser calculado quando uma carga nodal plana tem uma força ou um momento fora desse plano. Antes, a análise era executada sem essa parte e mostrava resultados. Agora ela para e identifica a carga. Escolha o plano XY se o modelo foi desenhado nele, ou insira a carga pelo espaço de trabalho 3D, e recalcule. Verifique os resultados salvos de um projeto assim.",
+    "de": "Ein 2D-Projekt in Basic, das in der XZ- oder YZ-Ebene gezeichnet ist, wird nicht mehr berechnet, wenn eine ebene Knotenlast eine Kraft oder ein Moment außerhalb dieser Ebene hat. Bisher lief die Berechnung ohne diesen Anteil und zeigte Ergebnisse an. Jetzt bricht sie ab und nennt die Last. Wählen Sie die XY-Ebene, wenn das Modell darin gezeichnet wurde, oder geben Sie die Last im 3D-Arbeitsbereich ein, und berechnen Sie erneut. Prüfen Sie gespeicherte Ergebnisse eines solchen Projekts.",
+    "fr": "Un projet 2D de Basic dessiné dans le plan XZ ou YZ n’est plus calculé lorsqu’une charge nodale plane comporte une force ou un moment hors de ce plan. Auparavant, le calcul s’exécutait sans cette partie et affichait des résultats. Il s’arrête désormais et désigne la charge. Choisissez le plan XY si le modèle y a été dessiné, ou saisissez la charge depuis l’espace de travail 3D, puis recalculez. Vérifiez les résultats enregistrés d’un tel projet.",
+    "hu": "A Basic XZ vagy YZ síkban rajzolt 2D projektje már nem számítható, ha egy síkbeli csomóponti teher ereje vagy nyomatéka e síkon kívül hat. Korábban a számítás e rész nélkül futott le, és eredményeket mutatott. Most megáll, és megnevezi a terhet. Válassza az XY síkot, ha a modell abban készült, vagy adja meg a terhet a 3D munkaterületen, majd számítsa újra. Ellenőrizze az ilyen projekt mentett eredményeit.",
+    "tr": "XZ veya YZ düzleminde çizilmiş bir Basic 2B projesi, düzlemsel bir düğüm yükünün bu düzlemin dışında bir kuvveti veya momenti olduğunda artık çözülmez. Önceden analiz bu kısım olmadan çalışıyor ve sonuç gösteriyordu. Artık duruyor ve yükü belirtiyor. Model XY düzleminde çizildiyse XY düzlemini seçin veya yükü 3B çalışma alanından girin ve yeniden hesaplayın. Böyle bir projeden kaydedilmiş sonuçları kontrol edin.",
+    "it": "Un progetto 2D di Basic disegnato nel piano XZ o YZ non viene più calcolato quando un carico nodale piano ha una forza o un momento fuori da quel piano. Prima l’analisi veniva eseguita senza quella parte e mostrava risultati. Ora si ferma e indica il carico. Scegli il piano XY se il modello è stato disegnato lì, oppure inserisci il carico dall’area di lavoro 3D, e ricalcola. Verifica i risultati salvati di un progetto di questo tipo.",
+    "nl": "Een 2D-project in Basic dat in het XZ- of YZ-vlak is getekend, wordt niet meer berekend wanneer een vlakke knooplast een kracht of een moment buiten dat vlak heeft. Voorheen liep de berekening zonder dat deel en toonde ze resultaten. Nu stopt ze en noemt ze de last. Kies het XY-vlak als het model daarin is getekend, of voer de last in vanuit de 3D-werkruimte, en bereken opnieuw. Controleer opgeslagen resultaten van zo’n project.",
+    "zh": "在 XZ 或 YZ 平面内绘制的基础版二维项目，如果某个平面节点荷载带有该平面之外的力或力矩，将不再求解。此前分析会忽略这一部分并显示结果。现在分析会停止并指出该荷载。如果模型是在 XY 平面内绘制的，请选择 XY 平面；否则请在三维工作区中输入该荷载，然后重新计算。请检查此类项目已保存的结果。",
+    "ru": "Плоский проект Basic, построенный в плоскости XZ или YZ, больше не рассчитывается, если у плоской узловой нагрузки есть сила или момент вне этой плоскости. Раньше расчёт выполнялся без этой части и показывал результаты. Теперь он останавливается и называет нагрузку. Выберите плоскость XY, если модель построена в ней, или задайте нагрузку в рабочей среде 3D и выполните расчёт заново. Проверьте сохранённые результаты такого проекта.",
+    "id": "Proyek 2D Basic yang digambar pada bidang XZ atau YZ tidak lagi dihitung bila sebuah beban titik planar memiliki gaya atau momen di luar bidang itu. Sebelumnya analisis berjalan tanpa bagian itu dan menampilkan hasil. Kini analisis berhenti dan menyebutkan bebannya. Pilih bidang XY jika model digambar di sana, atau masukkan beban dari ruang kerja 3D, lalu hitung ulang. Periksa hasil yang tersimpan dari proyek semacam itu.",
+    "ja": "XZ または YZ 平面で作図した Basic の 2D プロジェクトは、平面節点荷重にその平面外の力またはモーメントがある場合、解析されなくなりました。以前はその成分を除いて解析が実行され、結果が表示されていました。現在は解析を中止し、該当する荷重を示します。モデルを XY 平面で作図した場合は XY 平面を選択するか、荷重を 3D ワークスペースで入力して、再計算してください。このようなプロジェクトの保存済み結果を確認してください。",
+    "vi": "Dự án 2D của Basic được vẽ trong mặt phẳng XZ hoặc YZ sẽ không còn được tính khi một tải trọng nút phẳng có lực hoặc mô men nằm ngoài mặt phẳng đó. Trước đây phép phân tích chạy mà không có phần đó và vẫn hiển thị kết quả. Giờ đây phép phân tích dừng lại và nêu tên tải trọng. Hãy chọn mặt phẳng XY nếu mô hình được vẽ trong đó, hoặc nhập tải trọng từ không gian làm việc 3D, rồi tính lại. Hãy kiểm tra các kết quả đã lưu của dự án như vậy.",
+    "ko": "XZ 또는 YZ 평면에 그린 Basic 2D 프로젝트는 평면 절점 하중에 해당 평면 밖의 힘이나 모멘트가 있으면 더 이상 해석되지 않습니다. 이전에는 그 성분을 제외한 채 해석이 실행되어 결과가 표시되었습니다. 이제는 해석을 멈추고 해당 하중을 알려 줍니다. 모델을 XY 평면에 그렸다면 XY 평면을 선택하거나, 하중을 3D 작업 공간에서 입력한 뒤 다시 계산하세요. 이러한 프로젝트에서 저장한 결과를 확인하세요.",
+    "pl": "Projekt 2D w Basic narysowany w płaszczyźnie XZ lub YZ nie jest już obliczany, gdy płaskie obciążenie węzłowe ma siłę lub moment poza tą płaszczyzną. Wcześniej analiza przebiegała bez tej części i pokazywała wyniki. Teraz zatrzymuje się i wskazuje obciążenie. Wybierz płaszczyznę XY, jeśli model narysowano w niej, albo wprowadź obciążenie w obszarze roboczym 3D i oblicz ponownie. Sprawdź zapisane wyniki takiego projektu."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-planar-nodal-load-off-drawing-plane.md",
+    "heading": "Planar nodal loads outside the drawing plane"
+  }
+}
