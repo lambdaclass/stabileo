@@ -63,7 +63,9 @@ test.describe('The conversation with the AI', () => {
     await page.getByTestId('ai-open').click();
     await page.getByTestId('ai-menu').click();
     await page.getByTestId('ai-chats').click();
-    await page.getByTestId('ai-chat-resume').filter({ hasText: QUESTION }).click();
+    await expect(page.getByTestId('ai-chat-resume'), 'the page came back with a new project: the conversation is not this one\'s').toHaveCount(0);
+    await page.getByTestId('ai-chat-other').filter({ hasText: QUESTION }).click();
+    await page.getByTestId('ai-chat-resume-here').click();
     await expect(said(ANSWER)).toBeVisible();
     await expect(chat.getByTestId('ai-status').last()).toBeVisible();
 

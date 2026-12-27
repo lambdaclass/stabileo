@@ -11631,6 +11631,7 @@ const hu: Translations = {
   "ai.foot.onlySelection": "Csak a kijelölést",
   "ai.flow.applyBeyond": "Alkalmazás a kijelölésen túl is",
   "ai.draft.handChangesGone": "A vázlat kézzel végzett módosításokat tartalmazott, ezek vele együtt elvesztek. A Visszavonás visszahozza őket.",
+  "ai.draft.leftWithAccount": "A várakozó vázlat a fiókváltáskor elvetésre került.",
   "ai.draft.notSaved": "Az MI vázlata nincs benne a mentett fájlban: a megőrzéséhez előbb alkalmazza.",
   "ai.menu.more": "További lehetőségek",
   "ai.menu.new": "Új beszélgetés",

@@ -12032,6 +12032,7 @@ const ko: Translations = {
   'ai.foot.onlySelection': "선택한 부분만",
   'ai.flow.applyBeyond': "선택 범위 밖에도 적용",
   'ai.draft.handChangesGone': "초안에 직접 수정한 내용이 있었고 초안과 함께 버려졌습니다. 실행 취소로 되돌릴 수 있습니다.",
+  'ai.draft.leftWithAccount': "계정이 바뀌어 대기 중이던 초안을 버렸습니다.",
   'ai.draft.notSaved': "AI 초안은 저장되는 파일에 포함되지 않습니다. 유지하려면 먼저 적용하세요.",
   'ai.menu.more': "옵션 더 보기",
   'ai.menu.new': "새 대화",

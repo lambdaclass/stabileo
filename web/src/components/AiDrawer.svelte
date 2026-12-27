@@ -30,6 +30,7 @@
   import { planFileKind } from '../lib/plan-reading/file-kind';
   import { draftBuilding } from '../lib/pro/ai-building/draft';
   import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
+  import { requestAutosave } from '../lib/store/autosave-service';
   import AiComposer from './ai/AiComposer.svelte';
   import AiPanelHeader from './ai/AiPanelHeader.svelte';
   import AiReviewCard from './ai/AiReviewCard.svelte';
@@ -119,7 +120,10 @@
   });
   const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' } as const;
 
-  $effect(() => { aiTabs.followAccount(authStore.account?.id ?? null); });
+  $effect(() => {
+    const owner = authStore.account?.id ?? null;
+    untrack(() => { aiTabs.followAccount(owner); dropLeftDraft(); });
+  });
   const chat = aiTabs.current();
   const tray = chat.tray;
   const comparedModels = chat.comparedModels;
@@ -582,6 +586,7 @@
     const ac = new AbortController();
     chat.abortController = ac;
     let sent = '', next: string | null = null, landed = false;
+    const talk = chat.id;
 
     try {
       const mode = now.is3DMode ? '3d' : '2d';
@@ -620,7 +625,7 @@
         images, pro: now.inPro, onProgress: onStreamProgress, ...(opts.on ? {} : { commands: commandDocs() }), ...(intent ? { intent } : {}),
         ...(open && chat.scope === null ? { mayAskScope: true } : {}), ...(open && chat.scope && chat.scope !== 'rebuild' ? { keepsScope: chat.scope } : {}), ...(opts.on ? { detached: true } : {}),
       }));
-      if (!resp) return;
+      if (!resp || chat.id !== talk) return;
 
       chat.messages = chat.messages.filter(m => !m.isBuilding);
       if (projectChanged(epoch)) return;
@@ -739,6 +744,7 @@
       scrollChatToBottom();
     } catch (e: any) {
       chat.messages = chat.messages.filter(m => !m.isBuilding);
+      if (chat.id !== talk) return;
       recordFailure(e);
       if (e instanceof AiToolCallError && sent) rememberFailure(sent, images, e);
       if (chat.shown && correcting && !chat.pendingDraft) {
@@ -907,6 +913,8 @@
     chat.beforeDraft = null;
     chat.accepted = null;
     chat.draftStep = null;
+    // The solve above saved while the draft still waited, so it wrote the model accepted before it.
+    void requestAutosave('solve');
     chat.toReview = true;
     chat.generatedAs = drafted?.building || drafted?.generated ? designFingerprint() : null;
 
@@ -1072,6 +1080,21 @@
       ...(edited ? { detail: t('ai.draft.handChangesGone') } : {}),
     });
     scrollChatToBottom();
+  }
+
+  function dropLeftDraft() {
+    if (!chat.draftLeft || !chat.shown) return;
+    chat.draftLeft = false;
+    finishReplay();
+    const edited = takeDraftOff();
+    restoreSelfWeight();
+    restoreDraftView();
+    frameModel();
+    chat.pendingDraft = null;
+    chat.beforeDraft = null;
+    chat.accepted = null;
+    chat.draftStep = null;
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.leftWithAccount'), ...(edited ? { detail: t('ai.draft.handChangesGone') } : {}) });
   }
 
   function showBuildingDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
@@ -1275,7 +1298,7 @@
     </div>
   {:else if showChats && !chat.busy}
     <div class="drawer-body">
-      <AiChatHistory open={aiTabs.openIds()} owner={chat.owner} project={chat.tabId} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
+      <AiChatHistory open={aiTabs.openIds()} owner={chat.owner} project={chat.project} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
     </div>
   {:else}
     <div

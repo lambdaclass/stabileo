@@ -26,7 +26,7 @@ function place(mode: '2d' | '3d', input: Record<string, unknown>): void {
   uiStore.includeSelfWeight = false;
 }
 
-interface Solved { bearings: Array<[x: number, up: number]>; across: number; largest: number; applied: number }
+interface Solved { bearings: Array<[x: number, up: number]>; across: number; largest: number; applied: number; bending: number; sag: number }
 
 async function solved(mode: '2d' | '3d'): Promise<Solved> {
   const out = await runGlobalSolve();
@@ -36,11 +36,11 @@ async function solved(mode: '2d' | '3d'): Promise<Solved> {
   if (mode === '2d') {
     const r = resultsStore.results!;
     const held = r.reactions.filter((x) => Math.abs(x.rz) > 1e-6);
-    return { bearings: held.map((x): [number, number] => [xOf(x.nodeId), x.rz]).sort((a, b) => a[0] - b[0]), across: r.reactions.reduce((s, x) => s + x.rx, 0), largest: Math.max(...r.elementForces.map((f) => Math.abs(f.nStart))), applied };
+    return { bearings: held.map((x): [number, number] => [xOf(x.nodeId), x.rz]).sort((a, b) => a[0] - b[0]), across: r.reactions.reduce((s, x) => s + x.rx, 0), largest: Math.max(...r.elementForces.map((f) => Math.abs(f.nStart))), applied, bending: Math.max(...r.elementForces.flatMap((f) => [Math.abs(f.mStart), Math.abs(f.mEnd)])), sag: Math.max(...r.displacements.map((d) => Math.abs(d.uz))) };
   }
   const r = resultsStore.results3D!;
   const held = r.reactions.filter((x) => Math.abs(x.fz) > 1e-6);
-  return { bearings: held.map((x): [number, number] => [xOf(x.nodeId), x.fz]).sort((a, b) => a[0] - b[0]), across: r.reactions.reduce((s, x) => s + x.fx, 0), largest: Math.max(...r.elementForces.map((f) => Math.abs(f.nStart))), applied };
+  return { bearings: held.map((x): [number, number] => [xOf(x.nodeId), x.fz]).sort((a, b) => a[0] - b[0]), across: r.reactions.reduce((s, x) => s + x.fx, 0), largest: Math.max(...r.elementForces.map((f) => Math.abs(f.nStart))), applied, bending: Math.max(...r.elementForces.flatMap((f) => [Math.abs(f.myStart), Math.abs(f.myEnd), Math.abs(f.mzStart), Math.abs(f.mzEnd)])), sag: Math.max(...r.displacements.map((d) => Math.abs(d.uz))) };
 }
 
 beforeEach(() => { uiStore.analysisPlane2D = 'xy'; });
@@ -83,6 +83,9 @@ describe('a roof truss in the plane workspace', () => {
     expect(plane.applied).toBeCloseTo(space.applied, 9);
     expect(plane.bearings.map(([, up]) => up)).toEqual(space.bearings.map(([, up]) => expect.closeTo(up, 6)));
     expect(plane.largest).toBeCloseTo(space.largest, 4);
+    expect(plane.bending, 'its chords are frame members: they bend in the plane as they do in space').toBeGreaterThan(0.1);
+    expect(plane.bending).toBeCloseTo(space.bending, 4);
+    expect(plane.sag).toBeCloseTo(space.sag, 7);
   });
 
   it('the 12 m truss carries its roof live load of 0.96 kN/m² on 12 m by 5 m: 57.6 kN', () => {

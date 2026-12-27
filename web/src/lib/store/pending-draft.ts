@@ -10,12 +10,14 @@ const watched = new Map<string, () => AcceptedModel | null>();
 
 /**
  * A draft put on a tab's canvas to be accepted or left is not that tab's model yet. Whoever
- * holds one says here which model the tab had accepted, and everything that saves, syncs or
- * exports the tab as a project writes that one while the draft waits.
+ * holds one says here which model the tab had accepted, and what keeps the tab as a project
+ * (the saved file, autosave, the saved session, the cloud copy, a federation package) writes
+ * that one while the draft waits. A link, a report or a drawing made meanwhile shows the canvas.
  */
 export const pendingDrafts = {
   watch(tabId: string, accepted: () => AcceptedModel | null): void { watched.set(tabId, accepted); },
-  unwatch(tabId: string): void { watched.delete(tabId); },
+  /** With the holder given, only its own entry goes: one that took the tab since stays. */
+  unwatch(tabId: string, accepted?: () => AcceptedModel | null): void { if (!accepted || watched.get(tabId) === accepted) watched.delete(tabId); },
   acceptedIn(tabId: string | null | undefined): AcceptedModel | null { return watched.get(tabId ?? '')?.() ?? null; },
 };
 

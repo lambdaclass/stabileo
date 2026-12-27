@@ -9,6 +9,7 @@ import { restoreDraftView } from './draft-view';
 import { AiChatSession } from './chat-session.svelte';
 import { planHandoff } from '../plan-reading/handoff.svelte';
 import { authStore } from '../store/auth.svelte';
+import { projectKey } from '../store/project-key';
 
 const sessions = new Map<string, AiChatSession>();
 let replaced = $state(0);
@@ -24,6 +25,9 @@ function nameOf(tabId: string): string {
   return tabManager.tabs.some((tab, i) => i !== at && tab.name === name) ? `${name} (${at + 1})` : name;
 }
 
+/** The project a tab holds: the one on screen says its own, any other the one it was left with. */
+const projectOf = (tabId: string): string => (tabId === tabManager.activeTabId ? projectKey.current : tabManager.tabs.find((tab) => tab.id === tabId)?.projectKey ?? tabId);
+
 /** The conversation of each tab. The account and its tokens are one for all of them. */
 export const aiTabs = {
   /** Changes with the tab on screen, and when a session is opened over the tabs: the panel is mounted again. */
@@ -33,7 +37,7 @@ export const aiTabs = {
     const id = tabManager.activeTabId ?? '';
     let chat = sessions.get(id);
     if (!chat) {
-      chat = new AiChatSession(undefined, id, mark, () => ({ owner: authStore.account?.id ?? null, projectName: nameOf(id) }));
+      chat = new AiChatSession(undefined, id, mark, () => ({ owner: authStore.account?.id ?? null, project: projectOf(id), projectName: nameOf(id) }));
       sessions.set(id, chat);
     }
     return chat;
