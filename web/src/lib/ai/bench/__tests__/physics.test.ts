@@ -41,9 +41,9 @@ describe('the metric', () => {
     expect((briefs as { metric: number }).metric).toBe(BENCH_METRIC);
   });
 
-  it('every request of the live evaluation has a floor at the pass mark or asks for abstention', () => {
+  it('no request of the live evaluation passes with any score: each has a floor at the pass mark', () => {
     for (const b of (briefs as { briefs: Array<{ id: string; minScore: number; expect: BenchExpect }> }).briefs) {
-      expect(b.expect.abstain === true || b.minScore >= PASS_MARK, b.id).toBe(true);
+      expect(b.minScore, b.id).toBeGreaterThanOrEqual(PASS_MARK);
     }
   });
 });
@@ -78,6 +78,7 @@ describe('the seven answers to the beam of the bench', () => {
   it('two rollers, which the solver refuses, does not pass', async () => {
     const r = await runRecorded(answered(beam({ left: 'rollerX' })));
     expect(r.solved).toBe(false);
+    expect(r.scope).toEqual({ complete: false, missing: ['the model does not solve'] });
     expect(r.score!.gates).toContain('the model does not solve');
     expect(r.pass).toBe(false);
     expect(r.score!.total).toBeLessThanOrEqual(FAILED_CAP);

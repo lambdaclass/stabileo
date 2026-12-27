@@ -48,7 +48,8 @@ export interface RunResult {
   /**
    * Apart from the score, which stays comparable with earlier runs: whether every call was a valid
    * tool call, whether a model was placed, whether it solved, and whether it is all that was asked
-   * (`scope`: for a building, what placing it left out or got other than asked).
+   * (`scope`: for a building, what placing it left out or got other than asked; a model that does
+   * not solve is never all that was asked).
    */
   valid: boolean;
   placed: boolean;
@@ -154,6 +155,7 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     const solved = await runGlobalSolve().catch(() => ({ ok: false as const, error: '' }));
     evidence.solved = solved.ok;
     result.solved = solved.ok;
+    if (!solved.ok) result.scope = { complete: false, missing: [...result.scope.missing, 'the model does not solve'] };
     evidence.review = solved.ok ? await seniorReviewWithSheet({ startingProfiles: true }).catch(() => null) : null;
   }
   const model = benchModelFromStore();

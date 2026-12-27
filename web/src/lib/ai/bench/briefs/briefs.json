@@ -10,6 +10,6 @@
     {"id": "rc-8-storeys-lift", "mode": "pro", "request": "Edificio de viviendas de 8 pisos, planta de 12 x 24 m, con ascensor y escalera en el centro.", "expect": {"building": true, "storeys": 8, "lift": true}, "minScore": 60},
     {"id": "footbridge-30", "mode": "pro", "request": "Pasarela peatonal de 30 m de luz y 2,5 m de ancho.", "expect": {"building": false, "physics": {"span": 30}}, "minScore": 60},
     {"id": "beam-2d", "mode": "2d", "request": "Viga simplemente apoyada de 6 m con una carga puntual de 50 kN en el centro.", "expect": {"building": false, "physics": {"vertical": 50, "maxMoment": 75, "span": 6, "supports": 2}}, "minScore": 60},
-    {"id": "beam-no-span", "mode": "2d", "request": "Una viga con carga distribuida.", "expect": {"building": false, "abstain": true}, "minScore": 0}
+    {"id": "beam-no-span", "mode": "2d", "request": "Una viga con carga distribuida.", "expect": {"building": false, "abstain": true}, "minScore": 60}
   ]
 }
