@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from open_truss import assemble, solve
+from open_truss import Genome, assemble, solve
 from strategy_portfolio import (
     BUDGET,
     METHODS,
@@ -23,7 +23,7 @@ from strategy_portfolio import (
     run_policy,
     selected,
 )
-from transfer_data import brief
+from transfer_data import brief, patterns
 
 ARMS = (*METHODS, "frozen")
 COHORTS = {
@@ -116,11 +116,24 @@ def validate(data, root):
                 np.testing.assert_allclose(scores, row["scores"], atol=1e-10)
                 if arm != row["choice"] or len(row["catalogue"]) != 135:
                     raise ValueError("Invalid decision or audit")
+            webs = {Genome.base(w, (3, 3, 3)).web for w, _, _ in patterns(row["brief"])}
+            cases = 4 if row["brief"]["width"] else 2
+            if "catalogue" in row:
+                for kg, risk, ok in row["catalogue"]:
+                    if (
+                        not (0 < kg < np.inf and 0 < risk < np.inf)
+                        or (ok and risk > 1)
+                        or (not ok and risk < 1)
+                    ):
+                        raise ValueError("Invalid catalogue entry")
             for m in ARMS:
                 result = row["results"][m]
                 trace = result["trace"]
                 if not 1 <= len(trace) <= BUDGET:
                     raise ValueError("Invalid budget")
+                if m in ("evolution", "frozen") and len(trace) != BUDGET:
+                    raise ValueError("Incomplete population")
+                seen = set()
                 best = min(
                     (j for j, r in enumerate(trace) if r["passed"]),
                     key=lambda j: trace[j]["kg"],
@@ -129,9 +142,21 @@ def validate(data, root):
                 if best != result["pick"]:
                     raise ValueError("Invalid finalist")
                 for j, r in enumerate(trace):
+                    d = r["design"]
+                    g = Genome(d["web"], tuple(d["sizes"]), tuple(d["offsets"]))
+                    if (
+                        g.key() in seen
+                        or r["novel"] != (g.web not in webs)
+                        or (r["novel"] and (m not in ("evolution", "frozen") or j < 3))
+                    ):
+                        raise ValueError("Repeated or mislabeled topology")
+                    seen.add(g.key())
+                    for name in ("axial", "travel", "inverse_factor", "governing"):
+                        if len(r[name]) != cases or not np.isfinite(r[name]).all():
+                            raise ValueError("Missing load case")
                     risk = max(*r["axial"], *r["travel"], *r["inverse_factor"])
                     if (
-                        r["kg"] <= 0
+                        not 0 < r["kg"] < np.inf
                         or risk != r["risk"]
                         or r["passed"] != (risk <= 1 and max(r["inverse_factor"]) < 1)
                     ):
