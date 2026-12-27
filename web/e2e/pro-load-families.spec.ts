@@ -127,7 +127,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
     test('no pane of another family shows CIRSOC: each lists its own occupancies, dead load and rules', async ({ pro: page }) => {
       await openDialog(page);
-      const families: Record<string, { own: RegExp; prefix?: string; tables?: true }> = {
+      const families: Record<string, { own: RegExp; prefix?: string; tables?: true; ownTable41?: true }> = {
         eurocode: { own: /^A · / },
         uk: { own: /^A1 · / },
         us: { own: /^Access floor/ },
@@ -141,16 +141,16 @@ if (BUILD_FEATURES.proPlatesUnified) {
         bangladesh: { own: /^Access floor systems: office use/, prefix: 'bd_', tables: true },
         pakistan: { own: /^Access floor/, prefix: 'pk_', tables: true },
         chile: { own: /^Offices: private, without equipment/, prefix: 'cl_', tables: true },
-        bolivia: { own: /^Cold storage/, prefix: 'bo_', tables: true },
+        bolivia: { own: /^Cold storage/, prefix: 'bo_', tables: true, ownTable41: true },
         vietnam: { own: /^E3 · Book stores/, prefix: 'vn_', tables: true },
       };
-      for (const [family, { own, prefix, tables }] of Object.entries(families)) {
+      for (const [family, { own, prefix, tables, ownTable41 }] of Object.entries(families)) {
         await page.getByTestId('al-family').selectOption(family);
         await expect(page.getByTestId('al-family-error')).toHaveCount(0);
         for (const section of ['dead', 'live', 'roof', 'wind', 'snow', 'seismic', 'special', 'applying', 'combos'] as const) {
           await alSection(page, section);
           const pane = page.locator('.al-pane');
-          await expect(pane, `${family} · ${section}`).not.toContainText(tables ? /CIRSOC|INPRES|Tabla 4\.1|Table 3\.1|Table 4\.1/ : /CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
+          await expect(pane, `${family} · ${section}`).not.toContainText(ownTable41 ? /CIRSOC|INPRES|Table 3\.1|Table 4\.1/ : tables ? /CIRSOC|INPRES|Tabla 4\.1|Table 3\.1|Table 4\.1/ : /CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
         }
         await alSection(page, 'dead');
         await expect(page.getByTestId('dead-picker')).toHaveCount(0);
@@ -518,6 +518,11 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await openDialog(page, true);
       await page.getByTestId('al-family').selectOption('vietnam');
       await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'dead');
+      await page.getByTestId('dead-add-custom').click();
+      await page.getByTestId('dead-q').fill('1.5');
+      await page.getByTestId('dead-q').blur();
 
       await alSection(page, 'live');
       await page.getByTestId('al-occupancy').selectOption('vn_B1');
