@@ -2,7 +2,8 @@ import { ensurePublicLocale, setPublicLocale, type PublicLocale } from '../../li
 import { parsePublicPath } from '../../lib/i18n/public-routes';
 import { saveData } from '../../lib/public-navigation';
 import { routeKind } from '../../lib/public-route';
-export const REPO_URL = 'https://github.com/lambdaclass/stabileo';
+import { REPO_URL } from '../../lib/repo-url';
+export { REPO_URL };
 export const DOCS_HUB_URL = `${REPO_URL}/blob/main/docs/README.md`;
 export const QUICK_START_URL = `${REPO_URL}/blob/main/docs/QUICKSTART.md`;
 export const AI_WORKFLOW_URL = `${REPO_URL}/blob/main/docs/AI_MODELING_WORKFLOW.md`;

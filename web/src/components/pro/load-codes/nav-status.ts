@@ -8,6 +8,9 @@ import { cityOf } from '../../../lib/codes/india/is-wind';
 import { ZONE_FACTOR as IS_ZONE_FACTOR, townZone } from '../../../lib/codes/india/is-spectrum';
 import { ZONE_Z as PE_ZONE_Z } from '../../../lib/codes/peru/e030-spectrum';
 import { district as peDistrict } from '../../../lib/codes/peru/e030-districts';
+import { place as bdPlace } from '../../../lib/codes/bangladesh/places';
+import { ZONE_Z as BD_ZONE_Z } from '../../../lib/codes/bangladesh/bnbc-spectrum';
+import { basicSpeed as pkSpeed } from '../../../lib/codes/pakistan/bcp-wind';
 
 /**
  * The one value the load dialog's section list shows beside wind and seismic for a code with its
@@ -16,6 +19,8 @@ import { district as peDistrict } from '../../../lib/codes/peru/e030-districts';
 type Reading = { symbol: string; field: string; kind: 'speed' | 'plain'; read?: (rec: Record<string, unknown>, all: Readonly<Record<string, unknown>>) => unknown };
 
 const WIND: readonly Reading[] = [
+  { symbol: 'V', field: 'location', kind: 'speed', read: (rec) => bdPlace(typeof rec.location === 'string' ? rec.location : undefined)?.v },
+  { symbol: 'V', field: 'speedRegion', kind: 'speed', read: (rec) => (rec.speedRegion === 'interior' || rec.speedRegion === 'coast' ? pkSpeed({ speedRegion: rec.speedRegion })?.v : undefined) },
   { symbol: 'vb,0', field: 'vb0', kind: 'speed' },
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },
@@ -29,6 +34,8 @@ const WIND: readonly Reading[] = [
   { symbol: 'V', field: 'speedKmh', kind: 'speed', read: (rec) => (typeof rec.speedKmh === 'number' ? rec.speedKmh / 3.6 : undefined) },
 ];
 const SEISMIC: readonly Reading[] = [
+  { symbol: 'Z', field: 'location', kind: 'plain', read: (rec) => bdPlace(typeof rec.location === 'string' ? rec.location : undefined)?.z },
+  { symbol: 'Z', field: 'bnbcZone', kind: 'plain', read: (rec) => (rec.location === undefined && Object.hasOwn(BD_ZONE_Z, String(rec.bnbcZone)) ? BD_ZONE_Z[rec.bnbcZone as keyof typeof BD_ZONE_Z] : undefined) },
   { symbol: 'agR', field: 'agR', kind: 'plain' },
   { symbol: 'SDS', field: 'sds', kind: 'plain', read: (rec) => (rec.spectrum === 'mce' ? (typeof rec.sms === 'number' ? (2 / 3) * rec.sms : undefined) : rec.sds) },
   { symbol: 'SS', field: 'ss', kind: 'plain' },

@@ -14,8 +14,9 @@ describe('the torsional constant of a cold-formed profile', () => {
   });
 
   it('is set on every IRAM-IAS channel, and the published one is kept where there is one', () => {
-    for (const p of [...PROFILE_FAMILIES.IRAMPC, ...PROFILE_FAMILIES.IRAMPU]) expect(profileToSectionFull(p).j, p.name).toBeGreaterThan(0);
+    for (const p of [...PROFILE_FAMILIES.IRAMPC, ...PROFILE_FAMILIES.IRAMPU, ...PROFILE_FAMILIES.BRU, ...PROFILE_FAMILIES.BRUE, ...PROFILE_FAMILIES.ECC, ...PROFILE_FAMILIES.ECG]) expect(profileToSectionFull(p).j, p.name).toBeGreaterThan(0);
     const pk = PROFILE_FAMILIES.PKC.find((p) => p.j != null)!;
     expect(profileToSectionFull(pk).j).toBeCloseTo(pk.j! * 1e-8, 15);
+    for (const p of PROFILE_FAMILIES.MXPC) expect(profileToSectionFull(p).j! * 1e8, p.name).toBeCloseTo(p.a * p.t! ** 2 / 300, 2);
   });
 });
