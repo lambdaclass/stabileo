@@ -33,6 +33,7 @@ class AiService {
   failed = $state(false);
   source = $state<AiSource | null>(readSource());
   purchase = $state<PurchaseState>('idle');
+  introducing = $state(false);
   private paymentId: string | null = null;
   private polls = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -123,6 +124,12 @@ class AiService {
     } catch {
       return;
     }
+  }
+
+  introduce(): void {
+    if (this.selected) return;
+    this.setSource('stabileo');
+    this.introducing = true;
   }
 
   async refresh(): Promise<void> {
