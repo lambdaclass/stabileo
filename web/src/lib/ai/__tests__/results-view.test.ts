@@ -156,6 +156,30 @@ describe('from a figure back to the results it was read from', () => {
   });
 });
 
+describe('a model with one loaded case', () => {
+  it('has no results by case, and the way back shows its own results from wherever the view was', async () => {
+    uiStore.analysisMode = '2d';
+    uiStore.includeSelfWeight = false;
+    modelStore.clear();
+    historyStore.clear();
+    resultsStore.clear();
+    const o = outcomeFromToolCall('create_beam', { interpretation: 'test', span: 6, q: -10 });
+    if (o?.kind !== 'snapshot') throw new Error('no beam');
+    modelStore.restore(o.snapshot as never);
+    const solved = await runGlobalSolve();
+    if (!solved.ok) throw new Error(solved.error);
+
+    together();
+    const read = viewedResults()!;
+    expect(read).toMatchObject({ kind: 'case', count: 1 });
+    expect([...resultsStore.perCase.keys()]).toEqual([]);
+    resultsStore.activeView = 'envelope';
+    expect(showViewed(read)).toBe(true);
+    expect(resultsStore.activeView).toBe('single');
+    expect(viewedResults()).toMatchObject({ kind: 'case', id: read.id });
+  });
+});
+
 describe('load cases that never act together', () => {
   async function withWind(): Promise<void> {
     await beam();
