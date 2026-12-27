@@ -58,6 +58,7 @@ import type { GoverningPerElement3D } from './governing-case';
 import type { MemberDesignResult, DesignCheckSummary } from './design-check-results';
 import { isDesigned, isDesignedMember, maskAxialDemand } from './design/behaviour-demands';
 import { isVariableMember, memberSectionAt } from '../section/variable';
+import { BNBC_CB_MAX } from './design/bnbc-steel';
 
 // ─── Station Demands ─────────────────────────────────────────
 
@@ -1068,7 +1069,7 @@ function checkCompleteSteelMember(
     if (!read.has(p)) read.set(p, same);
     if (!same.has(side)) {
       const factor = cb.get(key);
-      same.set(side, factor === undefined ? own : { ...own, Cb: factor });
+      same.set(side, factor === undefined ? own : { ...own, Cb: opts.spec === 'bnbc2020-steel' ? Math.min(factor, BNBC_CB_MAX) : factor });
     }
     return same.get(side)!;
   };

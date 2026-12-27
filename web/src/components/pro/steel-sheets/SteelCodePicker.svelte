@@ -11,6 +11,8 @@
   const NSR_ASSUMPTIONS = ['steelSheet.nsr.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.nsr.slenderness', 'steelSheet.aisc.lv'];
   const NCH_ASSUMPTIONS = ['steelSheet.nch427.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.lv'];
   const NTC_ASSUMPTIONS = ['steelSheet.ntcAcero.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.lv'];
+  const NEC_ASSUMPTIONS = ['steelSheet.necAc.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.lv'];
+  const BNBC_ASSUMPTIONS = ['steelSheet.bnbc.scope', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.lv'];
   const assumes = $derived(
     steelSheets.code === 'cirsoc301-2018' ? CIRSOC301_JS_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'aisc360-22' ? AISC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
@@ -20,6 +22,8 @@
       : steelSheets.code === 'e090-2006' ? t('steelSheet.e090.scope')
       : steelSheets.code === 'nch427-2016' ? NCH_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'ntc-acero-2023' ? NTC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
+      : steelSheets.code === 'nec15-steel' ? NEC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
+      : steelSheets.code === 'bnbc2020-steel' ? BNBC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
         : t(EC3.coverageKey),
   );
 </script>

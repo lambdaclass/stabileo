@@ -39,6 +39,7 @@ describe('the code and edition pickers of a role', () => {
       ['DS 60 (V. y U.)', 'ds60-2011', true],
       ['E.060 Concreto Armado', 'e060-2009', true],
       ['NTC-Concreto CDMX', 'ntc-concreto-2023', true],
+      ['BNBC', 'bnbc2020-concrete', true],
     ]);
   });
 

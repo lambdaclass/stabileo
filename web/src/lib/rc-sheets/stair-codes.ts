@@ -10,7 +10,7 @@ import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is4
 import { goodBond, lbOf as nbrLb, nbrMat } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
 import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
-import { DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08Mat, castOver300, ldOf as aci08Ld, reducedOf, type Aci08Set } from './aci318-08/basis';
+import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08Mat, castOver300, ldOf as aci08Ld, reducedOf, type Aci08Set } from './aci318-08/basis';
 import { vcOf } from './aci318-08/beam-shear';
 import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
 import type { SheetCode } from './types';
@@ -221,7 +221,7 @@ const aci08Of = (set: Aci08Set): StairCodeRules => ({
 
 const RULES: Record<SheetCode, StairCodeRules> = {
   'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118,
-  'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET),
+  'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET),
 };
 
 export const stairRules = (code: SheetCode): StairCodeRules => RULES[code];

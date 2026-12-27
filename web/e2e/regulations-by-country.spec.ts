@@ -84,9 +84,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Bangladesh', () => {
     test.use({ appCountry: 'BD' });
-    test('the BNBC 2020 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+    test('the BNBC 2020 for the loads, wind, earthquake, combinations, concrete and steel', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'bnbc2020-basis', loads: 'bnbc2020-loads', wind: 'bnbc2020-wind', seismic: 'bnbc2020-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+      for (const [role, id] of Object.entries({ basis: 'bnbc2020-basis', loads: 'bnbc2020-loads', wind: 'bnbc2020-wind', seismic: 'bnbc2020-seismic', concrete: 'bnbc2020-concrete', steel: 'bnbc2020-steel' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });

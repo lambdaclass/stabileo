@@ -35,7 +35,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('Ecuador: NEC-15 for the loads, ACI 318 and AISC 360 for design', () => {
-    expect(ids('EC')).toMatchObject({ basis: 'nec15-basis', loads: 'nec15-loads', wind: 'nec15-wind', snow: 'nec15-hail', seismic: 'nec15-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+    expect(ids('EC')).toMatchObject({ basis: 'nec15-basis', loads: 'nec15-loads', wind: 'nec15-wind', snow: 'nec15-hail', seismic: 'nec15-seismic', thermal: null, concrete: 'aci-aisc', steel: 'nec15-steel' });
   });
 
   it('Brazil: ABNT NBR for the loads, no snow code in its family, NBR 6118 for concrete and NBR 8800 for steel', () => {
@@ -62,7 +62,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('Bangladesh: the BNBC 2020 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', () => {
-    expect(ids('BD')).toMatchObject({ basis: 'bnbc2020-basis', loads: 'bnbc2020-loads', wind: 'bnbc2020-wind', snow: null, seismic: 'bnbc2020-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+    expect(ids('BD')).toMatchObject({ basis: 'bnbc2020-basis', loads: 'bnbc2020-loads', wind: 'bnbc2020-wind', snow: null, seismic: 'bnbc2020-seismic', thermal: null, concrete: 'bnbc2020-concrete', steel: 'bnbc2020-steel' });
   });
 
   it('Pakistan: the BCP 2021 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', () => {

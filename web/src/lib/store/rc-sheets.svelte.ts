@@ -219,7 +219,7 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   india: 'is456-2000',
   colombia: 'nsr10-c-2010',
   peru: 'e060-2009',
-  bangladesh: 'aci318-19',
+  bangladesh: 'bnbc2020-concrete',
   pakistan: 'aci318-19',
   chile: 'ds60-2011',
 };

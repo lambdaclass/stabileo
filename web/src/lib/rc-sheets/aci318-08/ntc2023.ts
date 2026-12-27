@@ -41,7 +41,7 @@ export const NTC23_SET: Aci08Set = {
   axialCap: 1, rhoMax: 0.06,
   tieDia: (dia) => (dia <= 32.3 ? 9.5 : 12.7),
   tieText: 'db ≤ No. 10 → No. 3; > No. 10 → No. 4',
-  walls: 'ntc23',
+  walls: 'ntc23', materials: { fcMin: 25, fyMax: 560 },
   joist: { clause: '8.13.3', topping: 13, limits: ({ bw }) => ({ depth: 3.5 * bw, spacing: 0.8, spacingText: '80 cm', centres: false }) },
   phiTies: 0.65, phiShear: 0.75, phiByAxial: false,
   minSteel: { root: 0.25, flat: 1.4 },
@@ -60,7 +60,7 @@ export const NTC23_SET: Aci08Set = {
     frText: (fc) => (fc < 40 ? '0.63' : '0.80'),
     reduced: (x) => (x > 0.2 + 1e-9 ? x : Math.max(0, x - 0.02)),
     eccentricity: (h) => Math.max(0.05 * h, 0.02),
-    fcMin: 25, fyMax: 560, phiPunching: 0.65, mostBalanced: 0.9, barMin: 12,
+    phiPunching: 0.65, mostBalanced: 0.9, barMin: 12,
     beam: { depthMin: 0.25, slenderness: 6 }, column: { sideMin: 0.25, aspect: 4 },
     /** 6.4.4.4.2.4: hoops at so over Lo at both ends, half the clear height on the ground floor. */
     ends: ({ b, h, clear, thinnest, fy, ground }) => ({

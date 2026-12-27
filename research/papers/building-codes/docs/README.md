@@ -108,6 +108,8 @@ flowchart LR
   NEHRP -. "spectrum model" .-> TBDY["TBDY 2018<br/>Türkiye"]
   UBC["UBC 97<br/>seismic"] -.-> NSCP["NSCP 2015<br/>Philippines"]
   ASCE7 -. "7-05" .-> BNBC["BNBC 2020<br/>Bangladesh"]
+  ACI -. "318-08" .-> BNBC
+  AISC -. "360-05" .-> BNBC
 
   ACI["ACI 318-19<br/>concrete"] --> C201["CIRSOC 201-2025<br/>Argentina"]
   ACI -. "318-14" .-> SNI2847["SNI 2847:2019<br/>Indonesia"]
@@ -138,6 +140,7 @@ flowchart LR
   SP --> TCVN2737["TCVN 2737 loads<br/>Vietnam"]
 
   ASCE7 -. "7-10" .-> NEC["NEC-15<br/>Ecuador"]
+  AISC -. "360-10" .-> NEC
   ASCE7 -. "7-22" .-> NSE["AGIES NSE 2024<br/>Guatemala"]
   ACI -. "318S-19" .-> NSE
   ASCE7 -. "7-05" .-> REP["REP-2021<br/>Panamá"]

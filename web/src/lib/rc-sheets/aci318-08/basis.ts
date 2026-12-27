@@ -1,5 +1,6 @@
 import type { Fmt } from '../format';
 import { check, type CheckLine, type Materials, type SheetCode } from '../types';
+import { BNBC_SET } from './bnbc2020';
 import { E060_SET } from './e060';
 import { NTC23_SET } from './ntc2023';
 
@@ -8,9 +9,9 @@ export const EPS_CU = 0.003;
 /** 10.3.4: a section is tension-controlled from this net tensile strain; 10.3.5: a member under 0.10·f'c·Ag of axial force reaches at least the other. */
 export const EPS_TENSION = 0.005, EPS_MIN = 0.004;
 
-/** What a country changes in ACI 318-08: NSR-10 Título C numbers its clauses with a C and lowers the axial cap and the steel of columns; Chile's DS 60 changes ties and walls; Peru's E.060 comes from 318-05 with φ, least steel, cracking, development, walls and deflection of its own; Mexico City's NTC 2023 follows 318-19 with what `ntc` holds. */
+/** What a country changes in ACI 318-08: NSR-10 Título C numbers its clauses with a C and lowers the axial cap and the steel of columns; Chile's DS 60 changes ties and walls; Bangladesh's BNBC renumbers it; Peru's E.060 comes from 318-05 with φ, least steel, cracking, development, walls and deflection of its own; Mexico City's NTC 2023 follows 318-19 with what `ntc` holds. */
 export interface Aci08Set {
-  id: 'nsr10' | 'ds60' | 'e060' | 'ntc23';
+  id: 'nsr10' | 'ds60' | 'e060' | 'ntc23' | 'bnbc';
   ref: (clauses: string) => string;
   /** The share of φ·Po a tied column takes (10.3.6.2). */
   axialCap: number;
@@ -33,8 +34,8 @@ export interface Aci08Set {
   meshMax: number; distribution: number;
   /** Bars held apart by 10.6.4, or by Z = fs·∛(dc·Act) ≤ 26 kN/mm. */
   crack: 'spacing' | 'z';
-  /** What divides fy·db/√f'c in ℓd, up to 3/4" and past it, with room round the bar and without. */
-  development: { good: readonly [number, number]; poor: readonly [number, number] };
+  /** What divides fy·db/√f'c in ℓd, up to `smallUpTo` mm (20, the 3/4" bar, where absent) and past it, with room round the bar and without. */
+  development: { good: readonly [number, number]; poor: readonly [number, number]; smallUpTo?: number };
   /** What a compression lap grows by under 21 MPa, or under `weakLapUnder`. */
   weakLap: number; weakLapUnder?: number;
   swayIndex: number; cmMin: number;
@@ -48,6 +49,8 @@ export interface Aci08Set {
   crackedInertia: boolean;
   /** The factored gravity load where a sheet makes its own. */
   load: { wu: (dead: number, live: number) => number; formula: string; clause: string };
+  /** The least f'c and the most fy it admits, MPa. */
+  materials?: { fcMin: number; fyMax: number };
   ntc?: NtcRules;
 }
 
@@ -62,7 +65,7 @@ export interface NtcRules {
   /** A dimension as strength reads it: 20 mm less up to 200 mm (3.9.1). */
   reduced: (x: number) => number;
   eccentricity: (h: number) => number;
-  fcMin: number; fyMax: number; phiPunching: number;
+  phiPunching: number;
   /** The most tension steel as a share of the balanced area (6.3.5.2.1). */
   mostBalanced: number;
   /** The thinnest longitudinal bar of a beam (6.3.5.1.1): Ø12, the app's metric bar for a No. 4. */
@@ -101,9 +104,9 @@ export const DS60_SET: Aci08Set = {
   joist: { clause: '8.13.3', limits: ({ bw }) => ({ depth: 3.5 * bw, spacing: 0.75, spacingText: '75 cm', centres: false }) },
 };
 
-const SETS: Partial<Record<SheetCode, Aci08Set>> = { 'nsr10-c-2010': NSR10_SET, 'ds60-2011': DS60_SET, 'e060-2009': E060_SET, 'ntc-concreto-2023': NTC23_SET };
+const SETS: Partial<Record<SheetCode, Aci08Set>> = { 'nsr10-c-2010': NSR10_SET, 'ds60-2011': DS60_SET, 'e060-2009': E060_SET, 'ntc-concreto-2023': NTC23_SET, 'bnbc2020-concrete': BNBC_SET };
 
-export { E060_SET, NTC23_SET };
+export { BNBC_SET, E060_SET, NTC23_SET };
 
 /** The set of a code built on ACI 318-08; undefined for the others. */
 export const aci08SetOf = (code: SheetCode): Aci08Set | undefined => SETS[code];
@@ -183,7 +186,7 @@ export const skinSpacing = (t: Pick<Aci08Mat, 'fy' | 'set'>, clearCover: number)
 
 /** 12.2.2: the favourable cases, for bars one diameter apart and covered with ties along them or two apart with none, where `well`; the others where it is not. ψt = 1.3 over 300 mm of fresh concrete (12.2.4); never under 300 mm. */
 export function ldOf(t: Pick<Aci08Mat, 'fc' | 'fy' | 'set'>, dia: number, over300 = false, well = false): number {
-  const k = (well ? t.set.development.good : t.set.development.poor)[dia <= 20 ? 0 : 1];
+  const k = (well ? t.set.development.good : t.set.development.poor)[dia <= (t.set.development.smallUpTo ?? 20) ? 0 : 1];
   return Math.max(300, t.fy * (over300 ? 1.3 : 1) * dia / (k * rootFc(t.fc))) / 1000;
 }
 
@@ -207,6 +210,6 @@ export const reducedOf = (t: Pick<Aci08Mat, 'set'>, x: number): number => t.set.
 
 /** f'c and fy within the limits a code sets on them; nothing where it sets none. */
 export const materialLimit = (t: Aci08Mat, fmt: Fmt): CheckLine[] => {
-  const n = t.set.ntc;
+  const n = t.set.materials;
   return n ? [check('rcSheets.aci08.v.materials', t.fc >= n.fcMin - 1e-9 && t.fy <= n.fyMax + 1e-9, { clause: t.set.ref('5.1, 3.5.3'), demand: `f'c = ${fmt(t.fc, 0)}; fy = ${fmt(t.fy, 0)} MPa`, capacity: `f'c ≥ ${n.fcMin}; fy ≤ ${n.fyMax} MPa` })] : [];
 };

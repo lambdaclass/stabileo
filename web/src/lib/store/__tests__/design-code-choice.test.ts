@@ -52,10 +52,12 @@ describe('one concrete and one steel code for the project and its sheets', () =>
 });
 
 describe('the steel sheets open on the project\'s steel code', () => {
-  it('a Colombian project on NSR-10 F.2, a Mexican one on AISC 360-22, whatever family its loads are of', () => {
+  it('a Colombian project on NSR-10 F.2, a Mexican one on NTC-Acero, a Pakistani one on AISC 360-22, whatever family its loads are of', () => {
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('CO') };
     expect(steelSheetCode()).toBe('nsr10-f2');
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('MX') };
+    expect(steelSheetCode()).toBe('ntc-acero-2023');
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('PK') };
     expect(steelSheetCode()).toBe('aisc360-22');
     bindSteelOfSheet('en1993-1-1');
     expect(steelSheetCode()).toBe('en1993-1-1');
