@@ -75,14 +75,13 @@ import { inferLoadCaseType } from '../engine/combinations-service';
 import { constraintsAcrossDepth, constraintsInXZ, planeConstraintRefusal } from '../engine/constraint-2d-remap';
 import { addsLoop, singleSolveModel } from '../engine/case-effects';
 import { subdivideForAnalysis, type Subdivision } from '../model/edit/analysis-subdivision';
-import { t, tp } from '../i18n';
+import { t } from '../i18n';
 import { GRAVITY_SELF_WEIGHT, planSelfWeight, type SelfWeightLoad } from '../engine/analysis-settings';
 import { type ModelData, shellsRequirePro3D, validateAndSolve2D, validateAndSolve2DAsync, buildSolverInput2D, validateAndSolve3D, validateAndSolve3DAsync, linearSolveInput3D, buildSolverInput3D as buildSolverInput3DFn, solveCombinations2D, solveCombinations3D as solveCombinations3DFn, solveCombinations3DParallel as solveCombinations3DParallelFn } from '../engine/solver-service';
 import { solveCasesOnly2D, solveCasesOnly3D } from '../engine/solver-service';
 import { computeInfluenceLine as computeInfluenceLineFn } from '../engine/influence-service';
 import { checkStretch, checkPosition, editKeepsPlace, loadedLength } from '../model/loads/load-stretch';
-import { to2D, remapNodalLoad2D, remapMoment2D, planarNodalPartsOffPlane, type DrawPlane } from '../geometry/plane-projection';
-import { TWO_D_NODAL_LOAD_LABELS } from '../geometry/coordinate-system';
+import { to2D, remapNodalLoad2D, remapMoment2D, type DrawPlane } from '../geometry/plane-projection';
 import { type Element3DMetadata, type MemberOffset } from '../model/element-3d-metadata';
 import type { ModelProvenance } from '../model/provenance';
 export type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata';
@@ -91,7 +90,7 @@ import { requirePlanarPointMoment } from '../engine/member-point-loads';
 import { memberFrame3D } from '../engine/member-loads';
 import { hasMemberOffset } from '../engine/member-offsets';
 import { transverseSign } from '../engine/transverse-sign-2d';
-import { planarNodalMoment, type PlanarMomentFields } from '../engine/planar-point-load';
+import type { PlanarMomentFields } from '../engine/planar-point-load';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 // Cycle-safe: switch-2d imports this module, but resetSwitchBackup is a
 // hoisted function declaration and is only ever CALLED at runtime (clear(),
@@ -1231,7 +1230,6 @@ function createModelStore() {
 
   const normalize2DSupportType = (type: SupportType): SupportType =>
     type === 'rollerY' ? 'rollerZ' : type;
-  const canonicalLoadFz = (load: Partial<NodalLoad>): number => load.fz ?? load.fy ?? 0;
   function writePlanarMoment(data: PlanarMomentFields, moment: number | undefined): void {
     delete data.mz;
     if ('enteredZeroMoment' in data) delete data.enteredZeroMoment;
@@ -1310,15 +1308,6 @@ function createModelStore() {
     return spatial.ax.ey[2] === 0 && spatial.ax.ez[2] * transverseSign(dx, dy) > 0;
   }
 
-  function refusePlanarNodalOffPlane(plane: DrawPlane, d: NodalLoad): void {
-    const off = planarNodalPartsOffPlane(plane, { fx: d.fx, fz: canonicalLoadFz(d), my: planarNodalMoment(d) ?? 0 });
-    if (off.length === 0) return;
-    const names = { fx: TWO_D_NODAL_LOAD_LABELS.horizontal, fz: TWO_D_NODAL_LOAD_LABELS.vertical, my: TWO_D_NODAL_LOAD_LABELS.moment };
-    throw new ModelInputError(tp('svc.planarNodalOffPlane', {
-      id: d.id, node: d.nodeId, parts: off.map((part) => names[part]).join(', '), plane: plane.toUpperCase(),
-    }));
-  }
-
   function remapPlaneLoads(plane: DrawPlane, source: ModelData): Load[] {
     requireLoadInput(source.loads);
     return source.loads.map(l => {
@@ -1330,15 +1319,7 @@ function createModelStore() {
         return { type: 'distributed', data: { id: d.id, elementId: d.elementId, qI, qJ, caseId: d.caseId, ...interval } };
       }
       if (plane === 'xy') return l;
-      if (l.type === 'nodal') {
-        const d = l.data;
-        refusePlanarNodalOffPlane(plane, d);
-        const f = remapNodalLoad2D(plane, d.fx, canonicalLoadFz(d), 0);
-        const data = { ...d, fx: f.fx, fz: f.fy };
-        const moment = planarNodalMoment(d);
-        if (moment !== null) writePlanarMoment(data, remapMoment2D(plane, 0, 0, moment ?? 0));
-        return { ...l, data };
-      }
+      // A planar nodal load is told in the drawing plane, as the canvas draws it and as every other planar load is read: read as global X, Y and about Z, its vertical force and its moment have no place off XY and are lost.
       if (l.type === 'nodal3d') {
         const d = l.data;
         const f = remapNodalLoad2D(plane, d.fx, d.fy, d.fz);

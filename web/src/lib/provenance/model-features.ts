@@ -16,7 +16,7 @@ import { isMagnitudeCombination } from '../engine/result-scopes';
 import { needsManualOccupancyReview, needsOccupancyReview, type ArchivedReduction, type OccupancyBasis } from './occupancy-selection';
 import { classifyEccentricNormalOffset, constraintsInXZ, hasReducedPlanarMpc } from '../engine/constraint-2d-remap';
 import { dependsOnXYConstraintAxes, hasAddedAuthoredLoadRefusal, hasMalformedAuthoredLoad, invalidPlanarPointTorsion, isFiniteInputNumber, ModelInputError, migrateModelConstraints, requireCombinationInput, requireStoredProjectInput, requireStructureInput, storedProjectPlane } from '../engine/model-input-numbers';
-import { DRAW_PLANES, isDrawPlane, planarNodalPartsOffPlane, type DrawPlane } from '../geometry/plane-projection';
+import { DRAW_PLANES, isDrawPlane, planarNodalPartsOnceMisread, type DrawPlane } from '../geometry/plane-projection';
 import { caseOrder, caseReductionRatio } from '../engine/case-rules';
 import { dyadicInteger } from '../engine/accounting-math';
 import { gravityLayout, hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
@@ -619,7 +619,7 @@ function leavesPlanarNodalPartOut(plane: DrawPlane, loads: FeatureSnapshot['load
   return (Array.isArray(loads) ? loads : []).some(load => {
     const d = load?.type === 'nodal' ? load.data : null;
     if (d === null || typeof d !== 'object') return false;
-    return planarNodalPartsOffPlane(plane, { fx: number(d.fx), fz: number(d.fz ?? d.fy), my: number(planarNodalMoment(d)) }).length > 0;
+    return planarNodalPartsOnceMisread(plane, { fx: number(d.fx), fz: number(d.fz ?? d.fy), my: number(planarNodalMoment(d)) }).length > 0;
   });
 }
 
